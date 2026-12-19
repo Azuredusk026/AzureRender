@@ -1,7 +1,7 @@
 #include "SkyPass.hpp"
 #include "render/LinearMath.hpp"
 #include "render/CameraProjection.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include <cstring>
 namespace azurerender {
 using namespace internal;
@@ -27,10 +27,8 @@ void SkyPass::load(const RenderContext& c){
   sets_=rhi_->allocateDescriptorSets(pool_,setLayout_,c.maxFramesInFlight);
   for(auto set:sets_){uniforms_.push_back(allocator_->createBuffer(sizeof(Uniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true));rhi_->writeDescriptorBuffer({set,0,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,uniforms_.back().buffer,sizeof(Uniform)});rhi_->writeDescriptorImage({set,1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,view_,sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});}
   layout_=rhi_->createPipelineLayout(setLayout_,nullptr);
-  auto vertex=rhi_->createShaderModule(readBinaryFile(c.shaderDirectory+"/fullscreen_triangle.vert.spv"));VkShaderModule fragment=VK_NULL_HANDLE;
-  try{fragment=rhi_->createShaderModule(readBinaryFile(c.shaderDirectory+"/sky.frag.spv"));rhi::GraphicsPipelineDesc desc;desc.vertexShader=vertex;desc.fragmentShader=fragment;desc.cullMode=VK_CULL_MODE_NONE;desc.depthTest=false;desc.depthWrite=false;desc.colorAttachmentCount=sceneColorAttachmentCount(c);desc.layout=layout_;desc.renderPass=c.sceneRenderPass;pipeline_=rhi_->createGraphicsPipeline(desc);}
-  catch(...){rhi_->destroyShaderModule(vertex);rhi_->destroyShaderModule(fragment);throw;}
-  rhi_->destroyShaderModule(vertex);rhi_->destroyShaderModule(fragment);
+  const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(c.shaderDirectory));
+  pipeline_ = triangle.create("sky.frag.spv", triangle.target(layout_, c.sceneRenderPass, sceneColorAttachmentCount(c)));
  }catch(...){release();throw;}
 }
 void SkyPass::resize(const RenderContext& c){aspect_=static_cast<float>(c.renderExtent.width)/static_cast<float>(std::max(c.renderExtent.height,1U));}

@@ -1,5 +1,5 @@
 #include "SceneMultisampling.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include <algorithm>
 #include <stdexcept>
 namespace azurerender {
@@ -37,7 +37,6 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
         if(!(rhi_.imageSampleCounts(formats[i],usage)&samples_)||!rhi_.supportsSampledImage(formats[i],false))
             throw std::runtime_error("Scene format lacks requested multisample attachment and sampled-image support");}
     bytes_=pixels*bytesPerPixel;
-    VkShaderModule vertex{},fragment{};
     try{
         rhi::RenderPassDesc pass;pass.depthAttachment=1;pass.externalReadDependency=true;
         for(unsigned i=0;i<attachmentCount_;++i)pass.attachments.push_back({formats[i],VK_IMAGE_LAYOUT_UNDEFINED,
@@ -83,11 +82,17 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
                 sources_[slot].views[hasDisplayMask()?3:0],sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(std::uint32_t)};
         layout_=rhi_.createPipelineLayout(descriptors_,&push);
-        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/fullscreen_triangle.vert.spv"));fragment=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/scene_multisample_display_resolve.frag.spv":"/scene_multisample_resolve.frag.spv")));
-        rhi::GraphicsPipelineDesc p;p.vertexShader=vertex;p.fragmentShader=fragment;p.layout=layout_;p.renderPass=resolvePass_;
-        p.depthTest=p.depthWrite=true;p.depthCompare=VK_COMPARE_OP_ALWAYS;p.cullMode=VK_CULL_MODE_NONE;p.colorAttachmentCount=attachmentCount_-1;
-        pipeline_=rhi_.createGraphicsPipeline(p);rhi_.destroyShaderModule(fragment);fragment={};rhi_.destroyShaderModule(vertex);vertex={};
-    }catch(...){if(fragment)rhi_.destroyShaderModule(fragment);if(vertex)rhi_.destroyShaderModule(vertex);reset();throw;}
+        const FullscreenTriangle triangle(rhi_, std::filesystem::u8path(shaders));
+        auto resolve = triangle.target(layout_, resolvePass_, attachmentCount_ - 1);
+        resolve.depthTest = resolve.depthWrite = true;
+        resolve.depthCompare = VK_COMPARE_OP_ALWAYS;
+        const char* shader = hasDisplayMask() ? "scene_multisample_display_resolve.frag.spv"
+                                               : "scene_multisample_resolve.frag.spv";
+        pipeline_ = triangle.create(shader, resolve);
+    } catch (...) {
+        reset();
+        throw;
+    }
 }
 SceneMultisampling::~SceneMultisampling(){reset();}
 void SceneMultisampling::reset() noexcept{

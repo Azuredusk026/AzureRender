@@ -1,4 +1,5 @@
 #include "rhi/NullRhi.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
@@ -509,6 +510,70 @@ void verifyMultiplyCompositeRecording(const std::filesystem::path& shaderDirecto
     rhi.destroyRenderPass(context.sceneRenderPass);
 }
 
+void checkShaderLifetimes(const NullRhi& rhi) {
+    std::set<std::string> live;
+    for (const auto& call : rhi.calls) {
+        if (call.name == "createShaderModule") {
+            live.insert(call.detail.substr(0, call.detail.find(' ')));
+        } else if (call.name == "destroyShaderModule" && !live.erase(call.detail)) {
+            throw std::runtime_error("Shader was not owned or was destroyed twice: " + call.detail);
+        }
+    }
+    if (!live.empty()) throw std::runtime_error("Unreleased shader module: " + *live.begin());
+}
+
+void verifyFullscreenPipelines(const std::filesystem::path& directory) {
+    using azurerender::FullscreenTriangle;
+    NullRhi rhi;
+    {
+        const FullscreenTriangle triangle(rhi, directory);
+        auto target = FullscreenTriangle::target(VK_NULL_HANDLE, VK_NULL_HANDLE);
+        if (target.depthTest || target.depthWrite || target.alphaBlend || target.cullMode != VK_CULL_MODE_NONE)
+            throw std::runtime_error("Unexpected fullscreen triangle defaults");
+        target.colorWriteMasks = {0xf, 0xf};
+        bool rejected = false;
+        try {
+            static_cast<void>(triangle.create("view_resolve.frag.spv", target));
+        } catch (const std::invalid_argument&) {
+            rejected = true;
+        }
+        if (!rejected || countCalls(rhi.calls, "destroyShaderModule") != 1)
+            throw std::runtime_error("Pipeline rejection must release just the fragment shader");
+        target.colorWriteMasks.clear();
+        rhi.destroyPipeline(triangle.create("view_resolve.frag.spv", target));
+        if (countCalls(rhi.calls, "createShaderModule") != 3)
+            throw std::runtime_error("A second pipeline must reuse the vertex module");
+    }
+    checkShaderLifetimes(rhi);
+}
+
+void verifyPartialPipelineLoad(const std::filesystem::path& directory, int failAfter) {
+    NullRhi rhi;
+    RenderSettings settings{};
+    RenderContext context{};
+    context.rhi = &rhi;
+    context.allocator = &rhi.allocator();
+    context.renderSettings = &settings;
+    context.shaderDirectory = directory.u8string();
+    context.renderExtent = {1280, 720};
+    context.rgba16fStorageImage = false;
+    azurerender::BlackholeSceneRenderer renderer;
+    rhi.shaderModuleFailureAfter = failAfter;
+    bool failed = false;
+    try {
+        renderer.onLoad(context);
+    } catch (const std::runtime_error& error) {
+        failed = std::string(error.what()) == "Injected shader module creation failure";
+    }
+    renderer.onUnload(context);
+    if (!failed || countCalls(rhi.calls, "createShaderModule") != static_cast<std::size_t>(failAfter))
+        throw std::runtime_error("Expected the chosen shader creation to fail");
+    checkShaderLifetimes(rhi);
+    const auto stats = rhi.allocator().statistics();
+    if (stats.liveBuffers || stats.liveImages)
+        throw std::runtime_error("Failed renderer load retained GPU buffers or images");
+}
+
 }  // namespace
 
 int main(int argc,char** argv) try {
@@ -524,6 +589,8 @@ int main(int argc,char** argv) try {
     // files; dummy bytes are enough.
     const std::filesystem::path shaderDirectory=std::filesystem::u8path(argv[1]);
 
+    verifyFullscreenPipelines(shaderDirectory);
+    for (int stage = 0; stage != 4; ++stage) verifyPartialPipelineLoad(shaderDirectory, stage);
     verifyMultiplyCompositeRecording(shaderDirectory, false);
     verifyMultiplyCompositeRecording(shaderDirectory, true);
 
@@ -596,6 +663,7 @@ int main(int argc,char** argv) try {
         if (blackholeCounters.drawCalls != 3 || blackholeCounters.pipelineBinds != 3
             || blackholeCounters.descriptorSetBinds != 3) return 5;
         renderer.onUnload(context);
+        checkShaderLifetimes(rhi);
     }
 
     const std::vector<RecordedCall> legacy = runFrame(false, shaderDirectory);

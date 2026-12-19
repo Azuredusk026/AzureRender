@@ -1,7 +1,7 @@
 #include "render/ScreenEffectGpu.hpp"
 
 #include "render/ScreenEffectTexture.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 
 #include <algorithm>
 
@@ -11,7 +11,6 @@ ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkForm
                                 std::uint32_t frames, VkSampler screenSampler, const std::filesystem::path& shader,
                                 std::initializer_list<ScreenEffectTexture> textures, bool blendExternalInput)
     : backend_(backend), textures_(backend.allocator(), backend), screenSampler_(screenSampler), inputs_(frames) {
-    VkShaderModule vertex{}, fragment{};
     try {
         std::vector<SampledTextureBinding> boundTextures;
         for (const auto& texture : textures) {
@@ -45,26 +44,14 @@ ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkForm
         }
         constexpr rhi::PushConstantRangeDesc range{stage, 12 * sizeof(float)};
         layout_ = backend_.createPipelineLayout(descriptors_, &range);
-        vertex = backend_.createShaderModule(readBinaryFile((shader.parent_path() / "fullscreen_triangle.vert.spv").u8string()));
-        fragment = backend_.createShaderModule(readBinaryFile(shader.u8string()));
-        rhi::GraphicsPipelineDesc description;
-        description.vertexShader = vertex;
-        description.fragmentShader = fragment;
-        description.layout = layout_;
-        description.renderPass = target;
-        description.colorAttachmentCount = 1;
-        description.depthTest = description.depthWrite = false;
-        description.cullMode = VK_CULL_MODE_NONE;
-        description.alphaBlend = blendExternalInput;
-        pipeline_ = backend_.createGraphicsPipeline(description);
+        const FullscreenTriangle triangle(backend_, shader.parent_path());
+        auto desc = triangle.target(layout_, target);
+        desc.alphaBlend = blendExternalInput;
+        pipeline_ = triangle.create(shader.filename(), desc);
     } catch (...) {
-        if (vertex) backend_.destroyShaderModule(vertex);
-        if (fragment) backend_.destroyShaderModule(fragment);
         release();
         throw;
     }
-    backend_.destroyShaderModule(vertex);
-    backend_.destroyShaderModule(fragment);
 }
 
 ScreenEffectGpu::~ScreenEffectGpu() { release(); }

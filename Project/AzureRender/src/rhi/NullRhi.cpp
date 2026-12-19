@@ -250,6 +250,8 @@ void NullRhi::executeOneShot(
 }
 
 VkShaderModule NullRhi::createShaderModule(const std::vector<char>& code) {
+    if (shaderModuleFailureAfter >= 0 && shaderModuleFailureAfter-- == 0)
+        throw std::runtime_error("Injected shader module creation failure");
     const auto module=mint<VkShaderModule>("createShaderModule");
     if(earlyFragmentMain(code))calls.back().detail+=" earlyFragmentTests=1";
     return module;

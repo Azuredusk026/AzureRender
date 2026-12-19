@@ -1,5 +1,5 @@
 #include "TemporalReconstruction.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -47,7 +47,6 @@ TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator
     if(sharedMotion&&!sharedMotion->compatible(rhi_,extent,depthFormat,depths))
         throw std::invalid_argument("Shared motion must match the RHI, extent, depth format and ordered source views");
     bytes_=pixels*(sharedMotion?pixelBudget-MotionVectorTarget::kBytesPerPixel:pixelBudget);
-    VkShaderModule vertex=VK_NULL_HANDLE,copy=VK_NULL_HANDLE,resolve=VK_NULL_HANDLE;
     try{
         if(sharedMotion)motion_=sharedMotion;
         else {ownedMotion_=std::make_unique<MotionVectorTarget>(rhi_,allocator_,extent,depthFormat,depths);motion_=ownedMotion_.get();}
@@ -86,14 +85,19 @@ TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator
                     rhi_.writeDescriptorImage({set,8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,views_[5+previous],sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});}
                 rhi_.writeDescriptorBuffer({set,6,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,uniforms_[frame].buffer,uniforms_[frame].size});}
         }
-        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/fullscreen_triangle.vert.spv"));copy=rhi_.createShaderModule(readBinaryFile(shaders+"/temporal_copy.frag.spv"));resolve=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/temporal_display_resolve.frag.spv":"/temporal_resolve.frag.spv")));
-        for(unsigned i=0;i<2;++i){layouts_[i]=rhi_.createPipelineLayout(descriptors_[i],nullptr);
-            rhi::GraphicsPipelineDesc p;p.vertexShader=vertex;p.fragmentShader=i?resolve:copy;p.layout=layouts_[i];p.renderPass=i?resolvePass_:copyPass_;
-            p.depthTest=p.depthWrite=false;p.cullMode=VK_CULL_MODE_NONE;p.colorAttachmentCount=i?(hasDisplayMask()?4:3):1;pipelines_[i]=rhi_.createGraphicsPipeline(p);}
-        rhi_.destroyShaderModule(resolve);resolve=VK_NULL_HANDLE;rhi_.destroyShaderModule(copy);copy=VK_NULL_HANDLE;rhi_.destroyShaderModule(vertex);vertex=VK_NULL_HANDLE;
+        const FullscreenTriangle triangle(rhi_, std::filesystem::u8path(shaders));
+        layouts_[0] = rhi_.createPipelineLayout(descriptors_[0], nullptr);
+        pipelines_[0] = triangle.create("temporal_copy.frag.spv", triangle.target(layouts_[0], copyPass_));
+        layouts_[1] = rhi_.createPipelineLayout(descriptors_[1], nullptr);
+        const auto target = triangle.target(layouts_[1], resolvePass_, hasDisplayMask() ? 4 : 3);
+        const char* shader = hasDisplayMask() ? "temporal_display_resolve.frag.spv" : "temporal_resolve.frag.spv";
+        pipelines_[1] = triangle.create(shader, target);
         rhi_.executeOneShot([&](rhi::ICommandRecorder& commands){for(unsigned i=1;i<imageCount;++i){rhi::ImageBarrierDesc b;b.image=images_[i].image;
             b.newLayout=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;b.srcStageMask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;b.dstStageMask=VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;b.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;commands.imageBarrier(b);}});
-    }catch(...){if(resolve)rhi_.destroyShaderModule(resolve);if(copy)rhi_.destroyShaderModule(copy);if(vertex)rhi_.destroyShaderModule(vertex);reset();throw;}
+    } catch (...) {
+        reset();
+        throw;
+    }
 }
 TemporalReconstruction::~TemporalReconstruction(){reset();}
 void TemporalReconstruction::reset() noexcept{

@@ -9,6 +9,7 @@
 - RC3 将探索规则移入独立示例。新场景声明空系统，旧项目保留兼容行为。
 - `Project::createGame` 的调用方改用 `application::createGameProject`。
 - 自定义模板改用 `Project::createFromTemplate`，保留资源标识与导入选项。
+- RC4 统一九处全屏管线创建，修复片元模块创建失败时的句柄泄漏。
 
 ## 2026-12-20 场景画质分级
 

@@ -2,12 +2,15 @@
 #error Null RHI contract checks require active assertions.
 #endif
 #include "rhi/NullRhi.hpp"
+#include "rhi/ScopedShaderModule.hpp"
 
 #include <cassert>
 #include <cstring>
 #include <cstdio>
 #include <string>
 #include <stdexcept>
+#include <type_traits>
+#include <utility>
 
 #ifdef _WIN32
 #include <crtdbg.h>
@@ -36,6 +39,21 @@ std::size_t countCalls(
 }  // namespace
 
 int main() {
+    {
+        using azurerender::rhi::ScopedShaderModule;
+        static_assert(!std::is_copy_constructible_v<ScopedShaderModule>);
+        static_assert(std::is_nothrow_move_constructible_v<ScopedShaderModule>);
+        NullRhi backend;
+        {
+            ScopedShaderModule original(backend, {});
+            const auto handle = original.get();
+            ScopedShaderModule owner(std::move(original));
+            assert(!original.get() && owner.get() == handle);
+            assert(countCalls(backend.calls, "destroyShaderModule") == 0);
+        }
+        assert(countCalls(backend.calls, "destroyShaderModule") == 1);
+        assert(backend.calls.front().detail == backend.calls.back().detail);
+    }
     {
         NullRhi backend;
         assert(backend.supportsStorageImage(VK_FORMAT_R32_SFLOAT));

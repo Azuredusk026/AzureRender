@@ -1,38 +1,10 @@
 #include "SpatialAntiAliasing.hpp"
 #include "RenderGraph.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include <array>
 #include <filesystem>
 
 namespace azurerender {
-namespace {
-VkPipeline makePipeline(rhi::IRhi& backend,const std::string& shaders,const char* shader,
-                        VkRenderPass pass,VkPipelineLayout layout) {
-    VkPipeline pipeline=VK_NULL_HANDLE;
-    VkShaderModule vertex=VK_NULL_HANDLE,fragment=VK_NULL_HANDLE;
-    try {
-        vertex=backend.createShaderModule(readBinaryFile((std::filesystem::u8path(shaders)/"fullscreen_triangle.vert.spv").u8string()));
-        fragment=backend.createShaderModule(readBinaryFile((std::filesystem::u8path(shaders)/shader).u8string()));
-        rhi::GraphicsPipelineDesc desc;
-        desc.vertexShader=vertex;
-        desc.fragmentShader=fragment;
-        desc.cullMode=VK_CULL_MODE_NONE;
-        desc.depthTest=desc.depthWrite=false;
-        desc.colorAttachmentCount=1;
-        desc.renderPass=pass;
-        desc.layout=layout;
-        pipeline=backend.createGraphicsPipeline(desc);
-    } catch (...) {
-        if (vertex) backend.destroyShaderModule(vertex);
-        if (fragment) backend.destroyShaderModule(fragment);
-        throw;
-    }
-    backend.destroyShaderModule(vertex);
-    backend.destroyShaderModule(fragment);
-    return pipeline;
-}
-}
-
 SpatialAntiAliasing::SpatialAntiAliasing(rhi::IRhi& backend,VkExtent2D extent,
     const std::string& shaders,VkRenderPass outputPass,VkExtent2D output,bool ssaa)
     : SpatialAntiAliasing(backend,extent,shaders,outputPass,Program::Native,ssaa) {
@@ -47,7 +19,8 @@ SpatialAntiAliasing::SpatialAntiAliasing(rhi::IRhi& backend,VkExtent2D extent,
     // Each swapchain image owns its own intermediates through submission retirement.
     sharpen_.reset(new SpatialAntiAliasing(backend,output,shaders,outputPass,Program::Rcas,false));
     filtered_.reset(new SpatialAntiAliasing(backend,input,shaders,sharpen_->inputPass(),Program::Easu,false));
-    prefilter_=makePipeline(backend,shaders,"spatial_antialiasing.frag.spv",filtered_->inputPass(),layout_);
+    const FullscreenTriangle triangle(backend, std::filesystem::u8path(shaders));
+    prefilter_ = triangle.create("spatial_antialiasing.frag.spv", triangle.target(layout_, filtered_->inputPass()));
 }
 SpatialAntiAliasing::SpatialAntiAliasing(rhi::IRhi& backend,VkExtent2D extent,
     const std::string& shaders,VkRenderPass outputPass,Program program,bool ssaa)
@@ -72,7 +45,8 @@ SpatialAntiAliasing::SpatialAntiAliasing(rhi::IRhi& backend,VkExtent2D extent,
         set_=backend_.allocateDescriptorSets(pool_,setLayout_,1).at(0);
         backend_.writeDescriptorImage({set_,0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,view_,sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,16};layout_=backend_.createPipelineLayout(setLayout_,&push);
-        pipeline_=makePipeline(backend,shaders,shader,outputPass,layout_);
+        const FullscreenTriangle triangle(backend, std::filesystem::u8path(shaders));
+        pipeline_ = triangle.create(shader, triangle.target(layout_, outputPass));
     }catch(...){release();throw;}
 }
 SpatialAntiAliasing::~SpatialAntiAliasing(){release();}

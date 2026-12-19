@@ -1,6 +1,7 @@
 #include "scenes/BlackholeSceneRenderer.hpp"
 
 #include "render/RenderMath.hpp"
+#include "render/FullscreenTriangle.hpp"
 #include "resources/BinaryFile.hpp"
 #include "render/ComputePass.hpp"
 #include "render/RenderSettings.hpp"
@@ -15,6 +16,7 @@
 #include <ostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 using namespace azurerender::internal;
 
@@ -141,9 +143,7 @@ void BlackholeSceneRenderer::onLoad(const RenderContext& context) {
     updateTaaUniform();
 
     transitionInitialLayouts();
-    createGraphicsPipeline(context);
-    createTaaPipeline(context);
-    createCompositePipeline(context);
+    createGraphicsPipelines(context);
 
     // Bind one per-frame uniform buffer per per-frame descriptor set.
     for (std::size_t frame = 0; frame < kMaxFramesInFlight; ++frame) {
@@ -221,9 +221,7 @@ void BlackholeSceneRenderer::onSwapchainRecreate(
     }
     transitionInitialLayouts();
     updateTemporalDescriptorSets();
-    createGraphicsPipeline(context);
-    createTaaPipeline(context);
-    createCompositePipeline(context);
+    createGraphicsPipelines(context);
     invalidateHistory();
     RuntimeDiagnostics::instance().print(
         "blackhole", "Blackhole history reset after recreate: "
@@ -698,48 +696,23 @@ void BlackholeSceneRenderer::createEnvironmentTexture() {
     environment_.sampler = rhi_->createSampler(samplerDesc);
 }
 
-VkPipeline BlackholeSceneRenderer::createFullscreenPipeline(
-    const std::string& fragmentShader,
-    const VkPipelineLayout layout,
-    const VkRenderPass renderPass,
-    const std::uint32_t colorAttachmentCount) {
-    const auto vertexCode =
-        azurerender::readBinaryFile(shaderDirectory_ + "/fullscreen_triangle.vert.spv");
-    const auto fragmentCode =
-        azurerender::readBinaryFile(shaderDirectory_ + "/" + fragmentShader + ".spv");
-    const VkShaderModule vertexModule = rhi_->createShaderModule(vertexCode);
-    const VkShaderModule fragmentModule = rhi_->createShaderModule(fragmentCode);
-    rhi::GraphicsPipelineDesc desc{};
-    desc.vertexShader = vertexModule;
-    desc.fragmentShader = fragmentModule;
-    desc.cullMode = VK_CULL_MODE_NONE;
-    desc.depthTest = false;
-    desc.depthWrite = false;
-    desc.colorAttachmentCount = colorAttachmentCount;
-    if(colorAttachmentCount>2){desc.colorWriteMasks.assign(colorAttachmentCount,0xf);desc.colorWriteMasks[2]=0;}
-    desc.renderPass = renderPass;
-    desc.layout = layout;
-    VkPipeline pipeline = VK_NULL_HANDLE;
-    try {
-        pipeline = rhi_->createGraphicsPipeline(desc);
-    } catch (...) {
-        rhi_->destroyShaderModule(fragmentModule);
-        rhi_->destroyShaderModule(vertexModule);
-        throw;
-    }
-    rhi_->destroyShaderModule(fragmentModule);
-    rhi_->destroyShaderModule(vertexModule);
-    return pipeline;
-}
-
-void BlackholeSceneRenderer::createGraphicsPipeline(
-    const RenderContext& context) {
-    (void)context;
+void BlackholeSceneRenderer::createGraphicsPipelines(const RenderContext& context) {
+    const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(shaderDirectory_));
     pipelineLayout_ = rhi_->createPipelineLayout(descriptorSetLayout_, nullptr);
-    pipeline_ = createFullscreenPipeline(
-        "blackhole.frag",
-        pipelineLayout_,
-        traceRenderPass_);
+    pipeline_ = triangle.create("blackhole.frag.spv", triangle.target(pipelineLayout_, traceRenderPass_));
+
+    taaPipelineLayout_ = rhi_->createPipelineLayout(taaDescriptorSetLayout_, nullptr);
+    const auto* taa = computeBloomEnabled_ ? "blackhole_taa_compute.frag.spv" : "blackhole_taa.frag.spv";
+    taaPipeline_ = triangle.create(taa, triangle.target(taaPipelineLayout_, traceRenderPass_));
+
+    compositePipelineLayout_ = rhi_->createPipelineLayout(compositeDescriptorSetLayout_, nullptr);
+    const auto colors = sceneColorAttachmentCount(context);
+    auto composite = triangle.target(compositePipelineLayout_, context.sceneRenderPass, colors);
+    if (colors > 2) {
+        composite.colorWriteMasks.assign(colors, 0xf);
+        composite.colorWriteMasks[2] = 0;
+    }
+    compositePipeline_ = triangle.create("blackhole_composite.frag.spv", std::move(composite));
 }
 
 void BlackholeSceneRenderer::createTraceResources(
@@ -940,8 +913,7 @@ void BlackholeSceneRenderer::createBloomPipelines() {
     }
     const auto downsampleCode = azurerender::readBinaryFile(
         shaderDirectory_ + "/bloom_downsample.comp.spv");
-    const VkShaderModule downsampleShader =
-        rhi_->createShaderModule(downsampleCode);
+    const rhi::ScopedShaderModule downsampleShader(*rhi_, downsampleCode);
     const rhi::PushConstantRangeDesc pushRange{
         VK_SHADER_STAGE_COMPUTE_BIT,
         sizeof(BloomPushConstants),
@@ -949,17 +921,15 @@ void BlackholeSceneRenderer::createBloomPipelines() {
     bloomDownsamplePipelineLayout_ = rhi_->createPipelineLayout(
         bloomDownsampleSetLayout_, &pushRange);
     bloomDownsamplePipeline_ = rhi_->createComputePipeline(
-        {downsampleShader, bloomDownsamplePipelineLayout_});
-    rhi_->destroyShaderModule(downsampleShader);
+        {downsampleShader.get(), bloomDownsamplePipelineLayout_});
 
     const auto compositeCode = azurerender::readBinaryFile(
         shaderDirectory_ + "/bloom_composite.comp.spv");
-    const VkShaderModule compositeShader = rhi_->createShaderModule(compositeCode);
+    const rhi::ScopedShaderModule compositeShader(*rhi_, compositeCode);
     bloomCompositePipelineLayout_ = rhi_->createPipelineLayout(
         bloomCompositeSetLayout_, nullptr);
     bloomCompositePipeline_ = rhi_->createComputePipeline(
-        {compositeShader, bloomCompositePipelineLayout_});
-    rhi_->destroyShaderModule(compositeShader);
+        {compositeShader.get(), bloomCompositePipelineLayout_});
 }
 
 void BlackholeSceneRenderer::recordBloom(const RenderContext& context) {
@@ -1047,29 +1017,6 @@ void BlackholeSceneRenderer::updateTemporalDescriptorSets() {
         compositeWrite.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         rhi_->writeDescriptorImage(compositeWrite);
     }
-}
-
-void BlackholeSceneRenderer::createTaaPipeline(const RenderContext& context) {
-    (void)context;
-    taaPipelineLayout_ =
-        rhi_->createPipelineLayout(taaDescriptorSetLayout_, nullptr);
-    taaPipeline_ = createFullscreenPipeline(
-        computeBloomEnabled_
-            ? "blackhole_taa_compute.frag"
-            : "blackhole_taa.frag",
-        taaPipelineLayout_,
-        traceRenderPass_);
-}
-
-void BlackholeSceneRenderer::createCompositePipeline(
-    const RenderContext& context) {
-    compositePipelineLayout_ =
-        rhi_->createPipelineLayout(compositeDescriptorSetLayout_, nullptr);
-    compositePipeline_ = createFullscreenPipeline(
-        "blackhole_composite.frag",
-        compositePipelineLayout_,
-        context.sceneRenderPass,
-        sceneColorAttachmentCount(context));
 }
 
 void BlackholeSceneRenderer::destroySizeDependentResources() {

@@ -1,17 +1,9 @@
 #include "RenderViewOutput.hpp"
-#include <fstream>
+#include "render/FullscreenTriangle.hpp"
 #include <stdexcept>
 namespace azurerender {
-namespace {
-std::vector<char> load(const std::filesystem::path& path){
-    std::ifstream file(path,std::ios::binary);
-    if(!file)throw std::runtime_error("View resolve shader unavailable: "+path.u8string());
-    return {std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
-}
-}
 RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,VkSampler sampler,ViewColorTransfer transfer,VkImageView displayMask,std::array<VkImageView,2> displayHistory)
     :context_(context),transfer_(transfer),displayMaskEnabled_(displayMask!=VK_NULL_HANDLE){
-    VkShaderModule vertex=VK_NULL_HANDLE,fragment=VK_NULL_HANDLE;
     auto& rhi=*context.rhi;
     try{
         const auto extent=context.swapchainExtent;
@@ -40,14 +32,12 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         for(unsigned i=0;i<2;++i)rhi.writeDescriptorImage({set_,3+i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             displayHistory[i]?displayHistory[i]:displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,96};layout_=rhi.createPipelineLayout(setLayout_,&push);
-        vertex=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"fullscreen_triangle.vert.spv"));
-        fragment=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"view_resolve.frag.spv"));
-        rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=vertex;pipeline.fragmentShader=fragment;
-        pipeline.cullMode=VK_CULL_MODE_NONE;pipeline.depthTest=false;pipeline.depthWrite=false;
-        pipeline.colorAttachmentCount=1;pipeline.renderPass=spatial_->inputPass();pipeline.layout=layout_;
-        pipeline_=rhi.createGraphicsPipeline(pipeline);
-        rhi.destroyShaderModule(vertex);vertex=VK_NULL_HANDLE;rhi.destroyShaderModule(fragment);fragment=VK_NULL_HANDLE;
-    }catch(...){if(vertex)rhi.destroyShaderModule(vertex);if(fragment)rhi.destroyShaderModule(fragment);destroy();throw;}
+        const FullscreenTriangle triangle(rhi, std::filesystem::u8path(context.shaderDirectory));
+        pipeline_ = triangle.create("view_resolve.frag.spv", triangle.target(layout_, spatial_->inputPass()));
+    } catch (...) {
+        destroy();
+        throw;
+    }
 }
 RenderViewOutput::~RenderViewOutput(){destroy();}
 void RenderViewOutput::destroy() noexcept{

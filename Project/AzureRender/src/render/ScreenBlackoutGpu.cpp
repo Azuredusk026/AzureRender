@@ -1,7 +1,7 @@
 #include "render/ScreenBlackoutGpu.hpp"
 
 #include "render/ScreenEffectTexture.hpp"
-#include "resources/BinaryFile.hpp"
+#include "render/FullscreenTriangle.hpp"
 
 #include <array>
 #include <stdexcept>
@@ -13,7 +13,6 @@ ScreenBlackoutGpu::ScreenBlackoutGpu(rhi::IRhi& backend, VkRenderPass target, st
                                      const std::filesystem::path& timeline, bool precedingRampRow)
     : backend_(backend), textures_(backend.allocator(), backend), rampPath_(ramp), timelinePath_(timeline),
       precedingRampRow_(precedingRampRow), opaque_(frames) {
-    VkShaderModule vertex{}, fragment{};
     try {
         const auto rampSampler = loadScreenEffectTexture(backend_, textures_, rampPath_, {32, 32}, VK_FILTER_NEAREST);
         const auto timeSampler = loadScreenEffectTexture(backend_, textures_, timelinePath_, {64, 1}, VK_FILTER_LINEAR);
@@ -31,26 +30,14 @@ ScreenBlackoutGpu::ScreenBlackoutGpu(rhi::IRhi& backend, VkRenderPass target, st
         }
         constexpr rhi::PushConstantRangeDesc range{stage, 12 * sizeof(float)};
         layout_ = backend_.createPipelineLayout(descriptors_, &range);
-        vertex = backend_.createShaderModule(readBinaryFile((shaders / "fullscreen_triangle.vert.spv").u8string()));
-        fragment = backend_.createShaderModule(readBinaryFile((shaders / "opening_blackout.frag.spv").u8string()));
-        rhi::GraphicsPipelineDesc description;
-        description.vertexShader = vertex;
-        description.fragmentShader = fragment;
-        description.layout = layout_;
-        description.renderPass = target;
-        description.colorAttachmentCount = 1;
-        description.depthTest = description.depthWrite = false;
-        description.cullMode = VK_CULL_MODE_NONE;
-        description.alphaBlend = true;
-        pipeline_ = backend_.createGraphicsPipeline(description);
+        const FullscreenTriangle triangle(backend_, shaders);
+        auto desc = triangle.target(layout_, target);
+        desc.alphaBlend = true;
+        pipeline_ = triangle.create("opening_blackout.frag.spv", desc);
     } catch (...) {
-        if (vertex) backend_.destroyShaderModule(vertex);
-        if (fragment) backend_.destroyShaderModule(fragment);
         release();
         throw;
     }
-    backend_.destroyShaderModule(vertex);
-    backend_.destroyShaderModule(fragment);
 }
 
 ScreenBlackoutGpu::~ScreenBlackoutGpu() { release(); }

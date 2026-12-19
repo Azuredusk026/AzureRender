@@ -168,20 +168,12 @@ private:
     void recordBloom(const RenderContext& context);
     void transitionInitialLayouts();
     void updateTemporalDescriptorSets();
-    void createTaaPipeline(const RenderContext& context);
-    void createCompositePipeline(const RenderContext& context);
-    void createGraphicsPipeline(const RenderContext& context);
+    void createGraphicsPipelines(const RenderContext& context);
     void destroySizeDependentResources();
     void destroyResources();
     void invalidateHistory();
     void updateUniformBuffer();
     void updateTaaUniform();
-
-    VkPipeline createFullscreenPipeline(
-        const std::string& fragmentShader,
-        VkPipelineLayout layout,
-        VkRenderPass renderPass,
-        std::uint32_t colorAttachmentCount = 1);
 };
 
 }  // namespace azurerender

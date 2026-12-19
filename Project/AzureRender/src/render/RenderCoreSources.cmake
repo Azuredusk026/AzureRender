@@ -8,6 +8,7 @@ add_library(AzureRenderCore STATIC
     src/render/ReferenceDepth.cpp
     src/render/ColorGradingLut.cpp
     src/render/ColorGradingLutGpu.cpp
+    src/render/FullscreenTriangle.cpp
     src/render/ScreenBlackoutGpu.cpp
     src/render/ScreenEffectGpu.cpp
     src/render/ReflectionSpatialFilter.cpp

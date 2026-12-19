@@ -2,6 +2,8 @@
 #include "animation/ExpressionPose.hpp"
 #include "PathTracingSceneRenderer.hpp"
 #include "render/CameraProjection.hpp"
+#include "render/FullscreenTriangle.hpp"
+#include <utility>
 #include "assets/MaterialData.hpp"
 #include "resources/BinaryFile.hpp"
 #include "render/LinearMath.hpp"
@@ -82,13 +84,19 @@ void PathTracingSceneRenderer::onLoad(const RenderContext& c){
  pool_=rhi_->createDescriptorPool({{{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,c.maxFramesInFlight},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,c.maxFramesInFlight*7},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,c.maxFramesInFlight}},c.maxFramesInFlight});
  sets_=rhi_->allocateDescriptorSets(pool_,setLayout_,c.maxFramesInFlight);slots_.resize(c.maxFramesInFlight);
  layout_=rhi_->createPipelineLayout(setLayout_,nullptr);
- const auto module=[&](const char* file){return rhi_->createShaderModule(readBinaryFile(c.shaderDirectory+"/"+file));};
- auto cs=module("pathtracing.comp.spv");try{compute_=rhi_->createComputePipeline({cs,layout_});}catch(...){rhi_->destroyShaderModule(cs);throw;}rhi_->destroyShaderModule(cs);
- auto vs=module("fullscreen_triangle.vert.spv"),fs=module("pathtracing.frag.spv");
- rhi::GraphicsPipelineDesc desc{};desc.vertexShader=vs;desc.fragmentShader=fs;desc.cullMode=VK_CULL_MODE_NONE;desc.depthTest=true;desc.depthWrite=true;desc.depthCompare=VK_COMPARE_OP_LESS_OR_EQUAL;desc.colorAttachmentCount=sceneColorAttachmentCount(c);desc.renderPass=c.sceneRenderPass;desc.layout=layout_;
- if(c.displayMaskEnabled){desc.colorWriteMasks.assign(desc.colorAttachmentCount,0xf);desc.colorWriteMasks[2]=0;}
- try{display_=rhi_->createGraphicsPipeline(desc);}catch(...){rhi_->destroyShaderModule(vs);rhi_->destroyShaderModule(fs);throw;}
- rhi_->destroyShaderModule(vs);rhi_->destroyShaderModule(fs);
+ {
+    const rhi::ScopedShaderModule compute(*rhi_, readBinaryFile(c.shaderDirectory + "/pathtracing.comp.spv"));
+    compute_ = rhi_->createComputePipeline({compute.get(), layout_});
+    const FullscreenTriangle triangle(*rhi_, std::filesystem::u8path(c.shaderDirectory));
+    auto display = triangle.target(layout_, c.sceneRenderPass, sceneColorAttachmentCount(c));
+    display.depthTest = display.depthWrite = true;
+    display.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
+    if (c.displayMaskEnabled) {
+        display.colorWriteMasks.assign(display.colorAttachmentCount, 0xf);
+        display.colorWriteMasks[2] = 0;
+    }
+    display_ = triangle.create("pathtracing.frag.spv", std::move(display));
+ }
  allocateHistory(c);
  for(auto set:sets_){rhi_->writeDescriptorImage({set,7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,environmentView_,environmentSampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});rhi_->writeDescriptorBuffer({set,3,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,materials_.buffer,materials_.size});rhi_->writeDescriptorBuffer({set,4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,pixels_.buffer,pixels_.size});}
  }catch(...){onUnload(c);throw;}

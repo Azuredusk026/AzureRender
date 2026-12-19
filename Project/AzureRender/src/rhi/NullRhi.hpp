@@ -63,6 +63,8 @@ private:
 class NullRhi final : public IRhi {
 public:
     std::vector<RecordedCall> calls;
+    // Fail once after N successful module creations. A negative value disables injection.
+    int shaderModuleFailureAfter = -1;
     struct ImageUpload {unsigned width,height,levels;std::vector<std::uint8_t> pixels;unsigned depth=1;};
     bool collectImageUploads=false;
     std::vector<ImageUpload> imageUploads;
