@@ -5,6 +5,7 @@
 #include <gdiplus.h>
 
 #include "Demo.hpp"
+#include "Results.hpp"
 
 #include <algorithm>
 #include <array>
@@ -33,13 +34,8 @@ constexpr const wchar_t* hints[] = {
     L"核对两次运行的设备、参数、时间和文件摘要。"
 };
 
-wstring wide(const std::string& s) {
-    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
-    wstring t(n, 0);
-    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), t.data(), n);
-    return t;
-}
-
+using demo::Results;
+using demo::wide;
 struct State {
     int path = 0, frame = 0, view = 0, step = 0;
     bool outline = false, playing = true, compare = false;
@@ -99,6 +95,7 @@ struct Hit {
 struct App {
     HWND window{};
     State state;
+    Results report;
     Gallery gallery;
     wstring error;
     float scale = 1, dx = 0, dy = 0;
@@ -120,6 +117,7 @@ struct App {
                 candidate.load(next);
                 gallery = std::move(candidate);
             }
+            if (next.step >= 3) report.load();
             state = next;
             error.clear();
         } catch (const std::exception& e) {
@@ -151,11 +149,22 @@ struct App {
         if (k == VK_ESCAPE) {
             if (!error.empty()) error.clear();
             else if (details) details = false;
-            else if (n.step >= 3) { n.step = n.compare ? 2 : 1; apply(n); }
+            else if (n.step >= 3) { n.step = n.step == 4 ? 3 : n.compare ? 2 : 1; apply(n); }
             else if (zoom) zoom = false;
             else if (n.compare) { n.compare = false; n.step = 1; apply(n); }
             else if (fullscreen) toggleScreen();
             refresh();
+            return;
+        }
+        if (n.step >= 3 && (k == 'T' || k == 'G' || k == 'P' || k == 'N' || k >= 2000)) {
+            if (k >= 2000) {
+                report.point = k-2000;
+                n.step = 4;
+            } else {
+                report.cycle(k);
+                if (k != 'N') n.step = 3;
+            }
+            apply(n);
             return;
         }
         if (k == VK_LEFT || k == VK_RIGHT)
@@ -297,6 +306,91 @@ struct Canvas {
     }
 };
 
+wstring number(double v, int digits = 4) {
+    std::wostringstream ss;
+    ss << std::fixed << std::setprecision(digits) << v;
+    return ss.str();
+}
+
+void chart(Canvas& c, Results& data, bool detail) {
+    c.box(28,94,1384,630,panel,12);
+    if (data.sets.empty()) {
+        c.text(data.invalid ? L"记录缺失或摘要不符" : L"Flight Helmet   /   待采集",
+               28,345,1384,68,32,ink,true,StringAlignmentCenter);
+        c.text(data.invalid ? L"已停止显示。请重新审计并导出结果。" : L"暂无已核验的同负载记录",
+               28,413,1384,48,20,muted,false,StringAlignmentCenter);
+        return;
+    }
+    auto& s = data.sets[data.selected];
+    auto& p = s.points[data.point];
+    Bitmap img(s.scene == L"过程球体" ? L"results/sphere.png" :
+               s.group == L"A" || s.group == L"AB" ? L"results/A.png" : L"results/C.png");
+    c.g.DrawImage(&img,46,108,152,86);
+    c.text(L"场景示意",46,194,152,26,14,muted,false,StringAlignmentCenter);
+    c.text(s.scene+L"    /    "+s.device,216,110,906,45,25,ink,true);
+    c.text(s.batch+L"    ·    "+s.size+L"    ·    "+s.group,216,156,906,45,19,muted);
+    c.button('T',L"T   切换设备与批次",1154,112,234,46);
+    c.button('G',L"G   切换尺寸与组别",1154,168,234,46);
+    c.box(52,227,1336,1,edge);
+    auto compare = s.baseline+L"   −   "+s.variant;
+    c.text(compare,54,239,703,46,24,blue,true);
+    c.button('P',L"P   切换对照",966,239,194,43);
+    c.button('N',L"N   下一个配对点",1171,239,217,43);
+    if (detail) {
+        auto card = [&](float x, const Results::Run& r, const wstring& name) {
+            c.box(x,302,656,316,ground,10);
+            x += 18;
+            c.text(name+L"   /   "+r.id,x,313,610,34,18,ink,true);
+            c.text(number(r.mean,6)+L" ms    ·    "+r.count+L" 帧    ·    顺序 "+r.position,
+                   x,353,610,41,22,gold,true);
+            c.text(L"驱动 "+r.driver+L"    ·    区组 "+p.block,x,405,616,32,18,muted);
+            c.text(r.before+L"   →   "+r.after,x,439,616,32,18,muted);
+            c.text(L"前五帧  /  ms     "+r.frames,x,475,616,32,17);
+            c.text(L"raw/   ·   SHA-256   ·   .json",x,514,616,30,16,blue,true);
+            c.text(r.sha,x,548,616,49,15,ink,false,StringAlignmentNear,true);
+        };
+        card(52,p.a,s.baseline);
+        card(732,p.b,s.variant);
+        c.text(L"差值  "+number(p.delta(),6)+L" ms      相对基线  "+number(100*p.delta()/p.a.mean,2)
+               +L"%      占 60 Hz 帧预算  "+number(p.delta()*6,2)+L"%",56,642,1040,54,22,ink,true);
+        c.button(App::chapter+3,L"返回配对图",1171,642,217,48,true);
+        return;
+    }
+    auto bounds = std::minmax_element(s.points.begin(),s.points.end(),
+                    [](auto& a, auto& b){return a.delta()<b.delta();});
+    auto low = bounds.first->delta(), high = bounds.second->delta();
+    double extent = std::max({std::abs(low),std::abs(high),.001});
+    c.text(L"GPU 时间差  /  ms",56,300,300,35,17,muted);
+    c.text(L"每点为一个区组    ·    单击查看两次运行",371,300,535,35,17,muted,false,StringAlignmentFar);
+    for (int i = -1; i <= 1; ++i) {
+        const float y = 471.f - i*112;
+        c.text(i ? number(i*extent) : L"0",45,y-18,90,36,16,i ? muted : ink,false,StringAlignmentFar);
+        c.box(148,y,765,i ? 1.f : 2.f,i ? edge : blue);
+    }
+    const size_t start = data.point/10*10, count = std::min<size_t>(10,s.points.size()-start);
+    for (size_t i = 0; i < count; ++i) {
+        auto& item = s.points[start+i];
+        float x = 148.f+(float(i)+.5f)*765/float(count);
+        float y = 471.f-112.f*float(item.delta()/extent);
+        bool on = start+i == data.point;
+        UINT key = 2000+UINT(start+i);
+        if (on || c.app.hover == key) c.box(x-15,y-15,30,30,active,15);
+        c.box(x-8,y-8,16,16,on ? gold : blue,8);
+        c.text(item.block,x-32,603,64,32,16,on ? gold : muted,true,StringAlignmentCenter);
+        c.app.hits.push_back({{x-29,337,58,304},key});
+    }
+    c.text(L"区组",56,603,84,32,16,muted);
+    c.box(966,302,422,324,ground,10);
+    c.text(L"区组 "+p.block+L"    /    n = "+to_wstring(s.points.size()),986,321,381,38,19,muted,true);
+    c.text(number(p.delta())+L" ms",986,364,381,59,36,gold,true);
+    c.text(L"范围    "+number(low)+L" 至 "+number(high),986,438,381,42,18);
+    c.text(L"参考漂移    "+s.drift,986,482,381,42,18);
+    c.button(App::chapter+4,L"展开原始记录   →",986,551,381,50,true);
+    c.text(s.scene == L"过程球体" ? L"历史球体负载，仅作漂移诊断。头盔测量独立分组。" :
+           L"配对点比较同一批次和分辨率，仅适用于当前设备与负载。",
+           54,650,1322,42,18,muted);
+}
+
 void App::draw(Graphics& g) {
     Canvas c{g,*this};
     const auto& s = state;
@@ -308,17 +402,16 @@ void App::draw(Graphics& g) {
     c.text(L"AzureRender",74,15,205,48,28,ink,true);
     c.text(L"角色描边与渲染成本",288,20,235,42,21,muted);
     c.button('I',L"I   参数",538,21,94,40,details);
-    c.text(wide(demo::gpu()),644,20,401,42,17,muted,false,StringAlignmentFar);
+    c.text(results ? L"配对证据   /   离线浏览" : wide(demo::gpu()),644,20,401,42,17,muted,false,StringAlignmentFar);
     c.box(1065,23,191,36,active,18);
     const bool ready = !gallery.images[0].frame.rgba.empty();
-    c.text(results ? L"实验结果" : !ready ? L"预览不可用" : L"Vulkan  ·  实时预览",
+    c.text(results ? report.sets.empty() ? L"实验结果" : report.sets[report.selected].source
+                   : !ready ? L"预览不可用" : L"Vulkan  ·  实时预览",
            1065,23,191,36,17,ink,true,StringAlignmentCenter);
     c.button(VK_F11,fullscreen ? L"退出全屏  F11" : L"全屏  F11",1274,21,138,40);
     c.box(28,78,1384,1,edge);
     if (results) {
-        c.box(28,94,1384,630,panel,12);
-        c.text(L"Flight Helmet   /   待采集",28,345,1384,68,32,ink,true,StringAlignmentCenter);
-        c.text(L"暂无已核验的同负载记录",28,413,1384,48,20,muted,false,StringAlignmentCenter);
+        chart(c,report,s.step == 4);
     } else {
         if (s.compare) {
             for (int i = 0; i < 4; ++i) {

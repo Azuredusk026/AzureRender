@@ -1,0 +1,6586 @@
+{
+  "batch": "rtx-helmet-01",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "drift": 0.0014635902417748147,
+  "references": [
+    0.371563328,
+    0.371021728,
+    0.371074848
+  ],
+  "pairs": [
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-2",
+      "right": "001-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 7.017600000003288e-05,
+      "percent": 0.02165658774538358,
+      "budget60Percent": 0.00042105600000019727,
+      "varianceDelta": 2.0219943089329345e-05
+    },
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-2",
+      "right": "001-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.002931872000000002,
+      "percent": -0.9047871526761792,
+      "budget60Percent": -0.017591232000000012,
+      "varianceDelta": 1.890209482339942e-05
+    },
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-1",
+      "right": "001-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003002048000000035,
+      "percent": -0.9266444199834641,
+      "budget60Percent": -0.01801228800000021,
+      "varianceDelta": -1.3178482659299248e-06
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-5",
+      "right": "001-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0006804799999999833,
+      "percent": 0.18345169914749074,
+      "budget60Percent": 0.0040828799999999,
+      "varianceDelta": 1.659830353489489e-05
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-5",
+      "right": "001-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0002090879999999684,
+      "percent": -0.05636837066680239,
+      "budget60Percent": -0.0012545279999998105,
+      "varianceDelta": -3.7214177831463476e-05
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-4",
+      "right": "001-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0008895679999999517,
+      "percent": -0.2402608323937053,
+      "budget60Percent": -0.00533740799999971,
+      "varianceDelta": -5.381248136635837e-05
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-6",
+      "right": "002-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00029839999999997646,
+      "percent": -0.09250304714460468,
+      "budget60Percent": -0.0017903999999998588,
+      "varianceDelta": -6.05981113273273e-06
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-6",
+      "right": "002-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.003301151999999974,
+      "percent": -1.0233465787115539,
+      "budget60Percent": -0.019806911999999843,
+      "varianceDelta": 5.854914343719724e-06
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-4",
+      "right": "002-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0030027519999999974,
+      "percent": -0.9299832687054617,
+      "budget60Percent": -0.018016511999999985,
+      "varianceDelta": 1.1914725476452455e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-3",
+      "right": "002-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0009800000000000364,
+      "percent": 0.26375868659629714,
+      "budget60Percent": 0.005880000000000218,
+      "varianceDelta": 4.995537732932933e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-3",
+      "right": "002-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0022616639999999966,
+      "percent": -0.6087076797572497,
+      "budget60Percent": -0.01356998399999998,
+      "varianceDelta": -4.945102389096298e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-1",
+      "right": "002-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003241664000000033,
+      "percent": -0.87477365786422,
+      "budget60Percent": -0.019449984000000198,
+      "varianceDelta": -9.94064012202923e-05
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-1",
+      "right": "003-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 1.7888000000021442e-05,
+      "percent": 0.005540454485767722,
+      "budget60Percent": 0.00010732800000012865,
+      "varianceDelta": 4.590111602546537e-06
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-1",
+      "right": "003-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.005032287999999996,
+      "percent": -1.5586517566660127,
+      "budget60Percent": -0.030193727999999975,
+      "varianceDelta": -3.4772218894350344e-05
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-2",
+      "right": "003-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005050176000000017,
+      "percent": -1.564278879311119,
+      "budget60Percent": -0.030301056000000104,
+      "varianceDelta": -3.9362330496896886e-05
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-4",
+      "right": "003-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.003321183999999977,
+      "percent": 0.8888374665027674,
+      "budget60Percent": 0.019927103999999862,
+      "varianceDelta": 0.00037152533485242036
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-4",
+      "right": "003-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0028298880000000026,
+      "percent": 0.7573535463276359,
+      "budget60Percent": 0.016979328000000016,
+      "varianceDelta": 0.00036445332779512306
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-5",
+      "right": "003-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0004912959999999744,
+      "percent": -0.13266307932841875,
+      "budget60Percent": -0.0029477759999998465,
+      "varianceDelta": -7.072007057297285e-06
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-1",
+      "right": "004-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -7.871999999964352e-06,
+      "percent": -0.0023212016577803894,
+      "budget60Percent": -4.723199999978611e-05,
+      "varianceDelta": -5.86055430467908e-05
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-1",
+      "right": "004-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.007142047999999956,
+      "percent": -2.105962100815814,
+      "budget60Percent": -0.04285228799999974,
+      "varianceDelta": -3.900762948112913e-05
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-3",
+      "right": "004-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.007134175999999992,
+      "percent": -2.103592070544019,
+      "budget60Percent": -0.04280505599999995,
+      "varianceDelta": 1.9597913565661667e-05
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-4",
+      "right": "004-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.002599328000000012,
+      "percent": -0.6151781300762978,
+      "budget60Percent": -0.015595968000000071,
+      "varianceDelta": -0.00018996273105361354
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-4",
+      "right": "004-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.002750432000000025,
+      "percent": -0.650939633113643,
+      "budget60Percent": -0.01650259200000015,
+      "varianceDelta": -0.00016793347291662854
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-6",
+      "right": "004-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.000151104000000013,
+      "percent": -0.03554285119001866,
+      "budget60Percent": -0.000906624000000078,
+      "varianceDelta": 2.2029258136985002e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-4",
+      "right": "005-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.004281824000000045,
+      "percent": -1.2564261709833455,
+      "budget60Percent": -0.02569094400000027,
+      "varianceDelta": -6.266297212899298e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-4",
+      "right": "005-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006944672000000041,
+      "percent": -2.037792223523249,
+      "budget60Percent": -0.041668032000000244,
+      "varianceDelta": -1.226520194588187e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-5",
+      "right": "005-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0026628479999999954,
+      "percent": -0.7716705814013967,
+      "budget60Percent": -0.015977087999999973,
+      "varianceDelta": 5.039777018311111e-05
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-1",
+      "right": "005-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.005482688000000013,
+      "percent": 1.2712944076372374,
+      "budget60Percent": 0.03289612800000008,
+      "varianceDelta": 0.00011456704983101506
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-1",
+      "right": "005-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.002098464000000022,
+      "percent": 0.48657985787775804,
+      "budget60Percent": 0.012590784000000133,
+      "varianceDelta": 7.616306575657257e-05
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-2",
+      "right": "005-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0033842239999999912,
+      "percent": -0.7948190397628201,
+      "budget60Percent": -0.020305343999999947,
+      "varianceDelta": -3.840398407444249e-05
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-4",
+      "right": "006-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.02640572799999996,
+      "percent": 7.56935233241419,
+      "budget60Percent": 0.15843436799999977,
+      "varianceDelta": 0.0001388725197784024
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-4",
+      "right": "006-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.022797663999999995,
+      "percent": 6.5350802360758715,
+      "budget60Percent": 0.13678598399999997,
+      "varianceDelta": 0.0001321395840732893
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-6",
+      "right": "006-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0036080639999999664,
+      "percent": -1.1189709500445542,
+      "budget60Percent": -0.0216483839999998,
+      "varianceDelta": -6.732935705113118e-06
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-1",
+      "right": "006-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0007754240000000245,
+      "percent": -0.20851374924105512,
+      "budget60Percent": -0.004652544000000147,
+      "varianceDelta": 6.667990657460658e-05
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-1",
+      "right": "006-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0003795520000000052,
+      "percent": -0.10206262709426009,
+      "budget60Percent": -0.0022773120000000313,
+      "varianceDelta": 7.745665771550748e-05
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-3",
+      "right": "006-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0003958720000000193,
+      "percent": 0.10622961878586014,
+      "budget60Percent": 0.002375232000000116,
+      "varianceDelta": 1.0776751140900889e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-2",
+      "right": "008-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0018238079999999823,
+      "percent": 0.5605008848487,
+      "budget60Percent": 0.010942847999999894,
+      "varianceDelta": 2.6219845851355345e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-2",
+      "right": "008-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0034593279999999837,
+      "percent": -1.0631362539159237,
+      "budget60Percent": -0.020755967999999902,
+      "varianceDelta": 1.0143382223567556e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-3",
+      "right": "008-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005283135999999966,
+      "percent": -1.6327889351940983,
+      "budget60Percent": -0.031698815999999796,
+      "varianceDelta": -1.607646362778779e-05
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-5",
+      "right": "008-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0002819519999999742,
+      "percent": 0.07611584743864425,
+      "budget60Percent": 0.0016917119999998453,
+      "varianceDelta": 1.5464722756932926e-05
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-5",
+      "right": "008-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.001510848000000009,
+      "percent": -0.40786898433418445,
+      "budget60Percent": -0.009065088000000054,
+      "varianceDelta": -0.00013999392654837235
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-6",
+      "right": "008-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0017927999999999833,
+      "percent": -0.4843535015451285,
+      "budget60Percent": -0.0107567999999999,
+      "varianceDelta": -0.0001554586493053053
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-2",
+      "right": "009-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0014070079999999874,
+      "percent": -0.4130799668476256,
+      "budget60Percent": -0.008442047999999924,
+      "varianceDelta": -1.1529476941645653e-05
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-2",
+      "right": "009-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006092896000000014,
+      "percent": -1.7887981288564523,
+      "budget60Percent": -0.036557376000000086,
+      "varianceDelta": -1.0250896707907917e-05
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-3",
+      "right": "009-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.004685888000000027,
+      "percent": -1.3700587238864037,
+      "budget60Percent": -0.02811532800000016,
+      "varianceDelta": 1.2785802337377357e-06
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-5",
+      "right": "009-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.001078624000000028,
+      "percent": -0.2546265362897081,
+      "budget60Percent": -0.006471744000000168,
+      "varianceDelta": -1.7947443082122082e-05
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-5",
+      "right": "009-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0010949120000000034,
+      "percent": 0.25847158055265834,
+      "budget60Percent": 0.006569472000000021,
+      "varianceDelta": 0.0002940732126409931
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-6",
+      "right": "009-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0021735360000000314,
+      "percent": 0.5117949510855118,
+      "budget60Percent": 0.013041216000000189,
+      "varianceDelta": 0.0003120206557231151
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-5",
+      "right": "010-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0026146880000000317,
+      "percent": -0.7712244345315412,
+      "budget60Percent": -0.01568812800000019,
+      "varianceDelta": -3.4014041044948944e-05
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-5",
+      "right": "010-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.009619712000000002,
+      "percent": -2.837415763393641,
+      "budget60Percent": -0.057718272000000015,
+      "varianceDelta": -0.00014407007644265063
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-4",
+      "right": "010-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.007005023999999971,
+      "percent": -2.050378310332481,
+      "budget60Percent": -0.042030143999999825,
+      "varianceDelta": -0.00011005603539770167
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-2",
+      "right": "010-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00025648000000000337,
+      "percent": -0.0605476636269456,
+      "budget60Percent": -0.0015388800000000202,
+      "varianceDelta": -6.078764498898895e-05
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-2",
+      "right": "010-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0003785279999999891,
+      "percent": -0.0893597396186038,
+      "budget60Percent": -0.0022711679999999346,
+      "varianceDelta": -8.974857990816403e-05
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-1",
+      "right": "010-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.00012204799999998572,
+      "percent": -0.02879464150897476,
+      "budget60Percent": -0.0007322879999999143,
+      "varianceDelta": -2.8960934919175084e-05
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-3",
+      "right": "011-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00032009599999999194,
+      "percent": -0.09438397870882895,
+      "budget60Percent": -0.0019205759999999517,
+      "varianceDelta": 4.109858534118114e-06
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-3",
+      "right": "011-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006330720000000012,
+      "percent": -1.8666854371550214,
+      "budget60Percent": -0.03798432000000007,
+      "varianceDelta": -1.5104554318158167e-05
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-2",
+      "right": "011-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.00601062400000002,
+      "percent": -1.770630267151832,
+      "budget60Percent": -0.03606374400000012,
+      "varianceDelta": -1.921441285227628e-05
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-6",
+      "right": "011-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0028781120000000437,
+      "percent": 0.6780529647411958,
+      "budget60Percent": 0.017268672000000262,
+      "varianceDelta": 0.0004555300235095896
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-6",
+      "right": "011-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0012552000000000119,
+      "percent": 0.2957119394044235,
+      "budget60Percent": 0.007531200000000071,
+      "varianceDelta": 0.0001837862474570571
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-5",
+      "right": "011-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0016229120000000319,
+      "percent": -0.3849511983499912,
+      "budget60Percent": -0.009737472000000191,
+      "varianceDelta": -0.00027174377605253253
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-6",
+      "right": "012-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00015715200000004925,
+      "percent": -0.04875792874811104,
+      "budget60Percent": -0.0009429120000002955,
+      "varianceDelta": -8.776470325045041e-07
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-6",
+      "right": "012-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0037992320000000412,
+      "percent": -1.1787484928826062,
+      "budget60Percent": -0.022795392000000247,
+      "varianceDelta": -1.2122969851643642e-05
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-5",
+      "right": "012-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003642079999999992,
+      "percent": -1.1294398726461377,
+      "budget60Percent": -0.021852479999999952,
+      "varianceDelta": -1.1245322819139138e-05
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-3",
+      "right": "012-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0005697920000000134,
+      "percent": -0.15415944359921366,
+      "budget60Percent": -0.0034187520000000804,
+      "varianceDelta": -1.0550235525509513e-05
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-3",
+      "right": "012-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0008980800000000233,
+      "percent": -0.2429790399085669,
+      "budget60Percent": -0.00538848000000014,
+      "varianceDelta": -6.509707921041042e-06
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-2",
+      "right": "012-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0003282880000000099,
+      "percent": -0.08868288326993655,
+      "budget60Percent": -0.0019697280000000594,
+      "varianceDelta": 4.040527604468471e-06
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-6",
+      "right": "013-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0007745920000000184,
+      "percent": 0.22840018437328488,
+      "budget60Percent": 0.00464755200000011,
+      "varianceDelta": 1.4557513705449448e-05
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-6",
+      "right": "013-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.004492288000000011,
+      "percent": -1.3246191639700298,
+      "budget60Percent": -0.026953728000000066,
+      "varianceDelta": 1.4511661999023023e-05
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-4",
+      "right": "013-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005266880000000029,
+      "percent": -1.5565745675254505,
+      "budget60Percent": -0.031601280000000176,
+      "varianceDelta": -4.585170642642328e-08
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-3",
+      "right": "013-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00137833599999998,
+      "percent": -0.3265095542685545,
+      "budget60Percent": -0.00827001599999988,
+      "varianceDelta": -0.0001600498776654415
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-3",
+      "right": "013-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0008017599999999847,
+      "percent": -0.1899263316276692,
+      "budget60Percent": -0.004810559999999908,
+      "varianceDelta": -6.460391266658653e-05
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-1",
+      "right": "013-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0005765759999999953,
+      "percent": 0.13613871672372374,
+      "budget60Percent": 0.003459455999999972,
+      "varianceDelta": 9.544596499885496e-05
+    },
+    {
+      "block": 14,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "014-0-1",
+      "right": "014-0-2",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0011104319999999945,
+      "percent": -0.34220789921271605,
+      "budget60Percent": -0.006662591999999967,
+      "varianceDelta": -1.3727755423903904e-05
+    },
+    {
+      "block": 15,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "015-0-1",
+      "right": "015-0-2",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.0029080319999999493,
+      "percent": 0.8886455958035309,
+      "budget60Percent": 0.017448191999999696,
+      "varianceDelta": -1.2854131645373374e-05
+    },
+    {
+      "block": 16,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "016-0-2",
+      "right": "016-0-1",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.05355308799999997,
+      "percent": 11.223963248118785,
+      "budget60Percent": 0.3213185279999998,
+      "varianceDelta": 0.0001497601847792112
+    },
+    {
+      "block": 17,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "017-0-1",
+      "right": "017-0-2",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.0017365440000000065,
+      "percent": 0.35100807693084,
+      "budget60Percent": 0.01041926400000004,
+      "varianceDelta": -1.2080701873585543e-05
+    },
+    {
+      "block": 18,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "018-0-1",
+      "right": "018-0-2",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.00590627199999999,
+      "percent": 1.4021581586633958,
+      "budget60Percent": 0.03543763199999994,
+      "varianceDelta": 0.00044474752199777373
+    },
+    {
+      "block": 19,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "019-0-2",
+      "right": "019-0-1",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.011039776000000001,
+      "percent": 2.4665876055676232,
+      "budget60Percent": 0.066238656,
+      "varianceDelta": 5.2632669444356334e-05
+    },
+    {
+      "block": 20,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "020-0-1",
+      "right": "020-0-2",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.0039116800000000285,
+      "percent": 0.8714725554941795,
+      "budget60Percent": 0.02347008000000017,
+      "varianceDelta": -0.00011397381815991998
+    },
+    {
+      "block": 21,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "021-0-1",
+      "right": "021-0-2",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.04787433599999996,
+      "percent": 10.233279339914544,
+      "budget60Percent": 0.28724601599999977,
+      "varianceDelta": 0.00015556496334901305
+    },
+    {
+      "block": 22,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "022-0-2",
+      "right": "022-0-1",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.0029567679999999985,
+      "percent": 0.9076981792300882,
+      "budget60Percent": 0.01774060799999999,
+      "varianceDelta": -5.243567616512512e-06
+    },
+    {
+      "block": 23,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "023-0-2",
+      "right": "023-0-1",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0015864959999999928,
+      "percent": -0.39686192666227077,
+      "budget60Percent": -0.009518975999999957,
+      "varianceDelta": -4.578777867019022e-05
+    },
+    {
+      "block": 24,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "024-0-2",
+      "right": "024-0-1",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0057843200000000095,
+      "percent": -1.3886248151003369,
+      "budget60Percent": -0.03470592000000006,
+      "varianceDelta": 0.0001613977323243243
+    },
+    {
+      "block": 25,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "025-0-1",
+      "right": "025-0-2",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.014320255999999976,
+      "percent": -3.4945547610758947,
+      "budget60Percent": -0.08592153599999985,
+      "varianceDelta": -0.00014494257721913909
+    },
+    {
+      "block": 26,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "026-0-2",
+      "right": "026-0-1",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": -0.017675743999999993,
+      "percent": -4.417672545651942,
+      "budget60Percent": -0.10605446399999996,
+      "varianceDelta": -0.0006058504838391031
+    },
+    {
+      "block": 27,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "027-0-2",
+      "right": "027-0-1",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.021815136000000013,
+      "percent": 4.952891360754637,
+      "budget60Percent": 0.13089081600000008,
+      "varianceDelta": 0.0004051772880305585
+    },
+    {
+      "block": 28,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "028-0-1",
+      "right": "028-0-2",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": -0.013611808000000003,
+      "percent": -3.1782632790516048,
+      "budget60Percent": -0.08167084800000002,
+      "varianceDelta": 0.00014304708507035027
+    },
+    {
+      "block": 29,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "029-0-2",
+      "right": "029-0-1",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": -0.06471491200000001,
+      "percent": -15.31218684683846,
+      "budget60Percent": -0.3882894720000001,
+      "varianceDelta": -0.00039064061983673276
+    }
+  ],
+  "allPairs": [
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-2",
+      "right": "001-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 7.017600000003288e-05,
+      "percent": 0.02165658774538358,
+      "budget60Percent": 0.00042105600000019727,
+      "varianceDelta": 2.0219943089329345e-05
+    },
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-2",
+      "right": "001-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.002931872000000002,
+      "percent": -0.9047871526761792,
+      "budget60Percent": -0.017591232000000012,
+      "varianceDelta": 1.890209482339942e-05
+    },
+    {
+      "block": 1,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-1",
+      "right": "001-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003002048000000035,
+      "percent": -0.9266444199834641,
+      "budget60Percent": -0.01801228800000021,
+      "varianceDelta": -1.3178482659299248e-06
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-5",
+      "right": "001-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0006804799999999833,
+      "percent": 0.18345169914749074,
+      "budget60Percent": 0.0040828799999999,
+      "varianceDelta": 1.659830353489489e-05
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-5",
+      "right": "001-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0002090879999999684,
+      "percent": -0.05636837066680239,
+      "budget60Percent": -0.0012545279999998105,
+      "varianceDelta": -3.7214177831463476e-05
+    },
+    {
+      "block": 1,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "001-0-4",
+      "right": "001-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0008895679999999517,
+      "percent": -0.2402608323937053,
+      "budget60Percent": -0.00533740799999971,
+      "varianceDelta": -5.381248136635837e-05
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-6",
+      "right": "002-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00029839999999997646,
+      "percent": -0.09250304714460468,
+      "budget60Percent": -0.0017903999999998588,
+      "varianceDelta": -6.05981113273273e-06
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-6",
+      "right": "002-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.003301151999999974,
+      "percent": -1.0233465787115539,
+      "budget60Percent": -0.019806911999999843,
+      "varianceDelta": 5.854914343719724e-06
+    },
+    {
+      "block": 2,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-4",
+      "right": "002-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0030027519999999974,
+      "percent": -0.9299832687054617,
+      "budget60Percent": -0.018016511999999985,
+      "varianceDelta": 1.1914725476452455e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-3",
+      "right": "002-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0009800000000000364,
+      "percent": 0.26375868659629714,
+      "budget60Percent": 0.005880000000000218,
+      "varianceDelta": 4.995537732932933e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-3",
+      "right": "002-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0022616639999999966,
+      "percent": -0.6087076797572497,
+      "budget60Percent": -0.01356998399999998,
+      "varianceDelta": -4.945102389096298e-05
+    },
+    {
+      "block": 2,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "002-0-1",
+      "right": "002-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003241664000000033,
+      "percent": -0.87477365786422,
+      "budget60Percent": -0.019449984000000198,
+      "varianceDelta": -9.94064012202923e-05
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-1",
+      "right": "003-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 1.7888000000021442e-05,
+      "percent": 0.005540454485767722,
+      "budget60Percent": 0.00010732800000012865,
+      "varianceDelta": 4.590111602546537e-06
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-1",
+      "right": "003-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.005032287999999996,
+      "percent": -1.5586517566660127,
+      "budget60Percent": -0.030193727999999975,
+      "varianceDelta": -3.4772218894350344e-05
+    },
+    {
+      "block": 3,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-2",
+      "right": "003-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005050176000000017,
+      "percent": -1.564278879311119,
+      "budget60Percent": -0.030301056000000104,
+      "varianceDelta": -3.9362330496896886e-05
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-4",
+      "right": "003-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.003321183999999977,
+      "percent": 0.8888374665027674,
+      "budget60Percent": 0.019927103999999862,
+      "varianceDelta": 0.00037152533485242036
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-4",
+      "right": "003-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0028298880000000026,
+      "percent": 0.7573535463276359,
+      "budget60Percent": 0.016979328000000016,
+      "varianceDelta": 0.00036445332779512306
+    },
+    {
+      "block": 3,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "003-0-5",
+      "right": "003-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0004912959999999744,
+      "percent": -0.13266307932841875,
+      "budget60Percent": -0.0029477759999998465,
+      "varianceDelta": -7.072007057297285e-06
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-1",
+      "right": "004-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -7.871999999964352e-06,
+      "percent": -0.0023212016577803894,
+      "budget60Percent": -4.723199999978611e-05,
+      "varianceDelta": -5.86055430467908e-05
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-1",
+      "right": "004-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.007142047999999956,
+      "percent": -2.105962100815814,
+      "budget60Percent": -0.04285228799999974,
+      "varianceDelta": -3.900762948112913e-05
+    },
+    {
+      "block": 4,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-3",
+      "right": "004-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.007134175999999992,
+      "percent": -2.103592070544019,
+      "budget60Percent": -0.04280505599999995,
+      "varianceDelta": 1.9597913565661667e-05
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-4",
+      "right": "004-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.002599328000000012,
+      "percent": -0.6151781300762978,
+      "budget60Percent": -0.015595968000000071,
+      "varianceDelta": -0.00018996273105361354
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-4",
+      "right": "004-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.002750432000000025,
+      "percent": -0.650939633113643,
+      "budget60Percent": -0.01650259200000015,
+      "varianceDelta": -0.00016793347291662854
+    },
+    {
+      "block": 4,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "004-0-6",
+      "right": "004-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.000151104000000013,
+      "percent": -0.03554285119001866,
+      "budget60Percent": -0.000906624000000078,
+      "varianceDelta": 2.2029258136985002e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-4",
+      "right": "005-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.004281824000000045,
+      "percent": -1.2564261709833455,
+      "budget60Percent": -0.02569094400000027,
+      "varianceDelta": -6.266297212899298e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-4",
+      "right": "005-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006944672000000041,
+      "percent": -2.037792223523249,
+      "budget60Percent": -0.041668032000000244,
+      "varianceDelta": -1.226520194588187e-05
+    },
+    {
+      "block": 5,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-5",
+      "right": "005-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0026628479999999954,
+      "percent": -0.7716705814013967,
+      "budget60Percent": -0.015977087999999973,
+      "varianceDelta": 5.039777018311111e-05
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-1",
+      "right": "005-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.005482688000000013,
+      "percent": 1.2712944076372374,
+      "budget60Percent": 0.03289612800000008,
+      "varianceDelta": 0.00011456704983101506
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-1",
+      "right": "005-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.002098464000000022,
+      "percent": 0.48657985787775804,
+      "budget60Percent": 0.012590784000000133,
+      "varianceDelta": 7.616306575657257e-05
+    },
+    {
+      "block": 5,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "005-0-2",
+      "right": "005-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0033842239999999912,
+      "percent": -0.7948190397628201,
+      "budget60Percent": -0.020305343999999947,
+      "varianceDelta": -3.840398407444249e-05
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-4",
+      "right": "006-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.02640572799999996,
+      "percent": 7.56935233241419,
+      "budget60Percent": 0.15843436799999977,
+      "varianceDelta": 0.0001388725197784024
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-4",
+      "right": "006-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.022797663999999995,
+      "percent": 6.5350802360758715,
+      "budget60Percent": 0.13678598399999997,
+      "varianceDelta": 0.0001321395840732893
+    },
+    {
+      "block": 6,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-6",
+      "right": "006-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0036080639999999664,
+      "percent": -1.1189709500445542,
+      "budget60Percent": -0.0216483839999998,
+      "varianceDelta": -6.732935705113118e-06
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-1",
+      "right": "006-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0007754240000000245,
+      "percent": -0.20851374924105512,
+      "budget60Percent": -0.004652544000000147,
+      "varianceDelta": 6.667990657460658e-05
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-1",
+      "right": "006-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0003795520000000052,
+      "percent": -0.10206262709426009,
+      "budget60Percent": -0.0022773120000000313,
+      "varianceDelta": 7.745665771550748e-05
+    },
+    {
+      "block": 6,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "006-0-3",
+      "right": "006-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0003958720000000193,
+      "percent": 0.10622961878586014,
+      "budget60Percent": 0.002375232000000116,
+      "varianceDelta": 1.0776751140900889e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-2",
+      "right": "008-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0018238079999999823,
+      "percent": 0.5605008848487,
+      "budget60Percent": 0.010942847999999894,
+      "varianceDelta": 2.6219845851355345e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-2",
+      "right": "008-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0034593279999999837,
+      "percent": -1.0631362539159237,
+      "budget60Percent": -0.020755967999999902,
+      "varianceDelta": 1.0143382223567556e-05
+    },
+    {
+      "block": 8,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-3",
+      "right": "008-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005283135999999966,
+      "percent": -1.6327889351940983,
+      "budget60Percent": -0.031698815999999796,
+      "varianceDelta": -1.607646362778779e-05
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-5",
+      "right": "008-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0002819519999999742,
+      "percent": 0.07611584743864425,
+      "budget60Percent": 0.0016917119999998453,
+      "varianceDelta": 1.5464722756932926e-05
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-5",
+      "right": "008-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.001510848000000009,
+      "percent": -0.40786898433418445,
+      "budget60Percent": -0.009065088000000054,
+      "varianceDelta": -0.00013999392654837235
+    },
+    {
+      "block": 8,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "008-0-6",
+      "right": "008-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0017927999999999833,
+      "percent": -0.4843535015451285,
+      "budget60Percent": -0.0107567999999999,
+      "varianceDelta": -0.0001554586493053053
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-2",
+      "right": "009-0-3",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0014070079999999874,
+      "percent": -0.4130799668476256,
+      "budget60Percent": -0.008442047999999924,
+      "varianceDelta": -1.1529476941645653e-05
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-2",
+      "right": "009-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006092896000000014,
+      "percent": -1.7887981288564523,
+      "budget60Percent": -0.036557376000000086,
+      "varianceDelta": -1.0250896707907917e-05
+    },
+    {
+      "block": 9,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-3",
+      "right": "009-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.004685888000000027,
+      "percent": -1.3700587238864037,
+      "budget60Percent": -0.02811532800000016,
+      "varianceDelta": 1.2785802337377357e-06
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-5",
+      "right": "009-0-6",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.001078624000000028,
+      "percent": -0.2546265362897081,
+      "budget60Percent": -0.006471744000000168,
+      "varianceDelta": -1.7947443082122082e-05
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-5",
+      "right": "009-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0010949120000000034,
+      "percent": 0.25847158055265834,
+      "budget60Percent": 0.006569472000000021,
+      "varianceDelta": 0.0002940732126409931
+    },
+    {
+      "block": 9,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "009-0-6",
+      "right": "009-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0021735360000000314,
+      "percent": 0.5117949510855118,
+      "budget60Percent": 0.013041216000000189,
+      "varianceDelta": 0.0003120206557231151
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-5",
+      "right": "010-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0026146880000000317,
+      "percent": -0.7712244345315412,
+      "budget60Percent": -0.01568812800000019,
+      "varianceDelta": -3.4014041044948944e-05
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-5",
+      "right": "010-0-6",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.009619712000000002,
+      "percent": -2.837415763393641,
+      "budget60Percent": -0.057718272000000015,
+      "varianceDelta": -0.00014407007644265063
+    },
+    {
+      "block": 10,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-4",
+      "right": "010-0-6",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.007005023999999971,
+      "percent": -2.050378310332481,
+      "budget60Percent": -0.042030143999999825,
+      "varianceDelta": -0.00011005603539770167
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-2",
+      "right": "010-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00025648000000000337,
+      "percent": -0.0605476636269456,
+      "budget60Percent": -0.0015388800000000202,
+      "varianceDelta": -6.078764498898895e-05
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-2",
+      "right": "010-0-3",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0003785279999999891,
+      "percent": -0.0893597396186038,
+      "budget60Percent": -0.0022711679999999346,
+      "varianceDelta": -8.974857990816403e-05
+    },
+    {
+      "block": 10,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "010-0-1",
+      "right": "010-0-3",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.00012204799999998572,
+      "percent": -0.02879464150897476,
+      "budget60Percent": -0.0007322879999999143,
+      "varianceDelta": -2.8960934919175084e-05
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-3",
+      "right": "011-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00032009599999999194,
+      "percent": -0.09438397870882895,
+      "budget60Percent": -0.0019205759999999517,
+      "varianceDelta": 4.109858534118114e-06
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-3",
+      "right": "011-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.006330720000000012,
+      "percent": -1.8666854371550214,
+      "budget60Percent": -0.03798432000000007,
+      "varianceDelta": -1.5104554318158167e-05
+    },
+    {
+      "block": 11,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-2",
+      "right": "011-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.00601062400000002,
+      "percent": -1.770630267151832,
+      "budget60Percent": -0.03606374400000012,
+      "varianceDelta": -1.921441285227628e-05
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-6",
+      "right": "011-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0028781120000000437,
+      "percent": 0.6780529647411958,
+      "budget60Percent": 0.017268672000000262,
+      "varianceDelta": 0.0004555300235095896
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-6",
+      "right": "011-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": 0.0012552000000000119,
+      "percent": 0.2957119394044235,
+      "budget60Percent": 0.007531200000000071,
+      "varianceDelta": 0.0001837862474570571
+    },
+    {
+      "block": 11,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "011-0-5",
+      "right": "011-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0016229120000000319,
+      "percent": -0.3849511983499912,
+      "budget60Percent": -0.009737472000000191,
+      "varianceDelta": -0.00027174377605253253
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-6",
+      "right": "012-0-5",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00015715200000004925,
+      "percent": -0.04875792874811104,
+      "budget60Percent": -0.0009429120000002955,
+      "varianceDelta": -8.776470325045041e-07
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-6",
+      "right": "012-0-4",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0037992320000000412,
+      "percent": -1.1787484928826062,
+      "budget60Percent": -0.022795392000000247,
+      "varianceDelta": -1.2122969851643642e-05
+    },
+    {
+      "block": 12,
+      "group": "A",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-5",
+      "right": "012-0-4",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.003642079999999992,
+      "percent": -1.1294398726461377,
+      "budget60Percent": -0.021852479999999952,
+      "varianceDelta": -1.1245322819139138e-05
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-3",
+      "right": "012-0-2",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.0005697920000000134,
+      "percent": -0.15415944359921366,
+      "budget60Percent": -0.0034187520000000804,
+      "varianceDelta": -1.0550235525509513e-05
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-3",
+      "right": "012-0-1",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0008980800000000233,
+      "percent": -0.2429790399085669,
+      "budget60Percent": -0.00538848000000014,
+      "varianceDelta": -6.509707921041042e-06
+    },
+    {
+      "block": 12,
+      "group": "C",
+      "width": 1920,
+      "height": 1080,
+      "left": "012-0-2",
+      "right": "012-0-1",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.0003282880000000099,
+      "percent": -0.08868288326993655,
+      "budget60Percent": -0.0019697280000000594,
+      "varianceDelta": 4.040527604468471e-06
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-6",
+      "right": "013-0-4",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": 0.0007745920000000184,
+      "percent": 0.22840018437328488,
+      "budget60Percent": 0.00464755200000011,
+      "varianceDelta": 1.4557513705449448e-05
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-6",
+      "right": "013-0-5",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.004492288000000011,
+      "percent": -1.3246191639700298,
+      "budget60Percent": -0.026953728000000066,
+      "varianceDelta": 1.4511661999023023e-05
+    },
+    {
+      "block": 13,
+      "group": "A",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-4",
+      "right": "013-0-5",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": -0.005266880000000029,
+      "percent": -1.5565745675254505,
+      "budget60Percent": -0.031601280000000176,
+      "varianceDelta": -4.585170642642328e-08
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-3",
+      "right": "013-0-1",
+      "baseline": "traditional",
+      "variant": "subpasses",
+      "ms": -0.00137833599999998,
+      "percent": -0.3265095542685545,
+      "budget60Percent": -0.00827001599999988,
+      "varianceDelta": -0.0001600498776654415
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-3",
+      "right": "013-0-2",
+      "baseline": "traditional",
+      "variant": "drlr",
+      "ms": -0.0008017599999999847,
+      "percent": -0.1899263316276692,
+      "budget60Percent": -0.004810559999999908,
+      "varianceDelta": -6.460391266658653e-05
+    },
+    {
+      "block": 13,
+      "group": "C",
+      "width": 2560,
+      "height": 1440,
+      "left": "013-0-1",
+      "right": "013-0-2",
+      "baseline": "subpasses",
+      "variant": "drlr",
+      "ms": 0.0005765759999999953,
+      "percent": 0.13613871672372374,
+      "budget60Percent": 0.003459455999999972,
+      "varianceDelta": 9.544596499885496e-05
+    },
+    {
+      "block": 14,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "014-0-1",
+      "right": "014-0-2",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0011104319999999945,
+      "percent": -0.34220789921271605,
+      "budget60Percent": -0.006662591999999967,
+      "varianceDelta": -1.3727755423903904e-05
+    },
+    {
+      "block": 15,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "015-0-1",
+      "right": "015-0-2",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.0029080319999999493,
+      "percent": 0.8886455958035309,
+      "budget60Percent": 0.017448191999999696,
+      "varianceDelta": -1.2854131645373374e-05
+    },
+    {
+      "block": 16,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "016-0-2",
+      "right": "016-0-1",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.05355308799999997,
+      "percent": 11.223963248118785,
+      "budget60Percent": 0.3213185279999998,
+      "varianceDelta": 0.0001497601847792112
+    },
+    {
+      "block": 17,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "017-0-1",
+      "right": "017-0-2",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.0017365440000000065,
+      "percent": 0.35100807693084,
+      "budget60Percent": 0.01041926400000004,
+      "varianceDelta": -1.2080701873585543e-05
+    },
+    {
+      "block": 18,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "018-0-1",
+      "right": "018-0-2",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.00590627199999999,
+      "percent": 1.4021581586633958,
+      "budget60Percent": 0.03543763199999994,
+      "varianceDelta": 0.00044474752199777373
+    },
+    {
+      "block": 19,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "019-0-2",
+      "right": "019-0-1",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": 0.011039776000000001,
+      "percent": 2.4665876055676232,
+      "budget60Percent": 0.066238656,
+      "varianceDelta": 5.2632669444356334e-05
+    },
+    {
+      "block": 20,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "020-0-1",
+      "right": "020-0-2",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.0039116800000000285,
+      "percent": 0.8714725554941795,
+      "budget60Percent": 0.02347008000000017,
+      "varianceDelta": -0.00011397381815991998
+    },
+    {
+      "block": 21,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "021-0-1",
+      "right": "021-0-2",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.04787433599999996,
+      "percent": 10.233279339914544,
+      "budget60Percent": 0.28724601599999977,
+      "varianceDelta": 0.00015556496334901305
+    },
+    {
+      "block": 22,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "022-0-2",
+      "right": "022-0-1",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": 0.0029567679999999985,
+      "percent": 0.9076981792300882,
+      "budget60Percent": 0.01774060799999999,
+      "varianceDelta": -5.243567616512512e-06
+    },
+    {
+      "block": 23,
+      "group": "AB",
+      "width": 1920,
+      "height": 1080,
+      "left": "023-0-2",
+      "right": "023-0-1",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0015864959999999928,
+      "percent": -0.39686192666227077,
+      "budget60Percent": -0.009518975999999957,
+      "varianceDelta": -4.578777867019022e-05
+    },
+    {
+      "block": 24,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "024-0-2",
+      "right": "024-0-1",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.0057843200000000095,
+      "percent": -1.3886248151003369,
+      "budget60Percent": -0.03470592000000006,
+      "varianceDelta": 0.0001613977323243243
+    },
+    {
+      "block": 25,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "025-0-1",
+      "right": "025-0-2",
+      "baseline": "subpasses A",
+      "variant": "subpasses B",
+      "ms": -0.014320255999999976,
+      "percent": -3.4945547610758947,
+      "budget60Percent": -0.08592153599999985,
+      "varianceDelta": -0.00014494257721913909
+    },
+    {
+      "block": 26,
+      "group": "AB",
+      "width": 2560,
+      "height": 1440,
+      "left": "026-0-2",
+      "right": "026-0-1",
+      "baseline": "drlr A",
+      "variant": "drlr B",
+      "ms": -0.017675743999999993,
+      "percent": -4.417672545651942,
+      "budget60Percent": -0.10605446399999996,
+      "varianceDelta": -0.0006058504838391031
+    },
+    {
+      "block": 27,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "027-0-2",
+      "right": "027-0-1",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": 0.021815136000000013,
+      "percent": 4.952891360754637,
+      "budget60Percent": 0.13089081600000008,
+      "varianceDelta": 0.0004051772880305585
+    },
+    {
+      "block": 28,
+      "group": "CD",
+      "width": 1920,
+      "height": 1080,
+      "left": "028-0-1",
+      "right": "028-0-2",
+      "baseline": "subpasses C",
+      "variant": "subpasses D",
+      "ms": -0.013611808000000003,
+      "percent": -3.1782632790516048,
+      "budget60Percent": -0.08167084800000002,
+      "varianceDelta": 0.00014304708507035027
+    },
+    {
+      "block": 29,
+      "group": "CD",
+      "width": 2560,
+      "height": 1440,
+      "left": "029-0-2",
+      "right": "029-0-1",
+      "baseline": "drlr C",
+      "variant": "drlr D",
+      "ms": -0.06471491200000001,
+      "percent": -15.31218684683846,
+      "budget60Percent": -0.3882894720000001,
+      "varianceDelta": -0.00039064061983673276
+    }
+  ],
+  "excluded": [],
+  "runs": {
+    "000-0-1": {
+      "id": "000-0-1",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 45,
+        "clock": 210,
+        "watts": "2.31",
+        "state": "P8",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "21.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 13.242457628250122,
+      "sha256": "49a098f0bc13dc560be329de4b6c9180644a785d281da0a91619292d386a9767",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.371563328,
+      "variance": 2.969641481122724e-05,
+      "p95": 0.381312,
+      "cpu": 0.0217618,
+      "accepted": true
+    },
+    "001-0-1": {
+      "id": "001-0-1",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "21.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "32.75",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 14.33756160736084,
+      "sha256": "32524fee74a22e18e127447e99dd571eaffd2eb1cda07149a23d080891d4ccdd",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.323969792,
+      "variance": 2.3806026687423412e-05,
+      "p95": 0.33472,
+      "cpu": 0.0181152,
+      "accepted": true
+    },
+    "001-0-2": {
+      "id": "001-0-2",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "32.75",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "31.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 15.362821340560913,
+      "sha256": "a5edc63d978241b7e0fe6569681d11e99184d33c58e4d6825d9e518d4f342d89",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.324039968,
+      "variance": 4.402596977675276e-05,
+      "p95": 0.337824,
+      "cpu": 0.0173119,
+      "accepted": true
+    },
+    "001-0-3": {
+      "id": "001-0-3",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "31.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 57,
+        "clock": 2550,
+        "watts": "31.19",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 16.413639307022095,
+      "sha256": "a7d77b074dc0c749e6e72e083e7b12a67e67729f341ef26e803bf5962dccb4f4",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 3,
+      "mean": 0.32697184,
+      "variance": 2.5123874953353337e-05,
+      "p95": 0.338016,
+      "cpu": 0.0176735,
+      "accepted": true
+    },
+    "001-0-4": {
+      "id": "001-0-4",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 54,
+        "clock": 2550,
+        "watts": "30.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "35.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 17.42228078842163,
+      "sha256": "92dbde3ab37d535d0afbdc865de9609476fb9760f2c3d0d2b5c10f2624407e84",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 4,
+      "mean": 0.370250944,
+      "variance": 1.8687707904768766e-05,
+      "p95": 0.375616,
+      "cpu": 0.0216384,
+      "accepted": true
+    },
+    "001-0-5": {
+      "id": "001-0-5",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 56,
+        "clock": 2550,
+        "watts": "35.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.87",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 18.516762018203735,
+      "sha256": "c78b2cb5e2a2e552ad6ddf9eac023c1a7f6440ea21f20e4bc366f79929535fa5",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 5,
+      "mean": 0.370931424,
+      "variance": 3.5286011439663657e-05,
+      "p95": 0.384416,
+      "cpu": 0.0216484,
+      "accepted": true
+    },
+    "001-0-6": {
+      "id": "001-0-6",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.87",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.84",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 19.61599636077881,
+      "sha256": "3ec5bcb2a3a4085414387aefaaf595bbd307c3b2fea2d04f858eddf8ffbd5e41",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 6,
+      "mean": 0.371140512,
+      "variance": 7.250018927112713e-05,
+      "p95": 0.382336,
+      "cpu": 0.0227393,
+      "accepted": true
+    },
+    "002-0-1": {
+      "id": "002-0-1",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.84",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "35.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 20.777052879333496,
+      "sha256": "7eaa3e04943b41a31d6252884022e01547ab23792a5922ac1a34474e1fb05877",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.370571744,
+      "variance": 2.5549054524988994e-05,
+      "p95": 0.38144,
+      "cpu": 0.020858,
+      "accepted": true
+    },
+    "002-0-2": {
+      "id": "002-0-2",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "35.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 57,
+        "clock": 2550,
+        "watts": "35.48",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 21.89133882522583,
+      "sha256": "cfc1b21c59c16fd1a06d22855bb05f534a9885b52b8cbf53dc01e360be9069ce",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.373813408,
+      "variance": 0.0001249554557452813,
+      "p95": 0.391488,
+      "cpu": 0.0221796,
+      "accepted": true
+    },
+    "002-0-3": {
+      "id": "002-0-3",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 57,
+        "clock": 2550,
+        "watts": "35.48",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "34.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 22.99363422393799,
+      "sha256": "40a1a6a9000257890ea78444438eea0a8d05b1437bf7eb43064705542b1c0fc8",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 3,
+      "mean": 0.371551744,
+      "variance": 7.550443185431832e-05,
+      "p95": 0.384416,
+      "cpu": 0.0199506,
+      "accepted": true
+    },
+    "002-0-4": {
+      "id": "002-0-4",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "34.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 24.157145500183105,
+      "sha256": "55f252863a321b2830ff1e71b2347f7db1d69bf1585d9980115b3d101acafd23",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 4,
+      "mean": 0.322882368,
+      "variance": 1.6077649257833835e-05,
+      "p95": 0.328384,
+      "cpu": 0.0157698,
+      "accepted": true
+    },
+    "002-0-5": {
+      "id": "002-0-5",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.04",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 25.257755041122437,
+      "sha256": "7ff39f5561f6cc69f84de1b487bf8b17bac71b0420e55c6fcbbd2c9dfab41fc9",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 5,
+      "mean": 0.32588512,
+      "variance": 4.16292378138138e-06,
+      "p95": 0.32912,
+      "cpu": 0.0118505,
+      "accepted": true
+    },
+    "002-0-6": {
+      "id": "002-0-6",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 26.294827461242676,
+      "sha256": "2a1d6f069166efae88821448ee313859add7833ab0942621453100389f17ba35",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 6,
+      "mean": 0.322583968,
+      "variance": 1.0017838125101105e-05,
+      "p95": 0.326336,
+      "cpu": 0.011489,
+      "accepted": true
+    },
+    "003-0-1": {
+      "id": "003-0-1",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 27.31498646736145,
+      "sha256": "5ff8b43ec69d9659a1c6e9a3a76d3c073c230e3a9294c6668cc2ca9222c9983f",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.3228616,
+      "variance": 1.5443874082082075e-05,
+      "p95": 0.328352,
+      "cpu": 0.0149745,
+      "accepted": true
+    },
+    "003-0-2": {
+      "id": "003-0-2",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.10",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 28.31961464881897,
+      "sha256": "cceebafb8ca7838b00eb58ceba802022e4d9cffe129dd03c1df5a5595b3599f6",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.322843712,
+      "variance": 1.0853762479535538e-05,
+      "p95": 0.32736,
+      "cpu": 0.0114643,
+      "accepted": true
+    },
+    "003-0-3": {
+      "id": "003-0-3",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "32.10",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.83",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 29.34174084663391,
+      "sha256": "f6c673d95a2534aa3cd65a12bb0a0303e5374c6fa2894fa608579d6016dcdbbe",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 3,
+      "mean": 0.327893888,
+      "variance": 5.021609297643242e-05,
+      "p95": 0.343872,
+      "cpu": 0.0161771,
+      "accepted": true
+    },
+    "003-0-4": {
+      "id": "003-0-4",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.83",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 59,
+        "clock": 2550,
+        "watts": "35.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 30.412408590316772,
+      "sha256": "133e79ac99cd70e3be0ce650d76b0d68006b62dfd027d3f4dfa3e8810e48f679",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 4,
+      "mean": 0.373654816,
+      "variance": 0.00039039637615830225,
+      "p95": 0.388288,
+      "cpu": 0.0213566,
+      "accepted": true
+    },
+    "003-0-5": {
+      "id": "003-0-5",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 59,
+        "clock": 2550,
+        "watts": "35.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "35.35",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 31.53182029724121,
+      "sha256": "7af609476d39ff77b8c7a250da5a1c3b78e61e67c8ecfb8a6ee9f68e5202128e",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 5,
+      "mean": 0.370333632,
+      "variance": 1.887104130588189e-05,
+      "p95": 0.375808,
+      "cpu": 0.0169208,
+      "accepted": true
+    },
+    "003-0-6": {
+      "id": "003-0-6",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "35.35",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "36.03",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 32.61947751045227,
+      "sha256": "d8db668729312ba9a54849d15d1d1b3f4a6d571e438e4c210183422bea7cd230",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 6,
+      "mean": 0.370824928,
+      "variance": 2.5943048363179176e-05,
+      "p95": 0.380896,
+      "cpu": 0.0196485,
+      "accepted": true
+    },
+    "004-0-1": {
+      "id": "004-0-1",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "36.03",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "35.61",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 33.72185921669006,
+      "sha256": "f49f4cfd017718e7dd54ec15087fd5400b8b0f572c9b4a876740694cb5d6ffe2",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.339134688,
+      "variance": 1.2800710669325325e-05,
+      "p95": 0.34448,
+      "cpu": 0.0119514,
+      "accepted": true
+    },
+    "004-0-2": {
+      "id": "004-0-2",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "35.61",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 59,
+        "clock": 2550,
+        "watts": "34.63",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 34.86642503738403,
+      "sha256": "a3af7a552156e2a164000ed2a9af19ab182757d899f3fcb34c22f38a0ee48d5a",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.346276736,
+      "variance": 5.180834015045446e-05,
+      "p95": 0.36208,
+      "cpu": 0.0184507,
+      "accepted": true
+    },
+    "004-0-3": {
+      "id": "004-0-3",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 59,
+        "clock": 2550,
+        "watts": "34.63",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.54",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 36.03044557571411,
+      "sha256": "e57a450e93f7e2ea68f4c154b8e6a27daba112ff49ae366f20d92e4c9bcb3674",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 3,
+      "mean": 0.33914256,
+      "variance": 7.140625371611612e-05,
+      "p95": 0.344352,
+      "cpu": 0.012449,
+      "accepted": true
+    },
+    "004-0-4": {
+      "id": "004-0-4",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.54",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "39.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 37.13408279418945,
+      "sha256": "72b42a562986a4b4251c965192edc92fff291dede78c5cc5c8b2f45d73c16741",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 4,
+      "mean": 0.422532576,
+      "variance": 0.00024915363496719124,
+      "p95": 0.430592,
+      "cpu": 0.0204138,
+      "accepted": true
+    },
+    "004-0-5": {
+      "id": "004-0-5",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "39.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "43.99",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 38.405763149261475,
+      "sha256": "5cfac787a3ee35358dfa505112e1ef2b71eb11ba02d04b72192b1ef4a864e977",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 5,
+      "mean": 0.425283008,
+      "variance": 0.0004170871078838198,
+      "p95": 0.439104,
+      "cpu": 0.0234882,
+      "accepted": true
+    },
+    "004-0-6": {
+      "id": "004-0-6",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "43.99",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "39.02",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 39.661914587020874,
+      "sha256": "302ce408a352ff0dc36e5eddf31f0ea324e92c4d391347980749fbaf339fda07",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 6,
+      "mean": 0.425131904,
+      "variance": 0.0004391163660208048,
+      "p95": 0.438816,
+      "cpu": 0.0224605,
+      "accepted": true
+    },
+    "005-0-1": {
+      "id": "005-0-1",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "46.25",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "41.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 40.966228723526,
+      "sha256": "c4317be860854b846d66fbf94170b4ec8571152692bf61391666260e7b3971c8",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.43126816,
+      "variance": 0.0006121675130234235,
+      "p95": 0.45344,
+      "cpu": 0.0263704,
+      "accepted": true
+    },
+    "005-0-2": {
+      "id": "005-0-2",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "41.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2535,
+        "watts": "45.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 42.25166940689087,
+      "sha256": "7b1100c27c33cf071e1042d81d9e2eefc2081dc766793f4d62a2eace3b257125",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.425785472,
+      "variance": 0.0004976004631924084,
+      "p95": 0.439456,
+      "cpu": 0.021769900000000002,
+      "accepted": true
+    },
+    "005-0-3": {
+      "id": "005-0-3",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2535,
+        "watts": "45.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "39.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 43.54947829246521,
+      "sha256": "8472fdd11c9710913b30a91c5a0776ae22c7fa3358b336aeb8c01696a474fcb1",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 3,
+      "mean": 0.429169696,
+      "variance": 0.0005360044472668509,
+      "p95": 0.45648,
+      "cpu": 0.0240976,
+      "accepted": true
+    },
+    "005-0-4": {
+      "id": "005-0-4",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "39.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.96",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 44.849910259246826,
+      "sha256": "5b5a2392755aff237ba1b618aa36cd9ad6c7479a88910756be94d5475a14cc09",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 4,
+      "mean": 0.34079392,
+      "variance": 5.494560329289291e-05,
+      "p95": 0.35664,
+      "cpu": 0.0182197,
+      "accepted": true
+    },
+    "005-0-5": {
+      "id": "005-0-5",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "34.96",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "34.49",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 46.027957916259766,
+      "sha256": "2cb2a72417647689984efcbf3f4249a02373894c92072b8501fb631c8b7118c3",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 5,
+      "mean": 0.345075744,
+      "variance": 0.00011760857542188588,
+      "p95": 0.369632,
+      "cpu": 0.017522,
+      "accepted": true
+    },
+    "005-0-6": {
+      "id": "005-0-6",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "34.49",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "33.17",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 47.2127206325531,
+      "sha256": "01f1d31563fd043421c7100afdee608f1bd4a0c0bd76e242bdb32a9fddd6018f",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 6,
+      "mean": 0.347738592,
+      "variance": 6.721080523877478e-05,
+      "p95": 0.366368,
+      "cpu": 0.0194295,
+      "accepted": true
+    },
+    "006-0-1": {
+      "id": "006-0-1",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "33.17",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "36.00",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 48.422675132751465,
+      "sha256": "4a2312a0f07a26636440457486a2735e3d4802cb6846a5ac26be507549ee4ae7",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.371881472,
+      "variance": 0.00011990341997318917,
+      "p95": 0.386464,
+      "cpu": 0.0217346,
+      "accepted": true
+    },
+    "006-0-2": {
+      "id": "006-0-2",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "36.00",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "35.62",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 49.57095980644226,
+      "sha256": "cf467788c338cb5eaef31574d8870f4e08a39089c6ea1ca96bba5916558edc0d",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.372261024,
+      "variance": 4.244676225768169e-05,
+      "p95": 0.38688,
+      "cpu": 0.0206874,
+      "accepted": true
+    },
+    "006-0-3": {
+      "id": "006-0-3",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "35.62",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "34.89",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 50.686437129974365,
+      "sha256": "44fefa770223bdc709aaf408a7f5f584c05090fff603f2ed473e5b9a93fee583",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 3,
+      "mean": 0.372656896,
+      "variance": 5.322351339858258e-05,
+      "p95": 0.391104,
+      "cpu": 0.0220513,
+      "accepted": true
+    },
+    "006-0-4": {
+      "id": "006-0-4",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "34.89",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "33.78",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 51.836971044540405,
+      "sha256": "6133d700c2c9ae0b55f2e9aab9f92205cfcc9bdb6a00afa6e6bef0e1d2efd1fc",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 4,
+      "mean": 0.34885056,
+      "variance": 0.00014182774913153154,
+      "p95": 0.360032,
+      "cpu": 0.0165607,
+      "accepted": true
+    },
+    "006-0-5": {
+      "id": "006-0-5",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 60,
+        "clock": 2550,
+        "watts": "31.99",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 52.95511269569397,
+      "sha256": "1dea6037b0fecab4defdbf83af6c34cb93ab665a9179c822c65f1f13b51967c3",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 5,
+      "mean": 0.326052896,
+      "variance": 9.688165058242247e-06,
+      "p95": 0.329216,
+      "cpu": 0.0123838,
+      "accepted": true
+    },
+    "006-0-6": {
+      "id": "006-0-6",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 53.995073556900024,
+      "sha256": "1102f2443cac33f3bc72319cd3de002c213b95db957880557d0b648b48e69342",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 6,
+      "mean": 0.322444832,
+      "variance": 2.955229353129129e-06,
+      "p95": 0.324576,
+      "cpu": 0.0168649,
+      "accepted": true
+    },
+    "007-0-1": {
+      "id": "007-0-1",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2550,
+        "watts": "31.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "35.29",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 55.053524017333984,
+      "sha256": "88ddbef14ec70505deea607bbf0f3154ec47c8635c00842a0d88e943365b9547",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.371021728,
+      "variance": 3.210473393995596e-05,
+      "p95": 0.381664,
+      "cpu": 0.0185551,
+      "accepted": true
+    },
+    "008-0-1": {
+      "id": "008-0-1",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "35.29",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "33.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 56.17623257637024,
+      "sha256": "a4a9ceffc9bf70773fb95fe164ed3da8c634c873c1e13dbb0129e0fe7e2eaabf",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.328848288,
+      "variance": 4.333650608714315e-05,
+      "p95": 0.343008,
+      "cpu": 0.0178901,
+      "accepted": true
+    },
+    "008-0-2": {
+      "id": "008-0-2",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "33.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "32.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 57.22722029685974,
+      "sha256": "b585f357f9ff185bf4afdd161901482e4800934265d0490b5b27f5785906ccce",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.32538896,
+      "variance": 5.34798883107107e-05,
+      "p95": 0.341376,
+      "cpu": 0.0135279,
+      "accepted": true
+    },
+    "008-0-3": {
+      "id": "008-0-3",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "32.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "32.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 58.26468372344971,
+      "sha256": "8296cf2ce439057b2237b396e9f09bdc141d0d799727b06c8a45ea30f0afafd3",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 3,
+      "mean": 0.323565152,
+      "variance": 2.7260042459355357e-05,
+      "p95": 0.333888,
+      "cpu": 0.012645,
+      "accepted": true
+    },
+    "008-0-4": {
+      "id": "008-0-4",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "32.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "34.38",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 59.288443088531494,
+      "sha256": "d8c1b0558fdeb5914ca9d7335b91d40e19db178233ddf2d9ce19ef50cbcef3f6",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 4,
+      "mean": 0.37193568,
+      "variance": 0.00016218617327087086,
+      "p95": 0.3824,
+      "cpu": 0.0212043,
+      "accepted": true
+    },
+    "008-0-5": {
+      "id": "008-0-5",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "34.38",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "36.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 60.380242347717285,
+      "sha256": "ac4f30ecf674eae26984e822764a7139fce89371e9591533f1a4bff4608ec8aa",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 5,
+      "mean": 0.370424832,
+      "variance": 2.219224672249849e-05,
+      "p95": 0.380896,
+      "cpu": 0.018383,
+      "accepted": true
+    },
+    "008-0-6": {
+      "id": "008-0-6",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2535,
+        "watts": "36.31",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "36.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 61.4796826839447,
+      "sha256": "dd423aaf48c96a3b603a80c114cdfc91e0ecc1ef0499aa7ba961e04073bdc093",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 6,
+      "mean": 0.37014288,
+      "variance": 6.7275239655655656e-06,
+      "p95": 0.374848,
+      "cpu": 0.0182032,
+      "accepted": true
+    },
+    "009-0-1": {
+      "id": "009-0-1",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "36.08",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "35.62",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 62.5948269367218,
+      "sha256": "726d63e9b9d61cc6ae6d69e61a80267871deef4ecf52ddb4f5447ef99d12a7b1",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.346706848,
+      "variance": 5.908448437326927e-05,
+      "p95": 0.362848,
+      "cpu": 0.0182429,
+      "accepted": true
+    },
+    "009-0-2": {
+      "id": "009-0-2",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "35.62",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "33.64",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 63.788538694381714,
+      "sha256": "8ff7894be86b7bbeff51cd0e1337a09af0173d6850da81ae995aeac227481305",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.340613952,
+      "variance": 4.883358766536135e-05,
+      "p95": 0.356896,
+      "cpu": 0.018761,
+      "accepted": true
+    },
+    "009-0-3": {
+      "id": "009-0-3",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 61,
+        "clock": 2535,
+        "watts": "34.97",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.15",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 64.9703574180603,
+      "sha256": "3ed79d4585746a328e6b7da89052403e38535e34593bd1961f108f32935640fd",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 3,
+      "mean": 0.34202096,
+      "variance": 6.0363064607007005e-05,
+      "p95": 0.36048,
+      "cpu": 0.0193241,
+      "accepted": true
+    },
+    "009-0-4": {
+      "id": "009-0-4",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.15",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 71,
+        "clock": 2535,
+        "watts": "38.73",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 66.16995787620544,
+      "sha256": "9de2b5e284c9902336074a6a438747674ebe01ef48c84727dd369ef0a344407d",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 4,
+      "mean": 0.422515296,
+      "variance": 9.200764990629029e-05,
+      "p95": 0.432544,
+      "cpu": 0.020641,
+      "accepted": true
+    },
+    "009-0-5": {
+      "id": "009-0-5",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 62,
+        "clock": 2535,
+        "watts": "44.71",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 70,
+        "clock": 2535,
+        "watts": "44.12",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 67.43081903457642,
+      "sha256": "dc3eb201a27cbd768b73166428f71c1c65ef40d978dba9ca36c9e718c9493257",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 5,
+      "mean": 0.423610208,
+      "variance": 0.00038608086254728334,
+      "p95": 0.427328,
+      "cpu": 0.0213734,
+      "accepted": true
+    },
+    "009-0-6": {
+      "id": "009-0-6",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 70,
+        "clock": 2535,
+        "watts": "44.12",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 71,
+        "clock": 2535,
+        "watts": "39.39",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 68.6895363330841,
+      "sha256": "0fd8dd0e6af276329ccd74ba2b55a4a6717d3b4624770c8cf3afad5a018fc1be",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 6,
+      "mean": 0.424688832,
+      "variance": 0.0004040283056294054,
+      "p95": 0.436256,
+      "cpu": 0.0211734,
+      "accepted": true
+    },
+    "010-0-1": {
+      "id": "010-0-1",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "44.91",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "42.28",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 69.98680567741394,
+      "sha256": "c6772789530e3230e4ea50ca34510d2882ac7be7acfbc9400307587afeabe177",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.42385664,
+      "variance": 0.00039445527739579583,
+      "p95": 0.42832,
+      "cpu": 0.0208848,
+      "accepted": true
+    },
+    "010-0-2": {
+      "id": "010-0-2",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "42.28",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "44.98",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 71.26186299324036,
+      "sha256": "6aa6aab39549215ce11feb873f6afb2faec6162560cc6f5f376cfb09c65b7440",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.42360016,
+      "variance": 0.0003336676324068069,
+      "p95": 0.42896,
+      "cpu": 0.0187424,
+      "accepted": true
+    },
+    "010-0-3": {
+      "id": "010-0-3",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "44.98",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "39.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 72.56859350204468,
+      "sha256": "33b31b41ef36b765cbf2eb2303617b5859485814d1806105635d977acd708a25",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 3,
+      "mean": 0.423978688,
+      "variance": 0.0004234162123149709,
+      "p95": 0.429888,
+      "cpu": 0.0221497,
+      "accepted": true
+    },
+    "010-0-4": {
+      "id": "010-0-4",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "39.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.59",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 73.86556053161621,
+      "sha256": "685891b06774ef56aafd2952a696fc2e04242554a95e66bfe4bb737041a5bbb1",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 4,
+      "mean": 0.34164544,
+      "variance": 5.062851738778779e-05,
+      "p95": 0.357088,
+      "cpu": 0.0207769,
+      "accepted": true
+    },
+    "010-0-5": {
+      "id": "010-0-5",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.59",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "34.01",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 75.082843542099,
+      "sha256": "3e5ae2f08e0e5c3f337146cf0af74543fda9711e7523320794517e2cfb01d7e5",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 5,
+      "mean": 0.339030752,
+      "variance": 1.6614476342838845e-05,
+      "p95": 0.344224,
+      "cpu": 0.0158236,
+      "accepted": true
+    },
+    "010-0-6": {
+      "id": "010-0-6",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "34.01",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "34.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 76.2430784702301,
+      "sha256": "f6179c13898feac28134a106c8aae9cef10005bf5313ba8cab0fad4de3223a4f",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 6,
+      "mean": 0.348650464,
+      "variance": 0.00016068455278548947,
+      "p95": 0.373248,
+      "cpu": 0.0157694,
+      "accepted": true
+    },
+    "011-0-1": {
+      "id": "011-0-1",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "34.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.68",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 77.42101001739502,
+      "sha256": "00c8fd430c27d3b394676d7018ef6ef682e71181fc5c630e91f5dd5df07a0274",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.345473024,
+      "variance": 3.803082183726127e-05,
+      "p95": 0.358816,
+      "cpu": 0.0161181,
+      "accepted": true
+    },
+    "011-0-2": {
+      "id": "011-0-2",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "35.68",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "34.23",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 78.59955787658691,
+      "sha256": "627b861190d239f5646d8f1f452331d99401e55a0108f438fb6c90b4b01cf37f",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.3394624,
+      "variance": 1.881640898498499e-05,
+      "p95": 0.345696,
+      "cpu": 0.0135336,
+      "accepted": true
+    },
+    "011-0-3": {
+      "id": "011-0-3",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "34.23",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "34.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 79.77455639839172,
+      "sha256": "a88511fcf4d4e3c6bf951962819dc721e7d16f882c6f6fe8a8b0fdf2883ddf56",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 3,
+      "mean": 0.339142304,
+      "variance": 2.2926267519103102e-05,
+      "p95": 0.346784,
+      "cpu": 0.0156402,
+      "accepted": true
+    },
+    "011-0-4": {
+      "id": "011-0-4",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "34.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 70,
+        "clock": 2535,
+        "watts": "44.13",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 80.91839742660522,
+      "sha256": "7feac17ece1014249c2f0f73a288d3a4e5a985136104287f2cf62e5c705c9c06",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 4,
+      "mean": 0.423211936,
+      "variance": 0.0002815173562001041,
+      "p95": 0.427744,
+      "cpu": 0.023217,
+      "accepted": true
+    },
+    "011-0-5": {
+      "id": "011-0-5",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 70,
+        "clock": 2535,
+        "watts": "44.13",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "38.58",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 82.17415642738342,
+      "sha256": "490bb5ff2424646fb523cbcfc6df2ff850534a3a123b0630d33992c7a3486cce",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 5,
+      "mean": 0.421589024,
+      "variance": 9.77358014757157e-06,
+      "p95": 0.424896,
+      "cpu": 0.0201492,
+      "accepted": true
+    },
+    "011-0-6": {
+      "id": "011-0-6",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2535,
+        "watts": "44.99",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 73,
+        "clock": 2535,
+        "watts": "43.10",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 83.46118998527527,
+      "sha256": "a35a8dd60a9ce1a0ff8b7ce5884579b870c22cd0389ed1b014d95c728062a8ce",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 6,
+      "mean": 0.424467136,
+      "variance": 0.0004653036036571612,
+      "p95": 0.436192,
+      "cpu": 0.0201718,
+      "accepted": true
+    },
+    "012-0-1": {
+      "id": "012-0-1",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 73,
+        "clock": 2535,
+        "watts": "43.10",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "34.11",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 84.7518150806427,
+      "sha256": "14cea0b57b4488d879086ade58322e55a8c590ae38dcb210da609bf97bf9475f",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.370510208,
+      "variance": 1.0978674919655657e-05,
+      "p95": 0.37376,
+      "cpu": 0.0200757,
+      "accepted": true
+    },
+    "012-0-2": {
+      "id": "012-0-2",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "34.11",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "36.82",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 85.88845181465149,
+      "sha256": "9cbf6608e723f000251c2929e704013f4429977b06315686d4cdf2fa2c1a0698",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.37018192,
+      "variance": 1.5019202524124129e-05,
+      "p95": 0.375552,
+      "cpu": 0.0194318,
+      "accepted": true
+    },
+    "012-0-3": {
+      "id": "012-0-3",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "36.82",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "36.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 87.02335166931152,
+      "sha256": "375a58d880d181be2223ad2d537002c3f42a7a84e614bcb4db2e4f4cd7261e97",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 3,
+      "mean": 0.369612128,
+      "variance": 4.468966998614615e-06,
+      "p95": 0.3728,
+      "cpu": 0.0208923,
+      "accepted": true
+    },
+    "012-0-4": {
+      "id": "012-0-4",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "36.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "33.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 88.14168310165405,
+      "sha256": "2d28663364884d0a5812b6b204d0cb2c7f3fbef6a9b499612180618e0ac65cbb",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 4,
+      "mean": 0.326109888,
+      "variance": 1.4055790594050048e-05,
+      "p95": 0.329312,
+      "cpu": 0.0157717,
+      "accepted": true
+    },
+    "012-0-5": {
+      "id": "012-0-5",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "33.76",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "33.01",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 89.21386933326721,
+      "sha256": "9bdc6ca44784c0db210a2017202e17c6a148cea35e456b606c52c5867a4b0644",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 5,
+      "mean": 0.322467808,
+      "variance": 2.8104677749109105e-06,
+      "p95": 0.32528,
+      "cpu": 0.0142566,
+      "accepted": true
+    },
+    "012-0-6": {
+      "id": "012-0-6",
+      "spec": [
+        "traditional",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "33.01",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 90.25644636154175,
+      "sha256": "a57120f0dd4cb60a006ec7a12af6e3c661e1a967a2338094b847c243d1029445",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 6,
+      "mean": 0.322310656,
+      "variance": 1.9328207424064064e-06,
+      "p95": 0.325024,
+      "cpu": 0.0160722,
+      "accepted": true
+    },
+    "013-0-1": {
+      "id": "013-0-1",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "46.33",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 91.31125116348267,
+      "sha256": "2179fc486d43841e17969cec59f22198f784771f149dd3de8ac388f2d9d35fc4",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.42352096,
+      "variance": 0.00035658029060100106,
+      "p95": 0.42736,
+      "cpu": 0.0205867,
+      "accepted": true
+    },
+    "013-0-2": {
+      "id": "013-0-2",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "46.33",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "40.71",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 92.57206749916077,
+      "sha256": "295d37354b70077d775ff7898d1009716d3f08028880c433ffa0668385dcabae",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.422944384,
+      "variance": 0.0002611343256021461,
+      "p95": 0.428224,
+      "cpu": 0.0230343,
+      "accepted": true
+    },
+    "013-0-3": {
+      "id": "013-0-3",
+      "spec": [
+        "traditional",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "40.71",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "45.23",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 93.84772968292236,
+      "sha256": "fbf3dd02d4e2c693fa2c3262d59e959dfbf6dca52dfc22ad22ad5aefe5f423e4",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 3,
+      "mean": 0.422142624,
+      "variance": 0.00019653041293555957,
+      "p95": 0.424288,
+      "cpu": 0.0192939,
+      "accepted": true
+    },
+    "013-0-4": {
+      "id": "013-0-4",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "45.23",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2550,
+        "watts": "35.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 95.1356987953186,
+      "sha256": "028f6e85685054ebde0a577519e500544f913bc180bca997ec36570da790c0eb",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 4,
+      "mean": 0.338363488,
+      "variance": 2.222175449305306e-06,
+      "p95": 0.341216,
+      "cpu": 0.0166348,
+      "accepted": true
+    },
+    "013-0-5": {
+      "id": "013-0-5",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2550,
+        "watts": "35.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "33.49",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 96.29503107070923,
+      "sha256": "fc1059c1c2c0e81f8908d3f7b09bf5790d326d2d1001fe8d9010e908a76c441b",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 5,
+      "mean": 0.343630368,
+      "variance": 2.2680271557317294e-06,
+      "p95": 0.346016,
+      "cpu": 0.0173084,
+      "accepted": true
+    },
+    "013-0-6": {
+      "id": "013-0-6",
+      "spec": [
+        "traditional",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "33.49",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "35.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 97.42934346199036,
+      "sha256": "9ee09ef41d1e3ff17ba8dd23cbdaaa370ac842e7a112a556dd4bae8182b7ca44",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 6,
+      "mean": 0.33913808,
+      "variance": 1.6779689154754754e-05,
+      "p95": 0.343168,
+      "cpu": 0.0171069,
+      "accepted": true
+    },
+    "014-0-1": {
+      "id": "014-0-1",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "35.26",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "31.85",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 98.57541632652283,
+      "sha256": "f902ff0bb210a042de3d2f0f8fe02f22f9707fd093c058ecf7b3134aa7147330",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.324490464,
+      "variance": 3.9862198270974975e-05,
+      "p95": 0.33808,
+      "cpu": 0.0147247,
+      "accepted": true
+    },
+    "014-0-2": {
+      "id": "014-0-2",
+      "spec": [
+        "subpasses",
+        "B",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "31.85",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.70",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 99.62451767921448,
+      "sha256": "57331568eb6326cbdb82e9d6862843904731837003a50749edfa2c5763bb2296",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.325600896,
+      "variance": 5.358995369487888e-05,
+      "p95": 0.342048,
+      "cpu": 0.0168138,
+      "accepted": true
+    },
+    "015-0-1": {
+      "id": "015-0-1",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.70",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.98",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 100.67325758934021,
+      "sha256": "694c97cf0c71c83b1b918a00f178df1dab8704a671f8c6652b539df2ea4791ff",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.327243168,
+      "variance": 2.6246133953729737e-05,
+      "p95": 0.3376,
+      "cpu": 0.0156979,
+      "accepted": true
+    },
+    "015-0-2": {
+      "id": "015-0-2",
+      "spec": [
+        "drlr",
+        "B",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.98",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.48",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 101.72930908203125,
+      "sha256": "454111308f579c64b50955fbab22c85bc00855eb45a79c564a323e47a7bf7e5b",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.324335136,
+      "variance": 3.910026559910311e-05,
+      "p95": 0.33728,
+      "cpu": 0.0170633,
+      "accepted": true
+    },
+    "016-0-1": {
+      "id": "016-0-1",
+      "spec": [
+        "subpasses",
+        "D",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.48",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "44.81",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 102.80142402648926,
+      "sha256": "7fb8dc2b7af378cc067e1077766b44c3062727398556301994b85946340ecd8a",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.423578624,
+      "variance": 0.00023160653827690092,
+      "p95": 0.430816,
+      "cpu": 0.0193829,
+      "accepted": true
+    },
+    "016-0-2": {
+      "id": "016-0-2",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2535,
+        "watts": "44.81",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "45.54",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 104.11948490142822,
+      "sha256": "2ecd658f51955c0d90c63f9c0032c013d1cef1424a25243bc5b7d3df25817cb5",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.477131712,
+      "variance": 0.0003813667230561121,
+      "p95": 0.493408,
+      "cpu": 0.0213339,
+      "accepted": true
+    },
+    "017-0-1": {
+      "id": "017-0-1",
+      "spec": [
+        "subpasses",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "45.54",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "39.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 105.52369666099548,
+      "sha256": "001ae6df49f809bb681468c0cfbd262fa316b11ad41cec46f9d87aefc449d54e",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.494730496,
+      "variance": 0.0005787757230930771,
+      "p95": 0.50864,
+      "cpu": 0.0217637,
+      "accepted": true
+    },
+    "017-0-2": {
+      "id": "017-0-2",
+      "spec": [
+        "subpasses",
+        "D",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "39.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "43.24",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 106.88963556289673,
+      "sha256": "9c98b1f9d63d8224806c19b51c3b578b136c3a16b9477509525803c1d6e70672",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.492993952,
+      "variance": 0.0005908564249666626,
+      "p95": 0.512448,
+      "cpu": 0.0214934,
+      "accepted": true
+    },
+    "018-0-1": {
+      "id": "018-0-1",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "43.24",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "36.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 108.26139736175537,
+      "sha256": "4796d1fe1c57d5dad319872c8c747e21f4c116ecc8b7c51141ac95ae918f7327",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.421227232,
+      "variance": 0.0007064706155617377,
+      "p95": 0.435328,
+      "cpu": 0.018093,
+      "accepted": true
+    },
+    "018-0-2": {
+      "id": "018-0-2",
+      "spec": [
+        "drlr",
+        "B",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "36.56",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "33.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 109.51857590675354,
+      "sha256": "cab26b9fc9fe016b12a87dfcdbc10979d4e39903e24f58064e1bad825d9b3c3c",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.41532096,
+      "variance": 0.000261723093563964,
+      "p95": 0.43344,
+      "cpu": 0.0172184,
+      "accepted": true
+    },
+    "019-0-1": {
+      "id": "019-0-1",
+      "spec": [
+        "subpasses",
+        "D",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "33.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "37.19",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 110.79966378211975,
+      "sha256": "ef81ba3ff169905dfb090deef71ce8ec38023d9a80266237926654761bac30fd",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.436533056,
+      "variance": 0.00045532477863950347,
+      "p95": 0.453728,
+      "cpu": 0.0208936,
+      "accepted": true
+    },
+    "019-0-2": {
+      "id": "019-0-2",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "37.19",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "35.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 112.00318574905396,
+      "sha256": "57b349584cbf0494a0e722ba7309a7fcab9f61a2c0461cc5d7560768f554d60c",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.447572832,
+      "variance": 0.0005079574480838598,
+      "p95": 0.466176,
+      "cpu": 0.021208,
+      "accepted": true
+    },
+    "020-0-1": {
+      "id": "020-0-1",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "35.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "35.54",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 113.22270226478577,
+      "sha256": "acedbc2a722c12f0a2521b3813ff164b42cc3b76272884c56b2daf8b3fc7bb48",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.448858656,
+      "variance": 0.0004973327807023663,
+      "p95": 0.463424,
+      "cpu": 0.0221192,
+      "accepted": true
+    },
+    "020-0-2": {
+      "id": "020-0-2",
+      "spec": [
+        "drlr",
+        "D",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "37.38",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "36.02",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 114.43754935264587,
+      "sha256": "134f947bf8e1466fdac406cf31788660fd37331d0ae508bc129b7b3b21d5fd63",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.444946976,
+      "variance": 0.0006113065988622863,
+      "p95": 0.465664,
+      "cpu": 0.0214465,
+      "accepted": true
+    },
+    "021-0-1": {
+      "id": "021-0-1",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "36.02",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "46.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 115.69073104858398,
+      "sha256": "0ab666d6cfbe8cce014cdda3ec558b1946950b3e6595ef03e45478942e5892f9",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.467829856,
+      "variance": 0.0005178283625177818,
+      "p95": 0.487104,
+      "cpu": 0.0235181,
+      "accepted": true
+    },
+    "021-0-2": {
+      "id": "021-0-2",
+      "spec": [
+        "drlr",
+        "D",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2535,
+        "watts": "46.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 73,
+        "clock": 2535,
+        "watts": "41.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 117.02326488494873,
+      "sha256": "b4188d6b0693b8c843239a12d140827ef42899b1fd2099f447d40c1c30472444",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.41995552,
+      "variance": 0.0003622633991687687,
+      "p95": 0.427552,
+      "cpu": 0.0201102,
+      "accepted": true
+    },
+    "022-0-1": {
+      "id": "022-0-1",
+      "spec": [
+        "drlr",
+        "B",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 73,
+        "clock": 2535,
+        "watts": "41.60",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2550,
+        "watts": "35.39",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 118.30155754089355,
+      "sha256": "a5d75832f05b1dcccb16fcbeef78751ad0ff33bd46aac783b6f65468efc4298a",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.322786752,
+      "variance": 1.8302160699195194e-05,
+      "p95": 0.32864,
+      "cpu": 0.0129165,
+      "accepted": true
+    },
+    "022-0-2": {
+      "id": "022-0-2",
+      "spec": [
+        "drlr",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2550,
+        "watts": "35.39",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.81",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 119.37203574180603,
+      "sha256": "c1f26bd4db7a2e301c1c08193886d9227f6154bf62cf4ec2b82472c2c6498d7d",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.32574352,
+      "variance": 1.3058593082682682e-05,
+      "p95": 0.330976,
+      "cpu": 0.0143097,
+      "accepted": true
+    },
+    "023-0-1": {
+      "id": "023-0-1",
+      "spec": [
+        "subpasses",
+        "B",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "32.81",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "32.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 120.42717504501343,
+      "sha256": "1e0c0be0648253159528f09db19b036d870217a9289c0bf3fd0fcf6ed6bed283",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 1,
+      "mean": 0.401346688,
+      "variance": 0.0002907851764150711,
+      "p95": 0.421056,
+      "cpu": 0.0160981,
+      "accepted": true
+    },
+    "023-0-2": {
+      "id": "023-0-2",
+      "spec": [
+        "subpasses",
+        "A",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 64,
+        "clock": 2550,
+        "watts": "32.69",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "31.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 121.61744046211243,
+      "sha256": "b53a98c56338ebf8005c5719dab99d64c0da191b78a6fd9ac42505dd0d7520ca",
+      "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+      "position": 2,
+      "mean": 0.399760192,
+      "variance": 0.00024499739774488087,
+      "p95": 0.417632,
+      "cpu": 0.0164834,
+      "accepted": true
+    },
+    "024-0-1": {
+      "id": "024-0-1",
+      "spec": [
+        "subpasses",
+        "B",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 66,
+        "clock": 2550,
+        "watts": "31.52",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "35.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 122.75958371162415,
+      "sha256": "49af87472f4f47c2315a1969f3718df19b572d9c73c6a54d94c2a41a83107f9c",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.42233456,
+      "variance": 0.00065015933563003,
+      "p95": 0.450912,
+      "cpu": 0.0162927,
+      "accepted": true
+    },
+    "024-0-2": {
+      "id": "024-0-2",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "35.93",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "32.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 124.07719087600708,
+      "sha256": "15105de6f7ac5e40d66ce479d7ff7459e427358af6a0e6d123a1480492a6bbb1",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.41655024,
+      "variance": 0.0008115570679543544,
+      "p95": 0.440384,
+      "cpu": 0.0163494,
+      "accepted": true
+    },
+    "025-0-1": {
+      "id": "025-0-1",
+      "spec": [
+        "subpasses",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "32.65",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "35.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 125.38178563117981,
+      "sha256": "575b994083df4a7680c703e6c8a33dac8edc0fd2cc4ff0b8ef0f9a3d4e0ba042",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.409787712,
+      "variance": 0.0004185850660070631,
+      "p95": 0.426848,
+      "cpu": 0.0156303,
+      "accepted": true
+    },
+    "025-0-2": {
+      "id": "025-0-2",
+      "spec": [
+        "subpasses",
+        "B",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 65,
+        "clock": 2550,
+        "watts": "35.90",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2550,
+        "watts": "33.31",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 126.6316466331482,
+      "sha256": "c7020209d9e1a5e8bf1de97e75cfef297abc5c230fd93bbcc77b17d9f4c2cfd8",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.424107968,
+      "variance": 0.0005635276432262022,
+      "p95": 0.45024,
+      "cpu": 0.0158963,
+      "accepted": true
+    },
+    "026-0-1": {
+      "id": "026-0-1",
+      "spec": [
+        "drlr",
+        "B",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2550,
+        "watts": "33.31",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "35.53",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 127.91618943214417,
+      "sha256": "fca2820439a6e03768e9062cefe7906bcb8bcf44eb3359201255a6c1c0edeaa6",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 1,
+      "mean": 0.417790144,
+      "variance": 0.0007196111399832473,
+      "p95": 0.449152,
+      "cpu": 0.0176005,
+      "accepted": true
+    },
+    "026-0-2": {
+      "id": "026-0-2",
+      "spec": [
+        "drlr",
+        "A",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2550,
+        "watts": "35.53",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2550,
+        "watts": "33.14",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 129.1861720085144,
+      "sha256": "0df75e9733847d0289c644f4d7835b15a2f6a3beb843942256896399863fd518",
+      "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+      "position": 2,
+      "mean": 0.4001144,
+      "variance": 0.00011376065614414414,
+      "p95": 0.418272,
+      "cpu": 0.0190506,
+      "accepted": true
+    },
+    "027-0-1": {
+      "id": "027-0-1",
+      "spec": [
+        "drlr",
+        "D",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 63,
+        "clock": 2550,
+        "watts": "35.94",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "35.02",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 130.48178672790527,
+      "sha256": "39a9b81fd1f81efd5887e0dca10799f87a6bb1d0e4a53ff5542f4edf7815f3a8",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.418637408,
+      "variance": 0.0002694492215751111,
+      "p95": 0.439232,
+      "cpu": 0.020636,
+      "accepted": true
+    },
+    "027-0-2": {
+      "id": "027-0-2",
+      "spec": [
+        "drlr",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "35.02",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "35.35",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 131.68723559379578,
+      "sha256": "5f0e5ea2dd9e3e9b21177e144b3b2db30cdee03114b58475e6b3a5ffca9bd77d",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.440452544,
+      "variance": 0.0006746265096056696,
+      "p95": 0.476928,
+      "cpu": 0.0240088,
+      "accepted": true
+    },
+    "028-0-1": {
+      "id": "028-0-1",
+      "spec": [
+        "subpasses",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "35.35",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "36.00",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 132.92825627326965,
+      "sha256": "91c1ed43e431fd9ae41b28b1a7e081dcbb265ea082dcfdb43f833ca20d1586d0",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.428278176,
+      "variance": 0.0005389360122372612,
+      "p95": 0.447008,
+      "cpu": 0.0177922,
+      "accepted": true
+    },
+    "028-0-2": {
+      "id": "028-0-2",
+      "spec": [
+        "subpasses",
+        "D",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "36.00",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "35.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 134.1419699192047,
+      "sha256": "63669edfbfcb4ba281d81beb2ee951d0b8a608d5a9a4514585944356a3b350c5",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 2,
+      "mean": 0.441889984,
+      "variance": 0.0003958889271669109,
+      "p95": 0.468736,
+      "cpu": 0.0208847,
+      "accepted": true
+    },
+    "029-0-1": {
+      "id": "029-0-1",
+      "spec": [
+        "drlr",
+        "D",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 68,
+        "clock": 2535,
+        "watts": "35.07",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "43.24",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 135.3814640045166,
+      "sha256": "e763e902a429999411271bca2dbdf0fd68c1ff37daff4964fd957dd27d9c1fd1",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 1,
+      "mean": 0.487351552,
+      "variance": 0.0005623018487840801,
+      "p95": 0.510752,
+      "cpu": 0.0224475,
+      "accepted": true
+    },
+    "029-0-2": {
+      "id": "029-0-2",
+      "spec": [
+        "drlr",
+        "C",
+        2560,
+        1440
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 72,
+        "clock": 2535,
+        "watts": "43.24",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "47.11",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 136.74697065353394,
+      "sha256": "389fc9d7863aed370da14e6cd73c0baa5bdccec3ddeb691b6cc4154c73cad967",
+      "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+      "position": 2,
+      "mean": 0.42263664,
+      "variance": 0.00017166122894734734,
+      "p95": 0.428512,
+      "cpu": 0.0227777,
+      "accepted": true
+    },
+    "030-0-1": {
+      "id": "030-0-1",
+      "spec": [
+        "traditional",
+        "C",
+        1920,
+        1080
+      ],
+      "before": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 67,
+        "clock": 2535,
+        "watts": "47.11",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "after": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "temperature": 69,
+        "clock": 2535,
+        "watts": "35.88",
+        "state": "P0",
+        "power": "AC",
+        "thermal": null
+      },
+      "elapsed": 138.09146523475647,
+      "sha256": "b0217fba424dd97de8cd3a6c8387bd037c81293bc6bdfbf8138ab912c153c25b",
+      "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+      "position": 1,
+      "mean": 0.371074848,
+      "variance": 3.102440483773374e-05,
+      "p95": 0.384544,
+      "cpu": 0.019727,
+      "accepted": true
+    }
+  },
+  "interaction": {
+    "1920 traditional vs subpasses": [
+      {
+        "block": 1,
+        "ms": 0.0006103039999999504
+      },
+      {
+        "block": 2,
+        "ms": 0.0012784000000000129
+      },
+      {
+        "block": 3,
+        "ms": 0.0033032959999999556
+      },
+      {
+        "block": 6,
+        "ms": -0.027181151999999986
+      },
+      {
+        "block": 8,
+        "ms": -0.0015418560000000081
+      },
+      {
+        "block": 12,
+        "ms": -0.00041263999999996415
+      }
+    ],
+    "1920 traditional vs drlr": [
+      {
+        "block": 1,
+        "ms": 0.0027227840000000336
+      },
+      {
+        "block": 2,
+        "ms": 0.0010394879999999773
+      },
+      {
+        "block": 3,
+        "ms": 0.007862175999999998
+      },
+      {
+        "block": 6,
+        "ms": -0.023177216
+      },
+      {
+        "block": 8,
+        "ms": 0.0019484799999999747
+      },
+      {
+        "block": 12,
+        "ms": 0.002901152000000018
+      }
+    ],
+    "2560 traditional vs subpasses": [
+      {
+        "block": 4,
+        "ms": -0.0025914560000000475
+      },
+      {
+        "block": 5,
+        "ms": 0.009764512000000058
+      },
+      {
+        "block": 9,
+        "ms": 0.0003283839999999594
+      },
+      {
+        "block": 10,
+        "ms": 0.0023582080000000283
+      },
+      {
+        "block": 11,
+        "ms": 0.0031982080000000357
+      },
+      {
+        "block": 13,
+        "ms": -0.0021529279999999984
+      }
+    ],
+    "2560 traditional vs drlr": [
+      {
+        "block": 4,
+        "ms": 0.004391615999999932
+      },
+      {
+        "block": 5,
+        "ms": 0.009043136000000063
+      },
+      {
+        "block": 9,
+        "ms": 0.007187808000000018
+      },
+      {
+        "block": 10,
+        "ms": 0.009241184000000013
+      },
+      {
+        "block": 11,
+        "ms": 0.007585920000000024
+      },
+      {
+        "block": 13,
+        "ms": 0.0036905280000000262
+      }
+    ]
+  },
+  "formula": "left mean - right mean (ms)",
+  "intervals": {
+    "1920 traditional vs subpasses A": {
+      "n": 6,
+      "mean": 0.004643674666666662,
+      "low": -0.00013717333333333284,
+      "high": 0.013468794666666653
+    },
+    "1920 traditional vs drlr A": {
+      "n": 6,
+      "mean": 0.0007122986666666664,
+      "low": -0.004153600000000017,
+      "high": 0.009721893333333342
+    },
+    "1920 subpasses vs drlr A": {
+      "n": 6,
+      "mean": -0.003931375999999996,
+      "low": -0.004647125333333317,
+      "high": -0.0032100746666666644
+    },
+    "1920 traditional vs subpasses C": {
+      "n": 6,
+      "mean": 0.0006530666666666555,
+      "low": -0.00028800000000001974,
+      "high": 0.00185802133333333
+    },
+    "1920 traditional vs drlr C": {
+      "n": 6,
+      "mean": -0.0004048906666666667,
+      "low": -0.0015338560000000094,
+      "high": 0.0010650293333333376
+    },
+    "1920 subpasses vs drlr C": {
+      "n": 6,
+      "mean": -0.001057957333333322,
+      "low": -0.0020562293333333446,
+      "high": -0.00018044799999999048
+    },
+    "2560 traditional vs subpasses A": {
+      "n": 6,
+      "mean": -0.001309482666666667,
+      "low": -0.0027359306666666916,
+      "high": -5.110933333331754e-05
+    },
+    "2560 traditional vs drlr A": {
+      "n": 6,
+      "mean": -0.006770389333333339,
+      "low": -0.008173125333333336,
+      "high": -0.005609413333333341
+    },
+    "2560 subpasses vs drlr A": {
+      "n": 6,
+      "mean": -0.005460906666666672,
+      "low": -0.006661551999999987,
+      "high": -0.004157722666666669
+    },
+    "2560 traditional vs subpasses C": {
+      "n": 6,
+      "mean": 0.000508005333333339,
+      "low": -0.0015649280000000116,
+      "high": 0.0029485600000000167
+    },
+    "2560 traditional vs drlr C": {
+      "n": 6,
+      "mean": 8.630933333333979e-05,
+      "low": -0.0013102399999999996,
+      "high": 0.0012372853333333471
+    },
+    "2560 subpasses vs drlr C": {
+      "n": 6,
+      "mean": -0.0004216959999999992,
+      "low": -0.0018708266666666677,
+      "high": 0.0009810826666666883
+    },
+    "1920 subpasses A vs subpasses B AB": {
+      "n": 2,
+      "mean": -0.0013484639999999937,
+      "low": -0.0015864959999999928,
+      "high": -0.0011104319999999945
+    },
+    "1920 drlr A vs drlr B AB": {
+      "n": 2,
+      "mean": 0.002932399999999974,
+      "low": 0.0029080319999999493,
+      "high": 0.0029567679999999985
+    },
+    "2560 subpasses C vs subpasses D CD": {
+      "n": 2,
+      "mean": 0.02764481599999999,
+      "low": 0.0017365440000000065,
+      "high": 0.05355308799999997
+    },
+    "2560 drlr A vs drlr B AB": {
+      "n": 2,
+      "mean": -0.0058847360000000015,
+      "low": -0.017675743999999993,
+      "high": 0.00590627199999999
+    },
+    "1920 subpasses C vs subpasses D CD": {
+      "n": 2,
+      "mean": -0.001286016000000001,
+      "low": -0.013611808000000003,
+      "high": 0.011039776000000001
+    },
+    "1920 drlr C vs drlr D CD": {
+      "n": 2,
+      "mean": 0.01286340800000002,
+      "low": 0.0039116800000000285,
+      "high": 0.021815136000000013
+    },
+    "2560 drlr C vs drlr D CD": {
+      "n": 2,
+      "mean": -0.008420288000000026,
+      "low": -0.06471491200000001,
+      "high": 0.04787433599999996
+    },
+    "2560 subpasses A vs subpasses B AB": {
+      "n": 2,
+      "mean": -0.010052287999999993,
+      "low": -0.014320255999999976,
+      "high": -0.0057843200000000095
+    },
+    "1920 traditional vs subpasses C-A": {
+      "n": 6,
+      "mean": -0.003990608000000007,
+      "low": -0.013644117333333344,
+      "high": 0.001688245333333301
+    },
+    "1920 traditional vs drlr C-A": {
+      "n": 6,
+      "mean": -0.0011171893333333331,
+      "low": -0.010507765333333327,
+      "high": 0.004905327999999987
+    },
+    "2560 traditional vs subpasses C-A": {
+      "n": 6,
+      "mean": 0.001817488000000006,
+      "low": -0.0011398720000000324,
+      "high": 0.00538475200000002
+    },
+    "2560 traditional vs drlr C-A": {
+      "n": 6,
+      "mean": 0.006856698666666679,
+      "low": 0.005089983999999992,
+      "high": 0.008523717333333356
+    }
+  }
+}

@@ -22,6 +22,9 @@ python -B tests/window.py "$b/AzureThesisDemo.exe" "$r/window"
 ```
 
 
+[头盔实验与复算](docs/demo-report.md)提供桌面批次及配对结果。
+[Android 部署](docs/mobile.md)说明 ARM64 资格和采集入口。
+
 ## 移动端实验
 
 当前移动端数据来自 Pixel 7（Mali-G710）。[实验记录](evidence/2026-12-19-pixel7/README.md)列出四组负载的实测结果、设备资格和构建方式。

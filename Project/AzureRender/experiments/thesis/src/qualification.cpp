@@ -90,11 +90,12 @@ int main(int argc, char** argv) {
                 {"albedo", VK_FORMAT_R8G8B8A8_UNORM, color | input | sample},
                 {"normalDepth", VK_FORMAT_R16G16B16A16_SFLOAT, color | input | sample},
                 {"depth", VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT},
-                {"toon", VK_FORMAT_R8G8B8A8_UNORM, color | sample},
+                {"toon", VK_FORMAT_R8G8B8A8_UNORM, color | sample | VK_IMAGE_USAGE_TRANSFER_SRC_BIT},
+                {"texture", VK_FORMAT_R8G8B8A8_SRGB, sample | VK_IMAGE_USAGE_TRANSFER_DST_BIT},
                 {"output", VK_FORMAT_R8G8B8A8_UNORM, color | VK_IMAGE_USAGE_TRANSFER_SRC_BIT},
             };
             out << "],\"formats\":[";
-            for (size_t i = 0; i < 5; ++i) {
+            for (size_t i = 0; i < sizeof(formats)/sizeof(formats[0]); ++i) {
                 if (i) out << ',';
                 VkImageFormatProperties f{};
                 auto r = vkGetPhysicalDeviceImageFormatProperties(device, formats[i].format, VK_IMAGE_TYPE_2D,
@@ -104,7 +105,7 @@ int main(int argc, char** argv) {
                     << ",\"format\":" << formats[i].format << ",\"usage\":" << formats[i].usage
                     << ",\"supported\":" << (r == VK_SUCCESS ? "true" : "false")
                     << ",\"maxWidth\":" << f.maxExtent.width << ",\"maxHeight\":" << f.maxExtent.height
-                    << ",\"sampleCounts\":" << f.sampleCounts << '}';
+                    << ",\"layers\":" << f.maxArrayLayers << ",\"sampleCounts\":" << f.sampleCounts << '}';
             }
             out << ']';
             if (attempt) {

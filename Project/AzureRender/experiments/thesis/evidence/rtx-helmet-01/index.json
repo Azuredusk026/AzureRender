@@ -1,0 +1,3678 @@
+{
+  "plan": "87cef2b24eecd9bd528cd0b000a40c7eb50595dc4d38d80b02d99af9720e5f53",
+  "start": 1797683944.5632303,
+  "attempts": [
+    {
+      "block": 0,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "000-0-1",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 45,
+            "clock": 210,
+            "watts": "2.31",
+            "state": "P8",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "21.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 13.242457628250122,
+          "sha256": "49a098f0bc13dc560be329de4b6c9180644a785d281da0a91619292d386a9767",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.371563328
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 1,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "001-0-1",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "21.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "32.75",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 14.33756160736084,
+          "sha256": "32524fee74a22e18e127447e99dd571eaffd2eb1cda07149a23d080891d4ccdd",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.323969792
+        },
+        {
+          "id": "001-0-2",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "32.75",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "31.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 15.362821340560913,
+          "sha256": "a5edc63d978241b7e0fe6569681d11e99184d33c58e4d6825d9e518d4f342d89",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.324039968
+        },
+        {
+          "id": "001-0-3",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "31.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 57,
+            "clock": 2550,
+            "watts": "31.19",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 16.413639307022095,
+          "sha256": "a7d77b074dc0c749e6e72e083e7b12a67e67729f341ef26e803bf5962dccb4f4",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 3,
+          "mean": 0.32697184
+        },
+        {
+          "id": "001-0-4",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 54,
+            "clock": 2550,
+            "watts": "30.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "35.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 17.42228078842163,
+          "sha256": "92dbde3ab37d535d0afbdc865de9609476fb9760f2c3d0d2b5c10f2624407e84",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 4,
+          "mean": 0.370250944
+        },
+        {
+          "id": "001-0-5",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 56,
+            "clock": 2550,
+            "watts": "35.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.87",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 18.516762018203735,
+          "sha256": "c78b2cb5e2a2e552ad6ddf9eac023c1a7f6440ea21f20e4bc366f79929535fa5",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 5,
+          "mean": 0.370931424
+        },
+        {
+          "id": "001-0-6",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.87",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.84",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 19.61599636077881,
+          "sha256": "3ec5bcb2a3a4085414387aefaaf595bbd307c3b2fea2d04f858eddf8ffbd5e41",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 6,
+          "mean": 0.371140512
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 2,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "002-0-1",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.84",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "35.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 20.777052879333496,
+          "sha256": "7eaa3e04943b41a31d6252884022e01547ab23792a5922ac1a34474e1fb05877",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.370571744
+        },
+        {
+          "id": "002-0-2",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "35.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 57,
+            "clock": 2550,
+            "watts": "35.48",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 21.89133882522583,
+          "sha256": "cfc1b21c59c16fd1a06d22855bb05f534a9885b52b8cbf53dc01e360be9069ce",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.373813408
+        },
+        {
+          "id": "002-0-3",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 57,
+            "clock": 2550,
+            "watts": "35.48",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "34.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 22.99363422393799,
+          "sha256": "40a1a6a9000257890ea78444438eea0a8d05b1437bf7eb43064705542b1c0fc8",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 3,
+          "mean": 0.371551744
+        },
+        {
+          "id": "002-0-4",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "34.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 24.157145500183105,
+          "sha256": "55f252863a321b2830ff1e71b2347f7db1d69bf1585d9980115b3d101acafd23",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 4,
+          "mean": 0.322882368
+        },
+        {
+          "id": "002-0-5",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.04",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 25.257755041122437,
+          "sha256": "7ff39f5561f6cc69f84de1b487bf8b17bac71b0420e55c6fcbbd2c9dfab41fc9",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 5,
+          "mean": 0.32588512
+        },
+        {
+          "id": "002-0-6",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 26.294827461242676,
+          "sha256": "2a1d6f069166efae88821448ee313859add7833ab0942621453100389f17ba35",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 6,
+          "mean": 0.322583968
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 3,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "003-0-1",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 27.31498646736145,
+          "sha256": "5ff8b43ec69d9659a1c6e9a3a76d3c073c230e3a9294c6668cc2ca9222c9983f",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.3228616
+        },
+        {
+          "id": "003-0-2",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.10",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 28.31961464881897,
+          "sha256": "cceebafb8ca7838b00eb58ceba802022e4d9cffe129dd03c1df5a5595b3599f6",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.322843712
+        },
+        {
+          "id": "003-0-3",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "32.10",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.83",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 29.34174084663391,
+          "sha256": "f6c673d95a2534aa3cd65a12bb0a0303e5374c6fa2894fa608579d6016dcdbbe",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 3,
+          "mean": 0.327893888
+        },
+        {
+          "id": "003-0-4",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.83",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 59,
+            "clock": 2550,
+            "watts": "35.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 30.412408590316772,
+          "sha256": "133e79ac99cd70e3be0ce650d76b0d68006b62dfd027d3f4dfa3e8810e48f679",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 4,
+          "mean": 0.373654816
+        },
+        {
+          "id": "003-0-5",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 59,
+            "clock": 2550,
+            "watts": "35.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "35.35",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 31.53182029724121,
+          "sha256": "7af609476d39ff77b8c7a250da5a1c3b78e61e67c8ecfb8a6ee9f68e5202128e",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 5,
+          "mean": 0.370333632
+        },
+        {
+          "id": "003-0-6",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "35.35",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "36.03",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 32.61947751045227,
+          "sha256": "d8db668729312ba9a54849d15d1d1b3f4a6d571e438e4c210183422bea7cd230",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 6,
+          "mean": 0.370824928
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 4,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "004-0-1",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "36.03",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "35.61",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 33.72185921669006,
+          "sha256": "f49f4cfd017718e7dd54ec15087fd5400b8b0f572c9b4a876740694cb5d6ffe2",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.339134688
+        },
+        {
+          "id": "004-0-2",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "35.61",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 59,
+            "clock": 2550,
+            "watts": "34.63",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 34.86642503738403,
+          "sha256": "a3af7a552156e2a164000ed2a9af19ab182757d899f3fcb34c22f38a0ee48d5a",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.346276736
+        },
+        {
+          "id": "004-0-3",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 59,
+            "clock": 2550,
+            "watts": "34.63",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.54",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 36.03044557571411,
+          "sha256": "e57a450e93f7e2ea68f4c154b8e6a27daba112ff49ae366f20d92e4c9bcb3674",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 3,
+          "mean": 0.33914256
+        },
+        {
+          "id": "004-0-4",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.54",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "39.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 37.13408279418945,
+          "sha256": "72b42a562986a4b4251c965192edc92fff291dede78c5cc5c8b2f45d73c16741",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 4,
+          "mean": 0.422532576
+        },
+        {
+          "id": "004-0-5",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "39.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "43.99",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 38.405763149261475,
+          "sha256": "5cfac787a3ee35358dfa505112e1ef2b71eb11ba02d04b72192b1ef4a864e977",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 5,
+          "mean": 0.425283008
+        },
+        {
+          "id": "004-0-6",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "43.99",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "39.02",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 39.661914587020874,
+          "sha256": "302ce408a352ff0dc36e5eddf31f0ea324e92c4d391347980749fbaf339fda07",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 6,
+          "mean": 0.425131904
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 5,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "005-0-1",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "46.25",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "41.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 40.966228723526,
+          "sha256": "c4317be860854b846d66fbf94170b4ec8571152692bf61391666260e7b3971c8",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.43126816
+        },
+        {
+          "id": "005-0-2",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "41.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2535,
+            "watts": "45.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 42.25166940689087,
+          "sha256": "7b1100c27c33cf071e1042d81d9e2eefc2081dc766793f4d62a2eace3b257125",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.425785472
+        },
+        {
+          "id": "005-0-3",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2535,
+            "watts": "45.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "39.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 43.54947829246521,
+          "sha256": "8472fdd11c9710913b30a91c5a0776ae22c7fa3358b336aeb8c01696a474fcb1",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 3,
+          "mean": 0.429169696
+        },
+        {
+          "id": "005-0-4",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "39.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.96",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 44.849910259246826,
+          "sha256": "5b5a2392755aff237ba1b618aa36cd9ad6c7479a88910756be94d5475a14cc09",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 4,
+          "mean": 0.34079392
+        },
+        {
+          "id": "005-0-5",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "34.96",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "34.49",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 46.027957916259766,
+          "sha256": "2cb2a72417647689984efcbf3f4249a02373894c92072b8501fb631c8b7118c3",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 5,
+          "mean": 0.345075744
+        },
+        {
+          "id": "005-0-6",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "34.49",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "33.17",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 47.2127206325531,
+          "sha256": "01f1d31563fd043421c7100afdee608f1bd4a0c0bd76e242bdb32a9fddd6018f",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 6,
+          "mean": 0.347738592
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 6,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "006-0-1",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "33.17",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "36.00",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 48.422675132751465,
+          "sha256": "4a2312a0f07a26636440457486a2735e3d4802cb6846a5ac26be507549ee4ae7",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.371881472
+        },
+        {
+          "id": "006-0-2",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "36.00",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "35.62",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 49.57095980644226,
+          "sha256": "cf467788c338cb5eaef31574d8870f4e08a39089c6ea1ca96bba5916558edc0d",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.372261024
+        },
+        {
+          "id": "006-0-3",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "35.62",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "34.89",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 50.686437129974365,
+          "sha256": "44fefa770223bdc709aaf408a7f5f584c05090fff603f2ed473e5b9a93fee583",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 3,
+          "mean": 0.372656896
+        },
+        {
+          "id": "006-0-4",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "34.89",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "33.78",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 51.836971044540405,
+          "sha256": "6133d700c2c9ae0b55f2e9aab9f92205cfcc9bdb6a00afa6e6bef0e1d2efd1fc",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 4,
+          "mean": 0.34885056
+        },
+        {
+          "id": "006-0-5",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 60,
+            "clock": 2550,
+            "watts": "31.99",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 52.95511269569397,
+          "sha256": "1dea6037b0fecab4defdbf83af6c34cb93ab665a9179c822c65f1f13b51967c3",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 5,
+          "mean": 0.326052896
+        },
+        {
+          "id": "006-0-6",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 53.995073556900024,
+          "sha256": "1102f2443cac33f3bc72319cd3de002c213b95db957880557d0b648b48e69342",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 6,
+          "mean": 0.322444832
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 7,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "007-0-1",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2550,
+            "watts": "31.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "35.29",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 55.053524017333984,
+          "sha256": "88ddbef14ec70505deea607bbf0f3154ec47c8635c00842a0d88e943365b9547",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.371021728
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 8,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "008-0-1",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "35.29",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "33.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 56.17623257637024,
+          "sha256": "a4a9ceffc9bf70773fb95fe164ed3da8c634c873c1e13dbb0129e0fe7e2eaabf",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.328848288
+        },
+        {
+          "id": "008-0-2",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "33.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "32.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 57.22722029685974,
+          "sha256": "b585f357f9ff185bf4afdd161901482e4800934265d0490b5b27f5785906ccce",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.32538896
+        },
+        {
+          "id": "008-0-3",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "32.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "32.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 58.26468372344971,
+          "sha256": "8296cf2ce439057b2237b396e9f09bdc141d0d799727b06c8a45ea30f0afafd3",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 3,
+          "mean": 0.323565152
+        },
+        {
+          "id": "008-0-4",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "32.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "34.38",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 59.288443088531494,
+          "sha256": "d8c1b0558fdeb5914ca9d7335b91d40e19db178233ddf2d9ce19ef50cbcef3f6",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 4,
+          "mean": 0.37193568
+        },
+        {
+          "id": "008-0-5",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "34.38",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "36.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 60.380242347717285,
+          "sha256": "ac4f30ecf674eae26984e822764a7139fce89371e9591533f1a4bff4608ec8aa",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 5,
+          "mean": 0.370424832
+        },
+        {
+          "id": "008-0-6",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2535,
+            "watts": "36.31",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "36.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 61.4796826839447,
+          "sha256": "dd423aaf48c96a3b603a80c114cdfc91e0ecc1ef0499aa7ba961e04073bdc093",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 6,
+          "mean": 0.37014288
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 9,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "009-0-1",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "36.08",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "35.62",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 62.5948269367218,
+          "sha256": "726d63e9b9d61cc6ae6d69e61a80267871deef4ecf52ddb4f5447ef99d12a7b1",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.346706848
+        },
+        {
+          "id": "009-0-2",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "35.62",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "33.64",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 63.788538694381714,
+          "sha256": "8ff7894be86b7bbeff51cd0e1337a09af0173d6850da81ae995aeac227481305",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.340613952
+        },
+        {
+          "id": "009-0-3",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 61,
+            "clock": 2535,
+            "watts": "34.97",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.15",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 64.9703574180603,
+          "sha256": "3ed79d4585746a328e6b7da89052403e38535e34593bd1961f108f32935640fd",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 3,
+          "mean": 0.34202096
+        },
+        {
+          "id": "009-0-4",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.15",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 71,
+            "clock": 2535,
+            "watts": "38.73",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 66.16995787620544,
+          "sha256": "9de2b5e284c9902336074a6a438747674ebe01ef48c84727dd369ef0a344407d",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 4,
+          "mean": 0.422515296
+        },
+        {
+          "id": "009-0-5",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 62,
+            "clock": 2535,
+            "watts": "44.71",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 70,
+            "clock": 2535,
+            "watts": "44.12",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 67.43081903457642,
+          "sha256": "dc3eb201a27cbd768b73166428f71c1c65ef40d978dba9ca36c9e718c9493257",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 5,
+          "mean": 0.423610208
+        },
+        {
+          "id": "009-0-6",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 70,
+            "clock": 2535,
+            "watts": "44.12",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 71,
+            "clock": 2535,
+            "watts": "39.39",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 68.6895363330841,
+          "sha256": "0fd8dd0e6af276329ccd74ba2b55a4a6717d3b4624770c8cf3afad5a018fc1be",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 6,
+          "mean": 0.424688832
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 10,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "010-0-1",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "44.91",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "42.28",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 69.98680567741394,
+          "sha256": "c6772789530e3230e4ea50ca34510d2882ac7be7acfbc9400307587afeabe177",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.42385664
+        },
+        {
+          "id": "010-0-2",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "42.28",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "44.98",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 71.26186299324036,
+          "sha256": "6aa6aab39549215ce11feb873f6afb2faec6162560cc6f5f376cfb09c65b7440",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.42360016
+        },
+        {
+          "id": "010-0-3",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "44.98",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "39.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 72.56859350204468,
+          "sha256": "33b31b41ef36b765cbf2eb2303617b5859485814d1806105635d977acd708a25",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 3,
+          "mean": 0.423978688
+        },
+        {
+          "id": "010-0-4",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "39.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.59",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 73.86556053161621,
+          "sha256": "685891b06774ef56aafd2952a696fc2e04242554a95e66bfe4bb737041a5bbb1",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 4,
+          "mean": 0.34164544
+        },
+        {
+          "id": "010-0-5",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.59",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "34.01",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 75.082843542099,
+          "sha256": "3e5ae2f08e0e5c3f337146cf0af74543fda9711e7523320794517e2cfb01d7e5",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 5,
+          "mean": 0.339030752
+        },
+        {
+          "id": "010-0-6",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "34.01",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "34.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 76.2430784702301,
+          "sha256": "f6179c13898feac28134a106c8aae9cef10005bf5313ba8cab0fad4de3223a4f",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 6,
+          "mean": 0.348650464
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 11,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "011-0-1",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "34.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.68",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 77.42101001739502,
+          "sha256": "00c8fd430c27d3b394676d7018ef6ef682e71181fc5c630e91f5dd5df07a0274",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.345473024
+        },
+        {
+          "id": "011-0-2",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "35.68",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "34.23",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 78.59955787658691,
+          "sha256": "627b861190d239f5646d8f1f452331d99401e55a0108f438fb6c90b4b01cf37f",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.3394624
+        },
+        {
+          "id": "011-0-3",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "34.23",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "34.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 79.77455639839172,
+          "sha256": "a88511fcf4d4e3c6bf951962819dc721e7d16f882c6f6fe8a8b0fdf2883ddf56",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 3,
+          "mean": 0.339142304
+        },
+        {
+          "id": "011-0-4",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "34.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 70,
+            "clock": 2535,
+            "watts": "44.13",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 80.91839742660522,
+          "sha256": "7feac17ece1014249c2f0f73a288d3a4e5a985136104287f2cf62e5c705c9c06",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 4,
+          "mean": 0.423211936
+        },
+        {
+          "id": "011-0-5",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 70,
+            "clock": 2535,
+            "watts": "44.13",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "38.58",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 82.17415642738342,
+          "sha256": "490bb5ff2424646fb523cbcfc6df2ff850534a3a123b0630d33992c7a3486cce",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 5,
+          "mean": 0.421589024
+        },
+        {
+          "id": "011-0-6",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2535,
+            "watts": "44.99",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 73,
+            "clock": 2535,
+            "watts": "43.10",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 83.46118998527527,
+          "sha256": "a35a8dd60a9ce1a0ff8b7ce5884579b870c22cd0389ed1b014d95c728062a8ce",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 6,
+          "mean": 0.424467136
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 12,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "012-0-1",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 73,
+            "clock": 2535,
+            "watts": "43.10",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "34.11",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 84.7518150806427,
+          "sha256": "14cea0b57b4488d879086ade58322e55a8c590ae38dcb210da609bf97bf9475f",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.370510208
+        },
+        {
+          "id": "012-0-2",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "34.11",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "36.82",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 85.88845181465149,
+          "sha256": "9cbf6608e723f000251c2929e704013f4429977b06315686d4cdf2fa2c1a0698",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.37018192
+        },
+        {
+          "id": "012-0-3",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "36.82",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "36.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 87.02335166931152,
+          "sha256": "375a58d880d181be2223ad2d537002c3f42a7a84e614bcb4db2e4f4cd7261e97",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 3,
+          "mean": 0.369612128
+        },
+        {
+          "id": "012-0-4",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "36.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "33.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 88.14168310165405,
+          "sha256": "2d28663364884d0a5812b6b204d0cb2c7f3fbef6a9b499612180618e0ac65cbb",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 4,
+          "mean": 0.326109888
+        },
+        {
+          "id": "012-0-5",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "33.76",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "33.01",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 89.21386933326721,
+          "sha256": "9bdc6ca44784c0db210a2017202e17c6a148cea35e456b606c52c5867a4b0644",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 5,
+          "mean": 0.322467808
+        },
+        {
+          "id": "012-0-6",
+          "spec": [
+            "traditional",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "33.01",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 90.25644636154175,
+          "sha256": "a57120f0dd4cb60a006ec7a12af6e3c661e1a967a2338094b847c243d1029445",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 6,
+          "mean": 0.322310656
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 13,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "013-0-1",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "46.33",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 91.31125116348267,
+          "sha256": "2179fc486d43841e17969cec59f22198f784771f149dd3de8ac388f2d9d35fc4",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.42352096
+        },
+        {
+          "id": "013-0-2",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "46.33",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "40.71",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 92.57206749916077,
+          "sha256": "295d37354b70077d775ff7898d1009716d3f08028880c433ffa0668385dcabae",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.422944384
+        },
+        {
+          "id": "013-0-3",
+          "spec": [
+            "traditional",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "40.71",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "45.23",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 93.84772968292236,
+          "sha256": "fbf3dd02d4e2c693fa2c3262d59e959dfbf6dca52dfc22ad22ad5aefe5f423e4",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 3,
+          "mean": 0.422142624
+        },
+        {
+          "id": "013-0-4",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "45.23",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2550,
+            "watts": "35.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 95.1356987953186,
+          "sha256": "028f6e85685054ebde0a577519e500544f913bc180bca997ec36570da790c0eb",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 4,
+          "mean": 0.338363488
+        },
+        {
+          "id": "013-0-5",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2550,
+            "watts": "35.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "33.49",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 96.29503107070923,
+          "sha256": "fc1059c1c2c0e81f8908d3f7b09bf5790d326d2d1001fe8d9010e908a76c441b",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 5,
+          "mean": 0.343630368
+        },
+        {
+          "id": "013-0-6",
+          "spec": [
+            "traditional",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "33.49",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "35.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 97.42934346199036,
+          "sha256": "9ee09ef41d1e3ff17ba8dd23cbdaaa370ac842e7a112a556dd4bae8182b7ca44",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 6,
+          "mean": 0.33913808
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 14,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "014-0-1",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "35.26",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "31.85",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 98.57541632652283,
+          "sha256": "f902ff0bb210a042de3d2f0f8fe02f22f9707fd093c058ecf7b3134aa7147330",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.324490464
+        },
+        {
+          "id": "014-0-2",
+          "spec": [
+            "subpasses",
+            "B",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "31.85",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.70",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 99.62451767921448,
+          "sha256": "57331568eb6326cbdb82e9d6862843904731837003a50749edfa2c5763bb2296",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.325600896
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 15,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "015-0-1",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.70",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.98",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 100.67325758934021,
+          "sha256": "694c97cf0c71c83b1b918a00f178df1dab8704a671f8c6652b539df2ea4791ff",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.327243168
+        },
+        {
+          "id": "015-0-2",
+          "spec": [
+            "drlr",
+            "B",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.98",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.48",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 101.72930908203125,
+          "sha256": "454111308f579c64b50955fbab22c85bc00855eb45a79c564a323e47a7bf7e5b",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.324335136
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 16,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "016-0-1",
+          "spec": [
+            "subpasses",
+            "D",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.48",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "44.81",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 102.80142402648926,
+          "sha256": "7fb8dc2b7af378cc067e1077766b44c3062727398556301994b85946340ecd8a",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.423578624
+        },
+        {
+          "id": "016-0-2",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2535,
+            "watts": "44.81",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "45.54",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 104.11948490142822,
+          "sha256": "2ecd658f51955c0d90c63f9c0032c013d1cef1424a25243bc5b7d3df25817cb5",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.477131712
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 17,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "017-0-1",
+          "spec": [
+            "subpasses",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "45.54",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "39.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 105.52369666099548,
+          "sha256": "001ae6df49f809bb681468c0cfbd262fa316b11ad41cec46f9d87aefc449d54e",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.494730496
+        },
+        {
+          "id": "017-0-2",
+          "spec": [
+            "subpasses",
+            "D",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "39.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "43.24",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 106.88963556289673,
+          "sha256": "9c98b1f9d63d8224806c19b51c3b578b136c3a16b9477509525803c1d6e70672",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.492993952
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 18,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "018-0-1",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "43.24",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "36.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 108.26139736175537,
+          "sha256": "4796d1fe1c57d5dad319872c8c747e21f4c116ecc8b7c51141ac95ae918f7327",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.421227232
+        },
+        {
+          "id": "018-0-2",
+          "spec": [
+            "drlr",
+            "B",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "36.56",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "33.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 109.51857590675354,
+          "sha256": "cab26b9fc9fe016b12a87dfcdbc10979d4e39903e24f58064e1bad825d9b3c3c",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.41532096
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 19,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "019-0-1",
+          "spec": [
+            "subpasses",
+            "D",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "33.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "37.19",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 110.79966378211975,
+          "sha256": "ef81ba3ff169905dfb090deef71ce8ec38023d9a80266237926654761bac30fd",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.436533056
+        },
+        {
+          "id": "019-0-2",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "37.19",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "35.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 112.00318574905396,
+          "sha256": "57b349584cbf0494a0e722ba7309a7fcab9f61a2c0461cc5d7560768f554d60c",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.447572832
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 20,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "020-0-1",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "35.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "35.54",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 113.22270226478577,
+          "sha256": "acedbc2a722c12f0a2521b3813ff164b42cc3b76272884c56b2daf8b3fc7bb48",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.448858656
+        },
+        {
+          "id": "020-0-2",
+          "spec": [
+            "drlr",
+            "D",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "37.38",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "36.02",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 114.43754935264587,
+          "sha256": "134f947bf8e1466fdac406cf31788660fd37331d0ae508bc129b7b3b21d5fd63",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.444946976
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 21,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "021-0-1",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "36.02",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "46.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 115.69073104858398,
+          "sha256": "0ab666d6cfbe8cce014cdda3ec558b1946950b3e6595ef03e45478942e5892f9",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.467829856
+        },
+        {
+          "id": "021-0-2",
+          "spec": [
+            "drlr",
+            "D",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2535,
+            "watts": "46.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 73,
+            "clock": 2535,
+            "watts": "41.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 117.02326488494873,
+          "sha256": "b4188d6b0693b8c843239a12d140827ef42899b1fd2099f447d40c1c30472444",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.41995552
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 22,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "022-0-1",
+          "spec": [
+            "drlr",
+            "B",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 73,
+            "clock": 2535,
+            "watts": "41.60",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2550,
+            "watts": "35.39",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 118.30155754089355,
+          "sha256": "a5d75832f05b1dcccb16fcbeef78751ad0ff33bd46aac783b6f65468efc4298a",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.322786752
+        },
+        {
+          "id": "022-0-2",
+          "spec": [
+            "drlr",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2550,
+            "watts": "35.39",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.81",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 119.37203574180603,
+          "sha256": "c1f26bd4db7a2e301c1c08193886d9227f6154bf62cf4ec2b82472c2c6498d7d",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.32574352
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 23,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "023-0-1",
+          "spec": [
+            "subpasses",
+            "B",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "32.81",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "32.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 120.42717504501343,
+          "sha256": "1e0c0be0648253159528f09db19b036d870217a9289c0bf3fd0fcf6ed6bed283",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 1,
+          "mean": 0.401346688
+        },
+        {
+          "id": "023-0-2",
+          "spec": [
+            "subpasses",
+            "A",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 64,
+            "clock": 2550,
+            "watts": "32.69",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "31.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 121.61744046211243,
+          "sha256": "b53a98c56338ebf8005c5719dab99d64c0da191b78a6fd9ac42505dd0d7520ca",
+          "image": "b2cbb44f0a59ae32122658c003b5fc194c3df077e6f676cd977d46e08917a81e",
+          "position": 2,
+          "mean": 0.399760192
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 24,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "024-0-1",
+          "spec": [
+            "subpasses",
+            "B",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 66,
+            "clock": 2550,
+            "watts": "31.52",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "35.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 122.75958371162415,
+          "sha256": "49af87472f4f47c2315a1969f3718df19b572d9c73c6a54d94c2a41a83107f9c",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.42233456
+        },
+        {
+          "id": "024-0-2",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "35.93",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "32.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 124.07719087600708,
+          "sha256": "15105de6f7ac5e40d66ce479d7ff7459e427358af6a0e6d123a1480492a6bbb1",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.41655024
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 25,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "025-0-1",
+          "spec": [
+            "subpasses",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "32.65",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "35.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 125.38178563117981,
+          "sha256": "575b994083df4a7680c703e6c8a33dac8edc0fd2cc4ff0b8ef0f9a3d4e0ba042",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.409787712
+        },
+        {
+          "id": "025-0-2",
+          "spec": [
+            "subpasses",
+            "B",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 65,
+            "clock": 2550,
+            "watts": "35.90",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2550,
+            "watts": "33.31",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 126.6316466331482,
+          "sha256": "c7020209d9e1a5e8bf1de97e75cfef297abc5c230fd93bbcc77b17d9f4c2cfd8",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.424107968
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 26,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "026-0-1",
+          "spec": [
+            "drlr",
+            "B",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2550,
+            "watts": "33.31",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "35.53",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 127.91618943214417,
+          "sha256": "fca2820439a6e03768e9062cefe7906bcb8bcf44eb3359201255a6c1c0edeaa6",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 1,
+          "mean": 0.417790144
+        },
+        {
+          "id": "026-0-2",
+          "spec": [
+            "drlr",
+            "A",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2550,
+            "watts": "35.53",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2550,
+            "watts": "33.14",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 129.1861720085144,
+          "sha256": "0df75e9733847d0289c644f4d7835b15a2f6a3beb843942256896399863fd518",
+          "image": "a05b1292f05b8cccce47e3935227f19a793284fe76ed0fddd7e273b0921ebee2",
+          "position": 2,
+          "mean": 0.4001144
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 27,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "027-0-1",
+          "spec": [
+            "drlr",
+            "D",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 63,
+            "clock": 2550,
+            "watts": "35.94",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "35.02",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 130.48178672790527,
+          "sha256": "39a9b81fd1f81efd5887e0dca10799f87a6bb1d0e4a53ff5542f4edf7815f3a8",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.418637408
+        },
+        {
+          "id": "027-0-2",
+          "spec": [
+            "drlr",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "35.02",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "35.35",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 131.68723559379578,
+          "sha256": "5f0e5ea2dd9e3e9b21177e144b3b2db30cdee03114b58475e6b3a5ffca9bd77d",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.440452544
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 28,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "028-0-1",
+          "spec": [
+            "subpasses",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "35.35",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "36.00",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 132.92825627326965,
+          "sha256": "91c1ed43e431fd9ae41b28b1a7e081dcbb265ea082dcfdb43f833ca20d1586d0",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.428278176
+        },
+        {
+          "id": "028-0-2",
+          "spec": [
+            "subpasses",
+            "D",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "36.00",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "35.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 134.1419699192047,
+          "sha256": "63669edfbfcb4ba281d81beb2ee951d0b8a608d5a9a4514585944356a3b350c5",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 2,
+          "mean": 0.441889984
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 29,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "029-0-1",
+          "spec": [
+            "drlr",
+            "D",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 68,
+            "clock": 2535,
+            "watts": "35.07",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "43.24",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 135.3814640045166,
+          "sha256": "e763e902a429999411271bca2dbdf0fd68c1ff37daff4964fd957dd27d9c1fd1",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 1,
+          "mean": 0.487351552
+        },
+        {
+          "id": "029-0-2",
+          "spec": [
+            "drlr",
+            "C",
+            2560,
+            1440
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 72,
+            "clock": 2535,
+            "watts": "43.24",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "47.11",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 136.74697065353394,
+          "sha256": "389fc9d7863aed370da14e6cd73c0baa5bdccec3ddeb691b6cc4154c73cad967",
+          "image": "cff609de7017cbee9b5fa8338c6fd8865ee6b41d4c75809967f4cca3c3c92bf9",
+          "position": 2,
+          "mean": 0.42263664
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    },
+    {
+      "block": 30,
+      "retry": 0,
+      "rows": [
+        {
+          "id": "030-0-1",
+          "spec": [
+            "traditional",
+            "C",
+            1920,
+            1080
+          ],
+          "before": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 67,
+            "clock": 2535,
+            "watts": "47.11",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "after": {
+            "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+            "temperature": 69,
+            "clock": 2535,
+            "watts": "35.88",
+            "state": "P0",
+            "power": "AC",
+            "thermal": null
+          },
+          "elapsed": 138.09146523475647,
+          "sha256": "b0217fba424dd97de8cd3a6c8387bd037c81293bc6bdfbf8138ab912c153c25b",
+          "image": "be3d33dc403cb451beeddbaeca321cd4ccfb347d08d30661ceeeb3806203fa82",
+          "position": 1,
+          "mean": 0.371074848
+        }
+      ],
+      "accepted": true,
+      "errors": []
+    }
+  ]
+}

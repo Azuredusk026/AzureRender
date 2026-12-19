@@ -14,7 +14,7 @@ struct Options {
     std::filesystem::path shaders, output, scene;
     std::string group="C";
     uint32_t pose=0, view=0;
-    bool contour() const { return group=="C"; }
+    bool contour() const { return group=="C" || group=="D"; }
     uint32_t width=1920, height=1080, frames=1000, warmup=300;
     bool validation=false, present=false;
     std::string captureDll,capturePrefix;
@@ -52,7 +52,7 @@ private:
     void loadScene();
     std::vector<uint8_t> pixels();
     VkAttachmentStoreOp store(int i) const {
-        return i==0 || (i==1 && !options.contour()) || i==3 ?
+        return (i==0 && options.group!="D") || (i==1 && options.group=="A") || i==3 ?
             VK_ATTACHMENT_STORE_OP_DONT_CARE : VK_ATTACHMENT_STORE_OP_STORE;
     }
     VkSampler sampler{};

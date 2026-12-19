@@ -189,6 +189,7 @@ void Benchmark::loadScene() {
         remaining-=n;
     }
     if(remaining) throw std::runtime_error("incomplete batches");
+    const uint32_t indexCount=total, uniqueVertices=count;
     auto upload=[&](Buffer& b,VkDeviceSize size,VkBufferUsageFlags usage) {
         makeBuffer(b,size,usage);
         void* data{};
@@ -197,7 +198,7 @@ void Benchmark::loadScene() {
             read(data,size_t(size));
             if(usage==VK_BUFFER_USAGE_INDEX_BUFFER_BIT) {
                 auto ids=static_cast<const uint32_t*>(data);
-                if(*std::max_element(ids,ids+total)>=count) throw std::runtime_error("invalid vertex index");
+                if(*std::max_element(ids,ids+indexCount)>=uniqueVertices) throw std::runtime_error("invalid vertex index");
             }
         } catch(...) { vkUnmapMemory(device,b.memory); throw; }
         vkUnmapMemory(device,b.memory);
@@ -435,7 +436,8 @@ void Benchmark::submit() {
 }
 void Benchmark::run() {
     if(options.path!="traditional" && options.path!="subpasses" && options.path!="drlr") throw std::runtime_error("path not implemented");
-    if((options.group!="A" && options.group!="C") || options.view>4 || (!options.contour() && (options.view==4 || options.present)))
+    const bool diagnostic=options.group=="B" || options.group=="D";
+    if((diagnostic ? options.path=="traditional" : options.group!="A" && options.group!="C") || options.view>4 || (!options.contour() && (options.view==4 || options.present)))
         throw std::invalid_argument("unsupported group/view/presentation");
     Capture capture(options.captureDll,options.capturePrefix);
     initialize();
@@ -509,6 +511,8 @@ void Benchmark::save() {
     json<<"{\"schemaVersion\":"<<(options.scene.empty() && options.group=="C"?1:2)
         <<",\"scene\":"<<std::quoted(options.scene.stem().string())<<",\"pose\":"<<options.pose
         <<",\"view\":"<<options.view<<",\"group\":"<<std::quoted(options.group)
+        <<",\"storeAlbedo\":"<<(options.path=="traditional" || store(0)==VK_ATTACHMENT_STORE_OP_STORE?"true":"false")
+        <<",\"storeNormal\":"<<(options.path=="traditional" || store(1)==VK_ATTACHMENT_STORE_OP_STORE?"true":"false")
         <<",\"batches\":"<<(batches.empty()?1:batches.size())<<",\"path\":"<<std::quoted(options.path)<<",\"device\":"<<std::quoted(properties.deviceName)
         <<",\"apiVersion\":"<<properties.apiVersion<<",\"driverVersion\":"<<properties.driverVersion
         <<",\"width\":"<<options.width<<",\"height\":"<<options.height<<",\"complexity\":"<<std::quoted(options.complexity)
