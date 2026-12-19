@@ -79,31 +79,21 @@ struct Commands final : rhi::ICommandRecorder {
     void writeTimestamp(VkQueryPool, unsigned, VkPipelineStageFlagBits) override {}
 };
 SceneInstanceSnapshot snapshot(bool active = false, bool mirror = true) {
-    RecordingBufferSet buffers;
-    buffers.vertices.resize(2);
-    buffers.indices.resize(2);
-    buffers.outlineMaskTiles = {9, UINT32_MAX, UINT32_MAX, 3, 4};
-    RecordingGizmoState gizmo;
-    gizmo.active = true;
-    gizmo.selectedPrimitive = 0;
-    gizmo.scale[0] = mirror ? -1.F : 1.F;
-    RenderSettings settings;
-    settings.antiAliasing = 2;
-    settings.sceneLightingEnabled = true;
-    return {std::vector<scene::SceneInstance>(5),
-            {},
-            {},
-            {},
-            {},
-            {},
-            {{0, 0, 1}, {1, 0, 5}},
-            settings,
-            VK_NULL_HANDLE,
-            1,
-            gizmo,
-            std::move(buffers),
-            {},
-            {{0}, {1}, {1}, {.5F}, {.5F}}, {}, {}, active};
+    SceneInstanceSnapshot result;
+    result.buffers.vertices.resize(2);
+    result.buffers.indices.resize(2);
+    result.buffers.outlineMaskTiles = {9, UINT32_MAX, UINT32_MAX, 3, 4};
+    result.gizmo.active = true;
+    result.gizmo.selectedPrimitive = 0;
+    result.gizmo.scale[0] = mirror ? -1.F : 1.F;
+    result.settings.antiAliasing = 2;
+    result.settings.sceneLightingEnabled = true;
+    result.instances.resize(5);
+    result.visibleSpans = {{0, 0, 1}, {1, 0, 5}};
+    result.frameIndex = 1;
+    result.nodeWorldOpacities = {{0}, {1}, {1}, {.5F}, {.5F}};
+    result.singlePassOpaqueActive = active;
+    return result;
 }
 void verify() {
     LoadedAsset mesh;

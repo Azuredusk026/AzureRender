@@ -102,96 +102,94 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
                                    renderSettings_->screenSpaceReflection, renderSettings_->sceneLightingEnabled,
                                    qaIsolationMode_, qaEffectMode_);
     }
-    // CPU visibility already participates in this renderer. Preserve stable
-    // GPU command slots while omitting known-empty runs from main submission.
-    opaqueRecordingSpans_ = visibleSpansByMeshKey_;
     buildSceneState();
-    std::vector<std::uint32_t> visibleIndices;
-    visibleIndices.reserve(visibleInstances_.size());
-    for (const auto* instance : visibleInstances_) visibleIndices.push_back(instance->sourceIndex);
-    RecordingBufferSet recordingBuffers;
+    publishInstanceSnapshot(frame, occlusion);
+    prepareMotion();
+}
+
+RecordingBufferSet CharacterSceneRenderer::prepareRecordingBuffers(SceneOcclusionPass::Output occlusion) {
+    RecordingBufferSet buffers;
     if (occlusion.buffer) {
-        recordingBuffers.conservativeIndirect = occlusion.buffer->buffer;
+        buffers.conservativeIndirect = occlusion.buffer->buffer;
         if (const auto* selected = radianceSelection_.indirect(currentFrame_)) {
-            recordingBuffers.radianceSelectionIndirect = selected->buffer;
-            recordingBuffers.radianceFastOffset = selected->fastOffset;
+            buffers.radianceSelectionIndirect = selected->buffer;
+            buffers.radianceFastOffset = selected->fastOffset;
         }
-        auto mapping = occlusion_.takeMapping(currentFrame_);
-        recordingBuffers.conservativeOffsets = std::move(mapping.offsets);
-        recordingBuffers.conservativeSlots = std::move(mapping.slots);
+        buffers.conservative = occlusion_.takeMapping(currentFrame_);
     }
-    recordingBuffers.vertices.reserve(meshResourceCount());
-    recordingBuffers.indices.reserve(meshResourceCount());
-    recordingBuffers.multiDrawIndirect = multiDrawIndirect_;
-    recordingBuffers.maxDrawIndirectCount = maxDrawIndirectCount_;
-    recordingBuffers.transparentPrimitives.resize(transparentPrimitivesByMesh_.size());
+    buffers.vertices.reserve(meshResourceCount());
+    buffers.indices.reserve(meshResourceCount());
+    buffers.vertexColors.reserve(meshResourceCount());
+    buffers.multiDrawIndirect = multiDrawIndirect_;
+    buffers.maxDrawIndirectCount = maxDrawIndirectCount_;
+    buffers.transparentPrimitives.resize(transparentPrimitivesByMesh_.size());
     for (std::size_t key = 0; key < transparentPrimitivesByMesh_.size(); ++key) {
         const auto& mesh = sceneMeshes_.at(key);
         for (const auto* primitive : transparentPrimitivesByMesh_[key])
-            recordingBuffers.transparentPrimitives[key].push_back(
+            buffers.transparentPrimitives[key].push_back(
                 static_cast<std::size_t>(primitive - mesh.primitives.data()));
     }
     for (std::uint32_t key = 0; key < meshResourceCount(); ++key) {
         const auto& streams = meshes_->at(key);
-        recordingBuffers.vertices.push_back(streams.vertices.buffer);
-        recordingBuffers.indices.push_back(streams.indices.buffer);
-        recordingBuffers.vertexColors.push_back(meshes_->colors(key));
+        buffers.vertices.push_back(streams.vertices.buffer);
+        buffers.indices.push_back(streams.indices.buffer);
+        buffers.vertexColors.push_back(meshes_->colors(key));
     }
     if (gpuTransparentTickets_[currentFrame_])
-        recordingBuffers.transparentIndices =
-            gpuTransparentSort_->indices(static_cast<unsigned>(currentFrame_)).buffer;
+        buffers.transparentIndices = gpuTransparentSort_->indices(static_cast<unsigned>(currentFrame_)).buffer;
     else if (!oitIndexBuffers_.empty())
-        recordingBuffers.transparentIndices = oitIndexBuffers_[currentFrame_].buffer;
-    std::vector<std::vector<std::array<std::uint32_t, 3>>> shadowViews(activeShadowCascades_);
+        buffers.transparentIndices = oitIndexBuffers_[currentFrame_].buffer;
+    return buffers;
+}
+
+void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame,
+                                                     SceneOcclusionPass::Output occlusion) {
+    SceneInstanceSnapshot snapshot;
+    snapshot.settings = *renderSettings_;
+    snapshot.frameIndex = static_cast<std::uint32_t>(currentFrame_);
+    snapshot.gizmo = {selectedPrimitiveIndex_, gizmoActive_, gizmoTranslation_, gizmoRotation_, gizmoScale_};
+    snapshot.singlePassOpaqueActive = singlePassOpaqueActive_;
+    snapshot.materialOrigins = materialOriginInstances_;
+    if ((!singlePassOpaqueActive_ || visibilityPrototype_) && gpuCullingFrames_[currentFrame_])
+        snapshot.indirectBuffer = gpuCullingFrames_[currentFrame_]->output().buffer;
+
+    snapshot.visibleIndices.reserve(visibleInstances_.size());
+    for (const auto* instance : visibleInstances_)
+        snapshot.visibleIndices.push_back(instance->sourceIndex);
+    snapshot.buffers = prepareRecordingBuffers(occlusion);
+
+    snapshot.shadowViewSpans.resize(activeShadowCascades_);
     for (std::size_t c = 0; c < activeShadowCascades_; ++c) {
-        auto& spans = shadowViews[c];
+        scene::InstanceSpanBuilder spans(snapshot.shadowViewSpans[c],
+                                         scene::InstanceSpanBuilder::Facing::TwoSided);
         const std::uint8_t bit = static_cast<std::uint8_t>(1U << c);
         for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
-            const auto& instance = sceneInstances_[slot];
-            if (cullingEnabled_ && (instanceShadowCascadeMasks_[slot] & bit) == 0) continue;
-            if (!spans.empty() && spans.back()[0] == instance.meshKey &&
-                std::uint64_t(spans.back()[1]) + spans.back()[2] == instance.sourceIndex)
-                ++spans.back()[2];
-            else
-                spans.push_back({instance.meshKey, instance.sourceIndex, 1});
+            if (!cullingEnabled_ || (instanceShadowCascadeMasks_[slot] & bit)) spans.append(sceneInstances_[slot]);
         }
     }
-    std::vector<std::vector<float>> nodeOpacities;
+    auto& nodeOpacities = snapshot.nodeWorldOpacities;
     const bool fade = !frame.fadingTarget.empty() && frame.targetOpacity < 1.F;
-    bool anyNonUnitOpacity = fade;
-    for (const auto& instance : sceneInstances_) {
-        const auto& opacities = instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities;
-        for (const float opacity : opacities) {
-            if (opacity != 1.0F) {
-                anyNonUnitOpacity = true;
-                break;
-            }
-        }
-        if (anyNonUnitOpacity) break;
-    }
-    if (anyNonUnitOpacity) {
+    const auto hasOpacity = [&](const auto& instance) {
+        const auto& values = instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities;
+        return std::any_of(values.begin(), values.end(), [](float value) { return value != 1.F; });
+    };
+    if (fade || std::any_of(sceneInstances_.begin(), sceneInstances_.end(), hasOpacity)) {
         nodeOpacities.reserve(sceneInstances_.size());
         for (const auto& instance : sceneInstances_) {
             nodeOpacities.push_back(instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities);
             if (fade && instance.nodeId == frame.fadingTarget)
-                for (float& opacity : nodeOpacities.back()) opacity *= std::clamp(frame.targetOpacity, 0.F, 1.F);
+                for (float& opacity : nodeOpacities.back())
+                    opacity *= std::clamp(frame.targetOpacity, 0.F, 1.F);
         }
     }
-    prepareOutlineMaskResources(nodeOpacities, recordingBuffers);
-    instanceSnapshot_ = std::make_shared<const SceneInstanceSnapshot>(
-        std::move(sceneInstances_), std::move(visibleIndices), std::move(opaqueRecordingSpans_),
-        std::move(visibleShadowSpansByMeshKey_), std::move(indirectInstanceOffsets_),
-        std::move(transparentIndexOffsets_), std::move(visibleSpansByMeshKey_), *renderSettings_,
-        (!singlePassOpaqueActive_ || visibilityPrototype_) && gpuCullingFrames_[currentFrame_]
-            ? gpuCullingFrames_[currentFrame_]->output().buffer
-            : VK_NULL_HANDLE,
-        static_cast<std::uint32_t>(currentFrame_),
-        RecordingGizmoState{selectedPrimitiveIndex_, gizmoActive_, gizmoTranslation_, gizmoRotation_,
-                            gizmoScale_},
-        std::move(recordingBuffers), std::move(shadowViews), std::move(nodeOpacities),
-        std::move(objectShadowPages_), materialOriginInstances_, singlePassOpaqueActive_);
+    prepareOutlineMaskResources(nodeOpacities, snapshot.buffers);
+    snapshot.instances = std::move(sceneInstances_);
+    snapshot.visibleSpans = std::move(visibleSpansByMeshKey_);
+    snapshot.indirectOffsets = std::move(indirectInstanceOffsets_);
+    snapshot.transparentOffsets = std::move(transparentIndexOffsets_);
+    snapshot.objectShadowPages = std::move(objectShadowPages_);
+    instanceSnapshot_ = std::move(snapshot).freeze();
     visibleInstances_.clear();
-    prepareMotion();
 }
 
 std::uint32_t CharacterSceneRenderer::materialFeaturesForFrame(const AssetMaterial& material) const noexcept {

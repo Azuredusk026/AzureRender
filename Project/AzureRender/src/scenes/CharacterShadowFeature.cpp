@@ -165,7 +165,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->pushConstantUpdates;
         }
-        std::vector<std::array<std::uint32_t, 3>> objectSpans;
+        std::vector<scene::InstanceSpan> objectSpans;
         if (objectPage && local_shadows::spot(*objectPage)) {
             for (const auto& instance : snapshot->instances) {
                 const auto& bounds = instance.worldBounds;
@@ -175,13 +175,11 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
         } else if (objectPage)
             objectSpans.push_back(
                 {snapshot->instances.at(objectPage->instanceIndex).meshKey, objectPage->instanceIndex, 1});
-        const auto &cascadeSpans = objectPage                          ? objectSpans
-                                   : snapshot->shadowViewSpans.empty() ? snapshot->shadowSpans
-                                                                       : snapshot->shadowViewSpans.at(cascade);
-        for (const std::array<std::uint32_t, 3> &span : cascadeSpans) {
-            const std::uint32_t meshKey = span[0];
-            const std::uint32_t firstInstance = span[1];
-            const std::uint32_t instanceCount = span[2];
+        const auto& cascadeSpans = objectPage ? objectSpans : snapshot->shadowViewSpans.at(cascade);
+        for (const auto& span : cascadeSpans) {
+            const auto meshKey = span.meshKey;
+            const auto firstInstance = span.firstInstance;
+            const auto instanceCount = span.instanceCount;
             const auto recordShadowPrimitives = [&](const LoadedAsset &mesh, const std::uint32_t textureBase,
                                                     const std::size_t globalMaterialBase) {
                 for (const AssetPrimitive &primitive : mesh.primitives) {

@@ -167,7 +167,7 @@ void recording() {
     RecordingBufferSet buffers;
     buffers.vertices.resize(2);
     buffers.indices.resize(2);
-    const std::vector<std::array<std::uint32_t, 3>> spans{{0, 0, 1}, {1, 5, 2}, {1, 9, 1}};
+    const std::vector<scene::InstanceSpan> spans{{0, 0, 1}, {1, 5, 2}, {1, 9, 1}};
     for (const auto target : {Target::Color, Target::Snapshot}) {
         rhi::NullCommandRecorder commands;
         std::vector<std::array<std::uint32_t, 3>> draws;

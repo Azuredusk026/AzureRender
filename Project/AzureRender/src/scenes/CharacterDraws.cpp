@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "assets/MaterialFrame.hpp"
+#include "render/IndexedIndirect.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "render/MaterialSampling.hpp"
 #include "render/PrimitiveOpacity.hpp"
@@ -91,10 +92,10 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
                    ((m.materialFeatures & MaterialFeatureHairProjectedRamp) && hair.lighting.present &&
                     hair.surfaceResponse == AssetMaterial::ProjectedHairRamp::SurfaceResponse::StrandDiffuse);
         };
-        for (const std::array<std::uint32_t, 3>& span : snapshot->opaqueSpans) {
-            const std::uint32_t meshKey = span[0];
-            const std::uint32_t firstInstance = span[1];
-            const std::uint32_t instanceCount = span[2];
+        for (const auto& span : snapshot->visibleSpans) {
+            const std::uint32_t meshKey = span.meshKey;
+            const std::uint32_t firstInstance = span.firstInstance;
+            const std::uint32_t instanceCount = span.instanceCount;
             const LoadedAsset& spanMesh = sceneMeshes_.at(meshKey);
             if (snapshot->singlePassOpaqueActive &&
                 std::none_of(
@@ -211,89 +212,69 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         const auto& model = snapshot.instances.at(firstInstance).model;
         const auto& gizmo = snapshot.gizmo;
         const bool mirrored = primitiveMirroredTransform(model, gizmo, &primitive - mesh.primitives.data());
-        const bool multiplyComposite = (material.materialFeatures & MaterialFeatureMultiplyComposite) != 0;
-        const bool vertexColor = material.unlitTextureLayers.useVertexColor && !mesh.vertexColors.empty();
-        const bool additive = material.unlitTextureLayers.present &&
-                              material.unlitTextureLayers.composite == UnlitTextureLayers::Composite::Additive;
-        const auto& transparentPipelines = additive ? (vertexColor ? graphics_.view().surfaces.vertexColorAdditive
-                                                                   : graphics_.view().surfaces.additive)
-                                                    : (vertexColor ? graphics_.view().surfaces.vertexColorBlend
-                                                                   : graphics_.view().surfaces.blend);
-        const auto fogPipeline =
-            viewFog_ && blend && material.unlitTextureLayers.fogMode == UnlitTextureLayers::FogMode::Scene
-                ? viewFog_->materialPipeline(additive, vertexColor,
-                                             surfaceFacingIndex(material.doubleSided, mirrored))
-                : VK_NULL_HANDLE;
+        const auto facing = surfaceFacingIndex(material.doubleSided, mirrored);
+        const auto& surfaces = graphics_.view().surfaces;
+        const auto& layers = material.unlitTextureLayers;
+        const bool vertexColor = layers.useVertexColor && !mesh.vertexColors.empty();
+        const bool additive = layers.present && layers.composite == UnlitTextureLayers::Composite::Additive;
+        const bool inclusive = layers.depthCompare == UnlitTextureLayers::DepthCompare::LessOrEqual;
         const auto classPipeline = sampling_.materialClassPipeline(material, mirrored, false, run.opacity);
         const bool surfaceOverlay = opaqueSurfaceOverlay(material);
-        const VkPipeline pipeline =
-            surfaceOverlay
-                ? surfaceOverlays_.pipeline(snapshotSurfaceOverlay ? SceneSurfaceOverlays::Target::Snapshot
-                                                                   : SceneSurfaceOverlays::Target::Color,
-                                            vertexColor, material.doubleSided, mirrored)
-            : fogPipeline ? fogPipeline
-            : (material.materialFeatures & MaterialFeatureHairPixelIntegral)
-                ? hairIntegralPipeline(material, mirrored, false)
-            : multiplyComposite
-                ? (graphics_.view().surfaces.multiply[surfaceFacingIndex(material.doubleSided, mirrored)])
-            : (material.materialFeatures & MaterialFeatureSceneTint)
-                ? graphics_.view().surfaces.tint[mirrored ? 1 : 0]
-            : blend ? transparentPipelines[surfaceFacingIndex(material.doubleSided, mirrored)]
-            : ordinaryOpaqueMaterial(material)
-                ? sampling_.ordinaryOpaquePipeline(material, mirrored, false, run.opacity)
-            : classPipeline
-                ? classPipeline
-                : (graphics_.view().surfaces.opaque[surfaceFacingIndex(material.doubleSided, mirrored)]);
+        const auto basePipeline = [&]() -> VkPipeline {
+            if (material.materialFeatures & MaterialFeatureHairPixelIntegral)
+                return hairIntegralPipeline(material, mirrored, false);
+            if (material.materialFeatures & MaterialFeatureMultiplyComposite) return surfaces.multiply[facing];
+            if (material.materialFeatures & MaterialFeatureSceneTint) return surfaces.tint[mirrored ? 1 : 0];
+            if (blend) {
+                if (additive) return (vertexColor ? surfaces.vertexColorAdditive : surfaces.additive)[facing];
+                return (vertexColor ? surfaces.vertexColorBlend : surfaces.blend)[facing];
+            }
+            if (ordinaryOpaqueMaterial(material))
+                return sampling_.ordinaryOpaquePipeline(material, mirrored, false, run.opacity);
+            return classPipeline ? classPipeline : surfaces.opaque[facing];
+        };
+
+        // Apply overrides in binding priority. Stencil and history use complete pipelines.
+        const auto selectPipeline = [&]() -> VkPipeline {
+            if (material.materialStencil.enabled) {
+                for (const auto& entry : surfaces.ordered)
+                    if (entry.state == material.materialStencil && entry.additive == additive &&
+                        entry.vertexColor == vertexColor)
+                        return entry.facing[facing];
+                return VK_NULL_HANDLE;
+            }
+            if (projectedHistoryLayer) return surfaces.history[inclusive][vertexColor][facing];
+            if (surfaceOverlay) {
+                const auto target = snapshotSurfaceOverlay ? SceneSurfaceOverlays::Target::Snapshot
+                                                           : SceneSurfaceOverlays::Target::Color;
+                return sampling_.materialUvPipeline(
+                    material, surfaceOverlays_.pipeline(target, vertexColor, material.doubleSided, mirrored));
+            }
+            VkPipeline fog = VK_NULL_HANDLE;
+            if (viewFog_ && blend && layers.fogMode == UnlitTextureLayers::FogMode::Scene)
+                fog = viewFog_->materialPipeline(additive, vertexColor, facing);
+            if (!fog && rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && qaIsolationMode_ == 0 &&
+                qaEffectMode_ == 0 && earlyUnlitBlendMaterial(material)) {
+                if (auto early = surfaces.unlitEarly[additive][inclusive][vertexColor][facing]) return early;
+            }
+            return sampling_.materialUvPipeline(
+                material, sampling_.materialLightingPipeline(material, fog ? fog : basePipeline()));
+        };
+        const auto fullPipeline = selectPipeline();
+        if (!fullPipeline && material.materialStencil.enabled) return;
         const auto colorBuffer =
             !snapshot.buffers.vertexColors.empty()
                 ? snapshot.buffers.vertexColors.at(snapshot.instances.at(firstInstance).meshKey)
                 : meshes_->white();
         commands.bindVertexStream(1, colorBuffer, 0);
-        const bool inclusive =
-            material.unlitTextureLayers.depthCompare == UnlitTextureLayers::DepthCompare::LessOrEqual;
-        const VkPipeline unlitEarly =
-            (!projectedHistoryLayer && !surfaceOverlay && !fogPipeline &&
-             rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && qaIsolationMode_ == 0 && qaEffectMode_ == 0 &&
-             earlyUnlitBlendMaterial(material))
-                ? graphics_.view().surfaces.unlitEarly[additive][inclusive][vertexColor]
-                                                      [surfaceFacingIndex(material.doubleSided, mirrored)]
-                : VK_NULL_HANDLE;
-        auto fullPipeline =
-            projectedHistoryLayer
-                ? graphics_.view().surfaces.history[inclusive][vertexColor]
-                                                   [surfaceFacingIndex(material.doubleSided, mirrored)]
-            : unlitEarly ? unlitEarly
-                         : sampling_.materialUvPipeline(
-                               material, surfaceOverlay ? pipeline
-                                                        : sampling_.materialLightingPipeline(material, pipeline));
-        if (material.materialStencil.enabled) {
-            const auto stencil = std::find_if(graphics_.view().surfaces.ordered.begin(),
-                                              graphics_.view().surfaces.ordered.end(), [&](const auto& entry) {
-                                                  return entry.state == material.materialStencil &&
-                                                         entry.additive == additive &&
-                                                         entry.vertexColor == vertexColor;
-                                              });
-            if (stencil == graphics_.view().surfaces.ordered.end()) return;
-            fullPipeline = stencil->facing[surfaceFacingIndex(material.doubleSided, mirrored)];
-        }
         const auto primitiveIndex = static_cast<std::size_t>(&primitive - mesh.primitives.data());
-        bool useConservative = allowConservative && run.opacity == 1.F && ordinaryOpaqueMaterial(material) &&
-                               firstIndexOffset == primitive.firstIndex &&
-                               snapshot.buffers.conservativeIndirect != VK_NULL_HANDLE;
-        if (useConservative)
-            for (std::uint32_t i = 0; i < instanceCount; ++i) {
-                const auto at = snapshot.buffers.conservativeOffsets.at(firstInstance + i) + primitiveIndex;
-                if (snapshot.buffers.conservativeSlots.at(at) == UINT32_MAX) {
-                    useConservative = false;
-                    break;
-                }
-            }
-        const bool selectRadiance = useConservative &&
-                                    snapshot.buffers.radianceSelectionIndirect != VK_NULL_HANDLE &&
-                                    SceneRadianceSelection::accepts(material);
-        commands.bindPipeline(selectRadiance
-                                  ? sampling_.radiance()[surfaceFacingIndex(material.doubleSided, mirrored)]
-                                  : fullPipeline);
+        const auto& buffers = snapshot.buffers;
+        const bool useConservative = allowConservative && run.opacity == 1.F && ordinaryOpaqueMaterial(material) &&
+                                     firstIndexOffset == primitive.firstIndex && buffers.conservativeIndirect &&
+                                     buffers.conservative.complete(firstInstance, instanceCount, primitiveIndex);
+        const bool selectRadiance =
+            useConservative && buffers.radianceSelectionIndirect && SceneRadianceSelection::accepts(material);
+        commands.bindPipeline(selectRadiance ? sampling_.radiance()[facing] : fullPipeline);
         if (!bindlessTextures_) {
             const std::size_t descriptorIndex =
                 frameIndex * totalMaterialCount() + globalMaterialBase + primitive.materialIndex;
@@ -357,63 +338,29 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         const bool useIndirect = !blend && indirectBuffer != VK_NULL_HANDLE &&
                                  firstIndexOffset == primitive.firstIndex &&
                                  !material.nprDiffuse.rimOrigin.present;
+        const auto limit = buffers.multiDrawIndirect ? buffers.maxDrawIndirectCount : 1U;
         if (useConservative) {
-            const auto& buffers = snapshot.buffers;
-
             const auto slot = [&](std::uint32_t i) {
-                return buffers.conservativeSlots.at(buffers.conservativeOffsets.at(firstInstance + i) +
-                                                    primitiveIndex);
-            };
-            const auto first = slot(0), stride = instanceCount > 1 ? slot(1) - first : 1U;
-            bool regular = stride > 0;
-            for (std::uint32_t i = 1; regular && i < instanceCount; ++i)
-                regular = slot(i) == std::uint64_t(first) + std::uint64_t(i) * stride;
-            const auto drawRegion = [&](VkBuffer commandBuffer, VkDeviceSize base) {
-                if (regular && buffers.multiDrawIndirect) {
-                    for (std::uint32_t i = 0; i < instanceCount;) {
-                        const auto count = std::min(buffers.maxDrawIndirectCount, instanceCount - i);
-                        commands.drawIndexedIndirect(commandBuffer, base + VkDeviceSize(slot(i)) * 20, count,
-                                                     stride * 20);
-                        i += count;
-                        ++recordedDrawCalls;
-                    }
-                } else
-                    for (std::uint32_t i = 0; i < instanceCount; ++i) {
-                        commands.drawIndexedIndirect(commandBuffer, base + VkDeviceSize(slot(i)) * 20, 1, 20);
-                        ++recordedDrawCalls;
-                    }
+                return buffers.conservative.slot(firstInstance + i, primitiveIndex);
             };
             if (selectRadiance) {
-                drawRegion(buffers.radianceSelectionIndirect, buffers.radianceFastOffset);
+                recordedDrawCalls += recordIndexedIndirect(commands, buffers.radianceSelectionIndirect,
+                                                           buffers.radianceFastOffset, instanceCount, limit, slot);
                 commands.bindPipeline(fullPipeline);
                 if (counters) ++counters->pipelineBinds;
             }
-            drawRegion(buffers.conservativeIndirect, 0);
+            recordedDrawCalls +=
+                recordIndexedIndirect(commands, buffers.conservativeIndirect, 0, instanceCount, limit, slot);
         } else if (useIndirect) {
-            if (snapshot.buffers.multiDrawIndirect) {
-                for (std::uint32_t i = 0; i < instanceCount;) {
-                    const auto count = std::min(snapshot.buffers.maxDrawIndirectCount, instanceCount - i);
-                    const auto slot = (snapshot.indirectOffsets).at(firstInstance + i) + primitiveIndex;
-                    commands.drawIndexedIndirect(
-                        indirectBuffer, slot * sizeof(VkDrawIndexedIndirectCommand), count,
-                        static_cast<std::uint32_t>(mesh.primitives.size() *
-                                                   sizeof(VkDrawIndexedIndirectCommand)));
-                    i += count;
-                    ++recordedDrawCalls;
-                }
-            } else
-                for (std::uint32_t i = 0; i < instanceCount; ++i) {
-                    const auto slot = (snapshot.indirectOffsets).at(firstInstance + i) + primitiveIndex;
-                    commands.drawIndexedIndirect(indirectBuffer, slot * sizeof(VkDrawIndexedIndirectCommand), 1,
-                                                 sizeof(VkDrawIndexedIndirectCommand));
-                    ++recordedDrawCalls;
-                }
+            const auto slot = [&](std::uint32_t i) {
+                return snapshot.indirectOffsets.at(firstInstance + i) + primitiveIndex;
+            };
+            recordedDrawCalls = recordIndexedIndirect(commands, indirectBuffer, 0, instanceCount, limit, slot);
         } else {
             const auto drawInstance =
                 materialOriginFirstInstance(material, &snapshot, firstInstance, instanceCount);
             if (!projectedHistoryLayer && material.multiplyDepthPrepass) {
-                const auto prepass =
-                    graphics_.view().surfaces.multiplyDepth[surfaceFacingIndex(material.doubleSided, mirrored)];
+                const auto prepass = surfaces.multiplyDepth[facing];
                 if (prepass != VK_NULL_HANDLE) {
                     commands.bindPipeline(sampling_.materialUvPipeline(
                         material, sampling_.materialLightingPipeline(material, prepass)));

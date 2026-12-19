@@ -111,7 +111,7 @@ void verify(const std::string& shaders) {
             instances[i].sourceIndex = i;
             visible.push_back(&instances[i]);
         }
-        spans = {{0, 0, count}};
+        spans = scene::visibleInstanceSpans(instances);
     };
     Pass pass;
     bool nested = false, animated = false, morphed = false;
@@ -186,7 +186,9 @@ void verify(const std::string& shaders) {
     idle();
     input.platform = true;
     material.showcasePlatform = 0;
-    spans[0][2] = 258;
+    spans[0].instanceCount = 258;
+    rejects([&] { prepare(); });
+    spans[0].instanceCount = 0;
     rejects([&] { prepare(); });
     noPass();
     clean();

@@ -27,7 +27,7 @@ void SceneOutlinePass::recordSpan(const View& view, const Bindings& bindings,
     const bool referenceDepth = view.target == Target::ReferenceDepth;
     const auto& settings = snapshot.settings;
     const auto& mesh = input.asset;
-    const auto key = span[0], first = span[1], count = span[2];
+    const auto key = span.meshKey, first = span.firstInstance, count = span.instanceCount;
     const auto eligible = [&](const AssetMaterial& material) {
         if (material.showcasePlatform > .5F || material.materialClass == AssetMaterialClass::Overlay ||
             material.alphaMode == AssetAlphaMode::Blend)

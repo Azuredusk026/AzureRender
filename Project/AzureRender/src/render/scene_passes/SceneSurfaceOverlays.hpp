@@ -2,6 +2,7 @@
 
 #include "assets/GltfLoader.hpp"
 #include "rhi/Rhi.hpp"
+#include "scene/RenderBatching.hpp"
 
 #include <array>
 #include <cstddef>
@@ -40,14 +41,14 @@ public:
     // Resolve the mesh and emit draws synchronously in snapshot order.
     template<class Resolve, class Draw>
     void record(Target target, rhi::ICommandRecorder& commands, const RecordingBufferSet& buffers,
-                const std::vector<std::array<std::uint32_t, 3>>& spans, Resolve&& resolve, Draw&& draw) const {
+                const std::vector<scene::InstanceSpan>& spans, Resolve&& resolve, Draw&& draw) const {
         if (!enabled()) return;
         for (const auto& span : spans) {
-            const MeshView mesh = resolve(span[0]);
-            if (!bind(commands, buffers, span[0], mesh.asset)) continue;
+            const MeshView mesh = resolve(span.meshKey);
+            if (!bind(commands, buffers, span.meshKey, mesh.asset)) continue;
             for (const auto& primitive : mesh.asset.primitives) {
                 if (eligible(target, mesh.asset.materials[primitive.materialIndex]))
-                    draw(mesh, primitive, span[1], span[2]);
+                    draw(mesh, primitive, span.firstInstance, span.instanceCount);
             }
         }
     }

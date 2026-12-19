@@ -157,19 +157,16 @@ void SceneOcclusionPass::prepare(std::size_t slot, bool allowed, const std::stri
     // Mixed-pose or mixed-opacity spans retain their original instanced draw.
     std::vector<bool> used(sources.size(), false);
     for (const auto& span : input.spans) {
-        if (span[0] >= input.meshCount || std::uint64_t(span[1]) + span[2] > input.instances.size())
+        if (!span.instanceCount || span.meshKey >= input.meshCount || span.end() > input.instances.size())
             throw std::invalid_argument("Invalid occlusion span");
-        for (std::uint32_t i = 0; i < span[2]; ++i)
-            if (input.instances[span[1] + i].meshKey != span[0])
+        for (std::uint32_t i = 0; i < span.instanceCount; ++i)
+            if (input.instances[span.firstInstance + i].meshKey != span.meshKey)
                 throw std::invalid_argument("Occlusion span crosses meshes");
-        const auto& mesh = input.mesh(span[0]);
+        const auto& mesh = input.mesh(span.meshKey);
         for (std::size_t primitive = 0; primitive < mesh.primitives.size(); ++primitive) {
-            bool complete = true;
-            for (std::uint32_t i = 0; i < span[2]; ++i)
-                complete &= slots[offsets[span[1] + i] + primitive] != UINT32_MAX;
-            if (complete)
-                for (std::uint32_t i = 0; i < span[2]; ++i)
-                    used[slots[offsets[span[1] + i] + primitive]] = true;
+            if (!frame.mapping.complete(span.firstInstance, span.instanceCount, primitive)) continue;
+            for (std::uint32_t i = 0; i < span.instanceCount; ++i)
+                used[frame.mapping.slot(span.firstInstance + i, primitive)] = true;
         }
     }
     std::vector<std::uint32_t> remap(sources.size(), UINT32_MAX);
@@ -204,7 +201,7 @@ void SceneOcclusionPass::prepare(std::size_t slot, bool allowed, const std::stri
                 capacity *= 2;
             auto commands = std::make_unique<GpuConservativeOcclusion>(
                 *backend_, capacity, 1, readBinaryFile(shaders + "/conservative_occlusion.comp.spv"));
-            auto source = allocator_->createBuffer(VkDeviceSize(capacity) * 20,
+            auto source = allocator_->createBuffer(VkDeviceSize(capacity) * sizeof(VkDrawIndexedIndirectCommand),
                                                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
             if (!source.mapped) {
                 allocator_->destroyBuffer(source);
@@ -215,8 +212,9 @@ void SceneOcclusionPass::prepare(std::size_t slot, bool allowed, const std::stri
             frame.source = source;
             frame.capacity = capacity;
         }
-        std::memcpy(frame.source.mapped, sources.data(), sources.size() * 20);
-        allocator_->flush(frame.source, 0, sources.size() * 20);
+        const auto sourceBytes = sources.size() * sizeof(VkDrawIndexedIndirectCommand);
+        std::memcpy(frame.source.mapped, sources.data(), sourceBytes);
+        allocator_->flush(frame.source, 0, sourceBytes);
         frame.ticket = frame.commands->prepare(0, frame.source, bounds, frame.pyramid->output(0),
                                                {0, 0, float(extent_.width), float(extent_.height), 0, 1});
         fallback_.clear();
@@ -241,7 +239,7 @@ SceneOcclusionPass::Output SceneOcclusionPass::output(std::size_t slot) const {
     const auto& frame = frames_[slot];
     return {&frame.commands->output(0), frame.capacity, frame.ticket->count};
 }
-SceneOcclusionPass::Mapping SceneOcclusionPass::takeMapping(std::size_t slot) {
+IndirectCommandMap SceneOcclusionPass::takeMapping(std::size_t slot) {
     auto& f = frames_.at(slot);
     if (!f.ticket || f.mapping.slots.empty()) throw std::logic_error("Missing occlusion mapping");
     return std::exchange(f.mapping, {});

@@ -5,7 +5,6 @@
 #include "render/SceneReferenceDepthTargets.hpp"
 #include "render/ScreenObjectVisibility.hpp"
 #include "render/CameraViewDescriptor.hpp"
-#include "scene/RenderBatching.hpp"
 #include <memory>
 #include <optional>
 namespace azurerender {
@@ -27,7 +26,6 @@ class SceneReferenceDepthPass final {
         const std::string& directory;
         bool indexed, skinning, culling;
     };
-    using Span = std::array<std::uint32_t, 3>;
     using Role = AssetMaterial::ReferenceDepthStencil;
     SceneReferenceDepthPass() = default;
     SceneReferenceDepthPass(const SceneReferenceDepthPass&) = delete;
@@ -37,7 +35,6 @@ class SceneReferenceDepthPass final {
     static Demand active(const std::optional<PreparedReferenceCameraView>& camera) noexcept;
     static bool usesStencil(const LoadedAsset&);
     static VkStencilOpState stencilState(Role role) noexcept;
-    static std::vector<Span> spans(const std::vector<scene::SceneInstance>&);
     // The backend outlives every frame slot. Both resources publish together.
     void initialize(rhi::IRhi&, Demand, const Setup&);
     void reset() noexcept;

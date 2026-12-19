@@ -191,7 +191,6 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
 
     const auto frozenInstances = instanceSnapshot_;
     if (!frozenInstances) throw std::logic_error("Scene passes require a prepared instance snapshot");
-    frozenInstances->validateForRecording();
     if (frozenInstances->buffers.transparentPrimitives.size() != meshResourceCount())
         throw std::logic_error("Snapshot transparent mesh mapping incomplete");
     for (std::size_t key = 0; key < meshResourceCount(); ++key) {

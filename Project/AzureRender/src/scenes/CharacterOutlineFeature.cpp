@@ -39,7 +39,7 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
     std::vector<std::uint32_t> masked;
     std::vector<bool> visible(sceneInstances_.size(), false);
     for (const auto &span : visibleSpansByMeshKey_)
-        for (std::uint32_t index = span[1]; index < span[1] + span[2]; ++index)
+        for (std::uint32_t index = span.firstInstance; index < span.end(); ++index)
             visible[index] = true;
     for (const auto &instance : sceneInstances_) {
         if (!visible[instance.sourceIndex])
@@ -121,14 +121,14 @@ void CharacterSceneRenderer::recordOutlineMask(const RenderContext &context,
         commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[context.currentFrame]);
     const auto columns = snapshot.buffers.outlineMaskExtent.width / context.renderExtent.width;
     for (const auto &span : snapshot.visibleSpans) {
-        const auto key = span[0];
+        const auto key = span.meshKey;
         const auto &mesh = sceneMeshes_.at(key);
         const auto &range = materialTable_.range(key);
         const auto textureBase = range.textureBase;
         const auto materialBase = range.first;
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
         commands.bindIndexBuffer(snapshot.buffers.indices.at(key), 0);
-        for (std::uint32_t instance = span[1]; instance < span[1] + span[2]; ++instance) {
+        for (std::uint32_t instance = span.firstInstance; instance < span.end(); ++instance) {
             const auto tile = snapshot.buffers.outlineMaskTiles.at(instance);
             if (tile == std::numeric_limits<std::uint32_t>::max())
                 continue;

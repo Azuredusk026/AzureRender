@@ -86,7 +86,9 @@ void verifyHistory(const std::string& shaders) {
                 "jitter phase");
         SceneMeshStore store(allocator, [](const auto&, const auto&, VkDeviceSize) {}, 1);
         SceneMaterialTable materials;
-        SceneInstanceSnapshot snapshot({scene::SceneInstance{}}, {0}, {}, {}, {}, {});
+        SceneInstanceSnapshot snapshot;
+        snapshot.instances.resize(1);
+        snapshot.visibleIndices = {0};
         const std::vector<std::shared_ptr<const AssetPose>> bind{std::make_shared<AssetPose>()};
         const std::vector<MorphGpuMesh> morph(1);
         bool nested = false;

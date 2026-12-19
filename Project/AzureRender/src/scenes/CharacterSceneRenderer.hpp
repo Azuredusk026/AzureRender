@@ -303,7 +303,7 @@ private:
         rhi::ICommandRecorder& commands,DepthCoverageMode mode,SceneSubmissionCounters* counters=nullptr);
     enum class OutlineShellPass {Color,SnapshotDepth,ReferenceDepth};
     void recordOutlineShells(const RenderContext& context,const SceneInstanceSnapshot& snapshot,
-        rhi::ICommandRecorder& commands,const std::vector<std::array<std::uint32_t,3>>& spans,OutlineShellPass pass,
+        rhi::ICommandRecorder& commands,const std::vector<scene::InstanceSpan>& spans,OutlineShellPass pass,
         SceneSubmissionCounters* counters=nullptr,
         std::optional<std::size_t> spanIndex=std::nullopt);
     struct MaterialPushConstants {
@@ -418,7 +418,6 @@ private:
     std::array<std::unique_ptr<GpuCullingResources>, kMaxFramesInFlight> gpuCullingFrames_;
     std::array<std::size_t, kMaxFramesInFlight> gpuCullingCapacities_{};
     std::vector<std::size_t> indirectInstanceOffsets_;
-    std::vector<std::array<std::uint32_t, 3>> opaqueRecordingSpans_;
     std::vector<std::size_t> transparentIndexOffsets_;
     bool transparentDrawsPrepared_ = false;
     std::vector<std::vector<const AssetPrimitive*>> transparentPrimitivesByMesh_;
@@ -648,8 +647,7 @@ private:
     internal::Matrix4 instanceFaceFrame(const LoadedAsset& mesh,const AssetPose& pose,const internal::Matrix4& model) const;
     // Per-resource visible span: (meshKey, firstSlot, count) in the
     // instance buffer's visible order.
-    std::vector<std::array<std::uint32_t, 3>> visibleSpansByMeshKey_;
-    std::vector<std::array<std::uint32_t, 3>> visibleShadowSpansByMeshKey_;
+    std::vector<scene::InstanceSpan> visibleSpansByMeshKey_;
     std::vector<std::uint8_t> instanceShadowCascadeMasks_;
     std::uint64_t cachedSceneLayoutGeneration_ = 0;
     scene::FrustumPlanes viewFrustum_;
@@ -715,6 +713,8 @@ private:
         bool snapshotSurfaceOverlay = false, bool allowConservative = false,
         bool projectedHistoryLayer = false);
     void buildSceneState();
+    void publishInstanceSnapshot(const SceneFrameData&, SceneOcclusionPass::Output);
+    RecordingBufferSet prepareRecordingBuffers(SceneOcclusionPass::Output);
 };
 
 }  // namespace azurerender

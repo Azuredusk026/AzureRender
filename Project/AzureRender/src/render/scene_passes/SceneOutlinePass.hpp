@@ -2,6 +2,7 @@
 
 #include "render/scene_passes/ScenePipelineResources.hpp"
 #include "render/scene_passes/SceneMaterialFrame.hpp"
+#include "scene/RenderBatching.hpp"
 #include <optional>
 
 namespace azurerender {
@@ -13,7 +14,7 @@ class SceneMaterialSampling;
 class SceneOutlinePass final {
   public:
     enum class Target { Color, SnapshotDepth, ReferenceDepth };
-    using Span = std::array<std::uint32_t, 3>;
+    using Span = scene::InstanceSpan;
     struct Mesh {
         const LoadedAsset& asset;
         std::size_t materialBase;
@@ -48,7 +49,7 @@ class SceneOutlinePass final {
         if (view.target != Target::Color && !view.projection) return;
         for (auto i = selected.value_or(0); i < spans.size(); ++i) {
             const auto& span = spans[i];
-            recordSpan(view, bindings, snapshot, commands, span, resolve(span[0]), counters);
+            recordSpan(view, bindings, snapshot, commands, span, resolve(span.meshKey), counters);
             if (selected) break;
         }
     }

@@ -2,6 +2,7 @@
 #include "assets/GltfLoader.hpp"
 #include "render/DepthPrepassSplit.hpp"
 #include "render/GpuConservativeOcclusion.hpp"
+#include "render/IndexedIndirect.hpp"
 #include "scene/RenderBatching.hpp"
 #include <utility>
 #include <stdexcept>
@@ -22,7 +23,7 @@ class SceneOcclusionPass final {
         const AssetPose& pose;
         std::array<float, 2> morph;
     };
-    using Span = std::array<std::uint32_t, 3>;
+    using Span = scene::InstanceSpan;
     // Mesh and pose lookups are synchronous. All inputs expire after prepare.
     template <class Result> class Lookup {
         const void* fn_;
@@ -66,10 +67,6 @@ class SceneOcclusionPass final {
         const rhi::GpuBuffer* buffer;
         std::uint32_t capacity, count;
     };
-    struct Mapping {
-        std::vector<std::size_t> offsets;
-        std::vector<std::uint32_t> slots;
-    };
     SceneOcclusionPass() = default;
     SceneOcclusionPass(const SceneOcclusionPass&) = delete;
     SceneOcclusionPass& operator=(const SceneOcclusionPass&) = delete;
@@ -82,7 +79,7 @@ class SceneOcclusionPass final {
     }
     bool active(std::size_t, const Attachments&) const;
     Output output(std::size_t) const;
-    Mapping takeMapping(std::size_t);
+    IndirectCommandMap takeMapping(std::size_t);
     bool recorded(std::size_t slot) const noexcept { return slot < frames_.size() && frames_[slot].resumed; }
     std::uint32_t lastZeroCommands(std::size_t slot) const noexcept {
         return slot < frames_.size() ? frames_[slot].lastZeroCommands : 0;
@@ -110,7 +107,7 @@ class SceneOcclusionPass final {
         std::uint32_t capacity = 0, lastZeroCommands = 0;
         std::string failure;
         std::uint64_t generation = 0;
-        Mapping mapping;
+        IndirectCommandMap mapping;
         bool bound = false, reduced = false, consumed = false, resumed = false;
     };
     void reduceImpl(rhi::ICommandRecorder&, const Recording&, VkImageView);

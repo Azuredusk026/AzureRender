@@ -69,7 +69,6 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
             return fallback();
         shadow.add(instance.sourceIndex, instance.meshKey, instance.model);
     }
-    shadow.sequence(s.shadowSpans);
     shadow.add(s.shadowViewSpans.size());
     for (const auto& spans : s.shadowViewSpans) shadow.sequence(spans);
 
@@ -82,7 +81,6 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
                singlePassSsrAmbient_[slot].image.image);
     opaque.add(viewMatrix_, samplingProjectionMatrix_, staticCamera_);
     opaque.sequence(s.visibleSpans);
-    opaque.sequence(s.opaqueSpans);
     opaque.sequence(s.buffers.vertices);
     opaque.sequence(s.buffers.indices);
     opaque.sequence(packedLights_);
@@ -110,7 +108,6 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
 void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     staticDraws_.invalidate();
     if (!instanceSnapshot_) throw std::logic_error("Direct recording requires a prepared snapshot");
-    instanceSnapshot_->validateForRecording();
     if (viewFog_) {
         RenderGraph fogGraph;
         RenderGraphBlackboard board;

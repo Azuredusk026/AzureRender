@@ -228,7 +228,10 @@ void verifyManifest() {
     std::vector<scene::SceneInstance> instances(1);
     scene::SceneInstance frozen;
     frozen.meshKey = 1;
-    const SceneInstanceSnapshot snapshot({frozen}, {0}, {}, {}, {}, {0});
+    SceneInstanceSnapshot snapshot;
+    snapshot.instances = {frozen};
+    snapshot.visibleIndices = {0};
+    snapshot.transparentOffsets = {0};
     SceneRadianceSelection selection;
     SceneOcclusionPass occlusion;
     SceneMaterialSampling sampling;

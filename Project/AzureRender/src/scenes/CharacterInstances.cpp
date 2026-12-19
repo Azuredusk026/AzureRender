@@ -11,7 +11,7 @@
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "resources/BinaryFile.hpp"
 #include "scene/SceneNodeGrouping.hpp"
-#include "scene/TransformParity.hpp"
+#include "scene/RenderBatching.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
 #include "scenes/RasterPoseTrace.hpp"
 
@@ -471,34 +471,8 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         }
     }
 
-    visibleSpansByMeshKey_.clear();
-    for (std::size_t slot = 0; slot < visibleInstances_.size(); ++slot) {
-        const std::uint32_t meshKey = visibleInstances_[slot]->meshKey;
-        const std::uint32_t sourceIndex = visibleInstances_[slot]->sourceIndex;
-        if (!visibleSpansByMeshKey_.empty() && visibleSpansByMeshKey_.back()[0] == meshKey &&
-            scene::mirroredTransform(sceneInstances_[visibleSpansByMeshKey_.back()[1]].model) ==
-                scene::mirroredTransform(visibleInstances_[slot]->model) &&
-            visibleSpansByMeshKey_.back()[1] + visibleSpansByMeshKey_.back()[2] == sourceIndex) {
-            ++visibleSpansByMeshKey_.back()[2];
-        } else {
-            visibleSpansByMeshKey_.push_back({meshKey, sourceIndex, 1U});
-        }
-    }
-    visibleShadowSpansByMeshKey_.clear();
-    for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
-        const scene::SceneInstance* instance = &sceneInstances_[slot];
-        if (!activeShadowCascades_ || (cullingEnabled_ && instanceShadowCascadeMasks_[slot] == 0)) {
-            continue;
-        }
-        const std::uint32_t meshKey = instance->meshKey;
-        if (!visibleShadowSpansByMeshKey_.empty() && visibleShadowSpansByMeshKey_.back()[0] == meshKey &&
-            visibleShadowSpansByMeshKey_.back()[1] + visibleShadowSpansByMeshKey_.back()[2] ==
-                instance->sourceIndex) {
-            ++visibleShadowSpansByMeshKey_.back()[2];
-        } else {
-            visibleShadowSpansByMeshKey_.push_back({meshKey, instance->sourceIndex, 1U});
-        }
-    }
+    scene::InstanceSpanBuilder spans(visibleSpansByMeshKey_);
+    for (const auto* instance : visibleInstances_) spans.append(*instance);
 
     if (sceneInstances_.empty() || instanceBuffers_.empty()) {
         return;

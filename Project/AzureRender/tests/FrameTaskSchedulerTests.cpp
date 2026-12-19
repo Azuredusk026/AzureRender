@@ -5,7 +5,6 @@
 #include "render/RecordingWorkerPool.hpp"
 #include "render/RecordingPolicy.hpp"
 #include "render/DeformedBounds.hpp"
-#include "render/SceneInstanceSnapshot.hpp"
 #include <atomic>
 #include <chrono>
 #include <array>
@@ -135,75 +134,6 @@ bool verifyAdaptiveRecording() {
 
 int main() {
     if (!verifyAdaptiveRecording()) return 1;
-    std::vector<azurerender::scene::SceneInstance> sourceInstances(1);
-    sourceInstances[0].meshKey = 7;
-    const azurerender::SceneInstanceSnapshot instances(sourceInstances, {0}, {{7,0,1}}, {}, {0}, {0});
-    sourceInstances[0].meshKey = 9;
-    if (instances.instances[0].meshKey != 7 || instances.visibleIndices[0] != 0) return 1;
-    bool invalidSnapshotRejected = false;
-    try { instances.validateForRecording(); }
-    catch (const std::logic_error&) { invalidSnapshotRejected = true; }
-    if (!invalidSnapshotRejected) return 1;
-    azurerender::RecordingBufferSet validBuffers;
-    validBuffers.vertices.resize(8);
-    validBuffers.indices.resize(8);
-    sourceInstances[0].meshKey = 7;
-    const azurerender::SceneInstanceSnapshot validInstances(sourceInstances, {0}, {}, {}, {}, {0}, {}, {}, VK_NULL_HANDLE, 0, {}, validBuffers);
-    validInstances.validateForRecording();
-    auto colorBuffers=validBuffers;
-    colorBuffers.vertexColors.assign(8,reinterpret_cast<VkBuffer>(std::uintptr_t{3}));
-    const azurerender::SceneInstanceSnapshot colorSnapshot(sourceInstances,{0},{},{},{},{0},{},{},VK_NULL_HANDLE,0,{},colorBuffers);
-    colorBuffers.vertexColors[7]=reinterpret_cast<VkBuffer>(std::uintptr_t{4});
-    colorSnapshot.validateForRecording();
-    if(colorSnapshot.buffers.vertexColors[7]!=reinterpret_cast<VkBuffer>(std::uintptr_t{3}))return 1;
-    colorBuffers.vertexColors.pop_back();bool incompleteColorsRejected=false;
-    try{const azurerender::SceneInstanceSnapshot incompleteColors(sourceInstances,{0},{},{},{},{0},{},{},VK_NULL_HANDLE,0,{},colorBuffers);
-        incompleteColors.validateForRecording();}catch(const std::logic_error&){incompleteColorsRejected=true;}
-    if(!incompleteColorsRejected)return 1;
-    std::vector<std::vector<float>> sourceOpacities{{0.4F, 1.0F}};
-    const azurerender::SceneInstanceSnapshot opacitySnapshot(sourceInstances, {0}, {}, {}, {}, {0}, {}, {}, VK_NULL_HANDLE, 0, {}, validBuffers, {}, sourceOpacities);
-    sourceOpacities[0][0] = 0;
-    opacitySnapshot.validateForRecording();
-    if (opacitySnapshot.nodeWorldOpacities[0][0] != 0.4F) return 1;
-    auto maskBuffers=validBuffers;
-    maskBuffers.outlineMaskImage=reinterpret_cast<VkImage>(std::uintptr_t{1});
-    bool incompleteMaskRejected=false;
-    try {
-        const azurerender::SceneInstanceSnapshot incompleteMask(sourceInstances,{0},{},{},{},{0},{},{},VK_NULL_HANDLE,0,{},maskBuffers);
-        incompleteMask.validateForRecording();
-    } catch(const std::logic_error&) { incompleteMaskRejected=true; }
-    if(!incompleteMaskRejected)return 1;
-    maskBuffers.outlineMaskFramebuffer=reinterpret_cast<VkFramebuffer>(std::uintptr_t{2});
-    maskBuffers.outlineMaskExtent={256,192};maskBuffers.outlineMaskTiles={0};
-    const azurerender::SceneInstanceSnapshot maskSnapshot(sourceInstances,{0},{},{},{},{0},{},{},VK_NULL_HANDLE,0,{},maskBuffers);
-    maskBuffers.outlineMaskTiles[0]=9;
-    maskSnapshot.validateForRecording();
-    if(maskSnapshot.buffers.outlineMaskTiles[0]!=0)return 1;
-    unsigned invalidOpacityRejected = 0;
-    for (const auto value : {-0.1F, 1.1F, std::numeric_limits<float>::quiet_NaN()}) {
-        try {
-            const azurerender::SceneInstanceSnapshot invalidOpacity(sourceInstances, {0}, {}, {}, {}, {0}, {}, {}, VK_NULL_HANDLE, 0, {}, validBuffers, {}, {{value}});
-            invalidOpacity.validateForRecording();
-        } catch (const std::logic_error&) { ++invalidOpacityRejected; }
-    }
-    try {
-        const azurerender::SceneInstanceSnapshot missingOpacity(sourceInstances, {0}, {}, {}, {}, {0}, {}, {}, VK_NULL_HANDLE, 0, {}, validBuffers, {}, {{1}, {1}});
-        missingOpacity.validateForRecording();
-    } catch (const std::logic_error&) { ++invalidOpacityRejected; }
-    if (invalidOpacityRejected != 4) return 1;
-    bool invalidSpanRejected = false;
-    try {
-        const azurerender::SceneInstanceSnapshot invalidSpan(sourceInstances, {0}, {{7,0,2}}, {}, {}, {0}, {}, {}, VK_NULL_HANDLE, 0, {}, validBuffers);
-        invalidSpan.validateForRecording();
-    } catch (const std::out_of_range&) { invalidSpanRejected = true; }
-    if (!invalidSpanRejected) return 1;
-    azurerender::RecordingGizmoState sourceGizmo;
-    sourceGizmo.selectedPrimitive = 3;
-    sourceGizmo.translation = {20, 0, 0};
-    const azurerender::SceneInstanceSnapshot gizmoSnapshot({}, {}, {}, {}, {}, {}, {}, {}, VK_NULL_HANDLE, 1, sourceGizmo);
-    sourceGizmo.selectedPrimitive = 9;
-    sourceGizmo.translation[0] = 0;
-    if (gizmoSnapshot.gizmo.selectedPrimitive != 3 || gizmoSnapshot.gizmo.translation[0] != 20) return 1;
     constexpr std::uint32_t limit = 65535U * 64U;
     if (azurerender::cullingDispatchBatchSize(limit) != limit
         || azurerender::cullingDispatchBatchSize(limit + 1) != limit

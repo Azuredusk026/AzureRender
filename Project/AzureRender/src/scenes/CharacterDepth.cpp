@@ -41,7 +41,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
         });
     }
     for (const auto& span : snapshot.visibleSpans) {
-        const auto& mesh = sceneMeshes_.at(span[0]);
+        const auto& mesh = sceneMeshes_.at(span.meshKey);
         for (const auto& material : mesh.materials) {
             sampled |= material.nprDiffuse.screenLightingNormal;
             colorRequired |= material.nprDiffuse.screenLightingNormal;
@@ -93,13 +93,13 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
         if (counters) ++counters->descriptorSetBinds;
     }
     // The reference depth clip interval is independent of the main camera's device depth.
-    std::vector<std::array<std::uint32_t, 3>> referenceSpans;
-    if (referenceDepth) referenceSpans = SceneReferenceDepthPass::spans(snapshot.instances);
+    std::vector<scene::InstanceSpan> referenceSpans;
+    if (referenceDepth) referenceSpans = scene::visibleInstanceSpans(snapshot.instances);
     const auto& spans = referenceDepth ? referenceSpans : snapshot.visibleSpans;
     const bool stencilEnabled = referenceDepth && referencePass_.targets().stencilEnabled();
     const auto recordSpan = [&](std::size_t spanIndex, bool respectStencil) {
         const auto& span = spans[spanIndex];
-        const auto key = span[0], first = span[1], count = span[2];
+        const auto key = span.meshKey, first = span.firstInstance, count = span.instanceCount;
         const auto& mesh = sceneMeshes_.at(key);
         const auto& range = materialTable_.range(key);
         const auto textureBase = range.textureBase;
@@ -117,13 +117,10 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 throw std::invalid_argument(
                     "Scene reference depth requires an authored coverage texture coordinate");
             if (validation) {
-                if (!SceneRadianceSelection::accepts(m)) continue;
-                bool complete = true;
                 const auto pi = static_cast<std::size_t>(&primitive - mesh.primitives.data());
-                for (std::uint32_t i = 0; i < count; ++i)
-                    complete &= snapshot.buffers.conservativeSlots.at(
-                                    snapshot.buffers.conservativeOffsets.at(first + i) + pi) != UINT32_MAX;
-                if (!complete) continue;
+                if (!SceneRadianceSelection::accepts(m) ||
+                    !snapshot.buffers.conservative.complete(first, count, pi))
+                    continue;
             }
 
             if (!mainPrefill && !referenceDepth && m.nprDiffuse.screenLightingNormal) continue;
@@ -265,24 +262,29 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                     commands.pushConstants(graphics_.view().layout,
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                            sizeof(material), &morph, sizeof(morph));
+                    if (counters) ++counters->pushConstantUpdates;
                     if (validation) {
+                        // The shader consumes one slot per push. Each instance needs its own draw.
                         const auto pi = static_cast<std::size_t>(&primitive - mesh.primitives.data());
+                        constexpr std::uint32_t stride = sizeof(VkDrawIndexedIndirectCommand);
                         for (std::uint32_t i = 0; i < run.instanceCount; ++i) {
-                            const auto slot = snapshot.buffers.conservativeSlots.at(
-                                snapshot.buffers.conservativeOffsets.at(run.firstInstance + i) + pi);
+                            const auto slot = snapshot.buffers.conservative.slot(run.firstInstance + i, pi);
                             commands.pushConstants(graphics_.view().layout,
                                                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 136,
-                                                   &slot, 4);
+                                                   &slot, sizeof(slot));
                             commands.drawIndexedIndirect(snapshot.buffers.conservativeIndirect,
-                                                         VkDeviceSize(slot) * 20, 1, 20);
+                                                         VkDeviceSize(slot) * stride, 1, stride);
                         }
-                    } else
+                        if (counters) {
+                            counters->pushConstantUpdates += run.instanceCount;
+                            counters->indirectDrawCalls += run.instanceCount;
+                            counters->drawCalls += run.instanceCount;
+                        }
+                    } else {
                         commands.drawIndexed(
                             primitive.indexCount, primitive.firstIndex, run.instanceCount,
                             materialOriginFirstInstance(m, &snapshot, run.firstInstance, run.instanceCount));
-                    if (counters) {
-                        ++counters->pushConstantUpdates;
-                        ++counters->drawCalls;
+                        if (counters) ++counters->drawCalls;
                     }
                 });
         }
@@ -302,7 +304,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
 void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
                                                  const SceneInstanceSnapshot& snapshot,
                                                  rhi::ICommandRecorder& commands,
-                                                 const std::vector<std::array<std::uint32_t, 3>>& spans,
+                                                 const std::vector<scene::InstanceSpan>& spans,
                                                  OutlineShellPass pass, SceneSubmissionCounters* counters,
                                                  std::optional<std::size_t> spanIndex) {
     static_assert(sizeof(MaterialPushConstants) == SceneOutlinePass::materialBytes);

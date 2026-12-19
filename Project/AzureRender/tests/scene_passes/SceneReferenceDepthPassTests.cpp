@@ -175,7 +175,7 @@ void verify(const std::string& shaders) {
     instances[4].meshKey = 1;
     instances[5].meshKey = 1;
     instances[5].sourceIndex = 8;
-    require(Pass::spans(instances) == std::vector<Pass::Span>{{0, 0, 2}, {0, 2, 2}, {1, 4, 1}, {1, 8, 1}},
+    require(scene::visibleInstanceSpans(instances) == std::vector<scene::InstanceSpan>{{0, 0, 2}, {0, 2, 2}, {1, 4, 1}, {1, 8, 1}},
             "mirrored ranges");
     LoadedAsset mesh;
     mesh.materials.resize(1);
@@ -285,7 +285,7 @@ void verify(const std::string& shaders) {
     view.objectVisibility.emplace();
     std::optional<PreparedReferenceCameraView> camera(std::in_place, view);
     require(Pass::active(camera).objects && !Pass::active({}).depth, "camera demand");
-    SceneInstanceSnapshot snapshot({}, {}, {}, {}, {}, {});
+    SceneInstanceSnapshot snapshot;
     rhi::NullCommandRecorder commands;
     pass.recordObjects(commands, 1, snapshot, *camera, VK_NULL_HANDLE);
     require(!commands.calls.empty(), "neutral visibility");

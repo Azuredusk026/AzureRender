@@ -4,7 +4,6 @@
 #include "render/SceneReferenceObjectVisibility.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
 #include "resources/BinaryFile.hpp"
-#include "scene/TransformParity.hpp"
 #include <algorithm>
 namespace azurerender {
 namespace {
@@ -119,22 +118,6 @@ VkStencilOpState SceneReferenceDepthPass::stencilState(Role role) noexcept {
     return state;
 }
 
-std::vector<std::array<std::uint32_t, 3>>
-SceneReferenceDepthPass::spans(const std::vector<scene::SceneInstance>& instances) {
-    std::vector<std::array<std::uint32_t, 3>> spans;
-    bool previousMirrored = false;
-    for (const auto& instance : instances) {
-        const bool mirrored = scene::mirroredTransform(instance.model);
-        if (!spans.empty() && spans.back()[0] == instance.meshKey && previousMirrored == mirrored &&
-            std::uint64_t(spans.back()[1]) + spans.back()[2] == instance.sourceIndex) {
-            ++spans.back()[2];
-        } else {
-            spans.push_back({instance.meshKey, instance.sourceIndex, 1});
-            previousMirrored = mirrored;
-        }
-    }
-    return spans;
-}
 void SceneReferenceDepthPass::recordObjects(rhi::ICommandRecorder& commands, unsigned slot,
                                             const SceneInstanceSnapshot& snapshot,
                                             const PreparedReferenceCameraView& camera, VkImageView atlas) {
