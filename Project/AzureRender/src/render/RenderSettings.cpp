@@ -247,6 +247,7 @@ void validateRenderSettings(const RenderSettings& settings) {
 
 #include "foundation/SettingRegistry.hpp"
 #include "render/MainLightShadowSettings.hpp"
+#include "render/RenderQuality.hpp"
 namespace azurerender {
 void registerRenderSettings(SettingRegistry& r) {
     registerMainLightShadowQuality(r);
@@ -258,6 +259,7 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
     r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});
     r.add({"render.multisampleStencil","Allow multisampled depth-stencil attachments",false,{},{},false,true,true});
+    registerRenderQuality(r);
     r.add({"render.diagnosticView","Diagnostic view: beauty, normal, outline, shadow, depth",0,0.,4.,false,true,false});
     r.add({"render.exposure","Temporary exposure in EV",0.0,-8.,8.,false,true,false});
     for (const auto& option : builtinSceneSettings().options()) {

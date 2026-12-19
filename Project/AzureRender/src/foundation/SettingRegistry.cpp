@@ -9,7 +9,7 @@ std::size_t index(SettingSource source) {
     if(value>=6)throw std::invalid_argument("Unknown setting source");
     return value;
 }
-std::pair<nlohmann::json,SettingSource> resolve(const std::array<std::optional<nlohmann::json>,6>& values) {
+std::pair<const nlohmann::json&,SettingSource> resolve(const std::array<std::optional<nlohmann::json>,6>& values) {
     for(std::size_t i=6;i>0;--i)if(values[i-1])return {*values[i-1],static_cast<SettingSource>(i-1)};
     throw std::logic_error("Setting default missing");
 }
@@ -35,6 +35,48 @@ void SettingRegistry::add(SettingDescriptor d) {
     entry.layers[0]=entry.descriptor.defaultValue;entry.pending=entry.layers;entries_.emplace(entry.descriptor.name,std::move(entry));
     descriptions_.reset();
 }
+void SettingRegistry::addPreset(std::string selector, std::string description, const std::vector<Json>& rows) {
+    checkThread();
+    if (started_ || rows.empty() || rows.size() > 32 || !rows.front().is_object() || rows.front().empty())
+        throw std::invalid_argument("Invalid setting preset: " + selector);
+
+    // Validate and allocate the entire table before publishing its selector.
+    // An explicit field is always stronger than a preset, even across layers.
+    std::map<std::string, std::shared_ptr<Preset>> bindings;
+    for (const auto& item : rows.front().items()) {
+        auto field = entries_.find(item.key());
+        if (field == entries_.end() || field->second.selector || field->second.preset)
+            throw std::invalid_argument("Unknown or overlapping preset field: " + item.key());
+        auto column = std::make_shared<Preset>();
+        column->selector = selector;
+        column->values.reserve(rows.size());
+        bindings.emplace(item.key(), std::move(column));
+    }
+    for (const auto& row : rows) {
+        if (!row.is_object() || row.size() != bindings.size())
+            throw std::invalid_argument("Inconsistent setting preset: " + selector);
+        for (auto& [name, column] : bindings) {
+            if (!row.contains(name)) throw std::invalid_argument("Missing preset field: " + name);
+            validate(entries_.at(name), row.at(name), SettingSource::Project);
+            column->values.push_back(row.at(name));
+        }
+    }
+    add({selector, std::move(description), -1, -1., static_cast<double>(rows.size() - 1), false, true, true});
+    entries_.at(selector).selector = true;
+    for (auto& [name, column] : bindings) entries_.at(name).preset = std::move(column);
+}
+
+SettingRegistry::Resolved SettingRegistry::resolveEntry(const Entry& entry, bool pending) const {
+    const auto [value, source] = resolve(pending ? entry.pending : entry.layers);
+    if (source == SettingSource::Default && entry.preset) {
+        const auto& selector = entries_.at(entry.preset->selector);
+        const auto [selection, origin] = resolve(pending ? selector.pending : selector.layers);
+        const auto row = selection.get<int>();
+        if (row >= 0) return {entry.preset->values.at(static_cast<std::size_t>(row)), origin, true};
+    }
+    return {value, source, false};
+}
+
 SettingResult SettingRegistry::set(const std::string& name,Json value,SettingSource source) {
     checkThread();
     try {
@@ -91,8 +133,8 @@ void SettingRegistry::applyPending() {
     }
 }
 void SettingRegistry::start() {checkThread();applyPending();started_=true;}
-SettingRegistry::Json SettingRegistry::get(const std::string& name) const {checkThread();return resolve(entries_.at(name).layers).first;}
-SettingSource SettingRegistry::source(const std::string& name) const {checkThread();return resolve(entries_.at(name).layers).second;}
+SettingRegistry::Json SettingRegistry::get(const std::string& name) const {checkThread();return resolveEntry(entries_.at(name), false).value;}
+SettingSource SettingRegistry::source(const std::string& name) const {checkThread();return resolveEntry(entries_.at(name), false).source;}
 std::shared_ptr<const SettingRegistry::Json> SettingRegistry::descriptionSnapshot() const {
     checkThread();
     if (!descriptions_) descriptions_ = std::make_shared<const Json>(describe());
@@ -101,10 +143,18 @@ std::shared_ptr<const SettingRegistry::Json> SettingRegistry::descriptionSnapsho
 SettingRegistry::Json SettingRegistry::describe(const std::string& search) const {
     checkThread();Json result=Json::object();for(const auto& [name,e]:entries_) {
         if(name.find(search)==std::string::npos&&e.descriptor.description.find(search)==std::string::npos)continue;
-        const auto [value,source]=resolve(e.layers);const auto [pending,pendingSource]=resolve(e.pending);const auto& d=e.descriptor;
+        const auto [value, source, inherited] = resolveEntry(e, false);
+        const auto [pending, pendingSource, pendingInherited] = resolveEntry(e, true);
+        const auto& d=e.descriptor;
         Json layers=Json::object();for(std::size_t i=0;i<6;++i)if(e.layers[i])layers[settingSourceName(static_cast<SettingSource>(i))]=*e.layers[i];
         result[name]={{"type",d.defaultValue.is_boolean()?"boolean":d.defaultValue.is_string()?"string":d.defaultValue.is_number_integer()?"integer":"number"},{"description",d.description},{"value",value},{"default",d.defaultValue},{"source",settingSourceName(source)},
             {"pending",pending},{"pendingSource",settingSourceName(pendingSource)},{"layers",layers},{"readOnly",d.readOnly},{"persistent",d.persistent},{"startupOnly",d.startupOnly},{"editorVisible",d.editorVisible}};
+        if (e.preset) {
+            result[name]["preset"] = e.preset->selector;
+            result[name]["presetValues"] = e.preset->values;
+            result[name]["inherited"] = inherited;
+            result[name]["pendingInherited"] = pendingInherited;
+        }
         if(d.minimum)result[name]["minimum"]=*d.minimum;if(d.maximum)result[name]["maximum"]=*d.maximum;
     }return result;
 }

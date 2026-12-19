@@ -1,6 +1,8 @@
 #include "scenes/BlackholeSettings.hpp"
 #include "app/SceneSamplingSettings.hpp"
 #include "runtime/EngineSettings.hpp"
+#include "render/MainLightShadowSettings.hpp"
+#include "render/RenderQuality.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "ecs/PostProcessVolume.hpp"
@@ -59,7 +61,59 @@ void checkSceneSampling() {
     world.destroyEntity(second);
     check(scale() == 90 && authored.scalePercent == 90, "Removal restores authoring");
 }
+void checkRenderQuality() {
+    for (int tier = -1; tier <= 2; ++tier) {
+        SettingRegistry registry;
+        registerEngineSettings(registry);
+        for (auto invalid : {SettingRegistry::Json(-2), SettingRegistry::Json(3), SettingRegistry::Json(true),
+                             SettingRegistry::Json(1.0), SettingRegistry::Json("high")})
+            check(!registry.set(kRenderQualityTier, invalid, SettingSource::Project).passed, "Typed tier range");
+        check(registry.set(kRenderQualityTier, tier, SettingSource::Project).passed, "Select render tier");
+        registry.start();
+        check(!registry.set(kRenderQualityTier, 0, SettingSource::Console).passed, "Tier is startup only");
+        for (auto type : {SceneType::Sample, SceneType::Character}) {
+            RenderSettings authored;
+            authored.sceneType = type;
+            authored.antiAliasing = 0;
+            authored.scalePercent = 73;
+            const auto active = resolveRenderSettings(registry, authored);
+            check(active.antiAliasing == (tier < 0 ? 0U : tier == 0 ? 1U : 4U), "Renderer-independent AA request");
+            check(active.scalePercent == 73 && registry.get("runtime.vsync") == true,
+                  "Selection preserves independent scale and window controls");
+        }
+        check(registry.get("render.msaaSamples") == (tier < 0 || tier == 2 ? 4 : 2),
+              "MSAA request is separate from active AA mode");
+        check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
+        const auto shadow = mainLightShadowLayout(registry);
+        check(shadow.atlasSize == (tier == 0 ? 0U : tier == 1 ? 2048U : 4096U),
+              "Main light reads the same startup choice as the render overlay");
+    }
+    SettingRegistry registry;
+    registerEngineSettings(registry);
+    check(registry.set(kRenderQualityTier, 0, SettingSource::UserFile).passed, "Low user profile");
+    check(registry.set(kRenderQualityTier, 2, SettingSource::Project).passed, "Higher priority selection");
+    check(registry.set("render.msaaSamples", 2, SettingSource::CommandLine).passed, "Select 2x with high shadows");
+    check(registry.set("render.scalePercent", 87, SettingSource::Project).passed, "Independent scale");
+    registry.applyPending();
+    auto report = renderQualityReport(registry, 4, 1, 0, "unsupported");
+    check(report.at("tier") == 2 && report.at("source") == "project" &&
+          report.at("settings").at("render.msaaSamples").at("inherited") == false &&
+          report.at("settings").at(MainLightShadowLayout::key).at("inherited") == true &&
+          report.at("requestedSamples") == 2 && report.at("actualSamples") == 1 &&
+          report.at("fallback") == "unsupported", "Requested and actual samples stay distinguishable");
+    check(registry.reset("render.msaaSamples", SettingSource::CommandLine).passed, "Release sample override");
+    registry.applyPending();
+    check(registry.get("render.msaaSamples") == 4, "High defaults restored");
+    check(registry.set("render.antiAliasing", 0, SettingSource::DefaultFile).passed, "Explicit AA opt-out");
+    registry.start();
+    const auto active = resolveRenderSettings(registry, {});
+    check(active.antiAliasing == 0 && active.scalePercent == 87 && mainLightShadowLayout(registry).atlasSize == 4096,
+          "An explicit field remains authoritative with independent defaults");
+    check(renderQualityReport(registry, active.antiAliasing, 1, 0, "").at("requestedSamples") == 1,
+          "Disabled MSAA requests single sampling");
+}
 int main(){try{
+    checkRenderQuality();
     checkSceneSampling();
     {
         SettingRegistry settings;

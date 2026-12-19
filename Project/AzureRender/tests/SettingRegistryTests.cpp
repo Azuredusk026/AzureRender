@@ -7,6 +7,64 @@ using namespace azurerender;
 using Json=nlohmann::json;
 void check(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 template<class F>void rejects(F function){bool failed=false;try{function();}catch(const std::exception&){failed=true;}check(failed,"Expected rejection");}
+void testPresetDefaults(const std::filesystem::path& file) {
+    const auto declare = [](SettingRegistry& registry) {
+        registry.add({"window.size", "Size", 100, 10, 1000, false, true, false});
+        registry.add({"window.pinned", "Pinned", false, {}, {}, false, true, true});
+        registry.add({"locked", "Read only", false, {}, {}, true});
+    };
+    const std::vector<Json> rows{
+        {{"window.size", 120}, {"window.pinned", false}},
+        {{"window.size", 300}, {"window.pinned", true}}};
+    SettingRegistry registry;
+    declare(registry);
+    const auto initial = registry.descriptionSnapshot();
+    for (auto invalid : std::vector<std::vector<Json>>{
+            {}, {Json::object()}, {Json::array()}, {rows[0], {{"window.size", 200}}},
+            {rows[0], {{"window.size", 300}, {"other", true}}}, {{{"window.size", 1}}},
+            {{{"locked", false}}}, {{{"window.pinned", 1}}}, {{{"unknown", 4}}}}) {
+        rejects([&] { registry.addPreset("layout", "", invalid); });
+        check(registry.descriptionSnapshot() == initial, "Invalid preset must not publish partial defaults");
+    }
+    registry.addPreset("layout", "Layout", rows);
+    rejects([&] { registry.addPreset("overlap", "", rows); });
+    rejects([&] { registry.addPreset("nested", "", {{{"layout", 0}}}); });
+    check(registry.source("window.size") == SettingSource::Default && registry.get("layout") == -1,
+          "Opt-in presets preserve original declarations");
+    check(registry.set("layout", 1, SettingSource::Project).passed, "Choose a startup layout");
+    const auto pending = registry.descriptionSnapshot();
+    const auto& size = pending->at("window.size");
+    check(size.at("pending") == 300 && size.at("value") == 100 && size.at("pendingInherited") == true &&
+          size.at("inherited") == false && size.at("preset") == "layout", "Observe before publishing");
+    registry.applyPending();
+    check(registry.get("window.pinned") == true && registry.source("window.size") == SettingSource::Project,
+          "One selector supplies the resolved source for independent fields");
+    const auto revision = registry.revision();
+    check(!registry.replaceLayer({{"layout", 0}, {"window.pinned", 1}}, SettingSource::Project).passed,
+          "Reject mixed layer with an invalid field");
+    registry.applyPending();
+    check(registry.revision() == revision && registry.get("layout") == 1, "Failed layer stays atomic");
+    registry.saveLayer(file, SettingSource::Project);
+    check(Json::parse(std::ifstream(file)).at("values") == Json{{"layout", 1}},
+          "Derived fields must not become explicit on disk");
+    SettingRegistry opened;
+    declare(opened);
+    opened.addPreset("layout", "Layout", rows);
+    check(opened.load(file, SettingSource::Project).passed, "Load selector from project");
+    opened.start();
+    check(opened.get("window.size") == 300 && opened.get("window.pinned") == true,
+          "Restart recovers all inherited fields");
+    check(!opened.set("layout", 0, SettingSource::Console).passed &&
+          !opened.reset("layout", SettingSource::Project).passed, "Startup profile remains immutable");
+    check(opened.set("window.size", 100, SettingSource::Console).passed, "Override a runtime field");
+    opened.applyPending();
+    check(opened.get("window.size") == 100 && opened.describe().at("window.size").at("inherited") == false,
+          "Explicit value equal to declaration still wins");
+    check(opened.reset("window.size", SettingSource::Console).passed, "Release explicit field");
+    opened.applyPending();
+    check(opened.get("window.size") == 300, "Reset recovers active profile");
+}
+
 int main(){try{
     SettingRegistry settings;
     settings.add({"quality.samples","Sample count",4,1.,64.,false,true,false});
@@ -49,6 +107,7 @@ int main(){try{
     settings.start();check(!settings.set("runtime.workers",3,SettingSource::Console).passed,"Startup-only rejection");
     const auto folder=std::filesystem::temp_directory_path()/"azure settings source";
     std::filesystem::create_directories(folder);const auto file=folder/"settings.json";
+    testPresetDefaults(folder / "preset.json");
     settings.saveUser(file);
     const auto saved=Json::parse(std::ifstream(file));
     check(saved.at("values").at("quality.samples")==6,"Persistence saves user layer");

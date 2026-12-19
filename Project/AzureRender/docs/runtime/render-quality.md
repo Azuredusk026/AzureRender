@@ -1,0 +1,71 @@
+# 场景画质分级
+
+编辑器与 Player 通过 `render.qualityTier` 选择启动档位。
+项目在 `config/engine-settings.json` 保存配置。
+调试时可用 `--set render.qualityTier=1` 指定平衡档。
+档位、样本数与阴影图集在下次启动时生效。
+
+| 值 | 档位 | 抗锯齿 | 主光图集 | 活动级联 |
+| --- | --- | --- | --- | --- |
+| -1 | 沿用项目配置，默认 | 读取关卡及单项配置 | 读取单项配置 | 按图集决定 |
+| 0 | 低 | 单样点与边缘过滤 | 关闭 | 0 |
+| 1 | 平衡 | 2× MSAA | 2048 | 2 |
+| 2 | 高 | 4× MSAA | 4096 | 4 |
+
+## 独立选项
+
+下面的项目使用高档主光阴影和两个几何样点。
+
+```json
+{
+  "schemaVersion": 1,
+  "values": {
+    "render.qualityTier": 2,
+    "render.msaaSamples": 2
+  }
+}
+```
+
+显式单项配置优先于任何档位提供的缺省值。
+同一键按默认文件、用户、项目、命令行、控制台依次覆盖。
+清除最后一个显式值后，单项恢复当前档位的缺省值。
+保存时只写入该层显式指定的键。
+
+| 设置 | 取值与适用范围 |
+| --- | --- |
+| `render.antiAliasing` | 0 关闭，1 边缘过滤，2 超采样，3 时序重建，4 多样点 |
+| `render.msaaSamples` | 模式 4 使用 2 或 4，其他模式下该值待用 |
+| `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
+| `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
+
+场景比例、空间放大、垂直同步和帧率上限独立设置。
+`render.scalePercent` 支持 35 至 100 的整数。
+显式比例优先于窗口实体的 `azure.scene-sampling` 请求。
+低档关闭主光图集后仍保留 16 像素的空深度绑定。
+局部光源阴影和项目材质继续沿用场景配置。
+
+## 运行核验
+
+`--runtime-report` 的 `renderQuality` 记录启动档位与生效来源。
+`settings` 分项列出值、来源和 `inherited` 标记。
+`requestedSamples`、`actualSamples` 和 `fallback` 分别记录请求、实际样本数与回退原因。
+单样点渲染器或能力不满足的设备会单列回退。
+
+`mainLightShadow` 记录图集、存储尺寸与级联数量。
+`sceneUpscaling` 记录场景栅格和最终输出尺寸。
+多样点源图像按[硬件契约](multisample-shading.md)分配。
+主视图读数为 `renderQuality.mainMultisampleAllocatedBytes`。
+角色快照读数为 GPU 计时文件中的 `snapshotMultisampleAllocatedBytes`。
+这两项合计只覆盖对应的多样点源图像。
+
+## 注册与保存
+
+`SettingRegistry::addPreset` 在启动前注册配置表。
+一张表可包含 1 至 32 行，每行须含相同字段。
+所有字段须已注册、允许写入并通过类型及边界校验。
+每个字段只属于一张表，选择器不能再作为表中字段。
+
+设置描述通过 `preset` 和 `presetValues` 公开档位映射。
+`pendingInherited` 表示待应用值是否由档位提供。
+设置分层、保存重开与拒绝路径见 [SettingRegistryTests](../../tests/SettingRegistryTests.cpp)。
+场景覆盖和运行报告见 [EngineSettingsTests](../../tests/EngineSettingsTests.cpp)。

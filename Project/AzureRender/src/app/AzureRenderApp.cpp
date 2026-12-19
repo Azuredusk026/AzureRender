@@ -3,6 +3,7 @@
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
 #include "render/MainLightShadowSettings.hpp"
+#include "render/RenderQuality.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
@@ -421,6 +422,10 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
             data["animations"].push_back(animationObservation(animation));
+        data["renderQuality"] = azurerender::renderQualityReport(
+            *engineSettings_, effectiveRenderSettings_.antiAliasing,
+            sceneMultisampling_ ? static_cast<std::uint32_t>(sceneMultisampling_->samples()) : 1U,
+            sceneMultisampling_ ? sceneMultisampling_->allocatedByteSize() : 0, multisampleFallback_);
         data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
         applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);

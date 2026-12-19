@@ -22,6 +22,7 @@ SAMPLES = "render.msaaSamples"
 STENCIL = "render.multisampleStencil"
 SHADOW = "render.mainLightShadowQuality"
 SCALE = "render.scalePercent"
+TIER = "render.qualityTier"
 UPSCALING = "render.spatialUpscaling"
 
 
@@ -69,11 +70,14 @@ def settings(base, slot):
     values = config.get("values")
     require(len(config) == 2 and type(values) is dict and
             all(k.startswith(("render.", "runtime.", "input.")) for k in values), "Invalid project settings")
-    for key, allowed in ((AA, range(5)), (SAMPLES, (2, 4)), (SHADOW, range(3)), (SCALE, range(35, 101))):
+    for key, allowed in ((AA, range(5)), (SAMPLES, (2, 4)), (SHADOW, range(3)), (SCALE, range(35, 101)),
+                         (TIER, range(-1, 3))):
         if key in values:
             require(type(values[key]) is int and values[key] in allowed, f"Invalid project setting: {key}")
     for key in (STENCIL, UPSCALING):
         require(key not in values or type(values[key]) is bool, f"Invalid project setting: {key}")
+    if TIER in values:
+        return config, "authored"
     if slot is None:
         return config, "absent"
     try:
@@ -127,6 +131,43 @@ def factory_settings(base, slot):
         _apply_quality(config, 2)
         return config, "factory-" + status
     return config, status
+
+
+def tier_settings(base, slot, *, initial_tier=2):
+    """Select an engine preset without materializing its individual defaults.
+
+    The project can pin a tier (including -1) and any individual setting.
+    The window controller owns scale. An invalid slot is never rewritten.
+    """
+    require(type(initial_tier) is int and initial_tier in (0, 1, 2), "Invalid initial quality")
+    config, _ = settings(base, None)
+    values = config["values"]
+    if TIER in values:
+        return config, "authored"
+    tier, reason = initial_tier, "factory-absent"
+    if slot is not None:
+        try:
+            _, tier, _ = payload(slot)
+            reason = "saved"
+        except (UnicodeError, ValueError, RecursionError):
+            reason = "factory-invalid"
+    values[TIER] = tier
+    return config, reason
+
+
+def tier_restart_layer(project, profile, *, initial_tier=2):
+    """Read a specific project and committed profile. Never resolve a user default."""
+    require(project.is_absolute() and profile.is_absolute() and project.resolve(strict=True) == project
+            and project.is_dir() and profile.resolve() == profile
+            and (not profile.exists() or profile.is_dir()), "Expected explicit local project and profile")
+    entry = guarded_read(project / "project.azureproject", 2 * 1024**2)
+    require(entry is not None, "Missing project")
+    token = document(entry).get("id")
+    require(type(token) is str and 0 < len(token.encode("utf8")) <= 100, "Invalid save project identity")
+    base = guarded_read(project / "config/engine-settings.json", 2 * 1024**2,
+                        missing=b'{"schemaVersion":1,"values":{}}')
+    target = profile / ("project-" + token.encode("utf8").hex()) / "save-room-graphics-options.json"
+    return tier_settings(base, guarded_read(target, 4096), initial_tier=initial_tier)
 
 
 def factory_restart_layer(project, profile):

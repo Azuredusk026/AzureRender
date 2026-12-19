@@ -1,6 +1,8 @@
 """Read-only restart policy tests. Synthetic options model saves without launching the player."""
 
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -8,7 +10,7 @@ from .room_graphics_options import LABELS
 from .room_graphics_restart import (
     AA, CONTROL_KEYS, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, control_case, label_restart, matrix_case,
     factory_restart_layer, factory_settings, restart_layer, slider_position,
-    settings, strict_json, validate_observations, validate_upscaling,
+    settings, strict_json, validate_observations, validate_upscaling, TIER, tier_restart_layer, tier_settings,
 )
 
 
@@ -25,6 +27,75 @@ def authored(values):
 
 
 class RestartTests(unittest.TestCase):
+    def test_engine_tier_all_saved_profiles(self):
+        for quality in range(3):
+            for scale in range(35, 101):
+                raw = slot(quality, scale)
+                base = authored({"runtime.vsync": False})
+                layer, reason = tier_settings(base, raw, initial_tier=1)
+                self.assertEqual(reason, "saved")
+                self.assertEqual(layer["values"], {TIER: quality, "runtime.vsync": False})
+                self.assertEqual(raw, slot(quality, scale))
+                self.assertEqual(tier_settings(base, raw), (layer, reason))
+
+    def test_engine_tier_defaults_and_overrides(self):
+        fixed = {AA: 1, SAMPLES: 2, STENCIL: False, SHADOW: 0, SCALE: 60}
+        for value in (-1, 0, 1, 2):
+            layer = authored(fixed | {TIER: value})
+            self.assertEqual(tier_settings(layer, slot(1, 60)), (json.loads(layer), "authored"))
+            for saved in (None, slot(1, 60), b"{"):
+                self.assertEqual(factory_settings(layer, saved), (json.loads(layer), "authored"))
+        for value in (-2, 3, 1.0, True, "1", None):
+            with self.assertRaises(ValueError):
+                tier_settings(authored({TIER: value}), None)
+            with self.assertRaises(ValueError):
+                tier_settings(authored({}), None, initial_tier=value)
+        for default in range(3):
+            for raw, reason in ((None, "factory-absent"), (b"{}", "factory-invalid"),
+                                (b"{", "factory-invalid"), (slot(1, 34), "factory-invalid"),
+                                (slot(True, 80), "factory-invalid"),
+                                (b'{"schemaVersion":2,"payload":[1,2,100]}', "factory-invalid")):
+                layer, actual = tier_settings(authored(fixed), raw, initial_tier=default)
+                self.assertEqual((layer["values"], actual), (fixed | {TIER: default}, reason))
+        layer, _ = tier_settings(authored(fixed), slot(2, 75))
+        self.assertEqual(layer["values"], fixed | {TIER: 2})
+        self.assertEqual(tier_settings(authored({}), None)[0]["values"], {TIER: 2})
+
+    def test_engine_tier_committed_destination_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory).resolve() / "project"
+            (project / "config").mkdir(parents=True)
+            profile = project.parent / "save"
+            entry = project / "project.azureproject"
+            entry.write_bytes(encode(dict(schemaVersion=1, id="图形测试")))
+            token = "project-" + "图形测试".encode().hex()
+            target = profile / token / "save-room-graphics-options.json"
+            self.assertEqual(tier_restart_layer(project, profile)[1], "factory-absent")
+            self.assertFalse(profile.exists())
+            target.parent.mkdir(parents=True)
+            target.with_suffix(".tmp").write_bytes(slot(0, 100))
+            self.assertEqual(tier_restart_layer(project, profile)[1], "factory-absent")
+            target.write_bytes(slot(1, 69))
+            original = target.read_bytes(), target.stat().st_mtime_ns
+            self.assertEqual(tier_restart_layer(project, profile), (json.loads(authored({TIER: 1})), "saved"))
+            authored_path = project / "config/engine-settings.json"
+            authored_path.write_bytes(authored({SHADOW: 2}))
+            self.assertEqual(tier_restart_layer(project, profile)[0]["values"], {SHADOW: 2, TIER: 1})
+            self.assertEqual((target.read_bytes(), target.stat().st_mtime_ns), original)
+            self.assertEqual(authored_path.read_bytes(), authored({SHADOW: 2}))
+            target.write_bytes(b"{")
+            self.assertEqual(tier_restart_layer(project, profile, initial_tier=0)[1], "factory-invalid")
+            self.assertEqual(target.read_bytes(), b"{")
+            with self.assertRaises(ValueError):
+                tier_restart_layer(project, Path("."))
+            target.write_bytes(b" " * 4097)
+            with self.assertRaises(ValueError):
+                tier_restart_layer(project, profile)
+            for value in ("", "测" * 34, 123):
+                entry.write_bytes(encode(dict(schemaVersion=1, id=value)))
+                with self.assertRaises(ValueError):
+                    tier_restart_layer(project, profile)
+
     def test_room_slider_background(self):
         import numpy as np
         rgb = np.zeros((720, 1280, 3), np.uint8)

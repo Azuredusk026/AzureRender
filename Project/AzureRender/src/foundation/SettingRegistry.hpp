@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <thread>
+#include <vector>
 namespace azurerender {
 enum class SettingSource { Default, DefaultFile, UserFile, Project, CommandLine, Console };
 const char* settingSourceName(SettingSource source);
@@ -24,6 +25,9 @@ public:
     SettingRegistry& operator=(const SettingRegistry&)=delete;
     using Json=nlohmann::json;
     void add(SettingDescriptor descriptor);
+    // A startup selector supplies defaults for unset fields. -1 preserves the
+    // original declarations. Saving a layer only writes explicit assignments.
+    void addPreset(std::string selector, std::string description, const std::vector<Json>& rows);
     SettingResult set(const std::string& name, Json value, SettingSource source);
     SettingResult reset(const std::string& name, SettingSource source);
     SettingResult replaceLayer(const Json& values, SettingSource source);
@@ -38,10 +42,22 @@ public:
     void saveLayer(const std::filesystem::path& path,SettingSource source) const;
     SettingResult load(const std::filesystem::path& path, SettingSource source);
 private:
+    struct Preset {
+        std::string selector;
+        std::vector<Json> values;
+    };
     struct Entry {
         SettingDescriptor descriptor;
         std::array<std::optional<Json>,6> layers, pending;
+        std::shared_ptr<const Preset> preset;
+        bool selector = false;
     };
+    struct Resolved {
+        const Json& value;
+        SettingSource source;
+        bool inherited;
+    };
+    Resolved resolveEntry(const Entry& entry, bool pending) const;
     std::map<std::string,Entry> entries_;
     std::thread::id owner_=std::this_thread::get_id();
     bool started_=false;
