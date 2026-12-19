@@ -44,6 +44,23 @@ int main() {
                 std::filesystem::weakly_canonical(std::filesystem::path(moved) /
                                                   "assets/startup.azscene"));
         auto edit = [&](const std::string& text) { std::ofstream(project.file) << text; };
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":".azure/local/assets"}],"startupScene":"assets:/startup.azscene"})");
+        const auto local = project.file.parent_path() / ".azure/local/assets";
+        require(Project::load(project.file).resolve(project.startupScene) == project.resolve(project.startupScene));
+        std::filesystem::create_directories(local.parent_path());
+        std::ofstream(local) << "not a directory";
+        rejects([&] { Project::load(project.file); });
+        std::filesystem::remove(local);
+        std::filesystem::create_directory(local);
+        rejects([&] { Project::load(project.file); });
+        std::filesystem::copy_file(project.resolve(project.startupScene), local / "startup.azscene");
+        require(Project::load(project.file).resolve(project.startupScene) == local / "startup.azscene");
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":"../outside"}],"startupScene":"assets:/startup.azscene"})");
+        rejects([&] { Project::load(project.file); });
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":""}],"startupScene":"assets:/startup.azscene"})");
+        rejects([&] { Project::load(project.file); });
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":7}],"startupScene":"assets:/startup.azscene"})");
+        rejects([&] { Project::load(project.file); });
         edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets"}],"startupScene":"assets:/startup.azscene","scripting":{"schemaVersion":99,"backend":"lua"}})");
         rejects([&] { Project::load(project.file); });
         edit(R"({"schemaVersion":1,"id":"x","name":"x","engine":{"id":"AzureRender","projectApiVersion":99},"mounts":[{"name":"assets","path":"assets"}],"startupScene":"assets:/startup.azscene"})");

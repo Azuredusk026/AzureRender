@@ -164,8 +164,14 @@ Project loadProject(const std::filesystem::path& path, std::filesystem::path* en
             const auto name = entry.at("name").get<std::string>();
             if (!mountName(name))
                 throw std::runtime_error("Invalid or reserved mount name: " + name);
-            const auto root =
-                inside(project.file.parent_path(), entry.at("path").get<std::string>());
+            const auto directory = project.file.parent_path();
+            auto root = inside(directory, entry.at("path").get<std::string>());
+            // Resolve an explicitly selected local content tree as a unit. Mixing
+            // individual fallback files can pair an animation graph with the wrong rig.
+            if (const auto local = entry.find("localPath"); local != entry.end()) {
+                const auto candidate = inside(directory, local->get<std::string>());
+                if (std::filesystem::exists(candidate)) root = candidate;
+            }
             if (!std::filesystem::is_directory(root))
                 throw std::runtime_error("Mount directory missing: " + root.u8string());
             if (!project.mounts.emplace(name, root).second)
