@@ -262,6 +262,7 @@ GPU P95 约为 16.76836 毫秒，生产接入及正式预算继续执行。
 [独立窗口记录](../../experiments/thesis/docs/demo-report.md)保留历史验收与退役复测。
 Pixel 7 球体归档与 RTX 4060 Laptop GPU 头盔数据分别保存。
 头盔与狐狸仅保留历史复验。
+[论文修订方案](../../experiments/thesis/docs/paper/答辩与论文修订方案.md)列出三个目标与三台设备的复核结果。
 
 [原生精度组合](../acceptance/nr/native-quality-combination.md)完成双设备区域核对。
 NVIDIA 通过，Intel 保留 120 处一字节以上超差。

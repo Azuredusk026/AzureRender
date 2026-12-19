@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "workload": "sphere",
+  "indexSha256": [
+    "189e9c8f827e9d9ebc27df52512107b32d48fb9e7b0195ffb32eea17ba934d27",
+    "6c7ad45e36fe2d04134ae95917056aca3a3d5b70c0343d8f954b0acf554b3878"
+  ],
+  "postHocWindowFrames": 200,
+  "postHocDriftThresholdPercent": 10,
+  "byDevice": {
+    "pixel6": {
+      "blocks": 14,
+      "driftRuns": 13,
+      "comparisons": {
+        "subpasses/traditional": {
+          "medianPercent": -15.313029084953866,
+          "fasterBlocks": 13,
+          "medianCpuDeltaUs": -33.0186695,
+          "lowerVariance": 14,
+          "lowerCv": 12
+        },
+        "drlr/traditional": {
+          "medianPercent": -11.590748130358964,
+          "fasterBlocks": 13,
+          "medianCpuDeltaUs": -16.909302499999995,
+          "lowerVariance": 14,
+          "lowerCv": 12
+        },
+        "drlr/subpasses": {
+          "medianPercent": -0.7077026497303573,
+          "fasterBlocks": 9,
+          "medianCpuDeltaUs": 15.782956499999997,
+          "lowerVariance": 9,
+          "lowerCv": 9
+        }
+      }
+    },
+    "rtx4060": {
+      "blocks": 16,
+      "driftRuns": 3,
+      "comparisons": {
+        "subpasses/traditional": {
+          "medianPercent": 0.23039952739092318,
+          "fasterBlocks": 6,
+          "medianCpuDeltaUs": 0.4142999999999999,
+          "lowerVariance": 7,
+          "lowerCv": 7
+        },
+        "drlr/traditional": {
+          "medianPercent": 2.204557841136001,
+          "fasterBlocks": 5,
+          "medianCpuDeltaUs": 1.0848499999999999,
+          "lowerVariance": 11,
+          "lowerCv": 11
+        },
+        "drlr/subpasses": {
+          "medianPercent": 1.7787687417342046,
+          "fasterBlocks": 5,
+          "medianCpuDeltaUs": 0.6102500000000002,
+          "lowerVariance": 12,
+          "lowerCv": 12
+        }
+      }
+    },
+    "pixel7": {
+      "blocks": 20,
+      "driftRuns": 31,
+      "comparisons": {
+        "subpasses/traditional": {
+          "medianPercent": 16.29282208733438,
+          "fasterBlocks": 4,
+          "medianCpuDeltaUs": -47.53955349999998,
+          "lowerVariance": 10,
+          "lowerCv": 10
+        },
+        "drlr/traditional": {
+          "medianPercent": 13.1118702199433,
+          "fasterBlocks": 2,
+          "medianCpuDeltaUs": -11.815179,
+          "lowerVariance": 9,
+          "lowerCv": 9
+        },
+        "drlr/subpasses": {
+          "medianPercent": -0.37525890275275087,
+          "fasterBlocks": 10,
+          "medianCpuDeltaUs": 32.618931,
+          "lowerVariance": 10,
+          "lowerCv": 10
+        }
+      }
+    }
+  },
+  "pixel7MatchedToPixel6": {
+    "blocks": 14,
+    "driftRuns": 20,
+    "comparisons": {
+      "subpasses/traditional": {
+        "medianPercent": 12.847881398794424,
+        "fasterBlocks": 3,
+        "medianCpuDeltaUs": -44.536827999999986,
+        "lowerVariance": 7,
+        "lowerCv": 7
+      },
+      "drlr/traditional": {
+        "medianPercent": 12.157284395052736,
+        "fasterBlocks": 2,
+        "medianCpuDeltaUs": -10.252646999999996,
+        "lowerVariance": 8,
+        "lowerCv": 8
+      },
+      "drlr/subpasses": {
+        "medianPercent": 0.20561527929326973,
+        "fasterBlocks": 6,
+        "medianCpuDeltaUs": 34.191428,
+        "lowerVariance": 9,
+        "lowerCv": 8
+      }
+    }
+  }
+}
