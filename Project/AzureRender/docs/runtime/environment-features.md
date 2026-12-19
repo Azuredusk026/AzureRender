@@ -67,11 +67,14 @@ $orbit = "d17648bf9490be2b67c5b1b1897498132a38fcde496d137d1f690bad1d09d3d9"
 检查覆盖预热帧的完整性。计分窗口为第 121 至 600 帧，P95 使用线性插值。
 CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
 
-| 场景 | GPU P95 上限 | 稳态诊断通道数 |
-| --- | ---: | ---: |
-| `OceanClouds` 远海 | 8 ms | 22 |
-| `OceanCloudsMesh` 浮标 | 8 ms | 26 |
-| `OceanCoast` 近岸 | 10 ms | 25 |
+| 场景 | 计时记录中的模型 | GPU P95 上限 | 稳态诊断通道数 |
+| --- | --- | ---: | ---: |
+| `OceanClouds` 远海 | `test_model.gltf` | 8 ms | 22 |
+| `OceanCloudsMesh` 浮标 | `navigation-buoy.gltf` | 8 ms | 26 |
+| `OceanCoast` 近岸 | `shore.gltf` | 10 ms | 25 |
+
+检查按所选场景核对 `asset` 中的模型文件名，允许各次运行使用独立安装目录。
+模型字段缺失或名称不符时拒绝计分。资源版本和关卡配置由运行清单单独核验。
 
 每份输入输出一行 JSON，包含来源摘要、CPU 与 GPU P95、预算判定和最慢的
 24 个整帧编号。分通道模式在同一组帧号上计算各通道均值，另列全计分窗口的

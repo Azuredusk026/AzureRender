@@ -17,7 +17,7 @@ class FrameBudgetTests(unittest.TestCase):
         self.frames = [100.] * 120 + [7.] * 456 + [27.] * 24
         self.meta = {
             "width": 1920, "height": 1080, "sceneWidth": 1920, "sceneHeight": 1080,
-            "samples": 600, "gpu": "fixture",
+            "samples": 600, "gpu": "fixture", "asset": "assets/test_model.gltf",
             "framePacing": {"maximumRate": 0, "presentMode": "OFFSCREEN", "vsync": False},
             "cpuFrame": {"attempts": 600, "completedFrames": 600, "sampleOffsetFrame": 0,
                          "workSamplesMs": [4.] * 600},
@@ -37,6 +37,7 @@ class FrameBudgetTests(unittest.TestCase):
         return evaluate(self.path, "OceanCoast", profile=passes is not None, orbit=True)
 
     def test_orbit_rejects_stalled_camera_and_scaled_frames(self):
+        self.meta["asset"] = "assets/shore.gltf"
         rows = [dict(frame=i, camera=[i, 2, 3], target=[0, 1, 0], viewFovRadians=1.)
                 for i in range(1, 601)]
         route = dict(routeFrames=rows, fixedSteps=599, replayedActions=600, replayDelayedFrames=0,
@@ -59,6 +60,20 @@ class FrameBudgetTests(unittest.TestCase):
             item[key] = original
         rows[-1]["target"] = [0, 2, 0]
         self.assertNotEqual(self.measure(orbit=route)["track"], expected)
+
+    def test_scene_cannot_borrow_another_budget(self):
+        self.meta["asset"] = r"D:\isolated\assets\navigation-buoy.gltf"
+        self.frames[-25] += .01
+        with self.assertRaises(ValueError):
+            self.measure()
+        buoy = evaluate(self.path, "OceanCloudsMesh", profile=False)
+        self.assertFalse(buoy["withinBudget"])
+        with self.assertRaises(ValueError):
+            evaluate(self.path, "OceanCoast", profile=False)
+        for asset in (None, "", "assets/backup-test_model.gltf"):
+            self.meta["asset"] = asset
+            with self.subTest(asset=asset), self.assertRaises(ValueError):
+                self.measure()
 
     def test_linear_p95_and_exact_threshold(self):
         result = self.measure()

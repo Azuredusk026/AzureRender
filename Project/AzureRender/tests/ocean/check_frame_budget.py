@@ -5,7 +5,7 @@ import csv
 from hashlib import sha256
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from statistics import mean, quantiles
 import sys
 
@@ -14,6 +14,11 @@ FRAMES = 600
 WARMUP = 120
 GPU_LIMIT_MS = {"OceanClouds": 8, "OceanCloudsMesh": 8, "OceanCoast": 10}
 PASS_COUNTS = {"OceanClouds": 22, "OceanCloudsMesh": 26, "OceanCoast": 25}
+SCENE_MODELS = {
+    "OceanClouds": "test_model.gltf",
+    "OceanCloudsMesh": "navigation-buoy.gltf",
+    "OceanCoast": "shore.gltf",
+}
 
 
 def require(condition, message):
@@ -91,6 +96,9 @@ def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
         return data.decode("utf-8-sig")
 
     meta = json.loads(read(path))
+    asset = meta.get("asset")
+    require(isinstance(asset, str) and PureWindowsPath(asset).name == SCENE_MODELS[scene],
+            f"{scene} 预期使用 {SCENE_MODELS[scene]}，计时记录中的模型为 {asset!r}")
     require((meta["width"], meta["height"], meta["sceneWidth"], meta["sceneHeight"])
             == (1920, 1080, 1920, 1080), "输出与场景必须为原生 1920×1080")
     pacing = meta["framePacing"]
