@@ -34,3 +34,35 @@
 `AzureEngine.EnvironmentComponents` 检查大气启用、停用和移除。
 `AzureRender.FftOceanGpu` 与 `AzureRender.CloudTransportGpu` 检查多节点选择。
 `AzureRender.Pipeline` 验证大气切换与独立云层的组合行为。
+
+## 海天短测复算
+
+在引擎根目录用受管 Python 运行 [帧预算检查](../../tests/ocean/check_frame_budget.py)。
+每次输入同一场景的一个或多个播放器 `timing.json`。工具从同目录读取原始
+`timing.csv`，分通道诊断另需 `timing.passes.jsonl`。
+
+```powershell
+$python = "build/reinstall-environment/venv/Scripts/python.exe"
+& $python -B tests/ocean/check_frame_budget.py OceanCoast $before $after
+& $python -B tests/ocean/check_frame_budget.py OceanCoast --profile $profile
+& $python -B tests/ocean/test_frame_budget.py
+```
+
+每份记录对应原生 1920×1080 离屏不限速的连续 600 帧。
+检查覆盖预热帧的完整性。计分窗口为第 121 至 600 帧，P95 使用线性插值。
+CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
+
+| 场景 | GPU P95 上限 | 稳态诊断通道数 |
+| --- | ---: | ---: |
+| `OceanClouds` 远海 | 8 ms | 22 |
+| `OceanCloudsMesh` 浮标 | 8 ms | 26 |
+| `OceanCoast` 近岸 | 10 ms | 25 |
+
+每份输入输出一行 JSON，包含来源摘要、CPU 与 GPU P95、预算判定和最慢的
+24 个整帧编号。分通道模式在同一组帧号上计算各通道均值，另列全计分窗口的
+均值和 P95。不同通道可并行执行，耗时分位数不能相加。
+缺帧、重复通道、无效时间戳或超预算均返回非零退出码，其余输入继续检查。
+
+正式预算采用关闭分通道诊断的记录。固定机位和连续运动分别采集、分别判定。
+测量时另存播放器与资源版本、轨迹、供电、温度、频率及逐像素对照。
+短测复算只检查计时数据，完整交付沿用[协作与验收](../development-workflow.md)。
