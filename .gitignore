@@ -1,5 +1,6 @@
 # Local reference inputs and tool state
 /AfterglowRender/
+/Project/filament/
 /.codemaker/
 **/.idea/
 **/.vs/

@@ -362,6 +362,7 @@ GPU 可映射缓冲的用途选择及双设备检查见[内存分配](docs/accep
 当前完整构建、跨设备纹理容量及输出提交见[入口核验](docs/acceptance/recovery/acceptance-preflight.md)。
 编辑预览复用处于[候选隔离](docs/plans/2026-11-05-pipeline-reuse.md)状态。
 完整联合性能的来源、方案和落地顺序见[渲染架构调研](docs/research/2026-11-05-render-performance-architecture.md)。
+着色变体、分簇灯光与帧图诊断见[Filament 借鉴评估](docs/research/2026-12-20-filament.md)。
 当前 CPU 阶段、GPU 热点及带宽指标见[性能归因](docs/acceptance/nr/performance-bottlenecks.md)。
 实际指令、存储及缓存计数见[GPU 硬件归因](docs/acceptance/nr/gpu-hardware-counters.md)。
 持续运行的 CPU 阶段及执行状态见[长时诊断](docs/acceptance/nr/cpu-long-run-growth.md)。

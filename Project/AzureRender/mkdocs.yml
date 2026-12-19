@@ -122,6 +122,7 @@ nav:
       - 对象属性与引用编辑: runtime/property-editing.md
       - 项目入口与工作区: runtime/project-workspace.md
       - gkNextEngine 借鉴评估: research/2026-10-06-gknextengine.md
+      - Filament 渲染架构借鉴评估: research/2026-12-20-filament.md
       - Hazel 与 Fermion 借鉴评估: research/2026-10-09-hazel-fermion.md
       - 编辑器交互体验审查: research/2026-10-07-editor-usability.md
       - 双工作流制作体验审查: research/2026-10-10-authoring-usability.md
