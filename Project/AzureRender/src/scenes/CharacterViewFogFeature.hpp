@@ -14,8 +14,7 @@ struct CharacterSceneRenderer::ViewFogFeature final : IExecutableRenderFeature {
     void releasePipelines() noexcept;
     void initializePipelines(CharacterSceneRenderer &owner, const RenderContext &context,
                              const rhi::GraphicsPipelineDesc &base, bool indexed, bool computeSkinning,
-                             const LoadedAsset &primary,
-                             const std::vector<std::unique_ptr<AdditionalResource>> &additional);
+                             const std::vector<LoadedAsset> &meshes);
     void update(unsigned frame, const CameraViewDescriptor &camera, std::array<std::uint32_t, 2> extent,
                 float projectionAspect, bool ownerVisible);
     VkPipeline materialPipeline(bool additive, bool color, unsigned facing) const;

@@ -282,8 +282,25 @@ std::vector<RecordedCall> runFrame(
             return result;
         };
         const auto partitionedDraws = draws(recorder.calls);
+        const auto first = counters;
+        if (!first.drawCalls || !first.visibleInstances)
+            throw std::runtime_error("Partitioned draws must publish submission counters");
+        // Execute the compiled graph again with an empty per-view report.
+        // The graph retains callbacks, but each execution owns its totals.
+        counters = {};
+        recorder.calls.clear();
+        graph.execute(&recorder);
+        if (counters.drawCalls != first.drawCalls || counters.indirectDrawCalls != first.indirectDrawCalls ||
+            counters.instances != first.instances || counters.visibleInstances != first.visibleInstances ||
+            counters.pipelineBinds != first.pipelineBinds || counters.descriptorSetBinds != first.descriptorSetBinds ||
+            counters.pushConstantUpdates != first.pushConstantUpdates)
+            throw std::runtime_error("Replayed graph retained counters: draws=" + std::to_string(first.drawCalls) +
+                                     " then " + std::to_string(counters.drawCalls));
+        counters = {};
         recorder.calls.clear();
         graph.execute(&recorder, {}, true);
+        if (counters.drawCalls != first.drawCalls || counters.indirectDrawCalls != first.indirectDrawCalls)
+            throw std::runtime_error("Inline recording retained partitioned draw counts");
         if (partitionedDraws != draws(recorder.calls))
             throw std::runtime_error("Transparent partitions changed drawing order or coverage");
     }

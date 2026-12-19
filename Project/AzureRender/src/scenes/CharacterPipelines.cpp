@@ -8,6 +8,7 @@
 #include "render/scene_passes/SceneSurfaceDemand.hpp"
 #include "rhi/ScopedShaderModule.hpp"
 #include "rhi/VulkanRhi.hpp"
+#include "resources/BinaryFile.hpp"
 
 #include <algorithm>
 #include <array>
@@ -62,6 +63,47 @@ void depthChannel(Description& desc) {
 
 } // namespace
 
+void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
+    staticDraws_.invalidate();
+    if (viewFog_) viewFog_->releasePipelines();
+    surfaceOverlays_.reset();
+    sampling_.reset();
+    graphics_.reset();
+    localPass_.reset();
+}
+
+void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context) {
+    auto materialContext = context;
+    if (localLighting_) {
+        auto* backend = dynamic_cast<rhi::VulkanRhi*>(rhi_);
+        if (!backend || !context.displayMaskEnabled || context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT)
+            throw std::invalid_argument(
+                "NPR lighting requires a Vulkan single-sample material view with coverage");
+        const auto shader = [&](const char* file) {
+            return readBinaryFile(context.shaderDirectory + "/" + file);
+        };
+        const bool stencil = context.depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT ||
+                             context.depthFormat == VK_FORMAT_D24_UNORM_S8_UINT ||
+                             context.depthFormat == VK_FORMAT_D16_UNORM_S8_UINT;
+        localPass_ = std::make_unique<rhi::VulkanLocalReadPass>(
+            *backend,
+            rhi::VulkanLocalReadPass::Setup{
+                context.sceneColorFormat,
+                context.normalFormat,
+                context.depthFormat,
+                stencil,
+                context.localReadEnabled,
+                context.maxFramesInFlight,
+                context.graphicsQueueFamily,
+                shader("fullscreen_triangle.vert.spv"),
+                {shader("npr_light.frag.spv"), shader("npr_subpass.frag.spv"), shader("npr_dynamic.frag.spv")}});
+        materialContext.sceneRenderPass = localPass_->materialPass();
+    }
+    graphics_.build(*rhi_, [&](ScenePipelineResources::View& pending) {
+        populateGraphicsPipelines(materialContext, pending);
+    });
+}
+
 // All borrowed data stays within the synchronous registry lifetime. The view
 // owns every completed pipeline, including those created before a later error.
 struct CharacterSceneRenderer::PipelineBuild {
@@ -76,11 +118,13 @@ struct CharacterSceneRenderer::PipelineBuild {
 void CharacterSceneRenderer::populateGraphicsPipelines(
     const RenderContext& context, Pipelines::View& pending) try {
     PipelineProgress progress(*rhi_);
-    Sampling::Sources sources{&asset_};
-    sources.reserve(additionalResources_.size() + 1);
-    for (const auto& resource : additionalResources_) sources.push_back(&resource->asset);
+    Sampling::Sources sources;
+    sources.reserve(sceneMeshes_.size());
     SceneSurfaceDemand demand;
-    for (const auto* source : sources) demand.include(*source);
+    for (const auto& mesh : sceneMeshes_) {
+        sources.push_back(&mesh);
+        demand.include(mesh);
+    }
     if (demand.displayMask && !context.displayMaskEnabled)
         throw std::invalid_argument("displayTransform linear requires a view display-mask attachment");
 
@@ -124,7 +168,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         progress.completed("transparency");
         if (viewFog_)
             viewFog_->initializePipelines(*this, context, blend, bindlessTextures_, computeSkinningEnabled_,
-                                          asset_, additionalResources_);
+                                          sceneMeshes_);
 
         blend.cullMode = VK_CULL_MODE_NONE;
         sampling_.initializeHairIntegralPipelines(context, opaque, sources);

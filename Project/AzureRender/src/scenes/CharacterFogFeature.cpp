@@ -39,8 +39,7 @@ void CharacterSceneRenderer::ViewFogFeature::releasePipelines() noexcept {
 
 void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
     CharacterSceneRenderer &owner, const RenderContext &context, const rhi::GraphicsPipelineDesc &base,
-    bool indexed, bool computeSkinning, const LoadedAsset &primary,
-    const std::vector<std::unique_ptr<AdditionalResource>> &additional) {
+    bool indexed, bool computeSkinning, const std::vector<LoadedAsset> &meshes) {
     releasePipelines();
     VkShaderModule vertex = VK_NULL_HANDLE, fragment = VK_NULL_HANDLE, layered = VK_NULL_HANDLE,
                    layeredVertex = VK_NULL_HANDLE;
@@ -79,9 +78,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
                           [p.useVertexColor && !asset.vertexColors.empty()] = true;
             }
         };
-        inspect(primary);
-        for (const auto &asset : additional)
-            inspect(asset->asset);
+        for (const auto &mesh : meshes) inspect(mesh);
         if (needed[0][0] || needed[0][1] || needed[1][0] || needed[1][1]) {
             const auto file =
                 sceneFragmentVariant(indexed ? "/mesh_fog_bindless.frag.spv" : "/mesh_fog.frag.spv",

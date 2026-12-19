@@ -1,6 +1,18 @@
 # The same optional shader switches apply to the renderer and its program builders.
 set(AZURE_CHARACTER_SOURCES
+    src/scenes/CharacterPreview.cpp
+    src/scenes/CharacterLoad.cpp
     src/scenes/CharacterSceneRenderer.cpp
+    src/scenes/CharacterFrame.cpp
+    src/scenes/CharacterInstances.cpp
+    src/scenes/CharacterGraph.cpp
+    src/scenes/CharacterRecording.cpp
+    src/scenes/CharacterTextures.cpp
+    src/scenes/CharacterResources.cpp
+    src/scenes/CharacterAttachments.cpp
+    src/scenes/CharacterDepth.cpp
+    src/scenes/CharacterLighting.cpp
+    src/scenes/CharacterDraws.cpp
     src/scenes/CharacterPipelines.cpp)
 set(AZURE_CHARACTER_PROGRAM_PASSES
     src/render/scene_passes/SceneMaterialSampling.cpp

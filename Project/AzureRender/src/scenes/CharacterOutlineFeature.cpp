@@ -44,7 +44,7 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
     for (const auto &instance : sceneInstances_) {
         if (!visible[instance.sourceIndex])
             continue;
-        const auto &mesh = instance.meshKey == 0 ? asset_ : additionalResources_[instance.meshKey - 1]->asset;
+        const auto &mesh = sceneMeshes_.at(instance.meshKey);
         bool needed = false;
         for (const auto &primitive : mesh.primitives) {
             const auto &material = mesh.materials[primitive.materialIndex];
@@ -122,9 +122,10 @@ void CharacterSceneRenderer::recordOutlineMask(const RenderContext &context,
     const auto columns = snapshot.buffers.outlineMaskExtent.width / context.renderExtent.width;
     for (const auto &span : snapshot.visibleSpans) {
         const auto key = span[0];
-        const auto &mesh = key == 0 ? asset_ : additionalResources_[key - 1]->asset;
-        const auto textureBase = key == 0 ? kSharedTextureSlots : additionalResources_[key - 1]->textureBase;
-        const auto materialBase = key == 0 ? 0 : additionalResources_[key - 1]->globalMaterialBase;
+        const auto &mesh = sceneMeshes_.at(key);
+        const auto &range = materialTable_.range(key);
+        const auto textureBase = range.textureBase;
+        const auto materialBase = range.first;
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
         commands.bindIndexBuffer(snapshot.buffers.indices.at(key), 0);
         for (std::uint32_t instance = span[1]; instance < span[1] + span[2]; ++instance) {

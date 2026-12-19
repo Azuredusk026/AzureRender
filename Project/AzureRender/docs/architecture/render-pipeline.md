@@ -45,9 +45,33 @@
 `get()` 返回借用句柄，创建管线的任务须在模块释放前结束。
 材质缓存持有的模块由对应缓存回收。
 
+## 角色视图
+
+从 [CharacterSceneRenderer](../../src/scenes/CharacterSceneRenderer.cpp) 进入一帧。
+它负责响应引擎的加载、更新、登记和卸载请求。
+各编译单元实现同一视图的私有操作，资源所有权归视图。
+
+| 时机 | 数据及所有者 | 阅读入口 |
+| --- | --- | --- |
+| 装载 | 资源布局分配网格键。网格、设备缓冲和材质范围共用这个键 | [加载](../../src/scenes/CharacterLoad.cpp)、[预览](../../src/scenes/CharacterPreview.cpp) |
+| 准备 | 上传任务捕获键。材质表提供纹理偏移，附件按视图尺寸建立 | [纹理](../../src/scenes/CharacterTextures.cpp)、[附件](../../src/scenes/CharacterAttachments.cpp) |
+| 更新 | 视图生成帧数据与只读实例快照。实例引用网格键 | [帧](../../src/scenes/CharacterFrame.cpp)、[实例](../../src/scenes/CharacterInstances.cpp)、[光照](../../src/scenes/CharacterLighting.cpp) |
+| 登记 | 各通道声明顶点、索引和深度输入，着色前登记剔除和阴影 | [通道声明](../../src/scenes/CharacterGraph.cpp)、[阴影](../../src/scenes/CharacterShadowFeature.cpp) |
+| 录制 | 命令读取快照，按帧槽使用透明排序索引 | [深度](../../src/scenes/CharacterDepth.cpp)、[录制](../../src/scenes/CharacterRecording.cpp)、[绘制](../../src/scenes/CharacterDraws.cpp) |
+| 卸载 | 结束准备任务，再释放管线、附件、网格和材质资源 | [回收](../../src/scenes/CharacterResources.cpp) |
+
+网格数组在准备前一次确定长度。第一个网格还为预览和播放控制提供数据。
+需要 CPU 透明排序时，只为当前帧槽准备索引缓冲。
+重用同一槽时沿用已有容量。
+
+开启提交统计时，每个工作线程只改写当前录制分块的计数。
+主线程在录制完成后汇总深度与材质绘制。
+按序模板绘制在同一个命令缓冲中覆盖透明阶段的前后顺序。
+关闭统计时跳过计数对象的分配。
+
 ## 角色材质管线
 
-[CharacterPipelines](../../src/scenes/CharacterPipelines.cpp) 收集主网格与附加网格，
+[CharacterPipelines](../../src/scenes/CharacterPipelines.cpp) 按网格键收集材质，
 依次准备采样、管线布局、各组图形管线与视图资源。
 加载期间，[SceneSurfaceDemand](../../src/render/scene_passes/SceneSurfaceDemand.hpp)
 对每个网格的材质做一次表面需求汇总，覆盖当前视锥外的材质。
@@ -67,6 +91,8 @@
 `AzureRender.Pipeline` 验证字符串选择、视图隔离和逆序回滚。
 测试执行现有渲染图并记录 NullRhi 指令。
 `AzureRender.NullRhiPass` 逐个注入全屏模块创建失败，核对句柄与显存释放。
+重复执行同一张图时，核对本次的绘制与绑定统计。
+`AzureRender.OpaqueTransparencyScratch` 交换透明和不透明网格顺序并核对资源占用。
 `AzureRender.NullRhi` 检查移动后的唯一所有权。
 `AzureRender.MaterialPipelinePolicy` 验证多网格的表面需求与变体上限。
 `AzureRender.ScenePipelineRegistry` 逐个中断两种纹理绑定方式的管线构建并重试。

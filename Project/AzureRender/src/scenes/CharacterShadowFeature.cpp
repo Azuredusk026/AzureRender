@@ -11,20 +11,6 @@
 using namespace azurerender::internal;
 
 namespace azurerender {
-void CharacterGeometryBindings::use(RenderGraph &graph, RenderGraph::PassId pass,
-                                    bool instanceDataNeeded) const {
-    for (std::size_t key = 0; key < vertices.size(); ++key) {
-        graph.use(pass, vertices[key], RenderGraphUsage::VertexBuffer, false);
-        graph.use(pass, indices.at(key), RenderGraphUsage::IndexBuffer, false);
-    }
-    for (auto resource : {joints, morphTargets, morphWeights})
-        graph.use(pass, resource, RenderGraphUsage::VertexStorage, false);
-    if (instanceDataNeeded)
-        graph.use(pass, instanceData, RenderGraphUsage::VertexStorage, false);
-    if (skinned)
-        graph.use(pass, *skinned, RenderGraphUsage::VertexStorage, false);
-}
-
 void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphResources &resources,
                                            const RenderContext &context, RenderGraphBlackboard &board) {
     const auto &geometry = board.require(characterGeometry);
@@ -289,16 +275,10 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                         });
                 }
             };
-            if (meshKey == 0) {
-                commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
-                commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
-                recordShadowPrimitives(asset_, kSharedTextureSlots, 0);
-            } else {
-                const AdditionalResource &resource = *additionalResources_[meshKey - 1];
-                commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
-                commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
-                recordShadowPrimitives(resource.asset, resource.textureBase, resource.globalMaterialBase);
-            }
+            const auto &range = materialTable_.range(meshKey);
+            commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
+            commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
+            recordShadowPrimitives(sceneMeshes_.at(meshKey), range.textureBase, range.first);
         }
     }
 }
@@ -393,7 +373,7 @@ void CharacterSceneRenderer::prepareShadowHistory() {
     };
     for (const auto &instance : sceneInstances_) {
         const auto &mesh =
-            instance.meshKey == 0 ? asset_ : additionalResources_.at(instance.meshKey - 1)->asset;
+            sceneMeshes_.at(instance.meshKey);
         const auto &pose = instancePoses_.at(instance.sourceIndex);
         const bool animated = std::any_of(animationFrames_.begin(), animationFrames_.end(),
                                           [&](const auto &frame) { return frame.node == instance.nodeId; });

@@ -7,12 +7,10 @@
 
 namespace azurerender {
 void CharacterSceneRenderer::createComputeSkinningResources() {
-    meshResourceCount_ =
-        static_cast<std::uint32_t>(additionalResources_.size() + 1);
     std::vector<std::uint32_t> morphWords{0,0,0};
     morphGpuMeshes_.clear();
-    for(std::uint32_t key=0;key<meshResourceCount_;++key)
-        morphGpuMeshes_.push_back(appendMorphGpuMesh(morphWords,key==0?asset_:additionalResources_[key-1]->asset));
+    for (const auto& mesh : sceneMeshes_)
+        morphGpuMeshes_.push_back(appendMorphGpuMesh(morphWords, mesh));
     morphTargetBuffer_=allocator_->createBuffer(morphWords.size()*sizeof(std::uint32_t),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     std::memcpy(morphTargetBuffer_.mapped,morphWords.data(),morphWords.size()*sizeof(std::uint32_t));
     allocator_->flush(morphTargetBuffer_,0,morphTargetBuffer_.size);
@@ -46,7 +44,7 @@ void CharacterSceneRenderer::createComputeSkinningResources() {
         {4, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT},
     });
     const std::uint32_t descriptorSetCount =
-        static_cast<std::uint32_t>(kMaxFramesInFlight) * meshResourceCount_;
+        static_cast<std::uint32_t>(kMaxFramesInFlight) * meshResourceCount();
     rhi::DescriptorPoolDesc descriptorPool{};
     descriptorPool.sizes = {{
         VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
@@ -75,7 +73,7 @@ void CharacterSceneRenderer::createComputeSkinningResources() {
         const rhi::GpuBuffer& source,
         const rhi::GpuBuffer& destination) {
         const std::size_t setIndex =
-            frame * meshResourceCount_ + meshKey;
+            frame * meshResourceCount() + meshKey;
         const VkDescriptorSet set = skinningDescriptorSets_[setIndex];
         const std::array<rhi::DescriptorBufferWrite, 5> writes = {{
             {set, 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
@@ -92,13 +90,8 @@ void CharacterSceneRenderer::createComputeSkinningResources() {
         }
     };
     for (std::size_t frame = 0; frame < kMaxFramesInFlight; ++frame) {
-        writeSet(frame, 0, meshes_->at(0).vertices, skinnedVertexBuffers_[frame]);
-        for (std::size_t index = 0; index < additionalResources_.size(); ++index) {
-            writeSet(
-                frame,
-                static_cast<std::uint32_t>(index + 1),
-                meshes_->at(index + 1).vertices,
-                skinnedVertexBuffers_[frame]);
+        for (std::uint32_t key = 0; key < meshResourceCount(); ++key) {
+            writeSet(frame, key, meshes_->at(key).vertices, skinnedVertexBuffers_[frame]);
         }
     }
     azurerender::RuntimeDiagnostics::instance().info(
@@ -110,10 +103,8 @@ void CharacterSceneRenderer::recordComputeSkinningMesh(
     const std::uint32_t meshKey, rhi::ICommandRecorder* recorder,
     const std::vector<SkinningDispatch>* dispatches) {
     auto& commands = recorder != nullptr ? *recorder : *context.commands;
-    const LoadedAsset& mesh = meshKey == 0
-        ? asset_
-        : additionalResources_[meshKey - 1]->asset;
-    const std::size_t setIndex = context.currentFrame * meshResourceCount_ + meshKey;
+    const LoadedAsset& mesh = sceneMeshes_.at(meshKey);
+    const std::size_t setIndex = context.currentFrame * meshResourceCount() + meshKey;
     for (const auto& dispatchItem : dispatches ? *dispatches : skinningDispatches_) {
         if (dispatchItem.meshKey != meshKey) continue;
         const auto& parameters=dispatchItem.parameters;
@@ -129,7 +120,7 @@ void CharacterSceneRenderer::recordComputeSkinning(
     if (!computeSkinningEnabled_) {
         return;
     }
-    for (std::uint32_t meshKey = 0; meshKey < meshResourceCount_; ++meshKey) {
+    for (std::uint32_t meshKey = 0; meshKey < meshResourceCount(); ++meshKey) {
         recordComputeSkinningMesh(context, meshKey);
     }
     const auto& output=skinnedVertexBuffers_[context.currentFrame];

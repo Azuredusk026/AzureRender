@@ -57,8 +57,15 @@ void operator delete[](void* pointer,std::align_val_t,const std::nothrow_t&) noe
 
 using namespace azurerender;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
-struct Measurement {std::size_t bytes;std::vector<rhi::RecordedCall> commands;};
-Measurement measure(const std::filesystem::path& shaders,const std::filesystem::path& source,std::size_t vertexCount,bool bindless,unsigned aliases=0,unsigned staticNodes=0,bool animatedSkeleton=false) {
+struct Measurement {
+    std::size_t bytes;
+    std::vector<rhi::RecordedCall> commands;
+    std::uint64_t afterLoad, firstSlot, bothSlots;
+    std::vector<std::string> nodes;
+};
+Measurement measure(const std::filesystem::path& shaders, const std::filesystem::path& source,
+                    std::size_t vertexCount, bool bindless, unsigned aliases = 0,
+                    unsigned staticNodes = 0, bool animatedSkeleton = false, bool transparentFirst = false) {
     rhi::NullRhi backend;CharacterSceneRenderer renderer;RenderContext context;
     context.allocator=&backend.allocator();context.rhi=&backend;context.shaderDirectory=shaders.string();
     context.rampAtlasPath=(source/"assets_public/toon_ramp_atlas.ppm").string();
@@ -80,25 +87,64 @@ Measurement measure(const std::filesystem::path& shaders,const std::filesystem::
     std::map<std::string,std::shared_ptr<const LoadedAsset>> prepared{{path,opaque},{other,transparent}};
     context.preparedMeshes=&prepared;
     context.scene.resources.push_back({"opaque",path});context.scene.resources.push_back({"transparent",other});
+    if (transparentFirst) std::swap(context.scene.resources[0], context.scene.resources[1]);
     for(unsigned i=0;i<aliases;++i)context.scene.resources.push_back({"unused-alias-"+std::to_string(i),path});
     for(const auto* id:{"opaque","transparent"}) {scene::SceneNodeDesc node;node.id=id;node.resourceId=id;context.scene.nodes.push_back(node);}
     RenderSettings settings;settings.faceSdfFeature=false;settings.showcasePlatformFeature=false;context.renderSettings=&settings;
     renderer.onLoad(context);
+    const auto& stats = backend.allocator().statistics();
+    const auto afterLoad = stats.liveBuffers;
     SceneFrameData frame;frame.renderSettings=&settings;frame.swapchainWidth=128;frame.swapchainHeight=96;frame.cameraPosition[2]=5;
     renderer.updateFrame(frame);renderer.updateFrame(frame);
+    const auto firstSlot = stats.liveBuffers;
     const auto start=allocations::total.load();renderer.updateFrame(frame);
     const auto bytes=allocations::total.load()-start;
     rhi::NullCommandRecorder recorder;context.commands=&recorder;renderer.recordScene(context);
     require(std::any_of(recorder.calls.begin(),recorder.calls.end(),[](const auto& call){return call.name=="drawIndexed";}),"Mixed fixture must record geometry");
     const auto* state=renderer.sceneState();require(state&&state->pickables.size()>=2,"Mixed fixture must retain opaque and transparent instances");
+    std::vector<std::string> nodes;
+    for (const auto& entry : state->pickables) nodes.push_back(entry.node);
+    require(stats.liveBuffers == firstSlot, "A reused frame slot must retain its index allocation");
+    frame.currentFrame = 1;
+    renderer.updateFrame(frame);
+    const auto bothSlots = stats.liveBuffers;
     renderer.onUnload(context);
     require(backend.allocator().statistics().liveBuffers==0&&backend.allocator().statistics().liveImages==0,"Mixed renderer must release all resources");
-    return {bytes,std::move(recorder.calls)};
+    return {bytes, std::move(recorder.calls), afterLoad, firstSlot, bothSlots, std::move(nodes)};
+}
+void verifyMeshOrder(const Measurement& a, const Measurement& b) {
+    std::cout << "opaque-first=" << a.afterLoad << '/' << a.firstSlot << '/' << a.bothSlots
+              << " transparent-first=" << b.afterLoad << '/' << b.firstSlot << '/' << b.bothSlots << '\n';
+    require(a.afterLoad == b.afterLoad, "The first mesh must not determine transparent index capacity at load");
+    require(a.firstSlot == b.firstSlot && a.bothSlots == b.bothSlots,
+            "Index storage must follow the active frame slots for either mesh order");
+    require(a.bothSlots == a.firstSlot + 1, "The second frame slot must acquire its own index buffer on demand");
+    const auto draws = [](const Measurement& m) {
+        std::vector<std::vector<std::string>> passes;
+        // stableMeshNodeOrder groups slots by mesh key. Compare their node
+        // identities so reordering resources can change the numeric slots.
+        for (const auto& call : m.commands) {
+            if (call.name == "beginRenderPass") passes.emplace_back();
+            if (call.name != "drawIndexed") continue;
+            require(!passes.empty(), "Indexed draws need a render pass");
+            const auto offset = call.detail.rfind('@');
+            require(offset != std::string::npos, "Expected an indexed draw with an instance offset");
+            const auto slot = std::stoul(call.detail.substr(offset + 1));
+            passes.back().push_back(call.detail.substr(0, offset + 1) + m.nodes.at(slot));
+        }
+        require(!passes.empty() && !passes.back().empty(), "Expected main-pass draw commands");
+        // Shadow casters follow mesh order. Keep the main pass in submission order.
+        for (std::size_t i = 0; i + 1 < passes.size(); ++i)
+            std::sort(passes[i].begin(), passes[i].end());
+        return passes;
+    };
+    require(draws(a) == draws(b), "Resource order must preserve opaque and transparent draw ranges");
 }
 int main(int argc,char** argv) try {
     require(argc==3,"Expected shader and source directories");
     for(bool bindless:{false,true}) {
         const auto small=measure(argv[1],argv[2],0,bindless),large=measure(argv[1],argv[2],65536,bindless);
+        verifyMeshOrder(small, measure(argv[1], argv[2], 0, bindless, 0, 0, false, true));
         std::cout<<"bindless="<<bindless<<" smallAllocationBytes="<<small.bytes<<" largeAllocationBytes="<<large.bytes<<std::endl;
         require(large.bytes<=small.bytes+64*1024,"Opaque vertices must not scale per-frame transparent scratch allocations");
         require(small.commands.size()==large.commands.size(),"Opaque-only vertex capacity must preserve recorded commands");

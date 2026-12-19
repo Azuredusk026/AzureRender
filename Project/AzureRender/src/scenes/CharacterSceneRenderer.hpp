@@ -1,84 +1,84 @@
-#include "render/scene_passes/SceneRadianceSelection.hpp"
-#include "render/StaticSkinningOutputCache.hpp"
-#include <mutex>
-#include "assets/TextureMipChain.hpp"
 #pragma once
-#include "rhi/VulkanLocalReadPass.hpp"
-#include "render/scene_passes/SceneDiagnostics.hpp"
-#include "render/scene_passes/ScenePlaybackBridge.hpp"
-#include "render/IrradianceVolume.hpp"
-#include "render/EnvironmentCubeTexture.hpp"
-#include "render/OctahedralEnvironmentGpu.hpp"
-#include "render/scene_passes/SceneMaterialTable.hpp"
-#include "render/scene_passes/SceneMaterialSampling.hpp"
-#include "foundation/ImmutableBytes.hpp"
-#include "render/MaterialPipelinePolicy.hpp"
-#include "render/scene_passes/SceneSurfaceOverlays.hpp"
-#include "render/scene_passes/SceneDescriptorBindings.hpp"
-#include "render/scene_passes/ScenePipelineResources.hpp"
-#include "render/ComputedMaterialView.hpp"
-#include <atomic>
-#include "render/StableDepthOrder.hpp"
-#include "render/scene_passes/SceneMeshStore.hpp"
-#include "render/TransparentTopology.hpp"
-#include "render/GpuTransparentIndexSort.hpp"
-#include "render/scene_passes/SceneOcclusionPass.hpp"
-#include "render/SurfaceRadianceCache.hpp"
-#include "render/ShadowHistoryCache.hpp"
-#include "render/ShadowHistoryPolicy.hpp"
-#include "render/OutlineProjectionResources.hpp"
-#include "render/SceneMultisampling.hpp"
-#include "render/scene_passes/SceneReferenceDepthPass.hpp"
-#include "render/ScreenReflectionGpu.hpp"
-#include "render/ProjectedScreenReflectionGpu.hpp"
-#include "render/ReflectionReprojection.hpp"
 
-#include "extensions/ISceneRenderer.hpp"
-#include "scenes/CharacterGraphFeatures.hpp"
 #include "assets/GltfLoader.hpp"
-#include "rhi/IGpuAllocator.hpp"
-#include "rhi/Rhi.hpp"
+#include "assets/TextureMipChain.hpp"
+#include "extensions/ISceneRenderer.hpp"
+#include "foundation/ImmutableBytes.hpp"
 #include "render/ClusteredLightGrid.hpp"
-#include "render/LightBuffer.hpp"
-#include "render/RenderSettings.hpp"
-#include "render/GpuCullingResources.hpp"
+#include "render/ComputedMaterialView.hpp"
 #include "render/DeformedBounds.hpp"
-#include "render/SceneInstanceSnapshot.hpp"
-#include "scenes/StaticSnapshotReuse.hpp"
-#include "scenes/SceneShadowBinding.hpp"
-#include "render/ObjectShadowAtlas.hpp"
-#include "render/SceneInstanceGpuData.hpp"
-#include "render/SkinningBatch.hpp"
+#include "render/EnvironmentCubeTexture.hpp"
+#include "render/GpuCullingResources.hpp"
+#include "render/GpuTransparentIndexSort.hpp"
+#include "render/IrradianceVolume.hpp"
+#include "render/LightBuffer.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
 #include "render/MorphGpuData.hpp"
-#include "render/TemporalViewState.hpp"
+#include "render/ObjectShadowAtlas.hpp"
+#include "render/OctahedralEnvironmentGpu.hpp"
+#include "render/OutlineProjectionResources.hpp"
+#include "render/ProjectedScreenReflectionGpu.hpp"
 #include "render/ReferenceRasterFrustum.hpp"
 #include "render/ReferenceRasterProjection.hpp"
-#include "render/scene_passes/SceneMotionPass.hpp"
+#include "render/ReflectionReprojection.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/SceneInstanceGpuData.hpp"
+#include "render/SceneInstanceSnapshot.hpp"
+#include "render/SceneMultisampling.hpp"
+#include "render/ScreenReflectionGpu.hpp"
+#include "render/ShadowHistoryCache.hpp"
+#include "render/ShadowHistoryPolicy.hpp"
 #include "render/ShadowTileBounds.hpp"
+#include "render/SkinningBatch.hpp"
+#include "render/StableDepthOrder.hpp"
+#include "render/StaticSkinningOutputCache.hpp"
+#include "render/SurfaceRadianceCache.hpp"
+#include "render/TemporalViewState.hpp"
+#include "render/TransparentTopology.hpp"
+#include "render/scene_passes/SceneDescriptorBindings.hpp"
+#include "render/scene_passes/SceneDiagnostics.hpp"
+#include "render/scene_passes/SceneMaterialSampling.hpp"
+#include "render/scene_passes/SceneMaterialTable.hpp"
+#include "render/scene_passes/SceneMeshStore.hpp"
+#include "render/scene_passes/SceneMotionPass.hpp"
+#include "render/scene_passes/SceneOcclusionPass.hpp"
+#include "render/scene_passes/ScenePipelineResources.hpp"
+#include "render/scene_passes/ScenePlaybackBridge.hpp"
+#include "render/scene_passes/SceneRadianceSelection.hpp"
+#include "render/scene_passes/SceneReferenceDepthPass.hpp"
+#include "render/scene_passes/SceneSurfaceOverlays.hpp"
+#include "rhi/IGpuAllocator.hpp"
+#include "rhi/Rhi.hpp"
+#include "rhi/VulkanLocalReadPass.hpp"
 #include "scene/Frustum.hpp"
 #include "scene/RenderBatching.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/SceneTransformCache.hpp"
+#include "scenes/CharacterGraphFeatures.hpp"
+#include "scenes/SceneShadowBinding.hpp"
+#include "scenes/StaticSnapshotReuse.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <deque>
+#include <functional>
+#include <future>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
-#include <vector>
-#include <deque>
-#include <future>
-#include <functional>
+#include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace azurerender {
 
 class IrradianceClipmapGpu;
-// The stylized character pipeline, migrated from the monolith application
-// class into the first concrete ISceneRenderer. It owns the loaded glTF
-// asset, its GPU resources (buffers/textures/descriptors/pipelines), the
-// animation state and the shadow/main scene passes that write the engine's
-// HDR Scene Color attachment.
+struct SceneMaterialCache;
+
+// One view owns its mesh inventory, GPU resources and temporal history.
+// Graph callbacks borrow completed resources and immutable frame snapshots.
 class CharacterSceneRenderer final : public ISceneRenderer {
 public:
     explicit CharacterSceneRenderer(bool localLighting = false);
@@ -114,6 +114,17 @@ public:
 private:
     void declareGeometryInputs(RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&);
     void declareOpaquePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&);
+    struct ReferenceVisibility;
+    struct DepthCommands;
+    struct MainCounters;
+    std::optional<CharacterResource> declareCulling(RenderGraph&, const RenderContext&, const SceneInstanceSnapshot&);
+    ReferenceVisibility declareReferenceDepth(RenderGraph&, const CharacterGeometryBindings&,
+                                              std::optional<CharacterResource> objectAtlas);
+    DepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
+                                       CharacterResource radiance, const std::shared_ptr<MainCounters>&);
+    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const CharacterGeometryBindings&,
+                                              const std::shared_ptr<MainCounters>&);
+    void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
     friend class CharacterShadowFeature;
     CharacterShadowFeature shadowFeature_{*this};
     friend class CharacterOutlineFeature;
@@ -152,6 +163,15 @@ private:
         return {shadowImageView_, shadowSampler_, shadowCascadeResolution_, activeShadowCascades_};
     }
     void initializeLoad(const RenderContext& context, bool blocking);
+    void bindLoadContext(const RenderContext&);
+    void preparePreview(LoadedAsset& primary, const std::string& resolvedAssetPath);
+    std::size_t prepareMeshes(const RenderContext&, const scene::ResourceLayout&, SceneMaterialCache&, bool blocking);
+    void queueMeshUpload(std::size_t key);
+    void queueOutlineProjection(const RenderContext&);
+    void configureMaterialAccess(const RenderContext&);
+    void queueViewResources(const RenderContext&);
+    void enqueueLoad(std::string label, double& elapsed, std::function<void()> action, bool alwaysReport = false);
+    static std::uint64_t stableSceneLightId(std::string_view id);
     std::deque<std::function<void()>> loadJobs_;
     std::optional<RenderContext> graphicsPreparationContext_;
     std::future<void> graphicsPreparation_;
@@ -378,18 +398,6 @@ private:
 
     using SkinningPushConstants = SkinningBatch;
 
-    // A scene-referenced asset beyond the hero. Renders at bind pose in the
-    // current stage; its joints and material textures append after the hero
-    // data in the shared buffers.
-    struct AdditionalResource {
-        std::string path;
-        LoadedAsset asset;
-        std::vector<rhi::GpuBuffer> skinnedVertexBuffers;
-        std::uint32_t jointBase = 0;
-        std::uint32_t textureBase = 0;
-        std::size_t globalMaterialBase = 0;
-    };
-
     // Engine-owned allocator borrowed for the renderer's lifetime.
     rhi::IGpuAllocator* allocator_ = nullptr;
     // Resource creation and recording backend borrowed for the lifetime.
@@ -461,8 +469,6 @@ private:
     bool visibilityPrototype_ = false;
     bool multiDrawIndirect_ = false;
     std::uint32_t maxDrawIndirectCount_ = 1;
-    // Non-owning per-frame submission counters, refreshed from RenderContext at
-    // the start of every recordScene call. Null when collection is disabled.
     // Engine-owned shadow map sampled by the material descriptor sets.
     VkImageView shadowImageView_ = VK_NULL_HANDLE;
     VkSampler shadowSampler_ = VK_NULL_HANDLE;
@@ -474,7 +480,13 @@ private:
     unsigned objectShadowMaxDimension_=0;
     std::vector<ObjectShadowPage> objectShadowPages_;
 
-    LoadedAsset asset_;
+    // Mesh keys index the same sequence in ResourceLayout, SceneMeshStore and
+    // SceneMaterialTable. Slot zero also supplies the preview and playback UI.
+    // The vector is sized once before preparation. Recording borrows stable slots.
+    std::vector<LoadedAsset> sceneMeshes_{1};
+    [[nodiscard]] std::uint32_t meshResourceCount() const noexcept {
+        return static_cast<std::uint32_t>(sceneMeshes_.size());
+    }
     std::vector<JointBounds> jointBounds_;
     struct CachedMeshFrameInfo {
         scene::AxisAlignedBounds staticBounds{};
@@ -497,7 +509,6 @@ private:
     scene::SceneTransformCache sceneTransforms_;
     std::unordered_map<std::string,std::size_t> loadedResourceMeshKeys_;
     bool sceneWorldCoordinates_ = false;
-    std::vector<std::unique_ptr<AdditionalResource>> additionalResources_;
     // Normalized bind-pose head basis. Imported joint axes are not guaranteed
     // to match the model's semantic left/up/forward axes, so runtime lighting
     // uses the current head rotation relative to this reference basis.
@@ -578,10 +589,8 @@ private:
     VkPipelineLayout skinningPipelineLayout_ = VK_NULL_HANDLE;
     VkPipeline skinningPipeline_ = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> skinningDescriptorSets_;
-    std::uint32_t meshResourceCount_ = 0;
     std::uint32_t shadowCascadeResolution_ = 1024;
     std::uint32_t activeShadowCascades_ = kShadowCascadeCount;
-    std::size_t oitIndexBufferSize_ = 0;
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&,
                               SceneSubmissionCounters*, bool early);
     SceneSurfaceOverlays surfaceOverlays_;
@@ -660,11 +669,6 @@ private:
         const RenderContext& context,
         std::uint32_t meshKey, rhi::ICommandRecorder* recorder = nullptr,
         const std::vector<SkinningDispatch>* dispatches = nullptr);
-    [[nodiscard]] const rhi::GpuBuffer& renderVertexBuffer(
-        std::uint32_t meshKey,
-        std::uint32_t frameIndex) const;
-    [[nodiscard]] const rhi::GpuBuffer& renderIndexBuffer(
-        std::uint32_t meshKey) const;
     template <typename Pixels>
     void uploadTextureData(
         const Pixels& pixels,
@@ -676,7 +680,6 @@ private:
         std::uint32_t mipLevels = 1,TextureFilterSemantic semantic=TextureFilterSemantic::Linear,float alphaCutoff=0,const TextureImportSettings* importSettings=nullptr);
     void createUniformBuffers(bool referenceObjectRaster,float maximumSamplerLodBias);
     void createJointBuffers();
-    void createOitIndexBuffers();
     void rebuildSceneBindings();
     void writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets);
     [[nodiscard]] std::size_t totalMaterialCount() const noexcept { return materialTable_.size(); }
@@ -700,8 +703,9 @@ private:
         rhi::ICommandRecorder* recordingCommands = nullptr,
         const ObjectShadowPage* objectPage = nullptr);
     void recordMainPass(const RenderContext& context);
-    void recordMainDraws(const RenderContext& context, std::uint32_t stage = 0,
-        const SceneInstanceSnapshot* snapshot = nullptr,
+    enum class MainStage { All, Opaque, Transparent };
+    void recordMainDraws(const RenderContext& context, MainStage stage,
+        const SceneInstanceSnapshot* snapshot,
         std::size_t firstTransparent = 0, std::size_t transparentCount = static_cast<std::size_t>(-1),
         rhi::ICommandRecorder* recordingCommands = nullptr, SceneSubmissionCounters* recordingCounters = nullptr,
         bool projectedHistoryLayer = false);
@@ -711,13 +715,11 @@ private:
         const LoadedAsset& mesh,
         const AssetPrimitive& primitive,
         const std::uint32_t firstIndexOffset,
-        std::uint32_t instanceCount = 1,
-        std::uint32_t firstInstance = 0,
-        std::uint32_t textureBase = 0,
-        std::size_t globalMaterialBase = 0,
-        SceneSubmissionCounters* counters = nullptr,
-        const SceneInstanceSnapshot* snapshot = nullptr, bool snapshotSurfaceOverlay=false,bool allowConservative=false,
-        bool projectedHistoryLayer=false);
+        std::uint32_t instanceCount, std::uint32_t firstInstance,
+        std::uint32_t textureBase, std::size_t globalMaterialBase,
+        SceneSubmissionCounters* counters, const SceneInstanceSnapshot& snapshot,
+        bool snapshotSurfaceOverlay = false, bool allowConservative = false,
+        bool projectedHistoryLayer = false);
     void buildSceneState();
 };
 

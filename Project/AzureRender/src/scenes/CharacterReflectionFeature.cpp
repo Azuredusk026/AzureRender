@@ -53,7 +53,7 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             const auto pass = graph.addGraphicsPass(
                 "character-projected-history-layer", renderer_.projectedHistoryLayerBegin(context),
                 [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
-                    renderer.recordMainDraws(*frozenContext, 3, frozenInstances.get(), 0,
+                    renderer.recordMainDraws(*frozenContext, CharacterSceneRenderer::MainStage::Transparent, frozenInstances.get(), 0,
                                              static_cast<std::size_t>(-1), &commands, nullptr, true);
                 });
             graph.attachment(pass, layer, RenderGraphUsage::ColorAttachment,
@@ -126,7 +126,7 @@ void CharacterSceneRenderer::declareMotionInputs(RenderGraph &graph, RenderGraph
                   RenderGraphUsage::VertexStorage, false);
     graph.use(pass, importHostStorage("character-previous-poses", motion_.encoder().previous(context.currentFrame)),
               RenderGraphUsage::VertexStorage, false);
-    for (std::uint32_t key = 0; key < meshResourceCount_; ++key) {
+    for (std::uint32_t key = 0; key < meshResourceCount(); ++key) {
         graph.use(pass, geometry.indices[key], RenderGraphUsage::IndexBuffer, false);
         if (!computeSkinningEnabled_)
             graph.use(pass, geometry.vertices[key], RenderGraphUsage::VertexBuffer, false);
@@ -313,8 +313,7 @@ void CharacterSceneRenderer::createProjectedHistoryLayer(const RenderContext &co
     const auto marked = [](const LoadedAsset &asset) {
         return std::any_of(asset.materials.begin(), asset.materials.end(), projectedHistoryOverlay);
     };
-    if (!marked(asset_) && std::none_of(additionalResources_.begin(), additionalResources_.end(),
-                                        [&](const auto &resource) { return marked(resource->asset); }))
+    if (std::none_of(sceneMeshes_.begin(), sceneMeshes_.end(), marked))
         return;
     constexpr auto format = VK_FORMAT_R16G16B16A16_SFLOAT;
     constexpr auto usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
