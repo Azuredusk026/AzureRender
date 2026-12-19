@@ -10,6 +10,13 @@ using namespace azurerender;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 
 namespace {
+void copyAnimationFixture(const std::filesystem::path& source, const std::filesystem::path& root) {
+    // The authored test keys target the fixture rig. Leave per-user mounts and caches behind.
+    std::filesystem::create_directories(root);
+    std::filesystem::copy_file(source / "project.azureproject", root / "project.azureproject");
+    std::filesystem::copy(source / "assets", root / "assets", std::filesystem::copy_options::recursive);
+}
+
 void writeCrossfadeFixture(const std::filesystem::path& assets) {
     using Json = nlohmann::json;
     // Shared keys at 0 and 1 second, followed by two tracks translating the hips.
@@ -65,7 +72,7 @@ void writeCrossfadeFixture(const std::filesystem::path& assets) {
 }
 
 void checkCrossfadeLoops(const std::filesystem::path& source, const std::filesystem::path& root) {
-    std::filesystem::copy(source, root, std::filesystem::copy_options::recursive);
+    copyAnimationFixture(source, root);
     writeCrossfadeFixture(root / "assets");
     auto context = EditorContext::openProject(root / "project.azureproject");
     EditorSession session(context);
@@ -170,7 +177,7 @@ int main(int argc,char** argv){try{
     }
     if(argc!=2)return 2;
     const auto root=std::filesystem::temp_directory_path()/("azure-animation-authoring-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    std::filesystem::copy(argv[1],root,std::filesystem::copy_options::recursive);
+    copyAnimationFixture(argv[1], root);
     checkCrossfadeLoops(argv[1], root / "crossfade");
     auto context=EditorContext::openProject(root/"project.azureproject");EditorSession session(context);
     const auto document=context->documentContent();
