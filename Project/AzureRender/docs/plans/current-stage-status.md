@@ -105,6 +105,7 @@ Ready 表示依赖满足，可以开始执行。
 | PT5 | 预览降噪与诊断 | 完成 | 下一轮路径追踪补齐与公开演示。[记录](../acceptance/pt/2026-10-15.md) |
 | PT6 | 三个公开素材演示 | 完成 | 下一轮路径追踪补齐与公开演示。[记录](../acceptance/pt/2026-10-15.md) |
 | PT7 | 集中验收与画面交付 | 完成 | 下一轮路径追踪补齐与公开演示。[记录](../acceptance/pt/2026-10-15.md) |
+| NR-Q1 | 屏幕对象可见量设备校准 | 待完成 | Intel 原生区域有 175 处超过一字节门槛，P8 保留复验条件。[记录](../acceptance/nr/screen-object-visibility.md) |
 | NR0 | 参考与诊断基准 | 开发中 | 九份原生帧加载及通道通过；参考标定与专项绑定待验。[记录](2026-10-17-native-playable-restoration.md) |
 | NR1 | 有效场景与资源链 | 待完成 | 原生可玩还原；局部证据按专项计划记录。[记录](2026-10-17-native-playable-restoration.md) |
 | NR2 | 原生材质与颜色 | 待完成 | 原生可玩还原；局部证据按专项计划记录。[记录](2026-10-17-native-playable-restoration.md) |
@@ -127,6 +128,7 @@ P8 完成前，项目的完整交付验收仍待完成。
 
 | 条目 | 来源阶段 | 收尾阶段 | 当前结果 |
 | --- | --- | --- | --- |
+| NR-object-visibility-intel | NR-Q1 | P8 | 失败记录保留，待复核 |
 | P5-causality | P5 | P8 | 待验 |
 | P5-performance | P5 | P8 | 失败记录保留，待复核 |
 | P5-long-run | P5 | P8 | 通过 |

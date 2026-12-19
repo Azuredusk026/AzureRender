@@ -13,6 +13,7 @@ AzureRender 提供原生 Vulkan 渲染核心和第三人称游戏引擎。Window
 
 | 目标 | 入口 |
 | --- | --- |
+| 审阅渲染核心与引擎分层 | [实施计划与验证范围](Project/AzureRender/docs/plans/2026-12-20-render-core.md) |
 | 最终交付目标与阶段状态 | [开发总计划](Project/AzureRender/docs/plans/azure-engine-plan.md) |
 | 运行完整原生场景与角色 | [完整场景显示与操控](Project/AzureRender/docs/tutorials/restored-native-scene.md) |
 | 本机完整场景独立候选 | [保存迁移与独立运行](Project/AzureRender/docs/acceptance/recovery/full-scene-delivery.md) |

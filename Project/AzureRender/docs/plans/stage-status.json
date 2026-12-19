@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-10-31",
+  "updated": "2026-12-20",
   "states": {
     "Complete": "完成",
     "Ready": "Ready",
@@ -842,6 +842,7 @@
         "docs/acceptance/p8/2026-10-31-environment.md"
       ],
       "requiredAcceptance": [
+        "NR-object-visibility-intel",
         "P5-causality",
         "P5-performance",
         "P5-long-run",
@@ -1230,6 +1231,21 @@
       "requiredAcceptance": []
     },
     {
+      "id": "NR-Q1",
+      "name": "屏幕对象可见量设备校准",
+      "kind": "candidate",
+      "status": "Pending",
+      "scope": "Intel 原生区域有 175 处超过一字节门槛，P8 保留复验条件",
+      "checksPassed": false,
+      "dependsOn": [],
+      "evidence": [
+        "docs/acceptance/nr/screen-object-visibility.md"
+      ],
+      "requiredAcceptance": [
+        "NR-object-visibility-intel"
+      ]
+    },
+    {
       "id": "NR0",
       "name": "参考与诊断基准",
       "status": "Active",
@@ -1518,6 +1534,15 @@
     }
   ],
   "acceptance": [
+    {
+      "id": "NR-object-visibility-intel",
+      "originPhase": "NR-Q1",
+      "ownerPhase": "P8",
+      "result": "failed",
+      "transferEvidence": "docs/acceptance/nr/screen-object-visibility.md",
+      "source": "docs/plans/p8-deferred-acceptance-manifest.json",
+      "evidence": "docs/acceptance/nr/screen-object-visibility.md"
+    },
     {
       "id": "P5-causality",
       "originPhase": "P5",

@@ -1,5 +1,8 @@
 # 项目现状
 
+[渲染核心与引擎分层](plans/2026-12-20-render-core.md)按构建依赖、项目装配与帧执行逐项验收。
+Intel 屏幕对象可见量的原生校准仍由 P8 跟踪。
+
 [主线 CPU 注册回归](acceptance/nr/current-registered-cpu.md)通过双配置各 333 项检查。GPU 用例按当前受检产物逐组执行。
 [主线 GPU 定向复验](acceptance/nr/current-registered-gpu-recoveries.md)记录已通过的采样切换、开发工具和 CoreCLR 用例。
 
