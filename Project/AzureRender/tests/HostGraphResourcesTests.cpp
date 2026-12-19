@@ -1,5 +1,6 @@
 #include "app/ViewExecution.hpp"
 #include "render/RenderGraph.hpp"
+#include "render/graph/RenderGraphSnapshot.hpp"
 #include "render/RecordingWorkerPool.hpp"
 #include "render/TransientResourcePool.hpp"
 #include "rhi/WorkerCommandPools.hpp"
@@ -54,6 +55,12 @@ void exercise(test::VulkanComputeFixture& host) {
         request.transientResources = &pool;
         request.submission = frame;
         recordView(graph, primary, serial, workerPools, workers, request);
+        const auto view = graph.snapshot();
+        check(view.realized && view.resources.at(scratch).slot == 0, "Missing realized view buffer");
+        check(view.executionOrder == graph.executionOrder() && view.passes.at(copy).sideEffect,
+              "Graph snapshot does not describe the submitted work");
+        check(view.edges.size() == 1 && view.edges.front().resource == scratch && !view.barriers.empty(),
+              "Missing write to readback dependency or barrier");
         return graph.buffer(scratch);
     };
     const auto submitAndRead = [&](unsigned frame) {

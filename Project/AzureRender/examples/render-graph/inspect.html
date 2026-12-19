@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AzureRender 渲染图查看器</title>
+<style>
+:root {
+  --ink: #182c4a; --muted: #536783; --line: #d9e2ef; --paper: #f5f8fe;
+  --azure: #2057cb; --selected: #e4edff; --compute: #7346a1; --output: #a14e13;
+  font: 15px/1.55 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  color: var(--ink); background: white; font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+h1 { font-size: 18px; font-weight: 600; white-space: nowrap }
+h2 { font-size: 17px }
+h3 { font-size: 14px }
+small, .meta, p { color: var(--muted); font-size: 13px }
+button, input, select { font: inherit; color: inherit; min-width: 0 }
+button, select { padding: 7px 12px; cursor: pointer; border: 1px solid #b9cbe2; background: white; border-radius: 6px }
+button:hover { border-color: var(--azure); color: var(--azure) }
+:focus-visible { outline: 3px solid #b45309; outline-offset: 2px }
+header, .toolbar, .heading, .legend { display: flex; align-items: center; gap: 12px }
+header { min-height: 68px; padding: 14px 2.4vw; color: white; background: #183866 }
+header svg { width: 36px; height: 36px; flex: none }
+header .toolbar { margin-left: auto; font-size: 14px; color: var(--ink) }
+header select { color: white; background: #183866; border-color: #6884b2 }
+header button { font-weight: 600; color: var(--azure); border-color: white }
+header :focus-visible { outline-color: #ffbe71 }
+#source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d3e2ff; font-size: 13px }
+#warning { padding: 12px 24px; background: #fff0de; color: #853200 }
+body.drag { outline: 5px dashed var(--azure); outline-offset: -6px }
+main { display: grid; grid-template-columns: clamp(250px, 23vw, 365px) minmax(0, 1fr); min-height: calc(100vh - 68px) }
+aside { padding: 26px 16px; border-right: 1px solid var(--line); background: var(--paper) }
+.heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px }
+aside .heading { padding: 0 8px }
+#search { width: 100%; padding: 8px 11px; border: 1px solid #bfcee0; border-radius: 6px; background: white; font-size: 14px }
+#passes { max-height: calc(100vh - 235px); overflow: auto; margin-top: 16px; padding: 3px }
+#passes button {
+  display: grid; grid-template-columns: 32px 8px 1fr; align-items: baseline; gap: 10px;
+  padding: 11px 9px; width: 100%; margin-bottom: 2px; background: transparent; border: 0;
+  text-align: left; overflow-wrap: anywhere; line-height: 1.35;
+}
+#passes button:hover { background: #eaf1fe }
+#passes [aria-current=true] { background: #dce9ff; color: #123e99; font-weight: 600 }
+#passes i { width: 8px; height: 8px; border-radius: 50%; background: var(--azure) }
+#passes .asyncCompute { background: var(--compute); border-radius: 2px }
+#passes .culled { background: transparent; border: 1px dashed var(--muted) }
+#passes h3 { color: var(--muted); font-weight: normal; padding: 17px 9px 6px }
+article { min-width: 0; padding: 26px clamp(18px, 3vw, 58px) 44px }
+section + section { margin-top: 28px }
+#diagram {
+  padding: 25px 18px; border: 1px solid var(--line); border-radius: 9px;
+  background: radial-gradient(#d8e1f3 0.85px, transparent 1px) #f7faff;
+  background-size: 14px 14px; display: grid; gap: 5%;
+  grid-template-columns: 30% 30% 30%; align-items: center; min-height: 185px;
+}
+.branch { display: grid; gap: 12px; max-height: 300px; overflow-y: auto; padding: 5px }
+.branch button { text-align: left; padding: 12px; font-weight: 600; overflow-wrap: anywhere }
+.branch small { display: block; margin-top: 3px; font-weight: normal }
+.branch p { text-align: center }
+#focus {
+  background: var(--azure); color: white; padding: 17px 12px; text-align: center;
+  border-radius: 7px; overflow-wrap: anywhere; position: relative;
+}
+#focus[data-queue=asyncCompute] { background: var(--compute) }
+#focus[data-queue=culled] { background: var(--muted) }
+#focus h3 { font-size: 18px }
+#focus small { color: #fff }
+#focus::before, #focus::after {
+  position: absolute; content: ""; background: var(--azure); top: calc(50% - 5px);
+  height: 10px; width: 14%; clip-path: polygon(0 43%, 78% 43%, 78% 0, 100% 50%, 78% 100%, 78% 57%, 0 57%);
+}
+#focus::before { right: 101% }
+#focus::after { left: 101% }
+.legend { gap: 14px; font-size: 13px; flex-wrap: wrap }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 9px; margin-right: 6px; background: var(--azure) }
+.legend .write::before { background: var(--output) }
+.legend .other::before { background: #abbbcf }
+#resources { display: grid; gap: 4px; max-height: 365px; overflow: auto; padding-right: 4px }
+.track { display: grid; grid-template-columns: minmax(120px, 27%) minmax(0,1fr) minmax(56px, 12%); align-items: center; gap: 14px; font-size: 14px }
+.track > span { overflow-wrap: anywhere }
+.track > small { text-align: right }
+.plot { height: 28px; position: relative; background-color: var(--paper); border-radius: 2px }
+.plot::after { content: ""; position: absolute; inset-block: 0; left: var(--cursor); width: 2px; background: #132e6173 }
+.plot b { position: absolute; top: 6px; height: 16px; background: #abbbcf; border-radius: 3px; min-width: 2px }
+.plot .read { background: var(--azure) }
+.plot .write { background: var(--output) }
+#range { margin: 0 0 11px }
+#resources .track:hover .plot { background-color: var(--selected) }
+#barriers { overflow: auto; max-height: 340px }
+table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left }
+th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+th { font-weight: 500; color: var(--muted); position: sticky; top: 0; background: white }
+td:nth-child(2) { white-space: normal; min-width: 140px; overflow-wrap: anywhere }
+label { font-size: 13px; cursor: pointer }
+input { accent-color: var(--azure) }
+#hint { margin-top: 14px }
+footer { padding-top: 22px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere }
+@media (max-width: 960px) {
+  main { grid-template-columns: 1fr }
+  aside { padding: 18px 20px; border: 0; border-bottom: 1px solid var(--line) }
+  #passes { max-height: 168px; margin-top: 8px }
+  #passes button { padding: 7px }
+  #passes h3 { padding: 5px 9px }
+  header { flex-wrap: wrap; gap: 9px; padding-inline: 20px }
+  #source { max-width: 35vw }
+}
+@media (max-width: 630px) {
+  header .toolbar { width: 100%; justify-content: space-between }
+  #source { max-width: 100%; width: 100% }
+  #diagram { grid-template-columns: 1fr; gap: 20px; padding: 12px 14px }
+  .branch { max-height: 155px; gap: 6px }
+  .branch button { padding: 8px 10px }
+  #focus::before, #focus::after { width: 18px; transform: rotate(90deg); left: calc(50% - 9px) }
+  #focus::before { top: -17px }
+  #focus::after { top: auto; bottom: -17px }
+  .track { grid-template-columns: minmax(88px, 37%) minmax(0,1fr) 50px; gap: 7px; font-size: 13px }
+  .heading { gap: 5px }
+}
+</style>
+<body>
+<header>
+  <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4">
+    <path d="M8 10v16h12M8 18h17V8" stroke="#94bbff"/>
+    <rect x="3" y="4" width="10" height="7" rx="1.5"/><rect x="21" y="22" width="12" height="8" rx="1.5"/>
+    <path d="M22 7h7" stroke-linecap="round"/>
+  </svg>
+  <h1>AzureRender 渲染图</h1><span id="source"></span>
+  <div class="toolbar">
+    <select id="mode" aria-label="选择示例"><option value="0">单队列示例</option><option value="1">跨队列示例</option></select>
+    <input hidden id="file" type="file" accept=".json,application/json">
+    <button id="open">打开 JSON</button>
+  </div>
+</header>
+<div role="alert" id="warning" hidden></div>
+<main>
+  <aside>
+    <div class="heading"><h2>通道顺序</h2><span class="meta" id="count"></span></div>
+    <input type="search" id="search" placeholder="查找通道或资源" aria-label="查找通道或资源">
+    <nav id="passes" aria-label="渲染通道"></nav>
+    <p id="hint">序号表示执行位置。空心标记表示通道已裁剪。</p>
+  </aside>
+  <article>
+    <section>
+      <div class="heading"><h2>直接依赖</h2><span id="queue" class="meta"></span></div>
+      <div id="diagram">
+        <div class="branch" id="inputs"></div>
+        <div id="focus" tabindex="-1" aria-live="polite"></div>
+        <div class="branch" id="outputs"></div>
+      </div>
+    </section>
+    <section>
+      <div class="heading"><h2>资源寿命</h2><div class="legend">
+        <span>读取</span><span class="write">写入</span><span class="other">其他</span>
+        <label><input id="related" type="checkbox"> 只看当前通道</label>
+      </div></div>
+      <p id="range"></p>
+      <div id="resources"></div>
+    </section>
+    <section>
+      <div class="heading"><h2>同步屏障</h2><label><input type="checkbox" id="all"> 显示全图</label></div>
+      <div id="barriers"></div>
+    </section>
+    <footer>打开或拖入 <code>--render-graph-output</code> 导出的文件。数据仅在本机读取。</footer>
+  </article>
+</main>
+<!-- Compiled plans for examples/render-graph/main.cpp. No GPU timings or device handles. -->
+<script type="application/json" id="examples">
+[
+{
+  "barriers": [
+    {"dstAccess":64,"dstFamily":4294967295,"dstStages":2048,"newLayout":null,"oldLayout":null,"pass":0,"point":"beforePass","resource":0,"srcAccess":0,"srcFamily":4294967295,"srcStages":1},
+    {"dstAccess":32,"dstFamily":4294967295,"dstStages":128,"newLayout":null,"oldLayout":null,"pass":2,"point":"beforePass","resource":0,"srcAccess":64,"srcFamily":4294967295,"srcStages":2048},
+    {"dstAccess":64,"dstFamily":4294967295,"dstStages":2048,"newLayout":null,"oldLayout":null,"pass":3,"point":"beforePass","resource":1,"srcAccess":0,"srcFamily":4294967295,"srcStages":1}
+  ],
+  "edges": [
+    {"from":0,"kind":"readAfterWrite","resource":0,"to":1},
+    {"from":0,"kind":"readAfterWrite","resource":0,"to":2},
+    {"from":2,"kind":"readAfterWrite","resource":2,"to":3}
+  ],
+  "executionOrder": [0,2,3],
+  "passes": [
+    {"chunks":0,"graphics":false,"id":0,"name":"bin lights","position":0,"queue":"graphics","reads":[],"requestedQueue":"asyncCompute","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"storage","write":true}],"writes":[0]},
+    {"chunks":0,"graphics":false,"id":1,"name":"inspect tiles","position":null,"queue":null,"reads":[0],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"storage","write":false}],"writes":[]},
+    {"chunks":0,"graphics":false,"id":2,"name":"shade","position":1,"queue":"graphics","reads":[0],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"fragmentStorage","write":false}],"writes":[2]},
+    {"chunks":0,"graphics":false,"id":3,"name":"measure exposure","position":2,"queue":"graphics","reads":[2],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":1,"transitionBeforeLoad":false,"usage":"storage","write":true}],"writes":[1]}
+  ],
+  "realized": false,
+  "resources": [
+    {"firstUse":0,"handoffPass":null,"id":0,"kind":"buffer","lastUse":1,"name":"light tiles","output":false,"slot":0,"transient":true},
+    {"firstUse":2,"handoffPass":3,"id":1,"kind":"buffer","lastUse":2,"name":"histogram","output":true,"slot":0,"transient":true},
+    {"firstUse":1,"handoffPass":null,"id":2,"kind":"logical","lastUse":2,"name":"shaded color","output":false,"slot":null,"transient":false}
+  ],
+  "schemaVersion": 1,
+  "splitQueues": false,
+  "submission": 0
+},
+{
+  "barriers": [
+    {"dstAccess":0,"dstFamily":1,"dstStages":8192,"newLayout":null,"oldLayout":null,"pass":null,"point":"initialRelease","resource":0,"srcAccess":0,"srcFamily":0,"srcStages":1},
+    {"dstAccess":64,"dstFamily":1,"dstStages":2048,"newLayout":null,"oldLayout":null,"pass":0,"point":"beforePass","resource":0,"srcAccess":0,"srcFamily":0,"srcStages":1},
+    {"dstAccess":0,"dstFamily":0,"dstStages":8192,"newLayout":null,"oldLayout":null,"pass":0,"point":"afterPass","resource":0,"srcAccess":64,"srcFamily":1,"srcStages":2048},
+    {"dstAccess":32,"dstFamily":0,"dstStages":128,"newLayout":null,"oldLayout":null,"pass":2,"point":"beforePass","resource":0,"srcAccess":0,"srcFamily":1,"srcStages":1},
+    {"dstAccess":64,"dstFamily":4294967295,"dstStages":2048,"newLayout":null,"oldLayout":null,"pass":3,"point":"beforePass","resource":1,"srcAccess":0,"srcFamily":4294967295,"srcStages":1}
+  ],
+  "edges": [
+    {"from":0,"kind":"readAfterWrite","resource":0,"to":1},
+    {"from":0,"kind":"readAfterWrite","resource":0,"to":2},
+    {"from":2,"kind":"readAfterWrite","resource":2,"to":3}
+  ],
+  "executionOrder": [0,2,3],
+  "passes": [
+    {"chunks":0,"graphics":false,"id":0,"name":"bin lights","position":0,"queue":"asyncCompute","reads":[],"requestedQueue":"asyncCompute","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"storage","write":true}],"writes":[0]},
+    {"chunks":0,"graphics":false,"id":1,"name":"inspect tiles","position":null,"queue":null,"reads":[0],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"storage","write":false}],"writes":[]},
+    {"chunks":0,"graphics":false,"id":2,"name":"shade","position":1,"queue":"graphics","reads":[0],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":0,"transitionBeforeLoad":false,"usage":"fragmentStorage","write":false}],"writes":[2]},
+    {"chunks":0,"graphics":false,"id":3,"name":"measure exposure","position":2,"queue":"graphics","reads":[2],"requestedQueue":"graphics","sideEffect":false,"uses":[{"attachmentFinalLayout":0,"resource":1,"transitionBeforeLoad":false,"usage":"storage","write":true}],"writes":[1]}
+  ],
+  "realized": false,
+  "resources": [
+    {"firstUse":0,"handoffPass":null,"id":0,"kind":"buffer","lastUse":1,"name":"light tiles","output":false,"slot":0,"transient":true},
+    {"firstUse":2,"handoffPass":null,"id":1,"kind":"buffer","lastUse":2,"name":"histogram","output":true,"slot":1,"transient":true},
+    {"firstUse":1,"handoffPass":null,"id":2,"kind":"logical","lastUse":2,"name":"shaded color","output":false,"slot":null,"transient":false}
+  ],
+  "schemaVersion": 1,
+  "splitQueues": true,
+  "submission": 0
+}
+]
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const examples = JSON.parse($("examples").textContent);
+const queue = { graphics: "图形队列", asyncCompute: "计算队列" };
+const relation = { explicit: "显式依赖", readAfterWrite: "写后读", writeAfterWrite: "写后写", writeAfterRead: "读后写" };
+const point = { initialRelease: "初始释放", beforePass: "通道前", afterPass: "通道后",
+                finalAcquire: "最终获取", restoreImport: "恢复导入布局" };
+let graph, selected, lastFile, passButtons;
+let generation = 0;
+
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function check(g) {
+  const lists = ["passes", "resources", "edges", "barriers", "executionOrder"];
+  if (g?.schemaVersion !== 1 || !lists.every(k => Array.isArray(g[k])))
+    throw Error("需要版本 1 的渲染图 JSON。请检查导出命令和文件。");
+  const index = (id, list) => Number.isInteger(id) && id >= 0 && id < list.length;
+  const pass = id => index(id, g.passes);
+  const resource = id => index(id, g.resources);
+  const pos = id => index(id, g.executionOrder);
+  const named = (item, i) => item?.id === i && typeof item.name === "string";
+  const number = item => Number.isSafeInteger(item) && item >= 0;
+  const valid = (key, options) => typeof key === "string" && Object.hasOwn(options, key);
+  if (!g.passes.length || g.passes.length > 8192 || g.resources.length > 32768 ||
+      !g.executionOrder.every((id, i) => pass(id) && g.passes[id]?.position === i) ||
+      !g.passes.every((p, i) => named(p, i) && valid(p.requestedQueue, queue) &&
+        (p.position === null ? p.queue === null : pos(p.position) && g.executionOrder[p.position] === i && valid(p.queue, queue)) &&
+        number(p.chunks) && Array.isArray(p.uses) && p.uses.every(u => resource(u.resource) && typeof u.usage === "string") &&
+        [p.reads, p.writes].every(a => Array.isArray(a) && a.every(resource))) ||
+      !g.resources.every((r, i) => named(r, i) && typeof r.kind === "string" &&
+        (r.slot === null || number(r.slot)) && (r.handoffPass === null || pass(r.handoffPass)) && (
+        r.firstUse === null ? r.lastUse === null : pos(r.firstUse) && pos(r.lastUse) && r.firstUse <= r.lastUse)) ||
+      !g.edges.every(e => pass(e.from) && pass(e.to) && valid(e.kind, relation) &&
+        (e.resource === null || resource(e.resource))) ||
+      !g.barriers.every(b => resource(b.resource) && (b.pass === null || pass(b.pass)) && valid(b.point, point) &&
+        [b.srcStages, b.dstStages, b.srcAccess, b.dstAccess, b.srcFamily, b.dstFamily].every(number) &&
+        [b.oldLayout, b.newLayout].every(v => v === null || number(v))))
+    throw Error("通道、资源或同步数据不完整，或图超出查看范围。请重新导出。");
+}
+
+function show(data, title, mode) {
+  check(data);
+  graph = data;
+  $("mode").value = mode;
+  $("warning").hidden = true;
+  $("source").textContent = title;
+  $("search").value = "";
+  $("related").checked = graph.resources.length > 24;
+  $("all").checked = false;
+  const active = graph.executionOrder.length;
+  $("count").textContent = active + " 执行，" + (graph.passes.length - active) + " 裁剪";
+  const rooted = graph.passes.some(p => p.sideEffect) || graph.resources.some(r => r.output);
+  $("hint").textContent = rooted ? "序号表示执行位置。空心标记表示通道已裁剪。" :
+    "这张图没有标记输出或副作用，保留所有通道。序号表示执行位置。";
+  selected = active ? graph.executionOrder[Math.floor(active / 2)] : 0;
+  listPasses();
+  select(selected);
+}
+
+function listPasses() {
+  const match = $("search").value.trim().toLowerCase();
+  const list = $("passes");
+  list.replaceChildren();
+  passButtons = new Map();
+  function group(passes, heading) {
+    let first = true;
+    for (const p of passes) {
+      if (match && !p.name.toLowerCase().includes(match) &&
+          !p.reads.concat(p.writes).some(id => graph.resources[id].name.toLowerCase().includes(match))) continue;
+      if (first && heading) list.append(node("h3", heading));
+      first = false;
+      const button = node("button");
+      button.append(node("small", p.position === null ? "—" : String(p.position).padStart(2, "0")),
+                    node("i", "", p.queue || "culled"), node("span", p.name));
+      button.setAttribute("aria-current", String(p.id === selected));
+      button.onclick = () => select(p.id);
+      passButtons.set(p.id, button);
+      list.append(button);
+    }
+  }
+  group(graph.executionOrder.map(id => graph.passes[id]));
+  group(graph.passes.filter(p => p.position === null), "已裁剪");
+  if (!passButtons.size) list.append(node("p", "未找到通道或资源。请尝试更短的名称。"));
+}
+
+function showEdges(id, incoming) {
+  const branch = $(incoming ? "inputs" : "outputs");
+  branch.replaceChildren();
+  const groups = new Map();
+  for (const edge of graph.edges) {
+    if ((incoming ? edge.to : edge.from) !== id) continue;
+    const other = incoming ? edge.from : edge.to;
+    const resource = edge.resource === null ? "" : "  " + graph.resources[edge.resource].name;
+    if (!groups.has(other)) groups.set(other, new Set());
+    groups.get(other).add(relation[edge.kind] + resource);
+  }
+  for (const [other, reasons] of groups) {
+    const p = graph.passes[other];
+    const button = node("button", p.name + (p.position === null ? "（已裁剪）" : ""));
+    for (const reason of reasons) button.append(node("small", reason));
+    button.onclick = () => {
+      if (!passButtons.has(other)) { $("search").value = ""; listPasses(); }
+      select(other);
+      $("focus").focus({ preventScroll: true });
+    };
+    branch.append(button);
+  }
+  if (!groups.size) branch.append(node("p", incoming ? "无前置依赖" : "无后续依赖"));
+}
+
+function select(id) {
+  passButtons.get(selected)?.setAttribute("aria-current", "false");
+  selected = id;
+  const button = passButtons.get(id);
+  if (button) {
+    button.setAttribute("aria-current", "true");
+    const list = $("passes");
+    const offset = button.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (offset < 0 || offset + button.offsetHeight > list.clientHeight)
+      list.scrollTop += offset - list.clientHeight / 2;
+  }
+  const p = graph.passes[id];
+  const status = p.position === null ? "已裁剪" : "执行位置 " + p.position;
+  $("focus").dataset.queue = p.queue || "culled";
+  $("focus").replaceChildren(node("small", status), node("h3", p.name),
+    node("small", "读取 " + p.reads.length + "　写入 " + p.writes.length + (p.sideEffect ? "　外部副作用" : "")));
+  $("queue").textContent = p.position === null ? "仅保留声明" :
+    queue[p.queue] + (p.queue === p.requestedQueue ? "" : "（请求" + queue[p.requestedQueue] + "）") +
+    (p.chunks ? "　" + p.chunks + " 个录制分块" : "");
+  showEdges(id, true);
+  showEdges(id, false);
+  lifetimes();
+  barriers();
+}
+
+function lifetimes() {
+  const list = $("resources");
+  list.replaceChildren();
+  const p = graph.passes[selected];
+  const writes = new Set(p.writes), reads = new Set(p.reads);
+  const total = graph.executionOrder.length;
+  const percent = n => 100 * n / total + "%";
+  const live = graph.resources.filter(r => r.firstUse !== null);
+  const slots = new Set(live.filter(r => r.slot !== null).map(r => r.slot));
+  const description = slots.size ? (graph.realized ? "已分配 " : "计划使用 ") + slots.size + " 个临时槽位" :
+    "没有使用图内临时槽位";
+  $("range").textContent = total ? "执行位置 0 至 " + (total - 1) + "，" + description +
+    "。横线覆盖首次至末次访问，竖线标记当前通道。" : "没有进入执行序列的通道。";
+  for (const r of graph.resources) {
+    const role = writes.has(r.id) ? "write" : reads.has(r.id) ? "read" : "";
+    if ((!role && $("related").checked) || (!role && r.firstUse === null)) continue;
+    const row = node("div", undefined, "track");
+    const plot = node("div", undefined, "plot");
+    plot.style.setProperty("--cursor", p.position === null ? "-6px" : percent(p.position + 0.5));
+    if (r.firstUse !== null) {
+      const bar = node("b", undefined, role);
+      bar.style.left = percent(r.firstUse);
+      bar.style.width = percent(r.lastUse - r.firstUse + 1);
+      plot.append(bar);
+    }
+    const range = r.firstUse === null ? "未使用" : r.firstUse + " – " + r.lastUse;
+    const label = node("span", r.name + (r.output ? "（输出）" : ""));
+    if (r.slot !== null) label.append(node("br"), node("small", "槽位 " + r.slot +
+      (r.handoffPass === null ? "" : "　复用")));
+    const uses = p.uses.filter(u => u.resource === r.id).map(u => u.usage);
+    row.title = [r.kind, ...uses].join(" / ");
+    row.append(label, plot, node("small", range));
+    list.append(row);
+  }
+  if (!list.childElementCount) list.append(node("p", "没有符合条件的资源。"));
+}
+
+function barriers() {
+  const entries = graph.barriers.filter(b => $("all").checked || b.pass === selected);
+  const box = $("barriers");
+  box.replaceChildren();
+  if (!entries.length) {
+    box.append(node("p", $("all").checked ? "这张图没有同步屏障。" : "当前通道没有同步屏障。"));
+    return;
+  }
+  const table = node("table");
+  function addRow(parent, tag, values) {
+    const row = node("tr");
+    for (const text of values) row.append(node(tag, text));
+    parent.append(row);
+  }
+  const head = node("thead"), body = node("tbody");
+  addRow(head, "th", ["位置", "资源", "阶段掩码", "访问掩码", "队列族", "图像布局"]);
+  const hex = value => "0x" + value.toString(16);
+  const pair = (a, b) => a + " → " + b;
+  for (const b of entries) {
+    const position = b.pass === null ? "" : graph.passes[b.pass].position + " ";
+    addRow(body, "td", [position + point[b.point], graph.resources[b.resource].name,
+      pair(hex(b.srcStages), hex(b.dstStages)), pair(hex(b.srcAccess), hex(b.dstAccess)),
+      b.srcFamily === 4294967295 ? "—" : pair(b.srcFamily, b.dstFamily),
+      b.oldLayout === null ? "—" : pair(b.oldLayout, b.newLayout)]);
+  }
+  table.append(head, body);
+  box.append(table);
+}
+
+async function openFile(file) {
+  if (!file) return;
+  const token = ++generation;
+  try {
+    if (file.size > 16 * 1024 * 1024) throw Error("文件超过 16 MiB。请选择较小的渲染图。");
+    const data = JSON.parse(await file.text());
+    if (token !== generation) return;
+    if (!lastFile) $("mode").add(new Option("本地文件", "file"));
+    show(data, file.name, "file");
+    lastFile = { data, title: file.name };
+  } catch (error) {
+    if (token !== generation) return;
+    if (!lastFile) $("mode").querySelector('[value="file"]')?.remove();
+    $("warning").textContent = error.constructor === Error ? error.message : "无法解析文件。请打开完整的渲染图 JSON。";
+    $("warning").hidden = false;
+  }
+}
+
+function choose(mode) {
+  ++generation;
+  if (mode === "file") show(lastFile.data, lastFile.title, mode);
+  else show(examples[mode], "光源分桶与曝光统计", mode);
+}
+$("open").onclick = () => $("file").click();
+$("file").onchange = event => { openFile(event.target.files[0]); event.target.value = ""; };
+$("mode").onchange = event => choose(event.target.value);
+$("search").oninput = listPasses;
+$("related").onchange = lifetimes;
+$("all").onchange = barriers;
+document.ondragover = event => { event.preventDefault(); document.body.classList.add("drag"); };
+document.ondragleave = () => document.body.classList.remove("drag");
+document.ondrop = event => {
+  event.preventDefault();
+  document.body.classList.remove("drag");
+  openFile(event.dataTransfer.files[0]);
+};
+choose("0");
+</script>
+</body>
+</html>

@@ -1,8 +1,12 @@
 #include "render/RenderGraph.hpp"
+#include "render/graph/RenderGraphSnapshot.hpp"
+#include "render/TransientResourcePool.hpp"
 #include "render/FrameHold.hpp"
 #include "rhi/NullRhi.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <vector>
 
@@ -10,9 +14,82 @@ static void check(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
 }
 
+static void inspectLifetimeAndEdges() {
+    using namespace azurerender;
+    using Snapshot = RenderGraphSnapshot;
+    rhi::NullRhi backend;
+    TransientResourcePool pool(backend.allocator());
+    Snapshot saved;
+    std::weak_ptr<int> callbackOwner;
+    {
+        RenderGraph graph;
+        const auto a = graph.createTransientBuffer("temporary", 256, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        const auto b = graph.createTransientBuffer("published", 256, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        const auto dead = graph.createTransientBuffer("unused", 256, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        const auto sortKey = graph.addResource("key");
+        const auto prepare = graph.addPass("prepare");
+        const auto dropped = graph.addPass("debug-only");
+        auto owner = std::make_shared<int>(0);
+        callbackOwner = owner;
+        const auto shade = graph.addPass("shade", [owner] { ++*owner; });
+        const auto output = graph.addPass("submit");
+        graph.use(prepare, a, RenderGraphUsage::Storage, true);
+        graph.write(prepare, sortKey);
+        graph.use(dropped, dead, RenderGraphUsage::Storage, true);
+        graph.read(dropped, sortKey);
+        graph.use(shade, a, RenderGraphUsage::Storage, false);
+        graph.dependsOn(output, shade);
+        graph.write(output, sortKey);
+        graph.use(output, b, RenderGraphUsage::Storage, true);
+        graph.markOutput(b);
+        std::string error;
+        check(graph.compile(error), "Compile diagnostic graph");
+        const auto plan = graph.snapshot();
+        check(!plan.realized && plan.passes.size() == 4 && plan.resources.size() == 4, "Inspect before realization");
+        check(plan.executionOrder == std::vector<std::uint32_t>{prepare, shade, output},
+              "Write-after-read ordering must not keep an unused reader alive");
+        check(!plan.passes[dropped].position && plan.passes[shade].position == 1, "Culled and active pass positions");
+        check(!plan.resources[dead].firstUse && !plan.resources[dead].slot, "Culled buffers never occupy a slot");
+        check(plan.resources[a].firstUse == 0 && plan.resources[a].lastUse == 1 &&
+              plan.resources[b].firstUse == 2 && plan.resources[b].output, "Lifetime in the executable order");
+        check(plan.resources[a].slot == 0 && plan.resources[b].slot == 0 &&
+              plan.resources[b].handoff == output && !plan.resources[a].handoff, "One transient handoff");
+        const auto edge = [&](auto kind, auto from, auto to, std::optional<std::uint32_t> resource) {
+            return std::any_of(plan.edges.begin(), plan.edges.end(), [&](const auto& e) {
+                return e.kind == kind && e.from == from && e.to == to && e.resource == resource;
+            });
+        };
+        check(edge(Snapshot::Dependency::Explicit, shade, output, std::nullopt) &&
+              edge(Snapshot::Dependency::ReadAfterWrite, prepare, shade, a) &&
+              edge(Snapshot::Dependency::WriteAfterRead, dropped, output, sortKey) &&
+              edge(Snapshot::Dependency::WriteAfterWrite, prepare, output, sortKey), "Explain edge causes");
+        graph.realizeResources(pool, 1);
+        saved = graph.snapshot();
+        check(saved.realized && graph.buffer(a) == graph.buffer(b) && pool.liveCount() == 1, "Match the physical plan");
+        check(std::any_of(saved.barriers.begin(), saved.barriers.end(), [=](const auto& barrier) {
+            return barrier.pass == output && barrier.resource == b &&
+                   barrier.srcStages == VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        }), "Report the realized alias barrier");
+        rhi::NullCommandRecorder recorder;
+        graph.execute(&recorder);
+        check(*owner == 1, "Inspection must not invoke callbacks");
+    }
+    check(callbackOwner.expired() && saved.passes.at(2).name == "shade", "Snapshot must not retain callbacks");
+    pool.retireFrame(1);
+    RenderGraph broken;
+    const auto pass = broken.addPass("cycle");
+    broken.dependsOn(pass, pass);
+    std::string error;
+    check(!broken.compile(error), "Invalid schedule must fail");
+    bool rejected = false;
+    try { (void)broken.snapshot(); } catch (const std::logic_error&) { rejected = true; }
+    check(rejected, "Do not publish an incomplete schedule");
+}
+
 int main() {
     try {
         using namespace azurerender;
+        inspectLifetimeAndEdges();
         {
             FrameHold hold;
             const FrameHoldView first{17, 1280, 720};
@@ -41,6 +118,12 @@ int main() {
             graph.use(sample, image, RenderGraphUsage::Sampled, false);
             std::string error;
             check(graph.compile(error, 3, 5), "Image ownership plan failed");
+            const auto state = graph.snapshot();
+            check(state.splitQueues && state.barriers.size() == 4 &&
+                  state.barriers.front().point == RenderGraphSnapshot::Point::InitialRelease &&
+                  state.barriers[2].point == RenderGraphSnapshot::Point::AfterPass &&
+                  state.barriers[2].pass == compute && state.barriers[2].srcFamily == 5 &&
+                  state.barriers[2].dstFamily == 3, "Ownership release belongs to the producing queue");
             check(graph.barriers().size() == 2 && graph.barriers()[0].image.ownership.source == 3
                   && graph.barriers()[0].image.ownership.destination == 5
                   && graph.barriers()[1].image.ownership.source == 5 && graph.barriers()[1].image.ownership.destination == 3,

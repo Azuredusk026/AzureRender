@@ -8,8 +8,10 @@ target_link_libraries(AzureHostOptions PUBLIC AzureRuntime)
 
 target_sources(AzurePlatform PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../platform/HeadlessFrontend.cpp")
 
-add_library(AzureHostView STATIC "${CMAKE_CURRENT_LIST_DIR}/../ViewExecution.cpp")
-target_link_libraries(AzureHostView PUBLIC AzureRenderCore)
+add_library(AzureHostView STATIC
+    "${CMAKE_CURRENT_LIST_DIR}/../ViewExecution.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../RenderGraphReport.cpp")
+target_link_libraries(AzureHostView PUBLIC AzureRenderCore PRIVATE nlohmann_json::nlohmann_json)
 
 add_library(AzureHostValidation STATIC "${CMAKE_CURRENT_LIST_DIR}/../HostValidationSession.cpp")
 target_link_libraries(AzureHostValidation PUBLIC AzureValidation)

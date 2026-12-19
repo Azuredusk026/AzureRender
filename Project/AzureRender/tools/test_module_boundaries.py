@@ -105,6 +105,21 @@ class BoundaryTests(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
         self.assertIn('AzurePlayerHost',result.stdout)
 
+    def test_graph_uses_rhi_contracts_without_a_concrete_backend(self):
+        headers = {'rhi/Rhi.hpp': '', 'rhi/VulkanRhi.hpp': '', 'rhi/NullRhi.hpp': ''}
+        for name, allowed in [('Rhi', True), ('VulkanRhi', False), ('NullRhi', False)]:
+            with self.subTest(header=name):
+                result = self.run_case(extra_files={
+                    **headers, 'render/graph/Plan.cpp': f'#include "rhi/{name}.hpp"',
+                }, extra_targets=[('AzureGraph', 'render/graph/Plan.cpp', [])])
+                self.assertEqual(result.returncode == 0, allowed, result.stdout)
+        result = self.run_case(extra_targets=[
+            ('AzureGraph', 'render/graph/Plan.cpp', ['AzureRhi']),
+            ('AzureRhi', 'rhi/NullRhi.cpp', []),
+        ])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('AzureRhi', result.stdout)
+
     def test_graph_object_cannot_link_the_editor(self):
         result = self.run_case(graph_dependency='editor')
         self.assertNotEqual(result.returncode, 0)

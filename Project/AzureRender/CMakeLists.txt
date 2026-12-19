@@ -234,6 +234,7 @@ add_library(AzureAI STATIC src/ai/ModelClient.cpp src/ai/ModelProcess.cpp)
 target_link_libraries(AzureAI PUBLIC AzureFoundation)
 add_subdirectory(src/rhi)
 add_subdirectory(src/render/graph)
+add_subdirectory(examples/render-graph)
 
 include(src/assets/AssetTargets.cmake)
 include(src/extensions/SceneSettingsTargets.cmake)

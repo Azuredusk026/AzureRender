@@ -12,8 +12,9 @@ MODULES = {
     'AzureUi': (),
     'AzureNativeArguments': (),
     'AzurePlatform': ('AzureFoundation', 'AzureNativeArguments'),
-    'AzureRhi': (),
-    'AzureGraph': ('AzureRhi',),
+    'AzureRhiContracts': (),
+    'AzureRhi': ('AzureRhiContracts',),
+    'AzureGraph': ('AzureRhiContracts',),
     'AzureSceneSettings': (),
     'AzureImageCodec': ('AzureFoundation',),
     'AzureAudioCodec': ('AzureFoundation',),
@@ -24,7 +25,7 @@ MODULES = {
     'AzureProcedural': ('AzureAssets',),
     'AzureGeometryCompiler': ('AzureProcedural',),
     'AzureOzzBake': ('AzureAssets',),
-    'AzureRenderCore': ('AzureGraph', 'AzureAssets', 'AzureSceneSettings'),
+    'AzureRenderCore': ('AzureGraph', 'AzureRhi', 'AzureAssets', 'AzureSceneSettings'),
     'AzureSceneRenderers': ('AzureRenderCore',),
     'AzureReflection': ('AzureFoundation',),
     'AzureRuntime': ('AzureReflection', 'AzureRenderCore', 'AzureAssetFormats'),
@@ -120,8 +121,10 @@ def owner(path):
         return None
     area = tail[0]
     if area == 'rhi':
+        if path.name in {'Rhi.hpp', 'QueueOwnership.hpp', 'IGpuAllocator.hpp'}:
+            return 'AzureRhiContracts'
         return None if path.name == 'SamplerDesc.hpp' else 'AzureRhi'
-    if area == 'render' and path.stem in {'RenderGraph', 'TransientResourcePool'}:
+    if area == 'render' and (path.stem in {'RenderGraph', 'TransientResourcePool'} or tail[1:2] == ('graph',)):
         return 'AzureGraph'
     if area == 'scene' and path.stem in {'TransformMath', 'TransformParity', 'TransformEditing'}:
         return 'AzureFoundation'
@@ -169,7 +172,7 @@ def owner(path):
     if area == 'app':
         if path.stem == 'ProjectRuntimeAssembly':
             return 'AzureProjectRuntime'
-        if path.stem == 'ViewExecution':
+        if path.stem in {'ViewExecution', 'RenderGraphReport'}:
             return 'AzureHostView'
         if path.stem == 'HostValidationSession':
             return 'AzureHostValidation'

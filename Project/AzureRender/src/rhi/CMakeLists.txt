@@ -1,3 +1,5 @@
+include(RhiContracts.cmake)
+
 add_library(AzureRhi STATIC
     GpuAllocator.cpp
     NullRhi.cpp
@@ -11,5 +13,4 @@ add_library(AzureRhi STATIC
     VulkanImageViews.cpp
     VulkanMemoryAllocatorImpl.cpp
 )
-target_include_directories(AzureRhi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
-target_link_libraries(AzureRhi PUBLIC Vulkan::Vulkan GPUOpen::VulkanMemoryAllocator nlohmann_json::nlohmann_json)
+target_link_libraries(AzureRhi PUBLIC AzureRhiContracts Vulkan::Vulkan GPUOpen::VulkanMemoryAllocator nlohmann_json::nlohmann_json)

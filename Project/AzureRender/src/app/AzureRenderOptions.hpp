@@ -41,6 +41,7 @@ struct AzureRenderOptions {
     bool gpuTimingEnabled = false;
     bool gpuPassTimingEnabled = false;
     std::string gpuTimingOutput;
+    std::string renderGraphOutput;
     // Force the fixed per-material descriptor path even when the device
     // supports descriptor indexing. Exists so the fallback path stays
     // testable on capable hardware.

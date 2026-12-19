@@ -35,6 +35,27 @@ void expectError(
     }
 }
 
+void checkRenderGraphReport() {
+    using namespace azurerender;
+    require(parseCommandLine({}).options.renderGraphOutput.empty(), "Graph export must be opt-in");
+    const auto parsed = parseCommandLine({"--render-graph-output", "view graph.json"});
+    require(parsed.options.renderGraphOutput == "view graph.json" && !parsed.options.gpuTimingEnabled,
+            "Graph output must be independent from timing");
+    require(parseCommandLine({"--render-graph-output", "view graph.json"}, parsed.options)
+                .options.renderGraphOutput == parsed.options.renderGraphOutput,
+            "A second parse after loading a scene must preserve the graph option");
+    require(std::string(commandLineHelp()).find("--render-graph-output") != std::string::npos,
+            "Graph output must appear in help");
+    expectError(CommandLineErrorCode::MissingValue, "--render-graph-output", {"--render-graph-output"});
+    expectError(CommandLineErrorCode::MissingValue, "--render-graph-output", {"--render-graph-output", ""});
+    expectError(CommandLineErrorCode::InvalidCombination, "--render-graph-output",
+                {"--render-graph-output", "a.json", "--render-graph-output", "b.json"});
+    expectError(CommandLineErrorCode::InvalidCombination, "--render-graph-output",
+                {"--gpu-timing-output", "a.json", "--render-graph-output", "./a.json"});
+    expectError(CommandLineErrorCode::InvalidCombination, "--render-graph-output",
+                {"--render-graph-output", "a.json", "--runtime-report", "a.json"});
+}
+
 void checkSceneExtensions() {
     using namespace azurerender;
     const auto defaults = blackholeSettings(parseCommandLine({}).options.renderSettings.sceneSettings);
@@ -438,6 +459,7 @@ void checkInvalidArguments() {
 }  // namespace
 
 int main() try {
+    checkRenderGraphReport();
     checkSceneExtensions();
     checkTimingAndExposure();
     checkProjectOptions();

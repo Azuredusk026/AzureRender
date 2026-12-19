@@ -45,6 +45,35 @@
 `get()` 返回借用句柄，创建管线的任务须在模块释放前结束。
 材质缓存持有的模块由对应缓存回收。
 
+## 渲染图检查
+
+[独立示例](../../examples/render-graph/README.md)提供两种队列配置和本地查看器。
+完整程序使用 `--render-graph-output <新文件.json>` 导出第一张录制完成的主视图。
+目录须存在，文件须为新文件，诊断和计时各自使用独立路径。
+默认运行跳过快照生成与序列化。
+
+| 操作 | 规则 | 源码 |
+| --- | --- | --- |
+| 编译 | 根据显式依赖与读写冲突排序，报告循环。标记输出或副作用后裁剪无关通道 | [调度](../../src/render/graph/RenderGraphSchedule.cpp) |
+| 同步 | 按执行顺序跟踪访问范围、布局、队列族，产生屏障与所有权交接 | [同步](../../src/render/graph/RenderGraphSynchronization.cpp) |
+| 分配 | 根据首次与末次使用位置选择兼容的临时槽位。输出保留至图末尾 | [资源](../../src/render/RenderGraph.cpp) |
+| 观察 | 复制名称、声明编号、使用范围和同步参数，剥离录制回调与设备句柄 | [快照](../../src/render/graph/RenderGraphSnapshot.hpp) |
+| 导出 | 由宿主写入版本 1 的 JSON。图模块只依赖设备抽象契约 | [报告](../../src/app/RenderGraphReport.cpp) |
+
+通道和资源的 `id` 为各自声明数组的下标。
+`executionOrder` 按顺序列出执行通道，`position` 为该数组的下标。
+已裁剪的通道保留声明与依赖，位置为 `null`。
+没有标记输出或副作用的图保留全部通道。
+
+`firstUse`、`lastUse` 是执行位置，`handoffPass` 是复用槽位的通道编号。
+多个依赖原因可以连接同一对通道，调度只计算一次入度。
+跨队列时保留独立的临时槽位。
+外部资源的实际释放时机由视图或设备资源所有者决定。
+
+导出的 `submission` 是录制时的提交序号。
+屏障记录 Vulkan 的阶段、访问、队列族和图像布局数值。
+时间和队列实际耗时由独立的 GPU 计时报告提供。
+
 ## 角色视图
 
 从 [CharacterSceneRenderer](../../src/scenes/CharacterSceneRenderer.cpp) 进入一帧。

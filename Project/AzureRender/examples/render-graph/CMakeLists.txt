@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.20)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(AzureGraphExample LANGUAGES CXX)
+    include(CTest)
+    if(MSVC)
+        add_compile_options(/EHsc /utf-8)
+    endif()
+    find_path(Vulkan_INCLUDE_DIRS vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/Include" REQUIRED)
+    include(../../src/rhi/RhiContracts.cmake)
+    add_subdirectory(../../src/render/graph graph)
+endif()
+
+add_executable(AzureGraphExample main.cpp)
+target_link_libraries(AzureGraphExample PRIVATE AzureGraph)
+
+if(BUILD_TESTING)
+    add_test(NAME AzureGraph.SingleQueueExample COMMAND AzureGraphExample)
+    add_test(NAME AzureGraph.SplitQueueExample COMMAND AzureGraphExample --split-queues)
+endif()

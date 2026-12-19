@@ -1,6 +1,8 @@
 add_library(AzureGraph STATIC
     ../RenderGraph.cpp
     ../TransientResourcePool.cpp
+    RenderGraphSchedule.cpp
+    RenderGraphSnapshot.cpp
+    RenderGraphSynchronization.cpp
 )
-target_include_directories(AzureGraph PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../..")
-target_link_libraries(AzureGraph PUBLIC AzureRhi)
+target_link_libraries(AzureGraph PUBLIC AzureRhiContracts)

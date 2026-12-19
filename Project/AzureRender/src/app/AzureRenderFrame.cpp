@@ -6,6 +6,8 @@
 #include "AzureRenderApp.hpp"
 #include "AzureRenderInternal.hpp"
 #include "app/ViewExecution.hpp"
+#include "app/RenderGraphReport.hpp"
+#include "render/graph/RenderGraphSnapshot.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "ecs/GameComponents.hpp"
 #include "ecs/PostProcessVolume.hpp"
@@ -1276,6 +1278,11 @@ void AzureRenderApp::recordCommandBuffer(
     }
     const auto metrics = frameExecution_.record(
         graph, commandRecorder, serialSceneRecorder, std::move(request));
+    if (!runOptions_.renderGraphOutput.empty()) {
+        azurerender::writeRenderGraphReport(std::filesystem::u8path(runOptions_.renderGraphOutput),
+                                           graph.snapshot(), frameExecution_.nextSubmission());
+        runOptions_.renderGraphOutput.clear();
+    }
     if (runOptions_.gpuTimingEnabled) {
         submissionCounters_.graphPreparationMilliseconds += metrics.preparationMilliseconds;
         submissionCounters_.workerWaitMilliseconds += metrics.workerMilliseconds;

@@ -1,10 +1,8 @@
 #include "render/RenderGraph.hpp"
-#include "rhi/QueueOwnership.hpp"
 #include "render/TransientResourcePool.hpp"
 
 #include <algorithm>
 #include <stdexcept>
-#include <queue>
 #include <limits>
 
 namespace azurerender {
@@ -97,12 +95,7 @@ bool RenderGraph::TransientDescription::compatible(const TransientDescription& o
            image.extent.depth == other.image.extent.depth;
 }
 
-RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
-    struct Lifetime {
-        std::size_t first = SIZE_MAX;
-        std::size_t last = 0;
-        bool canDiscard = false;
-    };
+std::vector<RenderGraph::Lifetime> RenderGraph::measureLifetimes() const {
     std::vector<Lifetime> lifetimes(resources_.size());
     for (std::size_t pos = 0; pos < executionOrder_.size(); ++pos) {
         const auto& pass = passes_[executionOrder_[pos]];
@@ -119,7 +112,11 @@ RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
                 life.canDiscard = true;
         }
     }
-    for (const auto id : outputs_) lifetimes[id].last = executionOrder_.size();
+    for (const auto id : outputs_) lifetimes[id].retained = true;
+    return lifetimes;
+}
+
+RenderGraph::TransientPlan RenderGraph::planTransientSlots(const std::vector<Lifetime>& lifetimes) const {
     auto ordered = liveTransient_;
     std::stable_sort(ordered.begin(), ordered.end(), [&](ResourceId left, ResourceId right) {
         return lifetimes[left].first < lifetimes[right].first;
@@ -128,9 +125,11 @@ RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
     plan.slots.resize(resources_.size());
     plan.handoffs.resize(resources_.size(), UINT32_MAX);
     std::vector<std::size_t> ends;
+    // Consumers outside the graph may still need a marked output.
     for (const auto id : ordered) {
         const auto& life = lifetimes[id];
         const auto& desc = transient_[resources_[id].transient];
+        const auto last = life.retained ? executionOrder_.size() : life.last;
         std::size_t slot = 0;
         for (; slot < ends.size(); ++slot) {
             const auto& previous = resources_[plan.owners[slot]];
@@ -140,10 +139,10 @@ RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
         }
         if (slot == ends.size()) {
             plan.owners.push_back(id);
-            ends.push_back(life.last);
+            ends.push_back(last);
         } else {
             plan.handoffs[id] = executionOrder_[life.first];
-            ends[slot] = life.last;
+            ends[slot] = last;
         }
         plan.slots[id] = slot;
     }
@@ -156,7 +155,7 @@ void RenderGraph::realizeResources(TransientResourcePool& pool, std::uint64_t su
     std::vector<std::size_t> imageSlots(passes_.size(), 0);
     std::vector<std::size_t> bufferSlots(passes_.size(), 0);
     std::vector<TransientResourceLease> staged;
-    const auto plan = planTransientSlots();
+    const auto plan = planTransientSlots(measureLifetimes());
     staged.reserve(plan.owners.size());
     try {
         for (const auto id : plan.owners) {
@@ -371,112 +370,7 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
     bufferBarriers_.clear();
     liveTransient_.clear();
     error.clear();
-    const std::size_t count = passes_.size();
-    executionOrder_.reserve(count);
-    std::size_t imageUses = 0;
-    std::size_t bufferUses = 0;
-    for (const auto& pass : passes_)
-        for (const auto& use : pass.uses) {
-            if (use.resource >= resources_.size()) {
-                error = "Render graph resource ID out of range";
-                return false;
-            }
-            if (isBuffer(use.resource)) ++bufferUses;
-            else ++imageUses;
-        }
-    barriers_.reserve(imageUses);
-    bufferBarriers_.reserve(bufferUses);
-    std::vector<std::vector<PassId>> outgoing(count);
-    std::vector<std::size_t> indegree(count, 0);
-    const auto edge = [&](PassId before, PassId after) {
-        if (before == after) return;
-        auto& edges = outgoing[before];
-        if (std::find(edges.begin(), edges.end(), after) == edges.end()) {
-            edges.push_back(after);
-            ++indegree[after];
-        }
-    };
-    std::vector<PassId> writers(resources_.size(), static_cast<PassId>(count));
-    std::vector<std::uint8_t> hasAnyWriter(resources_.size(), 0);
-    for (const auto& pass : passes_)
-        for (const ResourceId resource : pass.writes)
-            hasAnyWriter[resource] = 1;
-    std::vector<std::vector<PassId>> readers(resources_.size());
-    const bool hasRoots = !outputs_.empty() || !sideEffects_.empty();
-    std::vector<std::vector<PassId>> required(hasRoots ? count : 0);
-    std::vector<bool> declared(resources_.size(), false);
-    for (PassId pass = 0; pass < count; ++pass) {
-        for (const auto prerequisite : passes_[pass].dependencies) {
-            if (prerequisite == pass) { error = "Self dependency: " + passes_[pass].name; return false; }
-            edge(prerequisite, pass);
-            if (hasRoots) required[pass].push_back(prerequisite);
-        }
-        std::fill(declared.begin(), declared.end(), false);
-        for (const auto& use : passes_[pass].uses) {
-            if (declared[use.resource]) {
-                error = "duplicate state declaration in pass " + passes_[pass].name
-                    + ": " + resources_[use.resource].name;
-                return false;
-            }
-            declared[use.resource] = true;
-        }
-        for (const ResourceId resource : passes_[pass].reads) {
-            if (writers[resource] != count) {
-                edge(writers[resource], pass);
-                if (hasRoots) required[pass].push_back(writers[resource]);
-            } else if (resources_[resource].transient != UINT32_MAX) {
-                error = "Read before first write: " + resources_[resource].name + " in " + passes_[pass].name;
-                return false;
-            }
-            if (hasAnyWriter[resource]) readers[resource].push_back(pass);
-        }
-        for (const ResourceId resource : passes_[pass].writes) {
-            if (writers[resource] != count) {
-                edge(writers[resource], pass);
-                // A write may preserve some of the previous contents.
-                if (hasRoots) required[pass].push_back(writers[resource]);
-            }
-            for (const PassId reader : readers[resource]) edge(reader, pass);
-            readers[resource].clear();
-            writers[resource] = pass;
-        }
-    }
-    std::queue<PassId> ready;
-    for (PassId pass = 0; pass < count; ++pass)
-        if (indegree[pass] == 0) ready.push(pass);
-    while (!ready.empty()) {
-        const PassId pass = ready.front();
-        ready.pop();
-        executionOrder_.push_back(pass);
-        for (const PassId next : outgoing[pass])
-            if (--indegree[next] == 0) ready.push(next);
-    }
-    if (executionOrder_.size() != count) {
-        executionOrder_.clear();
-        error = "render graph contains a dependency cycle";
-        return false;
-    }
-    if (hasRoots) {
-        std::vector<PassId> roots = sideEffects_;
-        for (const auto output : outputs_) {
-            if (writers[output] != count) roots.push_back(writers[output]);
-            else if (resources_[output].transient != UINT32_MAX) {
-                executionOrder_.clear();
-                error = "Missing writer for output: " + resources_[output].name;
-                return false;
-            }
-        }
-        std::vector<bool> live(count, false);
-        while (!roots.empty()) {
-            const auto pass = roots.back();
-            roots.pop_back();
-            if (live[pass]) continue;
-            live[pass] = true;
-            roots.insert(roots.end(), required[pass].begin(), required[pass].end());
-        }
-        executionOrder_.erase(std::remove_if(executionOrder_.begin(), executionOrder_.end(),
-            [&](PassId pass) { return !live[pass]; }), executionOrder_.end());
-    }
+    if (!buildSchedule(error)) return false;
     if (!transient_.empty()) {
         std::vector<bool> live(resources_.size(), false);
         for (const auto pass : executionOrder_) {
@@ -487,256 +381,9 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
             if (live[id] && resources_[id].transient != UINT32_MAX) liveTransient_.push_back(id);
     }
 
-    splitQueues_ = graphicsFamily != computeFamily && graphicsFamily != VK_QUEUE_FAMILY_IGNORED
-        && computeFamily != VK_QUEUE_FAMILY_IGNORED && std::any_of(executionOrder_.begin(), executionOrder_.end(),
-            [&](PassId p) { return passes_[p].queue == RenderGraphQueue::AsyncCompute; });
-    initialRelease_ = {};
-    finalAcquire_ = {};
-    restoreLayouts_ = {};
-    releases_.clear();
-    if (splitQueues_) releases_.resize(passes_.size());
-    std::vector<PassId> lastUse(splitQueues_ ? resources_.size() : 0, UINT32_MAX);
-    const auto family = [&](PassId pass) {
-        return pass != UINT32_MAX && passes_[pass].queue == RenderGraphQueue::AsyncCompute ? computeFamily : graphicsFamily;
-    };
-    struct ResourceState {
-        VkPipelineStageFlags stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        VkAccessFlags access = 0;
-        VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
-    };
-    std::vector<ResourceState> states(resources_.size());
-    const auto noReadScope=std::numeric_limits<std::size_t>::max();
-    std::vector<std::size_t> bufferReadScopes(resources_.size(),noReadScope);
-    for (std::size_t i = 0; i < resources_.size(); ++i) {
-        const auto& initial = resources_[i].initial;
-        const auto& buffer = resources_[i].initialBuffer;
-        if (isBuffer(static_cast<ResourceId>(i))) {
-            states[i] = {buffer.dstStageMask ? buffer.dstStageMask : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                buffer.dstAccessMask, VK_IMAGE_LAYOUT_UNDEFINED};
-            continue;
-        }
-        states[i] = {initial.dstStageMask ? initial.dstStageMask : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-            initial.dstAccessMask, initial.newLayout};
-    }
-    const auto stateFor = [](const RenderGraphUsage usage, const bool write) {
-        ResourceState state{};
-        switch (usage) {
-        case RenderGraphUsage::FragmentUniform:
-            state.stage=VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            state.access=VK_ACCESS_UNIFORM_READ_BIT;
-            break;
-        case RenderGraphUsage::Present:
-            state.stage = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-            state.access = 0;
-            state.layout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-            break;
-        case RenderGraphUsage::TransferSrc:
-            state.stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-            state.access = VK_ACCESS_TRANSFER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            break;
-        case RenderGraphUsage::TransferDst:
-            state.stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-            state.access = VK_ACCESS_TRANSFER_WRITE_BIT;
-            state.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            break;
-        case RenderGraphUsage::ColorAttachment:
-            state.stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-            state.access = write ? VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT : VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            break;
-        case RenderGraphUsage::DepthAttachment:
-            state.stage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            state.access = write ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT : VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            break;
-        case RenderGraphUsage::DepthReadAttachment:
-            state.stage=VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT|VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            // STORE preserves depth values but is still an attachment memory write.
-            state.access=VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT|VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            state.layout=VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-            break;
-        case RenderGraphUsage::VertexBuffer:
-            state.stage = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-            state.access = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::IndexBuffer:
-            state.stage = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-            state.access = VK_ACCESS_INDEX_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::IndirectBuffer:
-            state.stage = VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
-            state.access = VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::VertexSampled:
-            state.stage=VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
-            state.access=VK_ACCESS_SHADER_READ_BIT;
-            state.layout=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            break;
-        case RenderGraphUsage::Sampled:
-            state.stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            state.access = VK_ACCESS_SHADER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            break;
-        case RenderGraphUsage::ComputeSampled:
-            state.stage = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-            state.access = VK_ACCESS_SHADER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            break;
-        case RenderGraphUsage::Storage:
-            state.stage = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-            state.access = write ? VK_ACCESS_SHADER_WRITE_BIT : VK_ACCESS_SHADER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::VertexStorage:
-            state.stage = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
-            state.access = write ? VK_ACCESS_SHADER_WRITE_BIT : VK_ACCESS_SHADER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::GraphicsStorage:
-            state.stage=VK_PIPELINE_STAGE_VERTEX_SHADER_BIT|VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            state.access=write?VK_ACCESS_SHADER_WRITE_BIT:VK_ACCESS_SHADER_READ_BIT;
-            state.layout=VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        case RenderGraphUsage::FragmentStorage:
-            state.stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-            state.access = write ? VK_ACCESS_SHADER_WRITE_BIT : VK_ACCESS_SHADER_READ_BIT;
-            state.layout = VK_IMAGE_LAYOUT_GENERAL;
-            break;
-        }
-        return state;
-    };
-    for (const PassId pass : executionOrder_) {
-        for (const RenderGraphUse& use : passes_[pass].uses) {
-            ResourceState next = stateFor(use.usage, use.write);
-            if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::ColorAttachment)
-                next.access |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
-            if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::DepthAttachment)
-                next.access |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-            const auto priorPass = splitQueues_ ? lastUse[use.resource] : UINT32_MAX;
-            const bool transfer = splitQueues_ && family(priorPass) != family(pass);
-            if (splitQueues_) lastUse[use.resource] = pass;
-            if (passes_[pass].queue == RenderGraphQueue::AsyncCompute && use.usage != RenderGraphUsage::Storage
-                && use.usage != RenderGraphUsage::ComputeSampled && use.usage != RenderGraphUsage::TransferSrc
-                && use.usage != RenderGraphUsage::TransferDst && use.usage != RenderGraphUsage::IndirectBuffer) {
-                error = "Graphics usage in async compute pass: " + passes_[pass].name;
-                return false;
-            }
-            if (!transfer && !use.transitionBeforeLoad && use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED&&use.usage!=RenderGraphUsage::DepthReadAttachment) {
-                next.layout = use.attachmentFinalLayout;
-                states[use.resource] = next;
-                continue;
-            }
-            if ((use.usage == RenderGraphUsage::Sampled
-                    || use.usage == RenderGraphUsage::ComputeSampled)
-                && (resources_[use.resource].initial.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT))
-                next.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-            const ResourceState previous = states[use.resource];
-            if (isBuffer(use.resource)) {
-                auto& scope=bufferReadScopes[use.resource];
-                if(!transfer&&!use.write&&scope!=noReadScope){
-                    // Publish the producer's writes to every consumer stage
-                    // at the barrier preceding this complete read streak.
-                    auto& first=bufferBarriers_[scope].buffer;
-                    first.dstStageMask|=next.stage;first.dstAccessMask|=next.access;
-                    states[use.resource].stage|=next.stage;
-                    states[use.resource].access|=next.access;
-                    continue;
-                }
-                RenderGraphBufferBarrier barrier{};
-                barrier.pass = pass;
-                barrier.resource = use.resource;
-                barrier.buffer = resources_[use.resource].initialBuffer;
-                barrier.buffer.srcStageMask = previous.stage;
-                barrier.buffer.srcAccessMask = previous.access;
-                barrier.buffer.dstStageMask = next.stage;
-                barrier.buffer.dstAccessMask = next.access;
-                scope=use.write?noReadScope:bufferBarriers_.size();
-                if (transfer) {
-                    // Queue submission makes flushed host writes available to the device.
-                    // Vulkan excludes HOST from queue-family ownership barriers.
-                    if (barrier.buffer.srcStageMask & VK_PIPELINE_STAGE_HOST_BIT) {
-                        barrier.buffer.srcStageMask &= ~VK_PIPELINE_STAGE_HOST_BIT;
-                        barrier.buffer.srcAccessMask &= ~(VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_HOST_READ_BIT);
-                        if (!barrier.buffer.srcStageMask) barrier.buffer.srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-                    }
-                    const auto pair = rhi::splitQueueOwnership(barrier.buffer, {family(priorPass), family(pass)});
-                    auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
-                    release.buffers.push_back({pass, use.resource, pair.release});
-                    barrier.buffer = pair.acquire;
-                }
-                bufferBarriers_.push_back(barrier);
-                states[use.resource] = next;
-                continue;
-            }
-            RenderGraphBarrier barrier{};
-            barrier.pass = pass;
-            barrier.resource = use.resource;
-            barrier.image = resources_[use.resource].initial;
-            barrier.image.oldLayout = previous.layout;
-            barrier.image.newLayout = next.layout;
-            barrier.image.srcStageMask = previous.stage;
-            barrier.image.srcAccessMask = previous.access;
-            barrier.image.dstStageMask = next.stage;
-            barrier.image.dstAccessMask = next.access;
-            if (transfer) {
-                const auto pair = rhi::splitQueueOwnership(barrier.image, {family(priorPass), family(pass)});
-                auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
-                release.images.push_back({pass, use.resource, pair.release});
-                barrier.image = pair.acquire;
-            }
-            barriers_.push_back(barrier);
-            states[use.resource] = next;
-            if(use.attachmentFinalLayout!=VK_IMAGE_LAYOUT_UNDEFINED)states[use.resource].layout=use.attachmentFinalLayout;
-        }
-    }
-    // The frame fence joins both queues. Return persistent imports and reusable pool
-    // allocations to the graphics family before the next frame borrows them.
-    for (ResourceId id = 0; id < lastUse.size(); ++id) {
-        const auto pass = lastUse[id];
-        if (family(pass) != computeFamily) continue;
-        const auto& state = states[id];
-        const auto complete = [&](auto barrier) {
-            barrier.srcStageMask = state.stage;
-            barrier.srcAccessMask = state.access;
-            barrier.dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-            barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-            return rhi::splitQueueOwnership(barrier, {computeFamily, graphicsFamily});
-        };
-        if (isBuffer(id)) {
-            const auto pair = complete(resources_[id].initialBuffer);
-            releases_[pass].buffers.push_back({pass, id, pair.release});
-            finalAcquire_.buffers.push_back({pass, id, pair.acquire});
-        } else {
-            auto barrier = resources_[id].initial;
-            barrier.oldLayout = barrier.newLayout = state.layout;
-            const auto pair = complete(barrier);
-            releases_[pass].images.push_back({pass, id, pair.release});
-            finalAcquire_.images.push_back({pass, id, pair.acquire});
-        }
-    }
-    for(ResourceId id=0;id<resources_.size();++id){
-        const auto& resource=resources_[id];
-        if(!resource.restoreImportLayout || states[id].layout==resource.initial.newLayout)continue;
-        auto barrier=resource.initial;
-        barrier.oldLayout=states[id].layout;
-        barrier.newLayout=resource.initial.newLayout;
-        barrier.srcStageMask=barrier.dstStageMask=VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-        barrier.srcAccessMask=barrier.dstAccessMask=VK_ACCESS_MEMORY_READ_BIT|VK_ACCESS_MEMORY_WRITE_BIT;
-        restoreLayouts_.images.push_back({UINT32_MAX,id,barrier});
-    }
-    passImageBarriers_.assign(passes_.size(), {});
-    passBufferBarriers_.assign(passes_.size(), {});
-    for (const auto& barrier : barriers_)
-        if (barrier.image.image != VK_NULL_HANDLE || resources_[barrier.resource].transient != UINT32_MAX)
-            passImageBarriers_[barrier.pass].push_back(barrier.image);
-    for (const auto& barrier : bufferBarriers_)
-        passBufferBarriers_[barrier.pass].push_back(barrier.buffer);
+    if (!buildSynchronization(error, graphicsFamily, computeFamily)) return false;
     compiled_ = true;
     return true;
 }
 
-}  // namespace azurerender
+} // namespace azurerender

@@ -9,6 +9,7 @@
 namespace azurerender {
 
 class TransientResourcePool;
+struct RenderGraphSnapshot;
 inline constexpr const char* kCameraOpaqueColorResource = "character-opaque-color";
 
 struct RenderGraphResource {
@@ -134,6 +135,9 @@ public:
 
     [[nodiscard]] bool compile(std::string& error, std::uint32_t graphicsFamily = VK_QUEUE_FAMILY_IGNORED,
                                std::uint32_t computeFamily = VK_QUEUE_FAMILY_IGNORED);
+    // Include render/graph/RenderGraphSnapshot.hpp to inspect a compiled graph.
+    // No callbacks, handles or references outlive the graph through this value.
+    [[nodiscard]] RenderGraphSnapshot snapshot() const;
     [[nodiscard]] const std::vector<PassId>& executionOrder() const noexcept {
         return executionOrder_;
     }
@@ -163,7 +167,17 @@ private:
         std::vector<std::size_t> slots;
         std::vector<PassId> handoffs;
     };
-    TransientPlan planTransientSlots() const;
+    struct Lifetime {
+        std::size_t first = SIZE_MAX;
+        std::size_t last = 0;
+        bool canDiscard = false;
+        bool retained = false;
+    };
+    std::vector<Lifetime> measureLifetimes() const;
+    TransientPlan planTransientSlots(const std::vector<Lifetime>& lifetimes) const;
+    bool buildSchedule(std::string& error);
+    bool buildSynchronization(std::string& error, std::uint32_t graphicsFamily, std::uint32_t computeFamily);
+    void describeDependencies(RenderGraphSnapshot&) const;
     ResourceId addTransient(std::string name, const TransientDescription& description);
     bool isBuffer(ResourceId resource) const;
     struct OwnershipBatch {

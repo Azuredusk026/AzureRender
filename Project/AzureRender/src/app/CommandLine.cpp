@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <limits>
 #include <string>
@@ -25,6 +26,7 @@ constexpr const char* kUsage =
     "[--portfolio] [--headless] [--width <pixels>] [--height <pixels>] "
     "[--anti-aliasing <off|edge|supersample|temporal|multisample>] "
     "[--gpu-timing] [--gpu-pass-timing] [--gpu-timing-output <json path>] "
+    "[--render-graph-output <new json path>] "
     "[--diagnostic-view <beauty|normal|outline|shadow>] "
     "[--no-stylized] [--no-inner-outline] [--hud] "
     "[--technical-sequence] "
@@ -64,6 +66,7 @@ constexpr const char* kHelp =
     "  --capture-dir <empty-dir>           Deterministic PNG output\n"
     "  --capture-frames <N> --capture-fps <1-240>\n"
     "  --gpu-timing-output <json>          GPU frame timing\n"
+    "  --render-graph-output <new.json>    Create a graph report for the first recorded view\n"
     "  --gpu-pass-timing                  Bounded render-graph pass timing\n\n"
     "Quality and QA:\n"
     "  --qa-camera <preset> --qa-light <preset>\n"
@@ -214,7 +217,29 @@ CameraViewDescriptor parseCameraPose(
     return pose;
 }
 
+void validateGraphOutput(const AzureRenderOptions& options) {
+    if (options.renderGraphOutput.empty()) return;
+    const auto resolve = [](const std::string& path) {
+        namespace fs = std::filesystem;
+        return fs::weakly_canonical(fs::absolute(fs::u8path(path)));
+    };
+    const auto graph = resolve(options.renderGraphOutput);
+    for (const auto* output : {&options.gpuTimingOutput, &options.runtimeReportPath,
+                               &options.validationReport, &options.validationEndpoint}) {
+        if (output->empty()) continue;
+#ifdef _WIN32
+        const bool same = _wcsicmp(graph.c_str(), resolve(*output).c_str()) == 0;
+#else
+        const bool same = graph == resolve(*output);
+#endif
+        if (same)
+            fail(CommandLineErrorCode::InvalidCombination, "--render-graph-output",
+                 "Use a distinct path for the render graph report");
+    }
+}
+
 void validate(const ParsedCommandLine& parsed) {
+    validateGraphOutput(parsed.options);
     const auto& validation=parsed.options;
     if(validation.validationAddress!="127.0.0.1")fail(CommandLineErrorCode::InvalidValue,"--validation-address","Control address requires IPv4 loopback");
     if(validation.validationTokenEnvironment.empty()!=validation.validationEndpoint.empty())
@@ -389,6 +414,7 @@ ParsedCommandLine parseCommandLine(const std::vector<std::string>& arguments,
     AzureRenderOptions initialOptions, const SceneSettingsRegistry& registry) {
     ParsedCommandLine parsed;
     parsed.options = std::move(initialOptions);
+    bool graphOutputSpecified = false;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string& argument = arguments[index];
         const auto* sceneOption = registry.findFlag(argument);
@@ -543,6 +569,11 @@ ParsedCommandLine parseCommandLine(const std::vector<std::string>& arguments,
                     argument,
                     "--instances must be greater than zero");
             }
+        } else if (argument == "--render-graph-output") {
+            if (graphOutputSpecified)
+                fail(CommandLineErrorCode::InvalidCombination, argument, "Expected one graph output path");
+            parsed.options.renderGraphOutput = requireValue(arguments, index, argument);
+            graphOutputSpecified = true;
         } else if (argument == "--gpu-timing-output") {
             parsed.options.gpuTimingEnabled = true;
             parsed.options.gpuTimingOutput =
