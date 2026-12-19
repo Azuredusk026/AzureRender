@@ -17,6 +17,37 @@ int main(){try{
     check(middle.samples[0].clip==1&&std::abs(middle.samples[0].weight-.5F)<1e-6F,"Walk weight");
     check(middle.samples[1].clip==2&&std::abs(middle.samples[1].weight-.5F)<1e-6F,"Run weight");
     check(std::abs(middle.phase-.16)<1e-8,"Phase follows speed divided by blended stride length");
+    auto measured=locomotionBlendProfileFromJson({
+        {"schemaVersion",1},{"smoothingSeconds",0},
+        {"samples",{{{"clip",0},{"speed",0},{"duration",2}},
+                    {{"clip",1},{"speed",1},{"duration",1}},
+                    {{"clip",2},{"speed",3},{"duration",.5},{"strideLength",3}}}}});
+    LocomotionBlendState steps;
+    const auto independent=evaluateLocomotion(measured,2,.1,steps);
+    check(std::abs(independent.phase-.1)<1e-8 && independent.samples[1].weight==.5F &&
+          independent.samples[1].duration==.5,"A measured stride changes cadence only");
+    for(int hz:{30,60,120}){
+        LocomotionBlendState fast;
+        for(int i=0;i<hz/2;++i)evaluateLocomotion(measured,3,1./hz,fast);
+        check(std::abs(fast.phase-.5)<1e-8,"Measured gait advances by distance at every sampling rate");
+    }
+    for(double bad:{-1.,0.,.009,100.01,std::numeric_limits<double>::quiet_NaN()}){
+        auto invalid=measured;
+        invalid.samples.back().strideLength=bad;
+        bool rejected=false;
+        try{invalid.validate();}catch(const std::invalid_argument& error){
+            rejected=std::string(error.what()).find("samples[2].strideLength")!=std::string::npos;
+        }
+        check(rejected,"Invalid measured stride must locate its sample");
+    }
+    for(bool idle:{true,false}){
+        nlohmann::json input={{"schemaVersion",1},{"samples",{
+            {{"clip",0},{"speed",0},{"duration",2}},{{"clip",1},{"speed",1},{"duration",1}}}}};
+        input["samples"][idle?0:1]["strideLength"]=idle?nlohmann::json(1.):nlohmann::json("1");
+        bool rejected=false;
+        try{(void)locomotionBlendProfileFromJson(input);}catch(const std::invalid_argument&){rejected=true;}
+        check(rejected,"Idle samples and non-numeric measured strides must be rejected");
+    }
     check(std::abs(middle.samples[0].time/middle.samples[0].duration-middle.samples[1].time/middle.samples[1].duration)<1e-8,"Gaits share normalized phase");
     for(float speed:{0.F,.1F,.5F,1.F,2.F,3.F,10.F}){
         const auto result=evaluateLocomotion(p,speed,.01,state);double sum=0;

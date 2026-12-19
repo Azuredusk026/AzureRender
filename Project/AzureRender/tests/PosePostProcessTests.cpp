@@ -1,4 +1,5 @@
 #include "animation/LookAt.hpp"
+#include "animation/FootPlantBend.hpp"
 #include "animation/PosePostProcessStack.hpp"
 #include "animation/PresentedPose.hpp"
 #include "runtime/GameComponents.hpp"
@@ -124,6 +125,41 @@ void combined() {
     rejects([&] { PosePostProcessStack invalid(broken); invalid.bind("synthetic",asset,prepared); });
 }
 
+void bendContinuity() {
+    using foot_plant::BendRange;
+    const Vector3 hip{0,1,0}, knee{0,.6F,.15F}, ankle{0,.2F,0};
+    for (float hz : {30.F,60.F,120.F}) {
+        const auto range=BendRange::make(hip,knee,ankle,{},0,1./hz);
+        check(range && range->accepts(ankle) && !range->accepts({0,-.1F,0}),
+              "A planted foot must remain within the current bend range");
+        const auto released=range->release({0,-.1F,0});
+        check(range->accepts(released) && std::abs(range->applied(released)+300.F/hz)<.01F,
+              "A lost support must not pull the knee straight");
+        const auto raised=range->release({0,.9F,0});
+        auto preview=ankle;
+        preview[1]+=range->previewLift(ankle,{0,1,0});
+        check(std::abs(range->applied(preview)-300.F/hz)<.01F,"Support preview must respect the correction rate");
+        check(range->accepts(raised) && std::abs(range->applied(raised)-300.F/hz)<.01F,
+              "A raised target must not fold the knee in one frame");
+    }
+    check(!BendRange::make(hip,knee,knee,{},0,.1),"Degenerate shin cannot acquire a lock");
+    const auto edge=BendRange::make(hip,knee,ankle,{},24,1./60);
+    check(edge && !edge->accepts(ankle),"Retain swing lift when a stair ends");
+    auto lowered=ankle;
+    lowered[1]+=edge->remainingLift(ankle,{0,1,0});
+    check(std::abs(edge->applied(lowered)-19.F)<.01F,"High steps must unwind at the configured rate");
+    check(!BendRange::make(hip,{0,.5F,0},{0,0,0},{},0,.01),
+          "Acquisition must wait when the source knee cannot bend safely in one step");
+    auto cfg=config();
+    cfg["footPlant"]["bendLimits"]=Json::object();
+    PosePostProcessStack valid(cfg);
+    for (const auto& invalid : {Json(false),Json{{"minimumDegrees",-1}},
+             Json{{"maximumCorrectionDegrees",91}},Json{{"correctionDegreesPerSecond",0}}}) {
+        cfg["footPlant"]["bendLimits"]=invalid;
+        rejects([&]{PosePostProcessStack stack(cfg);});
+    }
+}
+
 void aimOnly() {
     auto cfg = config().at("lookAt");
     cfg.erase("targetModel");
@@ -155,6 +191,7 @@ void aimOnly() {
 int main() {
     try {
         combined();
+        bendContinuity();
         aimOnly();
         std::cout << "Pose post-processing passed\n";
         return 0;

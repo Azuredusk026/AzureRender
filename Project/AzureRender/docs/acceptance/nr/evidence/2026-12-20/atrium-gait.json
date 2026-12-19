@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "scope": "motion-only actor fixture",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "buildBase": "de91525fc34406509438bf115e7283a2b1df4afc",
+  "motionOverlay": {
+    "src/animation/FootPlantBend.hpp": "d30f92cd317b80e2adff9b1148316f2fa815ce0cabffef6b6d5f62bb9251fd56",
+    "src/animation/LocomotionBlend.hpp": "b482cabfa8c39846d5eb59d07a21444204b0d3d2f710362ca0ed9753d1fa6658",
+    "src/runtime/RuntimeFootPlant.hpp": "5738a842a1e13f2175235704768d261bfd1c0d5aea8c7feb89909570d4397490",
+    "src/runtime/RuntimeFootPlant.cpp": "b5a85b94d349575430c73e8db76cc194c3ce7bdd139e543146de4071a8449b53",
+    "tests/LocomotionBlendTests.cpp": "5c81905028f36fc5130dc731254f762f3717e2b1f5c221f62490ec155df79c65",
+    "tests/PosePostProcessTests.cpp": "275ab0fab6f19755849143c0129956e036bc55f660699bd3db90f8d9752f1d75",
+    "tests/ThirdPersonTests.cpp": "c46ab6ac6e3d00df264acc53132deefd5876189efd4afda925feba0820fd08e8"
+  },
+  "buildDispatch": 9623,
+  "tests": [
+    9580,
+    9599,
+    9623
+  ],
+  "recipe": {
+    "sourceGraph": "083c7fe1b76076b17e3bfe6137600ef6bc7bd31b01c0250bc70f43ec112d314b",
+    "model": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+    "output": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+    "measurement": {
+      "7": {
+        "seconds": 1.0666666666666667,
+        "configuredStride": 1.64,
+        "clip": "a_actor_lady_walk_loop_closed",
+        "sides": {
+          "left": {
+            "samples": 26,
+            "medianStanceSpeed": 1.6303527348077362,
+            "medianHeightMm": 4.2378883390209365,
+            "strideAtSourceRate": 1.739042917128252
+          },
+          "right": {
+            "samples": 26,
+            "medianStanceSpeed": 1.6086728476227237,
+            "medianHeightMm": 7.163599753489505,
+            "strideAtSourceRate": 1.7159177041309053
+          }
+        }
+      },
+      "8": {
+        "seconds": 0.6666666666666666,
+        "configuredStride": 3.42,
+        "clip": "a_actor_lady_run_loop_closed",
+        "sides": {
+          "left": {
+            "samples": 8,
+            "medianStanceSpeed": 5.814814665974433,
+            "medianHeightMm": 26.01563485804174,
+            "strideAtSourceRate": 3.8765431106496218
+          },
+          "right": {
+            "samples": 8,
+            "medianStanceSpeed": 5.437309697629745,
+            "medianHeightMm": 26.142659028159766,
+            "strideAtSourceRate": 3.624873131753163
+          }
+        }
+      }
+    },
+    "trace": "f72e2d29ad27ac7a417a2ab1b139c8880770d67f1ad3be6afdc525dac84f78ee",
+    "sourceLevel": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+    "fixture": "7673ee7ef708635a0dcdc0035945d725ee39454cf10c3a0db0ca116e091b73b6"
+  },
+  "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "replayedActions": 19,
+  "frames": 780,
+  "physicsSteps": 779,
+  "joints": 313,
+  "chains": 15,
+  "bodyCount": 109,
+  "graphIsSemanticallyIdenticalToInputInControl": true,
+  "stancePairsThreshold": 250,
+  "before": {
+    "metrics": {
+      "left": {
+        "frames": 780,
+        "comparable": 778,
+        "stancePairs": 422,
+        "kneeDeltaMaxDeg": 24.930208993954356,
+        "peakFrame": 560,
+        "kneeDeltaP95Deg": 11.791625685024037,
+        "minimumFlexionDeg": -2.2836324742703202,
+        "correctionP95Mm": 254.45926365384358,
+        "correctionMaxMm": 344.9723235427216,
+        "slipP95Mm": 0.047265220496704494,
+        "slipMaxMm": 2.751054165978552,
+        "soleDisagreementMaxMm": 0.0005191204795102234,
+        "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+      },
+      "right": {
+        "frames": 780,
+        "comparable": 778,
+        "stancePairs": 359,
+        "kneeDeltaMaxDeg": 27.382887067541766,
+        "peakFrame": 183,
+        "kneeDeltaP95Deg": 12.871068814101521,
+        "minimumFlexionDeg": -2.9610189109229945,
+        "correctionP95Mm": 173.20624440892536,
+        "correctionMaxMm": 357.49952055715556,
+        "slipP95Mm": 0.04804175668292135,
+        "slipMaxMm": 10.069663861181986,
+        "soleDisagreementMaxMm": 0.0005237082306056395,
+        "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+      }
+    },
+    "dispatch": 9635,
+    "inputs": {
+      "pack": "view-pack",
+      "level": "7673ee7ef708635a0dcdc0035945d725ee39454cf10c3a0db0ca116e091b73b6",
+      "graph": "5bfbd0faf2eadd45b42386c84b859657db0b6bf7640b0f27a7db7b071f6c0baa",
+      "build": "427d9cd1ca59da32f1e12a89e09d81459f345aebc83097a884a8b0c775897819",
+      "exe": "7f81486b98ca59bedad5dbcb346a2d1fb9aca9a51b5dc1154951ad1a1d164d4d",
+      "source": "rig",
+      "ac": true
+    },
+    "gpuP95ms": 12.263456,
+    "cpuP95ms": 3.592499999999991,
+    "files": {
+      "perfGaitDBase01-trace/pose-frames.jsonl": "bc7da67307ed5f441d8e132658ccac5cfdbf7ef7a289435618d9f8eb86117a50",
+      "perfGaitDBase01/runtime.json": "6107e2977699a498e3c99bb83d57e8513db382437d11772097a99a4aa0ca6743",
+      "perfGaitDBase01-graph.json": "5bfbd0faf2eadd45b42386c84b859657db0b6bf7640b0f27a7db7b071f6c0baa",
+      "perfGaitDBase01/cmd.json": "bdb5625989b5aaa4a25fe6727fb85b091de8d785063aa8ad9ef71a41e241b13b",
+      "perfGaitDBase01/timing.csv": "773952a484b5abe238d293f9abf00893f02ecd0e390cf8386bee5c1341257ea4",
+      "perfGaitDBase01/timing.json": "4bfe59247762b2c50bd768f9bf72ff5fd5d5be9de5da95f89ed41ca8c97b7b7c",
+      "perfGaitDBase01/log.txt": "44adecefe530bec316787561e5cb0c3f1a5ab7d1ef0e91b00bf70b4e25ac68af"
+    }
+  },
+  "after": {
+    "metrics": {
+      "left": {
+        "frames": 780,
+        "comparable": 778,
+        "stancePairs": 297,
+        "kneeDeltaMaxDeg": 11.434825871796523,
+        "peakFrame": 125,
+        "kneeDeltaP95Deg": 6.864606686940731,
+        "minimumFlexionDeg": 4.75143719874983,
+        "correctionP95Mm": 32.77973606852392,
+        "correctionMaxMm": 102.04982743279363,
+        "slipP95Mm": 0.015463223594011762,
+        "slipMaxMm": 0.05537164889614204,
+        "soleDisagreementMaxMm": 0.0005153143595507285,
+        "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+      },
+      "right": {
+        "frames": 780,
+        "comparable": 778,
+        "stancePairs": 263,
+        "kneeDeltaMaxDeg": 11.058803541888244,
+        "peakFrame": 123,
+        "kneeDeltaP95Deg": 7.338845418061037,
+        "minimumFlexionDeg": 6.231546312862789,
+        "correctionP95Mm": 48.80015475897178,
+        "correctionMaxMm": 104.77381075011401,
+        "slipP95Mm": 0.02470954671343464,
+        "slipMaxMm": 0.05344702496043938,
+        "soleDisagreementMaxMm": 0.00048359072093084307,
+        "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+      }
+    },
+    "dispatch": 9630,
+    "inputs": {
+      "pack": "view-pack",
+      "level": "7673ee7ef708635a0dcdc0035945d725ee39454cf10c3a0db0ca116e091b73b6",
+      "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "build": "427d9cd1ca59da32f1e12a89e09d81459f345aebc83097a884a8b0c775897819",
+      "exe": "7f81486b98ca59bedad5dbcb346a2d1fb9aca9a51b5dc1154951ad1a1d164d4d",
+      "source": "rig",
+      "ac": true
+    },
+    "gpuP95ms": 6.751328,
+    "cpuP95ms": 4.0995000000000195,
+    "files": {
+      "perfGaitD02-trace/pose-frames.jsonl": "34f2b5d13da05148ba0ac8cb61ae2812d3b49b5e86937ba6de926c893443952f",
+      "perfGaitD02/runtime.json": "ab4d87d6b93021edcfeb9412b169f246625b17c4e44aabc6099e56527286e8ed",
+      "perfGaitD02-graph.json": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "perfGaitD02/cmd.json": "3e21744eb73b318498af13b4161af19fd4d3814088776eec4e30a403afcdd563",
+      "perfGaitD02/timing.csv": "d52f968fbaf6e07319cfcbafb0554d4bb3a1f56f22893fd936ffea70e49aec62",
+      "perfGaitD02/timing.json": "78d570789d47b6552c26bf0cf6d238c601c718a3b8017031016b865d5eac9913",
+      "perfGaitD02/log.txt": "60d1dedba4f1758d466a1f4b694edf194727165ba10c97bb57957ad59073c55a"
+    }
+  },
+  "excluded": [
+    "reload pair",
+    "full scene performance"
+  ],
+  "previousAttempts": {
+    "strideOnly": {
+      "dispatch": 9520,
+      "rightPeak": 33.566
+    },
+    "earlyBounds": {
+      "dispatch": 9568,
+      "rightPeak": 24.05,
+      "rightPairs": 82
+    },
+    "zeroPreview": {
+      "dispatch": 9597,
+      "rightPeak": 12.9838
+    },
+    "coldPipelineSlices": [
+      9600,
+      9602,
+      9606,
+      9608,
+      9610,
+      9629
+    ]
+  }
+}

@@ -19,6 +19,14 @@ std::shared_ptr<RuntimeFootPlant> readFootPlant(const json& config) {
     s.release = range(config,"release",s.release,0,std::nextafter(s.acquire,0.F));
     s.releaseSeconds = range(config,"releaseSeconds",s.releaseSeconds,.001F,.5F);
     s.maximumCorrection = range(config,"maximumCorrection",s.maximumCorrection,.001F,.6F);
+    if (const auto p=config.find("bendLimits"); p!=config.end()) {
+        if (!p->is_object()) throw std::invalid_argument("Expected footPlant.bendLimits object");
+        auto& limits=feet->bendLimits.emplace();
+        limits.minimumDegrees=range(*p,"minimumDegrees",limits.minimumDegrees,0.F,60.F);
+        limits.maximumCorrectionDegrees=range(*p,"maximumCorrectionDegrees",limits.maximumCorrectionDegrees,.1F,90.F);
+        limits.correctionDegreesPerSecond=range(*p,"correctionDegreesPerSecond",limits.correctionDegreesPerSecond,1.F,3600.F);
+        limits.anticipationSeconds=range(*p,"anticipationSeconds",0.F,0.F,.12F);
+    }
     feet->probeDistance = range(config,"probeDistance",feet->probeDistance,.001F,.4F);
     feet->soleClearance = range(config,"soleClearance",0.F,0.F,.015F);
     feet->alignSlope = config.value("alignSlope",false);
@@ -70,6 +78,7 @@ void RuntimeFootPlant::reset() {
     if (pelvis) pelvis->drop=0;
     for (auto& leg : legs) {
         leg.state={};
+        leg.bend={};
         leg.prepared=false;
     }
 }
@@ -160,8 +169,15 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             std::min(sample.time/duration,std::nextafter(1.,0.));
         for (unsigned i=0; i<2; ++i) {
             const auto range=found->second.ranges[i];
-            const bool contact=range[0]<range[1] ? phase>=range[0] && phase<range[1] : phase>=range[0] || phase<range[1];
-            if (contact) inputs[i].confidence+=sample.weight;
+            const auto contact=[&](double t) {
+                return range[0]<range[1] ? t>=range[0] && t<range[1] : t>=range[0] || t<range[1];
+            };
+            if (contact(phase)) inputs[i].confidence+=sample.weight;
+            if (feet.bendLimits && feet.bendLimits->anticipationSeconds>0) {
+                const double t=phase+feet.bendLimits->anticipationSeconds/duration;
+                if (contact(sample.loop ? std::fmod(t,1.) : std::min(t,std::nextafter(1.,0.))))
+                    inputs[i].upcoming+=sample.weight;
+            }
         }
         settings.overreachReleaseSeconds+=sample.weight*std::max(0.F,found->second.overreachReleaseSeconds-settings.releaseSeconds);
     }
@@ -190,7 +206,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
     for (unsigned i=0; i<2; ++i) {
         auto& leg=feet.legs[i];
         const auto& in=inputs[i];
-        const auto target=in.contact && supported && std::abs(in.contact->height-capsuleBase)<.09F &&
+        auto target=in.contact && supported && std::abs(in.contact->height-capsuleBase)<.09F &&
             in.contact->primaryLift && footSupportTarget(in.ankle,*in.contact->primaryLift) ?
             footSupportTarget(in.ankle,in.contact->lift) : std::nullopt;
         const auto ankleFrame=multiply(model,pose.nodeWorldMatrices[leg.joints[2]]);
@@ -198,9 +214,33 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
         const bool was=leg.state.planted;
         auto reachableAnchor=leg.state.anchor;
         if (feet.pelvis) reachableAnchor[1]+=feet.pelvis->maximumDrop-feet.pelvis->drop;
-        const bool reachable=!was || foot_plant::canReachAnchor(pose,leg.joints,model,leg.state.anchor) ||
+        bool reachable=!was || foot_plant::canReachAnchor(pose,leg.joints,model,leg.state.anchor) ||
             (feet.pelvis && foot_plant::canReachAnchor(pose,leg.joints,model,reachableAnchor));
-        const auto lock=advanceFootPlant(leg.state,current,target,in.confidence,supported,delta,settings,settled,reachable);
+        std::optional<foot_plant::BendRange> bend;
+        if (feet.bendLimits) {
+            const auto joint=[&](std::size_t slot) {
+                return foot_plant::origin(pose.nodeWorldMatrices[leg.joints[slot]]);
+            };
+            bend=foot_plant::BendRange::make(joint(0),joint(1),joint(2),*feet.bendLimits,leg.bend.correction,delta);
+            const auto accepts=[&](const Vector3& point) {
+                return bend && bend->accepts(foot_plant::untransformPoint(model,point));
+            };
+            if (target && !accepts(*target)) target.reset();
+            if (was) {
+                const auto locked=addVectors(leg.state.anchor,leg.bend.soleFromAnchor);
+                if (!accepts(leg.state.anchor) || vectorLength(subtract(locked,in.sole))>settings.maximumCorrection)
+                    reachable=false;
+            }
+        }
+        auto lock=advanceFootPlant(leg.state,current,target,in.confidence,supported,delta,settings,settled,reachable);
+        if (feet.bendLimits && lock && !leg.state.planted) {
+            // Carry the last achieved correction across steps and turns. The old support may
+            // already be below the new floor or behind the character.
+            if (was) leg.state.releaseOffset=leg.bend.appliedOffset;
+            const auto position=addVectors(current,leg.state.releaseOffset);
+            if (bend) lock->position=transformPosition(model,bend->release(foot_plant::untransformPoint(model,position)));
+            else lock.reset();
+        }
         if (!was && leg.state.planted) {
             leg.lockedForward=normalize(subtract(transformPosition(ankleFrame,leg.forward),current));
             leg.lockedUp=feet.alignSlope && in.contact ? in.contact->normal :
@@ -229,10 +269,12 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                 }
             }
         }
-        else if (in.contact && feet.swingLift>0 && in.contact->lift>0) {
-            lift=std::min(in.contact->lift+.001F,feet.swingLift);
+        else if (feet.swingLift>0 && ((in.contact && in.contact->lift>0) ||
+                 (bend && supported && (leg.bend.correction>0 || in.upcoming>=settings.acquire)))) {
+            const bool collision=in.contact && in.contact->lift>0;
+            lift=collision ? std::min(in.contact->lift+.001F,feet.swingLift) : 0.F;
             Vector3 offset{};
-            if (supported && leg.prepared && speed>.3F) {
+            if (collision && supported && leg.prepared && speed>.3F) {
                 const float advance=std::min(.06F,2.F*speed*static_cast<float>(delta));
                 const auto forward=scaleVector(horizontal,advance/speed);
                 const auto next=query(leg,ceiling,minimumY,forward);
@@ -244,10 +286,40 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                     recovery=true;
                 }
             }
+            if (bend && supported) {
+                const auto up=foot_plant::untransformVector(model,{0,1,0});
+                const auto point=foot_plant::untransformPoint(model,addVectors(current,offset));
+                if (leg.bend.correction>0) {
+                    const auto carried=bend->remainingLift(point,normalize(up))/vectorLength(up);
+                    lift=std::max(lift,std::min(carried,feet.swingLift));
+                }
+                if (in.confidence<settings.acquire && in.upcoming>=settings.acquire) {
+                    // Look ahead in support-relative space. A vertical ray at the
+                    // current toe only notices a step after the toe crosses it.
+                    const auto relative=subtract(horizontal,Vector3{platform[0],0,platform[2]});
+                    const auto advance=scaleVector(relative,std::min(feet.bendLimits->anticipationSeconds,
+                        feet.probeDistance/std::max(.001F,vectorLength(relative))));
+                    const auto approaching=query(leg,ceiling,slope,advance);
+                    if (approaching && std::abs(approaching->height-capsuleBase)<.09F) {
+                        const auto allowed=bend->previewLift(point,normalize(up))/vectorLength(up);
+                        lift=std::max(lift,std::min({approaching->lift,allowed,feet.swingLift}));
+                    }
+                }
+            }
             offset[1]=lift;
-            corrected=solve(leg,{addVectors(current,offset),1},false);
+            if (lift>1e-6F || shift>0 || !feet.bendLimits)
+                corrected=solve(leg,{addVectors(current,offset),1},false);
         }
         leg.prepared=corrected && steppingOff && lift>0;
+        if (feet.bendLimits) {
+            const auto applied=foot_plant::origin(pose.nodeWorldMatrices[leg.joints[2]]);
+            leg.bend.appliedOffset=subtract(transformPosition(model,applied),current);
+            if (!was && leg.state.planted) {
+                const auto sole=transformPosition(multiply(model,pose.nodeWorldMatrices[leg.joints[2]]),leg.markers[0]);
+                leg.bend.soleFromAnchor=subtract(sole,leg.state.anchor);
+            }
+            leg.bend.correction=bend && corrected && supported ? bend->applied(applied) : 0.F;
+        }
         if (corrected) {
             for (const auto joint : leg.joints) publishBone(joint);
             if (lock && leg.toeJoint) publishBone(*leg.toeJoint);

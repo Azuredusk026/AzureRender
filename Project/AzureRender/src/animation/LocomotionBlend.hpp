@@ -2,6 +2,7 @@
 #include "animation/AnimationClipSample.hpp"
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -10,6 +11,8 @@ namespace azurerender {
 struct LocomotionSpeedSample {
     std::uint32_t clip=0;
     double speed=0,duration=1,phaseOffset=0;
+    // Measured ground travel over a full cycle, independent of blend thresholds.
+    std::optional<double> strideLength;
 };
 struct LocomotionBlendProfile {
     std::vector<LocomotionSpeedSample> samples;
@@ -33,6 +36,9 @@ struct LocomotionBlendProfile {
                 throw std::invalid_argument(path+"duration must be finite and in [0.01,600]");
             if(!std::isfinite(sample.phaseOffset)||sample.phaseOffset<0||sample.phaseOffset>=1)
                 throw std::invalid_argument(path+"phaseOffset must be finite and in [0,1)");
+            if(sample.strideLength && (i==0 || !std::isfinite(*sample.strideLength) ||
+                                       *sample.strideLength<.01 || *sample.strideLength>100))
+                throw std::invalid_argument(path+"strideLength requires a moving sample and metres in [0.01,100]");
             previous=sample.speed;
         }
     }
@@ -59,7 +65,8 @@ inline LocomotionBlendProfile locomotionBlendProfileFromJson(const nlohmann::jso
         if(!clip.is_number_integer()||clip.get<std::int64_t>()<0||clip.get<std::uint64_t>()>UINT32_MAX)
             throw std::invalid_argument(path+"clip must be an unsigned 32-bit integer");
         result.samples.push_back({clip.get<std::uint32_t>(),number(row,"speed",path),
-            number(row,"duration",path),number(row,"phaseOffset",path,true,0.)});
+            number(row,"duration",path),number(row,"phaseOffset",path,true,0.),
+            row.contains("strideLength") ? std::optional{number(row,"strideLength",path)} : std::nullopt});
     }
     result.validate();return result;
 }
@@ -95,7 +102,9 @@ inline LocomotionBlendResult evaluateLocomotion(const LocomotionBlendProfile& pr
     }
     for(std::size_t i=0;i<target.size();++i){
         if(delta>0)state.weights[i]=static_cast<float>(state.weights[i]/total);
-        stride+=state.weights[i]*profile.samples[i].speed*profile.samples[i].duration;
+        const auto& point=profile.samples[i];
+        stride+=point.strideLength ? state.weights[i]*(*point.strideLength)
+                                   : state.weights[i]*point.speed*point.duration;
     }
     const double cycles=stride>1e-8?std::min(speed/stride,profile.maximumCyclesPerSecond):0;
     if(delta>0){

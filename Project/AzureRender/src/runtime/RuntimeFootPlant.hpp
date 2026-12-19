@@ -2,6 +2,7 @@
 
 #include "animation/ExpressionPose.hpp"
 #include "animation/FootPlant.hpp"
+#include "animation/FootPlantBend.hpp"
 #include "render/RenderContext.hpp"
 #include "runtime/PhysicsWorld.hpp"
 
@@ -18,6 +19,7 @@ struct RuntimeFootPlant {
         std::array<float,4> lockedToe{};
         Vector3 kneeAxis{}, forward{}, up{}, lockedForward{}, lockedUp{0,1,0};
         FootPlantState state;
+        foot_plant::BendHistory bend;
         bool prepared = false;
     };
     struct Pelvis {
@@ -33,6 +35,7 @@ struct RuntimeFootPlant {
     std::optional<Pelvis> pelvis;
     std::map<unsigned, ClipContact> phases;
     FootPlantSettings settings;
+    std::optional<foot_plant::BendLimits> bendLimits;
     float probeDistance = .15F, soleClearance = 0, swingLift = 0, swingGrade = .08F;
     bool alignSlope = false, landingTransfer = false;
     bool wasSupported = false;
@@ -58,7 +61,7 @@ struct FootPlantFrame {
     double delta;
 
     struct Contact { float lift, height; Vector3 normal; std::optional<float> primaryLift; };
-    struct LegInput { Vector3 ankle, sole; std::optional<Contact> contact; float confidence; };
+    struct LegInput { Vector3 ankle, sole; std::optional<Contact> contact; float confidence, upcoming; };
     std::optional<Contact> query(const RuntimeFootPlant::Leg&, float ceiling, float normalY,
                                  Vector3 offset = {}) const;
     bool solve(RuntimeFootPlant::Leg&, const FootPlantTarget&, bool trackingAnchor);

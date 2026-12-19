@@ -328,7 +328,7 @@ nlohmann::json observeFollowContacts(PresentationRuntime& presentation, GameRunt
     const float axisGap = std::hypot(lens[0]-transform.translation[0],lens[1]-axisY,lens[2]-transform.translation[2]);
     return {{"capsuleBaseY",capsuleBase},{"floorY",floorAt(transform.translation)},
         {"actualVelocity",game.physics().actualVelocity(actor)},{"supportBody",std::move(supportBody)},
-        {"feet",std::move(markers)},
+        {"feet",std::move(markers)},{"footPlant",feet},
         {"blend",std::move(blend)},{"sightHit",sweep(sight)},
         {"pathHit",lastEye ? sweep(*lastEye) : Json(nullptr)},
         {"lensToCapsuleAxisM",axisGap},{"boomM",vectorLength(subtract(lens,sight))},
