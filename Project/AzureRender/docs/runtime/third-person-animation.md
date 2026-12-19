@@ -259,10 +259,14 @@ WASD 移动，左右 Shift 冲刺，Space 跳跃。鼠标旋转相机，滚轮�
 
 [球扫采样验收](../acceptance/p6/evidence/2026-11-28/camera-sweep-cadence-mainline.json)记录六组回放与无效输入检查。
 
-公开项目位于 `assets_public/third_person/game/`，角色由项目工具生成，许可为 CC0-1.0。两种角色均包含待机与行走片段。公开步态采用向后的膝关节弯曲，循环首尾姿态连续。私有项目通过参数化工具创建，并保存在本机忽略目录。
+庭院从 `assets_public/third_person/game/project.azureproject` 启动。[导入本机 Manny](../../projects/Core3CShowcase/README.md#本机资源)后，白色主角采样移动和跳跃动作，蓝色向导独立采样待机动作。两者共用骨骼映射，各自持有播放时钟。
+
+![庭院里的主角与蓝色向导](../../portfolio/images/gameplay/courtyard_1920x1080.png)
+
+下列命令可创建一份独立庭院，并运行多实例动画、角色移动和蒙皮回归。
 
 ```powershell
-python tools/create_third_person_project.py --output build/local-character --character <角色 GLB>
+python -B tools/create_third_person_project.py --output "D:/Games/My Courtyard"
 python tools/test_independent_animation_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe
 python tools/test_third_person_player.py --executable build/ninja-msvc-release/AzurePlayer.exe
 ctest --test-dir build/ninja-msvc-debug -R "ThirdPerson|AnimationPose|AnimationRetarget|SourceSkinRestore" --output-on-failure

@@ -12,8 +12,8 @@
 [独立论文基准](experiments/thesis/README.md)提供冻结证据与只读复算入口。
 物理大气、混合海面与体积云使用独立工程演示。工程入口、浮力接口与 1080p 实测见[海天功能与数值参照](docs/architecture/environment-features.md)。
 
-[第三人称物理游乐场](projects/Core3CShowcase/README.md)使用公开人形和八个动作片段。
-工程展示惯性移动、台阶接地、镜头避障和刚体推撞。
+[第三人称物理游乐场](projects/Core3CShowcase/README.md)和装卸区共用 UE5 第三人称模板的 Manny。
+从起点跑上台阶，穿过门框，再到装卸区推动橙色箱子。[探索关与 Sky Steps 的实机画面](portfolio/README_CN.md)也使用这套角色。
 模块配置见[接入指南](docs/runtime/reusable-3c-physics-module.md)。
 移动黑板和跟随参数见[角色移动与镜头](docs/runtime/modern-movement-camera.md)。
 
@@ -930,9 +930,9 @@ GUI 发布产生项目命名的 exe 与完整游戏目录。
 | 导入与导出资产 | [资产交换](docs/runtime/asset-exchange.md)、[扩展格式范围](docs/assets/extended-formats.md) |
 | 发布独立游戏 | [Windows 游戏发布](docs/runtime/game-publishing.md) |
 
-![编辑器工作区与公开探索关卡](docs/media/editor-workspace.png)
+![编辑器中选中的 Manny 和蓝色向导](docs/media/editor-workspace.webp)
 
-图中为公开探索项目。图片用于展示编辑工作区，当前检查范围以[集成验收](docs/acceptance/p9/2026-10-12.md)为准。
+图中为探索关起点。选中主角后按 F 聚焦，右侧可查看组件，底部可浏览模型和动作图。[采集记录](portfolio/evidence/gameplay/manny.json)列出画面来源。
 
 ## 构建编辑器
 
@@ -948,7 +948,7 @@ $env:VCPKG_ROOT = "D:/Tools/vcpkg"
 ./build/ninja-msvc-release/AzureRender.exe --editor-project assets_public/exploration/project.azureproject
 ```
 
-将 vcpkg 路径替换为本机目录。公开示例制作流程使用可写工作副本。安装与发布以完整目录为单位，操作见 [游戏发布](docs/runtime/game-publishing.md)。
+将 vcpkg 路径替换为本机目录。首次打开探索关前，按[本机资源说明](projects/Core3CShowcase/README.md#本机资源)导入 Manny。安装与发布以完整目录为单位，操作见[游戏发布](docs/runtime/game-publishing.md)。
 
 ## 工程与证据
 

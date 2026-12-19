@@ -134,18 +134,16 @@
 
 ## 实机对照
 
-交付目录为 `FINAL_LAUNCH/demos`。媒体与运行证据随本机交付包保存。
-同机位对照图的两侧使用相同的镜头姿态和输出尺寸。
+两段回放使用同一套 Manny 和同一个交付版 AzurePlayer。打开[游乐场工程](../../projects/Core3CShowcase/README.md#验收回放)可按原输入复验。采集尺寸为 1920 × 1080，步长为 1/60 秒。
 
-| 文件 | 观察重点 |
-| --- | --- |
-| `04_reusable_3c_physics_before_after.png` | 上排展示场地和角色。下排展示贴墙时的近身淡出。 |
-| `04_reusable_3c_physics_comparison.png` | 台阶摆动足的原始采样和避障解算。 |
-| `04_reusable_3c_physics_camera.png` | 主画面与侧视小窗同时展示立柱旁的转向。 |
-| `04_reusable_3c_physics_push.png` | 橙箱的接触位置与地面标尺。 |
-| `04_reusable_3c_physics_motion.png` | 同帧核对推箱、步行时的发梢和衣摆，以及起跳、滞空时的屈肘姿态。 |
-| `04_reusable_3c_physics_evidence.json` | 信使正式成片、启动工程与逐帧鞋底净距。 |
-| `04_reusable_3c_physics_apprentice_evidence.json` | 学徒正式成片、启动工程与逐帧鞋底净距。 |
+| 本机录像 | 帧数 | 观察重点 |
+| --- | ---: | --- |
+| `04_manny_workshop.mp4` | 766 | 走上台阶、穿过门框、跳下高台，落地后向左转身 |
+| `04_manny_loading_bay.mp4` | 490 | 推箱后跳跃，停稳后分别向左、向右转身 |
+
+[装卸区截图](../../portfolio/images/gameplay/loading_bay_1920x1080.png)中，橙色箱子 `box-a` 的质量为 30 千克。取回放首尾两帧的 X、Z 坐标，算得水平位移 3.0728 米。两张地图都在着地状态结束。脚本执行与画面提交错误均为零。
+
+录像和 `04_manny.json` 位于本机的 `FINAL_LAUNCH/demos`。[采集摘要](../../portfolio/evidence/gameplay/manny.json)记录回放帧数、状态与片段编号。
 
 ## 可拓展文章题材
 

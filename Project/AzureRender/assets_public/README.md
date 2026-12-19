@@ -16,6 +16,10 @@
 
 `scenes/material_mixed.azscene` 放置该角色、地面、墙体和物体。公共 GPU 测试检查材质贡献、混合渲染、动态眉毛以及两种蒙皮路径的一致性。
 
-`third_person/explorer.gltf` 与 `guide.gltf` 是自制角色，具有独立的待机、行走与头部 Morph。生成入口为 `tools/generate_third_person_assets.py`，许可见 `third_person/CHARACTER-LICENSE.txt`。
+## 第三人称示例
+
+[本机导入 UE5 Manny](../projects/Core3CShowcase/README.md#本机资源)后，`exploration`、`platformer` 和 `third_person/game` 从各自的 `.azure/manny/assets` 读取角色、动画图、关卡和预制件。Player 与编辑器使用相同的工程入口。Manny 的模型、材质和动作来自 Epic Games，本机目录由版本控制和公共安装包排除。
+
+`third_person/explorer.gltf` 与 `guide.gltf` 用于无 UE 环境中的动画、Morph 和蒙皮回归。测试样本的来源与许可见 `third_person/CHARACTER-LICENSE.txt`。
 
 `third_person/game/project.azureproject` 提供第三人称庭院。主角、第二角色、台阶、墙体与坡道用于控制器及相机验收。项目创建入口为 `tools/create_third_person_project.py`。

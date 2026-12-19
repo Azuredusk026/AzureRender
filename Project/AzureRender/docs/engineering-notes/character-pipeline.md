@@ -59,13 +59,11 @@
 参考 [Mover](https://dev.epicgames.com/documentation/unreal-engine/mover-features-and-concepts-in-unreal-engine)
 和 [Jolt CharacterVirtual](https://jrouwe.github.io/JoltPhysicsDocs/5.2.0/class_character_virtual.html)。
 
-## 公开资产选型
+## 示例角色
 
-| 候选 | 选择依据与验证要求 |
-| --- | --- |
-| [Quaternius 通用人形](https://quaternius.com/packs/universalbasecharacters.html)及[动作库](https://quaternius.itch.io/universal-animation-library) | [信使资产](../runtime/humanoid-assets.md)采用 CC0 人形、分层发型、模块服装和两套动作库。验证 78 根骨骼、8 段动作与鞋底采样。 |
-| VRM 样例人形 | 候选用于验证标准人形语义。逐个核实模型许可、表情与次级骨链扩展。 |
-| Godot 演示人形 | 候选用于跨引擎资产验证。分别核对网格、纹理和动作许可。 |
+[UE5 第三人称模板](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/third-person-template-in-unreal-engine)中的 Manny 贯穿编辑器、探索关、Sky Steps、庭院和游乐场。导入器以 `SKM_Manny_Simple` 为预览骨架，检查 89 个蒙皮关节、两组材质和八个动作片段。蓝色向导保留相同的关节路径，只采样待机动作。
+
+[本机导入](../../projects/Core3CShowcase/README.md#本机资源) · [人形映射](../runtime/humanoid-assets.md) · [回放记录](core-3c-anim-purification.md)
 
 游乐场用一米主格与十分之一米细分标示距离。
 远处格线以多级渐远纹理过滤。验证台阶、斜坡、门框、立柱、高低台和动态箱。

@@ -36,9 +36,9 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 交换资产 | [资产交换](runtime/asset-exchange.md)、[扩展格式](assets/extended-formats.md) |
 | 发布独立游戏 | [Windows 游戏发布](runtime/game-publishing.md) |
 
-![编辑器工作区与公开探索关卡](media/editor-workspace.png)
+![编辑器中选中的 Manny 和蓝色向导](media/editor-workspace.webp)
 
-图中为公开探索项目的编辑工作区。示例玩法见[探索关卡](runtime/exploration-gameplay.md)和[平台关卡](runtime/platformer-gameplay.md)。
+图中选中了探索关的主角 Manny。蓝色向导站在道路右侧。按 E 接取任务，完成[探索关卡](runtime/exploration-gameplay.md)后可进入[平台关卡](runtime/platformer-gameplay.md)。[第三人称游乐场](../projects/Core3CShowcase/README.md)提供本机导入步骤和两条回放。
 
 ## 参与开发
 

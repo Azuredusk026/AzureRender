@@ -2,14 +2,14 @@
 
 > 文档类型：使用教程
 > 状态：生效
-> 更新日期：2026-10-06
-> 适用范围：Windows x64 编辑器、公开资源与独立 Player
+> 更新日期为 2026-12-20
+> 适用于 Windows x64 编辑器、Manny 示例与独立 Player
 
 ## 准备环境与空项目
 
 准备 Windows、Vulkan 驱动和 Release 引擎安装树。源码制作工具需要 Python 3.11+。构建方法见[构建复现说明](../runtime/build-reproducibility.md)。安装树包含字体、着色器、DLL 和许可。
 
-在工程目录执行以下命令。输出目录应为空。工具创建空关卡，并准备公开脚本、动画图和 Prefab。
+先按[本机资源说明](../../projects/Core3CShowcase/README.md#本机资源)导入 UE5 的 Manny。以下命令会在空目录创建关卡，并准备主角、向导、脚本、动画图和 Prefab。
 
 ```powershell
 python tools/create_editor_tutorial.py --output "D:/Games/My Exploration"
@@ -18,9 +18,9 @@ python tools/create_editor_tutorial.py --output "D:/Games/My Exploration"
 
 可观察结果是节点与模型资源数为零。Content Browser 显示制作资源。控制器、碰撞和动画通过后续步骤配置。
 
-本页截图展示完成制作后的公开探索场景。空项目的 Outliner 在放置对象前显示空状态。
+本页截图取自完成后的探索关。刚建好工程时，Outliner 里还没有对象。
 
-![工作区与制作入口](images/workspace.png)
+![工作区与制作入口](../media/editor-workspace.webp)
 
 ## 使用安装版创建模板项目
 
@@ -58,11 +58,13 @@ WASD 移动，Q/E 升降，Shift 加速。
 操纵器端点可拖动，文本框按键由控件处理。
 具体参数与焦点规则见[视口导航](../runtime/viewport-navigation.md)。
 
-![默认停靠布局](images/workspace.png)
+![默认停靠布局](../media/editor-workspace.webp)
 
-## 导入与放置公开模型
+## 查看和放置模型
 
-打开 Content Browser 的 Import / Create。填写公开资源的完整路径，点击 Import。依次导入 `assets_public/exploration/assets/hero.gltf`、`guide.gltf` 和 `cube.gltf`。
+在 Content Browser 中搜索 `manny`。`manny.glb` 是主角，`manny-guide.glb` 是蓝色向导。创建工具已将这两个文件和 `cube.gltf` 复制到新项目的 `assets` 目录。
+
+手动制作时，可从 Import / Create 选择 `assets_public/exploration/.azure/manny/assets/` 中的对应文件，点击 Import。
 
 导入结果显示顶点、关节、材质和片段信息。
 资源行显示 Ready 后，双击模型打开预览。
@@ -71,7 +73,7 @@ WASD 移动，Q/E 升降，Shift 加速。
 
 目录导航和基础创建见[内容导航](../runtime/content-navigation.md)。
 
-![资源搜索与类型筛选](images/assets.png)
+![资源搜索与类型筛选](images/assets.webp)
 
 ## 配置角色、相机与碰撞
 
@@ -81,23 +83,23 @@ WASD 移动，Q/E 升降，Shift 加速。
 
 | 对象 | 入口与配置 | 可观察结果 |
 | --- | --- | --- |
-| 主角 | Character 的 `controlled=true`、`speed=2`、`sprintMultiplier=2.5`、`forwardYaw=180` | WASD 前向与动画一致，Shift 冲刺 |
+| 主角 | Character 的 `controlled=true`、`speed=2`、`sprintMultiplier=2.5`、`forwardYaw=0`、`inertialMovement=true` | WASD 前向与动画一致，Shift 冲刺 |
 | 相机空节点 | Add Component 选择 `azure.third-person-camera`，`target=hero:body` | 镜头跟随主角 |
 | 地面立方体 | Position 为 `(0,-0.5,0)`，Scale 为 `(30,1,30)`，添加静态 RigidBody | 角色站在地面上 |
 | 收集物 | Prefab 实例放在主角附近，调整 Interactable 的范围 | E 触发收集并更新任务 |
 | HUD 空节点 | 添加 Game UI，`asset` 选择 `hud.rml` | 运行视口显示任务与操作 |
 
-主角 Prefab 包含角色、动画、脚本和任务组件。语义动画的索引须与导入模型对应。碰撞形状、相机上下界和资源引用提交时校验。Console 记录无效配置，当前关卡保持有效。
+主角 Prefab 已将模型绕 Y 轴旋转 180 度，控制器使用零度前向偏移。`manny.json` 为主角选择步态，`idle.json` 让向导在原地待机。碰撞形状、相机上下界和资源引用提交时校验。Console 记录无效配置，当前关卡保持有效。
 
-![角色选择与属性](images/workspace.png)
+![角色选择与属性](../media/editor-workspace.webp)
 
 ## 预览动画与运行调试
 
-从 Tools 打开 Animation Preview。选中主角，选择 `walk` 并设置时间，点击 Preview pose。Clear preview 恢复编辑姿态。Gameplay Debug 可显示碰撞、速度、落地状态与相机遮挡。
+从 View 打开 Animation Preview。选中主角，在 `gait` 状态下调整时间，点击 Preview pose。Clear preview 恢复编辑姿态。Gameplay Debug 可显示碰撞、速度、落地状态与相机遮挡。
 
 点击 Play，点入视口后使用 WASD、Shift、Space 和 E。Pause 暂停，Step 推进一次固定步，Resume 恢复。Stop 返回编辑内容。Esc 释放视口输入。
 
-![动画与运行视口](images/animation.png)
+![动画与运行视口](images/animation.webp)
 
 ## 保存与恢复误操作
 
@@ -105,7 +107,7 @@ Ctrl+D 复制选中对象，Delete 删除。Ctrl+Z 撤销，Ctrl+Y 重做。Ctrl
 
 关闭面板后从 View 恢复。拖动标签改变停靠位置。用户配置位于 `%LOCALAPPDATA%/AzureRender/editor`。View → Reset Layout 恢复默认布局，损坏配置触发诊断与恢复。
 
-![停靠与恢复入口](images/workspace.png)
+![停靠与恢复入口](../media/editor-workspace.webp)
 
 ## 设置与界面偏好
 
@@ -127,7 +129,7 @@ Save user preferences 保存用户层。
 点击保存项目设置，关闭并重开后检查当前值。
 完整类型与来源见[UI 和设置说明](../runtime/ui-settings.md)。
 
-![独立检视工具中的设置面板](images/settings.png)
+![探索关的设置面板](images/settings.webp)
 
 ## 批量编辑与恢复
 
@@ -175,7 +177,7 @@ PBR 和 Stylized 共用参数与贴图表单。
 
 停止运行后点击工具栏 Build。Release engine directory 填写安装树根目录。Game output directory 填写独立输出目录。点击 Build Windows game，查看结果与耗时。
 
-![游戏构建面板](images/build.png)
+![游戏构建面板](images/build.webp)
 
 也可使用以下命令。详细包结构与隔离验收见[Windows 游戏发布](../runtime/game-publishing.md)。
 

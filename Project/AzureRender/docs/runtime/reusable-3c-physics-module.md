@@ -2,7 +2,7 @@
 
 ## 工程入口
 
-第三人称物理游乐场位于 `projects/Core3CShowcase`。
+[第三人称物理游乐场](../../projects/Core3CShowcase/README.md)包含台阶路线和装卸区。首次运行先从本机 UE5 模板导入 Manny。
 使用独立 Player 启动工程。
 工程包含台阶、斜坡、窄门、立柱、高低台和可推动的箱体。
 新工程可沿用项目系统、角色组件和动画图配置。
@@ -85,10 +85,10 @@
 胶囊可绑定到身体骨骼，并通过分组限制作用范围。
 场景重载及大位移时，求解器按配置重置。
 
-示例的姿态与触地参数位于 `assets/locomotion.json`。
+示例的姿态与触地参数位于 [assets/manny.json](../../projects/Core3CShowcase/assets/manny.json)。
 站立与行进分别计时，迈步时从行进状态的起始相位采样。
 自然下落使用竖直速度门限，避免角色从出生点贴地时误播跳跃。
-项目的[动作生成和骨链配置](../../projects/Core3CShowcase/README.md#步态与跳跃)说明摆臂混合及回放检查方法。
+[步态与跳跃](../../projects/Core3CShowcase/README.md#步态与跳跃)说明走跑周期的对齐和跳跃片段的切换方式。
 更换模型时，重配骨骼映射、支撑相位及鞋底点。
 混合与独立实例契约见[第三人称动画](third-person-animation.md)。
 
@@ -138,13 +138,12 @@ const auto hit = context.physics.sphereSweep(anchor, displacement, radius, actor
 `self:set("azure.animator", "state", name)` 选择图中的命名状态。
 
 游乐场由动画图管理速度混合和跳跃过渡。
-Lua 在站稳时选择转身片段，并在动作结束时更新朝向。
+站稳后按 Q 或 E，Lua 在 1.67 秒内连续调整朝向。移动和起跳都能中断转身。
 相机与物理沿用项目装配的系统。
-完整策略位于 `assets/actions.lua`。
+完整策略见[转身脚本](../../projects/Core3CShowcase/assets/turn.lua)。
 
 ## 资源与验证
 
-角色与动作采用 CC0 1.0。
-来源及摘要位于工程根目录的 `ASSET-SOURCES.json`。
-验收采用生产 Player 的输入回放和资源卸载记录。
-保存可重放输入、帧耗、同机位对照及成片。
+Manny 的模型和基础动作来自 Epic Games 的 UE5 第三人称模板。[导入工具](../../tools/mannequin/prepare.py)在受管任务目录生成 `sources.json`。工程只记录资源引用、动作图和回放输入。
+
+[两段实机回放](modern-movement-camera.md#实机对照)分别覆盖台阶、下落、转身和推箱。[采集记录](../../portfolio/evidence/gameplay/manny.json)保存播放器、关卡、输入、逐帧报告和成片的摘要。

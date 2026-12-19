@@ -1,0 +1,847 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-20",
+  "asset": {
+    "mesh": "SKM_Manny_Simple",
+    "source": "Unreal Engine 5.8 Mannequins",
+    "credit": "Epic Games, Inc.",
+    "inputSha256": {
+      "MF_Unarmed_Jog_Fwd.glb": "fbf15eb67f23004c05351cf9d7c8f14f9489f6ab9ae3fd6187ded0701606a15e",
+      "MF_Unarmed_Walk_Fwd.glb": "22c6a7159c39ba715e8275a6713daa8627a568cdf6b6ccb7edb82e09de16e7ad",
+      "MM_Fall_Loop.glb": "e5690a1336f7dd3e5c42f97d46ea2b3a9201f1f3906d3b61c8faf94e1335f608",
+      "MM_Idle.glb": "7471403eb0427711fa5a00111c515c2886e5fa284f449b8ec38f879492349289",
+      "MM_Jump.glb": "4cfa7f2d0caf512bfaa79b3f76b4767c256e10ed2aee2b8102a14ee54cbfccbc",
+      "MM_Land.glb": "9b7986e9ebb210d50693cb98608f6da6298c0a4c454c5b4d4ddf740db86e195d",
+      "SKM_Manny_Simple.glb": "605b35cd7ec6f9340ef824017138ca0e6676aa99a28874acde2ff579883a1d6c",
+      "T_Manny_01_D.tga": "312db5c20bcde371fa83cf06879a0f15e44acc89841118e9d0d7f6e8779b52b2",
+      "T_Manny_01_MRA.tga": "2b5f37427ea4501a22279a9e0f62cef4e997390055c0295094c566b4e12a6a10",
+      "T_Manny_02_D.tga": "674f8d55e7a288afed8a8e0ebc0da22c0132b0e1ed538b21e534fab23dc83aa8",
+      "T_Manny_02_MRA.tga": "fc98215f094c487be7cd9c6123590c5f4f93e6cf9ec1fb47891862f4ef4d2b06"
+    },
+    "outputSha256": {
+      "manny-guide.glb": "c25391f69490ed125e2d4056ddba42d7f690d26e4051e6e7be5dd9cb80d6e32a",
+      "manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+      "manny.humanoid.json": "ee5b2ff617065d78e8fdf306af33e49358fe485b9ad49a40243b392e377e6567",
+      "manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2"
+    },
+    "ueVersion": "5.8.4-58902052+++UE5+Release-5.8",
+    "engineCommit": "6c3d15cf5",
+    "tools": {
+      "tools/mannequin/bake.py": "9f1645a9ab5e38cd79146fc008e43558f076b6852b6e082b8d79fe9d9b07dae6",
+      "tools/mannequin/export_ue.py": "6d943333672c07ff56f91fe168683838410bf44384a0639a142afc3a14aed66c",
+      "tools/mannequin/prepare.py": "579f6b82ababed92f6625782e7ef237d27bdb38453813dd3f777236fcf84fe77",
+      "tools/mannequin/samples.py": "22c9945d0bf3fcdf2c7e9779d065ae7442d4f068aa4ea75557ab241c23e778ce",
+      "tools/mannequin/test_mannequin.py": "9ae408b806fb8a7870acdf42e15913e32755cd83cb430fe2d3ddd94a5a542611"
+    }
+  },
+  "localDelivery": {
+    "mesh": "SKM_Manny_Simple",
+    "engineCommit": "6c3d15cf5",
+    "modelSha256": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+    "playerSha256": "b25b9b471be2b7dc1e9f8365d9860cf8021de17ee98342273be0e728f541c26f",
+    "routes": [
+      {
+        "route": "course",
+        "frames": 766,
+        "states": [
+          "gait",
+          "jump-air",
+          "jump-land",
+          "jump-start",
+          "stride",
+          "turn-left"
+        ],
+        "clips": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "inputSha256": "d207bd4725d0143c31a357455a3d4c883c0e619f890489f46184591f035bd0ea",
+        "reportSha256": "f6f1729db2895a2504e3c44346dba99c16b4db79392d0bd287e9a0f4d872322c",
+        "project": "project.azureproject",
+        "shortcut": "Core3CShowcase.lnk",
+        "still": "04_manny_workshop.png",
+        "stillIndex": 103,
+        "stillSha256": "86a8aa3d9619003f3d8a4607e50510b457c7c8a25e52e9f07be947c8585a11c3",
+        "media": "04_manny_workshop.mp4",
+        "mediaSha256": "e039dd6f5a385a8246c061a58b84712bcd7a9ddb7374b0b4b31208f409dee128",
+        "captureManifestSha256": "9b15227931f1afb986c1ec516cdd87db66affa9af31d622254cbe138f09f4d4e"
+      },
+      {
+        "route": "loading-bay",
+        "frames": 490,
+        "states": [
+          "gait",
+          "jump-air",
+          "jump-land",
+          "jump-start",
+          "stride",
+          "turn-left",
+          "turn-right"
+        ],
+        "clips": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "inputSha256": "3154c7409af4b8dff405abdf8882f8c545881ee991825954e1e2b1f9dacba907",
+        "reportSha256": "ad267c560e555d38cb3f2a92513485a045ae6389b3eea899484031c20ff7df3a",
+        "horizontalBoxTravelMeters": 3.0728,
+        "project": "loading-bay.azureproject",
+        "shortcut": "Core3CLoadingBay.lnk",
+        "still": "04_manny_loading_bay.png",
+        "stillIndex": 339,
+        "stillSha256": "9cff50e4607b4ab3ed07522d06d4ab6f9882a7c3dc688ad57fe19e5861b71d06",
+        "media": "04_manny_loading_bay.mp4",
+        "mediaSha256": "0dac7ae1d6f626abd18d6b488a3415e2c77753dd6ff0c5be84d4da5ca2ef11c6",
+        "captureManifestSha256": "b52dd00be0fe683885e205b5d98fdd47a1475ea5537e8d788f9567dc36d12ce7"
+      }
+    ]
+  },
+  "skySteps": {
+    "passed": true,
+    "mandatoryJumps": 7,
+    "coins": 8,
+    "optionalCoins": 2,
+    "audioStarts": 27,
+    "fallRecovery": true,
+    "checkpoint": true,
+    "movingPlatforms": true,
+    "restart": true,
+    "released": true,
+    "completionSeconds": 30.933333333333334,
+    "frames": 620,
+    "reportSha256": "774ce66b8c3b649fc5b1bd3e6a3a59bef36215683a63c94a9da834a51e404d1d"
+  },
+  "explorationToSkySteps": {
+    "passed": true,
+    "explorationCompleted": true,
+    "platformerCompleted": true,
+    "successorTransition": true,
+    "courseCoins": 8,
+    "released": true,
+    "frames": 2758,
+    "replayDelayedFrames": 30,
+    "reportSha256": "5d69d6abf260c240f50c22285eb439f693c2748f7c0683f9b824fabab05f2d29"
+  },
+  "captures": {
+    "tutorial-manny": {
+      "scene": "exploration",
+      "sceneHashes": {
+        "project.azureproject": "5d5667fb15c2de67c644bfab3912b2f220e46bd87c0c2bf9f8ee34f56f855ccc",
+        "assets/exploration.azurelevel": "49aaf17ec97d72fedb128bc79b5509d0f482edd5d28ec672f4d6fbfa1d041e5b",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/manny-guide.glb": "c25391f69490ed125e2d4056ddba42d7f690d26e4051e6e7be5dd9cb80d6e32a",
+        "assets/idle.json": "74250d06a80cdf3a0004a92e6793c50f269851d1a7107705aa7e84b5d36545f9",
+        "assets/prefabs/hero.azureprefab": "ee9c83584f19c2f18c49fb5449821ae30ee484b8abe47cfde13d6297d26d8fec",
+        "assets/prefabs/guide.azureprefab": "bd1ab0b7db72b3cfcba462d59269bffc9a18eb7c71c582e38379888daffb30f4"
+      },
+      "runtimeHash": "3408f431a54f699de6f4c5fda0fe0bc42cc6eef6154f988e9f72db171e66d9fb",
+      "runtime": "AzureRender.exe",
+      "captureManifestHash": "8b0063eac217ddc059dd630370578665c98eb188069496d0f11c9252471c8326",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "capturedFrames": 106,
+        "renderedFrames": 106,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": [
+        {
+          "frame": 10,
+          "action": "click",
+          "target": "node.hero:body"
+        },
+        {
+          "frame": 18,
+          "action": "click",
+          "target": "focus"
+        },
+        {
+          "frame": 25,
+          "action": "click",
+          "target": "tab.assets"
+        },
+        {
+          "frame": 33,
+          "action": "click",
+          "target": "menu.View"
+        },
+        {
+          "frame": 37,
+          "action": "click",
+          "target": "panel.animation"
+        },
+        {
+          "frame": 46,
+          "action": "click",
+          "target": "tab.animation"
+        },
+        {
+          "frame": 57,
+          "action": "click",
+          "target": "menu.View"
+        },
+        {
+          "frame": 61,
+          "action": "click",
+          "target": "panel.build"
+        },
+        {
+          "frame": 69,
+          "action": "click",
+          "target": "tab.build"
+        },
+        {
+          "frame": 80,
+          "action": "click",
+          "target": "tab.assets"
+        },
+        {
+          "frame": 90,
+          "action": "click",
+          "target": "menu.View"
+        },
+        {
+          "frame": 94,
+          "action": "click",
+          "target": "panel.settings"
+        },
+        {
+          "frame": 99,
+          "action": "click",
+          "target": "tab.settings"
+        }
+      ],
+      "outputs": {
+        "docs/media/editor-workspace.webp": {
+          "frame": 30,
+          "sha256": "17016e13190f32432eff060ac8578d20cedcdca35cb3d39fcebd1f552c97d466",
+          "sourcePngSha256": "d0f045aa571bc0e774109fdd18da4f4c1d7ad30cd65138c38747af3b7729cbaf",
+          "rgbaSha256": "34f94119003f7f9dbc01e57a8a1d81ae4dda08f5db620cca42bd4fcd4ae7e75e"
+        },
+        "docs/tutorials/images/animation.webp": {
+          "frame": 52,
+          "sha256": "f1373b4c9367ba7e78479c0c337071bb110536f10333dde76c61c9b0f8808209",
+          "sourcePngSha256": "152aaa225d63438af72066a4d3340ef1158f9d6e32d1635dc453c688b308a286",
+          "rgbaSha256": "38fb0acab4a9a836f2a8950f65fd11e75d73fc7ae25c4188fcdefa10bb9383d2"
+        },
+        "docs/tutorials/images/build.webp": {
+          "frame": 75,
+          "sha256": "8128a72b7a01a95e8eb8c4d33167d96ae77b4fd57f2b69d02fab4f4842428fc8",
+          "sourcePngSha256": "fe608e7eddfcd10fa926caa76a7c0f9eedc454125dc23e715eac1ea5d7713425",
+          "rgbaSha256": "990279650d494e0c1376d5ca0a304b79974601ad65adbe0ffd7b68d6bdd8c499"
+        },
+        "docs/tutorials/images/assets.webp": {
+          "frame": 87,
+          "sha256": "fa1e71b2241e72885a4a2df84ddd320c434a376b8997ae2b0f5e7fbb87a588e2",
+          "sourcePngSha256": "0dd84f3637b4b62dc302ef2f3547dc59935c6dc9d50dd31a0a9eb50803db2bfa",
+          "rgbaSha256": "a8db6cf20972f47cd917d0f073cbd88a41131b857feb9cda2d397e4ec94a3700"
+        },
+        "docs/tutorials/images/settings.webp": {
+          "frame": 105,
+          "sha256": "363707d8b17b6e544f1ab3fbe082d35b4515a9d0a147cfc895e156497ed8e0e5",
+          "sourcePngSha256": "ebe2c83bd5118438cf3ad422146c600a129e3b10d324893f45bde2ea04955d8a",
+          "rgbaSha256": "a54939523eb611545d14ba3e440f115564f5a0d0b0f99393e77e8dc1b966c199"
+        }
+      }
+    },
+    "editor": {
+      "scene": "exploration",
+      "sceneHashes": {
+        "project.azureproject": "e5aed708a8a2b1fb3c0d6678ae9041494430396c7a6e1bad8a41a8af8f8e00a3",
+        "assets/exploration.azurelevel": "49aaf17ec97d72fedb128bc79b5509d0f482edd5d28ec672f4d6fbfa1d041e5b",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/manny-guide.glb": "c25391f69490ed125e2d4056ddba42d7f690d26e4051e6e7be5dd9cb80d6e32a",
+        "assets/idle.json": "74250d06a80cdf3a0004a92e6793c50f269851d1a7107705aa7e84b5d36545f9",
+        "assets/prefabs/hero.azureprefab": "ee9c83584f19c2f18c49fb5449821ae30ee484b8abe47cfde13d6297d26d8fec",
+        "assets/prefabs/guide.azureprefab": "bd1ab0b7db72b3cfcba462d59269bffc9a18eb7c71c582e38379888daffb30f4"
+      },
+      "runtimeHash": "79767fb97836d9b9be8fc72e872a0b67c0126dae96ea25c22068a75390094fe5",
+      "runtime": "AzureRender.exe",
+      "captureManifestHash": "fbea66f0407bbf2cf4f74d860390b7b333cc03a552f9bcf5b6521e2927dcec8d",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "capturedFrames": 166,
+        "renderedFrames": 166,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": [
+        {
+          "target": "node.hero:body",
+          "frame": 10,
+          "action": "click"
+        },
+        {
+          "target": "focus",
+          "frame": 18,
+          "action": "click"
+        },
+        {
+          "target": "play",
+          "frame": 69,
+          "action": "click"
+        },
+        {
+          "target": "stop",
+          "frame": 128,
+          "action": "click"
+        },
+        {
+          "target": "focus",
+          "frame": 144,
+          "action": "click"
+        }
+      ],
+      "outputs": {
+        "portfolio/images/editor/editor_workspace_1920x1080.png": {
+          "frame": 47,
+          "sha256": "9573fd3f486ecee41fc3a325584eafef1d24018b66b0e714ece7ae0a08ad8fb3"
+        }
+      }
+    },
+    "current-exploration": {
+      "scene": "exploration",
+      "sceneHashes": {
+        "project.azureproject": "5d5667fb15c2de67c644bfab3912b2f220e46bd87c0c2bf9f8ee34f56f855ccc",
+        "assets/exploration.azurelevel": "49aaf17ec97d72fedb128bc79b5509d0f482edd5d28ec672f4d6fbfa1d041e5b",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/manny-guide.glb": "c25391f69490ed125e2d4056ddba42d7f690d26e4051e6e7be5dd9cb80d6e32a",
+        "assets/idle.json": "74250d06a80cdf3a0004a92e6793c50f269851d1a7107705aa7e84b5d36545f9",
+        "assets/prefabs/hero.azureprefab": "ee9c83584f19c2f18c49fb5449821ae30ee484b8abe47cfde13d6297d26d8fec",
+        "assets/prefabs/guide.azureprefab": "bd1ab0b7db72b3cfcba462d59269bffc9a18eb7c71c582e38379888daffb30f4"
+      },
+      "runtimeHash": "a44ef8364b643b507fde4848a2369726538e85db07ffe51857592220548546ff",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "5e0d60246bf6085dcc694a5bc3ac98b92172566e18b8789116bf9349ec34dce1",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "capturedFrames": 2,
+        "renderedFrames": 2,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": [],
+      "outputs": {
+        "portfolio/images/gameplay/exploration_1920x1080.png": {
+          "frame": 1,
+          "sha256": "3b1b9809906b91779025a810e6ac2b2913398faad8fb39f2523546178698e518"
+        },
+        "docs/media/exploration.webp": {
+          "frame": 1,
+          "sha256": "09c5332920516b1b84a1024a0cd46b94fa30fa5ba80ad01e21691e09adc26d72",
+          "sourcePngSha256": "3b1b9809906b91779025a810e6ac2b2913398faad8fb39f2523546178698e518",
+          "rgbaSha256": "23fc8177382a6f5cef689e1369394dd3f697918395a43581229f5a30384bfdab"
+        }
+      }
+    },
+    "current-sky": {
+      "scene": "platformer",
+      "sceneHashes": {
+        "project.azureproject": "85196a745b7afe53075c8268d791411b0432a9f4f84860e2d6f3b2f5e5a6dd90",
+        "assets/platformer.azurelevel": "e1f3f6550340468f724593d62c16beec232a64fb165af591ebaa6fc2c1de333e",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2"
+      },
+      "runtimeHash": "a44ef8364b643b507fde4848a2369726538e85db07ffe51857592220548546ff",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "f5198a95b1b0b815da79295d90a83a1ac37ae35ba6c9683fa35c180ee52269df",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "capturedFrames": 2,
+        "renderedFrames": 2,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": [],
+      "outputs": {
+        "docs/media/platformer-course.webp": {
+          "frame": 1,
+          "sha256": "ea4af57863c67a7f304e353807ef4709ce09e3c9bbedc5cdcf76b41345feb096",
+          "sourcePngSha256": "679ad625d9623739ac8b12cebc4ab244e9957d679c89d2521de782a7dc7de1bf",
+          "rgbaSha256": "b6ec2c9c62ceff39ff60c5791b83440dd8383ecbf9ae86c32c848732d0d55264"
+        }
+      }
+    },
+    "current-courtyard": {
+      "scene": "courtyard",
+      "sceneHashes": {
+        "project.azureproject": "150a5b8ac5e12b557ef9489f00367d6b90d90d0426eaf9e40c391321ca5069ec",
+        "assets/courtyard.azurelevel": "c2bff54bb3f6fed2c0eaaf024c2fdc615ccfccd7daadd56faee68dcf1468afe0",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/manny-guide.glb": "c25391f69490ed125e2d4056ddba42d7f690d26e4051e6e7be5dd9cb80d6e32a",
+        "assets/idle.json": "74250d06a80cdf3a0004a92e6793c50f269851d1a7107705aa7e84b5d36545f9"
+      },
+      "runtimeHash": "a44ef8364b643b507fde4848a2369726538e85db07ffe51857592220548546ff",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "f45fbbfe5e2f0cc8e94f24a3ad16e99ea40d61ac5d2e6e01c5166761c59e9c99",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "capturedFrames": 2,
+        "renderedFrames": 2,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": [],
+      "outputs": {
+        "portfolio/images/gameplay/courtyard_1920x1080.png": {
+          "frame": 1,
+          "sha256": "8698cad989130795ac1d51e5630d66670489476a76383fc35c71663f022171a0"
+        }
+      }
+    },
+    "side": {
+      "scene": "course",
+      "sceneHashes": {
+        "project.azureproject": "ea079b81d87f12ef297672593530c249662a606ff2a57b9a15633bde343858df",
+        "assets/course.azurelevel": "fd788098e90278df8dc088ea86e60182870c547d3ec7d6b3cdbf3ccefb82c3c5",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/turn.lua": "ed27ea8cce4ac45b1480c460734348b753b443837263b5643a59af995acb7f34"
+      },
+      "runtimeHash": "a44ef8364b643b507fde4848a2369726538e85db07ffe51857592220548546ff",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "6f5641c5c8457ca1dfdb56854ebea77f82c7a832125685a24cbd04c6e09c9c7a",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "capturedFrames": 58,
+        "renderedFrames": 58,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": {
+        "actions": [
+          {
+            "frame": 7,
+            "key": 68,
+            "down": true,
+            "action": "key"
+          },
+          {
+            "frame": 56,
+            "key": 68,
+            "down": false,
+            "action": "key"
+          }
+        ],
+        "schemaVersion": 1
+      },
+      "outputs": {
+        "portfolio/images/gameplay/manny_walk_side_1920x1080.png": {
+          "frame": 34,
+          "sha256": "8b0aa0a349b3de45566476b11d3745acdb08f9d1cb4f880fa995d89b0fd57966"
+        },
+        "docs/media/manny-walk-side.webp": {
+          "frame": 34,
+          "sha256": "10f1ea30ef87ed19b9a8ac60bc3582fd768688d80fd5edd57d60a8f909c50ded",
+          "sourcePngSha256": "8b0aa0a349b3de45566476b11d3745acdb08f9d1cb4f880fa995d89b0fd57966",
+          "rgbaSha256": "8e5711748a5a44d318952cb9742fb6fb43b2e46c24d6d94af78de64265c8ef5a"
+        }
+      }
+    },
+    "final-course-frames": {
+      "scene": "course",
+      "sceneHashes": {
+        "project.azureproject": "ea079b81d87f12ef297672593530c249662a606ff2a57b9a15633bde343858df",
+        "assets/course.azurelevel": "fd788098e90278df8dc088ea86e60182870c547d3ec7d6b3cdbf3ccefb82c3c5",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/turn.lua": "ed27ea8cce4ac45b1480c460734348b753b443837263b5643a59af995acb7f34"
+      },
+      "runtimeHash": "b25b9b471be2b7dc1e9f8365d9860cf8021de17ee98342273be0e728f541c26f",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "9b15227931f1afb986c1ec516cdd87db66affa9af31d622254cbe138f09f4d4e",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "capturedFrames": 766,
+        "renderedFrames": 766,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": {
+        "schemaVersion": 1,
+        "actions": [
+          {
+            "frame": 20,
+            "action": "key",
+            "key": 87,
+            "down": true
+          },
+          {
+            "frame": 335,
+            "action": "key",
+            "key": 87,
+            "down": false
+          },
+          {
+            "frame": 349,
+            "action": "key",
+            "key": 32,
+            "down": true
+          },
+          {
+            "frame": 350,
+            "action": "key",
+            "key": 32,
+            "down": false
+          },
+          {
+            "frame": 431,
+            "action": "camera",
+            "x": -600,
+            "y": 0,
+            "scroll": 0
+          },
+          {
+            "frame": 448,
+            "action": "key",
+            "key": 81,
+            "down": true
+          },
+          {
+            "frame": 449,
+            "action": "key",
+            "key": 81,
+            "down": false
+          },
+          {
+            "frame": 565,
+            "action": "camera",
+            "x": 600,
+            "y": 0,
+            "scroll": 0
+          },
+          {
+            "frame": 586,
+            "action": "key",
+            "key": 340,
+            "down": true
+          },
+          {
+            "frame": 586,
+            "action": "key",
+            "key": 87,
+            "down": true
+          },
+          {
+            "frame": 682,
+            "action": "key",
+            "key": 87,
+            "down": false
+          },
+          {
+            "frame": 683,
+            "action": "key",
+            "key": 340,
+            "down": false
+          }
+        ]
+      },
+      "outputs": {
+        "portfolio/images/gameplay/workshop_1920x1080.png": {
+          "frame": 103,
+          "sha256": "86a8aa3d9619003f3d8a4607e50510b457c7c8a25e52e9f07be947c8585a11c3"
+        }
+      }
+    },
+    "final-loading-bay-frames": {
+      "scene": "loading-bay",
+      "sceneHashes": {
+        "loading-bay.azureproject": "5b3640212f5a5541ea2b14bafb570cedffc080920818ad40c375d200648ba5ba",
+        "assets/loading-bay.azurelevel": "055541d394ecba699ec191879cf600318cc9ea110c00719986001a4b5d721817",
+        "assets/manny.glb": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "assets/manny.json": "20a58f2c413b791d6754a4e1a74102659eb4896dbe2390bea69fae44873780a2",
+        "assets/turn.lua": "ed27ea8cce4ac45b1480c460734348b753b443837263b5643a59af995acb7f34"
+      },
+      "runtimeHash": "b25b9b471be2b7dc1e9f8365d9860cf8021de17ee98342273be0e728f541c26f",
+      "runtime": "AzurePlayer.exe",
+      "captureManifestHash": "b52dd00be0fe683885e205b5d98fdd47a1475ea5537e8d788f9567dc36d12ce7",
+      "captureParameters": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "capturedFrames": 490,
+        "renderedFrames": 490,
+        "diagnosticView": "beauty"
+      },
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "input": {
+        "schemaVersion": 1,
+        "actions": [
+          {
+            "frame": 30,
+            "action": "key",
+            "key": 87,
+            "down": true
+          },
+          {
+            "frame": 62,
+            "action": "key",
+            "key": 340,
+            "down": true
+          },
+          {
+            "frame": 116,
+            "action": "key",
+            "key": 87,
+            "down": false
+          },
+          {
+            "frame": 118,
+            "action": "key",
+            "key": 340,
+            "down": false
+          },
+          {
+            "frame": 154,
+            "action": "key",
+            "key": 32,
+            "down": true
+          },
+          {
+            "frame": 156,
+            "action": "key",
+            "key": 32,
+            "down": false
+          },
+          {
+            "frame": 232,
+            "action": "key",
+            "key": 81,
+            "down": true
+          },
+          {
+            "frame": 234,
+            "action": "key",
+            "key": 81,
+            "down": false
+          },
+          {
+            "frame": 352,
+            "action": "key",
+            "key": 69,
+            "down": true
+          },
+          {
+            "frame": 354,
+            "action": "key",
+            "key": 69,
+            "down": false
+          }
+        ]
+      },
+      "outputs": {
+        "portfolio/images/gameplay/loading_bay_1920x1080.png": {
+          "frame": 339,
+          "sha256": "9cff50e4607b4ab3ed07522d06d4ab6f9882a7c3dc688ad57fe19e5861b71d06"
+        }
+      }
+    }
+  },
+  "verification": {
+    "releaseRegression": {
+      "tests": 33,
+      "failed": 0,
+      "skipped": 0,
+      "testsuiteSha256": "9a90057289efbe547da1028f75bc9d90530c0e3d57e1477f1211dfe92f34c90f",
+      "cases": [
+        "AzureTools.PlatformerLongRunRules",
+        "AzureAssets.GltfAnimation",
+        "AzureEngine.PosePostProcess",
+        "AzureEngine.AnimationGraph",
+        "AzureEngine.ThirdPerson",
+        "AzureTools.ThirdPersonCameraTrajectory",
+        "AzureEngine.Locomotion",
+        "AzureEngine.PlayableQuest",
+        "AzureEngine.LocomotionBlend",
+        "AzureRender.AnimationPose",
+        "AzureRender.AnimationCurve",
+        "AzureEngine.PublicGait",
+        "AzureEngine.LocomotionPlayer",
+        "AzureEngine.LocomotionBlendGpu",
+        "AzureEngine.AnimationRetarget",
+        "AzureEngine.AnimationReplayChecks",
+        "AzureEngine.PlayableDeliveryRules",
+        "AzureEngine.IndependentAnimationGpu",
+        "AzureEngine.ThirdPersonPlayer",
+        "AzureEngine.PlayablePlayer",
+        "AzureEngine.EditorPlayable",
+        "AzureEngine.Project",
+        "AzureGame.PlatformerPhysics",
+        "AzureGame.PlatformerFlow",
+        "AzureGame.PlatformerPhase4",
+        "AzureGame.PlatformerPhase9",
+        "AzureGame.PlatformerCompletion",
+        "AzureEngine.LiveGameState",
+        "AzureGame.GameSequence",
+        "AzureGame.ExplorationDesign",
+        "AzureGame.ExplorationCompletion",
+        "AzureEditor.AnimationAuthoring",
+        "AzureEngine.AnimationContinuity"
+      ]
+    },
+    "packageRules": {
+      "tests": 27,
+      "failed": 0,
+      "logSha256": "6bc8d48bf709c3bdbcee5b3a5be2be624abb43e8f8d7083b9a24cf469ed8a6b2"
+    },
+    "ozzExportAndReread": {
+      "clips": 24,
+      "logSha256": "6a64172662758abe7a8a5b2bb3763e40a6f7c5e83301795720340df2b41bbc22"
+    },
+    "skyStepsPackage": {
+      "files": 1409,
+      "manifestSha256": "9c4e34543552e144b04ff5397f12c073c7ce4023dfc43075168f0e4e888c5a9f",
+      "playerSha256": "54b978cce5978d5416aa592f3731b4d6c21aa3b4a4390505c15ac9f557246298",
+      "meshSha256": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+      "course": {
+        "passed": true,
+        "mandatoryJumps": 7,
+        "coins": 8,
+        "optionalCoins": 2,
+        "audioStarts": 27,
+        "fallRecovery": true,
+        "checkpoint": true,
+        "movingPlatforms": true,
+        "restart": true,
+        "released": true,
+        "completionSeconds": 30.933333333333334,
+        "frames": 620
+      },
+      "courseReportSha256": "774ce66b8c3b649fc5b1bd3e6a3a59bef36215683a63c94a9da834a51e404d1d",
+      "relocatedRuntimeSha256": "a98090f8d63e559cd09b752c596f35720bdb404a2fcf53bb989ae8ea8a27cca4"
+    },
+    "frameComparison": {
+      "frameIndex": 1,
+      "width": 1920,
+      "height": 1080,
+      "contexts": [
+        "development",
+        "package",
+        "relocatedPackage",
+        "localDelivery"
+      ],
+      "pngSha256": "679ad625d9623739ac8b12cebc4ab244e9957d679c89d2521de782a7dc7de1bf"
+    },
+    "transition": {
+      "waitLevel": {
+        "frame": 1337,
+        "action": "wait-level",
+        "reference": "assets:/platformer/platformer.azurelevel",
+        "timeoutFrames": 900
+      },
+      "inputSha256": "e771116d5c295428bb98feb8c87be4bef6a2ccfc33f71ee3c7bdccc48f8a7dfa",
+      "development": {
+        "passed": true,
+        "explorationCompleted": true,
+        "platformerCompleted": true,
+        "successorTransition": true,
+        "courseCoins": 8,
+        "released": true,
+        "frames": 2758,
+        "replayDelayedFrames": 30,
+        "summarySha256": "5d69d6abf260c240f50c22285eb439f693c2748f7c0683f9b824fabab05f2d29"
+      },
+      "localDelivery": {
+        "passed": true,
+        "explorationCompleted": true,
+        "platformerCompleted": true,
+        "successorTransition": true,
+        "courseCoins": 8,
+        "released": true,
+        "frames": 2758,
+        "replayDelayedFrames": 60,
+        "summarySha256": "d74515ded11e09bfdbfde580c4eb6252bf2719f6e9f1c938563eb01435fa1b8f"
+      }
+    },
+    "courtyardControllers": {
+      "coreclr": {
+        "routeFrames": 100,
+        "animationFrames": 200,
+        "activeScripts": 1,
+        "scriptErrors": 0,
+        "presentationErrors": 0,
+        "heroTranslation": [
+          4.338916725910025e-10,
+          0.0,
+          -2.5858066082000732
+        ],
+        "runtimeSha256": "7431970415be6b73bf11fbc526f6ad2227b175c7337220b1d6ee60d6bb496142"
+      },
+      "nativeaot": {
+        "routeFrames": 100,
+        "animationFrames": 200,
+        "activeScripts": 1,
+        "scriptErrors": 0,
+        "presentationErrors": 0,
+        "heroTranslation": [
+          4.338916725910025e-10,
+          0.0,
+          -2.5858066082000732
+        ],
+        "runtimeSha256": "db6d2eb6e86d87a91ce4da870324b19a302bf477d7f1f1b97a0fe745d2f4a9f3"
+      }
+    },
+    "localDelivery": {
+      "verificationSha256": "008f63efb265716e5aa6b0bae5382558359688478496313dad70577f1a7f67ff",
+      "sampleShortcuts": 3,
+      "mainShortcuts": 9,
+      "workshopFrames": 766,
+      "loadingBayFrames": 490
+    },
+    "retested": [
+      {
+        "check": "AzureEditor.AnimationAuthoring",
+        "initialLogSha256": "f54c54c95057e33265d8c3b1f2a98f6b23af775ed22d124a812b5709d1704c76",
+        "resolution": "Isolate the reference rig from the imported local project.",
+        "retest": "passed"
+      },
+      {
+        "check": "Delivery archive links",
+        "initialLogSha256": "25774c80688b4012e3f7379138d227bcfb2b8e5806530d91727d30c01a1bec7c",
+        "resolution": "Keep the original media and relative references together in the archive.",
+        "retest": "passed"
+      },
+      {
+        "check": "Packaged course planner",
+        "initialLogSha256": "625cf4cff4b3e824888a2198cd0c6936b89168da93d96e6f79e8a201f47fe62f",
+        "resolution": "Read the shipped platform design from the package resource root.",
+        "retest": "passed"
+      },
+      {
+        "check": "CoreCLR 9.0.21",
+        "initialLogSha256": "76eeb7c2531035ff2feeb4789f5544bdff080c1dcfe7b0d787d9eab7ded89b25",
+        "resolution": "Run the managed sample with an isolated .NET 9.0.22 runtime.",
+        "retest": "passed"
+      }
+    ]
+  }
+}

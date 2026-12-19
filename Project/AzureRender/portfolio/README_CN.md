@@ -1,45 +1,37 @@
-# AzureRender 公开视觉证据
+# AzureRender 实机画面
 
-本目录保存公开图片、捕获来源和 SHA-256 清单。精选图用于 README 与文档站。完整帧序列保存在本机生成目录。
+[引擎总览](https://azuredusk.work/projects/azurerender)展示从编辑器进入游戏的过程。[制作记录](https://azuredusk.work/blog/azurerender-workflow)记录了用同一条输入检查角色移动的方法。
 
-## 目录与来源
+![Manny 站在 Sky Steps 的起点](../docs/media/platformer-course.webp)
 
-| 目录 | 内容 |
+起点正前方是第一枚金币。沿主路跳过七处间隔，可以捡到八枚金币。另两枚放在支路上。走进蓝色终点门就能通关。
+
+## 画面索引
+
+| 场景 | 观察重点 |
 | --- | --- |
-| `images/editor/` | 编辑器工作区 |
-| `images/gameplay/` | 机器人侧面行走与探索关卡 |
-| `images/character/` | 公开角色全身与近景 |
-| `images/blackhole/` | 黑洞渲染 |
-| `evidence/` | 角色与黑洞捕获摘要 |
-| `portfolio_manifest.json` | 图片尺寸、字节数、来源与哈希 |
+| [编辑器](images/editor/editor_workspace_1920x1080.png) | 选中主角，查看变换、碰撞轮廓和资源列表 |
+| [探索关](images/gameplay/exploration_1920x1080.png) | 白色主角与蓝色向导的位置，以及左上角的任务提示 |
+| [庭院](images/gameplay/courtyard_1920x1080.png) | 跟随镜头、台阶和近墙空间 |
+| [游乐场](images/gameplay/workshop_1920x1080.png) · [侧面步态](images/gameplay/manny_walk_side_1920x1080.png) | 台阶高度、手脚摆动与脚底落点 |
+| [装卸区](images/gameplay/loading_bay_1920x1080.png) | 绕过立柱、推箱和站定转身 |
+| [终末地全身](images/character/character_endfield_public_fullbody_v1_1280x720.png) · [近景](images/character/character_endfield_public_closeup_v1_1280x720.png) | 角色材质和面部光影 |
+| [黑洞](images/blackhole/blackhole_temporal_beauty_v1_1280x720.png) | 吸积盘与引力透镜 |
 
-工作区、动作和探索图由 Release 构建捕获。设备为 RTX 4060 Laptop，尺寸为 1920×1080。每张图记录源码、运行文件、场景、输入与捕获参数。
+## 采集与复核
 
-公开图片使用项目公开资源。私有角色、授权动画与派生媒体保存在本机范围。图片路径包含场景、视角或用途及分辨率。哈希清单核验文件身份。
+教程图使用无损 WebP。清单中的 `sourcePngSha256` 对应原始帧，`rgbaSha256` 对应解码后按行排列的 8 位 RGBA 像素。
 
-## 图片索引
+Sky Steps 起点的第 2 帧可以用来核对游戏包。开发版、独立游戏包、移到含中文和空格的目录后的游戏包，以及本机交付版输出了逐字节相同的 PNG。四次截图的 SHA-256 都以 `679ad625d9623739` 开头。
 
-- `editor_workspace_1920x1080.png` 展示菜单、工具栏与停靠面板。
-- `robot_walk_side_1920x1080.png` 展示公开机器人的侧面行走姿态。
-- `exploration_1920x1080.png` 展示公开关卡与任务界面。
-- `character_endfield_public_fullbody_v1_1280x720.png` 展示全身视角。
-- `character_endfield_public_closeup_v1_1280x720.png` 展示近景视角。
-- `blackhole_temporal_beauty_v1_1280x720.png` 展示黑洞渲染。
+跨关检查从探索关起步。两次回放使用同一份键盘输入，在第 1,337 帧等新关卡接管输入。开发版多等了 30 帧，交付版多等了 60 帧。两次都走完了 2,758 帧的路线，在 Sky Steps 捡到八枚金币并通过终点门。等待时长取决于当次加载进度。
 
-探索路线图位于 `docs/media/exploration-environment.png`。
-平台关卡图位于 `docs/media/platformer-course.png`。
-两张图使用公开的程序化资源。
-来源、尺寸与哈希由图片清单记录。
+编辑器和第三人称场景使用 RTX 4060 Laptop，以 1920 × 1080 采集。角色来自 Epic Games 的 [UE5 第三人称模板](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/third-person-template-in-unreal-engine)。此目录仅保存公开展示的画面和采集记录。模型、纹理与动画源文件保留在本机。
 
-## 验证与阅读
-
-在工程目录执行图片与证据清单验证。
+[图片清单](portfolio_manifest.json)记录每张图片的尺寸和 SHA-256。[Manny 采集记录](evidence/gameplay/manny.json)包含本机导入版本、播放器和关卡摘要、回放输入、选帧序号与通关结果。序号从零开始。`sourceHash` 为导入工具各文件路径与摘要按路径排序、编码为紧凑 JSON 后的 SHA-256。每个场景另记当次可执行文件的摘要。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/verify_portfolio.ps1
 ```
 
-完整交付结果见[P2 验收](../docs/acceptance/p2/2026-10-05.md)。关卡制作见[使用教程](../docs/tutorials/editor-first-game.md)。渲染说明见[架构文档](../docs/architecture.md)。
-
-产品化交付与人工范围见[P5 验收](../docs/acceptance/p5/2026-10-10.md)。
-探索环境与跳跃流程分别见 G15 和 G16 的证据。
+[资源导入与回放](../projects/Core3CShowcase/README.md) · [从空关卡制作游戏](../docs/tutorials/editor-first-game.md) · [渲染架构](../docs/architecture.md) · [早期验收](../docs/acceptance/p2/2026-10-05.md)

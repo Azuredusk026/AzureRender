@@ -3,6 +3,7 @@
 `AzureExploration` 演示如何把项目策略接到共享角色与交互机制上。
 模块入口为 [ExplorationModule.cpp](ExplorationModule.cpp)。
 运行数据来自[探索项目](../../assets_public/exploration/project.azureproject)。
+完成[本机角色导入](../../projects/Core3CShowcase/README.md#本机资源)后，主角和蓝色向导都使用 Manny。通关后按 E 进入 Sky Steps。
 可玩模板位于[公共模板目录](../../assets_public/gameplay/project.azureproject)。
 
 ## 生命周期

@@ -1,13 +1,15 @@
 # 第三人称探索关卡
 
 > 文档类型：使用指南与接口参考
-> 适用范围：公开项目与本机动画主角项目
+> 适用于 Windows 编辑器与独立 Player
 
 ## 启动与操作
 
-公开项目位于 `assets_public/exploration/`。关卡使用四个动画角色和自制实体资源。玩家向起点的引导角色领取任务，收集三个物件。随后开启门，进入室内目标区完成探索。
+从 `assets_public/exploration/project.azureproject` 启动关卡。主角是 UE5 第三人称模板里的 Manny。走到右侧的蓝色向导身边，按 E 领取任务。收齐三件遗物后开启大门，进入室内目标区。
 
-在工程根目录启动 Player：
+![Manny 与起点右侧的蓝色向导](../media/exploration.webp)
+
+首次运行先[导入本机角色](../../projects/Core3CShowcase/README.md#本机资源)，再在引擎目录启动 Player。
 
 ```powershell
 build/ninja-msvc-release/AzurePlayer.exe --project assets_public/exploration/project.azureproject
@@ -32,14 +34,13 @@ build/ninja-msvc-release/AzurePlayer.exe --project assets_public/exploration/pro
 
 ## 创建本机项目
 
-创建工具接收经过动画准入的 glTF 或 GLB。指定模型须包含 idle 和 walk 两个片段。工具复制模型、公共配角、规则和许可文本。
+完成导入后，创建工具从本机示例复制完整关卡，分配新的工程标识。主角和向导使用同一套骨架，主角有八个片段，向导只保留待机动作。
 
 ```powershell
-python tools/create_playable_project.py --output build/my-exploration
-python tools/create_playable_project.py --output build/local-exploration --character "$env:AZURE_CHARACTER_ASSET"
+python -B tools/create_playable_project.py --output "D:/Games/My Exploration"
 ```
 
-主角路径通过本机环境变量提供。私有主角与派生图像保存在忽略目录。公开项目采用 CC0 素材，项目内附 `CHARACTER-LICENSE.txt`。
+本机资源的来源和导入步骤见[人形与场地](humanoid-assets.md)。`--character` 是独立的兼容性测试入口，接受带 `idle` 和 `walk` 的 glTF 或 GLB。
 
 ## 组件与实体
 
@@ -89,7 +90,7 @@ python tools/test_playable_player.py --executable build/ninja-msvc-release/Azure
 python tools/test_runtime_spawn_gpu.py --executable build/ninja-msvc-release/AzurePlayer.exe --output build/spawn-qa
 ```
 
-路线报告保存逐帧任务、对象、交互、相机遮挡和关卡版本。工具使用生产输入，检查完成时间、两次重开、界面绘制和退出释放。私有主角验收通过同一工具的 `--character` 参数运行。
+路线报告保存逐帧任务、对象、交互、相机遮挡和关卡版本。工具使用生产输入，检查完成时间、两次重开、界面绘制和退出释放。Manny 的整关回放见[采集记录](../../portfolio/evidence/gameplay/manny.json)。
 
 ## 后续关卡
 

@@ -6,7 +6,10 @@
 
 ## 启动与操作
 
-独立项目位于 `assets_public/platformer/`。
+[导入本机 Manny](../../projects/Core3CShowcase/README.md#本机资源)后，从 `assets_public/platformer/project.azureproject` 启动。站在起点就能看到第一枚金币和远处的终点门。
+
+![Manny 站在 Sky Steps 的起点](../media/platformer-course.webp)
+
 探索通关后按 E 进入平台关卡。
 探索完成时按 R 可重新开始探索。
 平台中的 R 与重开按钮重新开始平台关卡。
@@ -102,5 +105,5 @@ Blender 参数使用本机安装路径。
 
 胜负、金币数量和重生规则属于项目脚本。
 场景切换经关卡会话提交并释放资源。
-公开素材、脚本与合成音效采用 CC0 协议。
+关卡自制的场景素材、脚本与合成音效采用 CC0 协议。Manny 来自 Epic Games 的第三人称模板。
 参考实现与边界见[物理制作](physics-authoring.md)。

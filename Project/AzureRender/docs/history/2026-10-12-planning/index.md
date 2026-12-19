@@ -32,7 +32,7 @@ AzureRender 提供原生 Vulkan 渲染核心、Windows 编辑器与独立 Player
 
 首次使用请阅读[构建与使用](../../getting-started.md)。制作关卡请阅读[从空关卡制作并发布游戏](../../tutorials/editor-first-game.md)。运行和交付见[探索关卡](../../runtime/exploration-gameplay.md)与[游戏发布](../../runtime/game-publishing.md)。
 
-![编辑器工作区与公开探索关卡](../../media/editor-workspace.png)
+![编辑器工作区与公开探索关卡](../../media/editor-workspace.webp)
 
 公开场景由 Release 构建捕获。设备为 RTX 4060 Laptop，分辨率为 1920×1080。编辑器与探索场景采用 100 实体负载。
 
@@ -64,11 +64,11 @@ Lua 为默认后端，托管后端通过可选模块接入。
 
 ## 公开探索项目
 
-![机器人侧面行走](../../media/robot-walk-side.png)
+![Manny 侧面行走](../../media/manny-walk-side.webp)
 
 公开机器人按角色速度驱动语义动画。WASD 控制方向，Shift 加速。
 
-![探索关卡与任务界面](../../media/exploration.png)
+![探索关卡与任务界面](../../media/exploration.webp)
 
 探索关卡包含交互、收集、门、检查点和终点。运行入口见[探索关卡说明](../../runtime/exploration-gameplay.md)。
 

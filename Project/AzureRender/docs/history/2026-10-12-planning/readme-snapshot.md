@@ -154,7 +154,7 @@ Lua 为默认后端，CoreCLR 与 NativeAOT 为可选原型。
 
 AzureRender 使用 C++17 与原生 Vulkan 实现渲染核心。引擎提供 Windows 编辑器、独立 Player、资产管线和第三人称玩法。公开探索项目贯通制作、运行与游戏发布。
 
-![编辑器工作区与公开探索关卡](../../media/editor-workspace.png)
+![编辑器工作区与公开探索关卡](../../media/editor-workspace.webp)
 
 公开场景由 Release 构建捕获。设备为 RTX 4060 Laptop，分辨率为 1920×1080。编辑器与探索场景采用 100 实体负载。
 
@@ -165,9 +165,9 @@ AzureRender 使用 C++17 与原生 Vulkan 实现渲染核心。引擎提供 Wind
 平台关卡依据角色实测轨迹布置连续跳跃。
 以下运行画面均使用公开程序化资源。
 
-![探索道路与环境](../../media/exploration-environment.png)
+![探索道路与环境](../../media/exploration.webp)
 
-![平台路线与金币](../../media/platformer-course.png)
+![平台路线与金币](../../media/platformer-course.webp)
 
 ## 使用入口
 
@@ -256,11 +256,11 @@ GPU 验收串行执行。发布门禁覆盖真实游戏包、移动安装树、�
 
 ## 公开游戏画面
 
-![机器人侧面行走](../../media/robot-walk-side.png)
+![Manny 侧面行走](../../media/manny-walk-side.webp)
 
 侧面视角展示公开机器人的行走姿态。输入事件、角色场景和捕获帧进入展示清单。
 
-![探索道路、地标与环境](../../media/exploration-environment.png)
+![探索道路、地标与环境](../../media/exploration.webp)
 
 探索场景展示主角、同伴、关卡与任务界面。图片来源见展示清单（仓库文件 `portfolio/portfolio_manifest.json`）。
 

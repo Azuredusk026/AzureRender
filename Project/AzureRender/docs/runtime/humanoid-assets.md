@@ -1,21 +1,12 @@
 # 人形与米尺场地资产
 
-## 选型与用途
+## 示例角色
 
-信使采用 Quaternius 的[通用人形基模](https://quaternius.com/packs/universalbasecharacters.html)。
-衣装选自[模块化服装](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html)。
-移动与跳跃选自[动作库一](https://quaternius.itch.io/universal-animation-library)。
-转身选自[动作库二](https://quaternius.itch.io/universal-animation-library-2)。
+编辑器、探索关、Sky Steps、庭院和第三人称游乐场使用 Epic Games 的 [UE5 第三人称模板](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/third-person-template-in-unreal-engine)。白色主角是 Manny。向导使用相同的网格和骨架，以蓝色材质区分身份。
 
-四个资源包分别采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
-制作方可修改网格、重定向动作并随工程分发成品。
-应用负责选择模型、动作与弹簧参数。
-工具负责生成蒙皮、材质、骨骼路径和来源清单。
+![Manny 侧面行走](../media/manny-walk-side.webp)
 
-头颈、眉眼与发髻来自女性标准人形。
-服装由护肩、外套、护腕、腰带、长裤和靴子组成。
-制作工具重新配色，并生成围巾、五束马尾和两片衣摆。
-网格来源和许可见[镜像清单](https://github.com/marginsystems/the-lost-storm/blob/3b798dd4e01ceb52b740c22d04159b9099a36f50/ASSETS.md#L88-L93)。
+[本机导入步骤](../../projects/Core3CShowcase/README.md#本机资源)涵盖模板目录、命令和五个场景入口。导入过程在独立工程中执行，模型、纹理和动作文件保留在本机。
 
 ## 人形重映射契约
 
@@ -35,59 +26,24 @@
 
 ## 生成与校验
 
-在 `Project/AzureRender` 目录执行下列命令。
-验证环境使用 Python 3.11.9、NumPy 2.4.6 和 Pillow 13.0.0。
-解码器使用 Node.js 24.22.2。
-首次生成需要访问 GitHub 和 npm。
+[导出脚本](../../tools/mannequin/export_ue.py)在临时 UE 工程里把每个动画的预览网格设为 `SKM_Manny_Simple`。这样导出的关节顺序、绑定姿态和片段都对应 Manny。
 
-```powershell
-$run = python -B tools/artifact_cleanup.py --new-run humanoid-showcase --planned-bytes 157286400
-python -B tools/humanoid_showcase/build.py $run --solid-sole
-python -B tools/humanoid_showcase/verify.py (Join-Path $run solid)
-```
+[转换器](../../tools/mannequin/bake.py)读入 48,705 个顶点、89 个蒙皮关节和两组材质。每个顶点保留权重最大的四个关节，权重之和归一到 1。两组材质各有一张底色图和一张组合纹理。UE 的金属度、粗糙度、遮蔽通道按 glTF 约定重排为遮蔽、粗糙度、金属度。
 
-[生成器](../../tools/humanoid_showcase/build.py)读取提交 `a13247003fc836811279f461ac389dd996d5c21e`。
-该提交的 `Core3CShowcase` 提供骨架、动作和脚部配置。
-[输入清单](../../tools/humanoid_showcase/sources.py)固定了各网格和解码器的摘要。
-摘要不符时停止生成，并报告输入路径。
-
-解码器取自 [meshoptimizer 0.24.0](https://www.npmjs.com/package/meshoptimizer/v/0.24.0)。
-运行目录保留其 MIT 许可和临时解码数据。
-成品包含解压后的网格和内嵌纹理。
-生成目录中的 `ASSET-SOURCES.json` 记录来源和成品摘要。
-
-使用 `--solid-sole` 时，成品写入 `solid/`。
-硬底靴由踝骨和趾骨共同驱动，鞋帮逐渐恢复腿部权重。
-使用默认参数时，工具保留原鞋帮权重，成品写入 `out/`。
-两套资产可用于验证脚底采样范围。
+[工程映射](../../projects/Core3CShowcase/rig.json)固定了 15 个必需部位的关节路径。导入时按骨架生成映射并逐项核对。足底和脚跟的采样点从绑定姿态转换到脚踝局部空间。[动画图](../../projects/Core3CShowcase/assets/manny.json)保存脚部接触相位、0.32 米探测距离和 0.28 米最大修正量。
 
 ## 接入约定
 
-`assets/courier.glb` 以米为单位，Y 轴向上，Z 轴朝前。
-角色控制器负责水平位移和跳跃高度。
-模型按站立、行走、奔跑、起跳、腾空、落地、左转、右转排列片段。
-片段索引依次为 0 至 7。
+Player 以米为单位，Y 轴向上。角色控制器计算水平位移和跳跃高度。主角引用 `assets:/manny.glb` 和 `assets:/manny.json`，向导引用 `assets:/manny-guide.glb` 和 `assets:/idle.json`。
 
-工程引用模型后，将 `rig.json` 中的 `springBones` 与 `footPlant` 写入动画图。
-`clips` 对应动画图的 `states`，`locomotion` 提供步速与周期。
-`bones` 列出 22 个标准部位的完整节点路径。
-角色包含 65 根主体骨骼和 13 根附属骨骼。
+| 编号 | 动作 | 采样方式 |
+| --- | --- | --- |
+| 0 | 待机 | 独立循环 |
+| 1、2 | 行走、跑步 | 分别从两个步行周期、三个跑步周期中按相位取样。对齐左脚触地时刻，周期为 0.96 秒和 0.65 秒 |
+| 3、4、5 | 起跳、腾空、落地 | 由运动阶段切换，腾空片段循环 |
+| 6、7 | 左转、右转 | 从步行片段调整节奏，项目脚本同步更新朝向 |
 
-| 部位 | 锚点 | 段数 | 刚度 | 阻尼 | 惯性 | 半径 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 马尾 | `Head` | 4 | 75 | 13 | 0.57 | 42 毫米 |
-| 左衣摆 | `pelvis` | 3 | 110 | 17 | 0.34 | 25 毫米 |
-| 右衣摆 | `pelvis` | 3 | 110 | 17 | 0.34 | 25 毫米 |
-
-头部和背部的两个胶囊体约束马尾。
-骨盆和双腿的三个胶囊体约束衣摆。
-瞬移重置距离为 0.72 米。
-附属骨骼的局部重力向量为 `[0, -2.6, -0.85]`。
-
-脚部逆向运动学使用大腿、小腿、踝骨和趾骨。
-脚底采样要求踝骨与趾骨的合计权重至少为 0.57。
-采样高度带为 35 毫米，地面探测距离为 0.32 米。
-单次校正上限为 0.28 米。
+[步态回放](../../projects/Core3CShowcase/README.md#验收回放)分别覆盖台阶路线和装卸区。
 
 ## 场地尺寸与采样
 
@@ -96,8 +52,7 @@ python -B tools/humanoid_showcase/verify.py (Join-Path $run solid)
 默认顶面覆盖 14 米乘 27 米，主格边长一米。
 相邻刻度间隔十厘米。
 默认缩放为 `[7, 0.19, 13.5]`。
-其他尺寸使用 `--size 8 0.2 24` 一类参数指定三轴全长。
-此例对应的节点缩放为 `[4, 0.1, 12]`。
+例如 8 米宽、0.2 米厚、24 米长的平台对应节点缩放 `[4, 0.1, 12]`。
 
 每面按物理长度展开纹理，每米重复一次。
 内嵌贴图边长为 512 像素。
@@ -106,11 +61,6 @@ python -B tools/humanoid_showcase/verify.py (Join-Path $run solid)
 
 ## 验证范围
 
-[校验工具](../../tools/humanoid_showcase/verify.py)检查文件摘要、骨架和蒙皮权重。
-工具逐通道对照八个片段的关键帧，覆盖 341 个采样时刻。
-工具还会验证六个箱面的纹理尺寸和缩小过滤方式。
+[校验工具](../../tools/mannequin/test_mannequin.py)核对关节索引、蒙皮权重、逆绑定矩阵、材质、关键帧时间、旋转四元数和循环端点。它还遍历本机示例的关卡和预制件，检查主角与向导的模型引用。给出 `--reports` 时会继续检查两段回放的动作覆盖、跳跃、落地和推箱距离。
 
-模型含 19,840 个顶点和 20,936 个三角形。
-按绑定姿势计算，每只硬底靴有 98 个脚底采样点。
-默认权重下每只靴子有 74 个采样点。
-实际接地误差与附属骨骼动态表现以工程回放为准。
+[实机记录](../../portfolio/evidence/gameplay/manny.json)保留本机 UE 版本、输入摘要、播放器摘要和每张图对应的帧号。
