@@ -79,17 +79,30 @@ def run(executable, output, workflow):
         event('click', target='settings.category.2')
         frames()
         event('click', target='settings.search')
-        event('text', text='diagnostics.verbose')
+        event('text', text='diagnostics.verbose,render.qualityTier')
         frames()
         event('click', target='setting.diagnostics.verbose')
         wait('setting.diagnostics.verbose', True)
         assert call('query', name='setting.source.diagnostics.verbose') == 'console'
+        tier = 1 if workflow == 'exploration' else 0
+        project_settings = project / 'config/engine-settings.json'
+        wait('setting.render.qualityTier', -1)
+        event('click', target='settings.category');frames()
+        event('click', target='settings.category.1');frames()
+        event('click', target='setting.render.qualityTier');frames()
+        event('click', target=f'setting.render.qualityTier.{tier}');frames()
+        wait('setting.render.qualityTier', -1)
+        event('click', target='settings.save');frames()
+        staged = json.loads(project_settings.read_text(encoding='utf-8'))['values']
+        assert staged['render.qualityTier'] == tier
+        assert not {'render.msaaSamples', 'render.mainLightShadowQuality', 'render.antiAliasing'} & staged.keys()
+        assert call('query', name='setting.render.qualityTier') == -1
         event('click', target='settings.category');frames()
         event('click', target='settings.category.0');frames()
         event('click', target='settings.save')
         frames()
         saved = json.loads(user.read_text(encoding='utf-8'))
-        assert saved['values']['editor.scale'] == 1.0
+        assert saved['values']['editor.scale'] == 1.0 and 'render.qualityTier' not in saved['values']
         assert saved['values']['render.exposure'] == .5, 'Temporary override leaked into user preferences'
         assert call('query', name='document.version') == original, 'Settings changed project content'
         call('screenshot', label='u4-settings-' + workflow)
@@ -124,7 +137,13 @@ def run(executable, output, workflow):
     restored = json.loads(reopened.read_text(encoding='utf-8'))['editorWorkspace']
     assert restored['panels']['settings']['open'] and restored['settings']['render.exposure']['value'] == .5
     assert restored['settings']['render.exposure']['source'] == 'user-file'
-    return dict(workflow=workflow, operations=len(evidence), realCheckbox=True, sources=True,
+    registry = restored['settings']
+    assert registry['render.qualityTier']['value'] == tier and registry['render.qualityTier']['source'] == 'project'
+    assert registry['render.qualityTier']['restartChanged'] is False
+    for name, expected in {'render.antiAliasing': 4 if tier == 1 else 1, 'render.msaaSamples': 2,
+                           'render.mainLightShadowQuality': tier}.items():
+        assert registry[name]['value'] == expected and registry[name]['inherited'] is True, registry[name]
+    return dict(workflow=workflow, operations=len(evidence), realCheckbox=True, sources=True, projectTier=tier,
                 reset=True, invalidRejected=True, documentPreserved=True, persistence=True, reopen=True)
 
 

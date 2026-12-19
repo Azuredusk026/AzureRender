@@ -77,9 +77,34 @@ int main(int argc,char** argv){
         session.edit("tasks.cancel",{{"id",cancelled.value}});
         require(wait(cancelled.value.get<std::string>()).at("state")=="cancelled"&&context->documentContent()==beforeCancel,"Cancelled drop releases unpublished work");
         require(bool(session.edit("settings.set",{{"name","render.exposure"},{"value",1.25},{"source","project"}})),"Project settings use typed registry writes");
+        session.settings().start();
+        const auto activeTier = session.settings().get("render.qualityTier");
+        const auto activeAa = session.settings().get("render.antiAliasing");
+        const auto queueTier = [&](const nlohmann::json& value, const char* source) {
+            return bool(session.edit("settings.set", {{"name", "render.qualityTier"}, {"value", value},
+                {"source", source}, {"onRestart", true}}));
+        };
+        require(!queueTier(3, "project") && !queueTier(0, "user-file") && !queueTier(1, "console"),
+                "Reject invalid tiers and out-of-scope sources");
+        require(!session.edit("settings.set", {{"name", "render.qualityTier"}, {"value", 1}, {"source", "project"}}),
+                "Ordinary edits cannot replace startup pipelines");
+        require(queueTier(1, "project") && session.edit("settings.set", {{"name", "render.mainLightShadowQuality"},
+                {"value", 2}, {"source", "project"}, {"onRestart", true}}), "Stage balanced tier with high shadows");
         require(bool(session.edit("settings.project-save")),"Project settings have a production save operation");
+        require(session.settings().get("render.qualityTier") == activeTier &&
+                session.settings().get("render.antiAliasing") == activeAa, "Current resources stay in use");
         EditorSession settingsReopened(EditorContext::openProject(root/"project.azureproject"));
         require(settingsReopened.settings().get("render.exposure")==1.25,"Project settings survive reopening");
+        settingsReopened.settings().start();
+        require(settingsReopened.settings().get("render.qualityTier") == 1 &&
+                settingsReopened.settings().get("render.msaaSamples") == 2 &&
+                settingsReopened.settings().get("render.mainLightShadowQuality") == 2, "New session resolves the saved tier");
+        require(bool(settingsReopened.edit("settings.reset", {{"name", "render.mainLightShadowQuality"},
+                {"source", "project"}, {"onRestart", true}})), "Clear an authored startup override");
+        require(bool(settingsReopened.edit("settings.project-save")), "Save cleared shadow preference");
+        EditorSession inherited(EditorContext::openProject(root/"project.azureproject"));
+        require(inherited.settings().get("render.mainLightShadowQuality") == 1 &&
+                inherited.settings().get("render.qualityTier") == 1, "Shadow override follows tier after clearing it");
         require(!session.edit("settings.set",{{"name","editor.camera.flySpeed"},{"value",9.0},{"source","project"}}),"Personal camera preferences cannot leak into a project layer");
         std::cout<<"Real geometry, naming, colliders, hierarchy, rollback and reopen passed\n";
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';code=1;}

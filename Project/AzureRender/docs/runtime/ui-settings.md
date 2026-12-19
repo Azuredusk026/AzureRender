@@ -140,9 +140,20 @@ Player 使用同一基础注册表。
 `settings.reset` 清除指定来源。
 `settings.describe` 提供搜索与来源描述。
 
-编辑写入来源支持 `console` 和 `user-file`。
+编辑写入来源支持 `console`、`user-file` 和 `project`。
+项目层需要已打开的项目，键限于项目配置范围。
+可动态更新的设置在帧边界应用。
+[场景画质分级](render-quality.md)中的启动档位和启动单项采用独立的项目预览值。
+
+`settings.set` 和 `settings.reset` 在项目层接受 `onRestart: true`。
+注册表限于已启动、可持久化且属于预设的启动项。
+`settings.project-save` 仅保存项目层的显式设置。
+`restartProjectValue` 记录待保存的项目值，空值表示清除。
+`restartChanged` 比较当前项目值与进程启动时的项目值，保存成功后仍可为真。
+打开另一个项目时，项目层整体替换下次启动设置。
+校验失败时，当前设置与待保存选项均保持原值。
+
 设置操作拥有独立的会话副作用。
-操作结果标记为待帧边界应用。
 文档事务按其操作描述校验组合范围。
 
 Save user preferences 保存用户层。

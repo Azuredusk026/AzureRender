@@ -5,6 +5,8 @@
 #include "runtime/ProjectSettings.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <cstring>
+#include <initializer_list>
+#include <utility>
 namespace azurerender {
 void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
     if(!ImGui::Begin(ui::tr("设置###settings"),workspace_.open("settings"))){ImGui::End();return;}
@@ -40,14 +42,48 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
         const bool editor=field.key().rfind("editor.",0)==0;
         const bool ai=field.key().rfind("ai.",0)==0;
         if((workspace_.settingsCategory==0&&!editor)||(workspace_.settingsCategory==1&&!projectSetting(field.key()))||(workspace_.settingsCategory==3&&!ai)||(workspace_.settingsCategory==2&&(editor||ai||projectSetting(field.key()))))continue;
-        if(!settingsFilter_.PassFilter(field.key().c_str())&&!settingsFilter_.PassFilter(field.value().at("description").get_ref<const std::string&>().c_str()))continue;
+        const auto* description = ui::tr(field.value().at("description").get_ref<const std::string&>().c_str());
+        if (!settingsFilter_.PassFilter(field.key().c_str()) && !settingsFilter_.PassFilter(description)
+            && !settingsFilter_.PassFilter(field.value().at("description").get_ref<const std::string&>().c_str())) continue;
         ui::ScopedId id(field.key().c_str());const auto& d=field.value();auto value=d.at("pending");
-        ImGui::TextWrapped("%s",ui::tr(d.at("description").get<std::string>().c_str()));if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",field.key().c_str());
-        if(d.at("startupOnly").get<bool>())ImGui::TextDisabled(ui::tr("启动时生效"));
+        const bool restart = source == SettingSource::Project && d.value("projectRestart", false);
+        if (restart && !d.at("restartProjectValue").is_null()) value = d.at("restartProjectValue");
+        ImGui::TextWrapped("%s", description);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", field.key().c_str());
+        if (d.at("startupOnly").get<bool>()) {
+            const auto* hint = restart ? ui::tr("保存项目设置后重启生效") : ui::tr("启动时生效");
+            ImGui::TextDisabled("%s", hint);
+        }
+        if (field.key() == "render.qualityTier")
+            ImGui::TextWrapped("%s", ui::tr("单项设置优先，清除后跟随档位。"));
+        if (d.value("pendingInherited", false)) ImGui::TextDisabled("%s", ui::tr("由画质档位提供"));
         bool changed=false;
-        {ui::ScopedDisabled disabled(d.at("readOnly").get<bool>()||d.at("startupOnly").get<bool>());
+        {ui::ScopedDisabled disabled(d.at("readOnly").get<bool>() || (d.at("startupOnly").get<bool>() && !restart));
         ui::propertyRow(ui::tr("数值"),ui::UiMetrics::fromScale(dpi_),[&] {
-            if(field.key()=="editor.language"){
+            const auto choice = [&](std::initializer_list<std::pair<int, const char*>> choices) {
+                const int current = value.get<int>();
+                const char* selected = ui::tr("无效值");
+                for (const auto& [number, label] : choices) if (number == current) selected = label;
+                if (ImGui::BeginCombo("##value", selected)) {
+                    for (const auto& [number, label] : choices) {
+                        if (ImGui::Selectable(label, number == current)) {
+                            value = number;
+                            changed = true;
+                        }
+                        observeWidget("setting." + field.key() + "." + std::to_string(number));
+                        if (number == current) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+            };
+            if (field.key() == "render.qualityTier") {
+                choice({{-1, ui::tr("沿用项目配置")}, {0, ui::tr("低 · 边缘过滤")},
+                        {1, ui::tr("平衡 · 2× MSAA")}, {2, ui::tr("高 · 4× MSAA")}});
+            } else if (field.key() == "render.msaaSamples") {
+                choice({{2, "2× MSAA"}, {4, "4× MSAA"}});
+            } else if (field.key() == "render.mainLightShadowQuality") {
+                choice({{0, ui::tr("禁用主光阴影")}, {1, ui::tr("2048 · 两级联")}, {2, ui::tr("4096 · 四级联")}});
+            } else if(field.key()=="editor.language"){
                 int v=value.get<int>();const char* names[]={"简体中文","English"};
                 if(ImGui::BeginCombo("##value",names[v])){
                     for(int option=0;option<2;++option){if(ImGui::Selectable(names[option],option==v)){v=option;changed=true;}
@@ -75,11 +111,21 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
             else {std::array<char,1024> buffer{};const auto text=value.get<std::string>();std::memcpy(buffer.data(),text.data(),std::min(text.size(),buffer.size()-1));changed=ImGui::InputText("##value",buffer.data(),buffer.size());value=buffer.data();}
             observeWidget("setting."+field.key());
         });
-        if(changed){const auto result=session_->edit("settings.set",{{"name",field.key()},{"value",value},{"source",settingSourceName(source)}});settingDiagnostic_=result?std::string():session_->lastError();}
-        if(ui::button(ui::tr("清除本层设置"))){const auto result=session_->edit("settings.reset",{{"name",field.key()},{"source",settingSourceName(source)}});settingDiagnostic_=result?std::string():session_->lastError();}
+        if (changed) {
+            const auto result = session_->edit("settings.set", {{"name", field.key()}, {"value", value},
+                {"source", settingSourceName(source)}, {"onRestart", restart}});
+            settingDiagnostic_ = result ? std::string() : session_->lastError();
+        }
+        if (ui::button(ui::tr("清除本层设置"))) {
+            const auto result = session_->edit("settings.reset", {{"name", field.key()},
+                {"source", settingSourceName(source)}, {"onRestart", restart}});
+            settingDiagnostic_ = result ? std::string() : session_->lastError();
+        }
         observeWidget("setting.reset."+field.key());}
         const auto active=d.at("source").get<std::string>();
         ImGui::TextDisabled(ui::tr("当前来源：%s"),ui::tr(active.c_str()));
+        if (restart && d.value("restartChanged", false))
+            ImGui::TextDisabled(ui::tr("本次运行值：%s"), d.at("value").dump().c_str());
         observeWidget("setting.source."+field.key());
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",d.at("value").dump().c_str());
         ImGui::Separator();

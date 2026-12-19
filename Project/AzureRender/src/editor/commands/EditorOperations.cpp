@@ -274,7 +274,7 @@ EditRegistry editorOperations(EditorSession& session) {
         if(source=="project")return SettingSource::Project;
         throw EditRejection("Unsupported settings write source");
     };
-    registry.add({"settings.set",1,schema({{"name",text},{"value",Json::object()},{"source",text}},{"name","value"}),false,false,false},
+    registry.add({"settings.set",1,schema({{"name",text},{"value",Json::object()},{"source",text},{"onRestart",boolean}},{"name","value"}),false,false,false},
         [&session,settingSource](EditorContext&,const Json& a)->Json {
             const auto name=a.at("name").get<std::string>();
             if(settingSource(a)==SettingSource::Project&&(!session.context().isProject()||!projectSetting(name)))throw EditRejection("Setting belongs to editor preferences");
@@ -283,14 +283,25 @@ EditRegistry editorOperations(EditorSession& session) {
                 const auto descriptions=session.settings().describe();
                 for(const auto& entry:descriptions.items())if(entry.key().rfind("editor.shortcuts.",0)==0 && entry.key()!=name && entry.value().at("value")==value)throw EditRejection("Scene shortcut is already assigned");
             }
-            const auto result=session.settings().set(a.at("name").get<std::string>(),a.at("value"),settingSource(a));
+            const bool restart = a.value("onRestart", false);
+            if (restart && settingSource(a) != SettingSource::Project)
+                throw EditRejection("Startup presets require a project source");
+            const auto result = restart ? session.settings().stageProjectRestart(name, std::make_optional(a.at("value")))
+                                        : session.settings().set(name, a.at("value"), settingSource(a));
             if(!result.passed)throw EditRejection(result.diagnostic);
             if(name.rfind("render.features.",0)==0){session.settings().applyPending();session.assetReloadRequested_=true;}
             return {{"queued",true}};
         });
-    registry.add({"settings.reset",1,schema({{"name",text},{"source",text}},{"name"}),false,false,false},
+    registry.add({"settings.reset",1,schema({{"name",text},{"source",text},{"onRestart",boolean}},{"name"}),false,false,false},
         [&session,settingSource](EditorContext&,const Json& a)->Json {
-            const auto result=session.settings().reset(a.at("name").get<std::string>(),settingSource(a));
+            const auto name = a.at("name").get<std::string>();
+            const bool restart = a.value("onRestart", false);
+            if (settingSource(a) == SettingSource::Project && (!session.context().isProject() || !projectSetting(name)))
+                throw EditRejection("Setting belongs to editor preferences");
+            if (restart && settingSource(a) != SettingSource::Project)
+                throw EditRejection("Startup presets require a project source");
+            const auto result = restart ? session.settings().stageProjectRestart(name, std::nullopt)
+                                        : session.settings().reset(name, settingSource(a));
             if(!result.passed)throw EditRejection(result.diagnostic);
             if(a.at("name").get<std::string>().rfind("render.features.",0)==0){session.settings().applyPending();session.assetReloadRequested_=true;}
             return {{"queued",true}};
