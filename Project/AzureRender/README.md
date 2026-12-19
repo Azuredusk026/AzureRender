@@ -40,6 +40,8 @@
 [房间装配清单](docs/acceptance/npr-room/room-assembly.md)登记正式入口、私有绑定和窗景回放。
 [功能矩阵](docs/acceptance/npr-room/feature-matrix.md)登记源条目与对应的运行证据。
 [场景画质分级](docs/runtime/render-quality.md)列出启动档位、抗锯齿和主光阴影的独立设置。运行报告区分请求、实际样本数和回退原因。
+在编辑器的“项目设置”中搜索 `render.qualityTier`。保存后下次启动生效。
+[独立房间预览](docs/acceptance/npr-room/room-quality-tiers.md#本机画质预览)默认使用平衡档，内部采样比例可以在运行中调整。
 
 [玩家界面清单](docs/acceptance/npr-room/player-interfaces.md)登记房间入口、原版截屏及共用 Player 的交互回放。[房间设置](docs/acceptance/npr-room/graphics-interface.md)说明 Windows 齿轮入口、显示选项和装配条件。
 [二阶环境光资源](docs/runtime/irradiance-volumes.md)提供版本化网格与共享 GPU 求值。

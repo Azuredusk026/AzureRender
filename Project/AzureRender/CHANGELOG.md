@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 项目画质与独立预览
+
+- [项目画质](docs/runtime/render-quality.md)支持在编辑器中选择启动档位、覆盖单项和恢复继承。保存后的项目设置在重启时生效。
+- [房间预览](docs/acceptance/npr-room/room-quality-tiers.md#本机画质预览)使用独立的安装目录、管线缓存和项目档。默认选择平衡档，图形页支持运行中调整采样比例。
+
 ## 2026-12-20 第三人称示例与实机画面
 
 - 探索关、Sky Steps、庭院、游乐场和装卸区使用从本机 UE5 第三人称模板导入的 Manny。向导沿用同一套骨架和网格，身穿蓝色护甲。[本机导入步骤](projects/Core3CShowcase/README.md#本机资源)说明资源来源、生成目录和校验命令。
