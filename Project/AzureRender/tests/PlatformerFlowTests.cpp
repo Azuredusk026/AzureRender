@@ -17,7 +17,16 @@ int main(int argc,char** argv){try{
     scripts.setAudioHandler([&](auto entity){presentation.play(entity);++audioPlays[runtime.nodeId(entity)];});
     scripts.setLevelHandler([&](std::string value){requested=value;});
     game.setBeforeStep([&](double dt){scripts.update(dt);});game.setEventHandler([&](const auto& e){scripts.dispatch(e);});
-    const auto designPath=std::filesystem::path(argv[1]).parent_path()/"PLATFORMER-DESIGN.json";std::ifstream designFile(designPath);Json design;designFile>>design;
+    const auto directory = project.file.parent_path();
+    auto designPath = directory / "PLATFORMER-DESIGN.json";
+    if (!std::filesystem::exists(designPath) && directory.filename() == "game" &&
+        std::filesystem::is_regular_file(directory.parent_path() / "game-launch.json")) {
+        designPath = directory.parent_path() / "share/AzureRender/assets_public/platformer/PLATFORMER-DESIGN.json";
+    }
+    std::ifstream designFile(designPath);
+    require(static_cast<bool>(designFile), "Missing platformer design: " + designPath.u8string());
+    Json design;
+    designFile >> design;
     const int fps=15;unsigned frame=1;Json actions=Json::array(),landings=Json::array();std::map<int,bool> keys;
     const auto hero=[&]{return runtime.entity("hero");};
     const auto* settings=runtime.world().tryGet<game::Character>(hero());

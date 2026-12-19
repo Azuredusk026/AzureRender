@@ -48,6 +48,20 @@ def is_reparse(path):
     return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0) & 0x400)
 
 
+def project_content_root(directory, mount):
+    """Select the same complete mount as Project::load, without copying its parent cache."""
+    root = inside(directory, mount["path"])
+    if "localPath" in mount:
+        local = inside(directory, mount["localPath"])
+        if local.exists():
+            if not local.is_dir() or local == directory:
+                raise ValueError(f"Invalid local mount directory: {local}")
+            root = local
+    if any(part in PRIVATE_NAMES for part in root.relative_to(directory).parts):
+        raise ValueError(f"Private or generated export boundary: {root}")
+    return root
+
+
 def copy_tree(source, destination):
     if source.name in PRIVATE_NAMES:
         raise ValueError(f"Private or generated export boundary: {source}")
@@ -176,10 +190,7 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
         if name in names or name in PRIVATE_NAMES | {"engine"} or not name or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789_" for c in name):
             raise ValueError("Invalid or duplicate project mount")
         names.add(name)
-        root = inside(project.parent, mount["path"])
-        if any(part in PRIVATE_NAMES for part in root.relative_to(project.parent).parts):
-            raise ValueError(f"Private or generated export boundary: {root}")
-        roots.append(root)
+        roots.append(project_content_root(project.parent, mount))
     validate = validator or (lambda player, project: validate_project(player, project, timeout=validation_timeout))
     print(f"[stage] Validating project and installed runtime (timeout {validation_timeout:g} s)",flush=True)
     validate(player, project)
@@ -210,6 +221,7 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
         for mount, source in zip(mounts, roots):
             copy_tree(source, game / mount["name"])
             mount["path"] = mount["name"]
+            mount.pop("localPath", None)
         (game / "project.azureproject").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         project_config = project.parent / "config"
         game_config = game / "config"

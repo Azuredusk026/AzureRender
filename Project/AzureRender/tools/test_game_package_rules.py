@@ -47,6 +47,37 @@ class GamePackageRules(unittest.TestCase):
     def build(self, **kwargs):
         return build_game.build_game(self.project, self.install, self.output, validator=self.validate, **kwargs)
 
+    def test_local_mount_is_packaged_as_an_independent_tree(self):
+        config = json.loads(self.project.read_bytes())
+        config["mounts"][0]["localPath"] = ".azure/local/assets"
+        self.project.write_text(json.dumps(config))
+        assets = self.project.parent / ".azure/local/assets"
+        assets.mkdir(parents=True)
+        (assets.parent / "notes.txt").write_text("private")
+        (assets / "start.azurelevel").write_text("local level")
+        (assets / "skin.glb").write_bytes(b"local skin")
+        (self.project.parent / "content/fallback.glb").write_bytes(b"fixture only")
+        self.build()
+        game = self.output / "game"
+        self.assertEqual((game / "assets/start.azurelevel").read_text(), "local level")
+        self.assertEqual((game / "assets/skin.glb").read_bytes(), b"local skin")
+        self.assertFalse((game / "assets/fallback.glb").exists())
+        self.assertFalse(list(game.rglob("notes.txt")))
+        self.assertEqual(json.loads((game / "project.azureproject").read_bytes())["mounts"],
+                         [{"name": "assets", "path": "assets"}])
+        self.assertEqual(json.loads(self.project.read_bytes()), config)
+        build_game.verify_package(self.output)
+
+    def test_optional_content_root_matches_project_load(self):
+        directory = self.project.parent
+        mount = {"path": "content", "localPath": ".azure/local/assets"}
+        self.assertEqual(build_game.project_content_root(directory, mount), directory / "content")
+        (directory / "file").touch()
+        (directory / "assets_private").mkdir()
+        for invalid in ("", ".", "../other", "file", "assets_private"):
+            with self.subTest(localPath=invalid), self.assertRaises(ValueError):
+                build_game.project_content_root(directory, {**mount, "localPath": invalid})
+
     def test_native_executable_entry(self):
         manifest=self.build()
         self.assertEqual(manifest['entry'], 'Game.exe')

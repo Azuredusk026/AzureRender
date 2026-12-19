@@ -42,6 +42,10 @@ cmake --install "<Release 构建目录>" --config Release --prefix "D:/AzureEngi
 点击 Build Windows game，保存关卡并启动后台构建。
 面板显示真实阶段、结果与耗时。
 
+构建时按[项目挂载规则](engine-foundation.md)选择资源。工程声明的 `localPath` 存在时，构建工具将该目录的完整内容复制到 `game/<挂载名>/`，并从成品工程中移除本机路径。本机目录的同级文件与缓存留在源工程。
+
+使用 [Manny 示例](../../projects/Core3CShowcase/README.md)时，独立游戏目录包含本机导入的模型和动画。作品集只发布录屏和截图。
+
 面板提供输出目录和日志入口。
 日志保存在项目 `.azure/game-build.log`。
 缺少构建工具或 Python 时，任务返回错误。
