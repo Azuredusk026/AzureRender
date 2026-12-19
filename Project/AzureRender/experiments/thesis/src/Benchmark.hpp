@@ -11,7 +11,10 @@
 namespace thesis {
 struct Options {
     std::string path="traditional", gpu="NVIDIA", complexity="low";
-    std::filesystem::path shaders, output;
+    std::filesystem::path shaders, output, scene;
+    std::string group="C";
+    uint32_t pose=0, view=0;
+    bool contour() const { return group=="C"; }
     uint32_t width=1920, height=1080, frames=1000, warmup=300;
     bool validation=false, present=false;
     std::string captureDll,capturePrefix;
@@ -24,6 +27,8 @@ public:
     explicit Benchmark(Options options): options(std::move(options)) {}
     ~Benchmark();
     void run();
+    std::vector<uint8_t> preview(uint32_t pose, uint32_t view);
+    std::string gpu() const { return properties.deviceName; }
 private:
     Options options;
     VkInstance instance{};
@@ -38,7 +43,18 @@ private:
     VkFence fence{};
     VkQueryPool queries{};
     Image albedo, normal, depth, toon, output;
-    Buffer vertices, readback;
+    Buffer vertices, readback, indexBuffer, staging;
+    Image texture;
+    VkDescriptorSet textureSet{};
+    VkSampler colorSampler{};
+    std::vector<uint32_t> batches;
+    uint32_t poses=1, stride=0;
+    void loadScene();
+    std::vector<uint8_t> pixels();
+    VkAttachmentStoreOp store(int i) const {
+        return i==0 || (i==1 && !options.contour()) || i==3 ?
+            VK_ATTACHMENT_STORE_OP_DONT_CARE : VK_ATTACHMENT_STORE_OP_STORE;
+    }
     VkSampler sampler{};
     VkDescriptorPool descriptorPool{};
     VkDescriptorSetLayout sampledLayout{}, inputLayout{};
@@ -59,7 +75,7 @@ private:
     uint64_t geometryDraws{}, toonDraws{}, contourDraws{}, nextSubpassCalls{}, beginRenderingCalls{};
     void initialize();
     uint32_t memoryType(uint32_t bits, VkMemoryPropertyFlags flags);
-    void makeImage(Image& image, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect);
+    void makeImage(Image& image, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect, uint32_t side=0, uint32_t layers=1);
     void makeBuffer(Buffer& buffer, VkDeviceSize size, VkBufferUsageFlags usage);
     VkRenderPass makePass(const std::vector<Image*>& colors, Image* depthImage, VkImageLayout finalLayout);
     VkFramebuffer makeFramebuffer(VkRenderPass pass, const std::vector<Image*>& images);

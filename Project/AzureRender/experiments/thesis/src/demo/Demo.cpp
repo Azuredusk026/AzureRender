@@ -1,0 +1,478 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
+
+#include "Demo.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <filesystem>
+#include <memory>
+#include <stdexcept>
+
+namespace {
+using namespace Gdiplus;
+using std::wstring;
+using std::to_wstring;
+constexpr int W = 1440, H = 900;
+constexpr DWORD ink = 0xffedf2ff, muted = 0xffa4b1c8, edge = 0xff30394c;
+constexpr DWORD ground = 0xff0d111b, panel = 0xff161e2c, blue = 0xff89bcff, gold = 0xffffc278;
+constexpr DWORD active = 0xff294474;
+constexpr const char* paths[] = {"traditional", "subpasses", "drlr"};
+constexpr const wchar_t* names[] = {L"传统多遍", L"子通道", L"动态局部读取"};
+constexpr const wchar_t* views[] = {L"最终画面", L"基础色", L"法线与深度", L"卡通着色", L"内轮廓遮罩"};
+constexpr const wchar_t* steps[] = {L"观察模型", L"拆解描边", L"同帧比较", L"配对结果", L"原始记录"};
+constexpr const wchar_t* hints[] = {
+    L"空格定格，单击软管接缝放大。再次单击恢复全图。",
+    L"O 开关内轮廓，V 查看基础色、法线深度和遮罩。",
+    L"单击任一图可同步放大同一位置。D 返回单幅。",
+    L"以独立运行配对，正值表示相对基线节省时间。",
+    L"核对两次运行的设备、参数、时间和文件摘要。"
+};
+
+wstring wide(const std::string& s) {
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
+    wstring t(n, 0);
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), t.data(), n);
+    return t;
+}
+
+struct State {
+    int path = 0, frame = 0, view = 0, step = 0;
+    bool outline = false, playing = true, compare = false;
+    std::string scene = "helmet";
+};
+struct Picture {
+    demo::Frame frame;
+    void accept(demo::Frame pixels) {
+        if (pixels.width <= 0 || pixels.height <= 0 ||
+            pixels.rgba.size() != size_t(pixels.width) * pixels.height * 4)
+            throw std::runtime_error("Invalid Vulkan readback size");
+        for (size_t i = 0; i < pixels.rgba.size(); i += 4)
+            std::swap(pixels.rgba[i], pixels.rgba[i+2]); // GDI+ PixelFormat32bppRGB
+        frame = std::move(pixels);
+    }
+};
+
+struct Gallery {
+    std::array<Picture, 4> images;
+    int different = 0, maximum = 0;
+    void load(const State& s) {
+        if (!s.compare) {
+            images[0].accept(demo::render(s.scene, paths[s.path], s.outline, s.frame, s.view));
+            return;
+        }
+        for (int i = 0; i < 3; ++i)
+            images[i].accept(demo::render(s.scene, paths[i], s.outline, s.frame, 0));
+        auto& a = images[0].frame;
+        auto& b = images[1].frame;
+        auto& c = images[2].frame;
+        if (a.width != b.width || a.width != c.width || a.height != b.height || a.height != c.height)
+            throw std::runtime_error("Frame extents differ");
+        auto& d = images[3].frame;
+        d.width = a.width;
+        d.height = a.height;
+        d.rgba.resize(a.rgba.size());
+        for (size_t i = 0; i < d.rgba.size(); i += 4) {
+            int delta = 0;
+            for (size_t j = i; j < i + 4; ++j) {
+                const auto range = std::minmax({a.rgba[j], b.rgba[j], c.rgba[j]});
+                delta = std::max(delta, range.second - range.first);
+            }
+            different += delta != 0;
+            maximum = std::max(maximum, delta);
+            d.rgba[i] = delta ? 84 : 34;
+            d.rgba[i + 1] = delta ? 105 : 22;
+            d.rgba[i + 2] = delta ? 255 : 17;
+            d.rgba[i + 3] = 255;
+        }
+    }
+};
+
+struct Hit {
+    RectF box;
+    UINT key;
+};
+struct App {
+    HWND window{};
+    State state;
+    Gallery gallery;
+    wstring error;
+    float scale = 1, dx = 0, dy = 0;
+    float centerX = .5f, centerY = .5f;
+    bool zoom = false, fullscreen = false, details = false;
+    WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
+    std::vector<Hit> hits;
+    UINT hover = 0;
+    enum : UINT { image = 1000, chapter = 1100 };
+
+    void refresh() { InvalidateRect(window, nullptr, FALSE); }
+    void apply(State next) {
+        try {
+            const auto& s = state;
+            if (next.step < 3 && (gallery.images[0].frame.rgba.empty() ||
+                next.compare != s.compare || next.scene != s.scene || next.frame != s.frame ||
+                next.outline != s.outline || next.view != s.view || next.path != s.path)) {
+                Gallery candidate;
+                candidate.load(next);
+                gallery = std::move(candidate);
+            }
+            state = next;
+            error.clear();
+        } catch (const std::exception& e) {
+            state.playing = false;
+            error = wide(e.what());
+        }
+        refresh();
+    }
+    void toggleScreen() {
+        fullscreen = !fullscreen;
+        if (fullscreen) {
+            MONITORINFO info{sizeof(MONITORINFO)};
+            GetWindowPlacement(window, &placement);
+            GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &info);
+            const auto& r = info.rcMonitor;
+            SetWindowLongPtrW(window, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+            SetWindowPos(window, nullptr, r.left, r.top, r.right-r.left, r.bottom-r.top,
+                         SWP_NOZORDER | SWP_FRAMECHANGED);
+        } else {
+            SetWindowLongPtrW(window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+            SetWindowPlacement(window, &placement);
+            SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOMOVE | SWP_FRAMECHANGED);
+        }
+    }
+    void key(UINT k) {
+        auto n = state;
+        if (k == VK_F11) { toggleScreen(); return; }
+        if (k == 'I') { details = !details; refresh(); return; }
+        if (k == VK_ESCAPE) {
+            if (!error.empty()) error.clear();
+            else if (details) details = false;
+            else if (n.step >= 3) { n.step = n.compare ? 2 : 1; apply(n); }
+            else if (zoom) zoom = false;
+            else if (n.compare) { n.compare = false; n.step = 1; apply(n); }
+            else if (fullscreen) toggleScreen();
+            refresh();
+            return;
+        }
+        if (k == VK_LEFT || k == VK_RIGHT)
+            k = chapter + std::clamp(n.step + (k == VK_RIGHT ? 1 : -1), 0, 4);
+        if (k == 'R') k = chapter + (n.step >= 3 ? (n.compare ? 2 : 1) : 3);
+        if (k == 'D') k = chapter + (n.compare ? 1 : 2);
+        if (k >= chapter && k < chapter + 5) {
+            n.step = int(k - chapter);
+            n.playing = n.step == 0;
+            if (n.step < 3) {
+                n.compare = n.step == 2;
+                n.view = 0;
+            }
+        } else {
+            if (n.step >= 3) n.step = n.compare ? 2 : 1;
+            switch (k) {
+            case VK_HOME: zoom = false; n.frame = 0; n.playing = false; break;
+            case VK_SPACE:
+                n.compare = false;
+                if (n.step == 2) n.step = 1;
+                n.playing = !n.playing;
+                break;
+            case '1': case '2': case '3':
+                n.path = int(k - '1'); n.playing = false; n.compare = false;
+                if (n.step == 2) n.step = 1;
+                break;
+            case 'O':
+                n.outline = !n.outline; n.view = 0;
+                if (!n.compare) n.step = 1;
+                break;
+            case 'V':
+                n.compare = false; n.step = 1;
+                n.view = (n.view + 1) % 5;
+                break;
+            case 'Z':
+                zoom = !zoom; centerX = .5f; centerY = .5f; n.playing = false;
+                break;
+            default: return;
+            }
+        }
+        apply(n);
+    }
+    void mouse(int x, int y, bool click) {
+        const float u = (x - dx) / scale, v = (y - dy) / scale;
+        UINT action = 0;
+        for (const auto& h : hits) {
+            if (!h.box.Contains(u, v)) continue;
+            if (details && h.key != 'I') break;
+            action = h.key;
+            if (action == image && click) {
+                centerX = std::clamp((u - h.box.X) / h.box.Width, .125f, .875f);
+                centerY = std::clamp((v - h.box.Y) / h.box.Height, .125f, .875f);
+                zoom = !zoom;
+                state.playing = false;
+                refresh();
+            }
+            break;
+        }
+        if (action != hover) { hover = action; refresh(); }
+        SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(action ? 32649 : 32512)));
+        if (click && action != image && action) key(action);
+    }
+    void draw(Graphics& g);
+    void paint() {
+        PAINTSTRUCT ps{};
+        auto dc = BeginPaint(window, &ps);
+        RECT r{};
+        GetClientRect(window, &r);
+        if (r.right > 0 && r.bottom > 0) {
+            scale = std::min(float(r.right) / W, float(r.bottom) / H);
+            dx = (r.right - W * scale) * .5f;
+            dy = (r.bottom - H * scale) * .5f;
+            Bitmap buffer(r.right, r.bottom, PixelFormat32bppRGB);
+            {
+                Graphics g(&buffer);
+                g.Clear(Color(ground));
+                g.TranslateTransform(dx, dy);
+                g.ScaleTransform(scale, scale);
+                g.SetSmoothingMode(SmoothingModeAntiAlias);
+                g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+                hits.clear();
+                draw(g);
+            }
+            Graphics(dc).DrawImage(&buffer, 0, 0);
+        }
+        EndPaint(window, &ps);
+    }
+};
+
+struct Canvas {
+    Graphics& g;
+    App& app;
+    void box(float x, float y, float w, float h, DWORD color, float r = 0) {
+        SolidBrush fill{Color(color)};
+        if (!r) { g.FillRectangle(&fill, x, y, w, h); return; }
+        GraphicsPath p;
+        const float d = 2*r;
+        p.AddArc(x,y,d,d,180,90);
+        p.AddArc(x+w-d,y,d,d,270,90);
+        p.AddArc(x+w-d,y+h-d,d,d,0,90);
+        p.AddArc(x,y+h-d,d,d,90,90);
+        p.CloseFigure();
+        g.FillPath(&fill, &p);
+    }
+    void text(const wstring& s, float x, float y, float w, float h,
+              float size = 18, DWORD color = ink, bool bold = false,
+              StringAlignment align = StringAlignmentNear, bool wrap = false) {
+        Font font(L"Microsoft YaHei UI", size, bold ? FontStyleBold : FontStyleRegular, UnitPixel);
+        SolidBrush fill{Color(color)};
+        StringFormat fmt;
+        fmt.SetAlignment(align);
+        fmt.SetLineAlignment(StringAlignmentCenter);
+        fmt.SetTrimming(StringTrimmingEllipsisCharacter);
+        if (!wrap) fmt.SetFormatFlags(StringFormatFlagsNoWrap);
+        g.DrawString(s.c_str(), -1, &font, RectF(x,y,w,h), &fmt, &fill);
+    }
+    void button(UINT key, const wstring& title, float x, float y, float w, float h, bool on = false) {
+        const bool hot = key == app.hover;
+        box(x,y,w,h,hot ? 0xff395786 : on ? active : 0xff222c3d,7);
+        text(title,x,y,w,h,17,on ? 0xffc9e1ff : ink,on,StringAlignmentCenter);
+        app.hits.push_back({{x,y,w,h},key});
+    }
+    void photo(Picture& pic, RectF rect, const wstring& label) {
+        auto& f = pic.frame;
+        if (f.rgba.empty()) return;
+        Bitmap img(f.width,f.height,f.width*4,PixelFormat32bppRGB,f.rgba.data());
+        const float w = float(f.width), h = float(f.height);
+        g.SetInterpolationMode(app.zoom ? InterpolationModeNearestNeighbor : InterpolationModeBilinear);
+        g.SetPixelOffsetMode(PixelOffsetModeHalf);
+        if (app.zoom) {
+            g.DrawImage(&img,rect,w*(app.centerX-.125f),h*(app.centerY-.125f),w*.25f,h*.25f,UnitPixel);
+        } else {
+            g.DrawImage(&img,rect,0.f,0.f,w,h,UnitPixel);
+        }
+        g.SetPixelOffsetMode(PixelOffsetModeDefault);
+        app.hits.push_back({rect,App::image});
+        box(rect.X+14,rect.Y+14,166,34,0xdb0d111b,5);
+        text(label,rect.X+14,rect.Y+14,166,34,16,ink,true,StringAlignmentCenter);
+    }
+};
+
+void App::draw(Graphics& g) {
+    Canvas c{g,*this};
+    const auto& s = state;
+    const bool results = s.step >= 3;
+    // 画布以逻辑像素布局。缩放只作用于呈现，差异始终在原始读回上计算。
+    c.box(28,22,8,36,blue,4);
+    c.box(41,30,8,28,0xff5279de,4);
+    c.box(54,38,8,20,gold,4);
+    c.text(L"AzureRender",74,15,205,48,28,ink,true);
+    c.text(L"角色描边与渲染成本",288,20,235,42,21,muted);
+    c.button('I',L"I   参数",538,21,94,40,details);
+    c.text(wide(demo::gpu()),644,20,401,42,17,muted,false,StringAlignmentFar);
+    c.box(1065,23,191,36,active,18);
+    const bool ready = !gallery.images[0].frame.rgba.empty();
+    c.text(results ? L"实验结果" : !ready ? L"预览不可用" : L"Vulkan  ·  实时预览",
+           1065,23,191,36,17,ink,true,StringAlignmentCenter);
+    c.button(VK_F11,fullscreen ? L"退出全屏  F11" : L"全屏  F11",1274,21,138,40);
+    c.box(28,78,1384,1,edge);
+    if (results) {
+        c.box(28,94,1384,630,panel,12);
+        c.text(L"Flight Helmet   /   待采集",28,345,1384,68,32,ink,true,StringAlignmentCenter);
+        c.text(L"暂无已核验的同负载记录",28,413,1384,48,20,muted,false,StringAlignmentCenter);
+    } else {
+        if (s.compare) {
+            for (int i = 0; i < 4; ++i) {
+                RectF rect(28.f + 564*(i%2),94.f + 318*(i/2),556,312.75f);
+                c.photo(gallery.images[i],rect,i == 3 ? L"差异  /  RGBA" : names[i]);
+            }
+        } else if (ready) {
+            c.photo(gallery.images[0],{28,94,1120,630},views[s.view]);
+        } else {
+            c.text(L"当前设备未能生成预览",28,320,1120,60,31,ink,true,StringAlignmentCenter);
+            c.text(L"可切换渲染路径重试，或按 R 查看已有记录。",28,380,1120,48,20,muted,false,StringAlignmentCenter);
+        }
+        if (ready && !s.compare && (s.view == 2 || s.view == 4)) {
+            c.box(46,166,246,233,0xe60d111b,9);
+            c.text(L"内轮廓  /  五点采样",59,175,220,40,18,ink,true,StringAlignmentCenter);
+            for (int i = -1; i <= 1; ++i)
+                for (int j = -1; j <= 1; ++j)
+                    c.box(153.f+37*i,262.f+37*j,32,32,!i && !j ? gold : !i || !j ? blue : edge,5);
+            c.text(L"中心与上下左右四点比较\n法线和深度的变化",58,337,222,55,16,ink,false,StringAlignmentCenter,true);
+        }
+        if (zoom) {
+            c.box(43,663,192,45,0xdb0d111b,7);
+            c.text(L"4×   单击恢复全图",43,663,192,45,17,gold,true,StringAlignmentCenter);
+        }
+        c.box(1166,94,246,630,panel,12);
+        c.text(L"Flight Helmet",1182,109,219,45,26,ink,true);
+        auto& f = gallery.images[0].frame;
+        c.text(to_wstring(f.width)+L" × "+to_wstring(f.height)+L"  ·  帧 "+to_wstring(s.frame),
+               1182,154,218,28,17,muted);
+        c.button(VK_SPACE,s.playing ? L"空格    暂停" : L"空格    播放",1182,197,214,42,s.playing);
+        c.button(VK_HOME,L"Home  复位",1182,247,115,42);
+        c.button('Z',zoom ? L"Z  还原" : L"Z  放大",1305,247,91,42,zoom);
+        c.box(1182,307,214,1,edge);
+        c.text(s.view == 4 ? L"遮罩诊断   /   C" : s.outline ? L"画质组   /   C" : L"画质组   /   A",
+               1182,318,214,31,16,muted,true);
+        c.button('O',s.outline ? L"O    内轮廓  ·  开" : L"O    内轮廓  ·  关",1182,356,214,41,s.outline);
+        c.button('V',L"V    切换中间图",1182,405,214,41,s.view != 0);
+        c.text(L"渲染路径",1182,459,214,31,16,muted,true);
+        if (s.compare) {
+            c.text(L"三路径  /  逐像素核对",1182,496,214,34,18,ink,true);
+            c.text(L"不同像素    "+to_wstring(gallery.different),1182,541,214,34,19,gold,true);
+            c.text(L"最大通道差    "+to_wstring(gallery.maximum),1182,585,214,34,19,gold,true);
+        } else {
+            for (int i = 0; i < 3; ++i)
+                c.button('1'+i,to_wstring(i+1)+L"    "+names[i],1182,497.f+i*48,214,40,ready && s.path==i);
+        }
+        c.button('D',s.compare ? L"D    返回单幅" : L"D    同帧比较",1182,656,214,48,s.compare);
+    }
+    c.box(28,748,1384,1,edge);
+    for (int i = 0; i < 5; ++i) {
+        const float x = 28.f+i*278;
+        const bool current = s.step == i;
+        c.box(x,746,270,4,current ? blue : edge);
+        c.text(L"0"+to_wstring(i+1),x,760,47,46,18,current ? gold : muted,true);
+        c.text(steps[i],x+47,760,210,46,21,current ? ink : muted,current);
+        hits.push_back({{x,746,270,64},chapter + UINT(i)});
+    }
+    c.text(hints[s.step],28,822,862,48,19,ink);
+    c.button('R',results ? L"R  返回" : L"R  结果",901,823,123,46,results);
+    c.button(VK_LEFT,L"←   上一步",1036,823,156,46);
+    c.button(VK_RIGHT,L"下一步   →",1204,823,208,46,true);
+    if (details) {
+        c.box(328,186,752,411,0xfa172338,16);
+        c.text(L"预览参数   /   Esc 关闭",366,210,660,54,25,ink,true);
+        c.button('I',L"关闭",946,215,96,40);
+        c.text(L"固定条件",366,285,152,43,19,gold,true);
+        c.text(L"单采样  ·  固定方向光  ·  三档明暗",527,285,506,43,20);
+        c.text(L"画质 A",366,340,152,43,19,gold,true);
+        c.text(L"基础色和法线深度用于当前像素的卡通着色。",527,340,506,43,20);
+        c.text(L"画质 C",366,395,152,43,19,gold,true);
+        c.text(L"再读取中心和四邻域的法线深度，绘制轮廓。",527,395,506,43,20);
+        c.text(L"等价门槛",366,450,152,43,19,gold,true);
+        c.text(L"三路径同帧 RGBA 逐通道相等，差异为零。",527,450,506,43,20);
+        c.text(L"窗口缩放和读回仅用于展示，现场预览不参与性能统计。",366,515,660,40,18,muted);
+    }
+    if (!error.empty()) {
+        c.box(50,543,1076,160,0xfa361e28,12);
+        c.text(L"请求未完成    /    Esc 关闭",73,555,1024,41,20,gold,true);
+        c.text(error,73,595,1024,96,18,ink,false,StringAlignmentNear,true);
+    }
+}
+
+LRESULT CALLBACK message(HWND window, UINT id, WPARAM w, LPARAM l) {
+    auto app = reinterpret_cast<App*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (id == WM_NCCREATE) {
+        app = static_cast<App*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);
+        app->window = window;
+        SetWindowLongPtrW(window,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(app));
+    }
+    if (app) {
+        switch (id) {
+        case WM_GETMINMAXINFO:
+            reinterpret_cast<MINMAXINFO*>(l)->ptMinTrackSize = {820,550};
+            return 0;
+        case WM_TIMER:
+            if (app->state.playing && !IsIconic(window)) {
+                auto next = app->state;
+                next.frame = (next.frame + 1) % 120;
+                app->apply(next);
+            }
+            return 0;
+        case WM_KEYDOWN:
+            if (!(l & (1L << 30))) app->key(UINT(w));
+            return 0;
+        case WM_LBUTTONDOWN:
+        case WM_MOUSEMOVE:
+            app->mouse(short(LOWORD(l)),short(HIWORD(l)),id == WM_LBUTTONDOWN);
+            return 0;
+        case WM_SIZE: app->refresh(); return 0;
+        case WM_PAINT: app->paint(); return 0;
+        case WM_ERASEBKGND: return 1;
+        case WM_DESTROY: KillTimer(window,1); PostQuitMessage(0); return 0;
+        }
+    }
+    return DefWindowProcW(window,id,w,l);
+}
+
+int run(HINSTANCE instance, int show) {
+    std::vector<wchar_t> path(32768);
+    if (!GetModuleFileNameW(nullptr,path.data(),DWORD(path.size()))) return 1;
+    std::filesystem::current_path(std::filesystem::path(path.data()).parent_path());
+    WNDCLASSW wc{};
+    wc.hInstance = instance;
+    wc.lpfnWndProc = message;
+    wc.lpszClassName = L"AzureThesisDemo";
+    wc.hIcon = LoadIconW(nullptr,MAKEINTRESOURCEW(32512));
+    if (!RegisterClassW(&wc)) return 1;
+    RECT area{};
+    SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
+    const int w = std::min(1456L,area.right-area.left-40);
+    const int h = std::min(940L,area.bottom-area.top-40);
+    App app;
+    auto window = CreateWindowW(wc.lpszClassName,L"AzureThesisDemo  |  角色描边与渲染成本",
+        WS_OVERLAPPEDWINDOW, (area.left+area.right-w)/2,(area.top+area.bottom-h)/2,
+        w,h,nullptr,nullptr,instance,&app);
+    if (!window) return 1;
+    app.apply(app.state);
+    ShowWindow(window,show);
+    SetTimer(window,1,33,nullptr);
+    MSG msg{};
+    while (GetMessageW(&msg,nullptr,0,0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    return int(msg.wParam);
+}
+}
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
+    SetProcessDPIAware();
+    Gdiplus::GdiplusStartupInput input;
+    ULONG_PTR token{};
+    if (Gdiplus::GdiplusStartup(&token,&input,nullptr) != Gdiplus::Ok) return 1;
+    int result = run(instance,show);
+    Gdiplus::GdiplusShutdown(token);
+    return result;
+}

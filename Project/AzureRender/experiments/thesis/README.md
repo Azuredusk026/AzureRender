@@ -7,8 +7,20 @@
 
 ## FYP 研究与答辩程序
 
-开发从[答辩程序交接与任务表](docs/fyp-demo.md)的 F01 开始。该页包含三分钟演示、程序边界、数据约定与验收步骤。
-[研究设计](docs/paper/角色描边与渲染成本研究设计.md)说明样例选择、四组对照和研究假设。两份文档描述待实施方案。
+[答辩程序任务表](docs/fyp-demo.md)列出实施与验收范围。该页包含三分钟演示、程序边界、数据约定与验收步骤。
+[研究设计](docs/paper/角色描边与渲染成本研究设计.md)说明样例选择、四组对照和研究假设。[实施记录](docs/demo-report.md)列出平台与证据。
+
+Windows 默认构建 `AzureThesisDemo`，仅构建离屏目标时传入 `-DTHESIS_DEMO=OFF`。
+在本目录安装 NumPy 与 Pillow 后准备[公开场景](docs/scenes.md)。
+以下命令使用同一份 Release 构建目录。
+
+```powershell
+python -B tools/scene_pack.py "$r/assets" "$b/scenes" --download
+python -B tests/visual.py $b "$r/helmet" --scene helmet
+python -B tests/window.py "$b/AzureThesisDemo.exe" "$r/window"
+& "$b/AzureThesisDemo.exe"
+```
+
 
 ## 移动端实验
 

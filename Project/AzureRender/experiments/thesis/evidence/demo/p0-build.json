@@ -1,0 +1,15 @@
+{
+  "AzureThesisBenchmark.exe": "bd8c3d45a04ba1cf9e53b5d002b3a70e1f1a16128c584d3172e056a163546f49",
+  "AzureThesisDemo.exe": "b8e16d019d5982b780d8acd2167066d632bac689805196809753835d942ec7c8",
+  "AzureThesisQualification.exe": "a94aff4d219b42cf833fffa6e7b65acbd37204055dbc5815db3c821eed6d0312",
+  "AzureThesisWorkloadTests.exe": "8a62f318de4f23375f58dcd6bb69b73e8fcb94791d427c0b556e5936be3eb8c2",
+  "shaders\\contour.frag.spv": "feecc1163b0110ebac38dd8e0e63c7eb962d707f6f4e5d5b518e6266fd2dd64a",
+  "shaders\\fullscreen.vert.spv": "1345c7260b14a71cdeede15fa9da351d8671f6826d382324bc50483de0e87ad1",
+  "shaders\\geometry.frag.spv": "d2bcd13084e74da0adadbaef58021ab496de02701f016712101aecbdb35fae15",
+  "shaders\\geometry.vert.spv": "b8fec9dc75e0f0cc2388f4a1b86776d536afae60438ef12756de1947cb535b16",
+  "shaders\\mesh.frag.spv": "34e0d8112bae3deaa884f879f21babbc245de5c4fd4f73d2f7a30e4dead2cc41",
+  "shaders\\mesh.vert.spv": "8340e8a7548931c2ca263abaf867d71bf24c819d106ea85a7683e0204d6fcb6f",
+  "shaders\\toon-dynamic.frag.spv": "9b2c9e59a52f5f601984f604ec13175965c2ab5fca24121357bcdc63d488484d",
+  "shaders\\toon-local.frag.spv": "11654338a355ce8ffe9c06858d711a3d78287f7a7bc9499bc2cff210e820f143",
+  "shaders\\toon.frag.spv": "9ae9d56a769fc90c1474c518edcfec38f2115b40bf242712b2fffc267edad560"
+}

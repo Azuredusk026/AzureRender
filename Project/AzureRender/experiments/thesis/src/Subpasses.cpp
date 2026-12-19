@@ -7,7 +7,7 @@ void Benchmark::createSubpasses() {
     Image* images[]={&albedo,&normal,&toon,&depth};
     for(int i=0;i<4;++i) {
         auto& a=attachments[i]; a.format=images[i]->format; a.samples=VK_SAMPLE_COUNT_1_BIT;
-        a.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR; a.storeOp=(i==0 || i==3)?VK_ATTACHMENT_STORE_OP_DONT_CARE:VK_ATTACHMENT_STORE_OP_STORE;
+        a.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR; a.storeOp=store(i);
         a.stencilLoadOp=VK_ATTACHMENT_LOAD_OP_DONT_CARE; a.stencilStoreOp=VK_ATTACHMENT_STORE_OP_DONT_CARE;
         a.initialLayout=VK_IMAGE_LAYOUT_UNDEFINED;
         a.finalLayout=i==3?VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;

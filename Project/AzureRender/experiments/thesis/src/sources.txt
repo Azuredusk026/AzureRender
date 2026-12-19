@@ -1,0 +1,5 @@
+src/Renderer.cpp
+src/Subpasses.cpp
+src/Dynamic.cpp
+src/Capture.cpp
+src/Window.cpp

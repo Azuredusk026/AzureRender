@@ -1,0 +1,10 @@
+test_helmet (test_scene_pack.SceneTests.test_helmet) ... ok
+test_missing_normal (test_scene_pack.SceneTests.test_missing_normal) ... ok
+test_missing_texture (test_scene_pack.SceneTests.test_missing_texture) ... ok
+test_reject_unpinned_bytes (test_scene_pack.SceneTests.test_reject_unpinned_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.737s
+
+OK
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpm0d2ddxn\helmet.scene: 40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1

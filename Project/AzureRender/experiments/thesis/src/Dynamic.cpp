@@ -28,7 +28,7 @@ void Benchmark::recordDynamic() {
         auto& a=colors[i]; a.sType=VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         a.imageView=images[i]->view;
         a.imageLayout=i==2?VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
-        a.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR; a.storeOp=i==0?VK_ATTACHMENT_STORE_OP_DONT_CARE:VK_ATTACHMENT_STORE_OP_STORE;
+        a.loadOp=VK_ATTACHMENT_LOAD_OP_CLEAR; a.storeOp=store(i);
         if(i==1) a.clearValue.color.float32[3]=1;
     }
     VkRenderingAttachmentInfo d{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO}; d.imageView=depth.view;
@@ -54,6 +54,7 @@ void Benchmark::recordDynamic() {
         VK_DEPENDENCY_BY_REGION_BIT,1,&local,0,nullptr,0,nullptr);
     fullscreenDraw(toonPipeline,inputPipelineLayout,inputSet); ++toonDraws;
     endRendering(command);
+    if(!options.contour()) return;
     VkImageMemoryBarrier sampled[2]{};
     Image* readable[]={&normal,&toon};
     for(int i=0;i<2;++i) {
