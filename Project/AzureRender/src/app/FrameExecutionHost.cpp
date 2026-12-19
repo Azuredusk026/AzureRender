@@ -1,4 +1,5 @@
 #include "app/FrameExecutionHost.hpp"
+#include "app/FramePreparationPolicy.hpp"
 #include "app/FrameExecutionSlots.hpp"
 #include "app/ViewExecution.hpp"
 #include "render/RecordingWorkerPool.hpp"
@@ -6,6 +7,7 @@
 #include "rhi/VulkanResult.hpp"
 #include "rhi/WorkerCommandPools.hpp"
 
+#include <cstdlib>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -16,6 +18,7 @@ using rhi::vkCheck;
 struct FrameExecutionHost::State {
     FrameExecutionDevice device;
     bool serial;
+    bool parallelPreparation;
     struct PrimaryPool {
         VkDevice owner;
         VkCommandPool handle = VK_NULL_HANDLE;
@@ -30,7 +33,10 @@ struct FrameExecutionHost::State {
     RecordingWorkerPool workers{4};
 
     State(FrameExecutionDevice input, std::size_t count, bool disableParallel)
-        : device(input), serial(disableParallel), pool{input.device}, primary(count), slots(count) {}
+        : device(input), serial(disableParallel),
+          parallelPreparation(parallelScenePreparation(disableParallel,
+              std::getenv("AZURERENDER_PARALLEL_SCENE_PREPARATION"))),
+          pool{input.device}, primary(count), slots(count) {}
 };
 
 FrameExecutionHost::State& FrameExecutionHost::requireOpen() {
@@ -79,7 +85,7 @@ bool FrameExecutionHost::usesSplitQueue() const noexcept {
 }
 
 RecordingWorkerPool* FrameExecutionHost::preparationWorkers() const noexcept {
-    return serialRecording() ? nullptr : &state_->workers;
+    return state_ && state_->parallelPreparation ? &state_->workers : nullptr;
 }
 
 std::uint64_t FrameExecutionHost::submitted() const noexcept {

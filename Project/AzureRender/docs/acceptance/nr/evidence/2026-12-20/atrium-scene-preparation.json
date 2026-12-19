@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "files": {
+    "src/app/FramePreparationPolicy.hpp": "d9f606b7750b19b3515b9166a9216b90df7665d731464799c9767ee30bd52b6a",
+    "src/app/FrameExecutionHost.cpp": "0032524310f35305935d69482d1e8224f2912c1b4c3279cd5386d8adab2ac69f",
+    "tests/SceneMeshPreparationTests.cpp": "7a54ad004f6df0d2b79e35bf0d1a60e597ea63e7fa57d55fa9d9e50355a63494"
+  },
+  "build": {
+    "targets": [
+      "AzureDynamicIrradianceTests",
+      "AzurePlanarReflectionTests",
+      "AzureSceneDescriptorBindingsTests",
+      "AzurePlayer",
+      "AzureSceneMeshPreparationTests"
+    ],
+    "commit": "de91525fc34406509438bf115e7283a2b1df4afc",
+    "player": "684cfe54f1c89cd5dbcafb2073c59e9218e41325c1cc1d98da1fb0296230bc6e"
+  },
+  "buildDispatch": 9632,
+  "pairs": [
+    {
+      "dispatch": 9651,
+      "case": "perfWarmSerialPrep01",
+      "inputs": {
+        "pack": "reflected",
+        "level": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "ca7572d4b790afae7d0876108dbf04f131e623c74f38329387c78e7efc645518",
+        "exe": "684cfe54f1c89cd5dbcafb2073c59e9218e41325c1cc1d98da1fb0296230bc6e",
+        "source": "full",
+        "ac": true
+      },
+      "readAhead": false,
+      "meshes": 373,
+      "decodedSumMs": 48081.176,
+      "prepareMs": 20467.4639,
+      "cpuPreparationMs": 70700.534,
+      "materialPixelBytes": 6154970964,
+      "hashes": {
+        "cmd.json": "641f9465df5e1870d87f2f7063a9e5f1a36a4c8144e3c50e425f4e4630e0f7a5",
+        "log.txt": "c92469d0df12892cf7a0a10c793ee5cf6251b645128b860e7f2b7b673729b728",
+        "timing.json": "45f22c6be57ffa78a19d56713e87dbea8543db6d89ebdf21ff65556d96a39e8f",
+        "runtime.json": "f7fe11773932339f499d3cdb1cf0fdae46af0e1e11a286e24198495a21c59f5f"
+      },
+      "cleanUnload": true
+    },
+    {
+      "dispatch": 9652,
+      "case": "perfCheckPerf01",
+      "inputs": {
+        "pack": "reflected",
+        "level": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "ca7572d4b790afae7d0876108dbf04f131e623c74f38329387c78e7efc645518",
+        "exe": "684cfe54f1c89cd5dbcafb2073c59e9218e41325c1cc1d98da1fb0296230bc6e",
+        "source": "full",
+        "ac": true
+      },
+      "readAhead": true,
+      "meshes": 373,
+      "decodedSumMs": 57245.9673,
+      "prepareMs": 25593.6499,
+      "cpuPreparationMs": 35267.4653,
+      "materialPixelBytes": 6154970964,
+      "hashes": {
+        "cmd.json": "b4fd517428cd90aff29dc9ef7f6826eaea0f631232b6a1dd588566281a8cf05b",
+        "log.txt": "f980cf79868111db40a9c3d836db70e8ee714bdf44d6e3d02ef4fbd234b58e35",
+        "timing.json": "7e9d3e8864f6c10ce603ce46b363e1e494b191e808b35208878b84377ab749cd",
+        "runtime.json": "e1df5294a88f110902949a1c8f502099f3876af74f59488f8a9fb675864cf637"
+      },
+      "cleanUnload": true
+    }
+  ],
+  "cpuRatio": 0.49882883911456743,
+  "interactive": {
+    "frames": 780,
+    "actions": 19,
+    "cameraFieldsIndependent": true,
+    "gpuP95": 24.255584,
+    "cpuP95": 15.513099999999291,
+    "bodies": 109,
+    "chains": 15,
+    "endProducer": "projected-history",
+    "sourceJitterPixels": [
+      0,
+      0
+    ],
+    "evidence": {
+      "runtime.json": "e1df5294a88f110902949a1c8f502099f3876af74f59488f8a9fb675864cf637",
+      "timing.csv": "60755e7846ce66e9565bceb4ff2f681d415730dfc13732313cab07d2af937696",
+      "timing.json": "7e9d3e8864f6c10ce603ce46b363e1e494b191e808b35208878b84377ab749cd",
+      "cmd.json": "b4fd517428cd90aff29dc9ef7f6826eaea0f631232b6a1dd588566281a8cf05b"
+    },
+    "passed": false
+  },
+  "fullMotion": {
+    "left": {
+      "frames": 780,
+      "comparable": 778,
+      "stancePairs": 297,
+      "kneeDeltaMaxDeg": 11.434825871796523,
+      "peakFrame": 125,
+      "kneeDeltaP95Deg": 6.864606686940731,
+      "minimumFlexionDeg": 4.75143719874983,
+      "correctionP95Mm": 32.77973606852392,
+      "correctionMaxMm": 102.04982743279363,
+      "slipP95Mm": 0.015463223594011762,
+      "slipMaxMm": 0.05537164889614204,
+      "soleDisagreementMaxMm": 0.0005153143595507285,
+      "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+    },
+    "right": {
+      "frames": 780,
+      "comparable": 778,
+      "stancePairs": 263,
+      "kneeDeltaMaxDeg": 11.058803541888244,
+      "peakFrame": 123,
+      "kneeDeltaP95Deg": 7.338845418061037,
+      "minimumFlexionDeg": 6.231546312862789,
+      "correctionP95Mm": 48.80015475897178,
+      "correctionMaxMm": 104.77381075011401,
+      "slipP95Mm": 0.02470954671343464,
+      "slipMaxMm": 0.05344702496043938,
+      "soleDisagreementMaxMm": 0.00048359072093084307,
+      "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+    },
+    "source": {
+      "perfGaitDWhole07-trace\\pose-frames.jsonl": "a7924367febe99e177d72e503ae70bfecf3890b4e8f89eb7df49a25392cb72c7",
+      "perfGaitDWhole07\\runtime.json": "1e07b425e67fb0eee39ab8f0514cb72405e054ebc1bed1d27891be00f7bd77ed",
+      "perfGaitDWhole07-graph.json": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "perfGaitDWhole07\\cmd.json": "42b956ab5d54313635eba5ad56fbf2f6ce56230a8ac23087fb705e7ee8fbad70",
+      "perfGaitDWhole07\\timing.csv": "eef325d0562dda9a3877180462c1b30b576c1c09f3ead60f1dbcad50f16c8ed1",
+      "perfGaitDWhole07\\timing.json": "641dde5ce1732be0a010f6211a9c697cda9b047f302a89de31a09850422b82c1",
+      "perfGaitDWhole07\\log.txt": "ad29b49dbf15b970f2cdd1e9cb1c0e542706342a477b6003b19af6c6187dc879"
+    },
+    "dispatch": 9649,
+    "case": "perfGaitDWhole07"
+  },
+  "fullTrace": {
+    "frames": 780,
+    "actions": 19,
+    "cameraFieldsIndependent": true,
+    "gpuP95": 24.339744,
+    "cpuP95": 8.311000000000561,
+    "bodies": 109,
+    "chains": 15,
+    "endProducer": "projected-history",
+    "sourceJitterPixels": [
+      0,
+      0
+    ],
+    "evidence": {
+      "runtime.json": "1e07b425e67fb0eee39ab8f0514cb72405e054ebc1bed1d27891be00f7bd77ed",
+      "timing.csv": "eef325d0562dda9a3877180462c1b30b576c1c09f3ead60f1dbcad50f16c8ed1",
+      "timing.json": "641dde5ce1732be0a010f6211a9c697cda9b047f302a89de31a09850422b82c1",
+      "cmd.json": "42b956ab5d54313635eba5ad56fbf2f6ce56230a8ac23087fb705e7ee8fbad70"
+    },
+    "passed": false
+  },
+  "coldSteps": [
+    {
+      "dispatch": 9636,
+      "state": "failed",
+      "lastCheckpoint": [
+        96,
+        55,
+        47896182
+      ],
+      "sha256": "56065635cab05771f535474ede07b5bc1dadff98c443633053c7efe3e91e2b7c"
+    },
+    {
+      "dispatch": 9638,
+      "state": "failed",
+      "lastCheckpoint": [
+        154,
+        138,
+        52712888
+      ],
+      "sha256": "e00894c03fc1a2d4f18f869327c3f25dda8c2a50d9cfe750f613ecd20b0ad385"
+    },
+    {
+      "dispatch": 9639,
+      "state": "failed",
+      "lastCheckpoint": [
+        164,
+        154,
+        55985060
+      ],
+      "sha256": "7f23f2cb652fa5aed9813343f72ecf71f089f3ea0803a64d81fa7be7afa5bf86"
+    },
+    {
+      "dispatch": 9641,
+      "state": "failed",
+      "lastCheckpoint": [
+        174,
+        164,
+        58959890
+      ],
+      "sha256": "d4997d2448b016106f4a3de926f8ef0163084c71e9369f2f3da5d62abb5b945f"
+    },
+    {
+      "dispatch": 9643,
+      "state": "failed",
+      "lastCheckpoint": [
+        267,
+        236,
+        67286015
+      ],
+      "sha256": "ebdad6fbaa68b143a8f65c33a505cc2796baf71b6ed8920982393d2877eeb9cd"
+    },
+    {
+      "dispatch": 9647,
+      "state": "failed",
+      "lastCheckpoint": [
+        544,
+        518,
+        74235220
+      ],
+      "sha256": "a0d03bf4342f7606de34b2fc28f9d34bc6388ac1bdb94603e2fc76b02ebf8ae6"
+    }
+  ]
+}

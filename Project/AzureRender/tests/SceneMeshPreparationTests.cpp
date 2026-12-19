@@ -1,4 +1,5 @@
 #include "scenes/SceneMeshPreparation.hpp"
+#include "app/FramePreparationPolicy.hpp"
 
 #include <array>
 #include <atomic>
@@ -19,6 +20,13 @@ void check(bool condition, const char* message) {
 int main() {
     try {
         using azurerender::prepareSceneMeshes;
+        using azurerender::parallelScenePreparation;
+        static_assert(parallelScenePreparation(false,nullptr));
+        static_assert(parallelScenePreparation(false,"0"));
+        static_assert(!parallelScenePreparation(true,nullptr));
+        static_assert(!parallelScenePreparation(true,""));
+        static_assert(!parallelScenePreparation(true,"10"));
+        static_assert(parallelScenePreparation(true,"1"));
         azurerender::RecordingWorkerPool workers(1);
         const auto owner = std::this_thread::get_id();
         std::vector<int> prepared;
