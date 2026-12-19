@@ -27,8 +27,6 @@ public:
     explicit Benchmark(Options options): options(std::move(options)) {}
     ~Benchmark();
     void run();
-    std::vector<uint8_t> preview(uint32_t pose, uint32_t view);
-    std::string gpu() const { return properties.deviceName; }
 private:
     Options options;
     VkInstance instance{};

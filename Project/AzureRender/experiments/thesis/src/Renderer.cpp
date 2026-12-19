@@ -461,19 +461,6 @@ void Benchmark::run() {
     save();
     if(errors) throw std::runtime_error("validation errors occurred");
 }
-std::vector<uint8_t> Benchmark::preview(uint32_t pose,uint32_t view) {
-    options.pose=pose;
-    options.view=view;
-    if(!device) initialize();
-    check(vkResetCommandPool(device,commandPool,0),"reset preview");
-    VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    check(vkBeginCommandBuffer(command,&bi),"begin preview");
-    record();
-    check(vkEndCommandBuffer(command),"end preview");
-    submit();
-    if(errors) throw std::runtime_error("preview validation failed");
-    return pixels();
-}
 std::vector<uint8_t> Benchmark::pixels() {
     check(vkResetCommandPool(device,commandPool,0),"reset for readback");
     VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO}; check(vkBeginCommandBuffer(command,&bi),"begin readback");

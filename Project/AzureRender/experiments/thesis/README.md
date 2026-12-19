@@ -5,29 +5,17 @@
 论文材料位于 `D:/Assigment/2609/FYP2`。
 基准实施与验收见[执行计划](docs/execution.md)。
 
-## FYP 研究与答辩程序
+## 研究与复验
 
-[答辩程序任务表](docs/fyp-demo.md)列出实施与验收范围。该页包含三分钟演示、程序边界、数据约定与验收步骤。
-[研究设计](docs/paper/角色描边与渲染成本研究设计.md)说明样例选择、四组对照和研究假设。[实施记录](docs/demo-report.md)列出平台与证据。
+本目录提供独立 Vulkan 基准、资格检查和原始数据复算。
+[实验状态](docs/status.md)区分各次采集与论文审阅稿。
+[球体负载](docs/workload.md)定义几何、卡通着色与邻域轮廓。
+[公开场景](docs/scenes.md)用于复核附加实验和画面。
 
-Windows 默认构建 `AzureThesisDemo`，仅构建离屏目标时传入 `-DTHESIS_DEMO=OFF`。
-在本目录安装 NumPy 与 Pillow 后准备[公开场景](docs/scenes.md)。
-以下命令在 thesis 目录执行。`$r` 指向受管任务，`$b` 指向其 build 子目录。
-[公开包说明](delivery/demo.md)提供按键、三分钟主线与设备边界。
-[本机角色](docs/private-scene.md)独立于公开包。
-
-```powershell
-python -B tools/scene_pack.py "$r/assets" "$b/scenes" --download
-python -B tools/scene_pack.py "$r/assets" "$b/scenes" --fox --download
-python -B tools/replay.py $b "$b/replay"
-python -B tests/visual.py $b "$r/helmet" --scene helmet
-python -B tests/window.py "$b/AzureThesisDemo.exe" "$r/window"
-& "$b/AzureThesisDemo.exe"
-```
-
-
-[头盔实验与复算](docs/demo-report.md)提供桌面批次及配对结果。
+[桌面实验记录](docs/demo-report.md)列出头盔的存储对照及复算命令。
 [Android 部署](docs/mobile.md)说明 ARM64 资格和采集入口。
+[历史交接表](docs/fyp-demo.md)与[描边研究设计](docs/paper/角色描边与渲染成本研究设计.md)保留为方案演变记录。
+论文题目、目标与假设以开题原文和明确确认的修改为准。
 
 ## 移动端实验
 
