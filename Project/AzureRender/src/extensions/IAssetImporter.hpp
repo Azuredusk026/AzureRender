@@ -1,7 +1,10 @@
 #pragma once
 
+#include "assets/AssetTypes.hpp"
+
 #include <filesystem>
-#include "assets/AssetFormatRegistry.hpp"
+#include <string>
+#include <vector>
 
 namespace azurerender {
 

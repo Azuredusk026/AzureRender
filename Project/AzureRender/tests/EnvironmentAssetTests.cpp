@@ -1,5 +1,3 @@
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
 #include "render/EnvironmentAsset.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "rhi/NullRhi.hpp"

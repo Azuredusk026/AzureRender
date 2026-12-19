@@ -10,7 +10,7 @@ CHECKER = Path(__file__).with_name('check_module_boundaries.py')
 
 class BoundaryTests(unittest.TestCase):
     def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
-                 graph_dependency=None):
+                 graph_dependency=None, extra_files=None, extra_targets=()):
         with tempfile.TemporaryDirectory(prefix='azure-boundary-') as temporary:
             root = Path(temporary)
             for module in ['runtime', 'editor', 'gameplay']:
@@ -41,6 +41,13 @@ class BoundaryTests(unittest.TestCase):
                 (root/'src/player/Host.cpp').write_text(host_include,encoding='utf-8')
                 targets.append({'name':'AzurePlayerHost','id':'host','sources':[{'path':'src/player/Host.cpp'}],
                                 'compileGroups':[{'defines':[{'define':'AZURE_WITH_EDITOR=0'}]}]})
+            for path, text in (extra_files or {}).items():
+                file = root / 'src' / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, encoding='utf-8')
+            for name, path, dependencies in extra_targets:
+                targets.append(dict(name=name, id=name, sources=[dict(path='src/' + path, compileGroupIndex=0)],
+                                    dependencies=[dict(id=dep) for dep in dependencies]))
             for target in targets:
                 (reply / (target['id'] + '.json')).write_text(json.dumps(target), encoding='utf-8')
             model = {'paths':{'source':str(root), 'build':str(root/'build')}, 'configurations':[{'targets':[
@@ -102,6 +109,68 @@ class BoundaryTests(unittest.TestCase):
         result = self.run_case(graph_dependency='editor')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('AzureGraph', result.stdout)
+
+    def test_render_core_cannot_reach_a_renderer_through_a_header(self):
+        result = self.run_case(extra_files={
+            'render/Pass.cpp': '#include "render/Options.hpp"',
+            'render/Options.hpp': '#include "scenes/SampleSceneRenderer.hpp"',
+            'scenes/SampleSceneRenderer.hpp': '#pragma once',
+        }, extra_targets=[('AzureRenderCore', 'render/Pass.cpp', [])])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('AzureSceneRenderers', result.stdout)
+        self.assertIn('Pass.cpp', result.stdout)
+
+    def test_asset_tool_cannot_link_render_core(self):
+        result = self.run_case(extra_targets=[
+            ('AzureAssetExchange', 'tool/Main.cpp', ['AzureRenderCore']),
+            ('AzureRenderCore', 'render/Pass.cpp', []),
+        ])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('AzureAssetExchange', result.stdout)
+
+    def test_codec_cannot_include_the_asset_converter(self):
+        result = self.run_case(extra_files={
+            'assets/image/ImageCodec.cpp': '#include "assets/AssetTransfer.hpp"',
+            'assets/AssetTransfer.hpp': '#pragma once',
+        }, extra_targets=[('AzureImageCodec', 'assets/image/ImageCodec.cpp', [])])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('AzureAssetFormats', result.stdout)
+
+    def test_render_core_cannot_absorb_audio_sources(self):
+        result = self.run_case(extra_files={'assets/audio/AudioCodec.cpp': ''},
+                               extra_targets=[('AzureRenderCore', 'assets/audio/AudioCodec.cpp', [])])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('source-ownership', result.stdout)
+
+    def test_tests_link_the_recording_backend_instead_of_recompiling_it(self):
+        result = self.run_case(extra_files={'rhi/NullRhi.cpp': ''}, extra_targets=[
+            ('AzureRhi', 'rhi/NullRhi.cpp', []),
+            ('AzureViewTests', 'rhi/NullRhi.cpp', ['AzureRhi']),
+        ])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('duplicate-compilation', result.stdout)
+        self.assertIn('AzureViewTests', result.stdout)
+
+    def test_assets_can_use_sampler_values_but_not_device_commands(self):
+        sources = [('AzureAssets', 'assets/Material.cpp', [])]
+        headers = {'rhi/SamplerDesc.hpp': '', 'rhi/Rhi.hpp': ''}
+        for header, allowed in [('SamplerDesc', True), ('Rhi', False)]:
+            with self.subTest(header=header):
+                headers['assets/Material.cpp'] = f'#include "rhi/{header}.hpp"'
+                result = self.run_case(extra_files=headers, extra_targets=sources)
+                self.assertEqual(result.returncode == 0, allowed, result.stdout)
+
+    def test_scene_renderer_uses_core_and_asset_data(self):
+        result = self.run_case(extra_files={
+            'scenes/Renderer.cpp': '#include "render/Pass.hpp"',
+            'render/Pass.hpp': '#include "assets/MaterialData.hpp"',
+            'assets/MaterialData.hpp': '#pragma once',
+        }, extra_targets=[
+            ('AzureSceneRenderers', 'scenes/Renderer.cpp', ['AzureRenderCore']),
+            ('AzureRenderCore', 'render/Pass.cpp', ['AzureAssets']),
+            ('AzureAssets', 'assets/MaterialData.cpp', []),
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
 if __name__ == '__main__':
     unittest.main()

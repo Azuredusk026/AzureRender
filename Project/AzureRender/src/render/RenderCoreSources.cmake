@@ -21,34 +21,6 @@ add_library(AzureRenderCore STATIC
     src/render/ReflectionTemporal.cpp
     src/render/ReflectionReprojection.cpp
     src/render/ScreenReflectionGpu.cpp
-    src/assets/GeneratorRegistry.cpp
-    src/assets/PrimitiveGenerator.cpp
-    src/assets/primitives/RoundPrimitives.cpp
-    src/assets/MaterialData.cpp
-    src/assets/SceneMaterialCache.cpp
-    src/assets/MaterialGraph.cpp
-    src/assets/Scene2D.cpp
-    src/assets/TextureImportSettings.cpp
-    src/assets/GltfLoader.cpp
-    src/assets/UnlitTextureLayers.cpp
-    src/animation/AnimationBlend.cpp
-    src/animation/ExpressionPose.cpp
-    src/assets/image/ImageCodec.cpp
-    src/assets/image/SvgCodec.cpp
-    src/assets/image/TextureContainerAdapter.cpp
-    src/assets/image/ImageEncoder.cpp
-    src/assets/image/ImageFormatAdapter.cpp
-    src/assets/audio/AudioCodec.cpp
-    src/assets/audio/CompressedAudioAdapter.cpp
-    src/assets/audio/AudioEncoder.cpp
-    src/assets/audio/AudioFormatAdapter.cpp
-    src/assets/audio/MiniaudioImpl.cpp
-    src/assets/audio/AudioNotificationQueue.cpp
-    src/assets/AssetFormatRegistry.cpp
-    src/assets/AssetTransfer.cpp
-    src/assets/AssetExportJob.cpp
-    src/assets/model/ModelFormatAdapter.cpp
-    src/assets/model/UsdaFormatAdapter.cpp
     src/diagnostics/GpuCapabilityReport.cpp
     src/render/ResourceAccessProfile.cpp
     src/render/VisibilityPrototype.cpp
@@ -73,7 +45,6 @@ add_library(AzureRenderCore STATIC
     src/render/EnvironmentCubeTexture.cpp
     src/render/ComputePass.cpp
     src/render/SampledTextureCache.cpp
-    src/assets/MaterialPixelStorage.cpp
     src/render/OutlineProjectionResources.cpp
     src/render/MotionPoseData.cpp
     src/render/SurfaceRadianceCache.cpp
@@ -82,12 +53,6 @@ add_library(AzureRenderCore STATIC
     src/render/SceneMultisampling.cpp
     src/render/TemporalReconstruction.cpp
     src/render/MotionVectorTarget.cpp
-    src/scenes/CharacterShadowFeature.cpp
-    src/scenes/CharacterOutlineFeature.cpp
-    src/scenes/CharacterFogFeature.cpp
-    src/scenes/CharacterReflectionFeature.cpp
-    src/scenes/CharacterSkinning.cpp
-    src/scenes/CharacterSceneRenderer.cpp
     src/render/scene_passes/SceneSurfaceOverlays.cpp
     src/render/scene_passes/SceneDescriptorBindings.cpp
     src/render/scene_passes/SceneDescriptorWriter.cpp
@@ -105,13 +70,16 @@ add_library(AzureRenderCore STATIC
     src/render/scene_passes/SceneMaterialSampling.cpp
     src/render/scene_passes/SceneComputedMaterialView.cpp
     src/render/scene_passes/SceneMaterialUv.cpp
-    src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/render/pathtracing/TraceScene.cpp
     src/render/sky/SkyPass.cpp
-    src/scenes/BlackholeSceneRenderer.cpp
-    src/scenes/BuiltinRendererCatalog.cpp
-    src/scenes/SampleSceneRenderer.cpp
 )
+target_link_libraries(AzureRenderCore
+    PUBLIC AzureGraph AzureRhi AzureAssets AzureSceneSettings RmlUi::RmlUi
+    PRIVATE OpenEXR::OpenEXR)
+target_include_directories(AzureRenderCore PRIVATE "${STB_INCLUDE_DIR}")
+if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
+    target_compile_definitions(AzureRenderCore PRIVATE AZURE_DEFAULT_ISOLATION_VARIANTS=1)
+endif()
 
 # Sampling policies use the same optional material and radiance programs as the scene.
 get_source_file_property(azure_scene_definitions src/scenes/CharacterSceneRenderer.cpp COMPILE_DEFINITIONS)

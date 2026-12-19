@@ -1,5 +1,8 @@
 #pragma once
-#include "assets/AssetFormatRegistry.hpp"
+#include "assets/AssetTypes.hpp"
+#include <filesystem>
+#include <string>
+#include <vector>
 #include <cstdint>
 #include <memory>
 namespace azurerender {
@@ -24,10 +27,9 @@ public:
     virtual void seek(std::uint64_t frame,const AssetCancellation& cancelled={})=0;
 };
 std::unique_ptr<AudioFrameReader> openAudioFileReader(const std::filesystem::path& path,const AssetCancellation& cancelled={});
-// RenderCore owns codecs; Runtime owns device, mixer and sound lifetime.
+// The caller owns decoded samples. Runtime owns the device and mixer.
 // Samples are interleaved Float32. Zero settings retain the source format.
 AudioDescription probeAudioFile(const std::filesystem::path& path,const AssetCancellation& cancelled={});
 AudioDescription validateAudioFile(const std::filesystem::path& path,const AssetCancellation& cancelled={});
 DecodedAudio decodeAudioFile(const std::filesystem::path& path,const AudioDecodeSettings& settings={},const AssetCancellation& cancelled={});
-void registerAudioFormats(AssetFormatRegistry& registry);
 }

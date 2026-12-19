@@ -260,8 +260,12 @@ add_library(AzureFoundation STATIC
     src/diagnostics/RuntimeDiagnostics.cpp
     src/resources/ResourceLocator.cpp
 )
+add_library(AzureNativeArguments STATIC src/platform/NativeArguments.cpp)
+target_link_libraries(AzureNativeArguments PUBLIC AzureBuildOptions)
+if(WIN32)
+    target_link_libraries(AzureNativeArguments PRIVATE shell32)
+endif()
 add_library(AzurePlatform STATIC
-    src/platform/NativeArguments.cpp
     src/platform/GlfwFrontend.cpp
     src/platform/ProcessRunner.cpp
     src/platform/PathSelection.cpp
@@ -270,21 +274,21 @@ add_library(AzurePlatform STATIC
 add_library(AzureDevtools STATIC src/devtools/ShaderHotReloader.cpp src/devtools/ShaderCompileJob.cpp src/devtools/GeometryProcessCompiler.cpp)
 target_link_libraries(AzureDevtools PUBLIC AzureRenderCore AzurePlatform AzureProcedural)
 add_library(AzureProcedural STATIC src/assets/generators/ScadGenerator.cpp src/assets/generators/GeometryCompilerAdapter.cpp src/assets/generators/ProceduralGltfWriter.cpp src/assets/generators/RigTextGenerator.cpp)
-target_link_libraries(AzureProcedural PUBLIC AzureRenderCore PRIVATE manifold::manifold)
+target_link_libraries(AzureProcedural PUBLIC AzureAssets PRIVATE manifold::manifold)
 add_executable(AzureGeometryCompiler tools/procedural/main.cpp)
 add_executable(AzureMaterialValidator tools/MaterialValidator.cpp)
-target_link_libraries(AzureMaterialValidator PRIVATE AzureRenderCore)
+target_link_libraries(AzureMaterialValidator PRIVATE AzureAssets)
 target_link_libraries(AzureGeometryCompiler PRIVATE AzureProcedural)
 add_library(AzureAI STATIC src/ai/ModelClient.cpp src/ai/ModelProcess.cpp)
 target_link_libraries(AzureAI PUBLIC AzureFoundation)
 add_subdirectory(src/rhi)
 add_subdirectory(src/render/graph)
 
+include(src/assets/AssetTargets.cmake)
+include(src/extensions/SceneSettingsTargets.cmake)
 include(src/render/RenderCoreSources.cmake)
-target_sources(AzureRenderCore PRIVATE src/assets/geometry/EmbeddedGltfWriter.cpp)
-target_sources(AzureRenderCore PRIVATE src/assets/GltfMaterials.cpp)
-target_sources(AzureRenderCore PRIVATE src/assets/GltfGeometry.cpp)
-target_sources(AzureRenderCore PRIVATE src/assets/GltfAnimation.cpp)
+include(src/scenes/SceneRendererTargets.cmake)
+
 add_executable(AzureMetaGen tools/metagen/main.cpp)
 set(AZURE_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(AZURE_REFLECTION_OUTPUT "${AZURE_GENERATED_DIR}/reflection/GeneratedRegistry.hpp")
@@ -308,7 +312,6 @@ add_library(AzureRuntime STATIC
     src/runtime/ComponentRegistry.cpp
     src/runtime/SystemRegistry.cpp
     "${AZURE_COMPONENT_OUTPUT}"
-    src/app/CommandLine.cpp
     src/runtime/SceneDocument.cpp
     src/runtime/SceneRenderSnapshot.cpp
     src/runtime/RuntimeRenderSnapshotCache.cpp
@@ -477,31 +480,19 @@ target_link_libraries(AzureFoundation PUBLIC AzureBuildOptions nlohmann_json::nl
 target_link_libraries(AzureFoundation PUBLIC Threads::Threads)
 target_link_libraries(AzureFoundation PRIVATE zstd::libzstd)
 target_compile_definitions(AzureFoundation PRIVATE AZURERENDER_DEVELOPMENT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(AzurePlatform PUBLIC AzureFoundation Vulkan::Vulkan glfw)
+target_link_libraries(AzurePlatform PUBLIC AzureFoundation AzureNativeArguments Vulkan::Vulkan glfw)
 if(WIN32)
     target_link_libraries(AzurePlatform PRIVATE ole32 shell32 uuid comctl32)
 endif()
-target_link_libraries(AzureRenderCore PUBLIC AzureGraph AzureRhi AzureFoundation Vulkan::Vulkan nlohmann_json::nlohmann_json RmlUi::RmlUi
-    GPUOpen::VulkanMemoryAllocator OpenEXR::OpenEXR)
-target_link_libraries(AzureRenderCore PRIVATE pugixml::pugixml Opus::opus OpusFile::opusfile mp3lame::mp3lame Microsoft::DirectXTex KTX::ktx assimp::assimp TIFF::TIFF WebP::webp ZLIB::ZLIB FLAC::FLAC Vorbis::vorbisenc)
-add_subdirectory(src/assets/image/stb)
-target_sources(AzureRenderCore PRIVATE $<TARGET_OBJECTS:AzureStbImageWriter>)
-target_include_directories(AzureRenderCore PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
-if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
-    target_compile_definitions(AzureRenderCore PRIVATE AZURE_DEFAULT_ISOLATION_VARIANTS=1)
-endif()
-target_link_libraries(AzureRuntime PUBLIC AzureRenderCore AzureReflection Jolt::Jolt RmlUi::RmlUi)
-target_link_libraries(AzureRenderCore PRIVATE ozz::ozz_animation ozz::ozz_base)
+target_link_libraries(AzureRuntime PUBLIC AzureRenderCore AzureAssetFormats AzureReflection Jolt::Jolt RmlUi::RmlUi)
 target_link_libraries(AzureRuntime PRIVATE ozz::ozz_animation ozz::ozz_base)
 
 add_executable(AzureOzzBake EXCLUDE_FROM_ALL tools/animation/AzureOzzBake.cpp)
-target_link_libraries(AzureOzzBake PRIVATE AzureRenderCore ozz::ozz_animation_offline)
+target_link_libraries(AzureOzzBake PRIVATE AzureAssets ozz::ozz_animation_offline)
 target_link_libraries(AzureRuntime PRIVATE zstd::libzstd)
 target_include_directories(AzureRuntime SYSTEM PRIVATE ${MINIAUDIO_INCLUDE_DIR})
-target_include_directories(AzureRenderCore SYSTEM PRIVATE ${MINIAUDIO_INCLUDE_DIR})
 if(WIN32)
     target_link_libraries(AzureRuntime PRIVATE winmm ole32 uuid)
-    target_link_libraries(AzureRenderCore PRIVATE winmm ole32 uuid)
 endif()
 target_sources(AzureEditor PRIVATE src/assets/geometry/SurfaceCoverage.cpp)
 target_link_libraries(AzureEditor PUBLIC AzureUi AzureRuntime AzurePlatform AzureProjectRuntime AzureAI PRIVATE manifold::manifold)
@@ -527,18 +518,19 @@ add_library(AzureRenderEngine OBJECT
     src/app/AzureRenderPipeline.cpp
     src/app/AzureRenderResources.cpp
 )
-target_link_libraries(AzureRenderEngine PRIVATE AzureRuntime AzurePlatform AzureProjectRuntime AzureValidation)
+target_link_libraries(AzureRenderEngine PUBLIC
+    AzureSceneRenderers AzurePlatform AzureProjectRuntime AzureHostOptions AzureHostValidation AzureHostView)
 target_include_directories(AzureRenderEngine PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 
-add_library(AzureRenderHost STATIC $<TARGET_OBJECTS:AzureRenderEngine> src/app/EditorFrontend.cpp
+add_library(AzureRenderHost STATIC src/app/EditorFrontend.cpp
     src/app/EditorFrontendRuntime.cpp src/app/EditorFrontendFrame.cpp src/app/EditorFrontendSession.cpp src/app/AzureRenderDevtools.cpp)
-target_link_libraries(AzureRenderHost PUBLIC AzureRuntime AzurePlatform AzureEditor AzureValidation AzureDevtools)
+target_link_libraries(AzureRenderHost PUBLIC AzureEditor AzureDevtools)
 if(TARGET imgui::imgui)
     target_compile_definitions(AzureRenderHost PRIVATE AZURERENDER_HAS_IMGUI=1)
 endif()
-add_library(AzurePlayerHost STATIC $<TARGET_OBJECTS:AzureRenderEngine> src/app/PlayerFrontend.cpp)
-target_link_libraries(AzurePlayerHost PUBLIC AzureRuntime AzurePlatform AzureProjectRuntime AzureValidation)
+add_library(AzurePlayerHost STATIC src/app/PlayerFrontend.cpp)
 foreach(AZURE_HOST_TARGET AzureRenderHost AzurePlayerHost)
+    target_link_libraries(${AZURE_HOST_TARGET} PUBLIC AzureRenderEngine)
     target_include_directories(${AZURE_HOST_TARGET} PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 endforeach()
 add_executable(AzureRender src/main.cpp)
@@ -673,7 +665,7 @@ set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT
 
 set_target_properties(AzureRender PROPERTIES INSTALL_RPATH "$ORIGIN")
 add_executable(AzureAssetExchange tools/asset-exchange/main.cpp)
-target_link_libraries(AzureAssetExchange PRIVATE AzureRenderCore AzurePlatform)
+target_link_libraries(AzureAssetExchange PRIVATE AzureAssetFormats AzureNativeArguments)
 install(TARGETS AzureRender AzurePlayer AzureMetaGen AzureGeometryCompiler AzureAssetExchange AzureMaterialValidator RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/contracts/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/contracts")
@@ -1028,7 +1020,7 @@ if(BUILD_TESTING)
     add_test(NAME AzureTools.AssetExchange COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_asset_exchange.py" "$<TARGET_FILE:AzureAssetExchange>"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g19/evidence/2026-10-12/image-fixtures/alpha.png")
-    target_link_libraries(AzureAssetRoundTripTests PRIVATE AzureRenderCore assimp::assimp)
+    target_link_libraries(AzureAssetRoundTripTests PRIVATE AzureAssetFormats assimp::assimp)
     add_test(NAME AzureAssets.RoundTrip COMMAND AzureAssetRoundTripTests
         "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/test_model.gltf"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g19/evidence/2026-10-12/image-fixtures"
@@ -1036,9 +1028,6 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g18/evidence/2026-10-12/converted-fixtures/fbx-target/animated.glb")
 endif()
 
-if(WIN32)
-    target_link_libraries(AzureRenderCore PRIVATE mfplat mfreadwrite mfuuid ole32 propsys)
-endif()
 
 install(FILES docs/licenses/compressed-audio-source.json DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses")
 install(DIRECTORY docs/licenses/compressed-audio DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses")

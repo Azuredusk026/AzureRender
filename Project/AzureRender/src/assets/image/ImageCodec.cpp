@@ -1,7 +1,6 @@
 #include "assets/image/ImageCodec.hpp"
 #include "assets/image/SvgCodec.hpp"
 #include "assets/image/TextureContainerAdapter.hpp"
-#include "assets/AssetTransfer.hpp"
 #include <stb_image.h>
 #include <tiffio.h>
 #include <webp/decode.h>

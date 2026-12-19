@@ -13,16 +13,13 @@ add_test(NAME AzureEngine.RuntimeSceneSnapshotCache COMMAND AzureRuntimeSceneSna
 add_executable(AzureRuntimeRenderSnapshotCacheTests tests/RuntimeRenderSnapshotCacheTests.cpp)
 target_link_libraries(AzureRuntimeRenderSnapshotCacheTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.RuntimeRenderSnapshotCache COMMAND AzureRuntimeRenderSnapshotCacheTests)
-add_executable(AzureRenderEnvironmentAssetTests tests/EnvironmentAssetTests.cpp src/render/EnvironmentAsset.cpp src/render/EnvironmentCubeTexture.cpp src/rhi/NullRhi.cpp src/assets/image/ImageCodec.cpp
-src/assets/image/TextureContainerAdapter.cpp)
-target_include_directories(AzureRenderEnvironmentAssetTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${STB_INCLUDE_DIR}")
-target_sources(AzureRenderEnvironmentAssetTests PRIVATE src/assets/image/SvgCodec.cpp)
-target_link_libraries(AzureRenderEnvironmentAssetTests PRIVATE pugixml::pugixml Vulkan::Vulkan Microsoft::DirectXTex KTX::ktx OpenEXR::OpenEXR TIFF::TIFF WebP::webp)
+add_executable(AzureRenderEnvironmentAssetTests tests/EnvironmentAssetTests.cpp)
+target_link_libraries(AzureRenderEnvironmentAssetTests PRIVATE AzureRenderCore OpenEXR::OpenEXR)
 add_test(NAME AzureRender.EnvironmentAsset COMMAND AzureRenderEnvironmentAssetTests)
 add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
 target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.RenderGraphBlackboard COMMAND AzureRenderGraphBlackboardTests)
-add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp src/rhi/NullRhi.cpp)
+add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp)
 target_include_directories(AzureRenderRenderGraphTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureRenderRenderGraphTests PRIVATE AzureGraph)
 add_test(NAME AzureRender.RenderGraph COMMAND AzureRenderRenderGraphTests)
@@ -40,9 +37,8 @@ add_dependencies(AzureGraphVulkanImageTests AzureRenderShaders)
 add_test(NAME AzureRender.GraphVulkanImages COMMAND AzureGraphVulkanImageTests "${SHADER_BINARY_DIR}")
 add_test(NAME AzureRender.GraphDynamicRenderingKHR COMMAND AzureGraphVulkanImageTests "${SHADER_BINARY_DIR}" --khr)
 set_tests_properties(AzureRender.GraphDynamicRenderingKHR PROPERTIES SKIP_RETURN_CODE 77)
-add_executable(AzureRenderTransientResourcePoolTests tests/TransientResourcePoolTests.cpp src/render/TransientResourcePool.cpp src/rhi/NullRhi.cpp)
-target_include_directories(AzureRenderTransientResourcePoolTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureRenderTransientResourcePoolTests PRIVATE Vulkan::Vulkan)
+add_executable(AzureRenderTransientResourcePoolTests tests/TransientResourcePoolTests.cpp)
+target_link_libraries(AzureRenderTransientResourcePoolTests PRIVATE AzureGraph)
 add_test(NAME AzureRender.TransientResourcePool COMMAND AzureRenderTransientResourcePoolTests)
 add_executable(AzureRenderLightBufferTests tests/LightBufferTests.cpp)
 target_link_libraries(AzureRenderLightBufferTests PRIVATE nlohmann_json::nlohmann_json)
@@ -78,9 +74,8 @@ add_test(NAME AzureRender.ReflectionProbeField COMMAND AzureReflectionProbeField
 add_executable(AzureOctahedralEnvironmentTests tests/OctahedralEnvironmentTests.cpp)
 target_include_directories(AzureOctahedralEnvironmentTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.OctahedralEnvironment COMMAND AzureOctahedralEnvironmentTests)
-add_executable(AzureOctahedralEnvironmentOwnerTests tests/OctahedralEnvironmentOwnerTests.cpp src/rhi/NullRhi.cpp)
-target_include_directories(AzureOctahedralEnvironmentOwnerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureOctahedralEnvironmentOwnerTests PRIVATE Vulkan::Vulkan)
+add_executable(AzureOctahedralEnvironmentOwnerTests tests/OctahedralEnvironmentOwnerTests.cpp)
+target_link_libraries(AzureOctahedralEnvironmentOwnerTests PRIVATE AzureRhi)
 add_test(NAME AzureRender.OctahedralEnvironmentOwner COMMAND AzureOctahedralEnvironmentOwnerTests)
 add_executable(AzureOctahedralEnvironmentGpuTests tests/OctahedralEnvironmentGpuTests.cpp)
 target_link_libraries(AzureOctahedralEnvironmentGpuTests PRIVATE AzureRenderCore)
@@ -114,9 +109,8 @@ set_tests_properties(AzureRender.IrradianceGridGpu PROPERTIES LABELS gpu RUN_SER
 add_executable(AzureIrradianceClipmapTests tests/IrradianceClipmapTests.cpp)
 target_include_directories(AzureIrradianceClipmapTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.IrradianceClipmap COMMAND AzureIrradianceClipmapTests "${CMAKE_CURRENT_BINARY_DIR}/clipmap-contract/fixture.azic")
-add_executable(AzureIrradianceClipmapOwnerTests tests/IrradianceClipmapOwnerTests.cpp src/rhi/NullRhi.cpp)
-target_include_directories(AzureIrradianceClipmapOwnerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureIrradianceClipmapOwnerTests PRIVATE Vulkan::Vulkan)
+add_executable(AzureIrradianceClipmapOwnerTests tests/IrradianceClipmapOwnerTests.cpp)
+target_link_libraries(AzureIrradianceClipmapOwnerTests PRIVATE AzureRhi)
 add_test(NAME AzureRender.IrradianceClipmapOwner COMMAND AzureIrradianceClipmapOwnerTests)
 add_executable(AzureIrradianceClipmapGpuTests tests/IrradianceClipmapGpuTests.cpp)
 target_link_libraries(AzureIrradianceClipmapGpuTests PRIVATE AzureRenderCore)
@@ -145,15 +139,8 @@ add_test(NAME AzureRender.ClusteredLightGrid COMMAND AzureRenderClusteredLightGr
 add_executable(AzureRenderClusteredLightReceiverTests tests/ClusteredLightReceiverTests.cpp)
 target_include_directories(AzureRenderClusteredLightReceiverTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.ClusteredLightReceiver COMMAND AzureRenderClusteredLightReceiverTests)
-add_executable(
-    AzureRenderComputePassTests
-    tests/ComputePassTests.cpp
-    src/render/ComputePass.cpp
-    src/render/ComputePass.hpp
-    src/rhi/NullRhi.cpp
-    src/rhi/NullRhi.hpp)
-target_include_directories(AzureRenderComputePassTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureRenderComputePassTests PRIVATE Vulkan::Vulkan)
+add_executable(AzureRenderComputePassTests tests/ComputePassTests.cpp)
+target_link_libraries(AzureRenderComputePassTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.ComputePass COMMAND AzureRenderComputePassTests)
 add_executable(AzureRenderFrameTaskSchedulerTests tests/FrameTaskSchedulerTests.cpp)
 target_include_directories(AzureRenderFrameTaskSchedulerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -165,7 +152,7 @@ target_include_directories(AzureRenderSurfaceLifecycleTests PRIVATE "${CMAKE_CUR
 target_link_libraries(AzureRenderSurfaceLifecycleTests PRIVATE AzureValidation)
 add_test(NAME AzureRender.SurfaceLifecycle COMMAND AzureRenderSurfaceLifecycleTests)
 add_executable(AzureRenderCommandLineTests tests/CommandLineTests.cpp)
-target_link_libraries(AzureRenderCommandLineTests PRIVATE AzureRuntime)
+target_link_libraries(AzureRenderCommandLineTests PRIVATE AzureHostOptions)
 add_test(
     NAME AzureRender.CommandLine
     COMMAND AzureRenderCommandLineTests)
@@ -261,9 +248,7 @@ add_test(
 add_executable(
     AzureRenderSceneModelTests
     tests/SceneModelTests.cpp
-    src/runtime/SceneDocument.cpp
     src/editor/SceneModel.hpp
-    src/render/RenderSettings.cpp
     src/render/RenderSettings.hpp
 )
 target_include_directories(
@@ -280,48 +265,32 @@ target_compile_definitions(
 add_test(
     NAME AzureRender.SceneModel
     COMMAND AzureRenderSceneModelTests)
-add_executable(
-    AzureRenderRuntimeDiagnosticsTests
-    tests/RuntimeDiagnosticsTests.cpp
-    src/diagnostics/RuntimeDiagnostics.cpp
-    src/diagnostics/RuntimeDiagnostics.hpp
-)
-target_include_directories(
-    AzureRenderRuntimeDiagnosticsTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_executable(AzureRenderRuntimeDiagnosticsTests tests/RuntimeDiagnosticsTests.cpp)
+target_link_libraries(AzureRenderRuntimeDiagnosticsTests PRIVATE AzureFoundation)
 target_compile_options(AzureRenderRuntimeDiagnosticsTests PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 add_test(
     NAME AzureRender.RuntimeDiagnostics
     COMMAND AzureRenderRuntimeDiagnosticsTests)
-add_executable(
-    AzureRenderGpuCapabilityReportTests
-    tests/GpuCapabilityReportTests.cpp
-    src/diagnostics/GpuCapabilityReport.cpp
-    src/diagnostics/GpuCapabilityReport.hpp
-    src/diagnostics/RuntimeDiagnostics.cpp
-    src/diagnostics/RuntimeDiagnostics.hpp
-)
-target_include_directories(
-    AzureRenderGpuCapabilityReportTests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(
-    AzureRenderGpuCapabilityReportTests PRIVATE
-        Vulkan::Vulkan
-        nlohmann_json::nlohmann_json)
+add_executable(AzureRenderGpuCapabilityReportTests tests/GpuCapabilityReportTests.cpp)
+target_link_libraries(AzureRenderGpuCapabilityReportTests PRIVATE AzureRenderCore)
 add_test(
     NAME AzureRender.GpuCapabilityReport
     COMMAND AzureRenderGpuCapabilityReportTests)
-add_executable(
-    AzureRenderResourceLocatorTests
-    tests/ResourceLocatorTests.cpp
-    src/resources/ResourceLocator.cpp
-    src/resources/ResourceLocator.hpp
-    src/diagnostics/RuntimeDiagnostics.cpp
-    src/diagnostics/RuntimeDiagnostics.hpp
-)
-target_include_directories(
-    AzureRenderResourceLocatorTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_executable(AzureRenderResourceLocatorTests tests/ResourceLocatorTests.cpp)
+target_link_libraries(AzureRenderResourceLocatorTests PRIVATE AzureFoundation)
+# Exercise the installed layout with the production locator. The pipeline cache
+# test runs next to the development executable and checks the shared cache.
+set(locator_install "${CMAKE_CURRENT_BINARY_DIR}/test-artifacts/resource-locator/$<CONFIG>")
+set_target_properties(AzureRenderResourceLocatorTests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${locator_install}/bin")
+add_custom_command(TARGET AzureRenderResourceLocatorTests POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${locator_install}/share/AzureRender"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${CMAKE_CURRENT_BINARY_DIR}/runtime-build-$<CONFIG>.json"
+        "${locator_install}/share/AzureRender/runtime-build.json"
+    VERBATIM)
 add_test(
     NAME AzureRender.ResourceLocator
     COMMAND AzureRenderResourceLocatorTests)
@@ -345,15 +314,8 @@ target_include_directories(
 add_test(
     NAME AzureRender.UploadRing
     COMMAND AzureRenderUploadRingTests)
-add_executable(
-    AzureRenderNullRhiTests
-    tests/NullRhiTests.cpp
-    src/rhi/NullRhi.cpp
-)
-target_include_directories(
-    AzureRenderNullRhiTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(
-    AzureRenderNullRhiTests PRIVATE Vulkan::Vulkan)
+add_executable(AzureRenderNullRhiTests tests/NullRhiTests.cpp)
+target_link_libraries(AzureRenderNullRhiTests PRIVATE AzureRhi)
 target_compile_options(AzureRenderNullRhiTests PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
@@ -361,7 +323,7 @@ add_test(
     NAME AzureRender.NullRhi
     COMMAND AzureRenderNullRhiTests)
 add_executable(AzureRenderNullRhiPassTests tests/NullRhiPassTests.cpp)
-target_link_libraries(AzureRenderNullRhiPassTests PRIVATE AzureRenderCore)
+target_link_libraries(AzureRenderNullRhiPassTests PRIVATE AzureSceneRenderers)
 add_dependencies(AzureRenderNullRhiPassTests AzureRenderShaders)
 target_compile_options(AzureRenderNullRhiPassTests PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>

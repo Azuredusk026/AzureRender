@@ -1,4 +1,5 @@
 #include "assets/image/TextureContainerAdapter.hpp"
+#include <nlohmann/json.hpp>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif

@@ -1,6 +1,6 @@
 #pragma once
 #include "assets/TextureMipChain.hpp"
-#include "rhi/Rhi.hpp"
+#include "rhi/SamplerDesc.hpp"
 #include <nlohmann/json.hpp>
 namespace azurerender {
 struct TextureImportSettings {

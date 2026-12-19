@@ -24,8 +24,10 @@
 | --- | --- | --- |
 | 配置、诊断与资源定位 | `src/foundation/`、`src/diagnostics/`、`src/resources/` | `AzureFoundation` |
 | 平台与进程 | `src/platform/` | `AzurePlatform` |
-| 渲染与设备抽象 | `src/render/`、`src/rhi/`、`src/scenes/`、`shaders/` | `AzureRenderCore` |
-| 模型与材质数据 | `src/assets/` | `AzureRenderCore` |
+| 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
+| 场景渲染与注册 | `src/scenes/` | `AzureSceneRenderers` |
+| 模型与材质数据 | `src/assets/` | `AzureAssets` |
+| 资源转换与编解码 | `src/assets/AssetTargets.cmake` | `AzureAssetFormats`、`AzureImageCodec`、`AzureAudioCodec` |
 | 世界、场景文档与材质文档 | `src/runtime/`、`src/ecs/` | `AzureRuntime` |
 | 类型注册 | `src/reflection/` | `AzureReflection` |
 | 脚本服务与后端 | `src/scripting/` | `AzureScriptingHost`、`AzureLuaScripting` |

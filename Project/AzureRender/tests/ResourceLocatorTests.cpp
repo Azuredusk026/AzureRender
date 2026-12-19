@@ -27,6 +27,8 @@ int main() try {
     std::ofstream(root / "assets_public/showcase_looks.json") << "{}";
 
     const azurerender::ResourceLocator locator(root);
+    check(locator.installationRoot() == std::filesystem::weakly_canonical(
+        azurerender::ResourceLocator::executableDirectory() / ".."));
     check(locator.shaderDirectory() == std::filesystem::weakly_canonical(root / "shaders"));
     check(locator.publicAsset("test_model.gltf")
            == std::filesystem::weakly_canonical(root / "assets_public/test_model.gltf"));

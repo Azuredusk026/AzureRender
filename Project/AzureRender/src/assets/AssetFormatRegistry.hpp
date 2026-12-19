@@ -1,4 +1,5 @@
 #pragma once
+#include "assets/AssetTypes.hpp"
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -7,10 +8,8 @@
 #include <nlohmann/json.hpp>
 
 namespace azurerender {
-enum class AssetDomain { Model, Image, Audio };
 struct AssetTransferRequest;
 struct AssetTransferReport;
-using AssetCancellation = std::function<bool()>;
 struct AssetFormatDescriptor {
     std::string id, label;
     AssetDomain domain=AssetDomain::Model;
@@ -34,5 +33,7 @@ private:
     std::map<std::string,AssetFormatDescriptor> formats_;
 };
 std::string assetExtension(const std::filesystem::path& path);
+void registerImageFormats(AssetFormatRegistry& registry);
+void registerAudioFormats(AssetFormatRegistry& registry);
 const AssetFormatRegistry& assetFormatRegistry();
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rhi/IGpuAllocator.hpp"
+#include "rhi/SamplerDesc.hpp"
 
 #include <vulkan/vulkan.h>
 
@@ -39,19 +40,6 @@ struct ComputePipelineDesc {
     VkShaderModule shader = VK_NULL_HANDLE;
     VkPipelineLayout layout = VK_NULL_HANDLE;
     ShaderSpecialization specialization;
-};
-
-struct SamplerDesc {
-    VkFilter filter = VK_FILTER_LINEAR;
-    VkSamplerAddressMode addressU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    VkSamplerAddressMode addressV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    VkSamplerAddressMode addressW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-    float maxLod = 0.0F;
-    bool mipmapLinear = true;
-    float maxAnisotropy = 1.0F;
-    float mipLodBias = 0.0F;
-    std::optional<VkFilter> magFilter;
-    VkFilter effectiveMagFilter() const noexcept { return magFilter.value_or(filter); }
 };
 
 struct DescriptorBindingDesc {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "render/RenderMath.hpp"
+#include "foundation/LinearMath.hpp"
 
 #include <algorithm>
 #include <array>

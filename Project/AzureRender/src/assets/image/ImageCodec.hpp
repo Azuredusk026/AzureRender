@@ -1,5 +1,8 @@
 #pragma once
-#include "assets/AssetFormatRegistry.hpp"
+#include "assets/AssetTypes.hpp"
+#include <filesystem>
+#include <string>
+#include <vector>
 #include <cstdint>
 
 namespace azurerender {
@@ -9,7 +12,7 @@ struct ImageMipLevel {
     std::uint32_t width=0,height=0;
     std::vector<std::uint8_t> rgba8;
 };
-// RenderCore owns decoding. Calls own their buffers and decoder state.
+// Decoding calls own their buffers and decoder state.
 // Pixels are straight-alpha RGBA in top-left row order.
 struct DecodedImage {
     std::uint32_t width=0, height=0, sourceChannels=0;
@@ -36,5 +39,4 @@ ImageRgba8 convertImageToRgba8(const DecodedImage& image,bool encodeLinearRgb=tr
 ImageRgba8 convertImageToRgba8(DecodedImage&& image,bool encodeLinearRgb=true);
 std::vector<float> imageLinearRgba(const DecodedImage& image);
 void reconstructBc5NormalPixels(std::vector<std::uint8_t>& pixels);
-void registerImageFormats(AssetFormatRegistry& registry);
 }

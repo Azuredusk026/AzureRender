@@ -1,6 +1,6 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
-#include "render/RenderMath.hpp"
+#include "foundation/LinearMath.hpp"
 namespace azurerender {
 inline void applyMorphOverrides(const LoadedAsset& asset, AssetPose& pose,const std::vector<float>& weights) {
     if(weights.empty())return;

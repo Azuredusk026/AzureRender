@@ -5,49 +5,66 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-ALLOWED = {
-    'AzureUi': set(),
-    'AzureScriptingHost': {'AzureFoundation', 'AzureRuntime', 'AzureReflection', 'AzureRenderCore'},
-    'AzureLuaScripting': {'AzureFoundation', 'AzureRuntime', 'AzureReflection', 'AzureRenderCore', 'AzureScriptingHost'},
-    'AzureManagedScripting': {'AzureFoundation', 'AzureRuntime', 'AzureReflection', 'AzureRenderCore', 'AzureScriptingHost'},
-    'AzureDevtools': {'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureProcedural'},
-    'AzureProcedural': {'AzureFoundation', 'AzureRenderCore'},
-    'AzureAI': {'AzureFoundation'},
-    'AzureValidation': {'AzureFoundation', 'AzureReflection', 'AzureRenderCore', 'AzureRuntime'},
-    'AzureFoundation': set(),
-    'AzurePlatform': {'AzureFoundation'},
-    'AzureRhi': set(),
-    'AzureGraph': {'AzureRhi'},
-    'AzureRenderCore': {'AzureFoundation', 'AzureGraph', 'AzureRhi'},
-    'AzureReflection': {'AzureFoundation'},
-    'AzureRuntime': {'AzureFoundation', 'AzureReflection', 'AzureRenderCore'},
-    'AzureGameplay': {'AzureFoundation', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime'},
-    'AzureProjectRuntime': {'AzureFoundation', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting', 'AzureScriptingHost'},
-    'AzureEditor': {'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureAI'},
-    'AzureRenderEngine': {'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation'},
-    'AzurePlayerHost': {'AzureRenderEngine', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation'},
-    'AzureRenderHost': {'AzureRenderEngine', 'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureEditor', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation', 'AzureAI', 'AzureDevtools', 'AzureProcedural'},
+# Direct module relationships. The File API also reports transitive static
+# libraries, and public headers expose their value types to downstream users.
+MODULES = {
+    'AzureFoundation': (),
+    'AzureUi': (),
+    'AzureNativeArguments': (),
+    'AzurePlatform': ('AzureFoundation', 'AzureNativeArguments'),
+    'AzureRhi': (),
+    'AzureGraph': ('AzureRhi',),
+    'AzureSceneSettings': (),
+    'AzureImageCodec': ('AzureFoundation',),
+    'AzureAudioCodec': ('AzureFoundation',),
+    'AzureAssets': ('AzureImageCodec',),
+    'AzureAssetFormats': ('AzureAssets', 'AzureAudioCodec'),
+    'AzureAssetExchange': ('AzureAssetFormats', 'AzureNativeArguments'),
+    'AzureMaterialValidator': ('AzureAssets',),
+    'AzureProcedural': ('AzureAssets',),
+    'AzureGeometryCompiler': ('AzureProcedural',),
+    'AzureOzzBake': ('AzureAssets',),
+    'AzureRenderCore': ('AzureGraph', 'AzureAssets', 'AzureSceneSettings'),
+    'AzureSceneRenderers': ('AzureRenderCore',),
+    'AzureReflection': ('AzureFoundation',),
+    'AzureRuntime': ('AzureReflection', 'AzureRenderCore', 'AzureAssetFormats'),
+    'AzureGameplay': ('AzureRuntime',),
+    'AzureValidation': ('AzureRuntime',),
+    'AzureScriptingHost': ('AzureRuntime',),
+    'AzureLuaScripting': ('AzureScriptingHost',),
+    'AzureManagedScripting': ('AzureScriptingHost',),
+    'AzureProjectRuntime': ('AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
+    'AzureDevtools': ('AzurePlatform', 'AzureRenderCore', 'AzureProcedural'),
+    'AzureAI': ('AzureFoundation',),
+    'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI'),
+    'AzureHostOptions': ('AzureRuntime',),
+    'AzureHostView': ('AzureRenderCore',),
+    'AzureHostValidation': ('AzureValidation',),
+    'AzureRenderEngine': ('AzurePlatform', 'AzureProjectRuntime', 'AzureSceneRenderers',
+                          'AzureHostView', 'AzureHostValidation', 'AzureHostOptions'),
+    'AzurePlayerHost': ('AzureRenderEngine',),
+    'AzureRenderHost': ('AzureRenderEngine', 'AzureEditor', 'AzureDevtools'),
 }
 
-# These object targets are shipped as part of the same SDK library.
-RENDER_CORE_OBJECTS = {'AzureRenderFeatures'}
-# Render core exposes graph and device types in its public frame and pipeline APIs.
-for dependencies in ALLOWED.values():
-    if 'AzureRenderCore' in dependencies:
-        dependencies.update({'AzureGraph','AzureRhi'})
-CHECKED_TARGETS = ALLOWED.keys() | RENDER_CORE_OBJECTS
+# Object files are compiled separately but shipped in the owning static library.
+OBJECT_OWNERS = {
+    'AzureRenderFeatures': 'AzureRenderCore',
+    'AzureStbImageWriter': 'AzureImageCodec',
+}
+CHECKED_TARGETS = MODULES.keys() | OBJECT_OWNERS.keys()
+
+
+@lru_cache(maxsize=None)
+def allowed_modules(module):
+    result = {module}
+    for dependency in MODULES[module]:
+        result.update(allowed_modules(dependency))
+    return frozenset(result)
 
 
 def allowed_edge(source, destination):
-    source_module = 'AzureRenderCore' if source in RENDER_CORE_OBJECTS else source
-    destination_module = 'AzureRenderCore' if destination in RENDER_CORE_OBJECTS else destination
-    return source_module == destination_module or destination_module in ALLOWED[source_module]
+    return OBJECT_OWNERS.get(destination, destination) in allowed_modules(OBJECT_OWNERS.get(source, source))
 
-
-# CMake's codemodel includes the script libraries linked through project assembly.
-# Header ownership still prevents runtime core from consuming backend headers.
-for script_consumer in ('AzureEditor','AzurePlayerHost','AzureRenderHost','AzureRenderEngine'):
-    ALLOWED[script_consumer].update({'AzureScriptingHost','AzureLuaScripting','AzureManagedScripting'})
 
 def effective_includes(text, definitions):
     """Honor known build guards; conservatively inspect both unknown branches."""
@@ -89,16 +106,45 @@ def owner(path):
     if not tail:
         return None
     area = tail[0]
-    if area=='rhi': return 'AzureRhi'
-    if area=='render' and path.name in {'RenderGraph.hpp','TransientResourcePool.hpp'}: return 'AzureGraph'
+    if area == 'rhi':
+        return None if path.name == 'SamplerDesc.hpp' else 'AzureRhi'
+    if area == 'render' and path.stem in {'RenderGraph', 'TransientResourcePool'}:
+        return 'AzureGraph'
+    if area == 'scene' and path.stem in {'TransformMath', 'TransformParity', 'TransformEditing'}:
+        return 'AzureFoundation'
+    if area == 'scenes':
+        return 'AzureSceneSettings' if path.stem == 'BlackholeSettings' else 'AzureSceneRenderers'
+    if area == 'platform' and path.stem == 'NativeArguments':
+        return 'AzureNativeArguments'
     if area=='runtime' and path.name=='ScriptRuntime.hpp':
         return 'AzureLuaScripting'
     if area=='scripting':
         if len(tail)>1 and tail[1]=='lua':return 'AzureLuaScripting'
         if len(tail)>1 and tail[1]=='dotnet':return 'AzureManagedScripting'
         return 'AzureScriptingHost'
-    if area == 'assets' and len(tail)>1 and tail[1]=='generators':
-        return 'AzureProcedural'
+    if area == 'animation':
+        if path.stem in {'AnimationBlend', 'AnimationClipSample', 'AnimationCurve', 'ExpressionPose',
+                         'MaskedAnimation', 'QuaternionMath'}:
+            return 'AzureAssets'
+        return 'AzureRenderCore' if path.stem == 'PresentedPose' else 'AzureRuntime'
+    if area == 'assets':
+        if tail[1] == 'generators':
+            return 'AzureProcedural'
+        if tail[1] == 'scene':
+            return 'AzureRuntime'
+        if path.stem == 'SurfaceCoverage':
+            return 'AzureEditor'
+        if path.stem == 'AssetTypes':
+            return 'AzureFoundation'
+        if tail[1] == 'model' or path.stem in {
+                'AssetFormatRegistry', 'AssetTransfer', 'AssetExportJob',
+                'ImageEncoder', 'ImageFormatAdapter', 'AudioEncoder', 'AudioFormatAdapter'}:
+            return 'AzureAssetFormats'
+        if tail[1] == 'image':
+            return 'AzureImageCodec'
+        if tail[1] == 'audio':
+            return 'AzureAudioCodec'
+        return 'AzureAssets'
     if area == 'devtools':
         return 'AzureDevtools'
     if area == 'ai':
@@ -107,20 +153,31 @@ def owner(path):
         return 'AzureValidation'
     if area == 'gameplay':
         return 'AzureGameplay'
-    if area == 'app' and path.name.startswith('ProjectRuntimeAssembly'):
-        return 'AzureProjectRuntime'
+    if area == 'app':
+        if path.stem == 'ProjectRuntimeAssembly':
+            return 'AzureProjectRuntime'
+        if path.stem == 'ViewExecution':
+            return 'AzureHostView'
+        if path.stem == 'HostValidationSession':
+            return 'AzureHostValidation'
+        if path.stem in {'AzureRenderOptions', 'QaIsolation', 'CommandLine'}:
+            return 'AzureHostOptions'
+        if path.stem.startswith('Editor'):
+            return 'AzureRenderHost'
+        return 'AzureRenderEngine'
     if area == 'ecs' or (area == 'reflection' and path.name == 'Annotations.hpp'):
         return None  # Shared value contracts contain no runtime implementation.
     if area == 'extensions':
+        if path.stem in {'SceneSettings', 'BuiltinSceneSettings'}:
+            return 'AzureSceneSettings'
         if path.name in {'ExtensionDescriptor.hpp', 'IEditorPanel.hpp', 'SceneType.hpp'}:
             return None
         return 'AzureRenderCore'
     if area == 'diagnostics':
         return 'AzureRenderCore' if path.name.startswith('GpuCapability') else 'AzureFoundation'
     return {'foundation':'AzureFoundation', 'resources':'AzureFoundation', 'platform':'AzurePlatform', 'reflection':'AzureReflection',
-            'ui':'AzureUi', 'runtime':'AzureRuntime', 'editor':'AzureEditor', 'assets':'AzureRenderCore',
-            'render':'AzureRenderCore', 'rhi':'AzureRenderCore', 'scene':'AzureRenderCore',
-            'scenes':'AzureRenderCore'}.get(area)
+            'ui':'AzureUi', 'runtime':'AzureRuntime', 'editor':'AzureEditor',
+            'render':'AzureRenderCore', 'scene':'AzureRenderCore'}.get(area)
 
 def check(source, build):
     reply = build / '.cmake/api/v1/reply'
@@ -130,7 +187,7 @@ def check(source, build):
     model = json.loads(models[-1].read_text(encoding='utf-8'))
     violations = []
     source_targets = {}
-    host_sources = {}
+    compiled_sources = {}
     targets = {}
     definitions = {}
     for configuration in model['configurations']:
@@ -148,11 +205,25 @@ def check(source, build):
                 path = path.resolve()
                 if data['name'] in CHECKED_TARGETS:
                     source_targets.setdefault(path, set()).add(data['name'])
-                if path.parent == source/'src/app' and path.suffix == '.cpp' and 'compileGroupIndex' in record:
-                    host_sources.setdefault(path, set()).add(data['name'])
-    for path, owners in host_sources.items():
+                if path.suffix == '.cpp' and 'compileGroupIndex' in record and path.is_relative_to(source / 'src'):
+                    area = path.relative_to(source / 'src').parts[0]
+                    if area in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes', 'diagnostics', 'resources'}:
+                        compiled_sources.setdefault(path, set()).add(data['name'])
+    # A source moved into a lower layer can hide the offending edge entirely.
+    # Compare declared ownership with the actual translation unit as well.
+    for path, users in source_targets.items():
+        if path.suffix != '.cpp' or not path.is_relative_to(source / 'src'):
+            continue
+        if path.relative_to(source / 'src').parts[0] not in {'animation', 'assets', 'scenes', 'render', 'rhi'}:
+            continue
+        expected = owner(path)
+        for user in users:
+            if expected and expected != OBJECT_OWNERS.get(user, user):
+                violations.append({'kind': 'source-ownership', 'file': str(path.relative_to(source)),
+                                   'from': user, 'to': expected})
+    for path, owners in compiled_sources.items():
         if len(owners) > 1:
-            violations.append({'kind':'duplicate-host-compilation','file':str(path),'targets':sorted(owners)})
+            violations.append({'kind':'duplicate-compilation','file':str(path),'targets':sorted(owners)})
     for data in targets.values():
         name = data['name']
         if name not in CHECKED_TARGETS:

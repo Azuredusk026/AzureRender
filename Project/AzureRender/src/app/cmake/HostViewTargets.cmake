@@ -1,10 +1,10 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../extensions/SceneSettingsTargets.cmake")
+target_sources(AzureRenderEngine PRIVATE
+    "${CMAKE_CURRENT_LIST_DIR}/../DeviceSwapchainHost.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
-target_sources(AzureRenderEngine PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../DeviceSwapchainHost.cpp")
-
-target_sources(AzureRenderEngine PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp")
-
-target_sources(AzureRenderEngine PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
+add_library(AzureHostOptions STATIC "${CMAKE_CURRENT_LIST_DIR}/../CommandLine.cpp")
+target_link_libraries(AzureHostOptions PUBLIC AzureRuntime)
 
 target_sources(AzurePlatform PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../platform/HeadlessFrontend.cpp")
 
@@ -13,12 +13,6 @@ target_link_libraries(AzureHostView PUBLIC AzureRenderCore)
 
 add_library(AzureHostValidation STATIC "${CMAKE_CURRENT_LIST_DIR}/../HostValidationSession.cpp")
 target_link_libraries(AzureHostValidation PUBLIC AzureValidation)
-
-target_link_libraries(AzureRenderHost PUBLIC AzureHostValidation)
-target_link_libraries(AzurePlayerHost PUBLIC AzureHostValidation)
-
-target_link_libraries(AzureRenderHost PUBLIC AzureHostView)
-target_link_libraries(AzurePlayerHost PUBLIC AzureHostView)
 
 if(BUILD_TESTING)
     add_executable(AzureDeviceSwapchainTests "${CMAKE_CURRENT_LIST_DIR}/../tests/DeviceSwapchainTests.cpp")

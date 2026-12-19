@@ -1,6 +1,6 @@
 if(BUILD_TESTING)
     add_executable(AzureAssetFormatRegistryTests tests/AssetFormatRegistryTests.cpp)
-    target_link_libraries(AzureAssetFormatRegistryTests PRIVATE AzureRenderCore)
+    target_link_libraries(AzureAssetFormatRegistryTests PRIVATE AzureAssetFormats)
     add_test(NAME AzureAssets.FormatRegistry COMMAND AzureAssetFormatRegistryTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/test_model.gltf")
 endif()
 
@@ -12,11 +12,12 @@ endif()
 
 if(BUILD_TESTING)
     add_executable(AzureImageCodecTests tests/ImageCodecTests.cpp)
-    target_link_libraries(AzureImageCodecTests PRIVATE AzureRenderCore TIFF::TIFF WebP::webp)
+    target_link_libraries(AzureImageCodecTests PRIVATE
+        AzureAssetFormats AzureRenderCore OpenEXR::OpenEXR TIFF::TIFF WebP::webp)
     target_include_directories(AzureImageCodecTests PRIVATE "${STB_INCLUDE_DIR}")
     add_test(NAME AzureAssets.ImageFormats COMMAND AzureImageCodecTests)
     add_executable(AzureTextureContainerTests tests/TextureContainerTests.cpp)
-    target_link_libraries(AzureTextureContainerTests PRIVATE AzureEditor KTX::ktx)
+    target_link_libraries(AzureTextureContainerTests PRIVATE AzureEditor AzureSceneRenderers KTX::ktx)
     add_dependencies(AzureTextureContainerTests AzureRenderShaders)
     add_test(NAME AzureAssets.TextureContainers COMMAND AzureTextureContainerTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/test_model.gltf" "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     add_test(NAME AzureEditor.TextureContainersGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_texture_container_workflows.py" --executable "$<TARGET_FILE:AzureRender>")

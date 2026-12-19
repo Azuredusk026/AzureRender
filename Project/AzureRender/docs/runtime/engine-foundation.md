@@ -17,15 +17,21 @@ G0 提供模块库、项目创建、版本化配置、资源挂载和独立 Play
 | AzureAI | 可选模型请求、异步进程与版本协议 | AzureFoundation |
 | AzureDevtools | 开发着色快照、后台编译与候选代次 | AzureRenderCore、AzurePlatform |
 | AzurePlatform | GLFW 窗口、表面和受控子进程 | AzureFoundation |
-| AzureRenderCore | RHI、帧图、着色、资产解析和场景渲染器 | AzureFoundation |
-| AzureRuntime | 项目、关卡、资产、物理、输入和脚本 | AzureRenderCore、AzureReflection |
+| AzureAssets | 模型、材质和动画数据 | AzureImageCodec |
+| AzureAssetFormats | 导入导出、格式注册和转换 | AzureAssets、AzureAudioCodec |
+| AzureRenderCore | 通道、管线与视图资源 | AzureGraph、AzureRhi、AzureAssets、AzureSceneSettings |
+| AzureSceneRenderers | 场景实现与注册 | AzureRenderCore |
+| AzureRuntime | 项目、关卡、资产、物理、输入和脚本 | AzureRenderCore、AzureReflection、AzureAssetFormats |
 | AzureGameplay | 可装配角色、动画、相机与交互机制 | AzureRuntime |
 | AzureProjectRuntime | 应用默认配置与探索任务策略 | AzureGameplay |
 | AzureEditor | 编辑会话、相机控制和 Dear ImGui 界面 | AzureRuntime、AzurePlatform、AzureProjectRuntime、AzureAI |
-| AzureRenderHost | 编辑预览的 GPU 宿主 | AzureRuntime、AzurePlatform、AzureEditor、AzureDevtools |
-| AzurePlayerHost | Player 的 GPU 宿主 | AzureRuntime、AzurePlatform、AzureProjectRuntime |
+| AzureRenderEngine | 共享帧循环与场景装配 | AzureSceneRenderers、AzurePlatform、AzureProjectRuntime、宿主服务 |
+| AzureRenderHost | 编辑预览的 GPU 宿主 | AzureRenderEngine、AzureEditor、AzureDevtools |
+| AzurePlayerHost | Player 的 GPU 宿主 | AzureRenderEngine |
 
-宿主以 `AZURE_WITH_EDITOR` 编译变体隔离编辑器实现。公共渲染库由两个宿主共享。项目内新功能按所属模块加入显式源码清单，模块链接方向由 CMake 维护。
+编辑器与 Player 分别编译前端，共用帧循环和渲染器。
+宿主服务提供命令行、视图执行和验证会话。
+所属清单与依赖方向见[构建目标与资源格式](../architecture/build-targets.md)。
 
 项目配置选择运行系统与输入动作。应用模块提供兼容项目的默认组合。共享机制通过工厂注册，Runtime 消费公共系统接口。具体组合与顺序见[运行系统装配](system-composition.md)。
 
