@@ -51,6 +51,18 @@ std::string uuid() {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
+fs::path mountDirectory(const fs::path& directory, const Json& entry) {
+    auto root = inside(directory, entry.at("path").get<std::string>());
+    // Keep the scene, animation graph and rig together as one content tree.
+    if (const auto local = entry.find("localPath"); local != entry.end()) {
+        const auto candidate = inside(directory, local->get<std::string>());
+        if (fs::exists(candidate)) root = candidate;
+    }
+    if (!fs::is_directory(root))
+        throw std::runtime_error("Mount directory missing: " + root.u8string());
+    return root;
+}
+
 Json readProjectDocument(const fs::path& file) {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Cannot open project: " + file.u8string());
@@ -133,7 +145,16 @@ void Project::createFromTemplate(const std::filesystem::path& directory, const s
     }
     createProject(directory, name, [&](const fs::path& assets) {
         auto document = readProjectDocument(inside(source, "project.azureproject"));
-        const auto content = inside(source, "assets");
+        auto content = inside(source, "assets");
+        for (auto& mount : document.at("mounts")) {
+            if (mount.at("name") != "assets" || !mount.contains("localPath")) continue;
+            content = mountDirectory(source, mount);
+            if (fs::equivalent(source, content))
+                throw std::runtime_error("Template assets must be a subdirectory");
+            // The new project owns this snapshot even if the template is moved.
+            mount["path"] = "assets";
+            mount.erase("localPath");
+        }
         for (auto it = fs::recursive_directory_iterator(content); it != fs::recursive_directory_iterator(); ++it) {
             const auto& path = it->path();
             if (path.filename() == ".azure") {
@@ -205,16 +226,7 @@ Project loadProject(const std::filesystem::path& path, std::filesystem::path* en
             const auto name = entry.at("name").get<std::string>();
             if (!mountName(name))
                 throw std::runtime_error("Invalid or reserved mount name: " + name);
-            const auto directory = project.file.parent_path();
-            auto root = inside(directory, entry.at("path").get<std::string>());
-            // Resolve an explicitly selected local content tree as a unit. Mixing
-            // individual fallback files can pair an animation graph with the wrong rig.
-            if (const auto local = entry.find("localPath"); local != entry.end()) {
-                const auto candidate = inside(directory, local->get<std::string>());
-                if (std::filesystem::exists(candidate)) root = candidate;
-            }
-            if (!std::filesystem::is_directory(root))
-                throw std::runtime_error("Mount directory missing: " + root.u8string());
+            const auto root = mountDirectory(project.file.parent_path(), entry);
             if (!project.mounts.emplace(name, root).second)
                 throw std::runtime_error("Duplicate project mount: " + name);
         }

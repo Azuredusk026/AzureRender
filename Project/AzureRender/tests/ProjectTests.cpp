@@ -91,8 +91,18 @@ int main() {
         std::filesystem::remove(local);
         std::filesystem::create_directory(local);
         rejects([&] { Project::load(project.file); });
+        rejects([&] { Project::createFromTemplate(duplicate, "Incomplete local", project.file.parent_path()); });
+        require(!std::filesystem::exists(duplicate));
         std::filesystem::copy_file(project.resolve(project.startupScene), local / "startup.azscene");
         require(Project::load(project.file).resolve(project.startupScene) == local / "startup.azscene");
+        std::ofstream(local / "local-only.txt") << "local";
+        Project::createFromTemplate(duplicate, "Local template", project.file.parent_path());
+        const auto snapshot = Project::load(duplicate / "project.azureproject");
+        require(snapshot.name == "Local template" && snapshot.loadStartupScene().resources.size() == 1);
+        require(std::filesystem::is_regular_file(snapshot.resolve("assets:/local-only.txt")));
+        require(!std::filesystem::exists(duplicate / metadata));
+        require(!nlohmann::json::parse(std::ifstream(snapshot.file)).at("mounts").at(0).contains("localPath"));
+        std::filesystem::remove_all(duplicate);
         edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":"../outside"}],"startupScene":"assets:/startup.azscene"})");
         rejects([&] { Project::load(project.file); });
         edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":""}],"startupScene":"assets:/startup.azscene"})");
