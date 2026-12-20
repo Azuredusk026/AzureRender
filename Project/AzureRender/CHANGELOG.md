@@ -3,6 +3,8 @@
 ## 2026-12-20 首次配置与模块核验
 
 - [构建入口](docs/architecture/build-targets.md#构建入口)在支持查询接口的 CMake 中首次配置即生成模块依赖图。
+- [帧任务](docs/runtime/parallel-submission.md#任务批次)使用同一套录制线程池实现，顺序批次在异常后可重新使用。
+- [物体阴影](docs/architecture/render-pipeline.md#物体阴影与参考视图)直接从图集页写入记录。参考视图一起声明材质标识和对应通道。
 
 ## 2026-12-20 分发声明
 

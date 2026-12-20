@@ -29,7 +29,7 @@ public:
             tiles_=extent/8;objectCapacity_=objectCapacity;tilesPerGroup_=tilesPerGroup;
             const auto size=objectCapacity_?objectRecordsOffset()+sizeof(ObjectShadowGpuHeader)+objectCapacity_*sizeof(ObjectShadowGpuRecord):depthBoundsBytes();
             buffer_=backend_.allocator().createBuffer(size,VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
-            if(objectCapacity_)writeObjectRecords({});
+            if (objectCapacity_) writeObjectPages({});
             setLayout_=backend_.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},{1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
             rhi::DescriptorPoolDesc pool;pool.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1}};pool.maxSets=1;
             pool_=backend_.createDescriptorPool(pool);set_=backend_.allocateDescriptorSets(pool_,setLayout_,1).front();
@@ -47,15 +47,27 @@ public:
     const rhi::GpuBuffer& buffer()const{return buffer_;}
     VkDeviceSize depthBoundsBytes()const{return VkDeviceSize(tiles_)*tiles_*2*sizeof(float);}
     VkDeviceSize objectRecordsOffset()const{return (depthBoundsBytes()+15)&~VkDeviceSize(15);}
-    void writeObjectRecords(const std::vector<ObjectShadowGpuRecord>& records){
-        if(!buffer_.mapped||records.size()>objectCapacity_)throw std::invalid_argument("Object shadow record upload exceeds initialized capacity");
-        if(!objectCapacity_)return;
-        auto* target=static_cast<unsigned char*>(buffer_.mapped)+objectRecordsOffset();
-        const auto size=buffer_.size-objectRecordsOffset();std::memset(target,0,static_cast<std::size_t>(size));
-        ObjectShadowGpuHeader header;header.count=static_cast<std::uint32_t>(records.size());header.capacity=objectCapacity_;
-        std::memcpy(target,&header,sizeof(header));
-        if(!records.empty())std::memcpy(target+sizeof(header),records.data(),records.size()*sizeof(ObjectShadowGpuRecord));
-        backend_.allocator().flush(buffer_,objectRecordsOffset(),size);
+    void writeObjectPages(const std::vector<ObjectShadowPage>& pages) {
+        if (!buffer_.mapped || pages.size() > objectCapacity_)
+            throw std::invalid_argument("Object shadow record upload exceeds initialized capacity");
+        if (!objectCapacity_) return;
+
+        const auto offset = objectRecordsOffset();
+        auto* target = static_cast<unsigned char*>(buffer_.mapped) + offset;
+        ObjectShadowGpuHeader header;
+        header.count = static_cast<std::uint32_t>(pages.size());
+        header.capacity = objectCapacity_;
+        std::memcpy(target, &header, sizeof(header));
+        target += sizeof(header);
+
+        // The atlas also owns CPU-only transforms. Pack just the GPU fields in page order.
+        for (const auto& page : pages) {
+            std::memcpy(target, &page.gpu, sizeof(page.gpu));
+            target += sizeof(page.gpu);
+        }
+        const auto unused = objectCapacity_ - pages.size();
+        if (unused) std::memset(target, 0, unused * sizeof(ObjectShadowGpuRecord));
+        backend_.allocator().flush(buffer_, offset, buffer_.size - offset);
     }
 private:
     void release(){

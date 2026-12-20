@@ -91,7 +91,10 @@ public:
         return result;
     }
     [[nodiscard]] std::vector<std::byte> encode() const {
-        validate();std::vector<std::byte> bytes;
+        validate();
+        std::vector<std::byte> bytes;
+        const auto stride = basis == IrradianceBasis::Quadratic ? quadraticCellBytes : cellBytes;
+        bytes.reserve(headerBytes + cells.size() * stride);
         const auto* version=basis==IrradianceBasis::Quadratic?"AZIV0002":"AZIV0001";
         for(unsigned index=0;index<8;++index)bytes.push_back(std::byte(version[index]));
         auto put=[&](std::uint32_t v){for(unsigned s=0;s<32;s+=8)bytes.push_back(std::byte((v>>s)&255));};

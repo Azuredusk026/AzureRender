@@ -94,11 +94,12 @@ void ScenePipelineRegistry::createBlend(Surfaces& output, Description desc, cons
     std::optional<rhi::ScopedShaderModule> strict;
     if ((demand.blend || demand.vertexColorBlend) && vulkan && vulkan->supportsShaderFloatControls2()
         && !sampling_.needsBlend() && !sampling_.needsCoverage() && !sampling_.needsUv()) {
+        if (!demand.blendClass) throw std::logic_error("Blend pipeline requires a material class");
         // Fold only shared asset features. View sampling and draw opacity stay dynamic.
         strict.emplace(backend_, prepareStrictFragmentShader(readBinaryFile(materialPath_)));
         desc.fragmentShader = strict->get();
         const auto policy = fixedMaterialFeatures(demand.blendIntersection, demand.blendUnion);
-        desc.fragmentSpecialization = {{1, demand.blendClass.value()}, {2, policy.fixedMask}, {3, policy.fixedValue}};
+        desc.fragmentSpecialization = {{1, *demand.blendClass}, {2, policy.fixedMask}, {3, policy.fixedValue}};
         RuntimeDiagnostics::instance().info("render", "Ordinary alpha blend: strict float32 arithmetic");
     }
     if (demand.blend) createFacing(output.blend, desc);

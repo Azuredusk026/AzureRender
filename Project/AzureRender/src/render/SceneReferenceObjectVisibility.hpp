@@ -5,6 +5,8 @@
 #include "render/ScreenObjectVisibility.hpp"
 #include "scene/TransformEditing.hpp"
 
+#include <stdexcept>
+
 namespace azurerender {
 
 struct alignas(16) SceneReferenceObjectShadowRasterParameters {
@@ -15,15 +17,21 @@ static_assert(sizeof(SceneReferenceObjectShadowRasterParameters)==128);
 static_assert(offsetof(SceneReferenceObjectShadowRasterParameters,absoluteOrigin)==112);
 using SceneReferenceObjectShadowRasterArray=std::array<SceneReferenceObjectShadowRasterParameters,kObjectShadowCapacity>;
 
+inline const SceneReferenceObjectVisibilitySettings& requireObjectVisibility(const PreparedReferenceCameraView& camera) {
+    const auto& settings = camera.descriptor().objectVisibility;
+    if (!settings) throw std::invalid_argument("Reference camera has no object visibility settings");
+    return *settings;
+}
+
 inline ReferencePositionFrame sceneReferenceObjectVisibilityFrame(const PreparedReferenceCameraView& camera){
     auto frame=camera.descriptor().frame;
-    const auto& calibration=camera.descriptor().objectVisibility.value().calibration;
+    const auto& calibration = requireObjectVisibility(camera).calibration;
     if(calibration)for(unsigned axis=0;axis<3;++axis)frame.parameters.offset[axis]=calibration->positionOffset[axis];
     return frame;
 }
 
 inline ScreenObjectVisibilityView sceneReferenceObjectVisibilityView(const PreparedReferenceCameraView& camera){
-    const auto& settings=camera.descriptor().objectVisibility.value();
+    const auto& settings = requireObjectVisibility(camera);
     ScreenObjectVisibilityView result;
     result.clipToWorld=settings.calibration?settings.calibration->clipToWorld:camera.clipToReference();
     result.pixelOffset=settings.pixelOffset;

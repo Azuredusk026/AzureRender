@@ -24,6 +24,14 @@ std::vector<char> read(const char* path){std::ifstream in(path,std::ios::binary|
 int main(int argc,char** argv)try{
     check(argc==1||argc==5,"Expected optional projection/frame/world/query fixtures");
     ReferenceCameraView view;view.extent={256,128};PreparedReferenceCameraView identity(view);
+    const auto rejectsMissingVisibility = [](auto query) {
+        try { query(); } catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    check(rejectsMissingVisibility([&] { sceneReferenceObjectVisibilityFrame(identity); }),
+          "Reference position requires an object-visibility configuration");
+    check(rejectsMissingVisibility([&] { sceneReferenceObjectVisibilityView(identity); }),
+          "Reference lighting requires an object-visibility configuration");
     const nlohmann::json legacy=view;
     check(!legacy.contains("produceSceneDepth")&&!legacy.get<ReferenceCameraView>().produceSceneDepth,
         "Legacy views keep their serialized fields and skip scene reference depth");

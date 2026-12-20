@@ -472,16 +472,21 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
 void AzureRenderApp::createTemporalResources(){
     temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_.clear();temporalRequested_=effectiveRenderSettings_.antiAliasing==3;
     if(temporalRequested_)try{
-        VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
-        if(properties.limits.maxPerStageDescriptorStorageBuffers<6)throw std::runtime_error("Temporal geometry requires six vertex storage bindings");
+        if (gpu_.info().properties.limits.maxPerStageDescriptorStorageBuffers < 6)
+            throw std::runtime_error("Temporal geometry requires six vertex storage bindings");
         if(std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height>azurerender::TemporalReconstruction::kMaximumBytes/(azurerender::TemporalReconstruction::kBytesPerPixel+azurerender::TemporalReconstruction::kDisplayMaskBytesPerPixel))
             throw std::invalid_argument("Temporal resources exceed the combined view budget");
         std::vector<azurerender::TemporalSceneSource> sources;
-        for(std::size_t i=0;i<sceneColorImages_.size();++i)sources.push_back({sceneColorImages_[i].image,sceneColorImageViews_[i],depthImages_[i].image,depthImageViews_[i],displayMaskImages_[i].image,displayMaskImageViews_[i]});
+        sources.reserve(sceneColorImages_.size());
+        for (std::size_t i = 0; i < sceneColorImages_.size(); ++i) {
+            sources.push_back({sceneColorImages_[i].image, sceneColorImageViews_[i],
+                               depthImages_[i].image, depthImageViews_[i],
+                               displayMaskImages_[i].image, displayMaskImageViews_[i]});
+        }
         std::string shaders=resourceLocator_.shaderDirectory().u8string();
         shaders=applicationFrontend_->shaderDirectory(std::move(shaders));
-        std::vector<VkImageView> depths;for(const auto& source:sources)depths.push_back(source.depthView);
-        sharedMotion_=std::make_unique<azurerender::MotionVectorTarget>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,depths);
+        sharedMotion_ = std::make_unique<azurerender::MotionVectorTarget>(
+            *rhi_, gpu_.allocator(), sceneRenderExtent_, depthFormat_, depthImageViews_);
         temporalReconstruction_=std::make_unique<azurerender::TemporalReconstruction>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,std::move(sources),shaders,sharedMotion_.get());
     }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
     updateTemporalDisplayDescriptors();
@@ -510,8 +515,14 @@ void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
             const auto samples=count==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
             if(!rhi_->supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
             std::vector<azurerender::SceneMultisampleDestination> destinations;
-            for(std::size_t i=0;i<sceneColorImages_.size();++i)destinations.push_back({{sceneColorImages_[i].image,depthImages_[i].image,normalImages_[i].image,displayMaskImages_[i].image},
-                {sceneColorImageViews_[i],materialStencil_?depthStencilViews_[i]:depthImageViews_[i],normalImageViews_[i],displayMaskImageViews_[i]}});
+            destinations.reserve(sceneColorImages_.size());
+            for (std::size_t i = 0; i < sceneColorImages_.size(); ++i) {
+                const auto depthView = materialStencil_ ? depthStencilViews_[i] : depthImageViews_[i];
+                destinations.push_back({
+                    {sceneColorImages_[i].image, depthImages_[i].image,
+                     normalImages_[i].image, displayMaskImages_[i].image},
+                    {sceneColorImageViews_[i], depthView, normalImageViews_[i], displayMaskImageViews_[i]}});
+            }
             multisampleTargets_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
                 azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory,false,samples);
         } catch (const std::exception& error) {
@@ -1459,7 +1470,8 @@ nlohmann::json AzureRenderApp::observeGameState() {
             {"position",transform.translation},{"rotation",transform.rotation},{"massOverride",body.mass}});
     });
     state["audioStarts"]=activePresentation()?activePresentation()->audioStarts():0;
-    state["interactionTarget"]=game->interactionTarget()?game->interactionTarget()->node:std::string();
+    const auto& target = game->interactionTarget();
+    state["interactionTarget"] = target ? target->node : std::string{};
     state["cameraObstructed"]=game->hasCamera()&&game->camera().actualDistance()<game->camera().distance()-.1F;
 
     auto* levels=activeServices().levels;

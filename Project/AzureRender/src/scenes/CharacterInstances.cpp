@@ -606,9 +606,7 @@ void CharacterSceneRenderer::prepareObjectShadows() {
             allocator_->flush(uniform, offset, sizeof(raster));
         }
     }
-    std::vector<ObjectShadowGpuRecord> records;
-    for (const auto& page : objectShadowPages_) records.push_back(page.gpu);
-    shadowBounds_[currentFrame_]->writeObjectRecords(records);
+    shadowBounds_[currentFrame_]->writeObjectPages(objectShadowPages_);
     if (!objectShadowPages_.empty()) objectShadowAtlas_->ensureImage(objectShadowMaxDimension_);
     const auto view = objectShadowAtlas_->view() ? objectShadowAtlas_->view() : shadowImageView_;
     auto& atlas = objectShadowBoundViews_[currentFrame_];

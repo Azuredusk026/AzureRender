@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-03
+> 更新日期：2026-12-20
 > 适用范围：Windows Vulkan Character 渲染路径
 > 源码入口：RecordingWorkerPool.hpp、WorkerCommandPools.hpp、GpuCullingResources.hpp
 > 关联测试：AzureRender.R3Comparison、AzureRender.R3TransparentComparison、AzureRender.FrameTaskScheduler、AzureRender.NullRhiPass
@@ -32,6 +32,20 @@ SceneInstanceSnapshot 持有只读实例、可见索引、批次、设置、编�
 ## 接口契约
 
 addGraphicsPass 描述 render pass 边界和内部绘制。工作线程只录制内部命令，主缓冲负责开始和结束。Compute 输出使用 IndirectBuffer 声明读取，生成 DRAW_INDIRECT 屏障。
+
+## 任务批次
+
+主视图复用[录制线程池](../../src/render/RecordingWorkerPool.hpp)，由渲染线程提交工作。
+[帧任务调度器](../../src/render/FrameTaskScheduler.hpp)供独立批次使用。
+其并行入口沿用同一线程池实现，按本批任务数限制线程数。
+调用方在任务结束后按渲染图顺序提交命令。
+
+顺序入口先取走当前批次，再按优先级稳定排序。
+回调中追加的工作进入下一批次。
+回调抛出异常时取消本批余下任务，已执行的任务不会重放。
+并行入口等待整批任务结束后传播异常，工作线程只写各自的输出。
+
+[调度测试](../../tests/FrameTaskSchedulerTests.cpp)覆盖异常恢复、回调入队和线程槽位复用。
 
 ## 线程与同步
 

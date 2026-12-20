@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
-#include <utility>
 
 namespace azurerender {
 struct TemporalFrameInfo {
@@ -53,13 +52,17 @@ public:
                 next.sampleIndex=(committed_->sampleIndex+1)%8;
             }
         }
-        pending_=std::move(next);return *pending_;
+        pending_ = next;
+        return *pending_;
     }
     // A false result preserves both states. This hook must be safe after the
     // queue has accepted work, including duplicate or absent notifications.
     bool commit(std::uint64_t submission) noexcept {
         if(!pending_||!submission||submission<=lastSubmission_)return false;
-        committed_=std::move(pending_);pending_.reset();lastSubmission_=submission;return true;
+        committed_ = pending_;
+        pending_.reset();
+        lastSubmission_ = submission;
+        return true;
     }
     void cancel() noexcept {pending_.reset();}
     void clear() noexcept {pending_.reset();committed_.reset();}

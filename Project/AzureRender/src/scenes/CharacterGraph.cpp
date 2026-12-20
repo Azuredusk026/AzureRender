@@ -249,18 +249,17 @@ std::optional<CharacterResource> CharacterSceneRenderer::declareCulling(RenderGr
 }
 
 struct CharacterSceneRenderer::ReferenceVisibility {
-    std::optional<CharacterResource> materialIds;
-    std::optional<RenderGraph::PassId> producer;
+    CharacterResource materialIds;
+    RenderGraph::PassId producer;
 
     void use(RenderGraph& graph, RenderGraph::PassId pass) const {
-        if (!producer) return;
         // The visibility owner transitions its RG8 output inside the command pass.
-        graph.dependsOn(pass, *producer);
-        graph.use(pass, materialIds.value(), RenderGraphUsage::Sampled, false);
+        graph.dependsOn(pass, producer);
+        graph.use(pass, materialIds, RenderGraphUsage::Sampled, false);
     }
 };
 
-CharacterSceneRenderer::ReferenceVisibility
+std::optional<CharacterSceneRenderer::ReferenceVisibility>
 CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const CharacterGeometryBindings& geometry,
                                               std::optional<CharacterResource> objectAtlasResource) {
     const auto demand = SceneReferenceDepthPass::active(referenceCamera_);
@@ -268,7 +267,7 @@ CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const Characte
     const auto& frozenContext = geometry.context;
     const auto& frozenInstances = geometry.instances;
     const auto slot = frozenContext->currentFrame;
-    ReferenceVisibility visibility;
+    std::optional<ReferenceVisibility> visibility;
     const auto pass = graph.addGraphicsPass(
         "character-reference-depth", referencePass_.targets().begin(slot),
         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
@@ -304,7 +303,7 @@ CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const Characte
                                              commands, slot, *frozenInstances, *referenceCamera_,
                                              objectShadowAtlas_ ? objectShadowAtlas_->view() : VK_NULL_HANDLE);
                                      });
-            if (objectShadowPrepared_) visibility = {identityResource, output};
+            if (objectShadowPrepared_) visibility = ReferenceVisibility{identityResource, output};
             if (objectAtlasResource) {
                 for (const auto input : {rasterResource, normalResource, identityResource, *objectAtlasResource})
                     graph.use(output, input, RenderGraphUsage::Sampled, false);
@@ -575,7 +574,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     }
     const auto useMaterialInputs = [&](RenderGraph::PassId pass) {
         if (mirror) graph.read(pass, *mirror);
-        visibility.use(graph, pass);
+        if (visibility) visibility->use(graph, pass);
         geometry.use(graph, pass, true);
         graph.use(pass, resources.shadow, RenderGraphUsage::Sampled, false);
         graph.use(pass, boundsResource, RenderGraphUsage::FragmentStorage, false);

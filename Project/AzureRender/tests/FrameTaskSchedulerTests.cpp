@@ -10,7 +10,6 @@
 #include <array>
 #include <thread>
 #include <stdexcept>
-#include <cassert>
 #include <vector>
 #include <type_traits>
 #include <limits>
@@ -309,7 +308,28 @@ int main() {
     scheduler.add(1, [&] { order.push_back(1); });
     scheduler.add(2, [&] { order.push_back(3); });
     scheduler.runDeterministic();
-    assert((order == std::vector<int>{1, 2, 3}));
+    if (order != std::vector<int>{1, 2, 3}) return 1;
+
+    // A failed frame is consumed once. The next frame must not execute its
+    // earlier commands again, nor any command following the failure.
+    int attempts = 0;
+    scheduler.add(0, [&] { ++attempts; });
+    scheduler.add(1, [] { throw std::runtime_error("recording stopped"); });
+    scheduler.add(2, [&] { attempts += 100; });
+    try {
+        scheduler.runDeterministic();
+        return 1;
+    } catch (const std::runtime_error&) {}
+    scheduler.add(0, [&] { ++attempts; });
+    try { scheduler.runDeterministic(); }
+    catch (const std::runtime_error&) { return 1; }
+    if (attempts != 2) return 1;
+
+    scheduler.add(0, [&] { scheduler.add(1, [&] { ++attempts; }); });
+    scheduler.runDeterministic();
+    if (attempts != 2) return 1;
+    scheduler.runDeterministic();
+    if (attempts != 3) return 1;
     std::atomic<int> count{0};
     for (int i = 0; i < 64; ++i) scheduler.add(i, [&] { ++count; });
     scheduler.runParallel(4);

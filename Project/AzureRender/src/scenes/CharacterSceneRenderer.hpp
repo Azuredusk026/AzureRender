@@ -120,8 +120,8 @@ private:
     struct DepthCommands;
     struct MainCounters;
     std::optional<CharacterResource> declareCulling(RenderGraph&, const RenderContext&, const SceneInstanceSnapshot&);
-    ReferenceVisibility declareReferenceDepth(RenderGraph&, const CharacterGeometryBindings&,
-                                              std::optional<CharacterResource> objectAtlas);
+    std::optional<ReferenceVisibility> declareReferenceDepth(
+        RenderGraph&, const CharacterGeometryBindings&, std::optional<CharacterResource> objectAtlas);
     DepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
                                        CharacterResource radiance, const std::shared_ptr<MainCounters>&);
     RenderGraph::PassId declareMaterialDraws(RenderGraph&, const CharacterGeometryBindings&,

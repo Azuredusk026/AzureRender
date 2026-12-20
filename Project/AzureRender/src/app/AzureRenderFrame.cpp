@@ -15,7 +15,6 @@
 #include "render/RenderContext.hpp"
 #include "render/RenderGraph.hpp"
 #include "render/RenderFrameSnapshot.hpp"
-#include "render/FrameTaskScheduler.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 
