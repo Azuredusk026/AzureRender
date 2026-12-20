@@ -14,9 +14,10 @@ BUILD = {"diag3":"diag2", "diag4":"diag4", "diag5":"diag5", "diag6":"diag6",
          "messages-3":"diag8", "messages-4":"diag5"}
 
 
-def export(root,case):
+def export(root,case,build_key=None):
     path = root/case
-    build = root/BUILD[case]
+    build_key = build_key or BUILD[case]
+    build = root/build_key
     frame = read(path/"timing.json")
     report = read(path/"runtime.json")
     host = frame["framePacing"]
@@ -28,7 +29,7 @@ def export(root,case):
     check(not ws["uiErrors"] and not ws["dirty"] and not report["presentationErrors"] and
           host["presentReturnFrames"]==list(range(2,7201)), "Invalid window or frame sequence")
     files = ("timing.json","runtime.json","trace.csv","editor.log")
-    return dict(build=BUILD[case],executable=sha(build/"AzureRender.exe"),
+    return dict(build=build_key,executable=sha(build/"AzureRender.exe"),
                 sources={x.name:sha(x) for x in sorted(build.glob("*.cpp"))},
                 header=sha(build/"diag.hpp"),raw={f:sha(path/f) for f in files},
                 intervals=host["presentReturnIntervalsMs"],trace=(path/"trace.csv").read_text(encoding="ascii"),

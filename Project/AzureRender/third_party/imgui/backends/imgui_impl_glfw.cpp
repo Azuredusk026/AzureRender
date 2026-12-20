@@ -272,6 +272,7 @@ struct ImGui_ImplGlfw_Data
     GLFWmonitorfun          PrevUserCallbackMonitor;
 #ifdef _WIN32
     WNDPROC                 PrevWndProc;
+    bool                    MousePosDirty;
     bool                    MonitorsDirty;  // AzureRender: Win32 display notifications invalidate the cache.
 #endif
 
@@ -479,6 +480,9 @@ static bool ImGui_ImplGlfw_ShouldChainCallback(ImGui_ImplGlfw_Data* bd, GLFWwind
 void ImGui_ImplGlfw_MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 {
     ImGui_ImplGlfw_Data* bd = ImGui_ImplGlfw_GetBackendData(window);
+#ifdef _WIN32
+    bd->MousePosDirty = true;
+#endif
     if (bd->PrevUserCallbackMousebutton != nullptr && ImGui_ImplGlfw_ShouldChainCallback(bd, window))
         bd->PrevUserCallbackMousebutton(window, button, action, mods);
 
@@ -753,6 +757,9 @@ static bool ImGui_ImplGlfw_Init(GLFWwindow* window, bool install_callbacks, Glfw
 
     bd->Context = ImGui::GetCurrentContext();
     bd->Window = window;
+#ifdef _WIN32
+    bd->MousePosDirty = true;
+#endif
     bd->Time = 0.0;
     bd->IsWayland = ImGui_ImplGlfw_IsWayland();
     ImGui_ImplGlfw_ContextMap_Add(window, bd->Context);
@@ -951,7 +958,15 @@ static void ImGui_ImplGlfw_UpdateMouseData()
                 glfwSetCursorPos(window, (double)(mouse_pos_prev.x - viewport->Pos.x), (double)(mouse_pos_prev.y - viewport->Pos.y));
 
             // (Optional) Fallback to provide mouse position when focused (ImGui_ImplGlfw_CursorPosCallback already provides this when hovered or captured)
-            if (bd->MouseWindow == nullptr)
+            bool poll_mouse = bd->MouseWindow == nullptr;
+#ifdef _WIN32
+            // The single-window backend receives enter, leave and motion events.
+            // Recheck after focus/placement changes and during capture outside the client.
+            if (poll_mouse && bd->InstalledCallbacks && !(io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable))
+                poll_mouse = bd->MousePosDirty || io.WantSetMousePos || ::GetCapture() == glfwGetWin32Window(window);
+            bd->MousePosDirty = false;
+#endif
+            if (poll_mouse)
             {
                 double mouse_x, mouse_y;
                 glfwGetCursorPos(window, &mouse_x, &mouse_y);
@@ -1719,7 +1734,10 @@ static LRESULT CALLBACK ImGui_ImplGlfw_WndProc(HWND hWnd, UINT msg, WPARAM wPara
     switch (msg)
     {
     case WM_DISPLAYCHANGE: case WM_SETTINGCHANGE: case WM_DPICHANGED:
-        bd->MonitorsDirty = true;
+        bd->MonitorsDirty = bd->MousePosDirty = true;
+        break;
+    case WM_MOVE: case WM_SIZE: case WM_SETFOCUS: case WM_CAPTURECHANGED:
+        bd->MousePosDirty = true;
         break;
 
         // GLFW doesn't allow to distinguish Mouse vs TouchScreen vs Pen.

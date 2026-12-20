@@ -77,6 +77,36 @@ void checkQueue(azurerender::HostFrontend& host) {
     require(!host.shouldClose(), "Cancel close");
 }
 
+void checkCursorEvents(azurerender::HostFrontend& host) {
+    HWND hwnd = glfwGetWin32Window(host.nativeHandle());
+    auto& io = ImGui::GetIO();
+    unsigned char* pixels = nullptr;
+    int width = 0, height = 0;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    io.Fonts->SetTexID(1);
+    io.ConfigInputTrickleEventQueue = false;
+    // Deliver one transition per frame. TrackMouseEvent posts its own leave
+    // when the OS cursor is outside this invisible window.
+    auto tick = [&] {
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+        ImGui::EndFrame();
+    };
+    auto move = [&](int x, int y) {
+        SendMessageW(hwnd, WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
+        tick();
+        require(io.MousePos.x == x && io.MousePos.y == y, "Move or re-entry lost");
+    };
+    move(67, 43);
+    SendMessageW(hwnd, WM_MOUSELEAVE, 0, 0);
+    tick();
+    tick();
+    require(!ImGui::IsMousePosValid(&io.MousePos), "Stale pointer after leaving");
+    move(92, 41);
+    tick();
+    require(io.MousePos.x == 92 && io.MousePos.y == 41, "Stationary pointer lost");
+}
+
 void checkDisplay(azurerender::HostFrontend& host) {
     const auto window = host.nativeHandle();
     auto hwnd = glfwGetWin32Window(window);
@@ -123,6 +153,7 @@ void checkDisplay(azurerender::HostFrontend& host) {
     };
     notify(dpi);
     refresh();
+    checkCursorEvents(host);
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
     notify(static_cast<WORD>(std::lround(scale * 96)));

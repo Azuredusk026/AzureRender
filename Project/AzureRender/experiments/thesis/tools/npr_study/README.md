@@ -93,6 +93,7 @@ python -B "$t/audit.py" replay "$r/trace"
 4. [答辩窗口节奏](../../evidence/2026-12-20-npr-pacing/README.md)核对主机长间隔、输出阶段与上限选择。
 5. [启动与面板](../../evidence/2026-12-20-npr-launch/README.md)核对自动窗口尺寸、控件按下、机位与帧标签。
 6. [显示查询对照](../../evidence/2026-12-20-npr-display/README.md)比较同一组着色器下的两种窗口更新方式。
+7. [光标对照](../../evidence/2026-12-20-npr-cursor/README.md)核对指针查询、长间隔和帧槽等待。
 
 ```powershell
 $t = 'experiments/thesis/tools/npr_study'
@@ -103,4 +104,5 @@ python -B "$t/switch_results.py" "$a/2026-12-20-npr-switches"
 python -B "$t/host_intervals.py" "$a/2026-12-20-npr-pacing"
 python -B "$t/launch_results.py" "$a/2026-12-20-npr-launch"
 python -B "$t/display_replay.py" audit "$a/2026-12-20-npr-display"
+python -B "$t/cursor_trace.py" "$a/2026-12-20-npr-cursor"
 ```

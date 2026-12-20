@@ -100,6 +100,7 @@
 
 ## 2026-12-20 多遍 NPR 角色研究
 
+- Windows 单视口按窗口事件更新指针位置。[光标对照](experiments/thesis/evidence/2026-12-20-npr-cursor/README.md)记录定位与四轮回放。
 - [原生窗口输入](docs/runtime/ui-settings.md#窗口输入)按需处理修饰键轮询、鼠标穿透与桌面命中查询。
 - [窗口缩放](docs/runtime/ui-settings.md#窗口缩放与显示器变化)随系统通知更新。项目中心与编辑器共用宿主提供的比例。
 - [答辩工程](projects/npr-study/README.md)提供三份场景和可停靠的 NPR Study 面板。

@@ -1,0 +1,46 @@
+{
+  "sources": {
+    "third_party/imgui/backends/imgui_impl_glfw.cpp": {
+      "archived": "849c4e638aa36acd8528bedadf4a96602df366920cd20f521fbde0e2bc523e01",
+      "production": "b02f90252a34a26537e889694ce46cdfbe33e2dca7c6f56e1973266a630c5a3a",
+      "object": "f9741642cf28157ac6af7e33713c9f64c7152803db0354e18ba6dd625222b6a0"
+    }
+  },
+  "linked": {
+    "CMakeFiles\\AzureRender.dir\\src\\main.cpp.obj": "36f047728f69ebdb46d2f3f24879f90bd2987d3d99b686babc0c421d34301a6e",
+    "AzureRenderHost.lib": "a07030124b26694dea22cb1d054b63792f00ea3f5cf9dc2db5173bd5239eef52",
+    "AzureEditor.lib": "93ed279e3bf8426cc7e4b901c8e4e21e0b4c8610d56053a6c0623b7cb8eb2b30",
+    "AzureUi.lib": "8c02df5ae42f3a28dd1bac77f1500aaae56cc64fc9ff6e2ebe99a1ff4543257e",
+    "AzureAI.lib": "331ec433f0b02c166c5535e8cbe2f6d09412622b0bdf2c7bb4c3ed150f9fb553",
+    "azure_imgui.lib": "ac8d5914193d47607300813b162acd57a45d7c3bb85403287ceeb6ff28a067cd",
+    "AzureDevtools.lib": "3638bb189f7b6496ff348138589f2d15ccbe9142e69145758bf213fb0cb7f1a2",
+    "AzureProcedural.lib": "d80c5266b1d613d8d5874d60ff2feace9caf78ebaf92bf762d76c82215565d9c",
+    "AzurePlatform.lib": "d564a4395e3cb5c52f407bbe739011eaca211d4be9463ae52eb4ab358dac126c",
+    "AzureNativeArguments.lib": "580cd2ccc87bf53a84c609b8e8174aa37c8825e00620305c962e1e7bb09097f0",
+    "AzureProjectRuntime.lib": "455f5ded742a4fd1d09959bcfc1b5dbcad6bee627be09d2af2ef1fec1a0cea8c",
+    "examples\\exploration\\AzureExploration.lib": "a27a98e27ce1ec523d4b525036ed74d1b8b4989c0a5c6367fed3b3698e9cc64f",
+    "AzureGameplay.lib": "84d82781ec36c08c01df0694f023c199d3e86a378046692415e159feefd7c274",
+    "AzureLuaScripting.lib": "d18e807923bf40d5a82790434bf3126dfecb3463b7e9e6cdc48d14792e742e2f",
+    "AzureManagedScripting.lib": "f56120526d817bd300a7744162551811965c0663f57050b26fd309d56c608a1e",
+    "AzureScriptingHost.lib": "7bccd7c9b0dc2f6041ab90c9076d13ff8532a77239e0798c5db766c01ad83874",
+    "AzureSceneRenderers.lib": "4f74fc2fc09ae8071c8695907396c206a07cf4f19c6e9e46689819c64eaaee81",
+    "AzureHostOptions.lib": "ce9fc1d7a7215b0b0638ac021c9069c302a61f0c25d35de9c4ab3b22d44a8cd0",
+    "AzureHostValidation.lib": "765e8fc6e1d9f1b4802098c2c225cbc60195704b6060725bb23d8a90beb6c5e6",
+    "AzureValidation.lib": "5dc3ebb49bbb230be0ff977e65a8e81868ec0ac586d1a4b7f1c6331e14c255ce",
+    "AzureRuntime.lib": "8afd052c3a858e132b54eae627fbecdea8f6d9a3f0d9a6944a35201f20ce2873",
+    "AzureAssetFormats.lib": "83a7c9e658b46215f25d68155baaf08ab61c4f63f254bebbfc32926bc6445489",
+    "AzureAudioCodec.lib": "7ca77548264478de90c01617ce2c398df8946b7d1b4d34973e499c524df4ea6b",
+    "AzureReflection.lib": "4da82b59455df78b5591bee216e87852d4fc12c43dbc7548cb9d72564b111d5f",
+    "AzureHostView.lib": "733b0d89de5dc2a8eef48433747e6e72d1bcffd74c6acc2c582dcff6b98f0710",
+    "AzureRenderCore.lib": "57e1d5486e60482fc9755d956a55ec0f5081301449667593cfb652e2f8d82132",
+    "src\\render\\graph\\AzureGraph.lib": "177ba7b77c531425ad935f7ba8ab6fea9efb40508365d1e79df8b82a85efa171",
+    "src\\rhi\\AzureRhi.lib": "1902dbc27fd49ff169305fde42dfd2762cb8b053e1e0b3644aae7bbe3cd54504",
+    "AzureAssets.lib": "010068b0dcac5ea40f317b425f7ba56d34ee290c2baf22820ac97df89ebea76c",
+    "AzureImageCodec.lib": "2734a7c857ba1e836b4ff215ff3da5231d08ad3b453f3588cc212b5426224f8f",
+    "AzureFoundation.lib": "282b556bab481fd98704cf8c443dc53104e7ec3998859564fb533ae58611fc08",
+    "AzureSceneSettings.lib": "7dbc7f56129b678d80653b48badea905505c45c1e4dce9147d0988587adf0fdd"
+  },
+  "response": "6e2b14b3ebef8327e1e38f593ea3d390954fd90d8b52dc05c161279e72d7cbd6",
+  "exe": "b76001caa48baf209c091238ff5a872208166fc2b78118981f8449f4b369086d",
+  "candidate": "564de7458d85872a5636a739babd7bfe271032555f51b5a17ac660aa8f00e71c"
+}
