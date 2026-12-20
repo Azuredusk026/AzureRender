@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "purpose": "exploratory-fixed-shot",
+  "identity": {
+    "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+    "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  },
+  "reviewSha256": "a4f0057f18f7cf2d8b7c601999c5d38a7df886b60b9c5285ee5980146827f3f6",
+  "scripts": {
+    "fixed_shot.py": "5c54adc740124a10d975f5117be62be3425b99f51701818fe6cd6b41f1d00354",
+    "run.py": "d743087b3ed02d4757033851c9076ec9bb9da266b1810bc1e2b32ec339253af2",
+    "audit.py": "c9aadbfab14c104e77494be6adb462d1a9314c43b308a29f8678551f21164cdd",
+    "evidence.py": "6a9a8603aa8ac1ca52c116c192fb9a81ea984b939817343b6d07bf61239d56e7"
+  },
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "driver": "595.79",
+  "workload": {
+    "width": 1920,
+    "height": 1080,
+    "sceneTriangles": 163236,
+    "skinnedVertices": 134953,
+    "faceSdfTextures": 1,
+    "materialClassPipelineCount": 12,
+    "objectShadowPrepared": true,
+    "snapshotRasterizationSamples": 1,
+    "jointCapacity": 313,
+    "computeSkinningPreparedDispatches": 1
+  },
+  "paths": [
+    "traditional",
+    "subpasses",
+    "dynamic"
+  ],
+  "seed": 20261220,
+  "blocks": [
+    {
+      "number": 1,
+      "cycle": 1,
+      "sequence": [
+        0,
+        1,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 2,
+      "cycle": 1,
+      "sequence": [
+        0,
+        1,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "number": 3,
+      "cycle": 1,
+      "sequence": [
+        0,
+        0,
+        2,
+        1,
+        0
+      ]
+    },
+    {
+      "number": 4,
+      "cycle": 1,
+      "sequence": [
+        0,
+        2,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 5,
+      "cycle": 1,
+      "sequence": [
+        0,
+        0,
+        1,
+        2,
+        0
+      ]
+    },
+    {
+      "number": 6,
+      "cycle": 1,
+      "sequence": [
+        0,
+        2,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "number": 7,
+      "cycle": 2,
+      "sequence": [
+        0,
+        0,
+        1,
+        2,
+        0
+      ]
+    },
+    {
+      "number": 8,
+      "cycle": 2,
+      "sequence": [
+        0,
+        1,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 9,
+      "cycle": 2,
+      "sequence": [
+        0,
+        2,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 10,
+      "cycle": 2,
+      "sequence": [
+        0,
+        0,
+        2,
+        1,
+        0
+      ]
+    },
+    {
+      "number": 11,
+      "cycle": 2,
+      "sequence": [
+        0,
+        1,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "number": 12,
+      "cycle": 2,
+      "sequence": [
+        0,
+        2,
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "firstStudyFrame": 5,
+  "warmup": 300,
+  "firstSample": 305,
+  "samples": 1000,
+  "tail": 2,
+  "frames": 1306,
+  "primary": "localGpuMeanMs",
+  "secondary": [
+    "frameGpuMeanMs",
+    "cpuRecordingMeanUs"
+  ],
+  "referencePositions": [
+    1,
+    5
+  ],
+  "driftFlagPercent": 10,
+  "budgetFraction": 0.01,
+  "targetHz": 60,
+  "invalidation": "stop on failed workload, timing, identity or process check; retain attempts"
+}
