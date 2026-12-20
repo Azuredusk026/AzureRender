@@ -138,6 +138,23 @@ void combined(bool reuse = false) {
 
 void bendContinuity() {
     using foot_plant::BendRange;
+    using foot_plant::swingDisplacement;
+    const Vector3 stride{0,0,.1F}, walking{0,0,3}, speed{0,0,6};
+    const auto advance=swingDisplacement(stride,{},walking,{},1./60,.1F,.5F);
+    check(std::abs(advance[2]-.5F)<1e-5F,"Preview distance must be bounded");
+    auto lower=walking;
+    lower[1]=-.16F;
+    check(swingDisplacement(stride,{},lower,{},1./60,.1F,1)==Vector3{},
+          "A free descending leg must not anticipate the departing tread");
+    check(swingDisplacement(stride,{},lower,{0,-.16F,0},1./60,.1F,.5F)==advance,
+          "Descent must be relative to the carrier");
+    auto descent=swingDisplacement({},stride,lower,{},1./60,.1F,1,true);
+    check(std::abs(descent[2]+.2F)<1e-5F,"Loaded descent sweep covers at most two steps");
+    check(swingDisplacement({},stride,walking,{},1./60,.1F,1)==Vector3{} &&
+          swingDisplacement(stride,{},speed,speed,1./60,.1F,1)==Vector3{} &&
+          swingDisplacement(stride,{},walking,{},0,.1F,1)==Vector3{} &&
+          swingDisplacement(stride,{},walking,{},1./60,0,1)==Vector3{},
+          "Retreat, stationary platform-relative feet and disabled lookahead have no lead");
     const Vector3 hip{0,1,0}, knee{0,.6F,.15F}, ankle{0,.2F,0};
     for (float hz : {30.F,60.F,120.F}) {
         const auto range=BendRange::make(hip,knee,ankle,{},0,1./hz);
@@ -147,6 +164,21 @@ void bendContinuity() {
         check(range->accepts(released) && std::abs(range->applied(released)+300.F/hz)<.01F,
               "A lost support must not pull the knee straight");
         const auto raised=range->release({0,.9F,0});
+        foot_plant::BendHistory history{};
+        foot_plant::BendLimits swingLimits{};
+        history.correction=18.F;
+        check(!history.releaseSwing(swingLimits,1./hz),"Disabled preview must preserve free flight");
+        swingLimits.swingPreviewSeconds=.1F;
+        check(history.releaseSwing(swingLimits,1./hz) && !history.releaseSwing(swingLimits,0) &&
+              !history.releaseSwing(swingLimits,.1),"Swing release needs a continuous step");
+        check(std::abs(history.releasedAngle(swingLimits,1./hz)-(18.F-120.F/hz))<1e-4F,
+              "Swing clearance release must respect the preview horizon");
+        history.correction=-.1F;
+        check(!history.releaseSwing(swingLimits,1./hz),"A free leg must not gain a negative offset");
+        auto freeFoot=ankle;
+        freeFoot[1]+=range->swingLift(ankle,{0,1,0},18.F+300.F/hz);
+        check(std::abs(range->applied(freeFoot)-18.F-300.F/hz)<.01F,
+              "Free swing must be able to anticipate a rise above the stance correction limit");
         auto preview=ankle;
         preview[1]+=range->previewLift(ankle,{0,1,0});
         check(std::abs(range->applied(preview)-300.F/hz)<.01F,"Support preview must respect the correction rate");
@@ -164,7 +196,8 @@ void bendContinuity() {
     auto cfg=config();
     cfg["footPlant"]["bendLimits"]=Json::object();
     PosePostProcessStack valid(cfg);
-    for (const auto& invalid : {Json(false),Json{{"minimumDegrees",-1}},
+    for (const auto& invalid : {Json(false),Json{{"minimumDegrees",-1}},Json{{"swingPreviewSeconds",-.01}},
+             Json{{"swingPreviewSeconds",.21}},
              Json{{"maximumCorrectionDegrees",91}},Json{{"correctionDegreesPerSecond",0}}}) {
         cfg["footPlant"]["bendLimits"]=invalid;
         rejects([&]{PosePostProcessStack stack(cfg);});

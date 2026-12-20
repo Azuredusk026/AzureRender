@@ -26,6 +26,7 @@ std::shared_ptr<RuntimeFootPlant> readFootPlant(const json& config) {
         limits.maximumCorrectionDegrees=range(*p,"maximumCorrectionDegrees",limits.maximumCorrectionDegrees,.1F,90.F);
         limits.correctionDegreesPerSecond=range(*p,"correctionDegreesPerSecond",limits.correctionDegreesPerSecond,1.F,3600.F);
         limits.anticipationSeconds=range(*p,"anticipationSeconds",0.F,0.F,.12F);
+        limits.swingPreviewSeconds=range(*p,"swingPreviewSeconds",0.F,0.F,.2F);
     }
     feet->probeDistance = range(config,"probeDistance",feet->probeDistance,.001F,.4F);
     feet->soleClearance = range(config,"soleClearance",0.F,0.F,.015F);
@@ -252,9 +253,45 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
         bool corrected=false;
         bool recovery=false;
         float shift=0;
+        float upcomingLift=0;
+        const bool releaseSwing=!supported && !lock && bend &&
+            leg.bend.releaseSwing(*feet.bendLimits,delta);
+        if (feet.bendLimits && feet.bendLimits->swingPreviewSeconds>0) {
+            const auto previous=leg.bend.lastSole;
+            leg.bend.lastSole=supported ? std::optional{in.sole} : std::nullopt;
+            const bool descending=in.confidence>=settings.acquire && motion[1]<platform[1]-.05F;
+            if (bend && !lock && previous && supported && feet.swingLift>0 &&
+                (in.confidence<settings.acquire || descending)) {
+                const float reach=vectorLength(subtract(current,transformPosition(model,bend->hip)));
+                const auto advance=foot_plant::swingDisplacement(in.sole,*previous,motion,platform,delta,
+                    feet.bendLimits->swingPreviewSeconds,reach,descending);
+                if (vectorLength(advance)>.001F) {
+                    for (const float portion : {.5F,1.F}) {
+                        auto offset=scaleVector(advance,portion);
+                        // Center the vertical probe on the walkable part of a
+                        // rise. Compute height relative to the unshifted foot.
+                        offset[1]=capsuleBase+actor->stepHeight*.5F-in.sole[1];
+                        const auto edge=query(leg,ceiling,minimumY,offset);
+                        if (edge && edge->height>capsuleBase+feet.soleClearance+.001F &&
+                            edge->height<=ceiling+.001F)
+                            upcomingLift=std::max(upcomingLift,edge->lift+offset[1]+.001F);
+                    }
+                }
+            }
+        }
         if (lock) {
             corrected=solve(leg,*lock,true);
             if (corrected && supported && (!was || !leg.state.planted)) {
+                // The release weight is applied by IK after the positional
+                // clamp. Bound the remaining bend of the resulting pose too.
+                if (bend && feet.bendLimits->swingPreviewSeconds>0 && !leg.state.planted) {
+                    const auto at=foot_plant::origin(multiply(model,pose.nodeWorldMatrices[leg.joints[2]]));
+                    const auto currentAnkle=foot_plant::untransformPoint(model,at);
+                    const auto up=foot_plant::untransformVector(model,{0,1,0});
+                    const float carry=bend->remainingLift(currentAnkle,normalize(up))/vectorLength(up);
+                    if (carry>1e-5F && carry<=feet.swingLift)
+                        solve(leg,{addVectors(at,{0,carry,0}),1.F},false);
+                }
                 const auto gap=query(leg,ceiling,slope);
                 if (gap && ((!was && leg.state.planted) ||
                             (!leg.state.planted && feet.swingLift>0 && gap->lift>0))) {
@@ -269,7 +306,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                 }
             }
         }
-        else if (feet.swingLift>0 && ((in.contact && in.contact->lift>0) ||
+        else if (feet.swingLift>0 && (releaseSwing || upcomingLift>0 || (in.contact && in.contact->lift>0) ||
                  (bend && supported && (leg.bend.correction>0 || in.upcoming>=settings.acquire)))) {
             const bool collision=in.contact && in.contact->lift>0;
             lift=collision ? std::min(in.contact->lift+.001F,feet.swingLift) : 0.F;
@@ -286,14 +323,22 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                     recovery=true;
                 }
             }
-            if (bend && supported) {
+            if (bend && (supported || releaseSwing)) {
                 const auto up=foot_plant::untransformVector(model,{0,1,0});
                 const auto point=foot_plant::untransformPoint(model,addVectors(current,offset));
+                if (upcomingLift>0) {
+                    const float change=leg.bend.correction+
+                        feet.bendLimits->correctionDegreesPerSecond*static_cast<float>(delta);
+                    const float allowed=bend->swingLift(point,normalize(up),change)/vectorLength(up);
+                    lift=std::max(lift,std::min({upcomingLift,allowed,feet.swingLift}));
+                }
                 if (leg.bend.correction>0) {
                     const auto carried=bend->remainingLift(point,normalize(up))/vectorLength(up);
-                    lift=std::max(lift,std::min(carried,feet.swingLift));
+                    const auto angle=leg.bend.releasedAngle(*feet.bendLimits,delta);
+                    const auto eased=angle>0 ? bend->swingLift(point,normalize(up),angle)/vectorLength(up) : 0.F;
+                    lift=std::max(lift,std::min(std::max(carried,eased),feet.swingLift));
                 }
-                if (in.confidence<settings.acquire && in.upcoming>=settings.acquire) {
+                if (supported && in.confidence<settings.acquire && in.upcoming>=settings.acquire) {
                     // Look ahead in support-relative space. A vertical ray at the
                     // current toe only notices a step after the toe crosses it.
                     const auto relative=subtract(horizontal,Vector3{platform[0],0,platform[2]});
@@ -318,7 +363,7 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
                 const auto sole=transformPosition(multiply(model,pose.nodeWorldMatrices[leg.joints[2]]),leg.markers[0]);
                 leg.bend.soleFromAnchor=subtract(sole,leg.state.anchor);
             }
-            leg.bend.correction=bend && corrected && supported ? bend->applied(applied) : 0.F;
+            leg.bend.correction=bend && corrected && (supported || releaseSwing) ? bend->applied(applied) : 0.F;
         }
         if (corrected) {
             for (const auto joint : leg.joints) publishBone(joint);

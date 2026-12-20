@@ -126,3 +126,5 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 R5 的[首帧反射输入](../acceptance/nr/atrium-motion-and-lighting.md#首帧反射输入)已核对 25 个事件。17 个事件组合通过交互预算。窄条局部亮度仍需复验。
 
 P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球遮挡计算)已通过七种布局的逐帧复核。三次交互保留一次超限记录。
+
+[M2 摆动脚预判](../acceptance/nr/atrium-motion-and-lighting.md#摆动脚预判)完成六组夹具对照和同版回放。默认路径保留原状态，开启后使用独立的动作摘要。

@@ -1,0 +1,1276 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "20261220-014612-endfield-motion-gi-fd3d17",
+    "20261220-170537-endfield-optical-closure-b1c70a",
+    "20261220-180028-endfield-material-fixture-9f30dc",
+    "20261220-205256-endfield-level-closure-0a84c1"
+  ],
+  "player": {
+    "name": "swingPackBuild01",
+    "dispatch": 10375,
+    "seconds": 95.735,
+    "tests": [
+      "passed AzureMaterialPipelinePolicyTests a363a218f95c072069ab36f6f9c77bb848150848796e08cc46070db14c9f1f97",
+      "passed AzureProjectedScreenReflectionTests 5266bdb3733b6ddb9bc22d4ce64e077d4cc1599bf51fa99a5521519f316add60",
+      "passed AzureUnlitTextureLayersTests 61c67349cf4a8337aa650acf004ccedab508b643e952897d0df99541d07ed1a8",
+      "passed AzureSceneSurfaceOverlaysTests 9dc149d59f6755539ade86135af40d69716181e471f3fa6f98b6a8d0d8e739e8",
+      "passed AzureUnlitTextureMaterialTests 4f255e8deca514527f038076930a8c4f2f0632183356d76889c8510561fb160d",
+      "passed AzureTextureMaterialImportTests d18e7d85722bb72990aa857ecef7fd91ca24f0de75e7e06c096dc1c7adb410b8",
+      "passed AzurePlanarReflectionTests 753ebe420ee478637c6b8e556e25854a9140576512a0e46284e1d8ef06247dbd",
+      "passed AzureDynamicIrradianceTests 149153c5b246b0eef71ce9fe23716da0f84ae082925245cc0202c294037c1ee6",
+      "passed AzurePosePostProcessTests 333a61ceb135791673d61e929b099723fd3f05c90e7f2af6cdaed362817e8dd6",
+      "passed AzureLocomotionBlendTests e96c118c5c92103e5e6eac035bbf0a97b76e1194dc176736106e33690f218d1d",
+      "passed AzureAnimationPoseTests 22aa0d8489644ec534384cf2d5f2a136508968f0f879f3983bf948d6dd12ef06",
+      "passed AzureThirdPersonTests 1a2d928c8556f06bf0ddf52c1bb77d597714205dff2e92a0814f7b8e32594ca4"
+    ],
+    "player": "bdd24e40fdb0900821287c0ef48cbc65b8756190622c6463698b6fded796dcdb",
+    "build": "a2a5c663f3de35b619ee1a3faa9ac266e6cd7816aa8d4422b9d3010cd896e879",
+    "prior": "ba280ddcbf927427ebe831a1dd588e46aa487174cc19bd77ca293cded8f47c62",
+    "log": "f838e952bfa023036711200e0a3b4de253f186c31af2c27edb8ed5eed1788e6a",
+    "changes": "3227fd8970cd5e78fdc1980dc4fbb909fd6a8cef128fc67428b0104472b86103"
+  },
+  "tuning": {
+    "archive": "20261220-180028-endfield-material-fixture-9f30dc",
+    "run": "20261220-170537-endfield-optical-closure-b1c70a",
+    "build": {
+      "source": "adc890e050406e6e74d5f774af82f3f830a05940c5b5e48ed129b36cef8d12b8",
+      "fixtures": {
+        "OzzLegFixture.hpp": "36aad07db936aabac90c1b227790fd42bc8935cd7352c25fcce2d7c12c97b953",
+        "ModernMovementChecks.hpp": "1cc99f0952bf34cd2cd12d02f8dc287d376900e8e0334fead136a921eff2c963"
+      },
+      "revision": "3227fd8970cd5e78fdc1980dc4fbb909fd6a8cef128fc67428b0104472b86103",
+      "code": {
+        "src/animation/FootPlantBend.hpp": {
+          "before": "d30f92cd317b80e2adff9b1148316f2fa815ce0cabffef6b6d5f62bb9251fd56",
+          "after": "7ce39f45c48f37429403f218ef26dde9f05ae053da8be50d9013e7a93ceeaa9c"
+        },
+        "src/runtime/RuntimeFootPlant.cpp": {
+          "before": "b5a85b94d349575430c73e8db76cc194c3ce7bdd139e543146de4071a8449b53",
+          "after": "03b0015d22c503c6ddf3752fe47c595b47c74c76d29a8838d91110a40e0e92ce"
+        },
+        "tests/PosePostProcessTests.cpp": {
+          "before": "7dfa1fc46e1ff62ec43c19fc632aa21767d622369a6221a61ca347dfb23afbb5",
+          "after": "ce074ed7cfe8fb21dd10e3a39bf759402b5386a94decfdfcb4e388d823a714ca"
+        }
+      },
+      "outputs": {
+        "AzurePosePostProcessTests": "d5f0857b55c0415f4f01355d443ac632da51be99d6a026ed4a760fd5dd4a8462",
+        "AzureThirdPersonTests": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75"
+      },
+      "objects": [
+        "06a432abcf027ae0320d203785f5af8504f942cd4812111c88e1b025d3657df3",
+        "ec0f4a8ca0b331665a98cfc2a429cc01419a975ca2daa0218b56398cf9f9f357",
+        "59f4e48251143ac1d1d81b7171b384836f235949d4df394905aeba1245b492ba",
+        "379391bf8f41b2dc9478dde66592381d3666adc8abacca230ea204100159e4dc",
+        "59036a83f772db7ca5da4e746a568ed47ed60a747ff12fa44f5850853204f3c0",
+        "00d3dce9aaf5d08026564d04b7e8a55dd7ea22a7b6ed72b292facd69be761ca1"
+      ]
+    },
+    "legacy": {
+      "task": "sprintReplay02",
+      "dispatch": 10042,
+      "status": "succeeded",
+      "seconds": 84.563,
+      "case": "d6",
+      "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+      "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "executable": "55cb61d8eb632c0a731a383ce9159fe12ebcffb6a5da847e9ade4ba10e506d39",
+      "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "trace": "8dd2180a60ed3314057d7d320ce1e75d72a1d6c129daf1bb8a9ca45c13f50b0d",
+      "frames": 780
+    },
+    "disabled": {
+      "task": "stepTrace24",
+      "dispatch": 10359,
+      "status": "succeeded",
+      "seconds": 29.265,
+      "case": "d6",
+      "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+      "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "executable": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75",
+      "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "trace": "8dd2180a60ed3314057d7d320ce1e75d72a1d6c129daf1bb8a9ca45c13f50b0d",
+      "frames": 780
+    },
+    "trials": {
+      "release": {
+        "before": {
+          "task": "stepTrace24",
+          "dispatch": 10359,
+          "status": "succeeded",
+          "seconds": 29.265,
+          "case": "d6",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+          "executable": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75",
+          "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+          "trace": "8dd2180a60ed3314057d7d320ce1e75d72a1d6c129daf1bb8a9ca45c13f50b0d",
+          "frames": 780
+        },
+        "after": {
+          "task": "stepTrace21",
+          "dispatch": 10345,
+          "status": "succeeded",
+          "seconds": 30.343,
+          "case": "d6Preview",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+          "executable": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75",
+          "graph": "584f8d9a73c93c385fd112365dcb36d90d5298d88a4f42b164033e4954ce243d",
+          "trace": "cc0f3cfc356ce318444530a4b428113a45893e83cbc05de68198f0a67474310d",
+          "frames": 780
+        },
+        "offset": 0,
+        "seconds": 0.115,
+        "left": {
+          "before": {
+            "count": 778,
+            "minFlex": 4.7154,
+            "peak": 125,
+            "knee": [
+              0.9399,
+              6.8387,
+              11.4344
+            ],
+            "raw": [
+              0.6557,
+              6.8387,
+              11.4344
+            ],
+            "correctionMm": [
+              0.0,
+              32.8832,
+              102.0498
+            ],
+            "pairs": 297,
+            "slipMm": [
+              0.0025,
+              0.0146,
+              0.0554
+            ]
+          },
+          "after": {
+            "count": 778,
+            "minFlex": 4.7154,
+            "peak": 125,
+            "knee": [
+              0.9302,
+              7.1408,
+              11.4344
+            ],
+            "raw": [
+              0.6557,
+              6.8387,
+              11.4344
+            ],
+            "correctionMm": [
+              0.0,
+              33.6591,
+              102.0498
+            ],
+            "pairs": 295,
+            "slipMm": [
+              0.0025,
+              0.0155,
+              0.0547
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 778,
+            "minFlex": 6.2559,
+            "peak": 123,
+            "knee": [
+              0.8286,
+              7.333,
+              11.0589
+            ],
+            "raw": [
+              0.7513,
+              7.1145,
+              10.7908
+            ],
+            "correctionMm": [
+              0.0,
+              49.1953,
+              104.7736
+            ],
+            "pairs": 263,
+            "slipMm": [
+              0.005,
+              0.0247,
+              0.0535
+            ]
+          },
+          "after": {
+            "count": 778,
+            "minFlex": 6.2559,
+            "peak": 599,
+            "knee": [
+              0.8164,
+              7.3266,
+              10.7908
+            ],
+            "raw": [
+              0.7513,
+              7.1145,
+              10.7908
+            ],
+            "correctionMm": [
+              0.0,
+              51.5005,
+              103.1652
+            ],
+            "pairs": 261,
+            "slipMm": [
+              0.0051,
+              0.0257,
+              0.0535
+            ]
+          }
+        }
+      },
+      "slope": {
+        "before": {
+          "task": "sprintReplay02",
+          "dispatch": 10042,
+          "status": "succeeded",
+          "seconds": 84.563,
+          "case": "flight",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+          "executable": "55cb61d8eb632c0a731a383ce9159fe12ebcffb6a5da847e9ade4ba10e506d39",
+          "graph": "ec764f223375b63eae5022f6d261b899b6981150a91c1348469ead58009ae92d",
+          "trace": "67fa85231108b7b2bdc22bdc5614eb7b247e29ef3cc15cce15f000af496b133d",
+          "frames": 780
+        },
+        "after": {
+          "task": "stepTrace22",
+          "dispatch": 10351,
+          "status": "succeeded",
+          "seconds": 24.625,
+          "case": "flightPreview",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "5dabed6f8213746fcc3b06f5cc6376690dcbbc718bf479f3461f58cf44910f2d",
+          "executable": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75",
+          "graph": "97608416887c6171285cab993eb7c4ea631b63a39bf590a393203b0fa3fd5a08",
+          "trace": "d34278ace851502100b97741c36f100b3976ee8bf16c379c0f2523cda5afdacb",
+          "frames": 331
+        },
+        "offset": 449,
+        "seconds": 0.115,
+        "left": {
+          "before": {
+            "count": 329,
+            "minFlex": 5.5254,
+            "peak": 590,
+            "knee": [
+              0.1456,
+              7.0466,
+              39.293
+            ],
+            "raw": [
+              0.1357,
+              6.3838,
+              8.972
+            ],
+            "correctionMm": [
+              0.0,
+              74.0039,
+              119.875
+            ],
+            "pairs": 131,
+            "slipMm": [
+              0.0044,
+              0.0143,
+              0.1976
+            ]
+          },
+          "after": {
+            "count": 329,
+            "minFlex": 5.5254,
+            "peak": 556,
+            "knee": [
+              0.1456,
+              6.4208,
+              8.972
+            ],
+            "raw": [
+              0.1357,
+              6.3838,
+              8.972
+            ],
+            "correctionMm": [
+              1.2615,
+              88.0229,
+              119.875
+            ],
+            "pairs": 131,
+            "slipMm": [
+              0.0044,
+              0.0143,
+              0.1976
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 329,
+            "minFlex": 6.2993,
+            "peak": 719,
+            "knee": [
+              0.1921,
+              6.6589,
+              17.9525
+            ],
+            "raw": [
+              0.2654,
+              6.1719,
+              10.3271
+            ],
+            "correctionMm": [
+              0.0,
+              49.1833,
+              86.2623
+            ],
+            "pairs": 120,
+            "slipMm": [
+              0.0056,
+              0.0268,
+              0.0478
+            ]
+          },
+          "after": {
+            "count": 329,
+            "minFlex": 6.2993,
+            "peak": 719,
+            "knee": [
+              0.1995,
+              6.7128,
+              11.2025
+            ],
+            "raw": [
+              0.2654,
+              6.1719,
+              10.3271
+            ],
+            "correctionMm": [
+              0.0,
+              49.1833,
+              86.2623
+            ],
+            "pairs": 120,
+            "slipMm": [
+              0.0056,
+              0.0268,
+              0.0478
+            ]
+          }
+        }
+      },
+      "delay": {
+        "before": {
+          "task": "stepTrace18",
+          "dispatch": 10267,
+          "status": "succeeded",
+          "seconds": 74.718,
+          "case": "d6",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+          "trace": "8ba1dab29299e64a78f8520cb3c1a2060e1fa5c3e4842716a6c41c58e3621af0",
+          "frames": 285
+        },
+        "after": {
+          "task": "stepTrace23",
+          "dispatch": 10357,
+          "status": "succeeded",
+          "seconds": 22.172,
+          "case": "d6Preview",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "71a577907f3c4c57c00a3c7379c1dcaa7b6c6a6c5ad0874a1ab0a60865d23c75",
+          "graph": "584f8d9a73c93c385fd112365dcb36d90d5298d88a4f42b164033e4954ce243d",
+          "trace": "f20e50260cb50e1478aded13db3b43bfb437b699631c6e5c03c7365dc3b8dfe7",
+          "frames": 285
+        },
+        "offset": 0,
+        "seconds": 0.115,
+        "left": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.5164,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.4645,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 93,
+            "knee": [
+              0.8827,
+              7.8689,
+              18.3598
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              46.8137,
+              102.9618
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 94,
+            "knee": [
+              0.9098,
+              5.9765,
+              9.6748
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              57.4263,
+              119.7642
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          }
+        }
+      },
+      "early": {
+        "before": {
+          "task": "stepTrace19",
+          "dispatch": 10294,
+          "status": "succeeded",
+          "seconds": 107.625,
+          "case": "d6",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+          "trace": "8dd2180a60ed3314057d7d320ce1e75d72a1d6c129daf1bb8a9ca45c13f50b0d",
+          "frames": 780
+        },
+        "after": {
+          "task": "stepTrace15",
+          "dispatch": 10258,
+          "status": "succeeded",
+          "seconds": 73.187,
+          "case": "d6Preview",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "584f8d9a73c93c385fd112365dcb36d90d5298d88a4f42b164033e4954ce243d",
+          "trace": "69a4088e33e15749188763777c76b31abe10556d7396ff174e2ef6c4878529ed",
+          "frames": 780
+        },
+        "offset": 0,
+        "seconds": 0.115,
+        "left": {
+          "before": {
+            "count": 778,
+            "minFlex": 4.7154,
+            "peak": 125,
+            "knee": [
+              0.9399,
+              6.8387,
+              11.4344
+            ],
+            "raw": [
+              0.6557,
+              6.8387,
+              11.4344
+            ],
+            "correctionMm": [
+              0.0,
+              32.8832,
+              102.0498
+            ],
+            "pairs": 297,
+            "slipMm": [
+              0.0025,
+              0.0146,
+              0.0554
+            ]
+          },
+          "after": {
+            "count": 778,
+            "minFlex": 4.7154,
+            "peak": 125,
+            "knee": [
+              0.9399,
+              7.0512,
+              11.4344
+            ],
+            "raw": [
+              0.6557,
+              6.8387,
+              11.4344
+            ],
+            "correctionMm": [
+              1.2637,
+              45.0939,
+              102.0498
+            ],
+            "pairs": 293,
+            "slipMm": [
+              0.0025,
+              0.0155,
+              0.0547
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 778,
+            "minFlex": 6.2559,
+            "peak": 123,
+            "knee": [
+              0.8286,
+              7.333,
+              11.0589
+            ],
+            "raw": [
+              0.7513,
+              7.1145,
+              10.7908
+            ],
+            "correctionMm": [
+              0.0,
+              49.1953,
+              104.7736
+            ],
+            "pairs": 263,
+            "slipMm": [
+              0.005,
+              0.0247,
+              0.0535
+            ]
+          },
+          "after": {
+            "count": 778,
+            "minFlex": 6.2559,
+            "peak": 599,
+            "knee": [
+              0.8164,
+              7.3266,
+              10.7908
+            ],
+            "raw": [
+              0.7513,
+              7.1145,
+              10.7908
+            ],
+            "correctionMm": [
+              0.0,
+              51.5005,
+              103.1652
+            ],
+            "pairs": 261,
+            "slipMm": [
+              0.0051,
+              0.0257,
+              0.0535
+            ]
+          }
+        }
+      },
+      "short": {
+        "before": {
+          "task": "stepTrace18",
+          "dispatch": 10267,
+          "status": "succeeded",
+          "seconds": 74.718,
+          "case": "d6",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+          "trace": "8ba1dab29299e64a78f8520cb3c1a2060e1fa5c3e4842716a6c41c58e3621af0",
+          "frames": 285
+        },
+        "after": {
+          "task": "stepTrace20",
+          "dispatch": 10306,
+          "status": "succeeded",
+          "seconds": 42.234,
+          "case": "d6Preview75",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "0ff62be0196f8e6199deaeaae908ee75cf7120f356f2dfa4bcb31c0637e915dd",
+          "trace": "9bac8800107154131a3644a643eaa7db930dcf21708f91a7583250f9769f44f0",
+          "frames": 285
+        },
+        "offset": 0,
+        "seconds": 0.075,
+        "left": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.5164,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.5164,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 93,
+            "knee": [
+              0.8827,
+              7.8689,
+              18.3598
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              46.8137,
+              102.9618
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 94,
+            "knee": [
+              0.8827,
+              6.2814,
+              11.3004
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              56.4709,
+              119.7642
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          }
+        }
+      },
+      "mid": {
+        "before": {
+          "task": "stepTrace18",
+          "dispatch": 10267,
+          "status": "succeeded",
+          "seconds": 74.718,
+          "case": "d6",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+          "trace": "8ba1dab29299e64a78f8520cb3c1a2060e1fa5c3e4842716a6c41c58e3621af0",
+          "frames": 285
+        },
+        "after": {
+          "task": "stepTrace20",
+          "dispatch": 10306,
+          "status": "succeeded",
+          "seconds": 42.234,
+          "case": "d6Preview90",
+          "scene": "e98ea921631373c5a790ee97696f0ffdefec587f7cc5acb0a97da05dca7b71a1",
+          "actions": "f19d0d65db2a11c9239f10e98c7f2434add77a2a4d75d14b16134d4625ab0d6b",
+          "executable": "f486069f5112ed0ae42d83e0e7765803c1f021fedc481a2465596943143f14f9",
+          "graph": "6f4d2709416dddbb94e273698384cd8f71eeba1f922cc3ccc8e76bfda4fae9df",
+          "trace": "29bc231f6369879131364dd9ee0d8fa656c9eb6bb44ce628082ad358bacd4282",
+          "frames": 285
+        },
+        "offset": 0,
+        "seconds": 0.09,
+        "left": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.5164,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.686,
+            "peak": 84,
+            "knee": [
+              0.891,
+              5.4645,
+              7.8947
+            ],
+            "raw": [
+              0.8139,
+              5.2949,
+              7.365
+            ],
+            "correctionMm": [
+              0.0,
+              59.6392,
+              104.2546
+            ],
+            "pairs": 54,
+            "slipMm": [
+              0.0048,
+              0.0441,
+              0.1254
+            ]
+          }
+        },
+        "right": {
+          "before": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 93,
+            "knee": [
+              0.8827,
+              7.8689,
+              18.3598
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              46.8137,
+              102.9618
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          },
+          "after": {
+            "count": 284,
+            "minFlex": 5.2009,
+            "peak": 94,
+            "knee": [
+              0.8991,
+              6.165,
+              10.5237
+            ],
+            "raw": [
+              0.7176,
+              6.5573,
+              8.9805
+            ],
+            "correctionMm": [
+              0.0,
+              57.4263,
+              119.7642
+            ],
+            "pairs": 67,
+            "slipMm": [
+              0.002,
+              0.0231,
+              0.0479
+            ]
+          }
+        }
+      }
+    },
+    "checkpoints": [
+      {
+        "task": "landingBuild01",
+        "dispatch": 10064,
+        "status": "failed",
+        "seconds": 29.344
+      },
+      {
+        "task": "landingBuild02",
+        "dispatch": 10082,
+        "status": "succeeded",
+        "seconds": 33.75
+      },
+      {
+        "task": "landingBuild03",
+        "dispatch": 10119,
+        "status": "succeeded",
+        "seconds": 54.062
+      },
+      {
+        "task": "landingBuild04",
+        "dispatch": 10228,
+        "status": "succeeded",
+        "seconds": 23.187
+      },
+      {
+        "task": "landingBuild05",
+        "dispatch": 10250,
+        "status": "succeeded",
+        "seconds": 47.734
+      },
+      {
+        "task": "landingBuild06",
+        "dispatch": 10336,
+        "status": "succeeded",
+        "seconds": 26.922
+      },
+      {
+        "task": "stepTrace01",
+        "dispatch": 10099,
+        "status": "succeeded",
+        "seconds": 81.296
+      },
+      {
+        "task": "stepTrace02",
+        "dispatch": 10108,
+        "status": "failed",
+        "seconds": 103.422
+      },
+      {
+        "task": "stepTrace03",
+        "dispatch": 10134,
+        "status": "failed",
+        "seconds": 101.062
+      },
+      {
+        "task": "stepTrace04",
+        "dispatch": 10150,
+        "status": "failed",
+        "seconds": 101.516
+      },
+      {
+        "task": "stepTrace06",
+        "dispatch": 10162,
+        "status": "succeeded",
+        "seconds": 54.875
+      },
+      {
+        "task": "stepTrace07",
+        "dispatch": 10166,
+        "status": "succeeded",
+        "seconds": 63.703
+      },
+      {
+        "task": "stepTrace08",
+        "dispatch": 10174,
+        "status": "succeeded",
+        "seconds": 72.531
+      },
+      {
+        "task": "stepTrace09",
+        "dispatch": 10181,
+        "status": "succeeded",
+        "seconds": 78.61
+      },
+      {
+        "task": "stepTrace10",
+        "dispatch": 10192,
+        "status": "succeeded",
+        "seconds": 97.812
+      },
+      {
+        "task": "stepTrace11",
+        "dispatch": 10207,
+        "status": "failed",
+        "seconds": 109.016
+      },
+      {
+        "task": "stepTrace12",
+        "dispatch": 10235,
+        "status": "succeeded",
+        "seconds": 32.656
+      },
+      {
+        "task": "stepTrace13",
+        "dispatch": 10240,
+        "status": "succeeded",
+        "seconds": 21.235
+      },
+      {
+        "task": "stepTrace14",
+        "dispatch": 10241,
+        "status": "succeeded",
+        "seconds": 20.063
+      },
+      {
+        "task": "stepTrace15",
+        "dispatch": 10258,
+        "status": "succeeded",
+        "seconds": 73.187
+      },
+      {
+        "task": "stepTrace16",
+        "dispatch": 10261,
+        "status": "succeeded",
+        "seconds": 26.875
+      },
+      {
+        "task": "stepTrace17",
+        "dispatch": 10263,
+        "status": "succeeded",
+        "seconds": 23.281
+      },
+      {
+        "task": "stepTrace18",
+        "dispatch": 10267,
+        "status": "succeeded",
+        "seconds": 74.718
+      },
+      {
+        "task": "stepTrace19",
+        "dispatch": 10294,
+        "status": "succeeded",
+        "seconds": 107.625
+      },
+      {
+        "task": "stepTrace20",
+        "dispatch": 10306,
+        "status": "succeeded",
+        "seconds": 42.234
+      },
+      {
+        "task": "stepTrace21",
+        "dispatch": 10345,
+        "status": "succeeded",
+        "seconds": 30.343
+      },
+      {
+        "task": "stepTrace22",
+        "dispatch": 10351,
+        "status": "succeeded",
+        "seconds": 24.625
+      },
+      {
+        "task": "stepTrace23",
+        "dispatch": 10357,
+        "status": "succeeded",
+        "seconds": 22.172
+      },
+      {
+        "task": "stepTrace24",
+        "dispatch": 10359,
+        "status": "succeeded",
+        "seconds": 29.265
+      }
+    ]
+  },
+  "fixture": "ca41d39a2f87b7a197a421c0fc8551b31815493997a38e724c067b105da03536",
+  "routes": {
+    "default": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+    "swing": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c"
+  },
+  "changes": {
+    "src/animation/FootPlantBend.hpp": {
+      "before": "d30f92cd317b80e2adff9b1148316f2fa815ce0cabffef6b6d5f62bb9251fd56",
+      "after": "7ce39f45c48f37429403f218ef26dde9f05ae053da8be50d9013e7a93ceeaa9c"
+    },
+    "src/runtime/RuntimeFootPlant.cpp": {
+      "before": "b5a85b94d349575430c73e8db76cc194c3ce7bdd139e543146de4071a8449b53",
+      "after": "03b0015d22c503c6ddf3752fe47c595b47c74c76d29a8838d91110a40e0e92ce"
+    },
+    "tests/PosePostProcessTests.cpp": {
+      "before": "7dfa1fc46e1ff62ec43c19fc632aa21767d622369a6221a61ca347dfb23afbb5",
+      "after": "ce074ed7cfe8fb21dd10e3a39bf759402b5386a94decfdfcb4e388d823a714ca"
+    }
+  },
+  "captures": [
+    {
+      "name": "perfFinalGaitOffFastSharedCapCached01",
+      "dispatch": 10386,
+      "seconds": 107.703,
+      "pack": "rise",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "b9a69635d74f336f68c8d0551adce78d5adb4e8f7eb06675b410fbf5d5022312",
+      "runtime": "27d67a0aec488940fbd2f24d5565801bacc7dad6bf554804b79f3bdcdce88e8a",
+      "gpu": "3bfedb6ded918a9480d050ba51241f247c7d4577f338f933a594c242de39391b",
+      "cpu": "ad6c2d35b541ccff386e7630637758e25c29db8a3f9e9142e101dba891162973",
+      "gpuP95": 10.617472,
+      "cpuP95": 10.123999999999986,
+      "passed": false,
+      "log": "4263f138f004983c9232342688e72dfe478713f1100ae9c3516c0a237be7834a",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615,
+      "poseFrames": "e3e4cdeeb50ebfba9d11f0cd9adb403575776456ffc5fdc24ab3c8894df4f4a0",
+      "jointMeasures": {
+        "left": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 297,
+          "kneeDeltaMaxDeg": 11.434825871796523,
+          "peakFrame": 125,
+          "kneeDeltaP95Deg": 6.864606686940731,
+          "minimumFlexionDeg": 4.75143719874983,
+          "correctionP95Mm": 32.77973606852392,
+          "correctionMaxMm": 102.04982743279363,
+          "slipP95Mm": 0.015463223594011762,
+          "slipMaxMm": 0.05537164889614204,
+          "soleDisagreementMaxMm": 0.0005153143595507285,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        },
+        "right": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 263,
+          "kneeDeltaMaxDeg": 11.058803541888244,
+          "peakFrame": 123,
+          "kneeDeltaP95Deg": 7.338845418061037,
+          "minimumFlexionDeg": 6.231546312862789,
+          "correctionP95Mm": 48.80015475897178,
+          "correctionMaxMm": 104.77381075011401,
+          "slipP95Mm": 0.02470954671343464,
+          "slipMaxMm": 0.05344702496043938,
+          "soleDisagreementMaxMm": 0.00048359072093084307,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        }
+      },
+      "jointResult": "c75ff597dd7e7586614faeed0f3674169027053a653a1c9c56e75773b60206ad"
+    },
+    {
+      "name": "perfFinalGaitRiseFastSharedCapCached01",
+      "dispatch": 10391,
+      "seconds": 102.438,
+      "pack": "rise",
+      "graph": "e96fa6693a2ef22807a4281b8b7ff3f1626b33207a83d0f105f7116e48c00481",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c",
+      "command": "868e3aaaad69a68a782178f49278f5a280a0f8d4be976b3608fcfa9612cfd568",
+      "runtime": "2ad8cf10cfb6d7ecf52c7946fce5313fd98793bc94443cf12650350d0d328092",
+      "gpu": "570c5ec609dfc72b116b98cb0ac4121810c95b4175a9654fe9e37eaf603c82de",
+      "cpu": "a6667d227ffbb5a5f68da536786755c714e29b01fcca6cee4d1858a29c5e9acd",
+      "gpuP95": 10.789184,
+      "cpuP95": 8.337000000000005,
+      "passed": false,
+      "differences": {
+        "footPlant": 223,
+        "footPlant.bones": 81,
+        "footPlant.feet": 223,
+        "springBones": 361,
+        "springBones.joints": 361,
+        "springBones.integrationContacts": 25
+      },
+      "log": "c2546e2fe77ffbdf12d1476a51a6d6fc051cf98b2d70dee31a2b687adde135ce",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615,
+      "poseFrames": "4859c41ba930e59cdd70a519394650259c10d5bab0ae8e41297fd6d2b53b51df",
+      "jointMeasures": {
+        "left": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 295,
+          "kneeDeltaMaxDeg": 11.434825871796523,
+          "peakFrame": 125,
+          "kneeDeltaP95Deg": 7.152308808949843,
+          "minimumFlexionDeg": 4.75143719874983,
+          "correctionP95Mm": 33.46953613486811,
+          "correctionMaxMm": 102.04982743279363,
+          "slipP95Mm": 0.015509842694747021,
+          "slipMaxMm": 0.0546780525626317,
+          "soleDisagreementMaxMm": 0.0004898891025683574,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        },
+        "right": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 261,
+          "kneeDeltaMaxDeg": 10.790785023750184,
+          "peakFrame": 599,
+          "kneeDeltaP95Deg": 7.331364489474518,
+          "minimumFlexionDeg": 6.231546312862789,
+          "correctionP95Mm": 51.44467428004785,
+          "correctionMaxMm": 103.16526342269782,
+          "slipP95Mm": 0.02575088885949803,
+          "slipMaxMm": 0.05344702496043938,
+          "soleDisagreementMaxMm": 0.00048359072093084307,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        }
+      },
+      "jointResult": "fcf883373cbccc6136f0e12fa0398fc9857f369974e13e2ad334b96d9cd38df3"
+    }
+  ],
+  "timed": [
+    {
+      "name": "perfFinalRiseFastSharedCapCached01",
+      "dispatch": 10400,
+      "seconds": 114.89,
+      "pack": "rise",
+      "graph": "e96fa6693a2ef22807a4281b8b7ff3f1626b33207a83d0f105f7116e48c00481",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c",
+      "command": "441197edb74c4e97c516fd245c4503a9970112742314f3b65a64286a2f07b7fe",
+      "runtime": "8a106eb5f938912dce1715ae9fdf8fcd8b5e09a8e10a91119971b1633d885d87",
+      "gpu": "8f4222e7cbdd3462b136cd260ba877dcbd0bc4811970f74ffa759529971ea466",
+      "cpu": "881c774ec221b6be6cfef779d167b3ac60ef2f0b9abe4a1357ac3a6c941de319",
+      "gpuP95": 10.60496,
+      "cpuP95": 6.5417000000000165,
+      "passed": true,
+      "differences": {
+        "footPlant": 223,
+        "footPlant.bones": 81,
+        "footPlant.feet": 223,
+        "springBones": 361,
+        "springBones.joints": 361,
+        "springBones.integrationContacts": 25
+      },
+      "log": "cac8bed1af2291cb00d718d4227f21260a9b126f105270683876d848afa39d41",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615
+    }
+  ]
+}
