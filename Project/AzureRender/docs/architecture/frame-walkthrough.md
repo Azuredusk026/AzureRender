@@ -3,6 +3,7 @@
 以[星轨仪](../../examples/render-only/create_demo.py)为例，跟踪主视图从项目加载到命令提交的路径。
 示例的 `runtime.systems` 为空，三盏灯和相机来自关卡数据。
 要复现实验，先按[工程入口](../../README.md)构建，再打开[渲染图查看器](../../examples/render-graph/inspect.html)。
+也可以直接下载[首帧报告](../acceptance/render-core/view.json)，在查看器里选择“打开 JSON”。
 
 ## 一帧的职责
 
@@ -86,6 +87,7 @@ flowchart TD
 
 [recordView](../../src/app/ViewExecution.cpp)编译当前视图并交给命令录制器。
 [FrameExecutionHost](../../src/app/FrameExecutionHost.cpp)衔接帧槽、录制、提交和退役。
+排查提前复用时，按[帧同步与命令缓冲](../architecture.md#帧同步与-command-buffer)分别跟踪帧槽和图像编号。
 [C++ 空设备检查](../../tests/NullRhiPassTests.cpp)覆盖绘制顺序和资源释放。
 真实驱动上的同步与画面仍要通过设备检查。
 

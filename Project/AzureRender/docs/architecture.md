@@ -1,10 +1,12 @@
 # 渲染器架构与 Vulkan 实现
 
-AzureRender 把 Vulkan 宿主和场景算法分开。宿主管理设备、Swapchain、公共 Attachment 和帧同步。它也负责 Capture 和最终合成。
+AzureRender 的宿主管理设备、交换链、公共附件与帧同步。
+场景渲染器声明通道和资源依赖，渲染图编译执行顺序。
+宿主把场景输出交给后处理、界面和采集通道。
 
-当前的 `ISceneRenderer` 只把场景写入 HDR Scene Color、Depth 和 Normal。Character、Blackhole 和 Sample Renderer 因此可以共用一个应用。主帧循环不需要为每个场景增加特殊分支。
-
-模块库、项目配置与独立 Player 的依赖和生命周期见 [引擎基础](runtime/engine-foundation.md)。
+从[星轨仪首帧](acceptance/render-core/2026-12-20-source-review.md)可以核对一次实际提交的资源读写。
+[一帧的执行路径](architecture/frame-walkthrough.md)按调用顺序列出断点。
+[引擎基础](runtime/engine-foundation.md)给出项目模块、编辑器与 Player 的依赖。
 
 ## 设计目标
 
@@ -129,16 +131,20 @@ AzureRender 的初始化不是一个黑箱，主要顺序可以直接映射到 V
 | 创建命令资源 | `vkCreateCommandPool`、`vkAllocateCommandBuffers` | CPU 才能开始记录 GPU 命令 |
 | 创建同步对象 | `vkCreateSemaphore`、`vkCreateFence` | 帧循环开始前就要有可追踪的完成条件 |
 
-对应实现位于 `src/app/AzureRenderApp.cpp`。可以先读 `createInstance()`、`pickPhysicalDevice()` 和 `createLogicalDevice()`。然后读 `createSwapchain()`、`createCommandPool()`、`createCommandBuffers()` 和 `createSyncObjects()`。这些函数连起来就是完整的 Vulkan 启动过程。
+[应用入口](../src/app/AzureRenderApp.cpp)的 `initVulkan()` 调用 `openDevice()`。
+[设备选择](../src/app/AzureRenderDevice.cpp)负责创建实例、选择物理设备和启用逻辑设备能力。
+[交换链宿主](../src/app/DeviceSwapchainHost.cpp)负责输出图像及同步对象。
+[帧执行宿主](../src/app/FrameExecutionHost.cpp)管理录制资源、在途工作和提交编号。
 
 ### 一帧到底发生了什么
 
-项目的 `src/app/AzureRenderFrame.cpp::drawFrame()` 是理解 Vulkan 最重要的入口。一次普通帧按以下顺序运行：
+[drawFrame](../src/app/AzureRenderFrame.cpp)连接场景更新、录制和提交。
+下面列出窗口模式下单队列绘制的主要调用。
+支持分离队列的视图还可能提交计算工作。
 
 ```text
 vkWaitForFences                 CPU 等待当前帧槽上一次提交结束
 vkAcquireNextImageKHR           从 Swapchain 取得本次可渲染图像编号
-vkResetFences                   把 Fence 恢复为未完成状态
 vkResetCommandBuffer            清空上次记录的命令
 vkBeginCommandBuffer            开始记录
   vkCmdBeginRenderPass          开始一个使用具体 Attachment 的 Pass
@@ -149,19 +155,20 @@ vkBeginCommandBuffer            开始记录
   vkCmdDraw / vkCmdDrawIndexed  记录绘制
   vkCmdEndRenderPass            结束 Pass
 vkEndCommandBuffer              结束记录
+vkResetFences                   录制成功后，为本次提交重置 Fence
 vkQueueSubmit                   将命令提交给 Graphics Queue
 vkQueuePresentKHR               等待渲染完成后显示 Swapchain Image
 ```
 
-这里有两个容易混淆的编号。`currentFrame_` 表示当前帧槽，范围是 `0..kMaxFramesInFlight-1`。Command Buffer 跟随这个帧槽。
+跟踪 [FrameSynchronization](../src/app/DeviceSwapchainHost.cpp) 时要区分两个编号。
+`frameSlot` 来自 `sync.slot()`，选择命令缓冲、Fence 和图像可用信号量。
+`imageIndex` 由 Acquire 返回，选择输出图像和渲染完成信号量。
+同一帧内两者可以不同。
 
-`imageIndex` 是 Acquire 返回的 Swapchain Image 编号，最终 Framebuffer 通常按它选择。`currentFrame_` 和 `imageIndex` 不一定相等。
-
-`vkAcquireNextImageKHR` 取得一张 Swapchain Image。图像可用后，GPU 会信号 Image Available Semaphore。
-
-`vkQueueSubmit` 等待这个 Semaphore，再开始执行渲染命令。渲染完成后，它会信号 Render Finished Semaphore。`vkQueuePresentKHR` 等待 Render Finished，然后显示图像。
-
-Fence 用来通知 CPU 某次提交已经完成。CPU 在复用当前帧的 Uniform、Command Buffer 或 Capture 资源前会等待对应 Fence。
+窗口模式在颜色附件输出阶段等待图像可用信号量。
+提交完成后，呈现操作等待对应图像的渲染完成信号量。
+CPU 在复用帧槽前等待该槽位的 Fence。
+离屏输出使用帧槽选择图像，省去窗口呈现步骤。
 
 ### 为什么 Buffer 上传需要这么多调用
 
@@ -180,7 +187,10 @@ Fence 用来通知 CPU 某次提交已经完成。CPU 在复用当前帧的 Unif
 
 Layout 会告诉驱动后面怎样使用这张图。驱动也可以据此选择合适的内部存储方式。
 
-`src/render/VulkanHelpers.cpp` 和宿主资源代码封装了这些操作。调用者仍然拥有创建出的 `VkBuffer`、`VkImage` 和 `VkDeviceMemory`。它也负责按顺序释放这些对象。
+[GpuAllocator](../src/rhi/GpuAllocator.cpp)通过 VMA 分配缓冲区与图像。
+资源所有者在 GPU 完成访问后交还分配。
+[UploadRingBuffer](../src/rhi/UploadRingBuffer.cpp)按帧复用上传区间。
+[Vulkan 后端](../src/rhi/VulkanRhi.cpp)把复制与屏障请求转成 Vulkan 命令。
 
 ### Descriptor、Pipeline 和 Draw 的关系
 
@@ -226,35 +236,41 @@ Debug 构建会开启 `VK_LAYER_KHRONOS_validation`。它能发现许多生命�
 
 ### 推荐阅读顺序
 
-零基础读者不需要先通读 Vulkan 规范。按项目中的实际数据流阅读更容易建立上下文：
+1. 从[项目装配](../src/app/ProjectRuntimeAssembly.cpp)追到[渲染器注册](../src/scenes/BuiltinRendererCatalog.cpp)，确认谁选择了项目规则和渲染路径。
+2. 在[场景生命周期](../src/scenes/CharacterSceneRenderer.cpp)查看加载与卸载，进入[场景帧图](../src/scenes/CharacterGraph.cpp)核对输入与输出。
+3. 用[调度器](../src/render/graph/RenderGraphSchedule.cpp)和[同步分析](../src/render/graph/RenderGraphSynchronization.cpp)追踪依赖、裁剪和屏障。
+4. 从[主绘制](../src/scenes/CharacterDraws.cpp)进入[材质常量](../src/render/scene_passes/SceneMaterialFrame.hpp)和[主材质着色器](../shaders/mesh.frag)。
+5. 在[显示管线](../src/app/DisplayPipelines.cpp)和[视图录制](../src/app/ViewExecution.cpp)核对后处理与最终录制。
+6. 回到[主帧循环](../src/app/AzureRenderFrame.cpp)，核对提交、呈现和失败时的资源回收。
 
-1. `src/app/AzureRenderApp.cpp`：Instance、Device、Swapchain、Command 与同步对象的创建和销毁。
-2. `src/app/AzureRenderFrame.cpp::drawFrame()`：Acquire、记录、Submit、Present 和 Resize 分支。
-3. `src/render/VulkanHelpers.cpp`：Buffer、Image、显存、上传和 Layout Transition。
-4. `src/app/AzureRenderDescriptors.cpp`：Layout、Pool、Set 和 `vkUpdateDescriptorSets`。
-5. `src/app/AzureRenderPipeline.cpp`：SPIR-V 到 Graphics Pipeline，以及固定功能状态。
-6. `src/scenes/CharacterSceneRenderer.cpp`：网格、多材质、Shadow/Main Pass 如何落入公共宿主。
-7. `src/scenes/BlackholeSceneRenderer.cpp`：全屏 Trace 与时间 History 如何复用同一宿主。
-
-阅读每个 Vulkan Handle 时始终问四个问题：谁创建、谁拥有、GPU 何时不再使用、由谁销毁。能回答这四项，就已经抓住了本项目 Vulkan 工程工作的核心。
+沿途记录每个句柄的创建者、持有者、最后一次 GPU 使用和销毁位置。
+把同一组问题应用到[黑洞示例](../src/scenes/BlackholeSceneRenderer.cpp)，可以比较两种场景怎样复用宿主。
+该示例位于完整工作区。
 
 ## 模块划分
 
 | 目录 | 职责 |
 | --- | --- |
 | `src/app` | 应用生命周期、命令行落地、Vulkan 对象创建、帧循环、Capture 与 Timing |
-| `src/render` | 公共 RenderSettings、RenderContext、环境资源和 Vulkan 辅助函数 |
-| `src/scenes` | Character、Blackhole、Sample 三个 Renderer 和内置 Catalog |
+| `src/rhi` | 设备与命令接口、Vulkan 后端、空设备和分配器 |
+| `src/render/graph` | 渲染图调度、同步与快照。公共接口在 `src/render/RenderGraph.hpp` |
+| `src/render` | 视图、材质、光照、可见性、通道实现与后处理 |
+| `src/scenes` | 光栅、路径追踪、黑洞和示例渲染器的装配与注册 |
 | `src/extensions` | Renderer/Feature/Importer 接口及 Registry |
 | `src/assets` | glTF、材质 Profile、纹理、骨骼、动画加载 |
 | `src/editor` | ImGui 编辑器、场景文档、历史、相机与会话命令 |
 | `src/resources` | 开发树、构建树和安装树资源解析 |
 | `src/diagnostics` | 运行诊断、GPU 能力报告和结构化错误 |
 | `shaders` | GLSL Shader。CMake 使用 `glslc` 生成 SPIR-V |
-| `tests` | 不依赖可见窗口的契约与逻辑测试 |
+| `examples/exploration` | 探索任务、项目策略和兼容配置 |
+| `examples/render-only` | 无玩法系统的项目模块与程序化场景示例 |
+| `tests` | 契约、空设备、实机渲染和编辑器交互检查 |
 | `tools` | 配置、资产处理、视觉 QA、安装验证和发布门禁 |
 
-`AzureRenderApp` 持有 GPU 宿主资源。资源、Pipeline、Descriptor、帧循环、Capture 和辅助代码分别实现同一应用对象的职责。源码以编辑与运行时变体编译到 AzureRenderHost 和 AzurePlayerHost，公共渲染库由两个宿主共享。
+两个宿主共享 `AzureRenderEngine`，通过 `AzureProjectRuntime` 装配项目模块。
+`AzureRenderHost` 还连接编辑器、热重载和几何生成进程。
+`AzurePlayerHost` 复用相同的渲染与项目入口。
+各目标的直接依赖见[构建目标与资源格式](architecture/build-targets.md)。
 
 ## 启动过程
 
@@ -265,6 +281,7 @@ sequenceDiagram
     participant App as AzureRenderApp
     participant VK as Vulkan Host
     participant R as Scene Renderer
+    participant G as RenderGraph
     Main->>CLI: parse and validate arguments
     CLI-->>Main: AzureRenderOptions
     Main->>App: construct options
@@ -274,7 +291,15 @@ sequenceDiagram
     App->>R: onLoad(RenderContext)
     loop frame
         App->>R: updateFrame(SceneFrameData)
-        App->>R: recordScene(RenderContext)
+        App->>R: registerPasses(graph, resources, context)
+        R->>G: declare resources and passes
+        App->>G: compile and record view
+        alt queue accepts submission
+            App->>VK: submit
+            App->>R: onFrameSubmitted(submission)
+        else recording or submission fails
+            App->>R: onFrameAbandoned()
+        end
     end
     App->>R: onUnload(RenderContext)
     App->>VK: destroy in reverse dependency order
@@ -384,36 +409,42 @@ Uniform、Joint Matrix 和透明排序 Index 每帧都会更新。项目按 `max
 
 ## 帧同步与 Command Buffer
 
-默认最多两个 frame in flight。每个槽位拥有 Command Buffer、Image Available Semaphore、Render Finished Semaphore 和 Fence。帧执行为：
+默认最多有两个在途帧。
+帧槽控制主机侧复用，交换链图像控制呈现侧复用。
+[同步实现](../src/app/DeviceSwapchainHost.cpp)在录制完成后调用 `prepareSubmit()`。
+取得过期图像或录制失败时，保留该槽位的 Fence 状态。
 
 ```mermaid
 flowchart LR
-    Wait[Wait current-frame fence] --> Acquire[Acquire swapchain image]
-    Acquire --> Reset[Reset fence and command buffer]
-    Reset --> Update[Update CPU scene state]
-    Update --> Record[Record scene and composite passes]
-    Record --> Submit[Queue submit]
-    Submit --> Present[Queue present]
-    Present --> Next[Advance frame slot]
+    Wait["等待帧槽并退役资源"] --> Acquire["取得图像"]
+    Acquire --> Update["冻结场景输入"]
+    Update --> Record["编译渲染图并录制"]
+    Record --> Reset["重置 Fence"]
+    Reset --> Submit["队列提交"]
+    Submit --> Present["发布历史并呈现"]
+    Present --> Next["推进帧槽"]
 ```
 
-Fence 防止 CPU 覆盖仍在使用的帧资源。Semaphore 连接 Acquire、Graphics Submit 和 Present。普通帧不会调用 `vkQueueWaitIdle`。只有退出、Swapchain 重建和编辑器安全热重载会进行设备级等待。
+主机用 Fence 确认哪些帧槽已完成，队列间的等待由信号量表达。
+图像布局转换和访问可见性见 [RHI 同步契约](runtime/rhi-synchronization.md)。
+录制失败和提交失败都需要放弃本帧尚未生效的历史。
+提交失败还需处理已重置的 Fence 与尚未消费的图像可用信号量。
 
 ## 每帧渲染流程
 
-活动帧的高层顺序是：
+以带场景的主视图为例，按以下顺序跟踪一次正常提交。
 
-1. 处理窗口、CLI/QA 和编辑器输入。
-2. 计算确定性或实时 `deltaSeconds`。
-3. 更新相机、转台、动画和编辑器 Gizmo。
-4. 等待当前 frame slot 并 Acquire Swapchain Image。
-5. 重置 Command Buffer 和 Timestamp Query。
-6. 组装 `SceneFrameData`，调用 `updateFrame()`。
-7. 组装当帧 `RenderContext`，调用 `recordScene()`。
-8. 记录公共最终 Composite、HUD 和 Capture Copy。
-9. 提交、Present，并异步读取可用 Timing/Capture 结果。
+1. 等待当前帧槽，退役资源，读取已完成的计时结果并准备录制线程。
+2. 取得输出图像，预留采集缓冲，更新界面与场景帧数据。
+3. 将输入交给场景渲染器，声明阴影、主绘制、合成与采集等通道。
+4. 按队列条件编译渲染图，裁剪无用通道，安排临时资源与同步。
+5. 录制命令，等待参与录制的工作线程结束，再准备本次提交。
+6. 队列接受提交后发布历史。窗口输出继续呈现，采集按完成状态读取结果。
 
-Character 的 `recordScene()` 会记录 Shadow 和 Main Scene。Blackhole 会记录 Raw Trace、Temporal 和场景输出。宿主不关心场景内部有多少次 Draw。
+[场景帧图](../src/scenes/CharacterGraph.cpp)按阶段声明几何、阴影和主绘制。
+黑洞渲染器声明追踪与时间累积等通道。
+宿主从公共输出接入后处理，场景内部各自决定绘制方式。
+[独立图示例](../examples/render-graph/README.md)可以脱离窗口和 GPU 检查调度。
 
 ## GPU Timing 与 Capture
 
@@ -425,29 +456,39 @@ Manifest 记录尺寸、帧、场景、RenderSettings 和诊断状态，也保�
 
 ## Renderer 插件契约
 
-一个场景实现 `ISceneRenderer`：
+[ISceneRenderer](../src/extensions/ISceneRenderer.hpp)声明场景生命周期。
+以下是常规加载和成功提交的调用顺序。
 
 ```text
 capabilities
   -> onLoad
-  -> (updateFrame -> recordScene)*
+  -> (updateFrame -> registerPasses -> compile -> record -> submit -> onFrameSubmitted)*
   -> onSwapchainRecreate -> ...
   -> onUnload
 ```
 
-必需方法：
+宿主在对应的生命周期阶段调用以下方法。
 
 | 方法 | 责任 |
 | --- | --- |
 | `name()` | 返回稳定小写 Registry ID |
-| `capabilities()` | 声明 Attachment 和诊断视图需求 |
+| `capabilities()` | 声明附件、诊断视图、运动向量、材质与相机支持 |
 | `onLoad()` | 创建 Renderer 自有 Pipeline、Descriptor 和 GPU 资源 |
+| `prepareLoad()` | 分步加载时按预算准备资源，默认调用 `onLoad()` |
 | `updateFrame()` | 更新动画、Uniform 和场景 CPU 状态 |
-| `recordScene()` | 向当帧 Command Buffer 记录场景 Pass |
+| `registerPasses()` | 登记图资源访问和录制回调。默认实现把场景放在一个通道中 |
+| `registerStagePasses()` | 按阶段和特性交换资源引用。默认在不透明阶段登记场景通道 |
+| `recordScene()` | 在默认场景通道的回调中录制命令。分阶段实现可以使用专用回调 |
+| `onFrameSubmitted()` | 工作线程结束且队列接受提交后发布上一帧状态 |
+| `onFrameAbandoned()` | 放弃未提交的状态，保持原有历史 |
 | `onSwapchainRecreate()` | 重建尺寸或 Render Pass 相关资源 |
+| `onViewportResize()` | 更新视口资源，默认转交交换链重建入口 |
 | `onUnload()` | 释放 `onLoad()` 创建的一切资源 |
 
-可选 Hook 可以提供 HUD、Editor Picking、动画控制和 Capture Manifest 扩展。`RenderContext` 中的对象都属于宿主。Renderer 不能销毁其中的 Device、Queue、Command Pool、Render Pass、Framebuffer、Sampler 或 Query Pool。
+宿主在录制前完成场景更新，在全部工作线程结束后才允许修改这些输入。
+回调引用的对象至少保留到图执行结束，GPU 资源还要保留到提交退役。
+场景借用宿主的设备、队列、公共附件和查询池，按所有权释放自己创建的资源。
+[通道装配](../src/extensions/RenderPipeline.cpp)把提交和放弃通知转交场景与各项特性。
 
 全部 GPU 显存由宿主持有的 `rhi::GpuAllocator` 统一分配，基于 VMA，在逻辑设备创建后初始化、销毁前关闭。Renderer 通过 `RenderContext::allocator` 借用，不创建私有分配器。Host Visible 分配保持持久映射并保证 Coherent，调用方不需要配对 `vkMapMemory` 与 `vkUnmapMemory`。每帧的 CPU 到 GPU 上传从 `rhi::UploadRingBuffer` 切分，按 In-Flight Frame 分段复用。
 
@@ -490,17 +531,22 @@ flowchart TB
 
 ## 数据契约和版本
 
-| 契约 | 当前版本 |
-| --- | ---: |
-| `ISceneRenderer` API | 5 |
-| `azure.camera` / `CameraViewDescriptor` | 2 |
-| `RenderSettings` | 19 |
-| `.azscene` | 3 |
-| glTF Material Profile | 1 |
-| Face SDF Profile | 1 |
-| Showcase Look Catalog | 1 |
+各版本号有独立的适用范围。读取文件时先确定负责解析该数据的模块。
+下表指向当前声明和实际消费位置。
 
-旧 `.azscene` 和旧 RenderSettings 通过明确的迁移代码读取。程序会拒绝未知的未来版本，不会按旧默认值解释新数据。JSON Schema 和测试共同检查资产 Profile。
+| 契约 | 权威定义 | 检查位置 |
+| --- | --- | --- |
+| 场景渲染器接口 | [SceneRendererCapabilities::kApiVersion](../src/render/RenderContext.hpp) | [扩展注册表](../src/extensions/ExtensionRegistry.hpp)核对声明的 API 版本 |
+| 相机组件 | [组件登记与校验](../src/runtime/RuntimeComponentRegistry.cpp) | [反射迁移](../src/reflection/Registry.cpp)与[相机测试](../tests/CameraSystemTests.cpp) |
+| 渲染视图 | [CameraViewDescriptor::kLayoutVersion](../src/render/CameraViewDescriptor.hpp) | [视图能力检查](../src/render/RenderContext.hpp)核对参考相机等条件 |
+| 场景文档 | [SceneDocument::kSchemaVersion](../src/runtime/SceneDocument.hpp) | [场景读写](../src/runtime/SceneDocument.cpp)检查 `schemaVersion` |
+| 渲染设置 | [RenderSettings::kSchemaVersion](../src/render/RenderSettings.hpp) | 场景读写另行检查 `renderSettingsVersion` |
+| glTF 材质描述 | [材质 Schema](../schemas/azure_render_material.schema.json) | [材质解析](../src/assets/GltfMaterials.cpp)按字段和版本检查 |
+| GPU 材质布局 | [表面参数布局](../src/assets/MaterialSurfaceProfile.hpp) | [材质表](../src/render/scene_passes/SceneMaterialTable.cpp)与[材质推送](../src/render/scene_passes/SceneMaterialFrame.hpp)分别组织数据 |
+
+相机组件版本约束持久化数据，视图布局版本约束渲染侧输入。
+旧场景按文件版本迁移，未知的未来版本会被拒绝。
+核对具体版本时请在同一提交中查看声明、读取逻辑和测试。
 
 ## 第三方库边界
 
@@ -512,6 +558,8 @@ flowchart TB
 | tinygltf | glTF 容器解析 | GPU 上传、材质语义和渲染 |
 | stb | 图片与辅助文本处理 | 纹理资源管理和颜色管线 |
 | nlohmann/json | JSON 读写 | Schema 设计和版本迁移策略 |
+| Jolt | 物理模拟 | 项目的交互规则和场景渲染 |
+| ozz | 动画采样 | 项目动作选择与渲染提交 |
 
 ## 已知架构边界
 
@@ -519,7 +567,7 @@ flowchart TB
 - GPU 显存由 VMA 分配器管理。预算追踪与碎片分析按实测需求扩展。
 - 公共环境光包含 GPU 预过滤 IBL，环境资源格式与降级规则见 [环境资源](runtime/environment-assets.md)。
 - 编辑器热重载会在安全边界等待 GPU idle，正确但不适合高频自动监听。
-- Scene Renderer 能力目前主要描述 Depth/Normal，未来更复杂 Render Graph 需要更细的资源声明。
+- [能力集合](../src/render/RenderContext.hpp)描述渲染器支持的输入和输出。通道级依赖由场景与特性逐项声明，图编译器只能分析已登记的访问。
 - RenderDoc GPU Marker/Object Name 尚应进一步系统化，外部帧分析的可读性仍有提升空间。
 
 这些边界是后续演进方向，不影响当前 Character、Blackhole、Capture 和发布树的既有契约。
