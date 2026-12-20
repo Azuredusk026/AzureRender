@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "reference": {
+    "name": "sourceSignals01",
+    "dispatch": 10446,
+    "seconds": 18.719
+  },
+  "inputs": {
+    "name": "sourceEligibility01",
+    "dispatch": 10490,
+    "seconds": 29.391
+  },
+  "same": {
+    "16497": "34b0f713815e3e3b25115d6f1dfef91fdcdfa76297762da8565c8fadc5cb1aae",
+    "16447": "2b1858f3d80354c90a194a7a45c76297349e7794bed35dc59d62b694f6703777",
+    "15777": "24ce48985d5e5a4d07e86ea4fd5fa549a3c7b0c74be637ed0d90feeab17eaf13"
+  },
+  "proof": {
+    "inputs": "5dad5eac24f8a7da1c805d7316d4e89154908d568ea27104ce6b31f3a83ed823",
+    "receipt": "9a1287e2db1cca6df547d4c737db29dcbc2843f29bc64af3e9cd41e8ed84dcfa",
+    "depthConvention": "reverse",
+    "traceSize": [
+      1280,
+      720
+    ],
+    "regions": {
+      "center": {
+        "pixels": 66375,
+        "matches": {
+          "depth": 66375,
+          "surface": 66375,
+          "budget": 66375
+        },
+        "centerDepthMatches": 63945,
+        "centerSurfaceMatches": 19388,
+        "weightMatches": 66297,
+        "maxWeightError": 1,
+        "meanWeightError": 0.0011751412429378532,
+        "fixed12Matches": 66375
+      },
+      "withheld": {
+        "pixels": 855225,
+        "matches": {
+          "depth": 855225,
+          "surface": 855225,
+          "budget": 855225
+        },
+        "centerDepthMatches": 420872,
+        "centerSurfaceMatches": 217639,
+        "weightMatches": 836782,
+        "maxWeightError": 1,
+        "meanWeightError": 0.021565085211494053,
+        "fixed12Matches": 855192
+      }
+    }
+  }
+}

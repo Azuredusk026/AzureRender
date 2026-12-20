@@ -128,3 +128,7 @@ R5 的[首帧反射输入](../acceptance/nr/atrium-motion-and-lighting.md#首帧
 P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球遮挡计算)已通过七种布局的逐帧复核。三次交互保留一次超限记录。
 
 [M2 摆动脚预判](../acceptance/nr/atrium-motion-and-lighting.md#摆动脚预判)完成六组夹具对照和同版回放。默认路径保留原状态，开启后使用独立的动作摘要。
+
+[半分辨率反射输入](../acceptance/nr/atrium-motion-and-lighting.md#半分辨率反射输入)已完成逐点复算。
+原生深度、法线粗糙度和射线分档共 921,600 点一致。
+后续以同版播放器验证实际反射信号。
