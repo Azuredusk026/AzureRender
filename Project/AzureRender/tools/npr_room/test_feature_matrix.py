@@ -3,7 +3,58 @@ import unittest
 from tools.npr_room.feature_matrix import attach_window_references, settings, story_rows, unlock_rows, window_rows
 
 
+WINDOW_NAMES = ("Fireworks DeepSea Books WindBell Sakura Snow LightRain HeavyRain ThunderRain Jet Balloon "
+                 "Day Sunset Night Cloudy Whale HotSpring Space Locomotive BlueButterfly City Jellyfish "
+                 "ValentineSweets Aurora Tulip FerrisWheel FreshGreenery SpaceB Horizon").split()
+
+
 class FeatureMatrixTests(unittest.TestCase):
+    def test_window_run_binds_all_numbered_views_and_keeps_the_evidence_scope(self):
+        from pathlib import Path
+        from tools.npr_room.feature_matrix import WINDOW_RUN, attach_window_run, player_coverage
+        names = WINDOW_NAMES
+        rows = {name: {"source": {"windowViewType": i}, "evidence": [{"level": "source-isolated"}]}
+                for i, name in enumerate(names)}
+        root = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
+        raw = (root / WINDOW_RUN).read_bytes()
+        scene = "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa"
+        attach_window_run(rows, raw, scene)
+        self.assertEqual(player_coverage({"window": rows})["window"]["withPlayerEvidence"], 29)
+        for index, name in enumerate(names):
+            current = rows[name]["evidence"]
+            self.assertEqual([row["level"] for row in current], ["source-isolated", "player-partial"])
+            self.assertEqual(current[1]["record"], WINDOW_RUN)
+            self.assertEqual(current[1]["selection"], f"reference-window-{index}")
+            self.assertEqual(current[1]["basis"], "batch")
+            self.assertEqual(current[1]["run"], "20261205-014307-room330-all-window-catalogue-0a09b3")
+
+    def test_window_run_rejects_wrong_source_or_reordered_views_without_partial_credit(self):
+        import copy
+        from pathlib import Path
+        from tools.npr_room.feature_matrix import WINDOW_RUN, attach_window_run
+        root = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
+        raw = (root / WINDOW_RUN).read_bytes()
+        scene = "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa"
+        names = WINDOW_NAMES
+
+        def cases(order):
+            return {name: {"source": {"windowViewType": i}, "evidence": []} for i, name in enumerate(order)}
+
+        duplicate = cases(names)
+        duplicate["Jet"]["source"]["windowViewType"] = 10
+        boolean = cases(names)
+        boolean["DeepSea"]["source"]["windowViewType"] = True
+        for rows, receipt, catalog in [
+                (cases(names), raw, "a" * 64),
+                (cases(names), raw.replace(b'"screenCaptures":29', b'"screenCaptures":28'), scene),
+                (cases(names), raw.replace(b'"nativeDrawnCases":29', b'"nativeDrawnCases":28'), scene),
+                (cases(names), raw + b" ", scene), (cases(names[:-1]), raw, scene),
+                (cases(names[::-1]), raw, scene), (duplicate, raw, scene), (boolean, raw, scene)]:
+            before = copy.deepcopy(rows)
+            with self.assertRaises(ValueError):
+                attach_window_run(rows, receipt, catalog)
+            self.assertEqual(rows, before)
+
     def test_player_coverage_counts_each_catalog_id_once(self):
         from tools.npr_room.feature_matrix import player_coverage
         rows = {"window": {"City": {"evidence": [{"level": "source-isolated"}, {"level": "player-partial"},

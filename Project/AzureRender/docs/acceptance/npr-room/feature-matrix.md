@@ -45,7 +45,7 @@
 
 ## 复验
 
-五份源目录和十四个源脚本的摘要写入报告。两次独立运行得到同一 SHA-256 `840b5319070dc2c6180b03aac4adad1f254973c72e8bcd6e5a1e508716d6f2f5`。本机报告位于 `assets_private/npr-room-dev/source-lock/feature-matrix.json`。
+五份源目录和十四个源脚本的摘要写入报告。两次独立运行得到同一 SHA-256 `9b1702d56f176d4fc8d495b67f07bf8bcc4048bfd6c918eb53ece39d9f031e11`。本机复验文件位于 `build/runs/20261221-000856-room-tier-publication-475414/feature-check-01.json` 和同目录的 `feature-check-02.json`。`$featureMatrix` 指向受管目录内尚未创建的文件。
 
 ```powershell
 python -B -m tools.npr_room.feature_matrix --source $unitySource --locks $sourceLock --output $featureMatrix
@@ -89,7 +89,12 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [原声回放对账](evidence/2026-11-25/archived-voice-replays/verification.json)关联十组计时语音和五组普通回应。
 [看向企鹅的闲谈](room-voice.md#看向企鹅的闲谈)已核对第十章门槛、单独等待、三段动作及冷启动。
 [普通回应的表情与口型](room-voice.md#普通回应的表情与口型)覆盖全部 23 组普通点击回应。
-第四组和第七组闲谈、两种窗景及全部 61 组休息独白均已计入。
+第四组和第七组闲谈及全部 61 组休息独白均已计入。
+
+[窗景整批回放](evidence/2026-12-05/room-all-windows-l2.json)记录 29 项原生绘制与 29 张采集画面。工具按源场景、编号与枚举名核对身份。每项的 `basis` 为 `batch`，`sha256` 指向收据，`selection` 标明窗景选择键。
+该证据覆盖当次累计房间的绘制与采集。各景的同机位像素、粒子数量、交互和当前版本的复验分别登记。环境声、购买及解锁仍按各自的实际回放计数。
+
+图形设置按五个字段登记。[前后台帧率](platform-scenarios.md#windows-前后台帧率)和[垂直同步](platform-scenarios.md#windows-垂直同步)覆盖 Windows 下的实际呈现与重开。[画质和渲染比例](room-parity-audit.md#分档读回)覆盖隔离项目读取存档后的样本数、主光图集和场景尺寸。
 
 五种书本布置和第二组工后对话已计入。第五组闲谈的动画证据归入原剧情组。
 
@@ -98,11 +103,11 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
 | 剧情组 | 610 | 272 | 338 |
-| 窗景 | 29 | 6 | 23 |
+| 窗景 | 29 | 29 | 0 |
 | 环境 | 46 | 11 | 35 |
 | 装饰 | 99 | 5 | 94 |
 | 语言 | 7 | 7 | 0 |
-| 设置 | 27 | 8 | 19 |
+| 设置 | 27 | 13 | 14 |
 | 平台 | 8 | 2 | 6 |
 
 语言条目包含计时界面及局部对白，全文本覆盖按场景核验。

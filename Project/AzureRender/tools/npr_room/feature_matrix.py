@@ -148,6 +148,33 @@ def attach_window_references(windows, images):
                                    "sha256": case["sha256"]})
 
 
+WINDOW_RUN = "evidence/2026-12-05/room-all-windows-l2.json"
+
+
+def attach_window_run(windows, raw, scene_digest):
+    """Bind the archived batch to the exact set of scene branches it exercised."""
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    if scene_digest != "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa" or \
+            digest != "7e3f3a3fcae12fc41f1ee57f99c32a80fe62b4bdb859fbe3e525f82e0e6549d1":
+        raise ValueError("Window run and source scene must match the archived evidence")
+    receipt = json.loads(raw)
+    count = receipt["caseCount"]
+    numbered = [(row["source"]["windowViewType"], name) for name, row in windows.items()]
+    if (not all(type(i) is int for i, _ in numbered) or len(numbered) != count or
+            {i for i, _ in numbered} != set(range(count)) or
+            receipt["nativeDrawnCases"] != count or receipt["screenCaptures"] != count):
+        raise ValueError("Incomplete set of window selections, draws or screenshots")
+    selections = "\n".join(f"{i} {name}" for i, name in sorted(numbered))
+    if hashlib.sha256(selections.encode()).hexdigest() != "78a656b7c269ee992c7950b642163751a4c0a7ff3f1c2e5e68daece6a4c3a8d2":
+        raise ValueError("Unexpected window identities")
+    for number, name in numbered:
+        windows[name]["evidence"].append({
+            "level": "player-partial", "record": WINDOW_RUN, "basis": "batch",
+            "selection": f"reference-window-{number}", "sha256": digest, "run": receipt["run"],
+            "scope": "Native draw and screen capture in the archived all-window run",
+        })
+
+
 def unlock_rows(catalog, story, windows):
     result = {}
     for kind in ("environment", "decoration"):
@@ -291,6 +318,7 @@ def assemble(source, locks):
         item["evidence"].append({"level": "player-partial", "record": record_name, "scope": scope})
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
+    attach_window_run(windows, (acceptance / WINDOW_RUN).read_bytes(), identities["window-scenes"])
     items = unlock_rows(unlocks, story, windows)
     book_record = "evidence/2026-11-25/book-decoration/verification.json"
     book_proof = json.loads((acceptance / book_record).read_bytes())
@@ -342,6 +370,12 @@ def assemble(source, locks):
         ("setting", ("IsPlaySelfTalk",), "room-voice.md#休息独白", "Filter, cold restart and protected format"),
         ("setting", ("FirstDayInWeek",), "work-progression.md#日历每周起始日", "Calendar week layout"),
         ("setting", ("TimerSoundSettingData", "TimerSEVolumeInfo"), "room-probe.md#计时音效偏好", "Timer sound panel"),
+        ("setting", ("GraphicQuality", "RenderScale"), "room-parity-audit.md#分档读回",
+         "Isolated C49 Player reads actual MSAA, cascade atlas and scene dimensions for a saved profile"),
+        ("setting", ("ActiveFramerate", "DeactiveFramerate"), "platform-scenarios.md#windows-前后台帧率",
+         "Foreground and background caps in separate Player launches, persistence and command line override"),
+        ("setting", ("IsUseVerticalSync",), "platform-scenarios.md#windows-垂直同步",
+         "Player swapchain presentation and preference restoration"),
         ("setting", ("WindowMode", "WindowResolution", "IsAlwaysOnTop"),
          "platform-scenarios.md#windows-启动显示设置", "Window startup settings"),
     ]
