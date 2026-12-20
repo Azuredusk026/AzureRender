@@ -25,7 +25,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | --- | --- |
 | 场景与帧输入 | [渲染器目录](src/scenes/BuiltinRendererCatalog.cpp)、[场景生命周期](src/scenes/CharacterSceneRenderer.cpp)、[视图与实例](src/scenes/CharacterInstances.cpp) |
 | 着色与绘制 | [主材质](shaders/mesh.frag)、[分簇光照](src/render/ClusteredLightGrid.hpp)、[渲染管线](docs/architecture/render-pipeline.md) |
-| 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp) |
+| 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp)、[逻辑设备与后端](docs/architecture/render-pipeline.md#逻辑设备与后端) |
 | 引擎与项目 | [构建目标](docs/architecture/build-targets.md)、[系统装配](docs/runtime/system-composition.md)、[源码导航](docs/development/source-navigation.md) |
 
 运行时提供组件、资产与生命周期。项目独立登记系统，在配置中选择动作和运行顺序。

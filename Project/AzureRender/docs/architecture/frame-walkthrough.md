@@ -37,6 +37,7 @@ flowchart TD
 | 观察点 | 源码入口 | 应核对的条件 |
 | --- | --- | --- |
 | 场景建立 | [CharacterSceneRenderer.cpp](../../src/scenes/CharacterSceneRenderer.cpp) | 加载、复用、视口变更和卸载由同一生命周期驱动 |
+| 逻辑设备 | [AzureRenderDevice.cpp](../../src/app/AzureRenderDevice.cpp) 与 [VulkanRhi.cpp](../../src/rhi/VulkanRhi.cpp) | 追踪创建设备时启用的功能，检查采样与缓冲区上限 |
 | 材质需求 | [SceneSurfaceDemand.hpp](../../src/render/scene_passes/SceneSurfaceDemand.hpp) | 根据场景使用的表面选择管线，按需准备透明分支 |
 | 实例范围 | [RenderBatching.hpp](../../src/scene/RenderBatching.hpp) 与 [CharacterInstances.cpp](../../src/scenes/CharacterInstances.cpp) | 物体、实例和阴影命令能定位到相应的实例区间 |
 | 灯光分簇 | [CharacterLighting.cpp](../../src/scenes/CharacterLighting.cpp) 与 [ClusteredLightGrid.hpp](../../src/render/ClusteredLightGrid.hpp) | 接收范围有别时，索引共享仍要保持成员和顺序 |
@@ -86,7 +87,7 @@ flowchart TD
 | 项目有自己的交互或任务规则 | 按项目入口提供工厂，在项目配置里选择系统 | [空项目首个固定步](../../tests/RenderOnlyProjectTests.cpp) |
 | 新通道需要临时纹理或缓冲区 | 在场景中声明读写，在通道中负责具体绘制 | [渲染图测试](../../tests/RenderGraphTests.cpp) |
 | 改变光源索引存储方式 | 分簇算法和接收范围 | [接收者对照](../../tests/ClusteredLightReceiverTests.cpp) |
-| 增加一种设备能力 | 设备接口、能力检测和后备路径 | [空设备契约](../../tests/NullRhiTests.cpp) |
+| 增加一种设备能力 | 设备接口、能力检测和后备路径 | [逻辑设备选项](../../tests/VulkanDeviceOptionsTests.cpp)与[空设备契约](../../tests/NullRhiTests.cpp) |
 | 改变采集字幕或计时显示 | 宿主的[时间表](../../src/app/TechnicalSequence.hpp)与[文字组装](../../src/app/HudGeometry.cpp) | [布局与分段测试](../../tests/HudGeometryTests.cpp) |
 
 动画与物理沿用 ozz 和 Jolt 的适配层。

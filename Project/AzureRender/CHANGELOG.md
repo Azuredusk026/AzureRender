@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 Vulkan 设备契约
+
+- [后端选项](docs/architecture/render-pipeline.md#逻辑设备与后端)统一承接实际启用的设备功能和缓存状态。
+- 采样器和存储缓冲区检查共用设备上限。[无设备测试](tests/VulkanDeviceOptionsTests.cpp)验证驱动调用次数和设备间隔离。
+
 ## 2026-12-20 源码阅读
 
 - [引擎首页](README.md)按渲染图、完整工程和独立项目组织，原有链接保留在[专题索引](docs/history/2026-12-20-engine-index.md)。

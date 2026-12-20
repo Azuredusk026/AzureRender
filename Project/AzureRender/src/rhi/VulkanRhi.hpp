@@ -18,6 +18,18 @@ namespace azurerender::rhi {
 class VulkanPipelineCache;
 class VulkanLocalReadPass;
 
+// Copy only features enabled at logical-device creation. Inspection and cache
+// handles are borrowed and must remain valid throughout the backend lifetime.
+struct VulkanRhiOptions {
+    VkPhysicalDeviceFeatures enabledFeatures{};
+    bool exactDepthBiasEnabled = false;
+    bool shaderFloatControls2Enabled = false;
+    bool dynamicRenderingEnabled = false;
+    PipelineInspection* pipelineInspection = nullptr;
+    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+    std::optional<std::uint64_t> loadedCacheBytes;
+};
+
 struct DynamicRenderingCommands {
     PFN_vkCmdBeginRendering begin = nullptr;
     PFN_vkCmdEndRendering end = nullptr;
@@ -35,20 +47,8 @@ public:
         VkPhysicalDevice physicalDevice,
         VkQueue graphicsQueue,
         VkCommandPool commandPool,
-        GpuAllocator& allocator, bool samplerAnisotropyEnabled=false,
-        PipelineInspection* pipelineInspection=nullptr,bool sampleShadingEnabled=false,bool exactDepthBiasEnabled=false,
-        VkPipelineCache pipelineCache=VK_NULL_HANDLE, bool shaderFloatControls2Enabled=false, bool dynamicRenderingEnabled=false,
-        std::optional<std::uint64_t> loadedCacheBytes=std::nullopt)
-        : device_(device),
-          physicalDevice_(physicalDevice),
-          graphicsQueue_(graphicsQueue),
-          commandPool_(commandPool),
-          samplerAnisotropyEnabled_(samplerAnisotropyEnabled),allocator_(&allocator),
-          pipelineInspection_(pipelineInspection),sampleShadingEnabled_(sampleShadingEnabled),exactDepthBiasEnabled_(exactDepthBiasEnabled),pipelineCache_(pipelineCache),
-          emptyCacheAtStartup_(pipelineCache && loadedCacheBytes && *loadedCacheBytes == 0),
-          shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRendering_(DynamicRenderingCommands::load(device, dynamicRenderingEnabled)) {
-        if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
-    }
+        GpuAllocator& allocator,
+        const VulkanRhiOptions& options = {});
 
     ~VulkanRhi() override;
     // The device owner calls this before destroying a borrowed command pool.
@@ -66,11 +66,10 @@ public:
     bool supportsSampledImage(VkFormat format,bool linearFilter) const override;
     bool supportsStorageImage(VkFormat format) const override;
     bool supportsImage(const VkImageCreateInfo& image) const override;
-    bool supportsFragmentStorageBuffers(VkDeviceSize bytes,std::uint32_t count=1) const override {
-        if(!physicalDevice_||!bytes||!count)return false;
-        VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);
-        return bytes<=properties.limits.maxStorageBufferRange&&count<=properties.limits.maxPerStageDescriptorStorageBuffers
-            &&count<=properties.limits.maxDescriptorSetStorageBuffers;
+    bool supportsFragmentStorageBuffers(VkDeviceSize bytes, std::uint32_t count = 1) const override {
+        return bytes > 0 && bytes <= limits_.maxStorageBufferRange &&
+               count > 0 && count <= limits_.maxPerStageDescriptorStorageBuffers &&
+               count <= limits_.maxDescriptorSetStorageBuffers;
     }
     VkSampleCountFlags imageSampleCounts(VkFormat,VkImageUsageFlags) const override;
     bool supportsShaderFloatControls2() const noexcept { return shaderFloatControls2Enabled_; }
@@ -157,6 +156,7 @@ private:
 
     VkDevice device_ = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
+    VkPhysicalDeviceLimits limits_{};
     VkQueue graphicsQueue_ = VK_NULL_HANDLE;
     VkCommandPool commandPool_ = VK_NULL_HANDLE;
     bool samplerAnisotropyEnabled_ = false;

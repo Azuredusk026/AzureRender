@@ -439,6 +439,7 @@ void DeviceSwapchainHost::createLogicalDevice(const DeviceOptions& options) {
     VkDevice created = VK_NULL_HANDLE;
     vkCheck(vkCreateDevice(info_.physicalDevice, &createInfo, nullptr, &created), "vkCreateDevice");
     info_.device = created;
+    info_.enabledFeatures = deviceFeatures;
     const auto inspectionQuery = inspectionEnabled
         ? reinterpret_cast<PFN_vkGetPipelineExecutablePropertiesKHR>(
             vkGetDeviceProcAddr(info_.device, "vkGetPipelineExecutablePropertiesKHR")) : nullptr;

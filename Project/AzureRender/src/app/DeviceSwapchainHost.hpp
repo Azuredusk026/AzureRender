@@ -97,6 +97,7 @@ struct DeviceInfo {
     std::string selectedGpuName;
     std::uint32_t presentQueueFamily = VK_QUEUE_FAMILY_IGNORED;
     VkPhysicalDeviceProperties properties{};
+    VkPhysicalDeviceFeatures enabledFeatures{};
 };
 
 struct PresentationOutput {

@@ -1,4 +1,8 @@
 # These checks run in both the full workspace and the source review package.
+add_executable(AzureVulkanDeviceOptionsTests tests/VulkanDeviceOptionsTests.cpp)
+target_link_libraries(AzureVulkanDeviceOptionsTests PRIVATE AzureRhi)
+add_test(NAME AzureRender.VulkanDeviceOptions COMMAND AzureVulkanDeviceOptionsTests)
+
 add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
 target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.RenderGraphBlackboard COMMAND AzureRenderGraphBlackboardTests)

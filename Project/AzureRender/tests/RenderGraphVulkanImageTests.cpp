@@ -286,8 +286,9 @@ int main(int argc, char** argv) {
         if (useExtension && !native.dynamicRendering) return 77;
         rhi::GpuAllocator allocator;
         allocator.initialize(native.instance, native.physical, native.device, VK_API_VERSION_1_1);
-        rhi::VulkanRhi backend(native.device, native.physical, native.queue, native.commands, allocator, false, nullptr, false, false,
-                               VK_NULL_HANDLE, false, native.dynamicRendering);
+        rhi::VulkanRhiOptions options;
+        options.dynamicRenderingEnabled = native.dynamicRendering;
+        rhi::VulkanRhi backend(native.device, native.physical, native.queue, native.commands, allocator, options);
         VkImageCreateInfo volume{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
         volume.imageType = VK_IMAGE_TYPE_3D;
         volume.extent = {8, 8, 4};

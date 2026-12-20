@@ -24,6 +24,34 @@ std::int64_t checkpointTimeMs() noexcept {
 }
 }
 
+VulkanRhi::VulkanRhi(
+    VkDevice device,
+    VkPhysicalDevice physicalDevice,
+    VkQueue graphicsQueue,
+    VkCommandPool commandPool,
+    GpuAllocator& allocator,
+    const VulkanRhiOptions& options)
+    : device_(device),
+      physicalDevice_(physicalDevice),
+      graphicsQueue_(graphicsQueue),
+      commandPool_(commandPool),
+      samplerAnisotropyEnabled_(options.enabledFeatures.samplerAnisotropy == VK_TRUE),
+      allocator_(&allocator),
+      pipelineInspection_(options.pipelineInspection),
+      sampleShadingEnabled_(options.enabledFeatures.sampleRateShading == VK_TRUE),
+      exactDepthBiasEnabled_(options.exactDepthBiasEnabled),
+      pipelineCache_(options.pipelineCache),
+      emptyCacheAtStartup_(pipelineCache_ && options.loadedCacheBytes == 0),
+      shaderFloatControls2Enabled_(options.shaderFloatControls2Enabled),
+      dynamicRendering_(DynamicRenderingCommands::load(device, options.dynamicRenderingEnabled)) {
+    if (physicalDevice_) {
+        VkPhysicalDeviceProperties properties{};
+        vkGetPhysicalDeviceProperties(physicalDevice_, &properties);
+        limits_ = properties.limits;
+        cacheFeedbackEnabled_ = pipelineCache_ && properties.apiVersion >= VK_API_VERSION_1_3;
+    }
+}
+
 void VulkanRhi::enablePipelineCacheCheckpoints(VulkanPipelineCache& owner, std::chrono::milliseconds interval) {
     if (!pipelineCache_ || owner.handle() != pipelineCache_ || interval.count() <= 0 ||
         interval > std::chrono::hours(24))
@@ -455,12 +483,10 @@ VkSampler VulkanRhi::createSampler(const SamplerDesc& desc) {
         ? VK_SAMPLER_MIPMAP_MODE_LINEAR
         : VK_SAMPLER_MIPMAP_MODE_NEAREST;
     samplerInfo.maxLod = desc.maxLod;
-    VkPhysicalDeviceFeatures features{};vkGetPhysicalDeviceFeatures(physicalDevice_,&features);
-    VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);
-    samplerInfo.mipLodBias=std::clamp(desc.mipLodBias,-properties.limits.maxSamplerLodBias,properties.limits.maxSamplerLodBias);
-    if(samplerAnisotropyEnabled_ && features.samplerAnisotropy && desc.maxAnisotropy>1){
-        samplerInfo.anisotropyEnable=VK_TRUE;
-        samplerInfo.maxAnisotropy=std::clamp(desc.maxAnisotropy,1.F,properties.limits.maxSamplerAnisotropy);
+    samplerInfo.mipLodBias = std::clamp(desc.mipLodBias, -limits_.maxSamplerLodBias, limits_.maxSamplerLodBias);
+    if (samplerAnisotropyEnabled_ && desc.maxAnisotropy > 1.0F) {
+        samplerInfo.anisotropyEnable = VK_TRUE;
+        samplerInfo.maxAnisotropy = std::min(desc.maxAnisotropy, limits_.maxSamplerAnisotropy);
     }
     VkSampler sampler = VK_NULL_HANDLE;
     vkCheck(

@@ -71,8 +71,10 @@ std::vector<unsigned char> render(test::VulkanComputeFixture& host,rhi::IRhi& ba
     service.clear();service.complete(1);require(pixels.size()==96*64*4,"Cached graphics readback must be complete");return pixels;
 }
 rhi::VulkanRhi::CacheUsage create(test::VulkanComputeFixture& host,rhi::VulkanPipelineCache& cache,const std::vector<char>& code,bool checkpoint=false,RecordingWorkerPool* pool=nullptr){
-    rhi::VulkanRhi backend(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,
-                           cache.handle(),false,false,cache.statistics().loadedBytes);
+    rhi::VulkanRhiOptions options;
+    options.pipelineCache = cache.handle();
+    options.loadedCacheBytes = cache.statistics().loadedBytes;
+    rhi::VulkanRhi backend(host.device, host.physical, host.queue, host.pool, host.allocator, options);
     require(backend.startedWithEmptyPipelineCache() == (cache.handle() && cache.statistics().loadedBytes == 0),
             "Only an accepted empty cache selects cold creation");
     if (checkpoint) {
@@ -102,7 +104,9 @@ int main(int argc,char** argv)try{
     {
         const auto directory = root / "checkpoint";
         rhi::VulkanPipelineCache owner(host.device,host.physical,directory,{},*profile);
-        rhi::VulkanRhi probe(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,owner.handle());
+        rhi::VulkanRhiOptions options;
+        options.pipelineCache = owner.handle();
+        rhi::VulkanRhi probe(host.device, host.physical, host.queue, host.pool, host.allocator, options);
         require(!probe.startedWithEmptyPipelineCache(), "A borrowed cache with unknown contents must preserve the default path");
         rhi::VulkanPipelineCache other(host.device,host.physical,directory,{},*profile+1);
         bool rejected = false;
@@ -153,7 +157,9 @@ int main(int argc,char** argv)try{
         require(loaded==saved&&loaded>=32,"A new cache owner must load the persisted driver payload");
         const auto usage=create(host,cache,code);require(usage.requests==1,"Reloaded cache must reach pipeline creation");hits=usage.hits;
         const auto control=render(host,*host.backend,std::filesystem::path(argv[1]).parent_path());
-        rhi::VulkanRhi cached(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,cache.handle());
+        rhi::VulkanRhiOptions options;
+        options.pipelineCache = cache.handle();
+        rhi::VulkanRhi cached(host.device, host.physical, host.queue, host.pool, host.allocator, options);
         cached.enablePipelineCacheCheckpoints(cache, std::chrono::milliseconds(500));
         require(render(host,cached,std::filesystem::path(argv[1]).parent_path())==control,"Cached graphics must preserve independently rendered pixels");
         require(cached.pipelineCacheUsage().requests>0,"Graphics requests must use the cache-enabled RHI");

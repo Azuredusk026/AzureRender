@@ -32,6 +32,7 @@ public:
     VkQueue computeQueue=VK_NULL_HANDLE;
     std::atomic<unsigned> errors{0};
     rhi::GpuAllocator allocator;
+    VkPhysicalDeviceFeatures enabledFeatures{};
     std::unique_ptr<rhi::VulkanRhi> backend;
 
     explicit VulkanComputeFixture(bool graphics=false,bool sampleShading=false,bool exactDepthBias=false,bool primitiveIdentity=false,bool quadControl=false,bool fragmentAtomics=false,bool captureWarnings=false,bool anisotropy=false,bool bindless=false,const std::string& requestedDevice={},bool separateCompute=false) {
@@ -88,7 +89,8 @@ public:
                 }
             }
             VkPhysicalDeviceFeatures features{};vkGetPhysicalDeviceFeatures(physical,&features);
-            VkPhysicalDeviceFeatures used{};used.shaderStorageImageExtendedFormats=features.shaderStorageImageExtendedFormats;
+            auto& used = enabledFeatures;
+            used.shaderStorageImageExtendedFormats = features.shaderStorageImageExtendedFormats;
             if(anisotropy&&!features.samplerAnisotropy)throw VulkanFeatureUnavailable("Sampler anisotropy is unavailable");
             used.samplerAnisotropy=anisotropy?VK_TRUE:VK_FALSE;
             if(primitiveIdentity&&!features.geometryShader)throw VulkanFeatureUnavailable("Fragment primitive identity is unavailable");
@@ -139,7 +141,10 @@ public:
             VkCommandPoolCreateInfo commandInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};commandInfo.queueFamilyIndex=family;
             vkRequire(vkCreateCommandPool(device,&commandInfo,nullptr,&pool),"vkCreateCommandPool");
             allocator.initialize(instance,physical,device,VK_API_VERSION_1_3);
-            backend=std::make_unique<rhi::VulkanRhi>(device,physical,queue,pool,allocator,used.samplerAnisotropy==VK_TRUE,nullptr,used.sampleRateShading==VK_TRUE,exactDepthBias);
+            rhi::VulkanRhiOptions options;
+            options.enabledFeatures = used;
+            options.exactDepthBiasEnabled = exactDepthBias;
+            backend = std::make_unique<rhi::VulkanRhi>(device, physical, queue, pool, allocator, options);
         } catch(...) {close();throw;}
     }
     ~VulkanComputeFixture() {close();}

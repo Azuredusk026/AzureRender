@@ -321,10 +321,20 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
         pipelineCache_.reset();
         azurerender::RuntimeDiagnostics::instance().info("startup", "Pipeline cache unavailable for this view");
     }
+    const auto& info = gpu_.info();
+    azurerender::rhi::VulkanRhiOptions backend;
+    backend.enabledFeatures = info.enabledFeatures;
+    backend.exactDepthBiasEnabled = info.exactDepthBiasEnabled;
+    backend.shaderFloatControls2Enabled = info.shaderFloatControls2Enabled;
+    backend.dynamicRenderingEnabled = info.dynamicRenderingEnabled;
+    backend.pipelineInspection = gpu_.inspection();
+    if (pipelineCache_) {
+        backend.pipelineCache = pipelineCache_->handle();
+        backend.loadedCacheBytes = pipelineCache_->statistics().loadedBytes;
+    }
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
-        gpu_.info().device, gpu_.info().physicalDevice, gpu_.info().graphicsQueue, frameExecution_.commandPool(),
-        gpu_.allocator(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(gpu_.info().physicalDevice), gpu_.inspection(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(gpu_.info().physicalDevice),gpu_.info().exactDepthBiasEnabled,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, gpu_.info().shaderFloatControls2Enabled,gpu_.info().dynamicRenderingEnabled,
-        pipelineCache_ ? std::optional{pipelineCache_->statistics().loadedBytes} : std::nullopt);
+        info.device, info.physicalDevice, info.graphicsQueue,
+        frameExecution_.commandPool(), gpu_.allocator(), backend);
     const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
     if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
         rhi_->enablePipelineCacheCheckpoints(*pipelineCache_, std::chrono::seconds(8));
