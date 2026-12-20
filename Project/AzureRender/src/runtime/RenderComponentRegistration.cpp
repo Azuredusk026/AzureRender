@@ -1,0 +1,243 @@
+#include "runtime/RenderComponentRegistration.hpp"
+#include "runtime/ComponentRegistry.hpp"
+#include "runtime/EnvironmentComponents.hpp"
+#include "runtime/SunOrientation.hpp"
+#include "scene/ShorelineComponent.hpp"
+#include "ecs/LightControl.hpp"
+#include "ecs/PostProcessVolume.hpp"
+#include "scene/IndirectLightComponents.hpp"
+#include "scene/PlanarReflector.hpp"
+
+namespace azurerender {
+namespace {
+template <class Member>
+auto field(const char* name, const char* label, Member member, double low, double high, const char* unit = "",
+           unsigned precision = 3) {
+    return reflection::withEditor(reflection::property(name, label, member, low, high), unit, precision, true);
+}
+
+void registerEnvironmentComponents(ComponentRegistry& registry) {
+    registry.registerRenderComponent<SunOrientation>(reflection::reflectedType<SunOrientation>(
+        SunOrientation::kTypeId, 1,
+        {field("enabled", "启用节点太阳朝向", &SunOrientation::enabled, 0, 1, "", 0)}));
+    registry.setPresentation(SunOrientation::kTypeId, {"太阳朝向", "环境渲染"});
+    using LightControl = ecs::LightControlComponent;
+    registry.registerComponent<LightControl>(reflection::reflectedType<LightControl>(
+        LightControl::kTypeId, 1, {field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)}));
+    registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
+    {
+        using PostProcess = ecs::PostProcessVolumeComponent;
+        registry.registerComponent<PostProcess>(reflection::reflectedType<PostProcess>(
+            PostProcess::kTypeId, PostProcess::kVersion,
+            {field("enabled", "启用", &PostProcess::enabled, 0, 1, "", 0),
+             field("priority", "优先级", &PostProcess::priority, -1000, 1000, "", 0),
+             field("exposureEv", "曝光偏移", &PostProcess::exposureEv, -8, 8, "EV", 3),
+             field("saturation", "饱和度", &PostProcess::saturation, 0, 2, "", 3),
+             field("contrast", "对比度", &PostProcess::contrast, 0, 2, "", 3),
+             field("tint", "色调增益", &PostProcess::tint, 0, 2, "", 3),
+             field("lift", "暗部抬升", &PostProcess::lift, -1, 1, "", 3),
+             field("gamma", "中间调伽马", &PostProcess::gamma, 0.2, 4, "", 3),
+             field("bloomEnabled", "启用泛光", &PostProcess::bloomEnabled, 0, 1, "", 0),
+             field("bloomThreshold", "泛光阈值", &PostProcess::bloomThreshold, 0, 8, "", 3),
+             field("bloomStrength", "泛光强度", &PostProcess::bloomStrength, 0, 2, "", 3),
+             field("vignetteStrength", "暗角强度", &PostProcess::vignetteStrength, 0, 1, "", 3),
+             field("vignetteInner", "暗角内径", &PostProcess::vignetteInner, 0, 2, "", 3),
+             field("vignetteOuter", "暗角外径", &PostProcess::vignetteOuter, 0.05, 3, "", 3)}));
+        registry.setPresentation(PostProcess::kTypeId, {"后处理分级", "环境渲染"});
+    }
+    {
+        using T = AtmosphereComponent;
+        auto sun = field("sunDirection", "太阳方向", &T::sunDirection, -1, 1, "", 4);
+        sun.directionAngles = true;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion,
+            {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+             field("driveDirectionalLight", "同步节点方向光", &T::driveDirectionalLight, 0, 1, "", 0),
+             field("planetRadiusMeters", "行星半径", &T::planetRadiusMeters, 1, 1e+09, "m", 0),
+             field("rayleighMaximumAltitudeMeters", "瑞利散射上限", &T::rayleighMaximumAltitudeMeters, 1, 1000000,
+                   "m", 0),
+             field("mieMaximumAltitudeMeters", "气溶胶上限", &T::mieMaximumAltitudeMeters, 1, 1000000, "m", 0),
+             field("fogBaseMeters", "海雾基准高度", &T::fogBaseMeters, -500, 2000, "m", 1),
+             field("fogTopMeters", "海雾顶部高度", &T::fogTopMeters, 1, 10000, "m", 1),
+             field("fogMeanFreePathMeters", "海雾平均自由程", &T::fogMeanFreePathMeters, 1, 100000, "m", 1),
+             field("fogAnisotropy", "海雾各向异性", &T::fogAnisotropy, -0.9, 0.9, "", 2),
+             field("fogTint", "海雾色调", &T::fogTint, 0, 1, "", 3),
+             field("atmosphereHeightMeters", "大气层厚度", &T::atmosphereHeightMeters, 1, 1e+09, "m", 0),
+             field("rayleighScaleHeightMeters", "瑞利散射标高", &T::rayleighScaleHeightMeters, 1, 1e+09, "m", 0),
+             field("mieScaleHeightMeters", "米氏散射标高", &T::mieScaleHeightMeters, 1, 1e+09, "m", 0),
+             field("rayleighScatteringPerMeter", "瑞利散射系数", &T::rayleighScatteringPerMeter, 0, 1, "m⁻¹", 9),
+             field("mieScatteringPerMeter", "米氏散射系数", &T::mieScatteringPerMeter, 0, 1, "m⁻¹", 9),
+             field("mieAbsorptionPerMeter", "米氏吸收系数", &T::mieAbsorptionPerMeter, 0, 1, "m⁻¹", 9),
+             field("mieAnisotropy", "米氏散射各向异性", &T::mieAnisotropy, -0.99, 0.99, "", 2),
+             field("ozoneAbsorptionPerMeter", "臭氧吸收系数", &T::ozoneAbsorptionPerMeter, 0, 1, "m⁻¹", 9),
+             field("ozoneCenterMeters", "臭氧层中心高度", &T::ozoneCenterMeters, 0, 1e+09, "m", 0),
+             field("ozoneHalfWidthMeters", "臭氧层半宽", &T::ozoneHalfWidthMeters, 1, 1e+09, "m", 0),
+             std::move(sun),
+             field("sunDiskRadiusDegrees", "日轮角半径", &T::sunDiskRadiusDegrees, 0.05, 12, "°", 3),
+             field("solarIrradiance", "太阳辐照度", &T::solarIrradiance, 0, 10000, "W/m²", 3),
+             field("groundAlbedo", "地表反照率", &T::groundAlbedo, 0, 1, "", 3)}));
+        registry.setPresentation(T::kTypeId, {"物理大气", "环境渲染"});
+    }
+    {
+        using T = OceanSurfaceComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion,
+            {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+             field("swellCount", "主涌波列数", &T::swellCount, 4, 6, "", 0),
+             field("swellLongestMeters", "最长主涌波长", &T::swellLongestMeters, 40, 500, "m", 1),
+             field("swellShortestMeters", "最短主涌波长", &T::swellShortestMeters, 12, 180, "m", 1),
+             field("swellStrength", "主涌强度", &T::swellStrength, 0, 3, "", 2),
+             field("swellSteepness", "主涌陡度", &T::swellSteepness, 0, 1.5, "", 2),
+             field("waterDepthMeters", "海床深度", &T::waterDepthMeters, 0.2, 1000, "m", 1),
+             field("fetchMeters", "风区长度", &T::fetchMeters, 100, 1000000, "m", 0),
+             field("peakEnhancement", "峰值增强", &T::peakEnhancement, 1, 8, "", 2),
+             field("secondarySwellWeight", "次生涌浪权重", &T::secondarySwellWeight, 0, 1, "", 2),
+             field("secondaryDirectionDegrees", "次生谱方向偏差", &T::secondaryDirectionDegrees, -180, 180, "°",
+                   1),
+             field("choppiness", "浪峰锐度", &T::choppiness, 0, 2.5, "", 2),
+             field("shortWaveFadeMeters", "短波衰减长度", &T::shortWaveFadeMeters, 0, 5, "m", 2),
+             field("foamPersistence", "泡沫持续时间", &T::foamPersistence, 0.02, 10, "s", 2),
+             field("foamCoverage", "白沫覆盖倍率", &T::foamCoverage, 0, 4, "", 2),
+             field("foamThreshold", "白沫折叠阈值", &T::foamThreshold, 0.2, 1.25, "", 2),
+             field("foamLaceScale", "白沫蕾丝尺度", &T::foamLaceScale, 0.25, 4, "", 2),
+             field("contactFoamStrength", "接触白沫强度", &T::contactFoamStrength, 0, 3, "", 2),
+             field("absorptionDistance", "海水吸收距离", &T::absorptionDistance, 0.05, 150, "m", 2),
+             field("surfaceRoughness", "水面粗糙度", &T::surfaceRoughness, 0.025, 1, "", 3),
+             field("skyReflectionStrength", "天空反射强度", &T::skyReflectionStrength, 0, 1, "", 2),
+             field("refractionColor", "海水透射色", &T::refractionColor, 0.001, 1, "", 3),
+             field("scatteringColor", "海水散射色", &T::scatteringColor, 0, 1, "", 3),
+             field("heightScattering", "波高散射", &T::heightScattering, 0, 2, "", 2),
+             field("displacementScattering", "位移散射", &T::displacementScattering, 0, 2, "", 2),
+             field("directLightTipScattering", "浪尖直射散射", &T::directLightTipScattering, 0, 3, "", 2),
+             field("directLightBodyScattering", "波体直射散射", &T::directLightBodyScattering, 0, 3, "", 2),
+             field("waterLevelMeters", "水位", &T::waterLevelMeters, -10000, 10000, "m", 2),
+             field("windSpeedMetersPerSecond", "海面风速", &T::windSpeedMetersPerSecond, 0, 100, "m/s", 2),
+             field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),
+             field("waveHeightMeters", "浪高", &T::waveHeightMeters, 0, 30, "m", 2),
+             field("patchLengthMeters", "基础级联边长", &T::patchLengthMeters, 1, 8192, "m", 1),
+             field("cascadeCount", "级联数", &T::cascadeCount, 3, 4, "", 0),
+             field("seed", "频谱种子", &T::seed, 0, 4294967295, "", 0)}));
+        registry.setPresentation(T::kTypeId, {"海面", "环境渲染"});
+    }
+    {
+        using T = ShorelineComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion,
+            {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+             field("depthMeters", "浅水深度", &T::depthMeters, .05, 8, "m", 2),
+             field("foamStrength", "碎浪强度", &T::foamStrength, 0, 3, "", 2),
+             field("bottomVisibility", "底床可见度", &T::bottomVisibility, 0, 1, "", 2),
+             field("swashPeriodSeconds", "浪舌周期", &T::swashPeriodSeconds, .5, 30, "s", 2),
+             field("beachGrade", "滩面坡度", &T::beachGrade, 0, .45, "", 3),
+             field("landwardDegrees", "向岸方位", &T::landwardDegrees, -360, 360, "°", 2),
+             field("shorelineOffsetMeters", "岸线偏移", &T::shorelineOffsetMeters, -100000, 100000, "m", 2),
+             field("runupMeters", "上冲距离", &T::runupMeters, .1, 12, "m", 2),
+             field("primaryBend", "主岸弯参数", &T::primaryBend, -1000, 1000, "", 3),
+             field("secondaryBend", "次岸弯参数", &T::secondaryBend, -1000, 1000, "", 3)}));
+        registry.setPresentation(T::kTypeId, {"近岸浅水", "环境渲染"});
+    }
+    {
+        using T = VolumetricCloudComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion,
+            {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+             field("earthCurvature", "地球曲率", &T::earthCurvature, 0, 1, "", 0),
+             field("planetRadiusMeters", "云层参考半径", &T::planetRadiusMeters, 10000, 1000000000, "m", 0),
+             field("densityMultiplier", "密度倍率", &T::densityMultiplier, 0, 5, "", 3),
+             field("altitudeDistortion", "高度扭曲", &T::altitudeDistortion, 0, 1, "", 2),
+             field("powderEffectIntensity", "粉末效应强度", &T::powderEffectIntensity, 0, 1, "", 2),
+             field("multiScattering", "多次散射权重", &T::multiScattering, 0, 1, "", 2),
+             field("scatteringTint", "散射色调", &T::scatteringTint, 0, 1, "", 3),
+             field("shadowSpanMeters", "云影覆盖边长", &T::shadowSpanMeters, 100, 100000, "m", 0),
+             field("lightSteps", "光照步数", &T::lightSteps, 1, 16, "", 0),
+             field("baseAltitudeMeters", "云底高度", &T::baseAltitudeMeters, 0, 30000, "m", 0),
+             field("layerThicknessMeters", "云层厚度", &T::layerThicknessMeters, 1, 20000, "m", 0),
+             field("coverage", "云量", &T::coverage, 0, 1, "", 3),
+             field("shapeScale", "云形水平尺度倍率", &T::shapeScale, 0.25, 4, "", 2),
+             field("extinctionPerMeter", "消光系数", &T::extinctionPerMeter, 0, 1, "m⁻¹", 6),
+             field("windSpeedMetersPerSecond", "云层风速", &T::windSpeedMetersPerSecond, 0, 150, "m/s", 1),
+             field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),
+             field("historyWeight", "历史帧权重", &T::historyWeight, 0, 0.99, "", 3),
+             field("maxSteps", "最大步数", &T::maxSteps, 8, 256, "", 0)}));
+        registry.setPresentation(T::kTypeId, {"体积云", "环境渲染"});
+    }
+    registry.addValidation(OceanSurfaceComponent::kTypeId, [](const Json& data) {
+        if (data.at("swellShortestMeters").get<float>() > data.at("swellLongestMeters").get<float>())
+            throw std::invalid_argument("Shortest swell exceeds longest swell wavelength");
+    });
+    registry.addValidation(AtmosphereComponent::kTypeId, [](const Json& data) {
+        if (data.at("atmosphereHeightMeters").get<float>() > data.at("planetRadiusMeters").get<float>())
+            throw std::invalid_argument("Atmosphere thickness exceeds the planet radius");
+        if (data.at("fogTopMeters").get<float>() <= data.at("fogBaseMeters").get<float>())
+            throw std::invalid_argument("Fog top must exceed its base");
+        const auto direction = data.at("sunDirection").get<std::array<float, 3>>();
+        float lengthSquared = 0.F;
+        for (const float axis : direction)
+            lengthSquared += axis * axis;
+        if (std::abs(lengthSquared - 1.F) > .002F)
+            throw std::invalid_argument("Atmosphere sun direction must be normalized");
+    });
+}
+
+void registerIndirectLightComponents(ComponentRegistry& registry) {
+    using Grid = scene::IndirectLightGrid;
+    registry.registerRenderComponent<Grid>(reflection::reflectedType<Grid>(
+        Grid::kTypeId, Grid::kVersion,
+        {field("enabled", "启用", &Grid::enabled, 0, 1, "", 0),
+         field("spacing", "探针间距", &Grid::spacing, .05, 100, "m"),
+         field("sizeX", "横向探针数", &Grid::sizeX, 2, 64, "", 0),
+         field("sizeY", "垂直探针数", &Grid::sizeY, 2, 64, "", 0),
+         field("sizeZ", "纵向探针数", &Grid::sizeZ, 2, 64, "", 0),
+         field("bounces", "漫反射次数", &Grid::bounces, 1, 3, "", 0),
+         field("intensity", "间接光强度", &Grid::intensity, 0, 16),
+         field("responseSeconds", "响应时间", &Grid::responseSeconds, 0, 10, "s")}));
+    registry.setPresentation(Grid::kTypeId, {"动态间接光网格", "环境渲染"});
+    using Patch = scene::DiffuseReflector;
+    registry.registerRenderComponent<Patch>(
+        reflection::reflectedType<Patch>(Patch::kTypeId, Patch::kVersion,
+                                         {field("enabled", "启用", &Patch::enabled, 0, 1, "", 0),
+                                          field("width", "宽度", &Patch::width, .01, 2000, "m"),
+                                          field("height", "高度", &Patch::height, .01, 2000, "m"),
+                                          field("albedo", "漫反射率", &Patch::albedo, 0, 1),
+                                          field("emission", "线性自发光", &Patch::emission, 0, 65504)}));
+    registry.setPresentation(Patch::kTypeId, {"漫反射面", "环境渲染"});
+    using Blocker = scene::IndirectLightBlocker;
+    registry.registerRenderComponent<Blocker>(
+        reflection::reflectedType<Blocker>(Blocker::kTypeId, Blocker::kVersion,
+                                           {field("enabled", "启用", &Blocker::enabled, 0, 1, "", 0),
+                                            field("offset", "局部中心", &Blocker::offset, -10000, 10000, "m"),
+                                            field("radius", "遮挡半径", &Blocker::radius, .01, 100, "m"),
+                                            field("opacity", "遮挡强度", &Blocker::opacity, 0, 1)}));
+    registry.setPresentation(Blocker::kTypeId, {"间接光遮挡体", "环境渲染"});
+}
+
+void registerPlanarReflector(ComponentRegistry& registry) {
+    using Plane = scene::PlanarReflector;
+    registry.registerRenderComponent<Plane>(reflection::reflectedType<Plane>(
+        Plane::kTypeId, Plane::kVersion,
+        {field("enabled", "启用", &Plane::enabled, 0, 1, "", 0),
+         field("markedOnly", "仅反射标记物体", &Plane::markedOnly, 0, 1, "", 0),
+         field("width", "宽度", &Plane::width, .01, 2000, "m"),
+         field("height", "高度", &Plane::height, .01, 2000, "m"),
+         field("resolutionScale", "分辨率比例", &Plane::resolutionScale, .125, 1),
+         field("clipBias", "裁剪偏移", &Plane::clipBias, 0, 1, "m"),
+         field("receiverThickness", "接收容差", &Plane::receiverThickness, .001, 1, "m"),
+         field("normalThreshold", "法线余弦下限", &Plane::normalThreshold, .1, 1),
+         field("maxRoughness", "最大粗糙度", &Plane::maxRoughness, .01, 1),
+         field("strength", "反射权重", &Plane::strength, 0, 1),
+         field("filterRadius", "最大滤波半径", &Plane::filterRadius, 0, 12, "px"),
+         field("maxDistance", "反射距离", &Plane::maxDistance, .1, 1000, "m")}));
+    registry.setPresentation(Plane::kTypeId, {"平面反射", "环境渲染"});
+    using Source = scene::PlanarSource;
+    registry.registerRenderComponent<Source>(reflection::reflectedType<Source>(
+        Source::kTypeId, Source::kVersion, {field("enabled", "参与镜面反射", &Source::enabled, 0, 1, "", 0)}));
+    registry.setPresentation(Source::kTypeId, {"镜面反射源", "环境渲染"});
+}
+} // namespace
+
+void registerRenderComponents(ComponentRegistry& registry) {
+    registerEnvironmentComponents(registry);
+    registerIndirectLightComponents(registry);
+    registerPlanarReflector(registry);
+}
+} // namespace azurerender

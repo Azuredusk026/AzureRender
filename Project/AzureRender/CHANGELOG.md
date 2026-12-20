@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 组件注册与装配
+
+- [组件注册](docs/development/source-navigation.md)分为通用注册表、运行时装配与渲染组件声明。
+- 修复完整 Debug 构建中注册表对象的节数超限。环境、间接光和平面反射共用字段描述。
+
 ## 2026-12-20 计算管线生命周期
 
 - [计算管线](docs/architecture/render-pipeline.md#计算管线)集中管理字节码检查和临时模块。深度与反射管线创建完成后即可释放模块。

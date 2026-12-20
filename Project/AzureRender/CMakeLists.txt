@@ -262,6 +262,8 @@ add_library(AzureRuntime STATIC
     src/runtime/ObservationRegistry.cpp
     src/runtime/ModuleAssembly.cpp
     src/runtime/ComponentRegistry.cpp
+    src/runtime/RuntimeComponentRegistry.cpp
+    src/runtime/RenderComponentRegistration.cpp
     src/runtime/SystemRegistry.cpp
     "${AZURE_COMPONENT_OUTPUT}"
     src/runtime/SceneDocument.cpp
