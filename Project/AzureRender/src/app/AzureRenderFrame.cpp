@@ -590,6 +590,13 @@ void AzureRenderApp::recordCommandBuffer(
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
     const auto scenePassCount = graph.passes().size();
+    const float bloomStrength = effectiveRenderSettings_.bloom.enabled &&
+        !(qa_.effect.name == "bloom" && !qa_.effectEnabled()) ? effectiveRenderSettings_.bloom.strength : 0.F;
+    azurerender::BloomPyramid::Inputs bloom;
+    if (bloomPyramid_ && bloomStrength > 0.F)
+        bloom = bloomPyramid_->schedule(graph, imageIndex, resources.color, effectiveRenderSettings_.bloom.threshold);
+    bloomAppliedLevels_ = bloom.count;
+    const auto gradeIndex = imageIndex + (bloom.count ? sceneColorImageViews_.size() : 0);
     const bool showcaseDisplay = qa_.showcase;
     const auto format = gpu_.output().format;
     const bool encodeSrgb = format != VK_FORMAT_B8G8R8A8_SRGB && format != VK_FORMAT_R8G8B8A8_SRGB;
@@ -601,10 +608,13 @@ void AzureRenderApp::recordCommandBuffer(
             if (qa_.state == "isolation") grade.bloom = Display::Bloom::Isolated;
             else if (!qa_.effectEnabled()) grade.bloom = Display::Bloom::Disabled;
         }
-        displayPipelines_->recordGrade(commandRecorder, postProcessDescriptorSets_[imageIndex],
+        grade.bloomLevels = bloom.count;
+        grade.bloomSpread = bloomSpread_;
+        displayPipelines_->recordGrade(commandRecorder, postProcessDescriptorSets_[gradeIndex],
                                        effectiveRenderSettings_, grade);
     };
     const auto gradeInputs=[&](auto pass) {
+        bloom.sample(graph, pass);
         graph.use(pass,resources.color,azurerender::RenderGraphUsage::Sampled,false);
         graph.use(pass,resources.depth,azurerender::RenderGraphUsage::Sampled,false);
         graph.use(pass,resources.normal,azurerender::RenderGraphUsage::Sampled,false);

@@ -55,7 +55,7 @@ VkPipeline createHud(rhi::IRhi& backend, const std::filesystem::path& directory,
 } // namespace
 
 DisplayPipelines::DisplayPipelines(rhi::IRhi& backend, const std::filesystem::path& directory, Targets targets)
-    : backend_(backend) {
+    : backend_(backend), bloomPyramid_(targets.bloomPyramid) {
     if (!targets.descriptors || !targets.grade || !targets.output)
         throw std::invalid_argument("Display pipelines need a descriptor layout and both render passes");
 
@@ -65,8 +65,10 @@ DisplayPipelines::DisplayPipelines(rhi::IRhi& backend, const std::filesystem::pa
         hudLayout_ = backend_.createPipelineLayout(VK_NULL_HANDLE, nullptr);
 
         const FullscreenTriangle triangle(backend_, directory);
+        auto grade = FullscreenTriangle::target(postLayout_, targets.grade);
+        if (targets.bloomPyramid) grade.fragmentSpecialization = {{0, VK_TRUE}};
         grade_ = triangle.create(targets.showcase ? "inner_outline_showcase.frag.spv" : "inner_outline.frag.spv",
-                                 FullscreenTriangle::target(postLayout_, targets.grade));
+                                 grade);
         hud_ = createHud(backend_, directory, hudLayout_, targets.output);
         auto noise = FullscreenTriangle::target(postLayout_, targets.output);
         noise.alphaBlend = true;
@@ -85,13 +87,19 @@ void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptor
     const auto& grade = settings.grade;
     const auto& bloom = settings.bloom;
     const bool outlineOnly = settings.diagnosticView == 2;
+    if (options.bloomLevels > 6U || options.bloomSpread > 255U ||
+        (options.bloomLevels && !bloomPyramid_))
+        throw std::invalid_argument("Invalid display bloom inputs");
+    // Bits 2..4 select the mip count and 8..15 hold the spread fraction.
+    const auto pyramid = bloom.enabled && options.bloom != Bloom::Disabled && options.bloomLevels
+        ? (options.bloomLevels << 2U) | (options.bloomSpread << 8U) : 0U;
     const PostProcessPushConstants values{
         outlineOnly ? 1.F : (settings.innerOutlineEnabled ? outline.strength : 0.F),
         outline.depthThreshold,
         outline.normalThreshold,
         static_cast<float>(settings.diagnosticView),
         grade.exposureEv,
-        (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U),
+        (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U) | pyramid,
         bloom.enabled && options.bloom != Bloom::Disabled ? bloom.strength : 0.F,
         packHalf2(grade.sourceJitterPixels[0], grade.sourceJitterPixels[1]),
         {outline.color[0], outline.color[1], outline.color[2], grade.vignetteStrength},

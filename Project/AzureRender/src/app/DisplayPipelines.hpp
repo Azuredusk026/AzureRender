@@ -23,6 +23,7 @@ class DisplayPipelines final {
         VkRenderPass grade;
         VkRenderPass output;
         bool showcase;
+        bool bloomPyramid = false;
     };
 
     enum class Bloom { Scene, Disabled, Isolated };
@@ -32,6 +33,8 @@ class DisplayPipelines final {
         float displayMask; // 0 disables masking, 1 samples this frame, 2 and 3 select history.
         bool encodeSrgb;
         Bloom bloom = Bloom::Scene;
+        std::uint32_t bloomLevels = 0;
+        std::uint32_t bloomSpread = 0;
     };
 
     DisplayPipelines(rhi::IRhi& backend, const std::filesystem::path& directory, Targets targets);
@@ -49,6 +52,7 @@ class DisplayPipelines final {
   private:
     void release() noexcept;
     rhi::IRhi& backend_;
+    bool bloomPyramid_ = false;
     VkPipelineLayout postLayout_{}, hudLayout_{};
     VkPipeline grade_{}, hud_{}, noise_{};
 };

@@ -1,4 +1,5 @@
 #include "AzureRenderApp.hpp"
+#include "foundation/SettingRegistry.hpp"
 #include "AzureRenderInternal.hpp"
 #include "rhi/RenderPassDescription.hpp"
 
@@ -231,7 +232,8 @@ void AzureRenderApp::createGraphicsPipeline() {
     createSpatialAntiAliasingResources();
     const auto grade = qa_.showcase ? postProcessRenderPass_ : spatialAntiAliasing_.at(0)->inputPass();
     const azurerender::DisplayPipelines::Targets targets{
-        postProcessDescriptorSetLayout_, grade, postProcessRenderPass_, qa_.showcase};
+        postProcessDescriptorSetLayout_, grade, postProcessRenderPass_, qa_.showcase,
+        engineSettings_ && engineSettings_->get("render.bloomPyramidLevels").get<int>() > 0};
     displayPipelines_.emplace(*rhi_, resourceLocator_.shaderDirectory(), targets);
 }
 

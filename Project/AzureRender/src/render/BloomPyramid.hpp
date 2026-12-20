@@ -1,0 +1,70 @@
+#pragma once
+
+#include "render/RenderGraph.hpp"
+#include "rhi/Rhi.hpp"
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace azurerender {
+
+// Level zero is a half-resolution bright pass. Padding belongs to the
+// right and bottom edges only, so odd-sized sources keep every pixel.
+struct BloomLayout {
+    static constexpr unsigned maxLevels = 6;
+    VkExtent2D source{};
+    VkExtent2D base{};
+    unsigned levels = 0;
+    VkDeviceSize bytes = 0;
+    [[nodiscard]] VkExtent2D extent(unsigned level) const;
+};
+
+[[nodiscard]] BloomLayout bloomLayout(VkExtent2D source, unsigned requested, unsigned frames);
+
+// The source view and every output mip are bound once for each swapchain
+// image. Only the threshold, strength and choice of path vary per frame.
+class BloomPyramid final {
+public:
+    struct Inputs {
+        unsigned count = 0;
+        std::array<RenderGraph::ResourceId, BloomLayout::maxLevels> images{};
+        void sample(RenderGraph& graph, RenderGraph::PassId pass) const;
+    };
+    BloomPyramid(rhi::IRhi& backend, VkExtent2D source, unsigned requested, VkDeviceSize budget,
+                 const std::vector<VkImageView>& sources, const std::vector<char>& code);
+    ~BloomPyramid();
+    BloomPyramid(const BloomPyramid&) = delete;
+    BloomPyramid& operator=(const BloomPyramid&) = delete;
+
+    [[nodiscard]] const BloomLayout& layout() const { return layout_; }
+    [[nodiscard]] VkDeviceSize allocatedBytes() const { return allocated_; }
+    [[nodiscard]] VkImageView view(unsigned slot) const { return slots_.at(slot).all; }
+    [[nodiscard]] VkSampler sampler() const { return linear_; }
+    [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot,
+                                  RenderGraph::ResourceId source, float threshold) const;
+private:
+    struct Level {
+        VkImageView view{};
+        VkDescriptorSet set{};
+    };
+    struct Slot {
+        VkImageView source{};
+        rhi::GpuImage image{};
+        VkImageView all{};
+        std::array<Level, BloomLayout::maxLevels> mip{};
+    };
+
+    void release() noexcept;
+    rhi::IRhi& backend_;
+    BloomLayout layout_;
+    VkDeviceSize allocated_ = 0;
+    std::vector<Slot> slots_;
+    VkSampler linear_{};
+    VkDescriptorSetLayout descriptors_{};
+    VkDescriptorPool pool_{};
+    VkPipelineLayout layoutHandle_{};
+    VkPipeline pipeline_{};
+};
+
+} // namespace azurerender

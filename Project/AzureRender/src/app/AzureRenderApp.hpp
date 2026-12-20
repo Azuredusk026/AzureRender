@@ -24,6 +24,7 @@
 #include "render/GameUiRenderer.hpp"
 #include "assets/GltfLoader.hpp"
 #include "render/RenderSettings.hpp"
+#include "render/BloomPyramid.hpp"
 #include "render/ColorGradingLutGpu.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
 #include "render/FrameHold.hpp"
@@ -267,6 +268,11 @@ private:
     std::vector<azurerender::rhi::GpuBuffer> groundGridUniforms_;
     VkDescriptorPool postProcessDescriptorPool_ = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> postProcessDescriptorSets_;
+    std::unique_ptr<azurerender::BloomPyramid> bloomPyramid_;
+    std::string bloomFallback_;
+    std::uint32_t bloomSpread_ = 0;
+    unsigned bloomAppliedLevels_ = 0;
+    void createBloomPyramid();
     std::unique_ptr<azurerender::ColorGradingLutGpu> colorGradingLut_;
     std::string colorGradingLutKey_;
     void synchronizeColorGradingLut(const azurerender::RenderSettings& settings);

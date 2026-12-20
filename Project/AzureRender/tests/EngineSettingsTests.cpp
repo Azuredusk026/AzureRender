@@ -62,6 +62,23 @@ void checkSceneSampling() {
     check(scale() == 90 && authored.scalePercent == 90, "Removal restores authoring");
 }
 void checkRenderQuality() {
+    {
+        SettingRegistry registry;
+        registerEngineSettings(registry);
+        check(registry.get("render.bloomPyramidLevels") == 0, "Local bloom retained by default");
+        check(!registry.set("render.bloomPyramidLevels", 2.5, SettingSource::Project).passed &&
+              !registry.set("render.bloomPyramidLevels", 7, SettingSource::Project).passed &&
+              !registry.set("render.bloomPyramidLevels", -1, SettingSource::Project).passed &&
+              !registry.set("render.bloomBudgetMiB", 0, SettingSource::Project).passed &&
+              !registry.set("render.bloomBudgetMiB", 513, SettingSource::Project).passed &&
+              !registry.set("render.bloomSpread", 1.001, SettingSource::Project).passed, "Validate bloom settings");
+        check(registry.set("render.bloomPyramidLevels", 5, SettingSource::Project).passed &&
+              registry.set("render.bloomSpread", 0.7, SettingSource::CommandLine).passed,
+              "Independent bloom request");
+        registry.start();
+        check(!registry.set("render.bloomPyramidLevels", 2, SettingSource::Console).passed &&
+              registry.get("render.bloomPyramidLevels") == 5, "Keep the allocated pyramid until restart");
+    }
     for (int tier = -1; tier <= 2; ++tier) {
         SettingRegistry registry;
         registerEngineSettings(registry);

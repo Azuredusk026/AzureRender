@@ -136,6 +136,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
         postProcessDescriptorPool_ = VK_NULL_HANDLE;
     }
     postProcessDescriptorSets_.clear();
+    bloomPyramid_.reset();
     colorGradingLut_.reset();colorGradingLutKey_.clear();
     for(auto& buffer:groundGridUniforms_)gpu_.allocator().destroyBuffer(buffer);
     groundGridUniforms_.clear();

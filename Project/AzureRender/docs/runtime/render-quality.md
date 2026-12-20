@@ -50,6 +50,7 @@
 | `render.msaaSamples` | 模式 4 使用 2 或 4，其他模式下该值待用 |
 | `render.msaaSharedLighting` | 默认关闭。开启后，符合条件的不透明材质在覆盖样点之间共用光照 |
 | `render.compactObjectShadows` | 低档和平衡档按物件阴影实际页数分配深度图集 |
+| `render.bloomPyramidLevels` | 0 使用局部滤波，1 至 6 启用[多级泛光](#多级泛光)并受显存预算约束 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
 
@@ -92,6 +93,25 @@
 图集尚未分配时为零。
 
 分配失败、页号、描述符与退役行为见 [ObjectShadowAtlasTests](../../tests/ObjectShadowAtlasTests.cpp)。
+
+## 多级泛光
+
+主视图可在启动时选择多级 HDR 泛光。关卡的强度、阈值和启用状态仍由渲染设置控制。
+
+| 设置 | 默认值 | 取值与行为 |
+| --- | --- | --- |
+| `render.bloomPyramidLevels` | 0 | 0 沿用局部滤波，1 至 6 请求相应的缩小层数 |
+| `render.bloomBudgetMiB` | 128 | 1 至 512，所有帧槽合用此显存预算 |
+| `render.bloomSpread` | 0.6 | 0 至 1，决定传递给更粗层的泛光权重 |
+
+每个帧槽使用一张带多级纹理的 RGBA16F 图像。
+实际层数受输入短边限制。分配前按形状核算容量，分配中检查实际占用。
+预算不足、缺少计算能力或格式不支持时记录原因并使用局部滤波。
+`--runtime-report` 中的 `bloomPyramid` 分别给出请求层数、可用层数、本帧应用层数、纹理数据量、分配字节数和回退原因。
+扩散系数按 255 等分取整，显示流程按实际系数混合，调色前合成。
+UI 保持原输出清晰度。
+
+布局、预算和资源释放见 [BloomPyramidTests](../../tests/BloomPyramidTests.cpp)，逐层读回见 [BloomPyramidGpuTests](../../tests/BloomPyramidGpuTests.cpp)。
 
 ## 注册与保存
 

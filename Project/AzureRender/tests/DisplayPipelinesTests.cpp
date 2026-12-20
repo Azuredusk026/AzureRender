@@ -29,7 +29,7 @@ const auto historyImage = handle<VkImage>(49);
 
 struct Trace {
     unsigned failAt{}, calls{}, pipelines{};
-    bool injected{}, invalidRelease{};
+    bool injected{}, invalidRelease{}, bloomPyramid{};
     VkRenderPass gradeTarget{};
     VkPipelineLayout postLayout{}, hudLayout{};
     VkShaderModule triangle{}, gradeFragment{};
@@ -137,6 +137,19 @@ extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateGraphicsPipelines(VkDevice, Vk
                          trace.shaders.count(info->pStages[1].module));
         const bool grade = info->pStages[1].module == trace.gradeFragment;
         const bool hud = info->layout == trace.hudLayout;
+        AZURE_TEST_CHECK(!info->pStages[0].pSpecializationInfo);
+        const auto* spec = info->pStages[1].pSpecializationInfo;
+        if (grade && trace.bloomPyramid) {
+            AZURE_TEST_CHECK(spec && spec->mapEntryCount == 1 && spec->pMapEntries && spec->pData);
+            const auto& entry = spec->pMapEntries[0];
+            AZURE_TEST_CHECK(entry.constantID == 0 && entry.offset == 0 && entry.size == sizeof(VkBool32));
+            AZURE_TEST_CHECK(spec->dataSize == sizeof(VkBool32));
+            VkBool32 enabled{};
+            std::memcpy(&enabled, spec->pData, sizeof(enabled));
+            AZURE_TEST_CHECK(enabled == VK_TRUE);
+        } else {
+            AZURE_TEST_CHECK(!spec);
+        }
         AZURE_TEST_CHECK(info->layout == (hud ? trace.hudLayout : trace.postLayout));
         AZURE_TEST_CHECK(info->renderPass == (grade ? trace.gradeTarget : output));
         AZURE_TEST_CHECK(!info->pDepthStencilState->depthTestEnable &&
@@ -270,6 +283,29 @@ static void verifyDrawing(const DisplayPipelines& display) {
     display.recordGrade(recorder, scene, settings, options);
     AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.grade[0] == 1 && draw.word(5) == 2);
     AZURE_TEST_CHECK(draw.grade[24] == 0 && draw.grade[27] == 0);
+    const auto reject = [&] {
+        draw = {};
+        try {
+            display.recordGrade(recorder, scene, settings, options);
+        } catch (const std::invalid_argument&) {
+            return draw.step == 0;
+        }
+        return false;
+    };
+    options.bloomSpread = 256;
+    AZURE_TEST_CHECK(reject());
+    options.bloomSpread = 153;
+    options.bloomLevels = 7;
+    AZURE_TEST_CHECK(reject());
+    options.bloomLevels = 6;
+    if (trace.bloomPyramid) {
+        draw = {};
+        display.recordGrade(recorder, scene, settings, options);
+        AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.word(5) == (2U | (6U << 2U) | (153U << 8U)));
+    } else {
+        AZURE_TEST_CHECK(reject());
+        options.bloomLevels = 0;
+    }
     options.bloom = DisplayPipelines::Bloom::Disabled;
     draw = {};
     display.recordGrade(recorder, scene, settings, options);
@@ -283,16 +319,20 @@ int main(int argc, char** argv) try {
     rhi::VulkanRhiOptions options;
     options.pipelineCache = cache;
     rhi::VulkanRhi backend({}, {}, {}, {}, allocator, options);
-    for (bool showcase : {false, true}) {
+    for (bool showcase : {false, true}) for (bool bloomPyramid : {false, true}) {
         expectedGrade = readBinaryFile(
             (directory / (showcase ? "inner_outline_showcase.frag.spv" : "inner_outline.frag.spv")).u8string());
         // Two layouts, five modules and three pipelines. Fail each allocation independently.
         for (unsigned fail = 0; fail <= 10; ++fail) {
             trace = {};
             trace.failAt = fail;
+            trace.bloomPyramid = bloomPyramid;
             trace.gradeTarget = showcase ? output : linear;
             try {
-                DisplayPipelines display(backend, directory, {descriptors, trace.gradeTarget, output, showcase});
+                DisplayPipelines::Targets targets{descriptors, trace.gradeTarget, output, showcase};
+                AZURE_TEST_CHECK(!targets.bloomPyramid);
+                targets.bloomPyramid = bloomPyramid;
+                DisplayPipelines display(backend, directory, targets);
                 AZURE_TEST_CHECK(!fail && trace.calls == 10 && trace.pipelines == 3);
                 AZURE_TEST_CHECK(trace.shaders.empty() && trace.active.size() == 3 && trace.layouts.size() == 2);
                 AZURE_TEST_CHECK(trace.gradeFragment && trace.postLayout && trace.hud && trace.grade &&

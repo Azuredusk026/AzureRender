@@ -1,5 +1,8 @@
 #include "AzureRenderApp.hpp"
+#include "foundation/SettingRegistry.hpp"
 #include "AzureRenderInternal.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "resources/BinaryFile.hpp"
 
 #include <array>
 #include <cstddef>
@@ -28,6 +31,8 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
     VkDescriptorSetLayoutBinding displayMaskBinding=normalBinding;displayMaskBinding.binding=6;
     VkDescriptorSetLayoutBinding historyDisplay0Binding=normalBinding;historyDisplay0Binding.binding=7;
     VkDescriptorSetLayoutBinding historyDisplay1Binding=normalBinding;historyDisplay1Binding.binding=8;
+    auto bloomBinding = normalBinding;
+    bloomBinding.binding = 9;
     const std::array bindings = {
         normalBinding,
         depthBinding,
@@ -36,7 +41,7 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
         gridBinding,
         lutBinding,
         displayMaskBinding,
-        historyDisplay0Binding,historyDisplay1Binding,
+        historyDisplay0Binding,historyDisplay1Binding,bloomBinding,
     };
     VkDescriptorSetLayoutCreateInfo layoutInfo{
         VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
@@ -71,13 +76,40 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
 
 
 
+void AzureRenderApp::createBloomPyramid() {
+    bloomFallback_.clear();
+    bloomAppliedLevels_ = 0;
+    bloomSpread_ = 0;
+    if (!engineSettings_) return;
+    const unsigned levels = engineSettings_->get("render.bloomPyramidLevels").get<unsigned>();
+    if (!levels) return;
+    if (!gpu_.info().computeShaderSupported || !gpu_.info().rgba16fStorageImageSupported) {
+        bloomFallback_ = "compute-format";
+        return;
+    }
+    const auto budget = engineSettings_->get("render.bloomBudgetMiB").get<unsigned>() * 1024ULL * 1024ULL;
+    const auto spread = engineSettings_->get("render.bloomSpread").get<float>();
+    try {
+        const auto code = azurerender::readBinaryFile((resourceLocator_.shaderDirectory() / "bloom_downsample.comp.spv").u8string());
+        bloomPyramid_ = std::make_unique<azurerender::BloomPyramid>(
+            *rhi_, sceneRenderExtent_, levels, budget, sceneColorImageViews_, code);
+        bloomSpread_ = static_cast<unsigned>(spread * 255.F + .5F);
+    } catch (const std::exception& e) {
+        bloomFallback_ = e.what();
+        azurerender::RuntimeDiagnostics::instance().info("render", "Bloom pyramid unavailable: " + bloomFallback_);
+    }
+}
+
 void AzureRenderApp::createPostProcessDescriptorSets() {
     synchronizeColorGradingLut(renderSettings_);
-    const std::uint32_t descriptorCount =
-        static_cast<std::uint32_t>(gpu_.output().images.size());
+    createBloomPyramid();
+    // Keep immutable bindings for both volume states. Switching between them
+    // at draw time cannot invalidate a descriptor used by an earlier frame.
+    const auto imageCount = static_cast<std::uint32_t>(gpu_.output().images.size());
+    const auto descriptorCount = imageCount * (bloomPyramid_ ? 2U : 1U);
     VkDescriptorPoolSize poolSize{};
     poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    poolSize.descriptorCount = descriptorCount * 8;
+    poolSize.descriptorCount = descriptorCount * 9;
     VkDescriptorPoolCreateInfo poolInfo{
         VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     const std::array poolSizes{poolSize,VkDescriptorPoolSize{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,descriptorCount}};
@@ -108,7 +140,7 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
             postProcessDescriptorSets_.data()),
         "vkAllocateDescriptorSets(post process)");
 
-    groundGridUniforms_.resize(descriptorCount);
+    groundGridUniforms_.resize(imageCount);
     for (std::size_t index = 0; index < gpu_.output().images.size(); ++index) {
         groundGridUniforms_[index]=gpu_.allocator().createBuffer(sizeof(GroundGridUniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
         const VkDescriptorBufferInfo gridInfo{groundGridUniforms_[index].buffer,0,sizeof(GroundGridUniform)};
@@ -132,7 +164,7 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
         sceneColorInfo.sampler = screenAttachmentSampler_;
         const VkDescriptorImageInfo lutInfo{colorGradingLut_->sampler(),colorGradingLut_->view(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
         const VkDescriptorImageInfo displayMaskInfo{screenAttachmentSampler_,displayMaskImageViews_[index],VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        std::array<VkWriteDescriptorSet, 9> writes{};
+        std::array<VkWriteDescriptorSet, 10> writes{};
         writes[0] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
         writes[0].dstSet = postProcessDescriptorSets_[index];
         writes[0].dstBinding = 0;
@@ -170,12 +202,21 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
         writes[6]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};writes[6].dstSet=postProcessDescriptorSets_[index];writes[6].dstBinding=6;
         writes[6].descriptorType=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;writes[6].descriptorCount=1;writes[6].pImageInfo=&displayMaskInfo;
         for(unsigned i=7;i<9;++i){writes[i]=writes[6];writes[i].dstBinding=i;}
+        writes[9] = writes[3];
+        writes[9].dstBinding = 9;
         vkUpdateDescriptorSets(
             gpu_.info().device,
             static_cast<std::uint32_t>(writes.size()),
             writes.data(),
             0,
             nullptr);
+        if (bloomPyramid_) {
+            const VkDescriptorImageInfo image{bloomPyramid_->sampler(), bloomPyramid_->view(static_cast<unsigned>(index)),
+                                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+            for (auto& write : writes) write.dstSet = postProcessDescriptorSets_[imageCount + index];
+            writes[9].pImageInfo = &image;
+            vkUpdateDescriptorSets(gpu_.info().device, static_cast<unsigned>(writes.size()), writes.data(), 0, nullptr);
+        }
     }
 }
 
@@ -184,7 +225,7 @@ void AzureRenderApp::updateTemporalDisplayDescriptors(){
         std::array<VkDescriptorImageInfo,2> images{};std::array<VkWriteDescriptorSet,2> writes{};
         for(unsigned history=0;history<2;++history){
             images[history]={screenAttachmentSampler_,temporalReconstruction_&&temporalReconstruction_->hasDisplayMask()
-                ?temporalReconstruction_->displayMaskView(history):displayMaskImageViews_.at(index),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+                ?temporalReconstruction_->displayMaskView(history):displayMaskImageViews_.at(index % displayMaskImageViews_.size()),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
             writes[history]={VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};writes[history].dstSet=postProcessDescriptorSets_[index];
             writes[history].dstBinding=7+history;writes[history].descriptorCount=1;writes[history].descriptorType=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             writes[history].pImageInfo=&images[history];

@@ -307,6 +307,7 @@ unset(_opaque_radiance_defines)
 # Test fixtures still share the build output directory used by GPU tests.
 foreach(probe IN ITEMS
     beauty_composition_test.comp
+    bloom_pyramid_test.comp
     color_grading_lut_test.comp
     depth_bias_test.frag
     depth_prepass_test.frag

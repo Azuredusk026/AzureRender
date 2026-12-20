@@ -11,6 +11,8 @@ layout(binding = 5) uniform sampler2D colorGradingLutTexture;
 layout(binding=6) uniform sampler2D displayMaskTexture;
 layout(binding=7) uniform sampler2D historyDisplayMask0;
 layout(binding=8) uniform sampler2D historyDisplayMask1;
+layout(binding=9) uniform sampler2D bloomPyramid;
+layout(constant_id=0) const bool extendedBloom = false;
 layout(std140,binding=4) uniform GroundGrid {
     mat4 viewProjection;
     vec4 minorColor,majorColor,xAxis,zAxis,options;
@@ -74,6 +76,22 @@ vec3 filterBloom(vec2 uv, vec3 center, float threshold) {
     }
     return sum / 84.0;
 }
+vec3 pyramidBloom(vec2 screenUv, uint levels) {
+    vec2 source = vec2(textureSize(sceneColorTexture, 0));
+    vec2 padded = 2.0 * vec2(textureSize(bloomPyramid, 0));
+    vec2 uv = screenUv * (source / padded);
+    // Accumulate from coarse to fine. A constant bright field keeps
+    // unit gain regardless of level count and spread.
+    float spread = float((outline.gradeFlags >> 8u) & 255u) * (1.0 / 255.0);
+    int level = int(levels) - 1;
+    vec3 value = textureLod(bloomPyramid, uv, float(level)).rgb;
+    while (level > 0) {
+        --level;
+        value = mix(textureLod(bloomPyramid, uv, float(level)).rgb, value, spread);
+    }
+    return value;
+}
+
 vec4 shadePixel(vec2 screenUv) {
     ivec2 textureExtent = textureSize(normalTexture, 0);
     vec2 texelSize = 1.0 / vec2(textureExtent);
@@ -159,7 +177,9 @@ vec4 shadePixel(vec2 screenUv) {
                 unpackHalf2x16(outline.lensDispersion), unpackHalf2x16(outline.sourceJitterPixels));
         vec3 bloom = vec3(0.0);
         if (outline.bloomStrength > 0.0 || bloomIsolation) {
-            bloom = filterBloom(screenUv, hdrColor, outline.gradeParameters.z) * outline.bloomStrength;
+            uint levels = (outline.gradeFlags >> 2u) & 7u;
+        bloom = (extendedBloom && levels > 0u ? pyramidBloom(screenUv, levels)
+                 : filterBloom(screenUv, hdrColor, outline.gradeParameters.z)) * outline.bloomStrength;
         }
         if (bloomIsolation) {
             vec3 bloomDisplay = clamp(bloom * 4.0, vec3(0.0), vec3(1.0));

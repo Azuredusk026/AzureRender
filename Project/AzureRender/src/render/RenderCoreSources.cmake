@@ -16,6 +16,7 @@ add_library(AzureRenderCore STATIC
     src/render/ReflectionSpatialFilter.cpp
     src/render/ReflectionSignalPyramid.cpp
     src/render/DepthPyramid.cpp
+    src/render/BloomPyramid.cpp
     src/render/ReflectionRay.cpp
     src/render/ProjectedReflectionRay.cpp
     src/render/ProjectedReflectionCamera.cpp
