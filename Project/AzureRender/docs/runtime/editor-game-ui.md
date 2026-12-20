@@ -74,6 +74,18 @@ RmlUi 负责文档布局、字体、文本与事件。GameUiRenderer 通过项�
 按钮的 `data-action` 对应项目输入表中的动作名称。点击在下一个固定步产生一次按下沿，脚本通过 `self:pressed` 接收，与物理按键共用玩法处理。宿主处理全局的 `pause` 与 `restart`。
 只由界面触发的动作在项目输入表中使用空按键数组。
 
+表单可用 `data-action-on-release` 提交指针操作的最终值。按下时，系统从命中元素向上寻找首个声明该属性的元素。
+松开时，只要该元素仍在当前文档中、可见、可用且动作名称保持一致，即使指针移出元素也会提交。
+同一元素在这次操作中已经派发相同动作时，松开不再重复派发。
+控件可同时用 `data-action-on-blur` 处理键盘修改。失焦是独立事件，脚本按已保存的值检查是否需要写入。
+
+```html
+<input id="intensity" type="range" min="0" max="100" step="1" value="75"
+       data-action-on-release="apply-intensity" data-action-on-blur="apply-intensity"/>
+```
+
+[界面输入测试](../../tests/GameUiTests.cpp)覆盖轨道点击、拖动、控件外松开、重复松开、禁用、隐藏和替换控件，以及普通按钮的点击行为。
+
 Lua 使用 `ui_value(id)` 和 `ui_set_value(id, value)` 读写表单值，使用 `ui_visible(id, visible)` 切换元素显示状态。托管脚本使用同一组宿主操作 `UiValue`、`UiSetValue` 和 `UiVisible`。
 RML 的 `body` 可通过 `data-action-on-escape` 指定项目动作。每次按下 Escape 产生一次动作，长按的重复事件被忽略。文档在项目输入表中登记该动作，脚本用 `self:pressed` 处理逐层返回。
 

@@ -2,6 +2,7 @@
 #include "foundation/NativeFilePath.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <iostream>
+#include <vector>
 #include <stdexcept>
 #include <filesystem>
 #include <fstream>
@@ -18,6 +19,86 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testPointerRelease(const std::filesystem::path& folder, const std::filesystem::path& font,
+                               TestRenderer& renderer) {
+    const auto document = folder / "pointer-release.rml";
+    std::ofstream(document) << R"(<rml><head><style>
+        body { font-family: LatoLatin; }
+        input, button, #only { display: block; width: 240px; height: 24px; margin-bottom: 8px; }
+        slidertrack { height: 24px; }
+        sliderbar { width: 20px; height: 24px; }
+        </style></head><body>
+        <input id="range" type="range" min="0" max="100" value="100"
+               data-action="save" data-action-on-release="save"/>
+        <button id="normal" data-action="normal">Legacy</button>
+        <button id="both" data-action="toggle" data-action-on-release="toggle">Toggle</button>
+        <div id="owner"><div id="only" data-action-on-release="end">End</div></div>
+        <button id="disabled" disabled="disabled" data-action-on-release="disabled">Disabled</button>
+        </body></rml>)";
+
+    azurerender::GameUi ui(document, font, renderer);
+    ui.update(.016);
+    std::vector<std::string> actions;
+    ui.setActionHandler([&](std::string value) { actions.push_back(value); });
+    const auto pointer = [&](const char* id, bool down) {
+        const auto area = ui.bounds(id);
+        const int x = static_cast<int>(area[0] + area[2] * .5F);
+        const int y = static_cast<int>(area[1] + area[3] * .5F);
+        if (!ui.wantsPointer(x, y)) throw std::runtime_error(std::string("Unreachable control: ") + id);
+        ui.pointer(x, y, down);
+        ui.update(.016);
+    };
+    const auto expect = [&](const std::vector<std::string>& wanted) {
+        if (actions != wanted) throw std::runtime_error("Unexpected actions after pointer gesture");
+        actions.clear();
+    };
+
+    pointer("range", true);
+    expect({});
+    const float value = std::stof(ui.formValue("range"));
+    if (value <= 0 || value >= 100) throw std::runtime_error("Track did not update the thumb");
+    pointer("range", false);
+    expect({"save"});
+    pointer("range", true);
+    for (int x = 130; x < 290; x += 10) ui.pointer(x, 10, true);
+    expect({});
+    ui.pointer(600, 340, false);
+    ui.pointer(600, 340, false);
+    expect({"save"});
+
+    pointer("both", true);
+    pointer("both", false);
+    expect({"toggle"});
+    pointer("normal", true);
+    pointer("normal", false);
+    expect({"normal"});
+    pointer("normal", true);
+    ui.pointer(600, 340, false);
+    expect({});
+    pointer("only", true);
+    pointer("normal", false);
+    expect({"end"});
+    ui.pointer(600, 340, true);
+    pointer("only", false);
+    expect({});
+    pointer("disabled", true);
+    ui.pointer(600, 340, false);
+    expect({});
+
+    pointer("only", true);
+    ui.setVisible("owner", false);
+    ui.update(.016);
+    ui.pointer(600, 340, false);
+    expect({});
+    ui.setVisible("owner", true);
+    ui.update(.016);
+    pointer("only", true);
+    ui.setText("owner", "Replacement");
+    ui.update(.016);
+    ui.pointer(600, 340, false);
+    expect({});
+}
+
 static void testVerticalNavigation(const std::filesystem::path& folder,
                                    const std::filesystem::path& font,
                                    TestRenderer& renderer) {
@@ -160,6 +241,7 @@ int main(int argc,char** argv){
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
   testVerticalNavigation(folder, font, renderer);
+  testPointerRelease(folder, font, renderer);
   const auto scrollDocument=folder/"wheel.rml";
   std::ofstream(scrollDocument)<<R"(<rml><head><style>
       body { font-family: LatoLatin; }

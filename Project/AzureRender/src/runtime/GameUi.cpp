@@ -5,6 +5,7 @@
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 namespace azurerender {
@@ -49,6 +50,37 @@ struct GameUi::Impl: Rml::EventListener {
     Rml::Context* context=nullptr;
     Rml::ElementDocument* document=nullptr;
     std::function<void(std::string)> action;
+    std::optional<Rml::ObserverPtr<Rml::Element>> releaseOwner;
+    Rml::String releaseAction;
+
+    static bool acceptsRelease(const Rml::Element& target) {
+        return target.IsVisible(true) && !target.HasAttribute("disabled") && !target.IsPseudoClassSet("disabled");
+    }
+
+    void beginPointer() {
+        releaseOwner.reset();
+        releaseAction.clear();
+        for (auto* element = context->GetHoverElement(); element; element = element->GetParentNode()) {
+            if (!element->HasAttribute("data-action-on-release")) continue;
+            if (acceptsRelease(*element)) {
+                releaseOwner.emplace(element->GetObserverPtr());
+                releaseAction = element->GetAttribute<Rml::String>("data-action-on-release", "");
+            }
+            break;
+        }
+    }
+
+    void finishPointer() {
+        // Dragging can end outside the control or over a different anonymous child.
+        // A matching native click has already consumed the pending action.
+        if (!releaseOwner) return;
+        auto target = std::move(*releaseOwner);
+        releaseOwner.reset();
+        auto command = std::move(releaseAction);
+        if (target && action && !command.empty() && target->GetOwnerDocument() == document &&
+            acceptsRelease(*target.get()) && target->GetAttribute<Rml::String>("data-action-on-release", "") == command)
+            action(std::move(command));
+    }
     bool down=false,registered=false;
     Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer){
         if(!std::filesystem::is_regular_file(path)||!std::filesystem::is_regular_file(font))throw std::runtime_error("Game UI document or font missing");
@@ -70,12 +102,27 @@ struct GameUi::Impl: Rml::EventListener {
             document->Show();
         }catch(...){clear();throw;}
     }
-    void clear(){if(context){Rml::RemoveContext(context->GetName());context=nullptr;document=nullptr;}if(registered){registered=false;if(--users==0)Rml::Shutdown();}}
+    void clear() {
+        releaseOwner.reset();
+        if (context) {
+            Rml::RemoveContext(context->GetName());
+            context = nullptr;
+            document = nullptr;
+        }
+        if (registered) {
+            registered = false;
+            if (--users == 0) Rml::Shutdown();
+        }
+    }
     ~Impl(){clear();}
     void ProcessEvent(Rml::Event& event) override {
         const auto* attribute=event.GetType()=="blur"?"data-action-on-blur":"data-action";
         for(auto* target=event.GetTargetElement();target;target=target->GetParentNode()){
-            const auto command=target->GetAttribute<Rml::String>(attribute,"");if(!command.empty()){if(action)action(command);break;}
+            const auto command = target->GetAttribute<Rml::String>(attribute, "");
+            if (command.empty()) continue;
+            if (releaseOwner && target == releaseOwner->get() && command == releaseAction) releaseOwner.reset();
+            if (action) action(command);
+            break;
         }
     }
     Rml::Element* element(const std::string& id)const{auto* value=document->GetElementById(id);if(!value)throw std::invalid_argument("Unknown game UI element: "+id);return value;}
@@ -131,10 +178,24 @@ void GameUi::setActionHandler(std::function<void(std::string)> handler){impl_->a
 bool GameUi::wantsPointer(int x,int y)const{
     for(auto* element=impl_->context->GetElementAtPoint({static_cast<float>(x),static_cast<float>(y)});element;element=element->GetParentNode())
         if(element->GetTagName()=="button"||element->GetTagName()=="input"||element->GetTagName()=="textarea"
-            ||element->GetTagName()=="select"||element->HasAttribute("data-action"))return true;
+            ||element->GetTagName()=="select"||element->HasAttribute("data-action")
+            ||element->HasAttribute("data-action-on-release"))return true;
     return false;
 }
-bool GameUi::pointer(int x,int y,bool down){impl_->context->ProcessMouseMove(x,y,0);if(down!=impl_->down){if(down)impl_->context->ProcessMouseButtonDown(0,0);else impl_->context->ProcessMouseButtonUp(0,0);impl_->down=down;}return wantsPointer(x,y);}
+bool GameUi::pointer(int x, int y, bool down) {
+    impl_->context->ProcessMouseMove(x, y, 0);
+    if (down != impl_->down) {
+        impl_->down = down;
+        if (down) {
+            impl_->beginPointer();
+            impl_->context->ProcessMouseButtonDown(0, 0);
+        } else {
+            impl_->context->ProcessMouseButtonUp(0, 0);
+            impl_->finishPointer();
+        }
+    }
+    return wantsPointer(x, y);
+}
 bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
     if (!std::isfinite(horizontal) || !std::isfinite(vertical) || (horizontal == 0 && vertical == 0))
         return false;
