@@ -25,6 +25,36 @@ class RoomQualityPreviewTest(unittest.TestCase):
             "schemaVersion": 1, "id": self.token, "startupScene": "assets:/boot.azurelevel"}), encoding="utf8")
         (self.project / preview.SCRIPT).write_text("quality, percent, optionsLocale = 1, 100, nil", encoding="utf8")
 
+    def test_declared_budget_and_explicit_reserve(self):
+        data = {"allowed": True, "plannedBytes": 64, "freeBytes": 64, "usedBytes": 16, "reserveBytes": 0}
+        preview.validate_budget(data, 64, run_limit=80)
+        preview.validate_budget(dict(data, freeBytes=96, reserveBytes=32), 64)
+        for field, value in (("plannedBytes", 63), ("usedBytes", True), ("usedBytes", 17), ("freeBytes", 63),
+                             ("reserveBytes", 1), ("reserveBytes", -1), ("allowed", False), ("allowed", 1)):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                preview.validate_budget({**data, field: value}, 64, run_limit=80)
+        for field in data:
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                preview.validate_budget({k: v for k, v in data.items() if k != field}, 64)
+        for limit in (79, True, 80.0, -1):
+            with self.assertRaises(ValueError):
+                preview.validate_budget(data, 64, run_limit=limit)
+
+    def test_prepare_and_install_use_explicit_budgets(self):
+        snapshot = {"allowed": True, "plannedBytes": 96, "freeBytes": 96, "usedBytes": 16, "reserveBytes": 0}
+        with patch.object(preview.subprocess, "check_output", return_value=json.dumps(snapshot).encode()) as call, \
+                patch.object(preview, "guarded_read", return_value=b'{"plannedBytes":111}') as read:
+            preview.check_allocation(Path("isolated"), 96, inside_run=False)
+            read.assert_not_called()
+            self.assertEqual(call.call_args.args[0][-2:], ["--planned-bytes", "96"])
+            with self.assertRaises(ValueError):
+                preview.check_allocation(Path("isolated"), 96, inside_run=True)
+            read.return_value = b'{"plannedBytes":112}'
+            preview.check_allocation(Path("isolated"), 96, inside_run=True)
+            read.return_value = b'{"plannedBytes":null}'
+            with self.assertRaises(ValueError):
+                preview.check_allocation(Path("isolated"), 96, inside_run=True)
+
     def test_independent_sample_ceiling(self):
         for tier in (0, 1, 2):
             for ceiling in (1, 2, 4):

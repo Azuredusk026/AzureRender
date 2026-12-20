@@ -92,6 +92,32 @@ def resume_inputs(destination, entries):
     return [entry for entry in entries if entry[1] not in present]
 
 
+def validate_budget(snapshot, planned, *, run_limit=None):
+    """Use the artifact budget's free-space decision and the run's declared byte limit."""
+    require(type(snapshot) is dict and snapshot.get("allowed") is True and type(planned) is int and planned > 0,
+            "Missing preview allocation")
+    for key in ("usedBytes", "plannedBytes", "freeBytes", "reserveBytes"):
+        value = snapshot.get(key)
+        require(type(value) is int and value >= 0, "Invalid preview budget field " + key)
+    require(snapshot["plannedBytes"] == planned and snapshot["freeBytes"] >= planned + snapshot["reserveBytes"],
+            "Insufficient preview space")
+    if run_limit is not None:
+        require(type(run_limit) is int and snapshot["usedBytes"] + planned <= run_limit,
+                "Preview run capacity exceeded")
+
+
+def check_allocation(run, planned, *, inside_run):
+    snapshot = strict_json(subprocess.check_output([
+        sys.executable, "-B", ENGINE / "tools/artifact_budget.py", "--run", run,
+        "--planned-bytes", str(planned)], cwd=ENGINE))
+    if inside_run:
+        limit = strict_json(guarded_read(run / "budget.json", MIB))["plannedBytes"]
+        require(type(limit) is int and limit > 0, "Invalid run limit")
+        validate_budget(snapshot, planned, run_limit=limit)
+    else:
+        validate_budget(snapshot, planned)
+
+
 def install_preview(run, digest, *, cache_digest=None, resume=False):
     """Install a separate local version with an empty profile. Never replace any existing version."""
     run = local_root(run)
@@ -124,11 +150,7 @@ def install_preview(run, digest, *, cache_digest=None, resume=False):
         require(len(matches) == 1 and matches[0].stat().st_nlink == 1, "Missing verified local cache")
         pending.append((matches[0], dest / cache / matches[0].name, cache_digest))
     size = sum(src.stat().st_size for src, _, _ in pending)
-    budget = json.loads(subprocess.check_output([
-        sys.executable, "-B", ENGINE / "tools/artifact_budget.py", "--run", run,
-        "--planned-bytes", str(size + 32 * MIB)], cwd=ENGINE))
-    require(budget["allowed"] and budget["freeBytes"] >= 60 * 1024 * MIB + budget["plannedBytes"],
-            "Insufficient local installation budget")
+    check_allocation(run, size + 32 * MIB, inside_run=False)
     if resume:
         missing = resume_inputs(destination, pending)
     else:
@@ -170,12 +192,7 @@ def prepare(run, installation, handoff, digest, initial_tier):
     exe, _, _ = deployment(handoff, digest, marker)
     folder = run / "private"
     require(not folder.exists() and folder.resolve() == folder, "Expected fresh preview")
-    info = json.loads(subprocess.check_output([
-        sys.executable, "-B", ENGINE / "tools/artifact_budget.py", "--run", run,
-        "--planned-bytes", str(1088 * MIB)], cwd=ENGINE))
-    limit = strict_json(guarded_read(run / "budget.json", MIB))["plannedBytes"]
-    require(info["allowed"] and info["usedBytes"] + info["plannedBytes"] <= limit
-            and info["freeBytes"] >= 60 * 1024 * MIB + info["plannedBytes"], "Preview budget unavailable")
+    check_allocation(run, 1088 * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
     _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier)
