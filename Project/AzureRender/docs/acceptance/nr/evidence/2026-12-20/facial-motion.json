@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 1,
+  "stage": "C1a",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "baseline": "20261214-184328-endfield-a3-launch-57f565",
+  "baseScene": "select.json",
+  "protected": {
+    "originalClips": 10,
+    "originalChannels": 7199,
+    "appended": 12,
+    "binaryPrefix": 32737616,
+    "joints": 313
+  },
+  "profiles": [
+    {
+      "model": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "graph": "083c7fe1b76076b17e3bfe6137600ef6bc7bd31b01c0250bc70f43ec112d314b",
+      "safety": "9298a63e63b32533ed65f5d08966d20d8e72b1066a24e1ed2398c35504efa7a3",
+      "scene": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+      "clip": "a_actor_laevat_walk_loop_entry",
+      "tracks": {
+        "48": {
+          "name": "eyeRtJoint",
+          "unit": "degrees",
+          "maximum": 5.343408193814401
+        },
+        "64": {
+          "name": "eyeRt06Joint",
+          "unit": "mm",
+          "maximum": 0.9989519626506452
+        },
+        "65": {
+          "name": "eyeRt07Joint",
+          "unit": "mm",
+          "maximum": 1.3282060204156636
+        },
+        "66": {
+          "name": "eyeRt08Joint",
+          "unit": "mm",
+          "maximum": 0.9989024944387077
+        },
+        "67": {
+          "name": "eyeLfJoint",
+          "unit": "degrees",
+          "maximum": 8.517026950546887
+        },
+        "83": {
+          "name": "eyeLf06Joint",
+          "unit": "mm",
+          "maximum": 0.9987069220784224
+        },
+        "84": {
+          "name": "eyeLf07Joint",
+          "unit": "mm",
+          "maximum": 1.3290458061234771
+        },
+        "85": {
+          "name": "eyeLf08Joint",
+          "unit": "mm",
+          "maximum": 0.9990649951269273
+        },
+        "86": {
+          "name": "browRt01Joint",
+          "unit": "mm",
+          "maximum": 0.4482585784513189
+        },
+        "87": {
+          "name": "browRt02Joint",
+          "unit": "mm",
+          "maximum": 0.17029939018823584
+        },
+        "91": {
+          "name": "browLf01Joint",
+          "unit": "mm",
+          "maximum": 0.4548464831739047
+        },
+        "92": {
+          "name": "browLf02Joint",
+          "unit": "mm",
+          "maximum": 0.16803177907473657
+        }
+      },
+      "output": {
+        "joint-playable-speed-blend.json": "93237ae9bb3d2822e884c27d22822bee7b6d3009cd460a953c4225b1b0fbfe82",
+        "playable.azurelevel": "f4c1e5322fa079e013c6a8fc52233837046cb45d663558d3813876cdf414e82f",
+        "review-focus.lua": "cf6083d219cacbc40a6ce879bd89846a3728724cd91729efb7a29c8e5bc88621"
+      }
+    },
+    {
+      "model": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "graph": "083c7fe1b76076b17e3bfe6137600ef6bc7bd31b01c0250bc70f43ec112d314b",
+      "safety": "9298a63e63b32533ed65f5d08966d20d8e72b1066a24e1ed2398c35504efa7a3",
+      "scene": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+      "clip": "a_actor_laevat_walk_loop_entry",
+      "tracks": {
+        "48": {
+          "name": "eyeRtJoint",
+          "unit": "degrees",
+          "maximum": 5.343408193814401
+        },
+        "64": {
+          "name": "eyeRt06Joint",
+          "unit": "mm",
+          "maximum": 0.9989519626506452
+        },
+        "65": {
+          "name": "eyeRt07Joint",
+          "unit": "mm",
+          "maximum": 1.3282060204156636
+        },
+        "66": {
+          "name": "eyeRt08Joint",
+          "unit": "mm",
+          "maximum": 0.9989024944387077
+        },
+        "67": {
+          "name": "eyeLfJoint",
+          "unit": "degrees",
+          "maximum": 8.517026950546887
+        },
+        "83": {
+          "name": "eyeLf06Joint",
+          "unit": "mm",
+          "maximum": 0.9987069220784224
+        },
+        "84": {
+          "name": "eyeLf07Joint",
+          "unit": "mm",
+          "maximum": 1.3290458061234771
+        },
+        "85": {
+          "name": "eyeLf08Joint",
+          "unit": "mm",
+          "maximum": 0.9990649951269273
+        },
+        "86": {
+          "name": "browRt01Joint",
+          "unit": "mm",
+          "maximum": 0.4482585784513189
+        },
+        "87": {
+          "name": "browRt02Joint",
+          "unit": "mm",
+          "maximum": 0.17029939018823584
+        },
+        "91": {
+          "name": "browLf01Joint",
+          "unit": "mm",
+          "maximum": 0.4548464831739047
+        },
+        "92": {
+          "name": "browLf02Joint",
+          "unit": "mm",
+          "maximum": 0.16803177907473657
+        }
+      },
+      "smoothed": true,
+      "output": {
+        "hero-idle-opaque-overlays.glb": "c7f68749ee73332e6415993a7bf80b81c31205b7235a149f0b2fea36ebf96820",
+        "joint-playable-speed-blend.json": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+        "playable.azurelevel": "f4c1e5322fa079e013c6a8fc52233837046cb45d663558d3813876cdf414e82f",
+        "review-focus.lua": "cf6083d219cacbc40a6ce879bd89846a3728724cd91729efb7a29c8e5bc88621"
+      }
+    }
+  ],
+  "poses": [
+    {
+      "tag": "perfGaitEyeTrackBaselineFast01",
+      "dispatch": 9803,
+      "seconds": 61.79699999999866,
+      "inputs": {
+        "pack": "view-pack",
+        "level": "7673ee7ef708635a0dcdc0035945d725ee39454cf10c3a0db0ca116e091b73b6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "427d9cd1ca59da32f1e12a89e09d81459f345aebc83097a884a8b0c775897819",
+        "exe": "7f81486b98ca59bedad5dbcb346a2d1fb9aca9a51b5dc1154951ad1a1d164d4d",
+        "source": "rig",
+        "ac": true
+      },
+      "route": {
+        "frames": 780,
+        "actions": 19,
+        "chains": 15,
+        "bodies": 109,
+        "gpuP95": 6.517824,
+        "cpuP95": 4.888300000000002
+      },
+      "states": "31c145be8e04b9986306dffa50d88dd9dd0ee1c41a2e29f66145897b04f7f6f2"
+    },
+    {
+      "tag": "perfGaitEyeTrackProofFast01",
+      "dispatch": 9789,
+      "seconds": 95.5,
+      "inputs": {
+        "pack": "view-pack",
+        "level": "b9129dc15975e88e203338d5a470fd18b4b4f41566d5e05310d95df8f202f351",
+        "graph": "93237ae9bb3d2822e884c27d22822bee7b6d3009cd460a953c4225b1b0fbfe82",
+        "build": "427d9cd1ca59da32f1e12a89e09d81459f345aebc83097a884a8b0c775897819",
+        "exe": "7f81486b98ca59bedad5dbcb346a2d1fb9aca9a51b5dc1154951ad1a1d164d4d",
+        "source": "rigEye",
+        "ac": true
+      },
+      "route": {
+        "frames": 780,
+        "actions": 19,
+        "chains": 15,
+        "bodies": 109,
+        "gpuP95": 6.096064,
+        "cpuP95": 16.118400000000005
+      },
+      "states": "31c145be8e04b9986306dffa50d88dd9dd0ee1c41a2e29f66145897b04f7f6f2"
+    },
+    {
+      "tag": "perfGaitEyeTrackSmoothFast01",
+      "dispatch": 9873,
+      "seconds": 74.81199999999808,
+      "inputs": {
+        "pack": "view-pack",
+        "level": "b9129dc15975e88e203338d5a470fd18b4b4f41566d5e05310d95df8f202f351",
+        "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+        "build": "427d9cd1ca59da32f1e12a89e09d81459f345aebc83097a884a8b0c775897819",
+        "exe": "7f81486b98ca59bedad5dbcb346a2d1fb9aca9a51b5dc1154951ad1a1d164d4d",
+        "source": "rigEye",
+        "overlay": "eyeB",
+        "signature": "9ac2ef5e46472c02d78d46672677de8a4c24736263742d87a7291679bf30944d",
+        "ac": true
+      },
+      "route": {
+        "frames": 780,
+        "actions": 19,
+        "chains": 15,
+        "bodies": 109,
+        "gpuP95": 6.476128,
+        "cpuP95": 8.886099999999997
+      },
+      "states": "31c145be8e04b9986306dffa50d88dd9dd0ee1c41a2e29f66145897b04f7f6f2"
+    }
+  ],
+  "closeups": [
+    {
+      "tag": "charEyeTrackControlFast01",
+      "dispatch": 9820,
+      "seconds": 87.375,
+      "inputs": {
+        "pack": "bridge",
+        "level": "a137da057b364869f76c37c6870e7b68995aeb215efdbcd3d19a785d8b7a6fb5",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "char-eyes",
+        "ac": true
+      },
+      "manifest": "893a72e8efdc8e4f7807eb87db9daa42e5fc520992cce6fbfe43d242779fb06f"
+    },
+    {
+      "tag": "charEyeTrackFast02",
+      "dispatch": 9805,
+      "seconds": 46.0309999999954,
+      "inputs": {
+        "pack": "bridge",
+        "level": "ae1712b3d5adfae438ceb84703162787eb5d19a9eca0f3a788aff9134f95b36d",
+        "graph": "93237ae9bb3d2822e884c27d22822bee7b6d3009cd460a953c4225b1b0fbfe82",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "eyeClose",
+        "ac": true
+      },
+      "manifest": "74845912f516312404c9e294fca591e297553897640dc88fdb39df5e63eb0265"
+    },
+    {
+      "tag": "charEyeTrackSmoothFast01",
+      "dispatch": 9857,
+      "seconds": 42.1559999999954,
+      "inputs": {
+        "pack": "bridge",
+        "level": "ae1712b3d5adfae438ceb84703162787eb5d19a9eca0f3a788aff9134f95b36d",
+        "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "eyeClose",
+        "overlay": "eyeB",
+        "signature": "9ac2ef5e46472c02d78d46672677de8a4c24736263742d87a7291679bf30944d",
+        "ac": true
+      },
+      "manifest": "c4124ce832d889de5f8dd802224dabe97786c270b86da96384814c4c407f20a5"
+    }
+  ],
+  "comparison": {
+    "schemaVersion": 1,
+    "closeup": {
+      "width": 960,
+      "height": 540,
+      "cameraLens": {
+        "farPlane": 10000.0,
+        "nearPlane": 0.05000000074505806,
+        "offsetNdc": [
+          0.0,
+          0.0
+        ],
+        "projection": "perspective",
+        "schemaVersion": 1,
+        "verticalFovRadians": 0.33161255717277527
+      },
+      "cameraUp": [
+        0.0,
+        0.9998611807823181,
+        -0.016664354130625725
+      ],
+      "qaCameraPosition": [
+        0,
+        2.61,
+        9.6
+      ],
+      "qaCameraTarget": [
+        0,
+        2.59334,
+        8.60014
+      ],
+      "qaIsolation": "beauty",
+      "rasterizationSamples": 1,
+      "viewFogMatch": "disabled"
+    },
+    "captures": [
+      "ab4c0706d8be391cd9871873586cd9417b65c53fedfe0ce4762ebe74ad87674f",
+      "45e362440a64f645cf364b8db001f1f9360b157b3440a23d0deeb5dc9f445c7a",
+      "2436707005fccd423b0b7700b97a965c7b838115877db9d6fe63c273d69cca22"
+    ],
+    "trace": [
+      "f02c08224a526753b4b6377e6034a76d9e3f0fd02c51684105fa5b6058cc0c76",
+      "249c6769565e11a3d7acc36faa178ebada2757496e92acb47e510e152f6a5a71",
+      "c887bf0c3e0903a9fcf96fec161fd385e09cd0be3d9e3b8365529100ce088ec7"
+    ],
+    "source": {
+      "pose": {
+        "frames": 780,
+        "equalJoints": [
+          296,
+          295,
+          285,
+          282,
+          279,
+          278,
+          277,
+          274,
+          271,
+          270,
+          88,
+          104,
+          118
+        ],
+        "equalMorphs": 780,
+        "clip": 1,
+        "clock": [
+          0.0,
+          1.06666667
+        ],
+        "degrees": {
+          "eyeRtJoint": {
+            "maxFromControl": 2.305496429465516,
+            "stepP95": 1.154606119226017,
+            "stepMax": 2.055988718456087,
+            "peakAt": 306
+          },
+          "eyeLfJoint": {
+            "maxFromControl": 3.8181293168230175,
+            "stepP95": 2.4040652002932683,
+            "stepMax": 3.98697442199448,
+            "peakAt": 273
+          }
+        }
+      },
+      "estimatePx": {
+        "stepP95": [
+          4.412095730297333,
+          7.0
+        ],
+        "stepMax": [
+          5.408326913195984,
+          11.0
+        ]
+      }
+    },
+    "filtered": {
+      "pose": {
+        "frames": 780,
+        "equalJoints": [
+          296,
+          295,
+          285,
+          282,
+          279,
+          278,
+          277,
+          274,
+          271,
+          270,
+          88,
+          104,
+          118
+        ],
+        "equalMorphs": 780,
+        "clip": 10,
+        "clock": [
+          0.0,
+          1.06666667
+        ],
+        "degrees": {
+          "eyeRtJoint": {
+            "maxFromControl": 0.8296720041283074,
+            "stepP95": 0.167696909611501,
+            "stepMax": 0.1979731464268334,
+            "peakAt": 389
+          },
+          "eyeLfJoint": {
+            "maxFromControl": 1.280196706309454,
+            "stepP95": 0.22442550135134637,
+            "stepMax": 0.28862769316622794,
+            "peakAt": 600
+          }
+        }
+      },
+      "estimatePx": {
+        "stepP95": [
+          2.0,
+          2.23606797749979
+        ],
+        "stepMax": [
+          3.1622776601683795,
+          4.242640687119285
+        ]
+      }
+    }
+  },
+  "excluded": [
+    {
+      "id": 9751,
+      "task": "perfGaitEyeTrack01",
+      "state": "failed",
+      "run_seconds": 141.25,
+      "exit_code": 1
+    },
+    {
+      "id": 9775,
+      "task": "perfGaitEyeTrackWholeFast01",
+      "state": "budget-stopped",
+      "run_seconds": 127.79699999999866,
+      "exit_code": 1
+    },
+    {
+      "id": 9787,
+      "task": "charEyeTrackFast01",
+      "state": "wait-timeout",
+      "run_seconds": null,
+      "exit_code": null
+    }
+  ]
+}

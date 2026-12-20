@@ -367,3 +367,52 @@ $post = 'build/runs/20261028-052815-native-logistics-box-bindings-1ef4fa/box-eve
 $camera = 'build/runs/20261220-014612-endfield-motion-gi-fd3d17/beautyBasisFull01/frames/capture_manifest.json'
 & $python -B -m tools.native_render.atrium_refraction_probe $root $glass $post $camera "$run/panes.json" --mode both --overlays "$run/panes"
 ```
+
+## 角色视线与表情
+
+[表情记录](evidence/2026-12-20/facial-motion.json)保存三组骨骼回放和三组近景。
+基础运动沿用原模型的待机、走路和跑步片段。
+视线取自 `a_actor_laevat_walk_loop_entry` 的 65 个采样时刻。
+选取双眼、眼睑和眉骨的 12 条通道，按完整骨骼路径绑定。
+
+输出追加独立片段，保留 313 个关节和十个原始片段。
+原有 7,199 条动画通道及其二进制数据逐项一致。
+新增片段以 2 个采样周期为标准差，左右各保留 6 个样本。
+四元数先统一半球，端点采用镜像延拓。
+
+表情层使用 0.45 的叠加权重，参考时刻为零。
+每四秒往返采样一次，最后 0.8 秒停留在起始相位。
+这是从原动作分离的视线变化，周期和权重为本项目设置。
+受击、对话口型与独立眨眼控制不在这组数据内。
+
+| 骨骼调度 | 近景调度 | 表情输入 | 右眼最大单帧转角 | 左眼最大单帧转角 |
+| --- | --- | --- | ---: | ---: |
+| 9803 | 9820 | 仅基础动作 | 对照 | 对照 |
+| 9789 | 9805 | 原通道直接叠加 | 2.056° | 3.987° |
+| 9873 | 9857 | 独立平滑片段 | 0.198° | 0.289° |
+
+每轮骨骼回放保留 780 帧、19 个动作、109 个刚体和 15 条弹簧链。
+三轮交互状态、变形权重和 13 个受保护关节逐帧相同。
+平滑后，两眼相对对照的最大转角为 0.830° 和 1.280°。
+单帧转角的 P95 为 0.168° 和 0.224°。
+
+近景采用 960 × 540、60 Hz、108 帧。
+以对照帧为基准，跟踪两枚瞳孔的颜色分布中位数。
+从画面左至右，位移步长 P95 由 4.41 和 7.00 降至 2.00 和 2.24 像素。
+这一估计受眼部高光影响，关节转角以骨骼记录为准。
+
+独立角色测试关闭其余网格并启用姿态导出。
+三轮 CPU P95 分别为 4.89、16.12 和 8.89 毫秒。
+完整中庭的帧时须单独验收。
+调度 9751 超出 140 秒上限 1.25 秒，9775 提前停止，9787 等待超时。
+
+以下命令分别重建表情层和核对同版回放。
+抓取文件使用现有受管目录，输出使用新建目录。
+
+```powershell
+$src = 'build/runs/20261220-014612-endfield-motion-gi-fd3d17'
+& $python -B -m tools.native_render.atrium_expression_profile "$root/project" "$src/select.json" "$run/focus" --smooth
+& $python -B -m tools.native_render.atrium_expression_audit `
+  "$src/perfGaitEyeTrackBaselineFast01" "$src/perfGaitEyeTrackProofFast01" "$src/perfGaitEyeTrackSmoothFast01" `
+  "$src/charEyeTrackControlFast01" "$src/charEyeTrackFast02" "$src/charEyeTrackSmoothFast01" "$run/eyes.json"
+```

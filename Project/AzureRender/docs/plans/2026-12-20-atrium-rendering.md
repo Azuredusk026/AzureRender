@@ -53,3 +53,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 [玻璃坐标与透射](../acceptance/nr/atrium-motion-and-lighting.md#玻璃坐标与透射)完成八块面板的采样验证。
 十条轨道组的玻璃 SSIM 为 0.816729，亮度偏低 23.77%。
 后续按环境反射、背景透射和直接高光分别复核。
+
+[视线与表情](../acceptance/nr/atrium-motion-and-lighting.md#角色视线与表情)通过独立动作和近景对照。
+基础运动、下颌和嘴唇保持一致。全场景仍需联合验收。
