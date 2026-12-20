@@ -16,6 +16,7 @@
 正式入口、影片和用户档案保持原状。
 原作档位证据见[效果与交互复核](room-parity-audit.md)。
 原作配置可核实，实装运行中的每帧样本数尚无同机位记录。
+本机历史采集按[归档成员](#归档成员)定位。读取命令统一使用[本机归档复核](#本机归档复核)中的 PowerShell 函数。
 
 ## 独立项目的初始档位
 
@@ -26,7 +27,7 @@
 下次启动根据成功提交的档位选择样本数和主光阴影。
 进入过渡关卡时，由 `assemble_transition_sampling` 装配的脚本发布已保存的采样比例。
 
-[三组 Lua 复核](../../../build/runs/20261220-012447-room-tier-lab-6cc425/option-starts.json)复用本机已验控制器和解释器。
+[三组 Lua 复核](#归档成员)复用本机已验控制器和解释器。
 每个初始档都覆盖 198 种档位与比例组合、两种垂直同步状态、396 次重新载入和 396 次拒写。
 三组共计 1,188 次重新载入和 1,188 次拒写。
 输入、UI 和存储服务使用内存夹具，显示效果和实盘读写独立验收。
@@ -85,12 +86,12 @@
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.test_room_graphics_defaults build/current/room-ui401/candidate-6820
 ```
 
-调度 10088 的[控件记录](../../../build/runs/20261220-165853-room-tier-panel-5bff67/hit08/review.json)使用实际 GameUi 和 RmlUi 接口，绘制与存储由夹具提供。
+调度 10088 的[控件记录](#归档成员)使用实际 GameUi 和 RmlUi 接口，绘制与存储由夹具提供。
 1280 × 720 和 1920 × 1080 分别验证 1 与 1.5 倍界面密度，每个布局核对 168 个控件、53 次点击。四组轨道中点均保存 67%，控件外松开均提交一次。
 四组实际位置保存在 `hit08` 的相应尺寸文件中。
 
 调度 10090 生成的测试程序用独立项目标识、真实输入动作、脚本绑定和项目存档服务验证落盘。
-[六进程记录](../../../build/runs/20261220-190621-room-tier-save-789024/s4f96a/proof.json)包含首次选择、拖动、拒写、恢复、重开与未来版本检查。
+[六进程记录](#归档成员)包含首次选择、拖动、拒写、恢复、重开与未来版本检查。
 窗口请求由夹具确认，原生窗口和 GPU 输出另验。
 十步拖动中原记录保持不变。锁定图形档后，帧率和垂直同步先恢复。
 解锁后再次恢复只修改图形和窗口档。重开后四档均保持原始摘要和时间戳。
@@ -99,16 +100,16 @@
 
 ### 桌面图形页与五级入口
 
-[独立项目](../../../build/runs/20261221-010320-room-tier-filters-654955/private/quality-preview.json)含 620 个节点、3,556 份文件和 8 个活动脚本。
-[装配复核](../../../build/runs/20261221-010320-room-tier-filters-654955/book-ready.json)对应播放器 `213114d7e8575589e3b3a268a7c8c2f06892dbd1a2e8a5cd7a2c61dee36cc812`。
+[独立项目](#归档成员)含 620 个节点、3,556 份文件和 8 个活动脚本。
+[装配复核](#归档成员)对应播放器 `213114d7e8575589e3b3a268a7c8c2f06892dbd1a2e8a5cd7a2c61dee36cc812`。
 安装清单包含 18 份公共资源、35 份动态库和 928 个运行着色程序。
 测试档初始为空，指针事件由播放器内部发送给实际控件，未发送系统输入。
 主光采用接触硬化过滤，平衡档允许不透明材质共享光照。
 
 | 调度 | 档位与主光 | 房间帧 | 67% 帧 | 主视图和快照的多采样源图实际分配 |
 | --- | --- | ---: | ---: | --- |
-| [10459 首开复算](../../../build/runs/20261221-000856-room-tier-publication-475414/opt-sync-initial-release-proof.json) | 平衡 2×，2048 | 38 | 18 | 37,027,840 与 35,258,368 字节 |
-| [10483 复开](../../../build/runs/20261221-000856-room-tier-publication-475414/opt-sync-repeat-release-proof.json) | 低档单样点，主光阴影关闭 | 21 | 21 | 两项均为 0 |
+| [10459 首开复算](#归档成员) | 平衡 2×，2048 | 38 | 18 | 37,027,840 与 35,258,368 字节 |
+| [10483 复开](#归档成员) | 低档单样点，主光阴影关闭 | 21 | 21 | 两项均为 0 |
 
 以上字节数读取自末帧，场景为 858×482，输出为 1280×720。
 前一次启动依次经过 `boot`、`asset-load`、`entry`、`transition`、`room`。
@@ -117,53 +118,52 @@
 两次共捕获 747 帧，启用 Vulkan 同步验证，EASU 按帧核对，RCAS 累计次数与 EASU 一致，雾体投影匹配，退出时缓冲和图像计数归零。
 复开时过渡画面另有 338 帧使用放大。
 
-调度 10459 的播放器退出码为 0，[外层断言](../../../build/runs/20261221-000856-room-tier-publication-475414/opt-sync-initial.dispatch.json)失败。
+调度 10459 的播放器退出码为 0，[外层断言](#归档成员)失败。
 按钮式界面的帧序和滑块像素范围不适用于桌面下拉菜单。
-[原始输入](../../../build/runs/20261221-000856-room-tier-publication-475414/opt-sync-initial/steps.json)在展开菜单后额外等待 3 帧。
+[原始输入](#归档成员)在展开菜单后额外等待 3 帧。
 第 21 个房间帧开始执行放大，缩放查询位于选择画质前。
 末帧滑块中心横坐标为 622，白色区域逐像素对应直径 16 像素的圆，共 208 个像素，轨道有效覆盖率 100%。
-[复算脚本](../../../build/runs/20261221-000856-room-tier-publication-475414/opt_verify3.py)保留原始采集，按实测布局单独核对滑杆和菜单。
+[复算脚本](#归档成员)按实测布局单独核对滑杆和菜单。原图摘要见 `20261221-000856-room-tier-publication-475414/capture-digests.json`。
 进房就绪条件在两次采集中的等待分别为 51.824 秒和 14.490 秒。
 采集使用无窗口固定步长和同步验证，计时不适合估计桌面启动速度。
 
-在引擎根目录复核这对记录。省略 `--desktop` 时按 69% 的按钮式入口复核。
+读取两轮的采集收据。对新生成的完整采集目录运行 `room_quality_route` 时，`--desktop` 选择桌面下拉菜单，默认路径核对 69% 的按钮式入口。
 
 ```powershell
-$folder = "build/runs/20261221-000856-room-tier-publication-475414"
-& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_quality_route `
-    "$folder/opt-sync-initial" "$folder/opt-sync-repeat" --target 0 --desktop
+Read-RoomQualityEvidence "20261221-000856-room-tier-publication-475414/opt-sync-initial-release-proof.json" -ShowText
+Read-RoomQualityEvidence "20261221-000856-room-tier-publication-475414/opt-sync-repeat-release-proof.json" -ShowText
 ```
 
 ### 桌面剧情布局
 
-调度 [10494](../../../build/runs/20261221-000856-room-tier-publication-475414/roster01/result.json)使用真实 GameUi、RmlUi、Lua 和内存存档。
+调度 [10494](#归档成员)使用真实 GameUi、RmlUi、Lua 和内存存档。
 在 1280×720 与 1920×1080 各取 1 和 1.5 两种界面密度，检查七种语言下的 37 个回看入口及最后四章首读。
 每组 931 次按钮命中，合计 3,724 次，裁切和诊断均为零。
 脚本在打开章节后跳过正文。完整音视频播放和真实项目存档另行验证。
 
 ### 主光过滤与默认输出
 
-`a824fe072` 的[独立构建](../../../build/runs/20261221-010320-room-tier-filters-654955/accepted01/receipt.json)核对 4,711 个源文件，链接 34 个目标。
+`a824fe072` 的[独立构建](#归档成员)核对 4,711 个源文件，链接 34 个目标。
 调度 10448 通过 30 项 CPU 测试。
-调度 [10451](../../../build/runs/20261221-010320-room-tier-filters-654955/gpu01/result.log)通过四个 Vulkan 夹具，5 个定宽核共 3,025 次比较，最大绝对误差为 `7.34329e-08`。
-[过滤对照](../../../build/runs/20261220-215003-room-tier-urp-c97871/kernel-review.json)使用独立几何测试场景、2× 共享光照和 2048 主光图集。
+调度 [10451](#归档成员)通过四个 Vulkan 夹具，5 个定宽核共 3,025 次比较，最大绝对误差为 `7.34329e-08`。
+[过滤对照](#归档成员)使用独立几何测试场景、2× 共享光照和 2048 主光图集。
 调度 10461、10463、10465、10466、10473、10476 每种模式采集 9 帧，10478 复算。
 默认模式和前一版播放器的 9 份 PNG 摘要完全一致。
 定宽模式保留主光阴影，省去主光深度范围归并。
-调度 [10491](../../../build/runs/20261220-215003-room-tier-urp-c97871/kernel-sync/trace.json)开启同步验证，宽 3 纹素的三角核与同参数普通采集的 9 份图像逐字节一致。
+调度 [10491](#归档成员)开启同步验证，宽 3 纹素的三角核与同参数普通采集的 9 份图像逐字节一致。
 这些图像验证默认输出和选项作用，不参与帧耗统计。
 
 ### 独立项目实测
 
-[准备收据](../../../build/runs/20261220-033728-room-tier-play-f66e38/private/quality-preview.json)记录 3,412 份项目文件，硬链接数为零。
+[准备收据](#归档成员)记录 3,412 份项目文件，硬链接数为零。
 播放器摘要为 `651f60564a40385335bd47e220ab61755b9bc2338a20b04d8b2373836eaa2397`。
 安装标记来自 6850，仅用于识别本机安装根。
 主程序、35 份动态库、1,011 份着色程序和 18 份公共资源逐项核对。
 
 | 调度 | 入口及存档 | 主光阴影 | 房间帧 | 69% 帧 | 读回结果 |
 | --- | --- | ---: | ---: | ---: | --- |
-| [9618](../../../build/runs/20261220-033728-room-tier-play-f66e38/idle-initial/proof.json) | 空档，平衡 2× | 2048 | 33 | 7 | 内部点击比例和高档，保存 `[1,2,69]` |
-| [9620](../../../build/runs/20261220-033728-room-tier-play-f66e38/idle-repeat/proof.json) | 复开，高 4× | 4096 | 21 | 21 | 画质档摘要和写入时间保持不变 |
+| [9618](#归档成员) | 空档，平衡 2× | 2048 | 33 | 7 | 内部点击比例和高档，保存 `[1,2,69]` |
+| [9620](#归档成员) | 复开，高 4× | 4096 | 21 | 21 | 画质档摘要和写入时间保持不变 |
 
 两次都是无窗口实机回放。输入使用游戏界面的内部点击，未发送系统键鼠事件。
 完整输出分别有 407、367 帧。
@@ -182,8 +182,8 @@ $folder = "build/runs/20261221-000856-room-tier-publication-475414"
 
 安装后的预览采用同一组依赖、五级入口及另一份独立测试档。
 两次启动均启用 Vulkan 同步验证。
-[9694](../../../build/runs/20261220-033728-room-tier-play-f66e38/proof-sync-initial/proof.json)完成平衡档首开，实际点击比例和低档后保存 `[1,0,69]`。
-[9717](../../../build/runs/20261220-033728-room-tier-play-f66e38/proof-sync-repeat/proof.json)从该档重启，画质档内容、大小与写入时间保持一致。
+[9694](#归档成员)完成平衡档首开，实际点击比例和低档后保存 `[1,0,69]`。
+[9717](#归档成员)从该档重启，画质档内容、大小与写入时间保持一致。
 9696 和 9700 在启动播放器前因其他进程占用或可提交内存不足退出。
 两次有效回放各自完整捕获 461 和 442 帧，包含 33 和 21 个房间帧。
 
@@ -204,13 +204,13 @@ $folder = "build/runs/20261221-000856-room-tier-publication-475414"
 同步验证没有报告资源冲突，退出后图像与缓冲区计数均为零。
 此处的验证对象为无窗口输入与图形资源。稳态计时使用独立的无截图回放。
 
-下列命令仅从回放记录复算，不读取当前试玩档。
+下列命令读取低档和高档两组回放收据，当前试玩档保持原状。
 
 ```powershell
-$record = "build/runs/20261220-033728-room-tier-play-f66e38"
-$python = "build/reinstall-environment/venv/Scripts/python.exe"
-& $python -B -m tools.npr_room.room_quality_route "$record/proof-sync-initial" "$record/proof-sync-repeat" --target 0
-& $python -B -m tools.npr_room.room_quality_route "$record/idle-initial" "$record/idle-repeat" --target 2
+Read-RoomQualityEvidence "20261220-033728-room-tier-play-f66e38/proof-sync-initial/proof.json"
+Read-RoomQualityEvidence "20261220-033728-room-tier-play-f66e38/proof-sync-repeat/proof.json"
+Read-RoomQualityEvidence "20261220-033728-room-tier-play-f66e38/idle-initial/proof.json"
+Read-RoomQualityEvidence "20261220-033728-room-tier-play-f66e38/idle-repeat/proof.json"
 ```
 
 ### 本机安装
@@ -246,7 +246,7 @@ $digest = "f7d21f5888a6dfe37df91eb6ce04d8c81a0f1cf2d26d46e43124262c85efafe2"
 `check` 和 `play` 使用同一启动层，图形页显示项目档位。采样上限不写入图形存档。
 
 同一安装目录提供 `聪音房间画质预览 · 1×上限.lnk` 和 `聪音房间画质预览 · 2×上限.lnk`。
-[快捷方式回读](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/quality-sampling-links.json)记录两份目标、参数与文件摘要。
+[快捷方式回读](#归档成员)记录两份目标、参数与文件摘要。
 安装检查验证了启动参数。下文固定阴影测试中单样点关闭了空间边缘滤波，两种输入的 GPU 耗时分开判定。
 
 调度 9648 在复制期间拒绝一条路径，部分副本未生成启动清单。
@@ -293,20 +293,21 @@ $digest = "f7d21f5888a6dfe37df91eb6ce04d8c81a0f1cf2d26d46e43124262c85efafe2"
 
 ### 脚本与控件复核
 
-在引擎根目录按已固定的预览收据复核。以下命令使用隔离组装目录，脚本内的读写操作由内存夹具接收。
+初始两节绘本的组装收据见 `20261220-200753-room-tier-home-ae19b6/book-ready.json`。
+在引擎根目录使用已验收研究安装的脚本复核绘本与主线。夹具在内存中读写测试档案。
 
 ```powershell
-$python = 'build/reinstall-environment/venv/Scripts/python.exe'
-$trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
-& $python -B -m unittest tools.npr_room.test_story_chapters tools.npr_room.test_room_picture_pack
-& $python -B -m tools.npr_room.test_room_picture_runtime --run $trial --digest b0e6de2c521d74c0c3d3d945d94577e4e24bcb759fad82cf893b600bc0e6b477
+$python = "build/reinstall-environment/venv/Scripts/python.exe"
+$trial = "build/current/room-quality-preview-727f3feb7b340a0e"
+& $python -B -m unittest tools.npr_room.test_story_chapters tools.npr_room.test_room_picture_pack tools.npr_room.test_room_main_story
+& $python -B -m tools.npr_room.test_room_picture_runtime --run $trial --digest 5593a7ba0b4b9bae529ed1c32b79c6e22c7d0f9c386c6fdbeb026c44cb1d4ca2
 ```
 
 脚本复核覆盖两节各一次首读和重读，合计 66 次对白回调。
 两节分别经历 3,069 和 3,564 次脚本更新。检查动作引用、结算与拒写恢复、旧档迁移、
 11 种损坏记录、天气恢复以及切换杯具时的显示状态。语音文件在装配时校验，脚本测试不播放音频。
 
-[调度 9925 的控件记录](../../../build/runs/20261220-121708-room-tier-episode-4700a5/hit02/result.json)
+[调度 9925 的控件记录](#归档成员)
 采用实际 GameUi 与 RmlUi 事件、测试渲染器和内存存档。
 1280×720、1920×1080 各取 1 和 1.5 两个密度。七种语言合计 912 项控件检查和 372 次点击。
 各组均无超过 1 像素的裁切，界面诊断为空。
@@ -333,7 +334,7 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 
 ### 主线脚本核验
 
-[本地复核记录](../../../build/runs/20261221-000856-room-tier-publication-475414/e-audit02.json)
+[本地复核记录](#归档成员)
 覆盖教学和 36 个主线编号的 1,148 条指令，逐行核对源行号、指令标识和类型，其中 541 条为对白。
 新增 38 段原声共 1,590,179 字节，逐项核对摘要、声道、采样率和音频末页位置。
 原生解码报告共 6,112,904 个采样帧，采样率 48 kHz。与两节绘本合并后项目清单包含 3,556 个文件。
@@ -366,8 +367,9 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 主线第 33 章的 4 对图像逐像素相同，菜单、翻页及返回房间的 6 对差别只在时钟。
 三段后日谈的 12 对图像均从日间切换到夜景。按显示编码计算 8 位亮度中位数，
 窗外由 121.16 降至 61.30，右侧灯罩由 149.92 升至 200.07。
-复核依据为 `story-sky-review.json`，亮度采用 RGB 加权系数 0.2126、0.7152、0.0722，
+复核依据为 `20261221-000856-room-tier-publication-475414/story-sky-review.json`，亮度采用 RGB 加权系数 0.2126、0.7152、0.0722，
 窗外取左上角 (280, 30) 至右下角 (430, 120)，灯罩取 (1170, 225) 至 (1220, 278)，右下边界均排除。
+[主包](#本机归档复核)内的 `20261220-052550-room-tier-merge-69d182/window-check.json` 记录脚本级复核。
 这些图像只核对候选版本的开篇取样和退出恢复。原作同帧、全篇连读和雨景的实际轨道播放仍需分别复核。
 已有安装继续使用各自清单中核验的原项目。
 
@@ -394,18 +396,18 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 
 调度 9460、9462、9492、9494、9495、9496 均启用 Vulkan 同步验证。
 每次退出后分配器的缓冲区和图像计数均归零。
-调度 9512 的[复核收据](../../../build/runs/20261220-012447-room-tier-lab-6cc425/quality-proof.json)列出各组路径与摘要。
+调度 9512 的[复核收据](#归档成员)列出各组路径与摘要。
 45 帧同条件对照取自先前的引擎录制，原作视觉等价需要独立验证。
 
 ### 构建与测试记录
 
 实房播放器 SHA-256 为 `651f60564a40385335bd47e220ab61755b9bc2338a20b04d8b2373836eaa2397`。
-[安装清单](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/host/installed.json)标明定位文件和资源来源。
+[安装清单](#归档成员)标明定位文件和资源来源。
 调度 9489 完成 Release 全目标构建，接口检查覆盖 18 项、46 个文件。
-[房间测试](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/python-phase1b.log)通过 51 项，含三档和 66 个整数比例。
+[房间测试](#归档成员)通过 51 项，含三档和 66 个整数比例。
 
 非 GPU 测试登记时主仓播放器 SHA-256 为 `5623a786670a81ee0cde6c7ab603980ccba43a5dadc310f2dccfc6b60e6ce8e7`。
-[按名称归并的收据](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/cpu-verified.json)覆盖当时 681 项中的 392 项非 GPU 测试。
+[按名称归并的收据](#归档成员)覆盖当时 681 项中的 392 项非 GPU 测试。
 9498、9502、9504、9505 首轮有 6 项失败。
 9501 隔离临时仓库的 Git 环境，9511 使用已核实的 .NET 9.0.22。
 9513 按更新后的着色器清单复查编译契约及目录，392 项均通过。
@@ -413,7 +415,7 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 ### 冷缓存记录
 
 9464 在其他档位已有缓存时启动低档，创建材质分类管线耗时 75.57 秒。
-此轮超过测试进程时限，保留[原始日志](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/tests/low-sync/player.log)。
+此轮超过测试进程时限，保留[原始日志](#归档成员)。
 9492 换用空缓存，日志记录 96 项请求和 5 个可用线程。
 材质分类管线耗时 16.23 秒，包含装配及采集的播放器进程耗时 68.75 秒。
 
@@ -449,7 +451,7 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 
 ### 复算与异常
 
-[九轮收据](../../../build/runs/20261220-012447-room-tier-lab-6cc425/timing-v1.json)的 SHA-256 为 `e4b4940d8a66f4b563794de6b163c325ff54dec91535e9e62a40d4c384126782`。
+[九轮收据](#归档成员)的 SHA-256 为 `e4b4940d8a66f4b563794de6b163c325ff54dec91535e9e62a40d4c384126782`。
 三轮的调度顺序为 9508、9523、9527，9531、9535、9538，9541、9579、9584。
 九次均读取了本地缓存。9508 的 120 个管线请求命中 119 个，其余八轮全部命中。
 预热前的管线构建时间与稳态帧分开记录。
@@ -460,16 +462,13 @@ $trial = 'build/runs/20261220-200753-room-tier-home-ae19b6'
 9579 和 9584 额外采样了进程列表，早先各轮仅有缓存及设备负载观测。
 `capture` 通道即使在关闭读回时也记录帧末时间戳，工具按命令、输出和计时文件核验采集状态。
 
-在引擎根目录执行下列命令，逐轮输入与上表顺序一致。
+下列命令核对九轮统计收据。完整采集目录可用[计时工具](../../../tools/npr_room/room_quality_benchmark.py)按上表顺序复算。
 
 ```powershell
-$folder = "build/runs/20261220-012447-room-tier-lab-6cc425/tests"
-$names = "baseline-t1","two-t1b","one-t1","two-t2","baseline-t2","one-t2","one-t3","baseline-t3c","two-t3"
-$cases = $names | ForEach-Object { Join-Path $folder $_ }
-& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_quality_benchmark @cases
+Read-RoomQualityEvidence "20261220-012447-room-tier-lab-6cc425/timing-v1.json" -ShowText
 ```
 
-加上 `--pass-groups` 可逐帧相加两次样点合并的 GPU 时间，再与本帧不透明绘制、主场景绘制时间相加。
+计时工具的 `--pass-groups` 选项逐帧相加两次样点合并的 GPU 时间，再与本帧不透明绘制、主场景绘制时间相加。
 下表取每轮 270 帧的中位数和第 95 百分位，再按相同样点数取三轮中位数，单位为毫秒。
 
 | 几何样点 | 不透明与主场景 | 两次合并 | 四项合计 | 四项合计第 95 百分位 |
@@ -510,13 +509,11 @@ $cases = $names | ForEach-Object { Join-Path $folder $_ }
 每个区域的峰值坐标相对于该区域左上角。区域范围仅用于定位，整帧统计覆盖全部像素。
 单样点时要求两端图像文件逐字节相同。
 
-在引擎根目录执行以下命令，运行目录为本机留存的隔离捕获。
+两组图像的区域统计与帧摘要可从主包复核。
 
 ```powershell
-$trial = "build/runs/20261220-060156-room-tier-rc-fd9936/tests"
-$python = "build/reinstall-environment/venv/Scripts/python.exe"
-& $python -B -m tools.npr_room.room_quality_pixels "$trial/rc-ref2" "$trial/rc-lit2"
-& $python -B -m tools.npr_room.room_quality_pixels "$trial/rc-native4" "$trial/rc-clean4"
+Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff2.json"
+Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff4.json"
 ```
 
 调度 9773、9771 与 9769、9766 的播放器摘要前缀为 `425c43720620`，均使用 4096 主光图集。
@@ -536,11 +533,11 @@ $python = "build/reinstall-environment/venv/Scripts/python.exe"
 ### 单样点和缩放对照
 
 `808b9dd76` 提供启动项 `render.msaaSharedLighting`。通用复验条件见[多重采样材质](../../runtime/multisample-shading.md#共享光照)。
-以下记录使用相同的隔离安装和同步检查，运行目录沿用上节 `$trial` 的定义。
+以下记录使用相同的隔离安装和同步检查。主包收据分别对应单样点和 50% 比例。
 
 ```powershell
-& $python -B -m tools.npr_room.room_quality_pixels "$trial/rc-off1" "$trial/rc-on1d"
-& $python -B -m tools.npr_room.room_quality_pixels "$trial/rc-off50" "$trial/rc-on50"
+Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff1.json"
+Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff50.json"
 ```
 
 低档 100% 的调度 10224、10226 以及独立复算 10227 均通过。
@@ -572,7 +569,7 @@ $python = "build/reinstall-environment/venv/Scripts/python.exe"
 未匹配的应用、驱动工作和两次采样之间结束的任务仍可能影响结果。
 
 2026 年 12 月 20 日的调度 9965、9966、9968、9971 与另一批 Vulkan 测试的运行时段重叠。
-[四组原始结果](../../../build/runs/20261220-060156-room-tier-rc-fd9936/perf-native-load.json)用于复现此项干扰。
+[四组原始结果](#归档成员)用于复现此项干扰。
 严格复算在四组记录上均报告监测范围不完整。正式性能统计单独采集。
 
 ## 原作采样与相机后处理
@@ -610,3 +607,99 @@ $python = "build/reinstall-environment/venv/Scripts/python.exe"
 窗口截图与相机诊断属于不同采集。相机序列没有同时记录渲染比例、质量档、颜色附件样本数或 GPU 帧耗时。
 由此可以确认高档配置请求 4×，尚不能确认每张原作截图均同时执行 4× 和 FXAA。
 引擎的几何样点、空间边缘滤波与放大分别验收。跨管线性能比较需要同设备、同输出尺寸与同步输入的双方有效帧时。
+
+## 本机归档复核
+
+[研究安装复核](../../../build/maintenance/closure-20261221/room-research.md)记录当前播放器、项目清单、回退和实装测试。
+正式交付仍使用 6850。采集时的任务编号是归档成员路径的一部分。读取归档只需两个清单和配套压缩包。
+
+| 归档 | 清单 | 压缩包 | 本文对应项 |
+| --- | --- | --- | ---: |
+| 主包 | [inventory.json](../../../build/maintenance/closure-20261221/room-results/inventory.json) | [evidence.zip](../../../build/maintenance/closure-20261221/room-results/evidence.zip) | 25 |
+| 补充包 | [doc-inputs.json](../../../build/maintenance/closure-20261221/room-results/doc-inputs.json) | [doc-inputs.zip](../../../build/maintenance/closure-20261221/room-results/doc-inputs.zip) | 5 |
+
+[归档成员](#归档成员)列出原 30 个引用对应的完整路径。补充包中的 `727f3feb` 项目清单由安装回退文件和封存的运行清单摘要还原。
+文件长度为 14,125 字节，SHA-256 为 `727f3feb7b340a0eb3e1c658ee16d2ab0597e42ef4e2ed7d3f1c7106d1f72e32`。
+其余四个补充成员直接来自相应任务目录。归档保留收据、脚本、日志、计时和图像摘要。重新测量像素需要相应原帧。
+
+在 `Project/AzureRender` 根目录的 PowerShell 中定义以下函数。它核对清单和压缩包摘要、成员唯一性、字节数及 SHA-256。
+默认显示摘要，附加 `-ShowText` 可查看文本。后文的归档命令沿用此函数。
+
+```powershell
+function Read-RoomQualityEvidence {
+    param([Parameter(Mandatory)][string]$Member, [switch]$ShowText)
+    $python = "build/reinstall-environment/venv/Scripts/python.exe"
+    @'
+from pathlib import Path
+from hashlib import sha256
+from io import BytesIO
+from zipfile import ZipFile
+import json, sys
+
+root = Path("build/maintenance/closure-20261221/room-results")
+indexes = {
+    "inventory.json": "2ecda273ba4eb95b759239aabd98f2d2fb8ec199a36ba7e372a48d67cd87bf85",
+    "doc-inputs.json": "a08ce23e36602106829d2c0d618a90fb4df56296dc3b441ab25987a07ef8734c",
+}
+matches = []
+for name, expected in indexes.items():
+    content = (root / name).read_bytes()
+    if sha256(content).hexdigest() != expected:
+        raise ValueError(name)
+    index = json.loads(content)
+    matches.extend((index, item) for item in index["files"] if item["member"] == sys.argv[1])
+if len(matches) != 1:
+    raise ValueError("Expected exactly one archived member")
+index, item = matches[0]
+data = (root / index["zip"]).read_bytes()
+if len(data) != index["bytes"] or sha256(data).hexdigest() != index["sha256"]:
+    raise ValueError(index["zip"])
+with ZipFile(BytesIO(data)) as package:
+    if package.namelist().count(item["member"]) != 1:
+        raise ValueError(item["member"])
+    raw = package.read(item["member"])
+if len(raw) != item["bytes"] or sha256(raw).hexdigest() != item["sha256"]:
+    raise ValueError(item["member"])
+print(raw.decode("utf-8-sig") if sys.argv[2] == "1" else json.dumps(item))
+'@ | & $python -B -X utf8 - $Member ([int]$ShowText.IsPresent)
+    if ($LASTEXITCODE -ne 0) { throw "Archive verification failed" }
+}
+Read-RoomQualityEvidence "20261220-012447-room-tier-lab-6cc425/option-starts.json"
+```
+
+## 归档成员
+
+在[本机归档复核](#本机归档复核)的命令中将 `Member` 设为下表第三列的完整路径。
+
+| 核验项 | 归档 | 成员路径 |
+| --- | --- | --- |
+| 三组 Lua 复核 | 主包 | `20261220-012447-room-tier-lab-6cc425/option-starts.json` |
+| 控件记录 | 补充包 | `20261220-165853-room-tier-panel-5bff67/hit08/review.json` |
+| 六进程记录 | 主包 | `20261220-190621-room-tier-save-789024/s4f96a/proof.json` |
+| 独立项目 | 补充包 | `20261221-010320-room-tier-filters-654955/private/quality-preview.json` |
+| 装配复核 | 主包 | `20261221-010320-room-tier-filters-654955/book-ready.json` |
+| 10459 首开复算 | 主包 | `20261221-000856-room-tier-publication-475414/opt-sync-initial-release-proof.json` |
+| 10483 复开 | 主包 | `20261221-000856-room-tier-publication-475414/opt-sync-repeat-release-proof.json` |
+| 外层断言 | 主包 | `20261221-000856-room-tier-publication-475414/opt-sync-initial.dispatch.json` |
+| 原始输入 | 主包 | `20261221-000856-room-tier-publication-475414/opt-sync-initial/steps.json` |
+| 复算脚本 | 主包 | `20261221-000856-room-tier-publication-475414/opt_verify3.py` |
+| 10494 | 主包 | `20261221-000856-room-tier-publication-475414/roster01/result.json` |
+| 独立构建 | 主包 | `20261221-010320-room-tier-filters-654955/accepted01/receipt.json` |
+| 10451 | 主包 | `20261221-010320-room-tier-filters-654955/gpu01/result.log` |
+| 过滤对照 | 主包 | `20261220-215003-room-tier-urp-c97871/kernel-review.json` |
+| 10491 | 主包 | `20261220-215003-room-tier-urp-c97871/kernel-sync/trace.json` |
+| 准备收据 | 补充包 | `20261220-033728-room-tier-play-f66e38/private/quality-preview.json` |
+| 9618 | 主包 | `20261220-033728-room-tier-play-f66e38/idle-initial/proof.json` |
+| 9620 | 主包 | `20261220-033728-room-tier-play-f66e38/idle-repeat/proof.json` |
+| 9694 | 主包 | `20261220-033728-room-tier-play-f66e38/proof-sync-initial/proof.json` |
+| 9717 | 主包 | `20261220-033728-room-tier-play-f66e38/proof-sync-repeat/proof.json` |
+| 快捷方式回读 | 主包 | `20261220-005043-room-tier-core-ef0d0c/quality-sampling-links.json` |
+| 调度 9925 的控件记录 | 主包 | `20261220-121708-room-tier-episode-4700a5/hit02/result.json` |
+| 本地复核记录 | 主包 | `20261221-000856-room-tier-publication-475414/e-audit02.json` |
+| 复核收据 | 主包 | `20261220-012447-room-tier-lab-6cc425/quality-proof.json` |
+| 安装清单 | 补充包 | `20261220-005043-room-tier-core-ef0d0c/host/installed.json` |
+| 房间测试 | 主包 | `20261220-005043-room-tier-core-ef0d0c/python-phase1b.log` |
+| 按名称归并的收据 | 主包 | `20261220-005043-room-tier-core-ef0d0c/cpu-verified.json` |
+| 原始日志 | 补充包 | `20261220-005043-room-tier-core-ef0d0c/tests/low-sync/player.log` |
+| 九轮收据 | 主包 | `20261220-012447-room-tier-lab-6cc425/timing-v1.json` |
+| 四组原始结果 | 主包 | `20261220-060156-room-tier-rc-fd9936/perf-native-load.json` |
