@@ -118,7 +118,7 @@ def atlas(folder, uv, cb):
             image[region, :, :3] = np.rint(value.clip(0, 1)*255).astype(np.uint8)
     return (uv*3072-start)/[width, height], maps
 
-def encode(streams, maps, name):
+def encode(streams, maps, name, *, emission_strength=None):
     body, views, accessors, attrs, textures, images = bytearray(), [], [], {}, [], []
 
     def buffer(blob):
@@ -143,7 +143,12 @@ def encode(streams, maps, name):
     primitive = dict(attributes=attrs, indices=len(accessors), material=0)
     accessors.append(dict(bufferView=buffer(faces.astype("<u2").tobytes()), componentType=5123,
                           count=int(faces.size), type="SCALAR"))
-    for label, pixels in zip(("base", "normal", "orm"), maps, strict=True):
+    labels = ("base", "normal", "orm")
+    if emission_strength is not None:
+        require(np.isfinite(emission_strength) and 0 < emission_strength <= 65504,
+                "Invalid emission strength")
+        labels += ("emission",)
+    for label, pixels in zip(labels, maps, strict=True):
         png = io.BytesIO()
         Image.fromarray(pixels).save(png, format="PNG", compress_level=2)
         textures.append(dict(source=len(images), sampler=0))
@@ -154,6 +159,11 @@ def encode(streams, maps, name):
                meshes=[dict(name=name, primitives=[primitive])], materials=[material],
                accessors=accessors, bufferViews=views, textures=textures, images=images,
                samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)])
+    if emission_strength is not None:
+        extension = "KHR_materials_emissive_strength"
+        material.update(emissiveTexture=dict(index=3), emissiveFactor=[1., 1., 1.],
+                        extensions={extension: dict(emissiveStrength=float(emission_strength))})
+        doc["extensionsUsed"] = [extension]
     return pack(doc, body)
 
 

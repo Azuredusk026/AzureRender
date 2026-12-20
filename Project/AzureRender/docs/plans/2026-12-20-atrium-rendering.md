@@ -132,3 +132,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [半分辨率反射输入](../acceptance/nr/atrium-motion-and-lighting.md#半分辨率反射输入)已完成逐点复算。
 原生深度、法线粗糙度和射线分档共 921,600 点一致。
 后续以同版播放器验证实际反射信号。
+
+[天窗发光边框与塔架反射](../acceptance/nr/atrium-motion-and-lighting.md#天窗发光边框与塔架反射)通过静帧和交互核验。
+全图 SSIM 达到 0.947341。竖井中央亮度仍需分解。
