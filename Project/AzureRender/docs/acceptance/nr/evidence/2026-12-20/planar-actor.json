@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "source": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+  "sameInputs": {
+    "overlay": "track16",
+    "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+    "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+    "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+    "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+    "pack": "relay"
+  },
+  "cases": [
+    {
+      "viewName": "Mirror",
+      "cameraParameters": [
+        1.09,
+        5.8,
+        0,
+        41,
+        1.2
+      ],
+      "trials": [
+        {
+          "case": "charMirrorCached05",
+          "dispatch": 9997,
+          "seconds": 58.891,
+          "command": "7cf27e60e1193579e21f325a2e493753172324d75af8fbf65e4c3e941a6a74f3",
+          "runtime": "bea681dee511545defb6d41e318215c1d321b448357ef6cfd3f806c1145d5445",
+          "log": "cf25fd56f15af3e8b8426c77b4254781ae65f30a45f56c24fbe3736e6570b9c0"
+        },
+        {
+          "case": "charMirrorControlCached02",
+          "dispatch": 9952,
+          "seconds": 94.406,
+          "command": "514d3b2aa412727f4cd88755f34663a48d0237e61b283a7c13323370f271f7d2",
+          "runtime": "f9a5198bec4dd382d3e039b8c7e5b63117649f2da18eeda35bab79419ef8a07d",
+          "log": "79177cfbde7b2c30fc06ec01622d21c0e3c5a930431d13ef404f3065a5a815b6"
+        }
+      ],
+      "inputs": [
+        "a78baa8d667ed93b93fd756bc80a9ec06004182ece31642dc5a1635cda3923b0",
+        "a14b855b2b29ea80631606a5d891c91b0ed5756dde730a54e86986f1a97a8e30"
+      ],
+      "frames": [
+        {
+          "manifest": "769f3d012541cc14e6ca43cdbfcee620f3ef26df0038b76cec29bd18b2e5e0a0",
+          "image": "59808e96af09dbf3f790cc6ec2beab1e3b26c04c69abd7e948dba19dfe131769"
+        },
+        {
+          "manifest": "bcf51eda9771793efd62b17e863eecfaa89f27558db031cf03ab80c73d6bf247",
+          "image": "ff6c9f92ba5462fa69f32ee90a3a9a9c04efeacdbb60c129687cd5b35a16debf"
+        }
+      ],
+      "rig": {
+        "sources": [
+          "hero",
+          "moving-logistics-up_b_s04",
+          "moving-logistics-down_b_s04",
+          "moving-logistics-up_b_s03",
+          "moving-logistics-down_b_s03",
+          "moving-logistics-down_b_s01",
+          "moving-logistics-up_b_s01",
+          "moving-logistics-up_q_01",
+          "moving-logistics-up_q_02",
+          "moving-logistics-down_b_s02",
+          "moving-logistics-up_b_s02"
+        ],
+        "planeY": 1.0363678932189972,
+        "options": {
+          "enabled": true,
+          "width": 22.778827902400224,
+          "height": 73.94093704223548,
+          "resolutionScale": 0.25,
+          "clipBias": 0.009262084960937278,
+          "receiverThickness": 0.009262084960937278,
+          "normalThreshold": 0.9,
+          "maxRoughness": 0.28,
+          "strength": 0.5,
+          "filterRadius": 12,
+          "maxDistance": 12.0,
+          "markedOnly": true
+        },
+        "center": [
+          0.0,
+          1.9349999666213988,
+          9.0
+        ],
+        "radius": 0.3,
+        "halfHeight": 0.6
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.7155849933624268
+        },
+        "cameraUp": [
+          0.0,
+          0.9792604446411133,
+          -0.20260560512542725
+        ],
+        "qaCameraPosition": [
+          0,
+          2.29,
+          14.8
+        ],
+        "qaCameraTarget": [
+          0,
+          2.08739,
+          13.8207
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 153494,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "result": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 60120,
+        "above3": 40887,
+        "above10": 21892,
+        "centroid": [
+          964.652334482843,
+          716.1052168170812
+        ],
+        "reflectedCapsule": 30022,
+        "directCapsule": 2,
+        "clipGrowth": -8,
+        "maximum": 65
+      }
+    },
+    {
+      "viewName": "MirrorSide",
+      "cameraParameters": [
+        1.1,
+        5.45,
+        42,
+        44,
+        1.2
+      ],
+      "trials": [
+        {
+          "case": "charMirrorSideCached01",
+          "dispatch": 9964,
+          "seconds": 79.64,
+          "command": "f64d76de3b8aee6e3ebc88439f59ebe93617c3086fb58748ee0be3851bb14fec",
+          "runtime": "e5b2c50837c229edd89a0c95c870dce9acf61f024bc3de655af37ca886354327",
+          "log": "dba14cb821b37710c89d1287480036fa41707a6919c03dee83d63d7c029f2571"
+        },
+        {
+          "case": "charMirrorSideControlCached01",
+          "dispatch": 9982,
+          "seconds": 55.75,
+          "command": "44239ac69c22b7f0a57996502f89ed8b0fc6f7582776c41df5cd08ed8a29371d",
+          "runtime": "4162c28a48e4f0e8eeef46f776825c730dbb46fc4f3244f52896d5a864db26dc",
+          "log": "90bf28d480722eaa6a86be38a041165b1ec2af0cf781886672f19c4e8fa9223b"
+        }
+      ],
+      "inputs": [
+        "a8ef9e5f092b332ba1326c1b4b51ccb9ff272c6497242166d3b422d7a88dbea2",
+        "307a913be7e12f83edbc7c4ea19bca689e6887df65348bb06e4c0f1d33f0a9e2"
+      ],
+      "frames": [
+        {
+          "manifest": "f8dee9c8826f809045446279172f31f5b3ae581359c31714d1cfe0f8cf38bc6f",
+          "image": "f9263c2d131b2a0e93b8e7bfd8f6fe53589e661531f51221f185281be12f959b"
+        },
+        {
+          "manifest": "85acc4d98b66ed465431b99ac951f3faf5ac252e8cfb792352dc6464b9b85906",
+          "image": "6d2e92d4c13adb145ea6125ccf6fc80c03dccbd4276b10f517a7f861b7bd06ba"
+        }
+      ],
+      "rig": {
+        "sources": [
+          "hero",
+          "moving-logistics-up_b_s04",
+          "moving-logistics-down_b_s04",
+          "moving-logistics-up_b_s03",
+          "moving-logistics-down_b_s03",
+          "moving-logistics-down_b_s01",
+          "moving-logistics-up_b_s01",
+          "moving-logistics-up_q_01",
+          "moving-logistics-up_q_02",
+          "moving-logistics-down_b_s02",
+          "moving-logistics-up_b_s02"
+        ],
+        "planeY": 1.0363678932189972,
+        "options": {
+          "enabled": true,
+          "width": 22.778827902400224,
+          "height": 73.94093704223548,
+          "resolutionScale": 0.25,
+          "clipBias": 0.009262084960937278,
+          "receiverThickness": 0.009262084960937278,
+          "normalThreshold": 0.9,
+          "maxRoughness": 0.28,
+          "strength": 0.5,
+          "filterRadius": 12,
+          "maxDistance": 12.0,
+          "markedOnly": true
+        },
+        "center": [
+          0.0,
+          1.9349999666213988,
+          9.0
+        ],
+        "radius": 0.3,
+        "halfHeight": 0.6
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.767944872379303
+        },
+        "cameraUp": [
+          0.0,
+          0.9766068458557129,
+          -0.21503272652626038
+        ],
+        "qaCameraPosition": [
+          3.64676,
+          2.3,
+          13.0501
+        ],
+        "qaCameraTarget": [
+          2.97763,
+          2.1402,
+          12.3244
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 153494,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "result": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 42268,
+        "above3": 23097,
+        "above10": 15072,
+        "centroid": [
+          1031.4287136857602,
+          772.5173399142745
+        ],
+        "reflectedCapsule": 16710,
+        "directCapsule": 66,
+        "clipGrowth": 0,
+        "maximum": 79
+      }
+    }
+  ]
+}

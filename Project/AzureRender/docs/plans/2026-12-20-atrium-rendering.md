@@ -82,3 +82,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S5 涂层密度](../acceptance/nr/atrium-motion-and-lighting.md#涂层纹理的采样密度)完成地面与表面 19 的八组对照。
 三项叠加的主机位 SSIM 为 0.932349。
+
+[R3 角色镜像](../acceptance/nr/atrium-motion-and-lighting.md#角色镜像的几何核验)覆盖正面和侧面两组开关对照。
+明显变化像素中，镜像胶囊的命中率分别为 73.4% 和 72.3%。
