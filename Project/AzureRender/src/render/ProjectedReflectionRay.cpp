@@ -1,4 +1,5 @@
 #include "render/ProjectedReflectionRay.hpp"
+#include "render/ComputePass.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -40,8 +41,7 @@ ProjectedReflectionFrame ProjectedReflectionView::pack(VkExtent2D source,VkExten
 }
 ProjectedReflectionRayGpu::ProjectedReflectionRayGpu(rhi::IRhi& backend,unsigned frames,const std::vector<char>& code):backend_(backend){
     require(frames>=1&&frames<=8,"Projected reflection frame count must be within 1..8");
-    std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    require(code.size()>=20&&code.size()<=1024*1024&&code.size()%4==0&&magic==0x07230203U,"Projected reflection requires bounded SPIR-V");
+    requireComputeShaderHeader(code, "Projected reflection requires bounded SPIR-V");
     for(const auto format:{VK_FORMAT_B10G11R11_UFLOAT_PACK32,VK_FORMAT_R16G16_UNORM,VK_FORMAT_R8_UNORM})
         if(!backend.supportsStorageImage(format))throw std::runtime_error("Projected reflection storage format unavailable");
     try{
@@ -56,7 +56,8 @@ ProjectedReflectionRayGpu::ProjectedReflectionRayGpu(rhi::IRhi& backend,unsigned
         pool.sizes={{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,frames},
             {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,8*frames},{VK_DESCRIPTOR_TYPE_SAMPLER,frames},{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,3*frames}};
         pool_=backend.createDescriptorPool(pool);const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);
-        layout_=backend.createPipelineLayout(descriptors_,nullptr);shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});
+        layout_ = backend.createPipelineLayout(descriptors_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend, layout_, code);
         rhi::SamplerDesc point;point.filter=VK_FILTER_NEAREST;point.mipmapLinear=false;point.maxLod=1000;
         point.addressU=point.addressV=point.addressW=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(point);
         slots_.resize(frames);
@@ -69,7 +70,8 @@ ProjectedReflectionRayGpu::~ProjectedReflectionRayGpu(){release();}
 void ProjectedReflectionRayGpu::release() noexcept{
     if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};
     for(auto& slot:slots_)backend_.allocator().destroyBuffer(slot.parameters);slots_.clear();
-    if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
+    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_ = {};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
 }

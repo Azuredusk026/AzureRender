@@ -1,5 +1,6 @@
 #pragma once
 #include "rhi/Rhi.hpp"
+#include "render/ComputePass.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "render/ObjectShadow.hpp"
 #include <cstring>
@@ -35,9 +36,7 @@ public:
             backend_.writeDescriptorImage({set_,0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,depth,sampler,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL});
             backend_.writeDescriptorBuffer({set_,1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,buffer_.buffer,buffer_.size});
             layout_=backend_.createPipelineLayout(setLayout_,nullptr);
-            auto shader=backend_.createShaderModule(code);
-            try{pipeline_=backend_.createComputePipeline({shader,layout_});}catch(...){backend_.destroyShaderModule(shader);throw;}
-            backend_.destroyShaderModule(shader);
+            pipeline_ = createComputePipelineFromCode(backend_, layout_, code);
         }catch(...){release();throw;}
     }
     void record(rhi::ICommandRecorder& commands)const{

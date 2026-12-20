@@ -1,4 +1,5 @@
 #include "GpuTransparentIndexSort.hpp"
+#include "render/ComputePass.hpp"
 #include "GpuStableKeySort.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include <algorithm>
@@ -136,9 +137,8 @@ struct GpuTransparentIndexSort::Impl {
             {1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},{2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
         layout=rhi.createPipelineLayout(setLayout,nullptr);
         const std::array<const std::vector<char>*,3> codes{&shaders.deform,&shaders.keys,&shaders.scatter};
-        for(unsigned i=0;i<3;++i){auto module=rhi.createShaderModule(*codes[i]);
-            try{pipelines[i]=rhi.createComputePipeline({module,layout});}catch(...){rhi.destroyShaderModule(module);throw;}
-            rhi.destroyShaderModule(module);}
+        for (unsigned i = 0; i < codes.size(); ++i)
+            pipelines[i] = createComputePipelineFromCode(rhi, layout, *codes[i]);
         rhi::DescriptorPoolDesc description;description.maxSets=limits.slots*3;description.sizes={{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,limits.slots*9}};
         pool=rhi.createDescriptorPool(description);frames.resize(limits.slots);
         for(auto& frame:frames){

@@ -17,8 +17,8 @@ ReflectionTemporalGpu::ReflectionTemporalGpu(rhi::IRhi& backend,VkExtent2D exten
     const bool packed=color==VK_FORMAT_B10G11R11_UFLOAT_PACK32&&confidence==VK_FORMAT_R8_UNORM;
     if(!packed&&(color!=VK_FORMAT_R32G32B32A32_SFLOAT||confidence!=VK_FORMAT_R32_SFLOAT))throw std::invalid_argument("Invalid temporal reflection output formats");
     if(!backend.supportsStorageImage(color)||!backend.supportsStorageImage(confidence))throw std::runtime_error("Temporal reflection storage format unavailable");
-    const auto& code=packed?shaders.packed:shaders.wide;std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    if(code.size()<20||code.size()>1024*1024||code.size()%4||magic!=0x07230203U)throw std::invalid_argument("Temporal reflection requires bounded SPIR-V");
+    const auto& code = packed ? shaders.packed : shaders.wide;
+    requireComputeShaderHeader(code, "Temporal reflection requires bounded SPIR-V");
     try{
         rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.maxLod=0;sampler.mipmapLinear=false;
         sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(sampler);
@@ -33,7 +33,8 @@ ReflectionTemporalGpu::ReflectionTemporalGpu(rhi::IRhi& backend,VkExtent2D exten
         rhi::DescriptorPoolDesc desc;desc.maxSets=frames;desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,8*frames},
             {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,2*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};
         pool_=backend.createDescriptorPool(desc);const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);
-        layout_=backend.createPipelineLayout(descriptors_,nullptr);shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});
+        layout_ = backend.createPipelineLayout(descriptors_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend, layout_, code);
         slots_.resize(frames);
         for(unsigned i=0;i<frames;++i){auto& slot=slots_[i];slot.set=sets.at(i);slot.parameters=backend.allocator().createBuffer(sizeof(ReflectionTemporalFrame),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
             backend.writeDescriptorBuffer({slot.set,8,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,slot.parameters.buffer,slot.parameters.size});}
@@ -42,7 +43,8 @@ ReflectionTemporalGpu::ReflectionTemporalGpu(rhi::IRhi& backend,VkExtent2D exten
 ReflectionTemporalGpu::~ReflectionTemporalGpu(){release();}
 void ReflectionTemporalGpu::release() noexcept {
     if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};for(auto& slot:slots_)backend_.allocator().destroyBuffer(slot.parameters);slots_.clear();
-    if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
+    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_ = {};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
 }

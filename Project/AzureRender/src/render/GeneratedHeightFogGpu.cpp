@@ -1,4 +1,5 @@
 #include "render/GeneratedHeightFogGpu.hpp"
+#include "render/ComputePass.hpp"
 #include "render/ViewFogGpu.hpp"
 #include <stdexcept>
 
@@ -22,7 +23,6 @@ GeneratedHeightFogGpu::GeneratedHeightFogGpu(rhi::IRhi& backend, std::array<unsi
         throw std::runtime_error("Device does not support linear sampling and storage of generated height fog");
 
     slots_.resize(frameParameters.size());
-    VkShaderModule shader=VK_NULL_HANDLE;
     try {
         descriptors_=backend.createDescriptorSetLayout({
             {0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
@@ -34,10 +34,7 @@ GeneratedHeightFogGpu::GeneratedHeightFogGpu(rhi::IRhi& backend, std::array<unsi
         pool_=backend.createDescriptorPool(poolDescription);
         const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,count);
         layout_=backend.createPipelineLayout(descriptors_,nullptr);
-        shader=backend.createShaderModule(program);
-        pipeline_=backend.createComputePipeline({shader,layout_});
-        backend.destroyShaderModule(shader);
-        shader=VK_NULL_HANDLE;
+        pipeline_ = createComputePipelineFromCode(backend, layout_, program);
 
         rhi::SamplerDesc sampling;
         sampling.addressU=sampling.addressV=sampling.addressW=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
@@ -63,7 +60,6 @@ GeneratedHeightFogGpu::GeneratedHeightFogGpu(rhi::IRhi& backend, std::array<unsi
                 slot.view,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});
         }
     } catch(...) {
-        if(shader)backend.destroyShaderModule(shader);
         release();
         throw;
     }

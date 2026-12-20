@@ -52,7 +52,7 @@ private:
     VkDescriptorSetLayout setLayout_=VK_NULL_HANDLE;
     VkDescriptorPool pool_=VK_NULL_HANDLE;
     VkPipelineLayout layout_=VK_NULL_HANDLE;
-    VkShaderModule shader_=VK_NULL_HANDLE;
+
     VkPipeline pipeline_=VK_NULL_HANDLE;
 };
 }

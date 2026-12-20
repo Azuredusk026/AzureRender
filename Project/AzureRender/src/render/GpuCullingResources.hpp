@@ -1,6 +1,8 @@
 #pragma once
 
 #include "render/GpuCulling.hpp"
+#include "render/ComputePass.hpp"
+#include <utility>
 #include "render/VisibilityPrototype.hpp"
 #include "render/ConservativeCullShader.hpp"
 #include "rhi/Rhi.hpp"
@@ -55,10 +57,9 @@ public:
             }
             const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_COMPUTE_BIT, sizeof(GpuCullParameters)};
             layout_ = backend_.createPipelineLayout(setLayout_, &range);
-            const auto shader = backend_.createShaderModule(shaderCode);
-            try { rhi::ComputePipelineDesc description{shader,layout_};if(conservative_)description.specialization={{0,1}};pipeline_ = backend_.createComputePipeline(description); }
-            catch (...) { backend_.destroyShaderModule(shader); throw; }
-            backend_.destroyShaderModule(shader);
+            rhi::ShaderSpecialization specialization;
+            if (conservative_) specialization = {{0, 1}};
+            pipeline_ = createComputePipelineFromCode(backend_, layout_, shaderCode, std::move(specialization));
             initialized_ = true;
         } catch (...) {
             release();

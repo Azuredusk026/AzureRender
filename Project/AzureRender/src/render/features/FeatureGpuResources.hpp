@@ -1,6 +1,7 @@
 #pragma once
 
 #include "render/RenderGraph.hpp"
+#include "rhi/ScopedShaderModule.hpp"
 #include "resources/BinaryFile.hpp"
 
 #include <array>
@@ -355,16 +356,14 @@ public:
     FeatureComputeKernel(rhi::IRhi& backend, const std::string& path, VkPipelineLayout layout, unsigned variants)
         : backend_(backend), layout_(layout) {
         pipelines_.reserve(variants);
-        auto shader = backend_.createShaderModule(readBinaryFile(path));
+        const rhi::ScopedShaderModule shader(backend_, readBinaryFile(path));
         try {
             for (unsigned i = 0; i < variants; ++i)
-                pipelines_.push_back(backend_.createComputePipeline({shader, layout, {{0, i}}}));
+                pipelines_.push_back(backend_.createComputePipeline({shader.get(), layout, {{0, i}}}));
         } catch (...) {
-            backend_.destroyShaderModule(shader);
             release();
             throw;
         }
-        backend_.destroyShaderModule(shader);
     }
     FeatureComputeKernel(const FeatureComputeKernel&) = delete;
     FeatureComputeKernel& operator=(const FeatureComputeKernel&) = delete;

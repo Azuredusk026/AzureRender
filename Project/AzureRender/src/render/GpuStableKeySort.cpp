@@ -1,4 +1,5 @@
 #include "GpuStableKeySort.hpp"
+#include "render/ComputePass.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include <algorithm>
 #include <stdexcept>
@@ -18,10 +19,7 @@ GpuStableKeySort::GpuStableKeySort(rhi::IRhi& backend,std::uint32_t capacity,uns
             {2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_COMPUTE_BIT,8};
         layout_=rhi_.createPipelineLayout(setLayout_,&push);
-        auto module=rhi_.createShaderModule(shader);
-        try{pipeline_=rhi_.createComputePipeline({module,layout_});}
-        catch(...){rhi_.destroyShaderModule(module);throw;}
-        rhi_.destroyShaderModule(module);
+        pipeline_ = createComputePipelineFromCode(rhi_, layout_, shader);
         rhi::DescriptorPoolDesc pool;pool.maxSets=slots*3;
         pool.sizes={{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,slots*9}};pool_=rhi_.createDescriptorPool(pool);
         frames_.resize(slots);

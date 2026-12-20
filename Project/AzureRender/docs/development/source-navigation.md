@@ -31,6 +31,7 @@
 | 帧数据与实例 | [视图](../../src/scenes/CharacterFrame.cpp)、[实例](../../src/scenes/CharacterInstances.cpp)、[光照](../../src/scenes/CharacterLighting.cpp) | `AzureSceneRenderers` |
 | 渲染图与命令 | [通道](../../src/scenes/CharacterGraph.cpp)、[录制](../../src/scenes/CharacterRecording.cpp)、[绘制](../../src/scenes/CharacterDraws.cpp) | `AzureSceneRenderers` |
 | 实例与间接绘制 | [分段](../../src/scene/RenderBatching.hpp)、[快照](../../src/render/SceneInstanceSnapshot.hpp)、[命令分组](../../src/render/IndexedIndirect.hpp) | `AzureRenderCore`、`AzureSceneRenderers` |
+| 计算管线 | [程序与调度](../../src/render/ComputePass.cpp)、[深度金字塔](../../src/render/DepthPyramid.cpp)、[遮挡剔除](../../src/render/GpuConservativeOcclusion.cpp) | `AzureRenderCore` |
 | 灯光分配与材质响应 | [接收区间](../../src/render/ClusteredLightGrid.hpp)、[视图上传](../../src/scenes/CharacterLighting.cpp)、[粗糙度](../../shaders/material_roughness.glsl) | `AzureSceneRenderers`、`AzureRenderShaders` |
 | 角色视图与表面管线 | [场景装配](../../src/scenes/CharacterPipelines.cpp)、[材质需求](../../src/render/scene_passes/SceneSurfaceDemand.cpp)、[管线创建](../../src/render/scene_passes/SceneSurfacePipelines.cpp) | `AzureSceneRenderers`、`AzureRenderCore` |
 | 模型与材质数据 | `src/assets/` | `AzureAssets` |

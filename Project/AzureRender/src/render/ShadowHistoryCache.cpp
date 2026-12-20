@@ -1,6 +1,6 @@
 #include "ShadowHistoryCache.hpp"
+#include "render/ComputePass.hpp"
 #include <algorithm>
-#include <cstring>
 namespace azurerender {
 bool ShadowHistoryCache::fits(VkExtent2D extent,unsigned slots,unsigned workflows,std::uint64_t limit) noexcept{
     if(!extent.width||!extent.height||slots<2||slots>8||!workflows||workflows>2)return false;
@@ -22,14 +22,12 @@ struct ShadowHistoryCache::Impl {
     }
     void initialize(VkExtent2D extent,unsigned frameSlots,unsigned paths,const std::vector<char>& shader,std::uint64_t limit){
         if(!ShadowHistoryCache::fits(extent,frameSlots,paths,limit))throw std::invalid_argument("Shadow history exceeds extent, slot, workflow or pool bounds");
-        std::uint32_t magic=0;if(shader.size()>=4)std::memcpy(&magic,shader.data(),4);
-        if(shader.size()<20||shader.size()>1024*1024||shader.size()%4||magic!=0x07230203U)throw std::invalid_argument("Shadow history clear requires bounded SPIR-V");
+        requireComputeShaderHeader(shader, "Shadow history clear requires bounded SPIR-V");
         slots=frameSlots;workflows=paths;
         const auto frameBytes=std::uint64_t(extent.width)*extent.height*8;bytes=frameBytes*slots*workflows;
         descriptors=rhi.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
-        layout=rhi.createPipelineLayout(descriptors,nullptr);const auto module=rhi.createShaderModule(shader);
-        try{pipeline=rhi.createComputePipeline({module,layout});}catch(...){rhi.destroyShaderModule(module);throw;}
-        rhi.destroyShaderModule(module);
+        layout = rhi.createPipelineLayout(descriptors, nullptr);
+        pipeline = createComputePipelineFromCode(rhi, layout, shader);
         const auto count=slots*workflows;rhi::DescriptorPoolDesc desc;desc.maxSets=count;desc.sizes={{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,count}};
         pool=rhi.createDescriptorPool(desc);const auto sets=rhi.allocateDescriptorSets(pool,descriptors,count);frames.resize(count);
         for(unsigned i=0;i<count;++i){auto& frame=frames[i];frame.set=sets.at(i);

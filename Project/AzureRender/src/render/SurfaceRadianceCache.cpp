@@ -1,4 +1,5 @@
 #include "SurfaceRadianceCache.hpp"
+#include "render/ComputePass.hpp"
 #include <stdexcept>
 #include <algorithm>
 namespace azurerender {
@@ -46,22 +47,12 @@ OpaqueRadianceCache::OpaqueRadianceCache(rhi::IRhi& backend, VkExtent2D extent, 
     : impl_(std::make_unique<Impl>(backend)) {
     if (!fits(extent, slots, range, limit))
         throw std::invalid_argument("Opaque radiance storage exceeds the view or buffer budget");
-    std::uint32_t magic = 0;
-    if (clearShader.size() >= 4) std::memcpy(&magic, clearShader.data(), 4);
-    if (clearShader.size() < 20 || clearShader.size() % 4 || magic != 0x07230203U)
-        throw std::invalid_argument("Opaque radiance clear requires SPIR-V");
+    requireComputeShaderHeader(clearShader, "Opaque radiance clear requires SPIR-V", SIZE_MAX);
     auto& cache = *impl_;
     cache.descriptors = backend.createDescriptorSetLayout({
         {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}});
     cache.layout = backend.createPipelineLayout(cache.descriptors, nullptr);
-    const auto shader = backend.createShaderModule(clearShader);
-    try {
-        cache.pipeline = backend.createComputePipeline({shader, cache.layout});
-    } catch (...) {
-        backend.destroyShaderModule(shader);
-        throw;
-    }
-    backend.destroyShaderModule(shader);
+    cache.pipeline = createComputePipelineFromCode(backend, cache.layout, clearShader);
     rhi::DescriptorPoolDesc desc;
     desc.maxSets = slots;
     desc.sizes = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, slots}};

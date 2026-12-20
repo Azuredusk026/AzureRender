@@ -28,8 +28,7 @@ ProjectedReflectionPreparationGpu::ProjectedReflectionPreparationGpu(rhi::IRhi& 
     require(tileCount_<=65535,"Projected preparation exceeds 65535 tiles");
     for(const auto format:formats)if(!backend.supportsStorageImage(format)||!backend.supportsSampledImage(format,false)||!(backend.imageSampleCounts(format,usage)&VK_SAMPLE_COUNT_1_BIT))
         throw std::runtime_error("Projected preparation sampled storage format unavailable");
-    std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    require(code.size()>=20&&code.size()<=1024*1024&&code.size()%4==0&&magic==0x07230203U,"Projected preparation requires bounded SPIR-V");
+    requireComputeShaderHeader(code, "Projected preparation requires bounded SPIR-V");
     try{
         rhi::SamplerDesc point;point.filter=VK_FILTER_NEAREST;point.mipmapLinear=false;point.maxLod=0;
         point.addressU=point.addressV=point.addressW=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(point);
@@ -39,7 +38,8 @@ ProjectedReflectionPreparationGpu::ProjectedReflectionPreparationGpu(rhi::IRhi& 
             {5,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
         rhi::DescriptorPoolDesc pool;pool.maxSets=frames;pool.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,frames},{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,4*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};
         pool_=backend.createDescriptorPool(pool);const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);
-        layout_=backend.createPipelineLayout(descriptors_,nullptr);shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});
+        layout_ = backend.createPipelineLayout(descriptors_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend, layout_, code);
         tiles_=backend.allocator().createBuffer(tileCount_*4,VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
         auto* work=static_cast<std::uint32_t*>(tiles_.mapped);for(unsigned y=0;y<rows;++y)for(unsigned x=0;x<columns;++x)work[y*columns+x]=(x<<16)|y;
         backend.allocator().flush(tiles_,0,tiles_.size);slots_.resize(frames);
@@ -56,7 +56,8 @@ void ProjectedReflectionPreparationGpu::release() noexcept{
     if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};
     for(auto& slot:slots_){for(unsigned i=0;i<slot.images.size();++i){if(slot.views[i])backend_.destroyImageView(slot.views[i]);backend_.allocator().destroyImage(slot.images[i]);}
         backend_.allocator().destroyBuffer(slot.parameters);}slots_.clear();backend_.allocator().destroyBuffer(tiles_);
-    if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
+    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_ = {};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
 }

@@ -38,8 +38,8 @@ ReflectionSignalPyramidGpu::ReflectionSignalPyramidGpu(rhi::IRhi& backend,VkExte
     if(!packed_&&(!supported(colorFormat_)||!supported(confidenceFormat_)))throw std::runtime_error("Float reflection pyramid storage is unavailable");
     std::uint64_t pixels=0;for(unsigned mip=0;mip<levels;++mip)pixels+=std::uint64_t(std::max(1U,extent.width>>mip))*std::max(1U,extent.height>>mip);
     if(pixels*(packed_?5:20)*frames>512ULL*1024*1024)throw std::invalid_argument("Reflection pyramid exceeds its output budget");
-    const auto& code=packed_?shaders.packed:shaders.wide;std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    if(code.size()<20||code.size()%4||code.size()>1024*1024||magic!=0x07230203U)throw std::invalid_argument("Reflection pyramid requires bounded SPIR-V");
+    const auto& code = packed_ ? shaders.packed : shaders.wide;
+    requireComputeShaderHeader(code, "Reflection pyramid requires bounded SPIR-V");
     try{
         rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.mipmapLinear=false;sampler.maxLod=float(levels-1);
         sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend_.createSampler(sampler);
@@ -47,7 +47,8 @@ ReflectionSignalPyramidGpu::ReflectionSignalPyramidGpu(rhi::IRhi& backend,VkExte
         for(unsigned i=0;i<4;++i)bindings.push_back({i,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT});
         bindings.push_back({4,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT});
         bindings.push_back({5,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT});setLayout_=backend_.createDescriptorSetLayout(bindings);
-        layout_=backend_.createPipelineLayout(setLayout_,nullptr);shader_=backend_.createShaderModule(code);pipeline_=backend_.createComputePipeline({shader_,layout_});
+        layout_ = backend_.createPipelineLayout(setLayout_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend_, layout_, code);
         const unsigned count=(levels-1)*frames;std::vector<VkDescriptorSet> sets;
         if(count){rhi::DescriptorPoolDesc desc;desc.maxSets=count;desc.sizes={{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,4*count},
             {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,count},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,count}};
@@ -76,7 +77,8 @@ void ReflectionSignalPyramidGpu::release() noexcept {
         if(slot.allColor)backend_.destroyImageView(slot.allColor);if(slot.allConfidence)backend_.destroyImageView(slot.allConfidence);
         backend_.allocator().destroyImage(slot.color);backend_.allocator().destroyImage(slot.confidence);}
     slots_.clear();if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_=VK_NULL_HANDLE;
-    if(shader_)backend_.destroyShaderModule(shader_);shader_=VK_NULL_HANDLE;if(layout_)backend_.destroyPipelineLayout(layout_);layout_=VK_NULL_HANDLE;
+    if (layout_) backend_.destroyPipelineLayout(layout_);
+    layout_ = VK_NULL_HANDLE;
     if(setLayout_)backend_.destroyDescriptorSetLayout(setLayout_);setLayout_=VK_NULL_HANDLE;if(point_)backend_.destroySampler(point_);point_=VK_NULL_HANDLE;
 }
 ReflectionPyramidViews ReflectionSignalPyramidGpu::base(unsigned index) const {

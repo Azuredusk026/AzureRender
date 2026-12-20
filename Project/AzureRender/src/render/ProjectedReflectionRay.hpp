@@ -65,6 +65,7 @@ private:
     void release() noexcept;
     rhi::IRhi& backend_;std::vector<Slot> slots_;
     VkSampler point_{};VkDescriptorSetLayout descriptors_{};VkDescriptorPool pool_{};
-    VkPipelineLayout layout_{};VkShaderModule shader_{};VkPipeline pipeline_{};
+    VkPipelineLayout layout_{};
+    VkPipeline pipeline_{};
 };
 }

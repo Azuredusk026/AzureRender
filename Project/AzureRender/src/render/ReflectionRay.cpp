@@ -41,8 +41,8 @@ ReflectionRayGpu::ReflectionRayGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned
         ||(sourceHistory&&std::uint64_t(extent.width)*extent.height*frames*kSourceHitBytesPerPixel>512ULL*1024*1024))
         throw std::invalid_argument("Reflection source history requires bounded RGBA32F storage");
     if(!backend.supportsStorageImage(color)||!backend.supportsStorageImage(confidence))throw std::runtime_error("Reflection trace storage format unavailable");
-    const auto& code=packed?shaders.packed:shaders.wide;std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    if(code.size()<20||code.size()>1024*1024||code.size()%4||magic!=0x07230203U)throw std::invalid_argument("Reflection trace requires bounded SPIR-V");
+    const auto& code = packed ? shaders.packed : shaders.wide;
+    requireComputeShaderHeader(code, "Reflection trace requires bounded SPIR-V");
     try{
         rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.maxLod=0;sampler.mipmapLinear=false;
         sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(sampler);
@@ -53,7 +53,8 @@ ReflectionRayGpu::ReflectionRayGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned
         rhi::DescriptorPoolDesc desc;desc.maxSets=frames;desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,2*frames},
             {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,3*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};pool_=backend.createDescriptorPool(desc);
         const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);layout_=backend.createPipelineLayout(descriptors_,nullptr);
-        shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});slots_.resize(frames);
+        pipeline_ = createComputePipelineFromCode(backend, layout_, code);
+        slots_.resize(frames);
         for(unsigned i=0;i<frames;++i){auto& slot=slots_[i];slot.set=sets.at(i);slot.parameters=backend.allocator().createBuffer(sizeof(ReflectionTraceFrame),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
             const VkExtent2D hitExtent=sourceHistory_?extent_:VkExtent2D{1,1};
             slot.sourceHit=backend.allocator().createImage2D(hitExtent.width,hitExtent.height,sourceFormat,sourceUsage);
@@ -71,7 +72,8 @@ void ReflectionRayGpu::release() noexcept{
         backend_.allocator().destroyBuffer(slot.parameters);
     }
     slots_.clear();
-    if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
+    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_ = {};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
 }

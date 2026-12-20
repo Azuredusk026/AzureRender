@@ -29,6 +29,7 @@ private:
     void release() noexcept;
     rhi::IRhi& backend_;VkExtent2D extent_{};VkFormat color_{},confidence_{};
     std::vector<Slot> slots_;VkSampler point_{};VkDescriptorSetLayout descriptors_{};VkDescriptorPool pool_{};
-    VkPipelineLayout layout_{};VkShaderModule shader_{};VkPipeline pipeline_{};
+    VkPipelineLayout layout_{};
+    VkPipeline pipeline_{};
 };
 }

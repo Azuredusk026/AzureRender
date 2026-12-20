@@ -15,8 +15,7 @@ DepthPyramidGpu::DepthPyramidGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned l
     constexpr auto usage=VK_IMAGE_USAGE_STORAGE_BIT|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     if(!backend.supportsStorageImage(format)||!backend.supportsSampledImage(format,false)||!(backend.imageSampleCounts(format,usage)&VK_SAMPLE_COUNT_1_BIT))
         throw std::runtime_error("Sampled storage depth format unavailable");
-    std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    if(code.size()<20||code.size()>1024*1024||code.size()%4||magic!=0x07230203U)throw std::invalid_argument("Depth pyramid requires bounded SPIR-V");
+    requireComputeShaderHeader(code, "Depth pyramid requires bounded SPIR-V");
     try{
         rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.maxLod=float(levels-1);sampler.mipmapLinear=false;
         sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(sampler);
@@ -25,7 +24,8 @@ DepthPyramidGpu::DepthPyramidGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned l
         const unsigned count=frames*levels;rhi::DescriptorPoolDesc desc;desc.maxSets=count;
         desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,count},{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,count},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,count}};
         pool_=backend.createDescriptorPool(desc);const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,count);
-        layout_=backend.createPipelineLayout(descriptors_,nullptr);shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});
+        layout_ = backend.createPipelineLayout(descriptors_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend, layout_, code);
         slots_.resize(frames);
         for(unsigned i=0;i<frames;++i){auto& slot=slots_[i];slot.image=backend.allocator().createImage2D(extent.width,extent.height,format,usage,levels);
             slot.all=backend.createImageView(slot.image.image,format,VK_IMAGE_ASPECT_COLOR_BIT,levels);slot.mips.resize(levels);
@@ -40,7 +40,8 @@ void DepthPyramidGpu::release() noexcept{
     if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};
     for(auto& slot:slots_){for(auto& mip:slot.mips){if(mip.view)backend_.destroyImageView(mip.view);backend_.allocator().destroyBuffer(mip.parameters);}
         if(slot.all)backend_.destroyImageView(slot.all);backend_.allocator().destroyImage(slot.image);}slots_.clear();
-    if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
+    if (pipeline_) backend_.destroyPipeline(pipeline_);
+    pipeline_ = {};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
 }

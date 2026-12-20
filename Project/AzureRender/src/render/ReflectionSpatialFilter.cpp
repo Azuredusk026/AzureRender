@@ -51,9 +51,7 @@ ReflectionSpatialFilterGpu::ReflectionSpatialFilterGpu(rhi::IRhi& backend,VkExte
     const auto levels=levelsFor(extent.width,extent.height);
     if(!frames||frames>8||std::uint64_t(extent.width)*extent.height*16*frames>512ULL*1024*1024)
         throw std::invalid_argument("Reflection filter outputs exceed the frame or memory budget");
-    std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
-    if(code.size()<20||code.size()%4||code.size()>1024*1024||magic!=0x07230203U)
-        throw std::invalid_argument("Reflection filter requires bounded SPIR-V");
+    requireComputeShaderHeader(code, "Reflection filter requires bounded SPIR-V");
     if(!backend.supportsSampledImage(VK_FORMAT_R32G32B32A32_SFLOAT,access==ReflectionFilterOutputAccess::Sampled))
         throw std::runtime_error("Reflection filter output sampling is unavailable");
     try{
@@ -69,8 +67,9 @@ ReflectionSpatialFilterGpu::ReflectionSpatialFilterGpu(rhi::IRhi& backend,VkExte
         rhi::DescriptorPoolDesc pool;pool.maxSets=frames;pool.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,5*frames},
             {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};
         pool_=backend_.createDescriptorPool(pool);const auto sets=backend_.allocateDescriptorSets(pool_,setLayout_,frames);
-        layout_=backend_.createPipelineLayout(setLayout_,nullptr);shader_=backend_.createShaderModule(code);
-        pipeline_=backend_.createComputePipeline({shader_,layout_});slots_.resize(frames);
+        layout_ = backend_.createPipelineLayout(setLayout_, nullptr);
+        pipeline_ = createComputePipelineFromCode(backend_, layout_, code);
+        slots_.resize(frames);
         for(unsigned i=0;i<frames;++i){
             auto& slot=slots_[i];slot.set=sets.at(i);
             slot.image=backend_.allocator().createImage2D(extent.width,extent.height,VK_FORMAT_R32G32B32A32_SFLOAT,
@@ -97,7 +96,6 @@ void ReflectionSpatialFilterGpu::release() noexcept {
     for(auto& slot:slots_){if(slot.view)backend_.destroyImageView(slot.view);backend_.allocator().destroyImage(slot.image);backend_.allocator().destroyBuffer(slot.parameters);}
     slots_.clear();
     if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_=VK_NULL_HANDLE;
-    if(shader_)backend_.destroyShaderModule(shader_);shader_=VK_NULL_HANDLE;
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_=VK_NULL_HANDLE;
     if(setLayout_)backend_.destroyDescriptorSetLayout(setLayout_);setLayout_=VK_NULL_HANDLE;
     if(linear_)backend_.destroySampler(linear_);linear_=VK_NULL_HANDLE;
