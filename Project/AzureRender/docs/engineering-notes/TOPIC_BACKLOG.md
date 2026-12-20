@@ -33,6 +33,7 @@
 | 涂层切线与自发光 | 后墙按首组坐标重建切线，次组坐标驱动细节。亮带使用原始发光通道。 | [三项材质对照](../acceptance/nr/atrium-motion-and-lighting.md#后墙涂层与天花光带) |
 | 独立试玩入口 | 双重核对程序和内容摘要。六路并行验证输入，独立会话记录启动与卸载。 | [试玩验证](../acceptance/nr/atrium-motion-and-lighting.md#独立试玩入口) |
 | 项目资源可达性 | 加载器会遍历未被关卡使用的旧资源。试玩包同时追踪挂载路径、资源标识和模型外链。显式覆盖与元数据成对核验。 | [缩减装配](../acceptance/nr/atrium-motion-and-lighting.md#试玩包的项目依赖) |
+| 透明前景后的几何 | 按顶点着色输出还原实例，再以原生深度排除被遮挡部分。透明区的结构相似性和亮度分开记录。 | [弧架与平台](../acceptance/nr/atrium-motion-and-lighting.md#天窗弧架与玻璃后方平台) |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

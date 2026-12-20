@@ -103,3 +103,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [P6a 项目依赖](../acceptance/nr/atrium-motion-and-lighting.md#试玩包的项目依赖)在两套场景配置中复算通过。
 装配省去 551 个文件，启动读取量下降 24.7%。
+
+[S6 天窗与平台](../acceptance/nr/atrium-motion-and-lighting.md#天窗弧架与玻璃后方平台)完成两处几何重建和四组固定机位复测。
+同版对照的天窗亮度偏差降至 +7.77%。
