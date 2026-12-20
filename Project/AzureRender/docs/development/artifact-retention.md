@@ -112,7 +112,8 @@ python tools/artifact_budget.py --run build/runs/task-directory-name --planned-b
 目录链接及联接按路径门禁拒绝。
 
 GPU、CTest、性能采样和重测均经共享队列串行执行。包装脚本按实际工作选择类型。
-队列外旧测试退出前仅允许独立纯 CPU 构建利用空窗。正式计时在独占条件下重测。
+队列外旧测试退出前仅允许独立纯 CPU 构建利用空窗。纯编译包装脚本使用 `--kind build --cpu-only`，混有设备测试的脚本走普通队列。
+共享调度为子进程设置 `AZURE_DISPATCH_SERIAL=1` 和 `CTEST_PARALLEL_LEVEL=1`，采集器按输入顺序逐项执行。脚本调用 CTest 时使用 `-j 1`。正式计时在独占条件下重测。
 
 ```powershell
 python D:/Projects/FYP-coordination/tools/dispatch.py run --owner $owner --task $task --run $name --kind gpu --estimate 90 --timeout 140 --command $program @arguments

@@ -77,6 +77,8 @@ def run(player,output,require_validation=False):
     workers=int(os.environ.get('AZURE_NPR_CAPTURE_WORKERS','1'))
     if not 1 <= workers <= 3:
         raise ValueError('AZURE_NPR_CAPTURE_WORKERS must be 1, 2 or 3')
+    if os.environ.get('AZURE_DISPATCH_SERIAL') == '1':
+        workers = 1
 
     def capture(case):
         name,volume,ramp_alpha,ao,scale,fixed,dark=case

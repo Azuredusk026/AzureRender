@@ -941,6 +941,12 @@ def guarded_run(build, name, command, timeout=None):
     try:
         temporary=real_path(path/'tmp');temporary.mkdir(exist_ok=True)
         environment=managed_environment(temporary)
+        if activity.coordination(build):
+            environment['AZURE_DISPATCH_SERIAL'] = '1'
+            environment['CTEST_PARALLEL_LEVEL'] = '1'
+            for key in list(environment):
+                if key.startswith('AZURE_') and key.endswith('_CAPTURE_WORKERS'):
+                    environment[key] = '1'
         kwargs=dict(cwd=Path(build).parent,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=environment)
         if os.name == 'nt':
             from managed_windows_job import WindowsJob

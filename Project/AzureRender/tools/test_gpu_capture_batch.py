@@ -1,11 +1,28 @@
 """Check scheduling independently of Vulkan and the capture fixtures."""
 from threading import Event, Lock
+from unittest.mock import patch
+import os
 import unittest
 
 from gpu_capture_batch import ordered_captures
 
 
 class CaptureBatchTests(unittest.TestCase):
+    def setUp(self):
+        mode = patch.dict(os.environ, {'AZURE_DISPATCH_SERIAL': '0'})
+        mode.start()
+        self.addCleanup(mode.stop)
+
+    def test_dispatch_serializes_requested_parallel_captures(self):
+        with patch.dict(os.environ, {'AZURE_DISPATCH_SERIAL': '1'}), patch(
+                'gpu_capture_batch.ThreadPoolExecutor', side_effect=AssertionError('concurrent')):
+            touched = []
+            jobs = ordered_captures(range(8), touched.append, 5)
+            next(jobs)
+            self.assertEqual(touched, [0])
+            list(jobs)
+            self.assertEqual(touched, list(range(8)))
+
     def test_serial_and_empty(self):
         self.assertEqual(list(ordered_captures([], self.fail, 3)), [])
         touched = []
