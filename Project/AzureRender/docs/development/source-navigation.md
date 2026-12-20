@@ -26,6 +26,7 @@
 | 平台与进程 | `src/platform/` | `AzurePlatform` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
+| 帧录制输入 | [屏幕效果](../../src/runtime/ScreenEffects.cpp)、[演示时间表](../../src/app/TechnicalSequence.hpp)、[调试文字](../../src/app/HudGeometry.cpp) | `AzureRuntime`、`AzureHostOptions`、`AzureHostView` |
 | 场景渲染与注册 | `src/scenes/` | `AzureSceneRenderers` |
 | 角色生命周期 | [入口](../../src/scenes/CharacterSceneRenderer.cpp)、[加载](../../src/scenes/CharacterLoad.cpp)、[回收](../../src/scenes/CharacterResources.cpp) | `AzureSceneRenderers` |
 | 帧数据与实例 | [视图](../../src/scenes/CharacterFrame.cpp)、[实例](../../src/scenes/CharacterInstances.cpp)、[光照](../../src/scenes/CharacterLighting.cpp) | `AzureSceneRenderers` |

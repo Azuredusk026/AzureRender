@@ -173,11 +173,11 @@ def owner(path):
     if area == 'app':
         if path.stem == 'ProjectRuntimeAssembly':
             return 'AzureProjectRuntime'
-        if path.stem in {'ViewExecution', 'RenderGraphReport'}:
+        if path.stem in {'ViewExecution', 'RenderGraphReport', 'HudGeometry'}:
             return 'AzureHostView'
         if path.stem == 'HostValidationSession':
             return 'AzureHostValidation'
-        if path.stem in {'AzureRenderOptions', 'QaIsolation', 'CommandLine'}:
+        if path.stem in {'AzureRenderOptions', 'QaIsolation', 'CommandLine', 'TechnicalSequence'}:
             return 'AzureHostOptions'
         if path.stem.startswith('Editor'):
             return 'AzureRenderHost'

@@ -13,6 +13,8 @@
 #include "runtime/ResourceFrameTrace.hpp"
 #include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingCsv.hpp"
+#include "app/HudGeometry.hpp"
+#include "app/TechnicalSequence.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/LevelSession.hpp"
@@ -110,7 +112,6 @@ private:
     static constexpr std::size_t kMaxFramesInFlight = 2;
     static constexpr std::uint32_t kTimestampQueryCount = 4;
     static constexpr std::uint32_t kMaximumTimedPasses = 64;
-    static constexpr std::size_t kMaxHudVertices = 24576;
     static constexpr VkFormat kHdrSceneColorFormat = azurerender::DeviceSwapchainHost::kHdrSceneColorFormat;
 
     struct PostProcessPushConstants {
@@ -184,11 +185,7 @@ private:
         std::uint64_t pushConstantUpdates = 0;
     };
 
-    struct HudVertex {
-        std::array<float, 2> position{};
-        std::array<std::uint8_t, 4> color{};
-    };
-    static_assert(sizeof(HudVertex) == 12);
+    using HudVertex = azurerender::HudVertex;
 
     azurerender::HostFrontendFactory frontendFactory_;
     azurerender::EditorHostState* editorState_=nullptr; // Owned by the editor frontend.
@@ -306,7 +303,7 @@ private:
     std::string resolvedAssetPath_;
     // Byte offsets of this frame's HUD vertex slice inside uploadRing_.
     std::array<VkDeviceSize, kMaxFramesInFlight> hudVertexOffsets_{};
-    std::vector<HudVertex> hudScratch_;
+    azurerender::HudGeometry hudGeometry_;
     std::array<std::uint32_t, kMaxFramesInFlight> hudVertexCounts_{};
     std::int32_t selectedPrimitiveIndex_ = -1;
     bool ecsRenderableLogged_ = false;
@@ -342,8 +339,7 @@ private:
     std::uint32_t qaIsolationMode_ = 0;
     std::uint32_t qaEffectMode_ = 0;
     bool qaEffectEnabled_ = true;
-    std::uint32_t technicalSequenceChapter_ =
-        std::numeric_limits<std::uint32_t>::max();
+    azurerender::TechnicalFrame technicalFrame_;
 
     void createFrontend(const azurerender::HostFrontendConfig& config);
     void initWindow();
@@ -416,6 +412,7 @@ private:
     void drawFrame();
     void pickPrimitive(float viewportX, float viewportY);
     void updateHudBuffer(std::size_t frameIndex);
+    std::string hudText() const;
     void recordCommandBuffer(
         VkCommandBuffer commandBuffer,
         std::uint32_t imageIndex,

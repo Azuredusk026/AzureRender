@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 演示与调试显示
+
+- [演示时间表](docs/architecture/render-pipeline.md#技术演示与调试文字)统一五段视图、字幕、转场和报告边界。
+- 修复 HUD 首帧面板宽度变化。文字和色块共用四边形生成逻辑，保留完整三角形并复用顶点存储。
+
 ## 2026-12-20 中庭材质法线
 
 - [表面方向普查](docs/acceptance/nr/atrium-motion-and-lighting.md#静态表面方向)用原生深度和着色法线验证独立材质。

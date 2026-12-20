@@ -1,5 +1,6 @@
 #include "CommandLine.hpp"
 #include "QaIsolation.hpp"
+#include "TechnicalSequence.hpp"
 
 #include <charconv>
 #include <cerrno>
@@ -272,13 +273,13 @@ void validate(const ParsedCommandLine& parsed) {
             "--capture-dir/--capture-frames",
             "--capture-dir and --capture-frames must be used together");
     }
-    if (options.technicalSequence && options.captureFrameLimit < 5) {
+    if (options.technicalSequence && options.captureFrameLimit < kTechnicalChapters.size()) {
         fail(
             CommandLineErrorCode::InvalidCombination,
             "--technical-sequence",
             "--technical-sequence requires capture with at least 5 frames");
     }
-    if (options.technicalSequence && options.captureFrameLimit % 5 != 0) {
+    if (options.technicalSequence && options.captureFrameLimit % kTechnicalChapters.size() != 0) {
         fail(
             CommandLineErrorCode::InvalidCombination,
             "--technical-sequence",

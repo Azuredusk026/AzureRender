@@ -19,8 +19,6 @@
 #include "runtime/AssetDatabase.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 
-#include <stb_easy_font.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -375,224 +373,32 @@ void AzureRenderApp::pickPrimitive(
 
 void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
     hudVertexCounts_[frameIndex] = 0;
-    if (!hudEnabled_ && !runOptions_.technicalSequence) {
-        return;
-    }
+    if (!hudEnabled_ && !runOptions_.technicalSequence) return;
 
-    struct EasyFontVertex {
-        float x;
-        float y;
-        float z;
-        std::array<std::uint8_t, 4> color;
-    };
-    static_assert(sizeof(EasyFontVertex) == 16);
-    // Vertices are composed in scratch and uploaded as one ring slice so the
-    // allocation carries the exact byte count of this frame's HUD.
-    hudScratch_.resize(kMaxHudVertices);
-    auto* destination = hudScratch_.data();
-    std::uint32_t vertexCount = 0;
-    const auto uploadHud = [&]() {
-        hudVertexCounts_[frameIndex] = vertexCount;
-        if (vertexCount == 0) {
-            return;
-        }
-        const VkDeviceSize bytes = sizeof(HudVertex) * vertexCount;
-        const auto slice = uploadRing_.allocate(bytes);
-        std::memcpy(slice.mapped, hudScratch_.data(), bytes);
-        hudVertexOffsets_[frameIndex] = slice.offset;
-    };
-    const float width = static_cast<float>(gpu_.output().extent.width);
-    const float height = static_cast<float>(gpu_.output().extent.height);
-    const auto toNdc = [width, height](const float x, const float y) {
-        return std::array<float, 2>{
-            x / width * 2.0F - 1.0F,
-            y / height * 2.0F - 1.0F,
-        };
-    };
-    const auto appendRectangle =
-        [&](const float x0,
-            const float y0,
-            const float x1,
-            const float y1,
-            const std::array<std::uint8_t, 4>& color) {
-            const std::array<std::array<float, 2>, 4> corners = {
-                toNdc(x0, y0),
-                toNdc(x1, y0),
-                toNdc(x1, y1),
-                toNdc(x0, y1),
-            };
-            constexpr std::array<std::uint32_t, 6> indices = {
-                0, 1, 2, 0, 2, 3,
-            };
-            for (const std::uint32_t corner : indices) {
-                if (vertexCount >= kMaxHudVertices) {
-                    return;
-                }
-                destination[vertexCount++] = {
-                    corners[corner],
-                    color,
-                };
-            }
-        };
-    const auto appendText =
-        [&](std::string value,
-            const float x,
-            const float y,
-            const float scale,
-            const std::array<std::uint8_t, 4>& color) {
-            std::array<float, 32768> easyFontBuffer{};
-            std::array<unsigned char, 4> easyColor = color;
-            stb_easy_font_spacing(-0.25F);
-            const int quadCount = stb_easy_font_print(
-                0.0F,
-                0.0F,
-                value.data(),
-                easyColor.data(),
-                easyFontBuffer.data(),
-                static_cast<int>(sizeof(easyFontBuffer)));
-            const auto* source = reinterpret_cast<
-                const EasyFontVertex*>(easyFontBuffer.data());
-            constexpr std::array<std::uint32_t, 6> indices = {
-                0, 1, 2, 0, 2, 3,
-            };
-            for (int quad = 0; quad < quadCount; ++quad) {
-                for (const std::uint32_t corner : indices) {
-                    if (vertexCount >= kMaxHudVertices) {
-                        return;
-                    }
-                    const EasyFontVertex& sourceVertex =
-                        source[quad * 4 + corner];
-                    destination[vertexCount++] = {
-                        toNdc(
-                            x + sourceVertex.x * scale,
-                            y + sourceVertex.y * scale),
-                        sourceVertex.color,
-                    };
-                }
-            }
-        };
-
-    std::uint64_t localChapterFrame = 0;
-    std::uint64_t fadeFrames = 0;
-    bool showHud = hudEnabled_;
+    azurerender::HudContent content;
     if (runOptions_.technicalSequence) {
-        const std::uint64_t chapterFrames =
-            runOptions_.captureFrameLimit / 5;
-        localChapterFrame = captureReplay_.captured() % chapterFrames;
-        fadeFrames = std::min<std::uint64_t>(
-            chapterFrames / 3,
-            std::max<std::uint64_t>(
-                1,
-                static_cast<std::uint64_t>(
-                    runOptions_.captureFps * 35 / 100)));
-        const std::uint64_t titleFrames =
-            std::min<std::uint64_t>(
-                chapterFrames,
-                static_cast<std::uint64_t>(
-                    runOptions_.captureFps * 2));
-        float fadeOpacity = 0.0F;
-        if (localChapterFrame < fadeFrames) {
-            fadeOpacity =
-                1.0F
-                - static_cast<float>(localChapterFrame)
-                    / static_cast<float>(fadeFrames);
-        } else if (localChapterFrame
-                   >= chapterFrames - fadeFrames) {
-            fadeOpacity =
-                static_cast<float>(
-                    localChapterFrame
-                    - (chapterFrames - fadeFrames)
-                    + 1)
-                / static_cast<float>(fadeFrames);
+        content.fade = technicalFrame_.fade;
+        if (technicalFrame_.showTitle) {
+            const auto& chapter = technicalFrame_.chapter();
+            content.title = chapter.title;
+            content.subtitle = chapter.subtitle;
+            content.titleOpacity = technicalFrame_.titleOpacity;
         }
-        if (fadeOpacity > 0.0F) {
-            appendRectangle(
-                0.0F,
-                0.0F,
-                width,
-                height,
-                {
-                    2,
-                    5,
-                    10,
-                    static_cast<std::uint8_t>(
-                        std::clamp(fadeOpacity, 0.0F, 1.0F)
-                        * 255.0F),
-                });
-        }
-
-        if (localChapterFrame < titleFrames) {
-            constexpr std::array<const char*, 5> kTitles = {
-                "BEAUTY RENDER",
-                "WORLD NORMAL",
-                "INTERNAL OUTLINE",
-                "SHADOW MAP",
-                "BEAUTY + GPU HUD",
-            };
-            constexpr std::array<const char*, 5> kSubtitles = {
-                "STYLIZED FORWARD OUTPUT",
-                "GEOMETRIC NORMAL ATTACHMENT",
-                "DEPTH + NORMAL EDGE RESPONSE",
-                "2048 X 2048 LIGHT SPACE DEPTH",
-                "LIVE VULKAN PASS TIMING",
-            };
-            const std::size_t chapter = std::min<std::size_t>(
-                technicalSequenceChapter_,
-                kTitles.size() - 1);
-            const std::uint64_t titleFadeFrames =
-                std::max<std::uint64_t>(
-                    1,
-                    std::min<std::uint64_t>(
-                        runOptions_.captureFps / 4,
-                        titleFrames / 4));
-            float titleOpacity = 1.0F;
-            if (localChapterFrame < titleFadeFrames) {
-                titleOpacity =
-                    static_cast<float>(localChapterFrame)
-                    / static_cast<float>(titleFadeFrames);
-            } else if (localChapterFrame
-                       >= titleFrames - titleFadeFrames) {
-                titleOpacity =
-                    static_cast<float>(
-                        titleFrames - localChapterFrame)
-                    / static_cast<float>(titleFadeFrames);
-            }
-            const float titleScale =
-                std::clamp(height / 720.0F, 1.0F, 1.5F) * 1.65F;
-            const float subtitleScale = titleScale * 0.58F;
-            std::string title = kTitles[chapter];
-            std::string subtitle = kSubtitles[chapter];
-            const float titleWidth =
-                static_cast<float>(stb_easy_font_width(title.data()))
-                * titleScale;
-            const float subtitleWidth =
-                static_cast<float>(stb_easy_font_width(subtitle.data()))
-                * subtitleScale;
-            const std::uint8_t alpha = static_cast<std::uint8_t>(
-                std::clamp(titleOpacity, 0.0F, 1.0F) * 255.0F);
-            const float titleY = height * 0.43F;
-            appendText(
-                title,
-                (width - titleWidth) * 0.5F,
-                titleY,
-                titleScale,
-                {226, 246, 250, alpha});
-            appendText(
-                subtitle,
-                (width - subtitleWidth) * 0.5F,
-                titleY + 28.0F * titleScale,
-                subtitleScale,
-                {83, 216, 238, alpha});
-        }
-        showHud = hudEnabled_
-            && localChapterFrame >= fadeFrames;
     }
-    if (!showHud) {
-        uploadHud();
-        return;
-    }
+    if (hudEnabled_ && (!runOptions_.technicalSequence || technicalFrame_.showPanel))
+        content.panel = hudText();
 
+    const auto extent = gpu_.output().extent;
+    const auto& vertices = hudGeometry_.build(extent.width, extent.height, std::move(content));
+    if (vertices.empty()) return;
+    const VkDeviceSize bytes = sizeof(HudVertex) * vertices.size();
+    const auto slice = uploadRing_.allocate(bytes);
+    std::memcpy(slice.mapped, vertices.data(), bytes);
+    hudVertexOffsets_[frameIndex] = slice.offset;
+    hudVertexCounts_[frameIndex] = static_cast<std::uint32_t>(vertices.size());
+}
 
+std::string AzureRenderApp::hudText() const {
     constexpr std::array<const char*, 5> kDiagnosticNames = {
         "BEAUTY",
         "WORLD NORMAL",
@@ -606,7 +412,7 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
          << "GPU  : " << printableHudText(gpu_.info().selectedGpuName, 46) << '\n'
          << "FRAME: " << gpu_.output().extent.width << 'X'
          << gpu_.output().extent.height
-         << "  VIEW: " << kDiagnosticNames[effectiveRenderSettings_.diagnosticView]
+         << "  VIEW: " << kDiagnosticNames.at(effectiveRenderSettings_.diagnosticView)
          << "  STYLE: " << (effectiveRenderSettings_.stylizedLightingEnabled ? "ON" : "OFF")
          << "  OUTLINE: " << (effectiveRenderSettings_.innerOutlineEnabled ? "ON" : "OFF")
          << '\n';
@@ -629,44 +435,8 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
     } else {
         text << "GPU MS: ENABLE WITH --HUD OR --GPU-TIMING";
     }
-    std::string textValue = text.str();
-
-    const int textWidth = stb_easy_font_width(textValue.data());
-    const int textHeight = stb_easy_font_height(textValue.data());
-
-    const float scale = std::clamp(height / 720.0F, 1.0F, 1.5F);
-    const float panelX = 18.0F;
-    const float panelY = 18.0F;
-    const float textX = panelX + 18.0F;
-    const float textY = panelY + 16.0F;
-    const float panelWidth =
-        std::min(
-            static_cast<float>(textWidth) * scale + 36.0F,
-            width - panelX * 2.0F);
-    const float panelHeight =
-        static_cast<float>(textHeight) * scale + 32.0F;
-    appendRectangle(
-        panelX,
-        panelY,
-        panelX + panelWidth,
-        panelY + panelHeight,
-        {7, 15, 27, 224});
-    appendRectangle(
-        panelX,
-        panelY,
-        panelX + 5.0F,
-        panelY + panelHeight,
-        {54, 207, 232, 255});
-    appendText(
-        textValue,
-        textX,
-        textY,
-        scale,
-        {218, 241, 248, 255});
-    uploadHud();
+    return text.str();
 }
-
-
 
 void AzureRenderApp::recordCommandBuffer(
     VkCommandBuffer commandBuffer,

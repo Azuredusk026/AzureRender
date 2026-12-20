@@ -873,7 +873,7 @@ void AzureRenderApp::buildSceneFrameData(
     frame.captureFps = runOptions_.captureFps;
     frame.captureActive = captureReplay_.sequence();
     frame.technicalSequence = runOptions_.technicalSequence;
-    frame.technicalSequenceChapter = technicalSequenceChapter_;
+    frame.technicalSequenceChapter = technicalFrame_.index;
     frame.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
     frame.selectedPrimitiveIndex = selectedPrimitiveIndex_;
     frame.gizmoActive =
@@ -1109,53 +1109,22 @@ void AzureRenderApp::configureQaHarness() {
             + ", isolation=" + qaIsolationName_);
 }
 
-void AzureRenderApp::updateTechnicalSequenceState(
-    const std::uint64_t frameIndex) {
-    if (!runOptions_.technicalSequence) {
-        return;
-    }
-    const std::uint64_t chapterFrames =
-        runOptions_.captureFrameLimit / 5;
-    const std::uint32_t chapter = static_cast<std::uint32_t>(
-        std::min<std::uint64_t>(
-            frameIndex / chapterFrames,
-            4));
-    constexpr std::array<std::uint32_t, 5> kDiagnosticViews = {
-        0,
-        1,
-        2,
-        3,
-        0,
-    };
-    constexpr std::array<bool, 5> kHudStates = {
-        false,
-        false,
-        false,
-        false,
-        true,
-    };
-    constexpr std::array<const char*, 5> kChapterNames = {
-        "Beauty",
-        "World Normal",
-        "Internal Outline",
-        "Shadow Map",
-        "Beauty + HUD",
-    };
-    renderSettings_.diagnosticView = kDiagnosticViews[chapter];
-    hudEnabled_ = kHudStates[chapter];
+void AzureRenderApp::updateTechnicalSequenceState(const std::uint64_t frameIndex) {
+    const azurerender::TechnicalSequence sequence(runOptions_.captureFrameLimit, runOptions_.captureFps);
+    const auto previous = technicalFrame_.index;
+    technicalFrame_ = sequence.at(frameIndex);
+    const auto& chapter = technicalFrame_.chapter();
+    renderSettings_.diagnosticView = chapter.view;
+    hudEnabled_ = chapter.hud;
     renderSettings_.stylizedLightingEnabled = true;
     renderSettings_.innerOutlineEnabled = true;
-    if (technicalSequenceChapter_ != chapter) {
-        technicalSequenceChapter_ = chapter;
-        const double chapterTime =
-            static_cast<double>(frameIndex)
-            / static_cast<double>(runOptions_.captureFps);
+    if (previous != technicalFrame_.index) {
+        const double chapterTime = static_cast<double>(frameIndex) / runOptions_.captureFps;
         azurerender::RuntimeDiagnostics::instance().print(
             "capture",
-            "Technical chapter " + std::to_string(chapter + 1) + "/5: "
-                + kChapterNames[chapter] + " at frame "
-                + std::to_string(frameIndex) + " ("
-                + std::to_string(chapterTime) + " s)");
+            "Technical chapter " + std::to_string(technicalFrame_.index + 1) + "/"
+                + std::to_string(azurerender::kTechnicalChapters.size()) + ": " + chapter.name
+                + " at frame " + std::to_string(frameIndex) + " (" + std::to_string(chapterTime) + " s)");
     }
 }
 

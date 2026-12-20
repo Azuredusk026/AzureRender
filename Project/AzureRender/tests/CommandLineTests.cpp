@@ -286,6 +286,13 @@ void checkRendererDefaults() {
 }
 
 void checkCaptureAndCulling() {
+    const auto sequence = azurerender::parseCommandLine(
+        {"--technical-sequence", "--capture-frames", "5", "--capture-dir", "frames"});
+    require(sequence.options.technicalSequence, "One frame per chapter must be accepted");
+    for (auto frames : {"4", "6"}) {
+        expectError(CommandLineErrorCode::InvalidCombination, "--technical-sequence",
+                    {"--technical-sequence", "--capture-frames", frames, "--capture-dir", "frames"});
+    }
     const auto valid = azurerender::parseCommandLine({
         "--asset", "demo.gltf",
         "--create-scene", "demo.azscene",

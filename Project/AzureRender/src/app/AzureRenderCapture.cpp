@@ -428,45 +428,26 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"technicalSequence\": "
         << (runOptions_.technicalSequence ? "true" : "false");
     if (runOptions_.technicalSequence) {
-        constexpr std::array<const char*, 5> kChapterNames = {
-            "beauty",
-            "world-normal",
-            "internal-outline",
-            "shadow-map",
-            "beauty-hud",
-        };
-        const std::uint64_t chapterFrames =
-            runOptions_.captureFrameLimit / 5;
-        const std::uint64_t fadeFrames =
-            std::min<std::uint64_t>(
-                chapterFrames / 3,
-                std::max<std::uint64_t>(
-                    1,
-                    static_cast<std::uint64_t>(
-                        runOptions_.captureFps * 35 / 100)));
-        const std::uint64_t titleFrames =
-            std::min<std::uint64_t>(
-                chapterFrames,
-                static_cast<std::uint64_t>(
-                    runOptions_.captureFps * 2));
+        const azurerender::TechnicalSequence sequence(runOptions_.captureFrameLimit, runOptions_.captureFps);
+        const auto& chapters = azurerender::kTechnicalChapters;
         output
             << ",\n  \"technicalFadeFrames\": "
-            << fadeFrames
+            << sequence.fadeFrames
             << ",\n  \"technicalTitleFrames\": "
-            << titleFrames
+            << sequence.titleFrames
             << ",\n  \"technicalChapters\": [\n";
         for (std::size_t chapter = 0;
-             chapter < kChapterNames.size();
+             chapter < chapters.size();
              ++chapter) {
             output
                 << "    {\"name\": "
-                << std::quoted(kChapterNames[chapter])
+                << std::quoted(chapters[chapter].key)
                 << ", \"startFrame\": "
-                << chapter * chapterFrames
+                << chapter * sequence.chapterFrames
                 << ", \"endFrameExclusive\": "
-                << (chapter + 1) * chapterFrames
+                << (chapter + 1) * sequence.chapterFrames
                 << "}"
-                << (chapter + 1 < kChapterNames.size() ? "," : "")
+                << (chapter + 1 < chapters.size() ? "," : "")
                 << '\n';
         }
         output << "  ],\n";
