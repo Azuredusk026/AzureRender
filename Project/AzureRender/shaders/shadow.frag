@@ -11,26 +11,7 @@ layout(binding = 1) uniform sampler2D textureArray[];
 layout(binding = 1) uniform sampler2D baseColorTexture;
 #endif
 
-layout(push_constant) uniform MaterialData {
-    float alphaCutoff;
-    int alphaMode;
-    float emissiveStrength;
-    float showcasePlatform;
-    vec4 aoColor;
-    vec4 lamShadowColor;
-    vec4 matcapColor;
-    vec4 hairParameters;
-    vec4 styleParameters;
-    vec4 featureParameters;
-    uint materialClass;
-    uint materialFeatures;
-    uint materialProfileVersion;
-    uint materialPadding;
-#if defined(AZURE_BINDLESS)
-    layout(offset = 136) uint textureBase;
-#endif
-    layout(offset = 140) float nodeOpacity;
-} material;
+#include "material_push.glsl"
 
 #if defined(AZURE_BINDLESS)
 #define AZ_TEX_BASE_COLOR textureArray[nonuniformEXT(material.textureBase + 0u)]

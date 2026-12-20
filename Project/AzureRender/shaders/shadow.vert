@@ -16,18 +16,7 @@ struct ReferenceObjectShadowRaster {
 };
 
 layout(std140,binding = 0) uniform CameraData {
-    vec4 cameraPosition;
-    vec4 cameraForward;
-    vec4 clusterGrid;
-    vec4 clusterDepth;
-    vec4 clusterLighting;
-    vec4 cascadeSplits;
-    vec4 renderingParameters;
-    vec4 showcaseParameters;
-    vec4 qaParameters;
-    vec4 faceLightDirection;
-    vec4 faceSdfParameters;
-    vec4 faceSdfShadowColor;
+#include "scene_camera_fields.glsl"
     // The extension starts after the 800-byte scene camera block.
     layout(offset=800) ReferenceObjectShadowRaster objectShadows[8];
 } camera;

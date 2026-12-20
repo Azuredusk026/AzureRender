@@ -1,0 +1,12 @@
+#include "scene_camera_fields.glsl"
+vec4 mainLightDirection;
+vec4 cascadeDepthRanges;
+vec4 skyRight,skyUp,skyForward,skyColor,skyParameters;
+vec4 probeCenter,probeHalfExtents,probeCapture,probeParameters;
+vec4 irradianceOriginSpacing,irradianceDimensionsEnabled,irradianceParameters;
+vec4 cameraRight,cameraUp;
+mat4 screenReflectionWorldToClip;
+vec4 screenReflectionTrace,screenReflectionQuality;
+vec4 nprDirectionBias,nprGainFloor,nprAmbientColor,nprComposition,nprMainRadiance,nprLightingParameters;
+vec4 cascadeWorldDiameters;
+vec4 unlitTimeExposure,unlitColorGain;

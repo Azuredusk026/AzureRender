@@ -217,6 +217,23 @@ HUD 没有描述符集与推送常量。
 屏幕贡献取两个方向的导数平方和，上限为 0.25。
 两项之和乘以 0.25 后加入粗糙度平方，开方后限制在 0.08 至 1。
 
+## 场景着色器接口
+
+相机缓冲区绑定在 0 号槽位。
+[公共字段](../../shaders/scene_camera_fields.glsl)占前 192 字节，六个着色器入口共享这段声明。
+[表面字段](../../shaders/surface_camera_fields.glsl)在此基础上补齐灯光、投影和曝光，合计 688 字节。
+参考相机、阴影和反射按各自阶段声明扩展。
+
+[材质常量](../../shaders/material_push.glsl)的前 128 字节对应 [MaterialPushConstants](../../src/scenes/CharacterSceneRenderer.hpp)。
+不透明辐射行宽与纹理基址按宏启用，分别从第 132 和 136 字节开始。
+节点不透明度的字节偏移固定为 140。
+[灯光缓冲](../../shaders/cluster_light_ranges.glsl)按 14、15、16 号槽位读取光源、范围和索引。
+
+修改布局时同步核对宿主结构、[光源记录](../../src/render/LightBuffer.hpp)和对应的 GLSL 声明。
+构建运行时着色器后运行 `AzureRender.SceneShaderLayout`。
+[布局检查](../../tools/test_scene_shader_layout.py)按接口宏组合抽取编译产物，核实关键偏移、绑定和光源步长。
+每个编译产物还会单独通过 `spirv-val` 校验。
+
 ## 主材质着色
 
 [片元入口](../../shaders/mesh.frag)声明资源，按可见性、材质响应与合成顺序处理表面。

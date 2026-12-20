@@ -27,6 +27,7 @@ cmake/AzureShaderPrograms.cmake cmake/windows-application.manifest
 src/app/cmake/ApplicationTargets.cmake src/render/RenderGraph.cpp shaders/mesh.frag
 examples/render-only/CMakeLists.txt examples/render-only/RenderOnlyModule.cpp
 examples/render-only/create_demo.py tools/test_render_review_demo.py tools/package_source_review.py
+tools/spirv_layout.py tools/test_scene_shader_layout.py
 examples/render-graph/main.cpp examples/render-graph/check_schedule.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp

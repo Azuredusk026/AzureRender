@@ -4,18 +4,7 @@
 #include "sky.glsl"
 
 layout(binding = 0) uniform CameraData {
-    vec4 cameraPosition;
-    vec4 cameraForward;
-    vec4 clusterGrid;
-    vec4 clusterDepth;
-    vec4 clusterLighting;
-    vec4 cascadeSplits;
-    vec4 renderingParameters;
-    vec4 showcaseParameters;
-    vec4 qaParameters;
-    vec4 faceLightDirection;
-    vec4 faceSdfParameters;
-    vec4 faceSdfShadowColor;
+#include "scene_camera_fields.glsl"
     vec4 mainLightDirection;
     vec4 cascadeDepthRanges;
     vec4 skyRight;

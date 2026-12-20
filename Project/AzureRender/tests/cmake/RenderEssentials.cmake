@@ -11,6 +11,8 @@ add_executable(AzureDisplayPipelinesTests tests/DisplayPipelinesTests.cpp)
 target_link_libraries(AzureDisplayPipelinesTests PRIVATE AzureHostView)
 add_dependencies(AzureDisplayPipelinesTests AzureRuntimeShaders)
 add_test(NAME AzureHost.DisplayPipelines COMMAND AzureDisplayPipelinesTests "${SHADER_BINARY_DIR}")
+add_test(NAME AzureRender.SceneShaderLayout COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_scene_shader_layout.py" "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json")
 
 add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
 target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

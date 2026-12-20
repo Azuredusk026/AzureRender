@@ -13,6 +13,9 @@ if(AZURE_ENABLE_SHADER_MODULE_PROTOTYPE)
         message(FATAL_ERROR "Shader module prototypes require Slang 2026.8")
     endif()
     set(AZURE_MODULE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/modules")
+    set(AZURE_MODULE_TOOLS
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_shader_module.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/spirv_layout.py")
     set(AZURE_MODULE_BINARY "${CMAKE_CURRENT_BINARY_DIR}/shader-modules")
     file(MAKE_DIRECTORY "${AZURE_MODULE_BINARY}")
     file(GLOB_RECURSE AZURE_MODULE_DEPENDENCIES CONFIGURE_DEPENDS "${AZURE_MODULE_SOURCE}/*.slang")
@@ -22,6 +25,7 @@ if(AZURE_ENABLE_SHADER_MODULE_PROTOTYPE)
             --cpp "${CMAKE_CURRENT_SOURCE_DIR}/src/render/ShaderSharedTypes.hpp"
             --slang "${AZURE_MODULE_SOURCE}/SharedTypes.slang" --check
         DEPENDS "${AZURE_MODULE_SOURCE}/shared-layout.json" "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_shader_types.py"
+            ${AZURE_MODULE_TOOLS}
         VERBATIM)
     foreach(AZURE_STRATEGY direct cached)
         if(AZURE_STRATEGY STREQUAL "cached")
@@ -36,7 +40,7 @@ if(AZURE_ENABLE_SHADER_MODULE_PROTOTYPE)
         add_custom_command(OUTPUT "${AZURE_MODULE_OUTPUT}" "${AZURE_MODULE_OUTPUT}.json"
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_shader_module.py" --request "${AZURE_MODULE_REQUEST}"
             DEPENDS ${AZURE_MODULE_DEPENDENCIES} "${AZURE_MODULE_REQUEST}" "${AZURE_MODULE_SOURCE}/shared-layout.json"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_shader_module.py" "${AZURE_SLANG_COMPILER}" ${AZURE_SLANG_LIBRARIES}
+                ${AZURE_MODULE_TOOLS} "${AZURE_SLANG_COMPILER}" ${AZURE_SLANG_LIBRARIES}
             COMMENT "Compiling checked Bloom module (${AZURE_STRATEGY})" VERBATIM)
         list(APPEND AZURE_MODULE_OUTPUTS "${AZURE_MODULE_OUTPUT}" "${AZURE_MODULE_OUTPUT}.json")
     endforeach()
@@ -44,7 +48,7 @@ if(AZURE_ENABLE_SHADER_MODULE_PROTOTYPE)
     add_dependencies(AzureShaderModulePrototypes AzureShaderSharedTypes)
     install(FILES ${AZURE_MODULE_OUTPUTS} DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/shaders/modules")
     install(DIRECTORY "${AZURE_MODULE_SOURCE}/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/shader-modules")
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_shader_module.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_shader_types.py"
+    install(FILES ${AZURE_MODULE_TOOLS} "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_shader_types.py"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/render/ShaderSharedTypes.hpp"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/include/render")

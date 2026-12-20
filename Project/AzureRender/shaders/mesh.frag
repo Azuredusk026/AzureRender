@@ -83,29 +83,7 @@ layout(rgba32f,binding=37) uniform readonly image2D computedScreenReflection;
 #endif
 
 layout(binding = 0) uniform CameraData {
-    vec4 cameraPosition;
-    vec4 cameraForward;
-    vec4 clusterGrid;
-    vec4 clusterDepth;
-    vec4 clusterLighting;
-    vec4 cascadeSplits;
-    vec4 renderingParameters;
-    vec4 showcaseParameters;
-    vec4 qaParameters;
-    vec4 faceLightDirection;
-    vec4 faceSdfParameters;
-    vec4 faceSdfShadowColor;
-    vec4 mainLightDirection;
-    vec4 cascadeDepthRanges;
-    vec4 skyRight,skyUp,skyForward,skyColor,skyParameters;
-    vec4 probeCenter,probeHalfExtents,probeCapture,probeParameters;
-    vec4 irradianceOriginSpacing,irradianceDimensionsEnabled,irradianceParameters;
-    vec4 cameraRight,cameraUp;
-    mat4 screenReflectionWorldToClip;
-    vec4 screenReflectionTrace,screenReflectionQuality;
-    vec4 nprDirectionBias,nprGainFloor,nprAmbientColor,nprComposition,nprMainRadiance,nprLightingParameters;
-    vec4 cascadeWorldDiameters;
-    vec4 unlitTimeExposure,unlitColorGain;
+#include "surface_camera_fields.glsl"
 #if defined(AZURE_OBJECT_SHADOW)
     layout(offset=768) uvec4 referenceControl;
 #endif
@@ -149,50 +127,10 @@ layout(binding=9) uniform texture2D mainShadowDepth;
 layout(binding=28) uniform sampler sharedDepthSampler;
 #define AZ_TEX_SHADOW sampler2D(mainShadowDepth,sharedDepthSampler)
 
-struct ClusterLight {
-    vec4 positionRadius;
-    vec4 colorIntensity;
-    vec4 directionOuter;
-    vec4 coneType;
-    vec4 boxRows[3];
-    vec4 boxParameters;
-    vec4 characterResponse;
-};
-layout(std430, binding = 14) readonly buffer SceneLightBuffer {
-    ClusterLight lights[];
-} sceneLightData;
-layout(std430, binding = 15) readonly buffer ClusterHeaderBuffer {
-    uvec2 clusters[];
-} clusterHeaderData;
-layout(std430, binding = 16) readonly buffer ClusterIndexBuffer {
-    uint indices[];
-} clusterIndexData;
 #include "cluster_light_ranges.glsl"
 layout(binding=20,std430) readonly buffer ShadowBounds { vec2 values[]; } shadowBounds;
 
-layout(push_constant) uniform MaterialData {
-    float alphaCutoff;
-    int alphaMode;
-    float emissiveStrength;
-    float showcasePlatform;
-    vec4 aoColor;
-    vec4 lamShadowColor;
-    vec4 matcapColor;
-    vec4 hairParameters;
-    vec4 styleParameters;
-    vec4 featureParameters;
-    uint materialClass;
-    uint materialFeatures;
-    uint materialProfileVersion;
-    uint materialPadding;
-#if defined(AZURE_OPAQUE_RADIANCE)
-    layout(offset = 132) uint opaqueRowWidth;
-#endif
-#if defined(AZURE_BINDLESS)
-    layout(offset = 136) uint textureBase;
-#endif
-    layout(offset = 140) float nodeOpacity;
-} material;
+#include "material_push.glsl"
 
 layout(constant_id=0) const bool azureOrdinaryOpaque=false;
 layout(constant_id=1) const uint azureFixedMaterialClass=0xffffffffU;

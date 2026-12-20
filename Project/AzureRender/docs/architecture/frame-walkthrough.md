@@ -54,6 +54,7 @@ flowchart TD
 | 实例范围 | [RenderBatching.hpp](../../src/scene/RenderBatching.hpp) 与 [CharacterInstances.cpp](../../src/scenes/CharacterInstances.cpp) | 物体、实例和阴影命令能定位到相应的实例区间 |
 | 灯光分簇 | [CharacterLighting.cpp](../../src/scenes/CharacterLighting.cpp) 与 [ClusteredLightGrid.hpp](../../src/render/ClusteredLightGrid.hpp) | 接收范围有别时，索引共享仍要保持成员和顺序 |
 | 表面求值 | [mesh.frag](../../shaders/mesh.frag) | 查看粗糙度、阴影与颜色合成的输入，区分材质数据和编译条件 |
+| 着色器接口 | [相机](../../shaders/surface_camera_fields.glsl)、[材质](../../shaders/material_push.glsl)和[光源](../../shaders/cluster_light_ranges.glsl) | 用[编译产物](../../tools/test_scene_shader_layout.py)核对关键偏移、绑定和步长 |
 | 主视图录制 | [AzureRenderFrame.cpp](../../src/app/AzureRenderFrame.cpp) | 对照 `drawFrame` 和 `recordCommandBuffer`，区分已完成的帧与即将提交的帧 |
 | 显示管线 | [DisplayPipelines.cpp](../../src/app/DisplayPipelines.cpp) 和[失败注入](../../tests/DisplayPipelinesTests.cpp) | 比较调色、屏幕噪点与 HUD 的目标、混合、布局和生命周期 |
 

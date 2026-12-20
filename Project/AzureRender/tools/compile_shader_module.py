@@ -8,9 +8,10 @@ import os
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 import tempfile
+
+from spirv_layout import Layout
 
 SLANG_VERSION = '2026.8'
 IDENTIFIER = re.compile(r'[A-Za-z_]\w*\Z')
@@ -105,43 +106,33 @@ def dependencies(source,roots):
     return result
 
 
-def spirv_layout(bytes_,types):
-    if len(bytes_)<20 or len(bytes_)%4 or bytes_[:4]!=b'\x03\x02\x23\x07':
-        raise ValueError('Compiler produced invalid SPIR-V')
-    words=struct.unpack('<'+'I'*(len(bytes_)//4),bytes_)
-    names,member_names,offsets,strides,type_members,scalar_types,arrays={},{},{},{},{},{},{}
-    cursor=5
-    def string(data): return struct.pack('<'+'I'*len(data),*data).split(b'\0',1)[0].decode('utf-8')
-    while cursor<len(words):
-        count,opcode=words[cursor]>>16,words[cursor]&0xffff
-        if count==0 or cursor+count>len(words): raise ValueError('Malformed SPIR-V instruction')
-        args=words[cursor+1:cursor+count]
-        if opcode==5: names[args[0]]=string(args[1:])
-        elif opcode==6: member_names[args[0],args[1]]=string(args[2:])
-        elif opcode==72 and args[2]==35: offsets[args[0],args[1]]=args[3]
-        elif opcode==71 and args[1]==6: strides[args[0]]=args[2]
-        elif opcode==30: type_members[args[0]]=args[1:]
-        elif opcode in {28,29}: arrays[args[0]]=args[1]
-        elif opcode==22 and args[1]==32: scalar_types[args[0]]='float32'
-        elif opcode==21 and args[1:]==(32,0): scalar_types[args[0]]='uint32'
-        cursor+=count
-    validated,structured=set(),{}
-    for id_,name in names.items():
-        canonical=next((key for key in types if name in {key,key+'_std430',key+'_std140'}),None)
-        if canonical is None or id_ not in type_members: continue
-        expected=types[canonical]
-        actual=type_members[id_]
-        if len(actual)!=len(expected['fields']): raise ValueError('SPIR-V layout member count mismatch')
-        for index,field in enumerate(expected['fields']):
-            if member_names.get((id_,index))!=field['name'] or offsets.get((id_,index))!=field['offset'] or scalar_types.get(actual[index])!=field['type']:
-                raise ValueError('SPIR-V layout offset or scalar type mismatch: '+canonical)
-        for array,element in arrays.items():
-            if element==id_:
-                if strides.get(array)!=expected['size']: raise ValueError('SPIR-V layout array stride mismatch')
-                structured[canonical]=strides[array]
+def spirv_layout(binary, types):
+    layout = Layout(binary)
+    validated, structured = set(), {}
+    for type_id, members in layout.structs.items():
+        name = layout.names.get(type_id)
+        canonical = next((key for key in types if name in {key, key + '_std430', key + '_std140'}), None)
+        if canonical is None:
+            continue
+        expected = types[canonical]
+        if len(members) != len(expected['fields']):
+            raise ValueError('SPIR-V layout member count mismatch')
+        for index, field in enumerate(expected['fields']):
+            key = (type_id, index)
+            if (layout.member_names.get(key) != field['name']
+                    or layout.offsets.get(key) != field['offset']
+                    or layout.scalars.get(members[index]) != field['type']):
+                raise ValueError('SPIR-V layout offset or scalar type mismatch: ' + canonical)
+        for array, element in layout.arrays.items():
+            if element != type_id:
+                continue
+            if layout.strides.get(array) != expected['size']:
+                raise ValueError('SPIR-V layout array stride mismatch')
+            structured[canonical] = layout.strides[array]
         validated.add(canonical)
-    if validated!=set(types): raise ValueError('Declared layout types are missing from SPIR-V')
-    return sorted(validated),structured
+    if validated != set(types):
+        raise ValueError('Declared layout types are missing from SPIR-V')
+    return sorted(validated), structured
 
 
 def validate_reflection(reflection,types):
