@@ -51,7 +51,22 @@ class Surface:
     def ring(self, radius, tube, tilt=(0, 0), height=0):
         angles = [tau * i / 12 for i in range(13)]
         profile = [(radius + tube * cos(t), tube * sin(t), cos(t), sin(t)) for t in angles]
-        self.revolve(profile, (0, height, 0), tilt, segments=144)
+        self.revolve(profile, rotate((0, height, 0), tilt), tilt, segments=144)
+
+    def dial(self, height):
+        """Inlay a minute scale on the flat upper face of the base."""
+        self.ring(1.19, 0.011, height=height)
+        self.ring(0.85, 0.008, height=height)
+        for tick in range(60):
+            angle = tau * tick / 60
+            start, half = (0.89, 0.018) if tick % 5 == 0 else (1.035, 0.009)
+            c, s = cos(angle), sin(angle)
+            p = len(self.positions)
+            for radius, offset in ((start, -half), (start, half), (1.15, half), (1.15, -half)):
+                self.positions.append((radius * c - offset * s, height, radius * s + offset * c))
+                self.normals.append((0, 1, 0))
+                self.uvs.append((radius, offset))
+            self.indices.extend((p, p + 1, p + 2, p, p + 2, p + 3))
 
 
 def rotate(point, tilt):
@@ -64,17 +79,17 @@ def rotate(point, tilt):
 def orrery():
     enamel = Surface("Midnight enamel", (0.022, 0.052, 0.14), 0.36, 0.32)
     gold = Surface("Brushed brass", (0.98, 0.55, 0.17), 0.72, 0.28)
-    red = Surface("Vermilion", (0.95, 0.098, 0.025), 0.21, 0.26)
+    red = Surface("Vermilion", (0.89, 0.068, 0.018), 0.21, 0.26)
     ivory = Surface("Porcelain", (0.96, 0.83, 0.66), 0.04, 0.24)
     blue = Surface("Cobalt", (0.036, 0.20, 0.95), 0.28, 0.22)
     red.sphere((0, 0, 0), 0.76, 48)
     gold.ring(0.758, 0.016, (14, -18))
-    gold.ring(0.751, 0.008, (14, -18), 0.064)
+    gold.ring(0.757, 0.008, (14, -18), 0.064)
 
     for radius, tilt, angle, surface, size in (
-        (1.07, (44, -34), 35, ivory, 0.17),
-        (1.46, (-27, 22), 153, blue, 0.26),
-        (1.87, (24, 43), 320, ivory, 0.21),
+        (1.07, (47, -44), 10, ivory, 0.16),
+        (1.46, (-27, 22), 151, blue, 0.26),
+        (1.87, (24, 39), 19, ivory, 0.21),
     ):
         gold.ring(radius, 0.021, tilt)
         t = radians(angle)
@@ -87,8 +102,12 @@ def orrery():
                     (1.34, -1.57, 1, 0), (1.28, -1.51, 0, 1), (0, -1.51, 0, 1)])
     gold.ring(1.34, 0.024, height=-1.59)
     gold.ring(1.34, 0.015, height=-1.77)
+    gold.dial(-1.506)
+    enamel.revolve([(0.37, -1.51, 1, 0), (0.37, -1.45, 1, 0),
+                    (0.32, -1.40, 0, 1), (0, -1.40, 0, 1)])
+    gold.ring(0.37, 0.017, height=-1.45)
     gold.revolve([(0.055, -1.51, 1, 0), (0.055, -0.73, 1, 0)])
-    gold.sphere((0, -1.50, 0), 0.14)
+    gold.sphere((0, -1.39, 0), 0.14)
     return enamel, gold, red, ivory, blue
 
 
@@ -130,7 +149,7 @@ def level():
         return {"id": name, "components": {"azure.transform": {
             "type": "azure.transform", "version": 1, "data": {"translation": position}}}}
 
-    camera = node("camera", [0, 0, 6.4])
+    camera = node("camera", [0, -0.41, 6.3])
     camera["components"]["azure.camera"] = {
         "type": "azure.camera", "version": 1,
         "data": {"enabled": True, "priority": 1, "fieldOfView": 39}}
@@ -138,14 +157,14 @@ def level():
              node("key", [-3, 4, 4]), node("fill", [3, 1, 3]), node("rim", [0, 3, -2])]
     lights = [
         {"id": "key", "nodeId": "key", "color": [1, 0.86, 0.7], "intensity": 2.4, "radius": 10,
-         "shape": {"type": "directional", "direction": [0.48, -0.64, -0.6]}},
+         "shape": {"type": "directional", "direction": [0.36, -0.8, -0.48]}},
         {"id": "fill", "nodeId": "fill", "color": [0.35, 0.58, 1], "intensity": 14, "radius": 9},
         {"id": "rim", "nodeId": "rim", "color": [1, 0.7, 0.4], "intensity": 30, "radius": 8},
     ]
     settings = {"schemaVersion": 20, "sceneLighting": True, "skyMode": 2,
-                "skyColor": [0.023, 0.035, 0.078], "skyIntensity": 0.45,
+                "skyColor": [0.019, 0.028, 0.062], "skyIntensity": 0.45,
                 "stylized": False, "platform": False, "innerOutline": False,
-                "silhouetteOutline": False, "bloomEnabled": False, "antiAliasing": 1,
+                "silhouetteOutline": False, "bloomEnabled": False, "antiAliasing": 2,
                 "exposure": 0, "contrast": 1, "saturation": 1, "toneMapping": True}
     return {"schemaVersion": 1, "id": "orbit", "sceneType": "character",
             "resources": [{"id": "orrery", "asset": "assets:/orbit.gltf"}],

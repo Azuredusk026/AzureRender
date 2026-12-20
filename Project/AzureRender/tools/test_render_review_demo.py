@@ -25,6 +25,12 @@ class DemoTests(unittest.TestCase):
             project = json.loads((root / "project.azureproject").read_bytes())
             self.assertEqual(project["runtime"]["systems"], [])
             level = json.loads((root / "assets/orbit.azurelevel").read_bytes())
+            camera, = [node["components"] for node in level["nodes"]
+                       if "azure.camera" in node.get("components", {})]
+            transform = camera["azure.transform"]["data"]
+            self.assertEqual(transform.get("rotation", [0, 0, 0]), [0, 0, 0])
+            cx, cy, cz = transform["translation"]
+            half_height = math.tan(math.radians(camera["azure.camera"]["data"]["fieldOfView"]) / 2)
             self.assertGreaterEqual(len(level["lights"]), 3)
             for light in level["lights"]:
                 shape = light.get("shape", {})
@@ -43,8 +49,15 @@ class DemoTests(unittest.TestCase):
                 return data
 
             total = 0
+            vertical = []
             for part in model["meshes"][0]["primitives"]:
                 points = values(part["attributes"]["POSITION"], "3f")
+                # Keep a margin around the whole model, even in a square viewport.
+                for x, y, z in points:
+                    self.assertLess(z, cz)
+                    span = (cz - z) * half_height
+                    self.assertLess(abs(x - cx) / span, 0.95)
+                    vertical.append((y - cy) / span)
                 normals = values(part["attributes"]["NORMAL"], "3f")
                 self.assertEqual(len(points), len(normals))
                 self.assertTrue(all(abs(math.hypot(*n) - 1) < 1e-5 for n in normals))
@@ -57,6 +70,10 @@ class DemoTests(unittest.TestCase):
                     self.assertGreater(sum(i*j for i, j in zip(area, normals[a])), 0)
                 total += len(indices) // 3
             self.assertTrue(1000 < total < 100000, total)
+            self.assertGreaterEqual(min(vertical), -0.90)
+            self.assertLessEqual(max(vertical), 0.90)
+            self.assertGreater(max(vertical) - min(vertical), 1.40)
+            self.assertAlmostEqual(max(vertical), -min(vertical), delta=0.08)
             if PLAYER:
                 moved = root.rename(root.with_name("moved orbit"))
                 subprocess.run([PLAYER, "--project", moved / "project.azureproject", "--check-project"],

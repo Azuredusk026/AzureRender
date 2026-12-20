@@ -71,7 +71,14 @@ $project = "build/orbit/project.azureproject"
 ```
 
 在 `build/orbit/frames` 查看首帧，把 `build/orbit/view.json` 拖入查看器。
-要检查灯光对材质的影响，可以在 `assets/orbit.azurelevel` 中把 `fill` 的强度改为零。
+首帧应完整显示星轨仪、黄铜刻度盘和底座。
+搜索 `scene-color` 可追踪场景主通道的写入与后处理的读取。
+切换到 `capture` 查看保存图像之前的依赖。
+
+示例采用超采样，场景相机垂直视场角为 39 度。
+模型包含 54,312 个三角形，五组材质分别使用一个图元。
+在 `build/orbit/assets/orbit.azurelevel` 中把 `fill` 的强度改为零。
+观察白色瓷球的背光面和红色球体右侧的冷色高光。
 再次运行时为帧目录和图报告指定新路径，保留首次结果。
 图报告只记录一次主视图，通道顺序与资源区间不代表 GPU 耗时。
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 星轨仪示例
+
+- [场景生成器](examples/render-only/README.md#生成项目与首帧)加入黄铜刻度和分层底座，采用超采样，调整相机和灯光。
+- [回归测试](tools/test_render_review_demo.py)用模型顶点检查视野范围、留白和居中，并在移动项目后运行加载检查。
+
 ## 2026-12-20 项目装配回归
 
 - [物理系统测试](docs/runtime/system-composition.md#物理与项目配置)对照空配置与显式装配。编辑器和场景切换测试共用公开资产的隔离副本。
