@@ -19,6 +19,7 @@
     "uvTransform": [0.7, 0.7, 0, 0],
     "tint": [1, 1, 1, 1],
     "contribution": 0.8,
+    "environmentRetention": 0,
     "brightness": 0.271,
     "distortionStrength": 0.008
   }
@@ -36,6 +37,7 @@
 | `uvTransform` | `[1,1,0,0]` | 四个有限值，绝对值至多 65536 |
 | `tint` | `[1,1,1,1]` | 四个有限非负值，至多 65536 |
 | `contribution` | `0.8` | 零至一 |
+| `environmentRetention` | `0` | 零至一 |
 | `brightness` | `1` | 零至 64 |
 | `distortionStrength` | `0` | 零至一，单位为屏幕 UV |
 
@@ -64,8 +66,15 @@
 offset = (sampleLinear(distortionMap, uv0 * scale + shift).rg * 2 - 1) * strength
 weight = saturate((1 - alpha) / max(1 - contribution, 0.01))
 background = sampleSceneColor(depthSafeUV) * tint.rgb * brightness
-surface = diffuseLighting + lerp(specularLighting, background, weight) + emission
+transmitted = background + environmentRetention * ambientSpecular
+specularLighting = directSpecular + ambientSpecular
+surface = diffuseLighting + lerp(specularLighting, transmitted, weight) + emission
 ```
+
+`environmentRetention` 控制透射分量中保留的间接镜面光。
+该值为一时，间接镜面光完整保留。
+该值为零时，直接与间接镜面光按相同比例参与混合。
+背景色调和亮度只作用于透射的场景颜色。
 
 深度保护先尝试完整偏移，再尝试四分之一偏移。
 背景线性深度大于等于片元深度时采用该坐标。
@@ -89,6 +98,7 @@ surface = diffuseLighting + lerp(specularLighting, background, weight) + emissio
 | `styleParameters` | UV 缩放与偏移 |
 | `hairParameters.xyz` | 贡献、亮度与偏移强度 |
 | `matcapColor` | 折射色调 |
+| `lamShadowColor.a` | 透射分量保留的间接镜面光比例 |
 | 纹理槽 4 | 线性偏移图 |
 
 ## 生命周期与边界

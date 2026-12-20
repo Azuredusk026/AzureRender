@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "failed": [
+    {
+      "id": 10001,
+      "task": "beautyPrismTrackCached01",
+      "state": "failed",
+      "run_seconds": 114.42199999999139
+    },
+    {
+      "id": 9998,
+      "task": "primeCapacityCached01",
+      "state": "failed",
+      "run_seconds": 145.5
+    },
+    {
+      "id": 10000,
+      "task": "beautyCrownCached01",
+      "state": "failed",
+      "run_seconds": 146.18700000000536
+    }
+  ],
+  "reference": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "base": "20261214-184328-endfield-a3-launch-57f565",
+  "transmission": "20261214-173038-endfield-a23-transmission-3567bb",
+  "build": {
+    "dispatch": 9893,
+    "build": "prismBuild02",
+    "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+    "manifest": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+    "source": {
+      "src/assets/GltfMaterials.cpp": {
+        "before": "1b200138407bd86d446a5271e6c1e0f5bb08b8319c2dded7d89da8bd8a45ce82",
+        "after": "374ef8544fa95cab3da8df5fb60dabea48cdc1bb4e4a10f6ff6474d5eabcf167"
+      },
+      "shaders/mesh.frag": {
+        "before": "f253ede40a656428a83eba7245eff12a203fd55fd43747378cb34b9a7df7d788",
+        "after": "b092edabc9ff05a966d6d88f482dd67cee73b1c347f8d5588ae9698c863fcb7d"
+      },
+      "tests/TextureMaterialImportTests.cpp": {
+        "before": "64df0fd3cdfa0a056bb1adb70482b4deab6cc215cc3bfb0959aaefec201dba1a",
+        "after": "1fd89cb6b6d2d2dc17ad2621f42ab2546e079d18c923b109091612be7b098641"
+      }
+    },
+    "prior": "c8e07972e9f489760744d0c421cb5d56577f866b71db1f7a59bfba4eb34f8998"
+  },
+  "traces": [
+    {
+      "case": "sourceLevels01",
+      "dispatch": 9799,
+      "seconds": 22.516,
+      "receipt": "1bd81ac18328a89f314368b49f86e037be0f703badbe8bc2dfde86df0d185b61"
+    },
+    {
+      "case": "sourceFragments01",
+      "dispatch": 9845,
+      "seconds": 49.172,
+      "receipt": "0afd1b6d56176437d916714fe47a14fb8580ee34e6b95b2d1f5f8065ca105795"
+    }
+  ],
+  "profiles": {
+    "glassAuthored": {
+      "replay": "1bd81ac18328a89f314368b49f86e037be0f703badbe8bc2dfde86df0d185b61",
+      "applied": {
+        "exchange-node-17925932836136919-68": "84bcfcf4-f5a2-54a6-947c-11e3dd53c2b7",
+        "exchange-node-17925932836137473-199": "84bcfcf4-f5a2-54a6-947c-11e3dd53c2b7",
+        "exchange-node-17925932836137088-111": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b",
+        "exchange-node-17925932836137308-159": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b",
+        "exchange-node-17925932836137393-180": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b",
+        "exchange-node-17925932836137714-254": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b",
+        "exchange-node-17925932836137859-260": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b",
+        "exchange-node-17925932836138043-292": "b5e1852c-d3b9-54cc-b556-0b26a252fa1b"
+      },
+      "files": {
+        "assets/optical-levels/12241.dds": "490913af459dbeefbf00e5ebc9a833e1d0eb2cc0d9df3f40c88e2595aa849231",
+        "assets/optical-levels/12241.dds.azmeta": "516c3fb3b3432ce1a87cf53402e272e03279ba2f5c574a18be984c25efda79ba",
+        "assets/optical-levels/12245.dds": "a24b5872c56fcd917a6744eebeecdd07592c7cc3877bc1de6c049c483a311888",
+        "assets/optical-levels/12245.dds.azmeta": "11c6d51443c15796cbdd6bec81b6789faad1e163f4cbb0bc01c7324d13552bc1",
+        "assets/optical-levels/12245-green.dds": "a8e163135363615f1f71d2288f494290f81eb00fca1c831cc2803f97e3f3ac8d",
+        "assets/optical-levels/12245-green.dds.azmeta": "40f25899a51aec883d0e7b9923c57609b6de71897c631e40bdd119ad866408bd",
+        "assets/optical-levels/12239.dds": "1ea5bc5db986246a87202bd8f27bcaf5be162aef2c1c0f6d01e1bc5d9c3952d6",
+        "assets/optical-levels/12239.dds.azmeta": "89ddf68c1e361293b47ca1625a73dda265f261cf901725894bb698aee445f03b",
+        "assets/optical-levels/12244.dds": "0e68c8212bf4a53e80858de16e0c82359c22dd9710925e702da7da4b7cafd612",
+        "assets/optical-levels/12244.dds.azmeta": "9696cee3fbe0de377a6b22db9051d9777634573a0775b538058f1875ba0e8815",
+        "assets/optical-levels/glass-original.azurematerial": "61091f5250e858cd04f7be7cc24c5bba93a850fd30748dd5dd8ef3dcdbd89e43",
+        "assets/optical-levels/glass-original.azurematerial.azmeta": "5383dd4c9ed3a0866303074f27420b8636a5966578ae2f40a0b10ce774dbb709",
+        "assets/optical-levels/glass-green.azurematerial": "f6773f05ff4c382f587c5d936c07aa75d460442baec6e1a5f4d5d89a749c04c9",
+        "assets/optical-levels/glass-green.azurematerial.azmeta": "f09ba35b56257f42224066df9677401a509e91b3f951454fc234183079b5c66a"
+      },
+      "scene": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+      "report": "57b7ced0bb14dde03c6338730acc38fa7eec3f99bac0dd94c850f9e325e2f616",
+      "level": "9e30645630109a5d92aa5cae6166173362a8ab00d7d3c87ead06965b20e514a8"
+    },
+    "reflectiveGlass": {
+      "replay": "1bd81ac18328a89f314368b49f86e037be0f703badbe8bc2dfde86df0d185b61",
+      "applied": {
+        "exchange-node-17925932836136919-68": "4d8deca1-8018-5b43-b155-87734bc5c681",
+        "exchange-node-17925932836137473-199": "4d8deca1-8018-5b43-b155-87734bc5c681",
+        "exchange-node-17925932836137088-111": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef",
+        "exchange-node-17925932836137308-159": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef",
+        "exchange-node-17925932836137393-180": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef",
+        "exchange-node-17925932836137714-254": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef",
+        "exchange-node-17925932836137859-260": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef",
+        "exchange-node-17925932836138043-292": "b21aa9c0-13c2-5a4e-8925-79bf547a12ef"
+      },
+      "files": {
+        "assets/optical-levels/12241.dds": "490913af459dbeefbf00e5ebc9a833e1d0eb2cc0d9df3f40c88e2595aa849231",
+        "assets/optical-levels/12241.dds.azmeta": "516c3fb3b3432ce1a87cf53402e272e03279ba2f5c574a18be984c25efda79ba",
+        "assets/optical-levels/12245.dds": "a24b5872c56fcd917a6744eebeecdd07592c7cc3877bc1de6c049c483a311888",
+        "assets/optical-levels/12245.dds.azmeta": "11c6d51443c15796cbdd6bec81b6789faad1e163f4cbb0bc01c7324d13552bc1",
+        "assets/optical-levels/12245-green.dds": "a8e163135363615f1f71d2288f494290f81eb00fca1c831cc2803f97e3f3ac8d",
+        "assets/optical-levels/12245-green.dds.azmeta": "40f25899a51aec883d0e7b9923c57609b6de71897c631e40bdd119ad866408bd",
+        "assets/optical-levels/12239.dds": "1ea5bc5db986246a87202bd8f27bcaf5be162aef2c1c0f6d01e1bc5d9c3952d6",
+        "assets/optical-levels/12239.dds.azmeta": "89ddf68c1e361293b47ca1625a73dda265f261cf901725894bb698aee445f03b",
+        "assets/optical-levels/12244.dds": "0e68c8212bf4a53e80858de16e0c82359c22dd9710925e702da7da4b7cafd612",
+        "assets/optical-levels/12244.dds.azmeta": "9696cee3fbe0de377a6b22db9051d9777634573a0775b538058f1875ba0e8815",
+        "assets/optical-levels/reflective-glass-original.azurematerial": "b72ef7abb970e8570c9f5bb46252cf07f3639f3290bed1b627774ffe89584761",
+        "assets/optical-levels/reflective-glass-original.azurematerial.azmeta": "1ac489ced63165c16c524de46321280123dbcb7aedc69514421e3ce0075e1333",
+        "assets/optical-levels/reflective-glass-green.azurematerial": "1b9ea1cf1ef95cf41c69bc3535b83f58135a4525dbc37aff65e620f19dcd5c46",
+        "assets/optical-levels/reflective-glass-green.azurematerial.azmeta": "b547477b92cdb18110d895d074c3379e8b8b3716c61bd95d93ff35785bff1bc8"
+      },
+      "probeEnergy": {
+        "frame": 3534,
+        "event": 10635,
+        "trace": "0afd1b6d56176437d916714fe47a14fb8580ee34e6b95b2d1f5f8065ca105795",
+        "program": "86c625bd92af326950cf8168ebca783f58895a25aa7f564985ea34cc36748a4c",
+        "bytecode": "97f06eb29147105a7cb951ba63e5369f0c312e718f504bdd8b5f52ae870d0aad",
+        "verifiedDraws": [
+          9931,
+          10067,
+          10225,
+          10570,
+          10635,
+          10654
+        ],
+        "samples": [
+          {
+            "x": 921,
+            "y": 815,
+            "diffuse": 0.026031306187063456,
+            "environment": 0.08479596175178886,
+            "directSpecular": 0.008388156164996326,
+            "transmission": 0.01160804688989947,
+            "totalBeforeFog": 0.12243531771302221,
+            "weight": 1.0,
+            "maxError": 2.7939677238464355e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 920,
+            "y": 870,
+            "diffuse": 0.02055355093330145,
+            "environment": 0.01762551415581256,
+            "directSpecular": 0.008206469067465513,
+            "transmission": 0.011869983505867458,
+            "totalBeforeFog": 0.05004904917478561,
+            "weight": 1.0,
+            "maxError": 1.862645149230957e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1120,
+            "y": 814,
+            "diffuse": 0.02937844339087605,
+            "environment": 0.038772882391884915,
+            "directSpecular": 0.010409164723753929,
+            "transmission": 0.019042625996682182,
+            "totalBeforeFog": 0.0871939524769783,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1120,
+            "y": 870,
+            "diffuse": 0.027394202397391196,
+            "environment": 0.016849687167443332,
+            "directSpecular": 0.011379512182809413,
+            "transmission": 0.004860152732513598,
+            "totalBeforeFog": 0.04910404209718108,
+            "weight": 1.0,
+            "maxError": 1.862645149230957e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1236,
+            "y": 814,
+            "diffuse": 0.02755962791852653,
+            "environment": 0.08007349294200539,
+            "directSpecular": 0.01054367132615298,
+            "transmission": 0.01762331974571316,
+            "totalBeforeFog": 0.12525643776357173,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1231,
+            "y": 870,
+            "diffuse": 0.02058229148760438,
+            "environment": 0.03171153343319893,
+            "directSpecular": 0.008578461473248897,
+            "transmission": 0.010816216290090053,
+            "totalBeforeFog": 0.06311004239618778,
+            "weight": 1.0,
+            "maxError": 1.862645149230957e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1347,
+            "y": 814,
+            "diffuse": 0.024630509569868446,
+            "environment": 0.05399515810236335,
+            "directSpecular": 0.009401533040776847,
+            "transmission": 0.007519844697538246,
+            "totalBeforeFog": 0.08614550883471965,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1347,
+            "y": 870,
+            "diffuse": 0.023707026601582765,
+            "environment": 0.016409211654029785,
+            "directSpecular": 0.00986835532542318,
+            "transmission": 0.007150981016376862,
+            "totalBeforeFog": 0.047267218257486816,
+            "weight": 1.0,
+            "maxError": 1.862645149230957e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1453,
+            "y": 814,
+            "diffuse": 0.02313877700082958,
+            "environment": 0.05253657683283091,
+            "directSpecular": 0.008800247646309434,
+            "transmission": 0.017742289141743823,
+            "totalBeforeFog": 0.09341764443218707,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1453,
+            "y": 870,
+            "diffuse": 0.02264352719001472,
+            "environment": 0.015631625546887518,
+            "directSpecular": 0.009438757780008017,
+            "transmission": 0.020612179780641234,
+            "totalBeforeFog": 0.0588873328179121,
+            "weight": 1.0,
+            "maxError": 1.862645149230957e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1611,
+            "y": 817,
+            "diffuse": 0.024987154008448125,
+            "environment": 0.07637252899706362,
+            "directSpecular": 0.00801426391955465,
+            "transmission": 0.010098815581659072,
+            "totalBeforeFog": 0.11145849762707948,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2
+            ],
+            "alpha": 0.7254902124404907
+          },
+          {
+            "x": 1604,
+            "y": 870,
+            "diffuse": 0.019458685380220414,
+            "environment": 0.056567385295033454,
+            "directSpecular": 0.007632201427780091,
+            "transmission": 0.008421234787446975,
+            "totalBeforeFog": 0.0844473039060831,
+            "weight": 1.0,
+            "maxError": 3.725290298461914e-09,
+            "layers": [
+              2,
+              1
+            ],
+            "alpha": 0.7254902124404907
+          }
+        ]
+      },
+      "scene": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+      "report": "57b7ced0bb14dde03c6338730acc38fa7eec3f99bac0dd94c850f9e325e2f616",
+      "level": "0f84a321165dd77ac8d0fbb3082816c7bab7e160c57e51db963c653c958bdd6b"
+    }
+  },
+  "results": [
+    {
+      "tag": "beautyRelayTrackCached03",
+      "dispatch": 9928,
+      "duration": 117.42199999999866,
+      "inputs": {
+        "pack": "relay",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "source": "select",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "ac": true
+      },
+      "image": "533254432643167bc5ba7bfd8edf59beeadcdaa147d2e780eab6582e0459ad16",
+      "manifest": "64ad311fcf34491c74e645571bf2e3c57b345f429c06e2fe77e05ac4e891466f",
+      "outside": 0.04585097896574182,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293820827346141,
+          "mae": 6.289602317063186,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 0
+        },
+        "wallR": {
+          "ssim": 0.9460631360367664,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217570048226922,
+          "mae": 7.058208850550529,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9314956123082844,
+          "mae": 5.945344252350622,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.909592653792706,
+          "mae": 9.445449669156185,
+          "luma": -0.19346005923838527,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.9262078898464645,
+          "mae": 8.174607023170509,
+          "luma": 0.11212611370722403,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.7618036290383098,
+          "mae": 14.603446554070079,
+          "luma": -0.1820095313336093,
+          "changedFromControl": 0
+        },
+        "frame": {
+          "ssim": 0.9214169864791246,
+          "mae": 7.823975151909722,
+          "luma": 0.04389065849812335,
+          "changedFromControl": 0
+        }
+      }
+    },
+    {
+      "tag": "beautyRelayAuthoredCached03",
+      "dispatch": 9954,
+      "duration": 58.25,
+      "inputs": {
+        "pack": "relay",
+        "level": "9e30645630109a5d92aa5cae6166173362a8ab00d7d3c87ead06965b20e514a8",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "source": "glassAuthored",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "ac": true
+      },
+      "image": "d69cea90b3952c8382477b2f8b6ac0ed5049b7b81db065e161fdf729d0af36fc",
+      "manifest": "8d60e3fa463df0ca9b0ee36c005fe326a59b9f8155de2763c81c695e1db1dd18",
+      "outside": 0.04546932659403635,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9292798880532844,
+          "mae": 6.330935180828196,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1678
+        },
+        "wallR": {
+          "ssim": 0.9460631360367664,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217570048226922,
+          "mae": 7.058208850550529,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9314956123082844,
+          "mae": 5.945344252350622,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.909592653792706,
+          "mae": 9.445449669156185,
+          "luma": -0.19346005923838527,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.9262078898464645,
+          "mae": 8.174607023170509,
+          "luma": 0.11212611370722403,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.8172265666393465,
+          "mae": 13.944686302412963,
+          "luma": -0.23773782360630136,
+          "changedFromControl": 117518
+        },
+        "frame": {
+          "ssim": 0.924836841067805,
+          "mae": 7.746854383680556,
+          "luma": 0.040583218863051496,
+          "changedFromControl": 150994
+        }
+      }
+    },
+    {
+      "tag": "beautyPrismBaseCached01",
+      "dispatch": 9994,
+      "duration": 53.75,
+      "inputs": {
+        "pack": "prism",
+        "level": "9e30645630109a5d92aa5cae6166173362a8ab00d7d3c87ead06965b20e514a8",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+        "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+        "source": "glassAuthored",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "ac": true
+      },
+      "image": "d69cea90b3952c8382477b2f8b6ac0ed5049b7b81db065e161fdf729d0af36fc",
+      "manifest": "f813a028d61b0fb64e4ee5116517f7f149fd0f4b79718c6c62ebb2c9197a256f",
+      "outside": 0.04546932659403635,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9292798880532844,
+          "mae": 6.330935180828196,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1678
+        },
+        "wallR": {
+          "ssim": 0.9460631360367664,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217570048226922,
+          "mae": 7.058208850550529,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9314956123082844,
+          "mae": 5.945344252350622,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.909592653792706,
+          "mae": 9.445449669156185,
+          "luma": -0.19346005923838527,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.9262078898464645,
+          "mae": 8.174607023170509,
+          "luma": 0.11212611370722403,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.8172265666393465,
+          "mae": 13.944686302412963,
+          "luma": -0.23773782360630136,
+          "changedFromControl": 117518
+        },
+        "frame": {
+          "ssim": 0.924836841067805,
+          "mae": 7.746854383680556,
+          "luma": 0.040583218863051496,
+          "changedFromControl": 150994
+        }
+      },
+      "legacyIdentical": {
+        "case": "beautyRelayAuthoredCached03",
+        "dispatch": 9954
+      }
+    },
+    {
+      "tag": "beautyPrismReflectCached04",
+      "dispatch": 9986,
+      "duration": 57.45300000000134,
+      "inputs": {
+        "pack": "prism",
+        "level": "0f84a321165dd77ac8d0fbb3082816c7bab7e160c57e51db963c653c958bdd6b",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+        "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+        "source": "reflectiveGlass",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "ac": true
+      },
+      "image": "041077a371eb2444e4711a669bdbf792b507f92a81962cfcb3a3f698b1995ec0",
+      "manifest": "7255406a6fec79c98e37622fb480812ae1645e2fc0d9299802d745e84ab49092",
+      "outside": 0.04552304619072248,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9298629051487659,
+          "mae": 6.265672089391603,
+          "luma": -0.04677587767071867,
+          "changedFromControl": 1752
+        },
+        "wallR": {
+          "ssim": 0.9460631360367664,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217570048226922,
+          "mae": 7.058208850550529,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9314956123082844,
+          "mae": 5.945344252350622,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.909592653792706,
+          "mae": 9.445449669156185,
+          "luma": -0.19346005923838527,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.9262078898464645,
+          "mae": 8.174607023170509,
+          "luma": 0.11212611370722403,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.8370268549182741,
+          "mae": 11.68317074236353,
+          "luma": -0.012764140640931121,
+          "changedFromControl": 118527
+        },
+        "frame": {
+          "ssim": 0.9258670800343154,
+          "mae": 7.639775661892361,
+          "luma": 0.04797982585824334,
+          "changedFromControl": 150353
+        }
+      }
+    }
+  ]
+}

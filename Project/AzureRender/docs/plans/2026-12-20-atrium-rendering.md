@@ -76,3 +76,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S4 光照分量](../acceptance/nr/atrium-motion-and-lighting.md#地面反射与玻璃透射的输入分解)完成九组反射对照和透射复算。
 全局强度与静态镜面扩展未达到联合门槛。
+
+[S3b 折射和环境光](../acceptance/nr/atrium-motion-and-lighting.md#折射材质保留环境镜面光)完成两组同版对照。
+玻璃亮度偏差为 −1.28%。全图 SSIM 为 0.925867。

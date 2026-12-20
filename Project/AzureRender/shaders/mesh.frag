@@ -1062,6 +1062,7 @@ void main()
     bool skipReflectedLight = AZURE_ALPHA_MODE == 2 && AZURE_MATERIAL_CLASS == 0U
         && (AZURE_MATERIAL_FEATURES & ~(0xc0000000U | 8U)) == 1024U
         && qaEffectMode == 0 && int(floor(AZURE_QA_ISOLATION + 0.5)) == 0
+        && material.lamShadowColor.a == 0.0
         && sceneRefractionWeight(baseColor.a, material.hairParameters.x) == 1.0;
 #endif
     vec3 sceneHairPrimary=vec3(0),sceneHairSecondary=vec3(0),sceneRim=vec3(0);
@@ -1104,7 +1105,7 @@ void main()
     vec4 characterBlend=vec4(0,0,0,1);
     uint sceneLightCount = uint(max(camera.clusterGrid.w, 0.0));
 #if defined(AZURE_REFRACTION_ENDPOINT)
-    // Generic glass with full background weight only consumes diffuse light.
+    // Full transmission may skip reflections only when no environment is retained.
     // Keep implicit derivatives outside this per-fragment branch.
     if (azureFixedMaterialFeatureValue == 1024U && skipReflectedLight && !sceneCharacter && !nprDiffuse && !eyeRadial
         && !dualFaceSdf && !projectedLighting && !attenuateEmission && !characterLightComposition) {
@@ -2086,6 +2087,10 @@ void main()
         vec3 background=filtered.a>1.e-5 ? filtered.rgb/filtered.a :
             textureLod(opaqueSceneColor,uv,0.0).rgb;
         background*=material.matcapColor.rgb*material.hairParameters.y;
+        // Keep the specified part of indirect specular on the surface. It
+        // receives neither the transmitted tint nor its brightness scale.
+        if (material.lamShadowColor.a > 0.0)
+            background += ambientSpecular * material.lamShadowColor.a;
         beautyColor=sceneRefractionSurface(directDiffuse+ambientDiffuse,directSpecular+ambientSpecular,
             background,outputAlpha,material.hairParameters.x)+emissive;
     }

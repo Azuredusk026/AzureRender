@@ -723,6 +723,9 @@ int loadSceneRefraction(const tinygltf::Material& material,
     // named object; glass reserves these slots instead of character styling.
     result.styleParameters=vector("uvTransform",{1,1,0,0});
     result.matcapColor=vector("tint",{1,1,1,1});
+    // Generic refraction excludes stylized shadow tint. Its spare alpha
+    // stores the fraction of environment reflection retained in transmission.
+    result.lamShadowColor[3]=scalar("environmentRetention",0,1);
     for(float c:result.matcapColor)if(c<0)throw std::invalid_argument("Refraction tint must be nonnegative");
     result.hairParameters={scalar("contribution",.8F,1),scalar("brightness",1,64),scalar("distortionStrength",0,1),0};
     result.featureParameters={0,0,0,0};

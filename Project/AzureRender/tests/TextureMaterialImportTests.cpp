@@ -175,7 +175,16 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  if(!(g.materialFeatures&1024U)||g.styleMaskPixels!=linearAsset.materials[0].normalPixels
      ||std::abs(g.hairParameters[0]-.8F)>1e-6F||std::abs(g.hairParameters[1]-.271F)>1e-6F||g.styleParameters[0]!=.7F)
      throw std::runtime_error("Named scene refraction must preserve linear distortion pixels and typed parameters");
+ if(g.lamShadowColor[3]!=0.F)throw std::runtime_error("Glass must default to full specular replacement");
+ auto reflective=source;
+ reflective["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"]["environmentRetention"]=.625;
+ std::ofstream(root/"reflective-glass.gltf")<<reflective.dump();
+ const auto retained=loadGltfAsset((root/"reflective-glass.gltf").u8string());
+ if(retained.materials[0].lamShadowColor[3]!=.625F||retained.materials[0].hairParameters!=g.hairParameters
+     ||retained.materials[0].matcapColor!=g.matcapColor||retained.materials[0].styleParameters!=g.styleParameters)
+     throw std::runtime_error("Retained glass environment must be independent of the transmitted color");
  auto flowing=source;
+ flowing["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"]["environmentRetention"]=1;
  const auto flowImage=flowing["images"].size();
  const auto flowTexture=flowing["textures"].size();
  flowing["images"].push_back({{"uri","normal.png"}});
@@ -185,18 +194,19 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  std::ofstream(root/"flowing-glass.gltf")<<flowing.dump();
  const auto moving=loadGltfAsset((root/"flowing-glass.gltf").u8string());
  const auto& m=moving.materials[0];
- if(m.styleMaskPixels!=g.styleMaskPixels||m.hairDataPixels!=asset.materials[0].normalPixels
+ if(m.lamShadowColor[3]!=1.F||m.styleMaskPixels!=g.styleMaskPixels||m.hairDataPixels!=asset.materials[0].normalPixels
      ||m.hairParameters[3]!=1.25F||m.featureParameters!=std::array<float,4>{0.F,.1F,0.F,-5.F})
      throw std::runtime_error("Flowing glass requires two independent height maps and velocities");
  flow["texture"]=-1;
  std::ofstream(root/"invalid-flowing-glass.gltf")<<flowing.dump();bool flowRejected=false;
  try{(void)loadGltfAsset((root/"invalid-flowing-glass.gltf").u8string());}catch(const std::exception&){flowRejected=true;}
  if(!flowRejected)throw std::runtime_error("Flowing glass requires a valid second texture");
- for(const auto bad:nlohmann::json::array({-1,2,"wrong"})) {
-     auto invalid=source;invalid["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"]["contribution"]=bad;
+ for(const char* parameter:{"contribution","environmentRetention"})
+ for(const auto bad:nlohmann::json::array({-1,2,"wrong",true})) {
+     auto invalid=source;invalid["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"][parameter]=bad;
      std::ofstream(root/"invalid-glass.gltf")<<invalid.dump();bool rejected=false;
      try{(void)loadGltfAsset((root/"invalid-glass.gltf").u8string());}catch(const std::exception&){rejected=true;}
-     if(!rejected)throw std::runtime_error("Invalid refraction contribution must be rejected");
+     if(!rejected)throw std::runtime_error("Invalid refraction weight must be rejected");
  }
  auto missing=source;missing["textures"][texture]["source"]=-1;
  std::ofstream(root/"missing-glass.gltf")<<missing.dump();bool missingRejected=false;
