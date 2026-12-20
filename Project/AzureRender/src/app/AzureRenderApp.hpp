@@ -14,6 +14,7 @@
 #include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingCsv.hpp"
 #include "app/HudGeometry.hpp"
+#include "app/DisplayPipelines.hpp"
 #include "app/TechnicalSequence.hpp"
 #include "app/QaProfile.hpp"
 #include "platform/HostFrontend.hpp"
@@ -115,26 +116,6 @@ private:
     static constexpr std::uint32_t kMaximumTimedPasses = 64;
     static constexpr VkFormat kHdrSceneColorFormat = azurerender::DeviceSwapchainHost::kHdrSceneColorFormat;
 
-    struct PostProcessPushConstants {
-        float strength = 0.40F;
-        float depthThreshold = 0.18F;
-        float normalThreshold = 0.20F;
-        float diagnosticView = 0.0F;
-        float exposureEv = 0.0F;
-        std::uint32_t gradeFlags = 1; // bit 0: tone map, bit 1: isolate bloom
-        float bloomStrength = 0.16F;
-        std::uint32_t sourceJitterPixels = 0;
-        std::array<float, 4> outlineColor{0.008F, 0.013F, 0.022F, 1.0F};
-        std::array<float, 4> gradeParameters{1.0F, 1.0F, 1.05F, 0.0F};
-        std::array<float, 4> gradeTint{1.0F, 1.0F, 1.0F, 0.0F};
-        std::array<float,3> sampling{1,.1F,100};
-        std::uint32_t lensDispersion = 0;
-        // dimension (0 disables lookup), exposure multiplier, input domain, output encoding.
-        std::array<float,4> colorGradingLut{0,1,0,0};
-        // .xyz pack half2(lift, gamma) per RGB channel; .w stores floatBitsToUint(vignetteOuter).
-        std::array<std::uint32_t,4> liftGammaVignette{0x3C000000U,0x3C000000U,0x3C000000U,0x3F933333U};
-    };
-    static_assert(sizeof(PostProcessPushConstants) == 128);
     using GroundGridUniform=azurerender::GroundGridUniform;
 
     struct GpuTimingAccumulator {
@@ -289,10 +270,7 @@ private:
     std::unique_ptr<azurerender::ColorGradingLutGpu> colorGradingLut_;
     std::string colorGradingLutKey_;
     void synchronizeColorGradingLut(const azurerender::RenderSettings& settings);
-    VkPipelineLayout postProcessPipelineLayout_ = VK_NULL_HANDLE;
-    VkPipeline innerOutlinePipeline_ = VK_NULL_HANDLE;
-    VkPipeline hudPipeline_ = VK_NULL_HANDLE;
-    VkPipelineLayout hudPipelineLayout_ = VK_NULL_HANDLE;
+    std::optional<azurerender::DisplayPipelines> displayPipelines_;
     VkSampler screenAttachmentSampler_ = VK_NULL_HANDLE;
 
     azurerender::FrameExecutionHost frameExecution_;
@@ -417,31 +395,7 @@ private:
     void cleanupEditorViewportResources(bool destroySampler);
     void cleanupSwapchain();
 
-    [[nodiscard]] static std::vector<char> readBinaryFile(const std::string& path);
-    [[nodiscard]] VkShaderModule createShaderModule(const std::vector<char>& code) const;
     [[nodiscard]] VkFormat findDepthFormat(bool stencil = false) const;
-    void copyBuffer(VkBuffer source, VkBuffer destination, VkDeviceSize size) const;
-    void transitionImageLayout(
-        VkImage image,
-        VkImageLayout oldLayout,
-        VkImageLayout newLayout,
-        std::uint32_t mipLevels = 1) const;
-    void copyBufferToImage(
-        VkBuffer source,
-        VkImage destination,
-        std::uint32_t width,
-        std::uint32_t height) const;
-    void generateMipmaps(
-        VkImage image,
-        VkFormat format,
-        std::uint32_t width,
-        std::uint32_t height,
-        std::uint32_t mipLevels) const;
-    [[nodiscard]] VkImageView createImageView(
-        VkImage image,
-        VkFormat format,
-        VkImageAspectFlags aspect,
-        std::uint32_t mipLevels = 1) const;
 
     static void framebufferResizeCallback(GLFWwindow* window, int width, int height);
     static void fileDropCallback(GLFWwindow* window,int count,const char** paths);
@@ -451,7 +405,6 @@ private:
         int scancode,
         int action,
         int modifiers);
-    VkPipeline screenNoisePipeline_ = VK_NULL_HANDLE;
     azurerender::ScreenEffectResolver screenEffects_;
     std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
     azurerender::FrameHold screenFrameHold_;

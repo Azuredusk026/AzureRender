@@ -173,7 +173,7 @@ def owner(path):
     if area == 'app':
         if path.stem == 'ProjectRuntimeAssembly':
             return 'AzureProjectRuntime'
-        if path.stem in {'ViewExecution', 'RenderGraphReport', 'HudGeometry'}:
+        if path.stem in {'ViewExecution', 'RenderGraphReport', 'HudGeometry', 'DisplayPipelines'}:
             return 'AzureHostView'
         if path.stem == 'HostValidationSession':
             return 'AzureHostValidation'

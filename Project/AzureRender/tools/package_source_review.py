@@ -33,7 +33,7 @@ tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/Re
 tests/RenderGraphResourceTests.cpp tests/ClusteredLightGridTests.cpp tests/ClusteredLightReceiverTests.cpp
 tests/ComputePassTests.cpp tests/NullRhiTests.cpp tests/NullRhiPassTests.cpp tests/ViewBatchingTests.cpp
 tests/RenderOnlyProjectTests.cpp tests/ScreenEffectsTests.cpp tests/HudGeometryTests.cpp tests/support/Check.hpp
-tests/VulkanDeviceOptionsTests.cpp tests/CommandLineTests.cpp
+tests/VulkanDeviceOptionsTests.cpp tests/CommandLineTests.cpp tests/DisplayPipelinesTests.cpp
 tools/MaterialValidator.cpp tools/metagen/main.cpp tools/procedural/main.cpp
 tools/asset-exchange/main.cpp tools/animation/AzureOzzBake.cpp tools/cloth/PanelTool.cpp
 tools/msvc_env.bat tools/generate_script_bindings.py tools/fix_msvc_deps_prefix.py

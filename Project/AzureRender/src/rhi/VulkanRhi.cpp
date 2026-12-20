@@ -529,8 +529,10 @@ VkPipelineLayout VulkanRhi::createPipelineLayout(
     const PushConstantRangeDesc* pushConstants) {
     VkPipelineLayoutCreateInfo layoutInfo{
         VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-    layoutInfo.setLayoutCount = 1;
-    layoutInfo.pSetLayouts = &setLayout;
+    if (setLayout) {
+        layoutInfo.setLayoutCount = 1;
+        layoutInfo.pSetLayouts = &setLayout;
+    }
     VkPushConstantRange pushConstantRange{};
     if (pushConstants != nullptr && pushConstants->size > 0) {
         pushConstantRange.stageFlags = pushConstants->stages;

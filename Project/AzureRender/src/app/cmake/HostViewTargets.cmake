@@ -12,6 +12,7 @@ target_link_libraries(AzureHostOptions PUBLIC AzureRuntime)
 target_sources(AzurePlatform PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../platform/HeadlessFrontend.cpp")
 
 add_library(AzureHostView STATIC
+    "${CMAKE_CURRENT_LIST_DIR}/../DisplayPipelines.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../HudGeometry.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../ViewExecution.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../RenderGraphReport.cpp")

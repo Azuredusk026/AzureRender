@@ -10,10 +10,22 @@ namespace {
 unsigned propertyReads = 0;
 unsigned featureReads = 0;
 unsigned liveSamplers = 0;
+unsigned layoutSets = 0;
+unsigned layoutPushBytes = 0;
 VkSamplerCreateInfo lastSampler{};
 const auto physical = reinterpret_cast<VkPhysicalDevice>(std::uintptr_t{1});
 const auto otherPhysical = reinterpret_cast<VkPhysicalDevice>(std::uintptr_t{2});
 } // namespace
+
+extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreatePipelineLayout(
+    VkDevice, const VkPipelineLayoutCreateInfo* info, const VkAllocationCallbacks*, VkPipelineLayout* out) {
+    layoutSets = info->setLayoutCount;
+    layoutPushBytes = info->pushConstantRangeCount ? info->pPushConstantRanges->size : 0;
+    *out = reinterpret_cast<VkPipelineLayout>(std::uintptr_t{1});
+    return VK_SUCCESS;
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkDestroyPipelineLayout(VkDevice, VkPipelineLayout, const VkAllocationCallbacks*) {}
 
 // Intercept the Vulkan calls at the loader boundary. The physical device
 // supports both features even when the logical device enables neither.
@@ -60,6 +72,12 @@ void createSampler(VulkanRhi& backend, float bias, float anisotropy) {
 
 void disabledFeatures(GpuAllocator& allocator) {
     VulkanRhi backend({}, physical, {}, {}, allocator);
+    backend.destroyPipelineLayout(backend.createPipelineLayout(VK_NULL_HANDLE, nullptr));
+    AZURE_TEST_CHECK(layoutSets == 0 && layoutPushBytes == 0);
+    const PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT, 128};
+    const auto set = reinterpret_cast<VkDescriptorSetLayout>(std::uintptr_t{2});
+    backend.destroyPipelineLayout(backend.createPipelineLayout(set, &push));
+    AZURE_TEST_CHECK(layoutSets == 1 && layoutPushBytes == 128);
     AZURE_TEST_CHECK(!backend.supportsSampleShading());
     AZURE_TEST_CHECK(!backend.supportsExactDepthBias());
     AZURE_TEST_CHECK(!backend.supportsShaderFloatControls2());

@@ -25,10 +25,10 @@ void AzureRenderApp::createEditorViewportResources() {
             renderExtent_.height,
             gpu_.output().format,
             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-        editorViewportImageViews_[index] = createImageView(
+        editorViewportImageViews_[index] = rhi_->createImageView(
             editorViewportImages_[index].image,
             gpu_.output().format,
-            VK_IMAGE_ASPECT_COLOR_BIT);
+            VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
 
     if (editorViewportSampler_ == VK_NULL_HANDLE) {
@@ -57,10 +57,10 @@ void AzureRenderApp::createSceneColorResources() {
             sceneRenderExtent_.height,
             kHdrSceneColorFormat,
             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
-        sceneColorImageViews_[index] = createImageView(
+        sceneColorImageViews_[index] = rhi_->createImageView(
             sceneColorImages_[index].image,
             kHdrSceneColorFormat,
-            VK_IMAGE_ASPECT_COLOR_BIT);
+            VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
 }
 
@@ -77,11 +77,11 @@ void AzureRenderApp::createDepthResources() {
             depthFormat_,
             VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
                 | VK_IMAGE_USAGE_SAMPLED_BIT);
-        depthImageViews_[index] = createImageView(
-            depthImages_[index].image, depthFormat_, VK_IMAGE_ASPECT_DEPTH_BIT);
+        depthImageViews_[index] = rhi_->createImageView(
+            depthImages_[index].image, depthFormat_, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
         if (materialStencil_)
-            depthStencilViews_[index] = createImageView(depthImages_[index].image, depthFormat_,
-                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+            depthStencilViews_[index] = rhi_->createImageView(depthImages_[index].image, depthFormat_,
+                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 1);
     }
 }
 
@@ -97,13 +97,14 @@ void AzureRenderApp::createNormalResources() {
             normalFormat_,
             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT
                 | VK_IMAGE_USAGE_SAMPLED_BIT);
-        normalImageViews_[index] = createImageView(
+        normalImageViews_[index] = rhi_->createImageView(
             normalImages_[index].image,
             normalFormat_,
-            VK_IMAGE_ASPECT_COLOR_BIT);
+            VK_IMAGE_ASPECT_COLOR_BIT, 1);
         displayMaskImages_[index]=gpu_.allocator().createImage2D(sceneRenderExtent_.width,sceneRenderExtent_.height,
             VK_FORMAT_R8_UNORM,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-        displayMaskImageViews_[index]=createImageView(displayMaskImages_[index].image,VK_FORMAT_R8_UNORM,VK_IMAGE_ASPECT_COLOR_BIT);
+        displayMaskImageViews_[index] = rhi_->createImageView(
+            displayMaskImages_[index].image, VK_FORMAT_R8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
     }
 }
 
@@ -115,10 +116,10 @@ void AzureRenderApp::createShadowResources() {
         shadowFormat_,
         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
             | VK_IMAGE_USAGE_SAMPLED_BIT);
-    shadowImageView_ = createImageView(
+    shadowImageView_ = rhi_->createImageView(
         shadowImage_.image,
         shadowFormat_,
-        VK_IMAGE_ASPECT_DEPTH_BIT);
+        VK_IMAGE_ASPECT_DEPTH_BIT, 1);
 
     VkSamplerCreateInfo samplerInfo{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
     samplerInfo.magFilter = VK_FILTER_LINEAR;

@@ -598,17 +598,17 @@ void AzureRenderApp::recordCommandBuffer(
         vkCmdBindPipeline(
             commandBuffer,
             VK_PIPELINE_BIND_POINT_GRAPHICS,
-            innerOutlinePipeline_);
+            displayPipelines_->grade());
         vkCmdBindDescriptorSets(
             commandBuffer,
             VK_PIPELINE_BIND_POINT_GRAPHICS,
-            postProcessPipelineLayout_,
+            displayPipelines_->postLayout(),
             0,
             1,
             &postProcessDescriptorSets_[imageIndex],
             0,
             nullptr);
-        const PostProcessPushConstants postProcessConstants{
+        const azurerender::PostProcessPushConstants postProcessConstants{
             effectiveRenderSettings_.diagnosticView == 2
                 ? 1.0F
                 : (effectiveRenderSettings_.innerOutlineEnabled
@@ -658,7 +658,7 @@ void AzureRenderApp::recordCommandBuffer(
         };
         vkCmdPushConstants(
             commandBuffer,
-            postProcessPipelineLayout_,
+            displayPipelines_->postLayout(),
             VK_SHADER_STAGE_FRAGMENT_BIT,
             0,
             sizeof(postProcessConstants),
@@ -881,8 +881,8 @@ void AzureRenderApp::recordCommandBuffer(
     if (effects.noiseOpacity > 0) {
         const std::array<float, 4> noise{effects.noiseOpacity, seconds, static_cast<float>(renderExtent_.width),
                                          static_cast<float>(renderExtent_.height)};
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, screenNoisePipeline_);
-        vkCmdPushConstants(commandBuffer, postProcessPipelineLayout_, VK_SHADER_STAGE_FRAGMENT_BIT,
+        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, displayPipelines_->noise());
+        vkCmdPushConstants(commandBuffer, displayPipelines_->postLayout(), VK_SHADER_STAGE_FRAGMENT_BIT,
             0, sizeof(noise), noise.data());
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
     }
@@ -891,7 +891,7 @@ void AzureRenderApp::recordCommandBuffer(
         vkCmdBindPipeline(
             commandBuffer,
             VK_PIPELINE_BIND_POINT_GRAPHICS,
-            hudPipeline_);
+            displayPipelines_->hud());
         const VkBuffer hudBuffer = uploadRing_.buffer();
         vkCmdBindVertexBuffers(
             commandBuffer,

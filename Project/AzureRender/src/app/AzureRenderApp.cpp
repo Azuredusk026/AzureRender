@@ -645,7 +645,7 @@ void AzureRenderApp::buildRenderContext(
     context.localReadEnabled=gpu_.info().localReadEnabled;
     bindSceneSamples(context, sceneMultisampling_);
     context.postProcessRenderPass = postProcessRenderPass_;
-    context.postProcessPipelineLayout = postProcessPipelineLayout_;
+    context.postProcessPipelineLayout = displayPipelines_ ? displayPipelines_->postLayout() : VK_NULL_HANDLE;
     context.postProcessDescriptorSetLayout = postProcessDescriptorSetLayout_;
     context.screenAttachmentSampler = screenAttachmentSampler_;
     context.shadowFormat = shadowFormat_;
@@ -1031,7 +1031,7 @@ void AzureRenderApp::cleanup() {
             vkDestroySampler(gpu_.info().device, shadowSampler_, nullptr);
         }
         if (shadowImageView_ != VK_NULL_HANDLE) {
-            vkDestroyImageView(gpu_.info().device, shadowImageView_, nullptr);
+            rhi_->destroyImageView(shadowImageView_);
         }
         gpu_.allocator().destroyImage(shadowImage_);
         const auto cacheUsage=rhi_?rhi_->pipelineCacheUsage():azurerender::rhi::VulkanRhi::CacheUsage{};

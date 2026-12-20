@@ -1,7 +1,6 @@
 #include "app/SceneSamplingSettings.hpp"
 #include "render/SceneRenderExtent.hpp"
 #include "runtime/EngineSettings.hpp"
-#include "rhi/QueueOwnership.hpp"
 #include "AzureRenderApp.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "extensions/ISceneRenderer.hpp"
@@ -12,14 +11,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cstring>
-#include <fstream>
-#include <iostream>
-#include <limits>
-#include <set>
 #include <stdexcept>
 #include <string>
-#include <vector>
 
 using namespace azurerender::internal;
 
@@ -168,7 +161,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
                                    auto& views,
                                    auto& images) {
         for (const auto view : views) {
-            vkDestroyImageView(gpu_.info().device, view, nullptr);
+            if (view) rhi_->destroyImageView(view);
         }
         for (auto& image : images) {
             gpu_.allocator().destroyImage(image);
@@ -182,7 +175,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
     destroyImages(
         sceneColorImageViews_,
         sceneColorImages_);
-    for (const auto view : depthStencilViews_) if (view) vkDestroyImageView(gpu_.info().device, view, nullptr);
+    for (const auto view : depthStencilViews_) if (view) rhi_->destroyImageView(view);
     depthStencilViews_.clear();
     destroyImages(depthImageViews_, depthImages_);
     destroyImages(normalImageViews_, normalImages_);
@@ -196,38 +189,13 @@ void AzureRenderApp::cleanupEditorViewportResources(
 
 void AzureRenderApp::cleanupSwapchain() {
     screenBlackout_.reset();
+    displayPipelines_.reset();
     cleanupEditorViewportResources(true);
     for (const auto framebuffer : editorUiFramebuffers_) {
         vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
     }
     editorUiFramebuffers_.clear();
 
-    if (innerOutlinePipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(gpu_.info().device, innerOutlinePipeline_, nullptr);
-        innerOutlinePipeline_ = VK_NULL_HANDLE;
-    }
-    if (hudPipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(gpu_.info().device, hudPipeline_, nullptr);
-        hudPipeline_ = VK_NULL_HANDLE;
-    }
-    if (screenNoisePipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(gpu_.info().device, screenNoisePipeline_, nullptr);
-        screenNoisePipeline_ = VK_NULL_HANDLE;
-    }
-    if (postProcessPipelineLayout_ != VK_NULL_HANDLE) {
-        vkDestroyPipelineLayout(
-            gpu_.info().device,
-            postProcessPipelineLayout_,
-            nullptr);
-        postProcessPipelineLayout_ = VK_NULL_HANDLE;
-    }
-    if (hudPipelineLayout_ != VK_NULL_HANDLE) {
-        vkDestroyPipelineLayout(
-            gpu_.info().device,
-            hudPipelineLayout_,
-            nullptr);
-        hudPipelineLayout_ = VK_NULL_HANDLE;
-    }
     if (renderPass_ != VK_NULL_HANDLE) {
         vkDestroyRenderPass(gpu_.info().device, renderPass_, nullptr);
         renderPass_ = VK_NULL_HANDLE;
@@ -266,330 +234,6 @@ VkFormat AzureRenderApp::findDepthFormat(bool stencil) const {
     }
     throw std::runtime_error(stencil ? "No supported material stencil target format was found"
                                      : "No supported depth buffer format was found");
-}
-
-void AzureRenderApp::copyBuffer(
-    const VkBuffer source,
-    const VkBuffer destination,
-    const VkDeviceSize size) const {
-    VkCommandBufferAllocateInfo allocateInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = frameExecution_.commandPool();
-    allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocateInfo.commandBufferCount = 1;
-
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    vkCheck(
-        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
-        "vkAllocateCommandBuffers(copy)");
-    VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), "vkBeginCommandBuffer(copy)");
-
-    const VkBufferCopy region{0, 0, size};
-    vkCmdCopyBuffer(commandBuffer, source, destination, 1, &region);
-    vkCheck(vkEndCommandBuffer(commandBuffer), "vkEndCommandBuffer(copy)");
-
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE), "vkQueueSubmit(copy)");
-    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(copy)");
-    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
-}
-
-void AzureRenderApp::transitionImageLayout(
-    const VkImage image,
-    const VkImageLayout oldLayout,
-    const VkImageLayout newLayout,
-    const std::uint32_t mipLevels) const {
-    VkCommandBufferAllocateInfo allocateInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = frameExecution_.commandPool();
-    allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocateInfo.commandBufferCount = 1;
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    vkCheck(
-        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
-        "vkAllocateCommandBuffers(image transition)");
-
-    VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkCheck(
-        vkBeginCommandBuffer(commandBuffer, &beginInfo),
-        "vkBeginCommandBuffer(image transition)");
-
-    VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
-    barrier.oldLayout = oldLayout;
-    barrier.newLayout = newLayout;
-    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = image;
-    barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    barrier.subresourceRange.levelCount = mipLevels;
-    barrier.subresourceRange.layerCount = 1;
-
-    VkPipelineStageFlags sourceStage = 0;
-    VkPipelineStageFlags destinationStage = 0;
-    if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED
-        && newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-    } else if (
-        oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
-        && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-        destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    } else {
-        throw std::runtime_error("Unsupported image layout transition");
-    }
-
-    vkCmdPipelineBarrier(
-        commandBuffer,
-        sourceStage,
-        destinationStage,
-        0,
-        0,
-        nullptr,
-        0,
-        nullptr,
-        1,
-        &barrier);
-    vkCheck(
-        vkEndCommandBuffer(commandBuffer),
-        "vkEndCommandBuffer(image transition)");
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(
-        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
-        "vkQueueSubmit(image transition)");
-    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(image transition)");
-    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
-}
-
-void AzureRenderApp::generateMipmaps(
-    const VkImage image,
-    const VkFormat format,
-    const std::uint32_t width,
-    const std::uint32_t height,
-    const std::uint32_t mipLevels) const {
-    VkFormatProperties formatProperties{};
-    vkGetPhysicalDeviceFormatProperties(gpu_.info().physicalDevice, format, &formatProperties);
-    if (!(formatProperties.optimalTilingFeatures
-          & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)) {
-        throw std::runtime_error(
-            "Texture image format does not support linear blitting");
-    }
-
-    VkCommandBufferAllocateInfo allocateInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = frameExecution_.commandPool();
-    allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocateInfo.commandBufferCount = 1;
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    vkCheck(
-        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
-        "vkAllocateCommandBuffers(mipmap)");
-    VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkCheck(
-        vkBeginCommandBuffer(commandBuffer, &beginInfo),
-        "vkBeginCommandBuffer(mipmap)");
-
-    std::int32_t mipWidth = static_cast<std::int32_t>(width);
-    std::int32_t mipHeight = static_cast<std::int32_t>(height);
-    for (std::uint32_t level = 1; level < mipLevels; ++level) {
-        VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.image = image;
-        barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        barrier.subresourceRange.baseMipLevel = level - 1;
-        barrier.subresourceRange.levelCount = 1;
-        barrier.subresourceRange.layerCount = 1;
-        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-        vkCmdPipelineBarrier(
-            commandBuffer,
-            VK_PIPELINE_STAGE_TRANSFER_BIT,
-            VK_PIPELINE_STAGE_TRANSFER_BIT,
-            0,
-            0,
-            nullptr,
-            0,
-            nullptr,
-            1,
-            &barrier);
-
-        VkImageBlit blit{};
-        blit.srcOffsets[0] = {0, 0, 0};
-        blit.srcOffsets[1] = {mipWidth, mipHeight, 1};
-        blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.srcSubresource.mipLevel = level - 1;
-        blit.srcSubresource.baseArrayLayer = 0;
-        blit.srcSubresource.layerCount = 1;
-        blit.dstOffsets[0] = {0, 0, 0};
-        blit.dstOffsets[1] = {
-            mipWidth > 1 ? mipWidth / 2 : 1,
-            mipHeight > 1 ? mipHeight / 2 : 1,
-            1};
-        blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        blit.dstSubresource.mipLevel = level;
-        blit.dstSubresource.baseArrayLayer = 0;
-        blit.dstSubresource.layerCount = 1;
-        vkCmdBlitImage(
-            commandBuffer,
-            image,
-            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            image,
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            1,
-            &blit,
-            VK_FILTER_LINEAR);
-
-        barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        vkCmdPipelineBarrier(
-            commandBuffer,
-            VK_PIPELINE_STAGE_TRANSFER_BIT,
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-            0,
-            0,
-            nullptr,
-            0,
-            nullptr,
-            1,
-            &barrier);
-        if (mipWidth > 1) {
-            mipWidth /= 2;
-        }
-        if (mipHeight > 1) {
-            mipHeight /= 2;
-        }
-    }
-
-    VkImageMemoryBarrier lastBarrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
-    lastBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    lastBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    lastBarrier.image = image;
-    lastBarrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    lastBarrier.subresourceRange.baseMipLevel = mipLevels - 1;
-    lastBarrier.subresourceRange.levelCount = 1;
-    lastBarrier.subresourceRange.layerCount = 1;
-    lastBarrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    lastBarrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    lastBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    lastBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(
-        commandBuffer,
-        VK_PIPELINE_STAGE_TRANSFER_BIT,
-        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-        0,
-        0,
-        nullptr,
-        0,
-        nullptr,
-        1,
-        &lastBarrier);
-
-    vkCheck(vkEndCommandBuffer(commandBuffer), "vkEndCommandBuffer(mipmap)");
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(
-        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
-        "vkQueueSubmit(mipmap)");
-    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(mipmap)");
-    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
-}
-
-void AzureRenderApp::copyBufferToImage(
-    const VkBuffer source,
-    const VkImage destination,
-    const std::uint32_t width,
-    const std::uint32_t height) const {
-    VkCommandBufferAllocateInfo allocateInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = frameExecution_.commandPool();
-    allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocateInfo.commandBufferCount = 1;
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    vkCheck(
-        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
-        "vkAllocateCommandBuffers(image copy)");
-
-    VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), "vkBeginCommandBuffer(image copy)");
-    VkBufferImageCopy region{};
-    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.imageSubresource.layerCount = 1;
-    region.imageExtent = {width, height, 1};
-    vkCmdCopyBufferToImage(
-        commandBuffer,
-        source,
-        destination,
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        1,
-        &region);
-    vkCheck(vkEndCommandBuffer(commandBuffer), "vkEndCommandBuffer(image copy)");
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(
-        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
-        "vkQueueSubmit(image copy)");
-    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(image copy)");
-    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
-}
-
-VkImageView AzureRenderApp::createImageView(
-    const VkImage image,
-    const VkFormat format,
-    const VkImageAspectFlags aspect,
-    const std::uint32_t mipLevels) const {
-    VkImageViewCreateInfo createInfo{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-    createInfo.image = image;
-    createInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    createInfo.format = format;
-    createInfo.subresourceRange.aspectMask = aspect;
-    createInfo.subresourceRange.levelCount = std::max(mipLevels, 1U);
-    createInfo.subresourceRange.layerCount = 1;
-
-    VkImageView imageView = VK_NULL_HANDLE;
-    vkCheck(vkCreateImageView(gpu_.info().device, &createInfo, nullptr, &imageView), "vkCreateImageView");
-    return imageView;
-}
-
-std::vector<char> AzureRenderApp::readBinaryFile(const std::string& path) {
-    std::ifstream file(std::filesystem::u8path(path), std::ios::ate | std::ios::binary);
-    if (!file) {
-        throw std::runtime_error("Unable to open shader: " + path);
-    }
-    const auto fileSize = static_cast<std::size_t>(file.tellg());
-    std::vector<char> buffer(fileSize);
-    file.seekg(0);
-    file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-    return buffer;
-}
-
-VkShaderModule AzureRenderApp::createShaderModule(const std::vector<char>& code) const {
-    VkShaderModuleCreateInfo createInfo{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
-    createInfo.codeSize = code.size();
-    createInfo.pCode = reinterpret_cast<const std::uint32_t*>(code.data());
-    VkShaderModule shaderModule = VK_NULL_HANDLE;
-    vkCheck(
-        vkCreateShaderModule(gpu_.info().device, &createInfo, nullptr, &shaderModule),
-        "vkCreateShaderModule");
-    return shaderModule;
 }
 
 void AzureRenderApp::framebufferResizeCallback(GLFWwindow* window, int, int) {
