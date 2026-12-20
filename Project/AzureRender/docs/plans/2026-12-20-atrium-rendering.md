@@ -138,3 +138,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [植株与发光环定位](../acceptance/nr/atrium-motion-and-lighting.md#植株与发光环定位)已核对两套发光输入。
 调度 10488 和 10511 的全图 SSIM 为 0.947558，交互通过。
+
+[上身转向与回正](../acceptance/nr/atrium-motion-and-lighting.md#上身转向与回正)通过 780 帧和 15 条弹簧链验证。
+下身十个关节与关闭转向层时逐帧一致。

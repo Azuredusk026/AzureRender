@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "input": {
+    "prior": "c7f68749ee73332e6415993a7bf80b81c31205b7235a149f0b2fea36ebf96820",
+    "output": "39d6e0ebe092faed0e215f4f71d8a9a3235984f2ebbf4e44f9bb043952ee7cd5",
+    "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+    "oldScript": "cf6083d219cacbc40a6ce879bd89846a3728724cd91729efb7a29c8e5bc88621"
+  },
+  "profile": {
+    "frames": 780,
+    "unchangedLowerJoints": 10,
+    "activeSamples": 99,
+    "headYaw": [
+      -15.07881635808458,
+      15.105706418646095
+    ],
+    "upperSpineYaw": [
+      -2.530254563485525,
+      2.4871104416359837
+    ],
+    "recovery": {
+      "6": {
+        "count": 8,
+        "maxYaw": 7.1276507214168
+      },
+      "12": {
+        "count": 8,
+        "maxYaw": 1.1563352737906563
+      },
+      "21": {
+        "count": 7,
+        "maxYaw": 0.14608328418465355
+      }
+    },
+    "changedSprings": [
+      "coat_tail_left",
+      "coat_tail_right",
+      "dress_back",
+      "dress_back_left",
+      "dress_back_right",
+      "dress_front",
+      "dress_side_left",
+      "dress_side_right",
+      "hair_back",
+      "hair_side_back_left",
+      "hair_side_back_right",
+      "hair_side_left",
+      "hair_side_right",
+      "mantle_left",
+      "mantle_right"
+    ],
+    "springBounds": [
+      {
+        "lengthError": 1.2367963790893555e-06,
+        "clearance": -1.0360032320022583e-05,
+        "displacement": 0.3886640965938568
+      },
+      {
+        "lengthError": 1.2367963790893555e-06,
+        "clearance": -1.0091811418533325e-05,
+        "displacement": 0.3886640965938568
+      }
+    ]
+  },
+  "incomplete": [
+    {
+      "name": "perfFinalTurnBaseGaitRiseFastSharedCapCached01",
+      "dispatch": 10434,
+      "seconds": 125.219,
+      "reason": "duration-bound",
+      "traceFrames": 505,
+      "log": "787fedc4b2b653063154b18adc0ddb3a64e5ec1db8b082b7d0a91710688ec265",
+      "inputs": "9896fb8c3cee459e58cbcc8b0a1068701feaa91718d02a9674cd04bbc1a6c8ff"
+    },
+    {
+      "name": "perfFinalTurnGaitRiseFastSharedCapCached01",
+      "dispatch": 10481,
+      "seconds": 118.344,
+      "reason": "duration-bound",
+      "traceFrames": 190,
+      "log": "d88a5941cd72c4fa150421ba706cf3e68a5e545d2fcba30e48c0769ea414028b",
+      "inputs": "c4535169274ba01fd495cee165dc52cfbdc3690f4a8eaf910f17504593c628ed"
+    }
+  ],
+  "trace": [
+    {
+      "name": "perfFinalTurnBaseGaitRiseFastSharedCapCached02",
+      "dispatch": 10485,
+      "seconds": 103.344,
+      "trial": {
+        "pack": "rise",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+        "graph": "e96fa6693a2ef22807a4281b8b7ff3f1626b33207a83d0f105f7116e48c00481",
+        "build": "a2a5c663f3de35b619ee1a3faa9ac266e6cd7816aa8d4422b9d3010cd896e879",
+        "exe": "bdd24e40fdb0900821287c0ef48cbc65b8756190622c6463698b6fded796dcdb",
+        "source": "focus-rim",
+        "overlay": "turn-light-high",
+        "signature": "77ce6f4a2c842104c57d0daba6c925fbd5731a8b7b7a4548a660c67c3655a212",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c",
+      "gpuP95": 11.161024,
+      "cpuP95": 8.736400000000012,
+      "passed": false,
+      "files": {
+        "runtime.json": "b9cef63e68cf87c30f132e6ea4b44df257eac677f08215022163bdd477707784",
+        "timing.csv": "3318fed9d8c5c32bd886da260d1382a5118216a509a16325c73bd35c9fdca648",
+        "timing.json": "d40213c18f6630bdcb30baa40664b17f261b84971ceb4ee213b495ea48c250ec",
+        "cmd.json": "c252f523b6984098849ca70cf11fda3c0d6bc5d01c3c3ea6044eec5e5a62e3c9"
+      },
+      "log": "fddbaeab1a6d8f9e1e70a724f2dab22c6472f6078efe77ecb3db97a53bcdef7d",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627,
+      "poseFrames": "5b992700c7e7c1ccb9358d87612e84e5f1a5731929fe2e20d91b55d44509a5a5",
+      "jointMeasures": {
+        "left": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 295,
+          "kneeDeltaMaxDeg": 11.434825871796523,
+          "peakFrame": 125,
+          "kneeDeltaP95Deg": 7.152308808949843,
+          "minimumFlexionDeg": 4.75143719874983,
+          "correctionP95Mm": 33.46953613486811,
+          "correctionMaxMm": 102.04982743279363,
+          "slipP95Mm": 0.015509842694747021,
+          "slipMaxMm": 0.0546780525626317,
+          "soleDisagreementMaxMm": 0.0004898891025683574,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        },
+        "right": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 261,
+          "kneeDeltaMaxDeg": 10.790785023750184,
+          "peakFrame": 599,
+          "kneeDeltaP95Deg": 7.331364489474518,
+          "minimumFlexionDeg": 6.231546312862789,
+          "correctionP95Mm": 51.44467428004785,
+          "correctionMaxMm": 103.16526342269782,
+          "slipP95Mm": 0.02575088885949803,
+          "slipMaxMm": 0.05344702496043938,
+          "soleDisagreementMaxMm": 0.00048359072093084307,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        }
+      }
+    },
+    {
+      "name": "perfFinalTurnGaitRiseFastSharedCapCached02",
+      "dispatch": 10503,
+      "seconds": 129.672,
+      "trial": {
+        "pack": "rise",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "a2a5c663f3de35b619ee1a3faa9ac266e6cd7816aa8d4422b9d3010cd896e879",
+        "exe": "bdd24e40fdb0900821287c0ef48cbc65b8756190622c6463698b6fded796dcdb",
+        "source": "focus-rim",
+        "overlay": "turn-light-high",
+        "signature": "77ce6f4a2c842104c57d0daba6c925fbd5731a8b7b7a4548a660c67c3655a212",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.164832,
+      "cpuP95": 6.60239999999998,
+      "passed": true,
+      "files": {
+        "runtime.json": "ecab64ef885d35138d947ff675c9c40bd1c241faa013fe6ba5ed13d12a199454",
+        "timing.csv": "ad0075f3e0ecbf0c00bb9bc7db8022f9cf0518a9c109c6223545bc980537a0b0",
+        "timing.json": "c94607d784d178938b71533e18e0961c4de565ed09b99b526ff314715546dc17",
+        "cmd.json": "41b18c41f18755843c55fb193fbe3827a0f864856bed1c51e9bc230dbc61a777"
+      },
+      "log": "8f4ea41a52e1c5d0639c2664f0fbe6196adfb4e95a7df8073b24d6a90b135058",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627,
+      "poseFrames": "ccb44d750fe7da3616ca08dc81ca207d281d13981c1592d7cfc8331f8d64df9c",
+      "jointMeasures": {
+        "left": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 295,
+          "kneeDeltaMaxDeg": 11.434825871796523,
+          "peakFrame": 125,
+          "kneeDeltaP95Deg": 7.152308808949843,
+          "minimumFlexionDeg": 4.75143719874983,
+          "correctionP95Mm": 33.46953613486811,
+          "correctionMaxMm": 102.04982743279363,
+          "slipP95Mm": 0.015509842694747021,
+          "slipMaxMm": 0.0546780525626317,
+          "soleDisagreementMaxMm": 0.0004898891025683574,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        },
+        "right": {
+          "frames": 780,
+          "comparable": 778,
+          "stancePairs": 261,
+          "kneeDeltaMaxDeg": 10.790785023750184,
+          "peakFrame": 599,
+          "kneeDeltaP95Deg": 7.331364489474518,
+          "minimumFlexionDeg": 6.231546312862789,
+          "correctionP95Mm": 51.44467428004785,
+          "correctionMaxMm": 103.16526342269782,
+          "slipP95Mm": 0.02575088885949803,
+          "slipMaxMm": 0.05344702496043938,
+          "soleDisagreementMaxMm": 0.00048359072093084307,
+          "rotationDisagreementMaxDeg": 3.4150945850063755e-06
+        }
+      }
+    }
+  ],
+  "play": [
+    {
+      "name": "perfFinalTurnRiseFastSharedCapCached01",
+      "dispatch": 10527,
+      "seconds": 104.156,
+      "trial": {
+        "pack": "rise",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "a2a5c663f3de35b619ee1a3faa9ac266e6cd7816aa8d4422b9d3010cd896e879",
+        "exe": "bdd24e40fdb0900821287c0ef48cbc65b8756190622c6463698b6fded796dcdb",
+        "source": "focus-rim",
+        "overlay": "turn-light-high",
+        "signature": "77ce6f4a2c842104c57d0daba6c925fbd5731a8b7b7a4548a660c67c3655a212",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.186528,
+      "cpuP95": 6.282600000000007,
+      "passed": true,
+      "files": {
+        "runtime.json": "1eb14c37d7f3df1d5788d9b715f3e83c8342041e151fa304fc81d1beeaacb3ea",
+        "timing.csv": "7df2853dad5418b650925523db79be7ccb295304489c2f50abd782b1776c4aee",
+        "timing.json": "97d3e26ea4e47650a264c889db296212d940d120ceadad9cdeae369fad573802",
+        "cmd.json": "c6f8d77cbadcab1eaf81c483c21212048a0546134b22c93b83c93c753ba24d75"
+      },
+      "log": "8ac64d850c362cc53c6325931b9b961a85b1b339ae4fb296918391b4d10f9ac8",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627
+    },
+    {
+      "name": "perfFinalTurnBaseMaskRiseFastSharedCapCached01",
+      "dispatch": 10507,
+      "seconds": 113.875,
+      "trial": {
+        "pack": "mask",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+        "graph": "e96fa6693a2ef22807a4281b8b7ff3f1626b33207a83d0f105f7116e48c00481",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "focus-rim",
+        "overlay": "turn-light-high",
+        "signature": "77ce6f4a2c842104c57d0daba6c925fbd5731a8b7b7a4548a660c67c3655a212",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c",
+      "gpuP95": 11.150432,
+      "cpuP95": 6.243099999999978,
+      "passed": true,
+      "files": {
+        "runtime.json": "ebc1a838c821c4a3fd10dacdb4a3cbdc522edde0d7faeee3992a0401fb0a5c0b",
+        "timing.csv": "a7a9a0bb5792075427fb1b5fb0a3ea040bda36d7c3cea37ce4ea777caf24dad6",
+        "timing.json": "f038ae46d8c3f5d7345f617d85e556276bca40fbc225d73c82c3cfe493f2d38c",
+        "cmd.json": "45afbcc7eefb5d00b730fddc194f24105ab9f5bf594ab8e65c9ca080caa200b0"
+      },
+      "log": "0494ce9d49c51de7670e45a22ae851e5a4cf823a5c827da61158563b7280f0a8",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627
+    },
+    {
+      "name": "perfFinalTurnMaskRiseFastSharedCapCached01",
+      "dispatch": 10529,
+      "seconds": 105.469,
+      "trial": {
+        "pack": "mask",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "focus-rim",
+        "overlay": "turn-light-high",
+        "signature": "77ce6f4a2c842104c57d0daba6c925fbd5731a8b7b7a4548a660c67c3655a212",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.16256,
+      "cpuP95": 6.301899999999938,
+      "passed": true,
+      "files": {
+        "runtime.json": "1344a45de7f86690ce610f767afdd1d871b2f1e33a1cdbfd247d7d610cc1f74f",
+        "timing.csv": "92f1c454db6afe8f99bec9c525bc3ed0865bb4826c76bcef537c4bbb5b0c734e",
+        "timing.json": "7c46bb1d71086462a98ea47fccab6a22f921869e75390e0ced3bc9d3f5a58a1c",
+        "cmd.json": "9a63f1a3eb0f50282d00cb5ae208f89baaa0f44b0af6ce3bfee0aba1f171ac92"
+      },
+      "log": "d6f8532dbe94cdf56079f1d90c1192ef5b9990bacc1ef08399d82a917ef442d7",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627
+    }
+  ],
+  "clip": 6,
+  "mask": [
+    269,
+    224,
+    223,
+    132,
+    131
+  ],
+  "layers": [
+    10,
+    11
+  ],
+  "before": "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c",
+  "after": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5"
+}
