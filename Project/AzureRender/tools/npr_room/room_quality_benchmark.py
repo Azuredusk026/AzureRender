@@ -12,6 +12,35 @@ from .room_graphics_restart import strict_json
 from .room_parity_audit import checked, require
 
 
+HOST_TOOLS = ("ctest.exe", "cl.exe", "link.exe", "ninja.exe", "msbuild.exe", "glslc.exe", "dxc.exe")
+HOST_INTERVAL_MS = 100
+
+
+def monitored_process(executable):
+    """Sample editor, player, native test and build processes without collecting other names."""
+    name = executable.casefold()
+    return name in HOST_TOOLS or (name.startswith("azure") and name.endswith(".exe"))
+
+
+def host_policy():
+    return {"version": 1, "prefix": "azure", "executables": list(HOST_TOOLS), "intervalMs": HOST_INTERVAL_MS}
+
+
+def verify_host_sampling(processes, elapsed):
+    policy = processes.get("policy")
+    require(type(policy) is dict and policy == host_policy()
+            and type(policy["version"]) is int and type(policy["intervalMs"]) is int,
+            "Incomplete host sampling policy")
+    rows = processes["watch"]
+    # Allow scheduler jitter up to five scheduled polls at either end and between samples.
+    limit = 5 * HOST_INTERVAL_MS / 1000
+    points = [0., *(stamp for stamp, _ in rows), elapsed]
+    longest = max(b - a for a, b in zip(points, points[1:]))
+    require(longest <= limit and len(rows) >= 2 and all(ids for _, ids in rows[:-1]),
+            "Incomplete host sampling window")
+    return {"hostPolicy": policy, "maxGapSeconds": longest}
+
+
 def distribution(values):
     require(values and all(type(v) in (float, int) and math.isfinite(v) and v >= 0 for v in values),
             "Invalid measurement")
@@ -94,8 +123,9 @@ def measure(timing, runtime, gpu_rows, passes, discard):
                 milliseconds=measured)
 
 
-def read_trial(folder, discard=90, *, lighting=False):
+def read_trial(folder, discard=90, *, lighting=False, strict_host=False):
     """Read immutable evidence. Accept uncapped, non-capture runs only."""
+    require(not strict_host or lighting, "Strict host sampling requires a shared-lighting trial")
     folder = Path(folder)
     summary = strict_json((folder / "summary.json").read_bytes())
     for name, filename in (("launch", "launch.json"), ("runtime", "runtime.json"), ("timing", "timing.json"),
@@ -135,7 +165,7 @@ def read_trial(folder, discard=90, *, lighting=False):
                 "Conflicting lighting evidence")
         trial["processSampling"] = lighting_isolation(
             trial, launch, strict_json((folder / "processes.json").read_bytes()),
-            strict_json((folder / "cache-check.json").read_bytes()))
+            strict_json((folder / "cache-check.json").read_bytes()), strict_host=strict_host)
     verify_profile(trial, cmd, launch, strict_json((folder / "engine-settings.json").read_bytes()),
                    shared=trial.get("shared", False))
     markers = re.findall(rb"Pipeline cache saved: [^\r\n]*?requests=(\d+), hits=(\d+), feedback=(\d+)", raw)
@@ -188,7 +218,7 @@ def lighting_record(quality, log, samples):
     return dict(shared=enabled, cacheProfile=profile, indexed=bool(indexed))
 
 
-def lighting_isolation(trial, launch, processes, snapshots):
+def lighting_isolation(trial, launch, processes, snapshots, *, strict_host=False):
     """Check telemetry from the trial, including the exact device cache used for lighting."""
     pid, rows = processes.get("pid"), processes.get("watch")
     elapsed = launch.get("elapsed")
@@ -214,13 +244,18 @@ def lighting_isolation(trial, launch, processes, snapshots):
         require(len(matches) == 1 and type(matches[0]) is list and len(matches[0]) == 3
                 and type(matches[0][0]) is str and re.fullmatch(r"[0-9a-f]{64}", matches[0][0])
                 and all(type(v) is int and v > 0 for v in matches[0][1:]), "Invalid or ambiguous local cache")
-    return dict(samples=len(rows), observed=observed)
+    result = dict(samples=len(rows), observed=observed)
+    if strict_host or "policy" in processes:
+        result.update(verify_host_sampling(processes, elapsed))
+    return result
 
 
 def compare_lighting(trials):
     """Pair default and shared lighting at each fixed sample count, preserving individual timings."""
     require(len(trials) >= 2 and len({t["timingHash"] for t in trials}) == len(trials),
             "Missing or repeated lighting trials")
+    policies = [t.get("processSampling", {}).get("hostPolicy") for t in trials]
+    require(all(item == policies[0] for item in policies), "Cannot mix host sampling policies")
     for key in ("frameCount", "discard", "gpu", "driver", "resolution", "shadow", "renderPath", "identities",
                 "slot", "indexed", "singlePassOpaque"):
         require(all(t[key] == trials[0][key] for t in trials), "Unequal lighting trial field: " + key)
@@ -275,8 +310,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--discard", type=int, default=90)
     parser.add_argument("--lighting", action="store_true", help="Pair MSAA lighting policies at 2x or 4x")
+    parser.add_argument("--strict-host", action="store_true", help="Require native GPU test, CTest and build monitoring with --lighting")
     parser.add_argument("trials", type=Path, nargs="+")
     options = parser.parse_args()
     run = compare_lighting if options.lighting else compare
-    print(json.dumps(run([read_trial(p, options.discard, lighting=options.lighting) for p in options.trials]),
+    print(json.dumps(run([read_trial(p, options.discard, lighting=options.lighting, strict_host=options.strict_host) for p in options.trials]),
                      indent=2, allow_nan=False))

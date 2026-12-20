@@ -4,7 +4,7 @@ from copy import deepcopy
 import unittest
 
 from .room_quality_benchmark import (compare, compare_lighting, distribution, lighting_isolation,
-                                     lighting_record, measure, verify_profile)
+                                     host_policy, lighting_record, measure, monitored_process, verify_profile)
 
 
 def data(samples):
@@ -175,6 +175,33 @@ class BenchmarkTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lighting_isolation(group, launch, watch, changes)
 
+    def test_extended_host_monitor(self):
+        for name in ("AzureRender.exe", "AzurePlayer.EXE", "AzureComputeTests.exe",
+                     "AzureMaterialViewDeterminismGpuTests.exe", "ctest.exe", "CL.exe",
+                     "ninja.exe", "msbuild.exe", "link.exe", "glslc.exe", "dxc.exe"):
+            self.assertTrue(monitored_process(name))
+        for name in ("nvidia-smi.exe", "python.exe", "AzureRender.log", "myctest.exe"):
+            self.assertFalse(monitored_process(name))
+        slot = {"device-0000000000000025.azpc": ["0" * 64, 100, 938]}
+        launch = dict(elapsed=1., sharedCacheUnchanged=True, cacheBefore=slot, cacheAfter=slot)
+        source = dict(pid=4, policy=host_policy(), watch=[[.1, [4]], [.4, [4]], [.7, [4]], [.9, []]])
+
+        def read(evidence):
+            return lighting_isolation(dict(cacheProfile=37), launch, evidence, dict(before={}, after={}),
+                                      strict_host=True)
+        self.assertAlmostEqual(read(source)["maxGapSeconds"], .3)
+        for row in (dict(pid=4, watch=source["watch"]), dict(source, policy=None),
+                    dict(source, policy=dict(host_policy(), version=True)),
+                    dict(source, policy=dict(host_policy(), executables=["ctest.exe"])),
+                    dict(source, policy=dict(host_policy(), intervalMs=100.)),
+                    dict(source, watch=[[.2, [4]], [.4, []], [.9, [4]]]),
+                    dict(source, watch=[[.2, [4]], [.4, [4]]]),
+                    dict(source, watch=[[.6, [4]], [.7, [4]]]),
+                    dict(source, watch=[[.1, [4]], [.8, [4]]]),
+                    dict(source, watch=[[.1, [4]], [.3, [4, 7]], [.6, [4]]])):
+            with self.assertRaises(ValueError):
+                read(row)
+
     def test_matched_shared_lighting_and_rejected_drift(self):
         trials = [dict(measure(*data(n), 1), driver="x", identities={"player": "host"}, slot="same",
                        indexed=True, timingHash=str((n, v)), cacheProfile=300+int(v), shared=v)
@@ -182,6 +209,10 @@ class BenchmarkTests(unittest.TestCase):
         result = compare_lighting(trials)
         self.assertEqual(result["samples"]["4"]["multisampleBytes"], 320)
         self.assertEqual(result["samples"]["2"]["relativeGpuReduction"], 0.)
+        mixed = deepcopy(trials)
+        mixed[0]["processSampling"] = dict(hostPolicy=host_policy())
+        with self.assertRaises(ValueError):
+            compare_lighting(mixed)
         for broken in (trials[:-1], trials+trials, trials[:1], [dict(t, cacheProfile=23) for t in trials]):
             with self.assertRaises(ValueError):
                 compare_lighting(broken)
