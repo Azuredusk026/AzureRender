@@ -94,7 +94,7 @@ def measure(timing, runtime, gpu_rows, passes, discard):
                 milliseconds=measured)
 
 
-def read_trial(folder, discard=90):
+def read_trial(folder, discard=90, *, lighting=False):
     """Read immutable evidence. Accept uncapped, non-capture runs only."""
     folder = Path(folder)
     summary = strict_json((folder / "summary.json").read_bytes())
@@ -126,7 +126,18 @@ def read_trial(folder, discard=90):
     passes = [strict_json(line) for line in (folder / "timing.passes.jsonl").read_bytes().splitlines()]
     with (folder / "timing.csv").open(encoding="utf8", newline="") as stream:
         trial = measure(timing, runtime, list(csv.DictReader(stream)), passes, discard)
-    verify_profile(trial, cmd, launch, strict_json((folder / "engine-settings.json").read_bytes()))
+    if lighting:
+        trial.update(lighting_record(runtime["renderQuality"], raw, trial["samples"]))
+        require(launch.get("policy") == ("pixel" if trial["shared"] else "baseline")
+                and launch.get("label") == folder.name and summary.get("render") == runtime["renderQuality"]
+                and summary.get("shadow") == runtime["mainLightShadow"] and summary.get("upscale") == runtime["sceneUpscaling"]
+                and summary.get("snapshotBytes") == timing["snapshotMultisampleAllocatedBytes"],
+                "Conflicting lighting evidence")
+        trial["processSampling"] = lighting_isolation(
+            trial, launch, strict_json((folder / "processes.json").read_bytes()),
+            strict_json((folder / "cache-check.json").read_bytes()))
+    verify_profile(trial, cmd, launch, strict_json((folder / "engine-settings.json").read_bytes()),
+                   shared=trial.get("shared", False))
     markers = re.findall(rb"Pipeline cache saved: [^\r\n]*?requests=(\d+), hits=(\d+), feedback=(\d+)", raw)
     require(b"Pipeline cache loaded:" in raw and len(markers) == 1, "Missing pipeline cache telemetry")
     requested, hit, feedback = map(int, markers[0])
@@ -141,17 +152,102 @@ def read_trial(folder, discard=90):
     return trial
 
 
-def verify_profile(trial, cmd, launch, settings):
+def verify_profile(trial, cmd, launch, settings, *, shared=False):
     expected = {1: ["render.antiAliasing=0"], 2: ["render.msaaSamples=2"], 4: []}[trial["samples"]]
     require(launch["profile"] == "2-100" and launch["overrides"] == expected
             and settings == {"schemaVersion": 1, "values": {"render.qualityTier": 2}}
             and trial["shadow"] == dict(activeCascades=4, atlasSize=4096, configuredCascades=4, enabled=True,
                                          quality=2, storageSize=4096, tileSize=2048), "Unexpected quality profile")
+    if shared:
+        require(trial["samples"] in (2, 4), "Shared lighting requires MSAA")
+        expected = ["render.msaaSharedLighting=true", *expected]
     require([arg for prev, arg in zip(cmd, cmd[1:]) if prev == "--set"] == ["runtime.maxFrameRate=0", *expected]
             and cmd.count("--set") == 1 + len(expected)
             and cmd.count("--capture-fps") == 1 and any(a == "--capture-fps" and b == "60" for a, b in zip(cmd, cmd[1:]))
             and not any(x in cmd for x in ("--capture-dir", "--capture-frames", "--screenshot")),
             "Unexpected command overrides, time step or readback")
+
+
+def lighting_record(quality, log, samples):
+    """Match the requested mode to the report, cache group and actual pipeline creation."""
+    flags = quality.get("sharedLighting")
+    require(type(flags) is dict and type(flags.get("requested")) is bool and samples in (2, 4),
+            "Expected an explicit MSAA lighting report")
+    enabled = flags["requested"]
+    require(flags.get("available") is True and flags.get("eligible") is enabled
+            and flags.get("reason") == ("" if enabled else "disabled")
+            and quality.get("settings", {}).get("render.msaaSharedLighting", {}).get("value") is enabled,
+            "Lighting setting or eligibility mismatch")
+    ready = re.findall(rb"MSAA shared lighting pipelines ready: samples=(\d+)", log)
+    require({int(v) for v in ready} == ({samples} if enabled else set()), "Lighting pipeline mismatch")
+    cache = re.findall(rb"Pipeline cache loaded: bytes=(\d+), state=loaded, profile=(\d+), indexed=([01]), "
+                       rb"multisampled=1, sharedLighting=([01])", log)
+    require(len(cache) == 1, "Missing or ambiguous lighting cache profile")
+    size, profile, indexed, shared = map(int, cache[0])
+    require(size > 0 and profile > 0 and bool(shared) is enabled, "Unexpected cold or mixed cache")
+    return dict(shared=enabled, cacheProfile=profile, indexed=bool(indexed))
+
+
+def lighting_isolation(trial, launch, processes, snapshots):
+    """Check telemetry from the trial, including the exact device cache used for lighting."""
+    pid, rows = processes.get("pid"), processes.get("watch")
+    elapsed = launch.get("elapsed")
+    require(type(pid) is int and pid > 0 and type(rows) is list and rows
+            and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed > 0,
+            "Missing process sampling")
+    last, observed = -1., 0
+    for row in rows:
+        require(type(row) is list and len(row) == 2, "Incorrect process sample")
+        stamp, ids = row
+        require(type(stamp) in (int, float) and math.isfinite(stamp) and 0 <= stamp <= elapsed + .001
+                and stamp > last and type(ids) is list and len(ids) <= 1
+                and all(type(value) is int and value == pid for value in ids), "Overlapping or invalid process sample")
+        last, observed = stamp, observed + len(ids)
+    require(observed > 0, "No player observed")
+    require(type(snapshots.get("before")) is dict and snapshots["before"] == snapshots.get("after")
+            and launch.get("sharedCacheUnchanged") is True, "Development cache changed")
+    suffix = f'-{trial["cacheProfile"]:016x}.azpc'
+    for field in ("cacheBefore", "cacheAfter"):
+        items = launch.get(field)
+        require(type(items) is dict, "Missing local cache inventory")
+        matches = [v for k, v in items.items() if k.endswith(suffix)]
+        require(len(matches) == 1 and type(matches[0]) is list and len(matches[0]) == 3
+                and type(matches[0][0]) is str and re.fullmatch(r"[0-9a-f]{64}", matches[0][0])
+                and all(type(v) is int and v > 0 for v in matches[0][1:]), "Invalid or ambiguous local cache")
+    return dict(samples=len(rows), observed=observed)
+
+
+def compare_lighting(trials):
+    """Pair default and shared lighting at each fixed sample count, preserving individual timings."""
+    require(len(trials) >= 2 and len({t["timingHash"] for t in trials}) == len(trials),
+            "Missing or repeated lighting trials")
+    for key in ("frameCount", "discard", "gpu", "driver", "resolution", "shadow", "renderPath", "identities",
+                "slot", "indexed", "singlePassOpaque"):
+        require(all(t[key] == trials[0][key] for t in trials), "Unequal lighting trial field: " + key)
+    require(all(type(t["shared"]) is bool and t["samples"] in (2, 4) for t in trials), "Unexpected lighting trial")
+    summaries = {}
+    profiles = {}
+    for sample in sorted({t["samples"] for t in trials}):
+        paired = [t for t in trials if t["samples"] == sample]
+        require(len({t["multisampleBytes"] for t in paired}) == 1, "MSAA attachment size drift")
+        by_policy = {}
+        for shared, name in ((False, "sample"), (True, "shared")):
+            group = [t for t in paired if t["shared"] is shared]
+            require(2 * len(group) == len(paired), "Unbalanced lighting comparison")
+            profiles.setdefault(name, group[0]["cacheProfile"])
+            require(all(item["cacheProfile"] == profiles[name] for item in group), "Cache profile drift")
+            by_policy[name] = dict(
+                trials=len(group), measured=sum(item["measured"] for item in group),
+                gpuOverBudget60Hz=sum(item["gpuOverBudget60Hz"] for item in group),
+                overBudget60Hz=sum(item["overBudget60Hz"] for item in group),
+                medianAcrossTrials={key: {stat: median(t["milliseconds"][key][stat] for t in group)
+                                          for stat in ("median", "p95")} for key in group[0]["milliseconds"]})
+        base = by_policy["sample"]["medianAcrossTrials"]["frameMs"]["median"]
+        candidate = by_policy["shared"]["medianAcrossTrials"]["frameMs"]["median"]
+        summaries[str(sample)] = dict(policies=by_policy, multisampleBytes=paired[0]["multisampleBytes"],
+                                      relativeGpuReduction=1 - candidate / base)
+    require(profiles["sample"] != profiles["shared"], "Lighting cache collision")
+    return dict(trials=trials, samples=summaries, cacheProfiles=profiles)
 
 
 def compare(trials):
@@ -178,6 +274,9 @@ def compare(trials):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--discard", type=int, default=90)
+    parser.add_argument("--lighting", action="store_true", help="Pair MSAA lighting policies at 2x or 4x")
     parser.add_argument("trials", type=Path, nargs="+")
     options = parser.parse_args()
-    print(json.dumps(compare([read_trial(p, options.discard) for p in options.trials]), indent=2, allow_nan=False))
+    run = compare_lighting if options.lighting else compare
+    print(json.dumps(run([read_trial(p, options.discard, lighting=options.lighting) for p in options.trials]),
+                     indent=2, allow_nan=False))

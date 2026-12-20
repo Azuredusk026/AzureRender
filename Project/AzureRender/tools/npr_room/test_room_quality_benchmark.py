@@ -3,7 +3,8 @@
 from copy import deepcopy
 import unittest
 
-from .room_quality_benchmark import compare, distribution, measure, verify_profile
+from .room_quality_benchmark import (compare, compare_lighting, distribution, lighting_isolation,
+                                     lighting_record, measure, verify_profile)
 
 
 def data(samples):
@@ -110,3 +111,83 @@ class BenchmarkTests(unittest.TestCase):
             drift[0][key] = None
             with self.assertRaises(ValueError):
                 compare(drift)
+
+    def test_lighting_report_matches_the_real_pipeline_and_cache(self):
+        for shared in (False, True):
+            quality = dict(settings={"render.msaaSharedLighting": {"value": shared}},
+                           sharedLighting=dict(requested=shared, available=True, eligible=shared,
+                                               reason="" if shared else "disabled"))
+            raw = (b"Pipeline cache loaded: bytes=234, state=loaded, profile=1532, indexed=1, multisampled=1, "
+                   b"sharedLighting=" + (b"1" if shared else b"0"))
+            pipeline = b"\nMSAA shared lighting pipelines ready: samples=4\n"
+            log = raw + (pipeline if shared else b"")
+            self.assertEqual(lighting_record(quality, log, 4), dict(indexed=True, cacheProfile=1532, shared=shared))
+            for bad in (raw if shared else raw + pipeline, log * 2, log.replace(b"loaded,", b"empty,"),
+                        log.replace(b"=234", b"=0"), log.replace(b"=1532", b"=0"),
+                        log.replace(b"multisampled=1", b"multisampled=0")):
+                with self.assertRaises(ValueError):
+                    lighting_record(quality, bad, 4)
+            for key, value in (("available", False), ("eligible", not shared), ("requested", int(shared)),
+                               ("reason", "catalog-limit")):
+                other = deepcopy(quality)
+                other["sharedLighting"][key] = value
+                with self.assertRaises(ValueError):
+                    lighting_record(other, log, 4)
+            with self.assertRaises(ValueError):
+                lighting_record(quality, log, 1)
+
+    def test_lighting_requires_explicit_command_and_fixed_sample_count(self):
+        settings = dict(schemaVersion=1, values={"render.qualityTier": 2})
+        shadow = dict(activeCascades=4, atlasSize=4096, configuredCascades=4, enabled=True,
+                      quality=2, storageSize=4096, tileSize=2048)
+        for samples, override in ((2, ["render.msaaSamples=2"]), (4, [])):
+            trial = dict(samples=samples, shadow=shadow)
+            launch = dict(profile="2-100", overrides=override)
+            cmd = ["--capture-fps", "60", "--set", "runtime.maxFrameRate=0",
+                   "--set", "render.msaaSharedLighting=true"]
+            if override:
+                cmd.extend(["--set", *override])
+            verify_profile(trial, cmd, launch, settings, shared=True)
+            with self.assertRaises(ValueError):
+                verify_profile(trial, cmd, launch, settings)
+            for bad in (cmd[:4]+cmd[6:], cmd+cmd[4:], cmd+["--set", "render.msaaSamples=2"]):
+                with self.assertRaises(ValueError):
+                    verify_profile(trial, bad, launch, settings, shared=True)
+
+    def test_process_sampling_and_local_cache(self):
+        group = dict(cacheProfile=37)
+        slot = {"device-0000000000000025.azpc": ["0" * 64, 100, 938]}
+        launch = dict(elapsed=1., sharedCacheUnchanged=True, cacheBefore=slot, cacheAfter=slot)
+        watch = dict(pid=4, watch=[[0., [4]], [.5, [4]], [.9, []]])
+        snapshots = dict(before={}, after={})
+        result = lighting_isolation(group, launch, watch, snapshots)
+        self.assertEqual(result, dict(samples=3, observed=2))
+        for rows in ([], [[0., []]], [[1., [4, 5]]], [[1., [4.]]], [[1., [5]]], [[False, [4]]],
+                     [[.6, [4]], [.6, [4]]], [[1.1, [4]]], [[float("nan"), [4]]], [[.1]]):
+            with self.assertRaises(ValueError):
+                lighting_isolation(group, launch, dict(pid=4, watch=rows), snapshots)
+        for items in (None, {}, {"k.azpc": next(iter(slot.values()))}, dict.fromkeys(slot, ["0" * 64, 0, 938]),
+                      dict.fromkeys(slot, ["wrong", 1, 2]), {**slot, "extra-0000000000000025.azpc": [1]}):
+            for key in ("cacheBefore", "cacheAfter"):
+                with self.assertRaises(ValueError):
+                    lighting_isolation(group, dict(launch, **{key: items}), watch, snapshots)
+        for changes in ({}, dict(before={}, after={"x": 1})):
+            with self.assertRaises(ValueError):
+                lighting_isolation(group, launch, watch, changes)
+
+    def test_matched_shared_lighting_and_rejected_drift(self):
+        trials = [dict(measure(*data(n), 1), driver="x", identities={"player": "host"}, slot="same",
+                       indexed=True, timingHash=str((n, v)), cacheProfile=300+int(v), shared=v)
+                  for n in (2, 4) for v in (True, False)]
+        result = compare_lighting(trials)
+        self.assertEqual(result["samples"]["4"]["multisampleBytes"], 320)
+        self.assertEqual(result["samples"]["2"]["relativeGpuReduction"], 0.)
+        for broken in (trials[:-1], trials+trials, trials[:1], [dict(t, cacheProfile=23) for t in trials]):
+            with self.assertRaises(ValueError):
+                compare_lighting(broken)
+        for key in ("driver", "identities", "discard", "shadow", "slot", "multisampleBytes", "indexed",
+                    "cacheProfile", "shared", "singlePassOpaque"):
+            drift = deepcopy(trials)
+            drift[0][key] = None
+            with self.assertRaises(ValueError):
+                compare_lighting(drift)
