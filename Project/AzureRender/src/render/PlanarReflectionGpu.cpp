@@ -91,12 +91,14 @@ void PlanarReflectionGpu::append(Draws& list,const Inputs& input,const LoadedAss
         const auto& mat=mesh.materials.at(primitive.materialIndex);
         if(!primitive.indexCount || mat.alphaMode==AssetAlphaMode::Blend ||
            mat.materialClass==AssetMaterialClass::Overlay || mat.showcasePlatform>.5F) continue;
+        const float opacity=planarNodeOpacity(input.opacities,input.instance,primitive.nodeIndex);
+        if (opacity==0.F) continue;
         const auto set=input.descriptors.at(input.slot,range.first+primitive.materialIndex);
         const auto texture=range.textureBase+primitive.materialIndex*SceneMaterialTable::materialSlots;
         const auto cutoff=mat.alphaMode==AssetAlphaMode::Mask?mat.alphaCutoff:0.F;
         const bool unlit=(mat.materialFeatures&MaterialFeatureUnlitSurface)!=0;
         Push push{model,{jointBase,texture,unlit?1u:0u,input.radiance?1u:0u},
-                  {morph[0],morph[1],cutoff,mat.emissiveStrength}};
+                  {morph[0],morph[1],cutoff,mat.emissiveStrength},{opacity,0.F,0.F,0.F}};
         list.push_back({streams.vertices.buffer,streams.indices.buffer,set,
                         primitive.indexCount,primitive.firstIndex,push});
     }

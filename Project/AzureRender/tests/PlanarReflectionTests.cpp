@@ -14,6 +14,18 @@ template<class F> void rejects(F f) {
 }
 void near(Vector3 a,Vector3 b) { check(vectorLength(subtract(a,b))<1e-5F,"Mirror transform"); }
 
+void coverage() {
+    const std::vector<std::vector<float>> values{{1.F,.25F},{0.F,.75F}};
+    check(planarNodeOpacity({}, 9, 12)==1.F,"No authored opacity");
+    check(planarNodeOpacity(values, 1, UINT32_MAX)==1.F,"No primitive node");
+    check(planarNodeOpacity(values, 1, 0)==0.F,"Hidden primitive");
+    check(planarNodeOpacity(values, 0, 1)==.25F,"Reflected coverage");
+    check(planarNodeOpacity(values, 1, 1)==.75F,"Snapshot offset");
+    rejects([&]{planarNodeOpacity(values, 2, 0);});
+    rejects([&]{planarNodeOpacity(values, 1, 2);});
+    rejects([]{planarNodeOpacity({{1.25F}}, 0, 0);});
+}
+
 void mirror() {
     const Vector3 camera{0,1.25F,5};
     const auto projection=perspective(.87266463F,16.F/9,.1F,100.F);
@@ -92,6 +104,7 @@ void registry() {
 } // namespace
 
 int main() {
+    coverage();
     mirror();
     registry();
     std::cout<<"Planar reflection contracts passed\n";

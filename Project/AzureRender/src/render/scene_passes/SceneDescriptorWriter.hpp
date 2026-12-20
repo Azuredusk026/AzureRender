@@ -65,6 +65,7 @@ public:
         VkImageView color, reflectionFallback;
         const ViewFogGpu* fog;
         VkImageView fogDepth;
+        VkImageView planar{};
     };
     struct Surface {
         std::array<Texture, 4> attachments{};

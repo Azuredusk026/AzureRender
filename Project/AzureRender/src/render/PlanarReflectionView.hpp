@@ -1,5 +1,6 @@
 #pragma once
 
+#include "render/PrimitiveOpacity.hpp"
 #include "scene/Frustum.hpp"
 #include "scene/PlanarReflector.hpp"
 #include "scene/RenderComponentSet.hpp"
@@ -11,6 +12,16 @@
 #include <unordered_map>
 
 namespace azurerender {
+
+// A reflected draw reads the same primitive and instance index as the main
+// pass, including authored fades and the camera's target-visibility fade.
+inline float planarNodeOpacity(const std::vector<std::vector<float>>& opacities,
+                               std::uint32_t instance, std::uint32_t node) {
+    float coverage = 1.F;
+    forEachPrimitiveOpacityRun(opacities, node, instance, 1,
+        [&](const PrimitiveOpacityRun& run) { coverage = run.opacity; });
+    return coverage;
+}
 
 class PlanarSourceSelection {
 public:

@@ -28,6 +28,7 @@ layout(push_constant) uniform Draw {
     mat4 model;
     uvec4 indices;
     vec4 controls;
+    vec4 coverage;
 } drawData;
 layout(location=0) in vec2 uv;
 layout(location=1) in vec3 worldNormal;
@@ -40,12 +41,20 @@ void main() {
     vec3 emission = texture(AZURE_EMISSION,uv).rgb * drawData.controls.w;
     if (clipDistance < 0.0 || albedo.a < drawData.controls.z) discard;
     if (drawData.indices.w == 0u) {
+        // A partially faded occluder writes depth only on covered samples.
+        // Filtered mirror taps average a fixed 4x4 Bayer pattern.
+        if (drawData.coverage.x < 1.0) {
+            const int rank[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
+            ivec2 cell=ivec2(gl_FragCoord.xy)&ivec2(3);
+            if (drawData.coverage.x*16.0 <= float(rank[cell.x+4*cell.y])+.5) discard;
+        }
         // Keep depth, restore the premultiplied background and its probe/SSR.
         radiance=vec4(0);
         return;
     }
     vec3 eye=camera.eye.xyz - 2.0*dot(camera.plane,vec4(camera.eye.xyz,1))*camera.plane.xyz;
     float coverage=1.0-smoothstep(.8,1.0,length(worldPosition-eye)/camera.filterSettings.z);
+    coverage *= drawData.coverage.x;
     if (coverage <= 0.0) discard;
     vec3 normal = normalize(worldNormal);
     // One non-recursive diffuse pass, with the same dynamic incident field.

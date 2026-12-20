@@ -77,6 +77,7 @@ SceneDescriptorLayout::Plan SceneDescriptorLayout::plan() const {
         add(31, image, bindless ? materialCount : 1U, vertex);
     }
     add(37, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+    add(52, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
     if (opaqueRadiance) add(38, storage);
     if (surfaceRadiance) {
         for (unsigned i = 0; i < SurfaceRadianceCache::kAttachments; ++i) add(38 + i, image);

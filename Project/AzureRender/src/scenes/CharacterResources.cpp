@@ -168,6 +168,7 @@ void CharacterSceneRenderer::rebuildSceneBindings() {
         sceneBindings_.initialize(*rhi_, layout, write);
     }
     referenceMaterialVisibilityBound_.fill(false);
+    if (planar_) planar_->initialize(shaderDirectory_, sceneBindings_.layout(), bindlessTextures_);
     objectShadowBoundViews_.fill(objectShadowPrepared_ && objectShadowAtlas_->view() ? objectShadowAtlas_->view()
                                                                                      : shadowImageView_);
 }
@@ -190,9 +191,8 @@ void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings
     std::optional<VkImageView> atlas;
     if (objectShadowPrepared_) atlas = objectShadowAtlas_->view() ? objectShadowAtlas_->view() : shadowImageView_;
     for (unsigned slot = 0; slot < kMaxFramesInFlight; ++slot) {
-        const auto& irradiance = irradianceClipmap_                ? irradianceClipmap_->parameters()
-                                 : irradianceFrameBuffers_.empty() ? irradianceBuffer_
-                                                                   : irradianceFrameBuffers_.at(slot);
+        const auto& irradiance = !irradianceFrameBuffers_.empty() ? irradianceFrameBuffers_.at(slot)
+                                  : irradianceClipmap_ ? irradianceClipmap_->parameters() : irradianceBuffer_;
         const auto& depth = overlaySceneDepth_[slot];
         const auto fogDepth =
             viewFog_ && snapshotMultisampling_ ? snapshotMultisampling_->sourceView(slot, 2) : depth.view;
@@ -225,7 +225,7 @@ void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings
              opaqueSceneColor_[slot].view,
              reflectionFallbackView_,
              viewFog_ ? &viewFog_->gpu : nullptr,
-             fogDepth},
+             fogDepth, planar_ ? planar_->view(slot) : VK_NULL_HANDLE},
             {opaqueRadiance_ ? &opaqueRadiance_->buffer(slot) : nullptr, surfaceRadiance_ ? &surface : nullptr});
     }
 }
@@ -369,6 +369,8 @@ void CharacterSceneRenderer::destroyResources() {
     irradianceVolume_ = {};
     for (auto& buffer : irradianceFrameBuffers_) allocator_->destroyBuffer(buffer);
     irradianceFrameBuffers_.clear();
+    indirectLight_.reset();
+    indirectLightOffset_ = 0;
     irradianceFrameSelections_.clear();
     irradianceVariants_.clear();
     activeIrradianceVariant_.reset();

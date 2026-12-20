@@ -105,6 +105,9 @@ void SceneDescriptorWriter::writeSlot(const Owner::Sets& sets, unsigned slot, co
         const auto set = sets[slot * count + i];
         backend_.writeDescriptorImage({set, 37, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
                                        snapshot.reflectionFallback, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL});
+        backend_.writeDescriptorImage({set, 52, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+                                       snapshot.planar ? snapshot.planar : snapshot.reflectionFallback,
+                                       VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL});
         texture(backend_, set, 23, lighting.probe);
         if (lighting.field) storage(backend_, set, 33, *lighting.field);
         if (lighting.clipmap) lighting.clipmap->writeTextures(set, 32);

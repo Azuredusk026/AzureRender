@@ -11,6 +11,8 @@
 #include "render/GpuCullingResources.hpp"
 #include "render/GpuTransparentIndexSort.hpp"
 #include "render/IrradianceVolume.hpp"
+#include "render/PlanarReflectionGpu.hpp"
+#include "render/SceneIndirectLight.hpp"
 #include "render/LightBuffer.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "render/MorphGpuData.hpp"
@@ -152,6 +154,12 @@ private:
     rhi::GpuImage referenceObjectIdFallback_{};
     VkImageView referenceObjectIdFallbackView_{};
     SceneDescriptorBindings sceneBindings_;
+    std::unique_ptr<PlanarReflectionGpu> planar_;
+    std::optional<std::size_t> planarIndex_;
+    PlanarSourceSelection planarSources_;
+    std::optional<PlanarReflectionView> planarView_;
+    void prepareLocalTransport(const SceneFrameData& frame);
+    std::shared_ptr<const PlanarReflectionGpu::Draws> freezeReflectionDraws(std::size_t slot) const;
     ScenePipelineResources graphics_;
     SceneMaterialSampling sampling_;
     VkPipeline hairIntegralPipeline(const AssetMaterial&,bool mirrored,bool snapshot) const;
@@ -370,8 +378,10 @@ private:
         std::array<float,4> cascadeWorldDiameters{};
         std::array<float,4> unlitTimeExposure{},unlitColorGain{};
         ReferenceRasterProjectionParameters referenceCamera;
+        PlanarParameters planar;
     };
-    static_assert(sizeof(UniformBufferObject)==50*16);
+    static_assert(offsetof(UniformBufferObject, planar) == 50 * 16);
+    static_assert(sizeof(UniformBufferObject) == 55 * 16);
     UniformBufferObject staticCamera_{};
     StaticSnapshotReuse<kMaxFramesInFlight> staticDraws_;
     bool staticOpaqueDeclared_ = false;
@@ -535,6 +545,8 @@ private:
     };
     std::vector<GridVariant> irradianceVariants_;
     std::vector<rhi::GpuBuffer> irradianceFrameBuffers_;
+    std::unique_ptr<SceneIndirectLight> indirectLight_;
+    VkDeviceSize indirectLightOffset_ = 0;
     std::vector<std::size_t> irradianceFrameSelections_;
     std::optional<std::size_t> activeIrradianceVariant_;
     const GridVariant* updateIrradianceVariant(std::size_t frame);

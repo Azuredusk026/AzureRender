@@ -35,12 +35,12 @@ void layouts() {
         const unsigned sets = slots * (bindless ? 1U : count);
         const unsigned images = bindless ? 2U + 9U * count + 4U : 15U;
         require(base.pool.maxSets == sets && base.setsPerSlot == sets / slots, "Set count");
-        require(base.bindings.size() == (bindless ? 20U : 30U), "Unexpected base bindings");
+        require(base.bindings.size() == (bindless ? 21U : 31U), "Unexpected base bindings");
         require(binding(base, 1).count == (bindless ? 2U + 9U * count : 1U), "Texture array width");
         const auto checkPool = [sets](const auto& plan, unsigned textures, unsigned sampled, unsigned storage) {
             const auto& sizes = plan.pool.sizes;
             require(sizes.size() == 6, "Pool types");
-            const unsigned expected[] = {1, textures, sampled, 1, storage, 1};
+            const unsigned expected[] = {1, textures, sampled, 1, storage, 2};
             const VkDescriptorType types[] = {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
                 VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
                 VK_DESCRIPTOR_TYPE_SAMPLER, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE};
@@ -48,6 +48,7 @@ void layouts() {
                 require(sizes[i].type == types[i] && sizes[i].count == expected[i] * sets, "Pool capacity");
         };
         checkPool(base, images, 1, 11);
+        require(binding(base, 52).type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, "Planar reflection image");
         spec.diagnostics = spec.frameSelection = true;
         require(spec.plan().bindings.size() == base.bindings.size(), "Disabled radiance bindings");
         spec.objectShadows = spec.fog = spec.probeField = spec.clipmap = true;

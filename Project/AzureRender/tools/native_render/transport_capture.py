@@ -10,6 +10,7 @@ import time
 from .indirect_light_fixture import create, level
 
 SUITES = {
+    "coverage": ("mirror", "mirror-off", "mirror-hidden", "mirror-fading", "mirror-weighted"),
     "bounce": ("moving", "on", "off", "blocked", "dark"),
     "mirror": ("mirror-moving", "mirror", "mirror-off", "mirror-empty", "mirror-clipped",
                "mirror-filtered", "mirror-moved"),

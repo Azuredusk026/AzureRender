@@ -6,11 +6,27 @@ from pathlib import Path
 import numpy as np
 
 from .indirect_light_fixture import create, level
-from .indirect_light_probe import check_bounce, check_mirror, check_selection, difference
+from .indirect_light_probe import check_bounce, check_coverage, check_mirror, check_selection, difference
 from .transport_capture import SUITES, capture, command
 
 
 class TransportProbeTests(unittest.TestCase):
+    def test_reflected_opacity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "case"
+            create(root)
+            for name, value in (("mirror-hidden", 0.), ("mirror-fading", .5)):
+                record, = [x for x in level(name)["resources"] if x["id"] == "red"]
+                path = root / "assets" / record["asset"].split(":/")[1]
+                node, = json.loads(path.read_bytes())["nodes"]
+                self.assertEqual(node["extensions"]["AZURE_node_opacity"]["opacity"], value)
+        values = {"mirror": 6, "mirror-hidden": 0, "mirror-fading": 4, "mirror-weighted": 4}
+        still = {k: dict(absolute=v) for k, v in values.items()}
+        check_coverage(still)
+        for key in still:
+            with self.assertRaises(ValueError):
+                check_coverage({**still, key: dict(absolute=2)})
+
     def test_capture_contract_and_fresh_prefix(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

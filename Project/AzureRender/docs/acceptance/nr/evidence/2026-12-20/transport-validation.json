@@ -1,0 +1,963 @@
+{
+  "schemaVersion": 1,
+  "stage": "L1-R2",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "program": {
+    "prior": "b9c56cc2c",
+    "updates": {
+      "src/scenes/CharacterSceneRenderer.hpp": {
+        "input": "95a93454adadfe624f97e3319ff7304d12003662b615615fc6585d9ce476e4dc",
+        "output": "03231f39c52f524959c9852cac9987f8e4c134b54dd2791551f63b56a8577831"
+      },
+      "src/scenes/CharacterSceneRenderer.cpp": {
+        "input": "f57696c6062e7c48c1c2aea3254140e45d357f647a23a568bd5cb117b1ea22e6",
+        "output": "9fb5896fad542e1d7c90ca7a196f792b44bfa473acd85166ee4f868b0e0e9b88"
+      },
+      "src/scenes/CharacterResources.cpp": {
+        "input": "393c42322eb397fcf9d61594c0d91dc6e5f66b9f90c6b90b7d4be0ca2509f2a1",
+        "output": "d23df2f84b2c0e7d0a89a1eef9e8534bfcb7ae6cf62f2abbe1b45636a5875d64"
+      },
+      "src/scenes/CharacterAttachments.cpp": {
+        "input": "57b689773cf62074764ca7b5e7d4d3ec1c0a5e3b60824fcefd3550c48cfe480b",
+        "output": "adca58a1e2be72ca1b9a8fdbbf1c09d34cf6e85f4c38bb90c47439adecf0e666"
+      },
+      "src/scenes/CharacterRecording.cpp": {
+        "input": "698440fcf42f27620b32dc9b8acd0227e652e083a8930d1f8484f6278396db81",
+        "output": "d431c71703469ea5dcd00c3d4ea5fbfc46261b5a45f393c5ba4bef2d12f12f89"
+      },
+      "src/scenes/CharacterFrame.cpp": {
+        "input": "48cefa6ae7c84144d0bd14c33edea2962a1294889660627375f09c48d441a7d6",
+        "output": "4b2bc9789b216d6c89bd594a6112635bb76fe7c9d85d8f93b4601e221575a5ce"
+      },
+      "src/scenes/CharacterTextures.cpp": {
+        "input": "249431781317cef783a2623a928b9cb3e1e0bc2dfb2f8f173a0cbb11cc2f4b99",
+        "output": "a74dc06f47c2ae2635ad8fe605a3a36e6064444383ffc3a2907671ba337ee8cf"
+      },
+      "src/scenes/CharacterGraph.cpp": {
+        "input": "bfff9743056fb634c488cee4e99854cabe33f6ab9444b301fe58279f45376e01",
+        "output": "1defb719058c6047b298c552d5c4277efe5b102d7d944f8522796789bc788717"
+      },
+      "src/render/scene_passes/SceneDescriptorBindings.cpp": {
+        "input": "73de383676af936767007d44456f021f33ecc56bec8ee95f7bad09d5cc260f49",
+        "output": "f2a979a2b3b4d5f81fac4c8b38a20f8a314c92457edda771bcfd8be4a80b5d81"
+      },
+      "src/render/scene_passes/SceneDescriptorWriter.cpp": {
+        "input": "62c32716d4061f2d6aebd1286306c30e4a34abe4f43b51f8f11eb56c48829580",
+        "output": "6511f731cd38b11bccbb1dbf6e8bdb75b0a626eb5ae75b775f2a16e82bd9ab8f"
+      },
+      "src/render/scene_passes/SceneDescriptorWriter.hpp": {
+        "input": "0eb5658618b376c437bff1283856b150dbeab1ddffaa6381b7cc012f77bf369e",
+        "output": "88b829c94791caaa6d9458b03543d075174ceb24483591db8715f4951109b19b"
+      },
+      "tests/scene_passes/SceneDescriptorBindingsTests.cpp": {
+        "input": "325bbc437037c6f0854f5f54436e27c1d925738888e972ad2469b661439530ee",
+        "output": "add9b9ac4175e06d23ac4783e518a8ed740cb61d56263c8a4d660db41f4137d6"
+      },
+      "shaders/mesh.frag": {
+        "input": "3c9e7047ea2171f15fd1881823e7429d8b3bdabe43348a3c82a97f0007731df0",
+        "output": "f253ede40a656428a83eba7245eff12a203fd55fd43747378cb34b9a7df7d788"
+      },
+      "src/render/PlanarReflectionView.hpp": {
+        "input": "43e82a22083b796617f75cc24e8e380f69d4db9dc6bebd14122d3d8557ee4379",
+        "output": "2cc55589eb6c967380d2084161debfd3b840c53cb74fb0d437b393cb199f2346"
+      },
+      "src/render/PlanarReflectionGpu.hpp": {
+        "input": "66dff964c64aa1e55624fb587e866a29f8f22ce852090b022b057e2af926b703",
+        "output": "1f4083d004cbc5a6e190f1de0e8378108cbf518227079cb16288ae802e9c8938"
+      },
+      "src/render/PlanarReflectionGpu.cpp": {
+        "input": "7d043d221bd618c0922fceee765c4d7baa73b233ebca15aa84467952124b28a4",
+        "output": "d95a7350abd129d1fc31da6906163b7a67b0eadce74a2d1710515befe3128ebe"
+      },
+      "tests/PlanarReflectionTests.cpp": {
+        "input": "4b40782a97e16c86b755bcd77e590d6f51d1c2719694a8f74077681d93d9693b",
+        "output": "dd4cfb2cf8c0b6a5e34dbf19ce539ca6fae1a93d02065e9e0e3e5ad3cc1c229c"
+      },
+      "shaders/planar_scene.vert": {
+        "input": "43f690228a9f084cbc811b036fb2300b62ab8afee6afdaff5ad2abf455464398",
+        "output": "f09fda1710676fb39202b2a0b3fa98cefcbca9985321cdffa63a76eeff1e778d"
+      },
+      "shaders/planar_scene.frag": {
+        "input": "0269b11bf239ec8e1fb43187d7cacba8cb36e02debe8c9b586382e1917ea5721",
+        "output": "eea982986ffe29226f094df41f78cf79d772dd9edebfe1dd7065f5d25820a89b"
+      }
+    },
+    "build": "relayBuild01",
+    "player": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+    "manifest": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+    "other": {
+      "src/render/TemporalResolvePolicy.hpp": "69e61f8809eed3f37cb2d9d05d271b8ceab642fffc395c4e2986a75a6ac4cb27",
+      "src/render/TemporalReconstruction.hpp": "b058b956bc82e42d6f17f84f5d2de3cf3f607fe7232cb3f891e177b8bab3a32b",
+      "src/render/TemporalReconstruction.cpp": "c61ae67dd8d3a154021c269faf0925585adbfe793858df7814996da1a849b8f3",
+      "shaders/temporal_resolve.frag": "4edb3504e49d54820bdc3bbffe9a8d92c7f496882e92904bcb77b25f0f72529f",
+      "tests/TemporalViewStateTests.cpp": "68ea66ca80efc8357925971a4743abc2d8912d8a2571970a665ff752fed00119",
+      "src/assets/GltfSceneImageCache.hpp": "a3940c531aed9be87d16fba511342ac25f26bb6f14e1e2fb6e599f256a963f02",
+      "src/assets/GltfMaterials.cpp": "1b200138407bd86d446a5271e6c1e0f5bb08b8319c2dded7d89da8bd8a45ce82",
+      "src/assets/GltfLoader.cpp": "f4532b98d73fd28769a6a8683f96fa4720bed0ee994decaaabaf63a25ecd807c",
+      "src/assets/GltfImportInternal.hpp": "7d247cf1a9d5e64638572bfdef2a07d2927c852a6ebf0b3ad35429aaf6236884",
+      "src/scenes/CharacterLoad.cpp": "8f8419c85e8d75a91db09a670e35c3b68c98293f3bddf3c352e244263756656c",
+      "tests/ImageCodecTests.cpp": "4a867c0bfe8209f4760ecbc0f5ed47b9723c3676cab4379456638160904c2815",
+      "src/app/CaptureReplayService.cpp": "cd154efd69b74a8310a7d28c309aa9f4e4297a116811d3e47425ff9ddf6ed2ca",
+      "src/app/CaptureWriteQueue.hpp": "a6e3b94b0065ce9627e1f95eb72bf9d11bc0209bd34e8d4e98bb98c66d0757d9",
+      "tests/CaptureWriteQueueTests.cpp": "7d4b547103c22e316075a9624890279e15ea5f6b310c9991949936748b6def19",
+      "tests/cmake/AssetsAndRuntime.cmake": "7ad7127e75c0b9ff74d188205b5028a625e1b468a596c3a08480c957773ea3e7"
+    }
+  },
+  "build": {
+    "id": 9815,
+    "task": "relayBuild01",
+    "kind": "build",
+    "state": "succeeded",
+    "run_seconds": 113.2960000000021,
+    "exit_code": 0
+  },
+  "tests": [
+    "Dynamic irradiance tests passed",
+    "Planar reflection contracts passed",
+    "Scene descriptors: 8 layouts, offsets, 48 initial and 40 rebuild failures passed",
+    "Scene mesh preparation checks passed",
+    "Temporal view state contract passed",
+    "Locomotion blend contracts passed",
+    "Pose post-processing passed",
+    "Third-person camera, obstruction, camera-relative motion, fixed-step, focus, sweep and migration passed",
+    "CaptureWriteQueue tests passed",
+    "Image readers, precision, orientation, transfer, material and environment passed"
+  ],
+  "suites": {
+    "coverage": {
+      "dispatch": {
+        "id": 9835,
+        "task": "publicCcoverage",
+        "kind": "gpu",
+        "state": "succeeded",
+        "run_seconds": 44.26600000000326,
+        "exit_code": 0
+      },
+      "evidence": {
+        "inputs": {
+          "mirror-off": {
+            "scene": "beaac00905763d6fb040807019720b55be676823745bff34aa1eeebf172b3a31",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror": {
+            "scene": "d46709a9367ef41fc871c0a297ad8b30ff9c6ca6dd88c99856ea6e06083ce58f",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "72eda78409661e3a7a2b386aa4e13037c81c0a1a180b25b5c44107d833a87cde"
+          },
+          "mirror-hidden": {
+            "scene": "4827cf760f5b65579c669ee2393479a52fd44aaa995cd7387fbf1c5c0914e2b7",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-fading": {
+            "scene": "f16ff86aad7563500c818efeb1b8bddf859f53423f571f41f8b27323241f9b7f",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "9f52a26147281315038c4e9fdd16dd318aa86b4603fd10e039de17411e3f7452"
+          },
+          "mirror-weighted": {
+            "scene": "21331afd7fa33cd1598cfd8c9e48e0e224a97806a31347a9ecff9e547e8268f8",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "9f52a26147281315038c4e9fdd16dd318aa86b4603fd10e039de17411e3f7452"
+          }
+        },
+        "static": {
+          "mirror": {
+            "deltaRgb": [
+              1.594310619212963,
+              -1.2315477912808641,
+              -1.5989824459876543
+            ],
+            "center": [
+              383.501021078215,
+              367.7098639288964
+            ],
+            "pixels": 5714,
+            "absolute": 1468056,
+            "edge": 278
+          },
+          "mirror-hidden": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "mirror-fading": {
+            "deltaRgb": [
+              1.2873083043981481,
+              -0.4661428192515432,
+              -0.5324526186342593
+            ],
+            "center": [
+              383.5008966150146,
+              367.8374582019177
+            ],
+            "pixels": 5704,
+            "absolute": 758408,
+            "edge": 154
+          },
+          "mirror-weighted": {
+            "deltaRgb": [
+              1.2873083043981481,
+              -0.4661428192515432,
+              -0.5324526186342593
+            ],
+            "center": [
+              383.5008966150146,
+              367.8374582019177
+            ],
+            "pixels": 5704,
+            "absolute": 758408,
+            "edge": 154
+          }
+        },
+        "control": "mirror-off",
+        "samples": 1,
+        "resolution": [
+          768,
+          432
+        ]
+      }
+    },
+    "mirror": {
+      "dispatch": {
+        "id": 9881,
+        "task": "publicCmirror",
+        "kind": "gpu",
+        "state": "succeeded",
+        "run_seconds": 31.29699999999866,
+        "exit_code": 0
+      },
+      "evidence": {
+        "inputs": {
+          "mirror-off": {
+            "scene": "beaac00905763d6fb040807019720b55be676823745bff34aa1eeebf172b3a31",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror": {
+            "scene": "d46709a9367ef41fc871c0a297ad8b30ff9c6ca6dd88c99856ea6e06083ce58f",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "72eda78409661e3a7a2b386aa4e13037c81c0a1a180b25b5c44107d833a87cde"
+          },
+          "mirror-empty": {
+            "scene": "30e75eaf6ec9e3235c135f125fa733e0ad6d4531a14da7343ff1a7e5592ed2dc",
+            "runtime": "f5f6b539d54d952e24bb9b22f8b62a86c1e66646682efb81694c1b12372ae49f",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-clipped": {
+            "scene": "d693c47d2bdf93516cfc9e5a5bcc17e09546e7e73b1f653ee3669319dae89598",
+            "runtime": "a12dbfdddc02d744e0e2f270ca223a623dae0794e869cec89c13f74d7da031de",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-filtered": {
+            "scene": "ac758a1ea0369a2956ad253acc758c04c500f0d2da4443d0f06fb76d86836642",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "469879d0a0ad71a6a6cbcbdd3207650068e0504efc51cfee6fb9937f296343e5"
+          },
+          "mirror-moved": {
+            "scene": "187196f44358536dfa93ab666abc6b6ca403ffdacef5da24c6b06b5e96ac8246",
+            "runtime": "1820ff5f573b99ebd95f21ddad4a7500674682a9d4e4f263a10b8183cc371b2e",
+            "frames": "1cd28d6da19e27323593e340618e883426312e522f158d79bff6ee9f81b60bcc"
+          },
+          "mirror-moving": {
+            "scene": "6306989aba02af46328d5bfe77ef31c813fd69b48ccf4e79e74a3b7b952b291c",
+            "runtime": "b348506bbbcc49d6d14abd0b105603a8725f6d292400a17ab3c546e1ff10a546",
+            "frames": "df2a475d58f9535ed9a0e25a1db40b31095c5454c86ae4a6f776049930c692b5"
+          }
+        },
+        "static": {
+          "mirror": {
+            "deltaRgb": [
+              1.594310619212963,
+              -1.2315477912808641,
+              -1.5989824459876543
+            ],
+            "center": [
+              383.501021078215,
+              367.7098639288964
+            ],
+            "pixels": 5714,
+            "absolute": 1468056,
+            "edge": 278
+          },
+          "mirror-empty": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "mirror-clipped": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "mirror-filtered": {
+            "deltaRgb": [
+              1.6222963686342593,
+              -1.2236719955632716,
+              -1.5846655574845678
+            ],
+            "center": [
+              383.5003115692888,
+              367.70747589419705
+            ],
+            "pixels": 5986,
+            "absolute": 1469978,
+            "edge": 176
+          },
+          "mirror-moved": {
+            "deltaRgb": [
+              2.024480372299383,
+              -1.702660831404321,
+              -2.203525872878086
+            ],
+            "center": [
+              468.9254716151679,
+              370.49802023019305
+            ],
+            "pixels": 6034,
+            "absolute": 1967653,
+            "edge": 301
+          }
+        },
+        "animated": {
+          "0": {
+            "deltaRgb": [
+              1.9096107011959877,
+              -1.5811662085262346,
+              -2.0472005208333335
+            ],
+            "center": [
+              316.88123228444164,
+              370.1165961309874
+            ],
+            "pixels": 5901,
+            "absolute": 1837368,
+            "edge": 298
+          },
+          "6": {
+            "deltaRgb": [
+              1.9096107011959877,
+              -1.5811662085262346,
+              -2.0472005208333335
+            ],
+            "center": [
+              316.88123228444164,
+              370.1165961309874
+            ],
+            "pixels": 5901,
+            "absolute": 1837368,
+            "edge": 298
+          },
+          "12": {
+            "deltaRgb": [
+              1.7258180217978396,
+              -1.3817214023919753,
+              -1.7908980758101851
+            ],
+            "center": [
+              342.94339963967155,
+              369.0789135260992
+            ],
+            "pixels": 5739,
+            "absolute": 1625184,
+            "edge": 291
+          },
+          "18": {
+            "deltaRgb": [
+              1.603003231095679,
+              -1.2393150800540123,
+              -1.6089620707947532
+            ],
+            "center": [
+              377.64473452561845,
+              367.78029668993275
+            ],
+            "pixels": 5734,
+            "absolute": 1476828,
+            "edge": 278
+          },
+          "23": {
+            "deltaRgb": [
+              1.6283637152777777,
+              -1.2755654417438271,
+              -1.6549027054398149
+            ],
+            "center": [
+              407.300478475859,
+              368.178765642035
+            ],
+            "pixels": 5673,
+            "absolute": 1512511,
+            "edge": 286
+          },
+          "30": {
+            "deltaRgb": [
+              1.877781997492284,
+              -1.5462360146604939,
+              -2.0023027584876543
+            ],
+            "center": [
+              444.95889515381407,
+              369.894657236507
+            ],
+            "pixels": 5873,
+            "absolute": 1800323,
+            "edge": 298
+          },
+          "35": {
+            "deltaRgb": [
+              1.9095745322145061,
+              -1.581178264853395,
+              -2.047215591242284
+            ],
+            "center": [
+              450.12040830210657,
+              370.1166349636572
+            ],
+            "pixels": 5901,
+            "absolute": 1837365,
+            "edge": 299
+          },
+          "46": {
+            "deltaRgb": [
+              1.9095745322145061,
+              -1.581178264853395,
+              -2.047215591242284
+            ],
+            "center": [
+              450.12040830210657,
+              370.1166349636572
+            ],
+            "pixels": 5901,
+            "absolute": 1837365,
+            "edge": 299
+          },
+          "53": {
+            "deltaRgb": [
+              1.9095745322145061,
+              -1.581178264853395,
+              -2.047215591242284
+            ],
+            "center": [
+              450.12040830210657,
+              370.1166349636572
+            ],
+            "pixels": 5901,
+            "absolute": 1837365,
+            "edge": 299
+          }
+        },
+        "control": "mirror-off",
+        "samples": 54,
+        "resolution": [
+          768,
+          432
+        ]
+      }
+    },
+    "selection": {
+      "dispatch": {
+        "id": 9850,
+        "task": "publicCselection",
+        "kind": "gpu",
+        "state": "succeeded",
+        "run_seconds": 33.09399999999732,
+        "exit_code": 0
+      },
+      "evidence": {
+        "inputs": {
+          "mirror-off": {
+            "scene": "beaac00905763d6fb040807019720b55be676823745bff34aa1eeebf172b3a31",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror": {
+            "scene": "d46709a9367ef41fc871c0a297ad8b30ff9c6ca6dd88c99856ea6e06083ce58f",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "72eda78409661e3a7a2b386aa4e13037c81c0a1a180b25b5c44107d833a87cde"
+          },
+          "mirror-tagged": {
+            "scene": "47201d8589219dd9d3a929225d375baa998ce72d5b509cfe840f0684a8362047",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "72eda78409661e3a7a2b386aa4e13037c81c0a1a180b25b5c44107d833a87cde"
+          },
+          "mirror-untagged": {
+            "scene": "dfb39a94872b784d2c64b320222d54b15782f5b16f0d2890ef1b386a14660ac1",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-occluded": {
+            "scene": "6bb12a1590e6138a0d79d4cbaca4520e5fbc825f48d10f5f1f5a6ca93dab6467",
+            "runtime": "6a9d75b8e4d189c7b106e5c61dd86a70a4eade0b410c87afaace10653462fffa",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-range": {
+            "scene": "d8d525169a239fa22c1d9284810813ee06e31d78495b7b740ec77d4a71801ea3",
+            "runtime": "da634a6f138200b35a93a29d0d7b6417c5d94e4672012c07cc64c31daacb08b0",
+            "frames": "be1ddb051b5cd3d3538ef1d04f80e701417deb0ae76a96e517759365e176c44f"
+          },
+          "mirror-camera-moving": {
+            "scene": "72b7cb52881bf1098520b9b6fae597860459f4e83e53aecbd73ff795cc730da7",
+            "runtime": "d5dd16cb4897a1e3c0361053620667f6a45ea04362507c1443274ef836e22f0e",
+            "frames": "1b9ea4d84e6307b64bcd329f9dffb6410253f51347efe51996c2843ad026c7b8"
+          },
+          "mirror-camera-off-moving": {
+            "scene": "27de0e14aaf5c3437865e1712e04fdde78de119e7e484e80597e0603becdb1c8",
+            "runtime": "ab48522c8d480a92f9eb2c542de6e471f89748b162ab836165868d4053702247",
+            "frames": "28c227f05dd21e37cbca167e3dddd645536bd75dd824ad77c9012a627abd8771"
+          }
+        },
+        "static": {
+          "mirror": {
+            "deltaRgb": [
+              1.594310619212963,
+              -1.2315477912808641,
+              -1.5989824459876543
+            ],
+            "center": [
+              383.501021078215,
+              367.7098639288964
+            ],
+            "pixels": 5714,
+            "absolute": 1468056,
+            "edge": 278
+          },
+          "mirror-tagged": {
+            "deltaRgb": [
+              1.594310619212963,
+              -1.2315477912808641,
+              -1.5989824459876543
+            ],
+            "center": [
+              383.501021078215,
+              367.7098639288964
+            ],
+            "pixels": 5714,
+            "absolute": 1468056,
+            "edge": 278
+          },
+          "mirror-untagged": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "mirror-occluded": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "mirror-range": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          }
+        },
+        "animated": {
+          "0": {
+            "deltaRgb": [
+              1.707836009837963,
+              -1.3409197771990742,
+              -1.7399570794753085
+            ],
+            "center": [
+              447.1474231800501,
+              368.381740077292
+            ],
+            "pixels": 5904,
+            "absolute": 1588780,
+            "edge": 289
+          },
+          "6": {
+            "deltaRgb": [
+              1.707836009837963,
+              -1.3409197771990742,
+              -1.7399570794753085
+            ],
+            "center": [
+              447.1474231800501,
+              368.381740077292
+            ],
+            "pixels": 5904,
+            "absolute": 1588780,
+            "edge": 289
+          },
+          "12": {
+            "deltaRgb": [
+              1.6205934124228396,
+              -1.2582917390046295,
+              -1.6334755979938271
+            ],
+            "center": [
+              421.2311112268911,
+              368.0142676507071
+            ],
+            "pixels": 5738,
+            "absolute": 1497093,
+            "edge": 285
+          },
+          "18": {
+            "deltaRgb": [
+              1.6006974585262346,
+              -1.2366657021604939,
+              -1.6057309751157407
+            ],
+            "center": [
+              388.75133097078105,
+              367.7570957973343
+            ],
+            "pixels": 5735,
+            "absolute": 1474112,
+            "edge": 278
+          },
+          "23": {
+            "deltaRgb": [
+              1.5874113859953705,
+              -1.2279972029320987,
+              -1.5942985628858024
+            ],
+            "center": [
+              361.7592730180754,
+              367.72725054424535
+            ],
+            "pixels": 5667,
+            "absolute": 1463035,
+            "edge": 282
+          },
+          "30": {
+            "deltaRgb": [
+              1.6912073206018519,
+              -1.3243935667438271,
+              -1.7189037181712963
+            ],
+            "center": [
+              325.0477388838136,
+              368.2131532122269
+            ],
+            "pixels": 5880,
+            "absolute": 1570795,
+            "edge": 287
+          },
+          "35": {
+            "deltaRgb": [
+              1.7078179253472223,
+              -1.3409077208719136,
+              -1.7399480372299383
+            ],
+            "center": [
+              319.8544896765857,
+              368.38165193511696
+            ],
+            "pixels": 5904,
+            "absolute": 1588767,
+            "edge": 288
+          },
+          "46": {
+            "deltaRgb": [
+              1.7078179253472223,
+              -1.3409077208719136,
+              -1.7399480372299383
+            ],
+            "center": [
+              319.8544896765857,
+              368.38165193511696
+            ],
+            "pixels": 5904,
+            "absolute": 1588767,
+            "edge": 288
+          },
+          "53": {
+            "deltaRgb": [
+              1.7078179253472223,
+              -1.3409077208719136,
+              -1.7399480372299383
+            ],
+            "center": [
+              319.8544896765857,
+              368.38165193511696
+            ],
+            "pixels": 5904,
+            "absolute": 1588767,
+            "edge": 288
+          }
+        },
+        "control": "mirror-off",
+        "samples": 54,
+        "resolution": [
+          768,
+          432
+        ]
+      }
+    },
+    "bounce": {
+      "dispatch": {
+        "id": 9866,
+        "task": "publicCbounce",
+        "kind": "gpu",
+        "state": "succeeded",
+        "run_seconds": 19.984000000004016,
+        "exit_code": 0
+      },
+      "evidence": {
+        "inputs": {
+          "off": {
+            "scene": "2edb3022def9f9d94ac7dd3cc93079793b74dfcb4579b5d9847a9cb60079a4bd",
+            "runtime": "68645ce6a44b1927f302e1b12cf42e566f5b1bbcb877814f2716f51a84abbf25",
+            "frames": "78a1d0ae56df4a82a0607e015787a46d7155154b6bfc3113bd268101800235f8"
+          },
+          "on": {
+            "scene": "e5d464a7d5fb13345ec99c97ef4cfa7a5457b237b200090de7826600a03c5284",
+            "runtime": "68645ce6a44b1927f302e1b12cf42e566f5b1bbcb877814f2716f51a84abbf25",
+            "frames": "479bfb02efff99d65250c882a2205a3ebe7dd77d39fce698db13c78cee2e058d"
+          },
+          "blocked": {
+            "scene": "89032bd3d887256e55373f2df67ee093a74bdd97ae355ce591b74e90a7ecc49e",
+            "runtime": "a4090135451e288d020dc0eddab3ed229684d7ac9eaa7f3ca4ea99f3e8c8021e",
+            "frames": "78a1d0ae56df4a82a0607e015787a46d7155154b6bfc3113bd268101800235f8"
+          },
+          "dark": {
+            "scene": "624b93ba63fcf2b5f65c1d7dd30a9845d43d15c4f636a30f2b6cedfd148ed2f5",
+            "runtime": "68645ce6a44b1927f302e1b12cf42e566f5b1bbcb877814f2716f51a84abbf25",
+            "frames": "78a1d0ae56df4a82a0607e015787a46d7155154b6bfc3113bd268101800235f8"
+          },
+          "moving": {
+            "scene": "cf04c28a8434af7d494dd5dc207543c760a5e1465c89b57fc529ad691d4ac70e",
+            "runtime": "623814ba1ea06b8980ff94dab5db6b54f4eeede35b2c3f40486fd71009bbc869",
+            "frames": "b07f65070ea03f2902d7d194fc307bd6bf96658bd3a978a30953ab5df9c6420c"
+          }
+        },
+        "static": {
+          "on": {
+            "deltaRgb": [
+              4.172896773726852,
+              0.2683617862654321,
+              0.05384657118055555
+            ],
+            "center": [
+              383.4995554429076,
+              51.45016468057601
+            ],
+            "pixels": 57340,
+            "absolute": 1491372,
+            "edge": 23
+          },
+          "blocked": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          },
+          "dark": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          }
+        },
+        "animated": {
+          "0": {
+            "deltaRgb": [
+              4.172896773726852,
+              0.2683617862654321,
+              0.05384657118055555
+            ],
+            "center": [
+              383.4995554429076,
+              51.45016468057601
+            ],
+            "pixels": 57340,
+            "absolute": 1491372,
+            "edge": 23
+          },
+          "6": {
+            "deltaRgb": [
+              4.172896773726852,
+              0.2683617862654321,
+              0.05384657118055555
+            ],
+            "center": [
+              383.4995554429076,
+              51.45016468057601
+            ],
+            "pixels": 57340,
+            "absolute": 1491372,
+            "edge": 23
+          },
+          "12": {
+            "deltaRgb": [
+              4.172896773726852,
+              0.2683617862654321,
+              0.05384657118055555
+            ],
+            "center": [
+              383.4995554429076,
+              51.45016468057601
+            ],
+            "pixels": 57340,
+            "absolute": 1491372,
+            "edge": 23
+          },
+          "18": {
+            "deltaRgb": [
+              0.8786229263117284,
+              0.026909722222222224,
+              0.0
+            ],
+            "center": [
+              383.49964717708383,
+              50.2725290746054
+            ],
+            "pixels": 55148,
+            "absolute": 300434,
+            "edge": 6
+          },
+          "23": {
+            "deltaRgb": [
+              0.16588903356481483,
+              0.0,
+              0.0
+            ],
+            "center": [
+              383.5,
+              48.02932519350267
+            ],
+            "pixels": 43110,
+            "absolute": 55038,
+            "edge": 2
+          },
+          "30": {
+            "deltaRgb": [
+              3.4797031732253085,
+              0.2204469280478395,
+              0.03543655960648148
+            ],
+            "center": [
+              383.49974906808245,
+              51.27708854427214
+            ],
+            "pixels": 57226,
+            "absolute": 1239380,
+            "edge": 20
+          },
+          "35": {
+            "deltaRgb": [
+              4.0437795380015435,
+              0.2609049479166667,
+              0.050769193672839504
+            ],
+            "center": [
+              383.4997961992721,
+              51.41094738619511
+            ],
+            "pixels": 57324,
+            "absolute": 1445039,
+            "edge": 22
+          },
+          "46": {
+            "deltaRgb": [
+              0.16206114969135801,
+              0.0,
+              0.0
+            ],
+            "center": [
+              383.5,
+              47.7892426722214
+            ],
+            "pixels": 42642,
+            "absolute": 53768,
+            "edge": 2
+          },
+          "53": {
+            "deltaRgb": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "center": [
+              null,
+              null
+            ],
+            "pixels": 0,
+            "absolute": 0,
+            "edge": 0
+          }
+        },
+        "control": "off",
+        "samples": 54,
+        "resolution": [
+          768,
+          432
+        ]
+      }
+    }
+  }
+}

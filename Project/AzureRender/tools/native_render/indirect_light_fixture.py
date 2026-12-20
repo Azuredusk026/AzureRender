@@ -59,6 +59,8 @@ def level(mode):
             reflector["data"]["markedOnly"] = True
         if mode == "mirror-range":
             reflector["data"]["maxDistance"] = 6.
+        if mode == "mirror-weighted":
+            reflector["data"]["strength"] = .5
         nodes.append(node("reflector", (0, 0, -1), (90, 0, 0), components=[reflector]))
         if mode != "mirror-empty":
             height = -3.5 if mode == "mirror-clipped" else 3.5
@@ -90,6 +92,8 @@ def level(mode):
     lights = [dict(id="point", nodeId="lamp", radius=10, color=[1, 1, 1],
                    enabled=mode != "dark", intensity=.25 if planar else 8)]
     resources = [dict(id=name, asset="assets:/" + name + ".gltf") for name in ("wall", "red", "floor")]
+    if mode in ("mirror-hidden", "mirror-fading"):
+        resources[1]["asset"] = "assets:/"+mode+".gltf"
     return dict(schemaVersion=1, id="transport", sceneType="character", nodes=nodes, lights=lights,
                 renderSettings=dict(platform=False, sceneLighting=True, stylized=False,
                                     innerOutline=False, silhouetteOutline=False), resources=resources)
@@ -112,6 +116,12 @@ def create(folder):
         if name == "red":
             data["materials"][0]["emissiveFactor"] = [.6, .01, 0]
         _write(assets / (name + ".gltf"), data)
+        if name == "red":
+            data["extensionsUsed"] = ["AZURE_node_opacity"]
+            for variant, opacity in (("mirror-hidden", 0.), ("mirror-fading", .5)):
+                data["nodes"][0]["extensions"] = {
+                    "AZURE_node_opacity": dict(schemaVersion=1, opacity=opacity)}
+                _write(assets / (variant + ".gltf"), data)
 
 
 if __name__ == "__main__":

@@ -152,6 +152,16 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
                                       static_cast<unsigned>(kMaxFramesInFlight), context.renderExtent,
                                       context.depthFormat, context.scenePassDescription.get(), shaderDirectory_);
     }
+    planarIndex_ = PlanarReflectionView::select(scene_);
+    planarSources_.reset(scene_, planarIndex_);
+    if (planarIndex_) {
+        const auto& plane = *scene_.nodes[*planarIndex_].renderComponents->get<scene::PlanarReflector>();
+        planar_ = std::make_unique<PlanarReflectionGpu>(*rhi_, kMaxFramesInFlight, context.renderExtent,
+                                                        context.depthFormat, plane);
+        const auto extent = planar_->extent();
+        RuntimeDiagnostics::instance().info("render", "Planar reflection target: " +
+                                           std::to_string(extent.width) + "x" + std::to_string(extent.height));
+    }
     createScreenReflectionResources(context);
     if (singlePassOpaquePrepared_) {
         createOpaqueSsrResolveDescriptors();
@@ -370,6 +380,10 @@ void CharacterSceneRenderer::recordSinglePassOpaqueResolve(const RenderContext& 
 }
 
 void CharacterSceneRenderer::destroyOverlayDepth() {
+    planar_.reset();
+    planarIndex_.reset();
+    planarView_.reset();
+    planarSources_.reset(scene_, {});
     destroyShadowHistory();
     referencePass_.reset();
     if (referenceObjectIdFallbackView_) rhi_->destroyImageView(referenceObjectIdFallbackView_);

@@ -56,3 +56,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [视线与表情](../acceptance/nr/atrium-motion-and-lighting.md#角色视线与表情)通过独立动作和近景对照。
 基础运动、下颌和嘴唇保持一致。全场景仍需联合验收。
+
+[间接光与镜面接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)通过四组独立场景。
+半透明来源、完全遮挡和反射距离均有同版对照。

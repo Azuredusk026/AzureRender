@@ -254,6 +254,11 @@ void CharacterSceneRenderer::createTexture() {
         reflectionProbeTexture_ = std::make_unique<EnvironmentCubeTexture>(*rhi_, std::move(probeImage));
     }
     scene_.irradianceVolume.validate();
+    indirectLight_ = SceneIndirectLight::create(scene_);
+    const auto fieldBytes = indirectLight_ ? indirectLight_->rows().size() * sizeof(SceneIndirectLight::Row) : 0;
+    if (indirectLight_)
+        RuntimeDiagnostics::instance().info("render", "Dynamic irradiance: " +
+            std::to_string(indirectLight_->linkCount()) + " links, " + std::to_string(fieldBytes) + " bytes per slot");
     irradianceVolume_ = {};
     irradianceClipmap_.reset();
     irradianceClipmapDimensions_ = {1, 1, 1};
@@ -278,6 +283,10 @@ void CharacterSceneRenderer::createTexture() {
                 {grid.origin, grid.spacing, grid.dimensions, grid.basis, std::move(rows)});
         }
         irradianceFrameBuffers_.resize(kMaxFramesInFlight);
+        indirectLightOffset_ = capacity;
+        capacity += fieldBytes;
+        if (irradianceBufferBudget_ && capacity > irradianceBufferBudget_)
+            throw std::runtime_error("Irradiance fields exceed storage buffer range");
         irradianceFrameSelections_.assign(kMaxFramesInFlight, irradianceVariants_.size());
         for (auto& buffer : irradianceFrameBuffers_)
             buffer = allocator_->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
@@ -289,7 +298,25 @@ void CharacterSceneRenderer::createTexture() {
         RuntimeDiagnostics::instance().info(
             "render", "Irradiance volume: " + std::to_string(irradianceVolume_.cells.size()) + " samples");
     }
-    if (!irradianceClipmapActive_ && irradianceVariants_.empty()) {
+    if (indirectLight_ && irradianceVariants_.empty()) {
+        // Each slot retains its baked prefix. Only the dynamic tail is rewritten.
+        const void* prefix = irradianceWords.data();
+        indirectLightOffset_ = irradianceWords.size() * sizeof(irradianceWords[0]);
+        if (irradianceClipmap_) {
+            const auto& parameters = irradianceClipmap_->parameters();
+            prefix = parameters.mapped;
+            indirectLightOffset_ = parameters.size;
+        }
+        const auto capacity = indirectLightOffset_ + fieldBytes;
+        if (irradianceBufferBudget_ && capacity > irradianceBufferBudget_)
+            throw std::runtime_error("Irradiance fields exceed storage buffer range");
+        irradianceFrameBuffers_.resize(kMaxFramesInFlight);
+        for (auto& buffer : irradianceFrameBuffers_) {
+            buffer = allocator_->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+            std::memcpy(buffer.mapped, prefix, indirectLightOffset_);
+            allocator_->flush(buffer, 0, indirectLightOffset_);
+        }
+    } else if (!irradianceClipmapActive_ && irradianceVariants_.empty()) {
         const auto irradianceBytes = irradianceWords.size() * sizeof(irradianceWords[0]);
         if (irradianceBufferBudget_ && irradianceBytes > irradianceBufferBudget_)
             throw std::runtime_error("Irradiance volume exceeds device storage buffer range");

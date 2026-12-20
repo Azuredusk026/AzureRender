@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -20,6 +21,48 @@
 
 namespace azurerender {
 using namespace internal;
+
+// The main view has already written the camera block. Publish the optional
+// fields only after this frame's instance bounds and joint poses are frozen.
+// The time-independent copy is also the key for cached static draws.
+void CharacterSceneRenderer::prepareLocalTransport(const SceneFrameData& frame) {
+    const bool lit = renderSettings_ && renderSettings_->sceneLightingEnabled;
+    auto* camera = static_cast<char*>(uniformBuffers_.at(frame.currentFrame).mapped);
+    if (indirectLight_) {
+        indirectLight_->update(scene_, sceneTransforms_.resolve(scene_), frame.deltaSeconds, lit);
+        const auto& rows = indirectLight_->rows();
+        auto& buffer = irradianceFrameBuffers_.at(frame.currentFrame);
+        const auto bytes = rows.size() * sizeof(rows[0]);
+        std::memcpy(static_cast<char*>(buffer.mapped) + indirectLightOffset_, rows.data(), bytes);
+        allocator_->flush(buffer, indirectLightOffset_, bytes);
+        auto& dimensions = staticCamera_.irradianceDimensionsEnabled;
+        dimensions[3] += 16.F;
+        std::memcpy(camera + offsetof(UniformBufferObject, irradianceDimensionsEnabled),
+                    &dimensions, sizeof(dimensions));
+    }
+    planarView_.reset();
+    if (!planar_ || !lit) return;
+    const auto i = *planarIndex_;
+    const auto& node = scene_.nodes.at(i);
+    const auto* plane = node.renderComponents ? node.renderComponents->get<scene::PlanarReflector>() : nullptr;
+    if (!plane) throw std::invalid_argument("Planar reflector layout requires a scene reload");
+    if (!node.resourceId.empty() && !node.visible) return;
+    auto view = PlanarReflectionView::make(*plane, sceneTransforms_.resolve(scene_).at(i), cameraPosition_,
+                                           staticCamera_.screenReflectionWorldToClip);
+    if (!view) return;
+    // Empty mirrors still clear their attachments. Do not schedule occluder
+    // draws or fetch a zero-coverage texture when every marked source is out.
+    if (plane->markedOnly) {
+        const auto& instances = instanceSnapshot_->instances;
+        if (std::none_of(instances.begin(), instances.end(), [&](const auto& instance) {
+                const auto& box = instance.worldBounds;
+                return planarSources_.includes(instance.nodeId) && view->accepts(box.minimum, box.maximum);
+            })) return;
+    }
+    planarView_ = *view;
+    staticCamera_.planar = view->parameters;
+    std::memcpy(camera + offsetof(UniformBufferObject, planar), &staticCamera_.planar, sizeof(staticCamera_.planar));
+}
 
 void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     if (frame.sceneSnapshot != nullptr) {
@@ -104,6 +147,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     }
     buildSceneState();
     publishInstanceSnapshot(frame, occlusion);
+    if (planar_ || indirectLight_) prepareLocalTransport(frame);
     prepareMotion();
 }
 

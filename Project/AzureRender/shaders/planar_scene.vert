@@ -12,6 +12,7 @@ layout(push_constant) uniform Draw {
     mat4 model;
     uvec4 indices;
     vec4 controls;
+    vec4 coverage;
 } drawData;
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;

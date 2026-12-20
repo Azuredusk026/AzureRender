@@ -17,8 +17,9 @@ public:
         internal::Matrix4 model;
         std::array<std::uint32_t,4> indices{};
         std::array<float,4> controls{};
+        std::array<float,4> coverage{};
     };
-    static_assert(sizeof(Push)==96);
+    static_assert(sizeof(Push)==112);
     struct Draw {
         VkBuffer vertices,indices;
         VkDescriptorSet set;
@@ -30,7 +31,9 @@ public:
         const SceneMeshStore& meshes;
         const SceneMaterialTable& materials;
         const SceneDescriptorBindings& descriptors;
+        const std::vector<std::vector<float>>& opacities;
         std::size_t slot;
+        std::uint32_t instance=0;
         bool radiance=true;
     };
 

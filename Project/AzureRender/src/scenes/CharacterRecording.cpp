@@ -32,7 +32,7 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
         settings.diagnosticView || settings.screenSpaceReflection.enabled ||
         settings.characterPresentation.platformEnabled || referenceCamera_ || referencePass_.ready() ||
         referencePass_.hasObjects() || surfaceRadiance_ || opaqueRadianceActive_ || shadowHistory_ ||
-        !s.objectShadowPages.empty() || viewFog_ || scene_.irradianceVolume.enabled ||
+        !s.objectShadowPages.empty() || viewFog_ || planar_ || indirectLight_ || scene_.irradianceVolume.enabled ||
         scene_.reflectionProbe.field || !s.nodeWorldOpacities.empty() || s.indirectBuffer || gizmoActive_ ||
         selectedPrimitiveIndex_ >= 0 || qaIsolationMode_ || qaEffectMode_ || snapshotMultisampling_ ||
         s.instances.size() != instancePoses_.size())
@@ -153,6 +153,12 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
         context.commands->endRenderPass();
         referencePass_.stage(context.currentFrame, SceneReferenceDepthPass::active(referenceCamera_).visibility,
                              SceneReferenceDepthPass::active(referenceCamera_).objects);
+    }
+    if (planar_) {
+        const auto draws = freezeReflectionDraws(context.currentFrame);
+        context.commands->beginRenderPass(planar_->begin(context.currentFrame));
+        planar_->record(*context.commands, *draws);
+        context.commands->endRenderPass();
     }
     recordShadowPass(context);
     if (!instanceSnapshot_->objectShadowPages.empty()) {

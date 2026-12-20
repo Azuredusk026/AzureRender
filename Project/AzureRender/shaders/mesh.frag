@@ -109,6 +109,8 @@ layout(binding = 0) uniform CameraData {
 #if defined(AZURE_OBJECT_SHADOW)
     layout(offset=768) uvec4 referenceControl;
 #endif
+    layout(offset=800) vec4 planarEquation;
+    vec4 planarX,planarY,planarSurface,planarFilter;
 } camera;
 #if defined(AZURE_PROBE_FIELD)
 layout(binding=23) uniform sampler2DArray reflectionProbeTexture;
@@ -119,6 +121,8 @@ layout(binding=23) uniform samplerCube reflectionProbeTexture;
 #endif
 layout(std430,binding=24) readonly buffer IrradianceCells { vec4 irradianceCells[]; };
 #include "irradiance_grid.glsl"
+#include "dynamic_irradiance.glsl"
+#include "planar_reflection.glsl"
 #if defined(AZURE_IRRADIANCE_CLIPMAP)
 #include "irradiance_clipmap.glsl"
 layout(binding=32) uniform sampler3D irradianceClipmapTextures[6];
@@ -373,6 +377,7 @@ vec3 hsvToRgb(vec3 hsv){
 vec4 evaluateIrradianceVolume(vec3 position,vec3 normal,bool surfaceReceiver) {
     if(camera.irradianceDimensionsEnabled.w<.5)return vec4(0);
     uint queryFlags=uint(camera.irradianceDimensionsEnabled.w+.5);
+    if((queryFlags&1u)==0u)return vec4(0);
     if(surfaceReceiver){
         vec2 pixel=irradianceQueryPixel(gl_FragCoord.xy,camera.clusterDepth.w,queryFlags);
         vec3 direction=vec3(1);
@@ -1902,6 +1907,16 @@ void main()
         kkSpecular+=adjustedPrimary-mainHairPrimary;
         secondaryKkSpecular+=adjustedSecondary-mainHairSecondary;
     }
+    // Transport of local diffuse and emitted light is additive to either
+    // environment source. Apply once after the character lighting replacement.
+    if((uint(camera.irradianceDimensionsEnabled.w+.5)&16u)!=0u &&
+       !overlayMaterial && materialFeatureEnabled(262144U)<.5) {
+        vec3 bounced=sampleDynamicIrradiance(worldPosition,indirectDiffuseNormal);
+        vec3 response=(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*bounced;
+        beautyColor+=response;
+        ambientDiffuse+=response;
+        if(qaIsolationMode==25)qaIrradiance+=bounced;
+    }
 #if defined(AZURE_PROBE_FIELD)
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     if(globalDiffuseEnvironment&&!globalReflectionEnvironment){
@@ -1986,6 +2001,21 @@ void main()
         }
     }
 #endif
+    // Planar coverage owns its own share of the specular lobe. Only the
+    // remaining probe contribution may be replaced by a screen-space hit.
+    // The same split is recorded for all cached and single-pass resolves.
+    vec3 planarSpecular=vec3(0.0);
+    float planarCoverage=0.0;
+    if(camera.planarSurface.w>0 && microfacetSurface && !overlayMaterial && !(qaEffectMode==5 && qaEffectDisabled)) {
+        vec4 reflected=samplePlanarRadiance(worldPosition,shadedNormal,roughness);
+        if(reflected.a>0.0){
+            planarCoverage=reflected.a;
+            planarSpecular=sceneReflectionResponse*reflected.rgb*planarCoverage;
+            sceneReflectionResponse*=1.0-planarCoverage;
+            beautyColor+=planarSpecular-ambientSpecular*planarCoverage;
+            ambientSpecular*=1.0-planarCoverage;
+        }
+    }
 #if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     storeOpaqueSurface(beautyColor, sceneReflectionResponse, ambientSpecular,
         microfacetSurface && !overlayMaterial && !eyeRadial && !multiplyComposite
@@ -2016,6 +2046,9 @@ void main()
         vec3 blended=sceneReflectionResponse*radiance;
         AZURE_VIEW_REPLACE(beautyColor, ambientSpecular, blended);
     }
+    // Snapshot records keep the replaceable term. Final lighting diagnostics
+    // and transparent refraction consume the combined specular contribution.
+    if (planarCoverage>0.0) ambientSpecular+=planarSpecular;
     if(materialFeatureEnabled(1024U)>.5) {
         vec2 uv=AZURE_FRAGMENT_COORD.xy/camera.clusterDepth.zw;
         vec2 mapUv=textureCoordinate*material.styleParameters.xy+material.styleParameters.zw;

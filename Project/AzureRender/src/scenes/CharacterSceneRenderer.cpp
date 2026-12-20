@@ -136,6 +136,16 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     const scene::ResourceLayout layout(context.scene);
     if (scene::ResourceLayout(scene_).keys != layout.keys) return false;
     auto identities = layout.identities;
+    const auto plane = PlanarReflectionView::select(context.scene);
+    if (plane != planarIndex_) return false;
+    if (plane && context.scene.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale
+              != scene_.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale)
+        return false;
+    auto light = SceneIndirectLight::create(context.scene);
+    if (bool(indirectLight_) != bool(light) || (light && light->rows().size() != indirectLight_->rows().size()))
+        return false;
+    planarSources_.reset(context.scene, plane);
+    indirectLight_ = std::move(light);
     scene_ = context.scene;
     loadedResourceMeshKeys_ = std::move(identities);
     cachedMeshFrameInfo_.clear();

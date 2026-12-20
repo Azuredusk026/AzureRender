@@ -85,7 +85,14 @@ def check_selection(still, motion):
             all(a + .5 >= b for a, b in zip(x, x[1:])), "Reflected parallax")
 
 
-def inspect(root, planar, selection=False):
+def check_coverage(still):
+    full, half = still["mirror"], still["mirror-fading"]
+    require(still["mirror-hidden"]["absolute"] == 0, "Hidden instance cast a reflection")
+    require(full["absolute"] > half["absolute"] > 0, "Ignored reflected node opacity")
+    require(half == still["mirror-weighted"], "Inconsistent radiance and coverage")
+
+
+def inspect(root, planar, selection=False, coverage=False):
     modes = (["mirror", "mirror-empty", "mirror-clipped", "mirror-filtered", "mirror-moved"]
              if planar else ["on", "blocked", "dark"])
     off = "mirror-off" if planar else "off"
@@ -94,6 +101,10 @@ def inspect(root, planar, selection=False):
         require(planar, "Source selection requires a planar fixture")
         modes = ["mirror", "mirror-tagged", "mirror-untagged", "mirror-occluded", "mirror-range"]
         animated = "mirror-camera-moving"
+    if coverage:
+        require(planar and not selection, "Coverage requires a separate planar fixture")
+        modes = ["mirror", "mirror-hidden", "mirror-fading", "mirror-weighted"]
+        animated = "mirror"
     records = {}
 
     def samples(mode):
@@ -118,6 +129,10 @@ def inspect(root, planar, selection=False):
 
     control = frame(samples(off)[0])
     still = {mode: difference(frame(samples(mode)[0]), control) for mode in modes}
+    if coverage:
+        check_coverage(still)
+        return dict(inputs=records, static=still, control=off, samples=1,
+                    resolution=list(control.shape[:2][::-1]))
     if selection:
         motion = [difference(frame(shot), frame(base)) for shot, base in
                   zip(samples(animated), samples("mirror-camera-off-moving"), strict=True)]
@@ -132,8 +147,8 @@ def inspect(root, planar, selection=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("bounce", "mirror", "selection"))
+    parser.add_argument("kind", choices=("bounce", "mirror", "selection", "coverage"))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    print(json.dumps(inspect(args.directory, args.kind != "bounce", args.kind == "selection"),
+    print(json.dumps(inspect(args.directory, args.kind != "bounce", args.kind == "selection", args.kind == "coverage"),
                      indent=2, allow_nan=False))

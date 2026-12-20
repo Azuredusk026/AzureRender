@@ -522,6 +522,33 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const Character
     return main;
 }
 
+std::shared_ptr<const PlanarReflectionGpu::Draws>
+CharacterSceneRenderer::freezeReflectionDraws(std::size_t slot) const {
+    auto draws = std::make_shared<PlanarReflectionGpu::Draws>();
+    if (!planarView_) return draws;
+    if (!instanceSnapshot_) throw std::logic_error("Expected the submitted scene snapshot");
+    PlanarReflectionGpu::Inputs inputs{*meshes_, materialTable_, sceneBindings_,
+                                      instanceSnapshot_->nodeWorldOpacities, slot};
+    bool active = false;
+    // The main eye's visible subset omits objects reflected from off screen.
+    const auto& instances = instanceSnapshot_->instances;
+    for (std::size_t i = 0; i < instances.size(); ++i) {
+        const auto& instance = instances[i];
+        inputs.instance = static_cast<std::uint32_t>(i);
+        const auto& bounds = instance.worldBounds;
+        if (!planarView_->accepts(bounds.minimum, bounds.maximum)) continue;
+        const auto key = instance.meshKey;
+        const auto& mesh = sceneMeshes_.at(key);
+        const auto& pose = instancePoses_.at(instance.sourceIndex);
+        inputs.radiance = planarSources_.includes(instance.nodeId);
+        const auto before = draws->size();
+        planar_->append(*draws, inputs, mesh, key, instance.model, pose.jointBase, pose.morph);
+        active |= inputs.radiance && draws->size() > before;
+    }
+    if (!active) draws->clear();
+    return draws;
+}
+
 void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const SceneGraphResources& resources,
                                                  const RenderContext& context, RenderGraphBlackboard& board) {
     const auto& geometry = board.require(characterGeometry);
@@ -535,7 +562,19 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto mainCounters = context.submissionCounters ? std::make_shared<MainCounters>() : nullptr;
     const auto indirectResource = declareCulling(graph, context, *frozenInstances);
     const auto visibility = declareReferenceDepth(graph, geometry, objectAtlasResource);
+    std::optional<RenderGraph::ResourceId> mirror;
+    if (planar_) {
+        const auto slot = context.currentFrame;
+        const auto draws = freezeReflectionDraws(slot);
+        const auto pass = graph.addGraphicsPass("character-planar-view", planar_->begin(slot),
+            [owner = planar_.get(), draws](rhi::ICommandRecorder& cmd) { owner->record(cmd, *draws); });
+        mirror = graph.addResource("character-planar-radiance");
+        graph.write(pass, *mirror);
+        geometry.use(graph, pass, false);
+        if (grid) graph.use(pass, *grid, RenderGraphUsage::FragmentStorage, false);
+    }
     const auto useMaterialInputs = [&](RenderGraph::PassId pass) {
+        if (mirror) graph.read(pass, *mirror);
         visibility.use(graph, pass);
         geometry.use(graph, pass, true);
         graph.use(pass, resources.shadow, RenderGraphUsage::Sampled, false);
