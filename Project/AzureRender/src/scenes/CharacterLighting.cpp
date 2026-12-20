@@ -326,7 +326,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         settings.outline.silhouetteWidthPixels * (settings.antiAliasing == 2 ? 2.F : 1.F),
         settings.stylizedLightingEnabled ? settings.styleMaskStrength : 0.0F,
         settings.stylizedLightingEnabled ? settings.diffuseBandThreshold : -1.0F,
-        settings.shadow.maximumFilterRadiusTexels,
+        mainShadowKernelParameter(mainLightShadowFilter_, settings.shadow.maximumFilterRadiusTexels),
     };
     constexpr std::array<std::array<float, 4>, 5> kShowcasePresets = {{
         {0.0F, 1.08F, 0.24F, 0.18F},

@@ -14,6 +14,7 @@
 #include "render/PlanarReflectionGpu.hpp"
 #include "render/SceneIndirectLight.hpp"
 #include "render/LightBuffer.hpp"
+#include "render/MainLightShadowLayout.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "render/MorphGpuData.hpp"
 #include "render/ObjectShadowAtlas.hpp"
@@ -582,6 +583,7 @@ private:
     std::vector<VkDescriptorSet> skinningDescriptorSets_;
     std::uint32_t shadowCascadeResolution_ = 1024;
     std::uint32_t activeShadowCascades_ = kShadowCascadeCount;
+    MainLightShadowFilter mainLightShadowFilter_ = MainLightShadowFilter::ContactHardening;
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&,
                               SceneSubmissionCounters*, bool early);
     SceneSurfaceOverlays surfaceOverlays_;

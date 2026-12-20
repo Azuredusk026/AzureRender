@@ -91,6 +91,7 @@ void CharacterSceneRenderer::bindLoadContext(const RenderContext& context) {
         context.shadowCascadeCount != kShadowCascadeCount)
         throw std::invalid_argument("Unsupported main light cascade count");
     activeShadowCascades_ = context.shadowCascadeCount;
+    mainLightShadowFilter_ = context.mainLightShadowFilter;
     shadowCascadeResolution_ = context.shadowMapSize / 2;
     allocator_ = context.allocator;
     if (allocator_ == nullptr) {

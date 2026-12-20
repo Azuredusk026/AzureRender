@@ -10,6 +10,45 @@ void require(bool condition) {
     if (!condition) throw std::runtime_error("Main light shadow contract failed");
 }
 
+void checkFilters() {
+    constexpr const char* names[]{"contact-hardening", "nearest", "bilinear", "tent-3", "tent-5", "tent-7"};
+    constexpr unsigned comparisons[]{0, 1, 4, 16, 36, 64};
+    for (unsigned level = 0; level < 3; ++level) {
+        for (unsigned kernel = 0; kernel < 6; ++kernel) {
+            SettingRegistry registry;
+            registerMainLightShadowQuality(registry);
+            require(mainLightShadowLayout(registry).filter == MainLightShadowFilter::ContactHardening);
+            require(registry.set(MainLightShadowLayout::key, level, SettingSource::CommandLine).passed);
+            require(registry.set(MainLightShadowLayout::filterKey, kernel, SettingSource::CommandLine).passed);
+            registry.applyPending();
+            registry.start();
+            const auto layout = mainLightShadowLayout(registry);
+            require(mainLightShadowReport(layout) == mainLightShadowReport(MainLightShadowLayout::resolve(level)));
+            require(mainShadowNeedsTileBounds(layout.filter) == (kernel == 0));
+            const auto filter = mainLightShadowFilterReport(layout);
+            require(filter.at("requested") == kernel && filter.at("mode") == (level ? names[kernel] : "disabled"));
+            if (!level || kernel) require(filter.at("fixedComparisonsPerCascade") == (level ? comparisons[kernel] : 0u));
+            else require(filter.at("fixedComparisonsPerCascade").is_null());
+            for (float radius : {1.0F, 7.25F, 16.0F}) {
+                const auto packed = mainShadowKernelParameter(layout.filter, radius);
+                require(packed == (kernel ? -static_cast<float>(kernel) : radius));
+            }
+            require(!registry.set(MainLightShadowLayout::filterKey, (kernel + 1) % 6, SettingSource::Console).passed);
+            require(mainLightShadowLayout(registry).filter == layout.filter);
+        }
+    }
+    SettingRegistry settings;
+    registerMainLightShadowQuality(settings);
+    for (const auto& value : std::array<nlohmann::json, 6>{-1, 6, 2.5, true, "tent-3", nullptr})
+        require(!settings.set(MainLightShadowLayout::filterKey, value, SettingSource::CommandLine).passed);
+    try {
+        (void)MainLightShadowLayout::resolve(2, 6);
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    throw std::runtime_error("Invalid kernel accepted");
+}
+
 void checkLevel(unsigned level, unsigned atlas, unsigned configured, unsigned active, unsigned tile) {
     SettingRegistry registry;
     registerMainLightShadowQuality(registry);
@@ -41,6 +80,7 @@ void checkLevel(unsigned level, unsigned atlas, unsigned configured, unsigned ac
 } // namespace
 
 int main() {
+    checkFilters();
     checkLevel(0, 0, 1, 0, 0);
     checkLevel(1, 2048, 2, 2, 1024);
     checkLevel(2, 4096, 4, 4, 2048);

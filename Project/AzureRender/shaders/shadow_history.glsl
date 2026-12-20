@@ -15,7 +15,9 @@ bool azureShadowHistoryCascadeClean(int cascade){
     vec4 projected=shadowPositions[cascade];
     if(any(isnan(projected))||any(isinf(projected))||projected.w<=0)return false;
     vec2 pixel=(projected.xy/projected.w*.5+.5)*vec2(textureSize(AZ_TEX_SHADOW,0)/2)-.5;
-    float reach=ceil(clamp(camera.renderingParameters.w,1.0,16.0)+.5)+2.0;
+    // Fixed kernels also depend on neighbours beyond the receiver's own tile.
+    float kernel=camera.renderingParameters.w;
+    float reach=kernel<0.0 ? max(1.0,-kernel-1.0)+2.0 : ceil(clamp(kernel,1.0,16.0)+.5)+2.0;
     return !(pixel.x+reach>=rect.x&&pixel.x-reach<rect.z&&pixel.y+reach>=rect.y&&pixel.y-reach<rect.w);
 }
 bool azureShadowHistoryClean(){

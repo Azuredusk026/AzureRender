@@ -16,7 +16,8 @@ inline void registerRenderQuality(SettingRegistry& registry) {
         return {{"render.antiAliasing", mode}, {"render.msaaSamples", samples},
                 {"render.msaaSharedLighting", false}, {"render.compactObjectShadows", shadow < 2},
                 {"render.reuseMsaaAttachments", false},
-                {"render.multisampleStencil", true}, {MainLightShadowLayout::key, shadow}};
+                {"render.multisampleStencil", true}, {MainLightShadowLayout::key, shadow},
+                {MainLightShadowLayout::filterKey, 0}};
     };
     registry.addPreset(kRenderQualityTier,
         "Render quality: authored (-1), low (0), balanced (1), high (2)",

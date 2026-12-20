@@ -185,22 +185,29 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
         referencePass_.recordObjects(*context.commands, slot, *instanceSnapshot_, *referenceCamera_,
                                      objectShadowAtlas_ ? objectShadowAtlas_->view() : VK_NULL_HANDLE);
     }
+    const bool reduceDepth = mainShadowNeedsTileBounds(mainLightShadowFilter_);
     context.commands->imageBarrier(
         {context.shadowImage, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, 1, VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+         static_cast<VkPipelineStageFlags>(reduceDepth ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
+                                                       : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT),
+         VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
          VK_ACCESS_SHADER_READ_BIT, depthBarrierAspects(context.shadowFormat)});
     const auto& bounds = shadowBounds_[context.currentFrame];
-    context.commands->bufferBarrier({bounds->buffer().buffer, 0, bounds->depthBoundsBytes(),
-                                     VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                                     VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_WRITE_BIT});
-    bounds->record(*context.commands);
+    if (reduceDepth) {
+        context.commands->bufferBarrier({bounds->buffer().buffer, 0, bounds->depthBoundsBytes(),
+                                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                         VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_WRITE_BIT});
+        bounds->record(*context.commands);
+    }
     recordShadowHistoryReady(*context.commands, static_cast<unsigned>(context.currentFrame));
     if (opaqueRadianceActive_)
         opaqueRadiance_->recordClear(*context.commands, static_cast<unsigned>(context.currentFrame));
-    context.commands->bufferBarrier({bounds->buffer().buffer, 0, bounds->depthBoundsBytes(),
-                                     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                     VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT});
+    if (reduceDepth) {
+        context.commands->bufferBarrier({bounds->buffer().buffer, 0, bounds->depthBoundsBytes(),
+                                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                         VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT});
+    }
     if (objectShadowPrepared_)
         context.commands->bufferBarrier({bounds->buffer().buffer, bounds->objectRecordsOffset(),
                                          bounds->buffer().size - bounds->objectRecordsOffset(),

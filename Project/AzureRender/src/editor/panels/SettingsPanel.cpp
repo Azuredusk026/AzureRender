@@ -83,6 +83,10 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
                 choice({{2, "2× MSAA"}, {4, "4× MSAA"}});
             } else if (field.key() == "render.mainLightShadowQuality") {
                 choice({{0, ui::tr("禁用主光阴影")}, {1, ui::tr("2048 · 两级联")}, {2, ui::tr("4096 · 四级联")}});
+            } else if (field.key() == "render.mainLightShadowFilter") {
+                choice({{0, ui::tr("接触硬化软阴影")}, {1, ui::tr("硬阴影")},
+                        {2, ui::tr("双线性深度比较")}, {3, ui::tr("三角核 · 宽度 3")},
+                        {4, ui::tr("三角核 · 宽度 5")}, {5, ui::tr("三角核 · 宽度 7")}});
             } else if(field.key()=="editor.language"){
                 int v=value.get<int>();const char* names[]={"简体中文","English"};
                 if(ImGui::BeginCombo("##value",names[v])){

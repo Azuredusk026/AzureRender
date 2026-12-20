@@ -107,6 +107,7 @@ void checkRenderQuality() {
         check(registry.get("render.compactObjectShadows") == (tier == 0 || tier == 1),
               "Compact shadow atlas tracks low and balanced presets");
         const auto shadow = mainLightShadowLayout(registry);
+        check(shadow.filter == MainLightShadowFilter::ContactHardening, "Preserve authored soft shadows");
         check(shadow.atlasSize == (tier == 0 ? 0U : tier == 1 ? 2048U : 4096U),
               "Main light reads the same startup choice as the render overlay");
     }
@@ -115,6 +116,9 @@ void checkRenderQuality() {
     check(registry.set(kRenderQualityTier, 0, SettingSource::UserFile).passed, "Low user profile");
     check(registry.set(kRenderQualityTier, 2, SettingSource::Project).passed, "Higher priority selection");
     check(registry.set("render.msaaSamples", 2, SettingSource::CommandLine).passed, "Select 2x with high shadows");
+    check(registry.set(MainLightShadowLayout::filterKey, 5, SettingSource::Project).passed, "Select a fixed kernel");
+    check(registry.set(MainLightShadowLayout::filterKey, 1, SettingSource::CommandLine).passed,
+          "Allow a cheaper kernel with unchanged shadow resolution");
     check(registry.set("render.msaaSharedLighting", true, SettingSource::Project).passed, "Opt into shared lighting");
     check(registry.set("render.msaaEdgeFilter", true, SettingSource::Project).passed, "Enable post-resolve filter");
     check(!registry.set("render.msaaEdgeFilter", 1, SettingSource::CommandLine).passed, "Require boolean edge filter");
@@ -135,6 +139,8 @@ void checkRenderQuality() {
           report.at("settings").at("render.reuseMsaaAttachments").at("inherited") == false &&
           report.at("settings").at("render.msaaSharedLighting").at("inherited") == false &&
           report.at("settings").at(MainLightShadowLayout::key).at("inherited") == true &&
+          report.at("settings").at(MainLightShadowLayout::filterKey).at("value") == 1 &&
+          report.at("settings").at(MainLightShadowLayout::filterKey).at("inherited") == false &&
           report.at("requestedSamples") == 2 && report.at("actualSamples") == 1 &&
           report.at("fallback") == "unsupported", "Requested and actual samples stay distinguishable");
     const auto shared = report.at("sharedLighting");

@@ -55,6 +55,7 @@
 | `render.reuseMsaaAttachments` | 角色快照与主视图共用多样点颜色和深度图像，默认关闭 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
+| `render.mainLightShadowFilter` | 0 跟随半影宽度，1 至 5 使用[定宽过滤](#主光阴影过滤) |
 
 场景比例、空间放大、垂直同步和帧率上限独立设置。
 `render.scalePercent` 支持 35 至 100 的整数。
@@ -125,6 +126,30 @@ UI 保持原输出清晰度。
 视图报告分列 `requestedRasterizationSamples`、`rasterizationSamples`、`multisampleSpatialMode` 与 `multisampleFallback`。
 提交、取消和调整尺寸的检查见 [RenderViewSubmissionTests](../../tests/RenderViewSubmissionTests.cpp)。
 实际硬件上的两种样点数、双槽读回和回退见 [RenderViewSamplingGpuTests](../../tests/RenderViewSamplingGpuTests.cpp)。
+
+## 主光阴影过滤
+
+在编辑器的项目设置中搜索 `render.mainLightShadowFilter`，或在启动时传入 `--set render.mainLightShadowFilter=2`。
+选项独立于几何样本数、图集尺寸、级联分界和物件阴影。
+各档默认值为 0。需要控制单次阴影查询的开销时，可选择定宽过滤。
+
+| 值 | 方式 | 单级联一次完整查询的深度比较数 |
+| --- | --- | --- |
+| 0 | 接触硬化，半影随遮挡距离变化 | 按场景决定 |
+| 1 | 最近深度，硬边 | 1 |
+| 2 | 四次比较后双线性插值 | 4 |
+| 3 | 宽 3 纹素的三角核 | 16 |
+| 4 | 宽 5 纹素的三角核 | 36 |
+| 5 | 宽 7 纹素的三角核 | 64 |
+
+三角核按接收点的小数位置积分，每个纹素单独补偿接收面深度。
+取样限制在本级联内。定宽模式跳过遮挡物搜索和主光深度范围归并。
+`mainLightShadowFilter` 在运行报告和采集清单中记录请求、模式及上述比较数。
+主光阴影关闭时，模式为 `disabled`，比较数为 0。
+接触硬化模式下比较数为 `null`。级联过渡、缓存命中和像素覆盖都会影响整帧实际工作量。
+
+选项与报告见 [MainLightShadowLayoutTests](../../tests/scene_passes/MainLightShadowLayoutTests.cpp)。
+[ShadowFilteringGpuTests](../../tests/ShadowFilteringGpuTests.cpp) 在不同接收深度、分数坐标和边界上对照数值积分。
 
 ## 主光级联分界
 

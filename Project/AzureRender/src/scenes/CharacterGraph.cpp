@@ -556,7 +556,8 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto& [lightResource, clusterHeaderResource, clusterIndexResource, gpuTransparentResource, grid] =
         board.require(sceneBuffers);
     const auto& [fogResource, generatedFog] = board.require(characterFog);
-    const auto& [boundsResource, objectRecordsResource, objectAtlasResource] = board.require(characterShadow);
+    const auto& [boundsResource, objectRecordsResource, objectAtlasResource, shadowReady] =
+        board.require(characterShadow);
 
     const auto mainCounters = context.submissionCounters ? std::make_shared<MainCounters>() : nullptr;
     const auto indirectResource = declareCulling(graph, context, *frozenInstances);
@@ -577,7 +578,10 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         if (visibility) visibility->use(graph, pass);
         geometry.use(graph, pass, true);
         graph.use(pass, resources.shadow, RenderGraphUsage::Sampled, false);
-        graph.use(pass, boundsResource, RenderGraphUsage::FragmentStorage, false);
+        if (boundsResource)
+            graph.use(pass, *boundsResource, RenderGraphUsage::FragmentStorage, false);
+        else
+            graph.dependsOn(pass, shadowReady);
         if (objectRecordsResource)
             graph.use(pass, *objectRecordsResource, RenderGraphUsage::FragmentStorage, false);
         if (objectAtlasResource) graph.use(pass, *objectAtlasResource, RenderGraphUsage::Sampled, false);

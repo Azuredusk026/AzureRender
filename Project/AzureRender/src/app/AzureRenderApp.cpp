@@ -472,6 +472,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
             sceneMultisampling_ ? sceneMultisampling_->allocatedByteSize() : 0, multisampleFallback_,
             sharedMsaaLightingAvailable);
         data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
+        data["mainLightShadowFilter"] = azurerender::mainLightShadowFilterReport(mainLightShadow_);
         applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
         if (!extended) throw std::runtime_error("Cannot write runtime report");
@@ -672,6 +673,7 @@ void AzureRenderApp::buildRenderContext(
     context.shadowSampler = shadowSampler_;
     context.shadowMapSize = mainLightShadow_.storageSize();
     context.shadowCascadeCount = mainLightShadow_.activeCascades();
+    context.mainLightShadowFilter = mainLightShadow_.filter;
     context.compactObjectShadows = engineSettings_ && engineSettings_->get("render.compactObjectShadows").get<bool>();
     if(!includeScene){
         // Recording consumes the renderer's prepared immutable frame. Loading

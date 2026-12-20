@@ -90,6 +90,12 @@ int main(int argc,char** argv){
                 "Ordinary edits cannot replace startup pipelines");
         require(queueTier(1, "project") && session.edit("settings.set", {{"name", "render.mainLightShadowQuality"},
                 {"value", 2}, {"source", "project"}, {"onRestart", true}}), "Stage balanced tier with high shadows");
+        const auto queueFilter = [&](int filter) {
+            return bool(session.edit("settings.set", {{"name", "render.mainLightShadowFilter"},
+                        {"value", filter}, {"source", "project"}, {"onRestart", true}}));
+        };
+        require(queueFilter(3) && !queueFilter(6), "Reject an invalid filter without losing the pending kernel");
+        require(session.settings().get("render.mainLightShadowFilter") == 0, "Current shadow kernel is unchanged");
         require(bool(session.edit("settings.project-save")),"Project settings have a production save operation");
         require(session.settings().get("render.qualityTier") == activeTier &&
                 session.settings().get("render.antiAliasing") == activeAa, "Current resources stay in use");
@@ -99,11 +105,15 @@ int main(int argc,char** argv){
         require(settingsReopened.settings().get("render.qualityTier") == 1 &&
                 settingsReopened.settings().get("render.msaaSamples") == 2 &&
                 settingsReopened.settings().get("render.mainLightShadowQuality") == 2, "New session resolves the saved tier");
+        require(settingsReopened.settings().get("render.mainLightShadowFilter") == 3, "Fixed kernel survives reopen");
+        require(bool(settingsReopened.edit("settings.reset", {{"name", "render.mainLightShadowFilter"},
+                {"source", "project"}, {"onRestart", true}})), "Restore the default filter");
         require(bool(settingsReopened.edit("settings.reset", {{"name", "render.mainLightShadowQuality"},
                 {"source", "project"}, {"onRestart", true}})), "Clear an authored startup override");
         require(bool(settingsReopened.edit("settings.project-save")), "Save cleared shadow preference");
         EditorSession inherited(EditorContext::openProject(root/"project.azureproject"));
-        require(inherited.settings().get("render.mainLightShadowQuality") == 1 &&
+        require(inherited.settings().get("render.mainLightShadowFilter") == 0 &&
+                inherited.settings().get("render.mainLightShadowQuality") == 1 &&
                 inherited.settings().get("render.qualityTier") == 1, "Shadow override follows tier after clearing it");
         require(!session.edit("settings.set",{{"name","editor.camera.flySpeed"},{"value",9.0},{"source","project"}}),"Personal camera preferences cannot leak into a project layer");
         std::cout<<"Real geometry, naming, colliders, hierarchy, rollback and reopen passed\n";

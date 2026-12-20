@@ -57,17 +57,28 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     boundsInitial.size = bounds->depthBoundsBytes();
     boundsInitial.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
     boundsInitial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    const auto boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
-    const auto boundsPass = graph.addCommandPass(
-        "shadow-tile-bounds",
-        [&renderer = renderer_, bounds,
-         slot = static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder &commands) {
-            renderer.recordShadowHistoryReady(commands, slot);
-            bounds->record(commands);
-        });
-    if (hit) graph.dependsOn(boundsPass, shadow);
-    graph.use(boundsPass, resources.shadow, RenderGraphUsage::ComputeSampled, false);
-    graph.use(boundsPass, boundsResource, RenderGraphUsage::Storage, true);
+    std::optional<RenderGraph::ResourceId> boundsResource;
+    auto shadowReady = shadow;
+    if (mainShadowNeedsTileBounds(renderer_.mainLightShadowFilter_)) {
+        boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
+        shadowReady = graph.addCommandPass(
+            "shadow-tile-bounds",
+            [&renderer = renderer_, bounds,
+             slot = static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder &commands) {
+                renderer.recordShadowHistoryReady(commands, slot);
+                bounds->record(commands);
+            });
+        if (hit) graph.dependsOn(shadowReady, shadow);
+        graph.use(shadowReady, resources.shadow, RenderGraphUsage::ComputeSampled, false);
+        graph.use(shadowReady, *boundsResource, RenderGraphUsage::Storage, true);
+    } else if (renderer_.shadowHistory_) {
+        // A fixed kernel still needs history initialization before the first material pass.
+        shadowReady = graph.addCommandPass(
+            "shadow-history-prepare",
+            [&renderer = renderer_, slot = static_cast<unsigned>(context.currentFrame)](
+                rhi::ICommandRecorder &commands) { renderer.recordShadowHistoryReady(commands, slot); });
+        graph.dependsOn(shadowReady, shadow);
+    }
     std::optional<RenderGraph::ResourceId> objectRecordsResource, objectAtlasResource;
     if (renderer_.objectShadowPrepared_) {
         auto initial = boundsInitial;
@@ -93,7 +104,7 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     }
     board.publish(characterShadow,
-                  CharacterShadowOutputs{boundsResource, objectRecordsResource, objectAtlasResource});
+                  CharacterShadowOutputs{boundsResource, objectRecordsResource, objectAtlasResource, shadowReady});
 }
 
 void CharacterSceneRenderer::recordObjectShadows(const RenderContext &context,

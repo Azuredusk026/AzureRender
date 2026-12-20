@@ -2,6 +2,7 @@
 #include "AzureRenderInternal.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "extensions/ISceneRenderer.hpp"
+#include "render/MainLightShadowSettings.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 
 #include <algorithm>
@@ -205,6 +206,8 @@ void AzureRenderApp::writeCaptureManifest(
     const bool edgeAfterResolve = effectiveRenderSettings_.msaaEdgeFilter && sceneMultisampling_
         && effectiveRenderSettings_.antiAliasing == 4 && !qa_.showcase && !effectiveRenderSettings_.diagnosticView;
     if (edgeAfterResolve) qaState << "|msaaEdgeFilter=1";
+    const auto kernel = static_cast<std::uint32_t>(mainLightShadow_.filter);
+    if (kernel != 0) qaState << "|mainLightShadowFilter=" << kernel;
     const std::string qaStateHash = fnv1a64Hex(qaState.str());
     output
         << "{\n"
@@ -359,6 +362,8 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"sceneDisplayMaskBytes\": " << std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height*displayMaskImages_.size() << ",\n"
         << "  \"shadowDistance\": " << effectiveRenderSettings_.shadowDistance << ",\n"
         << (fractionReport.empty() ? std::string{} : "  \"shadowCascadeFractions\": " + fractionReport + ",\n")
+        << "  \"mainLightShadowFilter\": " << azurerender::mainLightShadowFilterReport(mainLightShadow_).dump()
+        << ",\n"
         << "  \"qaStateHashAlgorithm\": \"FNV-1a-64\",\n"
         << "  \"qaStateFingerprintVersion\": 4,\n"
         << "  \"qaStateHash\": " << std::quoted(qaStateHash) << ",\n"

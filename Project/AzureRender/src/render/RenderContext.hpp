@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "render/EnvironmentAsset.hpp"
+#include "render/MainLightShadowLayout.hpp"
 #include "animation/AnimationClipSample.hpp"
 #include "animation/MaskedAnimation.hpp"
 #include "render/RenderCamera.hpp"
@@ -315,6 +316,7 @@ struct RenderContext {
     bool msaaSharedLighting = false;
     std::weak_ptr<SceneSampleAttachments> snapshotAttachments;
     bool compactObjectShadows = false;
+    MainLightShadowFilter mainLightShadowFilter = MainLightShadowFilter::ContactHardening;
 };
 inline std::uint32_t sceneColorAttachmentCount(const RenderContext& context) noexcept {
     return context.displayMaskEnabled?3U:2U;

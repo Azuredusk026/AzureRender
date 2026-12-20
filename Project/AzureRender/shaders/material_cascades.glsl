@@ -1,10 +1,3 @@
-vec4 shadowPlaneQuad(ivec2 base, ivec2 lo, ivec2 hi, vec2 uv, vec2 extent, vec2 gradient) {
-    vec2 first = (vec2(clamp(base, lo, hi)) + .5) / extent;
-    vec2 last = (vec2(clamp(base + ivec2(1), lo, hi)) + .5) / extent;
-    vec4 x = vec4(first.x, last.x, first.x, last.x) - uv.x;
-    vec4 y = vec4(first.y, first.y, last.y, last.y) - uv.y;
-    return x * gradient.x + y * gradient.y;
-}
 vec2 filteredShadowBlockers(vec2 uv, float receiver, ivec2 lo, ivec2 hi, vec2 depthGradient) {
     vec2 extent = vec2(textureSize(AZ_TEX_SHADOW, 0));
     vec2 point = uv * extent - .5;
@@ -32,6 +25,13 @@ float sampleCascadeShadow(int cascade, float normalDotLight, vec2 depthGradient,
     bool showcaseShadow = camera.skyParameters.w > 0.5;
     float worldTexel = showcaseShadow ? depthRange / 4.1 * 2.0 / float(tile.x)
                                       : camera.cascadeWorldDiameters[cascade] / float(tile.x);
+    if (camera.renderingParameters.w < 0.0) {
+        int kernel = clamp(int(-camera.renderingParameters.w), 1, 5);
+        float radius = max(1.0, float(kernel) - 1.5);
+        vec2 gradient = depthGradient * shadowReceiverPlaneWeight(normalCurvature, worldTexel * radius);
+        float receiver = p.z - shadowReceiverBias(normalDotLight, worldTexel) / depthRange;
+        return fixedMainShadow(mainShadowDepth, sharedDepthSampler, kernel, uv, receiver, lo, hi, gradient);
+    }
     float maximumRadius = clamp(camera.renderingParameters.w, 1.0, 16.0);
     depthGradient *= shadowReceiverPlaneWeight(normalCurvature, worldTexel * maximumRadius);
     float receiver = p.z - shadowReceiverBias(normalDotLight, worldTexel) / depthRange;

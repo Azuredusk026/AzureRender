@@ -18,8 +18,8 @@ struct CharacterGeometryBindings {
     void use(RenderGraph &, RenderGraph::PassId, bool instanceDataNeeded) const;
 };
 struct CharacterShadowOutputs {
-    CharacterResource bounds;
-    std::optional<CharacterResource> objectRecords, objectAtlas;
+    std::optional<CharacterResource> bounds, objectRecords, objectAtlas;
+    RenderGraph::PassId shadowReady;
 };
 struct CharacterFogOutputs {
     std::optional<CharacterResource> parameters, volume;
