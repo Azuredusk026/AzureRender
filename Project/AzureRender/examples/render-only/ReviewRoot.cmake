@@ -9,6 +9,7 @@ option(BUILD_TESTING "Build the self-contained rendering checks" ON)
 set(review_checks "${BUILD_TESTING}")
 # The workspace integration suites require project fixtures outside the archive.
 set(BUILD_TESTING OFF)
+set(AZURE_OMIT_BLACKHOLE_EXAMPLE ON)
 include(cmake/AzureDependencies.cmake)
 include(cmake/AzureEngine.cmake)
 add_subdirectory(examples/render-only)

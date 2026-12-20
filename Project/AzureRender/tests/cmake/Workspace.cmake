@@ -1,5 +1,7 @@
 add_subdirectory(examples/render-only)
 include(tests/cmake/RenderEssentials.cmake)
+add_test(NAME AzureEngine.SourceReview COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_package_source_review.py")
 
 include(tests/cmake/Rendering.cmake)
 include(tests/cmake/AssetsAndRuntime.cmake)

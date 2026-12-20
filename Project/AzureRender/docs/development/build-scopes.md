@@ -30,6 +30,30 @@ Windows 同时构建独立游戏启动器。
 核对发行内容时，将 `RuntimeShaders` 组件安装到空目录。
 按[热重载清单](shader-hot-reload.md)核对输出名与程序字节。
 
+## 导出渲染源码
+
+[审阅包](../../examples/render-only/README.md)使用纯渲染项目，保留 Player 和编辑器。
+在引擎根目录选定提交和新路径，按如下方式生成并核对源码。
+导出只读取该提交的 Git 对象。已有文件保持原样。
+
+```powershell
+$revision = git rev-parse HEAD
+$dir = "dist/source-review"
+New-Item -ItemType Directory -Force $dir | Out-Null
+$zip = "$dir/AzureRender-$($revision.Substring(0, 9)).zip"
+python -B tools/package_source_review.py --revision $revision --output $zip
+python -B tools/package_source_review.py --revision $revision --verify $zip
+```
+
+单用 `--verify` 检查包内清单、路径、类型和文件摘要。
+提供 `--revision` 时，工具从本地提交重新选取输入，逐项比对来源。
+清单可用于复核文件内容。提交身份和对外发布授权需另行确认。
+
+[文件选择规则](../../tools/package_source_review.py)限定源码、构建脚本、测试和公共资源。
+解压后首层的构建文件来自[审阅入口](../../examples/render-only/ReviewRoot.cmake)。
+黑洞示例引用外部着色实现，来源条款待复核，该包省略相关渲染器和四个程序。
+工作区继续编译并验证完整示例。
+
 ## 日常命令
 
 批处理入口使用 Python 的绝对路径。

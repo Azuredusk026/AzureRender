@@ -2,7 +2,7 @@
 
 // Schwarzschild black hole renderer, port of the approach documented in
 // the Chinese article "如何手搓史上最好的 Kerr Newman 黑洞实时渲染"
-// (shadertoy "Gargantua", see D:\Assigment\temp\BufferA.txt).
+// (Shadertoy "Gargantua", Buffer A).
 //
 // Key techniques ported from the reference:
 //  1. Euler geodesic integration via deflection angle

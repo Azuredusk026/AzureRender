@@ -1,12 +1,15 @@
+#include "support/Check.hpp"
 #include "rhi/NullRhi.hpp"
 #include "render/FullscreenTriangle.hpp"
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/BuiltinRendererCatalog.hpp"
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
 #include "scenes/BlackholeSceneRenderer.hpp"
+#endif
 #include "render/GpuCullingResources.hpp"
 
-#include <cassert>
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -17,10 +20,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-
-#ifdef _WIN32
-#include <crtdbg.h>
-#endif
 
 namespace {
 
@@ -564,6 +563,7 @@ void verifyFullscreenPipelines(const std::filesystem::path& directory) {
     checkShaderLifetimes(rhi);
 }
 
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
 void verifyPartialPipelineLoad(const std::filesystem::path& directory, int failAfter) {
     NullRhi rhi;
     RenderSettings settings{};
@@ -590,24 +590,28 @@ void verifyPartialPipelineLoad(const std::filesystem::path& directory, int failA
     if (stats.liveBuffers || stats.liveImages)
         throw std::runtime_error("Failed renderer load retained GPU buffers or images");
 }
+#endif
 
 }  // namespace
 
 int main(int argc,char** argv) try {
     if(argc!=2)throw std::invalid_argument("Expected compiled shader directory");
-#undef assert
-#define assert(condition) do { if (!(condition)) { std::cerr << "Check failed: " << #condition << '\n'; return 1; } } while (false)
-#ifdef _WIN32
-    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
-    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
-#endif
 
     // NullRhi never reads shader contents, but the renderer still opens the
     // files; dummy bytes are enough.
     const std::filesystem::path shaderDirectory=std::filesystem::u8path(argv[1]);
 
     verifyFullscreenPipelines(shaderDirectory);
+    const auto catalog = azurerender::BuiltinRendererCatalog::createRegistry();
+    AZURE_TEST_CHECK(catalog.contains("character") && catalog.contains("pathtracing"));
+    for (const auto& feature : azurerender::BuiltinRendererCatalog::shaderFeatures())
+        AZURE_TEST_CHECK(catalog.contains(feature.rendererId));
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
+    AZURE_TEST_CHECK(catalog.contains("blackhole"));
     for (int stage = 0; stage != 4; ++stage) verifyPartialPipelineLoad(shaderDirectory, stage);
+#else
+    AZURE_TEST_CHECK(!catalog.contains("blackhole"));
+#endif
     verifyMultiplyCompositeRecording(shaderDirectory, false);
     verifyMultiplyCompositeRecording(shaderDirectory, true);
 
@@ -655,6 +659,7 @@ int main(int argc,char** argv) try {
             invalidIndirectRejected = true;
         }
         if (!invalidIndirectRejected) return 7;
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
         RenderContext context{};
         RenderSettings settings{};
         context.rhi = &rhi;
@@ -681,6 +686,7 @@ int main(int argc,char** argv) try {
             || blackholeCounters.descriptorSetBinds != 3) return 5;
         renderer.onUnload(context);
         checkShaderLifetimes(rhi);
+#endif
     }
 
     const std::vector<RecordedCall> legacy = runFrame(false, shaderDirectory);
@@ -692,20 +698,20 @@ int main(int argc,char** argv) try {
             cascadeViewports.insert(recordedCall.detail);
         }
     }
-    assert(cascadeViewports.size() == 4);
-    assert(countCalls(legacy, "setScissor") == 6);
+    AZURE_TEST_CHECK(cascadeViewports.size() == 4);
+    AZURE_TEST_CHECK(countCalls(legacy, "setScissor") == 6);
 
     // Both modes record shadow pass + main pass.
-    assert(countCalls(legacy, "beginRenderPass") == 3);
-    assert(countCalls(legacy, "endRenderPass") == 3);
-    assert(countCalls(bindless, "beginRenderPass") == 3);
-    assert(countCalls(bindless, "endRenderPass") == 3);
+    AZURE_TEST_CHECK(countCalls(legacy, "beginRenderPass") == 3);
+    AZURE_TEST_CHECK(countCalls(legacy, "endRenderPass") == 3);
+    AZURE_TEST_CHECK(countCalls(bindless, "beginRenderPass") == 3);
+    AZURE_TEST_CHECK(countCalls(bindless, "endRenderPass") == 3);
 
     // The draw count is identical; only descriptor traffic may differ.
     const std::size_t legacyDraws = countCalls(legacy, "drawIndexed");
     const std::size_t bindlessDraws = countCalls(bindless, "drawIndexed");
-    assert(legacyDraws > 0);
-    assert(legacyDraws == bindlessDraws);
+    AZURE_TEST_CHECK(legacyDraws > 0);
+    AZURE_TEST_CHECK(legacyDraws == bindlessDraws);
 
     // Moving both camera and model must preserve shadow caster submission.
     // This location lies outside the former fixed origin-centered frustum.
@@ -729,8 +735,8 @@ int main(int argc,char** argv) try {
     // Bindless binds once per pass; the fixed tables bind per primitive.
     const std::size_t legacyBinds = countCalls(legacy, "bindDescriptorSet");
     const std::size_t bindlessBinds = countCalls(bindless, "bindDescriptorSet");
-    assert(bindlessBinds == 3);
-    assert(legacyBinds > bindlessBinds);
+    AZURE_TEST_CHECK(bindlessBinds == 3);
+    AZURE_TEST_CHECK(legacyBinds > bindlessBinds);
 
     // Four materials use 36 texture slots. Environment, shadow and ramp
     // add three. Depth, color, reflection and outline mask add four more.
@@ -749,14 +755,14 @@ int main(int argc,char** argv) try {
         return runFrame(true, shaderDirectory, true, false, false, false,
                         0, false, false, 0, &value);
     };
-    assert(countCalls(limitedFrame(limits), "bindDescriptorSet") == bindlessBinds);
+    AZURE_TEST_CHECK(countCalls(limitedFrame(limits), "bindDescriptorSet") == bindlessBinds);
     for(auto member:{&VkPhysicalDeviceLimits::maxPerStageDescriptorStorageBuffers,
                     &VkPhysicalDeviceLimits::maxDescriptorSetStorageBuffers}) {
         auto reduced=limits;--(reduced.*member);bool rejected=false;
         try{(void)limitedFrame(reduced);}catch(const std::runtime_error& error) {
             rejected=std::string(error.what()).find("storage buffers")!=std::string::npos;
         }
-        assert(rejected);
+        AZURE_TEST_CHECK(rejected);
     }
     for (auto member : {&VkPhysicalDeviceLimits::maxPerStageDescriptorSamplers,
                         &VkPhysicalDeviceLimits::maxDescriptorSetSamplers,
@@ -766,11 +772,11 @@ int main(int argc,char** argv) try {
         auto reduced = limits;
         --(reduced.*member);
         const auto fallback = limitedFrame(reduced);
-        assert(countCalls(fallback, "bindDescriptorSet") == legacyBinds);
-        assert(countCalls(fallback, "drawIndexed") == legacyDraws);
-        assert(shadowDrawCount(fallback) == shadowDrawCount(legacy));
+        AZURE_TEST_CHECK(countCalls(fallback, "bindDescriptorSet") == legacyBinds);
+        AZURE_TEST_CHECK(countCalls(fallback, "drawIndexed") == legacyDraws);
+        AZURE_TEST_CHECK(shadowDrawCount(fallback) == shadowDrawCount(legacy));
     }
-    assert(countCalls(limitedFrame({}), "bindDescriptorSet") == legacyBinds);
+    AZURE_TEST_CHECK(countCalls(limitedFrame({}), "bindDescriptorSet") == legacyBinds);
 
     // A distant camera looking away excludes the model from both its main
     // frustum and the camera-relative shadow cascades. Disabling culling
@@ -778,12 +784,12 @@ int main(int argc,char** argv) try {
     const std::vector<RecordedCall> culled =
         runFrame(true, shaderDirectory, true, true);
     const std::size_t culledDraws = countCalls(culled, "drawIndexed");
-    assert(culledDraws == 0);
-    assert(culledDraws < legacyDraws);
-    assert(countCalls(culled, "beginRenderPass") == 3);
+    AZURE_TEST_CHECK(culledDraws == 0);
+    AZURE_TEST_CHECK(culledDraws < legacyDraws);
+    AZURE_TEST_CHECK(countCalls(culled, "beginRenderPass") == 3);
     const std::vector<RecordedCall> unculled =
         runFrame(true, shaderDirectory, false, true);
-    assert(countCalls(unculled, "drawIndexed") == legacyDraws);
+    AZURE_TEST_CHECK(countCalls(unculled, "drawIndexed") == legacyDraws);
 
     // Deformation is required by the union of main and shadow views.
     // Models outside every consuming view must not issue skinning work.

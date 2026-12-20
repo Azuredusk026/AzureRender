@@ -22,18 +22,12 @@ add_test(NAME AzureRender.ComputePass COMMAND AzureRenderComputePassTests)
 
 add_executable(AzureRenderNullRhiTests tests/NullRhiTests.cpp)
 target_link_libraries(AzureRenderNullRhiTests PRIVATE AzureRhi)
-target_compile_options(AzureRenderNullRhiTests PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 add_test(
     NAME AzureRender.NullRhi
     COMMAND AzureRenderNullRhiTests)
 add_executable(AzureRenderNullRhiPassTests tests/NullRhiPassTests.cpp)
 target_link_libraries(AzureRenderNullRhiPassTests PRIVATE AzureSceneRenderers)
 add_dependencies(AzureRenderNullRhiPassTests AzureRenderShaders)
-target_compile_options(AzureRenderNullRhiPassTests PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
 target_compile_definitions(
     AzureRenderNullRhiPassTests PRIVATE
     AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -48,3 +42,5 @@ add_test(NAME AzureRender.ViewBatching COMMAND AzureViewBatchingTests)
 add_executable(AzureRenderOnlyProjectTests tests/RenderOnlyProjectTests.cpp)
 target_link_libraries(AzureRenderOnlyProjectTests PRIVATE AzureRenderOnly AzureGameplay)
 add_test(NAME AzureEngine.RenderOnlyProject COMMAND AzureRenderOnlyProjectTests)
+add_test(NAME AzureEngine.RenderReviewDemo COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_review_demo.py" --player $<TARGET_FILE:AzurePlayer>)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 纯渲染源码包
+
+- [源码导出](docs/development/build-scopes.md#导出渲染源码)支持指定 Git 提交、确定性打包和逐文件比对。
+- [星轨仪](examples/render-only/README.md)可以本地生成模型、灯光和相机。自动检查覆盖项目迁移后的 Player 加载。
+- 独立包与工作区共用十一项检查。完整工作区保留黑洞渲染器及其测试。
+
 ## 2026-12-20 项目模块
 
 - [项目装配](docs/runtime/system-composition.md)通过统一入口连接探索或纯渲染项目。

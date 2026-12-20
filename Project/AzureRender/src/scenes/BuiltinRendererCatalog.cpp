@@ -1,6 +1,8 @@
 #include "BuiltinRendererCatalog.hpp"
 
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
 #include "BlackholeSceneRenderer.hpp"
+#endif
 #include "CharacterSceneRenderer.hpp"
 #include "SampleRenderFeatures.hpp"
 #include "SampleSceneRenderer.hpp"
@@ -59,8 +61,10 @@ SceneRendererRegistry pipelineCatalog(const std::vector<std::string>* requestedF
         [](const auto&) { return std::make_unique<CharacterSceneRenderer>(); });
     add({"character.npr", SceneRendererRegistry::kApiVersion, {"geometry", "editor", "capture", "local-read"}, {}}, {},
         [](const auto&) { return std::make_unique<CharacterSceneRenderer>(true); });
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
     add({"blackhole", SceneRendererRegistry::kApiVersion, {"fullscreen", "temporal", "capture"}, {}}, {},
         [](const auto&) { return std::make_unique<BlackholeSceneRenderer>(); });
+#endif
     const auto sampleBase = [](const std::vector<std::string>& features) {
         const bool sky = std::find(features.begin(), features.end(), kSampleWorldSky) != features.end();
         return std::make_unique<SampleSceneRenderer>(sky ? SampleSceneMode::FeatureColor : SampleSceneMode::ClearColor);
@@ -91,8 +95,10 @@ BuiltinRendererCatalog::shaderFeatures() {
         {"character.material", "character", {"mesh.vert", "mesh.frag"}},
         {"character.lighting", "character.npr", {"npr_light.frag", "npr_subpass.frag", "npr_dynamic.frag"}},
         {"character.outline", "character", {"outline.vert", "outline.frag"}},
+#ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
         {"blackhole.trace", "blackhole", {"features/fullscreen_triangle.vert", "blackhole.frag"}},
         {"blackhole.temporal", "blackhole", {"blackhole_taa.frag", "blackhole_composite.frag"}},
+#endif
         {"pathtracing.integrator", "pathtracing", {"pathtracing.comp", "pathtracing.frag"}},
         {"sample.clear", "sample", {}},
         {kSampleWorldSky, kSampleFeaturePipeline, {"features/fullscreen_triangle.vert", "sky.frag"}},

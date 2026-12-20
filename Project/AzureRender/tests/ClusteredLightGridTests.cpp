@@ -1,7 +1,7 @@
+#include "support/Check.hpp"
 #include "render/ClusteredLightGrid.hpp"
 #include "render/LightBuffer.hpp"
 
-#include <cassert>
 #include <stdexcept>
 #include <iostream>
 #include <chrono>
@@ -22,12 +22,12 @@ int main() try {
     second.clusterPosition[2] = 24.0F;
     second.radius = 0.1F;
     grid.assign({first, second});
-    assert(grid.clusterCount() == 8);
-    assert(grid.indicesFor(0, 0, 0).size() == 1);
-    assert(grid.indicesFor(1, 1, 1).size() == 1);
-    assert(grid.indicesFor(0, 0, 0)[0] == 0);
-    assert(grid.indicesFor(1, 1, 1)[0] == 1);
-    assert(grid.gpuIndexData().size() == 2);
+    AZURE_TEST_CHECK(grid.clusterCount() == 8);
+    AZURE_TEST_CHECK(grid.indicesFor(0, 0, 0).size() == 1);
+    AZURE_TEST_CHECK(grid.indicesFor(1, 1, 1).size() == 1);
+    AZURE_TEST_CHECK(grid.indicesFor(0, 0, 0)[0] == 0);
+    AZURE_TEST_CHECK(grid.indicesFor(1, 1, 1)[0] == 1);
+    AZURE_TEST_CHECK(grid.gpuIndexData().size() == 2);
 
     azurerender::RenderLight broad{};
     broad.stableId = 30;
@@ -36,9 +36,9 @@ int main() try {
     broad.clusterPosition[2] = 8.0F;
     broad.radius = 4.0F;
     grid.assign({broad});
-    assert(grid.indicesFor(0, 0, 0).size() == 1);
-    assert(grid.indicesFor(1, 1, 1).size() == 1);
-    assert(grid.gpuIndexData().size() > 1);
+    AZURE_TEST_CHECK(grid.indicesFor(0, 0, 0).size() == 1);
+    AZURE_TEST_CHECK(grid.indicesFor(1, 1, 1).size() == 1);
+    AZURE_TEST_CHECK(grid.gpuIndexData().size() > 1);
     // Orthographic lights cover the same screen area at every depth.
     azurerender::ClusterGridDesc orthoDesc{4, 1, 1, 0.1F, 100.0F, 1.0F, 1.0F};
     orthoDesc.orthographic = true;

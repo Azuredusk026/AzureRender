@@ -1,20 +1,13 @@
-#ifdef NDEBUG
-#error Null RHI contract checks require active assertions.
-#endif
+#include "support/Check.hpp"
 #include "rhi/NullRhi.hpp"
 #include "rhi/ScopedShaderModule.hpp"
 
-#include <cassert>
 #include <cstring>
 #include <cstdio>
 #include <string>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
-
-#ifdef _WIN32
-#include <crtdbg.h>
-#endif
 
 namespace {
 
@@ -38,7 +31,7 @@ std::size_t countCalls(
 
 }  // namespace
 
-int main() {
+int main() try {
     {
         using azurerender::rhi::ScopedShaderModule;
         static_assert(!std::is_copy_constructible_v<ScopedShaderModule>);
@@ -48,20 +41,20 @@ int main() {
             ScopedShaderModule original(backend, {});
             const auto handle = original.get();
             ScopedShaderModule owner(std::move(original));
-            assert(!original.get() && owner.get() == handle);
-            assert(countCalls(backend.calls, "destroyShaderModule") == 0);
+            AZURE_TEST_CHECK(!original.get() && owner.get() == handle);
+            AZURE_TEST_CHECK(countCalls(backend.calls, "destroyShaderModule") == 0);
         }
-        assert(countCalls(backend.calls, "destroyShaderModule") == 1);
-        assert(backend.calls.front().detail == backend.calls.back().detail);
+        AZURE_TEST_CHECK(countCalls(backend.calls, "destroyShaderModule") == 1);
+        AZURE_TEST_CHECK(backend.calls.front().detail == backend.calls.back().detail);
     }
     {
         NullRhi backend;
-        assert(backend.supportsStorageImage(VK_FORMAT_R32_SFLOAT));
-        assert(backend.supportsStorageImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32));
+        AZURE_TEST_CHECK(backend.supportsStorageImage(VK_FORMAT_R32_SFLOAT));
+        AZURE_TEST_CHECK(backend.supportsStorageImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32));
         backend.unavailableStorageFormats.insert(VK_FORMAT_B10G11R11_UFLOAT_PACK32);
-        assert(!backend.supportsStorageImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32));
-        assert(backend.supportsSampledImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32,true));
-        assert(!backend.supportsStorageImage(VK_FORMAT_UNDEFINED));
+        AZURE_TEST_CHECK(!backend.supportsStorageImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32));
+        AZURE_TEST_CHECK(backend.supportsSampledImage(VK_FORMAT_B10G11R11_UFLOAT_PACK32,true));
+        AZURE_TEST_CHECK(!backend.supportsStorageImage(VK_FORMAT_UNDEFINED));
     }
     {
         using namespace azurerender::rhi;
@@ -133,12 +126,6 @@ int main() {
         if(backend.calls.back().detail.find("exactDepthBias=1")==std::string::npos)return 22;
         backend.destroyPipeline(pipeline);
     }
-#ifdef _WIN32
-    // Asserts must print and abort, not wait on a modal dialog: the harness
-    // runs tests without a visible console.
-    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_DEBUG | _CRTDBG_MODE_FILE);
-    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
-#endif
     // Recording order is the contract: a pass test reads the sequence.
     NullCommandRecorder recorder;
     azurerender::rhi::ImageBarrierDesc invalid{};
@@ -164,15 +151,15 @@ int main() {
         VK_ACCESS_TRANSFER_WRITE_BIT,
         VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT});
 
-    assert(recorder.calls.size() == 7);
-    assert(recorder.calls[0].name == "beginRenderPass");
-    assert(recorder.calls[0].detail.find("1280x720") != std::string::npos);
-    assert(recorder.calls[1].name == "bindPipeline");
-    assert(recorder.calls[2].name == "bindDescriptorSet");
-    assert(recorder.calls[3].name == "drawIndexed");
-    assert(recorder.calls[4].name == "dispatch");
-    assert(recorder.calls[5].name == "endRenderPass");
-    assert(recorder.calls[6].name == "bufferBarrier");
+    AZURE_TEST_CHECK(recorder.calls.size() == 7);
+    AZURE_TEST_CHECK(recorder.calls[0].name == "beginRenderPass");
+    AZURE_TEST_CHECK(recorder.calls[0].detail.find("1280x720") != std::string::npos);
+    AZURE_TEST_CHECK(recorder.calls[1].name == "bindPipeline");
+    AZURE_TEST_CHECK(recorder.calls[2].name == "bindDescriptorSet");
+    AZURE_TEST_CHECK(recorder.calls[3].name == "drawIndexed");
+    AZURE_TEST_CHECK(recorder.calls[4].name == "dispatch");
+    AZURE_TEST_CHECK(recorder.calls[5].name == "endRenderPass");
+    AZURE_TEST_CHECK(recorder.calls[6].name == "bufferBarrier");
     if (recorder.calls[6].detail.find("offset=16 size=64") == std::string::npos
         || recorder.calls[6].detail.find("dstAccess=4") == std::string::npos)
         return 11;
@@ -193,24 +180,24 @@ int main() {
     // The fake allocator keeps mapped writes working and tracks statistics.
     NullGpuAllocator allocator;
     auto buffer = allocator.createBuffer(256, 0, true);
-    assert(buffer.buffer != VK_NULL_HANDLE);
-    assert(buffer.mapped != nullptr);
+    AZURE_TEST_CHECK(buffer.buffer != VK_NULL_HANDLE);
+    AZURE_TEST_CHECK(buffer.mapped != nullptr);
     std::memset(buffer.mapped, 0xAB, 256);
-    assert(static_cast<unsigned char*>(buffer.mapped)[255] == 0xAB);
-    assert(allocator.statistics().liveBuffers == 1);
-    assert(allocator.statistics().liveBufferBytes == 256);
+    AZURE_TEST_CHECK(static_cast<unsigned char*>(buffer.mapped)[255] == 0xAB);
+    AZURE_TEST_CHECK(allocator.statistics().liveBuffers == 1);
+    AZURE_TEST_CHECK(allocator.statistics().liveBufferBytes == 256);
     allocator.destroyBuffer(buffer);
-    assert(buffer.buffer == VK_NULL_HANDLE);
-    assert(allocator.statistics().liveBuffers == 0);
-    assert(allocator.statistics().liveBufferBytes == 0);
+    AZURE_TEST_CHECK(buffer.buffer == VK_NULL_HANDLE);
+    AZURE_TEST_CHECK(allocator.statistics().liveBuffers == 0);
+    AZURE_TEST_CHECK(allocator.statistics().liveBufferBytes == 0);
 
     auto image = allocator.createImage2D(
         64, 64, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT);
-    assert(image.image != VK_NULL_HANDLE);
-    assert(allocator.statistics().liveImageBytes == 16384);
+    AZURE_TEST_CHECK(image.image != VK_NULL_HANDLE);
+    AZURE_TEST_CHECK(allocator.statistics().liveImageBytes == 16384);
     allocator.destroyImage(image);
-    assert(allocator.statistics().liveImages == 0);
-    assert(allocator.statistics().liveImageBytes == 0);
+    AZURE_TEST_CHECK(allocator.statistics().liveImages == 0);
+    AZURE_TEST_CHECK(allocator.statistics().liveImageBytes == 0);
     VkImageCreateInfo cubeInfo{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     cubeInfo.imageType=VK_IMAGE_TYPE_2D;cubeInfo.extent={2,2,1};
     cubeInfo.mipLevels=1;cubeInfo.arrayLayers=6;cubeInfo.flags=VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
@@ -280,10 +267,10 @@ int main() {
         rhi.createGraphicsPipeline(azurerender::rhi::GraphicsPipelineDesc{});
     const VkPipeline second =
         rhi.createGraphicsPipeline(azurerender::rhi::GraphicsPipelineDesc{});
-    assert(first != second);
-    assert(countCalls(rhi.calls, "createGraphicsPipeline") == 2);
+    AZURE_TEST_CHECK(first != second);
+    AZURE_TEST_CHECK(countCalls(rhi.calls, "createGraphicsPipeline") == 2);
     rhi.destroyPipeline(first);
-    assert(countCalls(rhi.calls, "destroyPipeline") == 1);
+    AZURE_TEST_CHECK(countCalls(rhi.calls, "destroyPipeline") == 1);
     const auto compute = rhi.createComputePipeline({reinterpret_cast<VkShaderModule>(1), reinterpret_cast<VkPipelineLayout>(2)});
     if (!compute) return 20;
     NullCommandRecorder computeCommands;
@@ -296,4 +283,7 @@ int main() {
     try { computeCommands.dispatch(0,1,1); } catch(const std::invalid_argument&) { rejected=true; }
     if (!rejected || computeCommands.calls.size()!=3) return 22;
     return 0;
+} catch (const std::exception& error) {
+    std::fprintf(stderr, "%s\n", error.what());
+    return 1;
 }

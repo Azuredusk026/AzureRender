@@ -257,16 +257,20 @@ compile_shader("${SHADER_SOURCE_DIR}/hud.vert")
 compile_shader("${SHADER_SOURCE_DIR}/hud.frag")
 compile_shader("${SHADER_SOURCE_DIR}/game-ui.vert")
 compile_shader("${SHADER_SOURCE_DIR}/game-ui.frag")
-compile_shader("${SHADER_SOURCE_DIR}/blackhole.frag")
+if(NOT AZURE_OMIT_BLACKHOLE_EXAMPLE)
+    compile_shader("${SHADER_SOURCE_DIR}/blackhole.frag")
+endif()
 compile_shader("${SHADER_SOURCE_DIR}/pathtracing.comp")
 compile_shader("${SHADER_SOURCE_DIR}/pathtracing.frag")
 compile_shader("${SHADER_SOURCE_DIR}/sky.frag")
-compile_shader("${SHADER_SOURCE_DIR}/blackhole_taa.frag")
-compile_shader(
-    "${SHADER_SOURCE_DIR}/blackhole_taa.frag"
-    DEFINES AZURE_COMPUTE_BLOOM=1
-    OUTPUT_NAME blackhole_taa_compute.frag)
-compile_shader("${SHADER_SOURCE_DIR}/blackhole_composite.frag")
+if(NOT AZURE_OMIT_BLACKHOLE_EXAMPLE)
+    compile_shader("${SHADER_SOURCE_DIR}/blackhole_taa.frag")
+    compile_shader(
+        "${SHADER_SOURCE_DIR}/blackhole_taa.frag"
+        DEFINES AZURE_COMPUTE_BLOOM=1
+        OUTPUT_NAME blackhole_taa_compute.frag)
+    compile_shader("${SHADER_SOURCE_DIR}/blackhole_composite.frag")
+endif()
 compile_shader("${SHADER_SOURCE_DIR}/view_resolve.frag")
 compile_shader("${SHADER_SOURCE_DIR}/spatial_antialiasing.frag")
 compile_shader("${SHADER_SOURCE_DIR}/fsr1_easu.frag")
