@@ -71,3 +71,5 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [T1 时域重建](../acceptance/nr/atrium-motion-and-lighting.md#时域重建的当前帧采样)通过八相位、静止和转向试验。
 二次样条核降低帧间波动，同时降低局部梯度。
+
+[采集写入队列](../acceptance/nr/atrium-motion-and-lighting.md#序列采集的并发写入)通过异常传播和逐帧摘要核对。

@@ -18,6 +18,7 @@
 | 角色材质输入 | 逐层验证面部高光，分离主光变化与局部高光。 | [三机位复核](../acceptance/nr/atrium-motion-and-lighting.md#角色材质输入)覆盖面部、发丝和服饰。 |
 | 场景内图像复用 | 复用只读解码结果，各材质独立转换。统计保留空间与命中量。 | [完整场景对照](../acceptance/nr/atrium-motion-and-lighting.md#装载期间的图像复用)区分像素一致与装载耗时。 |
 | 当前帧抖动与历史拒绝 | 将采样移回像素中心，颜色和显示掩码共用权重。 | [时域复核](../acceptance/nr/atrium-motion-and-lighting.md#时域重建的当前帧采样)记录静止与转向的稳定性和锐度。 |
+| 采集写入的所有权 | 独立持有像素副本和文件名，限制待写字节数。所有任务成功后发布清单。 | [写入回归](../acceptance/nr/atrium-motion-and-lighting.md#序列采集的并发写入)覆盖失败收尾和 17 帧逐项核对。 |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

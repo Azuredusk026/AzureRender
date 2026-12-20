@@ -1,5 +1,6 @@
 #include "app/CaptureReplayService.hpp"
 
+#include "app/CaptureWriteQueue.hpp"
 #include "app/HostValidationSession.hpp"
 #include "assets/image/ImageEncoder.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -9,7 +10,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
-#include <future>
+#include <cstdlib>
 #include <iomanip>
 #include <limits>
 #include <optional>
@@ -56,9 +57,9 @@ struct CaptureReplayService::State {
     Phase phase = Phase::Idle;
     VkExtent2D size{};
     std::uint64_t serial = 0;
-    bool bgra = false, writeFailed = false;
+    bool bgra = false;
     std::string label;
-    std::future<void> write;
+    CaptureWriteQueue writes{CaptureWriteQueue::writerCount(std::getenv("AZURERENDER_CAPTURE_WRITERS"))};
     std::optional<GameInputReplay> replay;
     nlohmann::json route = nlohmann::json::array();
     std::unique_ptr<HostValidationSession> probes;
@@ -71,7 +72,7 @@ CaptureReplayService::~CaptureReplayService() {
 }
 
 void CaptureReplayService::configure(CaptureReplayConfig config) {
-    if (state_->pool || state_->probes || state_->write.valid())
+    if (state_->pool || state_->probes || state_->writes.pending())
         throw std::logic_error("Close the active capture session before configuring");
     if (!config.fps) throw std::invalid_argument("Capture frame rate must be positive");
     if (config.limit) {
@@ -160,12 +161,11 @@ void CaptureReplayService::complete(const std::filesystem::path& directory) {
     if (s.bgra) {
         for (std::size_t i = 0; i < bytes; i += 4) std::swap(pixels[i], pixels[i + 2]);
     }
-    finishWrites();
     if (captured_ < limit_) {
         std::ostringstream filename;
         filename << "frame_" << std::setfill('0') << std::setw(6) << captured_ << ".png";
         auto path = s.config.sequenceDirectory / filename.str();
-        s.write = std::async(std::launch::async, [path, size, pixels = std::move(pixels)] {
+        s.writes.submit(bytes, [path, size, pixels = std::move(pixels)] {
             writeRgba8Png(path, size.width, size.height, pixels.data());
         });
         ++captured_;
@@ -173,6 +173,7 @@ void CaptureReplayService::complete(const std::filesystem::path& directory) {
             RuntimeDiagnostics::instance().print("capture", "Capture progress: " + std::to_string(captured_)
                 + " / " + std::to_string(limit_));
     } else {
+        finishWrites();
         std::filesystem::create_directories(directory);
         auto label = s.label;
         if (label.empty()) {
@@ -190,13 +191,7 @@ void CaptureReplayService::complete(const std::filesystem::path& directory) {
 }
 
 void CaptureReplayService::finishWrites() {
-    if (!state_->write.valid()) return;
-    try {
-        state_->write.get();
-    } catch (...) {
-        state_->writeFailed = true;
-        throw;
-    }
+    state_->writes.finish();
 }
 
 void CaptureReplayService::releaseAfterIdle() noexcept {
@@ -217,7 +212,7 @@ std::filesystem::path CaptureReplayService::manifestPath() const {
 }
 
 void CaptureReplayService::writeManifest(const std::string& snapshot) const {
-    if (state_->writeFailed || state_->write.valid() || state_->phase != Phase::Idle || !sequence())
+    if (!state_->writes.complete() || state_->phase != Phase::Idle || !sequence())
         throw std::logic_error("Complete all sequence writes before publishing the manifest");
     writeReport(manifestPath(), snapshot);
     RuntimeDiagnostics::instance().print("capture", "Capture manifest: " + manifestPath().u8string());
