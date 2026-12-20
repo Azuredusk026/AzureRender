@@ -100,10 +100,15 @@ def approved(installation):
     return root, info["files"], load(lock)
 
 
-def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, desktop_layout=False):
+def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, picture_source=None,
+                picture_progression=False, desktop_layout=False):
     require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
             "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
+    require(type(picture_progression) is bool and (not picture_progression or picture_source is not None),
+            "Story progression requires local picture inputs")
+    require(picture_source is None or (interactive_tier is not None and isinstance(picture_source, Path)),
+            "Picture story requires a private interactive preview")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -141,6 +146,12 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         require(not inputs["room-ui-hide"] and not any(292 in keys for keys in inputs.values()), "Hide key collision")
         inputs["room-ui-hide"] = [292]
         edits[SCRIPT] = label_restart(edits[SCRIPT])
+    media = {}
+    if picture_source is not None:
+        from .room_picture_pack import overlay
+        edits, media = overlay(picture_source, ENGINE / "assets_private/npr-room-dev", sources, edits,
+                               progression=picture_progression)
+        private += sum(path.stat().st_size for path, _ in media.values())
     if desktop_layout:
         from .room_graphics_panel import desktop_panel
         from .room_graphics_defaults import graphics_defaults
@@ -155,10 +166,13 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
     project.mkdir()
 
     def install(rel):
-        path = sources[rel]
+        path = sources.get(rel)
         target = project / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        if rel in links:
+        if rel in media:
+            with target.open("xb") as dest, media[rel][0].open("rb") as src:
+                shutil.copyfileobj(src, dest)
+        elif rel in links:
             os.link(links[rel], target)
         elif rel in edits and isinstance(edits[rel], str):
             with target.open("x", encoding="utf8", newline="\n") as stream:
@@ -173,15 +187,19 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             with target.open("xb") as dest, path.open("rb") as src:
                 shutil.copyfileobj(src, dest)
         digest = sha(target)
-        if rel not in edits and path.suffix != ".azmeta":
+        if rel in media:
+            require(digest == media[rel][1], "Picture story copy mismatch: " + rel)
+        elif rel not in edits and path.suffix != ".azmeta":
             require(digest == files[prefix + rel], "Copy mismatch: " + rel)
         return rel, digest
 
+    names = dict.fromkeys([*sources, *edits, *media])
     with ThreadPoolExecutor(max_workers=4) as pool:
-        pinned = dict(pool.map(install, sources))
+        pinned = dict(pool.map(install, names))
     save_json(project.parent / "inputs.json", pinned)
     return pinned, dict(privateSourceBytes=private, linkedBytes=shared, mediaCount=len(links), files=len(pinned),
-                        inputs=sha(project.parent / "inputs.json"), overrides=sorted(edits), retainSourceSnapshot=False,
+                        inputs=sha(project.parent / "inputs.json"), overrides=sorted(edits.keys() | media.keys()),
+                        retainSourceSnapshot=False,
                         entities=len(edits[LEVEL]["nodes"]), renderSettings=edits[LEVEL]["renderSettings"])
 
 

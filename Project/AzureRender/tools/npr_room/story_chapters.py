@@ -66,6 +66,18 @@ def scene_sound(arguments, position, sources, native):
 
 
 def compile_chapters(story, names, audio_catalog, native_audio, selected):
+    return _compile_chapters(story, names, audio_catalog, native_audio, selected, {1, 18})
+
+
+def compile_side_chapter(story, names, audio_catalog, native_audio, identity, category):
+    """Compile a separately gated side story without changing the main progression."""
+    if type(category) is not int or not 50 <= category <= 56 or not isinstance(identity, str) or not identity:
+        raise ValueError("Expected a named special scenario")
+    chapters, media = _compile_chapters(story, names, audio_catalog, native_audio, [identity], {category})
+    return chapters[0], media
+
+
+def _compile_chapters(story, names, audio_catalog, native_audio, selected, categories):
     groups = {row["ID"]: row for row in story["groups"]}
     localization = {row["ID"]: row for row in story["localization"]}
     voice_index = voice_source_index(audio_catalog)
@@ -145,7 +157,7 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                 timing(arguments[3], position)
             commands.append(compiled)
         category, episode, level = (int(group[key]) for key in ("Scenario", "EpisodeNumber", "UnlockLevel"))
-        if category not in {1, 18} or episode < 1 or level < 0:
+        if category not in categories or episode < 1 or level < 0:
             raise ValueError(f"Unexpected opening story progression: {identity}")
         chapters.append({"group": identity, "category": category, "episode": episode, "unlockLevel": level,
                          "musicLoop": identity != "main_32",

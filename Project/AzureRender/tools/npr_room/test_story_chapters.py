@@ -3,7 +3,7 @@
 import unittest
 
 from tools.npr_room.build_voice_room import LANGUAGES
-from tools.npr_room.story_chapters import compile_chapters
+from tools.npr_room.story_chapters import compile_chapters, compile_side_chapter
 
 
 class StoryChaptersTests(unittest.TestCase):
@@ -35,6 +35,25 @@ class StoryChaptersTests(unittest.TestCase):
 
     def compile(self):
         return compile_chapters(self.story, self.names, self.media, self.native, ["tutorial"])
+
+    def test_special_story_is_opt_in_and_category_bound(self):
+        self.story["groups"][0]["Scenario"] = "51"
+        with self.assertRaises(ValueError):
+            self.compile()
+
+        def side(category):
+            return compile_side_chapter(self.story, self.names, self.media, self.native, "tutorial", category)
+
+        for invalid in (1, 18, True, None, "51", 51.0, 49, 50, 52, 57):
+            with self.subTest(category=invalid), self.assertRaises(ValueError):
+                side(invalid)
+        result, audio = side(51)
+        self.assertEqual(result["category"], 51)
+        self.assertEqual([a["guid"] for a in audio], [self.guid])
+        self.story["groups"][0]["Scenario"] = "18"
+        with self.assertRaises(ValueError):
+            side(51)
+        self.assertEqual(self.compile()[0][0]["commands"], result["commands"])
 
     def test_group_instability_validates_its_source_parameters(self):
         self.names[215] = "DirectionAdjustAllUnstable"

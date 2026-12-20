@@ -199,7 +199,8 @@ def lighting_options(enabled, handoff):
     return {"render.msaaSharedLighting": True}
 
 
-def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, desktop_layout=False):
+def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, picture_source=None,
+            picture_progression=False, desktop_layout=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
     require(type(desktop_layout) is bool, "Invalid desktop layout option")
@@ -209,15 +210,17 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
     lighting_options(shared_lighting, handoff)
     folder = run / "private"
     require(not folder.exists() and folder.resolve() == folder, "Expected fresh preview")
-    check_allocation(run, 1088 * MIB, inside_run=True)
+    check_allocation(run, (1120 if picture_source else 1088) * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
     _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier,
+                             picture_source=picture_source, picture_progression=picture_progression,
                              desktop_layout=desktop_layout)
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
                                      player=sha(exe), materialized=receipt, sharedLighting=shared_lighting,
+                                     pictureStory=picture_source is not None, pictureProgression=picture_progression,
                                      desktopLayout=desktop_layout))
     return sha(folder / RECEIPT)
 
@@ -271,8 +274,7 @@ def player_arguments(run, digest, settings, *, max_msaa=4):
     checked(folder / RECEIPT, digest)
     receipt = strict_json(guarded_read(folder / RECEIPT, MIB))
     inventory = receipt["materialized"]
-    require(receipt["schemaVersion"] == 1 and receipt["source"] == PROJECT
-            and set(inventory["overrides"]) == {ENTRY, LEVEL, UI, SCRIPT, STARTUP, TRANSITION},
+    require(receipt["schemaVersion"] == 1 and receipt["source"] == PROJECT,
             "Unexpected project assembly")
     installed = None if run.parent == RUNS else run
     if installed:
@@ -281,6 +283,14 @@ def player_arguments(run, digest, settings, *, max_msaa=4):
     checked(exe, receipt["player"])
     checked(folder / "inputs.json", inventory["inputs"])
     files = strict_json(guarded_read(folder / "inputs.json", 4 * MIB))
+    base = {ENTRY, LEVEL, UI, SCRIPT, STARTUP, TRANSITION}
+    if receipt.get("pictureStory", False) is not False or receipt.get("pictureProgression", False) is not False:
+        from .room_picture_pack import check_manifest
+        check_manifest(base, inventory["overrides"], files, receipt.get("pictureStory", False),
+                       progression=receipt.get("pictureProgression", False))
+    else:
+        require(set(inventory["overrides"]) == base and len(inventory["overrides"]) == len(base),
+                "Unexpected project assembly")
     check_private_inputs(project, inventory, files)
     if "desktopLayout" in receipt:
         from .room_graphics_panel import verify_layout
@@ -311,9 +321,11 @@ def main():
     stage = tasks.add_parser("prepare")
     stage.add_argument("--installation", required=True, type=Path)
     stage.add_argument("--handoff", required=True, type=Path)
-    stage.add_argument("--desktop-panel", action="store_true", help="Enable the desktop graphics drop-down layout")
     stage.add_argument("--initial-tier", type=int, choices=(0, 1, 2), default=1)
     stage.add_argument("--shared-lighting", action="store_true", help="Share lighting for eligible MSAA surfaces")
+    stage.add_argument("--desktop-panel", action="store_true", help="Enable the desktop graphics drop-down layout")
+    stage.add_argument("--picture-source", type=Path, help="Mount the picture book chapter from a local export")
+    stage.add_argument("--picture-progression", action="store_true", help="Enable both episodes and the mug collection")
     install = tasks.add_parser("install")
     install.add_argument("--cache-digest")
     install.add_argument("--resume-incomplete", action="store_true")
@@ -333,7 +345,8 @@ def main():
     if args.task == "prepare":
         print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier,
                       shared_lighting=args.shared_lighting,
-                      desktop_layout=args.desktop_panel))
+                      picture_source=args.picture_source.absolute() if args.picture_source else None,
+                      picture_progression=args.picture_progression, desktop_layout=args.desktop_panel))
         return 0
     with TemporaryDirectory(dir=run, prefix="launch-") as temp:
         cmd, resources, config, source = player_arguments(
