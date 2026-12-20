@@ -447,9 +447,51 @@ def protected_names(records):
     return activity.input_chain(records, roots)
 
 
-def verification_blocked(record):
+CAPTURE_REVIEW = 'Native capture requires explicit archival review'
+
+
+def verification_blocked(record, reviewed=False):
     reason = record.get('blocked')
+    if reviewed and reason == CAPTURE_REVIEW:
+        return False
     return bool(reason) and reason != 'Git state changed during maintenance'
+
+
+def verify_capture_copies(build, path, files, sources):
+    """Only accept isolated copies of an exact, committed source-tree file."""
+    captures = {k for k in files if Path(k).suffix.lower() in {'.rdc', '.nsight-gfx', '.rpd'}}
+    if set(sources) != captures:
+        raise ValueError(CAPTURE_REVIEW)
+    if not captures:
+        return {}
+    engine = build.parent
+    git = ['git', '--no-optional-locks', '-C', str(engine)]
+    proof = {}
+    for key in sorted(captures):
+        relative = Path(sources[key])
+        if (relative.anchor or '..' in relative.parts or ':' in str(relative)
+                or len(relative.parts) >= len(Path(key).parts)
+                or Path(key).parts[-len(relative.parts):] != relative.parts):
+            raise ValueError(CAPTURE_REVIEW)
+        source = real_path(engine / relative)
+        copy = real_path(path / key)
+        if (not source.is_relative_to(engine) or source.is_relative_to(build)
+                or not copy.is_relative_to(path) or not source.is_file()
+                or copy.stat().st_nlink != 1 or source.samefile(copy)
+                or digest(source) != files[key]['sha256']):
+            raise ValueError(CAPTURE_REVIEW)
+        try:
+            # Use a literal Git path and raw bytes, including for filtered checkouts.
+            entry = subprocess.check_output(git + ['--literal-pathspecs', 'ls-tree', '-z', 'HEAD',
+                                                    '--', relative.as_posix()], stderr=subprocess.PIPE)
+            blob = subprocess.check_output(git + ['hash-object', '--no-filters', '--', str(source)],
+                                           stderr=subprocess.PIPE).strip()
+        except subprocess.CalledProcessError as error:
+            raise ValueError(CAPTURE_REVIEW) from error
+        if entry.split(b'\t', 1)[0] not in (b'100644 blob '+blob, b'100755 blob '+blob):
+            raise ValueError(CAPTURE_REVIEW)
+        proof[key] = dict(source=relative.as_posix(), sha256=files[key]['sha256'], blob=blob.decode('ascii'))
+    return proof
 
 
 def task_protected(build, path, records):
@@ -632,7 +674,11 @@ def save_batch_receipt(db, report, item=None):
                (report['batchId'], time.time(), json.dumps(receipt)))
 
 
-def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=None, tracked=None, git=None, deadline=None):
+def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=None, tracked=None, git=None,
+             deadline=None, capture_copies=None):
+    capture_copies = capture_copies or {}
+    if capture_copies and (accepted is None or not set(capture_copies).issubset(accepted)):
+        raise ValueError(CAPTURE_REVIEW)
     now = time.time() if now is None else now
     build = real_path(build)
     with database(build) as db:
@@ -644,7 +690,7 @@ def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=Non
             continue
         path = run_path(build, name)
         marker = path/'.finished'
-        if record['status'] != 'closed' or verification_blocked(record) or name in references or not marker.is_file() or (path/'.keep').exists():
+        if record['status'] != 'closed' or verification_blocked(record, name in capture_copies) or name in references or not marker.is_file() or (path/'.keep').exists():
             continue
         if accepted is not None or now-max(record['closed'], marker.stat().st_mtime) >= record.get('retentionDays',POLICY['retentionDays'])*86400:
             candidates.append(name)
@@ -706,7 +752,8 @@ def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=Non
             save_batch_receipt(db, report)
         try:
             apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
-                                report, cold, now, tracked, check_git, deadline, batch_size, accepted=accepted)
+                                report, cold, now, tracked, check_git, deadline, batch_size, accepted=accepted,
+                                capture_copies=capture_copies)
             check_git()
             report['status'] = 'blocked' if any('blocked' in item for item in report['items']) else 'completed'
         except MaintenanceGitChanged:
@@ -722,7 +769,8 @@ def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=Non
 
 
 def apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
-                        report, cold, now, tracked, check_git, deadline, batch_size, accepted=None):
+                        report, cold, now, tracked, check_git, deadline, batch_size, accepted=None,
+                        capture_copies=None):
     items = report['items']
     for name in expired[:batch_size]:
         if time.monotonic() >= deadline:
@@ -796,8 +844,7 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
                     else any(p == path or path in p.parents for p in tracked)):
                 raise ValueError('Tracked content is protected')
             value=expected_inventory(record)
-            if any(Path(k).suffix.lower() in {'.rdc', '.nsight-gfx', '.rpd'} for k in value['files']):
-                raise ValueError('Native capture requires explicit archival review')
+            copies = verify_capture_copies(build, path, value['files'], (capture_copies or {}).get(name, {}))
             evidence=real_path(record['evidence'])
             if evidence.parent!=metadata(build)/'evidence' or digest(evidence)!=record['evidenceSha256']:
                 raise ValueError('Compact evidence ownership/digest differs')
@@ -815,7 +862,7 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
                 latest = rows(db)
                 marker = path/'.finished'
                 if (name in protected_names(latest) or name in activity.protected(build, latest) or latest[name]['status'] != 'closed'
-                    or verification_blocked(latest[name])
+                    or verification_blocked(latest[name], bool(copies))
                     or lifecycle(latest[name]) != lifecycle(record) or (path/'.keep').exists()
                     or not marker.is_file() or (accepted is None and now-marker.stat().st_mtime < record.get('retentionDays',POLICY['retentionDays'])*86400)):
                     continue
@@ -830,6 +877,8 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
             item = dict(path=str(path), archive=record.get('archive'),
                         archiveSha256=record.get('archiveSha256'), evidence=record['evidence'],
                         logicalBytes=value['bytes'], volumeFreedBytes=None)
+            if copies:
+                item['reviewedCopies'] = copies
             try:
                 item['volumeFreedBytes'] = shutil.disk_usage(build).free-free_before
             except OSError as error:

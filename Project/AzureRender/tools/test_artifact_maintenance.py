@@ -539,6 +539,64 @@ class MaintenanceTests(unittest.TestCase):
         self.assertFalse(self.apply()['status']=='blocked')
         self.assertFalse(path.exists())
 
+    def test_review_releases_only_the_sealed_source_copy(self):
+        # The fixture uses synthetic bytes in a disposable, independent Git repository.
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(self.root), *args]).decode().strip()
+
+        git('init', '--quiet')
+        source = self.root/'fixtures'/'one.rdc'
+        source.parent.mkdir()
+        source.write_bytes(b'synthetic fixture')
+        git('add', '--force', '--', 'fixtures/one.rdc')
+        tree = git('write-tree')
+        head = git('-c', 'user.name=fixture', '-c', 'user.email=test@example.invalid',
+                   'commit-tree', tree, '-m', 'synthetic fixture')
+        git('update-ref', 'HEAD', head)
+        path = self.create(recovery=False)
+        key = 'nested/fixtures/one.rdc'
+        (path/key).parent.mkdir()
+        (path/key).write_bytes(source.read_bytes())
+        self.close(path)
+        self.assertEqual(self.apply()['status'], 'blocked')
+        review = {path.name: {key: 'fixtures/one.rdc'}}
+        with self.assertRaises(ValueError):
+            self.apply(capture_copies=review)
+        self.assertEqual(self.apply()['status'], 'idle')
+        source.write_bytes(b'modified')
+        self.assertEqual(self.apply(accepted={path.name}, capture_copies=review)['status'], 'blocked')
+        other = self.create(name='modified', recovery=False)
+        (other/key).parent.mkdir()
+        (other/key).write_bytes(source.read_bytes())
+        self.close(other)
+        self.assertEqual(self.apply(accepted={other.name},
+                                    capture_copies={other.name:review[path.name]})['status'], 'blocked')
+        self.assertTrue((other/key).is_file())
+        source.write_bytes(b'synthetic fixture')
+        (path/'.keep').touch()
+        self.assertFalse(self.apply(accepted={path.name}, capture_copies=review)['items'])
+        (path/'.keep').unlink()
+        result = self.apply(accepted={path.name}, capture_copies=review)
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['items'][0]['reviewedCopies'][key]['sha256'], maintenance.digest(source))
+        self.assertEqual(source.read_bytes(), b'synthetic fixture')
+        self.assertFalse(path.exists())
+
+    def test_review_rejects_untracked_or_incomplete_capture_sources(self):
+        subprocess.run(['git', 'init', '--quiet', str(self.root)], check=True)
+        path = self.create(recovery=False)
+        for file in ('a.rpd', 'b.nsight-gfx'):
+            (self.root/file).write_bytes(b'test')
+            (path/'nested'/file).write_bytes(b'test')
+        self.close(path)
+        for sources in ({'nested/a.rpd':'a.rpd'},
+                        {'nested/a.rpd':'../a.rpd', 'nested/b.nsight-gfx':'b.nsight-gfx'},
+                        {'nested/a.rpd':'a.rpd', 'nested/b.nsight-gfx':'b.nsight-gfx'}):
+            actual = self.apply(accepted={path.name}, capture_copies={path.name:sources})
+            self.assertEqual(actual['status'], 'blocked')
+            self.assertTrue((path/'nested/a.rpd').is_file())
+        self.assertTrue(maintenance.verification_blocked({'blocked':'Changed after seal'}, reviewed=True))
+
     def test_busy_process_defers_without_archiving(self):
         path=self.create();self.close(path)
         result=maintenance.maintain(self.build,apply=True,cold=self.cold,now=time.time()+8*86400,busy=['build'],tracked=set(),git=lambda:'same')
