@@ -145,6 +145,25 @@
 屏幕贡献取两个方向的导数平方和，上限为 0.25。
 两项之和乘以 0.25 后加入粗糙度平方，开方后限制在 0.08 至 1。
 
+## 主材质着色
+
+[片元入口](../../shaders/mesh.frag)声明资源，按可见性、材质响应与合成顺序处理表面。
+以下模块由入口按顺序引入，沿用相同的绑定、位置与特化常量。
+
+| 阅读入口 | 核对重点 |
+| --- | --- |
+| [视图光照](../../shaders/material_view_lighting.glsl) | 场景与旧版光照各用严格比较。反射模式取关闭、片元追踪或计算结果 |
+| [场景光源](../../shaders/material_scene_light.glsl) | 点光、聚光与方向光使用相同的距离、方向和衰减输出 |
+| [表面参数](../../shaders/material_surface_profiles.glsl) | 从表面参数表读取毛发和眼球响应，按四像素组重建材质球采样梯度 |
+| [投影毛发](../../shaders/material_projected_hair.glsl) | 在光源选择和覆盖判断之前准备导数，按变体积分 |
+| [漫反射色阶](../../shaders/material_diffuse_ramp.glsl) | 以入射光、遮蔽和基础色计算分段响应 |
+| [级联接收](../../shaders/material_cascades.glsl) | 以常量下标展开四组导数。按当前级联与相邻级联的深度范围混合 |
+| [颜色合成](../../shaders/material_composition.glsl) | 保持各项相加的顺序。更新反射等分量时，将新旧分量的差值加到总量上 |
+
+级联接收在裁剪前由所有片元执行。
+合成宏的参数使用局部变量，避免重复求值。
+修改后用相同的源文件入口、宏、编译器和目标环境对照各变体。
+
 ## 角色材质管线
 
 [CharacterPipelines](../../src/scenes/CharacterPipelines.cpp) 按网格键收集材质，

@@ -217,6 +217,7 @@ layout(constant_id=4) const float azureStaticIsolation=0.0;
 #define AZURE_ALPHA_MODE (azureLitSurface?(azureFixedMaterialClass==3U?1:0):(azureOrdinaryOpaque?0:material.alphaMode))
 // View-owned temporal sampling and coverage remain dynamic.
 #define AZURE_MATERIAL_FEATURES azureSpecializedMaterialFeatures(azureOrdinaryOpaque,(material.materialFeatures&~azureFixedMaterialFeatureMask)|azureFixedMaterialFeatureValue)
+#include "material_view_lighting.glsl"
 
 #if defined(AZURE_BINDLESS)
 #define AZ_TEX_BASE_COLOR textureArray[nonuniformEXT(material.textureBase + 0u)]
@@ -312,260 +313,10 @@ layout(location=4) out vec4 outputSinglePassSsrAmbient;
 #endif
 #endif
 
-struct SceneLightSample { vec3 incoming;vec3 direction;float distanceSquared;float attenuation; };
-SceneLightSample sampleSceneLight(ClusterLight light,vec3 position,bool projectedDistance) {
-    vec3 toLight=light.positionRadius.xyz-position;
-    if(projectedDistance)toLight=light.directionOuter.xyz*dot(toLight,light.directionOuter.xyz);
-    float distanceSquared=dot(toLight,toLight);
-    float distanceToLight=sqrt(distanceSquared);
-    float lightRadius=max(light.positionRadius.w,.001);
-    float attenuation=localLightDistanceWeight(distanceSquared,lightRadius,light.coneType.z,light.coneType.w);
-    vec3 pointDirection=toLight/max(distanceToLight,.001);
-    if(light.coneType.y>1.5){pointDirection=-light.directionOuter.xyz;attenuation=1.0;}
-    else if(light.coneType.y>.5) {
-        float cone=clamp((dot(-pointDirection,light.directionOuter.xyz)-light.directionOuter.w)
-            /max(light.coneType.x-light.directionOuter.w,.000001),0.0,1.0);
-        if(light.coneType.x==light.directionOuter.w)cone=step(light.directionOuter.w,dot(-pointDirection,light.directionOuter.xyz));
-        attenuation*=cone*cone;
-    }
-    attenuation*=lightInfluenceBoxWeight(position,light.boxRows[0],light.boxRows[1],light.boxRows[2],light.boxParameters);
-#if defined(AZURE_OBJECT_SHADOW)
-    uint shadowIndex=uint(light.boxParameters.w)>>2U;
-    if(shadowIndex!=0U&&attenuation>0.0)
-        attenuation*=spotShadowVisibility(shadowIndex,position,normalize(worldNormal));
-#endif
-    return SceneLightSample(toLight,pointDirection,distanceSquared,attenuation);
-}
+#include "material_scene_light.glsl"
 
-struct ProjectedHairProfile {
-    vec4 shiftsIntensityRange;
-    vec4 edgeNormalDirection;
-    vec4 secondaryColor;
-    vec4 objectX,objectY,objectZ;
-};
-struct PackedMaterialSurfaceProfile { vec4 rows[23]; };
-#include "unlit_texture_layers.glsl"
-layout(std430,binding=27) readonly buffer MaterialSurfaceProfiles {
-    PackedMaterialSurfaceProfile profiles[];
-} materialSurfaceProfiles;
-#if defined(AZURE_HAIR_PRIMARY_MIP)
-vec4 selectProjectedHairPrimaryMip(sampler2D image,vec2 uv,vec4 implicitSample,int biasLane) {
-    if(AZURE_MATERIAL_CLASS!=3U)return implicitSample;
-    uint profile=material.materialPadding>>1U;
-    uint flags=uint(materialSurfaceProfiles.profiles[profile].rows[6].w+.5);
-    if((flags&16U)==0u)return implicitSample;
-    vec2 size=vec2(textureSize(image,0));
-    float lod=azureAxisDiagonalMipLod(azurePrimaryUvDx*size,azurePrimaryUvDy*size);
-    float bias=materialSurfaceProfiles.profiles[profile].rows[12][biasLane];
-    bool atBoundary=abs(fract(lod+bias)-.5)<=1.0/256.0;
-    vec4 explicitSample=textureLod(image,uv,lod);
-    return mix(explicitSample,implicitSample,bvec4(atBoundary));
-}
-vec4 sampleProjectedHairPrimaryMip(sampler2D image,vec2 uv,int biasLane) {
-    return selectProjectedHairPrimaryMip(image,uv,azureSamplePrimaryUv(image,uv),biasLane);
-}
-#else
-#define sampleProjectedHairPrimaryMip(image,uv,biasLane) azureSamplePrimaryUv(image,uv)
-#endif
-float azureMaterialRadianceScale() {
-    return materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[19].w;
-}
-#if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
-// FP16 response flags: SSR in bit 0, linear display in bit 1, deferred screen rim in bit 2.
-float azureSnapshotResponseAlpha(bool receivesSsr) {
-    float linearDisplay = materialSurfaceProfiles.profiles[material.materialPadding >> 1U].rows[21].x;
-    return (receivesSsr ? 1.0 : 0.0) + 2.0 * linearDisplay;
-}
-#endif
-#if !defined(AZURE_OPAQUE_SNAPSHOT)
-void azureWriteDisplayMask(float coverage) {
-    float sceneWeight=1.0-materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[21].x;
-    outputDisplayMask=vec4(sceneWeight,0,0,coverage);
-}
-#endif
-ProjectedHairProfile loadProjectedHairSurfaceProfile(uint index) {
-    PackedMaterialSurfaceProfile p=materialSurfaceProfiles.profiles[index];
-    return ProjectedHairProfile(p.rows[0],p.rows[1],p.rows[2],p.rows[3],p.rows[4],p.rows[5]);
-}
-// Reconstruct the perspective-correct quad before projecting the radial normal.
-vec2 projectedMatcapUv(vec2 uv,vec3 normal,vec4 tangent,mat3 worldToView,float normalScale){
-    vec2 radial=fract(uv)*2.0-1.0;
-    vec3 local=vec3(-radial*normalScale,sqrt(max(1.0-dot(radial,radial),0.0)));
-    vec3 bitangent=cross(normal,tangent.xyz)*tangent.w;
-    vec3 viewNormal=characterEyeSafeNormalize(worldToView*mat3(tangent.xyz,bitangent,normal)*local);
-    return viewNormal.xy*.5+.5;
-}
-
-mat2 projectedMatcapGradients(vec2 uv,vec3 normal,vec4 tangent,mat3 transform,float normalScale,vec2 centerUv){
-    vec2 lane=vec2(ivec2(gl_FragCoord.xy)&ivec2(1));
-    vec2 offsets[3]=vec2[3](-lane,vec2(0,1)-lane,vec2(1,1)-lane);
-    float reciprocalW=gl_FragCoord.w;
-    vec2 uvOverW=uv*reciprocalW;
-    vec3 normalOverW=normal*reciprocalW;
-    vec4 tangentOverW=tangent*reciprocalW;
-    vec2 stepW=vec2(dFdxFine(reciprocalW),dFdyFine(reciprocalW));
-    mat2 uvStep=mat2(dFdxFine(uvOverW),dFdyFine(uvOverW));
-    mat2x3 normalStep=mat2x3(dFdxFine(normalOverW),dFdyFine(normalOverW));
-    mat2x4 tangentStep=mat2x4(dFdxFine(tangentOverW),dFdyFine(tangentOverW));
-    mat2 fallback=mat2(dFdxCoarse(centerUv),dFdyCoarse(centerUv));
-    vec2 coords[3];
-    for(int sampleIndex=0;sampleIndex<3;++sampleIndex){
-        vec2 offset=offsets[sampleIndex];
-        float w=reciprocalW+dot(stepW,offset);
-        if(w<=0.0)return fallback;
-        coords[sampleIndex]=projectedMatcapUv((uvOverW+uvStep*offset)/w,
-            (normalOverW+normalStep*offset)/w,(tangentOverW+tangentStep*offset)/w,transform,normalScale);
-    }
-    return mat2(coords[2]-coords[1],coords[1]-coords[0]);
-}
-struct EyeSurfaceProfile {
-    vec4 shape,highlight,scattering,matcap,directWeights,uvScaleOffset;
-};
-EyeSurfaceProfile loadEyeSurfaceProfile(uint index) {
-    PackedMaterialSurfaceProfile p=materialSurfaceProfiles.profiles[index];
-    return EyeSurfaceProfile(p.rows[0],p.rows[1],p.rows[2],p.rows[3],p.rows[4],p.rows[5]);
-}
-
-// Packed normal z is reconstructed before the authored xy scale.
-vec3 projectedHairNormal(vec2 encoded,float scale,float tangentSign) {
-    return characterProjectedHairNormal(encoded,scale,worldNormal,vec4(worldTangent.xyz,worldTangent.w*tangentSign));
-}
-
-// Gradients are prepared before nonuniform light selection and coverage exits.
-vec2 projectedHairUvDx,projectedHairUvDy;
-vec3 projectedHairNormalDx,projectedHairNormalDy,projectedHairPositionDx,projectedHairPositionDy;
-vec4 projectedHairTangentDx,projectedHairTangentDy;
-struct ProjectedHairIncident {vec3 radiance;vec4 response;vec4 mainRadiance;float specularScale;float ambientOcclusion;float characterVisibility;};
-CharacterProjectedHairEnergy projectedHairSample(vec3 view,vec3 light,bool directional,bool evaluateLine,
-    vec2 uv,vec2 screenOffset,bool integrated,ProjectedHairIncident incident,out vec2 line) {
-    ProjectedHairProfile p=loadProjectedHairSurfaceProfile(material.materialPadding>>1U);
-    vec4 parameters=integrated?textureGrad(AZ_TEX_FACE_SDF,uv,projectedHairUvDx*.25,projectedHairUvDy*.25):sampleProjectedHairPrimaryMip(AZ_TEX_FACE_SDF,uv,2);
-    vec4 packedNormals=integrated?textureGrad(AZ_TEX_HAIR_DATA,uv,projectedHairUvDx*.25,projectedHairUvDy*.25):sampleProjectedHairPrimaryMip(AZ_TEX_HAIR_DATA,uv,1);
-    vec3 basisNormal=worldNormal;vec4 basisTangent=worldTangent;
-    if(integrated){
-        basisNormal+=projectedHairNormalDx*screenOffset.x+projectedHairNormalDy*screenOffset.y;
-        basisTangent+=projectedHairTangentDx*screenOffset.x+projectedHairTangentDy*screenOffset.y;
-        vec3 position=worldPosition+projectedHairPositionDx*screenOffset.x+projectedHairPositionDy*screenOffset.y;
-        view=characterProjectedSafeNormalize(camera.cameraPosition.xyz-position,view);
-    }
-    vec4 tangent=vec4(basisTangent.xyz,basisTangent.w*p.objectY.w);
-    vec3 normal=characterProjectedHairNormal(packedNormals.ba,p.edgeNormalDirection.y,basisNormal,tangent);
-    mat3 frame=mat3(instanceFaceFrame);
-    vec3 objectX=normalize(frame*p.objectX.xyz);
-    vec3 objectY=normalize(frame*p.objectY.xyz);
-    vec3 objectZ=normalize(frame*p.objectZ.xyz);
-    // Scene directional lights use the material's explicit virtual adapter.
-    vec4 adapter=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6];
-    bool virtualLight=(uint(adapter.x)&1u)!=0u;
-    vec3 halfVector=virtualLight&&directional?characterProjectedVirtualHalf(view,light,objectX,objectY,objectZ,adapter.y)
-        :characterProjectedSafeNormalize(view+light,normal);
-    CharacterProjectedHairCoordinates coordinates=characterProjectedHairCoordinates(
-        halfVector,normal,view,parameters,tangent,
-        objectX,objectY,objectZ,p.shiftsIntensityRange.x,p.shiftsIntensityRange.y,
-        p.shiftsIntensityRange.w,p.edgeNormalDirection.x,p.edgeNormalDirection.z);
-    vec3 ramp=textureLod(AZ_TEX_MATCAP,coordinates.uv,0.0).rgb;
-    CharacterProjectedHairEnergy energy=characterProjectedHairEnergy(coordinates,ramp,parameters,p.shiftsIntensityRange.z,p.secondaryColor.rgb);
-    line=vec2(1);
-    PackedMaterialSurfaceProfile packed=materialSurfaceProfiles.profiles[material.materialPadding>>1U];
-    if(evaluateLine&&packed.rows[8].z>.5){
-        vec4 uvTransform=packed.rows[9];
-        vec2 lineUv=uv*uvTransform.xy+uvTransform.zw;
-        float sampleValue=integrated?textureGrad(AZ_TEX_SHADOW_COLOR_LUT,lineUv,
-            projectedHairUvDx*uvTransform.xy*.25,projectedHairUvDy*uvTransform.xy*.25).r
-            :texture(AZ_TEX_SHADOW_COLOR_LUT,lineUv).r;
-        vec3 strand=characterProjectedHairStrand(normal,tangent,parameters.r,objectX,objectY,objectZ,p.edgeNormalDirection.z);
-        line=characterProjectedHairLine(strand,normal,halfVector,uv.x,sampleValue,parameters.g,energy.q,packed.rows[7],packed.rows[8].xy);
-    }
-    if(virtualLight){energy.primary*=adapter.z;energy.secondary*=adapter.z;}
-    if(integrated&&incident.response.x>.5){
-        vec3 surface=characterProjectedHairNormal(packedNormals.rg,p.edgeNormalDirection.w,basisNormal,tangent)*(gl_FrontFacing?1.0:-1.0);
-        float cosine=dot(surface,light);vec3 weight;
-        if(incident.response.x>2.5){
-            float ao=incident.ambientOcclusion*incident.characterVisibility,visibility=incident.response.w;
-            vec4 diffuseRamp=textureLod(AZ_TEX_STYLE_MASK,vec2(cosine*.5+.5,.5),0);
-            float viewAlpha=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(surface,-camera.cameraForward.xyz)*.5+.5,.5),0).a;
-            float litMask=min(min(parameters.b,ao),diffuseRamp.a),aoMask=parameters.b*ao;
-            CharacterDiffuseIllumination illumination=characterDiffuseIllumination(surface,incident.radiance,incident.mainRadiance,
-                camera.nprDirectionBias,camera.nprGainFloor,camera.nprComposition,camera.nprAmbientColor.a,
-                incident.ambientOcclusion*camera.nprLightingParameters.z,litMask,visibility);
-            float mask=mix(viewAlpha*aoMask,litMask,visibility);
-            float scale=mix(materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[5].w,1.0,mask)*(.5+.5*mask);
-            weight=(illumination.ambient+illumination.direct)*(scale*material.featureParameters.y);
-        }else{
-            vec3 radiance=incident.radiance;
-            if(incident.response.x>1.5)radiance=characterLocalLightRadiance(radiance,cosine,incident.response.yz,incident.response.w);
-            weight=radiance*(max(cosine,0.0)*incident.specularScale);
-        }
-        energy.primary*=weight;energy.secondary*=weight;
-    }
-    return energy;
-}
-
-CharacterProjectedHairEnergy projectedHairResponseWeighted(vec3 view,vec3 light,bool directional,bool evaluateLine,
-    ProjectedHairIncident incident,out vec2 line) {
-#if defined(AZURE_GEOMETRY_SAMPLES)
-    if(!azureUniformMaterialFrame(projectedHairNormalDx,projectedHairNormalDy,
-        projectedHairTangentDx.xyz,projectedHairTangentDy.xyz))
-        return projectedHairSample(view,light,directional,evaluateLine,textureCoordinate,vec2(0),true,incident,line);
-#else
-    if(!azureHairPixelIntegral||(AZURE_MATERIAL_FEATURES&8388608U)==0U)
-        return projectedHairSample(view,light,directional,evaluateLine,textureCoordinate,vec2(0),false,incident,line);
-    bool temporalSamples=(AZURE_MATERIAL_FEATURES&0x80000000U)!=0U;
-    if(temporalSamples&&!azureUniformMaterialFrame(projectedHairNormalDx,projectedHairNormalDy,
-        projectedHairTangentDx.xyz,projectedHairTangentDy.xyz))
-        return projectedHairSample(view,light,directional,evaluateLine,textureCoordinate,vec2(0),true,incident,line);
-#endif
-    CharacterProjectedHairEnergy total=CharacterProjectedHairEnergy(vec3(0),vec3(0),vec3(0));
-    vec2 lineMoments=vec2(0);
-    for(int y=0;y<4;++y)for(int x=0;x<4;++x){
-        vec2 offset=(vec2(x,y)+.5)*.25-.5;
-#if defined(AZURE_GEOMETRY_SAMPLES)
-        // Integrate a constant material frame around the pixel center;
-        // geometry coverage remains the responsibility of each real sample.
-        offset-=gl_SamplePosition-vec2(.5);
-#else
-        if((AZURE_MATERIAL_FEATURES&0x80000000U)!=0U)offset+=vec2(camera.cameraRight.w,camera.cameraUp.w);
-#endif
-        vec2 uv=textureCoordinate+projectedHairUvDx*offset.x+projectedHairUvDy*offset.y;
-        vec2 modulation;CharacterProjectedHairEnergy contribution=projectedHairSample(view,light,directional,evaluateLine,uv,offset,true,incident,modulation);
-        total.q+=contribution.q;total.primary+=contribution.primary;total.secondary+=contribution.secondary;
-        lineMoments+=vec2(modulation.x,modulation.x*modulation.y);
-    }
-    // The diffuse stripe is a linear RGB/luminance operator. Preserve its
-    // joint gain/saturation moments rather than multiplying their means.
-    line=vec2(lineMoments.x*.0625,abs(lineMoments.x)>1e-8?lineMoments.y/lineMoments.x:1);
-    total.q*=.0625;total.primary*=.0625;total.secondary*=.0625;return total;
-}
-
-CharacterProjectedHairEnergy projectedHairResponse(vec3 view,vec3 light,bool directional,bool evaluateLine,out vec2 line) {
-    return projectedHairResponseWeighted(view,light,directional,evaluateLine,ProjectedHairIncident(vec3(1),vec4(0),vec4(0),1,1,1),line);
-}
-
-CharacterProjectedHairEnergy projectedHairDirect(vec3 view,vec3 light,bool directional){
-    vec2 line;return projectedHairResponse(view,light,directional,false,line);
-}
-
-CharacterDiffuseResponse projectedHairDiffuseResponse(vec3 base,vec3 normal,vec3 light,float ao,
-    float visibility,out float viewAlpha) {
-    PackedMaterialSurfaceProfile profile=materialSurfaceProfiles.profiles[material.materialPadding>>1U];
-    vec4 ramp=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(normal,light)*.5+.5,.5),0.0);
-    viewAlpha=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(normal,-camera.cameraForward.xyz)*.5+.5,.5),0.0).a;
-    float characterVisibility=
-#if defined(AZURE_GEOMETRY_SAMPLES)
-        true
-#else
-        azureHairPixelIntegral&&(AZURE_MATERIAL_FEATURES&0x80800000U)==0x80800000U
-#endif
-        ?textureGrad(AZ_TEX_FACE_SDF,textureCoordinate,projectedHairUvDx*.25,projectedHairUvDy*.25).b
-        :sampleProjectedHairPrimaryMip(AZ_TEX_FACE_SDF,textureCoordinate,2).b;
-    float litMask=min(min(characterVisibility,ao),ramp.a),aoMask=characterVisibility*ao;
-    vec3 shadow=characterDiffuseSaturation(base*profile.rows[10].w,profile.rows[11].w);
-    CharacterDiffuseResponse response=characterDiffuseWeightedResponse(base,shadow,0.0,profile.rows[5].w,ramp,
-        litMask,aoMask,clamp(viewAlpha*aoMask+ramp.a,0.0,1.0),visibility);
-    response.color*=profile.rows[3].w/.96;
-    return response;
-}
-
+#include "material_surface_profiles.glsl"
+#include "material_projected_hair.glsl"
 #if defined(AZURE_REUSE_PROBE_DIFFUSE_TEXEL)
 #include "diffuse_environment_reuse.glsl"
 #endif
@@ -605,313 +356,8 @@ float materialFeatureEnabled(uint feature) {
     return (AZURE_MATERIAL_FEATURES & feature) != 0U ? 1.0 : 0.0;
 }
 
-vec3 sampleToonRamp(float coordinate) {
-    vec2 atlasSize = vec2(textureSize(AZ_TEX_TOON_RAMP, 0));
-    float minimumU = 0.5 / atlasSize.x;
-    float maximumU = 1.0 - minimumU;
-    float row = float(min(AZURE_MATERIAL_CLASS, 9U));
-    vec2 uv = vec2(
-        mix(minimumU, maximumU, clamp(coordinate, 0.0, 1.0)),
-        (row + 0.5) / atlasSize.y);
-    return texture(AZ_TEX_TOON_RAMP, uv).rgb;
-}
-
-vec3 materialDiffuseRamp(float coordinate) {
-    if(materialFeatureEnabled(8192U)>.5) {
-        float width=float(textureSize(AZ_TEX_STYLE_MASK,0).x);
-        return textureLod(AZ_TEX_STYLE_MASK,vec2((clamp(coordinate,0,1)*(width-1)+.5)/width,.5),0).rgb;
-    }
-    return sampleToonRamp(coordinate);
-}
-
-vec4 materialDiffuseRampRgba(float coordinate) {
-    if(materialFeatureEnabled(8192U)>.5) {
-        float width=float(textureSize(AZ_TEX_STYLE_MASK,0).x);
-        return textureLod(AZ_TEX_STYLE_MASK,vec2((clamp(coordinate,0,1)*(width-1)+.5)/width,.5),0);
-    }
-    return vec4(materialDiffuseRamp(coordinate),1);
-}
-
-vec3 materialNprLitAlbedo(vec3 base,vec3 normal,vec3 view) {
-    uint profileIndex=material.materialPadding>>1U;
-    vec4 tint=materialSurfaceProfiles.profiles[profileIndex].rows[2];
-#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
-    vec2 maskPolicy=materialSurfaceProfiles.profiles[profileIndex].rows[6].yz;
-    if(maskPolicy.x>.5) {
-        vec2 mask=azureSamplePrimaryUv(AZ_TEX_STYLE_MASK,textureCoordinate).rg;
-        vec3 geometry=normalize(worldNormal)*(gl_FrontFacing?1.0:-1.0);
-        float maskInfluence=mix(maskPolicy.y,1.0,mask.g)*mask.r;
-        float weight=clamp(tint.w*(1.0-clamp(dot(geometry,view),0.0,1.0))*maskInfluence,0.0,1.0);
-        return base*mix(vec3(1),tint.rgb,weight);
-    }
-#endif
-    return characterDiffuseViewTint(base,normal,view,tint);
-}
-CharacterDiffuseResponse materialNprDiffuseResponse(vec4 base,float metallic,vec4 ramp,float baseAo,float visibility,float mainShadow,vec3 normal,vec3 view) {
-    PackedMaterialSurfaceProfile profile=materialSurfaceProfiles.profiles[material.materialPadding>>1U];
-    vec4 parameters=profile.rows[0];
-    vec2 mask=parameters.y>1.5?vec2(1,0):parameters.y>.5?textureLod(AZ_TEX_STYLE_MASK,textureCoordinate,0).gb:vec2(0);
-    vec3 shadow=materialFeatureEnabled(4096U)>.5?sampleShadowColorLut(AZ_TEX_SHADOW_COLOR_LUT,base.rgb):base.rgb;
-    if(abs(profile.rows[6].x)>1e-6)shadow=characterDiffuseSaturation(shadow,profile.rows[6].x+1.0);
-    vec3 shadowNormal=profile.rows[3].z>.5&&profile.rows[3].z<1.5?normalize(worldNormal):normal;
-    float characterVisibility=materialCharacterVisibility(uint(profile.rows[3].x),shadowNormal,visibility,mainShadow);
-#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
-    if(profile.rows[1].w>.5) {
-        CharacterDiffuseResponse masks=characterDiffuseResponse(materialNprLitAlbedo(base.rgb,normal,view),shadow,
-            metallic,parameters.x,ramp,baseAo,mask,dot(normal,view),characterVisibility,visibility);
-        float viewAlpha=profile.rows[1].w>1.5?smoothstep(.25,1.0,dot(normal,-camera.cameraForward.xyz))
-            :textureLod(AZ_TEX_STYLE_MASK,vec2(specularRampDot(normal,-camera.cameraForward.xyz)*.5+.5,.5),0).a;
-        float colorAo=masks.aoMask*viewAlpha;
-        CharacterDiffuseResponse color=characterDiffuseWeightedResponse(materialNprLitAlbedo(base.rgb,normal,view),shadow,
-            metallic,parameters.x,ramp,masks.litMask,colorAo,clamp(colorAo+ramp.a,0,1),visibility);
-        return CharacterDiffuseResponse(color.color,masks.litMask,masks.aoMask);
-    }
-#endif
-    return characterDiffuseResponse(materialNprLitAlbedo(base.rgb,normal,view),shadow,metallic,parameters.x,ramp,
-        baseAo,mask,dot(normal,view),characterVisibility,visibility);
-}
-vec3 materialNprDiffuse(vec4 base,float metallic,vec4 ramp,float baseAo,float visibility,float mainShadow,vec3 normal,vec3 view){
-    return materialNprDiffuseResponse(base,metallic,ramp,baseAo,visibility,mainShadow,normal,view).color;
-}
-
-vec4 shadowPlaneQuad(ivec2 base,ivec2 lo,ivec2 hi,vec2 uv,vec2 extent,vec2 gradient) {
-    vec2 first=(vec2(clamp(base,lo,hi))+.5)/extent;
-    vec2 last=(vec2(clamp(base+ivec2(1),lo,hi))+.5)/extent;
-    vec4 x=vec4(first.x,last.x,first.x,last.x)-uv.x;
-    vec4 y=vec4(first.y,first.y,last.y,last.y)-uv.y;
-    return x*gradient.x+y*gradient.y;
-}
-vec2 filteredShadowBlockers(vec2 uv,float receiver,ivec2 lo,ivec2 hi,vec2 depthGradient) {
-    vec2 extent=vec2(textureSize(AZ_TEX_SHADOW,0));
-    vec2 point=uv*extent-.5;ivec2 base=ivec2(floor(point));vec2 weight=fract(point);
-    vec4 depths=shadowTexelQuad(mainShadowDepth,sharedDepthSampler,base,lo,hi);
-    depths-=shadowPlaneQuad(base,lo,hi,uv,extent,depthGradient);
-    return shadowBlockerMoments(depths,receiver,weight);
-}
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-float sampleCascadeShadow(int cascade,float normalDotLight,vec2 depthGradient,float normalCurvature,vec3 projectedPosition) {
-    vec3 p=projectedPosition;
-#else
-float sampleCascadeShadow(int cascade,float normalDotLight,vec2 depthGradient,float normalCurvature) {
-    vec3 p=shadowPositions[cascade].xyz/shadowPositions[cascade].w;
-#endif
-    vec2 localUv=p.xy*.5+.5;
-    if(p.z<=0||p.z>=1||any(lessThan(localUv,vec2(0)))||any(greaterThan(localUv,vec2(1))))return 1.0;
-    ivec2 extent=textureSize(AZ_TEX_SHADOW,0),tile=extent/2,origin=ivec2(cascade%2,cascade/2)*tile;
-    ivec2 lo=origin+ivec2(1),hi=origin+tile-ivec2(2);
-    vec2 uv=(vec2(origin)+localUv*vec2(tile))/vec2(extent);
-    float depthRange=camera.cascadeDepthRanges[cascade];
-    bool showcaseShadow = camera.skyParameters.w > 0.5;
-    float worldTexel = showcaseShadow
-        ? depthRange / 4.1 * 2.0 / float(tile.x)
-        : camera.cascadeWorldDiameters[cascade] / float(tile.x);
-    float maximumRadius=clamp(camera.renderingParameters.w,1.0,16.0);
-    depthGradient*=shadowReceiverPlaneWeight(normalCurvature,worldTexel*maximumRadius);
-    float receiver=p.z-shadowReceiverBias(normalDotLight,worldTexel)/depthRange;
-    if (showcaseShadow) {
-        float depthSum = 0.0;
-        float blockerMass = 0.0;
-        for (int y = -2; y <= 2; ++y) {
-            for (int x = -2; x <= 2; ++x) {
-                vec2 offset = vec2(x, y) / vec2(extent);
-                float planeOffset = dot(depthGradient, offset);
-                vec2 moments = filteredShadowBlockers(uv + offset, receiver + planeOffset, lo, hi, depthGradient);
-                depthSum += moments.x - planeOffset * moments.y;
-                blockerMass += moments.y;
-            }
-        }
-        float separation = blockerMass > 0.0 ? max(receiver - depthSum / blockerMass, 0.0) * depthRange : 0.0;
-        float contactRadius = shadowContactRadius(float(tile.x), maximumRadius);
-        float radius = clamp(contactRadius + separation * .035 / max(worldTexel, 1e-6), contactRadius, maximumRadius);
-        vec2 centre = uv * vec2(extent) - .5;
-        ivec2 base = ivec2(floor(centre));
-        vec2 fraction = fract(centre);
-        int bound = int(ceil(radius + .5));
-        float visible = 0.0;
-        float totalWeight = 0.0;
-        for (int y = -bound; y <= bound; y += 2) {
-            for (int x = -bound; x <= bound; x += 2) {
-                ivec2 block = base + ivec2(x, y);
-                vec4 weights = shadowDiskQuadWeights(vec2(x, y) - fraction, radius);
-                float weight = dot(weights, vec4(1.0));
-                if (weight <= 0.0) continue;
-                vec4 planeDepths = vec4(receiver) + shadowPlaneQuad(block, lo, hi, uv, vec2(extent), depthGradient);
-                vec4 depths = shadowTexelQuad(mainShadowDepth, sharedDepthSampler, block, lo, hi);
-                visible += dot(weights, step(planeDepths, depths));
-                totalWeight += weight;
-            }
-        }
-        return visible / max(totalWeight, 1e-6);
-    }
-    vec2 centre=uv*vec2(extent)-.5;
-    ivec2 base=ivec2(floor(centre));vec2 fraction=fract(centre);
-    vec2 depthPerTexel=depthGradient/vec2(extent);
-    // A full square bounds every possible disk texel, including atlas edges.
-    int reach=int(ceil(maximumRadius+.5));
-    ivec2 tileLow=clamp(base-ivec2(reach),lo,hi)/8,tileHigh=clamp(base+ivec2(reach+1),lo,hi)/8;
-    float minimumDepth=1,maximumDepth=0;
-    for(int ty=tileLow.y;ty<=tileHigh.y;++ty)for(int tx=tileLow.x;tx<=tileHigh.x;++tx){
-        vec2 range=shadowBounds.values[ty*(extent.x/8)+tx];minimumDepth=min(minimumDepth,range.x);maximumDepth=max(maximumDepth,range.y);
-    }
-    float planeMargin=(float(reach)+2.0)*(abs(depthPerTexel.x)+abs(depthPerTexel.y));
-    if(receiver+planeMargin<=minimumDepth)return 1.0;
-    if(receiver-planeMargin>maximumDepth)return 0.0;
-    bool interior=all(greaterThanEqual(base-ivec2(17),lo))&&all(lessThanEqual(base+ivec2(18),hi));
-    float sum=0,blockers=0;
-    // The 25 bilinear footprints integrate exactly to a weighted 6x6 grid.
-    // Each texel is fetched once; only the outer rows have fractional mass.
-    for(int y=-2;y<=2;y+=2)for(int x=-2;x<=2;x+=2){
-        vec4 weights=shadowBlockerGridWeights(ivec2(x,y),fraction);
-        vec4 plane=interior?dot(vec2(x,y)-fraction,depthPerTexel)+vec4(0,depthPerTexel.x,depthPerTexel.y,depthPerTexel.x+depthPerTexel.y):shadowPlaneQuad(base+ivec2(x,y),lo,hi,uv,vec2(extent),depthGradient);
-        vec4 depths=shadowTexelQuad(mainShadowDepth,sharedDepthSampler,base+ivec2(x,y),lo,hi)-plane;
-        vec4 mass=(vec4(1)-step(vec4(receiver),depths))*weights;
-        sum+=dot(depths,mass);blockers+=dot(vec4(1),mass);
-    }
-    float separation=blockers>0?max(receiver-sum/blockers,0)*depthRange:0;
-    float contactRadius=shadowContactRadius(float(tile.x),maximumRadius);
-    float radius=clamp(contactRadius+separation*.035/max(worldTexel,1e-6),contactRadius,maximumRadius);
-    float visible=0,totalWeight=0;
-    int bound=int(ceil(radius+.5));
-#if defined(AZURE_ORDINARY_EARLY_DEPTH) && defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && !defined(AZURE_SHADOW_HISTORY)
-    if (azureOrdinaryOpaque && interior) {
-        for(int y=-bound;y<=bound;y+=2)for(int x=-bound;x<=bound;x+=2){
-            vec4 weights=shadowDiskQuadWeights(vec2(x,y)-fraction,radius);
-            vec4 planeDepths=vec4(receiver)+(interior?dot(vec2(x,y)-fraction,depthPerTexel)+vec4(0,depthPerTexel.x,depthPerTexel.y,depthPerTexel.x+depthPerTexel.y):shadowPlaneQuad(base+ivec2(x,y),lo,hi,uv,vec2(extent),depthGradient));
-            float weight=dot(weights,vec4(1));
-            // Four nonnegative weights with a zero sum contribute zero to both accumulators.
-            vec4 depths=textureGather(AZ_TEX_SHADOW,(vec2(base+ivec2(x,y))+1.0)/vec2(extent)).wzxy;
-            visible+=dot(weights,step(planeDepths,depths));
-            totalWeight+=weight;
-        }
-        return visible/max(totalWeight,1e-6);
-    }
-#endif
-    for(int y=-bound;y<=bound;y+=2)for(int x=-bound;x<=bound;x+=2){
-        vec4 weights=shadowDiskQuadWeights(vec2(x,y)-fraction,radius);
-        vec4 planeDepths=vec4(receiver)+(interior?dot(vec2(x,y)-fraction,depthPerTexel)+vec4(0,depthPerTexel.x,depthPerTexel.y,depthPerTexel.x+depthPerTexel.y):shadowPlaneQuad(base+ivec2(x,y),lo,hi,uv,vec2(extent),depthGradient));
-        float weight=dot(weights,vec4(1));
-        if(weight<=0)continue;
-        vec4 depths=shadowTexelQuad(mainShadowDepth,sharedDepthSampler,base+ivec2(x,y),lo,hi);
-        visible+=dot(weights,step(planeDepths,depths));
-        totalWeight+=weight;
-    }
-    return visible/max(totalWeight,1e-6);
-}
-int azureMainShadowCascade(float depth) {
-    if (depth <= camera.cascadeSplits.x) return 0;
-    if (camera.cascadeSplits.z == 0.0 || depth <= camera.cascadeSplits.y) return 1;
-    return depth <= camera.cascadeSplits.z ? 2 : 3;
-}
-bool azureHasNextMainCascade(int c) {
-    return c < (camera.cascadeSplits.z == 0.0 ? 1 : 3);
-}
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-#include "selected_receiver.glsl"
-AzureSelectedShadowReceiver selectedShadowReceiver;
-float shadowReceiverDepth;
-int shadowReceiverCascade;
-#else
-vec2 shadowReceiverGradients[4];
-#endif
-float shadowReceiverCurvature;
-void prepareShadowReceiver() {
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-    shadowReceiverDepth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
-    float depth=shadowReceiverDepth;
-    shadowReceiverCascade=azureMainShadowCascade(depth);
-    selectedShadowReceiver=azureEmptyShadowReceiver();
-#else
-#endif
-    // Invocation-local derivatives are prepared at entry, before coverage and
-    // material exits. Cascade selection and sampling consume these values.
-    vec3 receiverNormal=normalize(worldNormal);
-    shadowReceiverCurvature=max(length(dFdx(receiverNormal)),length(dFdy(receiverNormal)))
-        /max(max(length(dFdx(worldPosition)),length(dFdy(worldPosition))),1e-6);
-    {const int i=0;
-        vec3 p=shadowPositions[i].xyz/shadowPositions[i].w;
-        vec2 uv=(p.xy*.5+.5)*.5;
-        vec2 dx=dFdx(uv),dy=dFdy(uv);float zx=dFdx(p.z),zy=dFdy(p.z);
-        float determinant=dx.x*dy.y-dx.y*dy.x;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-        vec2 gradient=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-        if(i==shadowReceiverCascade){selectedShadowReceiver.currentPosition=p;selectedShadowReceiver.currentGradient=gradient;}
-        if(i==shadowReceiverCascade+1){selectedShadowReceiver.nextPosition=p;selectedShadowReceiver.nextGradient=gradient;}
-#else
-        shadowReceiverGradients[i]=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-#endif
-    }
-    {const int i=1;
-        vec3 p=shadowPositions[i].xyz/shadowPositions[i].w;
-        vec2 uv=(p.xy*.5+.5)*.5;
-        vec2 dx=dFdx(uv),dy=dFdy(uv);float zx=dFdx(p.z),zy=dFdy(p.z);
-        float determinant=dx.x*dy.y-dx.y*dy.x;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-        vec2 gradient=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-        if(i==shadowReceiverCascade){selectedShadowReceiver.currentPosition=p;selectedShadowReceiver.currentGradient=gradient;}
-        if(i==shadowReceiverCascade+1){selectedShadowReceiver.nextPosition=p;selectedShadowReceiver.nextGradient=gradient;}
-#else
-        shadowReceiverGradients[i]=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-#endif
-    }
-    {const int i=2;
-        vec3 p=shadowPositions[i].xyz/shadowPositions[i].w;
-        vec2 uv=(p.xy*.5+.5)*.5;
-        vec2 dx=dFdx(uv),dy=dFdy(uv);float zx=dFdx(p.z),zy=dFdy(p.z);
-        float determinant=dx.x*dy.y-dx.y*dy.x;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-        vec2 gradient=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-        if(i==shadowReceiverCascade){selectedShadowReceiver.currentPosition=p;selectedShadowReceiver.currentGradient=gradient;}
-        if(i==shadowReceiverCascade+1){selectedShadowReceiver.nextPosition=p;selectedShadowReceiver.nextGradient=gradient;}
-#else
-        shadowReceiverGradients[i]=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-#endif
-    }
-    {const int i=3;
-        vec3 p=shadowPositions[i].xyz/shadowPositions[i].w;
-        vec2 uv=(p.xy*.5+.5)*.5;
-        vec2 dx=dFdx(uv),dy=dFdy(uv);float zx=dFdx(p.z),zy=dFdy(p.z);
-        float determinant=dx.x*dy.y-dx.y*dy.x;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-        vec2 gradient=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-        if(i==shadowReceiverCascade){selectedShadowReceiver.currentPosition=p;selectedShadowReceiver.currentGradient=gradient;}
-        if(i==shadowReceiverCascade+1){selectedShadowReceiver.nextPosition=p;selectedShadowReceiver.nextGradient=gradient;}
-#else
-        shadowReceiverGradients[i]=abs(determinant)>1e-12?vec2(zx*dy.y-zy*dx.y,zy*dx.x-zx*dy.x)/determinant:vec2(0);
-#endif
-    }
-}
-float sampleShadowMap(float normalDotLight) {
-    if (camera.cascadeSplits.x == 0.0) return 1.0;
-    // Authored scene cascades require an explicit surface directional owner.
-    // Legacy lighting and the explicit QA key retain their cascade provider.
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-#if !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)) && camera.mainLightDirection.w<.5)return 1.0;
-    float depth=shadowReceiverDepth;
-    int c=shadowReceiverCascade;
-    float result=sampleCascadeShadow(c,normalDotLight,selectedShadowReceiver.currentGradient,shadowReceiverCurvature,selectedShadowReceiver.currentPosition);
-#else
-    if(AZURE_SCENE_LIGHTING>.5 && camera.mainLightDirection.w<.5)return 1.0;
-    float depth=shadowReceiverDepth;
-    int c=shadowReceiverCascade;
-    float result=sampleCascadeShadow(c,normalDotLight,selectedShadowReceiver.currentGradient,shadowReceiverCurvature,selectedShadowReceiver.currentPosition);
-#endif
-#else
-    if(AZURE_SCENE_LIGHTING>.5 && camera.mainLightDirection.w<.5)return 1.0;
-    float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
-    int c=azureMainShadowCascade(depth);
-    float result=sampleCascadeShadow(c,normalDotLight,shadowReceiverGradients[c],shadowReceiverCurvature);
-#endif
-    if(azureHasNextMainCascade(c)){float previous=c==0?camera.clusterDepth.x:camera.cascadeSplits[c-1];
-        float blend=smoothstep(mix(previous,camera.cascadeSplits[c],.90),camera.cascadeSplits[c],depth);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-        if(blend>0.0)result=mix(result,sampleCascadeShadow(c+1,normalDotLight,selectedShadowReceiver.nextGradient,shadowReceiverCurvature,selectedShadowReceiver.nextPosition),blend);}
-#else
-        if(blend>0.0)result=mix(result,sampleCascadeShadow(c+1,normalDotLight,shadowReceiverGradients[c+1],shadowReceiverCurvature),blend);}
-#endif
-    return result;
-}
-
+#include "material_diffuse_ramp.glsl"
+#include "material_cascades.glsl"
 #if defined(AZURE_SHADOW_HISTORY)
 #include "shadow_history.glsl"
 #endif
@@ -981,27 +427,13 @@ float dualFaceRampCoordinate(vec3 direction, vec3 normal, out vec4 distanceSampl
 #if defined(AZURE_VIEW_FOG)
 #include "view_fog_material.glsl"
 #else
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-#if 1
-#include "beauty_composition.glsl"
-#endif
-#else
-#if defined(AZURE_STATIC_ISOLATION)
-#include "beauty_composition.glsl"
-#endif
-#endif
+#include "material_composition.glsl"
 #if defined(AZURE_OPAQUE_RADIANCE)
 #include "opaque_radiance.glsl"
 #endif
 void main()
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-#if 1
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW) || (defined(AZURE_SURFACE_RADIANCE_REUSE) && !defined(AZURE_OPAQUE_SNAPSHOT))
     [[maximally_reconverges]]
-#endif
-#else
-#if defined(AZURE_SURFACE_RADIANCE_REUSE) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    [[maximally_reconverges]]
-#endif
 #endif
 {
 #if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
@@ -1098,11 +530,7 @@ void main()
             baseColor=texture(AZ_TEX_BASE_COLOR,eyeCoordinates.baseUv);
         }
     }
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool eyeNpr=eyeRadial&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&AZURE_NPR_LIGHTING>.5
-#else
-    bool eyeNpr=eyeRadial&&AZURE_SCENE_LIGHTING>.5&&AZURE_NPR_LIGHTING>.5
-#endif
+    bool eyeNpr = eyeRadial && AZURE_VIEW_SCENE_LIGHTING && AZURE_NPR_LIGHTING > .5
         &&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6].w>.5;
     bool multiplyComposite = materialFeatureEnabled(32768U) > 0.5;
     bool overlayMaterial = (AZURE_MATERIAL_CLASS == 7U
@@ -1203,11 +631,7 @@ void main()
     bool strandDiffuse=projectedHair
         &&loadProjectedHairSurfaceProfile(material.materialPadding>>1U).secondaryColor.w>.5;
     uint projectedHairFlags=uint(materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6].w+.5);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool projectedLighting=strandDiffuse&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&AZURE_NPR_LIGHTING>.5
-#else
-    bool projectedLighting=strandDiffuse&&AZURE_SCENE_LIGHTING>.5&&AZURE_NPR_LIGHTING>.5
-#endif
+    bool projectedLighting = strandDiffuse && AZURE_VIEW_SCENE_LIGHTING && AZURE_NPR_LIGHTING > .5
         &&(projectedHairFlags&3U)!=0U;
     float projectedDiffuseScale=projectedHair
         ?loadProjectedHairSurfaceProfile(material.materialPadding>>1U).objectX.w:1.0;
@@ -1233,11 +657,7 @@ void main()
     vec4 specularEmissive = azureSamplePrimaryUv(AZ_TEX_SPECULAR_EMISSIVE,textureCoordinate);
     float styleStrength = camera.renderingParameters.y;
     float diffuseBandThreshold = camera.renderingParameters.z;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool sceneCharacter=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
-#else
-    bool sceneCharacter=AZURE_SCENE_LIGHTING>.5
-#endif
+    bool sceneCharacter = AZURE_VIEW_SCENE_LIGHTING
         && sceneCharacterSurface(AZURE_MATERIAL_CLASS,(azureLitSurface?2U:material.materialProfileVersion));
     if(sceneCharacter && diffuseBandThreshold<0.0)diffuseBandThreshold=.40;
     float bandEnabled = step(0.0, diffuseBandThreshold);
@@ -1282,17 +702,12 @@ void main()
 #endif
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     // SSR radiance sources retain complete lighting under specular diagnostics.
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))){qaEffectMode=0;qaEffectDisabled=false;}
-#else
-    if(camera.screenReflectionTrace.x>.5){qaEffectMode=0;qaEffectDisabled=false;}
+    if (AZURE_VIEW_SSR_ACTIVE) {
+        qaEffectMode = 0;
+        qaEffectDisabled = false;
+    }
 #endif
-#endif
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool nprDiffuse=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&materialFeatureEnabled(524288U)>.5
-#else
-    bool nprDiffuse=AZURE_SCENE_LIGHTING>.5&&materialFeatureEnabled(524288U)>.5
-#endif
+    bool nprDiffuse = AZURE_VIEW_SCENE_LIGHTING && materialFeatureEnabled(524288U) > .5
         &&!(qaEffectMode==1&&qaEffectDisabled);
     if(nprDiffuse) {
         float normalSource=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[3].z;
@@ -1334,17 +749,9 @@ void main()
     vec3 sceneShadowDirection=lightDirection;
     bool independentNprMain=false;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if(characterLightReceiver&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
+    if (characterLightReceiver && AZURE_VIEW_SCENE_LIGHTING
 #else
-    if(characterLightReceiver&&AZURE_SCENE_LIGHTING>.5
-#endif
-#else
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((sceneCharacter||nprDiffuse)&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
-#else
-    if((sceneCharacter||nprDiffuse)&&AZURE_SCENE_LIGHTING>.5
-#endif
+    if ((sceneCharacter || nprDiffuse) && AZURE_VIEW_SCENE_LIGHTING
 #endif
         &&camera.nprLightingParameters.y>=0&&camera.nprLightingParameters.y<camera.clusterGrid.w){
         ClusterLight characterMain=sceneLightData.lights[uint(camera.nprLightingParameters.y)];
@@ -1427,11 +834,7 @@ void main()
     vec3 fresnel =
         f0 + (1.0 - f0) * pow(1.0 - normalDotView, 5.0);
     if(strandDiffuse)fresnel=vec3(0);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool fittedEnvironment=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&camera.clusterLighting.w>.5
-#else
-    bool fittedEnvironment=AZURE_SCENE_LIGHTING>.5&&camera.clusterLighting.w>.5
-#endif
+    bool fittedEnvironment = AZURE_VIEW_SCENE_LIGHTING && camera.clusterLighting.w > .5
         &&AZURE_MATERIAL_CLASS==0U;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     fittedEnvironment=fittedEnvironment||(environmentSources&4U)!=0U;
@@ -1830,11 +1233,7 @@ void main()
         vec3 characterRadiance=characterLight?characterLocalLightRadiance(radiance,
             dot(wrapNormal,pointDirection),localResponse,characterSceneVisibility):radiance;
         if(!specularOnly) {
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if(eyeRadial&&!eyeNpr&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))) {
-#else
-        if(eyeRadial&&!eyeNpr&&AZURE_SCENE_LIGHTING>.5) {
-#endif
+        if (eyeRadial && !eyeNpr && AZURE_VIEW_SCENE_LIGHTING) {
             // This host adapter is independent from the unbound native NPR globals.
             vec4 ramp=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(shadedNormal,pointDirection)*.5+.5,.5),0.0);
             vec3 illumination=radiance*pointDiffuse;
@@ -2203,40 +1602,16 @@ void main()
         * bandEnabled
         * 0.055;
     }
+    vec3 beautyColor;
+    AZURE_VIEW_SUM(beautyColor, tintedDiffuse, ambientSpecular, directSpecular, rimLighting,
+        kkSpecular, secondaryKkSpecular, matcapAccent, emissive);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-vec3 beautyColor;
-if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpecular,directSpecular,rimLighting,kkSpecular,secondaryKkSpecular,matcapAccent,emissive);}else{    beautyColor =
-        tintedDiffuse
-        + ambientSpecular
-        + directSpecular
-        + rimLighting
-        + kkSpecular
-        + secondaryKkSpecular
-        + matcapAccent
-        + emissive;}
-    int qaIsolationMode = azureOrdinaryOpaque?0:int(floor(AZURE_QA_ISOLATION + 0.5));
+    int qaIsolationMode = azureOrdinaryOpaque ? 0 : int(floor(AZURE_QA_ISOLATION + 0.5));
 #else
-#if defined(AZURE_STATIC_ISOLATION)
-    vec3 beautyColor=azureBeautySum(tintedDiffuse,ambientSpecular,directSpecular,rimLighting,kkSpecular,secondaryKkSpecular,matcapAccent,emissive);
-#else
-    vec3 beautyColor =
-        tintedDiffuse
-        + ambientSpecular
-        + directSpecular
-        + rimLighting
-        + kkSpecular
-        + secondaryKkSpecular
-        + matcapAccent
-        + emissive;
-#endif
     int qaIsolationMode = int(floor(AZURE_QA_ISOLATION + 0.5));
 #endif
 #if defined(AZURE_OPAQUE_SNAPSHOT)
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5)))qaIsolationMode=0;
-#else
-    if(camera.screenReflectionTrace.x>.5)qaIsolationMode=0;
-#endif
+    if (AZURE_VIEW_SSR_ACTIVE) qaIsolationMode = 0;
 #endif
     // Keep incident diffuse light separate from albedo, AO and material response.
     vec3 qaIrradiance = vec3(0);
@@ -2266,11 +1641,7 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
     if (overlayMaterial && overlayDisabled) {
         outputAlpha = 0.0;
     }
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if ((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING > .5))) {
-#else
-    if (AZURE_SCENE_LIGHTING > .5) {
-#endif
+    if (AZURE_VIEW_SCENE_LIGHTING) {
         // Scene mode consumes only declared light/environment contributions.
         // Specialized native character passes are selected separately.
         float angle = camera.clusterLighting.z;
@@ -2323,17 +1694,8 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
             rimLighting=sceneRim;
         }
         if(!sceneCharacter&&nprDiffuse)rimLighting=sceneRim;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-if(azureOrdinaryOpaque){        beautyColor=azureBeautySum(directDiffuse,directSpecular,ambientDiffuse,ambientSpecular,emissive,kkSpecular,secondaryKkSpecular,rimLighting);}else{        beautyColor = directDiffuse + directSpecular + ambientDiffuse + ambientSpecular
-            + emissive + kkSpecular + secondaryKkSpecular + rimLighting;}
-#else
-#if defined(AZURE_STATIC_ISOLATION)
-        beautyColor=azureBeautySum(directDiffuse,directSpecular,ambientDiffuse,ambientSpecular,emissive,kkSpecular,secondaryKkSpecular,rimLighting);
-#else
-        beautyColor = directDiffuse + directSpecular + ambientDiffuse + ambientSpecular
-            + emissive + kkSpecular + secondaryKkSpecular + rimLighting;
-#endif
-#endif
+        AZURE_VIEW_SUM(beautyColor, directDiffuse, directSpecular, ambientDiffuse, ambientSpecular,
+            emissive, kkSpecular, secondaryKkSpecular, rimLighting);
         if(overlayMaterial)beautyColor=overlayVisible>.5?baseColor.rgb:vec3(0);
     }
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
@@ -2348,15 +1710,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautySum(directDiffuse,directS
         vec3 blended=ambientDiffuse*(1-volume.w)+(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*volume.rgb;
         // Grid samples are already weighted. Only uncovered energy uses the sky.
         if (qaIsolationMode == 25) qaIrradiance = qaIrradiance * (1.0 - volume.w) + volume.rgb;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blended,ambientDiffuse);ambientDiffuse=blended;}else{        beautyColor+=blended-ambientDiffuse;ambientDiffuse=blended;}
-#else
-#if defined(AZURE_STATIC_ISOLATION)
-        beautyColor=azureBeautyReplace(beautyColor,blended,ambientDiffuse);ambientDiffuse=blended;
-#else
-        beautyColor+=blended-ambientDiffuse;ambientDiffuse=blended;
-#endif
-#endif
+        AZURE_VIEW_REPLACE(beautyColor, ambientDiffuse, blended);
     }
     if(composedSceneBands) {
         // The scene probe provides the bright and dark hemispheres.
@@ -2523,21 +1877,13 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         }
     }
     if(projectedHair&&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[8].z>.5
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        &&((azureOrdinaryOpaque?false:(AZURE_SCENE_LIGHTING<.5))||camera.mainLightDirection.w>.5)){
-#else
-        &&(AZURE_SCENE_LIGHTING<.5||camera.mainLightDirection.w>.5)){
-#endif
+        && (AZURE_VIEW_LEGACY_LIGHTING || camera.mainLightDirection.w > .5)) {
         vec2 line;projectedHairResponse(viewDirection,lightDirection,true,true,line);
         vec3 dark=ambientDiffuse*line.x;
         vec3 adjusted=mix(vec3(dot(dark,vec3(.212673,.715152,.072175))),dark,line.y);
         beautyColor+=adjusted-ambientDiffuse;ambientDiffuse=adjusted;
         if(materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[8].w>.5) {
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-            vec3 mainDiffuse=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))?sceneMainDiffuse:directDiffuse;
-#else
-            vec3 mainDiffuse=AZURE_SCENE_LIGHTING>.5?sceneMainDiffuse:directDiffuse;
-#endif
+            vec3 mainDiffuse = AZURE_VIEW_SCENE_LIGHTING ? sceneMainDiffuse : directDiffuse;
             vec3 adjustedMain=characterDiffuseSaturation(mainDiffuse*line.x,line.y);
             sceneMainDiffuse=adjustedMain;
             vec3 difference=adjustedMain-mainDiffuse;
@@ -2592,17 +1938,8 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         vec3 blended=environmentResponse*radiance;
         if(sceneCharacter)blended*=material.styleParameters.z*dielectricSpecularWeight;
         if(qaEffectMode==5&&qaEffectDisabled)blended=vec3(0);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)))blended=sceneReflectionResponse*radiance;
-if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;}else{        beautyColor+=blended-ambientSpecular;ambientSpecular=blended;}
-#else
-        if(AZURE_SCENE_LIGHTING>.5)blended=sceneReflectionResponse*radiance;
-#if defined(AZURE_STATIC_ISOLATION)
-        beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;
-#else
-        beautyColor+=blended-ambientSpecular;ambientSpecular=blended;
-#endif
-#endif
+        if (AZURE_VIEW_SCENE_LIGHTING) blended = sceneReflectionResponse * radiance;
+        AZURE_VIEW_REPLACE(beautyColor, ambientSpecular, blended);
     }
 #else
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
@@ -2632,23 +1969,18 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             if(sceneCharacter)localSpecular*=material.styleParameters.z*dielectricSpecularWeight;
             if(qaEffectMode==5 && qaEffectDisabled)localSpecular=vec3(0);
             vec3 blended=mix(ambientSpecular,localSpecular,weight);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-            if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))){
-#else
-            if(AZURE_SCENE_LIGHTING>.5){
-#endif
+            if (AZURE_VIEW_SCENE_LIGHTING) {
                 vec3 localRadiance=textureLod(reflectionProbeTexture,direction,probeLod).rgb*camera.probeParameters.y;
                 sceneReflectionRadiance=mix(sceneReflectionRadiance,localRadiance,weight);
                 blended=sceneReflectionResponse*sceneReflectionRadiance;
             }
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);}else{            beautyColor+=blended-ambientSpecular;}
+            if (azureOrdinaryOpaque) beautyColor = azureBeautyReplace(beautyColor, blended, ambientSpecular);
+            else beautyColor += blended - ambientSpecular;
+#elif defined(AZURE_STATIC_ISOLATION)
+            beautyColor = azureBeautyReplace(beautyColor, blended, ambientSpecular);
 #else
-#if defined(AZURE_STATIC_ISOLATION)
-            beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);
-#else
-            beautyColor+=blended-ambientSpecular;
-#endif
+            beautyColor += blended - ambientSpecular;
 #endif
             ambientSpecular=blended;
         }
@@ -2663,18 +1995,9 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
     azureStoreSurfaceRadiance(beautyColor,sceneReflectionResponse,sceneReflectionRadiance,ambientSpecular,characterBlend);
 #endif
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
+    if (AZURE_VIEW_SCENE_LIGHTING && AZURE_VIEW_SSR_ACTIVE && microfacetSurface
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
-#else
-    if(AZURE_SCENE_LIGHTING>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
-#endif
-#else
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface
-#else
-    if(AZURE_SCENE_LIGHTING>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface
-#endif
+        && !globalReflectionEnvironment && reflectionLayerPlusOne == 0U
 #endif
 #if defined(AZURE_REFRACTION_ENDPOINT)
         // Only the computed path uses image loads. Keep implicit derivatives
@@ -2683,11 +2006,7 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
 #endif
         &&!overlayMaterial&&!(qaEffectMode==5&&qaEffectDisabled)){
         vec4 screenReflection;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if((azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>1.5)))
-#else
-        if(camera.screenReflectionTrace.x>1.5)
-#endif
+        if (AZURE_VIEW_SSR_COMPUTED)
             screenReflection=sampleComputedScreenReflection(AZURE_FRAGMENT_COORD.xy/vec2(textureSize(opaqueSceneColor,0)));
         else screenReflection=traceScreenSpaceReflection(opaqueSceneColor,overlaySceneDepth,
             camera.screenReflectionWorldToClip,camera.cameraPosition.xyz,camera.cameraForward.xyz,
@@ -2695,15 +2014,7 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
             camera.screenReflectionTrace,camera.screenReflectionQuality);
         vec3 radiance=mix(sceneReflectionRadiance,screenReflection.rgb,screenReflection.a);
         vec3 blended=sceneReflectionResponse*radiance;
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;}else{        beautyColor+=blended-ambientSpecular;ambientSpecular=blended;}
-#else
-#if defined(AZURE_STATIC_ISOLATION)
-        beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;
-#else
-        beautyColor+=blended-ambientSpecular;ambientSpecular=blended;
-#endif
-#endif
+        AZURE_VIEW_REPLACE(beautyColor, ambientSpecular, blended);
     }
     if(materialFeatureEnabled(1024U)>.5) {
         vec2 uv=AZURE_FRAGMENT_COORD.xy/camera.clusterDepth.zw;
@@ -2763,11 +2074,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         }
     }
     if(eyeRadial) {
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if((azureOrdinaryOpaque?false:(AZURE_SCENE_LIGHTING<.5))) {
-#else
-        if(AZURE_SCENE_LIGHTING<.5) {
-#endif
+        if (AZURE_VIEW_LEGACY_LIGHTING) {
             vec4 ramp=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(shadedNormal,lightDirection)*.5+.5,.5),0.0);
             vec3 illumination=keyColor*camera.showcaseParameters.y*keyVisibility*max(dot(shadedNormal,lightDirection),0.0);
             eyeHostDiffuse=baseColor.rgb*eyeDiffuseMultiplier*ramp.rgb*illumination*eyeAlphaMultiplier;
@@ -2976,11 +2283,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             1.0,
             0.68,
             max(hairActive, clamp(material.matcapColor.a, 0.0, 1.0)));
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)) && !sceneCharacter)innerOutlineParticipation=0.0;
-#else
-    if(AZURE_SCENE_LIGHTING>.5 && !sceneCharacter)innerOutlineParticipation=0.0;
-#endif
+    if (AZURE_VIEW_SCENE_LIGHTING && !sceneCharacter) innerOutlineParticipation = 0.0;
     vec3 innerOutlineNormal = geometricNormal;
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     // Snapshot alpha identifies the opaque receiver, independently of scene colour.
