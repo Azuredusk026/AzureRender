@@ -282,6 +282,7 @@ void RenderGraph::dependsOn(PassId pass, PassId prerequisite) {
 
 RenderGraph::PassId RenderGraph::addCommandPass(std::string name,
     std::function<void(rhi::ICommandRecorder&)> record, bool parallelRecording) {
+    if (!record) throw std::invalid_argument("A command pass requires a recording callback");
     const auto pass = addPass(std::move(name));
     passes_[pass].recordCommands = std::move(record);
     passes_[pass].parallelRecording = parallelRecording;
@@ -292,6 +293,8 @@ RenderGraph::PassId RenderGraph::addGraphicsPass(std::string name,
     rhi::RenderPassBeginDesc renderPass,
     std::function<void(rhi::ICommandRecorder&)> draws,
     std::function<void(rhi::ICommandRecorder&)> after) {
+    // A clear-only pass still runs its attachment operations and completion hook.
+    if (!draws) draws = [](rhi::ICommandRecorder&) {};
     const auto pass = addCommandPass(std::move(name), std::move(draws), true);
     passes_[pass].renderPass = std::move(renderPass);
     passes_[pass].graphicsPass = true;
@@ -303,6 +306,8 @@ void RenderGraph::setRecordingChunks(PassId pass,
     std::vector<std::function<void(rhi::ICommandRecorder&)>> chunks) {
     if (pass >= passes_.size() || !passes_[pass].graphicsPass)
         throw std::invalid_argument("Recording chunks require a graphics pass");
+    for (const auto& chunk : chunks)
+        if (!chunk) throw std::invalid_argument("A recording chunk requires a callback");
     beginEdit();
     passes_[pass].recordingChunks = std::move(chunks);
 }
@@ -336,21 +341,27 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
     if (plan_.phase == Phase::Declaring) throw std::logic_error("Render graph must compile before execution");
     if (needsResourceRealization())
         throw std::logic_error("Render graph transient resources must be realized before execution");
-    if (!recorder) {
-        if (!plan_.restoreLayouts.images.empty())
-            throw std::logic_error("Restoring an imported image requires a command recorder");
-        if (std::any_of(plan_.imageBarriers.begin(), plan_.imageBarriers.end(),
-                        [](const auto& barrier) { return barrier.image.image != VK_NULL_HANDLE; }))
-            throw std::logic_error("Bound image requires command recorder");
-        if (!plan_.bufferBarriers.empty()) throw std::logic_error("Bound buffer requires command recorder");
-        for (const auto pass : plan_.order)
-            if (passes_[pass].recordCommands) throw std::logic_error("Command pass requires command recorder");
-    }
     struct RecordingScope {
         bool& active;
         ~RecordingScope() { active = false; }
     } scope{executing_};
     executing_ = true;
+    if (!recorder) {
+        // Check the exact batches used by the recording path before running any callbacks.
+        if (plan_.splitQueues || !plan_.restoreLayouts.images.empty())
+            throw std::logic_error("Queue transfers and layout restoration require a command recorder");
+        for (const auto pass : plan_.order) {
+            if (!plan_.passBufferBarriers[pass].empty() || !plan_.passImageBarriers[pass].empty() ||
+                passes_[pass].recordCommands)
+                throw std::logic_error("Pass requires a command recorder: " + passes_[pass].name);
+        }
+        for (const auto pass : plan_.order) {
+            if (passBoundary) passBoundary(pass, true);
+            if (const auto& record = passes_[pass].record) record();
+            if (passBoundary) passBoundary(pass, false);
+        }
+        return;
+    }
     if (plan_.splitQueues) {
         if (!selectQueue) throw std::logic_error("A split render graph requires a queue submission recorder");
         recordOwnership(plan_.initialRelease, selectQueue(RenderGraphQueue::Graphics));

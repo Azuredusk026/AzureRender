@@ -110,6 +110,7 @@ bool verify(const Accesses& access, unsigned links, Roots roots) {
     }
 
     const auto plan = graph.snapshot();
+    require(plan.passes.size() == count && plan.resources.size() == count, "declaration count");
     Row live = root;
     for (unsigned p = 0; p < count; ++p) {
         if (roots == Roots::All) live[p] = true;
@@ -118,12 +119,16 @@ bool verify(const Accesses& access, unsigned links, Roots roots) {
     }
     require(plan.splitQueues == live[1], "queue selection after culling");
     require(plan.executionOrder.size() == static_cast<std::size_t>(std::count(live.begin(), live.end(), true)), "pass count");
+    std::array<std::size_t, count> slots{};
+    for (std::size_t i = 0; i < plan.executionOrder.size(); ++i) {
+        const auto pass = plan.executionOrder[i];
+        require(live.at(pass) && plan.passes[pass].position == i, "execution slot");
+        slots[pass] = i;
+    }
     for (unsigned p = 0; p < count; ++p) {
         if (!live[p]) continue;
-        const auto slot = plan.passes[p].position.value();
-        require(plan.executionOrder.at(slot) == p, "execution slot");
         for (unsigned q = 0; q < count; ++q)
-            if (live[q] && order[p][q]) require(slot < plan.passes[q].position.value(), "dependency order");
+            if (live[q] && order[p][q]) require(slots[p] < slots[q], "dependency order");
     }
     for (unsigned r = 0; r < count; ++r) {
         std::optional<std::size_t> first, last;
@@ -136,6 +141,7 @@ bool verify(const Accesses& access, unsigned links, Roots roots) {
         require(first == resource.firstUse && last == resource.lastUse, "resource lifetime");
     }
     std::vector<Edge> actual;
+    actual.reserve(plan.edges.size());
     for (const auto& edge : plan.edges) actual.emplace_back(edge.from, edge.to, edge.kind, edge.resource);
     std::sort(expected.begin(), expected.end());
     std::sort(actual.begin(), actual.end());

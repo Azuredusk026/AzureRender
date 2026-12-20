@@ -122,6 +122,52 @@ static void recordingBoundaries() {
     check(active.resources().empty() && active.executionOrder().size() == 1, "Rejected edits preserve declarations");
 }
 
+static void recordingCallbacks() {
+    using namespace azurerender;
+    std::string error;
+    RenderGraph graph;
+    std::vector<int> events;
+    graph.addPass("host", [&] { events.push_back(2); });
+    check(graph.compile(error), "Compile host-only graph");
+    const auto boundary = [&](RenderGraph::PassId, bool begin) { events.push_back(begin ? 1 : 3); };
+    graph.execute(nullptr, {}, false, boundary);
+    check(events == std::vector<int>({1, 2, 3}), "Host-only execution preserves pass boundaries");
+    events.clear();
+
+    // Attachment load operations can clear a target without any draw calls.
+    const auto clear = graph.addGraphicsPass("clear", {}, {}, [&](auto&) { events.push_back(4); });
+    check(graph.compile(error), "Compile clear-only pass");
+    rhi::NullCommandRecorder recorder;
+    graph.execute(&recorder, {}, false, boundary);
+    check(recorder.calls.size() == 2 && recorder.calls[0].name == "beginRenderPass" &&
+              recorder.calls[1].name == "endRenderPass" && events == std::vector<int>({1, 2, 3, 1, 4, 3}),
+          "Empty draws must keep the render pass and its completion callback");
+    events.clear();
+    bool rejected = false;
+    try { graph.execute(nullptr, {}, false, boundary); } catch (const std::logic_error&) { rejected = true; }
+    check(rejected && events.empty(), "The complete plan needs validation before the first host pass");
+
+    // Both the primary and secondary command paths call the stored function directly.
+    check(static_cast<bool>(graph.passes()[clear].recordCommands), "Clear-only callbacks must be callable");
+    graph.execute(&recorder, [&](auto id) {
+        check(id == clear, "Only the graphics pass can delegate");
+        graph.passes()[id].recordCommands(recorder);
+        events.push_back(5);
+        return true;
+    });
+    check(recorder.calls.size() == 2 && events == std::vector<int>({2, 5, 4}),
+          "A delegated clear invokes the completion callback exactly once");
+
+    rejected = false;
+    try { graph.addCommandPass("missing", {}, true); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected && graph.passes().size() == 2, "Reject an empty command before registering it");
+    rejected = false;
+    try { graph.setRecordingChunks(clear, {[](auto&) {}, {}}); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected && graph.executionOrder().size() == 2 && graph.passes()[clear].recordingChunks.empty(),
+          "An invalid chunk must leave the previous plan usable");
+}
+
 static void inspectLifetimeAndEdges() {
     using namespace azurerender;
     using Snapshot = RenderGraphSnapshot;
@@ -200,6 +246,7 @@ int main() {
         compilationBoundaries();
         mixedDependencyReasons();
         recordingBoundaries();
+        recordingCallbacks();
         inspectLifetimeAndEdges();
         {
             FrameHold hold;
