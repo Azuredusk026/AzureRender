@@ -1,0 +1,482 @@
+{
+  "hidden": {
+    "count": 116,
+    "largest": {
+      "wait": 5,
+      "residual": 71,
+      "other": 38,
+      "recordCommands": 2
+    },
+    "gpuMedianMs": 8.504608000000001,
+    "gpuMaxMs": 39.480608,
+    "maxHostMs": 194.3152,
+    "gpuOver33": 2
+  },
+  "windows": {
+    "probe-1": {
+      "started": "2026-12-20T02:14:11.329196+00:00",
+      "limit": 120,
+      "observed": {
+        "count": 7140,
+        "medianMs": 12.4977,
+        "p95Ms": 16.6645,
+        "p99Ms": 20.8309,
+        "maxMs": 108.3321,
+        "over16_67ms": 164,
+        "over33_33ms": 29,
+        "rateHz": 88.12771959874756
+      },
+      "adjacent": {
+        "count": 7084,
+        "medianMs": 12.4976,
+        "p95Ms": 16.6644,
+        "p99Ms": 20.8277,
+        "maxMs": 104.1556,
+        "over16_67ms": 127,
+        "over33_33ms": 10,
+        "rateHz": 89.86255767897634
+      },
+      "slots": 7200,
+      "zeros": 59,
+      "missing": 0,
+      "gaps": 56,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 10.252896,
+        "p95Ms": 14.296704,
+        "p99Ms": 17.474016,
+        "maxMs": 27.61552
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 11.7708,
+        "p95Ms": 16.6735,
+        "p99Ms": 20.3559,
+        "maxMs": 112.3713,
+        "over16_67ms": 364,
+        "over33_33ms": 28,
+        "rateHz": 88.8406089384371
+      },
+      "actionPeakHostMs": 85.816,
+      "actionPeakAdjacentMs": 24.9963,
+      "incompleteWindows": 4,
+      "stalls": {
+        "count": 28,
+        "largest": {
+          "wait": 13,
+          "other": 9,
+          "residual": 6
+        },
+        "gpuMedianMs": 9.882144,
+        "gpuMaxMs": 15.59008,
+        "maxHostMs": 112.3713,
+        "gpuOver33": 0
+      },
+      "probe": {
+        "boundWidthMs": 10.859,
+        "driftMs": 0.1801,
+        "iterations": 17604,
+        "peek": [
+          {
+            "durationMs": 65.5247,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 1291,
+                "minimumMs": 60.974
+              }
+            ]
+          },
+          {
+            "durationMs": 62.9228,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 2626,
+                "minimumMs": 58.009
+              }
+            ]
+          },
+          {
+            "durationMs": 68.2606,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 4405,
+                "minimumMs": 59.008
+              }
+            ]
+          },
+          {
+            "durationMs": 83.8228,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 6958,
+                "minimumMs": 79.171
+              }
+            ]
+          }
+        ],
+        "longRect": 0,
+        "longSleep": 0
+      },
+      "sha256": "89586483532aeaa4a5031169eaefc15efa81ed738fbe9a8a3b801f62cc86f34b"
+    },
+    "probe-2": {
+      "started": "2026-12-20T02:22:54.235783+00:00",
+      "limit": 120,
+      "observed": {
+        "count": 7167,
+        "medianMs": 12.4994,
+        "p95Ms": 16.6697,
+        "p99Ms": 20.834,
+        "maxMs": 112.4859,
+        "over16_67ms": 610,
+        "over33_33ms": 16,
+        "rateHz": 69.24129871495587
+      },
+      "adjacent": {
+        "count": 7135,
+        "medianMs": 12.4994,
+        "p95Ms": 16.6689,
+        "p99Ms": 20.8321,
+        "maxMs": 99.9853,
+        "over16_67ms": 578,
+        "over33_33ms": 3,
+        "rateHz": 70.05150423205154
+      },
+      "slots": 7200,
+      "zeros": 32,
+      "missing": 0,
+      "gaps": 32,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 13.794464,
+        "p95Ms": 17.721312,
+        "p99Ms": 18.46624,
+        "maxMs": 24.772384
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 12.6791,
+        "p95Ms": 18.4189,
+        "p99Ms": 21.043,
+        "maxMs": 112.0764,
+        "over16_67ms": 1590,
+        "over33_33ms": 16,
+        "rateHz": 69.54018677114756
+      },
+      "actionPeakHostMs": 86.8577,
+      "actionPeakAdjacentMs": 62.4883,
+      "incompleteWindows": 2,
+      "stalls": {
+        "count": 16,
+        "largest": {
+          "other": 10,
+          "wait": 6
+        },
+        "gpuMedianMs": 14.006672,
+        "gpuMaxMs": 17.257184,
+        "maxHostMs": 112.0764,
+        "gpuOver33": 0
+      },
+      "probe": {
+        "boundWidthMs": 14.676,
+        "driftMs": 0.2714,
+        "iterations": 64702,
+        "peek": [
+          {
+            "durationMs": 57.0709,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 367,
+                "minimumMs": 55.988
+              }
+            ]
+          },
+          {
+            "durationMs": 33.5522,
+            "beforeLaunch": false,
+            "overlappingHostStalls": [
+              {
+                "frame": 4680,
+                "minimumMs": 27.477
+              }
+            ]
+          }
+        ],
+        "longRect": 0,
+        "longSleep": 0
+      },
+      "sha256": "b2d5693c4cfd60cf5a06da4af071ce34f96835fbb2af172c208edcd6ccb4cd08"
+    },
+    "limit-1": {
+      "started": "2026-12-20T02:35:55.574166+00:00",
+      "limit": 120,
+      "observed": {
+        "count": 7098,
+        "medianMs": 8.3326,
+        "p95Ms": 12.4999,
+        "p99Ms": 24.9964,
+        "maxMs": 149.9925,
+        "over16_67ms": 123,
+        "over33_33ms": 54,
+        "rateHz": 94.24369045396803
+      },
+      "adjacent": {
+        "count": 7020,
+        "medianMs": 8.3326,
+        "p95Ms": 12.4994,
+        "p99Ms": 16.6671,
+        "maxMs": 112.4861,
+        "over16_67ms": 72,
+        "over33_33ms": 25,
+        "rateHz": 97.5408090424041
+      },
+      "slots": 7200,
+      "zeros": 101,
+      "missing": 0,
+      "gaps": 78,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 9.828432,
+        "p95Ms": 12.027008,
+        "p99Ms": 12.640384,
+        "maxMs": 35.884288
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 8.6416,
+        "p95Ms": 12.9882,
+        "p99Ms": 17.478,
+        "maxMs": 149.0691,
+        "over16_67ms": 95,
+        "over33_33ms": 50,
+        "rateHz": 95.56350281179144
+      },
+      "actionPeakHostMs": 94.9028,
+      "actionPeakAdjacentMs": 95.8225,
+      "incompleteWindows": 3,
+      "stalls": {
+        "count": 50,
+        "largest": {
+          "wait": 27,
+          "other": 19,
+          "residual": 4
+        },
+        "gpuMedianMs": 9.620368,
+        "gpuMaxMs": 12.80048,
+        "maxHostMs": 149.0691,
+        "gpuOver33": 0
+      },
+      "sha256": "4cd14520aa84760d915dc8f66b45e24974d15dcfb22a4f3f56c6c897667ad092"
+    },
+    "limit-2": {
+      "started": "2026-12-20T02:37:38.215469+00:00",
+      "limit": 80,
+      "observed": {
+        "count": 5919,
+        "medianMs": 12.4986,
+        "p95Ms": 24.9979,
+        "p99Ms": 33.3296,
+        "maxMs": 179.1529,
+        "over16_67ms": 1405,
+        "over33_33ms": 57,
+        "rateHz": 60.298019216180705
+      },
+      "adjacent": {
+        "count": 4641,
+        "medianMs": 12.4984,
+        "p95Ms": 16.6657,
+        "p99Ms": 33.3294,
+        "maxMs": 179.1529,
+        "over16_67ms": 206,
+        "over33_33ms": 45,
+        "rateHz": 69.93870247211709
+      },
+      "slots": 7200,
+      "zeros": 1280,
+      "missing": 0,
+      "gaps": 1278,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 9.097968,
+        "p95Ms": 11.539392,
+        "p99Ms": 12.373984,
+        "maxMs": 91.89568
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 12.8368,
+        "p95Ms": 16.4867,
+        "p99Ms": 24.8809,
+        "maxMs": 184.0441,
+        "over16_67ms": 334,
+        "over33_33ms": 53,
+        "rateHz": 73.26740832553169
+      },
+      "actionPeakHostMs": 138.9991,
+      "actionPeakAdjacentMs": 133.3102,
+      "incompleteWindows": 32,
+      "stalls": {
+        "count": 53,
+        "largest": {
+          "recordCommands": 1,
+          "wait": 26,
+          "residual": 18,
+          "other": 8
+        },
+        "gpuMedianMs": 9.130912,
+        "gpuMaxMs": 73.421184,
+        "maxHostMs": 184.0441,
+        "gpuOver33": 2
+      },
+      "sha256": "455e6d9dfd93a83f78f287b9a7b25c515ed212a146df67c7b685d07ccc89f542"
+    },
+    "limit-3": {
+      "started": "2026-12-20T02:39:53.946515+00:00",
+      "limit": 80,
+      "observed": {
+        "count": 5899,
+        "medianMs": 12.4986,
+        "p95Ms": 24.9977,
+        "p99Ms": 33.3296,
+        "maxMs": 154.1467,
+        "over16_67ms": 1420,
+        "over33_33ms": 53,
+        "rateHz": 60.355550115495426
+      },
+      "adjacent": {
+        "count": 4605,
+        "medianMs": 12.4984,
+        "p95Ms": 16.6653,
+        "p99Ms": 29.1642,
+        "maxMs": 145.8127,
+        "over16_67ms": 199,
+        "over33_33ms": 44,
+        "rateHz": 69.9938021666156
+      },
+      "slots": 7200,
+      "zeros": 1300,
+      "missing": 0,
+      "gaps": 1294,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 9.091152000000001,
+        "p95Ms": 11.494112,
+        "p99Ms": 12.093056,
+        "maxMs": 20.630336
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 12.8127,
+        "p95Ms": 16.6091,
+        "p99Ms": 25.4722,
+        "maxMs": 143.8539,
+        "over16_67ms": 352,
+        "over33_33ms": 47,
+        "rateHz": 73.6319289874898
+      },
+      "actionPeakHostMs": 143.8539,
+      "actionPeakAdjacentMs": 133.3112,
+      "incompleteWindows": 33,
+      "stalls": {
+        "count": 47,
+        "largest": {
+          "wait": 20,
+          "residual": 17,
+          "other": 10
+        },
+        "gpuMedianMs": 9.214176,
+        "gpuMaxMs": 12.174752,
+        "maxHostMs": 143.8539,
+        "gpuOver33": 0
+      },
+      "sha256": "8269ace80d37f112e473345277242a4c78fa8dc18a67292d182d6ec674c6c114"
+    },
+    "limit-4": {
+      "started": "2026-12-20T02:42:12.978774+00:00",
+      "limit": 120,
+      "observed": {
+        "count": 7082,
+        "medianMs": 8.3324,
+        "p95Ms": 12.4998,
+        "p99Ms": 16.6646,
+        "maxMs": 149.9762,
+        "over16_67ms": 45,
+        "over33_33ms": 12,
+        "rateHz": 106.8311738421735
+      },
+      "adjacent": {
+        "count": 6966,
+        "medianMs": 8.3324,
+        "p95Ms": 12.4993,
+        "p99Ms": 12.5027,
+        "maxMs": 149.9762,
+        "over16_67ms": 21,
+        "over33_33ms": 8,
+        "rateHz": 108.65252139258043
+      },
+      "slots": 7200,
+      "zeros": 117,
+      "missing": 0,
+      "gaps": 116,
+      "gpu": {
+        "count": 7200,
+        "medianMs": 8.691008,
+        "p95Ms": 10.7488,
+        "p99Ms": 11.032576,
+        "maxMs": 19.179392
+      },
+      "host": {
+        "count": 7199,
+        "medianMs": 8.4352,
+        "p95Ms": 12.5415,
+        "p99Ms": 14.1803,
+        "maxMs": 158.7001,
+        "over16_67ms": 32,
+        "over33_33ms": 12,
+        "rateHz": 108.55716404848489
+      },
+      "actionPeakHostMs": 18.5474,
+      "actionPeakAdjacentMs": 20.83,
+      "incompleteWindows": 13,
+      "stalls": {
+        "count": 12,
+        "largest": {
+          "other": 5,
+          "residual": 4,
+          "wait": 3
+        },
+        "gpuMedianMs": 7.859776,
+        "gpuMaxMs": 9.917632,
+        "maxHostMs": 158.7001,
+        "gpuOver33": 0
+      },
+      "sha256": "7aa867d549c1d77c49a73d0b53eff602c24d29e0019974ab04e75c9caab6027c"
+    }
+  },
+  "decision": {
+    "pairs": [
+      {
+        "candidate": "limit-2",
+        "reference": "limit-1",
+        "rate": true,
+        "p95": false,
+        "p99": false,
+        "stalls": false
+      },
+      {
+        "candidate": "limit-3",
+        "reference": "limit-4",
+        "rate": true,
+        "p95": false,
+        "p99": false,
+        "stalls": false
+      }
+    ],
+    "selected": 120
+  }
+}

@@ -90,6 +90,7 @@ python -B "$t/audit.py" replay "$r/trace"
 1. [固定机位](../../evidence/2026-12-20-npr-blocks/README.md)按十二组独立进程核对局部与整帧的配对差。
 2. [计数器](../../evidence/2026-12-20-npr-counters/README.md)核对三份重放的着色调用，另记外存观测权限。
 3. [同进程切换](../../evidence/2026-12-20-npr-switches/README.md)按六次进程启动核对时段、次序与命令窗口。
+4. [答辩窗口节奏](../../evidence/2026-12-20-npr-pacing/README.md)核对主机长间隔、输出阶段与上限选择。
 
 ```powershell
 $t = 'experiments/thesis/tools/npr_study'
@@ -97,4 +98,5 @@ $a = 'experiments/thesis/evidence'
 python -B "$t/fixed_results.py" "$a/2026-12-20-npr-blocks"
 python -B "$t/counter_results.py" "$a/2026-12-20-npr-counters"
 python -B "$t/switch_results.py" "$a/2026-12-20-npr-switches"
+python -B "$t/host_intervals.py" "$a/2026-12-20-npr-pacing"
 ```
