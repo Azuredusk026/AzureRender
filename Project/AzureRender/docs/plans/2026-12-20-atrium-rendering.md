@@ -109,3 +109,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [P4 索引材质容量](../acceptance/nr/atrium-motion-and-lighting.md#索引材质容量与布局复用)完成同播放器开关对照。
 默认布局与预留 800 个材质槽的基准图摘要相同。
+
+[P5 同帧姿态](../acceptance/nr/atrium-motion-and-lighting.md#同帧基础姿态复用)完成三套配置开关对照。
+角色骨架轨迹与同版固定机位输出分别核对一致。

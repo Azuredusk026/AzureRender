@@ -50,7 +50,7 @@ Json config() {
     })");
 }
 
-void combined() {
+void combined(bool reuse = false) {
     SceneDocument scene;
     SceneNode ground, actor;
     ground.id = "surface";
@@ -75,14 +75,25 @@ void combined() {
     const auto asset = rig();
     const auto prepared = std::make_shared<PreparedAssetAnimations>(*asset);
     auto model = scene::identityMatrix();
-    PosePostProcessStack stack(config());
+    auto graph = config();
+    if (reuse) graph["reuseSampledPose"] = true;
+    PosePostProcessStack stack(graph);
     stack.bind("synthetic",asset,prepared);
     const auto step = [&] {
         NodeAnimationFrame frame;
         frame.samples.push_back({0,.1,1,true,0});
         stack.evaluate(frame,model,runtime,physics,entity,1./60,true);
         check(frame.expression && frame.expression->runtimeBones,"Missing procedural pose");
-        return applyExpressionPose(*asset,samplePresentedAnimationPose(*asset,frame),*frame.expression);
+        check(bool(frame.inertialPose) == reuse,"Wrong sample reuse policy");
+        auto sampled = samplePresentedAnimationPose(*asset,frame);
+        auto direct = frame;
+        direct.inertialPose.reset();
+        const auto reference = samplePresentedAnimationPose(*asset,direct,prepared.get());
+        check(reference.nodeWorldMatrices == sampled.nodeWorldMatrices,"Procedural modifiers changed the shared base");
+        const auto finalPose = applyExpressionPose(*asset,sampled,*frame.expression);
+        check(reference.nodeWorldMatrices == samplePresentedAnimationPose(*asset,frame).nodeWorldMatrices,
+              "Rendering wrote back into the shared sample");
+        return finalPose;
     };
     auto pose = step();
     check(stack.springBoneObservation().at("reset"),"Initial spring frame must reset");
@@ -191,6 +202,9 @@ void aimOnly() {
 int main() {
     try {
         combined();
+        combined(true);
+        rejects([] { PosePostProcessStack invalid(Json{{"reuseSampledPose",1}}); });
+        rejects([] { PosePostProcessStack invalid(Json{{"reuseSampledPose","true"}}); });
         bendContinuity();
         aimOnly();
         std::cout << "Pose post-processing passed\n";

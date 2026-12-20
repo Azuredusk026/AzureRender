@@ -45,6 +45,7 @@ private:
     std::shared_ptr<const LoadedAsset> mesh_;
     std::shared_ptr<const PreparedAssetAnimations> samples_;
     std::optional<std::uint32_t> idle_;
+    bool reuseSampledPose_ = false;
 };
 
 } // namespace azurerender

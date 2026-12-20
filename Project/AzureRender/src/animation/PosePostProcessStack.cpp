@@ -8,6 +8,11 @@ namespace azurerender {
 
 PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::optional<std::uint32_t> idleClip)
     : idle_(idleClip) {
+    if (graph.contains("reuseSampledPose")) {
+        const auto& flag = graph.at("reuseSampledPose");
+        if (!flag.is_boolean()) throw std::invalid_argument("reuseSampledPose must be boolean");
+        reuseSampledPose_ = flag.get<bool>();
+    }
     if (graph.contains("inertialization")) history_ = std::make_unique<PoseInertializer>();
     if (graph.contains("footPlant")) {
         if (!idle_ && graph.at("schemaVersion") != 6)
@@ -50,7 +55,10 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
         feet_->observation = {};
         if (frame.samples.empty()) feet_->reset();
     }
-    if (frame.samples.empty() && !lookAt_ && !springs_ && !history_) return;
+    if (frame.samples.empty() && !lookAt_ && !springs_ && !history_) {
+        if (reuseSampledPose_) frame.inertialPose.reset();
+        return;
+    }
 
     frame.inertialPose.reset();
     auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get());
@@ -60,8 +68,12 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
             frame.inertialPose = std::make_shared<const AssetPose>(std::move(pose));
             return;
         }
-        frame.inertialPose = std::make_shared<const AssetPose>(pose);
     }
+    // A post-process stack and its renderer consume the same sampled clip
+    // layers. Keep the unmodified sample local to this frame so that later
+    // expressions, foot contacts and springs are each applied exactly once.
+    if (history_ || reuseSampledPose_)
+        frame.inertialPose = std::make_shared<const AssetPose>(pose);
     if (frame.expression) pose = applyExpressionPose(*mesh_,pose,*frame.expression,frame.expressionWeight);
     auto layer = std::make_shared<RuntimeBoneLayer>();
     layer->authored = frame.expression;
