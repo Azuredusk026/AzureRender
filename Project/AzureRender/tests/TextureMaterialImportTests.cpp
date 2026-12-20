@@ -27,6 +27,47 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  if(packMaterialSurfaceProfile(noNormal.materials[0]).rows[22][0]!=1.F||packMaterialSurfaceProfile(withNormal.materials[0]).rows[22][0]!=0.F)
   throw std::runtime_error("Normal provenance must reach the versioned GPU table");
  auto normalOverride=MaterialData::defaults("azure.pbr");normalOverride.parameterOverride=true;
+ {
+     const auto flags=packMaterialSurfaceProfile(withNormal.materials[0]).rows[22];
+     if(flags[2]!=0.F||flags[3]!=0.F)throw std::runtime_error("RGB normals must stay unchanged by default");
+     const auto sample=[&](const nlohmann::json& config,double scale=1.) {
+         auto scene=source;
+         auto& normal=scene["materials"][0]["normalTexture"];
+         normal["extras"]["azureNormalXY"]=config;
+         normal["scale"]=scale;
+         std::ofstream(root/"decode-xy.gltf")<<scene.dump();
+         return loadGltfAsset((root/"decode-xy.gltf").string()).materials[0];
+     };
+     const nlohmann::json config={{"schemaVersion",1},{"deadZone",.012}};
+     const auto xy=sample(config);
+     const auto xyFlags=packMaterialSurfaceProfile(xy).rows[22];
+     if(xyFlags[2]!=1.F||xyFlags[3]!=.012F||xy.normalPixels!=withNormal.materials[0].normalPixels
+             ||xy.textureSettings[1].semantic()!=TextureFilterSemantic::Linear)
+         throw std::runtime_error("XY mapping must decode after filtering");
+     if(!normalOverride.interpret([](const std::string&){return std::filesystem::path{};},&xy).normalXYDeadZone)
+         throw std::runtime_error("Parameter override must retain normal decoding");
+     auto replace=normalOverride;
+     replace.textures["normal"]={{"asset","12000000-abcd-4000-abcd-3456789abcde"},{"usage","normal"}};
+     if(replace.interpret([&](const std::string&){return root/"normal.png";},&xy).normalXYDeadZone)
+         throw std::runtime_error("A new RGB normal must clear previous XY decoding");
+     if(packMaterialSurfaceProfile(sample({{"schemaVersion",1},{"deadZone",0}})).rows[22][2]!=1.F)
+         throw std::runtime_error("A zero dead zone must still reconstruct Z");
+     const auto rejectXY=[&](const nlohmann::json& invalid,double scale=1.) {
+         try {(void)sample(invalid,scale);}catch(const std::exception&) {return;}
+         throw std::runtime_error("Malformed XY normal configuration accepted");
+     };
+     rejectXY(config,.5);
+     rejectXY({{"schemaVersion",1}});
+     rejectXY({{"schemaVersion",2},{"deadZone",.2}});
+     rejectXY({{"schemaVersion",1},{"deadZone",-.1}});
+     rejectXY({{"schemaVersion",1},{"deadZone",1}});
+     rejectXY({{"schemaVersion",1},{"deadZone",true}});
+     rejectXY({{"schemaVersion",1},{"deadZone",0},{"typo",0}});
+     auto invalid=noNormal.materials[0];invalid.normalXYDeadZone=.1F;
+     bool failed=false;
+     try {(void)packMaterialSurfaceProfile(invalid);}catch(const std::invalid_argument&) {failed=true;}
+     if(!failed)throw std::runtime_error("Missing normal image accepted for XY decoding");
+ }
  const auto unusedImage=[](const std::string&){return std::filesystem::path{};};
  if(!normalOverride.interpret(unusedImage,&withNormal.materials[0]).normalTexturePresent
      ||normalOverride.interpret(unusedImage,&noNormal.materials[0]).normalTexturePresent

@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "sky.glsl"
 #include "light_attenuation.glsl"
+#include "normal_xy.glsl"
 layout(local_size_x=8,local_size_y=8) in;
 layout(std140,binding=0) uniform Params {vec4 origin,right,up,forward,skyColor,sky;uvec4 counts,image;vec4 rayOffset;} p;
 struct Triangle{vec4 p0,e1,e2,uv01,uv2material,n0,n1,n2,t0,t1,t2;};
@@ -22,7 +23,7 @@ float random(){rng=rng*747796405u+2891336453u;uint word=((rng>>((rng>>28u)+4u))^
 vec4 texel(uvec4 image,vec2 uv){
  uvec2 xy=uvec2(fract(uv)*vec2(image.yz));uint value=pixels[image.x+xy.y*image.y+xy.x];
  vec4 c=vec4(value&255u,(value>>8)&255u,(value>>16)&255u,value>>24)/255.0;
- if(image.w!=0u)c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));return c;
+ if(image.w==1u)c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));return c;
 }
 bool boxHit(Node n,vec3 origin,vec3 direction,float limit){
  float nearT=0,farT=limit;
@@ -67,7 +68,13 @@ vec3 trace(vec3 origin,vec3 direction){
   vec3 ng=normalize(cross(t.e1.xyz,t.e2.xyz));vec3 n=normalize(t.n0.xyz*(1-bary.x-bary.y)+t.n1.xyz*bary.x+t.n2.xyz*bary.y);
   if(dot(n,ng)<0)n=-n;
   vec4 tangent=t.t0*(1-bary.x-bary.y)+t.t1*bary.x+t.t2*bary.y;vec3 axis=normalize(tangent.xyz-n*dot(n,tangent.xyz));
-  if(m.normal.y!=0u){vec3 mapped=texel(m.normal,uv).xyz*2-1;n=normalize(mat3(axis,cross(n,axis)*sign(tangent.w),n)*mapped);}
+  if (m.normal.y != 0u) {
+      vec3 mapped = texel(m.normal, uv).xyz * 2 - 1;
+      if ((m.normal.w & 0x80000000u) != 0u) {
+          mapped = azureDecodeNormalXY(mapped.xy, uintBitsToFloat(m.normal.w & 0x7fffffffu));
+      }
+      n = normalize(mat3(axis, cross(n, axis)*sign(tangent.w), n)*mapped);
+  }
   bool entering=dot(ng,direction)<0;
   if(!entering){ng=-ng;n=-n;}if(dot(n,-direction)<=0)n=ng;
   vec3 position=origin+direction*distance;vec3 albedo=texel(m.albedo,uv).rgb;vec4 surface=texel(m.surface,uv);

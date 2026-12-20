@@ -132,7 +132,16 @@ int main(){try{
  require(skippedNormal[1]==0&&pixels.size()==oldPixelCount,"Missing normal map must preserve geometric normal without texture allocation");
  absentNormal.normalTexturePresent=true;absentNormal.normalWidth=absentNormal.normalHeight=1;absentNormal.normalPixels={128,128,255,255};
  const auto authoredNormal=tracing::appendNormalTexture(pixels,absentNormal);
- require(authoredNormal[1]==1&&pixels.back()==0xffff8080U,"Authored neutral normal bytes remain present and linear");
+ require(authoredNormal[1]==1&&authoredNormal[3]==0&&pixels.back()==0xffff8080U,"Authored neutral normal bytes remain present and linear");
+ absentNormal.normalXYDeadZone=0.F;
+ require(tracing::appendNormalTexture(pixels,absentNormal)[3]==0x80000000U,"XY reconstruction with zero threshold");
+ absentNormal.normalXYDeadZone=.125F;
+ require(tracing::appendNormalTexture(pixels,absentNormal)[3]==0xbe000000U,"Tracing XY flags preserve the linear threshold");
+ absentNormal.normalXYDeadZone=1.F;
+ const auto previous=pixels.size();
+ bool badThreshold=false;
+ try{(void)tracing::appendNormalTexture(pixels,absentNormal);}catch(const std::invalid_argument&){badThreshold=true;}
+ require(badThreshold&&pixels.size()==previous,"Invalid XY normal must not allocate tracing texture");
  bool rejected=false;try{tracing::appendTexture(pixels,{},1,1,false);}catch(const std::invalid_argument&){rejected=true;}require(rejected,"Malformed texture rejected");
  auto distribution=tracing::environmentDistribution(1,1,{0x3c00,0x3c00,0x3c00,0x3c00},8,4);
  require(distribution.size()==64,"Environment stores probability and cumulative arrays");

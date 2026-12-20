@@ -33,6 +33,24 @@
 namespace {
 using azurerender::gltf::AuthoredImageMips;
 
+std::optional<float> normalXYThreshold(const tinygltf::Material* material, bool hasImage) {
+    if (!material) return std::nullopt;
+    const auto& info = material->normalTexture;
+    if (!info.extras.IsObject() || !info.extras.Has("azureNormalXY")) return std::nullopt;
+    const auto& config = info.extras.Get("azureNormalXY");
+    if (!hasImage || info.scale != 1.0 || !config.IsObject() || config.Keys().size() != 2
+        || !config.Has("schemaVersion") || !config.Get("schemaVersion").IsInt()
+        || config.Get("schemaVersion").GetNumberAsInt() != 1 || !config.Has("deadZone")
+        || !config.Get("deadZone").IsNumber()) {
+        throw std::invalid_argument("normalTexture.extras.azureNormalXY requires an image, unit scale, schemaVersion 1 and deadZone");
+    }
+    const double threshold = config.Get("deadZone").GetNumberAsDouble();
+    if (!(threshold >= 0. && static_cast<float>(threshold) < 1.F)) {
+        throw std::invalid_argument("azureNormalXY.deadZone must be in [0, 1)");
+    }
+    return static_cast<float>(threshold);
+}
+
 std::array<float, 4> readMaterialVectorExtra(
     const tinygltf::Value& extras,
     const std::string& key,
@@ -1539,6 +1557,7 @@ AssetMaterial loadMaterial(
         }
     }
     result.normalTexturePresent = normalImage >= 0;
+    result.normalXYDeadZone = normalXYThreshold(material, result.normalTexturePresent);
     if (normalImage >= 0) {
         constexpr std::array<double, 4> kNoFactor{1.0, 1.0, 1.0, 1.0};
         result.normalPixels = decodeImageRgba(
@@ -2077,6 +2096,12 @@ AssetMaterial loadMaterial(
                         " fixed lookup sampler violated at slot "+std::to_string(slot)));
             result.textureSettings[slot]=std::move(settings);
         }
+    }
+    // Filtering XY data as RGB normals would normalize the unrelated blue channel.
+    if (result.normalXYDeadZone) {
+        if (result.textureSettings[1].colorSpace != "linear")
+            throw std::invalid_argument("azureNormalXY requires a linear normal texture");
+        result.textureSettings[1].usage = "linear";
     }
     azurerender::validateMaterialRadianceScale(result.radianceScale,
         (result.materialFeatures&MaterialFeatureMultiplyComposite)!=0);

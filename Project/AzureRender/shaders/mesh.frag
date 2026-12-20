@@ -45,6 +45,7 @@ layout(depth_less) out float gl_FragDepth;
 #include "shadow_compare.glsl"
 #include "surface_response.glsl"
 #include "material_roughness.glsl"
+#include "normal_xy.glsl"
 vec2 refractionHeightSlope(sampler2D heightMap,vec2 uv) {
     vec2 texel=1.0/vec2(textureSize(heightMap,0));
     float h=texture(heightMap,uv).r;
@@ -565,7 +566,9 @@ void main()
     mat3 tangentToWorld = mat3(tangent, bitangent, geometricNormal);
     vec4 normalSample=azureSamplePrimaryUv(AZ_TEX_NORMAL,textureCoordinate);
     vec3 sampledNormal = normalSample.xyz * 2.0 - 1.0;
-    bool normalTexturePresent=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[22].x<.5;
+    vec4 normalFlags = materialSurfaceProfiles.profiles[material.materialPadding >> 1U].rows[22];
+    if (normalFlags.z > .5) sampledNormal = azureDecodeNormalXY(sampledNormal.xy, normalFlags.w);
+    bool normalTexturePresent = normalFlags.x < .5;
     vec3 shadedNormal = normalTexturePresent?normalize(tangentToWorld * sampledNormal):geometricNormal;
     vec4 hairData =
 #if defined(AZURE_GEOMETRY_SAMPLES)
@@ -616,7 +619,9 @@ void main()
         azureSamplePrimaryUv(AZ_TEX_STYLE_MASK,textureCoordinate).r)
         * styleStrength;
     if(materialFeatureEnabled(2048U)>0.5 || materialFeatureEnabled(8192U)>.5)styleMask=0.0;
-    float roughness = filteredMaterialRoughness(packedMaterial.g, normalSample.a,
+    // In an XY map, B and A have no defined relation to the length of the filtered normal.
+    float normalLength = normalFlags.z > .5 ? 1.0 : normalSample.a;
+    float roughness = filteredMaterialRoughness(packedMaterial.g, normalLength,
                                                 dFdx(shadedNormal), dFdy(shadedNormal));
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if(azureWriteUnlitBlendBeauty(baseColor,geometricNormal,platformMask,shadedNormal,roughness))return;

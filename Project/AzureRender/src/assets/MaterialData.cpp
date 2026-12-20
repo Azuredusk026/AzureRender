@@ -186,7 +186,10 @@ AssetMaterial MaterialData::interpret(const std::function<std::filesystem::path(
     if(parameters.contains("baseColor"))
         applyBaseColorTint(result.baseColorPixels,parameters.at("baseColor").get<std::array<float,4>>(),
                           result.textureSettings[0].colorSpace=="srgb");
-    if(!parameterOverride||textures.contains("normal"))result.normalTexturePresent=textures.contains("normal");
+    if (!parameterOverride || textures.contains("normal")) {
+        result.normalTexturePresent = textures.contains("normal");
+        result.normalXYDeadZone.reset();
+    }
     image("normal",result.normalPixels,result.normalWidth,result.normalHeight,{128,128,255,255});
     image("metallicRoughness",result.metallicRoughnessPixels,result.metallicRoughnessWidth,result.metallicRoughnessHeight,{255,255,255,255});
     for(std::size_t i=0;i<result.metallicRoughnessPixels.size();i+=4){result.metallicRoughnessPixels[i+1]=static_cast<std::uint8_t>(std::lround(result.metallicRoughnessPixels[i+1]*parameters.value("roughness",1.)));result.metallicRoughnessPixels[i+2]=static_cast<std::uint8_t>(std::lround(result.metallicRoughnessPixels[i+2]*parameters.value("metallic",1.)));}

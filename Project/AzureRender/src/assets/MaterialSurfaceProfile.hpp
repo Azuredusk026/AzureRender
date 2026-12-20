@@ -3,6 +3,7 @@
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
+#include "assets/MaterialNormal.hpp"
 #include "assets/MaterialUvPolicy.hpp"
 #include "assets/MaterialRimResponse.hpp"
 #include <cstddef>
@@ -11,7 +12,7 @@
 namespace azurerender {
 // Binding 27 is a versioned union, indexed by the stable material order.
 struct alignas(16) PackedMaterialSurfaceProfile {
-    static constexpr unsigned kLayoutVersion=25;
+    static constexpr unsigned kLayoutVersion=26;
     using Row=std::array<float,4>;
     std::array<Row,23> rows=[] {
         std::array<Row,23> value{};value[19][3]=1;return value;
@@ -66,6 +67,14 @@ inline PackedMaterialSurfaceProfile packEyeSurfaceProfile(const AssetMaterial::E
         result.rows[8]={eye.mainColor[0],eye.mainColor[1],eye.mainColor[2],0};
     }
     return result;
+}
+
+inline void packNormalMapping(PackedMaterialSurfaceProfile& profile, const AssetMaterial& material) {
+    validateMaterialNormal(material);
+    auto& flags = profile.rows[22];
+    flags[0] = material.normalTexturePresent ? 0.F : 1.F;
+    flags[2] = material.normalXYDeadZone ? 1.F : 0.F;
+    flags[3] = material.normalXYDeadZone.value_or(0.F);
 }
 
 inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMaterial& material) {
@@ -159,7 +168,7 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
         if(p.attenuateColorBlend)r[15][3]=2.F;
         r[19][3]=material.radianceScale;
         r[21][0]=static_cast<float>(material.displayTransform);
-        r[22][0]=material.normalTexturePresent?0.F:1.F;
+        packNormalMapping(result, material);
         return result;
     }
     if(material.nprDiffuse.present) {
@@ -232,7 +241,7 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
     result.rows[21][1]=static_cast<float>(environmentFlags);
     result.rows[21][2]=environmentFlags?material.environmentLighting.globalIntensity.value_or(-1.F):0.F;
     result.rows[21][3]=static_cast<float>(material.mainLightShadow);
-    result.rows[22][0]=material.normalTexturePresent?0.F:1.F;
+    packNormalMapping(result, material);
     return result;
 }
 }

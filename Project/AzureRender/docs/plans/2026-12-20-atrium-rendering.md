@@ -118,3 +118,5 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S9 上层墙体](../acceptance/nr/atrium-motion-and-lighting.md#上层墙体的两套纹理坐标)通过单项替换与两次装配对照。
 表面 46 的全图损失降至 0.004177，金色标识仍待复查。
+
+[地面法线解码](../acceptance/nr/atrium-motion-and-lighting.md#地面法线解码)通过。跟进透明反射源和射线尾部偏差。

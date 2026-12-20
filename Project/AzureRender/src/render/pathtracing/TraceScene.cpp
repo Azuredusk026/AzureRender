@@ -5,6 +5,7 @@
 #include "render/LinearMath.hpp"
 #include <algorithm>
 #include <cstring>
+#include "assets/MaterialNormal.hpp"
 #include <numeric>
 #include <limits>
 namespace azurerender::tracing {
@@ -30,8 +31,15 @@ std::array<std::uint32_t,4> appendTexture(std::vector<std::uint32_t>& pixels,con
     return {start,width,height,srgb?1U:0U};
 }
 std::array<std::uint32_t,4> appendNormalTexture(std::vector<std::uint32_t>& pixels,const AssetMaterial& material){
-    if(!material.normalTexturePresent)return {};
-    return appendTexture(pixels,material.normalPixels,material.normalWidth,material.normalHeight,false);
+    validateMaterialNormal(material);
+    if (!material.normalTexturePresent) return {};
+    auto info = appendTexture(pixels, material.normalPixels, material.normalWidth, material.normalHeight, false);
+    if (material.normalXYDeadZone) {
+        // Normal textures are linear. Reserve bit 31 for XY and retain the full positive float.
+        std::memcpy(&info[3], &*material.normalXYDeadZone, sizeof(float));
+        info[3] |= 0x80000000U;
+    }
+    return info;
 }
 std::vector<float> environmentDistribution(unsigned width,unsigned height,const std::vector<std::uint16_t>& rgba,unsigned columns,unsigned rows){
  if(!width||!height||!columns||!rows||rgba.size()!=static_cast<std::size_t>(width)*height*4)throw std::invalid_argument("Invalid environment distribution");
