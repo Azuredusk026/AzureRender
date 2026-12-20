@@ -1,6 +1,7 @@
 """Verify scene restart, rejected reuse, bounded residency and eviction."""
 import argparse,copy,json,math,os,secrets,shutil,struct,subprocess,time,uuid
 from pathlib import Path
+from character_test_fixture import copy_asset_fixture
 from test_validation_protocol import exchange
 from validation_endpoint import wait_for_endpoint
 from run_playable_long_run import NativeWindow
@@ -12,8 +13,7 @@ def run(player,output):
                                     ('captured_fog_scene_inspector','scene_inspector',True),
                                     ('platformer','platformer',False),('scene_inspector','scene_inspector',False)):
         case=out/workflow;case.mkdir();project=case/'game'
-        shutil.copytree(source/template,project,ignore=shutil.ignore_patterns('.azure'))
-        descriptor=json.loads((project/'project.azureproject').read_text(encoding='utf-8'))
+        descriptor = copy_asset_fixture(source / template, project)
         original=descriptor['startupScene'];level=json.loads((project/'assets'/original.split(':/',1)[1]).read_text(encoding='utf-8'))
         if fogged:
             settings=level.setdefault('renderSettings',{});settings.update(antiAliasing=3,schemaVersion=max(18,settings.get('schemaVersion',1)))
@@ -58,7 +58,10 @@ def run(player,output):
                 def call(op,*,io_timeout=None,**fields):
                     result=exchange(address,token,dict(op=op,**fields),io_timeout=io_timeout);assert result['passed'],result
                     return result.get('value')
-                def state(io_timeout=None):return json.loads(call('query',name='game.state',io_timeout=io_timeout))
+                def state(io_timeout=None):
+                    # The socket and the service share the same scene-load deadline.
+                    options = {} if io_timeout is None else {'timeoutMs': max(1, math.floor(io_timeout * 1000))}
+                    return json.loads(call('query', name='game.state', io_timeout=io_timeout, **options))
                 def wait(reference,revision):
                     deadline=time.monotonic()+45
                     while True:
@@ -93,7 +96,9 @@ def run(player,output):
                 (case/'observations.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
         logs=(case/'stdout.log').read_text(encoding='utf-8')+(case/'stderr.log').read_text(encoding='utf-8')
         assert 'Allocator after unload: buffers=0 images=0' in logs
-        assert not any(x in logs for x in ('VUID-','Validation Error','SYNC-HAZARD'))
+        for line in logs.splitlines():
+            if any(marker in line for marker in ("VUID-", "Validation Error", "SYNC-HAZARD")):
+                raise AssertionError(f"{workflow} failed validation in {case}\n{line}")
         diagnostics=[json.loads(line) for line in (case/'captures/azureplayer.log.jsonl').read_text(encoding='utf-8').splitlines()]
         assert any(r['message']=='Allocator after unload: buffers=0 images=0' for r in diagnostics)
         assert not any(r['level']=='error' or r['subsystem']=='validation' and r['level']=='warning' for r in diagnostics)

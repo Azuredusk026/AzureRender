@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from character_test_fixture import copy_courtyard_fixture
+from character_test_fixture import copy_asset_fixture, copy_courtyard_fixture
 from create_editor_tutorial import prepare_empty
 from mannequin.samples import MOUNT, SAMPLES, copy_example, require_import
 
@@ -81,6 +81,31 @@ class CharacterSampleTests(unittest.TestCase):
             self.assertTrue(all((out / "assets" / entry).is_file() for entry in dependencies))
             self.assertFalse((out / "QUALITY.json").exists())
             self.assertFalse((out / "EXPLORATION-DESIGN.json").exists())
+
+    def test_editor_fixture_uses_only_its_own_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, mount in (("exploration", MOUNT), ("scene_inspector", "assets")):
+                with self.subTest(name=name):
+                    source = root / name
+                    assets = source / "assets"
+                    assets.mkdir(parents=True)
+                    (assets / "scene.azurelevel").write_text("{}", encoding="utf-8")
+                    (assets / "scene.azmeta").touch()
+                    (source / ".azure").mkdir()
+                    (source / ".azure" / "cache").touch()
+                    descriptor = source / "project.azureproject"
+                    original = {"id": name, "startupScene": "assets:/scene.azurelevel",
+                                "mounts": [{"name": "assets", "path": mount}]}
+                    descriptor.write_text(json.dumps(original), encoding="utf-8")
+                    out = root / "copies" / name
+                    copy_asset_fixture(source, out)
+                    copied = json.loads((out / "project.azureproject").read_bytes())
+                    self.assertEqual(copied, dict(original, mounts=[{"name": "assets", "path": "assets"}]))
+                    self.assertEqual(json.loads(descriptor.read_bytes()), original)
+                    self.assertTrue((out / "assets/scene.azurelevel").is_file())
+                    self.assertFalse((out / ".azure").exists())
+                    self.assertFalse(list(out.rglob("*.azmeta")))
 
     def test_isolated_reference(self):
         with tempfile.TemporaryDirectory() as tmp:

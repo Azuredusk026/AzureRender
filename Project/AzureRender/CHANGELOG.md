@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 项目装配回归
+
+- [物理系统测试](docs/runtime/system-composition.md#物理与项目配置)对照空配置与显式装配。编辑器和场景切换测试共用公开资产的隔离副本。
+- [场景驻留](tools/test_renderer_residency.py)将装载的剩余时间同步传给查询服务与套接字。
+
 ## 2026-12-20 渲染图编译与执行
 
 - [渲染图](docs/runtime/render-graph.md#生命周期与时序)在调度与同步都成功后交付计划，绑定资源后锁定提交。执行前检查导入图像的布局还原要求。

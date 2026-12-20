@@ -1,6 +1,7 @@
 """Exercise empty-scene Add and disabled actions through production ImGui."""
-import argparse,json,shutil,uuid
+import argparse,json,uuid
 from pathlib import Path
+from character_test_fixture import copy_asset_fixture
 from test_editor_workspace import launch
 
 def run(executable,output,source):
@@ -9,8 +10,7 @@ def run(executable,output,source):
     for workflow in ('exploration','scene_inspector'):
         for dpi in (1,1.5):
             case=root/(workflow+'-'+str(dpi));case.mkdir()
-            shutil.copytree(source/workflow,case/'game',ignore=shutil.ignore_patterns('.azure'))
-            config=json.loads((case/'game/project.azureproject').read_text(encoding='utf-8'))
+            config = copy_asset_fixture(source / workflow, case / "game")
             path=case/'game/assets'/config['startupScene'].split(':/',1)[1]
             level=json.loads(path.read_text(encoding='utf-8'));level['nodes']=[];level['prefabs']=[];level['lights']=[]
             empty=json.dumps(level,indent=2)+'\n';path.write_text(empty,encoding='utf-8')
