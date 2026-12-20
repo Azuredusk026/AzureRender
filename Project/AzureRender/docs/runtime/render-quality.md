@@ -113,6 +113,17 @@ UI 保持原输出清晰度。
 
 布局、预算和资源释放见 [BloomPyramidTests](../../tests/BloomPyramidTests.cpp)，逐层读回见 [BloomPyramidGpuTests](../../tests/BloomPyramidGpuTests.cpp)。
 
+## 预览视图
+
+`RenderViewDescriptor` 的 `msaaSamples` 指定几何样点数，`multisampleStencil` 允许深度与模板合用附件。
+独立调用方的缺省值分别为 4 和关闭。编辑器预览读取当前项目已经生效的设置。
+模板附件使用深度和模板两个方面，深度采样使用独立视图。
+多样点解析成功后，预览沿用已解析结果。能力不满足时由单样点路径处理边缘。
+
+视图报告分列 `requestedRasterizationSamples`、`rasterizationSamples`、`multisampleSpatialMode` 与 `multisampleFallback`。
+提交、取消和调整尺寸的检查见 [RenderViewSubmissionTests](../../tests/RenderViewSubmissionTests.cpp)。
+实际硬件上的两种样点数、双槽读回和回退见 [RenderViewSamplingGpuTests](../../tests/RenderViewSamplingGpuTests.cpp)。
+
 ## 注册与保存
 
 `SettingRegistry::addPreset` 在启动前注册配置表。

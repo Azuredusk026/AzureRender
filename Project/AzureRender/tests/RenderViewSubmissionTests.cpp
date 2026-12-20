@@ -71,7 +71,7 @@ void checkViewDepth(RenderContext base, bool stencil) {
         for (const auto& resource:graph.resources()) {
             if (resource.name!="view-0-1" && resource.name!="view-0-3") continue;
             const VkImageAspectFlags expected=VK_IMAGE_ASPECT_DEPTH_BIT |
-                (stencil && resource.name=="view-0-1" ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+                (resource.name=="view-0-1" ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
             checkSubmission(resource.initial.aspectMask==expected,"Scene and shadow depth must use their own barrier aspects");
             ++checked;
         }
@@ -84,6 +84,134 @@ void checkViewDepth(RenderContext base, bool stencil) {
     }
     service.release(handle);
 }
+class SampleViewProbe final : public ISceneRenderer {
+public:
+    SampleViewProbe(unsigned expected, bool stencil):samples_(expected),stencil_(stencil){}
+    std::string_view name() const noexcept override { return "view-sample-probe"; }
+    SceneRendererCapabilities capabilities() const override {
+        SceneRendererCapabilities result{true,true,{"Beauty"}};
+        result.supportsMultisampleShading=true;
+        return result;
+    }
+    void onLoad(const RenderContext& context) override { verify(context); }
+    void onUnload(const RenderContext&) override {}
+    void onSwapchainRecreate(const RenderContext&) override {}
+    void updateFrame(const SceneFrameData&) override {}
+    void recordScene(const RenderContext& context) override { verify(context); }
+private:
+    void verify(const RenderContext& context) const {
+        checkSubmission(static_cast<unsigned>(context.rasterizationSamples)==samples_ && context.sceneFramebuffer &&
+                        context.sceneRenderPass,"Preview view must bind the requested sample policy");
+        const bool single=samples_==1;
+        checkSubmission(bool(context.sceneDepthImage)==single && bool(context.sceneDepthView)==single &&
+                        bool(context.sceneDepthAttachmentView)==single,"Resolve depth cannot be borrowed by MSAA");
+        for(unsigned i=0;i<3;++i)
+            checkSubmission(bool(context.sceneColorImages[i])==single && bool(context.sceneColorViews[i])==single,
+                            "Resolve colors cannot be borrowed by MSAA");
+        const auto& pass=context.scenePassDescription;
+        checkSubmission(bool(pass)==(single || stencil_),"Scene pass borrowing policy");
+        if(pass) {
+            checkSubmission(pass->depthAttachment==1 && pass->attachments.size()==4 &&
+                            pass->attachments[1].clearStencil==stencil_,"Stencil source policy");
+            for(const auto& attachment:pass->attachments)
+                checkSubmission(static_cast<unsigned>(attachment.samples)==samples_,"Scene attachment sample count");
+        }
+    }
+    unsigned samples_;
+    bool stencil_;
+};
+
+void checkViewSamples(RenderContext base, rhi::NullRhi& backend) {
+    constexpr auto one=VK_SAMPLE_COUNT_1_BIT, two=VK_SAMPLE_COUNT_2_BIT, four=VK_SAMPLE_COUNT_4_BIT;
+    const auto originalSamples=backend.supportedSamples;
+    const auto originalShading=backend.sampleShadingSupported;
+    backend.sampleShadingSupported=true;
+    base.descriptorLimits.standardSampleLocations=VK_TRUE;
+    base.maxFramesInFlight=2;
+    // A view cannot inherit the parent target's sample count or destination views.
+    base.sceneDepthAttachmentView=reinterpret_cast<VkImageView>(1);
+    base.sceneColorViews.fill(reinterpret_cast<VkImageView>(2));
+    base.rasterizationSamples=four;
+    auto exercise=[&](RenderViewDescriptor descriptor, VkFormat depth, bool stencil,
+                      VkSampleCountFlags available, unsigned expected, const char* fallback) {
+        backend.supportedSamples=available;
+        base.depthFormat=depth;
+        auto pass=std::make_shared<rhi::RenderPassDesc>();
+        pass->depthAttachment=0;
+        pass->attachments={{depth,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
+        pass->attachments[0].clearStencil=stencil;
+        base.scenePassDescription=pass;
+        const auto live=backend.allocator().statistics().liveImages;
+        RenderViewService service(base,[&](const std::string&){
+            return std::make_unique<SampleViewProbe>(expected,stencil);
+        },[]{});
+        const auto handle=service.createDeferred(descriptor);
+        checkSubmission(service.prepare(handle,nullptr,4.0),"MSAA deferred preparation");
+        for(unsigned serial=1;serial<=3;++serial){
+            if(serial==3) service.resize(handle,{83,47});
+            if(serial!=2) service.request(handle);
+            base.currentFrame=(serial-1)%2;
+            RenderGraph graph;
+            SceneFrameData frame;
+            service.schedule(graph,frame,base,serial);
+            const auto data=service.describe(handle);
+            const bool requested=descriptor.settings.antiAliasing==4;
+            const bool enabled=expected>1;
+            checkSubmission(data.at("requestedRasterizationSamples")== (requested?descriptor.msaaSamples:1u) &&
+                            data.at("rasterizationSamples")==expected &&
+                            data.at("multisampleStencil")==descriptor.multisampleStencil,
+                            "Request and actual samples must be reported separately");
+            if(requested)
+                checkSubmission(data.at("multisampleSpatialMode")== (enabled?0:1),"Only fallback applies edge filtering");
+            else checkSubmission(data.at("multisampleSpatialMode").is_null(),"No MSAA request");
+            const auto reason=data.at("multisampleFallback").get<std::string>();
+            checkSubmission(fallback ? reason.find(fallback)!=std::string::npos : reason.empty(),
+                            "Unsupported requests need the matching fallback reason");
+            const auto extent=data.at("sceneExtent").get<std::array<unsigned,2>>();
+            const auto stride=depth==VK_FORMAT_D32_SFLOAT_S8_UINT?21u:17u;
+            const auto bytes=enabled ? std::uint64_t(extent[0])*extent[1]*stride*expected*2u : 0;
+            checkSubmission(data.at("multisampleBytes")==bytes && data.at("multisampleSourceSlots")== (enabled?2:0),
+                            "Dual-slot MSAA must match the view dimensions and sample count");
+            unsigned resolves=0;
+            for(const auto& step:graph.passes()) if(step.name=="view-multisample-0") ++resolves;
+            checkSubmission(resolves==unsigned(enabled),"One resolve for either supported sample count");
+            std::string error;
+            checkSubmission(graph.compile(error),"View MSAA graph must compile");
+            if(serial==1){
+                checkSubmission(service.cancel(serial),"Cancel before submission and retry on another slot");
+                continue;
+            }
+            graph.execute(base.commands);
+            checkSubmission(service.submitted(serial),"View MSAA submission");
+            service.complete(serial);
+        }
+        service.release(handle);
+        checkSubmission(backend.allocator().statistics().liveImages==live,"MSAA and fallback views retire all images");
+    };
+    RenderViewDescriptor view;
+    view.rendererId="sample-probe";
+    view.settings.antiAliasing=4;
+    constexpr auto d=VK_FORMAT_D32_SFLOAT, ds=VK_FORMAT_D32_SFLOAT_S8_UINT;
+    constexpr auto all=one|two|four;
+    exercise(view,d,false,all,4,nullptr);
+    exercise(view,ds,true,all,1,"Material stencil");
+    view.multisampleStencil=true;
+    exercise(view,ds,true,all,4,nullptr);
+    view.msaaSamples=2;
+    exercise(view,d,false,all,2,nullptr);
+    exercise(view,ds,true,all,2,nullptr);
+    exercise(view,ds,false,all,2,nullptr);
+    exercise(view,ds,true,one|four,1,"Scene format");
+    backend.sampleShadingSupported=false;
+    exercise(view,d,false,all,1,"Device lacks");
+    backend.sampleShadingSupported=true;
+    view.msaaSamples=3;
+    exercise(view,d,false,all,1,"two or four samples");
+    view.settings.antiAliasing=1;
+    exercise(view,ds,true,all,1,nullptr);
+    backend.supportedSamples=originalSamples;
+    backend.sampleShadingSupported=originalShading;
+}
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
@@ -92,6 +220,7 @@ int main(int argc,char** argv)try{
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.shaderDirectory=argv[1];
     checkViewDepth(base,false);
     checkViewDepth(base,true);
+    checkViewSamples(base,rhi);
     checkSubmission(!rhi.allocator().statistics().liveImages,"Resized depth-stencil targets must retire");
     std::vector<std::shared_ptr<Probe>> probes;
     RenderViewService service(base,[&](const std::string&){auto p=std::make_shared<Probe>();probes.push_back(p);return std::make_unique<ProbeRenderer>(p);},[]{});

@@ -10,6 +10,7 @@ public:
     ~RenderViewOutput();
     RenderGraph::ResourceId schedule(RenderGraph&,RenderGraph::ResourceId hdr,const std::string& name,
         bool temporalReady=false,RenderGraph::ResourceId displayMask=UINT32_MAX,unsigned displayHistorySelector=0);
+    int spatialMode(bool temporalReady) const;
     const rhi::GpuImage& image() const{return image_;}
     VkImageView view() const{return view_;}
 private:

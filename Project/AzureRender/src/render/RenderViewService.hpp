@@ -20,6 +20,9 @@ struct RenderViewDescriptor {
     ViewColorTransfer transfer=ViewColorTransfer::Linear;
     bool useFrameScene=false;
     std::optional<std::vector<std::string>> featureIds;
+    // Only MSAA views allocate these attachments. Defaults preserve existing view callers.
+    std::uint32_t msaaSamples=4;
+    bool multisampleStencil=false;
 };
 struct RenderViewSample {
     VkImageView view;

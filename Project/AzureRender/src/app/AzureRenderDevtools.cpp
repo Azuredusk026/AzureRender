@@ -37,6 +37,8 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
     if (parameters.contains("features"))
         descriptor.featureIds = parameters.at("features").get<std::vector<std::string>>();
     descriptor.scene=base.scene;descriptor.settings=effectiveRenderSettings_;
+    descriptor.msaaSamples=engineSettings_->get("render.msaaSamples").get<unsigned>();
+    descriptor.multisampleStencil=engineSettings_->get("render.multisampleStencil").get<bool>();
     if(auto session=runOptions_.editorSession;session && session->viewportDiagnosticMode()){
         const auto source=engineSettings_->source("render.diagnosticView");
         descriptor.settings.diagnosticView=source==SettingSource::Default

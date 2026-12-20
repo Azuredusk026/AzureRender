@@ -53,6 +53,10 @@ void RenderViewOutput::destroy() noexcept{
     if(view_)rhi.destroyImageView(view_);
     if(image_.image)context_.allocator->destroyImage(image_);
 }
+int RenderViewOutput::spatialMode(bool temporalReady) const{
+    return spatialAntiAliasingMode(context_.renderSettings?context_.renderSettings->antiAliasing:1,
+        temporalReady,context_.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT);
+}
 RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGraph::ResourceId hdr,
         const std::string& name,bool temporalReady,RenderGraph::ResourceId displayMask,unsigned displayHistorySelector){
     if(displayMaskEnabled_&&(displayMask==UINT32_MAX||displayMask>=graph.resources().size()))
@@ -78,8 +82,7 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);
     if(displayMaskEnabled_)graph.use(gradePass,displayMask,RenderGraphUsage::Sampled,false);
     graph.attachment(gradePass,linear,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    const int mode=spatialAntiAliasingMode(context_.renderSettings?context_.renderSettings->antiAliasing:1,
-        temporalReady,context_.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT);
+    const int mode=spatialMode(temporalReady);
     const bool diagnostic=context_.renderSettings && context_.renderSettings->diagnosticView!=0;
     const auto display=spatial_->prepareDisplay(graph,linear,mode,diagnostic);
     const auto resolvePass=graph.addCommandPass(name+"-resolve",[this,mode,diagnostic](rhi::ICommandRecorder& commands){

@@ -3,6 +3,7 @@
 #include "RenderViewOutput.hpp"
 #include "TemporalReconstruction.hpp"
 #include "SceneMultisampling.hpp"
+#include "DepthBarrierAspects.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -121,14 +122,15 @@ struct RenderViewService::State {
         pass.attachments[1].clearStencil=stencil;
         view->scenePass=rhi.createRenderPass(pass);
         // The framebuffer uses both aspects. Depth sampling keeps its single-aspect view.
-        if(stencil) view->depthStencilView=rhi.createImageView(view->images[1].image,formats[1],
-            VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT,1);
+        const auto depthAspects=depthBarrierAspects(formats[1]);
+        if(depthAspects & VK_IMAGE_ASPECT_STENCIL_BIT)
+            view->depthStencilView=rhi.createImageView(view->images[1].image,formats[1],depthAspects,1);
         context.scenePassDescription=std::make_shared<const rhi::RenderPassDesc>(pass);
         context.sceneDepthImage=view->images[1].image;context.sceneDepthView=view->views[1];
         context.sceneColorImages={view->images[0].image,view->images[2].image,view->images[4].image};
         rhi::RenderPassDesc shadow;shadow.attachments={{formats[3],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
         shadow.depthAttachment=0;shadow.externalReadDependency=true;view->shadowPass=rhi.createRenderPass(shadow);
-        const auto depthAttachment=stencil ? view->depthStencilView : view->views[1];
+        const auto depthAttachment=view->depthStencilView ? view->depthStencilView : view->views[1];
         context.sceneDepthAttachmentView=depthAttachment;
         context.sceneColorViews={view->views[0],view->views[2],view->views[4]};
         view->framebuffer=rhi.createFramebuffer({view->scenePass,{view->views[0],depthAttachment,view->views[2],view->views[4]},context.renderExtent.width,context.renderExtent.height});
@@ -156,15 +158,25 @@ struct RenderViewService::State {
         }
         if(descriptor.settings.antiAliasing==4){
             try{
-                if(stencil)throw std::runtime_error("Material stencil requires the single-sample scene target");
+                if(stencil && !descriptor.multisampleStencil)throw std::runtime_error("Material stencil requires the single-sample scene target");
+                if(descriptor.msaaSamples!=2 && descriptor.msaaSamples!=4)
+                    throw std::runtime_error("Scene multisampling requires two or four samples");
+                if(context.sceneColorFormat!=VK_FORMAT_R16G16B16A16_SFLOAT)
+                    throw std::runtime_error("Multisample resolve requires an RGBA16F scene color target");
+                const auto samples=descriptor.msaaSamples==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
                 if(!view->renderer->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
                 if(!rhi.supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
                 view->multisampling=std::make_unique<SceneMultisampling>(rhi,*context.allocator,context.renderExtent,context.depthFormat,context.normalFormat,
                     SceneSecondaryResolve::Average,context.maxFramesInFlight,std::vector<SceneMultisampleDestination>{{
                         {view->images[0].image,view->images[1].image,view->images[2].image,view->images[4].image},
-                        {view->views[0],view->views[1],view->views[2],view->views[4]}}},context.shaderDirectory);
-                context.rasterizationSamples=SceneMultisampling::kSamples;context.sceneRenderPass=view->multisampling->renderPass();
-                context.scenePassDescription.reset();context.sceneDepthImage=VK_NULL_HANDLE;context.sceneDepthView=VK_NULL_HANDLE;context.sceneColorImages={};
+                        {view->views[0],depthAttachment,view->views[2],view->views[4]}}},context.shaderDirectory,false,samples);
+                context.rasterizationSamples=view->multisampling->samples();
+                context.sceneRenderPass=view->multisampling->renderPass();
+                context.scenePassDescription=stencil ? view->multisampling->sourceDescription() : nullptr;
+                // Single-sample destinations belong to the resolve, never to the source pass.
+                context.sceneDepthImage=VK_NULL_HANDLE;context.sceneDepthView=VK_NULL_HANDLE;
+                context.sceneDepthAttachmentView=VK_NULL_HANDLE;
+                context.sceneColorImages={};context.sceneColorViews={};
                 context.sceneFramebuffer=view->multisampling->framebuffer(0);
             }catch(const std::exception& error){view->multisampleFallback=error.what();}
         }
@@ -273,8 +285,9 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         view->frame.projectionExtent = view->descriptor.extent;
         view->renderer->updateFrame(view->frame);
         auto import=[&](std::size_t i){rhi::ImageBarrierDesc initial{};initial.image=view->images[i].image;
-            initial.aspectMask=(i==1 || i==3)?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
-            if(i==1 && view->depthStencilView)initial.aspectMask|=VK_IMAGE_ASPECT_STENCIL_BIT;
+            initial.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
+            if(i==1)initial.aspectMask=depthBarrierAspects(view->context.depthFormat);
+            if(i==3)initial.aspectMask=depthBarrierAspects(view->context.shadowFormat);
             return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,view->views[i]);};
         SceneGraphResources resources{import(0),import(1),import(2),import(3)};
         resources.displayMask=import(4);
@@ -374,6 +387,9 @@ nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
         {"sceneAttachmentFormats",{view.context.sceneColorFormat,view.context.depthFormat,view.context.normalFormat}},
         {"displayMaskFormat",VK_FORMAT_R8_UNORM},{"displayMaskBytes",std::uint64_t(view.context.renderExtent.width)*view.context.renderExtent.height},
         {"temporalDisplayMaskFormat",TemporalReconstruction::kDisplayMaskHistoryFormat},{"temporalDisplayMaskBytes",view.temporal?view.temporal->displayMaskByteSize():0},
+        {"requestedRasterizationSamples",view.descriptor.settings.antiAliasing==4?view.descriptor.msaaSamples:1u},
+        {"multisampleStencil",view.descriptor.multisampleStencil},
+        {"multisampleSpatialMode",view.descriptor.settings.antiAliasing==4?nlohmann::json(view.output->spatialMode(false)):nlohmann::json(nullptr)},
         {"rasterizationSamples",static_cast<unsigned>(view.context.rasterizationSamples)},{"multisampleSourceSlots",view.multisampling?view.context.maxFramesInFlight:0},
         {"multisampleBytes",view.multisampling?view.multisampling->byteSize():0},{"multisampleAllocatedBytes",view.multisampling?view.multisampling->allocatedByteSize():0},
         {"multisampleFallback",view.multisampleFallback},{"temporalAvailable",view.temporal!=nullptr},{"temporalHistorySubmission",view.temporal?view.temporal->historySubmission():0},
