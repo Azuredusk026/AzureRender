@@ -1,0 +1,559 @@
+{
+  "kind": "within-process-pilot",
+  "planSha256": "713947f8e17588aa769ddb44c46907eed63028fbc89c61ddc96fd3a0509ba82e",
+  "submittedFrames": 48012,
+  "measuredFrames": 34560,
+  "contrasts": {
+    "S/T": {
+      "localGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.04408513333333319,
+          "high": 0.10439099999999968,
+          "median": -0.0029422666666666375,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.03917085000000009
+        },
+        "percent": {
+          "n": 6,
+          "low": -5.892360569050902,
+          "high": 10.347219450537715,
+          "median": -0.29424303254242945,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 4.442617379278063
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -0.11360426666666668,
+          "high": 0.3463877999999998,
+          "median": -0.01210089999999997,
+          "lower": 4,
+          "higher": 2,
+          "medianAbs": 0.02542180000000005
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -0.1376058,
+          "high": 0.08054346666666667,
+          "median": 0.0063555666666667565,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.048906266666666864
+        }
+      },
+      "frameGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.017878100000000785,
+          "high": 0.5832791666666655,
+          "median": 0.04717221666666571,
+          "lower": 1,
+          "higher": 5,
+          "medianAbs": 0.04717221666666571
+        },
+        "percent": {
+          "n": 6,
+          "low": -0.18756831351791625,
+          "high": 5.2754495165962645,
+          "median": 0.5118660145963294,
+          "lower": 1,
+          "higher": 5,
+          "medianAbs": 0.5118660145963294
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -0.0884826666666676,
+          "high": 2.249874133333332,
+          "median": 0.03456786666666556,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 0.0720117000000009
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -1.0833158000000012,
+          "high": 0.36121873333333276,
+          "median": 0.031342800000000004,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.1663561333333332
+        }
+      },
+      "cpuUs": {
+        "delta": {
+          "n": 6,
+          "low": -10.614270833333336,
+          "high": 20.31510416666667,
+          "median": 2.339322916666667,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 8.051250000000003
+        },
+        "percent": {
+          "n": 6,
+          "low": -21.819065585459818,
+          "high": 43.67773101997945,
+          "median": 4.0683861863756725,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 15.77864428870151
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -10.466249999999995,
+          "high": 28.140416666666667,
+          "median": 9.197395833333339,
+          "lower": 1,
+          "higher": 5,
+          "medianAbs": 10.03802083333333
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -22.49645833333333,
+          "high": 28.10374999999999,
+          "median": 3.4636458333333344,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 11.23093750000001
+        }
+      }
+    },
+    "D/T": {
+      "localGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.04008836666666671,
+          "high": 0.08051573333333328,
+          "median": -0.002893433333333306,
+          "lower": 5,
+          "higher": 1,
+          "medianAbs": 0.01589674999999996
+        },
+        "percent": {
+          "n": 6,
+          "low": -5.194268683295777,
+          "high": 12.714008910594444,
+          "median": -0.3459378498682997,
+          "lower": 5,
+          "higher": 1,
+          "medianAbs": 1.5193038988246088
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -0.12192206666666672,
+          "high": 0.09382920000000006,
+          "median": -0.0035314666666666494,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.041512366666666634
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -0.012969133333333382,
+          "high": 0.06720226666666662,
+          "median": 0.007428666666666639,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 0.013447066666666674
+        }
+      },
+      "frameGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.27769089999999963,
+          "high": 0.17517670000000152,
+          "median": 0.02077914999999919,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 0.08532640000000047
+        },
+        "percent": {
+          "n": 6,
+          "low": -2.5870443492190143,
+          "high": 2.0094473410990243,
+          "median": 0.22128664226199746,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 0.8843483766280968
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -0.5189842666666653,
+          "high": 0.3899335999999991,
+          "median": -0.023999200000000442,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.08389109999999977
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -0.09880446666666742,
+          "high": 0.10086746666666713,
+          "median": -0.0021628000000006864,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.06919233333333352
+        }
+      },
+      "cpuUs": {
+        "delta": {
+          "n": 6,
+          "low": -3.456562500000004,
+          "high": 21.54041666666666,
+          "median": 3.1171354166666667,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 3.6251562500000034
+        },
+        "percent": {
+          "n": 6,
+          "low": -4.651961553990402,
+          "high": 43.39872902342994,
+          "median": 6.1419099058896975,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 6.333965933583946
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -19.65666666666668,
+          "high": 35.269999999999996,
+          "median": 3.414895833333329,
+          "lower": 1,
+          "higher": 5,
+          "medianAbs": 12.374895833333333
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -3.5685416666666683,
+          "high": 12.743541666666665,
+          "median": 4.801875000000006,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 4.801875000000006
+        }
+      }
+    },
+    "D/S": {
+      "localGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.1226139666666668,
+          "high": 0.09090413333333336,
+          "median": -0.0063096499999999445,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.046690266666666536
+        },
+        "percent": {
+          "n": 6,
+          "low": -11.030336146438358,
+          "high": 11.833824383616843,
+          "median": -0.4497734546883736,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 5.793736332861544
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -0.23577700000000013,
+          "high": 0.18097753333333333,
+          "median": 0.008021733333333336,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.12846809999999992
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -0.07406766666666653,
+          "high": 0.07437686666666665,
+          "median": -0.00035049999999997583,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.018251533333333347
+        }
+      },
+      "frameGpuMs": {
+        "delta": {
+          "n": 6,
+          "low": -0.7471951666666676,
+          "high": 0.1133725666666674,
+          "median": -0.08576973333333271,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 0.1427082500000001
+        },
+        "percent": {
+          "n": 6,
+          "low": -6.624705826920707,
+          "high": 1.211931428005708,
+          "median": -0.7251167315633633,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 1.3339222020093133
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -1.4829826666666683,
+          "high": 0.24548606666666828,
+          "median": -0.21381873333333345,
+          "lower": 4,
+          "higher": 2,
+          "medianAbs": 0.25240276666666794
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -0.1887550666666673,
+          "high": 0.26353133333333467,
+          "median": -0.022155199999999375,
+          "lower": 5,
+          "higher": 1,
+          "medianAbs": 0.055168933333332504
+        }
+      },
+      "cpuUs": {
+        "delta": {
+          "n": 6,
+          "low": -20.79395833333333,
+          "high": 11.794687499999995,
+          "median": 2.0771354166666676,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 5.310624999999998
+        },
+        "percent": {
+          "n": 6,
+          "low": -25.70586765770151,
+          "high": 24.604516336517477,
+          "median": 3.670337949093854,
+          "lower": 3,
+          "higher": 3,
+          "medianAbs": 9.762206735717859
+        },
+        "ABBADelta": {
+          "n": 6,
+          "low": -20.327916666666653,
+          "high": 17.4225,
+          "median": 0.28020833333333783,
+          "lower": 2,
+          "higher": 4,
+          "medianAbs": 5.650625000000002
+        },
+        "BAABDelta": {
+          "n": 6,
+          "low": -21.25999999999999,
+          "high": 12.622916666666669,
+          "median": -1.8189583333333346,
+          "lower": 4,
+          "higher": 2,
+          "medianAbs": 9.439062500000002
+        }
+      }
+    }
+  },
+  "repeatDifferences": {
+    "localGpuMs": {
+      "n": 36,
+      "low": -0.4964605333333334,
+      "high": 0.6572315999999999,
+      "median": 0.00010726666666671658,
+      "lower": 17,
+      "higher": 19,
+      "medianAbs": 0.023072533333333256
+    },
+    "frameGpuMs": {
+      "n": 36,
+      "low": -3.0220847999999982,
+      "high": 3.3779885333333315,
+      "median": -0.02629886666666703,
+      "lower": 20,
+      "higher": 16,
+      "medianAbs": 0.10311133333333355
+    },
+    "cpuUs": {
+      "n": 36,
+      "low": -27.49124999999998,
+      "high": 17.88333333333334,
+      "median": -0.37104166666667027,
+      "lower": 20,
+      "higher": 16,
+      "medianAbs": 6.271458333333332
+    }
+  },
+  "hostWindowPeaksMs": {
+    "changed": {
+      "n": 100,
+      "median": 11.881499999999999,
+      "peak": 55.0068,
+      "over60Hz": 7,
+      "over30Hz": 1
+    },
+    "unchanged": {
+      "n": 44,
+      "median": 11.767949999999999,
+      "peak": 102.6438,
+      "over60Hz": 3,
+      "over30Hz": 1
+    }
+  },
+  "launches": [
+    {
+      "launch": 1,
+      "file": "switch-01.json.gz",
+      "sha256": "f5f4f6234a0298e5852415984aee12ac9fc1ce68db248de29dc2bd7659b68d5e",
+      "before": {
+        "utc": "2026-12-20T01:53:37.346757+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 86,
+        "graphicsMHz": 2280,
+        "memoryMHz": 8001,
+        "watts": 57.51,
+        "busyPercent": 70
+      },
+      "after": {
+        "utc": "2026-12-20T01:55:41.297776+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 75,
+        "graphicsMHz": 2520,
+        "memoryMHz": 8001,
+        "watts": 43.87,
+        "busyPercent": 3
+      },
+      "wallSeconds": 123.95300000000134
+    },
+    {
+      "launch": 2,
+      "file": "switch-02.json.gz",
+      "sha256": "854d17eacce02879ed4deee851486006fd4095f06172f17215864b3b7e98f8a1",
+      "before": {
+        "utc": "2026-12-20T01:56:46.926082+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 58,
+        "graphicsMHz": 240,
+        "memoryMHz": 405,
+        "watts": 3.84,
+        "busyPercent": 19
+      },
+      "after": {
+        "utc": "2026-12-20T01:58:20.680937+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 78,
+        "graphicsMHz": 2520,
+        "memoryMHz": 8001,
+        "watts": 56.44,
+        "busyPercent": 3
+      },
+      "wallSeconds": 93.75
+    },
+    {
+      "launch": 3,
+      "file": "switch-03.json.gz",
+      "sha256": "1f6b1fea195ffc664df744056b3e40d33685a4598623dae3dee016999db8b9ba",
+      "before": {
+        "utc": "2026-12-20T01:58:25.658014+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 67,
+        "graphicsMHz": 2250,
+        "memoryMHz": 8001,
+        "watts": 21.93,
+        "busyPercent": 3
+      },
+      "after": {
+        "utc": "2026-12-20T01:59:56.384903+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 86,
+        "graphicsMHz": 2460,
+        "memoryMHz": 8001,
+        "watts": 59.27,
+        "busyPercent": 99
+      },
+      "wallSeconds": 90.7190000000046
+    },
+    {
+      "launch": 4,
+      "file": "switch-04.json.gz",
+      "sha256": "f2b258b58ec61a2ab2a9d5b8ffe05191a6b9ccd11c3ed0b4b5036299993062d0",
+      "before": {
+        "utc": "2026-12-20T02:00:01.861465+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 63,
+        "graphicsMHz": 420,
+        "memoryMHz": 810,
+        "watts": 8.91,
+        "busyPercent": 12
+      },
+      "after": {
+        "utc": "2026-12-20T02:01:34.015684+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 73,
+        "graphicsMHz": 2535,
+        "memoryMHz": 8001,
+        "watts": 35.22,
+        "busyPercent": 3
+      },
+      "wallSeconds": 92.14100000000326
+    },
+    {
+      "launch": 5,
+      "file": "switch-05.json.gz",
+      "sha256": "90eaa56beed74404064c15de9f56bea004fa4208c7987d144562386472db6186",
+      "before": {
+        "utc": "2026-12-20T02:01:41.274808+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 66,
+        "graphicsMHz": 2250,
+        "memoryMHz": 8001,
+        "watts": 21.7,
+        "busyPercent": 3
+      },
+      "after": {
+        "utc": "2026-12-20T02:03:21.311543+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 78,
+        "graphicsMHz": 2520,
+        "memoryMHz": 8001,
+        "watts": 54.83,
+        "busyPercent": 18
+      },
+      "wallSeconds": 100.03199999999924
+    },
+    {
+      "launch": 6,
+      "file": "switch-06.json.gz",
+      "sha256": "0350be860a2bc32666cb1dfec6fbf042bfd38e22fbead1a0404c068f11aa8f31",
+      "before": {
+        "utc": "2026-12-20T02:03:59.537061+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 71,
+        "graphicsMHz": 2250,
+        "memoryMHz": 8001,
+        "watts": 34.36,
+        "busyPercent": 27
+      },
+      "after": {
+        "utc": "2026-12-20T02:05:42.541497+00:00",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver": "595.79",
+        "tempC": 75,
+        "graphicsMHz": 2520,
+        "memoryMHz": 8001,
+        "watts": 44.01,
+        "busyPercent": 5
+      },
+      "wallSeconds": 103.0
+    }
+  ]
+}
