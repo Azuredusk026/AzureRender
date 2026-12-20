@@ -71,6 +71,9 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 
 [主线第三十二章的循环选择](story-routes.md#主线第三十二章的循环选择)覆盖第 985 至 998 行的原声和选项。等级 33 的常规入口、整章演出和完成存档待验。
 
+[主线与后日谈](room-quality-tiers.md#主线与后日谈)按教学和 36 个主线编号核对指令。
+七语脚本回放和 Player 实机条目分开登记，完整剧情分母还包括其他类型的剧情组。
+
 ## 已登记 Player 证据的条目
 
 每个原版标识在所属目录内计数一次。
@@ -86,7 +89,11 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [原声回放对账](evidence/2026-11-25/archived-voice-replays/verification.json)关联十组计时语音和五组普通回应。
 [看向企鹅的闲谈](room-voice.md#看向企鹅的闲谈)已核对第十章门槛、单独等待、三段动作及冷启动。
 [普通回应的表情与口型](room-voice.md#普通回应的表情与口型)覆盖全部 23 组普通点击回应。
-第四组和第七组闲谈、两种窗景及全部 61 组休息独白均已计入。五种书本布置和第二组工后对话已计入。第五组闲谈的动画证据归入原剧情组。教学与第一章的原版对白和选项计入各自的剧情组。常规计时开始与结束覆盖 65 组。最新分项见[计数收据](evidence/2026-11-26/timer-voice-rounds/coverage.json)。[休息独白回放](evidence/2026-11-25/self-talk/remaining.json)
+第四组和第七组闲谈、两种窗景及全部 61 组休息独白均已计入。
+
+五种书本布置和第二组工后对话已计入。第五组闲谈的动画证据归入原剧情组。
+
+教学与第一章的原版对白和选项计入各自的剧情组。常规计时开始与结束覆盖 65 组。分项见[计数收据](evidence/2026-11-26/timer-voice-rounds/coverage.json)和[休息独白回放](evidence/2026-11-25/self-talk/remaining.json)。
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |

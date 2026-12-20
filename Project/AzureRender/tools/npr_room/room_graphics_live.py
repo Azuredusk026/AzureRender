@@ -101,7 +101,7 @@ def approved(installation):
 
 
 def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, picture_source=None,
-                picture_progression=False, desktop_layout=False):
+                picture_progression=False, desktop_layout=False, main_source=None):
     require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
             "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
@@ -109,6 +109,8 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             "Story progression requires local picture inputs")
     require(picture_source is None or (interactive_tier is not None and isinstance(picture_source, Path)),
             "Picture story requires a private interactive preview")
+    require(main_source is None or (interactive_tier is not None and isinstance(main_source, Path)
+            and (picture_source is None or main_source == picture_source)), "Expected one local story edition")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -152,6 +154,13 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         edits, media = overlay(picture_source, ENGINE / "assets_private/npr-room-dev", sources, edits,
                                progression=picture_progression)
         private += sum(path.stat().st_size for path, _ in media.values())
+    optional = {}
+    if main_source is not None:
+        from .room_main_story import assemble
+        edits, voices, optional["mainVoices"] = assemble(
+            main_source, ENGINE / "assets_private/npr-room-dev", sources, edits, media)
+        media.update(voices)
+        private += sum(path.stat().st_size for path, _ in voices.values())
     if desktop_layout:
         from .room_graphics_panel import desktop_panel
         from .room_graphics_defaults import graphics_defaults
@@ -188,7 +197,7 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
                 shutil.copyfileobj(src, dest)
         digest = sha(target)
         if rel in media:
-            require(digest == media[rel][1], "Picture story copy mismatch: " + rel)
+            require(digest == media[rel][1], "Story copy mismatch: " + rel)
         elif rel not in edits and path.suffix != ".azmeta":
             require(digest == files[prefix + rel], "Copy mismatch: " + rel)
         return rel, digest
@@ -200,7 +209,7 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
     return pinned, dict(privateSourceBytes=private, linkedBytes=shared, mediaCount=len(links), files=len(pinned),
                         inputs=sha(project.parent / "inputs.json"), overrides=sorted(edits.keys() | media.keys()),
                         retainSourceSnapshot=False,
-                        entities=len(edits[LEVEL]["nodes"]), renderSettings=edits[LEVEL]["renderSettings"])
+                        entities=len(edits[LEVEL]["nodes"]), renderSettings=edits[LEVEL]["renderSettings"], **optional)
 
 
 def verify_host(host, binding, root, files):
