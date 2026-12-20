@@ -256,7 +256,7 @@ void verifyManifest() {
                                         512};
     const Report::Raster raster{
         nullptr, 1,     nullptr, 1.25F, 123, true, true, true, fog, false, FogViewMatch::Disabled,
-        false,   false, false,   false};
+        true,    false, 2097152U, false};
     const Report::LoadTimings times{1, 2, 3, 4, 5, 6, 7, 8.25};
     const Report::Materials materials{table, nullptr, times, 1234, 1};
     auto render = [&](const SceneInstanceSnapshot* selected) {
@@ -273,6 +273,7 @@ void verifyManifest() {
         return parse(raw);
     };
     const auto live = render(nullptr);
+    require(live["objectShadowDepthBytes"] == 2097152U, "Preserve actual object atlas depth storage");
     require(live["sceneTriangles"] == 1 && live["skinnedVertices"] == 0 && live["transparentTriangles"] == 0,
             "live fallback");
     const auto frozenView = render(&snapshot);

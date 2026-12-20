@@ -472,7 +472,7 @@ void appendRaster(std::ostream& json, const SceneDiagnostics::Raster& raster,
          << "  \"objectShadowExactDepthBias\": " << (raster.exactBias ? "true" : "false") << ",\n"
          << "  \"objectShadowPages\": "
          << (geometry.snapshot ? geometry.snapshot->objectShadowPages.size() : 0) << ",\n"
-         << "  \"objectShadowDepthBytes\": " << (raster.atlas ? ObjectShadowAtlas::kDepthBytes : 0) << ",\n"
+         << "  \"objectShadowDepthBytes\": " << raster.atlasDepthBytes << ",\n"
          << "  \"materialTextureBindingLayoutVersion\": " << materials.layoutVersion << ",\n"
          << "  \"sharedMaterialTextureSlots\": " << SceneMaterialTable::sharedSlots << ",\n"
          << "  \"lightBufferLayoutVersion\": " << RenderLightGpu::kLayoutVersion << ",\n"

@@ -312,6 +312,7 @@ struct RenderContext {
     // The project may supply immutable arithmetic data for its reference views.
     std::shared_ptr<const ScreenObjectVisibilityNumerics> referenceObjectVisibilityNumerics;
     bool msaaSharedLighting = false;
+    bool compactObjectShadows = false;
 };
 inline std::uint32_t sceneColorAttachmentCount(const RenderContext& context) noexcept {
     return context.displayMaskEnabled?3U:2U;

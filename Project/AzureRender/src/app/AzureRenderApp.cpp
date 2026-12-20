@@ -660,6 +660,7 @@ void AzureRenderApp::buildRenderContext(
     context.shadowSampler = shadowSampler_;
     context.shadowMapSize = mainLightShadow_.storageSize();
     context.shadowCascadeCount = mainLightShadow_.activeCascades();
+    context.compactObjectShadows = engineSettings_ && engineSettings_->get("render.compactObjectShadows").get<bool>();
     if(!includeScene){
         // Recording consumes the renderer's prepared immutable frame. Loading
         // and scene reuse retain their owned description through includeScene.

@@ -342,7 +342,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
         viewFog_ ? viewFog_->match : FogViewMatch::Disabled,
         objectShadowPrepared_,
         objectShadowPrepared_ && rhi_->supportsExactDepthBias(),
-        objectShadowAtlas_ && objectShadowAtlas_->image().image,
+        objectShadowAtlas_ ? objectShadowAtlas_->depthBytes() : 0,
         platformPrepared_};
     const Report::Materials materials{materialTable_, materialPixelPool_.get(), loadTimings_,
                                       decodedMaterialPixelBytes_, kTextureBindingLayoutVersion};

@@ -259,6 +259,8 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
     r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});
     r.add({"render.multisampleStencil","Allow multisampled depth-stencil attachments",false,{},{},false,true,true});
+    r.add({"render.compactObjectShadows", "Trim unused object and spotlight shadow atlas pages at first allocation",
+           false, {}, {}, false, true, true});
     r.add({"render.msaaSharedLighting", "Share lighting across covered MSAA samples on eligible opaque materials",
            false, {}, {}, false, true, true});
     registerRenderQuality(r);

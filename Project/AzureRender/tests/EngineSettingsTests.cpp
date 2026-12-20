@@ -85,6 +85,8 @@ void checkRenderQuality() {
               "MSAA request is separate from active AA mode");
         check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
         check(registry.get("render.msaaSharedLighting") == false, "Full sample shading by default");
+        check(registry.get("render.compactObjectShadows") == (tier == 0 || tier == 1),
+              "Compact shadow atlas tracks low and balanced presets");
         const auto shadow = mainLightShadowLayout(registry);
         check(shadow.atlasSize == (tier == 0 ? 0U : tier == 1 ? 2048U : 4096U),
               "Main light reads the same startup choice as the render overlay");
@@ -95,6 +97,8 @@ void checkRenderQuality() {
     check(registry.set(kRenderQualityTier, 2, SettingSource::Project).passed, "Higher priority selection");
     check(registry.set("render.msaaSamples", 2, SettingSource::CommandLine).passed, "Select 2x with high shadows");
     check(registry.set("render.msaaSharedLighting", true, SettingSource::Project).passed, "Opt into shared lighting");
+    check(registry.set("render.compactObjectShadows", true, SettingSource::Project).passed, "Use compact atlas");
+    check(!registry.set("render.compactObjectShadows", 1, SettingSource::CommandLine).passed, "Atlas type");
     check(!registry.set("render.msaaSharedLighting", 1, SettingSource::CommandLine).passed, "Require a boolean");
     check(registry.set("render.scalePercent", 87, SettingSource::Project).passed, "Independent scale");
     registry.applyPending();
@@ -102,6 +106,8 @@ void checkRenderQuality() {
     check(report.at("tier") == 2 && report.at("source") == "project" &&
           report.at("settings").at("render.msaaSamples").at("inherited") == false &&
           report.at("settings").at("render.msaaSharedLighting").at("value") == true &&
+          report.at("settings").at("render.compactObjectShadows").at("value") == true &&
+          report.at("settings").at("render.compactObjectShadows").at("inherited") == false &&
           report.at("settings").at("render.msaaSharedLighting").at("inherited") == false &&
           report.at("settings").at(MainLightShadowLayout::key).at("inherited") == true &&
           report.at("requestedSamples") == 2 && report.at("actualSamples") == 1 &&
@@ -119,6 +125,10 @@ void checkRenderQuality() {
     check(registry.get("render.msaaSamples") == 4, "High defaults restored");
     check(registry.set("render.antiAliasing", 0, SettingSource::DefaultFile).passed, "Explicit AA opt-out");
     registry.start();
+    check(!registry.set("render.compactObjectShadows", false, SettingSource::Console).passed, "Atlas is startup only");
+    check(registry.get("render.compactObjectShadows") == true, "Rejected live changes retain compact atlas");
+    check(!registry.set("render.msaaSharedLighting", false, SettingSource::Console).passed, "Shading is startup only");
+    check(registry.get("render.msaaSharedLighting") == true, "Rejected live changes retain shared lighting");
     const auto active = resolveRenderSettings(registry, {});
     check(active.antiAliasing == 0 && active.scalePercent == 87 && mainLightShadowLayout(registry).atlasSize == 4096,
           "An explicit field remains authoritative with independent defaults");

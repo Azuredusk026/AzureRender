@@ -49,6 +49,7 @@
 | `render.antiAliasing` | 0 关闭，1 边缘过滤，2 超采样，3 时序重建，4 多样点 |
 | `render.msaaSamples` | 模式 4 使用 2 或 4，其他模式下该值待用 |
 | `render.msaaSharedLighting` | 默认关闭。开启后，符合条件的不透明材质在覆盖样点之间共用光照 |
+| `render.compactObjectShadows` | 低档和平衡档按物件阴影实际页数分配深度图集 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
 
@@ -76,6 +77,21 @@
 主视图读数为 `renderQuality.mainMultisampleAllocatedBytes`。
 角色快照读数为 GPU 计时文件中的 `snapshotMultisampleAllocatedBytes`。
 这两项合计只覆盖对应的多样点源图像。
+
+## 局部阴影图集
+
+`render.compactObjectShadows` 是启动选项。低档和平衡档默认启用，高档及沿用项目配置时默认关闭。
+它控制物件和聚光灯使用的深度图集。主光图集、光源位置、偏移和过滤核由各自配置确定。
+
+图集按逻辑页号排布。每页 1024 × 1024，深度格式为 D16。
+首次分配时，最大页号为 0、1、2 至 3 分别使用一列、两列、四列，均为一行。
+使用第二行或要求参考栅格时分配完整的四列两行。
+单页有效深度数据为 2 MiB，完整图集为 16 MiB。
+活动集扩大时可升为完整图集。已经提交的帧保留原图集，所有在途槽解除引用后才释放。
+`objectShadowDepthBytes` 统计当前图集与尚未释放的旧图集的深度数据量。
+图集尚未分配时为零。
+
+分配失败、页号、描述符与退役行为见 [ObjectShadowAtlasTests](../../tests/ObjectShadowAtlasTests.cpp)。
 
 ## 注册与保存
 

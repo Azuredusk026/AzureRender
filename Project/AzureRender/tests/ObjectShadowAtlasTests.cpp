@@ -9,9 +9,83 @@ using namespace azurerender;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F> void rejects(F action){bool bad=false;try{action();}catch(const std::exception&){bad=true;}require(bad,"Invalid shadow resource operation accepted");}
+void compactLayouts(rhi::NullRhi& backend) {
+    const auto live = [&] { return backend.allocator().statistics().liveImages; };
+    const auto unit = VkDeviceSize(2) * kObjectShadowTileSize * kObjectShadowTileSize;
+    for (unsigned last = 0; last < kObjectShadowCapacity; ++last) {
+        ObjectShadowAtlas atlas(backend, true);
+        atlas.initialize();
+        std::vector<ObjectShadowPage> pages;
+        atlas.prepare(4096, pages, false);
+        require(live() == 0 && atlas.depthBytes() == 0, "Empty compact layout allocated an image");
+        pages.emplace_back().page = last;
+        if (last != 0) pages.emplace_back().page = 0;
+        atlas.prepare(4096, pages, false);
+        const unsigned columns = last == 0 ? 1U : last == 1 ? 2U : 4U;
+        const unsigned rows = last >= kObjectShadowColumns ? 2U : 1U;
+        const auto extent = atlas.beginDescription().extent;
+        require(extent.width == columns * kObjectShadowTileSize && extent.height == rows * kObjectShadowTileSize &&
+                atlas.depthBytes() == unit * columns * rows, "Unexpected compact object allocation");
+        for (const auto& page : pages) {
+            const auto& rect = page.gpu.atlasRect;
+            require(rect[0] * extent.width == (page.page % kObjectShadowColumns) * kObjectShadowTileSize &&
+                    rect[1] * extent.height == (page.page / kObjectShadowColumns) * kObjectShadowTileSize &&
+                    rect[2] * extent.width == kObjectShadowTileSize && rect[3] * extent.height == kObjectShadowTileSize,
+                    "Logical shadow page moved or changed resolution");
+        }
+        const auto image = atlas.image().image;
+        atlas.prepare(4096, pages, false);
+        require(atlas.image().image == image && live() == 1, "Steady shadow allocation changed");
+    }
+    for (bool reference : {false, true}) {
+        ObjectShadowAtlas atlas(backend, true);
+        atlas.initialize();
+        std::vector<ObjectShadowPage> pages(1);
+        atlas.prepare(4096, pages, false);
+        const auto first = atlas.view();
+        if (!reference) pages.emplace_back().page = 5;
+        rejects([&] { atlas.prepare(2048, pages, reference); });
+        require(first == atlas.view() && atlas.depthBytes() == unit && live() == 1, "Failed growth lost slot");
+        backend.unavailableSampledFormats.insert(VK_FORMAT_D16_UNORM);
+        rejects([&] { atlas.prepare(4096, pages, reference); });
+        backend.unavailableSampledFormats.erase(VK_FORMAT_D16_UNORM);
+        require(first == atlas.view() && live() == 1, "Unsupported promotion replaced live slot");
+        atlas.prepare(4096, pages, reference);
+        const auto full = atlas.view();
+        require(first != full && live() == 2 && atlas.depthBytes() == ObjectShadowAtlas::kDepthBytes + unit,
+                "Growth did not retain the old in-flight image");
+        require(pages.front().gpu.atlasRect[2] == .25F && pages.front().gpu.atlasRect[3] == .5F,
+                "Full layout retained a compact UV rectangle");
+        std::array<VkImageView, 3> bindings{first, full, first};
+        atlas.collect(bindings);
+        bindings[0] = full;
+        atlas.collect(bindings);
+        require(live() == 2, "Premature shadow image retirement");
+        bindings[2] = full;
+        atlas.collect(bindings);
+        pages.resize(1);
+        atlas.prepare(4096, pages, false);
+        require(live() == 1 && atlas.view() == full && atlas.depthBytes() == ObjectShadowAtlas::kDepthBytes,
+                "Retired shadow image leaked or repeatedly changed dimensions");
+    }
+    {
+        ObjectShadowAtlas atlas(backend, true);
+        atlas.initialize();
+        std::vector<ObjectShadowPage> pages(1);
+        pages[0].page = kObjectShadowCapacity;
+        rejects([&] { atlas.prepare(4096, pages, false); });
+        require(live() == 0, "Invalid page duplicated a logical slot");
+        pages[0].page = 0;
+        pages[0].referenceRaster = true;
+        atlas.prepare(4096, pages, false);
+        require(atlas.depthBytes() == ObjectShadowAtlas::kDepthBytes, "Reference raster was cropped");
+    }
+    require(live() == 0, "Compact shadow atlas survived teardown");
+}
 }
 int main(){try{
     rhi::NullRhi backend;
+    compactLayouts(backend);
     {
         ObjectShadowAtlas atlas(backend);atlas.initialize();
         require(backend.allocator().statistics().liveImages==0,"Empty object shadow owner must defer its depth image");

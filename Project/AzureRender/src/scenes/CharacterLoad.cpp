@@ -465,7 +465,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
         [this, context] {
             createOverlayDepth(context);
             if (objectShadowPrepared_) {
-                objectShadowAtlas_ = std::make_unique<ObjectShadowAtlas>(*rhi_);
+                objectShadowAtlas_ = std::make_unique<ObjectShadowAtlas>(*rhi_, context.compactObjectShadows);
                 objectShadowAtlas_->initialize();
             }
             const auto file =

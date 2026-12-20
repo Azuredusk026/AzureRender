@@ -606,11 +606,12 @@ void CharacterSceneRenderer::prepareObjectShadows() {
             allocator_->flush(uniform, offset, sizeof(raster));
         }
     }
+    objectShadowAtlas_->prepare(objectShadowMaxDimension_, objectShadowPages_, materialVisibility);
     shadowBounds_[currentFrame_]->writeObjectPages(objectShadowPages_);
-    if (!objectShadowPages_.empty()) objectShadowAtlas_->ensureImage(objectShadowMaxDimension_);
     const auto view = objectShadowAtlas_->view() ? objectShadowAtlas_->view() : shadowImageView_;
     auto& atlas = objectShadowBoundViews_[currentFrame_];
     if (atlas != view) SceneDescriptorWriter::updateAtlas(*rhi_, sceneBindings_, currentFrame_, view, atlas);
+    objectShadowAtlas_->collect(objectShadowBoundViews_);
 }
 
 } // namespace azurerender

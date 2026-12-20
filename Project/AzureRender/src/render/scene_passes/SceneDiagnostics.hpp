@@ -102,7 +102,9 @@ class SceneDiagnostics final {
         const ViewFogBinding& fog;
         bool fogEnabled;
         FogViewMatch fogMatch;
-        bool objectShadow, exactBias, atlas, platform;
+        bool objectShadow, exactBias;
+        std::uint64_t atlasDepthBytes;
+        bool platform;
     };
     struct Materials {
         const SceneMaterialTable& table;
