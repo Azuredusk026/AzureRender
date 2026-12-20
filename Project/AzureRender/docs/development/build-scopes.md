@@ -49,6 +49,10 @@ python -B tools/package_source_review.py --revision $revision --verify $zip
 提供 `--revision` 时，工具从本地提交重新选取输入，逐项比对来源。
 清单可用于复核文件内容。提交身份和对外发布授权需另行确认。
 
+校验工具随包分发，读者可在解压后的目录中离线复核原始压缩包。
+导出和校验都会核对文档相对链接，并检查常见的本机路径、私有素材路径和私钥标头。
+这些检查覆盖固定模式，发布前仍需人工审阅源码和声明。
+
 [文件选择规则](../../tools/package_source_review.py)限定源码、构建脚本、测试和公共资源。
 解压后首层的构建文件来自[审阅入口](../../examples/render-only/ReviewRoot.cmake)。
 黑洞示例引用外部着色实现，来源条款待复核，该包省略相关渲染器和四个程序。

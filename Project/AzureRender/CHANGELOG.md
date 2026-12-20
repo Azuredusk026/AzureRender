@@ -4,6 +4,7 @@
 
 - [声明安装规则](cmake/AzureNotices.cmake)从依赖清单读取直接依赖，补齐 Vulkan Memory Allocator 和 FSR 1 声明。
 - [游戏打包](docs/runtime/game-publishing.md#分发声明)按构建摘要复核安装树和发布目录，保留既有包的基础检查。
+- [源码审阅包](examples/render-only/README.md#核对源码包)提供离线校验工具，导出时检查文档引用和常见本机路径。
 
 ## 2026-12-20 Vulkan 设备契约
 

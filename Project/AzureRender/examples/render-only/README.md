@@ -5,6 +5,20 @@
 示例用五种材质绘制一个网格，场景和模型均可在本地生成。
 结合[一帧的执行路径](../../docs/architecture/frame-walkthrough.md)阅读代码与验证用例。
 
+## 核对源码包
+
+发布记录提供压缩包的 SHA-256。先核对下载文件的摘要，再解压并进入源码包根目录。
+随包的[校验工具](../../tools/package_source_review.py)只需要 Python 标准库。
+下例假设压缩包在上一级目录，文件名为 `AzureRender.zip`。
+
+```powershell
+Get-FileHash -Algorithm SHA256 ../AzureRender.zip
+python -B tools/package_source_review.py --verify ../AzureRender.zip
+```
+
+工具读取压缩包并核对文件清单、内容摘要和文档相对路径。
+该操作无需 Git。输出的提交标识可与发布记录对照。
+
 ## 从一帧读起
 
 打开[渲染图查看器](../../examples/render-graph/inspect.html)，选择单队列示例。

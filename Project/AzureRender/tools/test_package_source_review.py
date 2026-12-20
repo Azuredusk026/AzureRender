@@ -24,6 +24,7 @@ def commit(root, files):
 class SourceReviewTests(unittest.TestCase):
     def test_source_scope_requires_reviewed_components_and_portable_paths(self):
         self.assertTrue(review.selected("examples/render-only/create_demo.py"))
+        self.assertTrue(review.selected("tools/package_source_review.py"))
         for name in ("src/scenes/BlackholeSceneRenderer.cpp", "src/scenes/BlackholeSceneRenderer.hpp",
                      "shaders/blackhole.frag", "shaders/blackhole_taa.frag", "shaders/blackhole_composite.frag",
                      "src/con.cpp", "src/Private./secret.hpp", "src/../test.cpp", "src//abc.cpp"):
@@ -68,6 +69,35 @@ class SourceReviewTests(unittest.TestCase):
             copy = root / "second.zip"
             review.package(root, copy)
             self.assertEqual(output.read_bytes(), copy.read_bytes())
+
+    def test_document_reference_must_be_readable_in_the_archive(self):
+        with temporary_git_checkout() as root:
+            files = {name: b"fixture" for name in review.REQUIRED}
+            files["docs/architecture/frame-walkthrough.md"] = (
+                b"[header](../../src/render/Frame.hpp#frame) [local](#top) "
+                b"[external](https://example.org/engine)"
+            )
+            commit(root, files)
+            archive = root / "review.zip"
+            with self.assertRaisesRegex(ValueError, "documentation link"):
+                review.package(root, archive)
+            self.assertFalse(archive.exists())
+            commit(root, {"src/render/Frame.hpp": b"#pragma once"})
+            review.package(root, archive)
+            self.assertTrue(archive.exists())
+
+    def test_machine_paths_and_private_content_are_rejected_before_writing(self):
+        with temporary_git_checkout() as root:
+            commit(root, {name: b"fixture" for name in review.REQUIRED})
+            for index, content in enumerate((b"X:/Users/fixture/model",
+                                             b"textures/assets_private/mask.png",
+                                             b"-----BEGIN PRIVATE KEY-----")):
+                with self.subTest(case=index):
+                    commit(root, {"src/assets/Location.hpp": content})
+                    output = root / f"source-{index}.zip"
+                    with self.assertRaisesRegex(ValueError, "Location.hpp"):
+                        review.package(root, output)
+                    self.assertFalse(output.exists())
 
     def test_missing_required_source_does_not_publish(self):
         with temporary_git_checkout() as root:

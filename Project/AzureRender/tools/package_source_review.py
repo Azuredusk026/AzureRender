@@ -5,9 +5,11 @@ import hashlib
 import io
 import json
 from pathlib import Path, PurePosixPath
+import posixpath
 import re
 import stat
 import subprocess
+from urllib.parse import unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
@@ -24,7 +26,7 @@ cmake/AzureMaterialVariants.cmake cmake/AzureSceneShaders.cmake cmake/AzureShade
 cmake/AzureShaderPrograms.cmake cmake/windows-application.manifest
 src/app/cmake/ApplicationTargets.cmake src/render/RenderGraph.cpp shaders/mesh.frag
 examples/render-only/CMakeLists.txt examples/render-only/RenderOnlyModule.cpp
-examples/render-only/create_demo.py tools/test_render_review_demo.py
+examples/render-only/create_demo.py tools/test_render_review_demo.py tools/package_source_review.py
 examples/render-graph/main.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp
@@ -111,10 +113,18 @@ def committed_files(root, revision):
             raise ValueError("Truncated source: " + name)
         if name == "examples/render-only/README.md":
             data = data.replace(b"](../../", b"](")
-        if name == "THIRD_PARTY_NOTICES.md":
-            # Keep references to the full workspace readable without dangling local links.
-            data = re.sub(rb"\[([^]]+)\]\(((?:docs|third_party)/[^)]+)\)", rb"\1 ('\2')", data)
         files[ENTRY_POINTS.get(name, name)] = data
+
+    # Preserve links to the shipped sources. References to the larger workspace
+    # remain useful as paths, but cannot be opened in the standalone tree.
+    def notice_link(match):
+        label, target = match.groups()
+        if target.decode().partition("#")[0] in files:
+            return match[0]
+        return label + b" ('" + target + b"')"
+
+    notice = "THIRD_PARTY_NOTICES.md"
+    files[notice] = re.sub(rb"\[([^]]+)\]\(((?:docs|third_party)/[^)]+)\)", notice_link, files[notice])
     return commit, files
 
 
@@ -125,6 +135,29 @@ def describe(data):
 def manifest(commit, files):
     return {"schemaVersion": 1, "commit": commit,
             "files": {name: describe(data) for name, data in files.items()}}
+
+
+LOCAL_CONTENT = re.compile(
+    rb"\b[a-z]:[\\/]+(?:users|projects|tools)[\\/]|assets_private[\\/]|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    re.IGNORECASE,
+)
+
+
+def check_source(name, data, entries):
+    if name.endswith((".otf", ".ttf", ".ppm")):
+        return
+    if LOCAL_CONTENT.search(data):
+        raise ValueError("Local path or private content in " + name)
+    if not name.endswith(".md"):
+        return
+    # Review documents use inline, relative Markdown links.
+    for target in re.findall(r"\]\(([^)\n]+)\)", data.decode("utf-8")):
+        url = urlsplit(target)
+        if url.scheme in ("https", "http", "mailto") or target.startswith("#"):
+            continue
+        local = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+        if url.scheme or url.netloc or local not in entries:
+            raise ValueError(f"Unresolved documentation link in {name}: {target}")
 
 
 def verify(path):
@@ -146,8 +179,10 @@ def verify(path):
         for name in sorted(entries):
             if name not in expected and (name in ENTRY_POINTS or not selected(name)):
                 raise ValueError("Unexpected source entry: " + name)
-            if describe(archive.read(name)) != report["files"][name]:
+            data = archive.read(name)
+            if describe(data) != report["files"][name]:
                 raise ValueError("Source content differs from manifest: " + name)
+            check_source(name, data, entries)
         return report
 
 
