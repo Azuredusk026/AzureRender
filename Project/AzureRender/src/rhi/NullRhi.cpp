@@ -579,6 +579,11 @@ void NullCommandRecorder::clearColorImage(
     calls.push_back({"clearColorImage", hexHandle(image)});
 }
 
+void NullCommandRecorder::copyColorImage(VkImage source, VkImage destination, VkExtent2D extent) {
+    calls.push_back({"copyColorImage", hexHandle(source) + " -> " + hexHandle(destination) + " " +
+                     std::to_string(extent.width) + "x" + std::to_string(extent.height)});
+}
+
 void NullCommandRecorder::copyImageToBuffer(
     const VkImage image,
     const VkBuffer buffer,

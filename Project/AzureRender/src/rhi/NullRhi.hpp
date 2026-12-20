@@ -219,6 +219,7 @@ public:
         VkImage image,
         VkImageLayout layout,
         const VkClearColorValue& color) override;
+    void copyColorImage(VkImage source, VkImage destination, VkExtent2D extent) override;
     void copyImageToBuffer(
         VkImage image,
         VkBuffer buffer,

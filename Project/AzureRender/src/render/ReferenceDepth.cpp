@@ -149,7 +149,8 @@ void ReferenceDepthGpu::record(rhi::ICommandRecorder& commands,unsigned index,co
     const float clear=state.config.convention==ReferenceDepthConvention::Reversed?0.F:1.F;
     rhi::RenderPassBeginDesc begin;begin.renderPass=state.pass;begin.framebuffer=slot.framebuffer;begin.extent=state.extent;begin.clearValues.resize(2);
     begin.clearValues[0].color.float32[0]=clear;begin.clearValues[1].depthStencil={clear,0};
-    commands.beginRenderPass(begin);commands.setViewport(float(state.extent.width),float(state.extent.height));commands.setScissor(state.extent);maskedIndex=0;
+    commands.beginFullExtentPass(begin);
+    maskedIndex = 0;
     for(const auto& draw:geometry){
         commands.bindPipeline(state.pipeline(draw.surface));
         if(draw.surface.alpha){const auto& alpha=*draw.surface.alpha;parameters.control[1]=alpha.channel;parameters.coverage={alpha.cutoff,alpha.lodBias,0,0};

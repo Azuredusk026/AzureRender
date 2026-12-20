@@ -9,7 +9,7 @@ void viewGpuCheck(bool condition,const char* why){if(!condition)throw std::runti
 int main(int argc,char** argv)try{
     if(argc!=3)throw std::invalid_argument("Expected shaders and output directory");
     test::VulkanComputeFixture host(true);RenderContext base;base.rhi=host.backend.get();base.allocator=&host.allocator;
-    base.device=host.device;base.physicalDevice=host.physical;base.graphicsQueue=host.queue;base.commandPool=host.pool;base.graphicsQueueFamily=host.family;
+    base.device=host.device;base.physicalDevice=host.physical;base.graphicsQueueFamily=host.family;
     base.descriptorLimits=host.properties.limits;base.renderExtent=base.swapchainExtent={96,64};base.shadowMapSize=128;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shaderDirectory=argv[1];base.cullingEnabled=false;

@@ -8,7 +8,7 @@ int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shaders");test::VulkanComputeFixture host(true,true);
     if(!host.backend->supportsSampleShading()||!host.properties.limits.standardSampleLocations)return 77;
     RenderContext base;base.rhi=host.backend.get();base.allocator=&host.allocator;base.device=host.device;base.physicalDevice=host.physical;
-    base.graphicsQueue=host.queue;base.commandPool=host.pool;base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
+    base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;
     base.shadowMapSize=32;base.shaderDirectory=argv[1];base.rasterizationSamples=VK_SAMPLE_COUNT_4_BIT;
     std::vector<std::shared_ptr<test::MultisampleSceneObservation>> observations;unsigned checked=0;

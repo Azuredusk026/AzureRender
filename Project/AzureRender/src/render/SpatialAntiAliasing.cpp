@@ -78,9 +78,7 @@ std::uint32_t SpatialAntiAliasing::prepareDisplay(RenderGraph& graph,std::uint32
         const bool easu=&target==sharpen_.get();
         const VkExtent2D sampled{filtered_->image_.width,filtered_->image_.height};
         const auto pass=graph.addCommandPass(name,[begin,size,pipeline,layout,set,options,trace,easu,sampled](rhi::ICommandRecorder& commands) {
-            commands.beginRenderPass(begin);
-            commands.setViewport(float(size.width),float(size.height));
-            commands.setScissor(size);
+            commands.beginFullExtentPass(begin);
             commands.bindPipeline(pipeline);
             commands.bindDescriptorSet(layout,set);
             commands.pushConstants(layout,VK_SHADER_STAGE_FRAGMENT_BIT,0,options.data(),sizeof(options));

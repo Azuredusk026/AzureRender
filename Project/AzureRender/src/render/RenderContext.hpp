@@ -188,13 +188,8 @@ struct RenderContext {
     SceneViewPreparation* sceneViewPreparation = nullptr;
     VkDevice device = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-    // Dedicated queue for owner-synchronized, independent work. The recording owner
-    // submits its semaphores and retires its resources before closing the view.
-    VkQueue computeQueue = VK_NULL_HANDLE;
-    std::uint32_t computeQueueFamily = VK_QUEUE_FAMILY_IGNORED;
-    VkQueue graphicsQueue = VK_NULL_HANDLE;
+    // Scene workers use the family index to allocate secondary command pools.
     std::uint32_t graphicsQueueFamily = 0;
-    VkCommandPool commandPool = VK_NULL_HANDLE;
 
     // Engine-owned GPU allocator. Scene renderers route every buffer and
     // image allocation through it and never create a private allocator.
@@ -255,10 +250,6 @@ struct RenderContext {
 
     VkSampleCountFlagBits rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;
     VkRenderPass sceneRenderPass = VK_NULL_HANDLE;
-    VkRenderPass postProcessRenderPass = VK_NULL_HANDLE;
-    VkPipelineLayout postProcessPipelineLayout = VK_NULL_HANDLE;
-    VkDescriptorSetLayout postProcessDescriptorSetLayout = VK_NULL_HANDLE;
-    VkSampler screenAttachmentSampler = VK_NULL_HANDLE;
 
     // Engine-owned shadow map (fixed resolution, engine-sampled by the
     // post-process Shadow Map diagnostic). A scene renderer records into it
@@ -303,7 +294,6 @@ struct RenderContext {
     // GPU timing hooks: the renderer writes timestamps 0..2 around its scene
     // passes when gpuTimingEnabled is true; the engine writes the final one.
     VkQueryPool timestampQueryPool = VK_NULL_HANDLE;
-    std::uint32_t timestampQueryCount = 0;
     bool gpuTimingEnabled = false;
 
     // Non-owning; null when submission counters are not being collected.

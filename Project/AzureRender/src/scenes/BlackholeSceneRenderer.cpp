@@ -478,11 +478,7 @@ void BlackholeSceneRenderer::recordTrace(const RenderContext& context) {
     tracePass.framebuffer = traceFramebuffer_;
     tracePass.extent = context.renderExtent;
     tracePass.clearValues = {traceClear};
-    commands.beginRenderPass(tracePass);
-    commands.setViewport(
-        static_cast<float>(context.renderExtent.width),
-        static_cast<float>(context.renderExtent.height));
-    commands.setScissor(context.renderExtent);
+    commands.beginFullExtentPass(tracePass);
     commands.bindPipeline(pipeline_);
     const VkDescriptorSet traceSet =
         descriptorSets_[context.currentFrame % kMaxFramesInFlight];
@@ -507,11 +503,7 @@ void BlackholeSceneRenderer::recordTemporal(const RenderContext& context) {
     historyPass.framebuffer = historyFramebuffers_[historyWriteIndex_];
     historyPass.extent = context.renderExtent;
     historyPass.clearValues = {traceClear};
-    commands.beginRenderPass(historyPass);
-    commands.setViewport(
-        static_cast<float>(context.renderExtent.width),
-        static_cast<float>(context.renderExtent.height));
-    commands.setScissor(context.renderExtent);
+    commands.beginFullExtentPass(historyPass);
     commands.bindPipeline(taaPipeline_);
     const std::size_t taaSetIndex =
         (context.currentFrame % kMaxFramesInFlight) * 2 + historyWriteIndex_;
@@ -547,11 +539,7 @@ void BlackholeSceneRenderer::recordComposite(const RenderContext& context) {
     compositePass.clearValues.assign(
         clearValues.begin(), clearValues.end());
     if(context.displayMaskEnabled)compositePass.clearValues.push_back(sceneDisplayMaskClearValue());
-    commands.beginRenderPass(compositePass);
-    commands.setViewport(
-        static_cast<float>(context.renderExtent.width),
-        static_cast<float>(context.renderExtent.height));
-    commands.setScissor(context.renderExtent);
+    commands.beginFullExtentPass(compositePass);
     commands.bindPipeline(compositePipeline_);
     const VkDescriptorSet compositeSet =
         compositeDescriptorSets_[historyWriteIndex_];

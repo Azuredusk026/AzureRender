@@ -1,9 +1,12 @@
 #include "app/DisplayPipelines.hpp"
 #include "app/HudGeometry.hpp"
+#include "render/ColorGradingLut.hpp"
+#include "render/RenderSettings.hpp"
 #include "resources/BinaryFile.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "support/Check.hpp"
 
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
@@ -12,29 +15,30 @@
 using namespace azurerender;
 
 namespace {
-template<class Handle>
-Handle handle(std::uintptr_t number) {
-    return reinterpret_cast<Handle>(number);
-}
+template <class Handle> Handle handle(std::uintptr_t number) { return reinterpret_cast<Handle>(number); }
 
 const auto output = handle<VkRenderPass>(41);
 const auto linear = handle<VkRenderPass>(42);
 const auto descriptors = handle<VkDescriptorSetLayout>(43);
 const auto cache = handle<VkPipelineCache>(44);
+const auto commands = handle<VkCommandBuffer>(45);
+const auto scene = handle<VkDescriptorSet>(46);
+const auto vertices = handle<VkBuffer>(47);
+const auto displayImage = handle<VkImage>(48);
+const auto historyImage = handle<VkImage>(49);
 
-// Intercept only the Vulkan calls made by the production pipeline builder.
 struct Trace {
     unsigned failAt{}, calls{}, pipelines{};
     bool injected{}, invalidRelease{};
     VkRenderPass gradeTarget{};
     VkPipelineLayout postLayout{}, hudLayout{};
     VkShaderModule triangle{}, gradeFragment{};
+    VkPipeline grade{}, noise{}, hud{};
     std::set<VkShaderModule> shaders;
     std::set<VkPipeline> active;
     std::set<VkPipelineLayout> layouts;
 
-    template<class T>
-    VkResult create(T* out, std::set<T>& live) {
+    template <class T> VkResult create(T* out, std::set<T>& live) {
         if (++calls == failAt) {
             injected = true;
             return VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -46,9 +50,25 @@ struct Trace {
 } trace;
 std::vector<char> expectedGrade;
 
+struct DrawTrace {
+    unsigned step = 0;
+    bool valid = true;
+    std::array<float, 32> grade{};
+    std::array<float, 4> noise{};
+
+    void expect(VkCommandBuffer buffer, unsigned expected, bool ok) noexcept {
+        valid &= buffer == commands && step == expected && ok;
+        ++step;
+    }
+    std::uint32_t word(unsigned index) const {
+        std::uint32_t bits;
+        std::memcpy(&bits, &grade.at(index), sizeof(bits));
+        return bits;
+    }
+} draw;
+
 // A failed test assertion must never unwind through the Vulkan C ABI.
-template<class Operation>
-VkResult intercept(Operation operation) noexcept {
+template <class Operation> VkResult intercept(Operation operation) noexcept {
     try {
         return operation();
     } catch (const std::exception& error) {
@@ -58,14 +78,14 @@ VkResult intercept(Operation operation) noexcept {
 }
 } // namespace
 
-extern "C" VKAPI_ATTR void VKAPI_CALL vkGetPhysicalDeviceFormatProperties(
-    VkPhysicalDevice, VkFormat, VkFormatProperties* properties) {
+extern "C" VKAPI_ATTR void VKAPI_CALL vkGetPhysicalDeviceFormatProperties(VkPhysicalDevice, VkFormat,
+                                                                          VkFormatProperties* properties) {
     *properties = {};
     properties->bufferFeatures = VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT;
 }
 
-extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateShaderModule(
-    VkDevice, const VkShaderModuleCreateInfo* info, const VkAllocationCallbacks*, VkShaderModule* out) {
+extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateShaderModule(VkDevice, const VkShaderModuleCreateInfo* info,
+                                                               const VkAllocationCallbacks*, VkShaderModule* out) {
     return intercept([&] {
         const auto result = trace.create(out, trace.shaders);
         if (result == VK_SUCCESS && info->codeSize == expectedGrade.size() &&
@@ -80,8 +100,9 @@ extern "C" VKAPI_ATTR void VKAPI_CALL vkDestroyShaderModule(VkDevice, VkShaderMo
     if (!trace.shaders.erase(shader)) trace.invalidRelease = true;
 }
 
-extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreatePipelineLayout(
-    VkDevice, const VkPipelineLayoutCreateInfo* info, const VkAllocationCallbacks*, VkPipelineLayout* out) {
+extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreatePipelineLayout(VkDevice, const VkPipelineLayoutCreateInfo* info,
+                                                                 const VkAllocationCallbacks*,
+                                                                 VkPipelineLayout* out) {
     return intercept([&] {
         const auto result = trace.create(out, trace.layouts);
         if (result != VK_SUCCESS) return result;
@@ -89,7 +110,8 @@ extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreatePipelineLayout(
             AZURE_TEST_CHECK(info->setLayoutCount == 1 && info->pSetLayouts[0] == descriptors);
             AZURE_TEST_CHECK(info->pushConstantRangeCount == 1);
             const auto& push = info->pPushConstantRanges[0];
-            AZURE_TEST_CHECK(push.stageFlags == VK_SHADER_STAGE_FRAGMENT_BIT && push.offset == 0 && push.size == 128);
+            AZURE_TEST_CHECK(push.stageFlags == VK_SHADER_STAGE_FRAGMENT_BIT && push.offset == 0 &&
+                             push.size == 128);
             trace.postLayout = *out;
         } else {
             AZURE_TEST_CHECK(!info->pushConstantRangeCount);
@@ -104,17 +126,21 @@ extern "C" VKAPI_ATTR void VKAPI_CALL vkDestroyPipelineLayout(VkDevice, VkPipeli
     if (!trace.active.empty() || !trace.layouts.erase(layout)) trace.invalidRelease = true;
 }
 
-extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateGraphicsPipelines(
-    VkDevice, VkPipelineCache usedCache, uint32_t count, const VkGraphicsPipelineCreateInfo* info,
-    const VkAllocationCallbacks*, VkPipeline* out) {
+extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateGraphicsPipelines(VkDevice, VkPipelineCache usedCache,
+                                                                    uint32_t count,
+                                                                    const VkGraphicsPipelineCreateInfo* info,
+                                                                    const VkAllocationCallbacks*,
+                                                                    VkPipeline* out) {
     return intercept([&] {
         AZURE_TEST_CHECK(usedCache == cache && count == 1 && info->stageCount == 2);
-        AZURE_TEST_CHECK(trace.shaders.count(info->pStages[0].module) && trace.shaders.count(info->pStages[1].module));
+        AZURE_TEST_CHECK(trace.shaders.count(info->pStages[0].module) &&
+                         trace.shaders.count(info->pStages[1].module));
         const bool grade = info->pStages[1].module == trace.gradeFragment;
         const bool hud = info->layout == trace.hudLayout;
         AZURE_TEST_CHECK(info->layout == (hud ? trace.hudLayout : trace.postLayout));
         AZURE_TEST_CHECK(info->renderPass == (grade ? trace.gradeTarget : output));
-        AZURE_TEST_CHECK(!info->pDepthStencilState->depthTestEnable && !info->pDepthStencilState->depthWriteEnable);
+        AZURE_TEST_CHECK(!info->pDepthStencilState->depthTestEnable &&
+                         !info->pDepthStencilState->depthWriteEnable);
         AZURE_TEST_CHECK(info->pRasterizationState->cullMode == VK_CULL_MODE_NONE);
         AZURE_TEST_CHECK(info->pColorBlendState->attachmentCount == 1);
         const auto& blend = info->pColorBlendState->pAttachments[0];
@@ -127,23 +153,127 @@ extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateGraphicsPipelines(
         }
         const auto& vertex = *info->pVertexInputState;
         if (hud) {
-            AZURE_TEST_CHECK(vertex.vertexBindingDescriptionCount == 1 && vertex.vertexAttributeDescriptionCount == 2);
+            AZURE_TEST_CHECK(vertex.vertexBindingDescriptionCount == 1 &&
+                             vertex.vertexAttributeDescriptionCount == 2);
             AZURE_TEST_CHECK(vertex.pVertexBindingDescriptions[0].stride == sizeof(HudVertex));
             const auto* attr = vertex.pVertexAttributeDescriptions;
-            AZURE_TEST_CHECK(attr[0].format == VK_FORMAT_R32G32_SFLOAT && attr[0].offset == offsetof(HudVertex, position));
-            AZURE_TEST_CHECK(attr[1].format == VK_FORMAT_R8G8B8A8_UNORM && attr[1].offset == offsetof(HudVertex, color));
+            AZURE_TEST_CHECK(attr[0].format == VK_FORMAT_R32G32_SFLOAT &&
+                             attr[0].offset == offsetof(HudVertex, position));
+            AZURE_TEST_CHECK(attr[1].format == VK_FORMAT_R8G8B8A8_UNORM &&
+                             attr[1].offset == offsetof(HudVertex, color));
         } else {
             AZURE_TEST_CHECK(!vertex.vertexBindingDescriptionCount && !vertex.vertexAttributeDescriptionCount);
             if (!trace.triangle) trace.triangle = info->pStages[0].module;
             AZURE_TEST_CHECK(trace.triangle == info->pStages[0].module);
         }
         ++trace.pipelines;
-        return trace.create(out, trace.active);
+        const auto result = trace.create(out, trace.active);
+        if (result == VK_SUCCESS) (grade ? trace.grade : hud ? trace.hud : trace.noise) = *out;
+        return result;
     });
 }
 
-extern "C" VKAPI_ATTR void VKAPI_CALL vkDestroyPipeline(VkDevice, VkPipeline pipeline, const VkAllocationCallbacks*) {
+extern "C" VKAPI_ATTR void VKAPI_CALL vkDestroyPipeline(VkDevice, VkPipeline pipeline,
+                                                        const VkAllocationCallbacks*) {
     if (!trace.active.erase(pipeline)) trace.invalidRelease = true;
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdBindPipeline(VkCommandBuffer buffer, VkPipelineBindPoint point,
+                                                        VkPipeline pipeline) {
+    draw.expect(buffer,
+                pipeline == trace.grade   ? 0
+                : pipeline == trace.noise ? 4
+                                          : 7,
+                point == VK_PIPELINE_BIND_POINT_GRAPHICS && trace.active.count(pipeline));
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdBindDescriptorSets(VkCommandBuffer buffer, VkPipelineBindPoint point,
+                                                              VkPipelineLayout layout, uint32_t first,
+                                                              uint32_t count, const VkDescriptorSet* sets,
+                                                              uint32_t offsets, const uint32_t*) {
+    draw.expect(buffer, 1,
+                point == VK_PIPELINE_BIND_POINT_GRAPHICS && layout == trace.postLayout && first == 0 &&
+                    count == 1 && sets && sets[0] == scene && offsets == 0);
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdPushConstants(VkCommandBuffer buffer, VkPipelineLayout layout,
+                                                         VkShaderStageFlags stages, uint32_t offset, uint32_t size,
+                                                         const void* data) {
+    const bool grade = size == sizeof(draw.grade);
+    draw.expect(buffer, grade ? 2 : 5,
+                data && (grade || size == sizeof(draw.noise)) && layout == trace.postLayout &&
+                    stages == VK_SHADER_STAGE_FRAGMENT_BIT && offset == 0);
+    if (draw.valid) std::memcpy(grade ? draw.grade.data() : draw.noise.data(), data, size);
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdBindVertexBuffers(VkCommandBuffer buffer, uint32_t first,
+                                                             uint32_t count, const VkBuffer* buffers,
+                                                             const VkDeviceSize* offsets) {
+    draw.expect(buffer, 8,
+                !first && count == 1 && buffers && buffers[0] == vertices && offsets && offsets[0] == 512);
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdDraw(VkCommandBuffer buffer, uint32_t count, uint32_t instances,
+                                                uint32_t first, uint32_t firstInstance) {
+    draw.expect(buffer,
+                count == 42      ? 9
+                : draw.step == 3 ? 3
+                                 : 6,
+                (count == 3 || count == 42) && instances == 1 && !first && !firstInstance);
+}
+
+extern "C" VKAPI_ATTR void VKAPI_CALL vkCmdCopyImage(VkCommandBuffer buffer, VkImage source,
+                                                     VkImageLayout sourceLayout, VkImage destination,
+                                                     VkImageLayout destinationLayout, uint32_t count,
+                                                     const VkImageCopy* regions) {
+    const auto color = [](const VkImageSubresourceLayers& layers) {
+        return layers.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT && !layers.mipLevel && !layers.baseArrayLayer &&
+               layers.layerCount == 1;
+    };
+    draw.expect(buffer, 10,
+                source == displayImage && destination == historyImage &&
+                    sourceLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL &&
+                    destinationLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && count == 1 && regions &&
+                    color(regions->srcSubresource) && color(regions->dstSubresource) &&
+                    regions->extent.width == 1280 && regions->extent.height == 720 && regions->extent.depth == 1);
+}
+
+static void verifyDrawing(const DisplayPipelines& display) {
+    rhi::VulkanCommandRecorder recorder(commands, false);
+    RenderSettings settings;
+    settings.innerOutlineEnabled = false;
+    settings.grade.lift = {-.49999F, 0.F, .5F};
+    settings.grade.gamma = {1.9999F, 1.00048828125F, .5F};
+    settings.grade.lensDispersion = {.031249F, -.031249F};
+    settings.grade.sourceJitterPixels = {-.25F, .5F};
+    settings.grade.lut.asset = "film";
+    DisplayPipelines::Grade options{32, ColorGradingInputDomain::LogC3FullLog, 3.F, true};
+    const std::array<float, 4> noise{.8F, 1.25F, 1280.F, 720.F};
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    display.recordNoise(recorder, .8F, 1.25F, {1280, 720});
+    display.recordHud(recorder, vertices, 512, 42);
+    recorder.copyColorImage(displayImage, historyImage, {1280, 720});
+    AZURE_TEST_CHECK(draw.valid && draw.step == 11 && draw.noise == noise);
+    AZURE_TEST_CHECK(draw.grade[0] == 0 && draw.word(5) == 1 && draw.grade[6] == settings.bloom.strength);
+    AZURE_TEST_CHECK(draw.word(7) == 0x3800B400U && draw.word(23) == 0xA8002800U);
+    AZURE_TEST_CHECK(draw.grade[15] == 3 && draw.grade[24] == 32 && draw.grade[26] == 1 && draw.grade[27] == 1);
+    AZURE_TEST_CHECK(draw.word(28) == 0x4000B800U && draw.word(29) == 0x3C000000U && draw.word(30) == 0x38003800U);
+    AZURE_TEST_CHECK(draw.grade[31] == settings.grade.vignetteOuter);
+
+    settings.diagnosticView = 2;
+    settings.grade.lut.asset.clear();
+    settings.grade.toneMappingEnabled = false;
+    options.bloom = DisplayPipelines::Bloom::Isolated;
+    options.encodeSrgb = false;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.grade[0] == 1 && draw.word(5) == 2);
+    AZURE_TEST_CHECK(draw.grade[24] == 0 && draw.grade[27] == 0);
+    options.bloom = DisplayPipelines::Bloom::Disabled;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.step == 4 && !draw.word(5) && draw.grade[6] == 0);
 }
 
 int main(int argc, char** argv) try {
@@ -154,8 +284,8 @@ int main(int argc, char** argv) try {
     options.pipelineCache = cache;
     rhi::VulkanRhi backend({}, {}, {}, {}, allocator, options);
     for (bool showcase : {false, true}) {
-        expectedGrade = readBinaryFile((directory / (showcase ? "inner_outline_showcase.frag.spv"
-                                                             : "inner_outline.frag.spv")).u8string());
+        expectedGrade = readBinaryFile(
+            (directory / (showcase ? "inner_outline_showcase.frag.spv" : "inner_outline.frag.spv")).u8string());
         // Two layouts, five modules and three pipelines. Fail each allocation independently.
         for (unsigned fail = 0; fail <= 10; ++fail) {
             trace = {};
@@ -165,9 +295,9 @@ int main(int argc, char** argv) try {
                 DisplayPipelines display(backend, directory, {descriptors, trace.gradeTarget, output, showcase});
                 AZURE_TEST_CHECK(!fail && trace.calls == 10 && trace.pipelines == 3);
                 AZURE_TEST_CHECK(trace.shaders.empty() && trace.active.size() == 3 && trace.layouts.size() == 2);
-                AZURE_TEST_CHECK(trace.gradeFragment && display.postLayout() == trace.postLayout);
-                AZURE_TEST_CHECK(trace.active.count(display.grade()) && trace.active.count(display.hud()));
-                AZURE_TEST_CHECK(trace.active.count(display.noise()));
+                AZURE_TEST_CHECK(trace.gradeFragment && trace.postLayout && trace.hud && trace.grade &&
+                                 trace.noise);
+                verifyDrawing(display);
             } catch (const std::runtime_error&) {
                 if (!trace.injected) throw;
             }

@@ -112,9 +112,7 @@ void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& reco
     rhi::RenderPassBeginDesc pass{context.sceneRenderPass, context.sceneFramebuffer,
                                  context.renderExtent, {color, depth, normal}};
     if (context.displayMaskEnabled) pass.clearValues.push_back(sceneDisplayMaskClearValue());
-    recorder.beginRenderPass(pass);
-    recorder.setViewport(static_cast<float>(context.renderExtent.width), static_cast<float>(context.renderExtent.height));
-    recorder.setScissor(context.renderExtent);
+    recorder.beginFullExtentPass(pass);
     if (sky) sky->draw(recorder);
     recorder.endRenderPass();
     if (timing) recorder.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);

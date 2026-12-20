@@ -366,6 +366,13 @@ public:
     virtual void setScissor(
         VkExtent2D extent, VkOffset2D offset = {}) = 0;
 
+    // Passes using a sub-rectangle or a flipped viewport set their own dynamic state.
+    void beginFullExtentPass(const RenderPassBeginDesc& desc) {
+        beginRenderPass(desc);
+        setViewport(static_cast<float>(desc.extent.width), static_cast<float>(desc.extent.height));
+        setScissor(desc.extent);
+    }
+
     virtual void bindComputePipeline(VkPipeline pipeline) = 0;
     virtual void bindComputeDescriptorSet(VkPipelineLayout layout, VkDescriptorSet set) = 0;
     virtual void bindPipeline(VkPipeline pipeline) = 0;
@@ -420,6 +427,10 @@ public:
         VkImage image,
         VkImageLayout layout,
         const VkClearColorValue& color) = 0;
+    // Copy color mip 0, layer 0. The render graph owns transitions to both transfer layouts.
+    virtual void copyColorImage(VkImage, VkImage, VkExtent2D) {
+        throw std::logic_error("Color attachment copies are unavailable");
+    }
     virtual void copyImageToBuffer(
         VkImage image,
         VkBuffer buffer,

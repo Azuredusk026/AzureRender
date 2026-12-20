@@ -55,7 +55,7 @@ void checkBatchFailure() {
 }
 std::vector<unsigned char> render(test::VulkanComputeFixture& host,rhi::IRhi& backend,const std::filesystem::path& shaders){
     RenderContext base;base.rhi=&backend;base.allocator=&host.allocator;base.device=host.device;base.physicalDevice=host.physical;
-    base.graphicsQueue=host.queue;base.commandPool=host.pool;base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
+    base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
     base.renderExtent=base.swapchainExtent={96,64};base.shadowMapSize=128;base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;
     base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shaderDirectory=shaders.u8string();base.cullingEnabled=false;
     ResourceLocator locator;base.rampAtlasPath=locator.rampAtlas().u8string();

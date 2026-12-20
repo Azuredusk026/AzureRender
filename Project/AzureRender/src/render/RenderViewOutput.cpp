@@ -63,9 +63,9 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
     initial.image=spatial_->inputImage().image;
     const auto linear=graph.importImage(name+"-linear-display",initial);
     const auto gradePass=graph.addCommandPass(name+"-grade",[this,displayHistorySelector](rhi::ICommandRecorder& commands){
-        rhi::RenderPassBeginDesc begin{spatial_->inputPass(),spatial_->inputFramebuffer(),context_.renderExtent,{}};
-        commands.beginRenderPass(begin);commands.setViewport(float(context_.renderExtent.width),float(context_.renderExtent.height));
-        commands.setScissor(context_.renderExtent);commands.bindPipeline(pipeline_);commands.bindDescriptorSet(layout_,set_);
+        commands.beginFullExtentPass({spatial_->inputPass(), spatial_->inputFramebuffer(), context_.renderExtent, {}});
+        commands.bindPipeline(pipeline_);
+        commands.bindDescriptorSet(layout_, set_);
         const auto grade=context_.renderSettings?context_.renderSettings->grade:GradeSettings{};
         const std::array<float,24> transfer{grade.exposureEv,grade.saturation,grade.contrast,grade.toneMappingEnabled?1.F:0.F,
             grade.tint[0],grade.tint[1],grade.tint[2],displayMaskEnabled_?1.F+displayHistorySelector:0.F,
@@ -83,8 +83,7 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
     const bool diagnostic=context_.renderSettings && context_.renderSettings->diagnosticView!=0;
     const auto display=spatial_->prepareDisplay(graph,linear,mode,diagnostic);
     const auto resolvePass=graph.addCommandPass(name+"-resolve",[this,mode,diagnostic](rhi::ICommandRecorder& commands){
-        commands.beginRenderPass({pass_,framebuffer_,context_.swapchainExtent,{}});
-        commands.setViewport(float(image_.width),float(image_.height));commands.setScissor(context_.swapchainExtent);
+        commands.beginFullExtentPass({pass_, framebuffer_, context_.swapchainExtent, {}});
         spatial_->resolve(commands,mode,transfer_==ViewColorTransfer::SrgbEncoded,diagnostic);
         commands.endRenderPass();
     });

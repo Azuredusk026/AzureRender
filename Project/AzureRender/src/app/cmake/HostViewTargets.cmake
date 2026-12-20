@@ -17,7 +17,7 @@ add_library(AzureHostView STATIC
     "${CMAKE_CURRENT_LIST_DIR}/../ViewExecution.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../RenderGraphReport.cpp")
 target_include_directories(AzureHostView PRIVATE "${STB_INCLUDE_DIR}")
-target_link_libraries(AzureHostView PUBLIC AzureRenderCore PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(AzureHostView PUBLIC AzureRenderCore PRIVATE nlohmann_json::nlohmann_json Imath::Imath)
 
 add_library(AzureHostValidation STATIC "${CMAKE_CURRENT_LIST_DIR}/../HostValidationSession.cpp")
 target_link_libraries(AzureHostValidation PUBLIC AzureValidation)

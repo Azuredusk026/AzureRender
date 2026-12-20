@@ -1329,6 +1329,14 @@ void VulkanCommandRecorder::clearColorImage(
     vkCmdClearColorImage(commandBuffer_, image, layout, &color, 1, &range);
 }
 
+void VulkanCommandRecorder::copyColorImage(VkImage source, VkImage destination, VkExtent2D extent) {
+    VkImageCopy region{};
+    region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.extent = {extent.width, extent.height, 1};
+    vkCmdCopyImage(commandBuffer_, source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                   destination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+}
+
 void VulkanCommandRecorder::copyImageToBuffer(
     const VkImage image,
     const VkBuffer buffer,

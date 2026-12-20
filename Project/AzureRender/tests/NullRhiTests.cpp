@@ -33,6 +33,22 @@ std::size_t countCalls(
 
 int main() try {
     {
+        NullCommandRecorder commands;
+        RenderPassBeginDesc pass{};
+        pass.extent = {853, 479};
+        commands.beginFullExtentPass(pass);
+        const auto& calls = commands.calls;
+        AZURE_TEST_CHECK(calls.size() == 3 && calls[0].name == "beginRenderPass");
+        AZURE_TEST_CHECK(calls[1].name == "setViewport" &&
+                         calls[1].detail == "853.000000x479.000000@0.000000,0.000000");
+        AZURE_TEST_CHECK(calls[2].name == "setScissor" && calls[2].detail == "853x479@0,0");
+        commands.endRenderPass();
+        commands.copyColorImage(reinterpret_cast<VkImage>(std::uintptr_t{5}),
+                                reinterpret_cast<VkImage>(std::uintptr_t{6}), pass.extent);
+        AZURE_TEST_CHECK(calls.back().name == "copyColorImage" &&
+                         calls.back().detail.find("853x479") != std::string::npos);
+    }
+    {
         using azurerender::rhi::ScopedShaderModule;
         static_assert(!std::is_copy_constructible_v<ScopedShaderModule>);
         static_assert(std::is_nothrow_move_constructible_v<ScopedShaderModule>);
@@ -130,10 +146,10 @@ int main() try {
     NullCommandRecorder recorder;
     azurerender::rhi::ImageBarrierDesc invalid{};
     invalid.srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
-    bool rejected = false;
+    bool barrierRejected = false;
     try { recorder.imageBarrier(invalid); }
-    catch (const std::invalid_argument&) { rejected = true; }
-    if (!rejected || !recorder.calls.empty()) return 10;
+    catch (const std::invalid_argument&) { barrierRejected = true; }
+    if (!barrierRejected || !recorder.calls.empty()) return 10;
     RenderPassBeginDesc begin{};
     begin.extent = {1280, 720};
     recorder.beginRenderPass(begin);
@@ -279,9 +295,10 @@ int main() try {
     computeCommands.dispatch(8,4,1);
     if (computeCommands.calls.size()!=3 || computeCommands.calls[0].name!="bindComputePipeline"
         || computeCommands.calls[1].name!="bindComputeDescriptorSet") return 21;
-    rejected=false;
-    try { computeCommands.dispatch(0,1,1); } catch(const std::invalid_argument&) { rejected=true; }
-    if (!rejected || computeCommands.calls.size()!=3) return 22;
+    bool dispatchRejected = false;
+    try { computeCommands.dispatch(0, 1, 1); }
+    catch (const std::invalid_argument&) { dispatchRejected = true; }
+    if (!dispatchRejected || computeCommands.calls.size() != 3) return 22;
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

@@ -2,17 +2,42 @@
 
 #include "app/HudGeometry.hpp"
 #include "render/FullscreenTriangle.hpp"
+#include "render/RenderSettings.hpp"
 #include "resources/BinaryFile.hpp"
 #include "rhi/ScopedShaderModule.hpp"
 
+#include <Imath/half.h>
+#include <array>
 #include <cstddef>
 #include <stdexcept>
 
 namespace azurerender {
 namespace {
 
-VkPipeline createHud(rhi::IRhi& backend, const std::filesystem::path& directory,
-                     VkPipelineLayout layout, VkRenderPass output) {
+// Mirrors OutlineParameters in inner_outline.frag. Its last word is decoded with uintBitsToFloat.
+struct PostProcessPushConstants {
+    float strength, depthThreshold, normalThreshold, diagnosticView;
+    float exposureEv;
+    std::uint32_t gradeFlags;
+    float bloomStrength;
+    std::uint32_t sourceJitterPixels;
+    std::array<float, 4> outlineColor, gradeParameters, gradeTint;
+    std::array<float, 3> sampling;
+    std::uint32_t lensDispersion;
+    std::array<float, 4> colorGradingLut;
+    std::array<std::uint32_t, 3> liftGamma;
+    float vignetteOuter;
+};
+static_assert(sizeof(PostProcessPushConstants) == 128);
+static_assert(offsetof(PostProcessPushConstants, lensDispersion) == 92);
+static_assert(offsetof(PostProcessPushConstants, vignetteOuter) == 124);
+
+std::uint32_t packHalf2(float low, float high) noexcept {
+    return Imath::half(low).bits() | (std::uint32_t{Imath::half(high).bits()} << 16U);
+}
+
+VkPipeline createHud(rhi::IRhi& backend, const std::filesystem::path& directory, VkPipelineLayout layout,
+                     VkRenderPass output) {
     const rhi::ScopedShaderModule vertex(backend, readBinaryFile((directory / "hud.vert.spv").u8string()));
     const rhi::ScopedShaderModule fragment(backend, readBinaryFile((directory / "hud.frag.spv").u8string()));
     auto desc = FullscreenTriangle::target(layout, output);
@@ -53,6 +78,54 @@ DisplayPipelines::DisplayPipelines(rhi::IRhi& backend, const std::filesystem::pa
 }
 
 DisplayPipelines::~DisplayPipelines() { release(); }
+
+void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptorSet scene,
+                                   const RenderSettings& settings, Grade options) const {
+    const auto& outline = settings.outline;
+    const auto& grade = settings.grade;
+    const auto& bloom = settings.bloom;
+    const bool outlineOnly = settings.diagnosticView == 2;
+    const PostProcessPushConstants values{
+        outlineOnly ? 1.F : (settings.innerOutlineEnabled ? outline.strength : 0.F),
+        outline.depthThreshold,
+        outline.normalThreshold,
+        static_cast<float>(settings.diagnosticView),
+        grade.exposureEv,
+        (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U),
+        bloom.enabled && options.bloom != Bloom::Disabled ? bloom.strength : 0.F,
+        packHalf2(grade.sourceJitterPixels[0], grade.sourceJitterPixels[1]),
+        {outline.color[0], outline.color[1], outline.color[2], grade.vignetteStrength},
+        {grade.saturation, grade.contrast, bloom.threshold, options.displayMask},
+        {grade.tint[0], grade.tint[1], grade.tint[2], grade.vignetteInner},
+        {static_cast<float>(settings.antiAliasing), settings.cameraNear, settings.cameraFar},
+        packHalf2(grade.lensDispersion[0], grade.lensDispersion[1]),
+        {grade.lut.asset.empty() ? 0.F : static_cast<float>(options.lutDimension), grade.lut.exposureMultiplier,
+         static_cast<float>(options.lutDomain), options.encodeSrgb ? 1.F : 0.F},
+        {packHalf2(grade.lift[0], grade.gamma[0]), packHalf2(grade.lift[1], grade.gamma[1]),
+         packHalf2(grade.lift[2], grade.gamma[2])},
+        grade.vignetteOuter,
+    };
+    commands.bindPipeline(grade_);
+    commands.bindDescriptorSet(postLayout_, scene);
+    commands.pushConstants(postLayout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, &values, sizeof(values));
+    commands.draw(3);
+}
+
+void DisplayPipelines::recordNoise(rhi::ICommandRecorder& commands, float opacity, float seconds,
+                                   VkExtent2D extent) const {
+    const std::array<float, 4> values{opacity, seconds, static_cast<float>(extent.width),
+                                      static_cast<float>(extent.height)};
+    commands.bindPipeline(noise_);
+    commands.pushConstants(postLayout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, values.data(), sizeof(values));
+    commands.draw(3);
+}
+
+void DisplayPipelines::recordHud(rhi::ICommandRecorder& commands, VkBuffer vertices, VkDeviceSize offset,
+                                 std::uint32_t count) const {
+    commands.bindPipeline(hud_);
+    commands.bindVertexBuffer(vertices, offset);
+    commands.draw(count);
+}
 
 void DisplayPipelines::release() noexcept {
     if (noise_) backend_.destroyPipeline(noise_);

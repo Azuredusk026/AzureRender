@@ -135,9 +135,7 @@ void SceneRadianceSelection::recordDepthCopy(rhi::ICommandRecorder& commands, co
     VkClearValue clear{};
     clear.depthStencil = {1, 0};
     description.clearValues = {clear};
-    commands.beginRenderPass(description);
-    commands.setViewport(float(extent_.width), float(extent_.height));
-    commands.setScissor(extent_);
+    commands.beginFullExtentPass(description);
     commands.bindPipeline(recording.copy);
     commands.bindDescriptorSet(recording.layout, recording.set);
     commands.draw(3);

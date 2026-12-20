@@ -20,7 +20,7 @@ int main(int argc,char** argv)try{
     model["materials"][0]["extras"]["azureRenderMaterial"]["environmentLighting"]={{"schemaVersion",1},{"diffuse","global-environment"},{"reflection","global-environment"},{"globalIntensity",.5}};
     std::ofstream(output/"lighting.gltf")<<model.dump();
     RenderContext base;base.rhi=host.backend.get();base.allocator=&host.allocator;base.device=host.device;
-    base.physicalDevice=host.physical;base.graphicsQueue=host.queue;base.commandPool=host.pool;base.graphicsQueueFamily=host.family;
+    base.physicalDevice=host.physical;base.graphicsQueueFamily=host.family;
     base.descriptorLimits=host.properties.limits;base.shadowMapSize=32;base.shaderDirectory=argv[1];base.cullingEnabled=false;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=base.shadowFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.rampAtlasPath=(root/"assets_public/toon_ramp_atlas.ppm").string();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 场景与宿主显示边界
+
+- [场景上下文](src/render/RenderContext.hpp)移除九个无消费方的字段，主帧显示和颜色复制统一走命令录制器。
+- [调色管线](src/app/DisplayPipelines.cpp)复用 Imath 转换半精度参数，修正靠近指数进位点的亮度和位移错误。
+- [录制回归](tests/DisplayPipelinesTests.cpp)覆盖两种显示模式、临界数值、颜色复制与故障释放。
+
 ## 2026-12-20 透明层与参考物体阴影
 
 - [参考阴影](shaders/shadow.vert)的光栅数组改为从相机块末尾读取，修正与平面反射的 80 字节重叠。

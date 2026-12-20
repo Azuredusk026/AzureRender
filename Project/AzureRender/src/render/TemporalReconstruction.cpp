@@ -161,7 +161,7 @@ std::optional<RenderGraph::ResourceId> TemporalReconstruction::schedule(RenderGr
     std::array<RenderGraph::ResourceId,7> resources{};for(unsigned i=0;i<(hasDisplayMask()?7U:5U);++i)resources[i]=import(i);
     const auto draw=[this](rhi::ICommandRecorder& commands,unsigned pipeline,VkFramebuffer framebuffer,VkDescriptorSet set){
         rhi::RenderPassBeginDesc begin;begin.renderPass=pipeline?resolvePass_:copyPass_;begin.framebuffer=framebuffer;begin.extent=extent_;
-        commands.beginRenderPass(begin);commands.setViewport(float(extent_.width),float(extent_.height));commands.setScissor(extent_);
+        commands.beginFullExtentPass(begin);
         commands.bindPipeline(pipelines_[pipeline]);commands.bindDescriptorSet(layouts_[pipeline],set);commands.draw(3);commands.endRenderPass();
     };
     const auto copy=graph.addCommandPass(name+"-temporal-copy",[this,pending,draw](rhi::ICommandRecorder& commands){draw(commands,0,copyFramebuffer_,copySets_.at(pending.source));});

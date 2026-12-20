@@ -101,7 +101,8 @@ void MotionVectorPass::recordToFramebuffer(rhi::ICommandRecorder& commands,std::
     for(auto image:{target_.image().image,target_.surfaceDepthImage().image})commands.imageBarrier({image,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,1,
         VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_ACCESS_MEMORY_READ_BIT|VK_ACCESS_MEMORY_WRITE_BIT,VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT});
     rhi::RenderPassBeginDesc pass;pass.renderPass=target_.renderPass();pass.framebuffer=framebuffer;pass.extent=extent;pass.clearValues.resize(3);
-    pass.clearValues[1].color.float32[0]=1;commands.beginRenderPass(pass);commands.setViewport(float(extent.width),float(extent.height));commands.setScissor(extent);
+    pass.clearValues[1].color.float32[0] = 1;
+    commands.beginFullExtentPass(pass);
     VkPipeline boundPipeline=VK_NULL_HANDLE;
     VkDescriptorSet boundSet=VK_NULL_HANDLE;
     for(const auto& draw:draws){

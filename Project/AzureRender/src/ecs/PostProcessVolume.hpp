@@ -6,7 +6,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 
 namespace azurerender::ecs {
 
@@ -29,34 +28,6 @@ struct PostProcessVolumeComponent {
     float vignetteInner = 0.45F;
     float vignetteOuter = 1.15F;
 };
-
-inline std::uint16_t floatToHalfBits(float value) noexcept {
-    std::uint32_t bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    const std::uint32_t sign = (bits >> 16U) & 0x8000U;
-    std::int32_t exp = static_cast<std::int32_t>((bits >> 23U) & 0xFFU) - 127 + 15;
-    std::uint32_t mant = bits & 0x007FFFFFU;
-    if (exp <= 0) {
-        if (exp < -10) return static_cast<std::uint16_t>(sign);
-        mant = (mant | 0x00800000U) >> static_cast<std::uint32_t>(1 - exp);
-        return static_cast<std::uint16_t>(sign | ((mant + 0x00001000U) >> 13U));
-    }
-    if (exp >= 31) {
-        return static_cast<std::uint16_t>(sign | 0x7C00U);
-    }
-    return static_cast<std::uint16_t>(sign | (static_cast<std::uint32_t>(exp) << 10U) | ((mant + 0x00001000U) >> 13U));
-}
-
-inline std::uint32_t packHalf2x16(float low, float high) noexcept {
-    return static_cast<std::uint32_t>(floatToHalfBits(low))
-        | (static_cast<std::uint32_t>(floatToHalfBits(high)) << 16U);
-}
-
-inline std::uint32_t floatBitsToUint(float value) noexcept {
-    std::uint32_t bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits;
-}
 
 inline bool applyActivePostProcessVolume(const World& world, RenderSettings& settings) noexcept {
     const auto* volumes = world.findComponentArray<PostProcessVolumeComponent>();

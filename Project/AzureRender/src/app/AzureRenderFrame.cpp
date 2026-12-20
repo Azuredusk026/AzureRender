@@ -8,7 +8,6 @@
 #include "app/RenderGraphReport.hpp"
 #include "render/graph/RenderGraphSnapshot.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
-#include "ecs/PostProcessVolume.hpp"
 #include "render/CameraProjection.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "platform/GlfwFrontend.hpp"
@@ -441,7 +440,7 @@ void AzureRenderApp::recordCommandBuffer(
     VkCommandBuffer commandBuffer,
     const std::uint32_t imageIndex,
     const VkBuffer screenshotBuffer,
-    [[maybe_unused]] const azurerender::SceneFrameData& frame) {
+    const azurerender::SceneFrameData& frame) {
     const auto recordingStart = std::chrono::steady_clock::now();
     GroundGridUniform grid{};
     applicationFrontend_->configureGrid(grid);
@@ -466,7 +465,6 @@ void AzureRenderApp::recordCommandBuffer(
         sceneContext.timestampQueryPool =
             timestampQueryPools_[gpu_.sync().slot()];
     }
-    sceneContext.timestampQueryCount = kTimestampQueryCount;
     sceneContext.gpuTimingEnabled = runOptions_.gpuTimingEnabled;
     // Submission counters ride along with GPU timing so a performance baseline
     // run also reports CPU-side submission cost without a separate flag.
@@ -592,78 +590,19 @@ void AzureRenderApp::recordCommandBuffer(
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
     const auto scenePassCount = graph.passes().size();
-    const bool showcaseDisplay=qa_.showcase;
-    const bool encodeSrgb=gpu_.output().format!=VK_FORMAT_B8G8R8A8_SRGB && gpu_.output().format!=VK_FORMAT_R8G8B8A8_SRGB;
-    const auto drawGrade=[&] {
-        vkCmdBindPipeline(
-            commandBuffer,
-            VK_PIPELINE_BIND_POINT_GRAPHICS,
-            displayPipelines_->grade());
-        vkCmdBindDescriptorSets(
-            commandBuffer,
-            VK_PIPELINE_BIND_POINT_GRAPHICS,
-            displayPipelines_->postLayout(),
-            0,
-            1,
-            &postProcessDescriptorSets_[imageIndex],
-            0,
-            nullptr);
-        const azurerender::PostProcessPushConstants postProcessConstants{
-            effectiveRenderSettings_.diagnosticView == 2
-                ? 1.0F
-                : (effectiveRenderSettings_.innerOutlineEnabled
-                    ? effectiveRenderSettings_.outline.strength : 0.0F),
-            effectiveRenderSettings_.outline.depthThreshold,
-            effectiveRenderSettings_.outline.normalThreshold,
-            static_cast<float>(effectiveRenderSettings_.diagnosticView),
-            effectiveRenderSettings_.grade.exposureEv,
-            (effectiveRenderSettings_.grade.toneMappingEnabled ? 1U : 0U) |
-                (qa_.effect.name == "bloom" && qa_.state == "isolation" ? 2U : 0U),
-            effectiveRenderSettings_.bloom.enabled
-                && !(qa_.effect.name == "bloom" && !qa_.effectEnabled())
-                ? effectiveRenderSettings_.bloom.strength : 0.0F,
-            azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.sourceJitterPixels[0],
-                                          effectiveRenderSettings_.grade.sourceJitterPixels[1]),
-            {
-                effectiveRenderSettings_.outline.color[0],
-                effectiveRenderSettings_.outline.color[1],
-                effectiveRenderSettings_.outline.color[2],
-                effectiveRenderSettings_.grade.vignetteStrength,
-            },
-            {
-                effectiveRenderSettings_.grade.saturation,
-                effectiveRenderSettings_.grade.contrast,
-                effectiveRenderSettings_.bloom.threshold,
-                showcaseDisplay ? 0.0F : displayMaskSelector,
-            },
-            {
-                effectiveRenderSettings_.grade.tint[0],
-                effectiveRenderSettings_.grade.tint[1],
-                effectiveRenderSettings_.grade.tint[2],
-                effectiveRenderSettings_.grade.vignetteInner,
-            },
-            {static_cast<float>(effectiveRenderSettings_.antiAliasing),effectiveRenderSettings_.cameraNear,
-             effectiveRenderSettings_.cameraFar},
-            azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lensDispersion[0],
-                                           effectiveRenderSettings_.grade.lensDispersion[1]),
-            {effectiveRenderSettings_.grade.lut.asset.empty()?0.0F:static_cast<float>(colorGradingLut_->dimension()),
-             effectiveRenderSettings_.grade.lut.exposureMultiplier,static_cast<float>(colorGradingLut_->inputDomain()),
-             encodeSrgb ? 1.0F : 0.0F},
-            {
-                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[0], effectiveRenderSettings_.grade.gamma[0]),
-                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[1], effectiveRenderSettings_.grade.gamma[1]),
-                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[2], effectiveRenderSettings_.grade.gamma[2]),
-                azurerender::ecs::floatBitsToUint(effectiveRenderSettings_.grade.vignetteOuter),
-            },
-        };
-        vkCmdPushConstants(
-            commandBuffer,
-            displayPipelines_->postLayout(),
-            VK_SHADER_STAGE_FRAGMENT_BIT,
-            0,
-            sizeof(postProcessConstants),
-            &postProcessConstants);
-        vkCmdDraw(commandBuffer, 3, 1, 0, 0);
+    const bool showcaseDisplay = qa_.showcase;
+    const auto format = gpu_.output().format;
+    const bool encodeSrgb = format != VK_FORMAT_B8G8R8A8_SRGB && format != VK_FORMAT_R8G8B8A8_SRGB;
+    using Display = azurerender::DisplayPipelines;
+    const auto drawGrade = [&] {
+        Display::Grade grade{colorGradingLut_->dimension(), colorGradingLut_->inputDomain(),
+                             showcaseDisplay ? 0.F : displayMaskSelector, encodeSrgb};
+        if (qa_.effect.name == "bloom") {
+            if (qa_.state == "isolation") grade.bloom = Display::Bloom::Isolated;
+            else if (!qa_.effectEnabled()) grade.bloom = Display::Bloom::Disabled;
+        }
+        displayPipelines_->recordGrade(commandRecorder, postProcessDescriptorSets_[imageIndex],
+                                       effectiveRenderSettings_, grade);
     };
     const auto gradeInputs=[&](auto pass) {
         graph.use(pass,resources.color,azurerender::RenderGraphUsage::Sampled,false);
@@ -682,30 +621,18 @@ void AzureRenderApp::recordCommandBuffer(
     if (spatial) {
         linearDisplay=importAttachment("linear-display",spatial->inputImage().image,VK_IMAGE_ASPECT_COLOR_BIT);
         const auto gradePass=graph.addPass("post-process-grade", [&] {
-            VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-            pass.renderPass=spatial->inputPass();
-            pass.framebuffer=spatial->inputFramebuffer();
-            pass.renderArea.extent=sceneRenderExtent_;
-            vkCmdBeginRenderPass(commandBuffer,&pass,VK_SUBPASS_CONTENTS_INLINE);
-            VkViewport viewport{0,0,float(sceneRenderExtent_.width),float(sceneRenderExtent_.height),0,1};
-            VkRect2D scissor{{0,0},sceneRenderExtent_};
-            vkCmdSetViewport(commandBuffer,0,1,&viewport);
-            vkCmdSetScissor(commandBuffer,0,1,&scissor);
+            commandRecorder.beginFullExtentPass({spatial->inputPass(), spatial->inputFramebuffer(),
+                                                 sceneRenderExtent_, {}});
             drawGrade();
-            vkCmdEndRenderPass(commandBuffer);
+            commandRecorder.endRenderPass();
         });
         gradeInputs(gradePass);
         graph.attachment(gradePass,*linearDisplay,azurerender::RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         *linearDisplay=spatial->prepareDisplay(graph,*linearDisplay,displayMode,effectiveRenderSettings_.diagnosticView!=0,upscaleTrace);
     }
     const auto beginDisplayPass = [&] {
-        VkRenderPassBeginInfo finalPass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-        finalPass.renderPass = postProcessRenderPass_;
-        finalPass.framebuffer = postProcessFramebuffers_[imageIndex];
-        finalPass.renderArea.extent = renderExtent_;
-        vkCmdBeginRenderPass(commandBuffer, &finalPass, VK_SUBPASS_CONTENTS_INLINE);
-        commandRecorder.setViewport(static_cast<float>(renderExtent_.width), static_cast<float>(renderExtent_.height));
-        commandRecorder.setScissor(renderExtent_);
+        commandRecorder.beginFullExtentPass({postProcessRenderPass_, postProcessFramebuffers_[imageIndex],
+                                             renderExtent_, {}});
     };
     const auto drawDisplay = [&] {
         if (spatial) {
@@ -752,6 +679,14 @@ void AzureRenderApp::recordCommandBuffer(
     const auto displayImage = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : gpu_.output().images[imageIndex];
     if (editorUiEnabled_ && (effects.chromatic || effects.move || heldColor))
         displayTarget = importAttachment("viewport-display-color", displayImage, VK_IMAGE_ASPECT_COLOR_BIT);
+    const auto copyDisplay = [&](const char* name, VkImage destination, azurerender::RenderGraph::ResourceId target) {
+        const auto copy = graph.addCommandPass(name,
+            [displayImage, destination, extent = renderExtent_](azurerender::rhi::ICommandRecorder& commands) {
+                commands.copyColorImage(displayImage, destination, extent);
+            });
+        graph.use(copy, displayTarget, azurerender::RenderGraphUsage::TransferSrc, false);
+        graph.use(copy, target, azurerender::RenderGraphUsage::TransferDst, true);
+    };
     std::optional<azurerender::RenderGraph::ResourceId> chromaticInput;
     std::optional<azurerender::RenderGraph::ResourceId> movementInput;
     const float width = static_cast<float>(renderExtent_.width);
@@ -764,11 +699,10 @@ void AzureRenderApp::recordCommandBuffer(
     };
     if (effects.chromatic || effects.move) {
         if (!assets) throw std::logic_error("Opening effects require the active room asset database");
-        const auto source = displayImage;
         const auto prepareColor = graph.addPass("post-process-display-color", [&] {
             beginDisplayPass();
             drawDisplay();
-            vkCmdEndRenderPass(commandBuffer);
+            commandRecorder.endRenderPass();
         });
         displayInputs(prepareColor);
         graph.attachment(prepareColor, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
@@ -785,15 +719,7 @@ void AzureRenderApp::recordCommandBuffer(
             }
             const auto destination = gpu->inputImage(sceneContext.currentFrame);
             const auto input = importAttachment(imageName, destination, VK_IMAGE_ASPECT_COLOR_BIT);
-            const auto copyColor = graph.addPass(copyName, [&, source, destination] {
-                VkImageCopy copy{};
-                copy.srcSubresource = copy.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-                copy.extent = {renderExtent_.width, renderExtent_.height, 1};
-                vkCmdCopyImage(commandBuffer, source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                    destination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
-            });
-            graph.use(copyColor, displayTarget, azurerender::RenderGraphUsage::TransferSrc, false);
-            graph.use(copyColor, input, azurerender::RenderGraphUsage::TransferDst, true);
+            copyDisplay(copyName, destination, input);
             const auto reuseTarget = graph.addPass(targetName);
             graph.use(reuseTarget, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, true);
             return input;
@@ -810,7 +736,7 @@ void AzureRenderApp::recordCommandBuffer(
                 const auto tint = graph.addPass("post-process-chromatic", [&] {
                     beginDisplayPass();
                     drawChromatic();
-                    vkCmdEndRenderPass(commandBuffer);
+                    commandRecorder.endRenderPass();
                 });
                 graph.use(tint, *chromaticInput, azurerender::RenderGraphUsage::Sampled, false);
                 graph.attachment(tint, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
@@ -836,78 +762,62 @@ void AzureRenderApp::recordCommandBuffer(
                 "movement-screen-source", "post-process-movement-source", "post-process-movement-target");
         }
     }
-    const auto composite=graph.addPass("post-process-hud",[&]{
-    beginDisplayPass();
-    if (replayHold) {
-        heldScreen_->record(commandRecorder, 0, {});
-        if (upscaleTrace) upscaleTrace->replay=true;
-        vkCmdEndRenderPass(commandBuffer);
-        return;
-    }
-    if (movementInput) {
-        screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, effects.move->ratio,
-            effects.move->speed, effects.move->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
-    } else if (chromaticInput) {
-        drawChromatic();
-    } else {
-        drawDisplay();
-    }
-    if (glitchInput) {
-        std::array<float, 12> values{seconds,
-                                     effects.glitch->ratio,
-                                     effects.glitch->length,
-                                     effects.glitch->dotScale,
-                                     effects.glitch->speed,
-                                     effects.glitch->unstable};
-        if (glitchVendorId_ == 0x8086) {
-            const float step = std::floor(seconds * effects.glitch->speed);
-            values[6] = step * 12.9898F + step * 78.233002F;
-            values[7] = 1.F;
+    const auto composite = graph.addPass("post-process-hud", [&] {
+        beginDisplayPass();
+        if (replayHold) {
+            heldScreen_->record(commandRecorder, 0, {});
+            if (upscaleTrace) upscaleTrace->replay=true;
+            commandRecorder.endRenderPass();
+            return;
         }
-        const std::array<std::uint32_t,4> sampling{renderExtent_.width,renderExtent_.height,0,
-            glitchVendorId_ == 0x10DE ? 1u : 0u};
-        std::memcpy(values.data()+8,sampling.data(),sizeof(sampling));
-        screenGlitch_->record(commandRecorder,sceneContext.currentFrame,values);
-    }
-    if (opaqueColor) {
-        const azurerender::ScreenBlackoutParameters values{
-            effects.blackout->ratio,    effects.blackout->blind,       effects.blackout->unstable,
-            effects.blackout->length,   effects.blackout->dotScale,    effects.blackout->speed,
-            effects.blackout->blindTop, effects.blackout->blindBottom,
-        };
-        screenBlackout_->record(commandRecorder, sceneContext.currentFrame, renderExtent_,
-                                static_cast<float>(frame.timeSeconds), values);
-    }
-    if (effects.noiseOpacity > 0) {
-        const std::array<float, 4> noise{effects.noiseOpacity, seconds, static_cast<float>(renderExtent_.width),
-                                         static_cast<float>(renderExtent_.height)};
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, displayPipelines_->noise());
-        vkCmdPushConstants(commandBuffer, displayPipelines_->postLayout(), VK_SHADER_STAGE_FRAGMENT_BIT,
-            0, sizeof(noise), noise.data());
-        vkCmdDraw(commandBuffer, 3, 1, 0, 0);
-    }
-    if (!captureHold && (hudEnabled_ || runOptions_.technicalSequence) &&
-        hudVertexCounts_[gpu_.sync().slot()] > 0) {
-        vkCmdBindPipeline(
-            commandBuffer,
-            VK_PIPELINE_BIND_POINT_GRAPHICS,
-            displayPipelines_->hud());
-        const VkBuffer hudBuffer = uploadRing_.buffer();
-        vkCmdBindVertexBuffers(
-            commandBuffer,
-            0,
-            1,
-            &hudBuffer,
-            &hudVertexOffsets_[gpu_.sync().slot()]);
-        vkCmdDraw(
-            commandBuffer,
-            hudVertexCounts_[gpu_.sync().slot()],
-            1,
-            0,
-            0);
-    }
-    if(!captureHold && gameUiRenderer_ && gameUi_){const auto before=gameUiRenderer_->drawCalls();gameUiRenderer_->record(commandRecorder);uiDrawCalls_+=gameUiRenderer_->drawCalls()-before;}
-    vkCmdEndRenderPass(commandBuffer);
+        if (movementInput) {
+            screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, effects.move->ratio,
+                effects.move->speed, effects.move->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
+        } else if (chromaticInput) {
+            drawChromatic();
+        } else {
+            drawDisplay();
+        }
+        if (glitchInput) {
+            std::array<float, 12> values{seconds,
+                                         effects.glitch->ratio,
+                                         effects.glitch->length,
+                                         effects.glitch->dotScale,
+                                         effects.glitch->speed,
+                                         effects.glitch->unstable};
+            if (glitchVendorId_ == 0x8086) {
+                const float step = std::floor(seconds * effects.glitch->speed);
+                values[6] = step * 12.9898F + step * 78.233002F;
+                values[7] = 1.F;
+            }
+            const std::array<std::uint32_t,4> sampling{renderExtent_.width,renderExtent_.height,0,
+                glitchVendorId_ == 0x10DE ? 1u : 0u};
+            std::memcpy(values.data()+8,sampling.data(),sizeof(sampling));
+            screenGlitch_->record(commandRecorder,sceneContext.currentFrame,values);
+        }
+        if (opaqueColor) {
+            const azurerender::ScreenBlackoutParameters values{
+                effects.blackout->ratio,    effects.blackout->blind,       effects.blackout->unstable,
+                effects.blackout->length,   effects.blackout->dotScale,    effects.blackout->speed,
+                effects.blackout->blindTop, effects.blackout->blindBottom,
+            };
+            screenBlackout_->record(commandRecorder, sceneContext.currentFrame, renderExtent_,
+                                    static_cast<float>(frame.timeSeconds), values);
+        }
+        if (effects.noiseOpacity > 0)
+            displayPipelines_->recordNoise(commandRecorder, effects.noiseOpacity, seconds, renderExtent_);
+        if (!captureHold) {
+            const auto slot = gpu_.sync().slot();
+            if ((hudEnabled_ || runOptions_.technicalSequence) && hudVertexCounts_[slot] > 0)
+                displayPipelines_->recordHud(commandRecorder, uploadRing_.buffer(), hudVertexOffsets_[slot],
+                                             hudVertexCounts_[slot]);
+            if (gameUiRenderer_ && gameUi_) {
+                const auto before = gameUiRenderer_->drawCalls();
+                gameUiRenderer_->record(commandRecorder);
+                uiDrawCalls_ += gameUiRenderer_->drawCalls() - before;
+            }
+        }
+        commandRecorder.endRenderPass();
     });
     const auto effectInput = movementInput ? movementInput : chromaticInput;
     if (replayHold) {
@@ -925,15 +835,7 @@ void AzureRenderApp::recordCommandBuffer(
     if (opaqueColor) graph.use(composite,*opaqueColor,azurerender::RenderGraphUsage::Sampled,false);
     if (glitchInput) graph.use(composite,glitchInput->resource,azurerender::RenderGraphUsage::Sampled,false);
     if (captureHold) {
-        const auto copy = graph.addPass("hold-scene-color", [&] {
-            VkImageCopy region{};
-            region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-            region.extent = {renderExtent_.width, renderExtent_.height, 1};
-            vkCmdCopyImage(commandBuffer, displayImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                heldScreen_->inputImage(0), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-        });
-        graph.use(copy, displayTarget, azurerender::RenderGraphUsage::TransferSrc, false);
-        graph.use(copy, *heldColor, azurerender::RenderGraphUsage::TransferDst, true);
+        copyDisplay("hold-scene-color", heldScreen_->inputImage(0), *heldColor);
         const auto ready = graph.addPass("held-scene-color-ready");
         graph.use(ready, *heldColor, azurerender::RenderGraphUsage::Sampled, false);
         screenFrameHold_.captured(holdView);
@@ -946,17 +848,10 @@ void AzureRenderApp::recordCommandBuffer(
         graph.use(editor, displayTarget, azurerender::RenderGraphUsage::Sampled, false);
     graph.write(editor, output);
     const auto capture = graph.addPass("capture", [&] {
-    if (runOptions_.gpuTimingEnabled) {
-        vkCmdWriteTimestamp(
-            commandBuffer,
-            VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-            timestampQueryPools_[gpu_.sync().slot()],
-            3);
-    }
-
-    if (screenshotBuffer != VK_NULL_HANDLE) {
-        commandRecorder.copyImageToBuffer(gpu_.output().images[imageIndex], screenshotBuffer, gpu_.output().extent);
-    }
+        if (runOptions_.gpuTimingEnabled)
+            commandRecorder.writeTimestamp(timestampQueryPools_[gpu_.sync().slot()], 3, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+        if (screenshotBuffer != VK_NULL_HANDLE)
+            commandRecorder.copyImageToBuffer(gpu_.output().images[imageIndex], screenshotBuffer, gpu_.output().extent);
     });
     if (screenshotBuffer != VK_NULL_HANDLE) {
         graph.use(capture, output, azurerender::RenderGraphUsage::TransferSrc, false);

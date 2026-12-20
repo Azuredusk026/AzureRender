@@ -606,11 +606,7 @@ void AzureRenderApp::buildRenderContext(
     const azurerender::scene::SceneDescription* frameScene,bool includeScene) {
     context.device = gpu_.info().device;
     context.physicalDevice = gpu_.info().physicalDevice;
-    context.graphicsQueue = gpu_.info().graphicsQueue;
     context.graphicsQueueFamily = gpu_.info().graphicsQueueFamily;
-    context.computeQueue = gpu_.info().computeQueue;
-    context.computeQueueFamily = gpu_.info().computeQueueFamily;
-    context.commandPool = frameExecution_.commandPool();
     context.allocator = &gpu_.allocator();
     context.rhi = rhi_.get();
     context.bindlessTextures =
@@ -644,10 +640,6 @@ void AzureRenderApp::buildRenderContext(
     context.displayMaskEnabled=!displayMaskImages_.empty();
     context.localReadEnabled=gpu_.info().localReadEnabled;
     bindSceneSamples(context, sceneMultisampling_);
-    context.postProcessRenderPass = postProcessRenderPass_;
-    context.postProcessPipelineLayout = displayPipelines_ ? displayPipelines_->postLayout() : VK_NULL_HANDLE;
-    context.postProcessDescriptorSetLayout = postProcessDescriptorSetLayout_;
-    context.screenAttachmentSampler = screenAttachmentSampler_;
     context.shadowFormat = shadowFormat_;
     context.shadowRenderPass = shadowRenderPass_;
     context.shadowImage = shadowImage_.image;
