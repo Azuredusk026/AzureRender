@@ -1,9 +1,11 @@
 #pragma once
 #include "render/RenderGraph.hpp"
 #include <array>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 namespace azurerender {
+struct SceneSampleAttachments;
 enum class SceneSecondaryResolve : std::uint32_t { Average, Minimum, MinimumDepthSample };
 // Attachment order: HDR color, depth, secondary color, optional display mask. Destination images and
 // views are borrowed. Retire GPU work before replacement; destinations outlive us.
@@ -17,7 +19,8 @@ public:
     static constexpr std::uint64_t kMaximumBytes=512ULL*1024*1024;
     SceneMultisampling(rhi::IRhi&,rhi::IGpuAllocator&,VkExtent2D,VkFormat depth,VkFormat secondary,
         SceneSecondaryResolve,std::uint32_t sourceSlots,std::vector<SceneMultisampleDestination>,const std::string& shaderDirectory,
-        bool packSnapshotReceivers=false,VkSampleCountFlagBits samples=kSamples);
+        bool packSnapshotReceivers=false,VkSampleCountFlagBits samples=kSamples,
+        std::shared_ptr<SceneSampleAttachments> reuse = {});
     VkSampleCountFlagBits samples() const noexcept{return samples_;}
     const std::shared_ptr<const rhi::RenderPassDesc>& sourceDescription() const noexcept{return sourceDescription_;}
     VkImageView depthAttachmentView(std::uint32_t slot) const {
@@ -31,7 +34,7 @@ public:
     VkFramebuffer framebuffer(std::uint32_t slot) const{return sources_.at(slot).framebuffer;}
     VkImage sourceImage(std::uint32_t slot,std::uint32_t attachment) const {
         if(attachment>=attachmentCount_)throw std::out_of_range("Multisample source attachment index");
-        return sources_.at(slot).images.at(attachment).image;
+        return sources_.at(slot).images.at(attachment);
     }
     // Borrowed source view; source slots share this owner's GPU retirement boundary.
     VkImageView sourceView(std::uint32_t slot,std::uint32_t attachment) const {
@@ -40,7 +43,17 @@ public:
     }
     std::uint64_t allocatedByteSize() const noexcept{return allocatedBytes_;}
     std::uint64_t byteSize() const noexcept{return bytes_;}
-    std::array<RenderGraph::ResourceId,3> importSources(RenderGraph&,std::uint32_t slot,const std::string&) const;
+    // The primary view can lend color and depth to an earlier fully resolved
+    // snapshot in the same frame slot. The receiver attachment remains private.
+    std::weak_ptr<SceneSampleAttachments> snapshotAttachments() const noexcept {
+        if (secondaryResolve_ != SceneSecondaryResolve::Average) return {};
+        return pair_;
+    }
+    bool reusesPrimaryAttachments() const noexcept { return reused_; }
+    std::uint64_t reusedByteSize() const noexcept;
+    std::array<RenderGraph::ResourceId, 3> importSources(
+        RenderGraph&, std::uint32_t slot, const std::string&,
+        std::optional<std::array<RenderGraph::ResourceId, 2>> primary = std::nullopt) const;
     bool hasDisplayMask() const noexcept{return attachmentCount_==4;}
     RenderGraph::ResourceId importDisplayMaskSource(RenderGraph&,std::uint32_t slot,const std::string&) const;
     // Caller supplies source attachment-write to fragment-read synchronization.
@@ -49,7 +62,15 @@ public:
         std::array<RenderGraph::ResourceId,3> sources,std::array<RenderGraph::ResourceId,3> outputs,const std::string&,
         std::optional<std::array<RenderGraph::ResourceId,2>> displayMask=std::nullopt) const;
 private:
-    struct Source {std::array<rhi::GpuImage,4> images{};std::array<VkImageView,4> views{};VkFramebuffer framebuffer{};VkImageView depthStencil{};};
+    struct Source {
+        std::array<VkImage, 4> images{};
+        std::array<rhi::GpuImage, 2> extras{};
+        std::array<VkImageView, 4> views{};
+        VkFramebuffer framebuffer{};
+        VkImageView depthStencil{};
+    };
+    std::shared_ptr<SceneSampleAttachments> pair_;
+    bool reused_ = false;
     VkSampleCountFlagBits samples_=kSamples;
     std::shared_ptr<const rhi::RenderPassDesc> sourceDescription_;
     std::uint32_t attachmentCount_=3;

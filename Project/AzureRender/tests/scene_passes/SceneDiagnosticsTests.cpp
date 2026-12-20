@@ -113,6 +113,7 @@ nlohmann::ordered_json parse(const std::string& fields) {
                                                "snapshotRasterizationSamples",
                                                "snapshotMultisampleBytes",
                                                "snapshotMultisampleAllocatedBytes",
+                                               "snapshotMultisampleReusedBytes",
                                                "outlineMaskSamples",
                                                "outlineProjectionBytes",
                                                "outlineProjectionMaterials",
@@ -274,6 +275,7 @@ void verifyManifest() {
         return parse(raw);
     };
     const auto live = render(nullptr);
+    require(live.at("snapshotMultisampleReusedBytes") == 0, "Unbound snapshot cannot report reused image bytes");
     require(live["cascadeSplitDistances"] == nlohmann::ordered_json::array({.625, 1.25, 0, 0}),
             "Preserve actual cascade distances and unused slots");
     require(live["objectShadowDepthBytes"] == 2097152U, "Preserve actual object atlas depth storage");

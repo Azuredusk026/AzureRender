@@ -260,6 +260,8 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
     r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});
     r.add({"render.multisampleStencil","Allow multisampled depth-stencil attachments",false,{},{},false,true,true});
+    r.add({"render.reuseMsaaAttachments", "Reuse primary color and depth for a preceding opaque snapshot",
+           false, {}, {}, false, true, true});
     r.add({"render.msaaEdgeFilter", "Apply the display edge filter after multisample resolve",
            false, {}, {}, false, true, false});
     r.add({"render.bloomPyramidLevels", "HDR bloom levels, zero selects the local filter",

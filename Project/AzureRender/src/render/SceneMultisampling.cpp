@@ -3,9 +3,37 @@
 #include <algorithm>
 #include <stdexcept>
 namespace azurerender {
+// One HDR/depth pair per in-flight slot. Views, framebuffers and extra
+// attachments belong to the individual passes. Neither pass borrows the
+// lifetime of the other pass's views.
+struct SceneSampleAttachments final {
+    SceneSampleAttachments(rhi::IRhi& rhi, rhi::IGpuAllocator& allocator,
+                           VkExtent2D extent, VkFormat depth, VkSampleCountFlagBits samples,
+                           std::uint32_t slots)
+        : device(&rhi), memory(allocator), size(extent), format(depth), count(samples), frames(slots) {}
+    SceneSampleAttachments(const SceneSampleAttachments&) = delete;
+    SceneSampleAttachments& operator=(const SceneSampleAttachments&) = delete;
+    ~SceneSampleAttachments() {
+        for (auto& frame : frames)
+            for (auto& texture : frame)
+                if (texture.image) memory.destroyImage(texture);
+    }
+    const rhi::IRhi* device;
+    rhi::IGpuAllocator& memory;
+    VkExtent2D size;
+    VkFormat format;
+    VkSampleCountFlagBits count;
+    std::vector<std::array<rhi::GpuImage, 2>> frames;
+    std::uint64_t allocated = 0;
+};
+
+std::uint64_t SceneMultisampling::reusedByteSize() const noexcept {
+    return reused_ ? pair_->allocated : 0;
+}
+
 SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& allocator,VkExtent2D extent,VkFormat depth,VkFormat secondary,
     SceneSecondaryResolve policy,std::uint32_t slots,std::vector<SceneMultisampleDestination> destinations,const std::string& shaders,
-    bool packSnapshotReceivers,VkSampleCountFlagBits samples)
+    bool packSnapshotReceivers, VkSampleCountFlagBits samples, std::shared_ptr<SceneSampleAttachments> reuse)
     :samples_(samples),rhi_(rhi),allocator_(allocator),extent_(extent),secondaryResolve_(policy),packSnapshotReceivers_(packSnapshotReceivers),destinations_(std::move(destinations)){
     const std::array<VkFormat,4> formats{VK_FORMAT_R16G16B16A16_SFLOAT,depth,secondary,VK_FORMAT_R8_UNORM};
     if(!destinations_.empty()&&(destinations_[0].images[3]||destinations_[0].views[3]))attachmentCount_=4;
@@ -37,6 +65,19 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
         if(!(rhi_.imageSampleCounts(formats[i],usage)&samples_)||!rhi_.supportsSampledImage(formats[i],false))
             throw std::runtime_error("Scene format lacks requested multisample attachment and sampled-image support");}
     bytes_=pixels*bytesPerPixel;
+    if (reuse) {
+        if (!packSnapshotReceivers_ || reuse->device != &rhi_ || &reuse->memory != &allocator_ ||
+            reuse->size.width != extent.width || reuse->size.height != extent.height ||
+            reuse->format != depth || reuse->count != samples_ || reuse->frames.size() != slots)
+            throw std::invalid_argument("Snapshot reuse requires matching device, format, extent, samples and slots");
+        for (const auto& target : destinations_)
+            for (const auto& frame : reuse->frames)
+                for (const auto& texture : frame)
+                    if (std::find(target.images.begin(), target.images.end(), texture.image) != target.images.end())
+                        throw std::invalid_argument("Snapshot destination overlaps the shared sample images");
+        reused_ = true;
+        pair_ = std::move(reuse);
+    }
     try{
         rhi::RenderPassDesc pass;pass.depthAttachment=1;pass.externalReadDependency=true;
         for(unsigned i=0;i<attachmentCount_;++i)pass.attachments.push_back({formats[i],VK_IMAGE_LAYOUT_UNDEFINED,
@@ -49,15 +90,33 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
         for(auto& attachment:pass.attachments)attachment.samples=VK_SAMPLE_COUNT_1_BIT;
         resolvePass_=rhi_.createRenderPass(pass);
         const auto priorBytes=allocator_.statistics().liveImageBytes;
+        if (!pair_) pair_ = std::make_shared<SceneSampleAttachments>(rhi_, allocator_, extent, depth, samples_, slots);
         sources_.resize(slots);
-        for(auto& source:sources_){
-            for(unsigned i=0;i<attachmentCount_;++i){VkImageCreateInfo image{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};image.imageType=VK_IMAGE_TYPE_2D;
-                image.extent={extent.width,extent.height,1};image.format=formats[i];image.mipLevels=image.arrayLayers=1;image.samples=samples_;
-                image.tiling=VK_IMAGE_TILING_OPTIMAL;image.usage=VK_IMAGE_USAGE_SAMPLED_BIT|(i==1?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
-                source.images[i]=allocator_.createImage(image,false);source.views[i]=rhi_.createImageView(source.images[i].image,formats[i],i==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT,1);}
+        for (unsigned slot = 0; slot < slots; ++slot) {
+            auto& source = sources_[slot];
+            const auto beforePair = allocator_.statistics().liveImageBytes;
+            for (unsigned i = 0; i < attachmentCount_; ++i) {
+                auto& storage = i < 2 ? pair_->frames[slot][i] : source.extras[i - 2];
+                if (i >= 2 || !reused_) {
+                    VkImageCreateInfo image{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+                    image.imageType = VK_IMAGE_TYPE_2D;
+                    image.extent = {extent.width, extent.height, 1};
+                    image.format = formats[i];
+                    image.mipLevels = image.arrayLayers = 1;
+                    image.samples = samples_;
+                    image.tiling = VK_IMAGE_TILING_OPTIMAL;
+                    image.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                        (i == 1 ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
+                    storage = allocator_.createImage(image, false);
+                    if (i == 1) pair_->allocated += allocator_.statistics().liveImageBytes - beforePair;
+                }
+                source.images[i] = storage.image;
+                source.views[i] = rhi_.createImageView(storage.image, formats[i],
+                    i == 1 ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            }
             auto attachments=source.views;
             if(stencil){
-                source.depthStencil=rhi_.createImageView(source.images[1].image,depth,
+                source.depthStencil=rhi_.createImageView(source.images[1],depth,
                     VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT,1);
                 attachments[1]=source.depthStencil;
             }
@@ -101,14 +160,40 @@ void SceneMultisampling::reset() noexcept{
     for(auto framebuffer:outputs_)if(framebuffer)rhi_.destroyFramebuffer(framebuffer);
     for(auto& source:sources_){if(source.framebuffer)rhi_.destroyFramebuffer(source.framebuffer);for(auto view:source.views)if(view)rhi_.destroyImageView(view);
         if(source.depthStencil)rhi_.destroyImageView(source.depthStencil);
-        for(auto& image:source.images)if(image.image)allocator_.destroyImage(image);}
+        for (auto& image : source.extras) if (image.image) allocator_.destroyImage(image);
+    }
+    pair_.reset();
     if(resolvePass_)rhi_.destroyRenderPass(resolvePass_);if(sourcePass_)rhi_.destroyRenderPass(sourcePass_);
 }
-std::array<RenderGraph::ResourceId,3> SceneMultisampling::importSources(RenderGraph& graph,std::uint32_t slot,const std::string& name) const{
-    const auto& source=sources_.at(slot);std::array<RenderGraph::ResourceId,3> result{};
-    for(unsigned i=0;i<3;++i){rhi::ImageBarrierDesc initial;initial.image=source.images[i].image;initial.aspectMask=i==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
-        if(i==1&&source.depthStencil)initial.aspectMask|=VK_IMAGE_ASPECT_STENCIL_BIT;
-        result[i]=graph.importImage(name+"-"+std::to_string(i),initial,source.views[i]);}return result;
+std::array<RenderGraph::ResourceId, 3> SceneMultisampling::importSources(
+    RenderGraph& graph, std::uint32_t slot, const std::string& name,
+    std::optional<std::array<RenderGraph::ResourceId, 2>> primary) const {
+    const auto& source = sources_.at(slot);
+    std::array<RenderGraph::ResourceId, 3> result{};
+    if (reused_ != primary.has_value())
+        throw std::invalid_argument("Snapshot reuse must preserve the primary graph resources");
+    for (unsigned i = 0; i < 3; ++i) {
+        rhi::ImageBarrierDesc initial;
+        initial.image = source.images[i];
+        initial.aspectMask = i == 1 ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+        if (i == 1 && source.depthStencil) initial.aspectMask |= VK_IMAGE_ASPECT_STENCIL_BIT;
+        if (primary && i < 2) {
+            // Use the same graph ids for the snapshot write, resolve read,
+            // and the next full clear. Do not import the same VkImage twice.
+            const auto id = (*primary)[i];
+            if (id >= graph.resources().size() || graph.resources()[id].initial.image != initial.image ||
+                graph.resources()[id].initial.aspectMask != initial.aspectMask)
+                throw std::invalid_argument("Mismatched primary attachment or frame slot");
+            for (const auto& pass : graph.passes()) {
+                if (std::find(pass.writes.begin(), pass.writes.end(), id) != pass.writes.end())
+                    throw std::logic_error("A shared snapshot must precede the primary attachment producer");
+            }
+            result[i] = id;
+        } else {
+            result[i] = graph.importImage(name + "-" + std::to_string(i), initial, source.views[i]);
+        }
+    }
+    return result;
 }
 void SceneMultisampling::recordResolveDraw(rhi::ICommandRecorder& commands,std::uint32_t slot) const{
     commands.setViewport(float(extent_.width),float(extent_.height));commands.setScissor(extent_);commands.bindPipeline(pipeline_);
@@ -130,7 +215,7 @@ void SceneMultisampling::schedule(RenderGraph& graph,std::uint32_t slot,std::uin
     const std::array<RenderGraph::ResourceId,6> ids{inputs[0],inputs[1],inputs[2],outputs[0],outputs[1],outputs[2]};
     for(unsigned i=0;i<6;++i){if(ids[i]>=graph.resources().size())throw std::invalid_argument("Invalid multisample graph resource");
         for(unsigned j=0;j<i;++j)if(ids[i]==ids[j])throw std::invalid_argument("Aliased multisample graph resources");
-        const auto expected=i<3?source.images[i].image:target.images[i-3];
+        const auto expected=i<3?source.images[i]:target.images[i-3];
         VkImageAspectFlags aspect=i%3==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
         if(i%3==1&&source.depthStencil)aspect|=VK_IMAGE_ASPECT_STENCIL_BIT;
         if(graph.resources()[ids[i]].initial.image!=expected||graph.resources()[ids[i]].initial.aspectMask!=aspect)
@@ -143,7 +228,7 @@ void SceneMultisampling::schedule(RenderGraph& graph,std::uint32_t slot,std::uin
         if(sourceId==targetId||sourceId>=graph.resources().size()||targetId>=graph.resources().size()
             ||std::find(ids.begin(),ids.end(),sourceId)!=ids.end()||std::find(ids.begin(),ids.end(),targetId)!=ids.end())
             throw std::invalid_argument("Invalid or aliased display-mask graph resources");
-        if(graph.resources()[sourceId].initial.image!=source.images[3].image||graph.resources()[targetId].initial.image!=target.images[3]
+        if(graph.resources()[sourceId].initial.image!=source.images[3]||graph.resources()[targetId].initial.image!=target.images[3]
             ||graph.resources()[sourceId].initial.aspectMask!=VK_IMAGE_ASPECT_COLOR_BIT||graph.resources()[targetId].initial.aspectMask!=VK_IMAGE_ASPECT_COLOR_BIT)
             throw std::invalid_argument("Multisample display resources must belong to this view");
         if(std::none_of(graph.passes().begin(),graph.passes().end(),[&](const auto& pass){return std::find(pass.writes.begin(),pass.writes.end(),sourceId)!=pass.writes.end();}))
@@ -161,7 +246,7 @@ void SceneMultisampling::schedule(RenderGraph& graph,std::uint32_t slot,std::uin
 }
 RenderGraph::ResourceId SceneMultisampling::importDisplayMaskSource(RenderGraph& graph,std::uint32_t slot,const std::string& name) const {
     if(!hasDisplayMask())throw std::logic_error("This multisample view has no display-mask attachment");
-    rhi::ImageBarrierDesc initial;initial.image=sources_.at(slot).images[3].image;initial.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
+    rhi::ImageBarrierDesc initial;initial.image=sources_.at(slot).images[3];initial.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
     return graph.importImage(name+"-display-mask",initial);
 }
 }

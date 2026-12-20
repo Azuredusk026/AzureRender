@@ -28,9 +28,15 @@ int main(int argc,char** argv)try{
         if(!supported&&!stencil)return 77;
         std::array<rhi::GpuImage,6> images{};std::array<rhi::GpuBuffer,3> buffers{};std::vector<SceneMultisampleDestination> destinations(2);
         VkDescriptorSetLayout emptySet{};VkShaderModule vertex{},fragment{};VkPipelineLayout layout{};VkPipeline pipeline{},writer{};std::unique_ptr<SceneMultisampling> target;
+        std::array<rhi::GpuImage, 6> snapshotImages{};
+        std::vector<SceneMultisampleDestination> snapshots(2);
+        std::unique_ptr<SceneMultisampling> snapshot;
         auto cleanup=std::unique_ptr<void,std::function<void(void*)>>(&host,[&](void*){
             if(writer)backend.destroyPipeline(writer);if(pipeline)backend.destroyPipeline(pipeline);if(layout)backend.destroyPipelineLayout(layout);
             if(emptySet)backend.destroyDescriptorSetLayout(emptySet);if(fragment)backend.destroyShaderModule(fragment);if(vertex)backend.destroyShaderModule(vertex);target.reset();
+            snapshot.reset();
+            for (auto& slot : snapshots) for (auto view : slot.views) if (view) backend.destroyImageView(view);
+            for (auto& image : snapshotImages) if (image.image) host.allocator.destroyImage(image);
             for(const auto& destination:destinations)for(auto view:destination.views)if(view)backend.destroyImageView(view);
             for(auto& image:images)if(image.image)host.allocator.destroyImage(image);for(auto& buffer:buffers)if(buffer.buffer)host.allocator.destroyBuffer(buffer);
         });
@@ -50,6 +56,29 @@ int main(int argc,char** argv)try{
             continue;
         }
         require(supported,"An unsupported sample count succeeded");
+        const auto depthUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+        if (minimum == 0 && (backend.imageSampleCounts(VK_FORMAT_R32_SFLOAT, depthUsage) & count) &&
+            backend.supportsSampledImage(VK_FORMAT_R32_SFLOAT, false)) {
+            for (unsigned slot = 0; slot < 2; ++slot) {
+                for (unsigned i = 0; i < 3; ++i) {
+                    auto& texture = snapshotImages[slot * 3 + i];
+                    const VkFormat format = i == 2 ? VK_FORMAT_R32_SFLOAT : formats[i];
+                    const auto usage = i == 1 ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT :
+                                                 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+                    texture = host.allocator.createImage2D(
+                        32, 32, format, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+                    snapshots[slot].images[i] = texture.image;
+                    snapshots[slot].views[i] = backend.createImageView(
+                        texture.image, format, i == 1 ? depthAspect : VK_IMAGE_ASPECT_COLOR_BIT, 1);
+                }
+            }
+            snapshot = std::make_unique<SceneMultisampling>(
+                backend, host.allocator, VkExtent2D{32,32}, formats[1], VK_FORMAT_R32_SFLOAT,
+                SceneSecondaryResolve::Minimum, 2, snapshots, argv[1], true, count,
+                target->snapshotAttachments().lock());
+            require(snapshot->reusesPrimaryAttachments() && snapshot->reusedByteSize() > 0,
+                    "No shared color and depth storage");
+        }
         require(target->byteSize()==32*32*((minimum==2?28ULL:16ULL)+(stencil?4ULL:0ULL))*count*2,"Source budget must account for the complete secondary format");
         require(target->sourceView(0,2)!=VK_NULL_HANDLE&&target->sourceView(1,2)!=target->sourceView(0,2),"Source views belong to distinct in-flight slots");
         try{target->sourceView(2,0);throw std::runtime_error("Invalid source slot accepted");}catch(const std::out_of_range&){}
@@ -72,6 +101,32 @@ int main(int argc,char** argv)try{
         for(unsigned phase=0;phase<2;++phase){
             RenderGraph graph;auto sources=target->importSources(graph,phase,"samples");std::array<RenderGraph::ResourceId,3> outputs{};
             for(unsigned i=0;i<3;++i){rhi::ImageBarrierDesc initial;initial.image=destinations[phase].images[i];if(i==1)initial.aspectMask=depthAspect;outputs[i]=graph.importImage("resolved",initial);}
+            if (snapshot) {
+                const auto shared = snapshot->importSources(graph, phase, "prepass",
+                    std::array<RenderGraph::ResourceId, 2>{sources[0], sources[1]});
+                std::array<RenderGraph::ResourceId, 3> saved{};
+                for (unsigned i = 0; i < 3; ++i) {
+                    rhi::ImageBarrierDesc state;
+                    state.image = snapshots[phase].images[i];
+                    state.aspectMask = i == 1 ? depthAspect : VK_IMAGE_ASPECT_COLOR_BIT;
+                    saved[i] = graph.importImage("snapshot-" + std::to_string(i), state);
+                }
+                rhi::RenderPassBeginDesc pass;
+                pass.renderPass = snapshot->renderPass();
+                pass.framebuffer = snapshot->framebuffer(phase);
+                pass.extent = {32,32};
+                pass.clearValues.resize(3);
+                pass.clearValues[0].color.float32[0] = 4.F + phase;
+                pass.clearValues[0].color.float32[3] = 2.F;
+                pass.clearValues[1].depthStencil = {.625F, 0};
+                pass.clearValues[2].color.float32[0] = .75F + phase;
+                const auto prepass = graph.addGraphicsPass("prepass", pass, [](rhi::ICommandRecorder&) {});
+                for (unsigned i = 0; i < 3; ++i)
+                    graph.attachment(prepass, shared[i],
+                        i == 1 ? RenderGraphUsage::DepthAttachment : RenderGraphUsage::ColorAttachment,
+                        i == 1 ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                snapshot->schedule(graph, phase, phase, shared, saved, "snapshot-resolve");
+            }
             rhi::RenderPassBeginDesc begin;begin.renderPass=target->renderPass();begin.framebuffer=target->framebuffer(phase);begin.extent={32,32};begin.clearValues.resize(3);begin.clearValues[1].depthStencil={1,0};
             auto producer=graph.addGraphicsPass("scene",begin,[&](rhi::ICommandRecorder& commands){commands.setViewport(32,32);commands.setScissor({32,32});commands.bindPipeline(pipeline);
                 const std::array<unsigned,2> values{phase,minimum};commands.pushConstants(layout,VK_SHADER_STAGE_FRAGMENT_BIT,0,values.data(),8);
@@ -83,17 +138,20 @@ int main(int argc,char** argv)try{
         }
         // Read both destinations after both source slots have rendered.
         for(unsigned phase=0;phase<2;++phase){
-            host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer raw){for(unsigned i=0;i<3;++i){
-                rhi::ImageBarrierDesc barrier;barrier.image=destinations[phase].images[i];barrier.aspectMask=i==1?depthAspect:VK_IMAGE_ASPECT_COLOR_BIT;
-                barrier.oldLayout=i==1?VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;barrier.newLayout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-                barrier.srcStageMask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT;barrier.dstStageMask=VK_PIPELINE_STAGE_TRANSFER_BIT;
-                barrier.srcAccessMask=VK_ACCESS_MEMORY_WRITE_BIT;barrier.dstAccessMask=VK_ACCESS_TRANSFER_READ_BIT;commands.imageBarrier(barrier);
-                VkBufferImageCopy copy{};copy.imageSubresource={static_cast<VkImageAspectFlags>(i==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT),0,0,1};copy.imageExtent={32,32,1};
-                vkCmdCopyImageToBuffer(raw,barrier.image,barrier.newLayout,buffers[i].buffer,1,&copy);
-                rhi::BufferBarrierDesc read;read.buffer=buffers[i].buffer;read.size=buffers[i].size;read.srcStageMask=VK_PIPELINE_STAGE_TRANSFER_BIT;read.dstStageMask=VK_PIPELINE_STAGE_HOST_BIT;
-                read.srcAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;read.dstAccessMask=VK_ACCESS_HOST_READ_BIT;commands.bufferBarrier(read);
-            }});
-            for(auto& buffer:buffers)host.allocator.invalidate(buffer,0,buffer.size);
+            const auto read = [&](const SceneMultisampleDestination& source) {
+                host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer raw){for(unsigned i=0;i<3;++i){
+                    rhi::ImageBarrierDesc barrier;barrier.image=source.images[i];barrier.aspectMask=i==1?depthAspect:VK_IMAGE_ASPECT_COLOR_BIT;
+                    barrier.oldLayout=i==1?VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;barrier.newLayout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+                    barrier.srcStageMask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT;barrier.dstStageMask=VK_PIPELINE_STAGE_TRANSFER_BIT;
+                    barrier.srcAccessMask=VK_ACCESS_MEMORY_WRITE_BIT;barrier.dstAccessMask=VK_ACCESS_TRANSFER_READ_BIT;commands.imageBarrier(barrier);
+                    VkBufferImageCopy copy{};copy.imageSubresource={static_cast<VkImageAspectFlags>(i==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT),0,0,1};copy.imageExtent={32,32,1};
+                    vkCmdCopyImageToBuffer(raw,barrier.image,barrier.newLayout,buffers[i].buffer,1,&copy);
+                    rhi::BufferBarrierDesc read;read.buffer=buffers[i].buffer;read.size=buffers[i].size;read.srcStageMask=VK_PIPELINE_STAGE_TRANSFER_BIT;read.dstStageMask=VK_PIPELINE_STAGE_HOST_BIT;
+                    read.srcAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;read.dstAccessMask=VK_ACCESS_HOST_READ_BIT;commands.bufferBarrier(read);
+                }});
+                for(auto& buffer:buffers)host.allocator.invalidate(buffer,0,buffer.size);
+            };
+            read(destinations[phase]);
             auto hdr=static_cast<const std::uint16_t*>(buffers[0].mapped);auto depth=static_cast<const float*>(buffers[1].mapped);
             auto normal=static_cast<const std::uint8_t*>(buffers[2].mapped);auto linear=static_cast<const float*>(buffers[2].mapped);
             const std::array<float,4> expected{.5F+2*phase,.5F,count==VK_SAMPLE_COUNT_2_BIT?.125F:.375F,1};
@@ -103,6 +161,17 @@ int main(int argc,char** argv)try{
                     for(unsigned c=0;c<4;++c){require(std::abs(linear[pixel*4+c]-metadata[c])<1e-6F,"Resolved metadata must come from one minimum-depth sample");++checked;}}
                 else if(minimum){require(std::abs(linear[pixel]-.3F)<1e-6F,"Linear secondary depth must resolve minimum");++checked;}
                 else for(unsigned c=0;c<4;++c){require(std::abs(int(normal[pixel*4+c])-128)<=1,"Normal attachment must resolve arithmetic mean");++checked;}
+            }
+            if (snapshot) {
+                read(snapshots[phase]);
+                const float packed = count == VK_SAMPLE_COUNT_2_BIT ? 10.F : 170.F;
+                for (unsigned p = 0; p < 1024; ++p) {
+                    require(halfFloat(hdr[p * 4]) == 4.F + phase && halfFloat(hdr[p * 4 + 3]) == packed &&
+                            depth[p] == .625F && linear[p] == .75F + phase,
+                            "A primary clear affected resolved snapshot color, depth or receiver masks");
+                }
+                std::cout << "Shared sample images: count=" << count << " slot=" << phase
+                          << " stencil=" << stencil << " reused=" << snapshot->reusedByteSize() << '\n';
             }
         }
         cleanup.reset();require(!host.errors.load()&&!host.allocator.statistics().liveImages&&!host.allocator.statistics().liveBuffers,"Scene target validation or resource retirement failed");

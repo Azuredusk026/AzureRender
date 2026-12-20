@@ -37,6 +37,7 @@ class SceneViewPreparation;
 struct ScreenObjectVisibilityNumerics;
 class MotionVectorTarget;
 class RecordingWorkerPool;
+struct SceneSampleAttachments;
 struct TemporalPreparedFrame;
 
 // Opt-in per-frame submission counters. The engine owns the storage and passes
@@ -312,6 +313,7 @@ struct RenderContext {
     // The project may supply immutable arithmetic data for its reference views.
     std::shared_ptr<const ScreenObjectVisibilityNumerics> referenceObjectVisibilityNumerics;
     bool msaaSharedLighting = false;
+    std::weak_ptr<SceneSampleAttachments> snapshotAttachments;
     bool compactObjectShadows = false;
 };
 inline std::uint32_t sceneColorAttachmentCount(const RenderContext& context) noexcept {

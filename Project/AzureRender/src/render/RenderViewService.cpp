@@ -88,6 +88,7 @@ struct RenderViewService::State {
         validateRenderSettings(descriptor.settings);
         auto view=std::make_shared<View>();view->descriptor=descriptor;view->context=base;
         auto& context=view->context;context.scene=descriptor.scene;context.renderSettings=&view->descriptor.settings;context.motionOutput=nullptr;context.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;
+        context.snapshotAttachments.reset();
         context.sceneWorldCoordinates=descriptor.sceneWorldCoordinates;
         context.displayMaskEnabled=true;
         context.gpuTimingEnabled=false;context.timestampQueryPool=VK_NULL_HANDLE;context.submissionCounters=nullptr;
@@ -171,6 +172,8 @@ struct RenderViewService::State {
                         {view->images[0].image,view->images[1].image,view->images[2].image,view->images[4].image},
                         {view->views[0],depthAttachment,view->views[2],view->views[4]}}},context.shaderDirectory,false,samples);
                 context.rasterizationSamples=view->multisampling->samples();
+                if (descriptor.reuseMsaaAttachments)
+                    context.snapshotAttachments = view->multisampling->snapshotAttachments();
                 context.sceneRenderPass=view->multisampling->renderPass();
                 context.scenePassDescription=stencil ? view->multisampling->sourceDescription() : nullptr;
                 // Single-sample destinations belong to the resolve, never to the source pass.

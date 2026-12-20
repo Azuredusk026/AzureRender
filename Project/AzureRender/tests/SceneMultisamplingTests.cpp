@@ -97,5 +97,71 @@ int main(int argc,char** argv)try{
     destination=invalidDestination;
     reject([&]{SceneMultisampling broken(backend,backend.allocator(),{64,48},VK_FORMAT_D32_SFLOAT,VK_FORMAT_R8G8B8A8_UNORM,SceneSecondaryResolve::Average,2,{destination},"missing-shaders");});
     check(backend.allocator().statistics().liveImages==0,"Shader load failure rolls back allocations");
+    for (const auto samples : {VK_SAMPLE_COUNT_2_BIT, VK_SAMPLE_COUNT_4_BIT}) {
+        auto mainTarget = stencilTarget(samples);
+        const auto pair = mainTarget->snapshotAttachments();
+        const auto before = backend.allocator().statistics().liveImageBytes;
+        const auto depth = VK_FORMAT_D32_SFLOAT_S8_UINT;
+        const auto makeSnapshot = [&](VkExtent2D size, VkFormat format, unsigned slots, VkSampleCountFlagBits count,
+                                      const std::string& shaders, SceneMultisampleDestination output) {
+            return std::make_unique<SceneMultisampling>(
+                backend, backend.allocator(), size, format, VK_FORMAT_R32_SFLOAT, SceneSecondaryResolve::Minimum,
+                slots, std::vector{output}, shaders, true, count, pair.lock());
+        };
+        const auto wrongCount = samples == VK_SAMPLE_COUNT_2_BIT ? VK_SAMPLE_COUNT_4_BIT : VK_SAMPLE_COUNT_2_BIT;
+        reject([&] { makeSnapshot({32,48}, depth, 2, samples, argv[1], destination); });
+        reject([&] { makeSnapshot({64,48}, VK_FORMAT_D32_SFLOAT, 2, samples, argv[1], destination); });
+        reject([&] { makeSnapshot({64,48}, depth, 1, samples, argv[1], destination); });
+        reject([&] { makeSnapshot({64,48}, depth, 2, wrongCount, argv[1], destination); });
+        auto alias = destination;
+        alias.images[0] = mainTarget->sourceImage(1, 1);
+        reject([&] { makeSnapshot({64,48}, depth, 2, samples, argv[1], alias); });
+        reject([&] { makeSnapshot({64,48}, depth, 2, samples, "missing-shaders", destination); });
+        check(backend.allocator().statistics().liveImageBytes == before && !pair.expired(),
+              "Early rejection and partial construction preserve the primary images");
+        auto snapshot = makeSnapshot({64,48}, depth, 2, samples, argv[1], destination);
+        check(snapshot->reusesPrimaryAttachments() && !mainTarget->reusesPrimaryAttachments() &&
+              snapshot->snapshotAttachments().expired() && snapshot->reusedByteSize() > 0 &&
+              snapshot->allocatedByteSize() + before == backend.allocator().statistics().liveImageBytes,
+              "Only the preceding snapshot can borrow, and accounting separates actual allocations");
+        check(backend.allocator().statistics().liveImages == 8, "Only two private receiver images are added");
+        for (unsigned slot = 0; slot < 2; ++slot) {
+            for (unsigned i = 0; i < 2; ++i) {
+                check(mainTarget->sourceImage(slot, i) == snapshot->sourceImage(slot, i) &&
+                      mainTarget->sourceView(slot, i) != snapshot->sourceView(slot, i),
+                      "Reuse images with independent views");
+            }
+            check(snapshot->sourceImage(slot, 2) != mainTarget->sourceImage(slot, 2), "Keep fog receiver samples alive");
+            check(snapshot->depthAttachmentView(slot) != snapshot->sourceView(slot, 1),
+                  "Shared stencil depth still has a separate sampled view");
+            RenderGraph graph;
+            const auto ids = mainTarget->importSources(graph, slot, "main");
+            const std::array<RenderGraph::ResourceId, 2> shared{ids[0], ids[1]};
+            reject([&] { snapshot->importSources(graph, slot, "no-ids"); });
+            reject([&] { snapshot->importSources(graph, 1 - slot, "other-slot", shared); });
+            reject([&] { mainTarget->importSources(graph, slot, "backwards", shared); });
+            auto wrong = shared;
+            wrong[1] = ids[2];
+            reject([&] { snapshot->importSources(graph, slot, "wrong-aspect", wrong); });
+            check(graph.resources().size() == 3, "Invalid reuse rejected before importing additional images");
+            const auto reused = snapshot->importSources(graph, slot, "snapshot", shared);
+            check(reused[0] == ids[0] && reused[1] == ids[1] && reused[2] != ids[2] &&
+                  graph.resources().size() == 4, "Retain graph identity across writes");
+            const auto producer = graph.addPass("first");
+            graph.write(producer, ids[0]);
+            reject([&] { snapshot->importSources(graph, slot, "late", shared); });
+        }
+        if (samples == VK_SAMPLE_COUNT_2_BIT) {
+            snapshot.reset();
+            check(backend.allocator().statistics().liveImageBytes == before, "Snapshot retired before primary");
+            mainTarget.reset();
+        } else {
+            mainTarget.reset();
+            check(!pair.expired() && backend.allocator().statistics().liveImages == 6,
+                  "Primary retired before snapshot");
+            snapshot.reset();
+        }
+        check(pair.expired() && backend.allocator().statistics().liveImages == 0, "Release shared images once");
+    }
     std::cout<<"Scene multisampling ownership, bounded budget, source slots, graph validation and failure rollback passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

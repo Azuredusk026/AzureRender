@@ -434,6 +434,8 @@ void appendRaster(std::ostream& json, const SceneDiagnostics::Raster& raster,
          << (raster.multisampling ? raster.multisampling->byteSize() : 0) << ",\n"
          << "  \"snapshotMultisampleAllocatedBytes\": "
          << (raster.multisampling ? raster.multisampling->allocatedByteSize() : 0) << ",\n"
+         << "  \"snapshotMultisampleReusedBytes\": "
+         << (raster.multisampling ? raster.multisampling->reusedByteSize() : 0) << ",\n"
          << "  \"outlineMaskSamples\": " << raster.samples << ",\n"
          << "  \"outlineProjectionBytes\": " << (raster.outline ? raster.outline->buffer().size : 0) << ",\n"
          << "  \"outlineProjectionMaterials\": " << (raster.outline ? raster.outline->recordCount() : 0)

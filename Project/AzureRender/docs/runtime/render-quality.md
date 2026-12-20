@@ -52,6 +52,7 @@
 | `render.compactObjectShadows` | 低档和平衡档按物件阴影实际页数分配深度图集 |
 | `render.bloomPyramidLevels` | 0 使用局部滤波，1 至 6 启用[多级泛光](#多级泛光)并受显存预算约束 |
 | `render.msaaEdgeFilter` | 多样点解析后启用空间边缘过滤，默认关闭 |
+| `render.reuseMsaaAttachments` | 角色快照与主视图共用多样点颜色和深度图像，默认关闭 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
 
@@ -78,7 +79,7 @@
 多样点源图像按[硬件契约](multisample-shading.md)分配。
 主视图读数为 `renderQuality.mainMultisampleAllocatedBytes`。
 角色快照读数为 GPU 计时文件中的 `snapshotMultisampleAllocatedBytes`。
-这两项合计只覆盖对应的多样点源图像。
+这两项相加只计入实际分配的多样点源图像。
 
 ## 局部阴影图集
 
@@ -160,6 +161,22 @@ UI 保持原输出清晰度。
 `edgeFilterFrames` 统计已执行的提交次数。
 实际过滤记录包括单样点边缘模式，判断多样点组合时还需核对 `renderQuality.actualSamples`。
 显示路径和累计规则见 [TemporalSettingsTests](../../tests/TemporalSettingsTests.cpp)。
+
+## 快照与主视图共用附件
+
+`render.reuseMsaaAttachments` 是默认关闭的启动选项。
+开启时，同一帧槽的快照和主视图可共用多样点 HDR 颜色及深度图像。
+格式、样点数、尺寸、后端与槽数都必须匹配。
+两个通道各自持有图像视图和帧缓冲，额外颜色附件、显示掩码和解析目标独立。
+快照写入和解析完成后，主视图才可覆盖这组图像。
+帧图以同一资源标识跟踪两次使用。
+
+`mainMultisampleAllocatedBytes` 包含主视图拥有的图像。
+`snapshotMultisampleAllocatedBytes` 仅计入快照新分配的图像。
+`snapshotMultisampleReusedBytes` 单列复用量。
+统计多样点源图像实际驻留量时，将前两项相加。
+容量检查、退役与失败回收见 [SceneMultisamplingTests](../../tests/SceneMultisamplingTests.cpp)。
+双槽带模板附件时的颜色、深度和接收标记读回见 [SceneMultisamplingGpuTests](../../tests/SceneMultisamplingGpuTests.cpp)。
 
 ## 注册与保存
 

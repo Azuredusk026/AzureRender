@@ -102,6 +102,7 @@ void checkRenderQuality() {
               "MSAA request is separate from active AA mode");
         check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
         check(registry.get("render.msaaSharedLighting") == false, "Full sample shading by default");
+        check(registry.get("render.reuseMsaaAttachments") == false, "Snapshot storage is independent by default");
         check(registry.get("render.msaaEdgeFilter") == false, "Edge filtering after MSAA is opt-in");
         check(registry.get("render.compactObjectShadows") == (tier == 0 || tier == 1),
               "Compact shadow atlas tracks low and balanced presets");
@@ -118,6 +119,8 @@ void checkRenderQuality() {
     check(registry.set("render.msaaEdgeFilter", true, SettingSource::Project).passed, "Enable post-resolve filter");
     check(!registry.set("render.msaaEdgeFilter", 1, SettingSource::CommandLine).passed, "Require boolean edge filter");
     check(registry.set("render.compactObjectShadows", true, SettingSource::Project).passed, "Use compact atlas");
+    check(registry.set("render.reuseMsaaAttachments", true, SettingSource::Project).passed, "Enable sample reuse");
+    check(!registry.set("render.reuseMsaaAttachments", 2, SettingSource::CommandLine).passed, "Reject numeric reuse");
     check(!registry.set("render.compactObjectShadows", 1, SettingSource::CommandLine).passed, "Atlas type");
     check(!registry.set("render.msaaSharedLighting", 1, SettingSource::CommandLine).passed, "Require a boolean");
     check(registry.set("render.scalePercent", 87, SettingSource::Project).passed, "Independent scale");
@@ -128,6 +131,8 @@ void checkRenderQuality() {
           report.at("settings").at("render.msaaSharedLighting").at("value") == true &&
           report.at("settings").at("render.compactObjectShadows").at("value") == true &&
           report.at("settings").at("render.compactObjectShadows").at("inherited") == false &&
+          report.at("settings").at("render.reuseMsaaAttachments").at("value") == true &&
+          report.at("settings").at("render.reuseMsaaAttachments").at("inherited") == false &&
           report.at("settings").at("render.msaaSharedLighting").at("inherited") == false &&
           report.at("settings").at(MainLightShadowLayout::key).at("inherited") == true &&
           report.at("requestedSamples") == 2 && report.at("actualSamples") == 1 &&
@@ -146,6 +151,8 @@ void checkRenderQuality() {
     check(registry.set("render.antiAliasing", 0, SettingSource::DefaultFile).passed, "Explicit AA opt-out");
     registry.start();
     check(!registry.set("render.compactObjectShadows", false, SettingSource::Console).passed, "Atlas is startup only");
+    check(!registry.set("render.reuseMsaaAttachments", false, SettingSource::Console).passed &&
+          registry.get("render.reuseMsaaAttachments") == true, "Keep ownership stable while the frame is active");
     check(registry.get("render.compactObjectShadows") == true, "Rejected live changes retain compact atlas");
     check(!registry.set("render.msaaSharedLighting", false, SettingSource::Console).passed, "Shading is startup only");
     check(resolveRenderSettings(registry, {}).msaaEdgeFilter, "Edge filter follows its project option");

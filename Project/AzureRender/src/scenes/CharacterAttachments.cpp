@@ -145,7 +145,8 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
             reflectionSurfaceFormat_ == VK_FORMAT_R32G32B32A32_SFLOAT ? SceneSecondaryResolve::MinimumDepthSample
                                                                       : SceneSecondaryResolve::Minimum,
             static_cast<std::uint32_t>(kMaxFramesInFlight), std::move(destinations), shaderDirectory_, true,
-            context.rasterizationSamples);
+            context.rasterizationSamples, context.maxFramesInFlight == kMaxFramesInFlight
+                ? context.snapshotAttachments.lock() : nullptr);
     }
     if (surfaceRadiance_ && kSurfaceRadianceFrameSelection) {
         radianceSelection_.initialize(*rhi_, *allocator_, *surfaceRadiance_,

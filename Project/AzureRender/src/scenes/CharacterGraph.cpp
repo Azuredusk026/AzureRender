@@ -614,9 +614,13 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
                                    ? std::vector<VkClearValue>{colorClear, depthClear, linearClear}
                                    : std::vector<VkClearValue>{colorClear, linearClear, depthClear};
     std::array<RenderGraph::ResourceId, 3> snapshotSources{};
-    if (snapshotMultisampling_)
-        snapshotSources =
-            snapshotMultisampling_->importSources(graph, context.currentFrame, "character-opaque-source");
+    if (snapshotMultisampling_) {
+        std::optional<std::array<RenderGraph::ResourceId, 2>> primary;
+        if (snapshotMultisampling_->reusesPrimaryAttachments())
+            primary = std::array<RenderGraph::ResourceId, 2>{resources.color, resources.depth};
+        snapshotSources = snapshotMultisampling_->importSources(
+            graph, context.currentFrame, "character-opaque-source", primary);
+    }
     if (surfaceRadiance_)
         for (unsigned kind = 0; kind < SurfaceRadianceCache::kAttachments; ++kind)
             overlayBegin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));

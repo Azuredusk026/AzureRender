@@ -515,6 +515,9 @@ void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
     context.rasterizationSamples=samples?samples->samples():VK_SAMPLE_COUNT_1_BIT;
     context.msaaSharedLighting = samples && engineSettings_ &&
         engineSettings_->get("render.msaaSharedLighting").get<bool>() && sharedMsaaLightingAvailable;
+    context.snapshotAttachments.reset();
+    if (samples && engineSettings_ && engineSettings_->get("render.reuseMsaaAttachments").get<bool>())
+        context.snapshotAttachments = samples->snapshotAttachments();
     context.sceneRenderPass = samples?samples->renderPass():renderPass_;
     context.scenePassDescription=samples?(materialStencil_?samples->sourceDescription():nullptr):scenePassDescription_;
 }

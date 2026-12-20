@@ -23,6 +23,7 @@ struct RenderViewDescriptor {
     // Only MSAA views allocate these attachments. Defaults preserve existing view callers.
     std::uint32_t msaaSamples=4;
     bool multisampleStencil=false;
+    bool reuseMsaaAttachments = false;
 };
 struct RenderViewSample {
     VkImageView view;

@@ -15,6 +15,7 @@ inline void registerRenderQuality(SettingRegistry& registry) {
     const auto tier = [](int mode, int samples, int shadow) -> SettingRegistry::Json {
         return {{"render.antiAliasing", mode}, {"render.msaaSamples", samples},
                 {"render.msaaSharedLighting", false}, {"render.compactObjectShadows", shadow < 2},
+                {"render.reuseMsaaAttachments", false},
                 {"render.multisampleStencil", true}, {MainLightShadowLayout::key, shadow}};
     };
     registry.addPreset(kRenderQualityTier,
