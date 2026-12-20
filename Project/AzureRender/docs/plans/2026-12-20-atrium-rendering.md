@@ -73,3 +73,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 二次样条核降低帧间波动，同时降低局部梯度。
 
 [采集写入队列](../acceptance/nr/atrium-motion-and-lighting.md#序列采集的并发写入)通过异常传播和逐帧摘要核对。
+
+[S4 光照分量](../acceptance/nr/atrium-motion-and-lighting.md#地面反射与玻璃透射的输入分解)完成九组反射对照和透射复算。
+全局强度与静态镜面扩展未达到联合门槛。
