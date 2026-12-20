@@ -120,10 +120,11 @@ def main():
                     assert all((run/mode/f'{i}.bin').read_bytes()==(reference/f'{i}.bin').read_bytes()
                                for i in range(4)),mode
         report['status']='passed'
-        subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
-        print('Projected camera GPU cases passed:',len(report['cases']),run)
     except Exception as error:report.update(status='failed',error=str(error));raise
-    finally:(run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    finally:
+        (run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
+    print('Projected camera GPU cases passed:',len(report['cases']),run)
 
 
 if __name__=='__main__':main()

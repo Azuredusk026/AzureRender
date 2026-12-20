@@ -120,11 +120,12 @@ def main():
                 assert result.returncode!=0 and not output.exists(),(name,result.stdout,result.stderr)
                 rows.append(dict(name=name,exitCode=result.returncode,rejectedBeforeGpu=True,diagnostic=result.stderr.strip()))
         report['status']='passed'
-        subprocess.run([sys.executable,str(ENGINE/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
-        print('Native ray reference cases passed:',len(rows),str(run))
     except Exception as error:
         report.update(status='failed',error=str(error));raise
-    finally:(run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    finally:
+        (run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        subprocess.run([sys.executable,str(ENGINE/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
+    print('Native ray reference cases passed:',len(rows),str(run))
 
 
 if __name__=='__main__':main()

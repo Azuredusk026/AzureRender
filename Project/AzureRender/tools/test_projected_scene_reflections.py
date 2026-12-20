@@ -73,10 +73,12 @@ def main():
                 for i,(left,right) in enumerate(zip(all_frames['indexed'][case['name']],all_frames['fixed'][case['name']])):
                     report['metrics'].append(lab.compatible(left,right,mask,'descriptor-parity-'+case['name']+'-'+str(i)))
         report['status']='passed'
-        if not args.output:subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
-        print('Projected scene cases passed:',len(report['captures']),run)
     except Exception as error:report.update(status='failed',error=str(error));raise
-    finally:(run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    finally:
+        (run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        if not args.output:
+            subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
+    print('Projected scene cases passed:',len(report['captures']),run)
 
 
 if __name__=='__main__':main()
