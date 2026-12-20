@@ -1,12 +1,13 @@
 """Check the distinction between reader pages, repository files and local evidence."""
 
+from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
 import markdown
 from mkdocs.structure.files import Files
 
-from docs_source_links import SourceLinks, on_files
+from docs_source_links import GRAPH_VIEWER, SourceLinks, on_files
 
 
 class SourceLinkTests(unittest.TestCase):
@@ -15,6 +16,7 @@ class SourceLinkTests(unittest.TestCase):
             "Project/AzureRender/src/render/Frame.cpp", "Project/AzureRender/docs/evidence/data set.zip",
             "Project/AzureRender/docs/evidence/probe.json", "Project/AzureRender/docs/evidence/chart.png",
             "Project/AzureRender/assets_private/test.log", "AGENT.md",
+            "Project/AzureRender/examples/render-graph/inspect.html",
         })
         self.links.page = "architecture/path.md"
 
@@ -33,6 +35,14 @@ class SourceLinkTests(unittest.TestCase):
         self.assertIn('href="#title"', html)
         self.assertIn('href="https://example.org/a"', html)
         self.assertIn("<code>[code](../../src/render/Frame.cpp)</code>", html)
+
+    def test_graph_viewer_runs_in_the_site_from_both_depths(self):
+        for page, prefix in (("architecture/path.md", "../"), ("acceptance/render-core/page.md", "../../")):
+            with self.subTest(page=page):
+                self.links.page = page
+                suffix = "examples/render-graph/inspect.html?mode=queue#resource"
+                html = self.render(f"[viewer]({prefix}../{suffix})")
+                self.assertIn(f'href="{prefix}{suffix}"', html)
 
     def test_evidence_is_linked_to_version_control(self):
         html = self.render("[archive](../evidence/data%20set.zip) [json](../evidence/probe.json) "
@@ -58,8 +68,13 @@ class SourceLinkTests(unittest.TestCase):
     def test_only_non_page_evidence_leaves_the_site(self):
         files = [SimpleNamespace(src_uri=p, is_documentation_page=lambda p=p: p.endswith(".md"))
                  for p in ("evidence/assets.bin", "case/evidence/report.md", "case/preview.png", "index.md")]
-        self.assertEqual([f.src_uri for f in on_files(Files(files), config=None)],
-                         ["case/evidence/report.md", "case/preview.png", "index.md"])
+        engine = Path(__file__).resolve().parents[1]
+        config = SimpleNamespace(docs_dir=str(engine / "docs"), site_dir="site", use_directory_urls=True,
+                                 plugins=SimpleNamespace(_current_plugin="docs_source_links"))
+        pages = on_files(Files(files), config=config)
+        self.assertEqual([f.src_uri for f in pages],
+                         ["case/evidence/report.md", "case/preview.png", "index.md", GRAPH_VIEWER])
+        self.assertEqual(pages.get_file_from_path(GRAPH_VIEWER).content_bytes, (engine / GRAPH_VIEWER).read_bytes())
 
 
 if __name__ == "__main__":

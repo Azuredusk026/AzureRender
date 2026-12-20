@@ -37,6 +37,7 @@ nav:
   - 项目总览: index.md
   - 渲染核心:
       - 一帧的执行路径: architecture/frame-walkthrough.md
+      - 星轨仪与源码审阅: acceptance/render-core/2026-12-20-source-review.md
       - 渲染器架构: architecture.md
       - 构建目标与资源格式: architecture/build-targets.md
       - 渲染管线与可执行功能: architecture/render-pipeline.md

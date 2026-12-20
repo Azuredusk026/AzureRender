@@ -8,7 +8,10 @@ from xml.etree.ElementTree import SubElement
 
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
-from mkdocs.structure.files import Files
+from mkdocs.structure.files import File, Files
+
+
+GRAPH_VIEWER = "examples/render-graph/inspect.html"
 
 
 def evidence(path):
@@ -18,7 +21,11 @@ def evidence(path):
 def on_files(files, *, config):
     # Preserve the evidence write-ups. Link large data sets to the repository
     # instead of copying every capture, archive and nested source snapshot.
-    return Files(file for file in files if file.is_documentation_page() or not evidence(file.src_uri))
+    pages = Files(file for file in files if file.is_documentation_page() or not evidence(file.src_uri))
+    # Serve the same offline viewer that ships with the source archive.
+    viewer = Path(config.docs_dir).parent / GRAPH_VIEWER
+    pages.append(File.generated(config, GRAPH_VIEWER, abs_src_path=str(viewer)))
+    return pages
 
 
 class SourceLinks(Extension):
@@ -50,6 +57,10 @@ class ResolveLinks(Treeprocessor):
             if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
                 continue
             target = posixpath.normpath(posixpath.join(directory, unquote(url.path)))
+            if target == self.links.prefix + GRAPH_VIEWER:
+                path = posixpath.relpath(docs + GRAPH_VIEWER, directory)
+                element.set(attr, urlunsplit(("", "", path, url.query, url.fragment)))
+                continue
             local = ("../FYP-coordination/", self.links.prefix + "build/", self.links.prefix + "assets_private/")
             if target.startswith(local):
                 if element.tag == "img":

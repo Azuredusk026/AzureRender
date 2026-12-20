@@ -55,7 +55,7 @@ python -B -m tools.npr_room.verify_room_sleeve $candidate $trace $report --clip 
 调度 6564 通过原生投影与异常输入测试。
 [重复生成](../../build/runs/20261214-133116-room-native-contacts-dacbc8/roundtrip.log)的求解和筛选耗时 14.09 秒。
 输出摘要为 `d88dc3ca266bea8b996f305b4085ecb27ca50ea993df0a536da189d7352c253a`。
-[独立工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-stage/project.azureproject)和[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-lock.json)保留在本地。
+[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-lock.json)记录独立工程描述与输入文件的摘要。
 调度 6559 使用 [持杯图](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-verified/held.png)和[起杯图](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-verified/lift.png)。
 持杯的取图请求覆盖第 3.883 至 3.967 秒。
 
@@ -94,7 +94,8 @@ python -B -m tools.npr_room.verify_room_sleeve $candidate $trace $report --clip 
 [邻面检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/inspect-edge.py)按形变权重的峰值帧统计接缝两侧的相交。
 
 [边接触配方](../../tools/npr_room/cloth/edge_panels.json)使用[补光工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-stage/project.azureproject)的资产。
-输入为调度 6571 的[固定步长姿态](../../build/runs/20261214-133116-room-native-contacts-dacbc8/cup-trace-filtered/pose-frames.jsonl)。
+输入为调度 6571 的固定步长姿态 `cup-trace-filtered/pose-frames.jsonl`。
+同期的[动作摘要](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/trace-summary.json)记录持杯状态与帧数。
 支撑面采用内衫，外套参与求解。内衫在这组输入中固定。
 [轨道测试](../../tools/npr_room/cloth/test_panel_tracks.py)覆盖位移、接缝和异常输入。
 

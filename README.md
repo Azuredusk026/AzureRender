@@ -1,11 +1,13 @@
 # AzureRender
 
-AzureRender 提供原生 Vulkan 渲染核心和第三人称游戏引擎。Windows 编辑器支持关卡制作、动画、物理、Lua 与游戏构建。独立 Player 运行公开探索关卡，完成任务、切关与重开。
+AzureRender 是以实时渲染为核心的 C++17 引擎。
+Windows 编辑器与独立 Player 共用 Vulkan 渲染器。
+从[星轨仪首帧](Project/AzureRender/docs/acceptance/render-core/2026-12-20-source-review.md)可以核对着色、资源依赖与提交顺序。
+公开探索关卡独立提供任务、切关与重开规则。
 
 ![编辑器工作区与公开探索关卡](Project/AzureRender/portfolio/images/editor/editor_workspace_1920x1080.png)
 
 公开场景由 Release 构建捕获。设备为 RTX 4060 Laptop，分辨率为 1920×1080。编辑器与探索场景采用 100 实体负载。
-
 
 工作区截图使用公开探索资产。操作说明见[关卡制作教程](Project/AzureRender/docs/tutorials/editor-first-game.md)。精选渲染展示的来源见[展示清单](Project/AzureRender/portfolio/portfolio_manifest.json)。
 

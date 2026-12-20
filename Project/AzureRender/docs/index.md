@@ -8,6 +8,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 
 | 目标 | 入口 |
 | --- | --- |
+| 从实机首帧追到源码 | [星轨仪渲染图与补光对照](acceptance/render-core/2026-12-20-source-review.md) |
 | 梳理视图、管线与同步 | [渲染器架构](architecture.md)、[管线与可执行功能](architecture/render-pipeline.md) |
 | 构建一份可审阅的源码 | [导出方法](development/build-scopes.md#导出渲染源码)与[源码导航](development/source-navigation.md) |
 | 核对架构取舍 | [Filament 借鉴评估](research/2026-12-20-filament.md)与[实施记录](plans/2026-12-20-render-core.md) |

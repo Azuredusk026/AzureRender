@@ -1,0 +1,1534 @@
+{
+  "barriers": [
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 2056,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 0,
+      "point": "beforePass",
+      "resource": 6,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 2056,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 0,
+      "point": "beforePass",
+      "resource": 8,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 2056,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 0,
+      "point": "beforePass",
+      "resource": 9,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 64,
+      "dstFamily": 4294967295,
+      "dstStages": 2048,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 0,
+      "point": "beforePass",
+      "resource": 13,
+      "srcAccess": 32,
+      "srcFamily": 4294967295,
+      "srcStages": 8
+    },
+    {
+      "dstAccess": 36,
+      "dstFamily": 4294967295,
+      "dstStages": 2052,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 0,
+      "point": "beforePass",
+      "resource": 14,
+      "srcAccess": 4096,
+      "srcFamily": 4294967295,
+      "srcStages": 4096
+    },
+    {
+      "dstAccess": 2,
+      "dstFamily": 4294967295,
+      "dstStages": 4,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 1,
+      "point": "beforePass",
+      "resource": 15,
+      "srcAccess": 4096,
+      "srcFamily": 4294967295,
+      "srcStages": 4096
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 8,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 1,
+      "point": "beforePass",
+      "resource": 10,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 8,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 1,
+      "point": "beforePass",
+      "resource": 13,
+      "srcAccess": 64,
+      "srcFamily": 4294967295,
+      "srcStages": 2048
+    },
+    {
+      "dstAccess": 64,
+      "dstFamily": 4294967295,
+      "dstStages": 2048,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 2,
+      "point": "beforePass",
+      "resource": 16,
+      "srcAccess": 32,
+      "srcFamily": 4294967295,
+      "srcStages": 128
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 2048,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 2,
+      "point": "beforePass",
+      "resource": 3,
+      "srcAccess": 1024,
+      "srcFamily": 4294967295,
+      "srcStages": 768
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 16,
+      "srcAccess": 64,
+      "srcFamily": 4294967295,
+      "srcStages": 2048
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 17,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 7,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 11,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": null,
+      "oldLayout": null,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 12,
+      "srcAccess": 16384,
+      "srcFamily": 4294967295,
+      "srcStages": 16384
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 3,
+      "point": "beforePass",
+      "resource": 3,
+      "srcAccess": 32,
+      "srcFamily": 4294967295,
+      "srcStages": 2048
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 3,
+      "srcAccess": 32,
+      "srcFamily": 4294967295,
+      "srcStages": 128
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 18,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 19,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 20,
+      "srcAccess": 1024,
+      "srcFamily": 4294967295,
+      "srcStages": 768
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 21,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 22,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 4,
+      "point": "beforePass",
+      "resource": 23,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 5,
+      "point": "beforePass",
+      "resource": 0,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 5,
+      "point": "beforePass",
+      "resource": 1,
+      "srcAccess": 1024,
+      "srcFamily": 4294967295,
+      "srcStages": 768
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 5,
+      "point": "beforePass",
+      "resource": 2,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 5,
+      "point": "beforePass",
+      "resource": 4,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 4,
+      "oldLayout": 4,
+      "pass": 5,
+      "point": "beforePass",
+      "resource": 3,
+      "srcAccess": 32,
+      "srcFamily": 4294967295,
+      "srcStages": 128
+    },
+    {
+      "dstAccess": 32,
+      "dstFamily": 4294967295,
+      "dstStages": 128,
+      "newLayout": 5,
+      "oldLayout": 5,
+      "pass": 6,
+      "point": "beforePass",
+      "resource": 24,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 2048,
+      "dstFamily": 4294967295,
+      "dstStages": 4096,
+      "newLayout": 6,
+      "oldLayout": 1000001002,
+      "pass": 8,
+      "point": "beforePass",
+      "resource": 5,
+      "srcAccess": 256,
+      "srcFamily": 4294967295,
+      "srcStages": 1024
+    },
+    {
+      "dstAccess": 0,
+      "dstFamily": 4294967295,
+      "dstStages": 8192,
+      "newLayout": 1000001002,
+      "oldLayout": 6,
+      "pass": 9,
+      "point": "beforePass",
+      "resource": 5,
+      "srcAccess": 2048,
+      "srcFamily": 4294967295,
+      "srcStages": 4096
+    }
+  ],
+  "edges": [
+    {
+      "from": 0,
+      "kind": "readAfterWrite",
+      "resource": 13,
+      "to": 1
+    },
+    {
+      "from": 1,
+      "kind": "readAfterWrite",
+      "resource": 3,
+      "to": 2
+    },
+    {
+      "from": 0,
+      "kind": "readAfterWrite",
+      "resource": 13,
+      "to": 3
+    },
+    {
+      "from": 1,
+      "kind": "readAfterWrite",
+      "resource": 3,
+      "to": 3
+    },
+    {
+      "from": 2,
+      "kind": "readAfterWrite",
+      "resource": 16,
+      "to": 3
+    },
+    {
+      "from": 0,
+      "kind": "readAfterWrite",
+      "resource": 13,
+      "to": 4
+    },
+    {
+      "from": 1,
+      "kind": "readAfterWrite",
+      "resource": 3,
+      "to": 4
+    },
+    {
+      "from": 2,
+      "kind": "readAfterWrite",
+      "resource": 16,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 18,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 19,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 20,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 21,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 22,
+      "to": 4
+    },
+    {
+      "from": 3,
+      "kind": "readAfterWrite",
+      "resource": 23,
+      "to": 4
+    },
+    {
+      "from": 4,
+      "kind": "readAfterWrite",
+      "resource": 0,
+      "to": 5
+    },
+    {
+      "from": 4,
+      "kind": "readAfterWrite",
+      "resource": 1,
+      "to": 5
+    },
+    {
+      "from": 4,
+      "kind": "readAfterWrite",
+      "resource": 2,
+      "to": 5
+    },
+    {
+      "from": 4,
+      "kind": "readAfterWrite",
+      "resource": 4,
+      "to": 5
+    },
+    {
+      "from": 1,
+      "kind": "readAfterWrite",
+      "resource": 3,
+      "to": 5
+    },
+    {
+      "from": 5,
+      "kind": "readAfterWrite",
+      "resource": 24,
+      "to": 6
+    },
+    {
+      "from": 6,
+      "kind": "writeAfterWrite",
+      "resource": 5,
+      "to": 7
+    },
+    {
+      "from": 7,
+      "kind": "readAfterWrite",
+      "resource": 5,
+      "to": 8
+    },
+    {
+      "from": 8,
+      "kind": "explicit",
+      "resource": null,
+      "to": 9
+    },
+    {
+      "from": 7,
+      "kind": "readAfterWrite",
+      "resource": 5,
+      "to": 9
+    }
+  ],
+  "executionOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "passes": [
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 0,
+      "name": "character-skinning",
+      "position": 0,
+      "queue": "graphics",
+      "reads": [
+        6,
+        8,
+        9,
+        14
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 6,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 8,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 9,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 13,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 14,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": false
+        }
+      ],
+      "writes": [
+        13
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": true,
+      "id": 1,
+      "name": "character-shadow",
+      "position": 1,
+      "queue": "graphics",
+      "reads": [
+        14,
+        15,
+        6,
+        8,
+        9,
+        10,
+        13
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 14,
+          "transitionBeforeLoad": false,
+          "usage": "vertexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 15,
+          "transitionBeforeLoad": false,
+          "usage": "indexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 6,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 8,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 9,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 10,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 13,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 4,
+          "resource": 3,
+          "transitionBeforeLoad": false,
+          "usage": "depthAttachment",
+          "write": true
+        }
+      ],
+      "writes": [
+        3
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 2,
+      "name": "shadow-tile-bounds",
+      "position": 2,
+      "queue": "graphics",
+      "reads": [
+        3
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 3,
+          "transitionBeforeLoad": false,
+          "usage": "computeSampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 16,
+          "transitionBeforeLoad": false,
+          "usage": "storage",
+          "write": true
+        }
+      ],
+      "writes": [
+        16
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": true,
+      "id": 3,
+      "name": "character-opaque-depth",
+      "position": 3,
+      "queue": "graphics",
+      "reads": [
+        14,
+        15,
+        6,
+        8,
+        9,
+        10,
+        13,
+        3,
+        16,
+        17,
+        7,
+        11,
+        12
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 14,
+          "transitionBeforeLoad": false,
+          "usage": "vertexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 15,
+          "transitionBeforeLoad": false,
+          "usage": "indexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 6,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 8,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 9,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 10,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 13,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 3,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 16,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 17,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 7,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 11,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 12,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 18,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 19,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 4,
+          "resource": 20,
+          "transitionBeforeLoad": false,
+          "usage": "depthAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 21,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 22,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 23,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        }
+      ],
+      "writes": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "chunks": 1,
+      "graphics": true,
+      "id": 4,
+      "name": "character-main",
+      "position": 4,
+      "queue": "graphics",
+      "reads": [
+        14,
+        15,
+        6,
+        8,
+        9,
+        10,
+        13,
+        3,
+        16,
+        17,
+        7,
+        11,
+        12,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 14,
+          "transitionBeforeLoad": false,
+          "usage": "vertexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 15,
+          "transitionBeforeLoad": false,
+          "usage": "indexBuffer",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 6,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 8,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 9,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 10,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 13,
+          "transitionBeforeLoad": false,
+          "usage": "vertexStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 3,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 16,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 17,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 7,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 11,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 12,
+          "transitionBeforeLoad": false,
+          "usage": "fragmentStorage",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 18,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 19,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 20,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 21,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 22,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 23,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 0,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 4,
+          "resource": 1,
+          "transitionBeforeLoad": false,
+          "usage": "depthAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 2,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 4,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        }
+      ],
+      "writes": [
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 5,
+      "name": "post-process-grade",
+      "position": 5,
+      "queue": "graphics",
+      "reads": [
+        0,
+        1,
+        2,
+        4,
+        3
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 0,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 1,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 2,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 4,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 3,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        },
+        {
+          "attachmentFinalLayout": 5,
+          "resource": 24,
+          "transitionBeforeLoad": false,
+          "usage": "colorAttachment",
+          "write": true
+        }
+      ],
+      "writes": [
+        24
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 6,
+      "name": "post-process-hud",
+      "position": 6,
+      "queue": "graphics",
+      "reads": [
+        24
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 24,
+          "transitionBeforeLoad": false,
+          "usage": "sampled",
+          "write": false
+        }
+      ],
+      "writes": [
+        5
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 7,
+      "name": "editor-ui",
+      "position": 7,
+      "queue": "graphics",
+      "reads": [],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [],
+      "writes": [
+        5
+      ]
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 8,
+      "name": "capture",
+      "position": 8,
+      "queue": "graphics",
+      "reads": [
+        5
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 5,
+          "transitionBeforeLoad": false,
+          "usage": "transferSrc",
+          "write": false
+        }
+      ],
+      "writes": []
+    },
+    {
+      "chunks": 0,
+      "graphics": false,
+      "id": 9,
+      "name": "present",
+      "position": 9,
+      "queue": "graphics",
+      "reads": [
+        5
+      ],
+      "requestedQueue": "graphics",
+      "sideEffect": false,
+      "uses": [
+        {
+          "attachmentFinalLayout": 0,
+          "resource": 5,
+          "transitionBeforeLoad": false,
+          "usage": "present",
+          "write": false
+        }
+      ],
+      "writes": []
+    }
+  ],
+  "realized": true,
+  "resources": [
+    {
+      "firstUse": 4,
+      "handoffPass": null,
+      "id": 0,
+      "kind": "image",
+      "lastUse": 5,
+      "name": "scene-color",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 4,
+      "handoffPass": null,
+      "id": 1,
+      "kind": "image",
+      "lastUse": 5,
+      "name": "scene-depth",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 4,
+      "handoffPass": null,
+      "id": 2,
+      "kind": "image",
+      "lastUse": 5,
+      "name": "scene-normal",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 1,
+      "handoffPass": null,
+      "id": 3,
+      "kind": "image",
+      "lastUse": 5,
+      "name": "shadow-map",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 4,
+      "handoffPass": null,
+      "id": 4,
+      "kind": "image",
+      "lastUse": 5,
+      "name": "display-mask",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 6,
+      "handoffPass": null,
+      "id": 5,
+      "kind": "image",
+      "lastUse": 9,
+      "name": "output",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 0,
+      "handoffPass": null,
+      "id": 6,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-joints",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 7,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-lights",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 0,
+      "handoffPass": null,
+      "id": 8,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-morph-targets-v1",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 0,
+      "handoffPass": null,
+      "id": 9,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-morph-weights",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 1,
+      "handoffPass": null,
+      "id": 10,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-instances-v2",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 11,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-cluster-headers",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 12,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-cluster-indices",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 0,
+      "handoffPass": null,
+      "id": 13,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-instance-skinned",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 0,
+      "handoffPass": null,
+      "id": 14,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-vertex-source-0",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 1,
+      "handoffPass": null,
+      "id": 15,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "character-index-0",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 2,
+      "handoffPass": null,
+      "id": 16,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "shadow-tile-bounds",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 17,
+      "kind": "buffer",
+      "lastUse": 4,
+      "name": "object-shadow-records-v1",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 18,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-overlay-depth",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 19,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-opaque-color",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 20,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-opaque-hardware-depth",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 21,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-single-pass-normal",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 22,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-single-pass-ssr-response",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 3,
+      "handoffPass": null,
+      "id": 23,
+      "kind": "image",
+      "lastUse": 4,
+      "name": "character-single-pass-ssr-ambient",
+      "output": false,
+      "slot": null,
+      "transient": false
+    },
+    {
+      "firstUse": 5,
+      "handoffPass": null,
+      "id": 24,
+      "kind": "image",
+      "lastUse": 6,
+      "name": "linear-display",
+      "output": false,
+      "slot": null,
+      "transient": false
+    }
+  ],
+  "schemaVersion": 1,
+  "splitQueues": false,
+  "submission": 1
+}

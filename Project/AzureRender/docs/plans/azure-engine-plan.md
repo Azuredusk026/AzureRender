@@ -7,6 +7,7 @@
 玩法规则通过项目组件、脚本及配置表达。
 架构范围见[引擎实施计划](2026-10-06-engine-evolution.md)。
 [渲染核心与引擎分层](2026-12-20-render-core.md)记录代码质量、模块边界与公开审阅验收。
+[独立源码审阅](../acceptance/render-core/2026-12-20-source-review.md)提供实机首帧、灯光对照和构建结果。
 [中庭交互画质与角色运动](2026-12-20-atrium-rendering.md)列出角色支撑、光照、反射与整场验证顺序。
 [场景画质分级](../runtime/render-quality.md)统一启动档位、分项覆盖和设备回退观察。
 

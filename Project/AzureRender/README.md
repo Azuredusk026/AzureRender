@@ -2,7 +2,8 @@
 
 AzureRender 是一套以实时渲染为核心的 C++17 引擎。
 Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目装配入口。
-从[一帧的执行路径](docs/architecture/frame-walkthrough.md)开始，可以沿源码读到队列提交。
+打开[星轨仪首帧报告](docs/acceptance/render-core/2026-12-20-source-review.md)，先查看主通道读写了哪些资源。
+再沿[一帧的执行路径](docs/architecture/frame-walkthrough.md)从场景装配读到队列提交。
 
 ## 阅读入口
 

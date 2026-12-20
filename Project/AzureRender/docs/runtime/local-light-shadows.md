@@ -44,8 +44,8 @@ python -B -m tools.npr_room.local_shadows.spot_lab $player $resources $output
 ```
 
 调度 6554 构建播放器。调度 6560 通过[四项原生检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/native-tests.log)。
-[关闭投影](../../build/runs/20261214-133116-room-native-contacts-dacbc8/checked-lab/lab-control/frames/frame_000000.png)时，两侧取样亮度均为 131.98。
-[右侧遮挡](../../build/runs/20261214-133116-room-native-contacts-dacbc8/checked-lab/lab-right/frames/frame_000000.png)和[左侧遮挡](../../build/runs/20261214-133116-room-native-contacts-dacbc8/checked-lab/lab-left/frames/frame_000000.png)分别使对应区域降到零。
+[投影夹具](../../tools/npr_room/local_shadows/spot_lab.py)关闭投影时，两侧取样亮度均为 131.98。
+右侧遮挡和左侧遮挡分别使对应区域降到零。
 中央亮度均为 152.42。该夹具独立检查三个静态位置配置。
 [室内持杯实测](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-verified/held.png)使用 1280 × 720 分辨率。
 [动作收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-verified/trace-summary.json)覆盖 441 帧。
@@ -59,7 +59,8 @@ python -B -m tools.npr_room.local_shadows.spot_lab $player $resources $output
 
 ## 室内补光复验
 
-[补光工具](../../tools/npr_room/local_shadows/desk_fill.py)从[独立工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-stage/project.azureproject)读取关卡。
+[补光工具](../../tools/npr_room/local_shadows/desk_fill.py)从独立工程读取关卡。
+该次实验使用 `coupled-stage`，输入摘要见[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-lock.json)。
 输出路径须指向新文件。控制组与实验组只切换补光的投影开关。
 时段脚本负责光源启停，主灯和补光强度保持原值。
 
@@ -92,8 +93,8 @@ python -B -m unittest tools.npr_room.local_shadows.test_desk_fill
 
 | 采样 | 差值大于 3 | 桌面 | 键盘 | 未命中 | 差值小于 −3 | 椅背变化 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [条纹样本](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-40-on/frames/frame_000001.png) | 1144 | 1117 | 25 | 2 | 0 | 0 |
-| [伸手](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-40-bias/frames/frame_000001.png)与[持杯](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-234-bias/frames/frame_000001.png) | 1103 | 1076 | 25 | 2 | 0 | 0 |
+| 条纹样本 `repeat-40-on` | 1144 | 1117 | 25 | 2 | 0 | 0 |
+| 伸手 `repeat-40-bias` 与持杯 `repeat-234-bias` | 1103 | 1076 | 25 | 2 | 0 | 0 |
 
 袖子取横坐标 567 至 609，纵坐标 485 至 514。
 亮度垂直二阶差分取绝对值的均值。
