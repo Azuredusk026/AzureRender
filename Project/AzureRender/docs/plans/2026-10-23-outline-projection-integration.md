@@ -28,14 +28,14 @@
 | --- | --- |
 | `schemaVersion` | 整数一 |
 | `mode` | `view-scaled` |
-| `width` | 形状倍率，零至八；零关闭扩张 |
+| `width` | 形状倍率，零至八，零关闭扩张 |
 | `minimumPixels` | 屏幕下限，零至八，缺省 0.5 |
-| `depthOffset` | 有符号视深度偏移，负四至四米，缺省零；乘遮罩 G |
-| `normalSource` | `geometry`、`tangent-uv1` 或 `tangent-octahedral-uv1`；缺省首项 |
+| `depthOffset` | 有符号视深度偏移，负四至四米，缺省零，乘遮罩 G |
+| `normalSource` | `geometry`、`tangent-uv1` 或 `tangent-octahedral-uv1`，缺省首项 |
 | `depthPrepass` | 布尔，缺省假 |
-| `maskTexture` | 可选纹理索引；缺省 R 为一、G 为零 |
+| `maskTexture` | 可选纹理索引，缺省 R 为一、G 为零 |
 | `uvScaleOffset` | 四个有限数，缺省 `[1,1,0,0]` |
-| `color` | 线性 RGB，零至六十四；缺省使用公共轮廓颜色 |
+| `color` | 线性 RGB，零至六十四，缺省使用公共轮廓颜色 |
 
 遮罩消费 UV0、线性 RG、零级线性钳制采样。
 外部图像元数据须与该固定语义相容。

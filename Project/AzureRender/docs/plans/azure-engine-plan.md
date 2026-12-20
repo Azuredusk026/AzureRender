@@ -494,7 +494,7 @@ Q1 的[精确采样定位](../acceptance/nr/exact-hair-sampling-inputs.md)确认
 对象接收的[同输入模型](../acceptance/nr/object-receiver-input-model.md)完成完整遮罩核对。
 真实八位附件的 17017 处可见量与原生逐字节一致，生产集成和完整颜色继续验收。
 [公共屏幕通道](../acceptance/nr/screen-object-visibility.md)通过两配置及双设备的六项功能检查。
-NVIDIA 原生区域逐字节一致；Intel 有 175 处超出一字节，设备精度与场景集成继续推进。
+NVIDIA 原生区域逐字节一致。Intel 有 175 处超出一字节，设备精度与场景集成继续推进。
 [设备深度核对](../acceptance/nr/receiver-device-depth.md)确认主绘制与快照在该遮罩的 17017 处相同。
 深度换算的 GPU 模型仍有 221 处超差，源投影与深度生产精度为下一实施范围。
 [线性深度核对](../acceptance/nr/receiver-linear-depth.md)仍有 216 处超差，接收输入的生产精度继续待验收。
@@ -1829,16 +1829,16 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [虹膜基色与眼影](../acceptance/nr/evidence/2026-11-16/iris-canonical-base-covered/qualification.json)通过双设备区域外和新增误差核对，区域内的剩余色差继续按一个色阶验收。
 [虹膜打包前颜色](../acceptance/nr/eye-npr-inputs.md#虹膜打包前颜色)确认三个异常点的原生与 Player 线性值在颜色打包前已分离。
 
-[反射历史图层](../acceptance/nr/scene-material-quality-diagnosis.md#反射历史图层合成)通过双设备小场景合成核对；中央地面、青色环带及原始冻结图继续按区域门槛验收。
+[反射历史图层](../acceptance/nr/scene-material-quality-diagnosis.md#反射历史图层合成)通过双设备小场景合成核对。中央地面、青色环带及原始冻结图继续按区域门槛验收。
 
 [原生时间合成](../acceptance/nr/scene-material-quality-diagnosis.md#原生反射历史的时间合成)确认反射与主画面时间合成共用上一帧 HDR 输入。固定取色对照确认字形与货箱的颜色还需要分别核对。
 
 [联合场景字形提交](../acceptance/nr/scene-material-quality-diagnosis.md#联合场景字形提交)完成双设备配对。首帧逐像素一致，第二帧中央亮度和邻区新增超差仍未通过。
 
-[播放器冻结画面](../acceptance/nr/scene-material-quality-diagnosis.md#播放器冻结画面)通过当前 NVIDIA 驱动的四帧回归；原始冻结图的四帧峰差为 1、7、37、23，逐像素门槛待验收。
+[播放器冻结画面](../acceptance/nr/scene-material-quality-diagnosis.md#播放器冻结画面)通过当前 NVIDIA 驱动的四帧回归。原始冻结图的四帧峰差为 1、7、37、23，逐像素门槛待验收。
 [反射过滤器输入](../acceptance/nr/scene-material-quality-diagnosis.md#反射过滤器输入核对)通过 4,940 点校准。覆盖模型显示字形与货箱需联合核对，两区继续按实际成片验收。
 [反射射线采样相位](../acceptance/nr/scene-material-quality-diagnosis.md#反射射线采样相位)完成双设备三帧配对，区域与邻区门槛未通过。
-原生身体权重和投影重建已确认固定捕获帧的几何覆盖。原始量化权重导入通过动画、形变和蒙皮回归。[独立动态轮廓](../acceptance/nr/evidence/2026-11-16/dynamic-body-geometry-player/qualification.json)通过双设备掩码核对；完整衣料遮挡与着色按联合场景成片验收。
+原生身体权重和投影重建已确认固定捕获帧的几何覆盖。原始量化权重导入通过动画、形变和蒙皮回归。[独立动态轮廓](../acceptance/nr/evidence/2026-11-16/dynamic-body-geometry-player/qualification.json)通过双设备掩码核对。完整衣料遮挡与着色按联合场景成片验收。
 [完整场景后视机位](../acceptance/nr/full-body-native-comparison.md#完整场景后视机位)确认双设备原模型对照精确。身体候选的腰侧变化可复现，Intel 地面差异继续定位。
 近景泛光的双设备线性读回已完成。原生泛光外观按同机位同姿态的完整画面验收，全身虹膜按已知覆盖区域核对采样与遮挡。
 

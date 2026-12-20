@@ -4,6 +4,7 @@
 
 - [引擎首页](README.md)按渲染图、完整工程和独立项目组织，原有链接保留在[专题索引](docs/history/2026-12-20-engine-index.md)。
 - 文档站和源码包共用[一帧的执行路径](docs/architecture/frame-walkthrough.md)，从场景和光照追到队列提交。
+- [验收记录](docs/plans/2026-12-20-render-core.md#rc7-阅读规范与状态复核)列出文档规范、状态页和根仓库的核对结果。
 
 ## 2026-12-20 演示与调试显示
 

@@ -246,7 +246,7 @@ UUID 必须引用项目中的可解码图片。
 | 操作 | 参数 | 作用 |
 | --- | --- | --- |
 | material.types | 无 | 查询材质类型描述 |
-| material.create | type、destination、可选 mode | 创建材质；mode 为 replace 或 parameters |
+| material.create | type、destination、可选 mode | 创建材质，mode 为 replace 或 parameters |
 | material.describe | asset | 查询文档、参数描述和历史状态 |
 | material.graph | asset、graph | 校验并发布材质连接图 |
 | material.field | asset、field、value | 发布合法参数或贴图编辑 |
