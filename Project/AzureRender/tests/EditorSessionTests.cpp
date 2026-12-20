@@ -93,6 +93,24 @@ int main() {
 
 
     {
+        const auto& shadow = context->renderSettings().shadow;
+        if (!shadow.cascadeFractions.empty()) return 111;
+        const nlohmann::json splits = {{"2", {.375}}, {"4", {.0625, .25, .5}}};
+        const auto change = [&](const nlohmann::json& values) {
+            return session.edit("render.settings", {{"values", {{"shadowCascadeFractions", values}}}});
+        };
+        const auto matching = [&] {
+            const auto& current = context->renderSettings().shadow.cascadeFractions;
+            return current.two && current.four && (*current.two)[0] == .375F && (*current.four)[2] == .5F;
+        };
+        if (!change(splits) || !matching()) return 112;
+        if (change({{"2", {.25}}, {"4", {.2, .2, .75}}}) || !matching()) return 113;
+        if (!session.execute(azurerender::EditorCommand::Undo) ||
+            !context->renderSettings().shadow.cascadeFractions.empty()) return 114;
+        if (!session.execute(azurerender::EditorCommand::Redo) || !matching()) return 115;
+        if (!session.execute(azurerender::EditorCommand::Undo)) return 116;
+    }
+    {
         const auto original=context->renderSettings().sky.mode;
         if(!session.edit("render.settings",{{"values",{{"skyMode",2},{"skyColor",{.1F,.2F,.3F}}}}})
             ||context->renderSettings().sky.mode!=azurerender::SkyMode::Solid)return 81;

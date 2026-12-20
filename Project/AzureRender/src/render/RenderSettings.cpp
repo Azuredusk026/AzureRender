@@ -169,6 +169,7 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.cameraNear>=settings.cameraFar || settings.shadowDistance<=settings.cameraNear
         || settings.shadowDistance>settings.cameraFar)
         throw std::invalid_argument("Camera requires near < shadowDistance <= far");
+    settings.shadow.cascadeFractions.validate(settings.cameraNear, settings.shadowDistance);
     requireRange(
         settings.diffuseBandThreshold,
         0.05F,

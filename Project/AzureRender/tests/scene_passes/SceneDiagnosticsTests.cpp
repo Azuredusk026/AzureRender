@@ -120,6 +120,7 @@ nlohmann::ordered_json parse(const std::string& fields) {
                                                "instanceDataLayoutVersion",
                                                "cascadeProjectionLayoutVersion",
                                                "cascadeCasterDistance",
+                                               "cascadeSplitDistances",
                                                "cameraUniformBytes",
                                                "referenceCameraPrograms",
                                                "referenceCameraEnabled",
@@ -255,7 +256,7 @@ void verifyManifest() {
                                         9,      8,
                                         512};
     const Report::Raster raster{
-        nullptr, 1,     nullptr, 1.25F, 123, true, true, true, fog, false, FogViewMatch::Disabled,
+        nullptr, 1,     nullptr, 1.25F, {.625F, 1.25F, 0, 0}, 123, true, true, true, fog, false, FogViewMatch::Disabled,
         true,    false, 2097152U, false};
     const Report::LoadTimings times{1, 2, 3, 4, 5, 6, 7, 8.25};
     const Report::Materials materials{table, nullptr, times, 1234, 1};
@@ -273,6 +274,8 @@ void verifyManifest() {
         return parse(raw);
     };
     const auto live = render(nullptr);
+    require(live["cascadeSplitDistances"] == nlohmann::ordered_json::array({.625, 1.25, 0, 0}),
+            "Preserve actual cascade distances and unused slots");
     require(live["objectShadowDepthBytes"] == 2097152U, "Preserve actual object atlas depth storage");
     require(live["sceneTriangles"] == 1 && live["skinnedVertices"] == 0 && live["transparentTriangles"] == 0,
             "live fallback");

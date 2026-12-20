@@ -333,6 +333,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
         static_cast<unsigned>(rasterizationSamples_),
         outlineProjection_.get(),
         renderSettings_->shadowDistance,
+        cascadeSplits_,
         sizeof(UniformBufferObject),
         referenceCameraPrepared_,
         bool(referenceCamera_),

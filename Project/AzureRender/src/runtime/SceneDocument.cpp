@@ -124,6 +124,9 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
     }
     output << "sceneRenderer "
            << sceneTypeName(document.renderSettings.sceneType) << '\n';
+    const auto& fractions = document.renderSettings.shadow.cascadeFractions;
+    if (!fractions.empty())
+        output << "shadowCascadeFractions " << encodeShadowCascadeFractions(fractions).dump() << '\n';
     if (document.renderSettings.pipeline)
         output << "renderPipeline " << encodeRenderPipeline(*document.renderSettings.pipeline).dump() << '\n';
     for (const auto& node : document.nodes)
@@ -437,6 +440,11 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
         if (key == "renderPipeline" && !document.renderSettings.pipeline) {
             std::getline(input, json);
             document.renderSettings.pipeline = decodeRenderPipeline(nlohmann::json::parse(json));
+        } else if (key == "shadowCascadeFractions") {
+            auto& fractions = document.renderSettings.shadow.cascadeFractions;
+            if (!fractions.empty()) throw std::runtime_error("Duplicate .azscene shadowCascadeFractions");
+            std::getline(input, json);
+            fractions = decodeShadowCascadeFractions(nlohmann::json::parse(json));
         } else if (key == "renderComponents") {
             std::string id;
             if (!(input >> std::quoted(id))) throw std::runtime_error("Missing .azscene render component owner");

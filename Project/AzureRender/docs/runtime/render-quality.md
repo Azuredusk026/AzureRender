@@ -124,6 +124,30 @@ UI 保持原输出清晰度。
 提交、取消和调整尺寸的检查见 [RenderViewSubmissionTests](../../tests/RenderViewSubmissionTests.cpp)。
 实际硬件上的两种样点数、双槽读回和回退见 [RenderViewSamplingGpuTests](../../tests/RenderViewSamplingGpuTests.cpp)。
 
+## 主光级联分界
+
+关卡的 `renderSettings.shadowCascadeFractions` 按活动级联数量配置分界比例。
+两级使用一个分界，四级使用三个分界。可只提供一组。
+未指定的组沿用引擎计算的对数和线性混合分界。
+显式比例以相机实际近裁面到阴影远端的距离为基准，最后一级延伸至阴影远端。
+
+```json
+{
+  "shadowCascadeFractions": {
+    "2": [0.375],
+    "4": [0.0625, 0.25, 0.5]
+  }
+}
+```
+
+比例须在 0 和 1 之间，严格递增。转换为实际距离后，分界也须严格分离。
+空对象、未知级联数、数量不符或非法比例使整个设置更新失效。
+独立场景在有显式配置时写入同名可选字段，读取时检查重复项。
+编辑器的 `render.settings` 操作支持设置、撤销和重做。
+捕获清单中的 `cascadeSplitDistances` 按顺序列出四个距离，未使用的位置补零。
+
+计算与舍入边界见 [CascadedShadowTests](../../tests/CascadedShadowTests.cpp)，保存重开见 [SceneVisibilityTests](../../tests/SceneVisibilityTests.cpp)。
+
 ## 注册与保存
 
 `SettingRegistry::addPreset` 在启动前注册配置表。

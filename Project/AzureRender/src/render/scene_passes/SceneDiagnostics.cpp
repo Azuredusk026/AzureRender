@@ -443,6 +443,7 @@ void appendRaster(std::ostream& json, const SceneDiagnostics::Raster& raster,
          << "  \"instanceDataLayoutVersion\": " << SceneInstanceGpuData::kLayoutVersion << ",\n"
          << "  \"cascadeProjectionLayoutVersion\": 2,\n"
          << "  \"cascadeCasterDistance\": " << raster.shadowDistance << ",\n"
+         << "  \"cascadeSplitDistances\": " << nlohmann::json(raster.cascadeSplits).dump() << ",\n"
          << "  \"cameraUniformBytes\": " << raster.uniformBytes << ",\n"
          << "  \"referenceCameraPrograms\": " << (raster.referencePrepared ? "true" : "false") << ",\n"
          << "  \"referenceCameraEnabled\": " << (raster.referenceEnabled ? "true" : "false") << ",\n"

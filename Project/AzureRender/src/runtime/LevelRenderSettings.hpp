@@ -103,6 +103,38 @@ inline RenderPipelineSelection decodeRenderPipeline(const nlohmann::json& data) 
     selection.validate();
     return selection;
 }
+inline nlohmann::json encodeShadowCascadeFractions(const ShadowCascadeFractions& fractions) {
+    auto result = nlohmann::json::object();
+    if (fractions.two) result["2"] = *fractions.two;
+    if (fractions.four) result["4"] = *fractions.four;
+    return result;
+}
+
+inline ShadowCascadeFractions decodeShadowCascadeFractions(const nlohmann::json& data) {
+    if (!data.is_object() || data.empty())
+        throw std::invalid_argument("shadowCascadeFractions requires a nonempty object");
+    ShadowCascadeFractions result;
+    for (const auto& item : data.items()) {
+        const auto& row = item.value();
+        const auto read = [&](auto& fractions) {
+            if (!row.is_array() || row.size() != fractions.size())
+                throw std::invalid_argument("Shadow cascade fraction count must equal cascade count minus one");
+            for (std::size_t i = 0; i < fractions.size(); ++i) {
+                if (!row[i].is_number())
+                    throw std::invalid_argument("A shadow cascade fraction must be a number");
+                const auto value = row[i].get<double>();
+                if (!(value > 0 && value < 1))
+                    throw std::invalid_argument("Shadow cascade fractions must lie between zero and one");
+                fractions[i] = static_cast<float>(value);
+            }
+        };
+        if (item.key() == "2") read(result.two.emplace());
+        else if (item.key() == "4") read(result.four.emplace());
+        else throw std::invalid_argument("Unsupported shadow cascade count");
+    }
+    return result;
+}
+
 inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     nlohmann::json result = {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
         {"showcasePreset",settings.showcasePreset},{"background",settings.characterPresentation.backgroundEnabled},{"platform",settings.characterPresentation.platformEnabled},
@@ -115,6 +147,8 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"outlineDepth",settings.outline.depthThreshold},{"outlineNormal",settings.outline.normalThreshold},{"outlineColor",settings.outline.color},
         {"stylized",settings.stylizedLightingEnabled},{"sceneLighting",settings.sceneLightingEnabled},{"environmentSpecularModel",std::string(environmentSpecularModelName(settings.environmentSpecularModel))},{"innerOutline",settings.innerOutlineEnabled},{"silhouetteOutline",settings.silhouetteOutlineEnabled},
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
+    if (!settings.shadow.cascadeFractions.empty())
+        result["shadowCascadeFractions"] = encodeShadowCascadeFractions(settings.shadow.cascadeFractions);
     if (settings.grade.lift != std::array<float, 3>{0.0F, 0.0F, 0.0F}) result["gradeLift"] = settings.grade.lift;
     if (settings.grade.gamma != std::array<float, 3>{1.0F, 1.0F, 1.0F}) result["gradeGamma"] = settings.grade.gamma;
     if (settings.grade.lensDispersion != std::array<float, 2>{})
@@ -168,6 +202,8 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.cameraNear=data.value("cameraNear",settings.cameraNear);
     settings.cameraFar=data.value("cameraFar",settings.cameraFar);
     settings.shadowDistance=data.value("shadowDistance",settings.shadowDistance);
+    if (data.contains("shadowCascadeFractions"))
+        settings.shadow.cascadeFractions = decodeShadowCascadeFractions(data.at("shadowCascadeFractions"));
     settings.showcasePreset=data.value("showcasePreset",settings.showcasePreset);
     settings.characterPresentation.backgroundEnabled=data.value("background",settings.characterPresentation.backgroundEnabled);
     settings.characterPresentation.platformEnabled=data.value("platform",settings.characterPresentation.platformEnabled);

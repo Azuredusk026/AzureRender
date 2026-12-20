@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/SceneType.hpp"
+#include "render/CascadedShadow.hpp"
 #include "extensions/SceneSettings.hpp"
 #include "render/EnvironmentSpecular.hpp"
 #include "render/ScreenSpaceReflection.hpp"
@@ -86,6 +87,7 @@ struct ShadowSettings {
 
     // Maximum PCSS penumbra radius measured in shadow-map texels.
     float maximumFilterRadiusTexels = 8.0F;
+    ShadowCascadeFractions cascadeFractions;
 };
 
 struct CharacterPresentationSettings {

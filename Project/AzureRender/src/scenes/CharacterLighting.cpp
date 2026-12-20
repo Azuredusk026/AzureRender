@@ -129,12 +129,8 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                           std::sin(angle) * initial[0] + std::cos(angle) * initial[2]};
     }
     // Positive split distances identify live cascades. Remaining slots are zero.
-    cascadeSplits_ = {};
-    if (activeShadowCascades_ != 0) {
-        const auto splits =
-            computeCascadeSplits(settings.cameraNear, settings.shadowDistance, activeShadowCascades_, 0.65F);
-        std::copy(splits.begin(), splits.end(), cascadeSplits_.begin());
-    }
+    cascadeSplits_ = settings.shadow.cascadeFractions.resolve(
+        settings.cameraNear, settings.shadowDistance, activeShadowCascades_);
     for (std::size_t c = activeShadowCascades_; c < kShadowCascadeCount; ++c)
         cascadeLightViewProjections_[c] = scale(1, 1, 1);
     const Vector3 cameraForward = normalize(subtract(cameraTarget_, cameraPosition_));

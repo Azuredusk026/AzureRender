@@ -97,6 +97,7 @@ class SceneDiagnostics final {
         unsigned samples;
         const OutlineProjectionResources* outline;
         float shadowDistance;
+        std::array<float, 4> cascadeSplits;
         std::size_t uniformBytes;
         bool referencePrepared, referenceEnabled, retain;
         const ViewFogBinding& fog;

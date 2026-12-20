@@ -198,6 +198,10 @@ void AzureRenderApp::writeCaptureManifest(
         }
     }
     if (qa_.showcase) qaState << "|showcase";
+    const auto& fractions = effectiveRenderSettings_.shadow.cascadeFractions;
+    const auto fractionReport = fractions.empty() ? std::string{} :
+        azurerender::encodeShadowCascadeFractions(fractions).dump();
+    if (!fractionReport.empty()) qaState << "|shadowCascadeFractions=" << fractionReport;
     const std::string qaStateHash = fnv1a64Hex(qaState.str());
     output
         << "{\n"
@@ -350,6 +354,7 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"sceneDisplayMaskImages\": " << displayMaskImages_.size() << ",\n"
         << "  \"sceneDisplayMaskBytes\": " << std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height*displayMaskImages_.size() << ",\n"
         << "  \"shadowDistance\": " << effectiveRenderSettings_.shadowDistance << ",\n"
+        << (fractionReport.empty() ? std::string{} : "  \"shadowCascadeFractions\": " + fractionReport + ",\n")
         << "  \"qaStateHashAlgorithm\": \"FNV-1a-64\",\n"
         << "  \"qaStateFingerprintVersion\": 4,\n"
         << "  \"qaStateHash\": " << std::quoted(qaStateHash) << ",\n"
