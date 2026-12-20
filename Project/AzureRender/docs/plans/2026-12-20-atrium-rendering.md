@@ -79,3 +79,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S3b 折射和环境光](../acceptance/nr/atrium-motion-and-lighting.md#折射材质保留环境镜面光)完成两组同版对照。
 玻璃亮度偏差为 −1.28%。全图 SSIM 为 0.925867。
+
+[S5 涂层密度](../acceptance/nr/atrium-motion-and-lighting.md#涂层纹理的采样密度)完成地面与表面 19 的八组对照。
+三项叠加的主机位 SSIM 为 0.932349。
