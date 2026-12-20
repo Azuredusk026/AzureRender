@@ -7,7 +7,11 @@ import sqlite3
 from contextlib import closing
 
 RUN = re.compile(r'(?<![\w-])(\d{8}-\d{6}-[a-z0-9-]+-[a-f0-9]{6})(?![\w-])', re.I)
-FROZEN = re.compile(r'(^|-)(thesis|pixel6|pixel7|native-capture|capture-baseline|native-render-evidence|room354-source|npr-original|recovery)(-|$)', re.I)
+FROZEN = re.compile(
+    r'(^|-)(thesis|pixel6|pixel7|fyp22|npr-live|npr-window-acceptance|'
+    r'npr-study-(?:final-review|vendor-diagnostics|launch-validation|material-parity)|'
+    r'native-capture|capture-baseline|native-render-evidence|room354-source|npr-original|recovery)(-|$)',
+    re.I)
 
 
 def names(text):
@@ -22,6 +26,20 @@ def coordination(build):
     return None
 
 
+def launch_shortcuts(launch):
+    """Include nested sample and rollback shortcuts without following junctions."""
+    pending = [launch]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                if entry.is_dir(follow_symlinks=False):
+                    info = entry.stat(follow_symlinks=False)
+                    if not getattr(info, 'st_file_attributes', 0) & 0x400:
+                        pending.append(entry.path)
+                elif entry.name.lower().endswith('.lnk') and entry.is_file(follow_symlinks=False):
+                    yield Path(entry.path)
+
+
 def runtime_names(build, home=None):
     """Read only launch/lock data. Documentation links are not input leases."""
     home = coordination(build) if home is None else Path(home)
@@ -30,7 +48,7 @@ def runtime_names(build, home=None):
         return result
     launch = home / 'FINAL_LAUNCH'
     for file in [home / 'ACTIVE_RELEASE.json', launch / 'delivery-lock.json',
-                 *launch.glob('*.lnk'), *launch.glob('checks/*.lnk'),
+                 *launch_shortcuts(launch),
                  *launch.glob('checks/*.cmd')]:
         if file.is_file():
             # Extract ASCII run identifiers from ANSI and UTF-16 shortcut fields.

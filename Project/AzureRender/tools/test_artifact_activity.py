@@ -85,6 +85,25 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(self.apply({a.name, b.name, frozen.name}, [])['items'], [])
         self.assertTrue(a.exists() and b.exists() and frozen.exists())
 
+    def test_nested_launch_links_keep_only_runtime_targets(self):
+        nested = self.launch / 'samples' / 'rollback'
+        nested.mkdir(parents=True)
+        a, b = self.names[:2]
+        (nested / 'Route.LNK').write_bytes(a.encode('utf-16le'))
+        (nested / 'readme.md').write_text(b)
+        self.assertEqual(activity.runtime_names(self.build, self.home), {a})
+
+    def test_frozen_rehearsal_and_pixel_inputs_are_retained(self):
+        roles = ('npr-study-final-review', 'npr-study-material-parity',
+                 'npr-study-launch-validation', 'npr-study-vendor-diagnostics',
+                 'npr-live-dpi', 'npr-window-acceptance', 'fyp22', 'pixel6', 'pixel7')
+        runs = {f'20261220-113010-{role}-abc123': {} for role in roles}
+        runs[next(iter(runs))]['inputs'] = [self.names[0]]
+        with patch.object(activity, 'runtime_names', return_value=set()):
+            self.assertEqual(activity.protected(self.build, {**runs, self.names[1]: {}}),
+                             set(runs) | {self.names[0]})
+        self.assertIsNone(activity.FROZEN.search('20261220-113010-npr-ramp-composition-abc123'))
+
     def test_live_lease_requires_dispatch_record(self):
         run = self.build / 'runs' / self.names[1]
         with patch.object(activity, 'coordination', return_value=self.home):

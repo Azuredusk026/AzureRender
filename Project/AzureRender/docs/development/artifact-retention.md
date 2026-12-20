@@ -179,6 +179,7 @@ python tools/artifact_cleanup.py --finish build/runs/task-directory-name --relea
 ```
 
 回收范围限这一项。已有封存发生变化时保留原记录，核对新增文件后单独处理。
+保护清单覆盖正式交付目录及其样例和回退目录的快捷方式、交付锁、活动发布记录与输入租约。论文、Pixel 6、Pixel 7、FYP22 及已冻结的答辩复核目录连同上游输入一并保留。Markdown 里的历史路径仅用于追溯。
 交付目录和同一项目的开发安装各复用一处。审阅不同配置时优先共享只读资源。
 房间收口期间复用 `room-tier-publication` 安装，受管索引在已有 12 个未回收的 `room-tier-*` 时拒绝新增。
 继续写入先执行 `resume`。
