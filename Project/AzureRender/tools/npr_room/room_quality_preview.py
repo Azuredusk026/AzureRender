@@ -184,9 +184,9 @@ def deployment(handoff, digest, marker, *, installed=None):
     return exe, resources, runtime
 
 
-def lighting_options(enabled, handoff):
+def lighting_options(enabled, handoff, *, per_sample=False):
     """Only enable the optional path when both lighting variants are pinned in the player inventory."""
-    require(type(enabled) is bool, "Invalid lighting option")
+    require(type(enabled) is bool and type(per_sample) is bool, "Invalid lighting option")
     if not enabled:
         return {}
     inventory = strict_json(guarded_read(handoff, 4 * MIB))
@@ -196,7 +196,7 @@ def lighting_options(enabled, handoff):
                 for clip in ("", "_clipmap") for field in ("", "_field") for lit in ("", "_lighting")}
     require(len(programs) == 32 and programs <= {Path(p) for p in inventory["files"]},
             "Player does not include the shared lighting shaders")
-    return {"render.msaaSharedLighting": True}
+    return {"render.msaaSharedLighting": not per_sample}
 
 
 def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, picture_source=None,
@@ -263,7 +263,7 @@ def check_private_inputs(project, inventory, files):
     verify_files(paths)
 
 
-def player_arguments(run, digest, settings, *, max_msaa=4):
+def player_arguments(run, digest, settings, *, max_msaa=4, per_sample=False):
     run = preview_root(run)
     folder = run / "private"
     project, profile = folder / "p", folder / "save"
@@ -301,7 +301,8 @@ def player_arguments(run, digest, settings, *, max_msaa=4):
             from .room_graphics_defaults import verify_defaults
             verify_defaults(*panel)
     config, source = preview_configuration(project, profile, receipt, max_msaa=max_msaa)
-    config["values"].update(lighting_options(receipt.get("sharedLighting", False), Path(receipt["handoff"])))
+    config["values"].update(lighting_options(receipt.get("sharedLighting", False), Path(receipt["handoff"]),
+                                               per_sample=per_sample))
     save_json(settings, config)
     args = [exe, "--project", project / ENTRY, "--resource-root", resources, "--save-root", profile,
             "--width", 1280, "--height", 720, "--project-settings", settings]
@@ -333,6 +334,8 @@ def main():
     for task in launch:
         task.add_argument("--max-msaa", type=int, choices=(1, 2, 4), default=4,
                           help="Limit geometry samples for this launch. 1 selects single-sample edge filtering")
+        task.add_argument("--per-sample-lighting", action="store_true",
+                          help="Use sample-rate shading on a shared lighting installation for this launch")
     for task in (stage, install, *launch):
         task.add_argument("--run", required=True, type=Path)
         task.add_argument("--digest", required=True)
@@ -350,7 +353,8 @@ def main():
         return 0
     with TemporaryDirectory(dir=run, prefix="launch-") as temp:
         cmd, resources, config, source = player_arguments(
-            run, args.digest, Path(temp) / "settings.json", max_msaa=args.max_msaa)
+            run, args.digest, Path(temp) / "settings.json", max_msaa=args.max_msaa,
+            per_sample=args.per_sample_lighting)
         print(json.dumps(dict(settings=config, source=source)), flush=True)
         if args.task == "play":
             return subprocess.run(cmd, cwd=run / "private", env=environment(resources)).returncode

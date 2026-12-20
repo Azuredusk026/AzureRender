@@ -175,9 +175,12 @@ class RoomQualityPreviewTest(unittest.TestCase):
     def test_shared_lighting_requires_complete_checked_profile(self):
         handoff = self.project / "handoff.json"
         self.assertEqual(preview.lighting_options(False, handoff), {})
+        self.assertEqual(preview.lighting_options(False, handoff, per_sample=True), {})
         for malformed in (0, 1, "true", None, []):
             with self.assertRaisesRegex(ValueError, "Invalid lighting"):
                 preview.lighting_options(malformed, handoff)
+            with self.assertRaisesRegex(ValueError, "Invalid lighting"):
+                preview.lighting_options(False, handoff, per_sample=malformed)
         base = self.project / "resources/shaders"
         entries = {}
         for mask in range(32):
@@ -187,11 +190,28 @@ class RoomQualityPreviewTest(unittest.TestCase):
             entries[str(base / (stem + "_early_shared" + suffix + ".frag.spv"))] = "1" * 64
         handoff.write_text(json.dumps({"files": entries}), encoding="utf8")
         self.assertEqual(preview.lighting_options(True, handoff), {"render.msaaSharedLighting": True})
+        self.assertEqual(preview.lighting_options(True, handoff, per_sample=True),
+                         {"render.msaaSharedLighting": False})
         key, digest = entries.popitem()
         entries[str(self.profile / Path(key).name)] = digest
         handoff.write_text(json.dumps({"files": entries}), encoding="utf8")
         with self.assertRaisesRegex(ValueError, "does not include"):
             preview.lighting_options(True, handoff)
+        with self.assertRaisesRegex(ValueError, "does not include"):
+            preview.lighting_options(True, handoff, per_sample=True)
+
+    def test_sample_rate_launch_is_separate_from_geometry_limit(self):
+        for limit in (1, 2, 4):
+            for precise in (True, False):
+                args = ["preview", "check", "--run", str(self.project), "--digest", "1" * 64,
+                        "--max-msaa", str(limit)]
+                if precise:
+                    args.append("--per-sample-lighting")
+                with self.subTest(limit=limit, precise=precise), patch("sys.argv", args), \
+                        patch("builtins.print"), patch.object(preview, "preview_root", return_value=self.project), \
+                        patch.object(preview, "player_arguments", return_value=([], None, {}, "test")) as make:
+                    self.assertEqual(preview.main(), 0)
+                    self.assertEqual(make.call_args.kwargs, dict(max_msaa=limit, per_sample=precise))
 
     def test_no_default_profile_or_foreign_deployment(self):
         with self.assertRaises(ValueError):
