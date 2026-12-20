@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 首次配置与模块核验
+
+- [构建入口](docs/architecture/build-targets.md#构建入口)在支持查询接口的 CMake 中首次配置即生成模块依赖图。
+
 ## 2026-12-20 分发声明
 
 - [声明安装规则](cmake/AzureNotices.cmake)从依赖清单读取直接依赖，补齐 Vulkan Memory Allocator 和 FSR 1 声明。

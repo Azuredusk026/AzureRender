@@ -18,6 +18,11 @@
 编译警告、版本和调试宏通过 `AzureBuildOptions` 传递。
 修改依赖后，先核对目标的源文件和编译参数，再核对链接与安装结果。
 
+[依赖检查](../../tools/check_module_boundaries.py)同时读取源码引用和 CMake 的目标依赖图。
+CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/latest/command/cmake_file_api.html)在首次配置时请求目标图。
+使用较早版本时，首次配置生成查询文件，再执行一次配置来取得结果。
+验证入口为 `AzureEngine.ModuleBoundaries`。
+
 [源码审阅包](../development/build-scopes.md#导出渲染源码)复用库、宿主和渲染测试。
 它的根工程选择 `AzureRenderOnly`，省略探索玩法和独立的黑洞示例。
 场景目录、着色声明和检查范围随同一个构建开关切换。

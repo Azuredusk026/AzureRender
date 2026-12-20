@@ -1,5 +1,11 @@
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/.cmake/api/v1/query")
-file(WRITE "${CMAKE_BINARY_DIR}/.cmake/api/v1/query/codemodel-v2" "")
+# Request the target graph during this configure, including the first run in
+# an empty build directory. Older CMake reads client queries on the next run.
+if(COMMAND cmake_file_api)
+    cmake_file_api(QUERY API_VERSION 1 CODEMODEL 2)
+else()
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/.cmake/api/v1/query")
+    file(WRITE "${CMAKE_BINARY_DIR}/.cmake/api/v1/query/codemodel-v2" "")
+endif()
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 17)
