@@ -49,6 +49,7 @@
 | 植株与发光环定位 | 逆投影核对配对实例。仅将实测高度差变换到父节点局部空间。 | [位置核验](../acceptance/nr/atrium-motion-and-lighting.md#植株与发光环定位) |
 | 上身转向层 | 从原始转身取局部旋转。按模型空间镜像旋转增量，逐帧核对腿链与停转回正。 | [转身核验](../acceptance/nr/atrium-motion-and-lighting.md#上身转向与回正) |
 | 动画分层路径复用 | 每个姿态栈按需构建骨骼路径。逐次匹配遮罩，重绑时释放缓存。 | [姿态对照](../acceptance/nr/atrium-motion-and-lighting.md#分层动画的骨骼路径复用) |
+| 中庭独立试玩的输入校验 | 控制脚本、骨架与动作图共同决定回放摘要。并发复制前先解析所有父目录，写入后按原顺序校验文件。 | [启动与卸载](../acceptance/nr/atrium-motion-and-lighting.md#中庭光照与动作试玩) |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

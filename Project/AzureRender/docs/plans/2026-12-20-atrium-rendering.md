@@ -144,3 +144,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [分层动画的骨骼路径复用](../acceptance/nr/atrium-motion-and-lighting.md#分层动画的骨骼路径复用)完成同条件回放。
 骨架重绑和运行期间更换遮罩均有独立用例。
+
+[中庭光照与动作试玩](../acceptance/nr/atrium-motion-and-lighting.md#中庭光照与动作试玩)完成独立入口复验。
+主机位 SSIM 为 0.947558，780 帧交互满足两项预算。
+原生机位的 0.95 目标继续验收。

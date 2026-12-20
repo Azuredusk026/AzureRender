@@ -6,9 +6,52 @@ import unittest
 
 from .atrium_evaluation_entry import arguments, check_state, digest, environment, project_mounts, valid_key, validate_files
 from .atrium_evaluation_release import command_file, gameplay, leaf, measured_environment, percentile
+from . import atrium_evaluation_release as release
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_private_inputs_are_independent_and_keep_manifest_order(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "original"
+            source.write_bytes(b"immutable input")
+            names = ["project/assets/file-" + str(i) for i in range(12)]
+            h = digest(source)
+            files = {key: (source, h if i % 2 else None) for i, key in enumerate(names)}
+            copied = release.copy_private(files, root)
+            self.assertEqual(list(copied), names)
+            self.assertEqual(set(copied.values()), {h})
+            (root / names[0]).write_bytes(b"edited")
+            self.assertEqual(digest(source), h)
+            self.assertEqual(digest(root / names[1]), h)
+            with self.assertRaises(FileExistsError):
+                release.copy_private(files, root)
+            self.assertEqual((root / names[0]).read_bytes(), b"edited")
+
+    def test_private_copy_rejects_changes_and_invalid_inputs(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "input"
+            path.write_bytes(b"data")
+            for names in [("project/../escape",), ("bin/a", "bin/A")]:
+                with self.assertRaises(ValueError):
+                    release.copy_private({k: (path, None) for k in names}, root)
+            self.assertFalse((root / "bin").exists())
+            with self.assertRaises(ValueError):
+                release.copy_private({"bin/player": (path, "0" * 64)}, root)
+
+    def test_route_is_bound_to_the_controller_and_model(self):
+        turn = dict(graph=release.TURN_GRAPH, script=release.TURN_SCRIPT)
+        self.assertEqual(release.motion_profile(turn),
+                         (release.TURN_SCRIPT, release.TURN_MODEL, release.TURN_ROUTE))
+        self.assertEqual(release.motion_profile(dict(graph=release.RISE_GRAPH)),
+                         (release.FOCUS, release.RISE_MODEL, release.RISE_ROUTE))
+        self.assertEqual(release.motion_profile(dict(graph="legacy")), (release.FOCUS, None, release.ROUTE))
+        for wrong in [dict(graph=release.TURN_GRAPH), turn | dict(script=release.FOCUS),
+                      turn | dict(graph=release.RISE_GRAPH), turn | dict(graph="legacy")]:
+            with self.subTest(inputs=wrong), self.assertRaises(ValueError):
+                release.motion_profile(wrong)
+
     def test_rooted_and_ambiguous_paths(self):
         for name in ("C:/bin/x", "/bin/x", "neutral", "neutral/../config", "project//a",
                      "bin/dir./exe", "bin/x:y", "bin\\..\\a", "extra/a"):

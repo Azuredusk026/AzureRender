@@ -1,5 +1,6 @@
 """Materialize a standalone, verified local evaluation in the measured managed run."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -22,6 +23,14 @@ SCRIPT = "project/content-assets/review-focus.lua"
 SOURCE = "c6a1124229df5371a7a539896a2739b6ac568fde0fabd7ab68ef32f9b2ca6e09"
 FOCUS = "cf6083d219cacbc40a6ce879bd89846a3728724cd91729efb7a29c8e5bc88621"
 ROUTE = "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7"
+ACTOR = "project/content-character/hero-idle-opaque-overlays.glb"
+RISE_GRAPH = "e96fa6693a2ef22807a4281b8b7ff3f1626b33207a83d0f105f7116e48c00481"
+RISE_MODEL = "c7f68749ee73332e6415993a7bf80b81c31205b7235a149f0b2fea36ebf96820"
+RISE_ROUTE = "a605de1ad64bf502f9532b1ba2d50fe6ab4c201b09bfe8d9264b546912c7b54c"
+TURN_GRAPH = "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31"
+TURN_MODEL = "39d6e0ebe092faed0e215f4f71d8a9a3235984f2ebbf4e44f9bb043952ee7cd5"
+TURN_SCRIPT = "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25"
+TURN_ROUTE = "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5"
 PRISM_INPUTS = "9e4fe53a0f248ec2fc91c9e349646cd70f39fe091e5635bf655a8f41d756634b"
 
 
@@ -52,13 +61,26 @@ def gameplay(scene):
             "Expected interactive motion, view and lighting")
 
 
-def verify_route(path):
+def motion_profile(inputs):
+    """Bind each opt-in graph to its measured controller, model and full route."""
+    graph = inputs["graph"]
+    if graph == TURN_GRAPH:
+        require(inputs.get("script") == TURN_SCRIPT, "Turn layer requires the measured controller")
+        return TURN_SCRIPT, TURN_MODEL, TURN_ROUTE
+    require(inputs.get("script", FOCUS) == FOCUS, "Unexpected controller for base graph")
+    if graph == RISE_GRAPH:
+        return FOCUS, RISE_MODEL, RISE_ROUTE
+    return FOCUS, None, ROUTE
+
+
+def verify_route(path, inputs=None):
     timing = read(path / "timing.json")
     runtime = read(path / "runtime.json")
     check_state(runtime, 780)
     rows = runtime["routeFrames"]
     state = hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    require(state == ROUTE and runtime["replayedActions"] == 19, "Interactive state changed")
+    expected = ROUTE if inputs is None else motion_profile(inputs)[2]
+    require(state == expected and runtime["replayedActions"] == 19, "Interactive state changed")
     require((timing["width"], timing["height"], timing["samples"],
              timing["cpuFrame"]["sampleOffsetFrame"]) == (1920, 1080, 780, 0), "Different timing basis")
     with (path / "timing.csv").open(encoding="utf-8", newline="") as source:
@@ -98,6 +120,7 @@ def validation(run, tag, image):
             "Expected a timed build and a fixed validation view")
     inputs = read(run / (tag+"-inputs.json"))
     require(inputs["ac"] and inputs == read(run / (image+"-inputs.json")), "Different validation inputs")
+    require(inputs.get("history", "off") == "off", "Unverified projected reflection history mode")
     dispatches = []
     for name in (tag, image):
         result = read(run / (name+"-dispatch.txt"))
@@ -113,7 +136,7 @@ def validation(run, tag, image):
     mode = measured_environment(inputs, tag, image, [
         (run / name / "log.txt").read_text(encoding="utf-8", errors="replace") for name in (tag, image)])
     return inputs, dict(schemaVersion=1, timed=tag, still=image, dispatch=dispatches,
-                        result=digest(run / (image+"-result.json")), validation=verify_route(run / tag),
+                        result=digest(run / (image+"-result.json")), validation=verify_route(run / tag, inputs),
                         centering=mode)
 
 
@@ -142,7 +165,11 @@ def inventory(base, run, inputs, tag, lab):
         files[name] = (lab / name, h)
     files[LEVEL] = (run / (leaf(inputs["source"])+".json"), inputs["level"])
     files[GRAPH] = (run / (leaf(tag)+"-graph.json"), inputs["graph"])
-    files[SCRIPT] = (lab / SCRIPT, FOCUS)
+    controller, model, _ = motion_profile(inputs)
+    if model is not None:
+        require(ACTOR in files and files[ACTOR][1] == model, "Character differs from the verified motion profile")
+    require(digest(lab / SCRIPT) == controller, "Changed controller")
+    files[SCRIPT] = (lab / SCRIPT, controller)
     require(all(valid_key(k) and (p.resolve().is_relative_to(base) or p.resolve().is_relative_to(run))
                 for k, (p, _) in files.items()), "Input outside managed directories")
     gameplay(read(files[LEVEL][0]))
@@ -183,6 +210,35 @@ if($check.TargetPath -ne $target -or $check.Arguments -ne '' -or $check.WorkingD
     return digest(output / "Atrium.lnk")
 
 
+def copy_private(files, output):
+    """Copy independent files into an empty tree and retain input order."""
+    root = output.resolve(strict=True)
+    require(all(valid_key(key) for key in files)
+            and len({key.casefold() for key in files}) == len(files),
+            "Invalid or ambiguous payload name")
+    # Resolve complete parents before starting workers. Concurrent creation of
+    # a missing ancestor can give Windows an inconsistent canonical path.
+    parents = {Path(key).parent for key in files}
+    for relative in sorted(parents):
+        directory = root / relative
+        require(directory.resolve().is_relative_to(root), "Unexpected payload directory")
+        directory.mkdir(parents=True, exist_ok=True)
+        require(directory.resolve(strict=True) == directory, "Redirected payload directory")
+
+    def transfer(item):
+        name, (source, expected) = item
+        dest = root / name
+        if expected is None:
+            expected = digest(source)
+        with source.open("rb") as src, dest.open("xb") as out:
+            shutil.copyfileobj(src, out, length=1024 * 1024)
+        require(digest(dest) == expected, f"Changed resource {name}")
+        return name, expected
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(pool.map(transfer, files.items()))
+
+
 def copy_cache(lab, output):
     """Copy matching immutable snapshots privately. Device cache filenames remain untouched."""
     key = Path("project/.azure/cache")
@@ -192,14 +248,8 @@ def copy_cache(lab, output):
     for pattern in ("*/*.azcache", "vulkan/*.azpc"):
         for path in source.glob(pattern):
             require(path.is_file() and path.resolve().is_relative_to(source), "Invalid cache input")
-            name = path.relative_to(lab)
-            expected = digest(path)
-            dest = output / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, dest)
-            require(digest(dest) == expected, "Cache changed during copy")
-            records[name.as_posix()] = expected
-    return records
+            records[path.relative_to(lab).as_posix()] = (path, None)
+    return copy_private(records, output)
 
 
 def assemble(base, run, tag, image, folder, lab_name):
@@ -214,13 +264,7 @@ def assemble(base, run, tag, image, folder, lab_name):
     output.mkdir(exist_ok=False)
     (output / ".keep").write_text("Local evaluation. Preserve verification and runtime inputs.\n",
                                  encoding="utf-8")
-    staged = {}
-    for name, (source, expected) in files.items():
-        dest = output / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, dest)
-        require(digest(dest) == expected, f"Changed resource {name}")
-        staged[name] = expected
+    staged = copy_private(files, output)
     project_mounts(output, create=True)
     (output / "staged.json").write_bytes(_json(staged))
     checked["inputs"] = inputs

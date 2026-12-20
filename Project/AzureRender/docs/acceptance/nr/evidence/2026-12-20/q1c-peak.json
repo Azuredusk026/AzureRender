@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "run": "20261221-050528-endfield-atrium-peak-f25b25",
+  "validationRun": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "base": "20261214-184328-endfield-a3-launch-57f565",
+  "folder": "Peak",
+  "inputs": {
+    "pack": "mask",
+    "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+    "history": "off",
+    "level": "4c816e5904c605601a2fe73e8d3b123ac0712b1d46ab1b010ce0a7821bba2a03",
+    "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+    "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+    "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+    "source": "focus-rimGarden",
+    "overlay": "turn-light-tower",
+    "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+    "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+    "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+    "lab": "turnLab",
+    "capacity": 800,
+    "ac": true
+  },
+  "receipt": {
+    "schemaVersion": 1,
+    "staged": "add51d5a94f7f2bdf3c7aa46ceee14d6ada033898be5e8c065627f54247032e3",
+    "files": 2329,
+    "cacheFiles": 1199,
+    "manifest": "39dc0591ad7520bfd6cc70f699240af5b401d3bc31ecd02df734fcd3ef0174ce",
+    "shortcut": "e3307796c40d300261261aa6e136277020b8c5d37e9d1e06c4d9715bab386f7d",
+    "cache": "ce7c17571f79c758b1e4eedd5108425f09ed194bfff90ef06e5481d95d2149ef",
+    "validation": {
+      "schemaVersion": 1,
+      "timed": "perfFinalPeakMaskRiseFastSharedCapCached01",
+      "still": "beautyFinalPeakMaskRiseFastSharedCapCached01",
+      "dispatch": [
+        10554,
+        10532
+      ],
+      "result": "0f6634c5a6a3bb6b58614da71744df58e9bed48b03b414630f30c5f07113f005",
+      "validation": {
+        "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+        "gpuP95": 11.101408,
+        "cpuP95": 5.7775000000000185,
+        "frames": 780,
+        "chains": 15,
+        "actions": 19,
+        "evidence": {
+          "cmd.json": "308360990dc3cda9ca31cb6fa8d1708a220a5946ec4ebcb9827556bed52b2f1e",
+          "timing.json": "b028d3c1a08921c7a24f1481ec87b11c3f0ce77cc3a4998b8f8a1f948a90560b",
+          "timing.csv": "48acd78abe0a6a14a9081a155146687b70915ce5313b64ecee410615b88c53a2",
+          "runtime.json": "a8989a90d2671fec04dcfdfe4c381b2edd797395fbf40ca051ad7989047e0e9f",
+          "log.txt": "d2679549bd0d5d3760ad9397b4655695578e62b7eb012028fa3f950a0cafa3d4"
+        }
+      },
+      "centering": "0",
+      "inputs": {
+        "pack": "mask",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "4c816e5904c605601a2fe73e8d3b123ac0712b1d46ab1b010ce0a7821bba2a03",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "focus-rimGarden",
+        "overlay": "turn-light-tower",
+        "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "staged": "add51d5a94f7f2bdf3c7aa46ceee14d6ada033898be5e8c065627f54247032e3"
+    }
+  },
+  "source": "fd6cb6ad73b64f78db40b339087767780892c70fecf0ededac22fc730e058f34",
+  "launch": "f9d9cc56b73356174c7722a304d9d727b03e32037633ceda782c0e87ce1cf6fc",
+  "headless": {
+    "shortcut": "e3307796c40d300261261aa6e136277020b8c5d37e9d1e06c4d9715bab386f7d",
+    "manifest": "39dc0591ad7520bfd6cc70f699240af5b401d3bc31ecd02df734fcd3ef0174ce",
+    "evidence": "5d95c9b9e353aa1a3da9eadbb883e64066f090a9923508b4a34e2b614c64b0ad",
+    "check": "93b48bed1509496253969635f8afd37b2402db2bd420f6d7697bbdc5a917c7c5",
+    "log": "bd903be606fc42891f40d92abf3249c8134239e599a595e22639797f7c8accbc",
+    "report": "f340d2512d0c3eec628b1220db752486dada46b6a537e862347d6dfc79d214f2",
+    "frames": 36,
+    "chains": 15,
+    "startSeconds": 5.7495762,
+    "duration": 89.5846218,
+    "firstAction": 30,
+    "prefixFrames": 29,
+    "bodies": 109,
+    "cache": [
+      [
+        627,
+        627
+      ]
+    ],
+    "name": "headPeak01",
+    "dispatch": 10623,
+    "seconds": 97.063
+  },
+  "capture": {
+    "name": "beautyFinalPeakMaskRiseFastSharedCapCached01",
+    "dispatch": 10532,
+    "seconds": 93.937,
+    "overlay": "turn-light-tower",
+    "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+    "scene": "focus-rimGarden",
+    "sceneHash": "4c816e5904c605601a2fe73e8d3b123ac0712b1d46ab1b010ce0a7821bba2a03",
+    "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+    "manifest": "a0a7927bec60867cb58aaa13d2b861bc5c4fecafb7fb45d87f3cf794c8c566b2",
+    "log": "c2c72bcf316255ee11ecda5348c1ee971a736de593d2d2b89bd38f875ecb9a2c",
+    "command": "aff30e96a63cfe5c68693334490a4ccc82022eaa44b886b3f4a8014cb23c2a4f",
+    "remaining": 0.03245851512844575,
+    "regions": {
+      "frame": {
+        "luma": 0.0371747791463255,
+        "ssim": 0.9475580781343711,
+        "mae": 6.655250831886574
+      },
+      "glass": {
+        "luma": -0.004187653624362908,
+        "ssim": 0.8476337031597414,
+        "mae": 11.365860889538004
+      },
+      "reflect": {
+        "luma": -0.08415569495616204,
+        "ssim": 0.9522072154848091,
+        "mae": 6.530881485849057
+      },
+      "canopy": {
+        "luma": 0.08364619394602713,
+        "ssim": 0.9629105186149504,
+        "mae": 6.294996687183722
+      },
+      "wallR": {
+        "luma": 0.04158277494996043,
+        "ssim": 0.9455755626733677,
+        "mae": 4.4987917757292974
+      }
+    },
+    "lossByOwner": {
+      "17": 0.011054434250593131,
+      "0": 0.008750707675326165,
+      "46": 0.004169880832448642,
+      "25": 0.0028199051562390787,
+      "44": 0.002720495289611379,
+      "40": 0.000973472303685477
+    }
+  },
+  "mounted": 24,
+  "usefulInputs": "8919333e455de83188b5fb8cb64a1a0eb0cc467fa607a999fcffc5a277daee01",
+  "actor": "39d6e0ebe092faed0e215f4f71d8a9a3235984f2ebbf4e44f9bb043952ee7cd5",
+  "control": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+  "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+  "links": {
+    "neutral\\Launch-Atrium.cmd": "2098a627321df2eb6aa7c173f9291baa00f582beb2cbc8aef397d1cbf73f1255",
+    "neutral\\evaluation.json": "8e44c82d32c1264ed8352e8973d61c26212ac1d26d6332ebac871bd8f9808ad9"
+  },
+  "assembly": {
+    "manifest": "39dc0591ad7520bfd6cc70f699240af5b401d3bc31ecd02df734fcd3ef0174ce",
+    "cache": "ce7c17571f79c758b1e4eedd5108425f09ed194bfff90ef06e5481d95d2149ef",
+    "staged": "add51d5a94f7f2bdf3c7aa46ceee14d6ada033898be5e8c065627f54247032e3",
+    "program": "fd6cb6ad73b64f78db40b339087767780892c70fecf0ededac22fc730e058f34",
+    "duration": 40.61000000000058,
+    "stages": [
+      {
+        "task": "assemblePeak01",
+        "id": 10575,
+        "state": "budget-stopped",
+        "exit_code": 1,
+        "run_seconds": 116.76600000000326,
+        "reason": "Owned command time budget exceeded"
+      },
+      {
+        "task": "peakInputs02",
+        "id": 10597,
+        "state": "succeeded",
+        "exit_code": 0,
+        "run_seconds": 69.54700000000594,
+        "reason": null
+      },
+      {
+        "task": "assemblePeak02",
+        "id": 10599,
+        "state": "succeeded",
+        "exit_code": 0,
+        "run_seconds": 46.26499999999942,
+        "reason": null
+      }
+    ],
+    "repair": {
+      "interrupted": "f2add5c6274ae165ff86595e1335b391e8406fd5e517bb3d2689582844fb026c",
+      "bytes": 2097152,
+      "source": "f595e2619a6e134c88b148e9f4dcae22b1522998815be67690f841c4a13b7106",
+      "recovered": "f595e2619a6e134c88b148e9f4dcae22b1522998815be67690f841c4a13b7106",
+      "total": 2863156
+    }
+  },
+  "validationRoute": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+  "viewer": {
+    "folder": "Review04",
+    "page": "24e347eb5e811d4236b303dea32f73d4220862fa62fa2dbe3b0f040ba7d650fb",
+    "sources": 45,
+    "timing": "perfFinalPeakMaskRiseFastSharedCapCached01",
+    "still": "beautyFinalPeakMaskRiseFastSharedCapCached01",
+    "inputs": "25cc00edeaba29753922eb0084df8e98310a2415d18fc3b2b587059a569e7d44",
+    "validation": "c30affb71ed9152a34f4fcd14449587dacebb1b5a704db6ca73e16594af30c5a",
+    "desktop": "f179015c4ba428202bc3b546efcb1907e2ab9bd38cf775e780420bd6ea2943d4",
+    "interactions": 179,
+    "portraits": [
+      {
+        "name": "charFrontFinalPeakMaskRiseFastSharedCapCached01",
+        "dispatch": 10533,
+        "seconds": 92.172,
+        "camera": "rim-lens-char-front",
+        "image": "6b90e3c733f26c73323ffd521256bf5b2f71ded65bcc6f769031f405f7f20e0b"
+      },
+      {
+        "name": "charAngleFinalPeakMaskRiseFastSharedCapCached01",
+        "dispatch": 10556,
+        "seconds": 94.25,
+        "camera": "rim-lens-char-angle",
+        "image": "e00d18afca0d3f0fa6ad16f6800c58772dcdf21d6e831325c8f2d7c63be3618f"
+      },
+      {
+        "name": "charCloseFinalPeakMaskRiseFastSharedCapCached01",
+        "dispatch": 10574,
+        "seconds": 93.453,
+        "camera": "rim-lens-eyeClose",
+        "image": "b1e52121322b88fced04ee3cfe48ad19b87d3019642f2150a756da138911bbd8"
+      }
+    ]
+  }
+}
