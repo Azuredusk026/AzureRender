@@ -260,6 +260,43 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result['managed']['stopReason'],'drained')
         self.assertEqual(result['pipelineCaches'],{'status':'idle'})
 
+    def test_explicit_release_revalidates_only_untouched_targets(self):
+        subprocess.run(['git', 'init', '--quiet', str(self.root)], check=True)
+        original = maintenance.inventory
+        for name, tracked in [('unrelated', False), ('tracked', True)]:
+            with self.subTest(name=name):
+                path = self.create(name, recovery=False)
+                self.close(path)
+                payload = path/'nested/payload.bin'
+
+                def stage_during_verification(target):
+                    result = original(target)
+                    item = payload if tracked else self.root/'other.txt'
+                    if not tracked:
+                        item.write_text('other work', encoding='utf8')
+                    subprocess.run(['git', '-C', str(self.root), 'add', '-f', '--',
+                                    str(item.relative_to(self.root))], check=True, capture_output=True)
+                    return result
+
+                with patch.object(maintenance, 'inventory', side_effect=stage_during_verification):
+                    report = maintenance.maintain(self.build, accepted={name}, apply=True, busy=[])
+                if tracked:
+                    self.assertEqual(report['status'], 'deferred-git-state-changed')
+                    self.assertEqual(payload.read_bytes(), b'generated output')
+                    self.assertFalse(report['items'])
+                else:
+                    self.assertEqual(report['status'], 'completed')
+                    self.assertEqual(len(report['indexRechecks']), 1)
+                    self.assertFalse(path.exists())
+                    self.assertEqual((self.root/'other.txt').read_bytes(), b'other work')
+
+    def test_index_digest_includes_worktree_paths_outside_engine(self):
+        subprocess.run(['git', 'init', '--quiet', str(self.root)], check=True)
+        before = maintenance.git_state(self.build)
+        (self.root/'outside').write_bytes(b'file')
+        subprocess.run(['git', '-C', str(self.root), 'add', 'outside'], check=True, capture_output=True)
+        self.assertNotEqual(before, maintenance.git_state(self.build))
+
     def test_git_change_keeps_committed_receipt_and_retry_counts_only_remaining_runs(self):
         first, second, protected = self.expired_generated_tasks(3)
         sealed_bytes = maintenance.inventory(first)['bytes']

@@ -585,7 +585,8 @@ def tracked_paths(engine):
 def git_state(engine):
     # Unrelated edits in a working tree do not change the tracked path guard.
     data = subprocess.check_output(['git', '--no-optional-locks', '-C', str(engine),
-                                    'ls-files', '--stage', '-z'], stderr=subprocess.DEVNULL)
+                                    'ls-files', '--stage', '--full-name', '-z', '--', ':/'],
+                                   stderr=subprocess.DEVNULL)
     return hashlib.sha256(data).hexdigest()
 
 
@@ -658,13 +659,25 @@ def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=Non
         report.update(status='deferred-active-work', activeProcesses=[
             row for row in busy if activity.occupied([row]) or any(activity.occupied([row], k) for k in blocked)])
         return report
+    # An explicit release has a bounded set of roots and never expires archives.
+    # Revalidate all of those roots when a concurrent commit changes the index.
+    recheck_targets = accepted is not None and git is None and tracked is None
     git = (lambda: git_state(build.parent)) if git is None else git
     before = git()
     tracked = tracked_paths(build.parent) if tracked is None else tracked
 
     def check_git():
-        if git() != before:
+        nonlocal before
+        current_index = git()
+        if current_index == before:
+            return
+        if not recheck_targets:
             raise MaintenanceGitChanged
+        refreshed = tracked_paths(build.parent)
+        if any(refreshed.protects(build/'runs'/name) for name in candidates) or git() != current_index:
+            raise MaintenanceGitChanged
+        report.setdefault('indexRechecks', []).append(dict(previous=before, current=current_index))
+        before = current_index
 
     deadline = float('inf') if deadline is None else deadline
     batch_size = POLICY['maximumBatch']
