@@ -10,6 +10,7 @@ from uuid import UUID
 from tools.npr_room.room_main_story import (BUTTON, LANGUAGES, REPLAY, SEQUENCE, TIMER,
                                             check_content, extend, strip_indentation, validate_chapters,
                                             voice_metadata)
+from tools.npr_room.room_story_windows import PHASES, mount_windows
 from tools.npr_room.story_chapters import lua_value
 
 
@@ -121,6 +122,14 @@ class MainStoryTests(TestCase):
         files.update({TIMER: "x", "project": "y", **{str(i): "x" for i in range(3410)}})
         with patch("tools.npr_room.room_main_story.VOICE_LOCK", lock):
             check_content({"project"}, inventory, files, False, False)
+            windows = "assets/window-time.lua"
+            files[windows] = files.pop("0")
+            overlay = dict(inventory, storyWindows=True, overrides=[*inventory["overrides"], windows])
+            check_content({"project"}, overlay, files, False, False)
+            for broken in (dict(overlay, storyWindows=1), dict(inventory, storyWindows=True),
+                           dict(overlay, storyWindows=False), dict(overlay, mainVoices=None)):
+                with self.assertRaises(ValueError):
+                    check_content({"project"}, broken, files, False, False)
             for name in (names[-1], names[3] + ".azmeta"):
                 bad = {**files, name: "a" * 64}
                 with self.assertRaises(ValueError):
@@ -128,6 +137,29 @@ class MainStoryTests(TestCase):
             for bad in (None, names[:-1], names[::-1], [names[1]] + names[1:], names[:-1] + ["../escape.ogg"]):
                 with self.assertRaises(ValueError):
                     check_content({"project"}, dict(inventory, mainVoices=bad), files, False, False)
+
+    def test_window_overlay_is_private_and_single_use(self):
+        room = {"nodes": [{"id": name, "components": {"azure.renderable": {}}} for name in PHASES.values()]}
+        trial = deepcopy(room)
+        timer = "function new_story_room(host, chapters)\nlocal effects = {...}\nend"
+        weather = "local function window_sky() end\n    local desired = window_sky()"
+        catalog = "\n".join("local " + s + " = {}" for s in
+                            ("scenery_options", "source_window_rules", "sampledWindowTracks"))
+        with patch("tools.npr_room.room_story_windows.AMBIENT_SHA", hashlib.sha256(catalog.encode()).hexdigest()):
+            output, controller, sky = mount_windows(room, timer, weather, catalog)
+            self.assertEqual(room, trial)
+            self.assertEqual(len(output["nodes"]), 4)
+            self.assertTrue(all(not node["components"]["azure.task-state"]["data"]["started"]
+                                for node in output["nodes"]))
+            self.assertIn("chapters == room_story_chapters", controller)
+            self.assertIn("local cue = storyPhase()", sky)
+            for args in ((output, timer, weather, catalog), (room, controller, weather, catalog),
+                         (room, timer, sky, catalog), (room, timer, weather, catalog + " "),
+                         (room, timer, weather + weather, catalog), (room, timer + "x" * 2**20, weather, catalog),
+                         ({"nodes": room["nodes"][1:]}, timer, weather, catalog),
+                         ({"nodes": room["nodes"] * 2}, timer, weather, catalog)):
+                with self.assertRaises(ValueError):
+                    mount_windows(*args)
 
     def test_legacy_bundles_do_not_require_an_export(self):
         check_content({"project"}, {"overrides": ["project"]}, {"project": "digest"}, False, False)

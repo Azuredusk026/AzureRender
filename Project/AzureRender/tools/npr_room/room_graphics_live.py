@@ -159,6 +159,7 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         from .room_main_story import assemble
         edits, voices, optional["mainVoices"] = assemble(
             main_source, ENGINE / "assets_private/npr-room-dev", sources, edits, media)
+        optional["storyWindows"] = True
         media.update(voices)
         private += sum(path.stat().st_size for path, _ in voices.values())
     if desktop_layout:

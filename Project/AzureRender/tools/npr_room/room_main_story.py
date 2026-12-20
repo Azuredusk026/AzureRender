@@ -8,8 +8,9 @@ import re
 
 from .room_desk_book import local_input, replace_once
 from .room_parity_audit import checked, load, require
-from .room_picture_pack import TIMER, VOICE, check_manifest, source_inputs
+from .room_picture_pack import TIMER, VOICE, WEATHER, check_manifest, source_inputs
 from .room_picture_progress import compact_chapter
+from .room_story_windows import AMBIENT, mount_windows
 from .story_chapters import compile_chapters, lua_value, main_chapters
 
 
@@ -40,6 +41,9 @@ def check_content(base, inventory, files, picture, progression):
     """Check optional voice packs independently. The player needs no access to the source export."""
     overrides = inventory["overrides"]
     require(len(overrides) == len(set(overrides)) and set(overrides) <= set(files), "Invalid override inventory")
+    if "storyWindows" in inventory:
+        require(inventory["storyWindows"] is True and "mainVoices" in inventory and WEATHER in overrides,
+                "Incomplete story window bindings")
     if "mainVoices" in inventory:
         voices = check_voices(inventory["mainVoices"], files)
         require(voices | {TIMER} <= set(overrides), "Missing chapter media metadata")
@@ -50,6 +54,8 @@ def check_content(base, inventory, files, picture, progression):
         overrides = set(overrides) - voices
         if not picture:
             overrides.remove(TIMER)
+            if inventory.get("storyWindows"):
+                overrides.remove(WEATHER)
             require(len(files) == 3412, "Invalid base edition")
     check_manifest(base, overrides, files, picture, progression=progression)
 
@@ -151,10 +157,12 @@ def extend(project, document, timer, chapters, main_groups):
 
 
 def assemble(original, dev, sources, edits, existing):
-    from .room_graphics_live import ENTRY, UI
+    from .room_graphics_live import ENTRY, LEVEL, UI
     story, _, commands = source_inputs(original, dev)
     source = Path("Assets/Scripts/Assembly-CSharp/Bulbul")
     for name, digest in (
+            ("WindowViewService.cs", "0da44040fc58f591e447406d49c349ed4866e6034142138440ab858122ff7d72"),
+            ("ScenarioReader.cs", "a7a028293b9262d6e0400e40482a5beae54706e8943b77c31cac4ef7160addb2"),
             ("MasterData/ScenarioType.cs", "ea40d39676bcd0e340bf49a1452fc6d9c4db6ce0ffa14682699ab4722b973904"),
             ("MasterDataLoader.cs", "2a57b7b4b6979ff56edf32efc82718688605a299cfc62b76594e4dc16781f3c3"),
             ("ScenarioGroupMasterWrapper.cs", "d3a8b63f67f338d4e056b9a72f1334f323d2a587eeacfa76a0c8ac72dc5e4a76"),
@@ -168,7 +176,9 @@ def assemble(original, dev, sources, edits, existing):
     chapters, clips = compile_chapters(story, commands, tracks, native, [row[0] for row in SEQUENCE])
     timer = edits[TIMER] if TIMER in edits else sources[TIMER].read_text(encoding="utf-8")
     entry, document, timer = extend(edits[ENTRY], edits[UI], timer, chapters, route)
-    merged = {**edits, ENTRY: entry, UI: document, TIMER: timer}
+    weather = edits[WEATHER] if WEATHER in edits else sources[WEATHER].read_text(encoding="utf-8")
+    level, timer, weather = mount_windows(edits[LEVEL], timer, weather, sources[AMBIENT].read_text(encoding="utf-8"))
+    merged = {**edits, ENTRY: entry, UI: document, LEVEL: level, TIMER: timer, WEATHER: weather}
     files = {"assets/" + clip["asset"]: clip["sha256"] for clip in clips}
     require(len(clips) == len(files) and
             {f"assets/{row['asset']}" for c in chapters for row in c["commands"] if row["command"] == "Text"}

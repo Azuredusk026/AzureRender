@@ -56,6 +56,10 @@ def exercise(run, digest):
             checked(project / (name + ".azmeta"), files[name + ".azmeta"])
         body = (fixtures / "test_room_main_story.lua").read_text(encoding="utf-8")
         run_lua(runtime / "lua.dll", [Script(scripts[TIMER] + "\n" + body)])
+        if inventory.get("storyWindows"):
+            windows = (fixtures / "test_room_story_windows.lua").read_text(encoding="utf-8")
+            run_lua(runtime / "lua.dll", [Script(scripts[TIMER] + "\n" + scripts[WEATHER] + "\n" + windows)])
+            optional["windows"] = dict(episodes=37, commandsPerTraversal=49, traversals=2, writes=0)
         optional["mainRoute"] = dict(sourceEpisodes=36, testedEpisodes=[33, 34, 35, 36], languages=7,
                                      readings=56, voiceRequests=714, saves="memory")
     return dict(receipt=digest, scripts={name: files[name] for name in scripts}, episodes=2, readings=4,
