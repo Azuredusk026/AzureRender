@@ -16,7 +16,7 @@ from uuid import uuid4
 from .room_graphics_live import (ENGINE, ENTRY, LEVEL, MIB, PROJECT, SCRIPT, STARTUP, TRANSITION, UI,
                                  approved, matrix_host, materialize, sha, verify_files)
 from .room_graphics_options import checked_initial_tier
-from .room_graphics_restart import guarded_read, strict_json, tier_restart_layer
+from .room_graphics_restart import AA, SAMPLES, TIER, guarded_read, strict_json, tier_restart_layer
 from .room_graphics_sampling import save_json
 from .room_parity_audit import checked, require
 
@@ -186,7 +186,21 @@ def prepare(run, installation, handoff, digest, initial_tier):
     return sha(folder / RECEIPT)
 
 
-def preview_configuration(project, profile, receipt):
+def sample_ceiling(config, maximum):
+    """Constrain the launch layer only. Lower tiers and committed selection stay intact."""
+    require(type(maximum) is int and maximum in (1, 2, 4), "Expected a sample ceiling of 1, 2 or 4")
+    values = config["values"]
+    tier = checked_initial_tier(values[TIER])
+    require(AA not in values and SAMPLES not in values, "Conflicting preview sample overrides")
+    limited = dict(values)
+    if tier != 0 and maximum == 1:
+        limited[AA] = 1
+    elif tier == 2 and maximum == 2:
+        limited[SAMPLES] = 2
+    return {**config, "values": limited}
+
+
+def preview_configuration(project, profile, receipt, *, max_msaa=4):
     """Use the same default for the UI and startup selector. A valid save wins."""
     tier = checked_initial_tier(receipt["initialTier"])
     manifest = strict_json(guarded_read(project / ENTRY, 2 * MIB))
@@ -196,7 +210,8 @@ def preview_configuration(project, profile, receipt):
     script = guarded_read(project / SCRIPT, MIB).decode("utf8")
     require(script.count(f"quality, percent, optionsLocale = {tier}, 100, nil") == 1, "Inconsistent UI default")
     require(not (project / "config/engine-settings.json").exists(), "Unexpected authored preview settings")
-    return tier_restart_layer(project, profile, initial_tier=tier)
+    config, source = tier_restart_layer(project, profile, initial_tier=tier)
+    return sample_ceiling(config, max_msaa), source
 
 
 def check_private_inputs(project, inventory, files):
@@ -209,7 +224,7 @@ def check_private_inputs(project, inventory, files):
     verify_files(paths)
 
 
-def player_arguments(run, digest, settings):
+def player_arguments(run, digest, settings, *, max_msaa=4):
     run = preview_root(run)
     folder = run / "private"
     project, profile = folder / "p", folder / "save"
@@ -231,7 +246,7 @@ def player_arguments(run, digest, settings):
     checked(folder / "inputs.json", inventory["inputs"])
     files = strict_json(guarded_read(folder / "inputs.json", 4 * MIB))
     check_private_inputs(project, inventory, files)
-    config, source = preview_configuration(project, profile, receipt)
+    config, source = preview_configuration(project, profile, receipt, max_msaa=max_msaa)
     save_json(settings, config)
     args = [exe, "--project", project / ENTRY, "--resource-root", resources, "--save-root", profile,
             "--width", 1280, "--height", 720, "--project-settings", settings]
@@ -255,7 +270,11 @@ def main():
     install = tasks.add_parser("install")
     install.add_argument("--cache-digest")
     install.add_argument("--resume-incomplete", action="store_true")
-    for task in (stage, install, tasks.add_parser("check"), tasks.add_parser("play")):
+    launch = [tasks.add_parser("check"), tasks.add_parser("play")]
+    for task in launch:
+        task.add_argument("--max-msaa", type=int, choices=(1, 2, 4), default=4,
+                          help="Limit geometry samples for this launch. 1 selects single-sample edge filtering")
+    for task in (stage, install, *launch):
         task.add_argument("--run", required=True, type=Path)
         task.add_argument("--digest", required=True)
     args = parser.parse_args()
@@ -268,7 +287,8 @@ def main():
         print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier))
         return 0
     with TemporaryDirectory(dir=run, prefix="launch-") as temp:
-        cmd, resources, config, source = player_arguments(run, args.digest, Path(temp) / "settings.json")
+        cmd, resources, config, source = player_arguments(
+            run, args.digest, Path(temp) / "settings.json", max_msaa=args.max_msaa)
         print(json.dumps(dict(settings=config, source=source)), flush=True)
         if args.task == "play":
             return subprocess.run(cmd, cwd=run / "private", env=environment(resources)).returncode

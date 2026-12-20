@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from . import room_quality_preview as preview
-from .room_graphics_restart import TIER
+from .room_graphics_restart import AA, SAMPLES, TIER
 
 
 class RoomQualityPreviewTest(unittest.TestCase):
@@ -24,6 +24,40 @@ class RoomQualityPreviewTest(unittest.TestCase):
         (self.project / preview.ENTRY).write_text(json.dumps({
             "schemaVersion": 1, "id": self.token, "startupScene": "assets:/boot.azurelevel"}), encoding="utf8")
         (self.project / preview.SCRIPT).write_text("quality, percent, optionsLocale = 1, 100, nil", encoding="utf8")
+
+    def test_independent_sample_ceiling(self):
+        for tier in (0, 1, 2):
+            for ceiling in (1, 2, 4):
+                source = {"schemaVersion": 1, "values": {TIER: tier}}
+                result = preview.sample_ceiling(source, ceiling)
+                values = result["values"]
+                active = 1 if values.get(AA) == 1 else values.get(SAMPLES, (1, 2, 4)[tier])
+                self.assertEqual(active, min(ceiling, (1, 2, 4)[tier]))
+                self.assertEqual(values[TIER], tier)
+                self.assertEqual(source["values"], {TIER: tier})
+                self.assertNotIn("render.mainLightShadowQuality", values)
+                self.assertNotIn("render.scalePercent", values)
+                self.assertEqual(len(values), 1 + (ceiling < (1, 2, 4)[tier]))
+
+    def test_cap_is_per_launch_and_preserves_saved_profile(self):
+        args = self.project, self.profile, self.receipt
+        slot = self.profile / ("project-" + self.token.encode().hex()) / "save-room-graphics-options.json"
+        slot.parent.mkdir()
+        raw = b'{"schemaVersion":1,"payload":[1,2,69]}'
+        slot.write_bytes(raw)
+        stamp = slot.stat().st_mtime_ns
+        for ceiling, expected in ((1, {AA: 1}), (2, {SAMPLES: 2}), (4, {})):
+            actual, reason = preview.preview_configuration(*args, max_msaa=ceiling)
+            self.assertEqual((actual["values"], reason), ({TIER: 2, **expected}, "saved"))
+        self.assertEqual(preview.preview_configuration(*args)[0]["values"], {TIER: 2})
+        self.assertEqual((slot.read_bytes(), slot.stat().st_mtime_ns), (raw, stamp))
+
+    def test_invalid_or_conflicting_sample_ceiling(self):
+        for value in (True, 1.0, None, "2", -1, 0, 3, 8):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                preview.sample_ceiling({"values": {TIER: 2}}, value)
+        for key in (AA, SAMPLES):
+            self.assertRaises(ValueError, preview.sample_ceiling, {"values": {TIER: 2, key: 2}}, 1)
 
     def test_missing_invalid_committed(self):
         args = self.project, self.profile, self.receipt

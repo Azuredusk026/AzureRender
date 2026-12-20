@@ -139,6 +139,17 @@ $digest = "f7d21f5888a6dfe37df91eb6ce04d8c81a0f1cf2d26d46e43124262c85efafe2"
 正式发布入口和存档均独立保留。
 原作资源和本机运行包不进入版本库。
 
+使用 `--max-msaa` 可以单独限制本次启动的几何采样数。
+下列命令按当前档位核对单样点设置，主光阴影、场景比例和已保存的档位保持原值。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_quality_preview check --run $folder --digest $digest --max-msaa 1
+```
+
+上限为 1 时，三档都使用单样点加边缘滤波。上限为 2 时，高档使用 2×，平衡档与低档保持原值。
+上限为 4 或省略此项时，沿用所选档位的采样策略。
+`check` 和 `play` 使用同一启动层，图形页显示项目档位。采样上限不写入图形存档。
+
 调度 9648 在复制期间拒绝一条路径，部分副本未生成启动清单。
 复核时逐项路径解析通过，未能单独复现原失败。
 安装器先准备目录，再并行复制与复核。
