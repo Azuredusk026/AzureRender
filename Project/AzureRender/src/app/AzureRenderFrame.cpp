@@ -2,14 +2,12 @@
 #include "app/SceneSamplingSettings.hpp"
 #include "render/SceneRenderExtent.hpp"
 #include "assets/AssetDeformation.hpp"
-#include "assets/image/ImageCodec.hpp"
 #include "AzureRenderApp.hpp"
 #include "AzureRenderInternal.hpp"
 #include "app/ViewExecution.hpp"
 #include "app/RenderGraphReport.hpp"
 #include "render/graph/RenderGraphSnapshot.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
-#include "ecs/GameComponents.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "render/CameraProjection.hpp"
 #include "extensions/ISceneRenderer.hpp"
@@ -740,38 +738,18 @@ void AzureRenderApp::recordCommandBuffer(
     }
     auto sceneResources=resources;
     graph.offerDepthHistory(resources.shadow, frameExecution_.submitted());
-    const azurerender::game::ScreenBlackout* blackout = nullptr;
-    const azurerender::game::ScreenChromatic* chromatic = nullptr;
-    const azurerender::game::ScreenMove* screenMove = nullptr;
-    const azurerender::game::ScreenGlitch* glitch = nullptr;
+    const float seconds = static_cast<float>(frame.timeSeconds);
+    const auto* runtime = activeRuntime();
+    const auto* world = runtime && effectiveRenderSettings_.diagnosticView == 0 ? &runtime->world() : nullptr;
+    const auto* assets = world ? activeAssets() : nullptr;
+    const auto effects = screenEffects_.resolve(world, assets, seconds);
     std::optional<azurerender::RenderGraph::ResourceId> opaqueColor;
-    if (effectiveRenderSettings_.diagnosticView == 0) {
-        if (const auto* runtime = activeRuntime()) {
-            if (const auto* effects = runtime->world().findComponentArray<azurerender::game::ScreenBlackout>()) {
-                for (const auto& effect : effects->dense())
-                    if (effect.ratio > 0 && (!blackout || effect.ratio > blackout->ratio)) blackout = &effect;
-            }
-            if (const auto* effects = runtime->world().findComponentArray<azurerender::game::ScreenChromatic>()) {
-                for (const auto& effect : effects->dense())
-                    if (effect.ratio > 0 && (!chromatic || effect.ratio > chromatic->ratio)) chromatic = &effect;
-            }
-            if (const auto* effects = runtime->world().findComponentArray<azurerender::game::ScreenMove>()) {
-                for (const auto& effect : effects->dense())
-                    if (effect.ratio > 0 && (!screenMove || effect.ratio > screenMove->ratio)) screenMove = &effect;
-            }
-            if (const auto* effects = runtime->world().findComponentArray<azurerender::game::ScreenGlitch>()) {
-                for (const auto& effect : effects->dense())
-                    if ((effect.ratio > 0 || effect.cameraActive) && (!glitch || effect.ratio > glitch->ratio))
-                        glitch = &effect;
-            }
-        }
-    }
     std::array<azurerender::RenderGraph::ResourceId,3> multisampleSources{};
     if(sceneMultisampling_){multisampleSources=sceneMultisampling_->importSources(graph,sceneContext.currentFrame,"main-samples");
         sceneResources.color=multisampleSources[0];sceneResources.depth=multisampleSources[1];sceneResources.normal=multisampleSources[2];
         sceneResources.displayMask=sceneMultisampling_->importDisplayMaskSource(graph,sceneContext.currentFrame,"main-samples");}
     if (sceneRenderer_ != nullptr) sceneRenderer_->registerPasses(graph, sceneResources, sceneContext);
-    if (blackout) {
+    if (effects.blackout) {
         const auto& registered = graph.resources();
         const auto found = std::find_if(registered.begin(), registered.end(), [](const auto& resource) {
             return resource.name == azurerender::kCameraOpaqueColorResource && resource.initial.image;
@@ -780,10 +758,9 @@ void AzureRenderApp::recordCommandBuffer(
             opaqueColor = static_cast<azurerender::RenderGraph::ResourceId>(found - registered.begin());
     }
     if (opaqueColor) {
-        auto* assets = activeAssets();
         if (!assets) throw std::logic_error("Blackout requires the active room asset database");
-        const auto ramp = assets->resolveReference(blackout->ramp);
-        const auto timeline = assets->resolveReference(blackout->timeline);
+        const auto ramp = assets->resolveReference(effects.blackout->ramp);
+        const auto timeline = assets->resolveReference(effects.blackout->timeline);
         if (!screenBlackout_ || !screenBlackout_->matches(ramp, timeline)) {
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
@@ -806,16 +783,16 @@ void AzureRenderApp::recordCommandBuffer(
     }
     applicationFrontend_->scheduleFrameViews(graph,frame,sceneContext);
     std::optional<azurerender::RenderViewSample> glitchInput;
-    if (glitch && glitch->cameraActive) {
+    if (effects.glitch && effects.glitch->cameraActive) {
         if (!sceneRenderer_ || !frame.sceneSnapshot)
             throw std::logic_error("Screen glitch requires an active scene view");
         auto camera = frame.camera.view;
         camera.referenceCalibration.reset();
         camera.projection = azurerender::CameraProjectionKind::Perspective;
         camera.projectionOffsetX = camera.projectionOffsetY = 0.F;
-        camera.fov = glitch->fieldOfView * .017453292519943295F;
-        camera.nearPlane = glitch->nearPlane;
-        camera.farPlane = glitch->farPlane;
+        camera.fov = effects.glitch->fieldOfView * .017453292519943295F;
+        camera.nearPlane = effects.glitch->nearPlane;
+        camera.farPlane = effects.glitch->farPlane;
         if (!(camera.fov > 0.F && camera.fov < 3.141592654F && camera.nearPlane > 0.F
               && std::isfinite(camera.farPlane) && camera.farPlane > camera.nearPlane))
             throw std::invalid_argument("Screen glitch camera projection is invalid");
@@ -829,13 +806,12 @@ void AzureRenderApp::recordCommandBuffer(
     if (roomGlitchViews_) {
         roomGlitchViews_->complete(frameExecution_.completed());
         roomGlitchViews_->schedule(graph, frame, sceneContext, frameExecution_.nextSubmission());
-        if (glitch && glitch->ratio > 0)
+        if (effects.glitch && effects.glitch->ratio > 0)
             glitchInput = roomGlitchViews_->sampleForGraph(roomGlitchView_, graph, frameExecution_.nextSubmission());
     }
     if (glitchInput) {
-        auto* assets = activeAssets();
         if (!assets) throw std::logic_error("Screen glitch requires the active room asset database");
-        const auto timeline = assets->resolveReference(glitch->timeline);
+        const auto timeline = assets->resolveReference(effects.glitch->timeline);
         const std::initializer_list<azurerender::ScreenEffectTexture> textures{{timeline, {64, 1}, VK_FILTER_LINEAR}};
         if (!screenGlitch_ || !screenGlitch_->matches(textures)) {
             auto effect = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
@@ -928,47 +904,6 @@ void AzureRenderApp::recordCommandBuffer(
         graph.use(pass,resources.shadow,azurerender::RenderGraphUsage::Sampled,false);
     };
     auto* spatial=showcaseDisplay ? nullptr : spatialAntiAliasing_.at(imageIndex).get();
-    float noiseOpacity = 0;
-    bool samplesNoiseTimeline = false;
-    const auto unstableOpacity = [&](const azurerender::game::ScreenNoise& noise) {
-        if (noise.opacity <= 0.F || noise.unstable <= 0.F || noise.instabilityTimeline.empty())
-            return noise.opacity;
-        auto* assets = activeAssets();
-        if (!assets) throw std::logic_error("Screen noise requires the active scene asset database");
-        const auto path = assets->resolveReference(noise.instabilityTimeline);
-        auto found = screenNoiseTimelines_.find(path);
-        if (found == screenNoiseTimelines_.end()) {
-            std::array<float, 64> curve{};
-            const auto image = azurerender::decodeImageFile(path);
-            if (image.width != curve.size() || image.height != 1)
-                throw std::invalid_argument("Screen noise requires a 64-by-1 instability timeline");
-            const auto rgba = azurerender::imageLinearRgba(image);
-            for (std::size_t i = 0; i < curve.size(); ++i)
-                curve[i] = std::clamp(rgba[i * 4], 0.F, 1.F);
-            found = screenNoiseTimelines_.emplace(path, curve).first;
-        }
-        samplesNoiseTimeline = true;
-        const auto& curve = found->second;
-        // Linear repeat sampling follows texel centers for the time modulation curve.
-        const auto cycle = static_cast<float>(frame.timeSeconds) * .1F;
-        const auto length = static_cast<int>(curve.size());
-        const auto coordinate = (cycle - std::floor(cycle)) * float(length) - .5F;
-        const auto left = static_cast<int>(std::floor(coordinate));
-        const auto weight = coordinate - float(left);
-        const auto a = curve[(left + length) % length];
-        const auto b = curve[(left + length + 1) % length];
-        return noise.opacity * (1.F - std::min(noise.unstable, 1.F) * (a + weight * (b - a)));
-    };
-    if (effectiveRenderSettings_.diagnosticView == 0) {
-        if (const auto* runtime = activeRuntime()) {
-            const auto* noise = runtime->world().findComponentArray<azurerender::game::ScreenNoise>();
-            if (noise) {
-                for (const auto& value : noise->dense())
-                    noiseOpacity = std::max(noiseOpacity, unstableOpacity(value));
-            }
-        }
-    }
-    if (!samplesNoiseTimeline) screenNoiseTimelines_.clear();
     const int displayMode=spatial ? azurerender::spatialAntiAliasingMode(
         effectiveRenderSettings_.antiAliasing,temporalReady,sceneMultisampling_!=nullptr) : 0;
     auto* upscaleTrace=runOptions_.runtimeReportPath.empty() ? nullptr : sceneUpscaling_.begin(
@@ -1017,17 +952,10 @@ void AzureRenderApp::recordCommandBuffer(
     };
     auto displayTarget = output;
     const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : gpu_.presentationOutputLayout();
-    const auto* holdRuntime = activeRuntime();
-    bool holdRequested = false;
-    if (holdRuntime && effectiveRenderSettings_.diagnosticView == 0) {
-        if (const auto* holds = holdRuntime->world().findComponentArray<azurerender::game::ScreenFrameHold>()) {
-            for (const auto& hold : holds->dense()) holdRequested = holdRequested || hold.active;
-        }
-    }
     const azurerender::FrameHoldView holdView{
-        holdRuntime ? holdRuntime->sceneRevision() : 0, renderExtent_.width, renderExtent_.height,
-        reinterpret_cast<std::uintptr_t>(holdRuntime)};
-    const auto holdAction = screenFrameHold_.plan(holdRequested, holdView);
+        runtime ? runtime->sceneRevision() : 0, renderExtent_.width, renderExtent_.height,
+        reinterpret_cast<std::uintptr_t>(runtime)};
+    const auto holdAction = screenFrameHold_.plan(effects.frameHold, holdView);
     const bool captureHold = holdAction == azurerender::FrameHoldAction::Capture;
     const bool replayHold = holdAction == azurerender::FrameHoldAction::Replay;
     std::optional<azurerender::RenderGraph::ResourceId> heldColor;
@@ -1053,19 +981,19 @@ void AzureRenderApp::recordCommandBuffer(
         heldScreenReady_ = false;
     }
     const auto displayImage = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : gpu_.output().images[imageIndex];
-    if (editorUiEnabled_ && (chromatic || screenMove || heldColor))
+    if (editorUiEnabled_ && (effects.chromatic || effects.move || heldColor))
         displayTarget = importAttachment("viewport-display-color", displayImage, VK_IMAGE_ASPECT_COLOR_BIT);
     std::optional<azurerender::RenderGraph::ResourceId> chromaticInput;
     std::optional<azurerender::RenderGraph::ResourceId> movementInput;
-    const float seconds = static_cast<float>(frame.timeSeconds);
     const float width = static_cast<float>(renderExtent_.width);
     const float height = static_cast<float>(renderExtent_.height);
     const auto drawChromatic = [&] {
-        screenChromatic_->record(commandRecorder, sceneContext.currentFrame, {seconds, chromatic->ratio,
-            chromatic->unstable, chromatic->filamentScale, chromatic->rage, width, height, encodeSrgb ? 1.F : 0.F});
+        screenChromatic_->record(commandRecorder, sceneContext.currentFrame,
+                                 {seconds, effects.chromatic->ratio, effects.chromatic->unstable,
+                                  effects.chromatic->filamentScale, effects.chromatic->rage, width, height,
+                                  encodeSrgb ? 1.F : 0.F});
     };
-    if (chromatic || screenMove) {
-        auto* assets = activeAssets();
+    if (effects.chromatic || effects.move) {
         if (!assets) throw std::logic_error("Opening effects require the active room asset database");
         const auto source = displayImage;
         const auto prepareColor = graph.addPass("post-process-display-color", [&] {
@@ -1101,14 +1029,14 @@ void AzureRenderApp::recordCommandBuffer(
             graph.use(reuseTarget, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, true);
             return input;
         };
-        if (chromatic) {
+        if (effects.chromatic) {
             const std::initializer_list<azurerender::ScreenEffectTexture> textures{
-                {assets->resolveReference(chromatic->noise), {256, 256}, VK_FILTER_LINEAR},
-                {assets->resolveReference(chromatic->timeline), {64, 1}, VK_FILTER_LINEAR}};
+                {assets->resolveReference(effects.chromatic->noise), {256, 256}, VK_FILTER_LINEAR},
+                {assets->resolveReference(effects.chromatic->timeline), {64, 1}, VK_FILTER_LINEAR}};
             chromaticInput = captureInput(screenChromatic_, "opening_chromatic.frag.spv", textures,
                 "chromatic-screen-source", "post-process-chromatic-source", "post-process-chromatic-target");
         }
-        if (screenMove) {
+        if (effects.move) {
             if (chromaticInput) {
                 const auto tint = graph.addPass("post-process-chromatic", [&] {
                     beginDisplayPass();
@@ -1124,10 +1052,17 @@ void AzureRenderApp::recordCommandBuffer(
                 screenMovePrecedingBand_ = properties.vendorID == 0x10DE;
             }
             const std::initializer_list<azurerender::ScreenEffectTexture> textures{
-                {assets->resolveReference(screenMove->bands), {1, 32}, VK_FILTER_NEAREST, VK_FORMAT_R8G8B8A8_UNORM},
-                {assets->resolveReference(screenMove->instability), {64, 1}, VK_FILTER_LINEAR},
-                {assets->resolveReference(screenMove->flow), {32, 18}, VK_FILTER_NEAREST, VK_FORMAT_R8G8B8A8_SRGB, true},
-                {assets->resolveReference(screenMove->timeline), {32, 1}, VK_FILTER_NEAREST}};
+                {assets->resolveReference(effects.move->bands),
+                 {1, 32},
+                 VK_FILTER_NEAREST,
+                 VK_FORMAT_R8G8B8A8_UNORM},
+                {assets->resolveReference(effects.move->instability), {64, 1}, VK_FILTER_LINEAR},
+                {assets->resolveReference(effects.move->flow),
+                 {32, 18},
+                 VK_FILTER_NEAREST,
+                 VK_FORMAT_R8G8B8A8_SRGB,
+                 true},
+                {assets->resolveReference(effects.move->timeline), {32, 1}, VK_FILTER_NEAREST}};
             movementInput = captureInput(screenMove_, "opening_screen_move.frag.spv", textures,
                 "movement-screen-source", "post-process-movement-source", "post-process-movement-target");
         }
@@ -1141,17 +1076,22 @@ void AzureRenderApp::recordCommandBuffer(
         return;
     }
     if (movementInput) {
-        screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, screenMove->ratio,
-            screenMove->speed, screenMove->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
+        screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, effects.move->ratio,
+            effects.move->speed, effects.move->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
     } else if (chromaticInput) {
         drawChromatic();
     } else {
         drawDisplay();
     }
     if (glitchInput) {
-        std::array<float,12> values{seconds,glitch->ratio,glitch->length,glitch->dotScale,glitch->speed,glitch->unstable};
+        std::array<float, 12> values{seconds,
+                                     effects.glitch->ratio,
+                                     effects.glitch->length,
+                                     effects.glitch->dotScale,
+                                     effects.glitch->speed,
+                                     effects.glitch->unstable};
         if (glitchVendorId_ == 0x8086) {
-            const float step = std::floor(seconds * glitch->speed);
+            const float step = std::floor(seconds * effects.glitch->speed);
             values[6] = step * 12.9898F + step * 78.233002F;
             values[7] = 1.F;
         }
@@ -1162,16 +1102,16 @@ void AzureRenderApp::recordCommandBuffer(
     }
     if (opaqueColor) {
         const azurerender::ScreenBlackoutParameters values{
-            blackout->ratio, blackout->blind, blackout->unstable, blackout->length, blackout->dotScale,
-            blackout->speed, blackout->blindTop, blackout->blindBottom,
+            effects.blackout->ratio,    effects.blackout->blind,       effects.blackout->unstable,
+            effects.blackout->length,   effects.blackout->dotScale,    effects.blackout->speed,
+            effects.blackout->blindTop, effects.blackout->blindBottom,
         };
         screenBlackout_->record(commandRecorder, sceneContext.currentFrame, renderExtent_,
-            static_cast<float>(frame.timeSeconds), values);
+                                static_cast<float>(frame.timeSeconds), values);
     }
-    if (noiseOpacity > 0) {
-        const std::array<float, 4> noise{
-            noiseOpacity, static_cast<float>(frame.timeSeconds),
-            static_cast<float>(renderExtent_.width), static_cast<float>(renderExtent_.height)};
+    if (effects.noiseOpacity > 0) {
+        const std::array<float, 4> noise{effects.noiseOpacity, seconds, static_cast<float>(renderExtent_.width),
+                                         static_cast<float>(renderExtent_.height)};
         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, screenNoisePipeline_);
         vkCmdPushConstants(commandBuffer, postProcessPipelineLayout_, VK_SHADER_STAGE_FRAGMENT_BIT,
             0, sizeof(noise), noise.data());

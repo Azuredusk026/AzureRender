@@ -35,8 +35,8 @@ $env:VCPKG_ROOT = "D:/Tools/vcpkg"
 ./tools/msvc_env.bat ctest --test-dir build/release --output-on-failure --no-tests=error
 ```
 
-默认构建 Player、编辑器和十一项独立检查。
-检查包括项目迁移后的真实加载，验证时无需创建图形设备。
+默认构建 Player、编辑器和渲染相关的独立检查。
+检查包括项目迁移后的真实加载和屏幕效果热更新，验证时无需创建图形设备。
 两种宿主都链接纯渲染项目，项目系统列表为空。
 物理和动画保留运行时适配，分别使用 Jolt 和 ozz。
 示例场景只使用渲染、资产加载和相机。

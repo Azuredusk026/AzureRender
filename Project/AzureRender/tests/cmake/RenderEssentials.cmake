@@ -42,5 +42,9 @@ add_test(NAME AzureRender.ViewBatching COMMAND AzureViewBatchingTests)
 add_executable(AzureRenderOnlyProjectTests tests/RenderOnlyProjectTests.cpp)
 target_link_libraries(AzureRenderOnlyProjectTests PRIVATE AzureRenderOnly AzureGameplay)
 add_test(NAME AzureEngine.RenderOnlyProject COMMAND AzureRenderOnlyProjectTests)
+add_executable(AzureScreenEffectsTests tests/ScreenEffectsTests.cpp)
+target_link_libraries(AzureScreenEffectsTests PRIVATE AzureRuntime)
+add_test(NAME AzureEngine.ScreenEffects COMMAND AzureScreenEffectsTests)
+
 add_test(NAME AzureEngine.RenderReviewDemo COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_review_demo.py" --player $<TARGET_FILE:AzurePlayer>)

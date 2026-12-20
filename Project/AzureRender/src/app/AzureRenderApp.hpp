@@ -24,6 +24,7 @@
 #include "render/ScreenBlackoutGpu.hpp"
 #include "render/FrameHold.hpp"
 #include "render/ScreenEffectGpu.hpp"
+#include "runtime/ScreenEffects.hpp"
 #include "render/RenderViewService.hpp"
 #include "render/SpatialAntiAliasing.hpp"
 #include "render/TemporalReconstruction.hpp"
@@ -39,7 +40,6 @@
 #include <GLFW/glfw3.h>
 
 #include <array>
-#include <unordered_map>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -461,7 +461,7 @@ private:
         int action,
         int modifiers);
     VkPipeline screenNoisePipeline_ = VK_NULL_HANDLE;
-    std::unordered_map<std::filesystem::path, std::array<float, 64>> screenNoiseTimelines_;
+    azurerender::ScreenEffectResolver screenEffects_;
     std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
     azurerender::FrameHold screenFrameHold_;
     std::unique_ptr<azurerender::ScreenEffectGpu> heldScreen_;
