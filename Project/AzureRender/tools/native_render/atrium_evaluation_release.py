@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 
-from .atrium_evaluation_entry import check_state, digest, valid_key, validate_files
+from .atrium_evaluation_entry import check_state, digest, project_mounts, valid_key, validate_files
 from .atrium_lighting_profile import read, require
 from .atrium_sign_probe import _json
 from .atrium_project_closure import restrict
@@ -221,6 +221,7 @@ def assemble(base, run, tag, image, folder, lab_name):
         shutil.copyfile(source, dest)
         require(digest(dest) == expected, f"Changed resource {name}")
         staged[name] = expected
+    project_mounts(output, create=True)
     (output / "staged.json").write_bytes(_json(staged))
     checked["inputs"] = inputs
     checked["staged"] = digest(output / "staged.json")

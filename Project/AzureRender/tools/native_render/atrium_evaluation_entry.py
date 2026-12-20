@@ -23,6 +23,27 @@ def valid_key(key):
             and part == part.rstrip(". ") for part in path.parts))
 
 
+def project_mounts(root, create=False):
+    """The player resolves every declared mount, including empty asset groups."""
+    folder = root.resolve(strict=True) / "project"
+    if folder.resolve(strict=True) != folder:
+        raise ValueError("Invalid project root")
+    source = folder / "neutral.azureproject"
+    project = json.loads(source.read_text(encoding="utf-8-sig"))
+    paths = []
+    for mount in project["mounts"]:
+        name = mount["path"]
+        path = folder / name
+        if not valid_key("project/" + name) or path.resolve() != path:
+            raise ValueError(f"Invalid mount path {name}")
+        paths.append(path)
+    for path in paths:
+        if create:
+            path.mkdir(parents=True, exist_ok=True)
+        if not path.is_dir():
+            raise ValueError(f"Missing project mount {path.name}")
+
+
 def validate_files(root, manifest):
     root = root.resolve(strict=True)
     files = manifest["files"]
@@ -45,6 +66,7 @@ def validate_files(root, manifest):
     with ThreadPoolExecutor(max_workers=6) as pool:
         for _ in pool.map(check, files.items()):
             pass
+    project_mounts(root)
 
 
 def environment(bin_dir, tmp, centering, parent, capacity=0):

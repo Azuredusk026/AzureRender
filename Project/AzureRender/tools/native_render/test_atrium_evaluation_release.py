@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from .atrium_evaluation_entry import arguments, check_state, digest, environment, valid_key, validate_files
+from .atrium_evaluation_entry import arguments, check_state, digest, environment, project_mounts, valid_key, validate_files
 from .atrium_evaluation_release import command_file, gameplay, leaf, measured_environment, percentile
 
 
@@ -27,9 +27,12 @@ class EvaluationTests(unittest.TestCase):
                          "project/neutral/playable.azurelevel"):
                 p = root / name
                 p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_bytes(name.encode())
+                p.write_bytes(b'{"mounts":[{"path":"empty"}]}' if name.endswith(".azureproject") else name.encode())
                 entries[name] = digest(p)
             manifest = dict(schemaVersion=1, files=entries)
+            with self.assertRaisesRegex(ValueError, "Missing project mount"):
+                validate_files(root, manifest)
+            project_mounts(root, create=True)
             validate_files(root, manifest)
             entries["bin/azureplayer.exe"] = entries["bin/AzurePlayer.exe"]
             with self.assertRaises(ValueError):
@@ -38,6 +41,18 @@ class EvaluationTests(unittest.TestCase):
             p.write_bytes(b"modified")
             with self.assertRaises(ValueError):
                 validate_files(root, manifest)
+
+    def test_invalid_mount_stops_before_creating_directories(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            project = root / "project"
+            project.mkdir()
+            (project / "neutral.azureproject").write_bytes(
+                b'{"mounts":[{"path":"safe"},{"path":"../outside"}]}')
+            with self.assertRaisesRegex(ValueError, "Invalid mount path"):
+                project_mounts(root, create=True)
+            self.assertFalse((project / "safe").exists())
+            self.assertFalse((root / "outside").exists())
 
     def test_standalone_mode_separates_smoke_flags(self):
         root = Path("evaluation")

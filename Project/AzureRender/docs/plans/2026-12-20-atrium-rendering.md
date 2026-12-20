@@ -112,3 +112,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [P5 同帧姿态](../acceptance/nr/atrium-motion-and-lighting.md#同帧基础姿态复用)完成三套配置开关对照。
 角色骨架轨迹与同版固定机位输出分别核对一致。
+
+[Q1b 联合试玩](../acceptance/nr/atrium-motion-and-lighting.md#天窗与平台联合试玩)完成实际快捷方式和 36 帧复核。
+同版主机位 SSIM 为 0.942352，780 帧双项 P95 通过。

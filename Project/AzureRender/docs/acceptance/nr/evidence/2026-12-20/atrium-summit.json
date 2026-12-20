@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-215204-endfield-atrium-summit-fc204c",
+  "validationRun": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "base": "20261214-184328-endfield-a3-launch-57f565",
+  "folder": "Summit",
+  "inputs": {
+    "pack": "pose",
+    "level": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+    "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+    "build": "d52e7e31d97e95668336695bcaa220452603a018749b6a2e356b07d16d2f3d80",
+    "exe": "1305b823fb9ad50fd9de6f6423d3bff9062569a853ed123fa83acdd208c3a080",
+    "source": "focus-crownBoth",
+    "overlay": "floorNative-actorB-mixed-shell",
+    "signature": "6ccc76abdeb7b80dd356abc521d7dce10c15480deae052cba3a8ac37b9647234",
+    "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+    "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+    "lab": "coreLab",
+    "capacity": 800,
+    "ac": true
+  },
+  "receipt": {
+    "schemaVersion": 1,
+    "staged": "352b55126e88687b2bcc9b325115c47ecbc87f4ec92d40fd4ea405240ceb8654",
+    "files": 2327,
+    "cacheFiles": 1096,
+    "manifest": "8a15014de1f35cb20c86b4878caca71cea55fdfa1c56df048ebc3e3d83193250",
+    "shortcut": "0f9b3bb53b36d74883dc0335592d3934ae8f14720aa1f9e551ecf013da0e5949",
+    "cache": "5ae2fb83392b07f87bc81fdb9c22a760116a81365b9d157570745ddf060e6c7e",
+    "validation": {
+      "schemaVersion": 1,
+      "timed": "perfFinalAtriumSharedCapCached01",
+      "still": "beautyFinalAtriumSharedCapCached01",
+      "dispatch": [
+        10189,
+        10179
+      ],
+      "result": "b36d667659e4a55211a1fe38d14c314279cfef10bcea0ab7aac8921207231c56",
+      "validation": {
+        "route": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+        "gpuP95": 10.595616,
+        "cpuP95": 7.026800000000007,
+        "frames": 780,
+        "chains": 15,
+        "actions": 19,
+        "evidence": {
+          "cmd.json": "9188368ffdeb14922ec787ba6d8fd6cfb353046a43de49c72bb3380152bec902",
+          "timing.json": "ad7cdf12f0a1c01d7a06fd4f8ca2ccf7dadbfaf3e10aea7da0b3e737deb5d699",
+          "timing.csv": "884c5f62912aa6297f16917780e64947ba31484438c25a538ce0693adc68528c",
+          "runtime.json": "b5b0d39a4d3576eaa91e79e041b3d70fe1346a45dc834b24b466bf68ea44178a",
+          "log.txt": "b126762634898a1b8ae5d0647985c80eb23ed82e465877d73fc70495a1034c07"
+        }
+      },
+      "centering": "0",
+      "inputs": {
+        "pack": "pose",
+        "level": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+        "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+        "build": "d52e7e31d97e95668336695bcaa220452603a018749b6a2e356b07d16d2f3d80",
+        "exe": "1305b823fb9ad50fd9de6f6423d3bff9062569a853ed123fa83acdd208c3a080",
+        "source": "focus-crownBoth",
+        "overlay": "floorNative-actorB-mixed-shell",
+        "signature": "6ccc76abdeb7b80dd356abc521d7dce10c15480deae052cba3a8ac37b9647234",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "coreLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "staged": "352b55126e88687b2bcc9b325115c47ecbc87f4ec92d40fd4ea405240ceb8654"
+    }
+  },
+  "source": "d55c16618b1f6733e19d4635b44501a1b6f06cba50b9eea58bf95f11ee718791",
+  "launch": "f9d9cc56b73356174c7722a304d9d727b03e32037633ceda782c0e87ce1cf6fc",
+  "headless": {
+    "shortcut": "0f9b3bb53b36d74883dc0335592d3934ae8f14720aa1f9e551ecf013da0e5949",
+    "manifest": "8a15014de1f35cb20c86b4878caca71cea55fdfa1c56df048ebc3e3d83193250",
+    "evidence": "e2150801c49c9d8d944c9b8f084912cd5e5385a592184124bf2e1fcc3c8fccdc",
+    "check": "420615d1542a1c731b0696e4360d07936d1b9a78ecf960da1196b0bc7e425687",
+    "log": "e66a7a6dec7d8bb344ab4f63ba38166d04c2ad71cb2f46ed6b2f18d66fa2aa19",
+    "report": "d4ba77463e7e865e2a8e76f8ad2f0afa6f975369e7a93c50108437ed52b9422d",
+    "frames": 36,
+    "chains": 15,
+    "startSeconds": 2.0053628,
+    "duration": 76.5581011,
+    "firstAction": 30,
+    "prefixFrames": 29,
+    "bodies": 109,
+    "cache": [
+      [
+        615,
+        615
+      ]
+    ],
+    "name": "summitHead02",
+    "dispatch": 10225,
+    "seconds": 88.891
+  },
+  "capture": {
+    "name": "beautyFinalAtriumSharedCapCached01",
+    "dispatch": 10179,
+    "seconds": 77.813,
+    "overlay": "floorNative-actorB-mixed-shell",
+    "assets": "6ccc76abdeb7b80dd356abc521d7dce10c15480deae052cba3a8ac37b9647234",
+    "scene": "focus-crownBoth",
+    "sceneHash": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+    "image": "33e03c861eb225a146ea35077b5742541b248fe3b425ad66ef5520a56fb4fd48",
+    "manifest": "fa9987365c7a616efbaeb1475114912ad4bb4660dc8e023ef3878a0328d578d9",
+    "log": "af64220801b4327441b6c2cdcc4edab2117f1a64f188672214f5527fe7819943",
+    "command": "540fe95497f7383b52f6d28ca5e47b689c78140527b7ae5751e2673e857efd95",
+    "remaining": 0.03486328945719934,
+    "regions": {
+      "frame": {
+        "luma": 0.048291434606033024,
+        "ssim": 0.9423520852434307,
+        "mae": 7.105275065104166
+      },
+      "glass": {
+        "luma": -0.01971603870830807,
+        "ssim": 0.8470243708454038,
+        "mae": 11.472646643947622
+      },
+      "reflect": {
+        "luma": -0.17535994903188556,
+        "ssim": 0.9376437806789737,
+        "mae": 8.607274469339623
+      },
+      "canopy": {
+        "luma": 0.07256424111772009,
+        "ssim": 0.9496122339799862,
+        "mae": 6.940724594540095
+      },
+      "wallR": {
+        "luma": 0.04158277494996043,
+        "ssim": 0.945592669593483,
+        "mae": 4.5033629224991465
+      }
+    },
+    "lossByOwner": {
+      "17": 0.01327269666538405,
+      "0": 0.010708486778654828,
+      "46": 0.004170470574034107,
+      "25": 0.002820818109602582,
+      "44": 0.0027656686346181313,
+      "40": 0.000975156391194275
+    }
+  },
+  "failed": [
+    {
+      "name": "summitHead01",
+      "dispatch": 10212,
+      "seconds": 10.625,
+      "omittedDirectories": [
+        "floor-materials",
+        "captured-vfx",
+        "captured-vfx-extended",
+        "captured-vfx-depth-fade",
+        "captured-logistics-boxes"
+      ],
+      "trace": "473f3c730a272fa0368175d0ed449c7ce2ac692da7637e956f43a85f7bdc1354"
+    }
+  ],
+  "mounted": 24,
+  "usefulInputs": "3176ec97282f087b934df0a9ca8259b6a75f60579165217e4ea8d1555dca3df9",
+  "priorStaged": "352b55126e88687b2bcc9b325115c47ecbc87f4ec92d40fd4ea405240ceb8654"
+}
