@@ -2,7 +2,7 @@
 
 > 文档类型：运行时与编辑器契约
 > 状态：生效
-> 更新日期：2026-10-06
+> 更新日期：2026-12-20
 > 适用范围：Windows 编辑器与 Player
 
 ## 职责与入口
@@ -21,6 +21,25 @@ UI 基础位于 `src/editor/ui/`。
 工作区拥有开关、停靠和控件状态。
 默认显示九个制作与诊断面板。
 Settings 面板通过 View 或 Tools 打开。
+
+## 窗口缩放与显示器变化
+
+Windows 窗口由 Platform 模块在主线程创建和销毁。
+`GlfwFrontend` 在窗口创建时取得内容缩放，收到 `WM_DPICHANGED` 时更新。
+项目中心、编辑器和游戏界面通过 `HostFrontend::contentScale()` 共用该值。
+子类化失败时保留 GLFW 查询。其他平台沿用平台自身的缩放来源。
+宿主拥有窗口和应用指针。编辑器在窗口销毁前断开引用。
+
+仓库内的 ImGui 1.92.8 使用 GLFW 后端与 Win32 窗口消息。
+初次装配读取显示器列表、工作区和 DPI。工作区、模式、缩放或连接变化会触发刷新。
+临时无有效显示器时保留上次列表并在后续帧重试。
+窗口大小和帧缓冲尺寸仍按帧更新。
+实现基于提交 `1c985e9ba` 的 [GLFW 后端](../../third_party/imgui/backends/imgui_impl_glfw.cpp)。
+适配保留 [ImGui 的 MIT 许可](../../third_party/imgui/LICENSE.txt)。
+
+[窗口回归](../../tests/WindowDisplayTests.cpp)使用隐藏窗口验证空闲帧、连接变化和 DPI 消息。
+测试在同一进程重复创建和关闭窗口。系统显示设置保持原值。
+实际双屏迁移需在演示设备连接投影仪后确认。
 
 ## 扩展面板与选择
 
@@ -187,7 +206,7 @@ Save user preferences 保存用户层。
 
 ```powershell
 ctest --test-dir build/ninja-msvc-debug `
-  -R "^Azure(Editor.UiFoundation|Editor.PanelContext|Editor.SettingsHost|Engine.SettingRegistry|Engine.SettingsOverlay)$" `
+  -R "^Azure(Platform.WindowDisplay|Editor.UiFoundation|Editor.PanelContext|Editor.SettingsHost|Engine.SettingRegistry|Engine.SettingsOverlay)$" `
   --output-on-failure
 ```
 

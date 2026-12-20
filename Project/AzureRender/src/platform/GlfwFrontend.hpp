@@ -53,6 +53,9 @@ public:
 
 private:
     GLFWwindow* window_ = nullptr;
+#ifdef _WIN32
+    float windowScale_ = 0; // Zero keeps the GLFW fallback when subclassing is unavailable.
+#endif
     std::vector<FileDropEvent> fileDrops_;
     struct WindowedPlacement {
         int x = 0, y = 0, width = 0, height = 0;

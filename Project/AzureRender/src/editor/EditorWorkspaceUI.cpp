@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/panels/CorePanels.hpp"
 #include "ImGuiEditorLayer.hpp"
+#include "platform/HostFrontend.hpp"
 #include "EditorTheme.hpp"
 #include "ui/Widgets.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
@@ -196,8 +197,9 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     data["windowClosePending"]=session_->windowClosePending();
     data["viewportOverlayPolicies"]=session_->viewportOverlayPolicies();
     data["navigation"]={{"mode",navigationButton_==1?"fly":navigationButton_==2?"pan":navigationButton_==0?"orbit":"idle"},{"speed",session_->settings().get("editor.camera.flySpeed")},{"cursorCaptured",navigationCursorCaptured_}};
-    data["navigation"]["nativeCursorMode"]=window_&&glfwGetInputMode(window_,GLFW_CURSOR)==GLFW_CURSOR_DISABLED?"disabled":"normal";
-    data["navigation"]["rawMouse"]=window_&&glfwRawMouseMotionSupported()&&glfwGetInputMode(window_,GLFW_RAW_MOUSE_MOTION)==GLFW_TRUE;
+    auto* nativeWindow = frontend_ ? frontend_->nativeHandle() : nullptr;
+    data["navigation"]["nativeCursorMode"]=nativeWindow&&glfwGetInputMode(nativeWindow,GLFW_CURSOR)==GLFW_CURSOR_DISABLED?"disabled":"normal";
+    data["navigation"]["rawMouse"]=nativeWindow&&glfwRawMouseMotionSupported()&&glfwGetInputMode(nativeWindow,GLFW_RAW_MOUSE_MOTION)==GLFW_TRUE;
     data["materialEditor"]={{"asset",assetPanel_->presentation.materialAsset_},{"snapshot",assetPanel_->presentation.materialSnapshot_}};
     data["contentNavigation"]={{"mount",assetPanel_->presentation.assetMount_},{"path",assetPanel_->presentation.assetDirectory_},{"historyIndex",assetPanel_->presentation.assetNavigationIndex_},{"historySize",assetPanel_->presentation.assetNavigation_.size()},{"selected",assetPanel_->presentation.selectedAssets_},{"previewHandle",assetPanel_->presentation.assetPreviewHandle_},{"statistics",session_->contentDirectories().statistics()}};
     if(includeHistory)data["history"]=uiHistory_;

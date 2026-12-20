@@ -272,6 +272,7 @@ struct ImGui_ImplGlfw_Data
     GLFWmonitorfun          PrevUserCallbackMonitor;
 #ifdef _WIN32
     WNDPROC                 PrevWndProc;
+    bool                    MonitorsDirty;  // AzureRender: Win32 display notifications invalidate the cache.
 #endif
 
 #if GLFW_HAS_X11
@@ -628,7 +629,12 @@ void ImGui_ImplGlfw_CharCallback(GLFWwindow* window, unsigned int c)
 
 void ImGui_ImplGlfw_MonitorCallback(GLFWmonitor*, int)
 {
-    // This function is technically part of the API even if we stopped using the callback, so leaving it around.
+#ifdef _WIN32
+    // The GLFW monitor callback is shared by all contexts.
+    for (const ImGui_ImplGlfw_WindowToContext& entry : g_ContextMap)
+        if (ImGui_ImplGlfw_Data* bd = ImGui_ImplGlfw_GetBackendData(entry.Window))
+            bd->MonitorsDirty = true;
+#endif
 }
 
 #ifdef EMSCRIPTEN_USE_EMBEDDED_GLFW3
@@ -1086,6 +1092,10 @@ static void ImGui_ImplGlfw_UpdateGamepads()
 
 static void ImGui_ImplGlfw_UpdateMonitors()
 {
+#ifdef _WIN32
+    ImGui_ImplGlfw_Data* bd = ImGui_ImplGlfw_GetBackendData();
+    bd->MonitorsDirty = false;
+#endif
     ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
     int monitors_count = 0;
     GLFWmonitor** glfw_monitors = glfwGetMonitors(&monitors_count);
@@ -1125,6 +1135,11 @@ static void ImGui_ImplGlfw_UpdateMonitors()
         updated_monitors = true;
         platform_io.Monitors.push_back(monitor);
     }
+#ifdef _WIN32
+    // Retry a transient empty list after wake or a projector change.
+    if (!updated_monitors)
+        bd->MonitorsDirty = true;
+#endif
 }
 
 // For GFLW 3.2 + Windows: include a simplified non-monitor aware version of ImGui_ImplWin32_GetDpiScaleForMonitor().
@@ -1200,7 +1215,12 @@ void ImGui_ImplGlfw_NewFrame()
 
     // Setup main viewport size (every frame to accommodate for window resizing)
     ImGui_ImplGlfw_GetWindowSizeAndFramebufferScale(bd->Window, &io.DisplaySize, &io.DisplayFramebufferScale);
+#ifdef _WIN32
+    if (bd->MonitorsDirty)
+        ImGui_ImplGlfw_UpdateMonitors();
+#else
     ImGui_ImplGlfw_UpdateMonitors();
+#endif
 
     // Setup time step
     // (Accept glfwGetTime() not returning a monotonically increasing value. Seems to happens on disconnecting peripherals and probably on VMs and Emscripten, see #6491, #6189, #6114, #3644)
@@ -1688,6 +1708,10 @@ static LRESULT CALLBACK ImGui_ImplGlfw_WndProc(HWND hWnd, UINT msg, WPARAM wPara
 
     switch (msg)
     {
+    case WM_DISPLAYCHANGE: case WM_SETTINGCHANGE: case WM_DPICHANGED:
+        bd->MonitorsDirty = true;
+        break;
+
         // GLFW doesn't allow to distinguish Mouse vs TouchScreen vs Pen.
         // Add support for Win32 (based on imgui_impl_win32), because we rely on _TouchScreen info to trickle inputs differently.
     case WM_MOUSEMOVE: case WM_NCMOUSEMOVE:

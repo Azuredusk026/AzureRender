@@ -55,7 +55,7 @@ std::shared_ptr<azurerender::EditorContext> AzureRenderApp::showProjectCenter(co
         check(vkCreateDescriptorPool(gpu_.info().device,&poolInfo,nullptr,&pool));
         IMGUI_CHECKVERSION();ImGui::CreateContext();context=true;
         auto& io=ImGui::GetIO();io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard;io.IniFilename=nullptr;
-        float scale=1,y=1;glfwGetWindowContentScale(frontend_->nativeHandle(),&scale,&y);azurerender::EditorTheme::apply(scale);
+        float scale=frontend_->contentScale();azurerender::EditorTheme::apply(scale);
         const auto font=azurerender::ResourceLocator(std::filesystem::u8path(options.resourceRoot)).publicAsset("fonts/NotoSansCJKsc-Regular.otf");
         if(!io.Fonts->AddFontFromFileTTF(font.u8string().c_str(),14))throw std::runtime_error("Project center font is unavailable");
         if(!ImGui_ImplGlfw_InitForVulkan(frontend_->nativeHandle(),true))throw std::runtime_error("Project center GLFW backend failed");glfw=true;
@@ -72,7 +72,7 @@ std::shared_ptr<azurerender::EditorContext> AzureRenderApp::showProjectCenter(co
             if(frontend_->shouldClose()){frontend_->waitEventsTimeout(.01);continue;}
             const auto [w,h]=frontend_->framebufferSize();if(w<=0||h<=0){frontend_->waitEventsTimeout(.05);continue;}
             if(w!=window.Width||h!=window.Height) {vkDeviceWaitIdle(gpu_.info().device);ImGui_ImplVulkanH_CreateOrResizeWindow(gpu_.info().instance,gpu_.info().physicalDevice,gpu_.info().device,&window,gpu_.info().graphicsQueueFamily,nullptr,w,h,2,0);}
-            float dpi=1,dy=1;glfwGetWindowContentScale(frontend_->nativeHandle(),&dpi,&dy);if(std::abs(dpi-scale)>.01F){scale=dpi;azurerender::EditorTheme::apply(scale);}
+            const float dpi=frontend_->contentScale();if(std::abs(dpi-scale)>.01F){scale=dpi;azurerender::EditorTheme::apply(scale);}
             ImGui_ImplVulkan_NewFrame();ImGui_ImplGlfw_NewFrame();playback.beginFrame(frames,widgets);ImGui::NewFrame();
             widgets=nlohmann::json::object();
             view.draw(controller,[&](const std::string& id){const auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();widgets[id]={a.x,a.y,b.x-a.x,b.y-a.y};});

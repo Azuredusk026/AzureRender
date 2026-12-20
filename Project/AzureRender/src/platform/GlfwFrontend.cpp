@@ -20,6 +20,16 @@ constexpr std::array<std::pair<int, int>, 3> windowSizes{{{1280, 720}, {1600, 90
 #ifdef _WIN32
 constexpr UINT kTopmostCommand = 8191;
 constexpr UINT_PTR kTopmostSubclassId = 1;
+constexpr UINT_PTR kScaleSubclassId = 2;
+
+// The window belongs to this thread. Leave GLFW's user pointer and callbacks to the host.
+LRESULT CALLBACK scaleProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+                                UINT_PTR subclass, DWORD_PTR data) {
+    if (message == WM_DPICHANGED && LOWORD(wParam) != 0)
+        *reinterpret_cast<float*>(data) = static_cast<float>(LOWORD(wParam)) / 96.0F;
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, scaleProcedure, subclass);
+    return DefSubclassProc(window, message, wParam, lParam);
+}
 
 std::wstring wideMenuCaption(std::string_view caption) {
     if (caption.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
@@ -95,12 +105,21 @@ GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) {
     glfwSetKeyCallback(window_, config.keyCallback);
     glfwSetScrollCallback(window_, config.scrollCallback);
     glfwSetDropCallback(window_, config.dropCallback);
+#ifdef _WIN32
+    // GLFW reads monitor state synchronously. Keep it out of the steady-state frame loop.
+    if (SetWindowSubclass(glfwGetWin32Window(window_), scaleProcedure, kScaleSubclassId,
+                          reinterpret_cast<DWORD_PTR>(&windowScale_)))
+        glfwGetWindowContentScale(window_, &windowScale_, nullptr);
+#endif
 }
 
 GlfwFrontend::~GlfwFrontend() {
     setDisplayAwake(false);
     if (window_ != nullptr) {
         setTopmostMenu(false);
+#ifdef _WIN32
+        RemoveWindowSubclass(glfwGetWin32Window(window_), scaleProcedure, kScaleSubclassId);
+#endif
         glfwDestroyWindow(window_);
     }
     glfwTerminate();
@@ -117,6 +136,9 @@ HostPointerState GlfwFrontend::pointerState() const {
 }
 
 float GlfwFrontend::contentScale() const {
+#ifdef _WIN32
+    if (windowScale_ > 0) return windowScale_;
+#endif
     float x = 1;
     glfwGetWindowContentScale(window_, &x, nullptr);
     return x;

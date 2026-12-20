@@ -1,3 +1,10 @@
+if(WIN32 AND TARGET azure_imgui)
+    add_executable(AzureWindowDisplayTests tests/WindowDisplayTests.cpp)
+    target_link_libraries(AzureWindowDisplayTests PRIVATE AzurePlatform azure_imgui)
+    add_test(NAME AzurePlatform.WindowDisplay COMMAND AzureWindowDisplayTests)
+    set_tests_properties(AzurePlatform.WindowDisplay PROPERTIES LABELS "native-ui" RUN_SERIAL TRUE TIMEOUT 60)
+endif()
+
 add_executable(AzureObservationTests tests/ObservationTests.cpp)
 target_link_libraries(AzureObservationTests PRIVATE AzureValidation)
 add_test(NAME AzureEngine.Observation COMMAND AzureObservationTests)

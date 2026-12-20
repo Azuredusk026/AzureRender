@@ -22,9 +22,9 @@
 #include <map>
 #include <set>
 
-struct GLFWwindow;
-
 namespace azurerender {
+
+class HostFrontend;
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -41,7 +41,7 @@ public:
     ~ImGuiEditorLayer();
 
     void initialize(
-        GLFWwindow* window,
+        const HostFrontend& frontend,
         VkInstance instance,
         VkPhysicalDevice physicalDevice,
         VkDevice device,
@@ -191,7 +191,7 @@ private:
     std::filesystem::path configDirectory_;
     std::string iniPath_;
     std::vector<std::uint32_t> uiFragmentCode_;
-    GLFWwindow* window_ = nullptr;
+    const HostFrontend* frontend_ = nullptr;
     float dpi_ = 1, dpiOverride_ = 0;
     std::uint64_t uiFrame_ = 0;
     nlohmann::json uiActions_=nlohmann::json::array(),uiHistory_=nlohmann::json::array();

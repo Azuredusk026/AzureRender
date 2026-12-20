@@ -150,7 +150,7 @@ void EditorFrontend::initializeInterface() {
         state_.editorLayer->setRenderCatalog(azurerender::BuiltinRendererCatalog::pipelineDefaults(), std::move(features));
     }
     state_.editorLayer->initialize(
-        app_.frontend_->nativeHandle(),
+        *app_.frontend_,
         app_.gpu_.info().instance,
         app_.gpu_.info().physicalDevice,
         app_.gpu_.info().device,

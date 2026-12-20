@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
+#include "platform/HostFrontend.hpp"
 #include "ui/Widgets.hpp"
 #include "editor/ui/ObjectCreationMenu.hpp"
 #include "editor/GameplayDebugGeometry.hpp"
@@ -211,7 +212,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         const bool hovered=ImGui::IsItemHovered();
         const bool play=session_->playing()&&!session_->simulating();
         const bool viewportPointer = hovered && imageSize.x > 0 && imageSize.y > 0
-            && glfwGetInputMode(window_, GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
+            && glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
         const auto& io = ImGui::GetIO();
         bool gameUiPointer=false;
         bool gameUiWheel=false;
@@ -330,7 +331,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         draw->PushClipRect({imageRect_[0],imageRect_[1]},lower,true);draw->AddRectFilled({hud.x-4*dpi_,hud.y-2*dpi_},{std::min(lower.x,hud.x+330*dpi_),hud.y+42*dpi_},ImGui::ColorConvertFloat4ToU32(background),4*dpi_);draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);draw->PopClipRect();
     }
     if(!viewportTextures_.empty() && session_->playing() && !session_->simulating()){
-        const bool captured=glfwGetInputMode(window_,GLFW_CURSOR)==GLFW_CURSOR_DISABLED;
+        const bool captured=glfwGetInputMode(frontend_->nativeHandle(),GLFW_CURSOR)==GLFW_CURSOR_DISABLED;
         auto* draw=ImGui::GetWindowDrawList();
         const ImVec2 minimum{imageRect_[0],imageRect_[1]};
         const ImVec2 maximum{minimum.x+imageRect_[2],minimum.y+imageRect_[3]};

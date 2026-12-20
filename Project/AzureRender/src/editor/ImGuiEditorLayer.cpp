@@ -2,6 +2,7 @@
 #include "editor/panels/CorePanels.hpp"
 #include "ui/BrandMark.hpp"
 #include "platform/WindowIcon.hpp"
+#include "platform/HostFrontend.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "ImGuiEditorLayer.hpp"
 #include "render/RenderMath.hpp"
@@ -156,7 +157,7 @@ ImGuiEditorLayer::~ImGuiEditorLayer() {
 }
 
 void ImGuiEditorLayer::initialize(
-    GLFWwindow* window,
+    const HostFrontend& frontend,
     const VkInstance instance,
     const VkPhysicalDevice physicalDevice,
     const VkDevice device,
@@ -176,14 +177,15 @@ void ImGuiEditorLayer::initialize(
 #ifdef IMGUI_HAS_DOCK
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 #endif
-    window_=window;
-    setWindowIcon(window_,64,ui::brandPixels(64));
+    frontend_ = &frontend;
+    auto* window = frontend.nativeHandle();
+    setWindowIcon(window,64,ui::brandPixels(64));
     configDirectory_=EditorWorkspace::configDirectory();
     try{session_->setPathHistoryFile(configDirectory_/"path-history.json");}catch(const std::exception& error){session_->log(std::string("Path history: ")+error.what());}
     io.IniFilename=nullptr;
     updateStudyWorkspace(true);
     if(const auto* value=std::getenv("AZURERENDER_EDITOR_DPI"))dpiOverride_=std::stof(value);
-    float scaleY=1;glfwGetWindowContentScale(window_,&dpi_,&scaleY);if(dpiOverride_>0)dpi_=dpiOverride_;
+    dpi_ = dpiOverride_ > 0 ? dpiOverride_ : frontend.contentScale();
     dpi_=std::clamp(dpi_*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
     EditorTheme::apply(dpi_);
     const auto font=ResourceLocator{}.publicAsset("fonts/NotoSansCJKsc-Regular.otf");
@@ -280,6 +282,7 @@ void ImGuiEditorLayer::shutdownVulkan() {
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
     device_ = VK_NULL_HANDLE;
+    frontend_ = nullptr;
     initialized_ = false;
 }
 
@@ -292,7 +295,6 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     updateStudyWorkspace(false);
     ImGui_ImplGlfw_NewFrame();
     if(fixedDeltaSeconds>0)ImGui::GetIO().DeltaTime=fixedDeltaSeconds;
-    float nextDpi=1,scaleY=1;glfwGetWindowContentScale(window_,&nextDpi,&scaleY);
     session_->settings().applyPending();
     ui::setLanguage(static_cast<ui::Language>(session_->settings().get("editor.language").get<int>()));
     const auto compact=session_->settings().get("editor.compact").get<bool>();
@@ -302,7 +304,7 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
         try{session_->settings().saveUser(session_->userSettingsPath().empty()?configDirectory_/"settings.json":session_->userSettingsPath());settingDiagnostic_.clear();}
         catch(const std::exception& error){settingDiagnostic_=error.what();}
     }
-    if(dpiOverride_>0)nextDpi=dpiOverride_;
+    float nextDpi = dpiOverride_ > 0 ? dpiOverride_ : frontend_->contentScale();
     nextDpi=std::clamp(nextDpi*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
     if(std::abs(nextDpi-dpi_)>.01F){dpi_=nextDpi;EditorTheme::apply(dpi_);dockingLayoutInitialized_=false;workspaceRebuildRequested_=true;}
     ++uiFrame_;injectUiEvents();
@@ -498,11 +500,12 @@ bool ImGuiEditorLayer::consumeViewportResizeRequest(
 }
 
 void ImGuiEditorLayer::setNavigationCapture(bool captured){
-    if(captured==navigationCursorCaptured_||!window_)return;
-    if(captured){glfwGetCursorPos(window_,&savedNavigationCursor_[0],&savedNavigationCursor_[1]);navigationRawMouse_=session_->settings().get("editor.camera.rawMouse").get<bool>()&&glfwRawMouseMotionSupported()==GLFW_TRUE;
-        glfwSetInputMode(window_,GLFW_CURSOR,GLFW_CURSOR_DISABLED);if(navigationRawMouse_)glfwSetInputMode(window_,GLFW_RAW_MOUSE_MOTION,GLFW_TRUE);
-    }else{if(navigationRawMouse_)glfwSetInputMode(window_,GLFW_RAW_MOUSE_MOTION,GLFW_FALSE);glfwSetInputMode(window_,GLFW_CURSOR,GLFW_CURSOR_NORMAL);
-        if(glfwGetWindowAttrib(window_,GLFW_FOCUSED))glfwSetCursorPos(window_,savedNavigationCursor_[0],savedNavigationCursor_[1]);
+    if(captured==navigationCursorCaptured_||!frontend_)return;
+    auto* window = frontend_->nativeHandle();
+    if(captured){glfwGetCursorPos(window,&savedNavigationCursor_[0],&savedNavigationCursor_[1]);navigationRawMouse_=session_->settings().get("editor.camera.rawMouse").get<bool>()&&glfwRawMouseMotionSupported()==GLFW_TRUE;
+        glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_DISABLED);if(navigationRawMouse_)glfwSetInputMode(window,GLFW_RAW_MOUSE_MOTION,GLFW_TRUE);
+    }else{if(navigationRawMouse_)glfwSetInputMode(window,GLFW_RAW_MOUSE_MOTION,GLFW_FALSE);glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_NORMAL);
+        if(glfwGetWindowAttrib(window,GLFW_FOCUSED))glfwSetCursorPos(window,savedNavigationCursor_[0],savedNavigationCursor_[1]);
     }
     navigationCursorCaptured_=captured;
 }
@@ -520,7 +523,7 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
 ImGuiEditorLayer::~ImGuiEditorLayer() = default;
 
 void ImGuiEditorLayer::initialize(
-    GLFWwindow*, VkInstance, VkPhysicalDevice, VkDevice, std::uint32_t,
+    const HostFrontend&, VkInstance, VkPhysicalDevice, VkDevice, std::uint32_t,
     VkQueue, VkRenderPass, std::uint32_t, VkFormat) {}
 
 void ImGuiEditorLayer::shutdownVulkan() {}
