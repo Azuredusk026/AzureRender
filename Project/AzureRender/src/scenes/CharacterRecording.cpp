@@ -57,7 +57,7 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
             if (material.showcasePlatform > .5F) continue;
             if (!staticSnapshotMaterial(material)) return fallback();
             shadow.add(primitive.firstIndex, primitive.indexCount, primitive.materialIndex, material.doubleSided);
-            opaque.add(materialFeaturesForFrame(material), material.materialProfileVersion);
+            opaque.add(materialFrame().features(material), material.materialProfileVersion);
         }
     }
     // Include culled casters, instance ordering and the exact cascades used by shadow.vert.

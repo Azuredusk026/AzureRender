@@ -33,6 +33,7 @@ examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp
 tests/RenderGraphResourceTests.cpp tests/ClusteredLightGridTests.cpp tests/ClusteredLightReceiverTests.cpp
 tests/ComputePassTests.cpp tests/NullRhiTests.cpp tests/NullRhiPassTests.cpp tests/ViewBatchingTests.cpp
+tests/SceneMaterialFrameTests.cpp
 tests/RenderOnlyProjectTests.cpp tests/ScreenEffectsTests.cpp tests/HudGeometryTests.cpp tests/support/Check.hpp
 tests/VulkanDeviceOptionsTests.cpp tests/CommandLineTests.cpp tests/DisplayPipelinesTests.cpp
 tests/HotReloadTests.cpp tests/ProcessRunnerTests.cpp

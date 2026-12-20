@@ -173,21 +173,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 if (counters) ++counters->descriptorSetBinds;
             }
             if (counters && !prefill && !ordinaryColor && !classColor) ++counters->pipelineBinds;
-            MaterialPushConstants material{
-                m.alphaCutoff,
-                static_cast<std::uint32_t>(m.alphaMode),
-                m.emissiveStrength,
-                m.showcasePlatform,
-                m.aoColor,
-                m.lamShadowColor,
-                m.materialClass == AssetMaterialClass::Hair ? m.hairViewParameters : m.matcapColor,
-                m.hairParameters,
-                m.styleParameters,
-                m.featureParameters,
-                static_cast<unsigned>(m.materialClass),
-                materialFeaturesForFrame(m),
-                m.materialProfileVersion,
-                static_cast<std::uint32_t>((materialBase + primitive.materialIndex) << 1U)};
+            auto material = materialFrame().push(m, materialBase + primitive.materialIndex);
             if (visibilityInputs) {
                 const auto& hair = m.projectedHairRamp;
                 float normalMode = hair.present ? (hair.materialSnapshotNormal ? 2.F : 1.F) : 0.F;
@@ -307,21 +293,15 @@ void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
                                                  const std::vector<scene::InstanceSpan>& spans,
                                                  OutlineShellPass pass, SceneSubmissionCounters* counters,
                                                  std::optional<std::size_t> spanIndex) {
-    static_assert(sizeof(MaterialPushConstants) == SceneOutlinePass::materialBytes);
-    static_assert(offsetof(MaterialPushConstants, materialFeatures) == SceneOutlinePass::featuresOffset);
     using Target = SceneOutlinePass::Target;
     const auto target = pass == OutlineShellPass::Color            ? Target::Color
                         : pass == OutlineShellPass::ReferenceDepth ? Target::ReferenceDepth
                                                                    : Target::SnapshotDepth;
     const auto& pipelines = graphics_.view();
-    const auto policy = SceneMaterialFrame{
-        temporalMaterialSamplesActive(),
-        (rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
-         (motion_.enabled() && renderSettings_ && renderSettings_->antiAliasing == 3 && state_.temporalFrame))};
     SceneOutlinePass::record(
         {target, outlineProjectionEnabled_,
          target == Target::ReferenceDepth && referencePass_.ready() && referencePass_.targets().stencilEnabled(),
-         policy},
+         materialFrame()},
         {pipelines.outline, pipelines.depth.outline, pipelines.layout, sampling_, sceneBindings_.sets(),
          totalMaterialCount(), context.currentFrame, bindlessTextures_},
         snapshot, commands, spans,

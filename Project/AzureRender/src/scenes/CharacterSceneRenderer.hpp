@@ -39,6 +39,7 @@
 #include "render/TransparentTopology.hpp"
 #include "render/scene_passes/SceneDescriptorBindings.hpp"
 #include "render/scene_passes/SceneDiagnostics.hpp"
+#include "render/scene_passes/SceneMaterialFrame.hpp"
 #include "render/scene_passes/SceneMaterialSampling.hpp"
 #include "render/scene_passes/SceneMaterialTable.hpp"
 #include "render/scene_passes/SceneMeshStore.hpp"
@@ -138,8 +139,7 @@ private:
     void initializeMotion(const RenderContext&);
     void prepareMotion();
     void prepareTemporalFrame(const SceneFrameData&);
-    std::uint32_t materialFeaturesForFrame(const AssetMaterial&) const noexcept;
-    bool temporalMaterialSamplesActive() const noexcept;
+    SceneMaterialFrame materialFrame() const noexcept;
     void releaseGraphicsPipelines() noexcept;
     struct PipelineBuild;
     static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
@@ -314,25 +314,6 @@ private:
         rhi::ICommandRecorder& commands,const std::vector<scene::InstanceSpan>& spans,OutlineShellPass pass,
         SceneSubmissionCounters* counters=nullptr,
         std::optional<std::size_t> spanIndex=std::nullopt);
-    struct MaterialPushConstants {
-        float alphaCutoff = 0.5F;
-        std::uint32_t alphaMode = 0;
-        float emissiveStrength = 0.0F;
-        float showcasePlatform = 0.0F;
-        std::array<float, 4> aoColor{1.0F, 1.0F, 1.0F, 0.0F};
-        std::array<float, 4> lamShadowColor{1.0F, 1.0F, 1.0F, 0.0F};
-        std::array<float, 4> matcapColor{1.0F, 1.0F, 1.0F, 0.0F};
-        std::array<float, 4> hairParameters{64.0F, 0.15F, 4.0F, 0.0F};
-        std::array<float, 4> styleParameters{1.0F, 1.0F, 1.0F, 1.0F};
-        std::array<float, 4> featureParameters{1.0F, 1.0F, 1.0F, 1.0F};
-        std::uint32_t materialClass = 0;
-        std::uint32_t materialFeatures = 0;
-        std::uint32_t materialProfileVersion = 1;
-        std::uint32_t padding = 0;
-    };
-    static_assert(sizeof(MaterialPushConstants) == 128);
-    static_assert(offsetof(MaterialPushConstants,hairParameters)==64);
-
     struct MorphPushConstants {
         // Projected mesh programs consume word one as output-pixel sampling
         // scale. Their morph weights come from the instance records.

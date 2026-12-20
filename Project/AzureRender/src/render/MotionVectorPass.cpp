@@ -13,6 +13,7 @@ MotionVectorPass::MotionVectorPass(rhi::IRhi& backend,rhi::IGpuAllocator& alloca
     previous_.resize(frames);bindings_.resize(frames);
     try{
         std::vector<rhi::DescriptorBindingDesc> bindings;
+        bindings.reserve(9);
         for(unsigned i=0;i<5;++i)bindings.push_back({i,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_VERTEX_BIT});
         bindings.push_back({5,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         bindings.push_back({6,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_VERTEX_BIT});

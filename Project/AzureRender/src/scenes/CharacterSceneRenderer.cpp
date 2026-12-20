@@ -295,7 +295,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
     const Report::Frame frame{slot,
                               occlusion_,
                               motion_,
-                              temporalMaterialSamplesActive(),
+                              materialFrame().temporalSamples,
                               sampling_,
                               qaIsolationMode_,
                               scene_.irradianceVolume.sampling,

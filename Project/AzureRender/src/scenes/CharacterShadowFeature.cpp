@@ -202,23 +202,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                             ++context.submissionCounters->descriptorSetBinds;
                         }
                     }
-                    const MaterialPushConstants materialConstants{
-                        material.alphaCutoff,
-                        static_cast<std::uint32_t>(material.alphaMode),
-                        material.emissiveStrength,
-                        material.showcasePlatform,
-                        material.aoColor,
-                        material.lamShadowColor,
-                        material.materialClass == AssetMaterialClass::Hair ? material.hairViewParameters
-                                                                           : material.matcapColor,
-                        material.hairParameters,
-                        material.styleParameters,
-                        material.featureParameters,
-                        static_cast<std::uint32_t>(material.materialClass),
-                        material.materialFeatures,
-                        material.materialProfileVersion,
-                        static_cast<std::uint32_t>((globalMaterialBase + primitive.materialIndex) << 1U),
-                    };
+                    const MaterialPushConstants materialConstants(material, globalMaterialBase + primitive.materialIndex);
                     commands.pushConstants(graphics_.view().layout,
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                            &materialConstants, sizeof(materialConstants));

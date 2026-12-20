@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 材质推送
+
+- [材质帧](src/render/scene_passes/SceneMaterialFrame.hpp)统一四条录制路径的常量布局与采样规则。
+- 主绘制、可见性和阴影分别保留混合标记、参考法线与资产特征。
+- [布局测试](tests/SceneMaterialFrameTests.cpp)覆盖全部 32 个字，随独立源码包构建。
+
 ## 2026-12-20 开发工具与进程
 
 - [Windows 进程](src/platform/WindowsProcess.cpp)统一工具的参数、管道和任务对象。取消可释放子进程占用的写管道。

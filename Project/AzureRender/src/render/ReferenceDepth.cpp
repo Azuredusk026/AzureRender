@@ -55,8 +55,12 @@ struct ReferenceDepthGpu::Impl {
         if(pass)backend.destroyRenderPass(pass);
     }
     VkPipeline pipeline(const ReferenceDepthSurface& surface){
-        const unsigned masked=surface.alpha?1:0,cull=surface.cullMode==VK_CULL_MODE_FRONT_BIT?1:surface.cullMode==VK_CULL_MODE_BACK_BIT?2:0;
-        const unsigned kind=masked&&surface.alpha->lodPolicy==ReferenceDepthAlphaLodPolicy::EllipseMajorAxisMirroredCoarseY?2:masked;
+        const unsigned masked = surface.alpha ? 1U : 0U;
+        const unsigned cull = surface.cullMode == VK_CULL_MODE_FRONT_BIT ? 1U :
+                              surface.cullMode == VK_CULL_MODE_BACK_BIT ? 2U : 0U;
+        const bool ellipse = surface.alpha &&
+            surface.alpha->lodPolicy == ReferenceDepthAlphaLodPolicy::EllipseMajorAxisMirroredCoarseY;
+        const unsigned kind = ellipse ? 2U : masked;
         auto& cached=pipelines[kind*6+(surface.frontFace==VK_FRONT_FACE_COUNTER_CLOCKWISE?3:0)+cull];
         if(cached)return cached;
         rhi::GraphicsPipelineDesc graphics;graphics.vertexShader=vertices[masked];graphics.fragmentShader=fragments[kind];

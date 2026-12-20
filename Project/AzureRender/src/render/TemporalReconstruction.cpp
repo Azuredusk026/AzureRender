@@ -46,7 +46,9 @@ TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator
         throw std::runtime_error("Temporal reconstruction requires sampled HDR and float depth formats");
     if(hasDisplayMask()&&!rhi_.supportsSampledImage(kDisplayMaskHistoryFormat,true))
         throw std::runtime_error("Temporal display history requires sampled two-channel floating point images");
-    std::vector<VkImageView> depths;for(const auto& source:sources_)depths.push_back(source.depthView);
+    std::vector<VkImageView> depths;
+    depths.reserve(sources_.size());
+    for (const auto& source : sources_) depths.push_back(source.depthView);
     if(sharedMotion&&!sharedMotion->compatible(rhi_,extent,depthFormat,depths))
         throw std::invalid_argument("Shared motion must match the RHI, extent, depth format and ordered source views");
     bytes_=pixels*(sharedMotion?pixelBudget-MotionVectorTarget::kBytesPerPixel:pixelBudget);
@@ -72,6 +74,7 @@ TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator
             resolveFramebuffers_.push_back(rhi_.createFramebuffer({resolvePass_,attachments,extent.width,extent.height}));}
         descriptors_[0]=rhi_.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}});
         std::vector<rhi::DescriptorBindingDesc> bindings;
+        bindings.reserve(hasDisplayMask() ? 9 : 7);
         for(unsigned i=0;i<6;++i)bindings.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         bindings.push_back({6,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         if(hasDisplayMask())for(unsigned i=7;i<9;++i)bindings.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});

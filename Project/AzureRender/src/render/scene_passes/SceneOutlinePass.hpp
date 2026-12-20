@@ -36,8 +36,8 @@ class SceneOutlinePass final {
         bool stencil;
         SceneMaterialFrame material;
     };
-    static constexpr std::uint32_t materialBytes = 128;
-    static constexpr std::uint32_t featuresOffset = 116;
+    static constexpr std::uint32_t materialBytes = sizeof(MaterialPushConstants);
+    static constexpr std::uint32_t featuresOffset = offsetof(MaterialPushConstants, materialFeatures);
 
     // The frame owner binds the global indexed set before ordinary draws.
     // A selected span preserves the interleaved snapshot depth order.

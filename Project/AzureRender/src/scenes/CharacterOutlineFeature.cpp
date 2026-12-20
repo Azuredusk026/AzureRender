@@ -163,21 +163,7 @@ void CharacterSceneRenderer::recordOutlineMask(const RenderContext &context,
                                                                  materialBase + primitive.materialIndex;
                         if (!bindlessTextures_)
                             commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[set]);
-                        MaterialPushConstants material{
-                            m.alphaCutoff,
-                            static_cast<std::uint32_t>(m.alphaMode),
-                            m.emissiveStrength,
-                            m.showcasePlatform,
-                            m.aoColor,
-                            m.lamShadowColor,
-                            m.materialClass == AssetMaterialClass::Hair ? m.hairViewParameters : m.matcapColor,
-                            m.hairParameters,
-                            m.styleParameters,
-                            m.featureParameters,
-                            static_cast<unsigned>(m.materialClass),
-                            materialFeaturesForFrame(m),
-                            m.materialProfileVersion,
-                            static_cast<std::uint32_t>((materialBase + primitive.materialIndex) << 1U)};
+                        const auto material = materialFrame().push(m, materialBase + primitive.materialIndex);
                         MorphPushConstants morph{};
                         morph.weights = snapshot.settings.morphWeights;
                         morph.gizmoTransform =

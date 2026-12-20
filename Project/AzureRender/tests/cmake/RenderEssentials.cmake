@@ -54,6 +54,10 @@ add_executable(AzureViewBatchingTests tests/ViewBatchingTests.cpp)
 target_link_libraries(AzureViewBatchingTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.ViewBatching COMMAND AzureViewBatchingTests)
 
+add_executable(AzureSceneMaterialFrameTests tests/SceneMaterialFrameTests.cpp)
+target_link_libraries(AzureSceneMaterialFrameTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneMaterialFrame COMMAND AzureSceneMaterialFrameTests)
+
 add_executable(AzureRenderOnlyProjectTests tests/RenderOnlyProjectTests.cpp)
 target_link_libraries(AzureRenderOnlyProjectTests PRIVATE AzureRenderOnly AzureGameplay)
 add_test(NAME AzureEngine.RenderOnlyProject COMMAND AzureRenderOnlyProjectTests)

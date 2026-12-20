@@ -236,17 +236,11 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
     visibleInstances_.clear();
 }
 
-std::uint32_t CharacterSceneRenderer::materialFeaturesForFrame(const AssetMaterial& material) const noexcept {
-    return SceneMaterialFrame{
-        temporalMaterialSamplesActive(),
-        (rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
-         (motion_.enabled() && renderSettings_ && renderSettings_->antiAliasing == 3 && state_.temporalFrame))}
-        .features(material);
-}
-
-bool CharacterSceneRenderer::temporalMaterialSamplesActive() const noexcept {
-    return motion_.enabled() && renderSettings_ && renderSettings_->antiAliasing == 3 && state_.temporalFrame &&
-           state_.temporalFrame->previous.has_value();
+SceneMaterialFrame CharacterSceneRenderer::materialFrame() const noexcept {
+    const bool temporal = motion_.enabled() && renderSettings_ && renderSettings_->antiAliasing == 3 &&
+                          state_.temporalFrame;
+    return {temporal && state_.temporalFrame->previous.has_value(),
+            temporal || rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT};
 }
 
 void CharacterSceneRenderer::prepareTemporalFrame(const SceneFrameData& frame) {
@@ -332,9 +326,7 @@ void CharacterSceneRenderer::prepareMotion() {
                      outlineProjectionEnabled_ ? outlineProjection_.get() : nullptr,
                      {outlineMasks_[currentFrame_].view, outlineMasks_[currentFrame_].sampler},
                      cameraPosition_,
-                     {temporalMaterialSamplesActive(),
-                      rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
-                          (renderSettings_ && renderSettings_->antiAliasing == 3 && state_.temporalFrame)}});
+                     materialFrame()});
 }
 
 bool CharacterSceneRenderer::prepareGpuTransparentIndices(std::size_t total, const Vector3& forward) {

@@ -285,27 +285,11 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         }
         // BLEND has no mask threshold. Reserve its cutoff word for filtered overlay replay.
         const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot.singlePassOpaqueActive;
-        const MaterialPushConstants materialConstants{
-            blend ? (replayOverlay ? -1.F : 0.F) : material.alphaCutoff,
-            static_cast<std::uint32_t>(material.alphaMode),
-            material.emissiveStrength,
-            material.showcasePlatform,
-            material.aoColor,
-            material.lamShadowColor,
-            material.materialClass == AssetMaterialClass::Hair ? material.hairViewParameters
-                                                               : material.matcapColor,
-            material.hairParameters,
-            material.styleParameters,
-            material.featureParameters,
-            static_cast<std::uint32_t>(material.materialClass),
-            materialFeaturesForFrame(material),
-            material.materialProfileVersion,
-            static_cast<std::uint32_t>((globalMaterialBase + primitive.materialIndex) << 1U) |
-                (!projectedHistoryLayer && snapshot.gizmo.selectedPrimitive ==
-                                               static_cast<std::int32_t>(&primitive - mesh.primitives.data())
-                     ? 1U
-                     : 0U),
-        };
+        auto materialConstants = materialFrame().push(material, globalMaterialBase + primitive.materialIndex);
+        if (blend) materialConstants.alphaCutoff = replayOverlay ? -1.F : 0.F;
+        if (!projectedHistoryLayer &&
+            snapshot.gizmo.selectedPrimitive == static_cast<std::int32_t>(&primitive - mesh.primitives.data()))
+            materialConstants.select();
         commands.pushConstants(graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0, &materialConstants, sizeof(materialConstants));
         MorphPushConstants morphConstants{};

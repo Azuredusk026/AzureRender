@@ -260,6 +260,15 @@ HUD 没有描述符集与推送常量。
 
 ## 主材质着色
 
+[材质帧](../../src/render/scene_passes/SceneMaterialFrame.hpp)统一声明主绘制、深度、轮廓和阴影的 128 字节推送数据。
+阴影读取资产特征，视图按采样与覆盖策略重算最高两位。
+材质索引左移一位，最低位表示选中。头发用视角参数占用材质捕捉颜色的四个分量。
+
+混合重放的阈值标记由[主绘制](../../src/scenes/CharacterDraws.cpp)设置。
+法线模式与纹理偏移由[深度通道](../../src/scenes/CharacterDepth.cpp)写入可见性记录。
+[轮廓投影](../../src/render/scene_passes/SceneOutlinePass.cpp)只更新所需字段。
+[布局检查](../../tests/SceneMaterialFrameTests.cpp)按着色器的 32 个字核对输出。
+
 [片元入口](../../shaders/mesh.frag)声明资源，按可见性、材质响应与合成顺序处理表面。
 以下模块由入口按顺序引入，沿用相同的绑定、位置与特化常量。
 
