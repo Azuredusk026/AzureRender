@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "purpose": "within-process-pilot",
+  "seed": 20261221,
+  "launches": [
+    [
+      "TSST",
+      "DSSD",
+      "STTS",
+      "DTTD",
+      "SDDS",
+      "TDDT"
+    ],
+    [
+      "DSSD",
+      "DTTD",
+      "TSST",
+      "TDDT",
+      "STTS",
+      "SDDS"
+    ],
+    [
+      "DTTD",
+      "TDDT",
+      "DSSD",
+      "SDDS",
+      "TSST",
+      "STTS"
+    ],
+    [
+      "TDDT",
+      "SDDS",
+      "DTTD",
+      "STTS",
+      "DSSD",
+      "TSST"
+    ],
+    [
+      "SDDS",
+      "STTS",
+      "TDDT",
+      "TSST",
+      "DTTD",
+      "DSSD"
+    ],
+    [
+      "STTS",
+      "TSST",
+      "SDDS",
+      "DSSD",
+      "TDDT",
+      "DTTD"
+    ]
+  ],
+  "paths": {
+    "T": "traditional",
+    "S": "subpasses",
+    "D": "dynamic"
+  },
+  "comparisons": [
+    "ST",
+    "DT",
+    "DS"
+  ],
+  "initial": 320,
+  "period": 320,
+  "skip": 80,
+  "keep": 240,
+  "total": 8002,
+  "reference": "third-minus-second",
+  "primary": "localGpuMs",
+  "secondary": [
+    "frameGpuMs",
+    "cpuUs"
+  ],
+  "fixedPlanSha256": "a5702ea1ae67077ebc587277af6033910f5e6ea3897fd70987f57027e3c03fd8",
+  "previousResultsSha256": "fe6bff37359b4735a1f8bef467d033b201c13a379eec78c8425a4b631529089e",
+  "sourceSha256": "d7906a3e948861a38956eee5ad6fb8e825f61639674c8ae2362fdad2d8ca2677",
+  "identity": {
+    "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+    "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  },
+  "lock": "stop at invalid workload or missing sample and keep the failed launch"
+}
