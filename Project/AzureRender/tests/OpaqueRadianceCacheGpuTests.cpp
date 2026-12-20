@@ -30,7 +30,7 @@ int main(int argc, char** argv) try {
         descriptors = backend.createDescriptorSetLayout({
             {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}});
         layout = backend.createPipelineLayout(descriptors, nullptr);
-        shader = backend.createShaderModule(readBinaryFile(directory + "/opaque_radiance_test.comp.spv"));
+        shader = backend.createShaderModule(readBinaryFile(directory + "/probes/opaque_radiance_test.comp.spv"));
         pipeline = backend.createComputePipeline({shader, layout});
         rhi::DescriptorPoolDesc desc;
         desc.maxSets = 2;

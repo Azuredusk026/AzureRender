@@ -498,9 +498,9 @@ include(src/extensions/RenderPipelineTargets.cmake)
 
 add_executable(AzurePlayer src/player/main.cpp)
 target_link_libraries(AzurePlayer PRIVATE AzurePlayerHost)
-add_dependencies(AzureRender AzureRenderShaders)
+add_dependencies(AzureRender AzureRuntimeShaders)
 add_dependencies(AzureRender AzureGeometryCompiler)
-add_dependencies(AzurePlayer AzureRenderShaders)
+add_dependencies(AzurePlayer AzureRuntimeShaders)
 
 add_executable(AzurePanelContactTool EXCLUDE_FROM_ALL tools/cloth/PanelTool.cpp)
 target_include_directories(AzurePanelContactTool PRIVATE src)

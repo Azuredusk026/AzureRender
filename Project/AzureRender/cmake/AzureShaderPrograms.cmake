@@ -1,3 +1,5 @@
+set(SHADER_PROBE_DIR "${SHADER_BINARY_DIR}/probes")
+
 function(compile_shader source_file)
     get_filename_component(shader_name "${source_file}" NAME)
     set(oneValueArgs OUTPUT_NAME)
@@ -12,7 +14,11 @@ function(compile_shader source_file)
     if(SHADER_OUTPUT_NAME)
         set(shader_name "${SHADER_OUTPUT_NAME}")
     endif()
-    set(shader_output "${SHADER_BINARY_DIR}/${shader_name}.spv")
+    set(output_directory "${SHADER_BINARY_DIR}")
+    if(SHADER_TEST_ONLY)
+        set(output_directory "${SHADER_PROBE_DIR}")
+    endif()
+    set(shader_output "${output_directory}/${shader_name}.spv")
     set(shader_dependency_directory "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/shader-deps")
     set(shader_depfile "${shader_dependency_directory}/${shader_name}.d")
     set(shader_define_args)
@@ -41,7 +47,7 @@ function(compile_shader source_file)
 
     add_custom_command(
         OUTPUT "${shader_output}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${SHADER_BINARY_DIR}" "${shader_dependency_directory}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${output_directory}" "${shader_dependency_directory}"
         COMMAND Vulkan::glslc ${shader_define_args} -MD -MF "${shader_depfile}" "${source_file}" -o "${shader_output}"
         COMMAND "${AZURE_SPIRV_VAL_EXECUTABLE}" --target-env vulkan1.3 --relax-block-layout "${shader_output}"
         DEPFILE "${shader_depfile}"
@@ -77,9 +83,7 @@ function(compile_shader source_file)
 endfunction()
 
 include("${CMAKE_CURRENT_LIST_DIR}/AzureSceneShaders.cmake")
-get_property(runtime_shaders DIRECTORY PROPERTY AZURE_RUNTIME_SHADERS)
 get_property(test_shaders DIRECTORY PROPERTY AZURE_TEST_SHADERS)
-add_custom_target(AzureRenderShaders ALL DEPENDS ${runtime_shaders} ${test_shaders})
 
 find_program(AZURE_DXC_EXECUTABLE NAMES dxc HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
 if(AZURE_DXC_EXECUTABLE)
@@ -100,7 +104,6 @@ if(AZURE_DXC_EXECUTABLE)
         DEPENDS "${SHADER_SOURCE_DIR}/projected_reflection_trace.hlsl" ${AZURE_DXC_DEPENDENCIES}
         COMMENT "Compiling projected reflection trace" VERBATIM)
     add_custom_target(AzureProjectedReflectionShaders DEPENDS "${AZURE_PROJECTED_REFLECTION_SHADER}")
-    add_dependencies(AzureRenderShaders AzureProjectedReflectionShaders)
     set(_projected_dxc_json_args "")
     foreach(_argument IN LISTS AZURE_PROJECTED_REFLECTION_DXC_ARGS)
         list(APPEND _projected_dxc_json_args "\"${_argument}\"")
@@ -115,6 +118,9 @@ get_property(AZURE_SHADER_DESCRIPTORS DIRECTORY PROPERTY AZURE_SHADER_DESCRIPTOR
 list(JOIN AZURE_SHADER_DESCRIPTORS ",\n" AZURE_SHADER_DESCRIPTORS_JSON)
 list(LENGTH AZURE_SHADER_DESCRIPTORS AZURE_SHADER_PROGRAM_COUNT)
 get_property(AZURE_RUNTIME_SHADERS DIRECTORY PROPERTY AZURE_RUNTIME_SHADERS)
+add_custom_target(AzureRuntimeShaders DEPENDS ${AZURE_RUNTIME_SHADERS})
+add_custom_target(AzureRenderShaders ALL DEPENDS ${test_shaders})
+add_dependencies(AzureRenderShaders AzureRuntimeShaders)
 list(LENGTH AZURE_RUNTIME_SHADERS output_count)
 list(REMOVE_DUPLICATES AZURE_RUNTIME_SHADERS)
 list(LENGTH AZURE_RUNTIME_SHADERS unique_count)

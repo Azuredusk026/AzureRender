@@ -56,17 +56,17 @@ struct Resources{
   if(diagnostics){const auto& counter=source->statisticsBuffer(0);rhi.writeDescriptorBuffer({set,42,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,counter.buffer,counter.size});}
   if(selection){const auto& flag=source->selectionBuffer(0);rhi.writeDescriptorBuffer({set,43,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,flag.buffer,4});}
   const std::string suffix=diagnostics?"_stats":"";
-  vertex=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_probe.vert.spv"));producer=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_probe"+suffix+".frag.spv"));
-  if(withConsumer)consumer=rhi.createShaderModule(readBinaryFile(capture?shaders+"/surface_radiance_capture_probe.frag.spv":shaders+"/surface_radiance_consumer"+suffix+".frag.spv"));
+  vertex=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_probe.vert.spv"));producer=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_probe"+suffix+".frag.spv"));
+  if(withConsumer)consumer=rhi.createShaderModule(readBinaryFile(capture?shaders+"/probes/surface_radiance_capture_probe.frag.spv":shaders+"/probes/surface_radiance_consumer"+suffix+".frag.spv"));
   rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=vertex;pipeline.fragmentShader=producer;pipeline.layout=layout;pipeline.renderPass=pass;
   pipeline.colorAttachmentCount=4;pipeline.cullMode=VK_CULL_MODE_NONE;pipeline.depthCompare=VK_COMPARE_OP_LESS;
   produce=rhi.createGraphicsPipeline(pipeline);pipeline.fragmentShader=consumer;if(withConsumer)consume=rhi.createGraphicsPipeline(pipeline);
   if(withConsumer&&AZURE_TEST_SURFACE_RADIANCE_FRAME_SELECTION){
-   quadFastModule=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_fast_probe.frag.spv"));pipeline.fragmentShader=quadFastModule;quadFast=rhi.createGraphicsPipeline(pipeline);
+   quadFastModule=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_fast_probe.frag.spv"));pipeline.fragmentShader=quadFastModule;quadFast=rhi.createGraphicsPipeline(pipeline);
   }
-  if(selection){validation=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_validation_probe.frag.spv"));
+  if(selection){validation=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_validation_probe.frag.spv"));
    pipeline.fragmentShader=validation;pipeline.depthWrite=true;pipeline.colorWriteMasks.assign(4,0);validate=rhi.createGraphicsPipeline(pipeline);
-   commitModule=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_selection_commit.comp.spv"));commit=rhi.createComputePipeline({commitModule,layout});}
+   commitModule=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_selection_commit.comp.spv"));commit=rhi.createComputePipeline({commitModule,layout});}
 
   readValues=host.allocator.createBuffer(extent.width*extent.height*16,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
   readIds=host.allocator.createBuffer(extent.width*extent.height*16,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);

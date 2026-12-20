@@ -6,7 +6,12 @@ import re
 from pathlib import Path
 import subprocess
 
-INPUT_DIRS = ("src", "shaders", "tools", "schemas", "assets_public", "cmake", "managed", "third_party/dotnet")
+INPUT_DIRS = (
+    "src", "shaders", "tools", "schemas", "assets_public", "cmake", "managed",
+    "examples/exploration", "examples/render-graph",
+    "third_party/dotnet", "third_party/imgui", "third_party/ImGuizmo",
+    "third_party/ImViewGuizmo", "third_party/nanosvg",
+)
 INPUT_FILES = ("CMakeLists.txt", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json",
                "docs/plans/engine-evolution-manifest.json")
 
@@ -50,7 +55,7 @@ def executable_product_path(build_dir,configuration,target):
     return prefix/(executable_target(target)+suffix)
 
 
-def product_paths(build_dir, configuration, test_targets=()):
+def product_paths(build_dir, configuration, test_targets=(), *, include_probes=True):
     prefix = build_dir / configuration if (build_dir / configuration).is_dir() else build_dir
     suffix = ".exe" if __import__("os").name == "nt" else ""
     products=[prefix / (name + suffix) for name in
@@ -59,6 +64,8 @@ def product_paths(build_dir, configuration, test_targets=()):
         product=prefix/(name+suffix)
         if product.is_file():products.append(product)
     products.extend(sorted((build_dir/"shaders").glob("*.spv")))
+    if include_probes:
+        products.extend(sorted((build_dir/"shaders"/"probes").glob("*.spv")))
     cache=build_dir/'CMakeCache.txt'
     if cache.is_file() and 'AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE:BOOL=ON' in cache.read_text(encoding='utf-8'):
         products += [build_dir/'managed'/name for name in (
@@ -136,7 +143,8 @@ def main():
         selected=scoped_build_targets(args.build_dir,test_targets) if args.runtime_only or test_targets else []
         if selected:command.extend(["--target",*selected])
         subprocess.run(command,check=True)
-        products=product_paths(args.build_dir,args.config,test_targets)
+        products=product_paths(args.build_dir, args.config, test_targets,
+                               include_probes=bool(test_targets) or not args.runtime_only)
         if selected:
             products.extend(executable_product_path(args.build_dir,args.config,name) for name in runtime_executable_targets())
         manifest=describe(args.source,list(dict.fromkeys(products)))

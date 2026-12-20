@@ -71,8 +71,8 @@ int main(int argc,char** argv)try{
     const auto set=backend.allocateDescriptorSets(pool,setLayout,1).at(0);
     backend.writeDescriptorImage({set,0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,views[1],sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,4};layout=backend.createPipelineLayout(setLayout,&push);
-    vertex=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/multisample_probe.vert.spv"));
-    fragment=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/multisample_probe.frag.spv"));
+    vertex=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/multisample_probe.vert.spv"));
+    fragment=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/multisample_probe.frag.spv"));
     rhi::GraphicsPipelineDesc graphics;graphics.vertexShader=vertex;graphics.fragmentShader=fragment;graphics.layout=layout;
     graphics.renderPass=pass;graphics.depthTest=graphics.depthWrite=false;graphics.cullMode=VK_CULL_MODE_NONE;
     graphics.colorAttachmentCount=1;graphics.rasterizationSamples=VK_SAMPLE_COUNT_4_BIT;graphics.minSampleShading=1;

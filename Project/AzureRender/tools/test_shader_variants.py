@@ -22,6 +22,13 @@ class ShaderVariants(unittest.TestCase):
             self.assertNotIn("_test.", name)
             self.assertNotIn("multisample_probe.", name)
             self.assertNotIn("gerstner_probe.", name)
+        if probe_outputs is not None:
+            probes = Path(self.catalog["binaryRoot"]) / "probes"
+            self.assertIn(probes / "surface_response_test.comp.spv", probe_outputs)
+            self.assertEqual(len(probe_outputs), len(set(probe_outputs)))
+            for program in probe_outputs:
+                self.assertEqual(program.parent, probes)
+                self.assertNotIn(program.name, self.outputs)
 
     def test_projected_history_has_only_the_two_texture_binding_modes(self):
         history = {p["output"] for p in self.programs
@@ -78,4 +85,9 @@ class ShaderVariants(unittest.TestCase):
 
 if __name__ == "__main__":
     config = Path(sys.argv.pop(1))
+    probe_outputs = None
+    if "--probe-outputs" in sys.argv:
+        index = sys.argv.index("--probe-outputs")
+        probe_outputs = [Path(item) for item in sys.argv[index + 1:]]
+        del sys.argv[index:]
     unittest.main()

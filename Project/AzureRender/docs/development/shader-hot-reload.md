@@ -104,7 +104,9 @@ GLSL 程序使用生成描述中的 glslc。
 
 `cmake/AzureShaderPrograms.cmake` 登记输出与编译参数。
 `cmake/AzureSceneShaders.cmake` 将测试专用程序标为 `TEST_ONLY`。
-这些程序随测试构建，独立于热重载和安装清单。
+测试程序在 `shaders/probes/` 下生成，独立于运行时目录枚举与安装清单。
+两个编译目标的分工见[着色程序范围](build-scopes.md#着色程序范围)。
+
 `cmake/AzureMaterialVariants.cmake` 按材质键和开启的功能生成变体。
 增加材质组合时同步核对选择器和 `AzureRender.ShaderVariants`。
 

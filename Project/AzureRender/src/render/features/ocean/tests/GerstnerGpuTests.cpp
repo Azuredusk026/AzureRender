@@ -15,7 +15,7 @@ int main(int argc,char** argv) try {
     FeatureBindings bindings(rhi,{{0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
         {1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}},1,{VK_SHADER_STAGE_COMPUTE_BIT,4});
     bindings.buffer(0,0,input.value());bindings.buffer(0,1,output.value());
-    FeatureComputeKernel kernel(rhi,std::string(argv[1])+"/gerstner_probe.comp.spv",bindings.layout(),1);
+    FeatureComputeKernel kernel(rhi,std::string(argv[1])+"/probes/gerstner_probe.comp.spv",bindings.layout(),1);
     float worst=0,worstNormal=0;
     for(unsigned waveCount:{4u,5u,6u}){
         OceanSurfaceComponent settings;settings.swellCount=waveCount;settings.waveHeightMeters=3;settings.windDirectionDegrees=-33;

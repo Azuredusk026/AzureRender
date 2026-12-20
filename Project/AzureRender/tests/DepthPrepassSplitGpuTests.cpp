@@ -42,8 +42,8 @@ void verify(test::VulkanComputeFixture& host,const std::string& shaders,VkExtent
     test::vkRequire(vkCreateRenderPass(host.device,&info,nullptr,&state.pass),"vkCreateRenderPass source");
     const auto description=rhi::describeRenderPass(info);DepthPrepassSplit split(r,description);
     state.set=r.createDescriptorSetLayout({});const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,32};state.layout=r.createPipelineLayout(state.set,&range);
-    state.vertex=r.createShaderModule(readBinaryFile(shaders+"/depth_prepass_test.vert.spv"));
-    if(colors)state.fragment=r.createShaderModule(readBinaryFile(shaders+"/depth_prepass_test.frag.spv"));
+    state.vertex=r.createShaderModule(readBinaryFile(shaders+"/probes/depth_prepass_test.vert.spv"));
+    if(colors)state.fragment=r.createShaderModule(readBinaryFile(shaders+"/probes/depth_prepass_test.frag.spv"));
     rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=state.vertex;pipeline.fragmentShader=state.fragment;pipeline.layout=state.layout;pipeline.renderPass=state.pass;pipeline.cullMode=VK_CULL_MODE_NONE;pipeline.colorAttachmentCount=static_cast<unsigned>(references.size());
     state.color=r.createGraphicsPipeline(pipeline);pipeline.fragmentShader=VK_NULL_HANDLE;pipeline.colorWriteMasks.assign(references.size(),0);state.prefill=r.createGraphicsPipeline(pipeline);
     Target baseline(r),candidate(r);

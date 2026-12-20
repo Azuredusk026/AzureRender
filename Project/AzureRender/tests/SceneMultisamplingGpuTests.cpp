@@ -55,7 +55,7 @@ int main(int argc,char** argv)try{
         try{target->sourceView(2,0);throw std::runtime_error("Invalid source slot accepted");}catch(const std::out_of_range&){}
         try{target->sourceView(0,3);throw std::runtime_error("Invalid source attachment accepted");}catch(const std::out_of_range&){}
         std::cout<<"Source estimated bytes="<<target->byteSize()<<", allocated bytes="<<target->allocatedByteSize()<<" secondaryMinimum="<<minimum<<'\n';
-        vertex=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/multisample_probe.vert.spv"));fragment=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/scene_multisample_probe.frag.spv"));
+        vertex=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/multisample_probe.vert.spv"));fragment=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/scene_multisample_probe.frag.spv"));
         rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,8};emptySet=backend.createDescriptorSetLayout({});layout=backend.createPipelineLayout(emptySet,&push);
         rhi::GraphicsPipelineDesc p;p.vertexShader=vertex;p.fragmentShader=fragment;p.layout=layout;p.renderPass=target->renderPass();p.colorAttachmentCount=2;
         p.rasterizationSamples=count;p.minSampleShading=1;p.cullMode=VK_CULL_MODE_NONE;p.depthCompare=VK_COMPARE_OP_ALWAYS;

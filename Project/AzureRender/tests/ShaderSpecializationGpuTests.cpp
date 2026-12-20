@@ -43,7 +43,7 @@ int main(int argc,char** argv)try{
     backend.writeDescriptorBuffer({set,0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,output.buffer,output.size});
     backend.writeDescriptorBuffer({set,1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,features.buffer,features.size});
     layout=backend.createPipelineLayout(setLayout,nullptr);
-    const auto shader=[&](const char* suffix){return backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/specialization_test."+suffix+".spv"));};
+    const auto shader=[&](const char* suffix){return backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/specialization_test."+suffix+".spv"));};
     vertex=shader("vert");fragment=shader("frag");compute=shader("comp");
     for(bool specialized:{false,true}){
         std::memcpy(features.mapped,inputFeatures.data(),features.size);host.allocator.flush(features,0,features.size);

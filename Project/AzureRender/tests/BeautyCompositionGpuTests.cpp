@@ -59,7 +59,7 @@ int main(int argc,char** argv)try{
     backend.writeDescriptorBuffer({set,0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,input.buffer,input.size});
     backend.writeDescriptorBuffer({set,1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,output.buffer,output.size});
     layout=backend.createPipelineLayout(setLayout,nullptr);
-    shader=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/beauty_composition_test.comp.spv"));
+    shader=backend.createShaderModule(readBinaryFile(std::string(argv[1])+"/probes/beauty_composition_test.comp.spv"));
     pipeline=backend.createComputePipeline({shader,layout});
     host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer){
         commands.bufferBarrier({input.buffer,0,input.size,VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});

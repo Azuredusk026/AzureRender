@@ -206,8 +206,8 @@ static void verifyDynamicDraw(rhi::VulkanRhi& backend, bool enabled, const std::
     try {
         draw.set = backend.createDescriptorSetLayout({});
         draw.layout = backend.createPipelineLayout(draw.set, nullptr);
-        draw.vertex = backend.createShaderModule(readBinaryFile(shaders + "/specialization_test.vert.spv"));
-        draw.fragment = backend.createShaderModule(readBinaryFile(shaders + "/specialization_test.frag.spv"));
+        draw.vertex = backend.createShaderModule(readBinaryFile(shaders + "/probes/specialization_test.vert.spv"));
+        draw.fragment = backend.createShaderModule(readBinaryFile(shaders + "/probes/specialization_test.frag.spv"));
         rhi::GraphicsPipelineDesc pipeline;
         pipeline.layout = draw.layout;
         pipeline.vertexShader = draw.vertex;

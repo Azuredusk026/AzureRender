@@ -7,6 +7,24 @@ import build_provenance
 
 
 class ProvenanceTests(unittest.TestCase):
+    def test_linked_examples_and_vendored_sources_participate_in_receipts(self):
+        paths = ("examples/exploration/ExplorationModule.cpp",
+                 "examples/exploration/ExplorationDefaults.hpp.in",
+                 "examples/render-graph/main.cpp", "third_party/imgui/imgui.cpp",
+                 "third_party/ImGuizmo/ImGuizmo.cpp", "third_party/ImViewGuizmo/ImViewGuizmo.h",
+                 "third_party/nanosvg/nanosvg.h")
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)
+            for path in (*paths, "examples/unrelated/assets/level.bin"):
+                file = source / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(b"initial")
+            receipt = build_provenance.describe(source, [])
+            self.assertCountEqual(paths, receipt["source"])
+            (source / paths[0]).write_bytes(b"new project policy")
+            with self.assertRaisesRegex(ValueError, "source"):
+                build_provenance.verify(source, receipt)
+
     def test_adoption_manifest_is_a_build_input(self):
         with tempfile.TemporaryDirectory() as temp:
             source=Path(temp)
@@ -172,6 +190,20 @@ class ScopedProvenanceTests(unittest.TestCase):
         self.assertEqual(len(self.build_calls),1)
         (self.build/('SelectedTests'+self.suffix)).write_bytes(b'tampered')
         with self.assertRaisesRegex(ValueError,'SelectedTests'):self.invoke(mode='verify')
+    def test_probe_shaders_belong_only_to_test_and_full_receipts(self):
+        probes = self.build / "shaders" / "probes"
+        probes.mkdir(parents=True)
+        program = probes / "surface_response_test.comp.spv"
+        program.write_bytes(b"test shader")
+        path = str(program.resolve())
+        self.assertNotIn(path, self.invoke("--runtime-only")["products"])
+        self.assertIn(path, self.invoke("--test-target", "SelectedTests")["products"])
+        full = self.invoke()
+        self.assertIn(path, full["products"])
+        program.write_bytes(b"altered probe")
+        with self.assertRaisesRegex(ValueError, "surface_response_test"):
+            build_provenance.verify(self.source, full)
+
     def test_native_tools_and_shader_products_are_hashed(self):
         shaders=self.build/'shaders';shaders.mkdir();program=shaders/'surface.frag.spv';program.write_bytes(b'fixture shader')
         manifest=self.invoke('--runtime-only')

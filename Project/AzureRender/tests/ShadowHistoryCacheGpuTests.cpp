@@ -49,8 +49,8 @@ int main(int argc,char** argv)try{
     for(unsigned workflow=0;workflow<2;++workflow)for(unsigned slot=0;slot<2;++slot){const auto& buffer=cache->buffer(slot,workflow);
         backend.writeDescriptorBuffer({sets[workflow*2+slot],0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,buffer.buffer,buffer.size});}
     const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_VERTEX_BIT,4};layout=backend.createPipelineLayout(setLayout,&push);
-    vertex=backend.createShaderModule(readBinaryFile(directory+"/shadow_history_ownership_test.vert.spv"));
-    fragment=backend.createShaderModule(readBinaryFile(directory+"/shadow_history_ownership_test.frag.spv"));
+    vertex=backend.createShaderModule(readBinaryFile(directory+"/probes/shadow_history_ownership_test.vert.spv"));
+    fragment=backend.createShaderModule(readBinaryFile(directory+"/probes/shadow_history_ownership_test.frag.spv"));
     rhi::GraphicsPipelineDesc graphics;graphics.vertexShader=vertex;graphics.fragmentShader=fragment;graphics.layout=layout;graphics.renderPass=pass;
     graphics.colorAttachmentCount=1;graphics.colorWriteMasks={0};graphics.depthTest=false;graphics.depthWrite=false;graphics.cullMode=VK_CULL_MODE_NONE;
     pipeline=backend.createGraphicsPipeline(graphics);unsigned checked=0;
