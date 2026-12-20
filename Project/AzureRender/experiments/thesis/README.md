@@ -11,6 +11,9 @@
 [答辩与论文修订方案](docs/paper/答辩与论文修订方案.md)对应开题目标、六章修改和采集边界。
 [实验状态](docs/status.md)区分各次采集与论文审阅稿。
 [答辩工程](../../projects/npr-study/README.md)提供同一角色的三个场景与研究面板。
+[演示提纲](../../projects/npr-study/答辩演示.md)对应现场陈述、操作顺序与答问。
+[六章校订清单](docs/paper/六章审阅稿校订清单.md)列出图表、判据、修改顺序及交件检查。
+[启动验收](evidence/2026-12-20-npr-launch/README.md)记录真实控件回放、长帧与适用范围。
 [角色管线](docs/character-paths.md)说明完整材质、同像素读取和计时边界。
 [角色验收](evidence/2026-12-20-npr-editor/README.md)提供原生对照、图形捕获与连续帧复核。
 [球体负载](docs/workload.md)定义几何、卡通着色与邻域轮廓。

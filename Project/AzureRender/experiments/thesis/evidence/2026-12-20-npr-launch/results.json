@@ -1,0 +1,204 @@
+{
+  "check-live": {
+    "sha256": "fd346cc836bd470f35575225b19a2b2c35b5a81e7ed5f04027af17fff87cd7a6",
+    "cameraOrder": [
+      [
+        -1.0199999809265137,
+        1.4299999475479126,
+        1.633489966392517
+      ],
+      [
+        -1.088670015335083,
+        1.5369999408721924,
+        0.8994399905204773
+      ],
+      [
+        -1.1531800031661987,
+        1.4119999408721924,
+        1.4376100301742554
+      ]
+    ],
+    "presses": 126,
+    "host": {
+      "count": 7199,
+      "medianMs": 9.0492,
+      "p95Ms": 12.6646,
+      "p99Ms": 18.0349,
+      "maxMs": 219.05,
+      "over16_67ms": 97,
+      "over33_33ms": 20,
+      "rateHz": 103.04792870385361
+    },
+    "stalls": {
+      "count": 20,
+      "largest": {
+        "recordCommands": 1,
+        "wait": 6,
+        "other": 6,
+        "residual": 7
+      },
+      "gpuMedianMs": 9.82808,
+      "gpuMaxMs": 72.617536,
+      "maxHostMs": 219.05,
+      "gpuOver33": 4
+    },
+    "gpu": {
+      "count": 7200,
+      "medianMs": 8.807312,
+      "p95Ms": 10.956,
+      "p99Ms": 12.113632,
+      "maxMs": 72.617536
+    },
+    "lighting": [
+      4110,
+      1500,
+      1590
+    ],
+    "maximumClickMs": 31.1147,
+    "maximumPathMs": 13.482,
+    "maximumSceneMs": 22.7437
+  },
+  "check-live-2": {
+    "sha256": "0b90ddb2bf35e52d91608d3f9947a132464622fe063573cf994e474a14b74ce1",
+    "cameraOrder": [
+      [
+        -1.0199999809265137,
+        1.4299999475479126,
+        1.633489966392517
+      ],
+      [
+        -1.088670015335083,
+        1.5369999408721924,
+        0.8994399905204773
+      ],
+      [
+        -1.1531800031661987,
+        1.4119999408721924,
+        1.4376100301742554
+      ]
+    ],
+    "presses": 126,
+    "host": {
+      "count": 7199,
+      "medianMs": 9.041,
+      "p95Ms": 12.2187,
+      "p99Ms": 17.4111,
+      "maxMs": 203.1469,
+      "over16_67ms": 91,
+      "over33_33ms": 19,
+      "rateHz": 102.92131582627711
+    },
+    "stalls": {
+      "count": 19,
+      "largest": {
+        "other": 7,
+        "residual": 11,
+        "recordCommands": 1
+      },
+      "gpuMedianMs": 9.64672,
+      "gpuMaxMs": 11.859232,
+      "maxHostMs": 203.1469,
+      "gpuOver33": 0
+    },
+    "gpu": {
+      "count": 7200,
+      "medianMs": 8.761984,
+      "p95Ms": 10.8424,
+      "p99Ms": 11.98688,
+      "maxMs": 29.977472
+    },
+    "lighting": [
+      4110,
+      1500,
+      1590
+    ],
+    "maximumClickMs": 203.1469,
+    "maximumPathMs": 17.9998,
+    "maximumSceneMs": 142.5606
+  },
+  "check-screen-2": {
+    "sha256": "471a98b978d83e230f8ba4ebeec143a869affc2d975d40a98e518265fe379d6f",
+    "cameraOrder": [
+      [
+        -1.0199999809265137,
+        1.4299999475479126,
+        1.633489966392517
+      ],
+      [
+        -1.088670015335083,
+        1.5369999408721924,
+        0.8994399905204773
+      ],
+      [
+        -1.1531800031661987,
+        1.4119999408721924,
+        1.4376100301742554
+      ]
+    ],
+    "presses": 126,
+    "host": {
+      "count": 7199,
+      "medianMs": 8.872,
+      "p95Ms": 13.6939,
+      "p99Ms": 21.1014,
+      "maxMs": 220.5252,
+      "over16_67ms": 158,
+      "over33_33ms": 28,
+      "rateHz": 98.04871146879887
+    },
+    "stalls": {
+      "count": 28,
+      "largest": {
+        "recordCommands": 1,
+        "wait": 13,
+        "other": 10,
+        "residual": 4
+      },
+      "gpuMedianMs": 9.825375999999999,
+      "gpuMaxMs": 46.111776,
+      "maxHostMs": 220.5252,
+      "gpuOver33": 1
+    },
+    "gpu": {
+      "count": 7200,
+      "medianMs": 8.853856,
+      "p95Ms": 11.069728,
+      "p99Ms": 12.47376,
+      "maxMs": 46.111776
+    },
+    "lighting": [
+      4110,
+      1500,
+      1590
+    ],
+    "maximumClickMs": 215.0577,
+    "maximumPathMs": 20.2272,
+    "maximumSceneMs": 157.9707,
+    "output": {
+      "observed": {
+        "count": 6973,
+        "medianMs": 8.3324,
+        "p95Ms": 16.6641,
+        "p99Ms": 24.9972,
+        "maxMs": 220.8106,
+        "over16_67ms": 185,
+        "over33_33ms": 31,
+        "rateHz": 95.02296034353658
+      },
+      "adjacent": {
+        "count": 6766,
+        "medianMs": 8.3324,
+        "p95Ms": 12.499,
+        "p99Ms": 20.8308,
+        "maxMs": 220.8106,
+        "over16_67ms": 89,
+        "over33_33ms": 22,
+        "rateHz": 99.09980090197
+      },
+      "zeroCount": 226,
+      "missingCount": 0,
+      "gapCount": 207,
+      "incompleteClicks": 33
+    }
+  }
+}

@@ -17,8 +17,14 @@ if not exist "%PROJECT%assets\local\character.glb" (
         exit /b 2
     )
 )
+rem Keep the measurements table in view on both the monitor and a projector.
+set "STUDY_WINDOW=--width 1600 --height 900 --set editor.scale=0.82"
+where.exe python >nul 2>nul
+if not errorlevel 1 (
+    for /f "tokens=1,2,3" %%W in ('python -I -B "%PROJECT%study_window.py"') do set "STUDY_WINDOW=--width %%W --height %%X --set editor.scale=%%Y"
+)
 rem Apply the isolated layout and loader settings only to this editor process.
 set "AZURERENDER_RESOURCE_ROOT=%EDITOR%"
 set "AZURERENDER_EDITOR_CONFIG=%PROJECT%.azure\study-editor"
 set "VK_LOADER_LAYERS_DISABLE=~implicit~"
-start "" /D "%EDITOR%" "%EDITOR%\AzureRender.exe" --project "%PROJECT%project.azureproject" --width 1600 --height 900 --gpu-timing %*
+start "" /D "%EDITOR%" "%EDITOR%\AzureRender.exe" --project "%PROJECT%project.azureproject" %STUDY_WINDOW% --gpu-timing %*

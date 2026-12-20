@@ -39,6 +39,8 @@ Reset shot 恢复该场景的机位、播放状态和起始时间。
 切换读数从选择路径时开始，计至新条件下的帧回收。录制截图或抓帧时请单独排练。
 
 三个场景的内部渲染尺寸固定为 1920 × 1080。窗口缩放只改变展示尺寸。
+启动脚本按当前主屏工作区和 DPI 选择窗口与界面比例。接好投影后再启动。
+本机主屏默认打开 1920 × 1080 窗口。切换显示器后可以最大化，再在面板内滚动查看下方设置。
 项目使用垂直同步，宿主帧率上限为 120。现场流畅度目标为每秒 60 帧。
 设备缺少局部读取支持时，面板会禁用 DRLR。
 
@@ -75,6 +77,7 @@ python -B projects/npr-study/verify.py --local
 
 [角色管线](../../experiments/thesis/docs/character-paths.md)说明三种读取实现和观察边界。
 [论文修订方案](../../experiments/thesis/docs/paper/答辩与论文修订方案.md)列出历史结果与待验证假设。
+[启动器与控件回放](../../experiments/thesis/evidence/2026-12-20-npr-launch/README.md)列出 378 次控件点击和各窗口布局。
 [答辩窗口复核](../../experiments/thesis/evidence/2026-12-20-npr-pacing/README.md)记录上限选择与有效输出间隔。
 [本机验收记录](../../experiments/thesis/evidence/2026-12-20-npr-editor/README.md)提供实测间隔、长帧和图像对照。
-本机 `.azure/review` 保存三个镜头和各观察视图的原始截图，仅供非商用预演。
+本机 `.azure/review` 保存三个镜头、各观察视图和展开读数的 Measurements.png，仅供非商用预演。
