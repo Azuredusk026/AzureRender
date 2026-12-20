@@ -46,6 +46,7 @@
 | 摆动脚前向探测 | 以动画脚底相对支撑面的位移预判台阶。连续支撑漂移、屈膝峰值与脚底纠正量分别核验。 | [摆动脚预判](../acceptance/nr/atrium-motion-and-lighting.md#摆动脚预判) |
 | 半分辨率反射采样 | 分开计算近端深度与点采样材质。折叠边缘解码再编码，剥离标志位。 | [输入复算](../acceptance/nr/atrium-motion-and-lighting.md#半分辨率反射输入) |
 | 天窗发光子网格 | 按子网格索引起点重建三组边框。分开核对塔架和竖标的反射贡献。 | [天窗与塔架](../acceptance/nr/atrium-motion-and-lighting.md#天窗发光边框与塔架反射) |
+| 植株与发光环定位 | 逆投影核对配对实例。仅将实测高度差变换到父节点局部空间。 | [位置核验](../acceptance/nr/atrium-motion-and-lighting.md#植株与发光环定位) |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

@@ -135,3 +135,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [天窗发光边框与塔架反射](../acceptance/nr/atrium-motion-and-lighting.md#天窗发光边框与塔架反射)通过静帧和交互核验。
 全图 SSIM 达到 0.947341。竖井中央亮度仍需分解。
+
+[植株与发光环定位](../acceptance/nr/atrium-motion-and-lighting.md#植株与发光环定位)已核对两套发光输入。
+调度 10488 和 10511 的全图 SSIM 为 0.947558，交互通过。
