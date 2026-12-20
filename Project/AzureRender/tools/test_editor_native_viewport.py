@@ -18,16 +18,53 @@ import struct
 import subprocess
 import time
 from create_playable_project import create
+from character_test_fixture import copy_asset_fixture
 from run_playable_long_run import NativeWindow
 from test_validation_protocol import exchange
 from validation_endpoint import wait_for_endpoint
+
+
+def owns_window(window):
+    owner = wintypes.DWORD()
+    return (window.user.GetWindowThreadProcessId(window.handle, ctypes.byref(owner))
+            and owner.value == window.pid)
+
+
+def restore_cursor(window, position):
+    if window.user.GetForegroundWindow() == window.handle and owns_window(window):
+        window.user.SetCursorPos(position.x, position.y)
+
+
+def activate_editor(window, evidence):
+    """Wait for the test-owned window before issuing desktop input."""
+    user = window.user
+    if not owns_window(window):
+        raise RuntimeError("Editor window no longer belongs to the test process")
+    hidden = not user.IsWindowVisible(window.handle)
+    minimized = bool(user.IsIconic(window.handle))
+    if hidden or minimized:
+        user.ShowWindow(window.handle, 9 if minimized else 5)  # SW_RESTORE or SW_SHOW
+    if user.GetForegroundWindow() == window.handle and user.IsWindowVisible(window.handle):
+        return
+    accepted = bool(user.SetForegroundWindow(window.handle))
+    for attempt in range(40):
+        if user.GetForegroundWindow() == window.handle and user.IsWindowVisible(window.handle):
+            if not owns_window(window):
+                raise RuntimeError("Editor window changed owner while acquiring focus")
+            evidence.append(dict(activated=True, attempts=attempt + 1, hidden=hidden, minimized=minimized))
+            return
+        time.sleep(0.05)
+    status = dict(activated=False, accepted=accepted, hidden=hidden, minimized=minimized,
+                  visible=bool(user.IsWindowVisible(window.handle)), hasForeground=bool(user.GetForegroundWindow()))
+    evidence.append(status)
+    raise AssertionError(f"Editor did not receive foreground focus, input withheld: {status}")
 
 
 def run(executable, output, workflow, drop_only=False):
     output.mkdir(parents=True)
     project=output/'project'
     if workflow=='exploration': create(project)
-    else: shutil.copytree(Path(__file__).resolve().parents[1]/'assets_public/scene_inspector',project,ignore=shutil.ignore_patterns('.azure'))
+    else: copy_asset_fixture(Path(__file__).resolve().parents[1]/'assets_public/scene_inspector',project)
     token=secrets.token_hex(32); endpoint_path=output/'endpoint.json'
     env=dict(os.environ,AZURE_NATIVE_TOKEN=token,AZURERENDER_EDITOR_CONFIG=str(output/'config'))
     logs=[(output/name).open('w',encoding='utf-8') for name in ('stdout.log','stderr.log')]
@@ -62,17 +99,13 @@ def run(executable, output, workflow, drop_only=False):
             _fields_=[('type',wintypes.DWORD),('data',InputUnion)]
         window.user.SendInput.argtypes=[wintypes.UINT,ctypes.POINTER(Input),ctypes.c_int]
         window.user.GetForegroundWindow.restype=wintypes.HWND
+        window.user.SetForegroundWindow.argtypes=[wintypes.HWND]
+        window.user.IsWindowVisible.argtypes=[wintypes.HWND]
+        window.user.WindowFromPoint.argtypes=[wintypes.POINT]
+        window.user.WindowFromPoint.restype=wintypes.HWND
         logical_mouse=[0,0]
         def activate_window():
-            caller=ctypes.WinDLL('kernel32').GetCurrentThreadId()
-            foreground=window.user.GetForegroundWindow()
-            thread=window.user.GetWindowThreadProcessId(foreground,None)
-            attached=thread!=caller and bool(window.user.AttachThreadInput(caller,thread,True))
-            try:
-                window.user.BringWindowToTop(window.handle)
-                assert window.user.SetForegroundWindow(window.handle) or window.user.GetForegroundWindow()==window.handle
-            finally:
-                if attached:window.user.AttachThreadInput(caller,thread,False)
+            activate_editor(window, evidence)
         def mouse(message,x,y,buttons=0,settle=True):
             captured=state()['navigation']['cursorCaptured']
             if captured and message==0x200:
@@ -83,6 +116,7 @@ def run(executable, output, workflow, drop_only=False):
                 evidence.append(dict(nativeRelativeMouse=relative,inputSource='Win32 SendInput'))
             else:
                 if not captured:
+                    activate_window()
                     point=wintypes.POINT(int(x),int(y));assert window.user.ClientToScreen(window.handle,ctypes.byref(point))
                     assert window.user.SetCursorPos(point.x,point.y)
                 post(message,buttons,(int(x)&0xffff)|((int(y)&0xffff)<<16),settle=False)
@@ -92,20 +126,22 @@ def run(executable, output, workflow, drop_only=False):
             rect=state()['widgets'][identity];cx=rect[0]+rect[2]/2;cy=rect[1]+rect[3]/2
             mouse(0x200,cx-3,cy-3);mouse(0x200,cx,cy);mouse(0x201,cx,cy,1);mouse(0x202,cx,cy,settle=settle)
         def native_click_widget(identity,settle=True):
-            activate_window()
             for attempt in range(4):
                 rect=state()['widgets'][identity]
+                activate_window()
                 point=wintypes.POINT(int(rect[0]+rect[2]/2),int(rect[1]+rect[3]/2))
                 assert window.user.ClientToScreen(window.handle,ctypes.byref(point))
                 # Refresh enter/leave state after capture release and window resizing.
                 assert window.user.SetCursorPos(point.x-3,point.y-3);wait(2)
+                if window.user.GetForegroundWindow() != window.handle:
+                    continue
                 assert window.user.SetCursorPos(point.x,point.y);wait(5 if attempt==0 else 1)
                 actual=wintypes.POINT();assert window.user.GetCursorPos(ctypes.byref(actual))
-                foreground=window.user.GetForegroundWindow()==window.handle
+                foreground=window.user.GetForegroundWindow()==window.handle and owns_window(window)
+                over_editor=window.user.WindowFromPoint(actual)==window.handle
                 evidence.append(dict(nativeClickTarget=identity,attempt=attempt,expectedScreen=[point.x,point.y],
-                                     actualScreen=[actual.x,actual.y],foreground=foreground))
-                if foreground and (actual.x,actual.y)==(point.x,point.y):break
-                activate_window()
+                                     actualScreen=[actual.x,actual.y],foreground=foreground,overEditor=over_editor))
+                if foreground and over_editor and (actual.x,actual.y)==(point.x,point.y):break
             else:raise AssertionError('Native pointer did not settle over '+identity)
             for flag in (2,4):
                 event=Input(0,InputUnion(MouseInput(0,0,0,flag,0,0)))
@@ -128,7 +164,6 @@ def run(executable, output, workflow, drop_only=False):
         user.SendMessageW.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
         user.SendMessageW.restype=wintypes.LPARAM
         user.IsWindow.argtypes=[wintypes.HWND]
-        user.IsWindowVisible.argtypes=[wintypes.HWND]
         def own_dialog():
             found=[]
             def visit(handle,_):
@@ -330,7 +365,9 @@ def run(executable, output, workflow, drop_only=False):
             assert imported['nodeCount']==before_drop['nodeCount'],'A native drop in the Assets panel must import without placement'
             click_widget('assets.return-to-browse')
             assert state()['contentNavigation']['selected']==before_drop['contentNavigation']['selected']
-        post(0x7);window.close();assert process.wait(timeout=30)==0
+        post(0x7)
+        restore_cursor(window, original_cursor)
+        window.close();assert process.wait(timeout=30)==0
         summary=dict(workflow=workflow,passed=True,inputSource='Windows PostMessage + SetCursorPos + relative and dialog-click SendInput -> GLFW callbacks',physicalKeyboardMouse='NotExecuted',
             dialogOpenSources=['Native Browse button (cancel)','Registered path.choose operation (file/directory selection and cancel)'],
             nativeFileChoose=True,nativeDirectoryChoose=True,nativeCancel=True,utf8Path=True,contentPreserved=True,
@@ -342,7 +379,8 @@ def run(executable, output, workflow, drop_only=False):
         (output/'summary.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
         return summary
     finally:
-        if 'original_cursor' in locals():window.user.SetCursorPos(original_cursor.x,original_cursor.y)
+        if 'original_cursor' in locals() and process.poll() is None:
+            restore_cursor(window, original_cursor)
         if process.poll() is None:process.terminate();process.wait(timeout=5)
         for log in logs:log.close()
         (output/'events.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')

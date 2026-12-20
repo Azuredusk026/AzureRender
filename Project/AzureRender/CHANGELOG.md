@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 编辑器回归输入
+
+- [测试窗口](tools/test_editor_native_viewport.py)依据可见状态、进程和真实前台决定是否发送系统输入。
+- [焦点回归](tools/test_editor_input_focus.py)覆盖拒绝激活、窗口句柄失效和失焦后的光标保护。
+
 ## 2026-12-20 着色器重载目录
 
 - [编译任务](src/devtools/ShaderCompileJob.cpp)按代次独占候选目录，分离单程序编译与并发调度。
