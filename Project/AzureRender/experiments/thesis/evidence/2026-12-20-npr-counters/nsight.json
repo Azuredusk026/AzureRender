@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "tool": "NVIDIA Nsight Graphics CLI",
+  "version": "2026.4.0.0",
+  "build": 39228586,
+  "programSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+  "toolSha256": "06cb3de80dc60d5f0f7e3aafef1bd2527e317ded5e23e9c0890fdcae2e5cb120",
+  "commandLogSha256": "310ee3da1f4bb332a50d6f9d21b28b9047468f6ef4eb2bb74fabcfa7bd57b333",
+  "status": "counters-unavailable",
+  "logSha256": "4147db9741a336a19fe2f9adacd30b5541e95167af40419096960aedc064dd54",
+  "observedStatus": "Presenting",
+  "exitCode": 1,
+  "exportedFiles": 0,
+  "options": {
+    "activity": "GPU Trace Profiler",
+    "architecture": "Ada",
+    "metric-set-id": "1",
+    "start-after-frames": "120",
+    "limit-to-frames": "2",
+    "max-duration-ms": "120",
+    "set-gpu-clocks": "unaltered",
+    "collect-screenshot": "0"
+  },
+  "actions": [
+    {
+      "frame": 2,
+      "command": "edit",
+      "operation": "document.open",
+      "parameters": {
+        "path": "assets:/03-paths.azurelevel"
+      }
+    },
+    {
+      "frame": 5,
+      "command": "edit",
+      "operation": "npr.preview",
+      "parameters": {
+        "path": 0
+      }
+    }
+  ],
+  "message": "TARGET ERROR: GPU Performance Counters unavailable. Please enable access to GPU performance counters."
+}

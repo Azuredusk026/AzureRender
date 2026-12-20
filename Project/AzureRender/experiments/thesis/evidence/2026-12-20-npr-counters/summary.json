@@ -1,0 +1,601 @@
+{
+  "attempts": [
+    {
+      "traditional": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857990,
+            "PSInvocations": 8769140,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3971,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "subpasses": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857981,
+            "PSInvocations": 8770434,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "dynamic": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857975,
+            "PSInvocations": 8767166,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      }
+    },
+    {
+      "traditional": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857974,
+            "PSInvocations": 8765867,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3971,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "subpasses": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857994,
+            "PSInvocations": 8763928,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "dynamic": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857988,
+            "PSInvocations": 8766080,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      }
+    },
+    {
+      "traditional": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857975,
+            "PSInvocations": 8766231,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3971,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "subpasses": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857975,
+            "PSInvocations": 8765842,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      },
+      "dynamic": {
+        "groups": {
+          "preceding": {
+            "events": 96,
+            "IAPrimitives": 859148,
+            "VSInvocations": 857975,
+            "PSInvocations": 8768373,
+            "CSInvocations": 0,
+            "SamplesPassed": 12755915
+          },
+          "main": {
+            "events": 12,
+            "IAPrimitives": 105954,
+            "VSInvocations": 140078,
+            "PSInvocations": 117061,
+            "CSInvocations": 0,
+            "SamplesPassed": 55580
+          },
+          "lighting": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "outline": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "aa": {
+            "events": 1,
+            "IAPrimitives": 1,
+            "VSInvocations": 3,
+            "PSInvocations": 2073600,
+            "CSInvocations": 0,
+            "SamplesPassed": 2073600
+          },
+          "compute": {
+            "events": 2,
+            "IAPrimitives": 0,
+            "VSInvocations": 0,
+            "PSInvocations": 0,
+            "CSInvocations": 4329280,
+            "SamplesPassed": 0
+          },
+          "editor": {
+            "events": 10,
+            "IAPrimitives": 3116,
+            "VSInvocations": 3972,
+            "PSInvocations": 7318981,
+            "CSInvocations": 0,
+            "SamplesPassed": 7318981
+          }
+        },
+        "byteSamples": {
+          "dram__bytes_read.sum": 0,
+          "dram__bytes_write.sum": 0
+        }
+      }
+    }
+  ],
+  "equalAcrossReplays": {
+    "preceding": false,
+    "main": true,
+    "lighting": true,
+    "outline": true,
+    "aa": true,
+    "compute": true,
+    "editor": false
+  },
+  "materialColorBytes": 8,
+  "normalBytes": 4,
+  "fullStoreAndReadBpp": 24,
+  "idealLocalBpp": 4,
+  "deltaMiB": 39.55078125,
+  "recordSha256": "2a80f9d50c6cd0274f82934583c17fbf1de7aff9565afab30e09e4a484920538"
+}
