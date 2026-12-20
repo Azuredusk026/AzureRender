@@ -115,3 +115,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [Q1b 联合试玩](../acceptance/nr/atrium-motion-and-lighting.md#天窗与平台联合试玩)完成实际快捷方式和 36 帧复核。
 同版主机位 SSIM 为 0.942352，780 帧双项 P95 通过。
+
+[S9 上层墙体](../acceptance/nr/atrium-motion-and-lighting.md#上层墙体的两套纹理坐标)通过单项替换与两次装配对照。
+表面 46 的全图损失降至 0.004177，金色标识仍待复查。
