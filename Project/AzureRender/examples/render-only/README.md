@@ -3,6 +3,7 @@
 这是一个用 C++17 和 Vulkan 实现的实时渲染器。
 可以先在浏览器查看一帧的依赖，再从源码构建一个带有三盏灯的星轨仪。
 示例用五种材质绘制一个网格，场景和模型均可在本地生成。
+结合[一帧的执行路径](../../docs/architecture/frame-walkthrough.md)阅读代码与验证用例。
 
 ## 从一帧读起
 
@@ -24,13 +25,12 @@
 
 以下命令从**解压后的源码包根目录**执行。
 Windows x64 需要 MSVC 2022、CMake、Ninja、Python 3、Vulkan SDK 和 vcpkg。
-把环境变量改成本机路径，确认 SDK 提供 `glslc` 和 `spirv-val`。
+将 `VULKAN_SDK` 和 `VCPKG_ROOT` 指向本机安装目录，确认 SDK 提供 `glslc` 和 `spirv-val`。
 首次配置按 [vcpkg 清单](../../vcpkg.json)安装依赖，需要访问依赖源或已有缓存。
 
 ```powershell
-$env:VULKAN_SDK = "D:/Tools/VulkanSDK/1.4.350.0"
-$env:VCPKG_ROOT = "D:/Tools/vcpkg"
-./tools/msvc_env.bat cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+$toolchain = Join-Path $env:VCPKG_ROOT "scripts/buildsystems/vcpkg.cmake"
+./tools/msvc_env.bat cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=$toolchain"
 ./tools/msvc_env.bat cmake --build build/release --parallel 4
 ./tools/msvc_env.bat ctest --test-dir build/release --output-on-failure --no-tests=error
 ```

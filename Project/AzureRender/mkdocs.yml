@@ -4,6 +4,9 @@ site_url: https://azuredusk026.github.io/AzureRender/
 repo_url: https://github.com/Azuredusk026/AzureRender
 repo_name: Azuredusk026/AzureRender
 
+hooks:
+  - tools/docs_source_links.py
+
 theme:
   name: material
   language: zh
@@ -31,6 +34,15 @@ theme:
         name: 切换到浅色模式
 
 nav:
+  - 项目总览: index.md
+  - 渲染核心:
+      - 一帧的执行路径: architecture/frame-walkthrough.md
+      - 渲染器架构: architecture.md
+      - 构建目标与资源格式: architecture/build-targets.md
+      - 渲染管线与可执行功能: architecture/render-pipeline.md
+      - 构建范围与源码导出: development/build-scopes.md
+      - Filament 借鉴评估: research/2026-12-20-filament.md
+      - 渲染核心与引擎分层: plans/2026-12-20-render-core.md
   - 选择与属性操作: tutorials/selection-properties.md
   - 场景视口操作: tutorials/viewport-workspace.md
   - 剩余工作区计划: plans/2026-10-12-remaining-ui.md
@@ -48,7 +60,6 @@ nav:
   - 公共 UI 验证: acceptance/ui3/2026-10-12.md
   - 制作交付验证: acceptance/ui4/2026-10-12.md
   - 资源与日志验证: acceptance/ui5/2026-10-12.md
-  - 项目总览: index.md
   - 项目现状: project-status.md
   - 开发总计划: plans/azure-engine-plan.md
   - 后续开发路线: plans/2026-10-11-next-development.md
@@ -89,7 +100,6 @@ nav:
   - 内容制作服务: runtime/content-workflows.md
   - 编辑器交互教程: tutorials/editor-interaction.md
   - 构建与使用: getting-started.md
-  - 渲染器架构: architecture.md
   - 角色渲染: character-rendering.md
   - 角色材质验收: runtime/character-finish.md
   - 黑洞模拟: blackhole-rendering.md
@@ -241,6 +251,7 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+      slugify: !!python/name:markdown.extensions.toc.slugify_unicode
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.details

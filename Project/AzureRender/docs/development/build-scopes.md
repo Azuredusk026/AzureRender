@@ -54,6 +54,23 @@ python -B tools/package_source_review.py --revision $revision --verify $zip
 黑洞示例引用外部着色实现，来源条款待复核，该包省略相关渲染器和四个程序。
 工作区继续编译并验证完整示例。
 
+## 核对文档站
+
+引擎首页和[一帧的执行路径](../architecture/frame-walkthrough.md)提供源码入口。
+在引擎目录使用已安装文档依赖的 Python 环境。
+按顺序检查链接规则、文档规范和静态站点。
+
+```bash
+python -B tools/test_docs_source_links.py
+bash tools/check_docs.sh
+python -B -m mkdocs build --strict
+```
+
+[站点链接规则](../../tools/docs_source_links.py)使用 Git 跟踪清单核对源码和验收附件。
+页面指向仓库主分支，核对某次构建时以对应提交为准。
+站点保留验收说明，附件通过仓库链接访问。
+只在工作区可见的资料显示为本机资料，原始 Markdown 保留本地入口。
+
 ## 日常命令
 
 批处理入口使用 Python 的绝对路径。

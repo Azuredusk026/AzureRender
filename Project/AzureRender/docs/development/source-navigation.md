@@ -3,6 +3,8 @@
 本页用于定位当前实现、相关测试和构建目标。
 命令在 `Project/AzureRender` 目录执行。
 模块契约见[引擎基础](../runtime/engine-foundation.md)。
+首次阅读建议跟随[一帧的执行路径](../architecture/frame-walkthrough.md)。
+导出来源及校验方式见[渲染源码包](build-scopes.md#导出渲染源码)。
 
 ## 目录职责
 

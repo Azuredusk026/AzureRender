@@ -1,7 +1,21 @@
 # AzureRender 文档
 
+AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Player。
+初次阅读可以沿[一帧的执行路径](architecture/frame-walkthrough.md)查看图编译和提交。
+需要拆分项目和共享能力时，参阅[构建目标](architecture/build-targets.md)与[系统装配](runtime/system-composition.md)。
+
+## 渲染核心
+
+| 目标 | 入口 |
+| --- | --- |
+| 梳理视图、管线与同步 | [渲染器架构](architecture.md)、[管线与可执行功能](architecture/render-pipeline.md) |
+| 构建一份可审阅的源码 | [导出方法](development/build-scopes.md#导出渲染源码)与[源码导航](development/source-navigation.md) |
+| 核对架构取舍 | [Filament 借鉴评估](research/2026-12-20-filament.md)与[实施记录](plans/2026-12-20-render-core.md) |
+
 公开模型演示见[打开、编辑与发布光追演示](tutorials/public-pathtracing-demos.md)。
 三个独立工程覆盖金属头盔、完整棋盘和粗糙玻璃。
+
+## 编辑器与交付
 
 ED0 至 ED7 开发交付完成，P8 状态为 Ready。
 开发任务见[编辑器实施计划](plans/2026-10-14-editor-generalization.md)。
@@ -17,8 +31,6 @@ ED0 至 ED7 开发交付完成，P8 状态为 Ready。
 本轮证据和剩余限制见[交付验证](acceptance/ui4/2026-10-12.md)。
 
 资源查找、日志筛选和任务处理见[资源与日志操作](tutorials/browser-console.md)。
-
-AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Player。文档按了解现状、开始制作、参与开发和查询证据组织。
 
 ## 了解项目
 

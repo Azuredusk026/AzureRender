@@ -11,6 +11,8 @@ on:
       - "Project/AzureRender/requirements-docs.txt"
       - "Project/AzureRender/tools/check_docs.sh"
       - "Project/AzureRender/tools/check_doc_style.py"
+      - "Project/AzureRender/tools/docs_source_links.py"
+      - "Project/AzureRender/tools/test_docs_source_links.py"
       - ".github/workflows/documentation.yml"
   pull_request:
     paths:
@@ -21,6 +23,8 @@ on:
       - "Project/AzureRender/requirements-docs.txt"
       - "Project/AzureRender/tools/check_docs.sh"
       - "Project/AzureRender/tools/check_doc_style.py"
+      - "Project/AzureRender/tools/docs_source_links.py"
+      - "Project/AzureRender/tools/test_docs_source_links.py"
       - ".github/workflows/documentation.yml"
   workflow_dispatch:
 

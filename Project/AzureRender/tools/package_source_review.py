@@ -18,7 +18,7 @@ ENTRY_POINTS = {
     "examples/render-only/README.md": "README.md",
 }
 REQUIRED = set(ENTRY_POINTS) | set("""
-vcpkg.json THIRD_PARTY_NOTICES.md
+vcpkg.json THIRD_PARTY_NOTICES.md docs/architecture/frame-walkthrough.md
 cmake/AzureDependencies.cmake cmake/AzureEngine.cmake cmake/AzureCharacterPrograms.cmake
 cmake/AzureMaterialVariants.cmake cmake/AzureSceneShaders.cmake cmake/AzureShaderModules.cmake
 cmake/AzureShaderPrograms.cmake cmake/windows-application.manifest

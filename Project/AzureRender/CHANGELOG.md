@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 源码阅读
+
+- [引擎首页](README.md)按渲染图、完整工程和独立项目组织，原有链接保留在[专题索引](docs/history/2026-12-20-engine-index.md)。
+- 文档站和源码包共用[一帧的执行路径](docs/architecture/frame-walkthrough.md)，从场景和光照追到队列提交。
+
 ## 2026-12-20 演示与调试显示
 
 - [演示时间表](docs/architecture/render-pipeline.md#技术演示与调试文字)统一五段视图、字幕、转场和报告边界。
