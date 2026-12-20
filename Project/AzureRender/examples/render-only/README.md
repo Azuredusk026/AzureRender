@@ -35,6 +35,7 @@ python -B tools/package_source_review.py --verify ../AzureRender.zip
 | 多个对象怎样共用一份灯光索引 | [分簇光照](../../src/render/ClusteredLightGrid.hpp)和[范围检查](../../tests/ClusteredLightReceiverTests.cpp) |
 | 材质如何求值并参与合成 | [主材质](../../shaders/mesh.frag)和[着色程序声明](../../cmake/AzureSceneShaders.cmake) |
 | 如何在没有 GPU 的情况下检查录制逻辑 | [空设备](../../src/rhi/NullRhi.cpp)和[录制测试](../../tests/NullRhiPassTests.cpp) |
+| 如何核对着色器重载和回滚 | [重载服务](../../src/devtools/ShaderHotReloader.cpp)、[候选测试](../../tests/HotReloadTests.cpp)与[进程检查](../../tests/ProcessRunnerTests.cpp) |
 
 ## 构建两个宿主
 
@@ -52,6 +53,16 @@ $toolchain = Join-Path $env:VCPKG_ROOT "scripts/buildsystems/vcpkg.cmake"
 
 默认构建 Player、编辑器和渲染相关的独立检查。
 检查包括项目迁移后的真实加载和屏幕效果热更新，验证时无需创建图形设备。
+
+只研究着色器重载时，完成配置后可单独构建测试程序。
+它调用 SDK 的 `glslc` 编译一份小型程序，检查依赖变更、取消及候选回滚。
+以下两条命令省去宿主和场景的编译。
+
+```powershell
+./tools/msvc_env.bat cmake --build build/release --target AzureHotReloadTests
+./tools/msvc_env.bat ctest --test-dir build/release -R '^AzureRender\.HotReload$' --output-on-failure --no-tests=error
+```
+
 两种宿主都链接纯渲染项目，项目系统列表为空。
 物理和动画保留运行时适配，分别使用 Jolt 和 ozz。
 示例场景只使用渲染、资产加载和相机。

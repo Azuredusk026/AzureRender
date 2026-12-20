@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
@@ -21,6 +22,12 @@ void wait(IShaderHotReloader& service) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 }
+ShaderReloadCandidate requireCandidate(const IShaderHotReloader& service) {
+    auto candidate = service.candidate();
+    if (!candidate) throw std::runtime_error("Expected a complete candidate: " + service.status().diagnostic);
+    return std::move(*candidate);
+}
+
 void verifySharedScratch(ShaderReloadOptions options) {
     options.scratchRoot /= "peers/";
     const auto occupied = options.scratchRoot / "2" / "marker";
@@ -30,15 +37,14 @@ void verifySharedScratch(ShaderReloadOptions options) {
     ShaderHotReloader first(options), second(options);
     first.requestRebuild();
     wait(first);
-    const auto original = first.candidate();
-    require(original.has_value(), "First service did not produce a candidate");
+    const auto original = requireCandidate(first);
     first.finishCandidate(true, {});
-    const auto active = original->directory / "probe.comp.spv";
+    const auto active = original.directory / "probe.comp.spv";
     second.requestRebuild();
     wait(second);
     require(std::filesystem::is_regular_file(active), "A peer retired another service's active program");
-    const auto peer = second.candidate();
-    require(peer && peer->generation > original->generation && peer->generation != 2,
+    const auto peer = requireCandidate(second);
+    require(peer.generation > original.generation && peer.generation != 2,
             "Occupied generations must be skipped even after a gap");
     second.finishCandidate(true, {});
 
@@ -46,15 +52,15 @@ void verifySharedScratch(ShaderReloadOptions options) {
     second.requestRebuild();
     wait(first);
     wait(second);
-    const auto a = first.candidate();
-    const auto b = second.candidate();
-    require(a && b && a->directory != b->directory, "Concurrent jobs need separate scratch directories");
+    const auto a = requireCandidate(first);
+    const auto b = requireCandidate(second);
+    require(a.directory != b.directory, "Concurrent jobs need separate scratch directories");
     first.finishCandidate(false, "rejected");
     second.cancel();
-    require(!std::filesystem::exists(a->directory) && !std::filesystem::exists(b->directory),
+    require(!std::filesystem::exists(a.directory) && !std::filesystem::exists(b.directory),
             "Only the rejected and cancelled candidates should retire");
     require(std::filesystem::is_regular_file(active) &&
-                std::filesystem::is_regular_file(peer->directory / "probe.comp.spv"),
+                std::filesystem::is_regular_file(peer.directory / "probe.comp.spv"),
             "Both active programs must survive retirement");
     require(std::filesystem::is_regular_file(occupied), "A pre-existing generation must remain intact");
 
@@ -110,9 +116,8 @@ int main(int argc, char** argv) {
         service.requestRebuild();
         wait(service);
         require(service.status().state == ShaderReloadState::Ready, "A valid source must produce a candidate");
-        const auto first = service.candidate();
-        require(first.has_value(), "Ready exposes a complete candidate");
-        require(std::filesystem::file_size(first->directory / "probe.comp.spv") > 20,
+        const auto first = requireCandidate(service);
+        require(std::filesystem::file_size(first.directory / "probe.comp.spv") > 20,
                 "Candidate holds a real compiled shader");
         service.finishCandidate(true, {});
         const auto accepted = service.status().activeGeneration;
@@ -123,7 +128,7 @@ int main(int argc, char** argv) {
                 "Invalid dependency must reject the candidate");
         require(service.status().activeGeneration == accepted,
                 "Compilation failure preserves the active generation");
-        require(std::filesystem::is_regular_file(first->directory / "probe.comp.spv"),
+        require(std::filesystem::is_regular_file(first.directory / "probe.comp.spv"),
                 "The valid shader remains available after failure");
         require(!service.status().diagnostic.empty(), "Compiler diagnostics are observable");
         write(root / "source/shared.glsl", "#define VALUE 9u\n");
@@ -131,8 +136,8 @@ int main(int argc, char** argv) {
         service.requestRebuild();
         wait(service);
         require(service.status().state == ShaderReloadState::Ready, "A subsequent valid dependency must recover");
-        const auto recovered = service.candidate();
-        require(recovered->fingerprint != first->fingerprint,
+        const auto recovered = requireCandidate(service);
+        require(recovered.fingerprint != first.fingerprint,
                 "Dependency bytes participate in the candidate fingerprint");
         service.finishCandidate(false, "Pipeline rejected");
         require(service.status().activeGeneration == accepted,
@@ -152,9 +157,8 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
         service.requestRebuild();
         wait(service);
-        const auto next = service.candidate();
-        require(next.has_value(), "Recovery creates another complete candidate");
-        const auto locked = CreateFileW((first->directory / "probe.comp.spv").c_str(), GENERIC_READ,
+        const auto next = requireCandidate(service);
+        const auto locked = CreateFileW((first.directory / "probe.comp.spv").c_str(), GENERIC_READ,
                                         FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
         require(locked != INVALID_HANDLE_VALUE, "Fixture locks the accepted generation against deletion");
         try {
@@ -164,7 +168,7 @@ int main(int argc, char** argv) {
             throw;
         }
         CloseHandle(locked);
-        require(service.status().activeGeneration == next->generation,
+        require(service.status().activeGeneration == next.generation,
                 "Retirement failure cannot roll back a committed generation");
         require(!service.status().diagnostic.empty(), "Deferred retirement reports its cleanup diagnostic");
 #endif

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 开发工具与进程
+
+- [Windows 进程](src/platform/WindowsProcess.cpp)统一工具的参数、管道和任务对象。取消可释放子进程占用的写管道。
+- [着色器重载](src/devtools/IShaderHotReloader.hpp)与几何编译独立链接。具体实现由编辑宿主装配。
+- 引用 `src/render/IShaderHotReloader.hpp` 的调用方改用 `devtools/IShaderHotReloader.hpp`。接口方法保持一致。
+- 直接使用几何进程适配器的构建目标链接 `AzureGeometryProcess`。进程工具链接 `AzureNativeProcess`。
+
 ## 2026-12-20 编辑器回归输入
 
 - [测试窗口](tools/test_editor_native_viewport.py)依据可见状态、进程和真实前台决定是否发送系统输入。

@@ -25,6 +25,8 @@ class SourceReviewTests(unittest.TestCase):
     def test_source_scope_requires_reviewed_components_and_portable_paths(self):
         self.assertTrue(review.selected("examples/render-only/create_demo.py"))
         self.assertTrue(review.selected("tools/package_source_review.py"))
+        self.assertTrue(review.selected("tests/HotReloadTests.cpp"))
+        self.assertTrue(review.selected("tests/ProcessRunnerTests.cpp"))
         for name in ("src/scenes/BlackholeSceneRenderer.cpp", "src/scenes/BlackholeSceneRenderer.hpp",
                      "shaders/blackhole.frag", "shaders/blackhole_taa.frag", "shaders/blackhole_composite.frag",
                      "src/con.cpp", "src/Private./secret.hpp", "src/../test.cpp", "src//abc.cpp"):

@@ -67,3 +67,13 @@ add_test(NAME AzureHost.HudGeometry COMMAND AzureHudGeometryTests)
 
 add_test(NAME AzureEngine.RenderReviewDemo COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_render_review_demo.py" --player $<TARGET_FILE:AzurePlayer>)
+
+add_executable(AzureHotReloadTests tests/HotReloadTests.cpp)
+target_link_libraries(AzureHotReloadTests PRIVATE AzureDevtools)
+if(WIN32)
+    add_test(NAME AzureRender.HotReload COMMAND AzureHotReloadTests
+        "$<TARGET_FILE:Vulkan::glslc>" "${CMAKE_CURRENT_BINARY_DIR}/hot-reload-tests")
+    add_executable(AzureProcessRunnerTests tests/ProcessRunnerTests.cpp)
+    target_link_libraries(AzureProcessRunnerTests PRIVATE AzureNativeProcess)
+    add_test(NAME AzurePlatform.ProcessRunner COMMAND AzureProcessRunnerTests)
+endif()

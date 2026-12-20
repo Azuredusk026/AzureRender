@@ -120,6 +120,33 @@ class BoundaryTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('AzureRhi', result.stdout)
 
+    def test_shader_reload_uses_a_process_without_rendering_or_geometry(self):
+        for header in ('platform/ProcessRunner.hpp', 'render/RenderGraph.hpp', 'platform/GlfwFrontend.hpp',
+                       'assets/generators/ProceduralContracts.hpp', 'devtools/GeometryProcessCompiler.hpp'):
+            with self.subTest(header=header):
+                result = self.run_case(extra_files={
+                    header: '', 'devtools/ShaderCompileJob.cpp': f'#include "{header}"',
+                }, extra_targets=[('AzureDevtools', 'devtools/ShaderCompileJob.cpp', [])])
+                self.assertEqual(result.returncode == 0, header == 'platform/ProcessRunner.hpp', result.stdout)
+
+    def test_protocol_uses_process_lifetime_without_a_window_dependency(self):
+        for header, allowed in [('WindowsProcess', True), ('GlfwFrontend', False)]:
+            with self.subTest(header=header):
+                result = self.run_case(extra_files={
+                    f'platform/{header}.hpp': '',
+                    'ai/ModelProcess.cpp': f'#include "platform/{header}.hpp"',
+                }, extra_targets=[('AzureAI', 'ai/ModelProcess.cpp', [])])
+                self.assertEqual(result.returncode == 0, allowed, result.stdout)
+
+    def test_process_runner_has_no_render_or_protocol_dependency(self):
+        for include in ('ai/ModelClient.hpp', 'platform/GlfwFrontend.hpp', 'render/RenderGraph.hpp'):
+            with self.subTest(include=include):
+                result = self.run_case(extra_files={
+                    include: '', 'platform/ProcessRunner.cpp': f'#include "{include}"',
+                }, extra_targets=[('AzureNativeProcess', 'platform/ProcessRunner.cpp', [])])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('AzureNativeProcess', result.stdout)
+
     def test_graph_object_cannot_link_the_editor(self):
         result = self.run_case(graph_dependency='editor')
         self.assertNotEqual(result.returncode, 0)

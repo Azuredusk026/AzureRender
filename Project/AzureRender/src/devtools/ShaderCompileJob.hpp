@@ -1,5 +1,5 @@
 #pragma once
-#include "render/IShaderHotReloader.hpp"
+#include "IShaderHotReloader.hpp"
 #include <atomic>
 #include <map>
 namespace azurerender {

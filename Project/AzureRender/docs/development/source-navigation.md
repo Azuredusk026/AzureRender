@@ -25,7 +25,8 @@
 | 任务 | 优先目录 | 主要目标 |
 | --- | --- | --- |
 | 配置、诊断与资源定位 | `src/foundation/`、`src/diagnostics/`、`src/resources/` | `AzureFoundation` |
-| 平台与进程 | `src/platform/` | `AzurePlatform` |
+| 窗口、参数与进程 | `src/platform/` | `AzurePlatform`、`AzureNativeArguments`、`AzureNativeProcess` |
+| 开发工具 | [着色器快照](../../src/devtools/ShaderCompileJob.cpp)、[几何生成](../../src/devtools/GeometryProcessCompiler.cpp) | `AzureDevtools`、`AzureGeometryProcess` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
 | 帧录制输入 | [屏幕效果](../../src/runtime/ScreenEffects.cpp)、[演示时间表](../../src/app/TechnicalSequence.hpp)、[调试文字](../../src/app/HudGeometry.cpp) | `AzureRuntime`、`AzureHostOptions`、`AzureHostView` |

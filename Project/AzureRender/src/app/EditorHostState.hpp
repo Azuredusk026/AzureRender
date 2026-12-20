@@ -1,6 +1,6 @@
 #pragma once
 #include "app/EditorSceneReload.hpp"
-#include "devtools/ShaderHotReloader.hpp"
+#include "devtools/IShaderHotReloader.hpp"
 #include "editor/EditorAutomation.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/preview/AssetThumbnailService.hpp"
@@ -8,7 +8,7 @@
 
 namespace azurerender {
 struct EditorHostState {
-    std::unique_ptr<ShaderHotReloader> shaderReloader;
+    std::unique_ptr<IShaderHotReloader> shaderReloader;
     std::unique_ptr<RenderViewService> renderViews;
     std::unique_ptr<AssetThumbnailService> thumbnails;
     std::vector<RenderViewHandle> toolViews;

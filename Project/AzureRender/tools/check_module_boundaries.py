@@ -13,6 +13,7 @@ MODULES = {
     'AzureFoundation': (),
     'AzureUi': (),
     'AzureNativeArguments': (),
+    'AzureNativeProcess': (),
     'AzurePlatform': ('AzureFoundation', 'AzureNativeArguments'),
     'AzureRhiContracts': (),
     'AzureRhi': ('AzureRhiContracts',),
@@ -38,8 +39,9 @@ MODULES = {
     'AzureManagedScripting': ('AzureScriptingHost',),
     **{module: ('AzureGameplay',) for module in PROJECT_MODULES.values()},
     'AzureProjectRuntime': (*PROJECT_MODULES.values(), 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
-    'AzureDevtools': ('AzurePlatform', 'AzureRenderCore', 'AzureProcedural'),
-    'AzureAI': ('AzureFoundation',),
+    'AzureDevtools': ('AzureNativeProcess',),
+    'AzureGeometryProcess': ('AzureNativeProcess', 'AzureProcedural'),
+    'AzureAI': ('AzureFoundation', 'AzureNativeProcess'),
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI'),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
@@ -47,7 +49,7 @@ MODULES = {
     'AzureRenderEngine': ('AzurePlatform', 'AzureProjectRuntime', 'AzureSceneRenderers',
                           'AzureHostView', 'AzureHostValidation', 'AzureHostOptions'),
     'AzurePlayerHost': ('AzureRenderEngine',),
-    'AzureRenderHost': ('AzureRenderEngine', 'AzureEditor', 'AzureDevtools'),
+    'AzureRenderHost': ('AzureRenderEngine', 'AzureEditor', 'AzureDevtools', 'AzureGeometryProcess'),
 }
 
 # Object files are compiled separately but shipped in the owning static library.
@@ -133,6 +135,8 @@ def owner(path):
         return 'AzureSceneSettings' if path.stem == 'BlackholeSettings' else 'AzureSceneRenderers'
     if area == 'platform' and path.stem == 'NativeArguments':
         return 'AzureNativeArguments'
+    if area == 'platform' and path.stem in {'ProcessRunner', 'WindowsProcess'}:
+        return 'AzureNativeProcess'
     if area=='runtime' and path.name=='ScriptRuntime.hpp':
         return 'AzureLuaScripting'
     if area=='scripting':
@@ -163,7 +167,7 @@ def owner(path):
             return 'AzureAudioCodec'
         return 'AzureAssets'
     if area == 'devtools':
-        return 'AzureDevtools'
+        return 'AzureGeometryProcess' if path.stem == 'GeometryProcessCompiler' else 'AzureDevtools'
     if area == 'ai':
         return 'AzureAI'
     if area == 'validation':

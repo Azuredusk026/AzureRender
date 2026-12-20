@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-06
+> 更新日期：2026-12-20
 > 适用范围：Windows 项目、运行时与 Player
 > 源码入口：`CMakeLists.txt`、`src/runtime/`、`src/player/main.cpp`
 > 关联测试：`ProjectTests.cpp`、`RuntimeLifecycleTests.cpp`、`test_player_cli.py`
@@ -14,9 +14,11 @@ G0 提供模块库、项目创建、版本化配置、资源挂载和独立 Play
 | 构建目标 | 职责 | 项目内依赖 |
 | --- | --- | --- |
 | AzureFoundation | 诊断、资源定位和公共构建约束 | AzureBuildOptions |
-| AzureAI | 可选模型请求、异步进程与版本协议 | AzureFoundation |
-| AzureDevtools | 开发着色快照、后台编译与候选代次 | AzureRenderCore、AzurePlatform |
-| AzurePlatform | GLFW 窗口、表面和受控子进程 | AzureFoundation |
+| AzureAI | 可选模型请求、异步进程与版本协议 | AzureFoundation、AzureNativeProcess |
+| AzureDevtools | 开发着色快照、后台编译与候选代次 | AzureBuildOptions、AzureNativeProcess |
+| AzureGeometryProcess | 几何编译协议和候选生命周期 | AzureProcedural、AzureNativeProcess |
+| AzureNativeProcess | [任务对象、管道与退出](../architecture/build-targets.md#工具进程) | AzureBuildOptions |
+| AzurePlatform | GLFW 窗口、表面和路径选择 | AzureFoundation、AzureNativeArguments |
 | AzureAssets | 模型、材质和动画数据 | AzureImageCodec |
 | AzureAssetFormats | 导入导出、格式注册和转换 | AzureAssets、AzureAudioCodec |
 | AzureRenderCore | 通道、管线与视图资源 | AzureGraph、AzureRhi、AzureAssets、AzureSceneSettings |
@@ -28,7 +30,7 @@ G0 提供模块库、项目创建、版本化配置、资源挂载和独立 Play
 | AzureProjectRuntime | 应用装配、模板选择与脚本后端 | 根工程选择的项目模块、AzureGameplay、脚本模块 |
 | AzureEditor | 编辑会话、相机控制和 Dear ImGui 界面 | AzureRuntime、AzurePlatform、AzureProjectRuntime、AzureAI |
 | AzureRenderEngine | 共享帧循环与场景装配 | AzureSceneRenderers、AzurePlatform、AzureProjectRuntime、宿主服务 |
-| AzureRenderHost | 编辑预览的 GPU 宿主 | AzureRenderEngine、AzureEditor、AzureDevtools |
+| AzureRenderHost | 编辑预览的 GPU 宿主 | AzureRenderEngine、AzureEditor、AzureDevtools、AzureGeometryProcess |
 | AzurePlayerHost | Player 的 GPU 宿主 | AzureRenderEngine |
 
 编辑器与 Player 分别编译前端，共用帧循环和渲染器。

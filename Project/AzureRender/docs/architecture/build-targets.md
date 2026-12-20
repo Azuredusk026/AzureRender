@@ -44,6 +44,8 @@ CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/l
 | 项目实现 | `AzureExploration` 或 `AzureRenderOnly` | 每个宿主链接一个实现。[探索项目](../../examples/exploration/README.md)提供交互策略，[纯渲染项目](../../examples/render-only/RenderOnlyModule.cpp)保留空调度 |
 | 共享宿主 | `AzureRenderEngine` | 装配项目、渲染器和帧循环。复用命令行、验证和视图服务 |
 | 编辑与运行 | `AzureRenderHost`、`AzurePlayerHost` | 分别提供编辑器和 Player 前端。编辑器服务只进入编辑宿主 |
+| 工具进程 | `AzureNativeProcess` | 管理参数、管道、任务对象和进程退出 |
+| 预览编译 | `AzureDevtools`、`AzureGeometryProcess` | 分别装配着色器重载和几何编译。可独立链接 |
 
 资源目标在 `src/assets/AssetTargets.cmake` 声明。
 CPU 数学位于 `src/foundation/LinearMath.hpp`。
@@ -54,6 +56,21 @@ CPU 数学位于 `src/foundation/LinearMath.hpp`。
 销毁前完成已提交帧并退役相应资源。
 任务取消、初始化失败或关闭时，由持有者释放临时数据。
 [宿主与视图执行](host-view-execution.md)说明录制与关闭顺序。
+
+## 工具进程
+
+[启动入口](../../src/platform/WindowsProcess.hpp)只持有目标进程、任务对象和所需的管道。
+Windows 创建进程后先将其纳入任务对象，再启动主线程。
+加入失败时结束尚未运行的进程。取消或超时时，任务对象覆盖整个子进程树。
+
+[编译任务](../../src/platform/ProcessRunner.cpp)使用合并输出，按字节上限读取诊断。
+主进程退出后，调用者读完剩余输出再取得退出码。
+[双向请求](../../src/ai/ModelProcess.cpp)独立发送和接收消息，额外线程在阻塞写入期间守候截止时间。
+会话关闭时先结束监视线程，再关闭输入并等待进程退出。
+
+热重载只链接构建选项、进程服务、线程和 JSON 库。
+在已配置的构建目录中，单独构建 `AzureHotReloadTests` 即可检查真实编译与候选切换。
+完整清单核对还需要常规着色程序。项目配置仍需满足根工程的依赖检查。
 
 ## 资源格式与截图
 

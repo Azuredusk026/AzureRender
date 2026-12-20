@@ -2,14 +2,14 @@
 
 > 文档类型：设计与操作说明
 > 状态：已实现，阶段验收通过
-> 更新日期：2026-10-06
+> 更新日期：2026-12-20
 > 适用范围：Windows 编辑器与独立预览工具
 
 ## 模块与生命周期
 
-RenderCore 定义重载接口和独立视图服务。
-AzureDevtools 提供监听、快照和后台编译。
-Platform 拥有受控子进程与取消机制。
+AzureRenderCore 提供独立视图服务。
+AzureDevtools 提供[重载接口](../../src/devtools/IShaderHotReloader.hpp)、监听、快照和后台编译。
+AzureNativeProcess 拥有[受控子进程与取消机制](../architecture/build-targets.md#工具进程)。
 编辑器通过生产编辑操作调用这些服务。
 
 编辑会话拥有开发操作的注册与模式。

@@ -2,11 +2,12 @@
 #include "assets/generators/ProceduralContracts.hpp"
 #include <filesystem>
 namespace azurerender {
-class GeometryProcessCompiler final:public IGeometryCompiler {
+class GeometryProcessCompiler final : public IGeometryCompiler {
 public:
-    GeometryProcessCompiler(std::filesystem::path executable,std::filesystem::path scratchRoot);
-    std::string compile(const std::string&,const GenerationRequest&) override;
+    GeometryProcessCompiler(const std::filesystem::path& executable, const std::filesystem::path& scratchRoot);
+    std::string compile(const std::string&, const GenerationRequest&) override;
+
 private:
-    std::filesystem::path executable_,scratch_;
+    std::filesystem::path executable_, scratch_;
 };
-}
+} // namespace azurerender

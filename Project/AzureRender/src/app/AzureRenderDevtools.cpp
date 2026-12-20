@@ -1,5 +1,6 @@
 #include "AzureRenderApp.hpp"
 #include "app/EditorHostState.hpp"
+#include "devtools/ShaderHotReloader.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/preview/ThumbnailProviderRegistry.hpp"
@@ -72,7 +73,10 @@ void AzureRenderApp::initializeDevtools(){
     RenderContext base;buildRenderContext(base);
     editorState_->renderViews=std::make_unique<RenderViewService>(base,[](const std::string& id){return BuiltinRendererCatalog::createRegistry().create(id);},
         [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
-    if(!runOptions_.shaderReloadConfig.empty())editorState_->shaderReloader=std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(std::filesystem::u8path(runOptions_.shaderReloadConfig)));
+    if (!runOptions_.shaderReloadConfig.empty()) {
+        const auto config = std::filesystem::u8path(runOptions_.shaderReloadConfig);
+        editorState_->shaderReloader = std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(config));
+    }
     if(!runOptions_.previewViews.empty()){
         const auto path=std::filesystem::u8path(runOptions_.previewViews);
         if(std::filesystem::file_size(path)>2097152)throw std::invalid_argument("Preview descriptors exceed source budget");

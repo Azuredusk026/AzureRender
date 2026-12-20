@@ -30,12 +30,14 @@ target_compile_definitions(AzureFoundation PRIVATE AZURERENDER_DEVELOPMENT_ROOT=
 
 add_library(AzureNativeArguments STATIC src/platform/NativeArguments.cpp)
 target_link_libraries(AzureNativeArguments PUBLIC AzureBuildOptions)
+add_library(AzureNativeProcess STATIC src/platform/ProcessRunner.cpp)
+target_link_libraries(AzureNativeProcess PUBLIC AzureBuildOptions)
 if(WIN32)
     target_link_libraries(AzureNativeArguments PRIVATE shell32)
+    target_sources(AzureNativeProcess PRIVATE src/platform/WindowsProcess.cpp)
 endif()
 add_library(AzurePlatform STATIC
     src/platform/GlfwFrontend.cpp
-    src/platform/ProcessRunner.cpp
     src/platform/PathSelection.cpp
     src/platform/PathCollection.cpp
 )
@@ -44,16 +46,19 @@ if(WIN32)
     target_link_libraries(AzurePlatform PRIVATE ole32 shell32 uuid comctl32)
 endif()
 
-add_library(AzureDevtools STATIC src/devtools/ShaderHotReloader.cpp src/devtools/ShaderCompileJob.cpp src/devtools/GeometryProcessCompiler.cpp)
-target_link_libraries(AzureDevtools PUBLIC AzureRenderCore AzurePlatform AzureProcedural)
+add_library(AzureDevtools STATIC src/devtools/ShaderHotReloader.cpp src/devtools/ShaderCompileJob.cpp)
+target_link_libraries(AzureDevtools PUBLIC AzureBuildOptions
+    PRIVATE AzureNativeProcess Threads::Threads nlohmann_json::nlohmann_json)
 add_library(AzureProcedural STATIC src/assets/generators/ScadGenerator.cpp src/assets/generators/GeometryCompilerAdapter.cpp src/assets/generators/ProceduralGltfWriter.cpp src/assets/generators/RigTextGenerator.cpp)
 target_link_libraries(AzureProcedural PUBLIC AzureAssets PRIVATE manifold::manifold)
+add_library(AzureGeometryProcess STATIC src/devtools/GeometryProcessCompiler.cpp)
+target_link_libraries(AzureGeometryProcess PUBLIC AzureProcedural PRIVATE AzureNativeProcess)
 add_executable(AzureGeometryCompiler tools/procedural/main.cpp)
 add_executable(AzureMaterialValidator tools/MaterialValidator.cpp)
 target_link_libraries(AzureMaterialValidator PRIVATE AzureAssets)
 target_link_libraries(AzureGeometryCompiler PRIVATE AzureProcedural)
 add_library(AzureAI STATIC src/ai/ModelClient.cpp src/ai/ModelProcess.cpp)
-target_link_libraries(AzureAI PUBLIC AzureFoundation)
+target_link_libraries(AzureAI PUBLIC AzureFoundation PRIVATE AzureNativeProcess)
 add_subdirectory(src/rhi)
 add_subdirectory(src/render/graph)
 add_subdirectory(examples/render-graph)

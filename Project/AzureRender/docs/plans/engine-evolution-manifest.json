@@ -1159,7 +1159,7 @@
           "ShaderHotReloader"
         ],
         "interfaceFiles": [
-          "src/render/IShaderHotReloader.hpp",
+          "src/devtools/IShaderHotReloader.hpp",
           "src/devtools/ShaderHotReloader.hpp"
         ],
         "tests": [
