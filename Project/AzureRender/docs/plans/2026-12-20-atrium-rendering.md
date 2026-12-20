@@ -152,3 +152,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [场景主光的可见性](../acceptance/nr/atrium-motion-and-lighting.md#场景主光的可见性)完成原生读写复核。
 中庭全图 SSIM 为 0.949321，右墙为 0.968117。
 保留玻璃与中央反射回退记录，继续核对辐照采样。
+
+[碰撞网格的独立载荷](../acceptance/nr/atrium-motion-and-lighting.md#碰撞网格的独立载荷)通过 6370 个三角形核对。
+静帧文件与 780 帧状态一致，交互启动三段合计节省 9.05 秒。

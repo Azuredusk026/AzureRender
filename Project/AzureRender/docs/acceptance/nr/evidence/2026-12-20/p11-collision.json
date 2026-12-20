@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "fixtureRun": "20261220-180028-endfield-material-fixture-9f30dc",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "geometry": {
+    "sourceBytes": 93416544,
+    "newBytesWithDuplicates": 280772,
+    "distinctBytes": 276476,
+    "withMetadataBytes": 278737,
+    "triangles": 6370,
+    "bodies": 61,
+    "distinctMeshes": 19,
+    "triangleStride": 36,
+    "bindings": "301bbdf6c2027342f945d3ca15ed818dfb584ff263af8413796bf9ca894c80ee",
+    "generated": "c9f050720f782a944b9a520d766032e088e69727fed3201d91059d96a27ab61a",
+    "loader": {
+      "name": "rigidPairs02",
+      "dispatch": 10630,
+      "seconds": 11.969,
+      "log": "13e0994c9a2a68dccf01f423dd71c6696ea02eb8a245f1cbe7bb1f24c04c573c",
+      "fixture": {
+        "files": {
+          "boot.cpp": "0b08b214cfb780b6ab47c662f67982357bf3c844a8b40f1372186956af08d861",
+          "compile.rsp": "ff63afd4bc5d8fcc29f88f44657395e87a85c9bfe7278c6933adeafe5a190120",
+          "link.rsp": "470a275d735df32f376767117d13daa17cbc5eab8f953071a5e1d2f26654ee79",
+          "tools.json": "06f995d9ac583da9f5527a489e43f2dcee6c11d5e4a3e9c763a7d839a4297ade"
+        },
+        "inputs": {
+          "level": "80bd4e949336b3b889c3a132fa4c5e05f83864ca854ae4f8ff80cc7b517b7f41",
+          "project": "b083598bfc366fa4032b47871e0e708ca1bb4a30f3836d75d6e55dc99507a5ea",
+          "session": "7898d19d670e8435c1a0bd15b78feba27db963a759dd005c638d05c01f4bd067"
+        },
+        "exe": "509300add1b1711c6ed443420844c7b05e0ae3610513f03daad83216053fa724",
+        "mode": "measure",
+        "tags": [
+          "check start 0.0279",
+          "check project 4.0663",
+          "check indexed 457.337",
+          "check finished 5161.66",
+          "counts 21 61 6370 19 4683.71 12.5979"
+        ]
+      },
+      "beforeMs": 4683.71,
+      "afterMs": 12.5979,
+      "checks": {
+        "0df55674-dd19-43cf-815c-427b8189bd5d": {
+          "triangles": 52,
+          "bodies": 1,
+          "input": "1cd766b9e742903f798ae9bbe49d1ed3a7011238c3013cf14749d4b345e84c7c",
+          "asset": "6221f983-ab97-500a-8ea3-e1f579d52b42",
+          "output": "ddb00f4d1b9e4f1485aabbf3aa683f9a47c9d88d5abacc26e41415cb2e737dd7",
+          "triangleDigest": "8c629e1fffe9a86a66ca2cde4caec80049cf9f922acfb08894c7064bd09901f8",
+          "beforeMs": 83.3622,
+          "afterMs": 0.3399
+        },
+        "1b11291b-395d-4fc3-abba-476cb161a200": {
+          "triangles": 3030,
+          "bodies": 1,
+          "input": "741c9a500969b1bdc92437b4021e1197f9611a261b31c33ce2b0e71dd92d6246",
+          "asset": "ea2b8707-dfc0-5294-bc32-82f6da36125d",
+          "output": "38d64f88c32c40205505cb7bda9803ee2bb956c4c0aa900cec0d3e1068a48646",
+          "triangleDigest": "5661e1f09c8d3a6647f21e091ab6c6fb2f6839a0a452a71b8b52ef99921e53f6",
+          "beforeMs": 738.858,
+          "afterMs": 1.8
+        },
+        "27b69dcc-ccbb-449d-8ac0-99deaa69f280": {
+          "triangles": 72,
+          "bodies": 1,
+          "input": "0144c2eead0fa3f2a1da0aa0d8f6ef45607887661b0d2b382475ab83808d7bca",
+          "asset": "5692b4de-8a69-509b-a27a-37b46e71385c",
+          "output": "bf031dcbbcadf893358518069fed1b9408bff9fa93cd000327badf967adf39f7",
+          "triangleDigest": "c97aa470ca82acd2baa0a4295d60445be220ed2199be874533511759e6dab74e",
+          "beforeMs": 95.3665,
+          "afterMs": 0.3532
+        },
+        "2ee039e1-2db6-4595-a005-2d9707e94e47": {
+          "triangles": 158,
+          "bodies": 1,
+          "input": "5ee127f0ae086a3e90e09fa541c3acfe5bf9c1677ccb8d2b946e92d717656a18",
+          "asset": "2da0a6bf-81e8-5269-bef4-a17ca4b35da4",
+          "output": "102becaf0e8fe45fcd9baaaae6bdf3c673f12e49a9654b4ef473565641c74edc",
+          "triangleDigest": "496b53e7255bcf80658832fa733613426f3dfcd2cddd7d3af1078c7126f1b068",
+          "beforeMs": 86.6238,
+          "afterMs": 0.2744
+        },
+        "357ec30c-7656-41be-ab4d-5c7ae389d794": {
+          "triangles": 92,
+          "bodies": 2,
+          "input": "0417b7071494cf6da1b4a8dfcbd15a263e0628c185d0b2098f4c28475c760e98",
+          "asset": "011bda5a-0907-59dd-b0cb-154e626fb240",
+          "output": "bc25fb8a006895d2b0f76377b36797f715504b666cfdfd637c885198f1f99710",
+          "triangleDigest": "802b784ce91843758fafb3a325132236781d42d383965300a2944f8ba25e0612",
+          "beforeMs": 166.177,
+          "afterMs": 0.3599
+        },
+        "40f8efdc-8232-4678-8556-f24546223fd5": {
+          "triangles": 29,
+          "bodies": 4,
+          "input": "913117fff429269d3a70df5efd968bd9e42bd8e2fce813cc578f445fa5ce0fb5",
+          "asset": "b5036b98-1646-5634-aed0-bf6caa78b025",
+          "output": "c6f1bb3f02bd79a1df50dc28ea1a6fc3294e26dc282751b0ac106ea475f29a70",
+          "triangleDigest": "60387bab7e38167a0130e81b8141b54b7261a46b9fa2aa0e8d58ab5861ce02b2",
+          "beforeMs": 101.257,
+          "afterMs": 0.2092
+        },
+        "41801b31-3c28-4557-813c-1130881ca09d": {
+          "triangles": 92,
+          "bodies": 1,
+          "input": "76f420dabaebeff3e7ed53573c148529bec9aa1b196fac7ee6069ead5cc5c1a0",
+          "asset": "158d5000-c839-53bb-ba38-967240a5fd3b",
+          "output": "17cfe78bca0a8f88e0453883fe48109aa152b1b809af928e5e8515ad01985565",
+          "triangleDigest": "6b625f1faf883e854328eaa6ed3aa121b9c369e75c668bc4e751e2dc0184c1dd",
+          "beforeMs": 188.356,
+          "afterMs": 0.3364
+        },
+        "4310379b-b999-41e9-b403-0cce25978a94": {
+          "triangles": 36,
+          "bodies": 1,
+          "input": "6344823789bd4f06d7ba0ba3ccd656ebf5f9f0de0bea18efd136ae9cd99e58c7",
+          "asset": "9b658818-adf0-5686-a27a-5bde3d3db2cb",
+          "output": "1e4e8a1ef512f5c398bdf9f191f85ea9161e843a2148f4a7c37937faef1b0064",
+          "triangleDigest": "72425f2bcfbe1556d6973cbb873343417fa98e5d2ecd9202ef9681858fe7a8b2",
+          "beforeMs": 87.3502,
+          "afterMs": 0.2986
+        },
+        "43f4f26a-b6ce-4bf3-aaac-260c8d6834e4": {
+          "triangles": 72,
+          "bodies": 3,
+          "input": "71630f87698e8fd22422224b339ce1f44c1c91b8f48f9c87bf832e585af8db94",
+          "asset": "041a5fb3-bebf-5b09-b0d9-5036d35ef3c1",
+          "output": "5ee1c5142197274c25330a0e7c56f090d2db025bff9dd1abac93f0d267e3ce2b",
+          "triangleDigest": "642d1e61209fa080532789dd9965467384cc77dff0652fe171a5764413197597",
+          "beforeMs": 92.2943,
+          "afterMs": 0.3301
+        },
+        "47309df4-e60d-42a5-8290-36bef2ea7477": {
+          "triangles": 774,
+          "bodies": 1,
+          "input": "7e2bdb1d73b3a0ce7ae451d339ada98d7f311621160680e411c2024eb4161180",
+          "asset": "98a28142-c159-592b-9ebe-9111c4aeafde",
+          "output": "a424d89bd45b8a978411b307739714fdb378c57ef3b4f10fc9e3b4154d188aca",
+          "triangleDigest": "97b58c359739599b14412b6a261a19ced993b82fe238478327cc56106f6e26c3",
+          "beforeMs": 82.5432,
+          "afterMs": 0.5555
+        },
+        "56ce6467-6ab3-41be-99b1-b8206331737e": {
+          "triangles": 85,
+          "bodies": 1,
+          "input": "2a644b0819fb9711740be7b264eab07774b6ddd7c36fa5ccff0fc389d75008f8",
+          "asset": "cee305bd-176a-50e0-8916-c0bf77a8c7b9",
+          "output": "7d37cd3e180e55f709f675d5806f529343232311a930575326c4a9c5d54553b5",
+          "triangleDigest": "cf0227585b00a78d9212296599701ff4351641fa369be8b13cb26698cc7ec7b4",
+          "beforeMs": 123.632,
+          "afterMs": 0.3307
+        },
+        "80d5f47f-6f21-4644-9fd0-2a4865429f59": {
+          "triangles": 592,
+          "bodies": 1,
+          "input": "dca2b503a1b1364dc6cb00f464af531e4cf899587594a796413632c953283fba",
+          "asset": "41948ed1-5329-5b34-aa28-750ad65be190",
+          "output": "8dc27addbc27dc4d033afb0277a34d812460b8e659ab5f9d947d1e1aa7ac91d9",
+          "triangleDigest": "62e15bc4a4c41b1e6e4e483282a1b69e62c3168413c7d043b45dff3bad9d2ce0",
+          "beforeMs": 82.2411,
+          "afterMs": 0.5096
+        },
+        "818cd805-3439-4823-86bf-66acb7fcf224": {
+          "triangles": 80,
+          "bodies": 12,
+          "input": "680871114ff210b1ab11c41eebb04b5e11f66b5d1fba2bb84400c2c1a9df7a72",
+          "asset": "1d61eca7-032e-5288-94ab-ab6e90110df5",
+          "output": "eae43d08b1941c98567dac6c46f409fa46692ea5a6035d008c605f6514622975",
+          "triangleDigest": "2552e053c44afb670fea324cfd4b83fcb969b4b342571e0bb68dceefc9c65e36",
+          "beforeMs": 97.9364,
+          "afterMs": 0.2925
+        },
+        "94bda2a7-f81a-48b6-a337-0b0038724088": {
+          "triangles": 20,
+          "bodies": 1,
+          "input": "5c3f020f121cecc9a374c14a9bdb84d14e888867b90db888889bf723a0db1400",
+          "asset": "7fe79905-c905-53bd-ad00-313648cc967a",
+          "output": "a2eddb9b24c99bd3acad17d41851ca7974938834620cdb3caa221a4c1a304533",
+          "triangleDigest": "520db969c2d460a6e04ce475fb989ef6ae5466e650601c55730b0248683caa25",
+          "beforeMs": 98.2514,
+          "afterMs": 0.1811
+        },
+        "98a18b28-6c91-42cf-b1e0-38b2c2b895f3": {
+          "triangles": 541,
+          "bodies": 3,
+          "input": "19bdf7da5268d85bfb625467c74a91aab35f9c744c4cf789a0222fdb1cd54153",
+          "asset": "b804254e-de39-5cb1-acb5-dc0e40d7589b",
+          "output": "f2085bf4c1ee52e6c74622accf6c4208e1b31c3aeebf6ae06d96004479494ff5",
+          "triangleDigest": "bbf17bb6ef0ce34006e35c7ffe176fdfdb53b4eff6cdeb5a3c4e23ea3603524d",
+          "beforeMs": 119.565,
+          "afterMs": 0.6691
+        },
+        "d620974b-d74d-420e-b6c1-1fa42dae488d": {
+          "triangles": 48,
+          "bodies": 4,
+          "input": "317d9e165900711553fe3f933d9e431e8804eae584ca51746052b8a094a1e3c6",
+          "asset": "dafd6901-6331-5e1c-9971-771e2f484a69",
+          "output": "0dcf1c77e577ec0d4ed76b872747ff1a2d72476c1d105a67a4e85ad933ef3b47",
+          "triangleDigest": "21f899b5ad17a34aa7a05f948a02fffb252b80de4ba38a9f778f7e18c2a686b1",
+          "beforeMs": 102.828,
+          "afterMs": 0.2883
+        },
+        "ead660d3-8565-443e-9f5e-b207865894a5": {
+          "triangles": 280,
+          "bodies": 1,
+          "input": "e8391d9f05d160575f52123a7161d3166606a673f507f2b2705a59d449c5d946",
+          "asset": "ccc65f7f-7903-57eb-a4f4-28465116aad2",
+          "output": "9b3b8cc1c23f0097fbd24aa7fc6e55a6057e8f9bce930710889f0f71c8ec98b1",
+          "triangleDigest": "2a34693309e5071633c31548e48f95a2cb63f2a237ff8791ff4521fd32986799",
+          "beforeMs": 483.947,
+          "afterMs": 1.5305
+        },
+        "f12da78d-7de9-4cb5-9c78-4106308f70f6": {
+          "triangles": 204,
+          "bodies": 1,
+          "input": "27eb8bbc006bf945d5f5dda0116ec17cbd3498aa2f243b4374a1ffa17f2ab364",
+          "asset": "d08c5980-f9fc-5a20-8a84-7630553d8b6a",
+          "output": "f77a9d75d21ec87b7c90204c9910068b86056788b270416f3780c3d0ca8f3740",
+          "triangleDigest": "5141c95b5be5cb537c8037d77d1f9024a7e8e25e2880b6717ce316735dc1d555",
+          "beforeMs": 752.793,
+          "afterMs": 1.3015
+        },
+        "f33afe91-2812-4d59-86a6-1e5f8c548910": {
+          "triangles": 41,
+          "bodies": 8,
+          "input": "427827b19cd279a24fa3dd9ae1e459a042df3c666d8874a60936c70aa3709129",
+          "asset": "f6567cfa-0c5b-5005-9383-60968ae4cbb4",
+          "output": "36bf9460f6f798b26d4cb26920c28052636f99dadf1359fbce1535e283004220",
+          "triangleDigest": "a3a7af74257703e591602d27c2ddc7d7428c76558bb0f9391429461431ab181b",
+          "beforeMs": 405.887,
+          "afterMs": 1.221
+        },
+        "f5b491c5-f088-4294-9023-c17a777e7bd6": {
+          "triangles": 52,
+          "bodies": 5,
+          "input": "1cd766b9e742903f798ae9bbe49d1ed3a7011238c3013cf14749d4b345e84c7c",
+          "asset": "6221f983-ab97-500a-8ea3-e1f579d52b42",
+          "output": "ddb00f4d1b9e4f1485aabbf3aa683f9a47c9d88d5abacc26e41415cb2e737dd7",
+          "triangleDigest": "8c629e1fffe9a86a66ca2cde4caec80049cf9f922acfb08894c7064bd09901f8",
+          "beforeMs": 361.253,
+          "afterMs": 0.9371
+        },
+        "fe53b48e-7d2d-4d68-9e44-2a58007ae334": {
+          "triangles": 20,
+          "bodies": 8,
+          "input": "5c3f020f121cecc9a374c14a9bdb84d14e888867b90db888889bf723a0db1400",
+          "asset": "7fe79905-c905-53bd-ad00-313648cc967a",
+          "output": "a2eddb9b24c99bd3acad17d41851ca7974938834620cdb3caa221a4c1a304533",
+          "triangleDigest": "520db969c2d460a6e04ce475fb989ef6ae5466e650601c55730b0248683caa25",
+          "beforeMs": 333.186,
+          "afterMs": 0.4793
+        }
+      }
+    }
+  },
+  "setup": {
+    "name": "rigidSetup01",
+    "dispatch": 10609,
+    "seconds": 47.766
+  },
+  "failedFixture": {
+    "name": "bootProfile04",
+    "dispatch": 10607,
+    "seconds": 17.281
+  },
+  "staged": "bb919c7703e1c2261bb66340e39c81c2b624bd8c45b4daec9df7b3256c165cab",
+  "images": [
+    {
+      "name": "beautyFinalPeakMaskRiseFastSharedCapCached01",
+      "dispatch": 10532,
+      "seconds": 93.937,
+      "overlay": "turn-light-tower",
+      "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+      "scene": "focus-rimGarden",
+      "sceneHash": "4c816e5904c605601a2fe73e8d3b123ac0712b1d46ab1b010ce0a7821bba2a03",
+      "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+      "manifest": "a0a7927bec60867cb58aaa13d2b861bc5c4fecafb7fb45d87f3cf794c8c566b2",
+      "log": "c2c72bcf316255ee11ecda5348c1ee971a736de593d2d2b89bd38f875ecb9a2c",
+      "command": "aff30e96a63cfe5c68693334490a4ccc82022eaa44b886b3f4a8014cb23c2a4f",
+      "remaining": 0.03245851512844575,
+      "regions": {
+        "frame": {
+          "luma": 0.0371747791463255,
+          "ssim": 0.9475580781343711,
+          "mae": 6.655250831886574
+        },
+        "glass": {
+          "luma": -0.004187653624362908,
+          "ssim": 0.8476337031597414,
+          "mae": 11.365860889538004
+        },
+        "reflect": {
+          "luma": -0.08415569495616204,
+          "ssim": 0.9522072154848091,
+          "mae": 6.530881485849057
+        },
+        "canopy": {
+          "luma": 0.08364619394602713,
+          "ssim": 0.9629105186149504,
+          "mae": 6.294996687183722
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9455755626733677,
+          "mae": 4.4987917757292974
+        }
+      },
+      "lossByOwner": {
+        "17": 0.011054434250593131,
+        "0": 0.008750707675326165,
+        "46": 0.004169880832448642,
+        "25": 0.0028199051562390787,
+        "44": 0.002720495289611379,
+        "40": 0.000973472303685477
+      },
+      "startup": {
+        "indexMs": 1081.1649,
+        "levelMs": 15552.2657,
+        "assetsToDeviceMs": 24916,
+        "combinedMs": 41549.431
+      }
+    },
+    {
+      "name": "beautyFinalCompactRiseFastSharedCapCached01",
+      "dispatch": 10631,
+      "seconds": 99.641,
+      "overlay": "turn-light-tower",
+      "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+      "scene": "focus-rimGardenRigid",
+      "sceneHash": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+      "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+      "manifest": "9c948ca81f615436e3327080b38db2fb9535c3fbf878e7bd25b656b0415587aa",
+      "log": "5e9f86a27e23320b51c0d576235ea40159cbbf7f4dc896d72d2ae1f65e3ea9df",
+      "command": "fa0e0a24d2084efabc3c504a47844419f14ae211094834465fedbe7538e69f88",
+      "remaining": 0.03245851512844575,
+      "regions": {
+        "frame": {
+          "luma": 0.0371747791463255,
+          "ssim": 0.9475580781343711,
+          "mae": 6.655250831886574
+        },
+        "glass": {
+          "luma": -0.004187653624362908,
+          "ssim": 0.8476337031597414,
+          "mae": 11.365860889538004
+        },
+        "reflect": {
+          "luma": -0.08415569495616204,
+          "ssim": 0.9522072154848091,
+          "mae": 6.530881485849057
+        },
+        "canopy": {
+          "luma": 0.08364619394602713,
+          "ssim": 0.9629105186149504,
+          "mae": 6.294996687183722
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9455755626733677,
+          "mae": 4.4987917757292974
+        }
+      },
+      "lossByOwner": {
+        "17": 0.011054434250593131,
+        "0": 0.008750707675326165,
+        "46": 0.004169880832448642,
+        "25": 0.0028199051562390787,
+        "44": 0.002720495289611379,
+        "40": 0.000973472303685477
+      },
+      "startup": {
+        "indexMs": 7640.5174,
+        "levelMs": 21754.3345,
+        "assetsToDeviceMs": 3404,
+        "combinedMs": 32798.852
+      }
+    }
+  ],
+  "playback": [
+    {
+      "name": "perfFinalPeakMaskRiseFastSharedCapCached01",
+      "dispatch": 10554,
+      "seconds": 106.344,
+      "trial": {
+        "pack": "mask",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "4c816e5904c605601a2fe73e8d3b123ac0712b1d46ab1b010ce0a7821bba2a03",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "focus-rimGarden",
+        "overlay": "turn-light-tower",
+        "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "extras": "859084bc13eda48a8f1d176d237f522824f2c5d1ca5ed59692122f04de930977",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "turnLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.101408,
+      "cpuP95": 5.7775000000000185,
+      "files": {
+        "runtime.json": "a8989a90d2671fec04dcfdfe4c381b2edd797395fbf40ca051ad7989047e0e9f",
+        "timing.csv": "48acd78abe0a6a14a9081a155146687b70915ce5313b64ecee410615b88c53a2",
+        "timing.json": "b028d3c1a08921c7a24f1481ec87b11c3f0ce77cc3a4998b8f8a1f948a90560b",
+        "cmd.json": "308360990dc3cda9ca31cb6fa8d1708a220a5946ec4ebcb9827556bed52b2f1e"
+      },
+      "log": "d2679549bd0d5d3760ad9397b4655695578e62b7eb012028fa3f950a0cafa3d4",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627,
+      "startup": {
+        "indexMs": 1106.0588,
+        "levelMs": 15491.663,
+        "assetsToDeviceMs": 24062,
+        "combinedMs": 40659.722
+      }
+    },
+    {
+      "name": "perfFinalCompactRiseFastSharedCapCached01",
+      "dispatch": 10653,
+      "seconds": 100.391,
+      "trial": {
+        "tuning": {},
+        "pack": "mask",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "focus-rimGardenRigid",
+        "overlay": "turn-light-tower",
+        "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "rigidLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.132064,
+      "cpuP95": 6.32030000000003,
+      "files": {
+        "runtime.json": "cae36fea6cbc2e59dd4f82d143293c20f6000807c05cb0717eaa5d4022c5d34d",
+        "timing.csv": "885a51b62ad745f6bac525617ca1adf93e3e53dfc315089434e9e060ac30cfaa",
+        "timing.json": "f0a8835afcdfa3a75e6f717e1a6c53eb7732f01f48e8bbf6118c7045a3bfe00e",
+        "cmd.json": "fead20ee463951f278be1ddaa5977144496afe1db071d872e596649780a2eb30"
+      },
+      "log": "b90478b4ecb1f7c74adf26fdba55880fbcb28bef27f909e56dfa99feeb7450ab",
+      "profile": "dbcce1c409ebf886",
+      "requests": 627,
+      "hits": 627,
+      "startup": {
+        "indexMs": 9092.5895,
+        "levelMs": 20126.9209,
+        "assetsToDeviceMs": 2390,
+        "combinedMs": 31609.51
+      }
+    }
+  ],
+  "recheck": "M3",
+  "state": {
+    "frames": 780,
+    "actions": 19,
+    "bodies": 109,
+    "chains": 15
+  },
+  "timing": {
+    "skip": 300,
+    "n": 480,
+    "index": 455
+  }
+}
