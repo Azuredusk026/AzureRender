@@ -68,3 +68,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [装载图像复用](../acceptance/nr/atrium-motion-and-lighting.md#装载期间的图像复用)通过容量和像素一致性检查。
 单次开关对照未显示时间收益，默认关闭。
+
+[T1 时域重建](../acceptance/nr/atrium-motion-and-lighting.md#时域重建的当前帧采样)通过八相位、静止和转向试验。
+二次样条核降低帧间波动，同时降低局部梯度。

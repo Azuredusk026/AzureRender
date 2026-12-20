@@ -1,7 +1,7 @@
 #pragma once
 #include "render/MotionVectorTarget.hpp"
 #include "render/RenderGraph.hpp"
-#include "render/TemporalViewState.hpp"
+#include "render/TemporalResolvePolicy.hpp"
 #include <array>
 #include <memory>
 #include <optional>
@@ -48,6 +48,7 @@ private:
     // Scratch HDR, two HDR histories, two colour-surface depth histories.
     std::array<rhi::GpuImage,7> images_{};std::array<VkImageView,7> views_{};
     bool displayMaskEnabled_=false;
+    TemporalCurrentKernel currentKernel_=TemporalCurrentKernel::Disabled;
     std::array<rhi::GpuBuffer,2> uniforms_{};
     VkSampler sampler_=VK_NULL_HANDLE;VkRenderPass copyPass_=VK_NULL_HANDLE,resolvePass_=VK_NULL_HANDLE;
     VkFramebuffer copyFramebuffer_=VK_NULL_HANDLE;std::vector<VkFramebuffer> resolveFramebuffers_;

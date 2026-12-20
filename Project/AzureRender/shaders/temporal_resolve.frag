@@ -5,7 +5,14 @@ layout(binding=2) uniform sampler2D historyDepth;
 layout(binding=3) uniform sampler2D hardwareDepth;
 layout(binding=4) uniform sampler2D vectors;
 layout(binding=5) uniform sampler2D surfaceDepth;
-layout(std140,binding=6) uniform TemporalData {vec4 frame;mat4 inverseCurrent;mat4 previous;vec4 limits;vec4 previousDepthProjection;} temporal;
+layout(std140,binding=6) uniform TemporalData {
+    vec4 frame;
+    mat4 inverseCurrent;
+    mat4 previous;
+    vec4 limits;
+    vec4 previousDepthProjection;
+    vec4 currentFilter;
+} temporal;
 layout(location=0) out vec4 outputColor;
 layout(location=1) out vec4 outputHistory;
 layout(location=2) out float outputDepth;
@@ -48,12 +55,22 @@ float previousViewDepth(float deviceDepth){
     vec4 p=temporal.previousDepthProjection;float denominator=deviceDepth*p.z-p.x;
     return abs(denominator)>1e-12?abs((p.y-deviceDepth*p.w)/denominator):1e20;
 }
+vec2 currentKernel(vec2 delta) {
+    if(temporal.currentFilter.w<.5)return max(vec2(0),1.-abs(delta));
+    // A quadratic B-spline has constant variance (1/4 pixel squared)
+    // at all subpixel phases. Its outer taps end at a distance of 1.5.
+    vec2 outer=max(vec2(0),1.5-abs(delta));
+    return mix(.5*outer*outer,.75-delta*delta,lessThan(abs(delta),vec2(.5)));
+}
 void main(){
     ivec2 pixel=ivec2(gl_FragCoord.xy),extent=ivec2(temporal.frame.xy);
     vec2 uv=gl_FragCoord.xy/temporal.frame.xy;
     vec4 current=texelFetch(currentColor,pixel,0),motion=texelFetch(vectors,pixel,0);
+    bool centerRejected=temporal.currentFilter.z>0.5;
+    vec3 centered=vec3(0);
 #ifdef AZURE_TEMPORAL_DISPLAY_MASK
     float currentPolicy=texelFetch(currentDisplayMask,pixel,0).r;
+    float centeredPolicy=0;
     float basePolicyLow=currentPolicy,basePolicyHigh=currentPolicy,edgePolicyLow=currentPolicy,edgePolicyHigh=currentPolicy;
 #endif
     bool projected=abs(motion.w)==4;
@@ -67,15 +84,19 @@ void main(){
     float minimumDepth=depth,maximumDepth=depth;
     float innerMin=depth,innerMax=depth,innerDepth=depth;
     vec4 innerMotion=motion;
-    // One bounded footprint supplies foreground motion, conservative depth
-    // and colour bounds. It does not spatially average the current colour.
+    // The same footprint supplies depth, motion and color bounds. The optional
+    // current kernel uses only existing taps and follows the raster offset.
     for(int y=-2;y<=2;++y)for(int x=-2;x<=2;++x){
         ivec2 neighbour=clamp(pixel+ivec2(x,y),ivec2(0),extent-1);
         vec3 value=texelFetch(currentColor,neighbour,0).rgb;
+        vec2 tap=currentKernel(vec2(x,y)-temporal.currentFilter.xy);
+        float contribution=tap.x*tap.y;
+        if(centerRejected)centered+=contribution*value;
         edgeLow=min(edgeLow,value);edgeHigh=max(edgeHigh,value);
         if(abs(x)<=1&&abs(y)<=1){baseLow=min(baseLow,value);baseHigh=max(baseHigh,value);}
 #ifdef AZURE_TEMPORAL_DISPLAY_MASK
         float policy=texelFetch(currentDisplayMask,neighbour,0).r;
+        if(centerRejected)centeredPolicy+=contribution*policy;
         edgePolicyLow=min(edgePolicyLow,policy);edgePolicyHigh=max(edgePolicyHigh,policy);
         if(abs(x)<=1&&abs(y)<=1){basePolicyLow=min(basePolicyLow,policy);basePolicyHigh=max(basePolicyHigh,policy);}
 #endif
@@ -117,6 +138,7 @@ void main(){
     float accumulatedPolicy=currentPolicy;
 #endif
     float speed=length(motion.xy*temporal.frame.xy);
+    float historyWeight=0;
     if(valid){
         ivec2 center=clamp(ivec2(previousUv*temporal.frame.xy),ivec2(0),extent-1);
         float expectedViewDepth=previousViewDepth(expectedDepth),sampledViewDepth=previousViewDepth(texelFetch(historyDepth,center,0).r);
@@ -135,12 +157,22 @@ void main(){
             bool preserveCoverage=cutoutMotion(motion.w)||(projected&&speed<=stationaryPixelSpeed);
             float clipping=coverageEdge&&preserveCoverage&&contrast>1e-5?mix(temporal.limits.w,1,clamp(speed,0,1)):1;
             vec3 bounded=mix(history.rgb,clamp(history.rgb,low,high),clipping);
+            historyWeight=weight;
             accumulated=mix(current.rgb,bounded,weight);
 #ifdef AZURE_TEMPORAL_DISPLAY_MASK
             float boundedPolicy=mix(historyPolicy,clamp(historyPolicy,policyLow,policyHigh),clipping);
             accumulatedPolicy=mix(currentPolicy,boundedPolicy,weight);
 #endif
         }
+    }
+    if(centerRejected){
+        // A rejected pixel cannot use a previous color, even if adjacent
+        // opaque geometry has valid motion. Center only the current term.
+        float correction=(1.-historyWeight)*(1.-smoothstep(.25,.8,historyWeight));
+        accumulated+=(centered-current.rgb)*correction;
+#ifdef AZURE_TEMPORAL_DISPLAY_MASK
+        accumulatedPolicy+=(centeredPolicy-currentPolicy)*correction;
+#endif
     }
     // Display reconstruction is bounded by current geometry colours.
     // Preserve the accumulated history to keep sharpening out of feedback.

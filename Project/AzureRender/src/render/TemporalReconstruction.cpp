@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
 namespace azurerender {
 namespace {
 constexpr auto hdrFormat=VK_FORMAT_R16G16B16A16_SFLOAT;
@@ -11,8 +12,9 @@ struct alignas(16) TemporalUniform {
     std::array<float,16> inverseCurrent{},previous{};
     std::array<float,4> limits{.001F,.02F,.9F,.01F};
     std::array<float,4> previousDepthProjection{};
+    std::array<float,4> currentFilter{};
 };
-static_assert(sizeof(TemporalUniform)==176);
+static_assert(sizeof(TemporalUniform)==192);
 bool temporalInverse(const std::array<float,16>& source,std::array<float,16>& result){
     double work[4][8]{};
     for(unsigned row=0;row<4;++row){for(unsigned col=0;col<4;++col)work[row][col]=source[col*4+row];work[row][row+4]=1;}
@@ -31,6 +33,7 @@ bool temporalInverse(const std::array<float,16>& source,std::array<float,16>& re
 TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator& allocator,VkExtent2D extent,VkFormat depthFormat,
     std::vector<TemporalSceneSource> sources,const std::string& shaders,MotionVectorTarget* sharedMotion):rhi_(rhi),allocator_(allocator),extent_(extent),sources_(std::move(sources)){
     const auto pixels=std::uint64_t(extent.width)*extent.height;
+    currentKernel_=temporalCurrentKernel(std::getenv("AZURERENDER_TEMPORAL_CENTERING"));
     displayMaskEnabled_=!sources_.empty()&&(sources_[0].displayMask||sources_[0].displayMaskView);
     const auto pixelBudget=kBytesPerPixel+(hasDisplayMask()?kDisplayMaskBytesPerPixel:0);
     if(!extent.width||!extent.height||pixels>kMaximumBytes/pixelBudget||sources_.empty()||sources_.size()>UINT32_MAX/36
@@ -123,6 +126,7 @@ void TemporalReconstruction::prepare(const TemporalPreparedFrame& frame,std::uin
         throw std::invalid_argument("Temporal frame slot, source or extent mismatch");
     Pending next{slot,source,historyIndex_,1-historyIndex_,frame.previous.has_value()&&frame.previousSubmission==lastSubmission_&&lastSubmission_!=0};
     TemporalUniform uniform;uniform.frame={float(extent_.width),float(extent_.height),0,0};
+    uniform.currentFilter=temporalCurrentFilter(frame,currentKernel_);
     if(!temporalInverse(frame.current.viewProjection,uniform.inverseCurrent))next.valid=false;
     if(frame.previous)uniform.previous=frame.previous->viewProjection;
     const auto& projection=frame.previous?frame.previous->projection:frame.current.projection;

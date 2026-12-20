@@ -1,5 +1,7 @@
 #include "render/TemporalViewState.hpp"
+#include "render/TemporalResolvePolicy.hpp"
 #include "render/MaterialSampling.hpp"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -7,6 +9,45 @@
 using namespace azurerender;
 void checkTemporal(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 int main()try{
+    using Kernel=TemporalCurrentKernel;
+    static_assert(temporalCurrentKernel(nullptr)==Kernel::Disabled);
+    static_assert(temporalCurrentKernel("10")==Kernel::Disabled);
+    static_assert(temporalCurrentKernel("1")==Kernel::Linear);
+    static_assert(temporalCurrentKernel("quadratic")==Kernel::Quadratic);
+    TemporalPreparedFrame reset;
+    checkTemporal(temporalCurrentFilter(reset,Kernel::Linear)==std::array<float,4>{},"Reset has no jitter");
+    checkTemporal(temporalCurrentFilter(reset,Kernel::Quadratic)==std::array<float,4>{},"Reset bypasses both filters");
+    reset.previous=reset.current;
+    for(unsigned phase=0;phase<8;++phase){
+        reset.sampleIndex=phase;
+        const auto uv=temporalCurrentFilter(reset,Kernel::Linear);
+        checkTemporal(temporalCurrentFilter(reset,Kernel::Disabled)==std::array<float,4>{},"Center filter default off");
+        const auto quadratic=temporalCurrentFilter(reset,Kernel::Quadratic);
+        checkTemporal(uv[3]==0.F && quadratic[3]==1.F && uv[0]==quadratic[0] && uv[1]==quadratic[1],
+                      "Filter selection preserves the phase");
+        for(float offset : {quadratic[0],quadratic[1]}){
+            float sum=0.F,mean=0.F,variance=0.F;
+            for(int i=-2;i<=2;++i){
+                const float d=float(i)-offset;
+                const float outer=std::max(0.F,1.5F-std::abs(d));
+                const float w=std::abs(d)<.5F?.75F-d*d:.5F*outer*outer;
+                sum+=w;mean+=w*d;variance+=w*d*d;
+                checkTemporal(w>=0.F && (std::abs(i)<=1 || w==0.F),"Bounded three-tap support");
+            }
+            checkTemporal(std::abs(sum-1.F)<1.e-5F && std::abs(mean)<1.e-5F &&
+                          std::abs(variance-.25F)<1.e-5F,"Constant variance over temporal phases");
+        }
+        checkTemporal(uv[2]==1.F&&uv[0]==temporalJitterPixels(phase)[0]&&
+                      uv[1]==temporalJitterPixels(phase)[1],"Center filter follows sampling phase");
+        float weight=0.F,dx=0.F,dy=0.F;
+        for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x){
+            const float w=std::max(0.F,1.F-std::abs(float(x)-uv[0]))*
+                          std::max(0.F,1.F-std::abs(float(y)-uv[1]));
+            weight+=w;dx+=w*(float(x)-uv[0]);dy+=w*(float(y)-uv[1]);
+        }
+        checkTemporal(std::abs(weight-1.F)<1e-6F&&std::abs(dx)+std::abs(dy)<1e-6F,
+                      "Center filter reproduces constant and linear fields");
+    }
     constexpr auto authored=(1U<<23U)|3U;
     checkTemporal(materialSamplingFeatures(authored,false)==authored,"First-frame shading retains authored feature bits");
     checkTemporal(materialSamplingFeatures(authored,true)==(authored|kTemporalMaterialSamples),"Temporal shading adds only its reserved runtime bit");

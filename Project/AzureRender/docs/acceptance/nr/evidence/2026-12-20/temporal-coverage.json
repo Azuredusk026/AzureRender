@@ -1,0 +1,492 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "build": 9815,
+  "player": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+  "manifest": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+  "sourcesLF": {
+    "src/render/TemporalResolvePolicy.hpp": "69e61f8809eed3f37cb2d9d05d271b8ceab642fffc395c4e2986a75a6ac4cb27",
+    "src/render/TemporalReconstruction.hpp": "b058b956bc82e42d6f17f84f5d2de3cf3f607fe7232cb3f891e177b8bab3a32b",
+    "src/render/TemporalReconstruction.cpp": "c61ae67dd8d3a154021c269faf0925585adbfe793858df7814996da1a849b8f3",
+    "shaders/temporal_resolve.frag": "4edb3504e49d54820bdc3bbffe9a8d92c7f496882e92904bcb77b25f0f72529f",
+    "tests/TemporalViewStateTests.cpp": "68ea66ca80efc8357925971a4743abc2d8912d8a2571970a665ff752fed00119"
+  },
+  "gpu": [
+    {
+      "dispatch": 9836,
+      "case": "tPulseGpu0R01",
+      "seconds": 15.813,
+      "log": "dba0438ee1c1fa3db845d9633bbf3bb6162daa054b10edb108d1e11625f3efa6"
+    },
+    {
+      "dispatch": 9852,
+      "case": "tSceneGpu0R01",
+      "seconds": 65.094,
+      "log": "e2723513cd67b7bc41f64947ef456b1e5f17f698212bffc649451726d63f1eb7"
+    },
+    {
+      "dispatch": 9868,
+      "case": "tPulseGpu1R01",
+      "seconds": 20.984,
+      "log": "dba0438ee1c1fa3db845d9633bbf3bb6162daa054b10edb108d1e11625f3efa6"
+    },
+    {
+      "dispatch": 9883,
+      "case": "tSceneGpu1R01",
+      "seconds": 42.437,
+      "log": "0d4ba65c17b1e81ff78bf5dfdeaa6a8ec01482fe06d541fcaf7326f6d47e8e65"
+    },
+    {
+      "dispatch": 9900,
+      "case": "tPulseGpuquadraticR01",
+      "seconds": 23.079,
+      "log": "dba0438ee1c1fa3db845d9633bbf3bb6162daa054b10edb108d1e11625f3efa6"
+    },
+    {
+      "dispatch": 9912,
+      "case": "tSceneGpuquadraticR01",
+      "seconds": 71.468,
+      "log": "e2ddb120f80f55ae755446d14d0199cd37fd51e3f8a884058aeb53117b293547"
+    }
+  ],
+  "probe": "9819f6b6f3210ed42f2c947e4a6a2daed4724a976c2183703b1509ab54c57498",
+  "yaw": "c83ee80f5686410cefdb75ec1cf17db52012f222d110bc7fcf6e677a34a8a509",
+  "cases": [
+    {
+      "path": "linear_still_match.json",
+      "result": "fda59557b574ca20d4ee289f45cb440b0dc7c847a54860a140790837797d20c1",
+      "control": {
+        "dispatch": 9745,
+        "case": "centerStillSeq01",
+        "seconds": 86.672,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "4e12e037ab0cafcc0ade3ef72c8f2ed51e76233016b6414b08afe0ebd1501f39",
+        "level": "0b7a171f0722c2505afad4fcca92bd1767b64c469eb507ee35d0ac7c201eb94a",
+        "exe": "fedb05c5a198a7552ebfe6dc3d7114c97777754124fd9c8854579821dda375c7",
+        "frames": 17,
+        "sequence": "8c26097d9fa6d2ff593a9785e88aa2acfdcf9583d34f6008b313ece9260888d8",
+        "first": "d141688355b175e93900e8c80bc4c3b893a825cd251ae79f7141d874537e1c8c",
+        "stats": {
+          "wallL": {
+            "mae": 0.470419,
+            "p95": 1.375,
+            "gradient": 26.624894
+          },
+          "wallR": {
+            "mae": 1.23231,
+            "p95": 3.25,
+            "gradient": 20.966364
+          },
+          "canopy": {
+            "mae": 2.670922,
+            "p95": 14.5,
+            "gradient": 35.851825
+          },
+          "glass": {
+            "mae": 6.227453,
+            "p95": 35.0,
+            "gradient": 82.104254
+          },
+          "reflect": {
+            "mae": 0.289828,
+            "p95": 1.25,
+            "gradient": 13.78761
+          },
+          "floorL": {
+            "mae": 0.115657,
+            "p95": 1.0,
+            "gradient": 23.952389
+          },
+          "floorR": {
+            "mae": 0.140327,
+            "p95": 1.0,
+            "gradient": 26.619567
+          }
+        }
+      },
+      "candidate": {
+        "dispatch": 9749,
+        "case": "lightCenterStillSeq01",
+        "seconds": 96.657,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "4e12e037ab0cafcc0ade3ef72c8f2ed51e76233016b6414b08afe0ebd1501f39",
+        "level": "0b7a171f0722c2505afad4fcca92bd1767b64c469eb507ee35d0ac7c201eb94a",
+        "exe": "fedb05c5a198a7552ebfe6dc3d7114c97777754124fd9c8854579821dda375c7",
+        "frames": 17,
+        "sequence": "cdbecf866d5bf135480a7809cc2cd2aeb1206959ed192042a7648cfd71b623b8",
+        "first": "d141688355b175e93900e8c80bc4c3b893a825cd251ae79f7141d874537e1c8c",
+        "stats": {
+          "wallL": {
+            "mae": 0.252156,
+            "p95": 1.0,
+            "gradient": 26.387096
+          },
+          "wallR": {
+            "mae": 0.821031,
+            "p95": 2.25,
+            "gradient": 19.869469
+          },
+          "canopy": {
+            "mae": 2.232895,
+            "p95": 11.625,
+            "gradient": 34.73993
+          },
+          "glass": {
+            "mae": 3.820455,
+            "p95": 19.625,
+            "gradient": 78.011226
+          },
+          "reflect": {
+            "mae": 0.289828,
+            "p95": 1.25,
+            "gradient": 13.78761
+          },
+          "floorL": {
+            "mae": 0.111351,
+            "p95": 1.0,
+            "gradient": 23.937821
+          },
+          "floorR": {
+            "mae": 0.13794,
+            "p95": 1.0,
+            "gradient": 26.617005
+          }
+        }
+      }
+    },
+    {
+      "path": "linear_pan_match.json",
+      "result": "301f66c44e2a5258d9b18e485bb6d74df7ddef0c30a7163d1ba8ec998e8cbd34",
+      "control": {
+        "dispatch": 9768,
+        "case": "tPanSeq01",
+        "seconds": 110.625,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "c02316bbf588396406235b757cfc54e3d21eeff5340d887fbbc32093b3d4624e",
+        "level": "e1f488d41cc743873f303644cc6d8371a73e18225e035233595409777fcf64a1",
+        "exe": "fedb05c5a198a7552ebfe6dc3d7114c97777754124fd9c8854579821dda375c7",
+        "frames": 35,
+        "sequence": "e7ab0eb8ec8275c0238b91c0ac5c1f1db889cf56079ce6101aa19b7b2ac98424",
+        "first": "d141688355b175e93900e8c80bc4c3b893a825cd251ae79f7141d874537e1c8c",
+        "stats": {
+          "wallL": {
+            "mae": 0.837788,
+            "p95": 2.818182,
+            "gradient": 26.855807,
+            "tail": 1.391854
+          },
+          "wallR": {
+            "mae": 1.639937,
+            "p95": 5.30303,
+            "gradient": 20.914134,
+            "tail": 2.745209
+          },
+          "canopy": {
+            "mae": 2.817054,
+            "p95": 14.909091,
+            "gradient": 34.977709,
+            "tail": 12.090518
+          },
+          "glass": {
+            "mae": 6.183646,
+            "p95": 32.393939,
+            "gradient": 78.490238,
+            "tail": 8.094596
+          },
+          "reflect": {
+            "mae": 0.523928,
+            "p95": 2.030303,
+            "gradient": 13.00376,
+            "tail": 3.392289
+          },
+          "floorL": {
+            "mae": 0.417342,
+            "p95": 1.575758,
+            "gradient": 23.406202,
+            "tail": 0.908526
+          },
+          "floorR": {
+            "mae": 0.446454,
+            "p95": 1.606061,
+            "gradient": 25.019121,
+            "tail": 1.140457
+          }
+        }
+      },
+      "candidate": {
+        "dispatch": 9780,
+        "case": "lightCenterPanSeqFast01",
+        "seconds": 119.985,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "c02316bbf588396406235b757cfc54e3d21eeff5340d887fbbc32093b3d4624e",
+        "level": "e1f488d41cc743873f303644cc6d8371a73e18225e035233595409777fcf64a1",
+        "exe": "fedb05c5a198a7552ebfe6dc3d7114c97777754124fd9c8854579821dda375c7",
+        "frames": 35,
+        "sequence": "156b3e1de2ffc15f9974f75599c0cb38144bd0b70f06a875f77b27d3c5e4fbfb",
+        "first": "d141688355b175e93900e8c80bc4c3b893a825cd251ae79f7141d874537e1c8c",
+        "stats": {
+          "wallL": {
+            "mae": 0.585641,
+            "p95": 2.030303,
+            "gradient": 26.624239,
+            "tail": 1.327953
+          },
+          "wallR": {
+            "mae": 1.073859,
+            "p95": 3.090909,
+            "gradient": 19.936193,
+            "tail": 2.794688
+          },
+          "canopy": {
+            "mae": 2.310959,
+            "p95": 11.181818,
+            "gradient": 33.985781,
+            "tail": 12.046186
+          },
+          "glass": {
+            "mae": 3.747278,
+            "p95": 17.69697,
+            "gradient": 75.236822,
+            "tail": 7.72801
+          },
+          "reflect": {
+            "mae": 0.523934,
+            "p95": 2.030303,
+            "gradient": 13.003796,
+            "tail": 3.392273
+          },
+          "floorL": {
+            "mae": 0.411756,
+            "p95": 1.545455,
+            "gradient": 23.377755,
+            "tail": 0.90451
+          },
+          "floorR": {
+            "mae": 0.444956,
+            "p95": 1.606061,
+            "gradient": 25.012964,
+            "tail": 1.13924
+          }
+        }
+      }
+    },
+    {
+      "path": "quadratic_still_match.json",
+      "result": "85547dafa9ea44e02001d757318ec208debddd2ad015702c897ae7b40252ba41",
+      "control": {
+        "dispatch": 9921,
+        "case": "fastStillSeqCached03",
+        "seconds": 65.75,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "87ddde365237c3250e75e4c5c4fedcb03aea62345930f22d21e045843a6fc055",
+        "level": "0b7a171f0722c2505afad4fcca92bd1767b64c469eb507ee35d0ac7c201eb94a",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "frames": 17,
+        "sequence": "7c1303bdffda1475640ff95a4133742ade36acd1861e5f3fae7b3d9ce5359c12",
+        "first": "05e8ce4f1f4fbd394d5ff2ceeb39b0cc325eccf5440bf46b02abd21517eacfde",
+        "stats": {
+          "wallL": {
+            "mae": 0.470419,
+            "p95": 1.375,
+            "gradient": 26.624894
+          },
+          "wallR": {
+            "mae": 1.23231,
+            "p95": 3.25,
+            "gradient": 20.966364
+          },
+          "canopy": {
+            "mae": 2.670922,
+            "p95": 14.5,
+            "gradient": 35.851825
+          },
+          "glass": {
+            "mae": 6.227453,
+            "p95": 35.0,
+            "gradient": 82.104254
+          },
+          "reflect": {
+            "mae": 0.289555,
+            "p95": 1.25,
+            "gradient": 13.746528
+          },
+          "floorL": {
+            "mae": 0.115427,
+            "p95": 1.0,
+            "gradient": 23.797204
+          },
+          "floorR": {
+            "mae": 0.14022,
+            "p95": 1.0,
+            "gradient": 26.607605
+          }
+        }
+      },
+      "candidate": {
+        "dispatch": 9931,
+        "case": "fastQuadraticStillSeqCached01",
+        "seconds": 87.203,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "87ddde365237c3250e75e4c5c4fedcb03aea62345930f22d21e045843a6fc055",
+        "level": "0b7a171f0722c2505afad4fcca92bd1767b64c469eb507ee35d0ac7c201eb94a",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "frames": 17,
+        "sequence": "a54a85662d7fe582d536c703fdfd94fca7959ba3ac598e0315af788bd716e702",
+        "first": "05e8ce4f1f4fbd394d5ff2ceeb39b0cc325eccf5440bf46b02abd21517eacfde",
+        "stats": {
+          "wallL": {
+            "mae": 0.230522,
+            "p95": 1.0,
+            "gradient": 26.267141
+          },
+          "wallR": {
+            "mae": 0.751575,
+            "p95": 2.0,
+            "gradient": 19.370551
+          },
+          "canopy": {
+            "mae": 2.141542,
+            "p95": 10.625,
+            "gradient": 34.195209
+          },
+          "glass": {
+            "mae": 3.438502,
+            "p95": 16.875,
+            "gradient": 75.55131
+          },
+          "reflect": {
+            "mae": 0.289555,
+            "p95": 1.25,
+            "gradient": 13.746528
+          },
+          "floorL": {
+            "mae": 0.110246,
+            "p95": 1.0,
+            "gradient": 23.776424
+          },
+          "floorR": {
+            "mae": 0.13758,
+            "p95": 1.0,
+            "gradient": 26.593572
+          }
+        }
+      }
+    },
+    {
+      "path": "quadratic_pan_match.json",
+      "result": "c9e353099ca64710f3b8541a55dcc183339fbae5617c2cae96e4cf52b8affe98",
+      "control": {
+        "dispatch": 9941,
+        "case": "fastPanSeqCached01",
+        "seconds": 110.906,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "e90bf7a04ecb235f594469befb078095a5f467961bc15f60cb9bd7b1e29338ff",
+        "level": "e1f488d41cc743873f303644cc6d8371a73e18225e035233595409777fcf64a1",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "frames": 35,
+        "sequence": "6b3e572afcce375bfa50a0b4a9f7137219799f88d7bad649da4de1a764ec090d",
+        "first": "05e8ce4f1f4fbd394d5ff2ceeb39b0cc325eccf5440bf46b02abd21517eacfde",
+        "stats": {
+          "wallL": {
+            "mae": 0.837788,
+            "p95": 2.818182,
+            "gradient": 26.855807,
+            "tail": 1.391854
+          },
+          "wallR": {
+            "mae": 1.639937,
+            "p95": 5.30303,
+            "gradient": 20.914134,
+            "tail": 2.745209
+          },
+          "canopy": {
+            "mae": 2.817054,
+            "p95": 14.909091,
+            "gradient": 34.977709,
+            "tail": 12.090518
+          },
+          "glass": {
+            "mae": 6.183646,
+            "p95": 32.393939,
+            "gradient": 78.490239,
+            "tail": 8.094596
+          },
+          "reflect": {
+            "mae": 0.522703,
+            "p95": 2.0,
+            "gradient": 12.967425,
+            "tail": 3.387012
+          },
+          "floorL": {
+            "mae": 0.413835,
+            "p95": 1.515152,
+            "gradient": 23.207677,
+            "tail": 0.904434
+          },
+          "floorR": {
+            "mae": 0.445766,
+            "p95": 1.606061,
+            "gradient": 25.008867,
+            "tail": 1.137676
+          }
+        }
+      },
+      "candidate": {
+        "dispatch": 9960,
+        "case": "fastQuadraticPanSeqCached01",
+        "seconds": 62.093,
+        "log": "1ca65203c6990bd5c5bd6a3c791d255244a2c9bbbf83012b1707d6162e815e1f",
+        "inputs": "e90bf7a04ecb235f594469befb078095a5f467961bc15f60cb9bd7b1e29338ff",
+        "level": "e1f488d41cc743873f303644cc6d8371a73e18225e035233595409777fcf64a1",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "frames": 35,
+        "sequence": "a51aa735cecf8fd46c97ecc98764e996e177c87dcb91eb44def3cfed5720a487",
+        "first": "05e8ce4f1f4fbd394d5ff2ceeb39b0cc325eccf5440bf46b02abd21517eacfde",
+        "stats": {
+          "wallL": {
+            "mae": 0.567529,
+            "p95": 1.969697,
+            "gradient": 26.507249,
+            "tail": 1.346006
+          },
+          "wallR": {
+            "mae": 1.006635,
+            "p95": 2.666667,
+            "gradient": 19.501718,
+            "tail": 2.837866
+          },
+          "canopy": {
+            "mae": 2.229318,
+            "p95": 10.424242,
+            "gradient": 33.525156,
+            "tail": 12.082492
+          },
+          "glass": {
+            "mae": 3.413867,
+            "p95": 15.333333,
+            "gradient": 73.314019,
+            "tail": 8.057734
+          },
+          "reflect": {
+            "mae": 0.522704,
+            "p95": 2.0,
+            "gradient": 12.967428,
+            "tail": 3.387
+          },
+          "floorL": {
+            "mae": 0.406875,
+            "p95": 1.454545,
+            "gradient": 23.159575,
+            "tail": 0.906193
+          },
+          "floorR": {
+            "mae": 0.443912,
+            "p95": 1.545455,
+            "gradient": 24.989994,
+            "tail": 1.137782
+          }
+        }
+      }
+    }
+  ]
+}
