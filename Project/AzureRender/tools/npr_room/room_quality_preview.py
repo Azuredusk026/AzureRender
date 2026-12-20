@@ -184,9 +184,10 @@ def deployment(handoff, digest, marker, *, installed=None):
     return exe, resources, runtime
 
 
-def prepare(run, installation, handoff, digest, initial_tier):
+def prepare(run, installation, handoff, digest, initial_tier, *, desktop_layout=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
+    require(type(desktop_layout) is bool, "Invalid desktop layout option")
     root, files, lock = approved(installation)
     marker = files[(Path("session") / MARKER).as_posix()]
     exe, _, _ = deployment(handoff, digest, marker)
@@ -195,11 +196,13 @@ def prepare(run, installation, handoff, digest, initial_tier):
     check_allocation(run, 1088 * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
-    _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier)
+    _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier,
+                             desktop_layout=desktop_layout)
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
-                                     player=sha(exe), materialized=receipt))
+                                     player=sha(exe), materialized=receipt,
+                                     desktopLayout=desktop_layout))
     return sha(folder / RECEIPT)
 
 
@@ -263,6 +266,14 @@ def player_arguments(run, digest, settings, *, max_msaa=4):
     checked(folder / "inputs.json", inventory["inputs"])
     files = strict_json(guarded_read(folder / "inputs.json", 4 * MIB))
     check_private_inputs(project, inventory, files)
+    if "desktopLayout" in receipt:
+        from .room_graphics_panel import verify_layout
+        panel = (strict_json(guarded_read(project / ENTRY, MIB)), guarded_read(project / UI, MIB).decode("utf8"),
+                 guarded_read(project / SCRIPT, MIB).decode("utf8"))
+        verify_layout(receipt["desktopLayout"], *panel)
+        if receipt["desktopLayout"]:
+            from .room_graphics_defaults import verify_defaults
+            verify_defaults(*panel)
     config, source = preview_configuration(project, profile, receipt, max_msaa=max_msaa)
     save_json(settings, config)
     args = [exe, "--project", project / ENTRY, "--resource-root", resources, "--save-root", profile,
@@ -283,6 +294,7 @@ def main():
     stage = tasks.add_parser("prepare")
     stage.add_argument("--installation", required=True, type=Path)
     stage.add_argument("--handoff", required=True, type=Path)
+    stage.add_argument("--desktop-panel", action="store_true", help="Enable the desktop graphics drop-down layout")
     stage.add_argument("--initial-tier", type=int, choices=(0, 1, 2), default=1)
     install = tasks.add_parser("install")
     install.add_argument("--cache-digest")
@@ -301,7 +313,8 @@ def main():
                                          resume=args.resume_incomplete)))
         return 0
     if args.task == "prepare":
-        print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier))
+        print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier,
+                      desktop_layout=args.desktop_panel))
         return 0
     with TemporaryDirectory(dir=run, prefix="launch-") as temp:
         cmd, resources, config, source = player_arguments(

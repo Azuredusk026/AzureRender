@@ -100,7 +100,9 @@ def approved(installation):
     return root, info["files"], load(lock)
 
 
-def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None):
+def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, desktop_layout=False):
+    require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
+            "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
@@ -139,6 +141,11 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         require(not inputs["room-ui-hide"] and not any(292 in keys for keys in inputs.values()), "Hide key collision")
         inputs["room-ui-hide"] = [292]
         edits[SCRIPT] = label_restart(edits[SCRIPT])
+    if desktop_layout:
+        from .room_graphics_panel import desktop_panel
+        from .room_graphics_defaults import graphics_defaults
+        panel = desktop_panel(edits[ENTRY], edits[UI], edits[SCRIPT])
+        edits[ENTRY], edits[UI], edits[SCRIPT] = graphics_defaults(*panel)
     require(links.keys().isdisjoint(edits), "Mutable file selected for sharing")
     if interactive_tier is not None:
         # An editable, long-lived preview must have no write path back to the approved media.
