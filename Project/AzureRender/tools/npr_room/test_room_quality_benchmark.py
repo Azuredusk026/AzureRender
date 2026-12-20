@@ -39,6 +39,27 @@ def data(samples):
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_pair_resolves_before_computing_the_median(self):
+        args = data(4)
+        for frame, first, second in zip(args[3], (35, .1, .8, .1), (20, .8, .1, .1), strict=True):
+            frame["passes"][-2]["milliseconds"] = first
+            frame["passes"][-1]["milliseconds"] = second
+        self.assertNotIn("resolvePairMs", measure(*args, 1)["milliseconds"])
+        result = measure(*args, 1, pass_groups=True)["milliseconds"]
+        self.assertAlmostEqual(result["resolvePairMs"]["median"], .9)
+        self.assertAlmostEqual(result["resolvePairMs"]["maximum"], .9)
+        self.assertAlmostEqual(result["opaqueMainAndResolvesMs"]["p95"], 7.9)
+        single = measure(*data(1), 1, pass_groups=True)["milliseconds"]
+        self.assertEqual(single["resolvePairMs"]["p95"], 0.)
+        self.assertEqual(single["opaqueMainAndResolvesMs"], single["opaqueAndMainMs"])
+
+    def test_inconsistent_timing_groups(self):
+        for fn, sizes in ((compare, (1, 2, 4)), (compare_lighting, (2, 2))):
+            batch = [dict(measure(*data(s), 1, pass_groups=bool(i)), timingHash=str(i))
+                     for i, s in enumerate(sizes)]
+            with self.assertRaisesRegex(ValueError, "Inconsistent timing groups"):
+                fn(batch)
+
     def test_warmup_quantile_and_sum(self):
         for samples in (1, 2, 4):
             report = measure(*data(samples), 1)

@@ -152,6 +152,10 @@ $digest = "f7d21f5888a6dfe37df91eb6ce04d8c81a0f1cf2d26d46e43124262c85efafe2"
 上限为 4 或省略此项时，沿用所选档位的采样策略。
 `check` 和 `play` 使用同一启动层，图形页显示项目档位。采样上限不写入图形存档。
 
+同一安装目录提供 `聪音房间画质预览 · 1×上限.lnk` 和 `聪音房间画质预览 · 2×上限.lnk`。
+[快捷方式回读](../../../build/runs/20261220-005043-room-tier-core-ef0d0c/quality-sampling-links.json)记录两份目标、参数与文件摘要。
+安装检查验证了启动参数。下文固定阴影测试中单样点关闭了空间边缘滤波，两种输入的 GPU 耗时分开判定。
+
 调度 9648 在复制期间拒绝一条路径，部分副本未生成启动清单。
 复核时逐项路径解析通过，未能单独复现原失败。
 安装器先准备目录，再并行复制与复核。
@@ -258,6 +262,18 @@ $names = "baseline-t1","two-t1b","one-t1","two-t2","baseline-t2","one-t2","one-t
 $cases = $names | ForEach-Object { Join-Path $folder $_ }
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_quality_benchmark @cases
 ```
+
+加上 `--pass-groups` 可逐帧相加两次样点合并的 GPU 时间，再与本帧不透明绘制、主场景绘制时间相加。
+下表取每轮 270 帧的中位数和第 95 百分位，再按相同样点数取三轮中位数，单位为毫秒。
+
+| 几何样点 | 不透明与主场景 | 两次合并 | 四项合计 | 四项合计第 95 百分位 |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 4.670 | 0.000 | 4.670 | 5.234 |
+| 2× | 12.364 | 0.142 | 12.520 | 13.071 |
+| 4× | 23.134 | 0.234 | 23.446 | 24.486 |
+
+各列直接使用本帧的原始计时计算，合计值与各列中位数之和可以不同。
+单样点没有多样点合并。四项合计只覆盖指定绘制和合并阶段，完整 GPU 帧耗时见上表。
 
 原始计时与各文件摘要由[复算工具](../../../tools/npr_room/room_quality_benchmark.py)交叉检查。
 量化统计、回退拒绝、读回开销和比较分组的合成样本见[单元测试](../../../tools/npr_room/test_room_quality_benchmark.py)。

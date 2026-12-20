@@ -54,7 +54,7 @@ def require_count(rows, count):
         require(type(row["frame"]) in (int, str) and str(row["frame"]) == str(expected), "Frame order mismatch")
 
 
-def measure(timing, runtime, gpu_rows, passes, discard):
+def measure(timing, runtime, gpu_rows, passes, discard, *, pass_groups=False):
     """Return per-trial milliseconds. Pass medians are never added together."""
     count = timing["samples"]
     require(type(count) is int and type(discard) is int and 0 <= discard < count, "Invalid warm-up")
@@ -109,6 +109,11 @@ def measure(timing, runtime, gpu_rows, passes, discard):
         require(abs(values["frameMs"][frame] - sum(values[k][frame] for k in ("shadowMs", "sceneMs", "postProcessMs")))
                 <= .001, "GPU frame time does not match the component timestamps")
     values["opaqueAndMainMs"] = [a + b for a, b in zip(values["character-opaque-depth"], values["character-main"])]
+    if pass_groups:
+        values["resolvePairMs"] = [
+            a + b for a, b in zip(values["character-opaque-resolve"], values["main-multisample-resolve"], strict=True)]
+        values["opaqueMainAndResolvesMs"] = [
+            a + b for a, b in zip(values["opaqueAndMainMs"], values["resolvePairMs"], strict=True)]
     values["fixedStepMs"] = [0.] + cpu["physicsSamplesMs"]
     for rows in values.values():
         distribution(rows)
@@ -123,7 +128,7 @@ def measure(timing, runtime, gpu_rows, passes, discard):
                 milliseconds=measured)
 
 
-def read_trial(folder, discard=90, *, lighting=False, strict_host=False):
+def read_trial(folder, discard=90, *, lighting=False, strict_host=False, pass_groups=False):
     """Read immutable evidence. Accept uncapped, non-capture runs only."""
     require(not strict_host or lighting, "Strict host sampling requires a shared-lighting trial")
     folder = Path(folder)
@@ -155,7 +160,7 @@ def read_trial(folder, discard=90, *, lighting=False, strict_host=False):
             "Requested and recorded frame counts differ")
     passes = [strict_json(line) for line in (folder / "timing.passes.jsonl").read_bytes().splitlines()]
     with (folder / "timing.csv").open(encoding="utf8", newline="") as stream:
-        trial = measure(timing, runtime, list(csv.DictReader(stream)), passes, discard)
+        trial = measure(timing, runtime, list(csv.DictReader(stream)), passes, discard, pass_groups=pass_groups)
     if lighting:
         trial.update(lighting_record(runtime["renderQuality"], raw, trial["samples"]))
         require(launch.get("policy") == ("pixel" if trial["shared"] else "baseline")
@@ -254,6 +259,8 @@ def compare_lighting(trials):
     """Pair default and shared lighting at each fixed sample count, preserving individual timings."""
     require(len(trials) >= 2 and len({t["timingHash"] for t in trials}) == len(trials),
             "Missing or repeated lighting trials")
+    require(all(t["milliseconds"].keys() == trials[0]["milliseconds"].keys() for t in trials),
+            "Inconsistent timing groups")
     policies = [t.get("processSampling", {}).get("hostPolicy") for t in trials]
     require(all(item == policies[0] for item in policies), "Cannot mix host sampling policies")
     for key in ("frameCount", "discard", "gpu", "driver", "resolution", "shadow", "renderPath", "identities",
@@ -289,6 +296,8 @@ def compare(trials):
     """Compare equally represented, identity-matched 1x, 2x, 4x groups."""
     require(len(trials) >= 3 and len({trial["timingHash"] for trial in trials}) == len(trials),
             "Missing or repeated trials")
+    require(all(t["milliseconds"].keys() == trials[0]["milliseconds"].keys() for t in trials),
+            "Inconsistent timing groups")
     for key in ("frameCount", "discard", "gpu", "driver", "resolution", "shadow", "renderPath", "identities", "slot"):
         require(all(t[key] == trials[0][key] for t in trials), "Unequal trial field: " + key)
     groups = {samples: [t for t in trials if t["samples"] == samples] for samples in (1, 2, 4)}
@@ -311,8 +320,11 @@ if __name__ == "__main__":
     parser.add_argument("--discard", type=int, default=90)
     parser.add_argument("--lighting", action="store_true", help="Pair MSAA lighting policies at 2x or 4x")
     parser.add_argument("--strict-host", action="store_true", help="Require native GPU test, CTest and build monitoring with --lighting")
+    parser.add_argument("--pass-groups", action="store_true",
+                        help="Sum paired resolve and scene pass durations within each frame before computing quantiles")
     parser.add_argument("trials", type=Path, nargs="+")
     options = parser.parse_args()
     run = compare_lighting if options.lighting else compare
-    print(json.dumps(run([read_trial(p, options.discard, lighting=options.lighting, strict_host=options.strict_host) for p in options.trials]),
-                     indent=2, allow_nan=False))
+    trials = [read_trial(p, options.discard, lighting=options.lighting, strict_host=options.strict_host,
+                         pass_groups=options.pass_groups) for p in options.trials]
+    print(json.dumps(run(trials), indent=2, allow_nan=False))
