@@ -38,6 +38,18 @@ Dear ImGui 使用 docking 分支 1.92.8，源码位于 `third_party/imgui`。它
 
 发布包使用 `assets_public/` 中的项目公开资源。私有角色资产与派生捕获由本机授权范围管理。
 
+## 渲染与动画依赖
+
+| 组件 | 本地使用位置 | 完整安装目录中的声明 |
+| --- | --- | --- |
+| Vulkan Memory Allocator | [实现单元](src/rhi/VulkanMemoryAllocatorImpl.cpp)编译分配器，设备层管理缓冲和图像的生命周期 | `licenses/vulkan-memory-allocator-LICENSE.txt` |
+| AMD FidelityFX Super Resolution 1 | [空间放大](shaders/fsr1_easu.frag)与[锐化](shaders/fsr1_rcas.frag)分别调用着色实现 | `licenses/FSR1-LICENSE.txt`，对应[原始声明](shaders/third_party/fsr1/license.txt) |
+| ozz-animation | [动画混合](src/animation/AnimationBlend.cpp)与[双骨骼约束](src/animation/OzzLegIK.hpp)使用库提供的作业 | `licenses/ozz-animation-LICENSE.txt` |
+
+源码审阅包保留随源码提供的声明。
+外部依赖按 [vcpkg 清单](vcpkg.json)安装，上游文本见各端口的 `share/<port>/copyright`。
+完整安装中的 `runtime-build.json` 逐项记录随构建分发的声明与来源清单摘要。
+
 ## ImGuizmo
 
 旋转捕获以零角作为起点，保持吸附步长精度。

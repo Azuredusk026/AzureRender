@@ -251,6 +251,55 @@ class GamePackageRules(unittest.TestCase):
         self.assertIn("NanoSVG-LICENSE.txt", build_game.REQUIRED_LICENSES)
         self.assertIn("NotoSansCJK-LICENSE.txt", build_game.REQUIRED_LICENSES)
 
+    def declare_notices(self, notices):
+        path = self.install / "share/AzureRender/runtime-build.json"
+        metadata = json.loads(path.read_bytes())
+        metadata["noticeDigests"] = notices
+        path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    def test_notices_follow_the_release_build(self):
+        name = "FSR1-LICENSE.txt"
+        notice = self.install / "share/AzureRender/licenses" / name
+        notice.write_bytes(b"Original notice")
+        self.declare_notices({name: build_game.digest(notice)})
+        notice.unlink()
+        with self.assertRaisesRegex(ValueError, name):
+            self.build()
+        self.assertFalse(self.output.exists())
+        notice.write_bytes(b"Changed notice")
+        with self.assertRaisesRegex(ValueError, name):
+            self.build()
+        notice.write_bytes(b"Original notice")
+        self.build()
+        build_game.verify_package(self.output)
+
+    def test_reindexing_the_game_cannot_hide_a_changed_notice(self):
+        name = "vulkan-memory-allocator-LICENSE.txt"
+        relative = "share/AzureRender/licenses/" + name
+        original = self.install / relative
+        original.write_bytes(b"Original notice")
+        self.declare_notices({name: build_game.digest(original)})
+        self.build()
+        replacement = self.output / relative
+        replacement.write_bytes(b"Changed notice")
+        index = self.output / "game_manifest.json"
+        manifest = json.loads(index.read_bytes())
+        entry = next(row for row in manifest["files"] if row["path"] == relative)
+        entry.update(size=replacement.stat().st_size, sha256=build_game.digest(replacement))
+        index.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, name):
+            build_game.verify_package(self.output)
+
+    def test_notice_inventory_rejects_ambiguous_and_nonlocal_names(self):
+        digest = "0" * 64
+        for notices in (None, [], {}, {"../source.txt": digest}, {"a\\b.txt": digest},
+                        {"a.txt": digest, "A.txt": digest}, {"a.txt": "invalid"}):
+            with self.subTest(notices=notices):
+                self.declare_notices(notices)
+                with self.assertRaisesRegex(ValueError, "notice inventory"):
+                    self.build()
+                self.assertFalse(self.output.exists())
+
     def test_output_cannot_overlap_inputs(self):
         with self.assertRaises(ValueError):
             build_game.build_game(self.project, self.install, self.project.parent / "out", validator=self.validate)

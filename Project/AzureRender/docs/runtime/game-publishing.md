@@ -35,6 +35,18 @@ cmake --install "<Release 构建目录>" --config Release --prefix "D:/AzureEngi
 
 `share/AzureRender/runtime-build.json` 记录引擎版本、实际构建配置、平台和架构。构建工具检查该记录，并要求 Release x64。完整发布门禁见 [开发与发布](../development-and-release.md)。
 
+## 分发声明
+
+安装阶段将渲染、字体、动画和其他依赖的声明放入 `share/AzureRender/licenses`。
+[安装规则](../../cmake/AzureNotices.cmake)从同一来源取得文件内容和 SHA-256。
+`runtime-build.json` 中的 `noticeDigests` 用相对路径索引这些文件。
+完整列表由当前构建的依赖和脚本后端决定。
+
+[打包工具](../../tools/build_game.py)先核对安装目录，再校验生成的游戏包。
+声明缺失或内容不同会阻止打包。请使用相同配置重新安装，保留原始声明。
+已有安装缺少该字段时，仍按原有必备许可清单复核。
+游戏资源的来源授权和项目代码的发布许可另行确认。
+
 ## 构建游戏
 
 编辑器处于编辑态时，打开 Build Game 面板。

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 分发声明
+
+- [声明安装规则](cmake/AzureNotices.cmake)从依赖清单读取直接依赖，补齐 Vulkan Memory Allocator 和 FSR 1 声明。
+- [游戏打包](docs/runtime/game-publishing.md#分发声明)按构建摘要复核安装树和发布目录，保留既有包的基础检查。
+
 ## 2026-12-20 Vulkan 设备契约
 
 - [后端选项](docs/architecture/render-pipeline.md#逻辑设备与后端)统一承接实际启用的设备功能和缓存状态。

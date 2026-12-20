@@ -6,12 +6,14 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
 import time
 import uuid
 
+# Compatibility minimum for installations preceding the per-build inventory.
 REQUIRED_LICENSES = [name + "-LICENSE.txt" for name in [
     "glfw3", "tinygltf", "stb", "openexr", "imath", "libdeflate", "openjph", "nlohmann-json",
     "joltphysics", "lua", "sol2", "rmlui", "miniaudio", "freetype", "libpng", "zlib", "bzip2", "brotli", "LatoLatin", "NanoSVG", "NotoSansCJK"]]
@@ -99,6 +101,28 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def verify_notices(share, metadata):
+    if not isinstance(metadata, dict):
+        raise ValueError("Invalid runtime build metadata")
+    inventory = metadata.get("noticeDigests", {})
+    if "noticeDigests" in metadata:
+        if not isinstance(inventory, dict) or not inventory:
+            raise ValueError("Invalid distribution notice inventory")
+        seen = set()
+        for name, expected in inventory.items():
+            if (not re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9][a-zA-Z0-9._+-]*\.(?:txt|json)", name)
+                    or name.casefold() in seen or not isinstance(expected, str)
+                    or not re.fullmatch(r"[0-9a-f]{64}", expected)):
+                raise ValueError("Invalid distribution notice inventory")
+            seen.add(name.casefold())
+    for name in sorted(set(REQUIRED_LICENSES).union(inventory)):
+        path = inside(share, "licenses/" + name)
+        if not path.is_file():
+            raise ValueError(f"Required distribution license is missing: {name}")
+        if name in inventory and digest(path) != inventory[name]:
+            raise ValueError(f"Distribution notice differs from the installed build: {name}")
+
+
 def verify_package(directory):
     directory = pathlib.Path(directory).resolve()
     manifest = read_json(directory / "game_manifest.json")
@@ -122,10 +146,11 @@ def verify_package(directory):
         if manifest["launcher"] != "AzureGameLauncher.exe":
             raise ValueError("Unsupported command entry launcher")
         required_files.append(manifest["launcher"])
-    required_files += ["share/AzureRender/licenses/" + name for name in REQUIRED_LICENSES]
     for required in required_files:
         if required not in paths:
             raise ValueError(f"Game package is missing {required}")
+    share = directory / "share/AzureRender"
+    verify_notices(share, read_json(share / "runtime-build.json"))
     for file in directory.rglob("*"):
         if file.is_file() and file.relative_to(directory).as_posix() not in paths | {"game_manifest.json"}:
             relative = file.relative_to(directory)
@@ -177,9 +202,7 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
     for file in [player, share / "assets_public/fonts/LatoLatin-Regular.ttf", share / "shaders/game-ui.vert.spv", share / "shaders/game-ui.frag.spv"]:
         if not file.is_file():
             raise ValueError(f"Required engine resource is missing: {file}")
-    for license_name in REQUIRED_LICENSES:
-        if not (share / "licenses" / license_name).is_file():
-            raise ValueError(f"Required distribution license is missing: {license_name}")
+    verify_notices(share, metadata)
     mounts = config.get("mounts")
     if not isinstance(mounts, list) or not mounts:
         raise ValueError("Project mounts must be a nonempty list")
