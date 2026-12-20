@@ -563,6 +563,63 @@ class MaintenanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):maintenance.restore(self.build,path.name)
         self.assertFalse(path.exists())
 
+    def test_removal_allows_unrelated_writes_and_excludes_target_leases(self):
+        target = self.create('sealed-target', recovery=False)
+        self.close(target)
+        alias = self.build/'runs'/'intermediate'
+        budget = dict(plannedBytes=1024)
+        maintenance.create_run(self.build, alias, budget, inputs=[target.name])
+        self.close(alias)
+        other = self.build/'runs'/'other'
+        original = maintenance.remove_artifact
+
+        def remove(*args, **kwargs):
+            with maintenance.database(self.build) as db:
+                claimed = maintenance.rows(db)[target.name]
+            self.assertEqual(claimed['status'], 'releasing')
+            self.assertGreater(claimed['reservedBytes'], 0)
+            maintenance.create_run(self.build, other, budget)
+            for path in [target, alias]:
+                with self.assertRaisesRegex(ValueError, 'held for removal'):
+                    maintenance.resume(self.build, path.name)
+                with self.assertRaisesRegex(ValueError, 'held for removal'):
+                    maintenance.create_run(self.build, self.build/'runs'/'reader', budget, inputs=[path.name])
+            with self.assertRaisesRegex(ValueError, 'held for removal'):
+                maintenance.seal(self.build, target)
+            self.assertTrue(maintenance.input_protected(self.build, target))
+            return original(*args, **kwargs)
+
+        with patch.object(maintenance, 'remove_artifact', side_effect=remove):
+            report = self.apply(accepted={target.name})
+        self.assertEqual(report['status'], 'completed')
+        self.assertFalse(target.exists())
+        self.assertTrue(other.is_dir())
+        with maintenance.database(self.build) as db:
+            released = maintenance.rows(db)[target.name]
+        self.assertEqual(released['releaseBatch'], report['batchId'])
+        self.assertEqual(released['status'], 'released')
+        self.assertEqual(released['reservedBytes'], 0)
+
+    def test_partial_removal_keeps_evidence_and_blocks_reuse(self):
+        target = self.create(recovery=False)
+        self.close(target)
+        def fail(*args, **kwargs):
+            (target/'nested/payload.bin').unlink()
+            raise PermissionError('fixture interrupted')
+        with patch.object(maintenance, 'remove_artifact', side_effect=fail):
+            report = self.apply()
+        self.assertEqual(report['status'], 'blocked')
+        with maintenance.database(self.build) as db:
+            record = maintenance.rows(db)[target.name]
+        self.assertEqual(record['status'], 'blocked-release')
+        self.assertEqual(record['releaseBatch'], report['batchId'])
+        self.assertEqual(record['blocked'], 'fixture interrupted')
+        self.assertGreater(record['reservedBytes'], 0)
+        self.assertEqual(maintenance.digest(record['evidence']), record['evidenceSha256'])
+        self.assertFalse(self.apply()['candidates'])
+        with self.assertRaisesRegex(ValueError, 'held for removal'):
+            maintenance.resume(self.build, target.name)
+
     def test_resume_during_archive_is_not_overwritten_or_deleted(self):
         path=self.create();self.close(path);original=maintenance.verify_archive;fired=[]
         def verify(archive,*args,**kwargs):

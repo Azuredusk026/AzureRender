@@ -136,6 +136,12 @@ def reserve_write(build, run, used, planned):
     return dict(allowed=True, reasons=[], reservedBytes=projected, projectedBytes=projected, limitBytes=None)
 
 
+def check_release_claims(records, names):
+    for name in activity.input_chain(records, names):
+        if records.get(name, {}).get('status') in ('releasing', 'blocked-release'):
+            raise ValueError('Task is held for removal: ' + name)
+
+
 def create_run(build, path, budget, inputs=(), *, retention_days=1, retain_recovery=False):
     path = run_path(build, Path(path).name)
     if path.exists():
@@ -149,9 +155,11 @@ def create_run(build, path, budget, inputs=(), *, retention_days=1, retain_recov
         raise ValueError('Invalid task reservation')
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
+        records = rows(db)
+        check_release_claims(records, [path.name, *dependencies])
         if '-room-tier-' in path.name and activity.coordination(build):
             slots = sum('-room-tier-' in key and row['status'] != 'released'
-                        for key, row in rows(db).items())
+                        for key, row in records.items())
             if slots >= 12:
                 raise ValueError('Room tier run limit reached; reuse the publication run')
         if any(not run_path(build, name).is_dir() for name in dependencies):
@@ -225,7 +233,9 @@ def seal(build, path):
     if not path.is_dir():
         raise ValueError('Task directory is absent')
     with database(build) as db:
-        record = rows(db).get(path.name)
+        records = rows(db)
+        check_release_claims(records, [path.name])
+        record = records.get(path.name)
     if not record:
         return False  # Historical task ownership remains with the existing policy.
     if record.get('processPid'):
@@ -257,7 +267,9 @@ def resume(build, name):
     path = run_path(build, name)
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
-        record = rows(db).get(name)
+        records = rows(db)
+        check_release_claims(records, [name])
+        record = records.get(name)
         if not record or record['status'] == 'released' or not path.is_dir():
             raise ValueError('Task is absent; use restore')
         if record['status'] in {'restoring','blocked-restore'}:
@@ -446,7 +458,8 @@ def task_protected(build, path, records):
     if runs not in path.parents:
         return False
     name = path.relative_to(runs).parts[0]
-    return (records.get(name, {}).get('status') == 'active' or name in protected_names(records)
+    return (records.get(name, {}).get('status') in ('active', 'releasing', 'blocked-release')
+            or name in protected_names(records)
             or name in activity.protected(build, records))
 
 
@@ -795,7 +808,8 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
             if activity.coordination(build) and activity.occupied(active_processes(build.parent), name):
                 report.setdefault('occupiedRuns', []).append(name)
                 continue
-            # Serialize lease acquisition and resume against removal.
+            # Claim only this sealed generation. Filesystem deletion can take
+            # minutes and must not hold the shared task index write lock.
             with database(build, True) as db:
                 db.execute('BEGIN IMMEDIATE')
                 latest = rows(db)
@@ -808,15 +822,23 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
                 if time.monotonic() >= deadline:
                     break
                 check_git()
-                free_before = shutil.disk_usage(build).free
-                remove_artifact(build, path, tracked, apply=True)
-                item = dict(path=str(path), archive=record.get('archive'),
-                            archiveSha256=record.get('archiveSha256'), evidence=record['evidence'],
-                            logicalBytes=value['bytes'], volumeFreedBytes=None)
-                try:
-                    item['volumeFreedBytes'] = shutil.disk_usage(build).free-free_before
-                except OSError as error:
-                    item['volumeMeasurementError'] = str(error)
+                claim = dict(record, status='releasing', generation=record.get('generation', 0)+1,
+                             releaseBatch=report['batchId'], blocked='Release pending verification')
+                save(db, name, claim)
+            free_before = shutil.disk_usage(build).free
+            remove_artifact(build, path, tracked, apply=True)
+            item = dict(path=str(path), archive=record.get('archive'),
+                        archiveSha256=record.get('archiveSha256'), evidence=record['evidence'],
+                        logicalBytes=value['bytes'], volumeFreedBytes=None)
+            try:
+                item['volumeFreedBytes'] = shutil.disk_usage(build).free-free_before
+            except OSError as error:
+                item['volumeMeasurementError'] = str(error)
+            with database(build, True) as db:
+                db.execute('BEGIN IMMEDIATE')
+                if rows(db)[name] != claim or path.exists():
+                    raise ValueError('Task changed during removal')
+                record = claim.copy()
                 record.update(status='released', reservedBytes=0, released=time.time(), blocked=None)
                 save(db, name, record)
                 save_batch_receipt(db, report, item)
@@ -828,6 +850,9 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
                 if latest['status']=='closed' and lifecycle(latest)==lifecycle(record):
                     latest['blocked'] = str(error)
                     save(db, name, latest)
+                elif latest['status']=='releasing' and latest.get('releaseBatch')==report['batchId']:
+                    latest.update(status='blocked-release', blocked=str(error))
+                    save(db, name, latest)
                 save_batch_receipt(db, report, item)
         items.append(item)
 
@@ -837,6 +862,7 @@ def restore(build, name):
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
         records = rows(db);record = records.get(name)
+        check_release_claims(records, [name])
         if not record or record['status'] != 'released' or path.exists():
             raise ValueError('Restore requires an absent, released managed task')
         if not record.get('archive'):
