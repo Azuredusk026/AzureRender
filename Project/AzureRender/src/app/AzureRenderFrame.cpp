@@ -592,7 +592,7 @@ void AzureRenderApp::recordCommandBuffer(
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
     const auto scenePassCount = graph.passes().size();
-    const bool showcaseDisplay=runOptions_.qaShowcasePresentation;
+    const bool showcaseDisplay=qa_.showcase;
     const bool encodeSrgb=gpu_.output().format!=VK_FORMAT_B8G8R8A8_SRGB && gpu_.output().format!=VK_FORMAT_R8G8B8A8_SRGB;
     const auto drawGrade=[&] {
         vkCmdBindPipeline(
@@ -618,9 +618,9 @@ void AzureRenderApp::recordCommandBuffer(
             static_cast<float>(effectiveRenderSettings_.diagnosticView),
             effectiveRenderSettings_.grade.exposureEv,
             (effectiveRenderSettings_.grade.toneMappingEnabled ? 1U : 0U) |
-                (qaEffectName_ == "bloom" && qaEffectStateName_ == "isolation" ? 2U : 0U),
+                (qa_.effect.name == "bloom" && qa_.state == "isolation" ? 2U : 0U),
             effectiveRenderSettings_.bloom.enabled
-                && !(qaEffectName_ == "bloom" && !qaEffectEnabled_)
+                && !(qa_.effect.name == "bloom" && !qa_.effectEnabled())
                 ? effectiveRenderSettings_.bloom.strength : 0.0F,
             azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.sourceJitterPixels[0],
                                           effectiveRenderSettings_.grade.sourceJitterPixels[1]),

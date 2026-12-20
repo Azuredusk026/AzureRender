@@ -13,7 +13,6 @@
 #include "platform/FramePacingTimer.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
-#include "QaIsolation.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/GameplayKeys.hpp"
@@ -80,6 +79,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options) {
 
 void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesystem::path& saveRoot) {
     runOptions_ = options;
+    qa_ = azurerender::resolveQaProfile(options);
     std::optional<azurerender::Project> project;
     if (!options.projectFile.empty()) project = options.projectStartup ? options.projectStartup->project()
         : azurerender::Project::load(std::filesystem::u8path(options.projectFile));
@@ -159,7 +159,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         kernel_.levels->setAutomaticRefresh(engineSettings_->get("developer.levelAutoRefresh").get<bool>());
     mainLightShadow_ = azurerender::mainLightShadowLayout(*engineSettings_);
     spatialUpscaling_ = engineSettings_->get("render.spatialUpscaling").get<bool>();
-    if (runOptions_.qaShowcasePresentation) {
+    if (qa_.showcase) {
         const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
         if (runOptions_.editorMode || kernel_.levels
             || settings.sceneType != azurerender::SceneType::Character || settings.antiAliasing > 2) {
@@ -683,12 +683,7 @@ void AzureRenderApp::buildRenderContext(
             context.scene.nodes.push_back(std::move(root));
         }
     }
-    // Scene preparation precedes configureQaHarness. Keep fog out of surface
-    // measurements without modifying the authored scene or an effect override.
-    if (includeScene && !runOptions_.qaIsolation.empty() && runOptions_.qaEffectState != "isolation") {
-        const auto* view = azurerender::findQaIsolation(runOptions_.qaIsolation);
-        if (view && view->excludeViewFog) context.scene.viewFog = {};
-    }
+    if (includeScene && qa_.view.excludeViewFog) context.scene.viewFog = {};
     context.shaderDirectory = resourceLocator_.shaderDirectory().u8string();
     context.referenceCameraPrograms=referenceCameraPrograms_;
     context.referenceSceneDepthPrograms=referenceSceneDepthPrograms_;
@@ -784,7 +779,7 @@ void AzureRenderApp::buildSceneFrameData(
     frame.fadingTarget.clear();
     frame.targetOpacity=1;
     const bool sceneViewActive = applicationFrontend_->editingCamera();
-    if(game&&(!qaHarnessEnabled_||qaCameraName_=="scene")&&!sceneViewActive){
+    if (game && qa_.camera.framing == azurerender::QaFraming::Scene && !sceneViewActive) {
         const auto selected=gameDescription?game->renderCamera(*gameDescription):game->renderCamera(*gameScene);
         gameView=selected.view;
         if (!runOptions_.qaCameraPose && !selected.fadingTarget.empty()) {
@@ -841,18 +836,7 @@ void AzureRenderApp::buildSceneFrameData(
     effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
         engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
     azurerender::ecs::applyActivePostProcessVolume(kernel_.runtime.world(), effectiveRenderSettings_);
-    effectiveRenderSettings_.characterPresentation.showcaseBackdrop = runOptions_.qaShowcasePresentation;
-    const auto* compositeView = !runOptions_.qaIsolation.empty()
-        ? azurerender::findQaIsolation(qaIsolationName_) : nullptr;
-    const bool preGrade = compositeView && compositeView->preGradeComposite;
-    if ((qaIsolationMode_ > 0 || preGrade) && !runOptions_.qaShowcasePresentation) {
-        // Preserve composite bloom and fog when measuring the input to grading.
-        // Authored grades remain in the scene document and setting layers.
-        effectiveRenderSettings_.grade=azurerender::GradeSettings{};
-        effectiveRenderSettings_.grade.exposureEv=runOptions_.qaExposureEv.value_or(0.F);
-        effectiveRenderSettings_.grade.toneMappingEnabled=false;
-        if (!preGrade) effectiveRenderSettings_.bloom.enabled = false;
-    }
+    qa_.applyFrame(effectiveRenderSettings_);
     applicationFrontend_->applyViewportCamera();
     azurerender::CameraViewDescriptor fallback;
     fallback.position=cameraPosition_;fallback.target=cameraTarget_;
@@ -868,7 +852,7 @@ void AzureRenderApp::buildSceneFrameData(
     if(sceneRenderer_&&(frame.camera.view.projectionOffsetX!=0||frame.camera.view.projectionOffsetY!=0||frame.camera.view.referenceCalibration))
         azurerender::validateSceneRendererCamera(sceneRenderer_->capabilities(),frame.camera.view);
     effectiveRenderSettings_.cameraView=frame.camera.view;
-    if (runOptions_.qaShowcasePresentation
+    if (qa_.showcase
         && frame.camera.source == azurerender::RenderCameraSource::Fallback) {
         // The fixed showcase lens scales the two projection coefficients after construction.
         effectiveRenderSettings_.cameraView.reset();
@@ -885,10 +869,10 @@ void AzureRenderApp::buildSceneFrameData(
     frame.cameraTarget[1] = cameraTarget_[1];
     frame.cameraTarget[2] = cameraTarget_[2];
     frame.rotationAngle = rotationAngle_;
-    frame.qaIsolationMode = qaIsolationMode_;
-    frame.qaEffectMode = qaEffectMode_;
-    frame.qaEffectEnabled = qaEffectEnabled_;
-    frame.qaHarnessEnabled = qaHarnessEnabled_;
+    frame.qaIsolationMode = qa_.view.shaderMode;
+    frame.qaEffectMode = qa_.effect.mode;
+    frame.qaEffectEnabled = qa_.effectEnabled();
+    frame.qaHarnessEnabled = qa_.enabled;
     frame.qaLightScan = runOptions_.qaLightScan;
     frame.capturedFrames = captureReplay_.captured();
     frame.captureFps = runOptions_.captureFps;
@@ -928,206 +912,56 @@ void AzureRenderApp::activatePortfolioOrbit() {
         "input", "View preset: 6 (portfolio orbit, Endfield Industrial)");
 }
 
+void AzureRenderApp::frameQaSubject() {
+    const auto* state = sceneRenderer_ ? sceneRenderer_->sceneState() : nullptr;
+    if (!runOptions_.sceneDocument || !state || !state->asset) return;
+    const auto scene = resolveRenderDescription(*runOptions_.sceneDocument);
+    if (scene.resources.empty()) return;
+
+    const auto& asset = *state->asset;
+    const std::array<float, 3> center{
+        (asset.boundsMin[0] + asset.boundsMax[0]) * 0.5F,
+        (asset.boundsMin[1] + asset.boundsMax[1]) * 0.5F,
+        (asset.boundsMin[2] + asset.boundsMax[2]) * 0.5F};
+    const auto transforms = azurerender::scene::resolveNodeWorldTransforms(scene);
+    for (std::size_t index = 0; index < scene.nodes.size(); ++index) {
+        const auto& node = scene.nodes[index];
+        if (!node.visible || node.resourceId != scene.resources.front().id) continue;
+        const auto& matrix = transforms[index];
+        for (unsigned axis = 0; axis < 3; ++axis)
+            cameraTarget_[axis] = static_cast<float>(matrix[axis] * center[0]
+                + matrix[4 + axis] * center[1] + matrix[8 + axis] * center[2] + matrix[12 + axis]);
+        cameraPosition_ = {cameraTarget_[0], cameraTarget_[1] + 1.06F, cameraTarget_[2] + 3.55F};
+        break;
+    }
+}
+
 void AzureRenderApp::configureQaHarness() {
-    qaHarnessEnabled_ = !runOptions_.qaCamera.empty()
-        || runOptions_.qaLightScan
-        || runOptions_.qaAnimation
-        || !runOptions_.qaLight.empty()
-        || !runOptions_.qaEffect.empty()
-        || !runOptions_.qaEffectState.empty()
-        || !runOptions_.qaIsolation.empty();
-    // FYP render-path selection: map the CLI name to the settings enum.
-    // Runs before the QA early-return so --render-path works standalone.
-    if (!runOptions_.renderPathName.empty()) {
-        if (runOptions_.renderPathName == "subpasses") {
-            renderSettings_.renderPath =
-                azurerender::RenderSettings::RenderPath::Subpasses;
-        } else if (runOptions_.renderPathName == "dynamic") {
-            renderSettings_.renderPath =
-                azurerender::RenderSettings::RenderPath::DynamicRendering;
-        } else {
-            renderSettings_.renderPath =
-                azurerender::RenderSettings::RenderPath::Traditional;
-        }
-        azurerender::RuntimeDiagnostics::instance().print(
-            "render",
-            "Render path: " + runOptions_.renderPathName);
-    }
-    if (!qaHarnessEnabled_) {
-        return;
-    }
+    using azurerender::QaFraming;
+    qa_.applyLook(renderSettings_, runOptions_.renderSettings);
+    if (qa_.renderPath)
+        azurerender::RuntimeDiagnostics::instance().print("render", "Render path: " + runOptions_.renderPathName);
+    if (!qa_.enabled) return;
 
-    constexpr float kPi = 3.14159265358979323846F;
-    qaCameraName_ = runOptions_.qaCamera.empty()
-        ? "full-body-front"
-        : runOptions_.qaCamera;
-    if (qaCameraName_ == "scene") {
-        // The runtime camera and authored world transform remain authoritative.
-    } else if (qaCameraName_ == "full-body-front") {
-        if (!runOptions_.portfolioMode) {
-            rotationAngle_ = 0.0F;
-        }
-        cameraPosition_ = {0.0F, 1.18F, 3.55F};
-        cameraTarget_ = {0.0F, 0.12F, 0.0F};
-        if (runOptions_.sceneDocument && sceneRenderer_ && sceneRenderer_->sceneState()
-            && sceneRenderer_->sceneState()->asset) {
-            const auto& asset = *sceneRenderer_->sceneState()->asset;
-            const auto scene = resolveRenderDescription(*runOptions_.sceneDocument);
-            const auto transforms = azurerender::scene::resolveNodeWorldTransforms(scene);
-            for (std::size_t index = 0; index < scene.nodes.size(); ++index) {
-                if (scene.resources.empty() || scene.nodes[index].resourceId != scene.resources.front().id
-                    || !scene.nodes[index].visible) continue;
-                const auto& matrix = transforms[index];
-                const std::array<float, 3> center{
-                    (asset.boundsMin[0] + asset.boundsMax[0]) * 0.5F,
-                    (asset.boundsMin[1] + asset.boundsMax[1]) * 0.5F,
-                    (asset.boundsMin[2] + asset.boundsMax[2]) * 0.5F};
-                for (unsigned axis = 0; axis < 3; ++axis)
-                    cameraTarget_[axis] = static_cast<float>(matrix[axis] * center[0]
-                        + matrix[4 + axis] * center[1] + matrix[8 + axis] * center[2] + matrix[12 + axis]);
-                cameraPosition_ = {cameraTarget_[0], cameraTarget_[1] + 1.06F, cameraTarget_[2] + 3.55F};
-                break;
-            }
-        }
-        // An isolation pass implicitly selects this QA camera. Preserve the
-        // portfolio turntable in that combined mode so diagnostic segments
-        // follow the same orbit as Beauty instead of silently becoming still.
-        autoRotate_ = runOptions_.portfolioMode;
-    } else if (qaCameraName_ == "face-front") {
-        rotationAngle_ = kPi * 0.25F;
-        cameraPosition_ = {0.915F, 1.507F, 1.046F};
-        cameraTarget_ = {0.0F, 0.82F, 0.0F};
-        autoRotate_ = false;
-    } else if (qaCameraName_ == "face-three-quarter" || qaCameraName_ == "face-three-quarter-left") {
-        rotationAngle_ = kPi * 0.40F;
-        cameraPosition_ = {0.915F, 1.507F, 1.046F};
-        cameraTarget_ = {0.0F, 0.82F, 0.0F};
-        autoRotate_ = false;
-    } else if (qaCameraName_ == "face-three-quarter-right"
-               || qaCameraName_ == "face-side-left" || qaCameraName_ == "face-side-right") {
-        rotationAngle_ = kPi * (qaCameraName_ == "face-three-quarter-right" ? 0.10F
-            : qaCameraName_ == "face-side-left" ? 0.75F : -0.25F);
-        cameraPosition_ = {0.915F, 1.507F, 1.046F};
-        cameraTarget_ = {0.0F, 0.82F, 0.0F};
-        autoRotate_ = false;
-    } else if (qaCameraName_ == "back-detail") {
-        rotationAngle_ = kPi * 1.25F;
-        cameraPosition_ = {1.45F, 1.58F, 1.72F};
-        cameraTarget_ = {0.0F, 0.38F, 0.0F};
-        autoRotate_ = false;
-    } else if (qaCameraName_ == "lighting-sweep") {
-        rotationAngle_ = 0.0F;
-        cameraPosition_ = {0.0F, 1.18F, 3.55F};
-        cameraTarget_ = {0.0F, 0.12F, 0.0F};
-        rotationSpeed_ = 0.60F;
-        autoRotate_ = true;
-    } else {
-        throw std::invalid_argument(
-            "Unknown --qa-camera: " + qaCameraName_);
+    const auto& camera = qa_.camera;
+    if (camera.framing != QaFraming::Scene) {
+        cameraPosition_ = camera.position;
+        cameraTarget_ = camera.target;
+        // A diagnostic capture may share the portfolio turntable.
+        const bool orbit = camera.framing == QaFraming::Subject && runOptions_.portfolioMode;
+        if (!orbit) rotationAngle_ = camera.angle;
+        autoRotate_ = orbit || camera.framing == QaFraming::Sweep;
+        if (camera.framing == QaFraming::Sweep) rotationSpeed_ = 0.60F;
+        if (camera.framing == QaFraming::Subject) frameQaSubject();
     }
-
-    qaLightName_ = runOptions_.qaLight.empty()
-        ? "stylized-key"
-        : runOptions_.qaLight;
-    if (qaLightName_ == "scene") {
-        // Component diagnostics evaluate the scene's existing lighting settings.
-    } else if (qaLightName_ == "neutral-material") {
-        azurerender::applyShowcasePresetLook(renderSettings_, 2);
-    } else if (qaLightName_ == "stylized-key") {
-        azurerender::applyShowcasePresetLook(renderSettings_, 1);
-    } else if (qaLightName_ == "specular-rim") {
-        azurerender::applyShowcasePresetLook(renderSettings_, 3);
-    } else if (qaLightName_ == "rear-emissive") {
-        azurerender::applyShowcasePresetLook(renderSettings_, 4);
-    } else {
-        throw std::invalid_argument(
-            "Unknown --qa-light: " + qaLightName_);
-    }
-    // Explicit CLI feature disables remain authoritative when a QA camera or
-    // light selects a complete look preset.
-    if (!runOptions_.renderSettings.stylizedLightingEnabled) {
-        renderSettings_.stylizedLightingEnabled = false;
-    }
-    if (qaLightName_ != "scene")
-        renderSettings_.antiAliasing=runOptions_.renderSettings.antiAliasing;
-    if (!runOptions_.renderSettings.innerOutlineEnabled) {
-        renderSettings_.innerOutlineEnabled = false;
-    }
-
-    qaEffectName_ = runOptions_.qaEffect.empty()
-        ? "none"
-        : runOptions_.qaEffect;
-    constexpr std::array<const char*, 11> kEffectNames = {
-        "none", "toon", "shadow", "hair-kk", "rim", "specular",
-        "emissive", "outline", "face-sdf", "overlay", "bloom",
-    };
-    const auto effect = std::find(
-        kEffectNames.begin(), kEffectNames.end(), qaEffectName_);
-    if (effect == kEffectNames.end()) {
-        throw std::invalid_argument(
-            "Unknown --qa-effect: " + qaEffectName_);
-    }
-    qaEffectMode_ = static_cast<std::uint32_t>(
-        std::distance(kEffectNames.begin(), effect));
-
-    qaEffectStateName_ = runOptions_.qaEffectState.empty()
-        ? "enabled"
-        : runOptions_.qaEffectState;
-    if (qaEffectStateName_ != "enabled"
-        && qaEffectStateName_ != "disabled"
-        && qaEffectStateName_ != "isolation") {
-        throw std::invalid_argument(
-            "Unknown --qa-effect-state: " + qaEffectStateName_);
-    }
-    qaEffectEnabled_ = qaEffectStateName_ != "disabled";
-
-    qaIsolationName_ = runOptions_.qaIsolation.empty()
-        ? "beauty"
-        : runOptions_.qaIsolation;
-
-    const auto* isolation = azurerender::findQaIsolation(qaIsolationName_);
-    if (!isolation) {
-        throw std::invalid_argument(
-            "Unknown --qa-isolation: " + qaIsolationName_);
-    }
-    renderSettings_.diagnosticView = isolation->postProcessView;
-    qaIsolationMode_ = isolation->shaderMode;
-
-    if (qaEffectStateName_ == "isolation") {
-        constexpr std::array<std::uint32_t, 11> kEffectIsolationModes = {
-            0, 2, 3, 4, 5, 6, 7, 0, 13, 14, 15,
-        };
-        qaIsolationMode_ = kEffectIsolationModes[qaEffectMode_];
-        qaIsolationName_ = qaEffectName_;
-        if (qaEffectName_ == "outline") {
-            renderSettings_.diagnosticView = 2;
-            qaIsolationName_ = "outline";
-        } else {
-            renderSettings_.diagnosticView = 0;
-        }
-    }
-    if (qaIsolationMode_ > 0) {
-        // Component isolation excludes both outline paths.
-        if (!runOptions_.qaShowcasePresentation) {
-            renderSettings_.characterPresentation.backgroundEnabled = false;
-        }
-        renderSettings_.innerOutlineEnabled = false;
-        renderSettings_.silhouetteOutlineEnabled = false;
-    }
-    if (qaEffectName_ == "outline") {
-        renderSettings_.innerOutlineEnabled = qaEffectEnabled_;
-        renderSettings_.silhouetteOutlineEnabled = qaEffectEnabled_;
-    }
-    if (sceneRenderer_ != nullptr && qaCameraName_ != "lighting-sweep" && !runOptions_.qaAnimation) {
+    if (sceneRenderer_ && camera.framing != QaFraming::Sweep && !runOptions_.qaAnimation)
         sceneRenderer_->setPlaybackPlaying(false);
-    }
-    azurerender::RuntimeDiagnostics::instance().print(
-        "qa",
-        std::string("CQ-0 QA: camera=") + qaCameraName_
-            + ", light=" + qaLightName_
-            + ", effect=" + qaEffectName_
-            + ", state=" + qaEffectStateName_
-            + ", isolation=" + qaIsolationName_);
+
+    std::ostringstream summary;
+    summary << "CQ-0 QA: camera=" << camera.name << ", light=" << qa_.light.name
+            << ", effect=" << qa_.effect.name << ", state=" << qa_.state
+            << ", isolation=" << qa_.isolationName();
+    azurerender::RuntimeDiagnostics::instance().print("qa", summary.str());
 }
 
 void AzureRenderApp::updateTechnicalSequenceState(const std::uint64_t frameIndex) {

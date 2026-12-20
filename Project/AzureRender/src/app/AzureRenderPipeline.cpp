@@ -235,7 +235,7 @@ void AzureRenderApp::createGraphicsPipeline() {
     const auto innerOutlineVertexCode =
         readBinaryFile(shaderDirectory + "/fullscreen_triangle.vert.spv");
     const auto innerOutlineFragmentCode =
-        readBinaryFile(shaderDirectory + (runOptions_.qaShowcasePresentation
+        readBinaryFile(shaderDirectory + (qa_.showcase
             ? "/inner_outline_showcase.frag.spv" : "/inner_outline.frag.spv"));
     const auto hudVertexCode =
         readBinaryFile(shaderDirectory + "/hud.vert.spv");
@@ -368,7 +368,7 @@ void AzureRenderApp::createGraphicsPipeline() {
         pipelineInfo.pColorBlendState = &colorBlending;
         pipelineInfo.pDynamicState = &dynamicState;
         pipelineInfo.layout = postProcessPipelineLayout_;
-        pipelineInfo.renderPass = runOptions_.qaShowcasePresentation
+        pipelineInfo.renderPass = qa_.showcase
             ? postProcessRenderPass_ : spatialAntiAliasing_.at(0)->inputPass();
         pipelineInfo.subpass = 0;
         pipelineInfo.flags=gpu_.inspection()?gpu_.inspection()->creationFlags():0;
@@ -512,7 +512,7 @@ void AzureRenderApp::createPostProcessFramebuffers() {
 }
 
 void AzureRenderApp::createSpatialAntiAliasingResources(){
-    if(runOptions_.qaShowcasePresentation || !spatialAntiAliasing_.empty())return;
+    if(qa_.showcase || !spatialAntiAliasing_.empty())return;
     const auto shaders=resourceLocator_.shaderDirectory().u8string();
     for(std::size_t index=0;index<gpu_.output().images.size();++index)
         spatialAntiAliasing_.push_back(std::make_unique<azurerender::SpatialAntiAliasing>(

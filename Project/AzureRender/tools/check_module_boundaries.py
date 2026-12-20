@@ -177,7 +177,7 @@ def owner(path):
             return 'AzureHostView'
         if path.stem == 'HostValidationSession':
             return 'AzureHostValidation'
-        if path.stem in {'AzureRenderOptions', 'QaIsolation', 'CommandLine', 'TechnicalSequence'}:
+        if path.stem in {'AzureRenderOptions', 'QaIsolation', 'QaProfile', 'CommandLine', 'TechnicalSequence'}:
             return 'AzureHostOptions'
         if path.stem.startswith('Editor'):
             return 'AzureRenderHost'

@@ -15,6 +15,7 @@
 #include "app/GpuTimingCsv.hpp"
 #include "app/HudGeometry.hpp"
 #include "app/TechnicalSequence.hpp"
+#include "app/QaProfile.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/LevelSession.hpp"
@@ -330,15 +331,7 @@ private:
     std::uint64_t preparedRendererLastSubmission_=0;
     bool hudEnabled_ = false;
     bool editorUiEnabled_ = false;
-    bool qaHarnessEnabled_ = false;
-    std::string qaCameraName_ = "none";
-    std::string qaLightName_ = "current";
-    std::string qaEffectName_ = "none";
-    std::string qaEffectStateName_ = "enabled";
-    std::string qaIsolationName_ = "beauty";
-    std::uint32_t qaIsolationMode_ = 0;
-    std::uint32_t qaEffectMode_ = 0;
-    bool qaEffectEnabled_ = true;
+    azurerender::QaProfile qa_;
     azurerender::TechnicalFrame technicalFrame_;
 
     void createFrontend(const azurerender::HostFrontendConfig& config);
@@ -350,6 +343,7 @@ private:
     bool effectiveVsync();
     void activatePortfolioOrbit();
     void configureQaHarness();
+    void frameQaSubject();
     void updateTechnicalSequenceState(std::uint64_t frameIndex);
     void writeCaptureManifest(std::uint64_t renderedFrames) const;
     void createTimestampQueryPools();

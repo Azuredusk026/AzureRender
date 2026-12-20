@@ -1,5 +1,5 @@
 #include "CommandLine.hpp"
-#include "QaIsolation.hpp"
+#include "QaProfile.hpp"
 #include "TechnicalSequence.hpp"
 
 #include <charconv>
@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <cstdint>
 #include <filesystem>
-#include <initializer_list>
 #include <limits>
 #include <string>
 #include <system_error>
@@ -140,15 +139,6 @@ const std::string& requireValue(
             option + " requires a value");
     }
     return arguments[++index];
-}
-
-bool isOneOf(
-    const std::string& value,
-    const std::initializer_list<const char*> accepted) {
-    for (const char* candidate : accepted) {
-        if (value == candidate) return true;
-    }
-    return false;
 }
 
 std::uint64_t parseUnsigned(
@@ -285,51 +275,7 @@ void validate(const ParsedCommandLine& parsed) {
             "--technical-sequence",
             "--technical-sequence capture frames must be divisible by 5");
     }
-    if (!options.qaEffectState.empty() && options.qaEffect.empty()) {
-        fail(
-            CommandLineErrorCode::InvalidCombination,
-            "--qa-effect-state",
-            "--qa-effect-state requires --qa-effect");
-    }
-    if (!options.qaCamera.empty()
-        && !isOneOf(options.qaCamera, {
-            "scene", "full-body-front", "face-front", "face-three-quarter",
-            "face-three-quarter-left", "face-three-quarter-right",
-            "face-side-left", "face-side-right", "back-detail", "lighting-sweep"})) {
-        fail(CommandLineErrorCode::InvalidValue, "--qa-camera",
-             "Unknown --qa-camera: " + options.qaCamera);
-    }
-    if (!options.renderPathName.empty()
-        && !isOneOf(options.renderPathName, {
-            "traditional", "subpasses", "dynamic"})) {
-        fail(CommandLineErrorCode::InvalidValue, "--render-path",
-             "Unknown --render-path: " + options.renderPathName);
-    }
-    if (!options.qaLight.empty()
-        && !isOneOf(options.qaLight, {
-            "scene", "neutral-material", "stylized-key", "specular-rim",
-            "rear-emissive"})) {
-        fail(CommandLineErrorCode::InvalidValue, "--qa-light",
-             "Unknown --qa-light: " + options.qaLight);
-    }
-    if (!options.qaEffect.empty()
-        && !isOneOf(options.qaEffect, {
-            "toon", "shadow", "hair-kk", "rim", "specular", "emissive",
-            "outline", "face-sdf", "overlay", "bloom"})) {
-        fail(CommandLineErrorCode::InvalidValue, "--qa-effect",
-             "Unknown --qa-effect: " + options.qaEffect);
-    }
-    if (!options.qaEffectState.empty()
-        && !isOneOf(options.qaEffectState, {
-            "enabled", "disabled", "isolation"})) {
-        fail(CommandLineErrorCode::InvalidValue, "--qa-effect-state",
-             "Unknown --qa-effect-state: " + options.qaEffectState);
-    }
-    const auto* isolation = findQaIsolation(options.qaIsolation);
-    if (!options.qaIsolation.empty() && !isolation) {
-        fail(CommandLineErrorCode::InvalidValue, "--qa-isolation",
-             "Unknown --qa-isolation: " + options.qaIsolation);
-    }
+    const auto qa = resolveQaProfile(options);
     if (options.qaShowcasePresentation
         && (options.qaIsolation.empty() || !hasCaptureFrames || options.qaExposureEv
             || options.editorMode || !options.projectFile.empty() || !parsed.editorScenePath.empty()
@@ -341,15 +287,11 @@ void validate(const ParsedCommandLine& parsed) {
     if(options.qaExposureEv){
         if(*options.qaExposureEv < -8.F || *options.qaExposureEv > 8.F)
             fail(CommandLineErrorCode::InvalidValue,"--qa-exposure","Diagnostic exposure requires -8 through 8 EV");
-        if(!isolation || !isolation->supportsExposure
+        if(options.qaIsolation.empty() || !qa.view.supportsExposure
             || options.qaEffectState=="isolation")
             fail(CommandLineErrorCode::InvalidCombination,"--qa-exposure","Diagnostic exposure requires an explicit radiometric --qa-isolation");
     }
-    const bool qaRequested = !options.qaCamera.empty()
-        || !options.qaLight.empty()
-        || !options.qaEffect.empty()
-        || !options.qaEffectState.empty()
-        || !options.qaIsolation.empty()
+    const bool qaRequested = hasQaOverrides(options)
         || options.renderSettings.morphWeights[0] != 0.0F
         || options.renderSettings.morphWeights[1] != 0.0F;
     if (qaRequested && options.technicalSequence) {

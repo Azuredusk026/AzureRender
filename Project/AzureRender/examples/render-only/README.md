@@ -29,6 +29,7 @@ python -B tools/package_source_review.py --verify ../AzureRender.zip
 | 想回答的问题 | 从这里开始 |
 | --- | --- |
 | 哪个模块决定项目行为 | [项目入口](../../src/gameplay/ProjectModule.hpp)和[空项目实现](../../examples/render-only/RenderOnlyModule.cpp) |
+| 怎样观察单个材质分量 | [视图诊断](../../docs/architecture/frame-walkthrough.md#视图诊断)与[参数验证](../../tests/CommandLineTests.cpp) |
 | 这一帧需要哪些通道 | [帧录制](../../src/app/AzureRenderFrame.cpp)和[场景图声明](../../src/scenes/CharacterGraph.cpp) |
 | 未使用的通道何时被裁剪 | [图编译](../../src/render/RenderGraph.cpp)和[依赖调度](../../src/render/graph/RenderGraphSchedule.cpp) |
 | 多个对象怎样共用一份灯光索引 | [分簇光照](../../src/render/ClusteredLightGrid.hpp)和[范围检查](../../tests/ClusteredLightReceiverTests.cpp) |

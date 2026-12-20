@@ -4,7 +4,9 @@ target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
-add_library(AzureHostOptions STATIC "${CMAKE_CURRENT_LIST_DIR}/../CommandLine.cpp")
+add_library(AzureHostOptions STATIC
+    "${CMAKE_CURRENT_LIST_DIR}/../CommandLine.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../QaProfile.cpp")
 target_link_libraries(AzureHostOptions PUBLIC AzureRuntime)
 
 target_sources(AzurePlatform PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../platform/HeadlessFrontend.cpp")

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 视图诊断
+
+- [相机、灯光与效果](docs/architecture/frame-walkthrough.md#视图诊断)共用一套预设解析，场景装载、帧设置和报告使用相同的隔离视图。
+- [独立源码包](examples/render-only/README.md)加入命令行回归，覆盖渲染路径、拍摄参数和效果映射。
+
 ## 2026-12-20 首次配置与模块核验
 
 - [构建入口](docs/architecture/build-targets.md#构建入口)在支持查询接口的 CMake 中首次配置即生成模块依赖图。

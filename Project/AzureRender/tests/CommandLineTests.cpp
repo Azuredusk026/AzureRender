@@ -1,11 +1,13 @@
 #include "scenes/BlackholeSettings.hpp"
 #include "app/CommandLine.hpp"
 #include "app/QaIsolation.hpp"
+#include "app/QaProfile.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <initializer_list>
 #include <stdexcept>
 #include <string>
@@ -115,6 +117,95 @@ void checkSceneExtensions() {
             && blackholeSettings(copy).quality == BlackholeQuality::Balanced, "Rejected typed write changed state");
 }
 
+void checkQaProfile() {
+    using namespace azurerender;
+    const auto profile = [](const std::vector<std::string>& args) {
+        // The returned view must outlive the arguments and parsed options.
+        return resolveQaProfile(parseCommandLine(args).options);
+    };
+    const auto off = profile({});
+    require(!off.enabled && !off.renderPath && off.camera.name == "none" && off.light.name == "current"
+            && off.effect.name == "none" && off.isolationName() == "beauty" && off.effectEnabled(),
+            "Idle captures must keep the neutral report");
+    const auto dynamic = profile({"--render-path", "dynamic"});
+    require(!dynamic.enabled && dynamic.renderPath == RenderSettings::RenderPath::DynamicRendering,
+            "A render path must not activate diagnostic camera or lighting");
+    require(profile({"--render-path", "traditional"}).renderPath == RenderSettings::RenderPath::Traditional
+            && profile({"--render-path", "subpasses"}).renderPath == RenderSettings::RenderPath::Subpasses,
+            "Explicit render paths must keep their execution model");
+    const auto animate = profile({"--qa-animation"});
+    require(animate.enabled && animate.camera.framing == QaFraming::Subject
+            && animate.camera.name == "full-body-front" && animate.light.name == "stylized-key",
+            "Animation diagnostics require the default subject view");
+    const auto scene = profile({"--qa-camera", "scene", "--qa-light", "scene"});
+    require(scene.enabled && scene.camera.framing == QaFraming::Scene && scene.light.look == 0,
+            "Scene diagnostics must preserve the authored view");
+    require(profile({"--qa-camera", "lighting-sweep"}).camera.framing == QaFraming::Sweep,
+            "The lighting sweep requires a rotating camera");
+
+    constexpr float pi = 3.14159265358979323846F;
+    const struct { const char* name; float turn; } angles[] = {
+        {"face-front", .25F}, {"face-three-quarter", .40F}, {"face-three-quarter-left", .40F},
+        {"face-three-quarter-right", .10F}, {"face-side-left", .75F}, {"face-side-right", -.25F},
+        {"back-detail", 1.25F},
+    };
+    for (const auto& [name, turn] : angles) {
+        const auto camera = profile({"--qa-camera", name}).camera;
+        require(camera.name == name && camera.framing == QaFraming::Fixed && camera.angle == pi * turn,
+                "Fixed camera name or angle changed");
+        const bool back = camera.name == "back-detail";
+        require(camera.position[2] == (back ? 1.72F : 1.046F) && camera.target[1] == (back ? .38F : .82F),
+                "Fixed camera pose changed");
+    }
+    unsigned look = 0;
+    for (const char* name : {"stylized-key", "neutral-material", "specular-rim", "rear-emissive"}) {
+        require(profile({"--qa-light", name}).light.look == ++look, "Wrong light preset");
+    }
+    const struct { const char* name; unsigned mode; unsigned view; } effects[] = {
+        {"toon", 2, 0}, {"shadow", 3, 0}, {"hair-kk", 4, 0}, {"rim", 5, 0}, {"specular", 6, 0},
+        {"emissive", 7, 0}, {"outline", 0, 2}, {"face-sdf", 13, 0}, {"overlay", 14, 0}, {"bloom", 15, 0},
+    };
+    unsigned effectMode = 0;
+    for (const auto& [name, mode, view] : effects) {
+        const auto isolated = profile({"--qa-effect", name, "--qa-effect-state", "isolation",
+                                       "--qa-isolation", "ao"});
+        require(isolated.effect.mode == ++effectMode && isolated.effectEnabled() && isolated.isolationName() == name
+                && isolated.view.shaderMode == mode && isolated.view.postProcessView == view
+                && !isolated.view.excludeViewFog, "Effect isolation must override the requested view");
+    }
+    const auto disabled = profile({"--qa-effect", "bloom", "--qa-effect-state", "disabled", "--qa-isolation", "ao"});
+    require(!disabled.effectEnabled() && disabled.view.excludeViewFog && disabled.isolationName() == "ao",
+            "Disabling bloom must preserve the explicit surface measurement");
+    const auto composite = profile({"--qa-isolation", "pre-grade", "--qa-exposure", "-1"});
+    RenderSettings settings;
+    settings.bloom.enabled = true;
+    settings.grade.exposureEv = 3;
+    composite.applyFrame(settings);
+    require(composite.view.preGradeComposite && settings.bloom.enabled && settings.grade.exposureEv == -1
+            && !settings.grade.toneMappingEnabled, "Pre-grade output must preserve the composite");
+    disabled.applyFrame(settings);
+    require(!settings.bloom.enabled && settings.grade.exposureEv == 0, "Surface measurements must bypass bloom");
+    settings = {};
+    settings.grade.exposureEv = 2;
+    scene.applyFrame(settings);
+    require(settings.grade.exposureEv == 2, "Scene color grading must survive beauty capture");
+    const auto shadow = profile({"--qa-light", "scene", "--qa-effect", "shadow", "--qa-effect-state", "isolation"});
+    shadow.applyLook(settings, RenderSettings{});
+    require(!settings.innerOutlineEnabled && !settings.silhouetteOutlineEnabled
+            && !settings.characterPresentation.backgroundEnabled, "Shadow isolation must exclude presentation");
+    const auto outline = profile({"--qa-light", "scene", "--qa-effect", "outline", "--qa-effect-state", "isolation"});
+    outline.applyLook(settings, RenderSettings{});
+    require(settings.diagnosticView == 2 && settings.innerOutlineEnabled && settings.silhouetteOutlineEnabled,
+            "Outline isolation must select the post-process view");
+    dynamic.applyLook(settings, RenderSettings{});
+    require(settings.renderPath == RenderSettings::RenderPath::DynamicRendering && settings.diagnosticView == 2,
+            "An independent render path cannot rewrite visualization settings");
+    expectError(CommandLineErrorCode::InvalidValue, "--qa-effect", {"--qa-effect", "none"});
+    expectError(CommandLineErrorCode::InvalidValue, "--qa-light", {"--qa-light", "current"});
+    expectError(CommandLineErrorCode::InvalidValue, "--qa-camera", {"--qa-camera", "none"});
+    expectError(CommandLineErrorCode::InvalidValue, "--render-path", {"--render-path", "none"});
+}
+
 void checkTimingAndExposure() {
     for (const auto& view : azurerender::kQaIsolationViews) {
         require(azurerender::findQaIsolation(view.name) == &view, "Duplicate QA view name");
@@ -191,8 +282,9 @@ void checkProjectOptions() {
         "Four-sample quality uses the production command line");
     require(azurerender::parseCommandLine({"--anti-aliasing","temporal"}).options.renderSettings.antiAliasing==3,
         "Native temporal sampling is available through the production command line");
-    const auto directProject=azurerender::parseCommandLine({"--project",u8"D:/用户项目/Monica.azureproject"});
-    require(directProject.options.editorMode && directProject.options.projectFile==u8"D:/用户项目/Monica.azureproject",
+    const auto projectPath = std::filesystem::absolute(std::filesystem::u8path(u8"用户项目/示例工程.azureproject")).u8string();
+    const auto directProject = azurerender::parseCommandLine({"--project", projectPath});
+    require(directProject.options.editorMode && directProject.options.projectFile == projectPath,
         "Project shortcut must enter editor and preserve Unicode paths");
     static_cast<void>(azurerender::parseCommandLine({"--editor-project","project.azureproject","--editor-close-policy","discard"}));
     expectError(CommandLineErrorCode::InvalidValue,"--editor-close-policy",{"--editor-project","project.azureproject","--editor-close-policy","invalid"});
@@ -472,6 +564,7 @@ void checkInvalidArguments() {
 
 int main() try {
     checkRenderGraphReport();
+    checkQaProfile();
     checkSceneExtensions();
     checkTimingAndExposure();
     checkProjectOptions();

@@ -97,22 +97,22 @@ void AzureRenderApp::writeCaptureManifest(
     std::ostringstream qaState;
     qaState
         << resolvedAssetPath_ << '|'
-        << qaCameraName_ << '|'
-        << qaLightName_ << '|'
+        << qa_.camera.name << '|'
+        << qa_.light.name << '|'
         << runOptions_.qaLightScan << '|'
         << runOptions_.qaAnimation << '|'
-        << qaEffectName_ << '|'
-        << qaEffectStateName_ << '|'
-        << qaIsolationName_ << '|'
+        << qa_.effect.name << '|'
+        << qa_.state << '|'
+        << qa_.isolationName() << '|'
         << renderSettings_.diagnosticView << '|'
         << runOptions_.qaDisableFaceCulling << '|'
         << runOptions_.qaDisableDepthTest << '|'
         << captureNear << '|'
         << captureFar << '|'
         << effectiveRenderSettings_.shadowDistance << '|'
-        << qaIsolationMode_ << '|'
-        << qaEffectMode_ << '|'
-        << qaEffectEnabled_ << '|'
+        << qa_.view.shaderMode << '|'
+        << qa_.effect.mode << '|'
+        << qa_.effectEnabled() << '|'
         << renderSettings_.showcasePreset << '|'
         << rotationAngle_ << '|'
         << cameraPosition_[0] << ',' << cameraPosition_[1] << ','
@@ -197,7 +197,7 @@ void AzureRenderApp::writeCaptureManifest(
         }
         }
     }
-    if (runOptions_.qaShowcasePresentation) qaState << "|showcase";
+    if (qa_.showcase) qaState << "|showcase";
     const std::string qaStateHash = fnv1a64Hex(qaState.str());
     output
         << "{\n"
@@ -307,26 +307,26 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"cameraUp\": " << cameraUp.dump() << ",\n"
         << "  \"qaHarnessVersion\": \"CQ-0-v1\",\n"
         << "  \"qaHarnessEnabled\": "
-        << (qaHarnessEnabled_ ? "true" : "false") << ",\n"
-        << "  \"qaCamera\": " << std::quoted(qaCameraName_) << ",\n"
-        << "  \"qaLight\": " << std::quoted(qaLightName_) << ",\n"
+        << (qa_.enabled ? "true" : "false") << ",\n"
+        << "  \"qaCamera\": " << std::quoted(qa_.camera.name) << ",\n"
+        << "  \"qaLight\": " << std::quoted(qa_.light.name) << ",\n"
         << "  \"qaLightScan\": " << (runOptions_.qaLightScan ? "true" : "false") << ",\n"
         << "  \"qaAnimation\": " << (runOptions_.qaAnimation ? "true" : "false") << ",\n"
         << "  \"sceneWorldCoordinates\": " << (runOptions_.sceneDocument.has_value() || runOptions_.editorSession != nullptr ? "true" : "false") << ",\n"
-        << "  \"qaEffect\": " << std::quoted(qaEffectName_) << ",\n"
+        << "  \"qaEffect\": " << std::quoted(qa_.effect.name) << ",\n"
         << "  \"qaEffectState\": "
-        << std::quoted(qaEffectStateName_) << ",\n"
+        << std::quoted(qa_.state) << ",\n"
         << "  \"qaIsolation\": "
-        << std::quoted(qaIsolationName_) << ",\n"
-        << "  \"qaExposureEv\": " << runOptions_.qaExposureEv.value_or(0.F) << ",\n"
-        << "  \"qaPresentation\": \"" << (runOptions_.qaShowcasePresentation ? "showcase" : "component") << "\",\n"
+        << std::quoted(qa_.isolationName()) << ",\n"
+        << "  \"qaExposureEv\": " << qa_.exposureEv << ",\n"
+        << "  \"qaPresentation\": \"" << (qa_.showcase ? "showcase" : "component") << "\",\n"
         << "  \"qaDisableFaceCulling\": " << (runOptions_.qaDisableFaceCulling ? "true" : "false") << ",\n"
         << "  \"qaDisableDepthTest\": " << (runOptions_.qaDisableDepthTest ? "true" : "false") << ",\n"
         << "  \"cameraNear\": " << captureNear << ",\n"
         << "  \"cameraFar\": " << captureFar << ",\n"
         << "  \"antiAliasing\": " << effectiveRenderSettings_.antiAliasing << ",\n"
         << "  \"nprLighting\": " << azurerender::encodeNprLighting(renderSettings_.nprLighting).dump() << ",\n"
-        << "  \"antiAliasingPipeline\": " << std::quoted(runOptions_.qaShowcasePresentation?"showcase-spatial-v1":sceneMultisampling_?"native-hdr-multisample-v1":temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors?"native-hdr-temporal-v4":"linear-display-spatial-v1") << ",\n"
+        << "  \"antiAliasingPipeline\": " << std::quoted(qa_.showcase?"showcase-spatial-v1":sceneMultisampling_?"native-hdr-multisample-v1":temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors?"native-hdr-temporal-v4":"linear-display-spatial-v1") << ",\n"
         << "  \"rasterizationSamples\": " << (sceneMultisampling_?static_cast<unsigned>(sceneMultisampling_->samples()):1U) << ",\n"
         << "  \"multisampleRequested\": " << (multisampleRequested_?"true":"false") << ",\n"
         << "  \"requestedRasterizationSamples\": " << (multisampleRequested_?engineSettings_->get("render.msaaSamples").get<int>():1) << ",\n"

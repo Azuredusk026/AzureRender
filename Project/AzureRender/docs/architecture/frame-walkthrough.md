@@ -32,6 +32,18 @@ flowchart TD
 星轨仪使用 `character`，它负责通用网格、材质、灯光和可选蒙皮。
 [渲染器目录](../../src/scenes/BuiltinRendererCatalog.cpp)把标识映射到工厂。
 
+## 视图诊断
+
+星轨仪命令中的 `--qa-camera scene --qa-light scene` 使用关卡相机和灯光。
+[命令行](../../src/app/CommandLine.cpp)和[宿主](../../src/app/AzureRenderApp.cpp)共用[预设表](../../src/app/QaProfile.cpp)。
+宿主在加载场景前确定视图，在初始化后应用取景和灯光。
+单独选用 `--render-path` 会保留原有取景。
+
+[隔离视图](../../src/app/QaIsolation.hpp)给出材质和后处理各自的模式编号。
+`--qa-isolation roughness` 可观察粗糙度，`pre-grade` 可观察调色前的合成结果。
+后者保留泛光，曝光和调色覆盖只作用于本帧。
+[命令行测试](../../tests/CommandLineTests.cpp)核对模式映射、场景保留与覆盖顺序。
+
 ## 首次加载和逐帧工作
 
 | 观察点 | 源码入口 | 应核对的条件 |

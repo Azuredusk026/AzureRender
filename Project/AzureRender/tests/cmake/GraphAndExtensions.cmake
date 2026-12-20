@@ -137,11 +137,6 @@ target_sources(AzureRenderSurfaceLifecycleTests PRIVATE src/editor/documents/Edi
 target_include_directories(AzureRenderSurfaceLifecycleTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureRenderSurfaceLifecycleTests PRIVATE AzureValidation)
 add_test(NAME AzureRender.SurfaceLifecycle COMMAND AzureRenderSurfaceLifecycleTests)
-add_executable(AzureRenderCommandLineTests tests/CommandLineTests.cpp)
-target_link_libraries(AzureRenderCommandLineTests PRIVATE AzureHostOptions)
-add_test(
-    NAME AzureRender.CommandLine
-    COMMAND AzureRenderCommandLineTests)
 add_executable(
     AzureRenderEditorCameraTests
     tests/EditorCameraControllerTests.cpp

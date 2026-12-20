@@ -1,4 +1,8 @@
 # These checks run in both the full workspace and the source review package.
+add_executable(AzureRenderCommandLineTests tests/CommandLineTests.cpp)
+target_link_libraries(AzureRenderCommandLineTests PRIVATE AzureHostOptions)
+add_test(NAME AzureRender.CommandLine COMMAND AzureRenderCommandLineTests)
+
 add_executable(AzureVulkanDeviceOptionsTests tests/VulkanDeviceOptionsTests.cpp)
 target_link_libraries(AzureVulkanDeviceOptionsTests PRIVATE AzureRhi)
 add_test(NAME AzureRender.VulkanDeviceOptions COMMAND AzureVulkanDeviceOptionsTests)
