@@ -184,13 +184,29 @@ def deployment(handoff, digest, marker, *, installed=None):
     return exe, resources, runtime
 
 
-def prepare(run, installation, handoff, digest, initial_tier, *, desktop_layout=False):
+def lighting_options(enabled, handoff):
+    """Only enable the optional path when both lighting variants are pinned in the player inventory."""
+    require(type(enabled) is bool, "Invalid lighting option")
+    if not enabled:
+        return {}
+    inventory = strict_json(guarded_read(handoff, 4 * MIB))
+    base = handoff.parent / "resources/shaders"
+    programs = {base / f"mesh{obj}{index}{clip}{field}_early_shared{lit}.frag.spv"
+                for obj in ("", "_object") for index in ("", "_bindless")
+                for clip in ("", "_clipmap") for field in ("", "_field") for lit in ("", "_lighting")}
+    require(len(programs) == 32 and programs <= {Path(p) for p in inventory["files"]},
+            "Player does not include the shared lighting shaders")
+    return {"render.msaaSharedLighting": True}
+
+
+def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, desktop_layout=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
     require(type(desktop_layout) is bool, "Invalid desktop layout option")
     root, files, lock = approved(installation)
     marker = files[(Path("session") / MARKER).as_posix()]
     exe, _, _ = deployment(handoff, digest, marker)
+    lighting_options(shared_lighting, handoff)
     folder = run / "private"
     require(not folder.exists() and folder.resolve() == folder, "Expected fresh preview")
     check_allocation(run, 1088 * MIB, inside_run=True)
@@ -201,7 +217,7 @@ def prepare(run, installation, handoff, digest, initial_tier, *, desktop_layout=
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
-                                     player=sha(exe), materialized=receipt,
+                                     player=sha(exe), materialized=receipt, sharedLighting=shared_lighting,
                                      desktopLayout=desktop_layout))
     return sha(folder / RECEIPT)
 
@@ -275,6 +291,7 @@ def player_arguments(run, digest, settings, *, max_msaa=4):
             from .room_graphics_defaults import verify_defaults
             verify_defaults(*panel)
     config, source = preview_configuration(project, profile, receipt, max_msaa=max_msaa)
+    config["values"].update(lighting_options(receipt.get("sharedLighting", False), Path(receipt["handoff"])))
     save_json(settings, config)
     args = [exe, "--project", project / ENTRY, "--resource-root", resources, "--save-root", profile,
             "--width", 1280, "--height", 720, "--project-settings", settings]
@@ -296,6 +313,7 @@ def main():
     stage.add_argument("--handoff", required=True, type=Path)
     stage.add_argument("--desktop-panel", action="store_true", help="Enable the desktop graphics drop-down layout")
     stage.add_argument("--initial-tier", type=int, choices=(0, 1, 2), default=1)
+    stage.add_argument("--shared-lighting", action="store_true", help="Share lighting for eligible MSAA surfaces")
     install = tasks.add_parser("install")
     install.add_argument("--cache-digest")
     install.add_argument("--resume-incomplete", action="store_true")
@@ -314,6 +332,7 @@ def main():
         return 0
     if args.task == "prepare":
         print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier,
+                      shared_lighting=args.shared_lighting,
                       desktop_layout=args.desktop_panel))
         return 0
     with TemporaryDirectory(dir=run, prefix="launch-") as temp:

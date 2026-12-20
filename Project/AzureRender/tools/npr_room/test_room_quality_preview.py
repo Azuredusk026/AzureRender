@@ -172,6 +172,27 @@ class RoomQualityPreviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected directory"):
             preview.resume_inputs(target, files)
 
+    def test_shared_lighting_requires_complete_checked_profile(self):
+        handoff = self.project / "handoff.json"
+        self.assertEqual(preview.lighting_options(False, handoff), {})
+        for malformed in (0, 1, "true", None, []):
+            with self.assertRaisesRegex(ValueError, "Invalid lighting"):
+                preview.lighting_options(malformed, handoff)
+        base = self.project / "resources/shaders"
+        entries = {}
+        for mask in range(32):
+            features = ("_object", "_bindless", "_clipmap", "_field")
+            stem = "mesh" + "".join(s for i, s in enumerate(features) if mask & (1 << i))
+            suffix = "_lighting" if mask & 16 else ""
+            entries[str(base / (stem + "_early_shared" + suffix + ".frag.spv"))] = "1" * 64
+        handoff.write_text(json.dumps({"files": entries}), encoding="utf8")
+        self.assertEqual(preview.lighting_options(True, handoff), {"render.msaaSharedLighting": True})
+        key, digest = entries.popitem()
+        entries[str(self.profile / Path(key).name)] = digest
+        handoff.write_text(json.dumps({"files": entries}), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "does not include"):
+            preview.lighting_options(True, handoff)
+
     def test_no_default_profile_or_foreign_deployment(self):
         with self.assertRaises(ValueError):
             preview.local_root(self.profile)

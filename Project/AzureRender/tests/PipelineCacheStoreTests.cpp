@@ -6,6 +6,7 @@
 #include <iostream>
 #include <set>
 #include <stdexcept>
+#include <string>
 using namespace azurerender::rhi;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
@@ -36,11 +37,30 @@ int main(int argc,char** argv)try{
             require(key == shaderCacheProfile(moved, variant), "A moved shader directory must retain its variant");
         }
     }
-    require(modes.count(*profile) == 0, "A saturated legacy cache cannot seed any of the four new variants");
+    for (const bool indexed : {false, true}) {
+        const auto shared = shaderCacheProfile(shaders, PipelineCacheVariant{indexed, true, true});
+        require(shared && *shared && modes.insert(*shared).second, "Shared lighting needs its own pipeline group");
+        require(shaderCacheProfile(shaders, PipelineCacheVariant{indexed, false, true}) ==
+                shaderCacheProfile(shaders, PipelineCacheVariant{indexed, false}),
+                "Single-sample groups ignore shared lighting");
+    }
+    require(modes.count(*profile) == 0, "Unpartitioned input cannot seed a startup variant");
     write(moved/"a.spv",{1,2,3,5});require(shaderCacheProfile(moved)!=profile,"Program changes must select a fresh generation");
     std::filesystem::rename(moved/"a.spv",moved/"c.spv");
     const auto renamed=shaderCacheProfile(moved);require(renamed&&renamed!=profile,"Program names must be included");
     require(!shaderCacheProfile(root/"missing"),"Unavailable programs must disable persistent generation reuse");
+    const auto mixed = root / "development-modules";
+    std::filesystem::create_directories(mixed);
+    const auto extra = mixed / "overflow.spv";
+    std::filesystem::remove(extra);
+    for (unsigned i = 0; i < 1152; ++i) {
+        const auto module = mixed / (std::to_string(i) + ".spv");
+        if (!std::filesystem::exists(module)) write(module, {1});
+    }
+    require(shaderCacheProfile(mixed).has_value(), "A full runtime and validation catalog must remain cacheable");
+    write(extra, {2});
+    require(!shaderCacheProfile(mixed), "A directory outside the module budget must be rejected");
+    std::filesystem::remove(extra);
     const auto oversized=root/"oversized";std::filesystem::create_directories(oversized);
     write(oversized/"large.spv",{0});std::filesystem::resize_file(oversized/"large.spv",16ULL*1024*1024+1);
     require(!shaderCacheProfile(oversized),"Oversized programs must stop bounded inspection");

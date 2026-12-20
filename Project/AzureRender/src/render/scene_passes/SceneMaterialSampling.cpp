@@ -214,6 +214,7 @@ void visitLightingVariants(const rhi::GraphicsPipelineDesc& desc, Shaders& shade
     if (!needed && !requirements.coverage) return;
     const auto& path = it->path;
     const auto end = path.rfind(".frag.spv");
+    if (isSharedLightingFragment(path)) requirements.coverage = false;
     const bool cached = end != std::string::npos &&
         ((end >= 15 && path.compare(end-15,15,"_radiance_stats")==0) ||
          (end >= 9 && path.compare(end-9,9,"_radiance")==0));
@@ -443,6 +444,9 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
     VkShaderModule identityVertex=VK_NULL_HANDLE;
     VkShaderModule historyVertex=VK_NULL_HANDLE;
     VkShaderModule validationModule=VK_NULL_HANDLE;
+    const bool sharedLighting = context.msaaSharedLighting &&
+        (rasterizationSamples_ == VK_SAMPLE_COUNT_2_BIT || rasterizationSamples_ == VK_SAMPLE_COUNT_4_BIT);
+    bool coveredOrdinary = false;
     bool needed=false;
     unsigned ordinaryFacings=0;
     std::array<unsigned,kMaterialClassVariantCount> classFacings{};
@@ -453,13 +457,18 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
     materialClassFeatureSpecializations_={};
     const auto inspect=[&](const auto& asset){for(const auto& material:asset.materials){
         const unsigned facings=material.doubleSided?12U:3U;
-        if(ordinaryOpaqueMaterial(material)){needed=true;ordinaryFacings|=facings;}
+        if (ordinaryOpaqueMaterial(material)) {
+            needed = true;
+            ordinaryFacings |= facings;
+            coveredOrdinary = coveredOrdinary || (sharedLighting && canShareMsaaLighting(material, 1.F));
+        }
         else if(material.alphaMode!=AssetAlphaMode::Blend){
             const auto index=unsigned(material.materialClass);
             if(index<classes.size()){
                 classes[index]=true;
                 classFacings[index]|=facings;
-                coveredClasses[index]=coveredClasses[index]||fullyCoveredClassMaterial(material,1.F);
+                coveredClasses[index] = coveredClasses[index] || (sharedLighting
+                    ? canShareMsaaLighting(material, 1.F) : fullyCoveredClassMaterial(material, 1.F));
                 intersections[index]&=material.materialFeatures;
                 combined[index]|=material.materialFeatures;
             }
@@ -472,12 +481,14 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
             const auto found=std::find_if(materialShaderVariants_.begin(),materialShaderVariants_.end(),
                 [&](const auto& variant){return variant.scene==module;});
             if(found==materialShaderVariants_.end())throw std::logic_error("Ordinary material program identity is unavailable");
-            const auto file=sceneFragmentVariant(found->path,false,false,false,false,false,true);
+            const auto file = sharedLighting ? sharedLightingFragment(found->path)
+                                             : sceneFragmentVariant(found->path, false, false, false, false, false, true);
             return createMaterialShaderModule(file);
         };
-        const bool early=(needed||std::any_of(coveredClasses.begin(),coveredClasses.end(),[](bool value){return value;}))
-            &&rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT;
-        const auto earlyColorModule=early?earlyModule(color.fragmentShader):VK_NULL_HANDLE;
+        const bool hasCoveredClass = std::any_of(coveredClasses.begin(), coveredClasses.end(), [](bool value){ return value; });
+        const bool early = (needed || hasCoveredClass) && rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT;
+        const bool shareColor = sharedLighting && (coveredOrdinary || hasCoveredClass);
+        const auto earlyColorModule = (early || shareColor) ? earlyModule(color.fragmentShader) : VK_NULL_HANDLE;
         const auto earlySnapshotModule=early?earlyModule(snapshot.fragmentShader):VK_NULL_HANDLE;
         if (opaqueRadiance_ && needed && early && vertexPath == shaderDirectory_ + "/mesh_object_compute.vert.spv")
             createOpaqueRadiancePipelines(color,snapshot,ordinaryFacings,context.faceCullingEnabled);
@@ -567,7 +578,10 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
             desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
             desc.fragmentSpecialization={{0,VK_TRUE}};
             createVariant(ordinaryOpaquePipelines_[facing], desc);
-            if(early){auto covered=desc;covered.fragmentShader=earlyColorModule;
+            if (early || coveredOrdinary) {
+                auto covered = desc;
+                covered.fragmentShader = earlyColorModule;
+                covered.minSampleShading = 0.F;
                 if(historyVertex){covered.vertexShader=historyVertex;covered.fragmentShader=historyColor;}
                 if(identityVertex&&!kSurfaceRadianceFrameSelection){covered.vertexShader=identityVertex;covered.fragmentShader=cachedColor;}
                 createVariant(ordinaryEarlyDepthPipelines_[facing], covered);
@@ -670,7 +684,10 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
                 createVariant(materialClassPipelines_[index][facing], desc);
                 prepareLit(materialClassPipelines_[index][facing], desc, index, facing, false);
-                if(early&&coveredClasses[index]){auto covered=desc;covered.fragmentShader=earlyColorModule;
+                if (earlyColorModule && coveredClasses[index]) {
+                    auto covered = desc;
+                    covered.fragmentShader = earlyColorModule;
+                    covered.minSampleShading = 0.F;
                     createVariant(materialClassEarlyDepthPipelines_[index][facing], covered);
                     prepareLit(materialClassEarlyDepthPipelines_[index][facing], covered, index, facing, true);
                 }
@@ -707,6 +724,8 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
             }
             for (const auto& prepare : deferredLit) prepare();
         }
+        if (shareColor) RuntimeDiagnostics::instance().info("render",
+            "MSAA shared lighting pipelines ready: samples=" + std::to_string(rasterizationSamples_));
     }catch(...){if(historyVertex)rhi_->destroyShaderModule(historyVertex);if(validationModule)destroyUvShaderModule(validationModule);if(identityVertex)destroyUvShaderModule(identityVertex);destroyMaterialClassPipelines();throw;}
     if(historyVertex)rhi_->destroyShaderModule(historyVertex);
     if(validationModule)destroyUvShaderModule(validationModule);
@@ -732,8 +751,10 @@ VkPipeline SceneMaterialSampling::ordinaryOpaquePipeline(const AssetMaterial& ma
         const auto cached = (snapshot ? opaqueRadianceSnapshot_ : opaqueRadianceColor_)[facing];
         if (cached) return cached;
     }
-    if(rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT&&fullyCoveredOrdinaryMaterial(material,nodeOpacity))
-        return (snapshot?ordinaryEarlyDepthSnapshotPipelines_:ordinaryEarlyDepthPipelines_)[facing];
+    const auto early = (snapshot ? ordinaryEarlyDepthSnapshotPipelines_ : ordinaryEarlyDepthPipelines_)[facing];
+    if (early && fullyCoveredOrdinaryMaterial(material, nodeOpacity) &&
+        (rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT || (!snapshot && canShareMsaaLighting(material, nodeOpacity))))
+        return early;
     return (snapshot?ordinaryOpaqueSnapshotPipelines_:ordinaryOpaquePipelines_)[facing];
 }
 
@@ -741,7 +762,8 @@ VkPipeline SceneMaterialSampling::materialClassPipeline(const AssetMaterial& mat
     const auto index=unsigned(material.materialClass);
     if(material.alphaMode==AssetAlphaMode::Blend||index>=kMaterialClassVariantCount)return VK_NULL_HANDLE;
     if(!materialClassFeatureSpecializations_[index].matches(material.materialFeatures))return VK_NULL_HANDLE;
-    if(rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT&&fullyCoveredClassMaterial(material,nodeOpacity)){
+    if (rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT ? fullyCoveredClassMaterial(material, nodeOpacity)
+                                                        : !snapshot && canShareMsaaLighting(material, nodeOpacity)) {
         const auto early=(snapshot?materialClassEarlyDepthSnapshotPipelines_:materialClassEarlyDepthPipelines_)[index][surfaceFacingIndex(material.doubleSided,mirrored)];
         if(early)return early;
     }

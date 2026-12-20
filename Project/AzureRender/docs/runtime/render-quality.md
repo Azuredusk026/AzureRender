@@ -48,6 +48,7 @@
 | --- | --- |
 | `render.antiAliasing` | 0 关闭，1 边缘过滤，2 超采样，3 时序重建，4 多样点 |
 | `render.msaaSamples` | 模式 4 使用 2 或 4，其他模式下该值待用 |
+| `render.msaaSharedLighting` | 默认关闭。开启后，符合条件的不透明材质在覆盖样点之间共用光照 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
 
@@ -63,6 +64,11 @@
 `settings` 分项列出值、来源和 `inherited` 标记。
 `requestedSamples`、`actualSamples` 和 `fallback` 分别记录请求、实际样本数与回退原因。
 单样点渲染器或能力不满足的设备会单列回退。
+
+`renderQuality.sharedLighting` 分别报告请求、着色程序可用性、视图资格与原因。
+`disabled` 表示关闭，`catalog-limit` 表示构建时省略了该组程序。
+`no-multisampling` 表示视图实际使用单样点或其他抗锯齿模式。
+`eligible` 为真时，仍按[各材质的覆盖条件](multisample-shading.md#共享光照)选择着色路径。
 
 `mainLightShadow` 记录图集、存储尺寸与级联数量。
 `sceneUpscaling` 记录场景栅格和最终输出尺寸。

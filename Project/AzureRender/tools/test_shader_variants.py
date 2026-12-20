@@ -54,6 +54,19 @@ class ShaderVariants(unittest.TestCase):
         self.assertNotIn("clear.comp.spv", self.outputs.keys())
         self.assertIn("shadow_history_clear.comp.spv", self.outputs)
 
+    def test_shared_lighting_restricts_opaque_programs(self):
+        entries = {p["output"]: p for p in self.programs if "AZURE_MSAA_SHARED_LIGHTING=1" in p["defines"]}
+        expected = {key.replace("_early", "_early_shared"): p for key, p in self.outputs.items()
+                    if key.startswith("mesh") and key.endswith(("_early.frag.spv", "_early_lighting.frag.spv"))}
+        if not entries:
+            self.assertGreater(len(self.outputs) + 32 + 1, 1024)
+            return
+        self.assertEqual(len(entries), 32)
+        self.assertEqual(entries.keys(), expected.keys())
+        for output, base in expected.items():
+            self.assertEqual(entries[output]["source"], "mesh.frag")
+            self.assertCountEqual(entries[output]["defines"], base["defines"] + ["AZURE_MSAA_SHARED_LIGHTING=1"])
+
     def test_runtime_material_families(self):
         # Scene and snapshot share resource and lighting policies. Hair requires
         # those variants too, but it never requests early depth or multisampling.

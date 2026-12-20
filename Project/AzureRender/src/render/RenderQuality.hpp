@@ -14,6 +14,7 @@ inline constexpr const char* kRenderQualityTier = "render.qualityTier";
 inline void registerRenderQuality(SettingRegistry& registry) {
     const auto tier = [](int mode, int samples, int shadow) -> SettingRegistry::Json {
         return {{"render.antiAliasing", mode}, {"render.msaaSamples", samples},
+                {"render.msaaSharedLighting", false},
                 {"render.multisampleStencil", true}, {MainLightShadowLayout::key, shadow}};
     };
     registry.addPreset(kRenderQualityTier,
@@ -22,7 +23,8 @@ inline void registerRenderQuality(SettingRegistry& registry) {
 }
 
 inline SettingRegistry::Json renderQualityReport(const SettingRegistry& registry,
-    std::uint32_t mode, std::uint32_t samples, std::uint64_t allocatedBytes, const std::string& fallback) {
+    std::uint32_t mode, std::uint32_t samples, std::uint64_t allocatedBytes, const std::string& fallback,
+    bool sharedLightingAvailable = true) {
     using Json = SettingRegistry::Json;
     const auto settings = registry.describe("render.");
     Json fields = Json::object();
@@ -32,7 +34,12 @@ inline SettingRegistry::Json renderQualityReport(const SettingRegistry& registry
         fields[item.key()] = {{"value", setting.at("value")}, {"source", setting.at("source")},
                               {"inherited", setting.at("inherited")}};
     }
+    const bool requested = registry.get("render.msaaSharedLighting").get<bool>();
+    const auto reason = !requested ? "disabled" : !sharedLightingAvailable ? "catalog-limit"
+        : mode != 4 || (samples != 2 && samples != 4) ? "no-multisampling" : "";
     return {{"tier", registry.get(kRenderQualityTier)},
+            {"sharedLighting", {{"requested", requested}, {"available", sharedLightingAvailable},
+                                {"eligible", *reason == '\0'}, {"reason", reason}}},
             {"source", settingSourceName(registry.source(kRenderQualityTier))},
             {"settings", std::move(fields)}, {"antiAliasing", mode},
             {"requestedSamples", mode == 4 ? registry.get("render.msaaSamples") : Json(1)},

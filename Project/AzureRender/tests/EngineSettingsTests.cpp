@@ -84,6 +84,7 @@ void checkRenderQuality() {
         check(registry.get("render.msaaSamples") == (tier < 0 || tier == 2 ? 4 : 2),
               "MSAA request is separate from active AA mode");
         check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
+        check(registry.get("render.msaaSharedLighting") == false, "Full sample shading by default");
         const auto shadow = mainLightShadowLayout(registry);
         check(shadow.atlasSize == (tier == 0 ? 0U : tier == 1 ? 2048U : 4096U),
               "Main light reads the same startup choice as the render overlay");
@@ -93,14 +94,26 @@ void checkRenderQuality() {
     check(registry.set(kRenderQualityTier, 0, SettingSource::UserFile).passed, "Low user profile");
     check(registry.set(kRenderQualityTier, 2, SettingSource::Project).passed, "Higher priority selection");
     check(registry.set("render.msaaSamples", 2, SettingSource::CommandLine).passed, "Select 2x with high shadows");
+    check(registry.set("render.msaaSharedLighting", true, SettingSource::Project).passed, "Opt into shared lighting");
+    check(!registry.set("render.msaaSharedLighting", 1, SettingSource::CommandLine).passed, "Require a boolean");
     check(registry.set("render.scalePercent", 87, SettingSource::Project).passed, "Independent scale");
     registry.applyPending();
     auto report = renderQualityReport(registry, 4, 1, 0, "unsupported");
     check(report.at("tier") == 2 && report.at("source") == "project" &&
           report.at("settings").at("render.msaaSamples").at("inherited") == false &&
+          report.at("settings").at("render.msaaSharedLighting").at("value") == true &&
+          report.at("settings").at("render.msaaSharedLighting").at("inherited") == false &&
           report.at("settings").at(MainLightShadowLayout::key).at("inherited") == true &&
           report.at("requestedSamples") == 2 && report.at("actualSamples") == 1 &&
           report.at("fallback") == "unsupported", "Requested and actual samples stay distinguishable");
+    const auto shared = report.at("sharedLighting");
+    check(shared.at("requested") == true && shared.at("eligible") == false &&
+          shared.at("reason") == "no-multisampling", "Single-sample fallback cannot share lighting");
+    check(renderQualityReport(registry, 4, 2, 1024, "").at("sharedLighting").at("eligible") == true,
+          "Balanced samples permit shared lighting");
+    const auto limited = renderQualityReport(registry, 4, 4, 1024, "", false).at("sharedLighting");
+    check(limited.at("available") == false && limited.at("eligible") == false &&
+          limited.at("reason") == "catalog-limit", "Retain sample shading for a saturated catalog");
     check(registry.reset("render.msaaSamples", SettingSource::CommandLine).passed, "Release sample override");
     registry.applyPending();
     check(registry.get("render.msaaSamples") == 4, "High defaults restored");

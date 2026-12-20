@@ -428,6 +428,22 @@ void main()
     CharacterEyeCoordinates eyeCoordinates;
 #if defined(AZURE_GEOMETRY_SAMPLES)
     vec4 baseColor=textureGrad(AZ_TEX_BASE_COLOR,textureCoordinate,alphaUvDx*.25,alphaUvDy*.25);
+#elif defined(AZURE_MSAA_SHARED_LIGHTING)
+    // Integrate the same primary color samples as the sample-rate path.
+    // Use the covered lanes only, including at silhouettes and depth edges.
+    vec2 coveredDx = azurePrimaryDx(textureCoordinate) * .25;
+    vec2 coveredDy = azurePrimaryDy(textureCoordinate) * .25;
+    uint activeSamples = uint(gl_SampleMaskIn[0]) & 15u;
+    vec4 baseColor = vec4(0);
+    int tapCount = bitCount(activeSamples);
+    while (activeSamples != 0u) {
+        int tap = findLSB(activeSamples);
+        vec2 uv = interpolateAtSample(textureCoordinate, tap);
+        baseColor += textureGrad(AZ_TEX_BASE_COLOR, uv, coveredDx, coveredDy);
+        activeSamples &= activeSamples - 1u;
+    }
+    baseColor = tapCount > 0 ? baseColor / float(tapCount)
+                             : textureGrad(AZ_TEX_BASE_COLOR, textureCoordinate, coveredDx, coveredDy);
 #else
     vec4 baseColor = azureSamplePrimaryUv(AZ_TEX_BASE_COLOR,textureCoordinate);
 #if defined(AZURE_HAIR_PRIMARY_MIP)

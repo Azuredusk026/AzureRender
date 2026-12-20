@@ -88,6 +88,9 @@ bool owned(const std::filesystem::path& path){static const std::regex pattern("v
 std::optional<std::uint64_t> shaderCacheProfile(
     const std::filesystem::path& directory, std::optional<PipelineCacheVariant> variant) noexcept try {
     namespace fs = std::filesystem;
+    // The live-reload catalog is limited to 1024 modules. A development
+    // directory may also hold bounded validation or alternate profile modules.
+    constexpr std::size_t directoryProgramLimit = 1024 + 128;
     constexpr std::uint64_t programLimit = 16ULL * 1024 * 1024;
     constexpr std::uint64_t totalLimit = 512ULL * 1024 * 1024;
     if (directory.empty() || !safePath(directory) || !fs::is_directory(directory)) return {};
@@ -97,7 +100,7 @@ std::optional<std::uint64_t> shaderCacheProfile(
     for (const auto& entry : fs::directory_iterator(directory)) {
         if (++inspected > 2048) return {};
         if (entry.path().extension() != ".spv") continue;
-        if (!safePath(entry.path()) || !entry.is_regular_file() || programs.size() >= 1024) return {};
+        if (!safePath(entry.path()) || !entry.is_regular_file() || programs.size() >= directoryProgramLimit) return {};
         programs.push_back(entry.path().filename().u8string());
     }
     if (programs.empty()) return {};
@@ -122,6 +125,10 @@ std::optional<std::uint64_t> shaderCacheProfile(
         feed(domain, sizeof(domain) - 1);
         number(variant->indexedTextures);
         number(variant->multisampled);
+        if (variant->multisampled && variant->sharedLighting) {
+            constexpr char shared[] = "MSAA/shared-lighting/1";
+            feed(shared, sizeof(shared) - 1);
+        }
     }
     number(programs.size());
     std::uint64_t total = 0;

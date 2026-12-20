@@ -60,7 +60,61 @@ void checkSurfaceDemand() {
 }
 } // namespace
 
+namespace {
+void checkSharedMsaaLighting() {
+    AssetMaterial m;
+    m.alphaMode = AssetAlphaMode::Opaque;
+    for (const auto type : {AssetMaterialClass::Generic, AssetMaterialClass::Metal, AssetMaterialClass::Fabric,
+                            AssetMaterialClass::Showcase, AssetMaterialClass::Emissive}) {
+        m.materialClass = type;
+        if (!canShareMsaaLighting(m, 1.F) || canShareMsaaLighting(m, .999F) ||
+            canShareMsaaLighting(m, std::numeric_limits<float>::quiet_NaN()))
+            throw std::runtime_error("Shared lighting requires complete opacity");
+    }
+    for (const auto type : {AssetMaterialClass::Hair, AssetMaterialClass::Skin, AssetMaterialClass::Overlay}) {
+        m.materialClass = type;
+        if (canShareMsaaLighting(m, 1.F)) throw std::runtime_error("Unexpected shared material class");
+    }
+    m.materialClass = AssetMaterialClass::Generic;
+    for (const auto mode : {AssetAlphaMode::Mask, AssetAlphaMode::Blend}) {
+        m.alphaMode = mode;
+        if (canShareMsaaLighting(m, 1.F)) throw std::runtime_error("Masked and blended samples require coverage");
+    }
+    m.alphaMode = AssetAlphaMode::Opaque;
+    m.coverageTexture.present = true;
+    if (canShareMsaaLighting(m, 1.F)) throw std::runtime_error("Ignored coverage texture");
+    m.coverageTexture.present = false;
+    m.nprDiffuse.screenLightingNormal = true;
+    if (canShareMsaaLighting(m, 1.F)) throw std::runtime_error("Ignored screen-space normals");
+    m.nprDiffuse.screenLightingNormal = false;
+    for (const auto bit : {MaterialFeatureOverlay, MaterialFeatureBrowOverlay, MaterialFeatureIndependentCoverage,
+             MaterialFeatureHairAnisotropy, MaterialFeatureSceneRefraction, MaterialFeatureHairProjectedRamp,
+             MaterialFeatureEyeRadialSurface, MaterialFeatureFaceSdfEligible, MaterialFeatureHairPixelIntegral,
+             MaterialFeatureMirroredCoarseUv, MaterialFeatureSceneTint, MaterialFeatureMultiplyComposite}) {
+        m.materialFeatures = bit;
+        if (canShareMsaaLighting(m, 1.F)) throw std::runtime_error("Incompatible feature entered shared lighting");
+    }
+    for (unsigned bits = 0; bits < 16; ++bits) {
+        std::string base = "folder_samples/mesh";
+        if (bits & 1) base += "_object";
+        if (bits & 2) base += "_bindless";
+        const auto primary = sceneFragmentVariant(base + ".frag.spv", true, bits & 4, bits & 8);
+        const auto path = sharedLightingFragment(primary);
+        if (!isSharedLightingFragment(path) || isSharedLightingFragment(primary) ||
+            materialFallbackFragment(path, true, false) != path.substr(0, path.size() - 9) + "_lighting.frag.spv")
+            throw std::runtime_error("Shared lighting program family mismatch");
+    }
+    for (const auto* bad : {"mesh.frag.spv", "folder_samples/mesh.frag.spv", "character_snapshot_samples.frag.spv",
+                            "mesh_samples_coverage.frag.spv", "mesh_samples_samples.frag.spv", "mesh_samples.bad"}) {
+        try { static_cast<void>(sharedLightingFragment(bad)); }
+        catch (const std::invalid_argument&) { continue; }
+        throw std::runtime_error("Invalid shader identity accepted");
+    }
+}
+} // namespace
+
 int main(){
+    checkSharedMsaaLighting();
     checkSurfaceDemand();
     for (const auto type : {AssetMaterialClass::Hair, AssetMaterialClass::Fabric}) {
         AssetMaterial lit;

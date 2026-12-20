@@ -134,3 +134,23 @@ azure_derive_fragments(uvquad SOURCES mesh.frag DEFINES ${uv_defines}
     TRAILING AZURE_EXTENDED_MATERIAL_LIGHTING=1)
 azure_derive_fragments(uvquad SOURCES outline.frag ${coverage_sources} DEFINES ${uv_defines}
     PATTERN "^(character_|shadow|outline_(mask|depth|view_scaled))")
+
+# Two and four samples use the same shader. Only opaque, non-snapshot early
+# fragments receive this pair. Independent coverage retains per-sample color.
+function(azure_shared_lighting_programs)
+    # Leave one descriptor for the optional DXC tracing module. Large
+    # experimental catalogs keep their existing sample-rate paths.
+    get_property(existing DIRECTORY PROPERTY AZURE_SHADER_DESCRIPTORS)
+    list(LENGTH existing count)
+    math(EXPR proposed "${count} + 32 + 1")
+    if(proposed GREATER AZURE_SHADER_CATALOG_LIMIT)
+        set_property(SOURCE src/render/scene_passes/SceneMaterialSampling.cpp src/app/AzureRenderApp.cpp
+            APPEND PROPERTY COMPILE_DEFINITIONS AZURE_EXCLUDE_SHARED_MSAA_LIGHTING=1)
+        message(STATUS "MSAA shared lighting omitted to retain the selected shader profile")
+        return()
+    endif()
+    azure_derive_fragments(shared SOURCES mesh.frag DEFINES AZURE_MSAA_SHARED_LIGHTING=1 EXPECT 16
+        PATTERN "^mesh(_object)?(_bindless)?(_clipmap)?(_field)?_early[.]frag$")
+    azure_derive_fragments(lighting SOURCES mesh.frag DEFINES AZURE_EXTENDED_MATERIAL_LIGHTING=1 EXPECT 16
+        PATTERN "^mesh(_object)?(_bindless)?(_clipmap)?(_field)?_early_shared[.]frag$")
+endfunction()

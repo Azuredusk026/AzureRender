@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 #include <stdexcept>
+#include <utility>
+#include <string_view>
 namespace azurerender {
 inline bool opaqueSurfaceOverlay(const AssetMaterial& material) noexcept {
     return material.unlitTextureLayers.present
@@ -56,6 +58,26 @@ inline bool fullyCoveredClassMaterial(const AssetMaterial& material,float nodeOp
         &&!material.nprDiffuse.screenLightingNormal&&!opaqueSurfaceOverlay(material)
         &&(material.materialFeatures&(MaterialFeatureHairPixelIntegral|MaterialFeatureSceneTint|MaterialFeatureMultiplyComposite|MaterialFeatureMirroredCoarseUv))==0;
 }
+// Pixel lighting is only valid when no material, coverage or opacity test
+// can discard an individual sample. Preserve the sample-rate skin, hair,
+// eye and transparent shading paths, including shader-dependent masks.
+inline bool canShareMsaaLighting(const AssetMaterial& m, float opacity) noexcept {
+    if (!fullyCoveredClassMaterial(m, opacity) || m.coverageTexture.present) return false;
+    switch (m.materialClass) {
+    case AssetMaterialClass::Generic:
+    case AssetMaterialClass::Fabric:
+    case AssetMaterialClass::Metal:
+    case AssetMaterialClass::Emissive:
+    case AssetMaterialClass::Showcase:
+        break;
+    default: return false;
+    }
+    constexpr auto blocked = MaterialFeatureOverlay | MaterialFeatureBrowOverlay
+        | MaterialFeatureIndependentCoverage | MaterialFeatureHairAnisotropy | MaterialFeatureSceneRefraction
+        | MaterialFeatureHairProjectedRamp | MaterialFeatureEyeRadialSurface | MaterialFeatureFaceSdfEligible;
+    return (m.materialFeatures & blocked) == 0;
+}
+
 struct MaterialFeatureSpecialization {
     std::uint32_t fixedMask=0,fixedValue=0;
     [[nodiscard]] constexpr bool matches(std::uint32_t features) const noexcept {
@@ -190,6 +212,35 @@ inline std::string sceneFragmentVariant(std::string file,bool multisampled,bool 
     if(coverage)file.insert(at,"_coverage");
     return file;
 }
+// The directory and texture binding mode come from the existing main color
+// module. A covered pass never substitutes for a snapshot or a coverage pass.
+inline std::string sharedLightingFragment(std::string file) {
+    const auto slash = file.find_last_of("/\\");
+    const auto name = slash == std::string::npos ? 0 : slash + 1;
+    auto remaining = std::string_view(file).substr(name);
+    const auto accept = [&](std::string_view part) {
+        if (remaining.substr(0, part.size()) != part) return false;
+        remaining.remove_prefix(part.size());
+        return true;
+    };
+    if (!accept("mesh")) throw std::invalid_argument("Expected a mesh color program");
+    accept("_object");
+    accept("_bindless");
+    const auto token = file.size() - remaining.size();
+    if (!accept("_samples")) throw std::invalid_argument("Expected a multisampled color program");
+    accept("_clipmap");
+    accept("_field");
+    if (remaining != ".frag.spv") throw std::invalid_argument("Unsupported shared lighting variant");
+    file.erase(token, 8);
+    auto result = sceneFragmentVariant(std::move(file), false, false, false, false, false, true);
+    result.insert(result.size() - 9, "_shared");
+    return result;
+}
+inline bool isSharedLightingFragment(const std::string& file) noexcept {
+    constexpr std::string_view suffix = "_early_shared.frag.spv";
+    return file.size() >= suffix.size() && file.compare(file.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
 // Auxiliary lighting and coverage evaluate their own complete shadow result.
 inline std::string materialFallbackFragment(std::string file,bool lighting,bool coverage){
     const auto end=file.rfind(".frag.spv");

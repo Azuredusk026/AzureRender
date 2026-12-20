@@ -17,6 +17,7 @@ struct PipelineCacheIdentity {
 struct PipelineCacheVariant {
     bool indexedTextures;
     bool multisampled;
+    bool sharedLighting = false;
 };
 // Tools that only inspect shader content can omit the startup variant.
 std::optional<std::uint64_t> shaderCacheProfile(

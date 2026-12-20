@@ -52,6 +52,12 @@
 using namespace azurerender::internal;
 
 namespace {
+#if defined(AZURE_EXCLUDE_SHARED_MSAA_LIGHTING)
+constexpr bool sharedMsaaLightingAvailable = false;
+#else
+constexpr bool sharedMsaaLightingAvailable = true;
+#endif
+
 nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame){
     nlohmann::json samples=nlohmann::json::array();
     for(const auto& sample:frame.samples)samples.push_back({{"clip",sample.clip},{"time",sample.time},
@@ -305,7 +311,9 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
         const auto base = resourceLocator_.generatedCacheDirectory(std::filesystem::u8path(runOptions_.projectFile));
         const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
         const azurerender::rhi::PipelineCacheVariant variant{
-            gpu_.info().bindlessTexturesSupported && !runOptions_.bindlessDisabled, settings.antiAliasing == 4};
+            gpu_.info().bindlessTexturesSupported && !runOptions_.bindlessDisabled, settings.antiAliasing == 4,
+            settings.antiAliasing == 4 && sharedMsaaLightingAvailable &&
+                engineSettings_->get("render.msaaSharedLighting").get<bool>()};
         const auto profile = azurerender::rhi::shaderCacheProfile(resourceLocator_.shaderDirectory(), variant);
         const auto directory = base.empty() || !profile ? std::filesystem::path{} : base / "vulkan";
         pipelineCache_ = std::make_unique<azurerender::rhi::VulkanPipelineCache>(
@@ -316,7 +324,8 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
             "startup", "Pipeline cache loaded: bytes=" + std::to_string(cache.loadedBytes) +
                            ", state=" + cache.readState + ", profile=" + std::to_string(profile.value_or(0)) +
                            ", indexed=" + std::to_string(variant.indexedTextures) +
-                           ", multisampled=" + std::to_string(variant.multisampled));
+                           ", multisampled=" + std::to_string(variant.multisampled) +
+                           ", sharedLighting=" + std::to_string(variant.sharedLighting));
     } catch (const std::exception&) {
         pipelineCache_.reset();
         azurerender::RuntimeDiagnostics::instance().info("startup", "Pipeline cache unavailable for this view");
@@ -451,7 +460,8 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         data["renderQuality"] = azurerender::renderQualityReport(
             *engineSettings_, effectiveRenderSettings_.antiAliasing,
             sceneMultisampling_ ? static_cast<std::uint32_t>(sceneMultisampling_->samples()) : 1U,
-            sceneMultisampling_ ? sceneMultisampling_->allocatedByteSize() : 0, multisampleFallback_);
+            sceneMultisampling_ ? sceneMultisampling_->allocatedByteSize() : 0, multisampleFallback_,
+            sharedMsaaLightingAvailable);
         data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
         applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
@@ -494,6 +504,8 @@ void AzureRenderApp::createTemporalResources(){
 void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
                                       azurerender::SceneMultisampling* samples) const {
     context.rasterizationSamples=samples?samples->samples():VK_SAMPLE_COUNT_1_BIT;
+    context.msaaSharedLighting = samples && engineSettings_ &&
+        engineSettings_->get("render.msaaSharedLighting").get<bool>() && sharedMsaaLightingAvailable;
     context.sceneRenderPass = samples?samples->renderPass():renderPass_;
     context.scenePassDescription=samples?(materialStencil_?samples->sourceDescription():nullptr):scenePassDescription_;
 }
