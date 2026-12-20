@@ -97,3 +97,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S7 后墙和天花](../acceptance/nr/atrium-motion-and-lighting.md#后墙涂层与天花光带)完成三次独立替换及组合对照。
 全图 SSIM 为 0.934290，天窗和中央亮度仍需核验。
+
+[Q1a 试玩入口](../acceptance/nr/atrium-motion-and-lighting.md#独立试玩入口)完成同版静帧、交互和独立启动检查。
+后续材质与法线候选单独验收。

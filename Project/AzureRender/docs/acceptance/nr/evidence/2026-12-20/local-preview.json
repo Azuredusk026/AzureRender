@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-190205-endfield-live-evaluation-58bb54",
+  "validationRun": "20261220-170537-endfield-optical-closure-b1c70a",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "base": "20261214-184328-endfield-a3-launch-57f565",
+  "folder": "Preview",
+  "inputs": {
+    "pack": "prism",
+    "level": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+    "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+    "build": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+    "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+    "source": "focus-reflectiveGlass",
+    "overlay": "floorNative-actorB-edge",
+    "signature": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+    "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+    "capacity": 0,
+    "ac": true
+  },
+  "receipt": {
+    "schemaVersion": 1,
+    "staged": "db6e5887d0f867ecb746e4f56b257db2fb0a0e43f131044eea61ca76c8d3c799",
+    "files": 2878,
+    "cacheFiles": 1084,
+    "manifest": "a7a95d6f517e11112377d1fb6bb9d686a7bd4173fa6c77480c037bf3c7a2161f",
+    "shortcut": "6cfed284652b2297c9bb692f255920431e6604dc92000d2205efa27cdc46f88a",
+    "cache": "2b78f17d221fa93bff3826f5ffea20fe4f495edc28b90d7446d7414bbaf680ff",
+    "validation": {
+      "schemaVersion": 1,
+      "timed": "perfFinalCrownCached01",
+      "still": "beautyFinalCrownCached01",
+      "dispatch": [
+        10039,
+        10054
+      ],
+      "result": "8c0a048195a2aaf7e792eae10dc8bbe60545423a8da069ffda8fb0a2d752a244",
+      "validation": {
+        "route": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+        "gpuP95": 10.726336,
+        "cpuP95": 7.393699999999997,
+        "frames": 780,
+        "chains": 15,
+        "actions": 19,
+        "evidence": {
+          "cmd.json": "04b547545f3f85c327c9d80a44286a54dff1090dc6713abb27572ec248807ee0",
+          "timing.json": "a622cda3277728f233c3a69252dfd2629fed6feb1ffd76e2a2eb49357003adde",
+          "timing.csv": "a4f5f4ab2b120ecd32c06754d1b535dc08b627f7f319b2a1e73e6475e5e9c425",
+          "runtime.json": "0ea5cfe31ccdddb18b826d2a5d784bba0fa4d7a4c53e1362779a2f66194b8a6a",
+          "log.txt": "d5892962329dec6f273a0a8bbb06dfcaef1eb6b2fb64ff8c3b669033e434a100"
+        }
+      },
+      "centering": "0",
+      "inputs": {
+        "pack": "prism",
+        "level": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+        "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+        "build": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+        "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+        "source": "focus-reflectiveGlass",
+        "overlay": "floorNative-actorB-edge",
+        "signature": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "capacity": 0,
+        "ac": true
+      },
+      "staged": "db6e5887d0f867ecb746e4f56b257db2fb0a0e43f131044eea61ca76c8d3c799"
+    }
+  },
+  "source": "71b4c2bc850267c20441225cb55448072ad331da79ae1e428ab24de14d72d591",
+  "launch": "4a41b845175ac25f252d2883b4fe0426e97df8eff64dfe58bf2221838cb86d8e",
+  "headless": {
+    "shortcut": "6cfed284652b2297c9bb692f255920431e6604dc92000d2205efa27cdc46f88a",
+    "manifest": "a7a95d6f517e11112377d1fb6bb9d686a7bd4173fa6c77480c037bf3c7a2161f",
+    "evidence": "244e9795ff5317287c7f886ba9fcde8fc59a8958f356078c121e448bb1ba9cd8",
+    "check": "0bb6856257dccf24409258982e898ce5d0915632ee57e4e9bef2c912388db5a5",
+    "log": "0773fca8fc50a29ff994415775fe097a5f984edfa83ada4a54ca518cca5359dd",
+    "report": "f380ed56bd3920cd733a95beab3961fe82f2e69719806260ca70ddd7c94456c0",
+    "frames": 36,
+    "chains": 15,
+    "startSeconds": 10.3509449,
+    "duration": 110.550772,
+    "firstAction": 30,
+    "prefixFrames": 29,
+    "bodies": 109,
+    "cache": [
+      [
+        615,
+        615
+      ]
+    ],
+    "name": "reviewHead03",
+    "dispatch": 10120,
+    "seconds": 123.11
+  },
+  "capture": {
+    "name": "beautyFinalCrownCached01",
+    "dispatch": 10054,
+    "seconds": 96.485,
+    "overlay": "floorNative-actorB-edge",
+    "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+    "scene": "focus-reflectiveGlass",
+    "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+    "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+    "manifest": "9e89d319b19eb7b0cfa13428f130d1be753727a2ca64af4152950fffd16cff83",
+    "log": "d423ed1bcb8dd1c2f837c787a49140259c369b18fc45c38d09d49b079c5f10ba",
+    "command": "ee7cd83b4a47a3ac34f1361b13cfff280f312b97f52802c310d92d7fe6ac54a8",
+    "remaining": 0.04004552677741945,
+    "regions": {
+      "frame": {
+        "luma": 0.047548349698214976,
+        "ssim": 0.9333750913776568,
+        "mae": 7.597150426793982
+      },
+      "glass": {
+        "luma": -0.012299273458996951,
+        "ssim": 0.8367103185328055,
+        "mae": 11.6951044826424
+      },
+      "reflect": {
+        "luma": -0.188577980022836,
+        "ssim": 0.9321250508159149,
+        "mae": 9.248555629258385
+      },
+      "canopy": {
+        "luma": 0.11212611370722403,
+        "ssim": 0.9262069592532738,
+        "mae": 8.174999919980284
+      },
+      "wallR": {
+        "luma": 0.04158277494996043,
+        "ssim": 0.9460624228447609,
+        "mae": 4.678879784530177
+      }
+    },
+    "lossByOwner": {
+      "17": 0.013892418520469175,
+      "0": 0.01274696943532956,
+      "46": 0.0087365010142128,
+      "44": 0.003654939682486543,
+      "25": 0.003217759193181487,
+      "40": 0.0014036500166485291
+    }
+  },
+  "failed": [
+    {
+      "name": "reviewHead01",
+      "dispatch": 10080,
+      "seconds": 14.11
+    },
+    {
+      "name": "reviewHead02",
+      "dispatch": 10103,
+      "seconds": 110.953
+    }
+  ],
+  "serialStartSeconds": 59.5963043
+}
