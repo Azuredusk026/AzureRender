@@ -95,6 +95,7 @@ python -B "$t/audit.py" replay "$r/trace"
 6. [显示查询对照](../../evidence/2026-12-20-npr-display/README.md)比较同一组着色器下的两种窗口更新方式。
 7. [光标对照](../../evidence/2026-12-20-npr-cursor/README.md)核对指针查询、长间隔和主机等待。
 8. [答辩入口](../../evidence/2026-12-20-npr-live/README.md)复核启动脚本、发布版图像、同步验证、抓帧和场景切换。
+9. [进程监测](../../evidence/2026-12-20-npr-rehearsal/README.md)定义并发和独立运行的分组条件。
 
 ```powershell
 $t = 'experiments/thesis/tools/npr_study'
