@@ -320,3 +320,50 @@ $green = 'docs/acceptance/nr/evidence/2026-12-20/surface-green.json'
 & $python -B -m tools.native_render.atrium_surface_audit $root $audit $native $manifest "$run/single-axis.json" --green-only
 & $python -B -m tools.native_render.atrium_normal_probe $root $green "$run/surfaces16"
 ```
+
+## 玻璃坐标与透射
+
+[透射记录](evidence/2026-12-20/transmission-reconstruction.json)核对两份网格、八块面板和六次绘制。
+每块正面至少有 99% 的投影像素落在对应绘制的颜色变化区。
+事件 10635 的 200 个顶点投影最大误差为 0.0061 像素。
+其副切线方向的点积均小于 −0.70。
+
+使用正面绘制，保留原几何和混合方式。
+沿 V 轴变换后，纹理平移量为 0.3。
+屏幕位移的纵轴也需换向。
+按材质常量设置位移系数 0.008 和透射亮度 0.271。
+
+取样点依次尝试全位移、四分之一位移和原位置。
+由背景深度判断遮挡，从原生合成色还原玻璃的线性亮度。
+以亮度残差减去邻域均值，检查内部像素的绝对差。
+采样区域只用于离线核对。
+
+事件 10635 通过深度和透明度过滤的样本有 83,678 个。
+背景预测与玻璃亮度的相关系数从 0.1724 升至 0.8813。
+81,056 个内部像素的局部残差均值从 0.00784 降至 0.00185。
+其余七块面板的相关系数介于 0.7794 和 0.9885 之间。
+
+| 调度 | 输入 | 全图 SSIM | 玻璃 SSIM | 玻璃亮度偏差 |
+| --- | --- | ---: | ---: | ---: |
+| 9754 | 十四份静态绑定 | 0.907790 | 0.751928 | −18.23% |
+| 9825 | 仅正面绘制 | 0.907804 | 0.750457 | −17.13% |
+| 9854 | 加入位移方向、强度与亮度 | 0.911253 | 0.807822 | −23.60% |
+| 9796 | 再校正六实例网格的法线方向 | 0.911192 | 0.806709 | −23.77% |
+| 9808 | 十四份静态绑定及十条轨道 | 0.918057 | 0.761813 | −18.20% |
+| 9869 | 轨道组加入 9796 的两份玻璃 | 0.921467 | 0.816729 | −23.77% |
+
+调度 9869 的玻璃区域有 117,500 个像素改变。
+四区外损失从 0.046227 降至 0.045828。
+背景细节更接近原生，玻璃整体更暗。
+法线修正的独立收益为负，环境反射需另测。
+
+沿用静态表面的基线和解释器。
+参数 `--mode` 可选 `facing`、`transport` 或 `both`。
+每种模式使用单独的新输出文件和目录。
+
+```powershell
+$glass = 'build/runs/20261214-173038-endfield-a23-transmission-3567bb'
+$post = 'build/runs/20261028-052815-native-logistics-box-bindings-1ef4fa/box-event-10635/post-0.bin'
+$camera = 'build/runs/20261220-014612-endfield-motion-gi-fd3d17/beautyBasisFull01/frames/capture_manifest.json'
+& $python -B -m tools.native_render.atrium_refraction_probe $root $glass $post $camera "$run/panes.json" --mode both --overlays "$run/panes"
+```

@@ -49,3 +49,7 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [单轴法线复核](../acceptance/nr/atrium-motion-and-lighting.md#单轴变化占优的法线贴图)增加两张建筑贴图。
 保留原枢轴并修正吊箱法线时，全图 SSIM 为 0.920368。
+
+[玻璃坐标与透射](../acceptance/nr/atrium-motion-and-lighting.md#玻璃坐标与透射)完成八块面板的采样验证。
+十条轨道组的玻璃 SSIM 为 0.816729，亮度偏低 23.77%。
+后续按环境反射、背景透射和直接高光分别复核。

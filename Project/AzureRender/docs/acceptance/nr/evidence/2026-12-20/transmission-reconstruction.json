@@ -1,0 +1,697 @@
+{
+  "schemaVersion": 1,
+  "stage": "S3a",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "baseline": "20261214-184328-endfield-a3-launch-57f565",
+  "source": "20261214-173038-endfield-a23-transmission-3567bb",
+  "post": "20261028-052815-native-logistics-box-bindings-1ef4fa/box-event-10635/post-0.bin",
+  "manifest": "20261220-014612-endfield-motion-gi-fd3d17/beautyBasisFull01/frames/capture_manifest.json",
+  "reference": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "bounds": {
+    "wallL": [
+      90,
+      317,
+      781,
+      806
+    ],
+    "wallR": [
+      1664,
+      504,
+      2534,
+      706
+    ],
+    "floorL": [
+      38,
+      1138,
+      717,
+      1418
+    ],
+    "floorR": [
+      1894,
+      1138,
+      2522,
+      1418
+    ],
+    "reflect": [
+      896,
+      994,
+      1664,
+      1418
+    ],
+    "shaft": [
+      1221,
+      979,
+      1313,
+      1418
+    ],
+    "canopy": [
+      346,
+      22,
+      2214,
+      245
+    ],
+    "lamp": [
+      1188,
+      26,
+      1364,
+      461
+    ],
+    "glass": [
+      640,
+      742,
+      1882,
+      914
+    ],
+    "frame": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "glassL": [
+      640,
+      742,
+      840,
+      914
+    ],
+    "glassC": [
+      840,
+      742,
+      1682,
+      914
+    ],
+    "glassR": [
+      1682,
+      742,
+      1882,
+      914
+    ],
+    "shaftLeft": [
+      1221,
+      1138,
+      1260,
+      1418
+    ],
+    "shaftMiddle": [
+      1260,
+      1138,
+      1280,
+      1418
+    ],
+    "shaftRight": [
+      1280,
+      1138,
+      1313,
+      1418
+    ]
+  },
+  "proof": {
+    "sourceLevel": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+    "inputs": {
+      "9931PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "9931PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "9930.rtz": "af38ef51bcf73e2dca52625ddb29ffcb99b60c66ff689144418eabd354766631",
+      "9931.rtz": "8139bb8a847c2a937dd65749aafbd1494a945e644fcf6da1b3ae8dd83c22c955",
+      "10067PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "10067PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "10066.rtz": "8139bb8a847c2a937dd65749aafbd1494a945e644fcf6da1b3ae8dd83c22c955",
+      "10067.rtz": "5d0efaeb9b2320d40acb2449f514ebf9c44891774171dc215d35deea22ec4d27",
+      "10225PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "10225PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "10224.rtz": "5d0efaeb9b2320d40acb2449f514ebf9c44891774171dc215d35deea22ec4d27",
+      "10225.rtz": "65de16758ca5e414c39167820e60c0dd33d3fa8839c4b1a7a277516ea3a67dad",
+      "10570PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "10570PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "10569.rtz": "cda2b3c85cafdca8cd8169419209868117fc403a80933bb1db97ef2914ed7c0f",
+      "10570.rtz": "220bce76828b9ca9447726cad9c9a29127d706f83ba017eeb027d3aa7b2d46cb",
+      "10635PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "10635PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "10634.rtz": "790f62423f1d3944c373a4d2378808abb0f730236b22bc0dda7af229c8ebd2cb",
+      "10635.rtz": "1101f0721660196c6e281348f2160b7bf1e229634eae5c4ef037208e4d039152",
+      "10654PS1.cb": "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007",
+      "10654PS3.cb": "ec6ac09eb61a80de0360e447ad00ab43afeabd1d60887a8bee0c44b13c7c49cb",
+      "10653.rtz": "1101f0721660196c6e281348f2160b7bf1e229634eae5c4ef037208e4d039152",
+      "10654.rtz": "9d2e65ded19fffb29f87210be948fe75d6c160ebb64e7f3967862e29a7c2f751",
+      "15742.raw": "8e3f50a0343673677148d7a50bbb27b2b7bb9143b60d39c4b821ab6090cf4ebf",
+      "15858.raw": "70e0a3953af2711c953dc5711b7a7ffddb517172f98ac87282a4e6a794a62a22"
+    },
+    "manifest": "3c6de632f9c1040a06a0e36460bc29fe9f2ac2dbd59e7c17fba07cdc574ed867",
+    "post": "5629f4e4eb86d1032c740c00d67e5905bcf90d5d199b1001cd7522729add2d8a",
+    "mode": "both",
+    "basis": {
+      "maxPixels": 0.006066995169917734,
+      "normal": {
+        "minimum": 0.9999999933926951,
+        "maximum": 0.9999999999623778,
+        "median": 0.9999999991968623
+      },
+      "tangent": {
+        "minimum": 0.7010349257629005,
+        "maximum": 0.9999999732504061,
+        "median": 0.9999861402277661
+      },
+      "bitangent": {
+        "minimum": -0.9999999721692084,
+        "maximum": -0.7010349536074878,
+        "median": -0.9999861400873374
+      },
+      "count": 200
+    },
+    "surfaces": [
+      {
+        "node": "exchange-node-17925932836136919-68",
+        "event": 9931,
+        "matched": 4626,
+        "front": 4627,
+        "back": 4622,
+        "samples": 4302,
+        "interior": 3834,
+        "prior": {
+          "correlation": 0.6108249363238705,
+          "residualDetail": 0.00384509236707945,
+          "p95": 0.01583319364378429,
+          "fallback": 12
+        },
+        "partial": {
+          "correlation": 0.6664994617514699,
+          "residualDetail": 0.004070751564332246,
+          "p95": 0.017873660906579967,
+          "fallback": 342
+        },
+        "converted": {
+          "correlation": 0.8805343891189908,
+          "residualDetail": 0.00226439328402249,
+          "p95": 0.010069038426947723,
+          "fallback": 64
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137473-199",
+        "event": 10654,
+        "matched": 2273,
+        "front": 2273,
+        "back": 2273,
+        "samples": 1513,
+        "interior": 1287,
+        "prior": {
+          "correlation": 0.5221171104850874,
+          "residualDetail": 0.02728544954401145,
+          "p95": 0.029869596924143465,
+          "fallback": 0
+        },
+        "partial": {
+          "correlation": 0.08345777600595061,
+          "residualDetail": 0.062462018397719116,
+          "p95": 0.49531202861000034,
+          "fallback": 4
+        },
+        "converted": {
+          "correlation": 0.7794539652562028,
+          "residualDetail": 0.014130750404259719,
+          "p95": 0.013920592039419352,
+          "fallback": 25
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137088-111",
+        "event": 10225,
+        "matched": 16241,
+        "front": 16245,
+        "back": 16213,
+        "samples": 15587,
+        "interior": 14647,
+        "prior": {
+          "correlation": 0.1702674386353819,
+          "residualDetail": 0.01921282645995956,
+          "p95": 0.028738754100907316,
+          "fallback": 11
+        },
+        "partial": {
+          "correlation": 0.18374104444441583,
+          "residualDetail": 0.02333231361664579,
+          "p95": 0.04295109490998816,
+          "fallback": 1168
+        },
+        "converted": {
+          "correlation": 0.9865236250717101,
+          "residualDetail": 0.002304533988849181,
+          "p95": 0.004608725524050067,
+          "fallback": 453
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137308-159",
+        "event": 10067,
+        "matched": 11734,
+        "front": 11734,
+        "back": 11722,
+        "samples": 11000,
+        "interior": 10228,
+        "prior": {
+          "correlation": 0.2735494438777061,
+          "residualDetail": 0.014027585841186838,
+          "p95": 0.04329797195376716,
+          "fallback": 3
+        },
+        "partial": {
+          "correlation": 0.6057625641271478,
+          "residualDetail": 0.01049852971341993,
+          "p95": 0.03906460503280122,
+          "fallback": 1211
+        },
+        "converted": {
+          "correlation": 0.9831956378088316,
+          "residualDetail": 0.0020461492385841656,
+          "p95": 0.006043187189458329,
+          "fallback": 747
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137393-180",
+        "event": 10570,
+        "matched": 17367,
+        "front": 17377,
+        "back": 17280,
+        "samples": 11476,
+        "interior": 10721,
+        "prior": {
+          "correlation": 0.07725086785894261,
+          "residualDetail": 0.014996739215286586,
+          "p95": 0.03574553385466343,
+          "fallback": 17
+        },
+        "partial": {
+          "correlation": 0.07041803529243477,
+          "residualDetail": 0.015737651217626818,
+          "p95": 0.03956462536895888,
+          "fallback": 493
+        },
+        "converted": {
+          "correlation": 0.8588463138774437,
+          "residualDetail": 0.0019493731768940976,
+          "p95": 0.006210810928876542,
+          "fallback": 271
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137714-254",
+        "event": 10635,
+        "matched": 85911,
+        "front": 85927,
+        "back": 85634,
+        "samples": 83678,
+        "interior": 81056,
+        "prior": {
+          "correlation": 0.172437527645746,
+          "residualDetail": 0.007839212774541617,
+          "p95": 0.02466488985904754,
+          "fallback": 3
+        },
+        "partial": {
+          "correlation": 0.41452792469091165,
+          "residualDetail": 0.007630392324419122,
+          "p95": 0.026034809162168757,
+          "fallback": 2142
+        },
+        "converted": {
+          "correlation": 0.8812605620131898,
+          "residualDetail": 0.001853212842873747,
+          "p95": 0.0060124117990958854,
+          "fallback": 472
+        }
+      },
+      {
+        "node": "exchange-node-17925932836137859-260",
+        "event": 10570,
+        "matched": 17766,
+        "front": 17771,
+        "back": 17633,
+        "samples": 10080,
+        "interior": 9443,
+        "prior": {
+          "correlation": 0.115114106895998,
+          "residualDetail": 0.01621842660956493,
+          "p95": 0.02711687415278055,
+          "fallback": 0
+        },
+        "partial": {
+          "correlation": 0.04525115451798747,
+          "residualDetail": 0.018203664009980934,
+          "p95": 0.02953982953914479,
+          "fallback": 658
+        },
+        "converted": {
+          "correlation": 0.959864488356315,
+          "residualDetail": 0.0016963916613386067,
+          "p95": 0.004201505883610953,
+          "fallback": 327
+        }
+      },
+      {
+        "node": "exchange-node-17925932836138043-292",
+        "event": 10225,
+        "matched": 15127,
+        "front": 15131,
+        "back": 15100,
+        "samples": 14460,
+        "interior": 13543,
+        "prior": {
+          "correlation": 0.04759432045605395,
+          "residualDetail": 0.017226684589078226,
+          "p95": 0.05159415885164681,
+          "fallback": 7
+        },
+        "partial": {
+          "correlation": 0.03227552037355675,
+          "residualDetail": 0.01956803451743577,
+          "p95": 0.06222003839856583,
+          "fallback": 1116
+        },
+        "converted": {
+          "correlation": 0.9884168571214728,
+          "residualDetail": 0.002088580277545383,
+          "p95": 0.006698236178236755,
+          "fallback": 412
+        }
+      }
+    ],
+    "assets": {
+      "project/content-central/mesh-45f0d8f79eda5688.glb": {
+        "source": "0417b7071494cf6da1b4a8dfcbd15a263e0628c185d0b2098f4c28475c760e98",
+        "color": "81f17cced3a1f7df1f020961e55525ea2509ec0aa6f90f4517423cddd52a76ac",
+        "distortion": "a34fddf3132a8d9e728267a7c2b1261ce835ae12f3a1632215559807b6bdbfff",
+        "normalConverted": false,
+        "output": "176756ad09e1378125e979ea727141c8606d0f78b993c17357b5f0a8f1d68880"
+      },
+      "project/content-central/mesh-a5c32fbe1c6e5f0b.glb": {
+        "source": "6f457d47a18b39886aae3e35068afff35ec866b45fb4d48d46d4cd1db87bee4f",
+        "color": "81f17cced3a1f7df1f020961e55525ea2509ec0aa6f90f4517423cddd52a76ac",
+        "distortion": "a34fddf3132a8d9e728267a7c2b1261ce835ae12f3a1632215559807b6bdbfff",
+        "normalConverted": true,
+        "output": "a53445ec95c2e2a60b8f0b1c46cf754a9e6389e56eca352dcce74a973df3dd46"
+      }
+    }
+  },
+  "trials": [
+    {
+      "tag": "beautyGlassFaceFast01",
+      "dispatch": 9825,
+      "duration": 94.8289999999979,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "faces14",
+        "signature": "aefa51cd53bdb779bd2c7cd2502fa9cd4612e6f1f0f4f63efbce445530a57baa",
+        "ac": true
+      },
+      "image": "87716307cd354ebbd185189412e665485f5d70c6d50d9f759f6682fc959e8706",
+      "manifest": "2eef38cb082e8d165d5b55ab3ae3185e0e930529c0c86f1c45ef2250625b2409",
+      "outside": 0.05260283729367473,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9295261513179169,
+          "mae": 6.281881074916864,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1673
+        },
+        "wallR": {
+          "ssim": 0.945638460534945,
+          "mae": 4.689294791548121,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217640230482561,
+          "mae": 7.057744231713304,
+          "luma": 0.03117542296635767,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9315111825609146,
+          "mae": 5.938373900515621,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9101077164644787,
+          "mae": 9.344228044745806,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8719697708381364,
+          "mae": 9.214205580254974,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.7504565218046955,
+          "mae": 14.773555405759652,
+          "luma": -0.171279611361836,
+          "changedFromControl": 112773
+        },
+        "frame": {
+          "ssim": 0.9078037332310986,
+          "mae": 8.106772370515046,
+          "luma": 0.048574529646417064,
+          "changedFromControl": 143366
+        }
+      },
+      "control": "beautyBasisFull01",
+      "mode": "facing",
+      "changes": {
+        "project/content-central/mesh-45f0d8f79eda5688.glb": "b32043eb8f2795aa3fe431747be302006c64db453dc199b6447d27fd80fb1826",
+        "project/content-central/mesh-a5c32fbe1c6e5f0b.glb": "8aa213b6f39c2b9fbc7ee42400b1c26744d835a6f556e70024e0f79faf154c25"
+      }
+    },
+    {
+      "tag": "beautyGlassDepthFast01",
+      "dispatch": 9854,
+      "duration": 80.21899999999732,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "refraction14",
+        "signature": "c4c13551101ac2ee380f8f5e0a291a8ace6348f5518a9fd12a389f4980450bda",
+        "ac": true
+      },
+      "image": "3b0f1007bc81db61f0fcdbe8bdee3ddc40d003afc743d43875626872b9c17ed4",
+      "manifest": "4a12b0fe1e065439b07aedd10e39254c17bf2e776a654ba99ad2a74d46255927",
+      "outside": 0.05229990793306914,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293418425005845,
+          "mae": 6.327598878165763,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1678
+        },
+        "wallR": {
+          "ssim": 0.945638460534945,
+          "mae": 4.689294791548121,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217640230482561,
+          "mae": 7.057744231713304,
+          "luma": 0.03117542296635767,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9315111825609146,
+          "mae": 5.938373900515621,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9101077164644787,
+          "mae": 9.344228044745806,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8719697708381364,
+          "mae": 9.214205580254974,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.807822071904815,
+          "mae": 14.034754209889027,
+          "luma": -0.23597190238322052,
+          "changedFromControl": 117138
+        },
+        "frame": {
+          "ssim": 0.9112533726328242,
+          "mae": 8.028244176793981,
+          "luma": 0.040787762585310805,
+          "changedFromControl": 150566
+        }
+      },
+      "control": "beautyBasisFull01",
+      "mode": "transport",
+      "changes": {
+        "project/content-central/mesh-45f0d8f79eda5688.glb": "176756ad09e1378125e979ea727141c8606d0f78b993c17357b5f0a8f1d68880",
+        "project/content-central/mesh-a5c32fbe1c6e5f0b.glb": "73065f8b3dc60417100ee30d1e9a5dc11b0df3e741bf9cef569736a920f97181"
+      }
+    },
+    {
+      "tag": "beautyGlassOpticFast01",
+      "dispatch": 9796,
+      "duration": 63.38999999999942,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "optics14",
+        "signature": "55b41ac9c3cda712cc0848eb9abc8ca089a53a2be6ca3c9d62e704c5e960a338",
+        "ac": true
+      },
+      "image": "cbd259d1a6f77606017603e2d51815af9194889ce9105e908dfedce092a583a4",
+      "manifest": "5f9c0f0216652bfc60ada0e619fa360fb0c8a11d826fc2201a83b18c845db883",
+      "outside": 0.05229990793306914,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9292797602934759,
+          "mae": 6.330242666201045,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1684
+        },
+        "wallR": {
+          "ssim": 0.945638460534945,
+          "mae": 4.689294791548121,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217640230482561,
+          "mae": 7.057744231713304,
+          "luma": 0.03117542296635767,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9315111825609146,
+          "mae": 5.938373900515621,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9101077164644787,
+          "mae": 9.344228044745806,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8719697708381364,
+          "mae": 9.214205580254974,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.806709296771716,
+          "mae": 14.094134242095146,
+          "luma": -0.23773782360630136,
+          "changedFromControl": 117494
+        },
+        "frame": {
+          "ssim": 0.911192467076218,
+          "mae": 8.031685203269676,
+          "luma": 0.040787762585310805,
+          "changedFromControl": 150922
+        }
+      },
+      "control": "beautyBasisFull01",
+      "mode": "both",
+      "changes": {
+        "project/content-central/mesh-45f0d8f79eda5688.glb": "176756ad09e1378125e979ea727141c8606d0f78b993c17357b5f0a8f1d68880",
+        "project/content-central/mesh-a5c32fbe1c6e5f0b.glb": "a53445ec95c2e2a60b8f0b1c46cf754a9e6389e56eca352dcce74a973df3dd46"
+      }
+    },
+    {
+      "tag": "beautyPaneTrackFast01",
+      "dispatch": 9869,
+      "duration": 128.07800000000134,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "optics24",
+        "signature": "9ee282b0991d21b6ae2604f09026d54069f6a70e0183861f44ac16c940cceeba",
+        "ac": true
+      },
+      "image": "59acefef1fcf29db33e983f6030b93b54c06d3fa7e88057d77c2de2b5131bde9",
+      "manifest": "55636e30aa94e2be5a8ee744746034a632b99e6b60786838bf375f843b6afd12",
+      "outside": 0.0458276844855961,
+      "regions": {
+        "wallL": {
+          "ssim": 0.929279353258524,
+          "mae": 6.330296923045052,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 1684
+        },
+        "wallR": {
+          "ssim": 0.9460614089952819,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217623067728795,
+          "mae": 7.057281366154709,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9315106707361952,
+          "mae": 5.938119881710646,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9096000749865627,
+          "mae": 9.44314543206237,
+          "luma": -0.19293115157932805,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8995188598249716,
+          "mae": 8.574127865105963,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.816728763676413,
+          "mae": 13.95839418791896,
+          "luma": -0.23773782360630136,
+          "changedFromControl": 117500
+        },
+        "frame": {
+          "ssim": 0.9214665755306252,
+          "mae": 7.8084930193865745,
+          "luma": 0.040222251137166376,
+          "changedFromControl": 150928
+        }
+      },
+      "control": "beautyTrackFast01",
+      "mode": "both",
+      "changes": {
+        "project/content-central/mesh-45f0d8f79eda5688.glb": "176756ad09e1378125e979ea727141c8606d0f78b993c17357b5f0a8f1d68880",
+        "project/content-central/mesh-a5c32fbe1c6e5f0b.glb": "a53445ec95c2e2a60b8f0b1c46cf754a9e6389e56eca352dcce74a973df3dd46"
+      }
+    }
+  ]
+}
