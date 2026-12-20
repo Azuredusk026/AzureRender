@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-170537-endfield-optical-closure-b1c70a",
+  "source": "20261220-014612-endfield-motion-gi-fd3d17",
+  "validation": "disabled",
+  "build": 9893,
+  "program": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+  "package": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+  "test": "4abe48aefdc71b68f1df97560a90fa7b9d6dd451a01690dfa95b0a3d35c57674",
+  "rows": [
+    {
+      "name": "prismLegacy02",
+      "dispatch": 10037,
+      "seconds": 49.563,
+      "summary": {
+        "frames": 6,
+        "edgeBlue": {
+          "transmit": 60.0,
+          "foreground": 60.0,
+          "background": 180.0
+        },
+        "qualityMode": "existing",
+        "expectedValidation": "disabled",
+        "transmissionDifference": 0.0,
+        "brightnessResponse": 70.33333333333333,
+        "fixedDescriptorCpuDifference": 0.0,
+        "validationErrors": 0
+      },
+      "outputs": {
+        "hidden": {
+          "image": "5b06e9eb73c0d246a0517a9f853d5ebf2bc640d17c1f3476f6339b7f2e78a3cd",
+          "manifest": "42a48d491094e802907a6eb3d57a7bd6cd300c7de391c5c196b1ad0e91b7f06e",
+          "report": "89fe151c1fb9fef214209610bf72dbf8f305a74126432b448869d8a6f3ffc67b",
+          "log": "961ad6284efcdedc23b63915c30c43b9eb2b7c5e875fa9bb5fdf2d5ad84f4426"
+        },
+        "transmit": {
+          "image": "5b06e9eb73c0d246a0517a9f853d5ebf2bc640d17c1f3476f6339b7f2e78a3cd",
+          "manifest": "6f8b7245251694e5d81d35d9d2eb312d025616c70bb8dc0c36e01ccb641d0896",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "7864f16f2e2436781554b302ec8424657c6a4390ff766dd40a22d17765a4560e"
+        },
+        "dark": {
+          "image": "a6a35e4bc985fdf15bb8c4a4d68fba8b478f9232797017db9eb9c244a546b6a0",
+          "manifest": "d938be3de6f5b6b1e95d55bd034d5d252bd4262c80d2380fbc47d16b18a8c983",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "4abace48fad5a6d237584204206509bc6700ee149226c5a150d254ab68efdfa0"
+        },
+        "fixed": {
+          "image": "5b06e9eb73c0d246a0517a9f853d5ebf2bc640d17c1f3476f6339b7f2e78a3cd",
+          "manifest": "c5328fdda3a2aea996d69d096780bbc21190a3bae2586566aba7a8cf259718df",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "2c5257da0dfd5b28a342f7536dcaf96a59780d750d7cd6e36d63fbf25ecb45e4"
+        },
+        "foreground": {
+          "image": "c606051ad4896e3511276c1642c4d18ce60eccbb51e1be8e1752b19c5da9b008",
+          "manifest": "4b301627b2cdd868c73bf82b5da96f75cb165bd42cccd349ac61e4bdc830c3e1",
+          "report": "5626abe722904910daeb74ef8dbaee831254ddb1854fcdf68f01f8526c2b8c2f",
+          "log": "c5281b37a5bd6560fd503ee608483f9dfd3ea8d374119b9807dec1162c78c99e"
+        },
+        "background": {
+          "image": "2211760c166bc5313dd3d397b1922e3efb53a35bd13c3c7c164fbb4afd8649ed",
+          "manifest": "2b95396d607927a58f5fe0c2b298de057e1d446e9d4d7521d0637d5700987618",
+          "report": "20d49eedb5c9f3cb7ef696a3f46b33280862528688b09a8736519985dc43f3d8",
+          "log": "1fa9829a4f08a3fbf55ed7b4606ce696a87c1e74c224adfa6764626e5b8479db"
+        }
+      }
+    },
+    {
+      "name": "prismLegacyMulti01",
+      "dispatch": 10051,
+      "seconds": 53.954,
+      "summary": {
+        "frames": 6,
+        "edgeBlue": {
+          "transmit": 60.0,
+          "foreground": 60.0,
+          "background": 180.0
+        },
+        "qualityMode": "multisample",
+        "expectedValidation": "disabled",
+        "transmissionDifference": 0.0,
+        "brightnessResponse": 70.33333333333333,
+        "fixedDescriptorCpuDifference": 0.0,
+        "validationErrors": 0
+      },
+      "outputs": {
+        "hidden": {
+          "image": "c6cd3807889eeda10a5128c241d68dd6f95d56bbd5c4020405b88cc2802aca09",
+          "manifest": "934887bfed9a1fdde914973af592415f88fcb0d87582cc820c94a4551f3cc10a",
+          "report": "28039214a59a881c83deb3d9d24e6727633b12139356aca1aa57f2fbf233e33f",
+          "log": "7014cda32af65dfb7ca2ae2f37662580fa60f61a8c2ee0af6272fb2e507ad735"
+        },
+        "transmit": {
+          "image": "c6cd3807889eeda10a5128c241d68dd6f95d56bbd5c4020405b88cc2802aca09",
+          "manifest": "bd0fdf0a45f78d6e66387d22b84287c1f607937ae5c96a8fe2a9ada255e29ab8",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "9954c626bcba2f2c70703117b1e602e219e3b221cbfb8d563f0e64ab71debe5d"
+        },
+        "dark": {
+          "image": "d7825c512dc363b9f3d1c6fa5c734dc5eadf9fbeb17bff623d57bb1b9ef7e7f1",
+          "manifest": "859ecb463033a1061d67e92e95d0ecfd21560a47c25260a88fdc20105f47e355",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "bcf9d1166071fa9742df6348ba45870e6ec8e0ea7e0593f5c9992d846daa970b"
+        },
+        "fixed": {
+          "image": "c6cd3807889eeda10a5128c241d68dd6f95d56bbd5c4020405b88cc2802aca09",
+          "manifest": "20321af27de7331a4fffa2527155fcdaac9c40929fdc8435ce7be6941c083476",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "2fec384e515300648c90a1e0f0cea8c09370f544ee4143fa7004a834bd67fb20"
+        },
+        "foreground": {
+          "image": "4af1480971c4424176788e6ce0e770c8f3065135f1ad0c5b3732b893eb944220",
+          "manifest": "7119863442843c8d9d61f579f1c42af6b77cde293955db46456cc9bd4580a3ce",
+          "report": "5f0883a4865b1bf472f764deafde7af99cb85fb0113c23a92a2f68384825216b",
+          "log": "cc94b64d4d9b5804cd8b50ece6f98832632c2a929f399e1d036906d8c39811f9"
+        },
+        "background": {
+          "image": "715bf3f184259262603b9f0404221f6cadb4992e4021066db3ff2e3fcb03c87b",
+          "manifest": "67faeefae33b59aa8a3b0fd3bf791185d6e9f1a101f68894c3a64ab820c66f25",
+          "report": "aea508d21fab51c99d8b9fe5ef35c3936fb544808bb8d58c39ce20b4d4cde614",
+          "log": "caa41d2f1f94bb6c14d820f5402e54e40b3707e7494756a5e5412e42d865c839"
+        }
+      }
+    },
+    {
+      "name": "prismRetain02",
+      "dispatch": 10056,
+      "seconds": 21.078,
+      "summary": {
+        "frames": 4,
+        "retention": {
+          "zero": 74.67729166666666,
+          "part": 139.32166666666666,
+          "all": 204.27729166666666,
+          "fixed": 204.27729166666666
+        },
+        "validationErrors": 0,
+        "qualityMode": "existing"
+      },
+      "outputs": {
+        "zero": {
+          "image": "bd90f60dcb13217affd588fd3b71e9521d642a2bf787c4aa3a13c313a1c25e18",
+          "manifest": "850314bd14e56fada572b8f317d7a456e4fe152c097f6218a0aa5c8ec235cbfd",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "e4d34841e5697fb02edea4e50cf94129f75a746282d6485faa571944032e1d82"
+        },
+        "part": {
+          "image": "0bb4547ef4a508845bf57f3796fef3d9c48fc3705055a41cc9fbb42a34dab2bf",
+          "manifest": "9fc3705fd4a1441712b1f04e212bcb8faa587a15bb9e1f018641b638b2d22e0e",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "7b3ef9298de5e360fb18e41c8d4968ad4dd599ebf4c9ff5ab8960dba0634b511"
+        },
+        "all": {
+          "image": "368f1e9db76b48cc81006ef8a7299181e0799540e800752b007a3e2afa07e4d6",
+          "manifest": "1a3f81a54baab899f151efb2c95f3e953a2be8aabf7bb48c95ace042514b8e9f",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "f8748a636fa60e606303c2418d2f294ef02de2aedce0c5e629b7b001a593cae5"
+        },
+        "fixed": {
+          "image": "368f1e9db76b48cc81006ef8a7299181e0799540e800752b007a3e2afa07e4d6",
+          "manifest": "5d39176ccbf9781dbc826f8cfc2dc81df43c969156bee03df7ad4c8019c8933c",
+          "report": "73b336a8738eb3d5f8f84dee8df408171fb061ea1e3fd9fe2314dcc090dbab1c",
+          "log": "0baa074344b0af57a47426eb6be6da0b37b6c5d460138cc5f05f48a4e32575a8"
+        }
+      },
+      "fixedMaxDifference": 0
+    },
+    {
+      "name": "prismRetainMulti01",
+      "dispatch": 10074,
+      "seconds": 25.922,
+      "summary": {
+        "frames": 4,
+        "retention": {
+          "zero": 74.67145833333333,
+          "part": 139.30333333333334,
+          "all": 204.26541666666665,
+          "fixed": 204.26541666666665
+        },
+        "validationErrors": 0,
+        "qualityMode": "multisample"
+      },
+      "outputs": {
+        "zero": {
+          "image": "42ddb00c2fb906b5aeed21435c09851674cd782bf33c630a90b6fe0bcaae194d",
+          "manifest": "d37d3f6e7bb59a0023d55e0c208bacf2eb45c599130af4f01622b152fbe8e378",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "f8226c22f9c143c7e6bde3acb59c939e2136dc86668f54ab9de9dbc29811ae7f"
+        },
+        "part": {
+          "image": "d5623bd8e69a889ac6b745a0933b6d93dcd297b2dd758108695264df7b6041df",
+          "manifest": "a7f1fb9ab4d45d319a2646b53bb6ab47074c61308dcb705dc6d88edeba854095",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "e9b2a094a5c3c1f981baefc76bb98419afc181bf219a2a5bf3de06cc44d802d4"
+        },
+        "all": {
+          "image": "eb75f2f73231f08c79746ef4e7a486016ce3f29ef3352ff731a93451e0e6dc82",
+          "manifest": "c26fd6ba6d935cc1d1a5a61bdb85323d751eb93d72b7c4ad46d6a546e974e549",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "9f85d1784aa792e3585d79c5587efe0c0b89d659bed06f0530f027e89f751e89"
+        },
+        "fixed": {
+          "image": "eb75f2f73231f08c79746ef4e7a486016ce3f29ef3352ff731a93451e0e6dc82",
+          "manifest": "742f6b81226e33b01a531420c65886abda7aa9841d878469d64ebc44feff6390",
+          "report": "ca4acfe82fbf1ccd2c442d13540ebb817f96db7e7d359fa7ddcd0f0951f5bc67",
+          "log": "f4498ffa73d5a730f6c2c7ab0826740eb14bd371677b20de527090bdfd875f7e"
+        }
+      },
+      "fixedMaxDifference": 0
+    }
+  ],
+  "failures": [
+    {
+      "name": "prismRetain01",
+      "id": 10005,
+      "seconds": 60.141
+    },
+    {
+      "name": "prismLegacy01",
+      "id": 10020,
+      "seconds": 133.407
+    }
+  ]
+}

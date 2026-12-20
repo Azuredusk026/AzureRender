@@ -13,7 +13,7 @@ from PIL import Image
 from create_visibility_fixture import surface
 
 
-def run(executable, root, quality="existing", expected_validation="enabled"):
+def run(executable, root, quality="existing", expected_validation="enabled", *, retention=False):
     assets = root / 'assets'
     assets.mkdir(parents=True, exist_ok=False)
     surface(assets / 'rear.gltf', double_sided=True)
@@ -60,7 +60,14 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
     edge['materials'][0].update(emissiveFactor=[0, 0, 1])
     edge['materials'][0]['pbrMetallicRoughness']['baseColorFactor'] = [0, 0, 0, 1]
     (assets / 'edge.gltf').write_text(json.dumps(edge))
-    for mode in ['hidden', 'transmit', 'dark', 'fixed', 'foreground', 'background']:
+    modes = ['hidden', 'transmit', 'dark', 'fixed', 'foreground', 'background']
+    if retention:
+        modes = ['zero', 'part', 'all', 'fixed']
+        # Eliminate the diffuse lobe and transmitted radiance. The only
+        # variable on this surface is its retained indirect reflection.
+        material['pbrMetallicRoughness'].update(baseColorFactor=[1, 1, 1, .75], metallicFactor=1, roughnessFactor=.25)
+        level['renderSettings'].update(skyIntensity=2, skyColor=[1, .8, .6])
+    for mode in modes:
         if mode == 'foreground':
             level['resources'].append({'id': 'edge', 'asset': 'assets:/edge.gltf'})
             level['nodes'].append({'id': 'edge', 'resourceId': 'edge', 'components': {
@@ -71,6 +78,9 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
             level['nodes'][-1]['components']['azure.transform']['data']['translation'][2] = -.5
         level['nodes'][1]['components']['azure.renderable'] = component('azure.renderable', {'visible': mode != 'hidden'})
         material['extras']['azureRenderMaterial']['sceneRefraction']['brightness'] = 0 if mode == 'dark' else 1
+        if retention:
+            optical = material['extras']['azureRenderMaterial']['sceneRefraction']
+            optical.update(brightness=0, environmentRetention={'zero': 0, 'part': .25}.get(mode, 1))
         (assets / 'glass.gltf').write_text(json.dumps(glass))
         (assets / 'scene.azurelevel').write_text(json.dumps(level))
         output = root / mode
@@ -90,6 +100,14 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
         assert not data['scriptErrors'] and not data['presentationErrors']
         results[mode] = np.asarray(Image.open(output / 'frame_000000.png').convert('RGB'), dtype=np.int16)
     crop = (slice(100, 140), slice(140, 180))
+    if retention:
+        mean = {name: float(rgb[crop].mean()) for name, rgb in results.items()}
+        assert mean['zero'] + 1 < mean['part'] < mean['all'] - 1, mean
+        assert np.abs(results['fixed'][crop] - results['all'][crop]).max() <= 1, mean
+        summary = {'frames': len(results), 'retention': mean, 'validationErrors': 0, 'qualityMode': quality}
+        (root / 'summary.json').write_text(json.dumps(summary, indent=2))
+        print(json.dumps(summary))
+        return
     transmitted = float(np.abs(results['hidden'][crop] - results['transmit'][crop]).mean())
     darkening = float((results['transmit'][crop] - results['dark'][crop]).mean())
     fallback = float(np.abs(results['transmit'] - results['fixed']).mean())
@@ -112,11 +130,12 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     parser.add_argument('--quality',choices=('existing','multisample'),default='existing')
     parser.add_argument('--expected-validation',choices=('enabled','disabled'),default='enabled')
+    parser.add_argument('--retention', action='store_true')
     args = parser.parse_args()
     if args.output:
-        run(args.executable, args.output.resolve(),args.quality,args.expected_validation)
+        run(args.executable, args.output.resolve(),args.quality,args.expected_validation,retention=args.retention)
     else:
         runs = Path(__file__).resolve().parents[1] / 'build/runs'
         runs.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='scene-refraction-', dir=runs) as temporary:
-            run(args.executable, Path(temporary),args.quality,args.expected_validation)
+            run(args.executable, Path(temporary),args.quality,args.expected_validation,retention=args.retention)

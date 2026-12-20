@@ -88,3 +88,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [L3 角色间接光](../acceptance/nr/atrium-motion-and-lighting.md#角色表面的动态间接光)按首帧骨架投影统计响应。
 轮廓内部 60,021 个像素发生变化，通道差 P95 为一级。
+
+[S3c 玻璃反射](../acceptance/nr/atrium-motion-and-lighting.md#玻璃的环境反射保留率)通过两种采样和两条资源绑定路径。
+四组夹具共验证 20 帧。

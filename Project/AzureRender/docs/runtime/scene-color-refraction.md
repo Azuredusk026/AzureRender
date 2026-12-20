@@ -167,3 +167,15 @@ surface = diffuseLighting + lerp(specularLighting, transmitted, weight) + emissi
 GPU 和 CPU 工作时间 P95 分别为 9.567 和 5.346 毫秒。
 与调度 6422 相比，GPU 增加 0.130 毫秒。
 两组轨迹摘要相同，均在交互预算内。
+
+## 环境反射保留率回归
+
+`tools/test_scene_refraction_gpu.py --retention` 检验间接反射。
+夹具使用金属度 1、粗糙度 0.25 的透明平面。
+透射亮度为零，天空和相机保持固定。
+依次将 `environmentRetention` 设为 0、0.25 和 1。
+
+三档中心区 RGB 均值应递增，相邻档差超过一个色阶。
+最高档同时停用无绑定资源、计算蒙皮和并行录制。
+两条路径的中心区逐通道最大差不得超过一个色阶。
+`--quality multisample` 执行四倍多重采样复验。
