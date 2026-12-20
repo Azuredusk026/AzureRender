@@ -94,3 +94,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [R4 倒影几何](../acceptance/nr/atrium-motion-and-lighting.md#倒影与原始蒙皮的空间对应)按真实蒙皮复算三个视角。
 距倒影不超过一纹素的变化像素占 97.72% 至 98.20%。
+
+[S7 后墙和天花](../acceptance/nr/atrium-motion-and-lighting.md#后墙涂层与天花光带)完成三次独立替换及组合对照。
+全图 SSIM 为 0.934290，天窗和中央亮度仍需核验。

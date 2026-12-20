@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-170537-endfield-optical-closure-b1c70a",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "common": {
+    "pack": "prism",
+    "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+    "build": "c689691fd231dc52bd1fa46f3be0e99e70804505a62ba328a96e54ea00380060",
+    "exe": "1b84d84c9cd4380da10ca1458b259aa273711bb58e30ea1f3b4f43d94d06292a",
+    "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+    "capacity": 0,
+    "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+  },
+  "checks": [
+    {
+      "name": "beautyFinalCrownCached01",
+      "dispatch": 10054,
+      "seconds": 96.485,
+      "overlay": "floorNative-actorB-edge",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "scene": "focus-reflectiveGlass",
+      "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "manifest": "9e89d319b19eb7b0cfa13428f130d1be753727a2ca64af4152950fffd16cff83",
+      "log": "d423ed1bcb8dd1c2f837c787a49140259c369b18fc45c38d09d49b079c5f10ba",
+      "command": "ee7cd83b4a47a3ac34f1361b13cfff280f312b97f52802c310d92d7fe6ac54a8",
+      "remaining": 0.04004552677741945,
+      "regions": {
+        "frame": {
+          "luma": 0.047548349698214976,
+          "ssim": 0.9333750913776568,
+          "mae": 7.597150426793982
+        },
+        "glass": {
+          "luma": -0.012299273458996951,
+          "ssim": 0.8367103185328055,
+          "mae": 11.6951044826424
+        },
+        "reflect": {
+          "luma": -0.188577980022836,
+          "ssim": 0.9321250508159149,
+          "mae": 9.248555629258385
+        },
+        "canopy": {
+          "luma": 0.11212611370722403,
+          "ssim": 0.9262069592532738,
+          "mae": 8.174999919980284
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9460624228447609,
+          "mae": 4.678879784530177
+        }
+      },
+      "lossByOwner": {
+        "17": 0.013892418520469175,
+        "0": 0.01274696943532956,
+        "46": 0.0087365010142128,
+        "44": 0.003654939682486543,
+        "25": 0.003217759193181487,
+        "40": 0.0014036500166485291
+      }
+    },
+    {
+      "name": "beautyBackCached01",
+      "dispatch": 10053,
+      "seconds": 100.688,
+      "overlay": "floorNative-actorB-edge-back",
+      "assets": "cef27b247eec66cfac48165ca5438df241920d31de558a777ad479afe99fcacb",
+      "scene": "focus-reflectiveGlass",
+      "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "image": "6b6b50d89e09af0512d3a962d0960620ede7baf156df5d8027fafbf5b9776c80",
+      "manifest": "68def79c5d6ca135f6fc1d1acc117af169b5b10cac0b1d0c8114b4aa84fa7362",
+      "log": "d3c40f424a53afd1d90deb737bad7a53238663f1d628207ed711625eb95d5eaf",
+      "command": "e538e34bf5119cf340a26e0597f6c74c15b45bba2573c8e9f74b9781cac42c4b",
+      "remaining": 0.03975047861116572,
+      "regions": {
+        "frame": {
+          "luma": 0.04680702511147805,
+          "ssim": 0.9337782974061357,
+          "mae": 7.578945855034722
+        },
+        "glass": {
+          "luma": -0.012299273458996951,
+          "ssim": 0.836710111559829,
+          "mae": 11.695312012383129
+        },
+        "reflect": {
+          "luma": -0.188577980022836,
+          "ssim": 0.9321297545439242,
+          "mae": 9.252834488011006
+        },
+        "canopy": {
+          "luma": 0.11212611370722403,
+          "ssim": 0.9262057844505859,
+          "mae": 8.174869487841804
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.945940745461668,
+          "mae": 4.480562194150449
+        }
+      },
+      "lossByOwner": {
+        "17": 0.013887441676897391,
+        "0": 0.012747546260604932,
+        "46": 0.008736406753986289,
+        "44": 0.0036549885511761955,
+        "25": 0.0028501495673203783,
+        "40": 0.0014036485407850142
+      }
+    },
+    {
+      "name": "beautyStripCached01",
+      "dispatch": 10089,
+      "seconds": 79.313,
+      "overlay": "floorNative-actorB-edge-strip",
+      "assets": "2b96736936b76e06f92d3e4141a1297ab9378d7081c4057446aa5342cba3b436",
+      "scene": "focus-reflectiveGlass",
+      "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "image": "4fda61da640dd5328bcb24b28788a74050f6b91258aba1aee7ce53565fbef6d5",
+      "manifest": "c0dd7f5cf3c3b1eb601532c93797ab7b628ff93901c64aa9d7210162f74a1da2",
+      "log": "c98840a8a395a03e6257ac46ade7fd080df4f31233a522f00c0a689ebc14a047",
+      "command": "7a1dac11d07df8da08cc38e34d519c62ede8094224a259bcdab84e8cd507eac6",
+      "remaining": 0.03984438166178354,
+      "regions": {
+        "frame": {
+          "luma": 0.04714245327237032,
+          "ssim": 0.9338694841812495,
+          "mae": 7.573309823495371
+        },
+        "glass": {
+          "luma": -0.012299273458996951,
+          "ssim": 0.8367247157983788,
+          "mae": 11.697112683968093
+        },
+        "reflect": {
+          "luma": -0.188577980022836,
+          "ssim": 0.9321390951730545,
+          "mae": 9.25603134827044
+        },
+        "canopy": {
+          "luma": 0.11177816061010337,
+          "ssim": 0.9286255166049172,
+          "mae": 8.049917099573335
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9460598144905179,
+          "mae": 4.680192329577785
+        }
+      },
+      "lossByOwner": {
+        "17": 0.013878581454731257,
+        "0": 0.012747620085544347,
+        "46": 0.008736674396824644,
+        "44": 0.003597776407529665,
+        "25": 0.0032177452757521704,
+        "40": 0.0009908058090359031
+      }
+    },
+    {
+      "name": "beautyFinalSoffitCached01",
+      "dispatch": 10104,
+      "seconds": 55.562,
+      "overlay": "floorNative-actorB-edge-soffit",
+      "assets": "3a613b4ad95e3a895f6f65a8c98b785a42cfa079b481b2baee30a3091567c84d",
+      "scene": "focus-reflectiveGlass",
+      "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "image": "100f5facbef595169ca378a5fe71eacd976c16578e83c5a76011f8070e570fdb",
+      "manifest": "6aef3d5050ac13c0d64ef7694546630ce80c1f4b7df718129f06873c01fca657",
+      "log": "5ef04874c496409f29f11a5a9489ae2da3eaaf4b8d7455b77f8c1ed4d0b102a3",
+      "command": "829982c1a4a49049e6f688ff2d098b85e4c4c671a899e71bc04d1d02444cada3",
+      "remaining": 0.04004074317964342,
+      "regions": {
+        "frame": {
+          "luma": 0.04797982585824334,
+          "ssim": 0.9333934098198731,
+          "mae": 7.603195348668981
+        },
+        "glass": {
+          "luma": -0.012299273458996951,
+          "ssim": 0.8367097342671035,
+          "mae": 11.69481893420215
+        },
+        "reflect": {
+          "luma": -0.188577980022836,
+          "ssim": 0.932136726721246,
+          "mae": 9.244978994693396
+        },
+        "canopy": {
+          "luma": 0.11136137160511139,
+          "ssim": 0.926315820202162,
+          "mae": 8.14830934342222
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9460655675773266,
+          "mae": 4.678067979211714
+        }
+      },
+      "lossByOwner": {
+        "17": 0.01389043573102213,
+        "0": 0.012747220079567932,
+        "46": 0.008736537857701215,
+        "44": 0.0036382689559917828,
+        "25": 0.0032177698556298427,
+        "40": 0.0014025220161633547
+      }
+    },
+    {
+      "name": "beautyFinalShellCached01",
+      "dispatch": 10115,
+      "seconds": 104.703,
+      "overlay": "floorNative-actorB-edge-shell",
+      "assets": "22d5e6f038857861e10f213b1ef940eabaaa32f83ac251805493c4be230d0bc5",
+      "scene": "focus-reflectiveGlass",
+      "sceneHash": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "image": "58ff3015cc3ec760f444fda514108c3991d4f74e4d461438fb6be5f94348768a",
+      "manifest": "7d845ab15ac8c3285082fd32fec90deaf5c4d1a04bf398ff974807daf9e020f2",
+      "log": "aacd3d7546c3ee526d96968e2290fc609d89a8076e96603cdc21630a38cddaaf",
+      "command": "d6537cae8125d73e3358f77185d4b745772abd2b29a9addce99728c81554dc16",
+      "remaining": 0.03954575815454112,
+      "regions": {
+        "frame": {
+          "luma": 0.04675020529694818,
+          "ssim": 0.9342898134888178,
+          "mae": 7.560822211371528
+        },
+        "glass": {
+          "luma": -0.012299273458996951,
+          "ssim": 0.8367267358237176,
+          "mae": 11.696970689934963
+        },
+        "reflect": {
+          "luma": -0.188577980022836,
+          "ssim": 0.9321576183812296,
+          "mae": 9.256169541077044
+        },
+        "canopy": {
+          "luma": 0.11059120271822209,
+          "ssim": 0.9287289802142621,
+          "mae": 8.022258284441286
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9459389966942153,
+          "mae": 4.481172944880695
+        }
+      },
+      "lossByOwner": {
+        "17": 0.013871703495843825,
+        "0": 0.012748894374137055,
+        "46": 0.008736512044468105,
+        "44": 0.0035817371780406428,
+        "25": 0.002850416492592545,
+        "40": 0.0009894290346337134
+      }
+    }
+  ],
+  "replay": {
+    "name": "sourceGbuf01",
+    "dispatch": 9920,
+    "seconds": 19.922
+  },
+  "bindings": {
+    "replay": "4cce46902231a92956a1f0b0874535f57ed07d98cdde9396f2b26f869167cd7c",
+    "assets": [
+      {
+        "owner": 25,
+        "path": "content-central/mesh-099f3d0b4dec9fd1.glb",
+        "source": "f6bff9584d96ee4b13f18fe6daa7f399877f7917a4cac673c7faecd457bfbd1a",
+        "event": 7048,
+        "constants": "5accefc428d31ce81cfc739b4d3a51ca64e7031a6193c47efa0d3f2f043992fa",
+        "textureIds": [
+          16799,
+          16822,
+          16757,
+          12211
+        ],
+        "texCoord": 1,
+        "baseMip": 11,
+        "tangent": "b5c5d966e66c8ccb9fd953762d308e79b8a8dea6b94de687b08d49faa9aac8ff",
+        "output": "50ae027ea0b23f82d236b3a47a0ef7db9be83faac4ba9b2391fad15671ae7f19"
+      },
+      {
+        "owner": 40,
+        "path": "content-upper/mesh-6ba515726bf47864.glb",
+        "source": "205b7b0ed396a6c25558a6e81adeb9830958a34e4cc9a107b4d296e10d60e052",
+        "event": 5603,
+        "constants": "8f43bef6fa7f961e2cd8937301b2b8738f776d695c6f9823b83a6ecfab6ddc18",
+        "textureIds": [
+          22955,
+          22929
+        ],
+        "texCoord": 0,
+        "baseMip": 0,
+        "tangent": null,
+        "output": "98eae2515a80f766df593d41b05b86522b83a51cfb59283a58a6ff431b3d92bd"
+      },
+      {
+        "owner": 44,
+        "path": "content-upper/mesh-361e9374fb84251f.glb",
+        "source": "6f3a7e616b535d151c7550827ec5e1a461b9f735efe24b2fe7b6a2ca926e1436",
+        "event": 6458,
+        "constants": "fce1609fe5e1c6b8c3fc862b546d8e61bd46f626779189b3b7231872c14f4fad",
+        "textureIds": [
+          26038,
+          16805
+        ],
+        "texCoord": 0,
+        "baseMip": 0,
+        "tangent": null,
+        "output": "c63148de41fdcb99051214dd405b6de1adaa07296f5c8b96718d13ee9b164d22"
+      }
+    ]
+  },
+  "failed": [
+    {
+      "name": "beautySoffitCached01",
+      "dispatch": 10069,
+      "seconds": 115.797
+    }
+  ],
+  "tool": "7d36caaa750c5faaf08b07bc2f39cd37c0d7e0b5df680205e6f582fb22619e98",
+  "gbuffer": {
+    "report": "8f14bdfbbccc18ba4b225434e872a7d1656237dccef95f48cc9ab8b1f8f275ab",
+    "rows": {
+      "25": {
+        "samples": 154661,
+        "base": {
+          "baseColor": [
+            0.609,
+            4.0
+          ],
+          "roughness": [
+            6.216,
+            8.339
+          ],
+          "normalDegrees": [
+            0.655,
+            0.417
+          ]
+        },
+        "source": {
+          "baseColor": [
+            0.27000001072883606,
+            0.49399998784065247
+          ],
+          "roughness": [
+            0.274,
+            0.865
+          ],
+          "normalDegrees": [
+            0.108,
+            0.12
+          ]
+        },
+        "uv1": {
+          "baseColor": [
+            0.4320000112056732,
+            1.2719999551773071
+          ],
+          "roughness": [
+            2.09,
+            5.734
+          ],
+          "normalDegrees": [
+            0.108,
+            0.12
+          ]
+        }
+      },
+      "44": {
+        "samples": 360182,
+        "base": {
+          "baseColor": [
+            0.52,
+            1.35
+          ],
+          "roughness": [
+            3.009,
+            9.333
+          ],
+          "normalDegrees": [
+            0.664,
+            0.802
+          ]
+        },
+        "source": {
+          "baseColor": [
+            0.39500001072883606,
+            1.0
+          ],
+          "roughness": [
+            1.396,
+            4.79
+          ],
+          "normalDegrees": [
+            0.127,
+            0.715
+          ]
+        }
+      },
+      "40": {
+        "samples": 28717,
+        "base": {
+          "baseColor": [
+            12.358,
+            36.498
+          ],
+          "roughness": [
+            1.474,
+            6.49
+          ],
+          "normalDegrees": [
+            2.563,
+            10.824
+          ]
+        },
+        "source": {
+          "baseColor": [
+            5.007999897003174,
+            17.382999420166016
+          ],
+          "roughness": [
+            1.554,
+            6.695
+          ],
+          "normalDegrees": [
+            2.309,
+            10.577
+          ]
+        }
+      }
+    },
+    "summary": [
+      "meanAbsolute",
+      "p95"
+    ]
+  }
+}
