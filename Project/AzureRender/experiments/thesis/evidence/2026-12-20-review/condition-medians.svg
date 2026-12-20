@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img">
+<title>GPU time by device and workload</title><desc>Median within-block change in mean GPU time. Each block contains three independent runs on the same sphere workload.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<text x="46" y="59" fill="#14233B" font-size="38" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">GPU time by device and workload</text>
+<text x="47" y="96" fill="#43536A" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Median within-block change in mean GPU time. Each block contains three independent runs on the same sphere workload.</text>
+<line x1="46" x2="1554" y1="122" y2="122" stroke="#14233B" stroke-width="2"/>
+<text x="47" y="165" fill="#14233B" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Resolution and mesh</text>
+<text x="336" y="165" fill="#14233B" font-size="22" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">n</text>
+<text x="539" y="165" fill="#14233B" font-size="22" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Subpasses / Traditional</text>
+<text x="400.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-25%</text>
+<text x="537.5" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0%</text>
+<text x="675.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">25%</text>
+<text x="934" y="165" fill="#14233B" font-size="22" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">DRLR / Traditional</text>
+<text x="795.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-25%</text>
+<text x="932.5" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0%</text>
+<text x="1070.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">25%</text>
+<text x="1329" y="165" fill="#14233B" font-size="22" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">DRLR / Subpasses</text>
+<text x="1190.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-25%</text>
+<text x="1327.5" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0%</text>
+<text x="1465.0" y="200" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">25%</text>
+<line x1="46" x2="1554" y1="212" y2="212" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="243" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Pixel 6</text>
+<line x1="400" x2="400" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="537.5" x2="537.5" y1="252" y2="422" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="675" x2="675" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="795" x2="795" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="932.5" x2="932.5" y1="252" y2="422" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1070" x2="1070" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1190" x2="1190" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1327.5" x2="1327.5" y1="252" y2="422" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1465" x2="1465" y1="252" y2="422" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="279" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   low</text>
+<text x="336" y="279" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">3</text>
+<line x1="537.5" x2="423.38" y1="272" y2="272" stroke="#215CC1" stroke-width="4"/>
+<circle cx="423.38" cy="272" r="6.2" fill="#215CC1"><title>S/T -20.750%</title></circle>
+<text x="767" y="279" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-20.75%</text>
+<line x1="932.5" x2="817.7" y1="272" y2="272" stroke="#215CC1" stroke-width="4"/>
+<circle cx="817.70" cy="272" r="6.2" fill="#215CC1"><title>D/T -20.873%</title></circle>
+<text x="1162" y="279" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-20.87%</text>
+<line x1="1327.5" x2="1323.69" y1="272" y2="272" stroke="#215CC1" stroke-width="4"/>
+<circle cx="1323.69" cy="272" r="6.2" fill="#215CC1"><title>D/S -0.692%</title></circle>
+<text x="1557" y="279" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-0.69%</text>
+<text x="47" y="323" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   high</text>
+<text x="336" y="323" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="498.31" y1="316" y2="316" stroke="#215CC1" stroke-width="4"/>
+<circle cx="498.31" cy="316" r="6.2" fill="#215CC1"><title>S/T -7.126%</title></circle>
+<text x="767" y="323" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-7.13%</text>
+<line x1="932.5" x2="883.71" y1="316" y2="316" stroke="#215CC1" stroke-width="4"/>
+<circle cx="883.71" cy="316" r="6.2" fill="#215CC1"><title>D/T -8.871%</title></circle>
+<text x="1162" y="323" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-8.87%</text>
+<line x1="1327.5" x2="1323.54" y1="316" y2="316" stroke="#215CC1" stroke-width="4"/>
+<circle cx="1323.54" cy="316" r="6.2" fill="#215CC1"><title>D/S -0.721%</title></circle>
+<text x="1557" y="323" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-0.72%</text>
+<text x="47" y="367" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   low</text>
+<text x="336" y="367" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="449.07" y1="360" y2="360" stroke="#215CC1" stroke-width="4"/>
+<circle cx="449.07" cy="360" r="6.2" fill="#215CC1"><title>S/T -16.078%</title></circle>
+<text x="767" y="367" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-16.08%</text>
+<line x1="932.5" x2="851.11" y1="360" y2="360" stroke="#215CC1" stroke-width="4"/>
+<circle cx="851.11" cy="360" r="6.2" fill="#215CC1"><title>D/T -14.797%</title></circle>
+<text x="1162" y="367" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-14.80%</text>
+<line x1="1327.5" x2="1315.16" y1="360" y2="360" stroke="#215CC1" stroke-width="4"/>
+<circle cx="1315.16" cy="360" r="6.2" fill="#215CC1"><title>D/S -2.244%</title></circle>
+<text x="1557" y="367" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-2.24%</text>
+<text x="47" y="411" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   high</text>
+<text x="336" y="411" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">3</text>
+<line x1="537.5" x2="455.67" y1="404" y2="404" stroke="#215CC1" stroke-width="4"/>
+<circle cx="455.67" cy="404" r="6.2" fill="#215CC1"><title>S/T -14.879%</title></circle>
+<text x="767" y="411" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-14.88%</text>
+<line x1="932.5" x2="870.44" y1="404" y2="404" stroke="#215CC1" stroke-width="4"/>
+<circle cx="870.44" cy="404" r="6.2" fill="#215CC1"><title>D/T -11.284%</title></circle>
+<text x="1162" y="411" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-11.28%</text>
+<line x1="1327.5" x2="1361.41" y1="404" y2="404" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1361.41" cy="404" r="6.2" fill="#BF4A23"><title>D/S +6.166%</title></circle>
+<text x="1557" y="411" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+6.17%</text>
+<line x1="46" x2="1554" y1="438" y2="438" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="469" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Pixel 7</text>
+<line x1="400" x2="400" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="537.5" x2="537.5" y1="478" y2="648" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="675" x2="675" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="795" x2="795" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="932.5" x2="932.5" y1="478" y2="648" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1070" x2="1070" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1190" x2="1190" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1327.5" x2="1327.5" y1="478" y2="648" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1465" x2="1465" y1="478" y2="648" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="505" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   low</text>
+<text x="336" y="505" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">5</text>
+<line x1="537.5" x2="586.12" y1="498" y2="498" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="586.12" cy="498" r="6.2" fill="#BF4A23"><title>S/T +8.840%</title></circle>
+<text x="767" y="505" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+8.84%</text>
+<line x1="932.5" x2="1044.16" y1="498" y2="498" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1044.16" cy="498" r="6.2" fill="#BF4A23"><title>D/T +20.301%</title></circle>
+<text x="1162" y="505" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+20.30%</text>
+<line x1="1327.5" x2="1328.58" y1="498" y2="498" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1328.58" cy="498" r="6.2" fill="#BF4A23"><title>D/S +0.196%</title></circle>
+<text x="1557" y="505" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.20%</text>
+<text x="47" y="549" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   high</text>
+<text x="336" y="549" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">5</text>
+<line x1="537.5" x2="611.4" y1="542" y2="542" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="611.40" cy="542" r="6.2" fill="#BF4A23"><title>S/T +13.437%</title></circle>
+<text x="767" y="549" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+13.44%</text>
+<line x1="932.5" x2="1008.72" y1="542" y2="542" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1008.72" cy="542" r="6.2" fill="#BF4A23"><title>D/T +13.858%</title></circle>
+<text x="1162" y="549" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+13.86%</text>
+<line x1="1327.5" x2="1360.22" y1="542" y2="542" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1360.22" cy="542" r="6.2" fill="#BF4A23"><title>D/S +5.949%</title></circle>
+<text x="1557" y="549" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+5.95%</text>
+<text x="47" y="593" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   low</text>
+<text x="336" y="593" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">5</text>
+<line x1="537.5" x2="654.41" y1="586" y2="586" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="654.41" cy="586" r="6.2" fill="#BF4A23"><title>S/T +21.256%</title></circle>
+<text x="767" y="593" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+21.26%</text>
+<line x1="932.5" x2="999.75" y1="586" y2="586" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="999.75" cy="586" r="6.2" fill="#BF4A23"><title>D/T +12.226%</title></circle>
+<text x="1162" y="593" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+12.23%</text>
+<line x1="1327.5" x2="1286.54" y1="586" y2="586" stroke="#215CC1" stroke-width="4"/>
+<circle cx="1286.54" cy="586" r="6.2" fill="#215CC1"><title>D/S -7.447%</title></circle>
+<text x="1557" y="593" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-7.45%</text>
+<text x="47" y="637" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   high</text>
+<text x="336" y="637" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">5</text>
+<line x1="537.5" x2="642.82" y1="630" y2="630" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="642.82" cy="630" r="6.2" fill="#BF4A23"><title>S/T +19.148%</title></circle>
+<text x="767" y="637" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+19.15%</text>
+<line x1="932.5" x2="1022.15" y1="630" y2="630" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1022.15" cy="630" r="6.2" fill="#BF4A23"><title>D/T +16.300%</title></circle>
+<text x="1162" y="637" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+16.30%</text>
+<line x1="1327.5" x2="1328.68" y1="630" y2="630" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1328.68" cy="630" r="6.2" fill="#BF4A23"><title>D/S +0.215%</title></circle>
+<text x="1557" y="637" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.22%</text>
+<line x1="46" x2="1554" y1="664" y2="664" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="695" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">RTX 4060 Laptop</text>
+<line x1="400" x2="400" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="537.5" x2="537.5" y1="704" y2="874" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="675" x2="675" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="795" x2="795" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="932.5" x2="932.5" y1="704" y2="874" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1070" x2="1070" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1190" x2="1190" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<line x1="1327.5" x2="1327.5" y1="704" y2="874" stroke="#8594A9" stroke-width="1.7"/>
+<line x1="1465" x2="1465" y1="704" y2="874" stroke="#D6DFEA" stroke-width="1"/>
+<text x="47" y="731" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   low</text>
+<text x="336" y="731" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="542.31" y1="724" y2="724" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="542.31" cy="724" r="6.2" fill="#BF4A23"><title>S/T +0.874%</title></circle>
+<text x="767" y="731" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.87%</text>
+<line x1="932.5" x2="952.1" y1="724" y2="724" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="952.10" cy="724" r="6.2" fill="#BF4A23"><title>D/T +3.563%</title></circle>
+<text x="1162" y="731" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+3.56%</text>
+<line x1="1327.5" x2="1342.44" y1="724" y2="724" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1342.44" cy="724" r="6.2" fill="#BF4A23"><title>D/S +2.717%</title></circle>
+<text x="1557" y="731" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+2.72%</text>
+<text x="47" y="775" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">1920 × 1080   high</text>
+<text x="336" y="775" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="534.03" y1="768" y2="768" stroke="#215CC1" stroke-width="4"/>
+<circle cx="534.03" cy="768" r="6.2" fill="#215CC1"><title>S/T -0.630%</title></circle>
+<text x="767" y="775" fill="#215CC1" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">-0.63%</text>
+<line x1="932.5" x2="935.07" y1="768" y2="768" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="935.07" cy="768" r="6.2" fill="#BF4A23"><title>D/T +0.467%</title></circle>
+<text x="1162" y="775" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.47%</text>
+<line x1="1327.5" x2="1332.11" y1="768" y2="768" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1332.11" cy="768" r="6.2" fill="#BF4A23"><title>D/S +0.839%</title></circle>
+<text x="1557" y="775" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.84%</text>
+<text x="47" y="819" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   low</text>
+<text x="336" y="819" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="540.98" y1="812" y2="812" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="540.98" cy="812" r="6.2" fill="#BF4A23"><title>S/T +0.633%</title></circle>
+<text x="767" y="819" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.63%</text>
+<line x1="932.5" x2="944.63" y1="812" y2="812" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="944.63" cy="812" r="6.2" fill="#BF4A23"><title>D/T +2.205%</title></circle>
+<text x="1162" y="819" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+2.20%</text>
+<line x1="1327.5" x2="1336.15" y1="812" y2="812" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1336.15" cy="812" r="6.2" fill="#BF4A23"><title>D/S +1.573%</title></circle>
+<text x="1557" y="819" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+1.57%</text>
+<text x="47" y="863" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">2560 × 1440   high</text>
+<text x="336" y="863" fill="#43536A" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="normal">4</text>
+<line x1="537.5" x2="537.73" y1="856" y2="856" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="537.73" cy="856" r="6.2" fill="#BF4A23"><title>S/T +0.041%</title></circle>
+<text x="767" y="863" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.04%</text>
+<line x1="932.5" x2="944.3" y1="856" y2="856" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="944.30" cy="856" r="6.2" fill="#BF4A23"><title>D/T +2.146%</title></circle>
+<text x="1162" y="863" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+2.15%</text>
+<line x1="1327.5" x2="1332.93" y1="856" y2="856" stroke="#BF4A23" stroke-width="4"/>
+<circle cx="1332.93" cy="856" r="6.2" fill="#BF4A23"><title>D/S +0.987%</title></circle>
+<text x="1557" y="863" fill="#BF4A23" font-size="20" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="bold">+0.99%</text>
+<line x1="46" x2="1554" y1="902" y2="902" stroke="#14233B" stroke-width="1.6"/>
+<text x="47" y="939" fill="#14233B" font-size="21" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Left of zero means the numerator took less time. All panels use the same scale. Each row reports the full set of accepted blocks.</text>
+<text x="47" y="973" fill="#43536A" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">The two phones used separate builds, drivers and power conditions. These are descriptive medians. No interval estimate is shown.</text>
+</svg>

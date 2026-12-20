@@ -1,0 +1,1920 @@
+{
+  "schemaVersion": 1,
+  "kind": "post-hoc-sphere",
+  "indexSha256": [
+    "189e9c8f827e9d9ebc27df52512107b32d48fb9e7b0195ffb32eea17ba934d27",
+    "6c7ad45e36fe2d04134ae95917056aca3a3d5b70c0343d8f954b0acf554b3878"
+  ],
+  "conditions": {
+    "pixel6": {
+      "boundaryCount": 84,
+      "batteryC": [
+        29.9,
+        36.0
+      ],
+      "power": {
+        "AC powered": "true",
+        "USB powered": "false",
+        "Wireless powered": "false"
+      },
+      "driver": 226500608,
+      "benchmarkSha256": "3c6754e05e6e5b9a17a2a516a2b72973f879831233e444cd23f3ad0e308cb4a8"
+    },
+    "pixel7": {
+      "boundaryCount": 120,
+      "batteryC": [
+        28.6,
+        29.0
+      ],
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "driver": 226504704,
+      "benchmarkSha256": "12f9a4295766274ea9f838bd4b5461d63d7f85f69ac2052dc703fceb7df2b5c0"
+    },
+    "commonSpirv": {
+      "contour.frag.spv": "516ffc439e8cc0b9228833ebb8fc6d27ccf7ddc75ab6ac0d826c03d14013be40",
+      "fullscreen.vert.spv": "1345c7260b14a71cdeede15fa9da351d8671f6826d382324bc50483de0e87ad1",
+      "geometry.frag.spv": "d2bcd13084e74da0adadbaef58021ab496de02701f016712101aecbdb35fae15",
+      "geometry.vert.spv": "b8fec9dc75e0f0cc2388f4a1b86776d536afae60438ef12756de1947cb535b16",
+      "toon-dynamic.frag.spv": "5216ae516c9ac0e385c56611c2a0351c8c0a3c81276980e11088127b8699b503",
+      "toon-local.frag.spv": "70b0d9960d230fe01a172068c69d73b029e07266d50cbcb1193e7055de36cd52",
+      "toon.frag.spv": "798a18334efb71216d84ded32ad1f5c4bcd0b61aac09eda95efcc118e4e6a4ac"
+    },
+    "pixel7SourceReference": "27e2554c3477b14f24f062d91c5f1269e77aa744",
+    "lfSources": {
+      "experiments/thesis/src/benchmark.cpp": {
+        "pixel6": "072f55dc073086e593615ddbd508de2fb93f0c92e1935d25238998dad7631f63",
+        "pixel7": "072f55dc073086e593615ddbd508de2fb93f0c92e1935d25238998dad7631f63"
+      },
+      "experiments/thesis/src/Benchmark.hpp": {
+        "pixel6": "a2414d8795f1ea26cf91e3f2c49abea48ce73649c08a07bf54a13eeb49b629b6",
+        "pixel7": "a2414d8795f1ea26cf91e3f2c49abea48ce73649c08a07bf54a13eeb49b629b6"
+      },
+      "experiments/thesis/src/Capture.cpp": {
+        "pixel6": "d5c46aa715c101b202e5d1cd6e9bc503e0ef6f812edf23bd3f1fba89b1653248",
+        "pixel7": "d5c46aa715c101b202e5d1cd6e9bc503e0ef6f812edf23bd3f1fba89b1653248"
+      },
+      "experiments/thesis/src/Capture.hpp": {
+        "pixel6": "dc69f3bdcd777e9774d0efec21ac75029cb3e7c22cee605b2db7c0e67a8b55c1",
+        "pixel7": "dc69f3bdcd777e9774d0efec21ac75029cb3e7c22cee605b2db7c0e67a8b55c1"
+      },
+      "experiments/thesis/src/Dynamic.cpp": {
+        "pixel6": "8afd79dcc80a580e4b266c9adeaa6114709cfb807481fed03c93535b2468d4f9",
+        "pixel7": "8afd79dcc80a580e4b266c9adeaa6114709cfb807481fed03c93535b2468d4f9"
+      },
+      "experiments/thesis/src/qualification.cpp": {
+        "pixel6": "305fd6f70ad3e763ad75f7f254d6eead5452df86dae89b2b0ab0afd3d17d0142",
+        "pixel7": "305fd6f70ad3e763ad75f7f254d6eead5452df86dae89b2b0ab0afd3d17d0142"
+      },
+      "experiments/thesis/src/Subpasses.cpp": {
+        "pixel6": "0f636b0167ac1979abd5c1910ed282c4b36dc985fa03d3e0a2ebf8126d24d43e",
+        "pixel7": "0f636b0167ac1979abd5c1910ed282c4b36dc985fa03d3e0a2ebf8126d24d43e"
+      },
+      "experiments/thesis/src/Window.cpp": {
+        "pixel6": "f1228dffe751a8a75fa197babf01fea513ac9bf71576eeee68d11c017755710c",
+        "pixel7": "f1228dffe751a8a75fa197babf01fea513ac9bf71576eeee68d11c017755710c"
+      },
+      "experiments/thesis/src/Window.hpp": {
+        "pixel6": "c28d977ad1ddc9a4ba3cb58111576a88effd9c9f057a71ff48736fae90fb1bf6",
+        "pixel7": "c28d977ad1ddc9a4ba3cb58111576a88effd9c9f057a71ff48736fae90fb1bf6"
+      },
+      "experiments/thesis/src/Workload.hpp": {
+        "pixel6": "42c7a49cfd0fb08ee1bfd31736b263f9d6eed1288004f94a21746d7e53a80562",
+        "pixel7": "42c7a49cfd0fb08ee1bfd31736b263f9d6eed1288004f94a21746d7e53a80562"
+      }
+    },
+    "plans": [
+      "140dfd0ced619d03b4d00ceccb9b9b67afe2961c21d8e8083e9ff98d2fa1c827",
+      "46f6214f162d39d9d38a3d74c2ede0f41902b61a9ea3d7ffff94cb8f9a77ffc4"
+    ]
+  },
+  "summaries": {
+    "pixel6": {
+      "full": {
+        "S/T": {
+          "n": 14,
+          "medianPercent": -15.313029084953866,
+          "minimum": -21.538842088112965,
+          "maximum": 0.43673665099492887,
+          "medianGpuMs": -0.7677487015637601,
+          "medianCpuUs": -33.0186695,
+          "faster": 13,
+          "lowerVariance": 14,
+          "lowerCv": 12,
+          "signReversed": 1,
+          "firstPercent": -15.394317628533788,
+          "lastPercent": -11.366520174154171,
+          "leaveOneOut": [
+            -15.74749084133803,
+            -14.878567328569703
+          ],
+          "earlier": {
+            "n": 6,
+            "median": -15.313029084953866
+          },
+          "later": {
+            "n": 8,
+            "median": -13.803889338982229
+          }
+        },
+        "D/T": {
+          "n": 14,
+          "medianPercent": -11.590748130358964,
+          "minimum": -22.106392612274174,
+          "maximum": 3.0152179538705415,
+          "medianGpuMs": -0.5636238782902856,
+          "medianCpuUs": -16.909302499999995,
+          "faster": 13,
+          "lowerVariance": 14,
+          "lowerCv": 12,
+          "signReversed": 2,
+          "firstPercent": -13.075987853513006,
+          "lastPercent": -11.543862525061499,
+          "leaveOneOut": [
+            -11.897618782707598,
+            -11.283877478010329
+          ],
+          "earlier": {
+            "n": 8,
+            "median": -11.564459245788994
+          },
+          "later": {
+            "n": 6,
+            "median": -11.590748130358964
+          }
+        },
+        "D/S": {
+          "n": 14,
+          "medianPercent": -0.7077026497303573,
+          "minimum": -5.269838923692882,
+          "maximum": 11.008195067271288,
+          "medianGpuMs": -0.021713867865990055,
+          "medianCpuUs": 15.782956499999997,
+          "faster": 9,
+          "lowerVariance": 9,
+          "lowerCv": 9,
+          "signReversed": 4,
+          "firstPercent": 0.028075902432356248,
+          "lastPercent": -0.2533365511408314,
+          "leaveOneOut": [
+            -0.7233522156256833,
+            -0.6920530838350314
+          ],
+          "earlier": {
+            "n": 8,
+            "median": -0.9261268139595269
+          },
+          "later": {
+            "n": 6,
+            "median": 1.3433393095886537
+          }
+        }
+      },
+      "byCondition": [
+        {
+          "condition": [
+            1920,
+            1080,
+            "low"
+          ],
+          "blocks": [
+            4,
+            10,
+            17
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 3,
+              "medianPercent": -20.749534438887384,
+              "minimum": -21.538842088112965,
+              "maximum": -20.063552889053547,
+              "medianGpuMs": -0.8019350836541803,
+              "medianCpuUs": -33.695707999999996,
+              "faster": 3,
+              "lowerVariance": 3,
+              "lowerCv": 1,
+              "signReversed": 0,
+              "firstPercent": -20.400503758352727,
+              "lastPercent": -19.847989912676677,
+              "leaveOneOut": [
+                -21.144188263500176,
+                -20.406543663970467
+              ],
+              "earlier": {
+                "n": 1,
+                "median": -21.538842088112965
+              },
+              "later": {
+                "n": 2,
+                "median": -20.406543663970467
+              }
+            },
+            "D/T": {
+              "n": 3,
+              "medianPercent": -20.873376642518338,
+              "minimum": -22.106392612274174,
+              "maximum": -20.616755536393015,
+              "medianGpuMs": -0.8067213793766799,
+              "medianCpuUs": -18.144833000000006,
+              "faster": 3,
+              "lowerVariance": 3,
+              "lowerCv": 2,
+              "signReversed": 0,
+              "firstPercent": -23.291087380969643,
+              "lastPercent": -20.88499273934804,
+              "leaveOneOut": [
+                -21.489884627396258,
+                -20.745066089455676
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -21.361574074333596
+              },
+              "later": {
+                "n": 1,
+                "median": -20.873376642518338
+              }
+            },
+            "D/S": {
+              "n": 3,
+              "medianPercent": -0.6920530838350314,
+              "minimum": -0.7233522156256833,
+              "maximum": -0.15626684683063274,
+              "medianGpuMs": -0.021246867525940072,
+              "medianCpuUs": 9.655183999999991,
+              "faster": 3,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": -3.13314306498903,
+              "lastPercent": 0.8734766634317159,
+              "leaveOneOut": [
+                -0.7077026497303573,
+                -0.42415996533283207
+              ],
+              "earlier": {
+                "n": 3,
+                "median": -0.6920530838350314
+              },
+              "later": {
+                "n": 0,
+                "median": null
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            1920,
+            1080,
+            "high"
+          ],
+          "blocks": [
+            8,
+            15,
+            24,
+            29
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": -7.125828516698462,
+              "minimum": -11.198461657025415,
+              "maximum": 0.43673665099492887,
+              "medianGpuMs": -0.27564036912820966,
+              "medianCpuUs": -46.308696,
+              "faster": 3,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 1,
+              "firstPercent": -6.796459436378844,
+              "lastPercent": -5.408635083856939,
+              "leaveOneOut": [
+                -7.206404141609079,
+                -7.045252891787845
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 0.43673665099492887
+              },
+              "later": {
+                "n": 3,
+                "median": -7.206404141609079
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": -8.871339293369214,
+              "minimum": -11.092424165110703,
+              "maximum": 3.0152179538705415,
+              "medianGpuMs": -0.3431653753072952,
+              "medianCpuUs": -28.205608499999997,
+              "faster": 3,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 1,
+              "firstPercent": -7.612121499024937,
+              "lastPercent": -7.268966380406894,
+              "leaveOneOut": [
+                -9.087890092743523,
+                -8.654788493994904
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -2.819785270062181
+              },
+              "later": {
+                "n": 2,
+                "median": -10.090157128927114
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": -0.7207285973376443,
+              "minimum": -2.1974533463877455,
+              "maximum": 2.5672690977958545,
+              "medianGpuMs": -0.025847209466595356,
+              "medianCpuUs": 20.754679999999993,
+              "faster": 2,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 0.22342624948347156,
+              "lastPercent": 1.1885430545679365,
+              "leaveOneOut": [
+                -1.5608667160567413,
+                0.11940952138145278
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -1.8791600312222434
+              },
+              "later": {
+                "n": 2,
+                "median": 1.3433393095886537
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "low"
+          ],
+          "blocks": [
+            2,
+            14,
+            18,
+            28
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": -16.078403931138535,
+              "minimum": -18.732389153204487,
+              "maximum": -9.94039100121058,
+              "medianGpuMs": -0.8261097670268502,
+              "medianCpuUs": -6.059661999999989,
+              "faster": 4,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 0,
+              "firstPercent": -19.670463336501786,
+              "lastPercent": -7.956846341395723,
+              "leaveOneOut": [
+                -16.409317020939042,
+                -15.74749084133803
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -17.239939997271257
+              },
+              "later": {
+                "n": 2,
+                "median": -13.17485401107481
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": -14.797392983133712,
+              "minimum": -20.81441136915031,
+              "maximum": -9.786292024678323,
+              "medianGpuMs": -0.7473461333805909,
+              "medianCpuUs": -3.5410339999999962,
+              "faster": 4,
+              "lowerVariance": 4,
+              "lowerCv": 3,
+              "signReversed": 0,
+              "firstPercent": -20.633032884347042,
+              "lastPercent": -12.666414560941801,
+              "leaveOneOut": [
+                -17.697167183559827,
+                -11.897618782707598
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -13.741729604119076
+              },
+              "later": {
+                "n": 2,
+                "median": -16.356015075928955
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": -2.2436725574246696,
+              "minimum": -5.269838923692882,
+              "maximum": 11.008195067271288,
+              "medianGpuMs": -0.09735915424680508,
+              "medianCpuUs": 11.810833000000002,
+              "faster": 3,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 0.12652190079716075,
+              "lastPercent": -6.980072830400253,
+              "leaveOneOut": [
+                -2.3140869769827543,
+                -2.173258137866585
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 4.417468464702352
+              },
+              "later": {
+                "n": 2,
+                "median": -3.791962950337818
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "high"
+          ],
+          "blocks": [
+            1,
+            9,
+            20
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 3,
+              "medianPercent": -14.878567328569703,
+              "minimum": -16.85473218417275,
+              "maximum": -12.353180281264642,
+              "medianGpuMs": -0.7649160395285399,
+              "medianCpuUs": -32.34163100000001,
+              "faster": 3,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 0,
+              "firstPercent": -11.970757502862428,
+              "lastPercent": -11.460312074823298,
+              "leaveOneOut": [
+                -15.866649756371228,
+                -13.615873804917172
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -13.615873804917172
+              },
+              "later": {
+                "n": 1,
+                "median": -16.85473218417275
+              }
+            },
+            "D/T": {
+              "n": 3,
+              "medianPercent": -11.283877478010329,
+              "minimum": -13.342626466899665,
+              "maximum": -9.62989759897328,
+              "medianGpuMs": -0.5742213314209303,
+              "medianCpuUs": -16.303376999999983,
+              "faster": 3,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": -8.692116315184595,
+              "lastPercent": -11.91693113450465,
+              "leaveOneOut": [
+                -12.313251972454996,
+                -10.456887538491804
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -11.486262032936473
+              },
+              "later": {
+                "n": 1,
+                "median": -11.283877478010329
+              }
+            },
+            "D/S": {
+              "n": 3,
+              "medianPercent": 6.166096557439693,
+              "minimum": -1.1289014122933705,
+              "maximum": 6.700146445498567,
+              "medianGpuMs": 0.2698372480156106,
+              "medianCpuUs": 17.86760800000002,
+              "faster": 1,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 6.299128675529175,
+              "lastPercent": -0.6465127780930557,
+              "leaveOneOut": [
+                2.518597572573161,
+                6.43312150146913
+              ],
+              "earlier": {
+                "n": 1,
+                "median": -1.1289014122933705
+              },
+              "later": {
+                "n": 2,
+                "median": 6.43312150146913
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pixel7": {
+      "full": {
+        "S/T": {
+          "n": 20,
+          "medianPercent": 16.29282208733438,
+          "minimum": -4.82088253245645,
+          "maximum": 119.10516019170782,
+          "medianGpuMs": 0.5908015524794449,
+          "medianCpuUs": -47.53955349999998,
+          "faster": 4,
+          "lowerVariance": 10,
+          "lowerCv": 10,
+          "signReversed": 6,
+          "firstPercent": 17.541375872253916,
+          "lastPercent": 11.422847498982268,
+          "leaveOneOut": [
+            13.43724274641771,
+            19.14840142825105
+          ],
+          "earlier": {
+            "n": 9,
+            "median": 12.25852005117114
+          },
+          "later": {
+            "n": 11,
+            "median": 19.14840142825105
+          }
+        },
+        "D/T": {
+          "n": 20,
+          "medianPercent": 13.1118702199433,
+          "minimum": -16.826963189173327,
+          "maximum": 73.45316057452477,
+          "medianGpuMs": 0.5714922663942748,
+          "medianCpuUs": -11.815179,
+          "faster": 2,
+          "lowerVariance": 9,
+          "lowerCv": 9,
+          "signReversed": 6,
+          "firstPercent": 23.691506285379305,
+          "lastPercent": 9.809978466617164,
+          "leaveOneOut": [
+            12.366211843748154,
+            13.857528596138447
+          ],
+          "earlier": {
+            "n": 10,
+            "median": 14.263316642146041
+          },
+          "later": {
+            "n": 10,
+            "median": 13.1118702199433
+          }
+        },
+        "D/S": {
+          "n": 20,
+          "medianPercent": -0.37525890275275087,
+          "minimum": -28.33732672999052,
+          "maximum": 41.65590727806829,
+          "medianGpuMs": -0.024867656213324985,
+          "medianCpuUs": 32.618931,
+          "faster": 10,
+          "lowerVariance": 10,
+          "lowerCv": 10,
+          "signReversed": 9,
+          "firstPercent": 2.1786895141860385,
+          "lastPercent": 2.706807708783465,
+          "leaveOneOut": [
+            -0.9464453831668163,
+            0.19592757766131452
+          ],
+          "earlier": {
+            "n": 10,
+            "median": -3.0656999742482203
+          },
+          "later": {
+            "n": 10,
+            "median": 1.831986995629642
+          }
+        }
+      },
+      "byCondition": [
+        {
+          "condition": [
+            1920,
+            1080,
+            "low"
+          ],
+          "blocks": [
+            4,
+            10,
+            17,
+            32,
+            35
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 5,
+              "medianPercent": 8.840322705779347,
+              "minimum": 6.477422693386359,
+              "maximum": 119.10516019170782,
+              "medianGpuMs": 0.3172660011253803,
+              "medianCpuUs": -33.639634,
+              "faster": 0,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 9.46422680046588,
+              "lastPercent": 1.5398245604725025,
+              "leaveOneOut": [
+                8.514227522763973,
+                25.635892000926653
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 63.64664626572821
+              },
+              "later": {
+                "n": 3,
+                "median": 8.840322705779347
+              }
+            },
+            "D/T": {
+              "n": 5,
+              "medianPercent": 20.3010065907683,
+              "minimum": -16.826963189173327,
+              "maximum": 57.01661506591444,
+              "medianGpuMs": 0.7285728580544202,
+              "medianCpuUs": -2.518630999999999,
+              "faster": 1,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 2,
+              "firstPercent": 28.326781344204342,
+              "lastPercent": -15.213544121530276,
+              "leaveOneOut": [
+                14.350554658763592,
+                32.54814114757577
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 8.400102726758885
+              },
+              "later": {
+                "n": 2,
+                "median": 32.54814114757577
+              }
+            },
+            "D/S": {
+              "n": 5,
+              "medianPercent": 0.19592757766131452,
+              "minimum": -28.33732672999052,
+              "maximum": 10.529814318880536,
+              "medianGpuMs": 0.007623372634199654,
+              "medianCpuUs": 15.943883999999997,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 2,
+              "firstPercent": 1.0670821079696413,
+              "lastPercent": -16.42293984091384,
+              "leaveOneOut": [
+                -10.845382365249007,
+                0.9277714685382965
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 0.19592757766131452
+              },
+              "later": {
+                "n": 2,
+                "median": -8.903756205554991
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            1920,
+            1080,
+            "high"
+          ],
+          "blocks": [
+            8,
+            15,
+            24,
+            29,
+            40
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 5,
+              "medianPercent": 13.43724274641771,
+              "minimum": -4.82088253245645,
+              "maximum": 34.85977073701099,
+              "medianGpuMs": 0.5176639972969692,
+              "medianCpuUs": -48.868262000000016,
+              "faster": 2,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 2,
+              "firstPercent": 0.20555217895770195,
+              "lastPercent": 12.93383435169233,
+              "leaveOneOut": [
+                6.048180178044515,
+                20.956376092171013
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -3.0808824613925645
+              },
+              "later": {
+                "n": 3,
+                "median": 28.475509437924316
+              }
+            },
+            "D/T": {
+              "n": 5,
+              "medianPercent": 13.857528596138447,
+              "minimum": 0.8412720689621178,
+              "maximum": 73.45316057452477,
+              "medianGpuMs": 0.543428036187739,
+              "medianCpuUs": -9.526273000000003,
+              "faster": 0,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 1,
+              "firstPercent": 31.617437369575295,
+              "lastPercent": 20.641073748378204,
+              "leaveOneOut": [
+                12.902942771247883,
+                26.80699837932741
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 37.14721632174344
+              },
+              "later": {
+                "n": 3,
+                "median": 13.857528596138447
+              }
+            },
+            "D/S": {
+              "n": 5,
+              "medianPercent": 5.948946315192916,
+              "minimum": -11.378029093435016,
+              "maximum": 41.65590727806829,
+              "medianGpuMs": 0.24460250601611033,
+              "medianCpuUs": 41.94476099999997,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 4,
+              "signReversed": 2,
+              "firstPercent": 6.214716823233912,
+              "lastPercent": 6.327403327829018,
+              "leaveOneOut": [
+                2.3182134654472444,
+                17.283184208564528
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 13.652451358818858
+              },
+              "later": {
+                "n": 3,
+                "median": 5.948946315192916
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "low"
+          ],
+          "blocks": [
+            2,
+            14,
+            18,
+            28,
+            33
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 5,
+              "medianPercent": 21.256436063949113,
+              "minimum": -1.3248628550505348,
+              "maximum": 47.71557137599758,
+              "medianGpuMs": 1.0003218492940293,
+              "medianCpuUs": -46.733137,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 29.805473831840867,
+              "lastPercent": 9.911860646272208,
+              "leaveOneOut": [
+                16.206815480814775,
+                28.884840568826654
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 23.835219985692312
+              },
+              "later": {
+                "n": 3,
+                "median": 21.256436063949113
+              }
+            },
+            "D/T": {
+              "n": 5,
+              "medianPercent": 12.226379979829428,
+              "minimum": -6.079899860624238,
+              "maximum": 17.44775221723296,
+              "medianGpuMs": 0.5753699724074197,
+              "medianCpuUs": -15.113953999999978,
+              "faster": 1,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 1,
+              "firstPercent": 4.2758876060699835,
+              "lastPercent": 22.126849825349204,
+              "leaveOneOut": [
+                7.927551649727915,
+                12.296295911788791
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 12.226379979829428
+              },
+              "later": {
+                "n": 2,
+                "median": 3.143155991561958
+              }
+            },
+            "D/S": {
+              "n": 5,
+              "medianPercent": -7.447073637689083,
+              "minimum": -24.08888729904799,
+              "maximum": 5.659154430212943,
+              "medianGpuMs": -0.4249518768866096,
+              "medianCpuUs": 36.013690999999994,
+              "faster": 4,
+              "lowerVariance": 3,
+              "lowerCv": 2,
+              "signReversed": 3,
+              "firstPercent": -19.66757292442359,
+              "lastPercent": 0.36899425709115974,
+              "leaveOneOut": [
+                -15.688883194640836,
+                -6.132977100943549
+              ],
+              "earlier": {
+                "n": 3,
+                "median": -7.447073637689083
+              },
+              "later": {
+                "n": 2,
+                "median": -9.135769160689822
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "high"
+          ],
+          "blocks": [
+            1,
+            9,
+            20,
+            31,
+            39
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 5,
+              "medianPercent": 19.14840142825105,
+              "minimum": -1.254479038338907,
+              "maximum": 21.38309254306694,
+              "medianGpuMs": 0.7009954239243097,
+              "medianCpuUs": -54.44638699999996,
+              "faster": 1,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 2,
+              "firstPercent": 19.109363921064613,
+              "lastPercent": 16.81082025171934,
+              "leaveOneOut": [
+                15.703460739711094,
+                19.820217333693822
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 20.492033239136596
+              },
+              "later": {
+                "n": 2,
+                "median": 8.94696119495607
+              }
+            },
+            "D/T": {
+              "n": 5,
+              "medianPercent": 16.300253304462654,
+              "minimum": 2.1509291170692446,
+              "maximum": 20.751456178477866,
+              "medianGpuMs": 0.5676145603811298,
+              "medianCpuUs": -27.465460000000007,
+              "faster": 0,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 2,
+              "firstPercent": 23.118557706525355,
+              "lastPercent": 6.664323880862821,
+              "leaveOneOut": [
+                12.423113208505455,
+                18.267260586105316
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 18.525854741470262
+              },
+              "later": {
+                "n": 3,
+                "median": 8.545973112548255
+              }
+            },
+            "D/S": {
+              "n": 5,
+              "medianPercent": 0.21530298092522493,
+              "minimum": -8.898506558719877,
+              "maximum": 3.600379954634314,
+              "medianGpuMs": 0.00887438992593026,
+              "medianCpuUs": 26.01311199999998,
+              "faster": 2,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 2,
+              "firstPercent": 4.0171818257961345,
+              "lastPercent": 3.645787437009629,
+              "leaveOneOut": [
+                -0.36557120112079566,
+                1.831986995629642
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -2.6490633020427814
+              },
+              "later": {
+                "n": 3,
+                "median": 0.21530298092522493
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rtx4060": {
+      "full": {
+        "S/T": {
+          "n": 16,
+          "medianPercent": 0.23039952739092318,
+          "minimum": -9.284496252766727,
+          "maximum": 10.040662279946888,
+          "medianGpuMs": 0.0004555040000000232,
+          "medianCpuUs": 0.4142999999999999,
+          "faster": 6,
+          "lowerVariance": 7,
+          "lowerCv": 7,
+          "signReversed": 5,
+          "firstPercent": 0.5384228408744085,
+          "lastPercent": 0.3382227644119107,
+          "leaveOneOut": [
+            0.211378142386609,
+            0.24942091239523734
+          ],
+          "earlier": {
+            "n": 8,
+            "median": 0.653843997044623
+          },
+          "later": {
+            "n": 8,
+            "median": -0.8177651190942659
+          }
+        },
+        "D/T": {
+          "n": 16,
+          "medianPercent": 2.204557841136001,
+          "minimum": -7.044496576804004,
+          "maximum": 10.804250276331985,
+          "medianGpuMs": 0.004065584000000004,
+          "medianCpuUs": 1.0848499999999999,
+          "faster": 5,
+          "lowerVariance": 11,
+          "lowerCv": 11,
+          "signReversed": 3,
+          "firstPercent": 2.2273900487789766,
+          "lastPercent": 2.1569997368500626,
+          "leaveOneOut": [
+            1.9633334759173948,
+            2.4457822063546075
+          ],
+          "earlier": {
+            "n": 8,
+            "median": 2.4581826967037035
+          },
+          "later": {
+            "n": 8,
+            "median": 0.6218897670421053
+          }
+        },
+        "D/S": {
+          "n": 16,
+          "medianPercent": 1.7787687417342046,
+          "minimum": -5.916658430192578,
+          "maximum": 9.890409440842852,
+          "medianGpuMs": 0.003125632000000003,
+          "medianCpuUs": 0.6102500000000002,
+          "faster": 5,
+          "lowerVariance": 12,
+          "lowerCv": 12,
+          "signReversed": 3,
+          "firstPercent": 1.7393234318242468,
+          "lastPercent": 1.8354826049125195,
+          "leaveOneOut": [
+            1.7482598942422323,
+            1.809277589226177
+          ],
+          "earlier": {
+            "n": 7,
+            "median": 1.809277589226177
+          },
+          "later": {
+            "n": 9,
+            "median": 1.3975265420067995
+          }
+        }
+      },
+      "byCondition": [
+        {
+          "condition": [
+            1920,
+            1080,
+            "low"
+          ],
+          "blocks": [
+            5,
+            16,
+            23,
+            25
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": 0.8739347452670243,
+              "minimum": -5.561834223882133,
+              "maximum": 10.040662279946888,
+              "medianGpuMs": 0.0009964960000000064,
+              "medianCpuUs": 0.014450000000000074,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 0.9216636213204343,
+              "lastPercent": 0.8296769214335975,
+              "leaveOneOut": [
+                0.8315928934463424,
+                0.9162765970877063
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 10.040662279946888
+              },
+              "later": {
+                "n": 3,
+                "median": 0.8315928934463424
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 3.5628303168116604,
+              "minimum": -2.937707141298951,
+              "maximum": 10.804250276331985,
+              "medianGpuMs": 0.004065584000000004,
+              "medianCpuUs": 1.1884500000000005,
+              "faster": 1,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 3.5432194933764594,
+              "lastPercent": 3.591707701560831,
+              "leaveOneOut": [
+                3.5299321585206656,
+                3.5957284751026553
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 10.804250276331985
+              },
+              "later": {
+                "n": 3,
+                "median": 3.5299321585206656
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": 2.7168979136058757,
+              "minimum": -5.916658430192578,
+              "maximum": 9.890409440842852,
+              "medianGpuMs": 0.003125632000000003,
+              "medianCpuUs": 0.8833000000000002,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 2.6940079263706562,
+              "lastPercent": 2.7775442972648112,
+              "leaveOneOut": [
+                2.655123601827647,
+                2.7786722253841045
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 6.2727665213352495
+              },
+              "later": {
+                "n": 2,
+                "median": -1.568993102404237
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            1920,
+            1080,
+            "high"
+          ],
+          "blocks": [
+            6,
+            11,
+            19,
+            30
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": -0.6304855488040828,
+              "minimum": -9.284496252766727,
+              "maximum": 5.552973807808015,
+              "medianGpuMs": -0.001015295999999985,
+              "medianCpuUs": 0.5381500000000004,
+              "faster": 2,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": -0.5421644276117188,
+              "lastPercent": -0.9471169218920605,
+              "leaveOneOut": [
+                -1.510392010003403,
+                0.24942091239523734
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 2.901197360101626
+              },
+              "later": {
+                "n": 2,
+                "median": -5.397444131385065
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 0.466576435576338,
+              "minimum": -7.044496576804004,
+              "maximum": 4.592434738399853,
+              "medianGpuMs": 0.0007271039999999923,
+              "medianCpuUs": 1.0848499999999999,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 0.3562832785566128,
+              "lastPercent": -0.5009354147046119,
+              "leaveOneOut": [
+                -0.5441439522955838,
+                1.4772968234482597
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 3.0348657809240565
+              },
+              "later": {
+                "n": 2,
+                "median": -3.794320264549794
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": 0.8388336769032834,
+              "minimum": -3.861262110701691,
+              "maximum": 6.196416934691329,
+              "medianGpuMs": 0.0013098559999999843,
+              "medianCpuUs": 0.6020499999999998,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 0.7745114244725848,
+              "lastPercent": 1.5526016191667602,
+              "leaveOneOut": [
+                -0.7915904725118494,
+                2.469257826318416
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 6.196416934691329
+              },
+              "later": {
+                "n": 3,
+                "median": -0.7915904725118494
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "low"
+          ],
+          "blocks": [
+            3,
+            13,
+            22,
+            27
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": 0.6331138945139703,
+              "minimum": -8.036082525397736,
+              "maximum": 1.0582670816940087,
+              "medianGpuMs": 0.0012324640000000026,
+              "medianCpuUs": 0.8586,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 0.7003367298157648,
+              "lastPercent": 0.2277705698404131,
+              "leaveOneOut": [
+                0.211378142386609,
+                1.0548496466413315
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 0.6348226120403089
+              },
+              "later": {
+                "n": 2,
+                "median": -3.4906164393782024
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 2.204557841136001,
+              "minimum": -6.372199976355297,
+              "maximum": 2.4705831870527994,
+              "medianGpuMs": 0.004301375999999982,
+              "medianCpuUs": 0.8979499999999998,
+              "faster": 1,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 2.3021418137439187,
+              "lastPercent": 1.8542680907623454,
+              "leaveOneOut": [
+                1.9633334759173948,
+                2.4457822063546075
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 2.4457822063546075
+              },
+              "later": {
+                "n": 1,
+                "median": -6.372199976355297
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": 1.5728932181245159,
+              "minimum": 1.376413467119031,
+              "maximum": 1.809277589226177,
+              "medianGpuMs": 0.0030913919999999845,
+              "medianCpuUs": 0.039349999999999774,
+              "faster": 0,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 0,
+              "firstPercent": 1.6436726200960594,
+              "lastPercent": 1.5965407670732734,
+              "leaveOneOut": [
+                1.3975265420067995,
+                1.7482598942422323
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 1.7482598942422323
+              },
+              "later": {
+                "n": 1,
+                "median": 1.3975265420067995
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "high"
+          ],
+          "blocks": [
+            7,
+            12,
+            21,
+            26
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": 0.041284342938924246,
+              "minimum": -0.8050506060136464,
+              "maximum": 6.506337145394148,
+              "medianGpuMs": 0.00010048000000002777,
+              "medianCpuUs": 0.04229999999999956,
+              "faster": 2,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 2,
+              "firstPercent": -0.19610142125989216,
+              "lastPercent": 0.2642010807076045,
+              "leaveOneOut": [
+                -0.12513822818512876,
+                0.20770691406297725
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 0.20770691406297725
+              },
+              "later": {
+                "n": 1,
+                "median": -0.12513822818512876
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 2.145899171909371,
+              "minimum": -0.45114230773862785,
+              "maximum": 3.60689163893666,
+              "medianGpuMs": 0.005053472000000003,
+              "medianCpuUs": 1.1839500000000003,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 0,
+              "firstPercent": 2.129287658480583,
+              "lastPercent": 2.1569997368500626,
+              "leaveOneOut": [
+                1.7879234863797944,
+                2.503874857438948
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 1.5778746655990161
+              },
+              "later": {
+                "n": 2,
+                "median": 2.145899171909371
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": 0.98741176257926,
+              "minimum": -4.430171748910261,
+              "maximum": 4.447748874216129,
+              "medianGpuMs": 0.0023188479999999706,
+              "medianCpuUs": 1.0906500000000006,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 1,
+              "firstPercent": 0.9417404849602573,
+              "lastPercent": 1.6547449254907587,
+              "leaveOneOut": [
+                -0.6574835829410208,
+                2.632307108099541
+              ],
+              "earlier": {
+                "n": 1,
+                "median": -0.6574835829410208
+              },
+              "later": {
+                "n": 3,
+                "median": 2.632307108099541
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pixel7Matched": {
+      "full": {
+        "S/T": {
+          "n": 14,
+          "medianPercent": 12.847881398794424,
+          "minimum": -4.82088253245645,
+          "maximum": 47.71557137599758,
+          "medianGpuMs": 0.5355405033893295,
+          "medianCpuUs": -44.536827999999986,
+          "faster": 3,
+          "lowerVariance": 7,
+          "lowerCv": 7,
+          "signReversed": 6,
+          "firstPercent": 12.71880731195455,
+          "lastPercent": 9.626300756636274,
+          "leaveOneOut": [
+            12.25852005117114,
+            13.43724274641771
+          ],
+          "earlier": {
+            "n": 6,
+            "median": 11.707857474425786
+          },
+          "later": {
+            "n": 8,
+            "median": 20.956376092171013
+          }
+        },
+        "D/T": {
+          "n": 14,
+          "medianPercent": 12.157284395052736,
+          "minimum": -16.826963189173327,
+          "maximum": 73.45316057452477,
+          "medianGpuMs": 0.5018666742119293,
+          "medianCpuUs": -10.252646999999996,
+          "faster": 2,
+          "lowerVariance": 8,
+          "lowerCv": 8,
+          "signReversed": 3,
+          "firstPercent": 5.3377038270226995,
+          "lastPercent": 16.157232817055302,
+          "leaveOneOut": [
+            11.948356946357318,
+            12.366211843748154
+          ],
+          "earlier": {
+            "n": 8,
+            "median": 12.35017801561077
+          },
+          "later": {
+            "n": 6,
+            "median": 12.157284395052736
+          }
+        },
+        "D/S": {
+          "n": 14,
+          "medianPercent": 0.20561527929326973,
+          "minimum": -24.08888729904799,
+          "maximum": 28.617422101936143,
+          "medianGpuMs": 0.008248881280064957,
+          "medianCpuUs": 34.191428,
+          "faster": 6,
+          "lowerVariance": 9,
+          "lowerCv": 8,
+          "signReversed": 4,
+          "firstPercent": -2.8396914491366276,
+          "lastPercent": 3.8747362274866415,
+          "leaveOneOut": [
+            0.19592757766131452,
+            0.21530298092522493
+          ],
+          "earlier": {
+            "n": 8,
+            "median": -0.5582959033185564
+          },
+          "later": {
+            "n": 6,
+            "median": 1.831986995629642
+          }
+        }
+      },
+      "byCondition": [
+        {
+          "condition": [
+            1920,
+            1080,
+            "low"
+          ],
+          "blocks": [
+            4,
+            10,
+            17
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 3,
+              "medianPercent": 8.188132339748599,
+              "minimum": 6.477422693386359,
+              "maximum": 42.431461296073955,
+              "medianGpuMs": 0.2944806814029999,
+              "medianCpuUs": -33.639634,
+              "faster": 0,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 1,
+              "firstPercent": 9.46422680046588,
+              "lastPercent": 1.5398245604725025,
+              "leaveOneOut": [
+                7.332777516567479,
+                25.309796817911277
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 8.188132339748599
+              },
+              "later": {
+                "n": 2,
+                "median": 24.454441994730157
+              }
+            },
+            "D/T": {
+              "n": 3,
+              "medianPercent": 8.400102726758885,
+              "minimum": -16.826963189173327,
+              "maximum": 44.79527570438324,
+              "medianGpuMs": 0.30210405403719953,
+              "medianCpuUs": -2.518630999999999,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 0,
+              "firstPercent": 24.264454864233254,
+              "lastPercent": 1.6917370345896465,
+              "leaveOneOut": [
+                -4.213430231207221,
+                26.597689215571066
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -4.213430231207221
+              },
+              "later": {
+                "n": 1,
+                "median": 44.79527570438324
+              }
+            },
+            "D/S": {
+              "n": 3,
+              "medianPercent": 0.19592757766131452,
+              "minimum": -21.88669230815933,
+              "maximum": 1.6596153594152785,
+              "medianGpuMs": 0.007623372634199654,
+              "medianCpuUs": 15.943883999999997,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 0,
+              "firstPercent": -0.5496152951865341,
+              "lastPercent": -12.928043228463093,
+              "leaveOneOut": [
+                -10.845382365249007,
+                0.9277714685382965
+              ],
+              "earlier": {
+                "n": 3,
+                "median": 0.19592757766131452
+              },
+              "later": {
+                "n": 0,
+                "median": null
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            1920,
+            1080,
+            "high"
+          ],
+          "blocks": [
+            8,
+            15,
+            24,
+            29
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": 20.956376092171013,
+              "minimum": -4.82088253245645,
+              "maximum": 34.85977073701099,
+              "medianGpuMs": 0.5729250463870846,
+              "medianCpuUs": -48.60711599999999,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 2,
+              "firstPercent": 8.08947000120046,
+              "lastPercent": 13.197858575974797,
+              "leaveOneOut": [
+                13.43724274641771,
+                28.475509437924316
+              ],
+              "earlier": {
+                "n": 1,
+                "median": -4.82088253245645
+              },
+              "later": {
+                "n": 3,
+                "median": 28.475509437924316
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 12.902942771247883,
+              "minimum": 0.8412720689621178,
+              "maximum": 73.45316057452477,
+              "medianGpuMs": 0.5018666742119293,
+              "medianCpuUs": -10.252646999999996,
+              "faster": 0,
+              "lowerVariance": 4,
+              "lowerCv": 4,
+              "signReversed": 1,
+              "firstPercent": 17.70519692346877,
+              "lastPercent": 19.99995316505865,
+              "leaveOneOut": [
+                11.948356946357318,
+                13.857528596138447
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 37.14721632174344
+              },
+              "later": {
+                "n": 2,
+                "median": 12.902942771247883
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": 2.3182134654472444,
+              "minimum": -11.378029093435016,
+              "maximum": 28.617422101936143,
+              "medianGpuMs": 0.09362191047763035,
+              "medianCpuUs": 38.354468999999995,
+              "faster": 2,
+              "lowerVariance": 3,
+              "lowerCv": 3,
+              "signReversed": 2,
+              "firstPercent": -2.144032262864476,
+              "lastPercent": 6.008286843781163,
+              "leaveOneOut": [
+                -1.3125193842984273,
+                5.948946315192916
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 13.652451358818858
+              },
+              "later": {
+                "n": 2,
+                "median": -2.71454138912105
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "low"
+          ],
+          "blocks": [
+            2,
+            14,
+            18,
+            28
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 4,
+              "medianPercent": 23.835219985692312,
+              "minimum": -1.3248628550505348,
+              "maximum": 47.71557137599758,
+              "medianGpuMs": 1.2250493343439053,
+              "medianCpuUs": -47.602867,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 1,
+              "firstPercent": 26.44064732358509,
+              "lastPercent": 13.998316325560955,
+              "leaveOneOut": [
+                11.157194897680434,
+                36.51324507370419
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 23.835219985692312
+              },
+              "later": {
+                "n": 2,
+                "median": 23.195354260473522
+              }
+            },
+            "D/T": {
+              "n": 4,
+              "medianPercent": 7.997467581687278,
+              "minimum": -6.079899860624238,
+              "maximum": 17.44775221723296,
+              "medianGpuMs": 0.4014094770622303,
+              "medianCpuUs": -18.825402000000018,
+              "faster": 1,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 1,
+              "firstPercent": -0.24149782295810907,
+              "lastPercent": 14.323293723058594,
+              "leaveOneOut": [
+                3.6287233196264035,
+                12.366211843748154
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 10.538237768429681
+              },
+              "later": {
+                "n": 2,
+                "median": 3.143155991561958
+              }
+            },
+            "D/S": {
+              "n": 4,
+              "medianPercent": -14.374786657895301,
+              "minimum": -24.08888729904799,
+              "maximum": 5.659154430212943,
+              "medianGpuMs": -0.9459258921904801,
+              "medianCpuUs": 39.248561499999994,
+              "faster": 3,
+              "lowerVariance": 3,
+              "lowerCv": 2,
+              "signReversed": 2,
+              "firstPercent": -21.889837662071475,
+              "lastPercent": 0.06443158518542602,
+              "leaveOneOut": [
+                -23.930692751592588,
+                -4.818880564198014
+              ],
+              "earlier": {
+                "n": 2,
+                "median": -14.453883931623002
+              },
+              "later": {
+                "n": 2,
+                "median": -9.135769160689822
+              }
+            }
+          }
+        },
+        {
+          "condition": [
+            2560,
+            1440,
+            "high"
+          ],
+          "blocks": [
+            1,
+            9,
+            20
+          ],
+          "comparisons": {
+            "S/T": {
+              "n": 3,
+              "medianPercent": 12.25852005117114,
+              "minimum": -1.254479038338907,
+              "maximum": 20.492033239136596,
+              "medianGpuMs": 0.42687155468091964,
+              "medianCpuUs": -14.181868999999992,
+              "faster": 1,
+              "lowerVariance": 2,
+              "lowerCv": 2,
+              "signReversed": 2,
+              "firstPercent": 7.1875883101039095,
+              "lastPercent": 2.91235805959571,
+              "leaveOneOut": [
+                5.502020506416116,
+                16.375276645153868
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 16.375276645153868
+              },
+              "later": {
+                "n": 1,
+                "median": -1.254479038338907
+              }
+            },
+            "D/T": {
+              "n": 3,
+              "medianPercent": 16.300253304462654,
+              "minimum": 2.1509291170692446,
+              "maximum": 20.751456178477866,
+              "medianGpuMs": 0.5676145603811298,
+              "medianCpuUs": 4.606801000000004,
+              "faster": 0,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 1,
+              "firstPercent": 12.876195376202858,
+              "lastPercent": 19.676819511507126,
+              "leaveOneOut": [
+                9.225591210765948,
+                18.525854741470262
+              ],
+              "earlier": {
+                "n": 2,
+                "median": 18.525854741470262
+              },
+              "later": {
+                "n": 1,
+                "median": 2.1509291170692446
+              }
+            },
+            "D/S": {
+              "n": 3,
+              "medianPercent": 3.448671010334059,
+              "minimum": 0.21530298092522493,
+              "maximum": 3.600379954634314,
+              "medianGpuMs": 0.14074300570021014,
+              "medianCpuUs": 18.788669999999996,
+              "faster": 0,
+              "lowerVariance": 1,
+              "lowerCv": 1,
+              "signReversed": 0,
+              "firstPercent": 5.307150907846969,
+              "lastPercent": 4.103685017963654,
+              "leaveOneOut": [
+                1.831986995629642,
+                3.5245254824841865
+              ],
+              "earlier": {
+                "n": 1,
+                "median": 3.600379954634314
+              },
+              "later": {
+                "n": 2,
+                "median": 1.831986995629642
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
