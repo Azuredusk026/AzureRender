@@ -120,3 +120,5 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 表面 46 的全图损失降至 0.004177，金色标识仍待复查。
 
 [地面法线解码](../acceptance/nr/atrium-motion-and-lighting.md#地面法线解码)通过。跟进透明反射源和射线尾部偏差。
+
+[结构件材质与地面法线复核](../acceptance/nr/atrium-motion-and-lighting.md#结构件材质与地面法线复核)完成。主线保留三项，另两项供复测。
