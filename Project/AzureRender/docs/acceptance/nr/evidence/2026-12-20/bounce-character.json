@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-170537-endfield-optical-closure-b1c70a",
+  "prior": "20261220-014612-endfield-motion-gi-fd3d17",
+  "repeat": {
+    "case": "charFrontGiCached01",
+    "dispatch": 9993,
+    "state": "succeeded",
+    "seconds": 52.657,
+    "log": "2c073479ff67a6f4383a7be0b155d7290c87ac546a57c5a99605df6d2e9afa2e",
+    "image": "d91b3f401b10f91a836bd6440f46ba42c80d4f5ab5328a83a9d71ed47d68f14e",
+    "entry": {
+      "pack": "relay",
+      "level": "462ef7ad6743f4e9c27855142d2fc2c668cfa9acf7bd7c31bc28539ad4cf47b0",
+      "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+      "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+      "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+      "source": "sceneLit-frontFull",
+      "overlay": "track16",
+      "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+      "ac": true
+    }
+  },
+  "trials": [
+    {
+      "case": "charFrontGiCached01",
+      "dispatch": 10067,
+      "state": "succeeded",
+      "seconds": 109.985,
+      "log": "59ca6bad6a1885f1707b9e18457ab58023d52ff87807497fbb7a37c9db594cb2",
+      "image": "d91b3f401b10f91a836bd6440f46ba42c80d4f5ab5328a83a9d71ed47d68f14e",
+      "entry": {
+        "pack": "relay",
+        "level": "462ef7ad6743f4e9c27855142d2fc2c668cfa9acf7bd7c31bc28539ad4cf47b0",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "source": "sceneLit-frontFull",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "capacity": 0,
+        "ac": true
+      }
+    },
+    {
+      "case": "charFrontOffCached01",
+      "dispatch": 10050,
+      "state": "succeeded",
+      "seconds": 99.641,
+      "log": "e33893f5bb32122a308c2dbc9c959b9a3d22ca8ca727b5dbcc2ea37d40f78c15",
+      "image": "02e3d362dee0b2341c03d7fc0f30aa3708afb6a5ea7911ae2eb0ee7587e865c9",
+      "entry": {
+        "pack": "relay",
+        "level": "22b03d5c8024b18bb009252701fdbf1fa5cd30c96f19247007fef7d6f1e7e851",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "source": "sceneCtrl-frontFull",
+        "overlay": "track16",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "capacity": 0,
+        "ac": true
+      }
+    }
+  ],
+  "measurement": {
+    "asset": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+    "levels": [
+      "462ef7ad6743f4e9c27855142d2fc2c668cfa9acf7bd7c31bc28539ad4cf47b0",
+      "22b03d5c8024b18bb009252701fdbf1fa5cd30c96f19247007fef7d6f1e7e851"
+    ],
+    "transport": {
+      "grid": {
+        "enabled": true,
+        "sizeX": 13,
+        "sizeY": 5,
+        "sizeZ": 19,
+        "spacing": 3.0,
+        "bounces": 1,
+        "intensity": 1.0,
+        "responseSeconds": 0.08
+      },
+      "blocker": {
+        "enabled": true,
+        "radius": 0.47622031559045985,
+        "opacity": 1.0,
+        "offset": [
+          0.0,
+          0.9,
+          0.0
+        ]
+      },
+      "receivers": 30
+    },
+    "frames": [
+      {
+        "image": "d91b3f401b10f91a836bd6440f46ba42c80d4f5ab5328a83a9d71ed47d68f14e",
+        "manifest": "e36142da3ac1c57911e7d695fe7f094c7740ec9a201f9572fbf94fed4835868b",
+        "runtime": "02c4c003f8fdc5a9324f510a0e82ad0021660d11cab28702ea358af41d1affc2"
+      },
+      {
+        "image": "02e3d362dee0b2341c03d7fc0f30aa3708afb6a5ea7911ae2eb0ee7587e865c9",
+        "manifest": "05937f7bf151c4b4bef7da7c75ffbad03f2bf4f37310afc12afaabf4e141e63f",
+        "runtime": "15af3eeb83444b8e658e6b86d2d5221a79d39a256a27c157f635c5208f7affc0"
+      }
+    ],
+    "camera": {
+      "width": 1920,
+      "height": 1080,
+      "cameraLens": {
+        "farPlane": 10000.0,
+        "nearPlane": 0.05000000074505806,
+        "offsetNdc": [
+          0.0,
+          0.0
+        ],
+        "projection": "perspective",
+        "schemaVersion": 1,
+        "verticalFovRadians": 0.6457718014717102
+      },
+      "cameraUp": [
+        0.0,
+        0.9999959468841553,
+        -0.0028571314178407192
+      ],
+      "qaCameraPosition": [
+        0,
+        1.98,
+        12.5
+      ],
+      "qaCameraTarget": [
+        0,
+        1.97714,
+        11.5
+      ],
+      "viewFogMatch": "disabled",
+      "skinnedVertices": 153494,
+      "qaIsolation": "beauty",
+      "rasterizationSamples": 1
+    },
+    "mesh": {
+      "joints": 313,
+      "triangles": 92992,
+      "clip": "a_actor_lady_idle_loop_closed"
+    },
+    "result": {
+      "samples": {
+        "inside": {
+          "pixels": 134973,
+          "changed": 60021,
+          "above3": 68,
+          "rgbMean": [
+            0.21882895097538027,
+            0.1526749794403325,
+            0.21387981299963696
+          ],
+          "absoluteMean": 0.20128223175499296,
+          "p95": 1.0,
+          "positive": 79679,
+          "negative": 361
+        },
+        "outside": {
+          "pixels": 1887936,
+          "changed": 572259,
+          "above3": 4836,
+          "rgbMean": [
+            0.2095314671683786,
+            0.21837657632462118,
+            0.24547760093562493
+          ],
+          "absoluteMean": 0.22926748223103607,
+          "p95": 2.0,
+          "positive": 1062271,
+          "negative": 4527
+        }
+      },
+      "marginPixels": 4,
+      "changed": 650470,
+      "clipGrowth": -3
+    }
+  },
+  "incomplete": [
+    {
+      "case": "charFrontOffCached01",
+      "dispatch": 9999,
+      "state": "budget-stopped",
+      "seconds": 129.187
+    },
+    {
+      "case": "charFrontOffCached02",
+      "dispatch": 10007,
+      "state": "failed",
+      "seconds": 124.156
+    }
+  ]
+}

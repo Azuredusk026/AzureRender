@@ -27,6 +27,7 @@
 | 透射与环境镜面光 | 折射色调、亮度和间接镜面光分别控制。 | [场景折射验证](../acceptance/nr/atrium-motion-and-lighting.md#折射材质保留环境镜面光)覆盖八块面板及缺省值的像素一致性。 |
 | 多层材质的纹理密度 | 按各纹理的重复频率确定参与混合的层级。 | [涂层采样](../acceptance/nr/atrium-motion-and-lighting.md#涂层纹理的采样密度)记录地面与边缘材质的单项贡献。 |
 | 角色镜像的几何核验 | 用相机射线检验差异与原位置、镜像胶囊的相交情况。 | [双机位对照](../acceptance/nr/atrium-motion-and-lighting.md#角色镜像的几何核验)区分本体与倒影。 |
+| 角色表面的动态间接光 | 以原始姿态投影区分角色与周围环境，说明弹簧和接触对投影精度的影响。 | [同机位开关](../acceptance/nr/atrium-motion-and-lighting.md#角色表面的动态间接光)记录低强度响应和重复捕获。 |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

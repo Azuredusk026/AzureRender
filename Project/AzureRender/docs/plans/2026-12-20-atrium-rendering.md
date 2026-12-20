@@ -85,3 +85,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [R3 角色镜像](../acceptance/nr/atrium-motion-and-lighting.md#角色镜像的几何核验)覆盖正面和侧面两组开关对照。
 明显变化像素中，镜像胶囊的命中率分别为 73.4% 和 72.3%。
+
+[L3 角色间接光](../acceptance/nr/atrium-motion-and-lighting.md#角色表面的动态间接光)按首帧骨架投影统计响应。
+轮廓内部 60,021 个像素发生变化，通道差 P95 为一级。
