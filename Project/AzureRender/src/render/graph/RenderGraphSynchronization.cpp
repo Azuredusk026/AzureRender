@@ -106,10 +106,10 @@ ResourceState stateFor(RenderGraphUsage usage, bool write) {
 }
 } // namespace
 
-bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphicsFamily,
-                                       std::uint32_t computeFamily) {
+bool RenderGraph::buildSynchronization(ExecutionPlan& plan, std::string& error,
+                                       std::uint32_t graphicsFamily, std::uint32_t computeFamily) const {
     std::size_t imageUses = 0, bufferUses = 0;
-    for (const auto id : executionOrder_) {
+    for (const auto id : plan.order) {
         for (const auto& use : passes_[id].uses) {
             if (isBuffer(use.resource))
                 ++bufferUses;
@@ -117,18 +117,14 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
                 ++imageUses;
         }
     }
-    barriers_.reserve(imageUses);
-    bufferBarriers_.reserve(bufferUses);
-    splitQueues_ = graphicsFamily != computeFamily && graphicsFamily != VK_QUEUE_FAMILY_IGNORED &&
-                   computeFamily != VK_QUEUE_FAMILY_IGNORED &&
-                   std::any_of(executionOrder_.begin(), executionOrder_.end(),
-                               [&](PassId p) { return passes_[p].queue == RenderGraphQueue::AsyncCompute; });
-    initialRelease_ = {};
-    finalAcquire_ = {};
-    restoreLayouts_ = {};
-    releases_.clear();
-    if (splitQueues_) releases_.resize(passes_.size());
-    std::vector<PassId> lastUse(splitQueues_ ? resources_.size() : 0, UINT32_MAX);
+    plan.imageBarriers.reserve(imageUses);
+    plan.bufferBarriers.reserve(bufferUses);
+    plan.splitQueues = graphicsFamily != computeFamily && graphicsFamily != VK_QUEUE_FAMILY_IGNORED &&
+                       computeFamily != VK_QUEUE_FAMILY_IGNORED &&
+                       std::any_of(plan.order.begin(), plan.order.end(),
+                                   [&](PassId p) { return passes_[p].queue == RenderGraphQueue::AsyncCompute; });
+    if (plan.splitQueues) plan.releases.resize(passes_.size());
+    std::vector<PassId> lastUse(plan.splitQueues ? resources_.size() : 0, UINT32_MAX);
     const auto family = [&](PassId pass) {
         return pass != UINT32_MAX && passes_[pass].queue == RenderGraphQueue::AsyncCompute ? computeFamily
                                                                                            : graphicsFamily;
@@ -147,16 +143,16 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
         states[i] = {initial.dstStageMask ? initial.dstStageMask : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                      initial.dstAccessMask, initial.newLayout};
     }
-    for (const PassId pass : executionOrder_) {
+    for (const PassId pass : plan.order) {
         for (const RenderGraphUse& use : passes_[pass].uses) {
             ResourceState next = stateFor(use.usage, use.write);
             if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::ColorAttachment)
                 next.access |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
             if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::DepthAttachment)
                 next.access |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-            const auto priorPass = splitQueues_ ? lastUse[use.resource] : UINT32_MAX;
-            const bool transfer = splitQueues_ && family(priorPass) != family(pass);
-            if (splitQueues_) lastUse[use.resource] = pass;
+            const auto priorPass = plan.splitQueues ? lastUse[use.resource] : UINT32_MAX;
+            const bool transfer = plan.splitQueues && family(priorPass) != family(pass);
+            if (plan.splitQueues) lastUse[use.resource] = pass;
             if (passes_[pass].queue == RenderGraphQueue::AsyncCompute && use.usage != RenderGraphUsage::Storage &&
                 use.usage != RenderGraphUsage::ComputeSampled && use.usage != RenderGraphUsage::TransferSrc &&
                 use.usage != RenderGraphUsage::TransferDst && use.usage != RenderGraphUsage::IndirectBuffer) {
@@ -179,7 +175,7 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
                 if (!transfer && !use.write && scope != noReadScope) {
                     // Publish the producer's writes to every consumer stage
                     // at the barrier preceding this complete read streak.
-                    auto& first = bufferBarriers_[scope].buffer;
+                    auto& first = plan.bufferBarriers[scope].buffer;
                     first.dstStageMask |= next.stage;
                     first.dstAccessMask |= next.access;
                     states[use.resource].stage |= next.stage;
@@ -194,7 +190,7 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
                 barrier.buffer.srcAccessMask = previous.access;
                 barrier.buffer.dstStageMask = next.stage;
                 barrier.buffer.dstAccessMask = next.access;
-                scope = use.write ? noReadScope : bufferBarriers_.size();
+                scope = use.write ? noReadScope : plan.bufferBarriers.size();
                 if (transfer) {
                     // Queue submission makes flushed host writes available to the device.
                     // Vulkan excludes HOST from queue-family ownership barriers.
@@ -205,11 +201,11 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
                             barrier.buffer.srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
                     }
                     const auto pair = rhi::splitQueueOwnership(barrier.buffer, {family(priorPass), family(pass)});
-                    auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
+                    auto& release = priorPass == UINT32_MAX ? plan.initialRelease : plan.releases[priorPass];
                     release.buffers.push_back({pass, use.resource, pair.release});
                     barrier.buffer = pair.acquire;
                 }
-                bufferBarriers_.push_back(barrier);
+                plan.bufferBarriers.push_back(barrier);
                 states[use.resource] = next;
                 continue;
             }
@@ -225,11 +221,11 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
             barrier.image.dstAccessMask = next.access;
             if (transfer) {
                 const auto pair = rhi::splitQueueOwnership(barrier.image, {family(priorPass), family(pass)});
-                auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
+                auto& release = priorPass == UINT32_MAX ? plan.initialRelease : plan.releases[priorPass];
                 release.images.push_back({pass, use.resource, pair.release});
                 barrier.image = pair.acquire;
             }
-            barriers_.push_back(barrier);
+            plan.imageBarriers.push_back(barrier);
             states[use.resource] = next;
             if (use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED)
                 states[use.resource].layout = use.attachmentFinalLayout;
@@ -250,14 +246,14 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
         };
         if (isBuffer(id)) {
             const auto pair = complete(resources_[id].initialBuffer);
-            releases_[pass].buffers.push_back({pass, id, pair.release});
-            finalAcquire_.buffers.push_back({pass, id, pair.acquire});
+            plan.releases[pass].buffers.push_back({pass, id, pair.release});
+            plan.finalAcquire.buffers.push_back({pass, id, pair.acquire});
         } else {
             auto barrier = resources_[id].initial;
             barrier.oldLayout = barrier.newLayout = state.layout;
             const auto pair = complete(barrier);
-            releases_[pass].images.push_back({pass, id, pair.release});
-            finalAcquire_.images.push_back({pass, id, pair.acquire});
+            plan.releases[pass].images.push_back({pass, id, pair.release});
+            plan.finalAcquire.images.push_back({pass, id, pair.acquire});
         }
     }
     for (ResourceId id = 0; id < resources_.size(); ++id) {
@@ -268,15 +264,15 @@ bool RenderGraph::buildSynchronization(std::string& error, std::uint32_t graphic
         barrier.newLayout = resource.initial.newLayout;
         barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
         barrier.srcAccessMask = barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-        restoreLayouts_.images.push_back({UINT32_MAX, id, barrier});
+        plan.restoreLayouts.images.push_back({UINT32_MAX, id, barrier});
     }
-    passImageBarriers_.assign(passes_.size(), {});
-    passBufferBarriers_.assign(passes_.size(), {});
-    for (const auto& barrier : barriers_)
+    plan.passImageBarriers.assign(passes_.size(), {});
+    plan.passBufferBarriers.assign(passes_.size(), {});
+    for (const auto& barrier : plan.imageBarriers)
         if (barrier.image.image != VK_NULL_HANDLE || resources_[barrier.resource].transient != UINT32_MAX)
-            passImageBarriers_[barrier.pass].push_back(barrier.image);
-    for (const auto& barrier : bufferBarriers_)
-        passBufferBarriers_[barrier.pass].push_back(barrier.buffer);
+            plan.passImageBarriers[barrier.pass].push_back(barrier.image);
+    for (const auto& barrier : plan.bufferBarriers)
+        plan.passBufferBarriers[barrier.pass].push_back(barrier.buffer);
 
     return true;
 }

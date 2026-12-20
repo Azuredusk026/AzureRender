@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 渲染图编译与执行
+
+- [渲染图](docs/runtime/render-graph.md#生命周期与时序)在调度与同步都成功后交付计划，绑定资源后锁定提交。执行前检查导入图像的布局还原要求。
+- [独立示例](examples/render-graph/README.md)增加调度验证。执行顺序按通道对去重，诊断报告保留每条依赖原因。
+
 ## 2026-12-20 视图诊断
 
 - [相机、灯光与效果](docs/architecture/frame-walkthrough.md#视图诊断)共用一套预设解析，场景装载、帧设置和报告使用相同的隔离视图。

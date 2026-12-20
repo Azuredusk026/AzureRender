@@ -14,6 +14,114 @@ static void check(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
 }
 
+static void compilationBoundaries() {
+    using namespace azurerender;
+    RenderGraph graph;
+    const auto buffer = graph.createTransientBuffer("vertices", 256,
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+    const auto write = graph.addCommandPass("deform", [](rhi::ICommandRecorder&) {});
+    const auto draw = graph.addCommandPass("draw", [](rhi::ICommandRecorder&) {});
+    graph.use(write, buffer, RenderGraphUsage::Storage, true);
+    graph.use(draw, buffer, RenderGraphUsage::VertexBuffer, false);
+    graph.setQueue(write, RenderGraphQueue::AsyncCompute);
+    graph.setQueue(draw, RenderGraphQueue::AsyncCompute);
+    const auto noPlan = [&] {
+        return graph.executionOrder().empty() && graph.barriers().empty() && graph.bufferBarriers().empty()
+            && !graph.needsResourceRealization() && !graph.usesComputeQueue();
+    };
+    std::string error;
+    check(!graph.compile(error, 0, 1) && error.find("draw") != std::string::npos,
+          "Reject graphics usage in compute after processing a legal buffer write");
+    check(noPlan(), "Failed synchronization must not publish a partial plan");
+
+    graph.setQueue(draw, RenderGraphQueue::Graphics);
+    check(graph.compile(error, 0, 1) && error.empty() && graph.usesComputeQueue()
+          && graph.needsResourceRealization(), "Corrected graph can be compiled again");
+    graph.markSideEffect(draw);
+    check(noPlan(), "Editing a compiled graph must invalidate all derived results");
+    check(graph.compile(error) && !graph.usesComputeQueue(), "A replacement single-queue plan must be independent");
+
+    rhi::NullRhi backend;
+    TransientResourcePool pool(backend.allocator());
+    graph.realizeResources(pool, 1);
+    const auto bound = graph.buffer(buffer);
+    const auto rejects = [](auto edit) {
+        try { edit(); } catch (const std::logic_error&) { return true; }
+        return false;
+    };
+    check(rejects([&] { graph.addPass("late"); }) && rejects([&] { graph.markOutput(buffer); })
+          && rejects([&] { graph.setQueue(draw, RenderGraphQueue::AsyncCompute); })
+          && rejects([&] { graph.write(write, buffer); }), "A bound graph cannot change its declarations");
+    check(!graph.compile(error) && graph.passes().size() == 2 && graph.buffer(buffer) == bound
+          && pool.liveCount() == 1 && graph.snapshot().realized, "Rejected edits must preserve the bound plan");
+    rhi::NullCommandRecorder recorder;
+    graph.execute(&recorder);
+    pool.retireFrame(1);
+}
+
+static void mixedDependencyReasons() {
+    using namespace azurerender;
+    RenderGraph graph;
+    const auto image = graph.addResource("previous");
+    const auto key = graph.addResource("key");
+    const auto result = graph.addResource("result");
+    const auto producer = graph.addPass("prepare");
+    const auto consumer = graph.addPass("publish");
+    graph.read(producer, image);
+    graph.write(producer, key);
+    // The first reason orders only. The second must also retain the producer.
+    graph.write(consumer, image);
+    graph.write(consumer, key);
+    graph.write(consumer, result);
+    graph.markOutput(result);
+    std::string error;
+    check(graph.compile(error) && graph.executionOrder() == std::vector<RenderGraph::PassId>{producer, consumer},
+          "An ordering edge cannot hide a later required dependency");
+    check(graph.snapshot().edges.size() == 2, "Each resource must retain its own dependency reason");
+}
+
+static void recordingBoundaries() {
+    using namespace azurerender;
+    RenderGraph graph;
+    rhi::ImageBarrierDesc image{};
+    image.image = reinterpret_cast<VkImage>(std::uintptr_t{42});
+    image.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    const auto output = graph.importImage("swapchain", image, VK_NULL_HANDLE, true);
+    bool called = false;
+    const auto submit = graph.addPass("attachment", [&] {
+        called = true;
+        throw std::runtime_error("recording failed");
+    });
+    graph.attachment(submit, output, RenderGraphUsage::ColorAttachment, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    std::string error;
+    check(graph.compile(error) && graph.barriers().empty(), "Only the final layout restoration needs a recorder");
+    bool rejected = false;
+    try { graph.execute(); } catch (const std::logic_error&) { rejected = true; }
+    check(rejected && !called, "Recorder validation must precede callbacks, including restore-only work");
+
+    rhi::NullCommandRecorder recorder;
+    bool propagated = false;
+    try { graph.execute(&recorder); } catch (const std::runtime_error&) { propagated = true; }
+    check(called && propagated, "An exception from a callback must reach the caller");
+    graph.addPass("retry");
+    check(graph.compile(error), "A failed callback must not leave the graph locked");
+
+    RenderGraph active;
+    bool blocked = false;
+    active.addPass("observe", [&] {
+        check(!blocked, "Unexpected re-entry into an executing callback");
+        try { active.addResource("late"); } catch (const std::logic_error&) { blocked = true; }
+        check(blocked, "A callback cannot invalidate its own execution plan");
+        check(!active.compile(error), "A callback cannot replace the plan being recorded");
+        bool recursive = false;
+        try { active.execute(); } catch (const std::logic_error&) { recursive = true; }
+        check(recursive, "Recursive execution of the same instance must be rejected");
+    });
+    check(active.compile(error), "Compile the recording guard fixture");
+    active.execute();
+    check(active.resources().empty() && active.executionOrder().size() == 1, "Rejected edits preserve declarations");
+}
+
 static void inspectLifetimeAndEdges() {
     using namespace azurerender;
     using Snapshot = RenderGraphSnapshot;
@@ -89,6 +197,9 @@ static void inspectLifetimeAndEdges() {
 int main() {
     try {
         using namespace azurerender;
+        compilationBoundaries();
+        mixedDependencyReasons();
+        recordingBoundaries();
         inspectLifetimeAndEdges();
         {
             FrameHold hold;

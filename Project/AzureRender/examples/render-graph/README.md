@@ -17,7 +17,16 @@ cmake --build build/graph --config Release
 ctest --test-dir build/graph -C Release --output-on-failure -V
 ```
 
-在引擎的开发工作区内，可直接使用已有的主构建树。
+独立构建的第三项测试 `AzureGraph.ScheduleCheck` 检查调度结果。
+它枚举三个通道对三个资源的无访问、读和写，共 19,683 种组合。
+每种组合再检查四组显式依赖和三种输出选择，共 236,196 例。
+其中 138,801 例可执行，97,395 例检测到环。
+
+[判定程序](check_schedule.cpp)逐对检查资源冲突，再计算传递闭包。
+它逐项核对执行顺序、可见通道、队列、资源寿命和依赖原因。
+若有差异，程序输出访问矩阵编号、显式依赖编号和输出选择。
+
+引擎的主构建树提供单队列和双队列示例。
 
 ```powershell
 tools\msvc_env.bat cmake --build build/ninja-msvc-release --target AzureGraphExample

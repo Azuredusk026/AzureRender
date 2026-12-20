@@ -76,7 +76,9 @@ public:
                                    VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT);
     ResourceId createTransientBuffer(std::string name, VkDeviceSize size,
                                     VkBufferUsageFlags usage, bool hostVisible = false);
-    [[nodiscard]] bool needsResourceRealization() const noexcept { return !liveTransient_.empty() && !realized_; }
+    [[nodiscard]] bool needsResourceRealization() const noexcept {
+        return plan_.phase == Phase::Compiled && !plan_.liveTransient.empty();
+    }
     void markOutput(ResourceId resource);
     void markSideEffect(PassId pass);
     // Construct one graph per submission. The pool owns the leases until the
@@ -84,14 +86,16 @@ public:
     void realizeResources(TransientResourcePool& pool, std::uint64_t submission);
     [[nodiscard]] VkImage image(ResourceId resource) const { return resources_.at(resource).initial.image; }
     void offerDepthHistory(ResourceId id, std::uint64_t submission) {
-        resources_.at(id).previousDepthSubmission = submission;
+        auto& resource = resources_.at(id);
+        beginEdit();
+        resource.previousDepthSubmission = submission;
     }
     // Only the owning producer can attest to the contents. Reject an already
     // consumed image or any importer that supplied its own initial state.
     bool retainDepthHistory(ResourceId id, VkImage image, std::uint64_t submission) {
         auto& resource = resources_.at(id);
         auto& state = resource.initial;
-        if (compiled_ || !submission || submission != resource.previousDepthSubmission ||
+        if (plan_.phase != Phase::Declaring || !submission || submission != resource.previousDepthSubmission ||
             !image || image != state.image || resource.transient != UINT32_MAX ||
             state.newLayout != VK_IMAGE_LAYOUT_UNDEFINED || (state.aspectMask != VK_IMAGE_ASPECT_DEPTH_BIT &&
              state.aspectMask != (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)))
@@ -119,10 +123,12 @@ public:
         std::function<void(rhi::ICommandRecorder&)> draws,
         std::function<void(rhi::ICommandRecorder&)> after = {});
     void setQueue(PassId pass, RenderGraphQueue queue);
-    [[nodiscard]] bool usesComputeQueue() const noexcept { return splitQueues_; }
+    [[nodiscard]] bool usesComputeQueue() const noexcept { return plan_.splitQueues; }
     void setRecordingChunks(PassId pass,
         std::vector<std::function<void(rhi::ICommandRecorder&)>> chunks);
     void dependsOn(PassId pass, PassId prerequisite);
+    // The recording owner executes one graph at a time. Callbacks may inspect
+    // the graph but cannot edit, compile or recursively execute that instance.
     void execute(rhi::ICommandRecorder* recorder = nullptr,
         const std::function<bool(PassId)>& executeRecorded = {},
         bool useFullInlineCallback = false,
@@ -133,13 +139,15 @@ public:
     void attachment(PassId pass, ResourceId resource, RenderGraphUsage usage, VkImageLayout finalLayout, bool transitionBeforeLoad = false);
     void use(PassId pass, ResourceId resource, RenderGraphUsage usage, bool write);
 
+    // Edits discard a compiled plan. A realized graph is sealed for its submission.
+    // An unsuccessful compilation exposes no partially computed order or barriers.
     [[nodiscard]] bool compile(std::string& error, std::uint32_t graphicsFamily = VK_QUEUE_FAMILY_IGNORED,
                                std::uint32_t computeFamily = VK_QUEUE_FAMILY_IGNORED);
     // Include render/graph/RenderGraphSnapshot.hpp to inspect a compiled graph.
     // No callbacks, handles or references outlive the graph through this value.
     [[nodiscard]] RenderGraphSnapshot snapshot() const;
     [[nodiscard]] const std::vector<PassId>& executionOrder() const noexcept {
-        return executionOrder_;
+        return plan_.order;
     }
     [[nodiscard]] const std::vector<RenderGraphResource>& resources() const noexcept {
         return resources_;
@@ -148,11 +156,11 @@ public:
         return passes_;
     }
     [[nodiscard]] const std::vector<RenderGraphBarrier>& barriers() const noexcept {
-        return barriers_;
+        return plan_.imageBarriers;
     }
 
     [[nodiscard]] const std::vector<RenderGraphBufferBarrier>& bufferBarriers() const noexcept {
-        return bufferBarriers_;
+        return plan_.bufferBarriers;
     }
 private:
     struct TransientDescription {
@@ -173,35 +181,43 @@ private:
         bool canDiscard = false;
         bool retained = false;
     };
-    std::vector<Lifetime> measureLifetimes() const;
-    TransientPlan planTransientSlots(const std::vector<Lifetime>& lifetimes) const;
-    bool buildSchedule(std::string& error);
-    bool buildSynchronization(std::string& error, std::uint32_t graphicsFamily, std::uint32_t computeFamily);
-    void describeDependencies(RenderGraphSnapshot&) const;
-    ResourceId addTransient(std::string name, const TransientDescription& description);
-    bool isBuffer(ResourceId resource) const;
     struct OwnershipBatch {
         std::vector<RenderGraphBarrier> images;
         std::vector<RenderGraphBufferBarrier> buffers;
     };
+    enum class Phase { Declaring, Compiled, Realized };
+    // Publish the order, resources and synchronization as one unit.
+    struct ExecutionPlan {
+        Phase phase = Phase::Declaring;
+        bool splitQueues = false;
+        std::vector<PassId> order;
+        std::vector<ResourceId> liveTransient;
+        std::vector<RenderGraphBarrier> imageBarriers;
+        std::vector<RenderGraphBufferBarrier> bufferBarriers;
+        std::vector<std::vector<rhi::ImageBarrierDesc>> passImageBarriers;
+        std::vector<std::vector<rhi::BufferBarrierDesc>> passBufferBarriers;
+        OwnershipBatch initialRelease, finalAcquire, restoreLayouts;
+        std::vector<OwnershipBatch> releases;
+    };
+    void beginEdit();
+    std::vector<Lifetime> measureLifetimes() const;
+    TransientPlan planTransientSlots(const std::vector<Lifetime>& lifetimes) const;
+    bool buildSchedule(std::vector<PassId>& order, std::string& error) const;
+    bool buildSynchronization(ExecutionPlan& plan, std::string& error,
+                              std::uint32_t graphicsFamily, std::uint32_t computeFamily) const;
+    void describeDependencies(RenderGraphSnapshot&) const;
+    ResourceId addTransient(std::string name, const TransientDescription& description);
+    bool isBuffer(ResourceId resource) const;
     void recordOwnership(const OwnershipBatch&, rhi::ICommandRecorder&) const;
-    bool splitQueues_ = false;
-    OwnershipBatch initialRelease_, finalAcquire_, restoreLayouts_;
-    std::vector<OwnershipBatch> releases_;
-    bool compiled_ = false;
-    bool realized_ = false;
     bool valid(PassId pass, ResourceId resource, std::string& error) const;
+
     std::vector<RenderGraphResource> resources_;
     std::vector<RenderGraphPass> passes_;
-    std::vector<PassId> executionOrder_;
-    std::vector<RenderGraphBarrier> barriers_;
-    std::vector<RenderGraphBufferBarrier> bufferBarriers_;
-    std::vector<std::vector<rhi::ImageBarrierDesc>> passImageBarriers_;
-    std::vector<std::vector<rhi::BufferBarrierDesc>> passBufferBarriers_;
     std::vector<TransientDescription> transient_;
     std::vector<ResourceId> outputs_;
     std::vector<PassId> sideEffects_;
-    std::vector<ResourceId> liveTransient_;
+    ExecutionPlan plan_;
+    mutable bool executing_ = false;
 };
 
 }  // namespace azurerender

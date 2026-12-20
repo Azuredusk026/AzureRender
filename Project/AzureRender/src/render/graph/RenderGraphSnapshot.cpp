@@ -28,23 +28,23 @@ void append(Snapshot& result, Snapshot::Point point, Pass pass, const RenderGrap
 } // namespace
 
 RenderGraphSnapshot RenderGraph::snapshot() const {
-    if (!compiled_) throw std::logic_error("Compile the render graph before inspection");
+    if (plan_.phase == Phase::Declaring) throw std::logic_error("Compile the render graph before inspection");
     Snapshot result;
-    result.splitQueues = splitQueues_;
+    result.splitQueues = plan_.splitQueues;
     result.realized = !needsResourceRealization();
-    result.executionOrder = executionOrder_;
+    result.executionOrder = plan_.order;
     result.passes.reserve(passes_.size());
     for (const auto& pass : passes_) {
         result.passes.push_back({pass.name, std::nullopt, pass.queue, false, pass.graphicsPass,
                                  pass.recordingChunks.size(), pass.reads, pass.writes, pass.uses});
     }
-    for (std::size_t index = 0; index < executionOrder_.size(); ++index)
-        result.passes[executionOrder_[index]].position = index;
+    for (std::size_t index = 0; index < plan_.order.size(); ++index)
+        result.passes[plan_.order[index]].position = index;
     for (const auto id : sideEffects_) result.passes[id].sideEffect = true;
     describeDependencies(result);
 
     const auto lifetimes = measureLifetimes();
-    const auto plan = planTransientSlots(lifetimes);
+    const auto allocation = planTransientSlots(lifetimes);
     result.resources.resize(resources_.size());
     for (ResourceId id = 0; id < resources_.size(); ++id) {
         const auto& source = resources_[id];
@@ -60,8 +60,8 @@ RenderGraphSnapshot RenderGraph::snapshot() const {
         resource.firstUse = life.first;
         resource.lastUse = life.last;
         if (resource.transient) {
-            resource.slot = plan.slots[id];
-            if (plan.handoffs[id] != UINT32_MAX) resource.handoff = plan.handoffs[id];
+            resource.slot = allocation.slots[id];
+            if (allocation.handoffs[id] != UINT32_MAX) resource.handoff = allocation.handoffs[id];
         }
     }
 
@@ -71,18 +71,18 @@ RenderGraphSnapshot RenderGraph::snapshot() const {
         for (const auto& image : batch.images) append(result, point, pass, image);
         for (const auto& buffer : batch.buffers) append(result, point, pass, buffer);
     };
-    ownership(initialRelease_, Point::InitialRelease);
-    auto image = barriers_.begin();
-    auto buffer = bufferBarriers_.begin();
-    for (const auto pass : executionOrder_) {
-        while (buffer != bufferBarriers_.end() && buffer->pass == pass)
+    ownership(plan_.initialRelease, Point::InitialRelease);
+    auto image = plan_.imageBarriers.begin();
+    auto buffer = plan_.bufferBarriers.begin();
+    for (const auto pass : plan_.order) {
+        while (buffer != plan_.bufferBarriers.end() && buffer->pass == pass)
             append(result, Point::BeforePass, pass, *buffer++);
-        while (image != barriers_.end() && image->pass == pass)
+        while (image != plan_.imageBarriers.end() && image->pass == pass)
             append(result, Point::BeforePass, pass, *image++);
-        if (splitQueues_) ownership(releases_[pass], Point::AfterPass, pass);
+        if (plan_.splitQueues) ownership(plan_.releases[pass], Point::AfterPass, pass);
     }
-    ownership(finalAcquire_, Point::FinalAcquire);
-    ownership(restoreLayouts_, Point::RestoreImport);
+    ownership(plan_.finalAcquire, Point::FinalAcquire);
+    ownership(plan_.restoreLayouts, Point::RestoreImport);
     return result;
 }
 

@@ -70,8 +70,10 @@ public:
     Schedule(std::size_t count, bool cull) : outgoing_(count), indegree_(count), required_(cull ? count : 0) {}
 
     void depend(PassId before, PassId after, Dependency kind) {
+        // visitDependencies emits every cause for one consumer before moving
+        // to the next. Each producer's outgoing IDs are therefore monotone.
         auto& next = outgoing_[before];
-        if (std::find(next.begin(), next.end(), after) == next.end()) {
+        if (next.empty() || next.back() != after) {
             next.push_back(after);
             ++indegree_[after];
         }
@@ -114,7 +116,7 @@ private:
 };
 } // namespace
 
-bool RenderGraph::buildSchedule(std::string& error) {
+bool RenderGraph::buildSchedule(std::vector<PassId>& order, std::string& error) const {
     const bool hasRoots = !outputs_.empty() || !sideEffects_.empty();
     Schedule schedule(passes_.size(), hasRoots);
     std::vector<PassId> writers;
@@ -122,9 +124,8 @@ bool RenderGraph::buildSchedule(std::string& error) {
         schedule.depend(from, to, kind);
     };
     if (!visitDependencies(*this, writers, edge, error)) return false;
-    executionOrder_.reserve(passes_.size());
-    if (!schedule.sort(executionOrder_)) {
-        executionOrder_.clear();
+    order.reserve(passes_.size());
+    if (!schedule.sort(order)) {
         error = "render graph contains a dependency cycle";
         return false;
     }
@@ -133,12 +134,11 @@ bool RenderGraph::buildSchedule(std::string& error) {
         for (const auto output : outputs_) {
             if (writers[output] != UINT32_MAX) roots.push_back(writers[output]);
             else if (resources_[output].transient != UINT32_MAX) {
-                executionOrder_.clear();
                 error = "Missing writer for output: " + resources_[output].name;
                 return false;
             }
         }
-        schedule.cull(std::move(roots), executionOrder_);
+        schedule.cull(std::move(roots), order);
     }
     return true;
 }
