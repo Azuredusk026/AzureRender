@@ -34,9 +34,12 @@ def record(folder):
 
 
 def assess(data,case):
+    return assess_replay(data,case,read(REVIEW)["identity"],case=="check-screen-2")
+
+
+def assess_replay(data,case,identity,screen):
     report,live,rows = data["report"],data["live"],data["rows"]
     receipt = data["receipt"]
-    screen = case=="check-screen-2"
     check(data["case"]==case and data["actions"]==buttons(6),"Button sequence")
     if receipt is None:
         check(case=="check-live" and data["raw"]["runtime.json"]==
@@ -44,7 +47,7 @@ def assess(data,case):
               "Unexpected missing launcher receipt")
     if receipt:
         check(receipt["mode"]==("screen" if screen else "live") and receipt["frames"]==7200 and
-              receipt["identity"]==read(REVIEW)["identity"] and receipt["rawSha256"]==data["raw"] and
+              receipt["identity"]==identity and receipt["rawSha256"]==data["raw"] and
               receipt["widgetSha256"]==data["raw"]["widgets.json"],"Launcher identity")
     check(not data["dirty"] and not data["errors"] and live["active"] and not live["frozen"] and
           live["scene"]=="assets:/01-portrait.azurelevel" and live["path"]==live["layer"]==0 and

@@ -1,0 +1,49 @@
+{
+  "protocol": "display-queries-1",
+  "order": [
+    "poll-1",
+    "event-1",
+    "event-2",
+    "poll-2"
+  ],
+  "primary": "over33_33ms",
+  "frames": 7200,
+  "presses": 126,
+  "createdUtc": "2026-12-20T05:38:40.487344+00:00",
+  "resources": "2e0291c0fff484cd06c35b94731d3f582b06c4fb198a3445eca792bc6ef10a31",
+  "source": {
+    "display_replay.py": "07f633dd676f8f447663efaa829f1e23605c0c9f53564f01a7536b0c58f77b1a",
+    "launch_check.py": "e52e8ff42345df90be3c439a66cc7ceff930278d9100d6dd5c9fa02b67a69f0a",
+    "launch_results.py": "522a7ba061f5b54d4c98b4830dc0d5bf2c245c85dac9c7779c4d22d1c91a7203"
+  },
+  "poll": {
+    "editorSha256": "766ee43468c912228c6273df28dc9c072e65a491d5a7053ef7b320adbcd37bea",
+    "bundleSha256": "dd1f113599626278558e3bf3442db799b242df045b8b199c210c4e4b3c2eaabf",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  },
+  "event": {
+    "editorSha256": "0d09edbed50bb0f3ee060a1680d1e1f960981d2cca5266549c099d7dd117ac3f",
+    "bundleSha256": "5c4cf3cca6c42e78086ec60874700b476a027b82d14fbd7f4cd7dc03497c7926",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  }
+}
