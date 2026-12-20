@@ -11,21 +11,39 @@ import time
 import build_game
 from run_playable_long_run import isolated_environment
 
-def restore_package_directory(source,target,timeout=2.0):
-    deadline=time.monotonic()+timeout
-    attempts=0
+
+def move_directory(source, target, timeout=2.0):
+    """Wait briefly for Windows directory leases. Preserve any existing destination."""
+    deadline = time.monotonic() + timeout
+    attempts = 0
     while True:
         if target.exists() or target.is_symlink():
-            raise FileExistsError(f'Package restore destination already exists: {target}')
-        attempts+=1
+            raise FileExistsError(f'Directory destination already exists: {target}')
+        attempts += 1
         try:
             source.rename(target)
             return attempts
         except OSError as error:
-            if os.name!='nt' or error.winerror not in (5,32,33):raise
-            remaining=deadline-time.monotonic()
-            if remaining<=0:raise
-            time.sleep(min(.05,remaining))
+            if os.name != 'nt' or error.winerror not in (5, 32, 33):
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(.05, remaining))
+
+
+def verify_isolated_package(root, package, check, *, timeout=2.0):
+    # Each run owns a fresh input tree. Keep a space in the path for the launcher.
+    moved = root / 'Game A'
+    move_directory(package, moved, timeout)
+    try:
+        move_directory(root / 'annotation', root / 'Source unavailable', timeout)
+        move_directory(root / 'engine', root / 'Engine unavailable', timeout)
+        check(moved)
+    finally:
+        attempts = move_directory(moved, package, timeout)
+    return attempts
+
 
 def verify(build,backend,evidence,configuration):
     build=build.resolve();evidence=evidence.resolve();evidence.mkdir(parents=True,exist_ok=True)
@@ -80,11 +98,10 @@ def verify(build,backend,evidence,configuration):
         engine=root/'engine';run('install',['cmake','--install',build,'--config','Release','--prefix',engine])
         package=evidence/'package';build_game.build_game(root/'annotation/project.azureproject',engine,package,replace=package.exists())
         original=build_game.verify_package(package)
-        moved=evidence/'Moved managed game with spaces';assert not moved.exists();package.rename(moved)
-        (root/'annotation').rename(root/'Source unavailable');engine.rename(root/'Engine unavailable')
         env=isolated_environment()
         if backend=='nativeaot':env['DOTNET_ROOT']=str(root/'Unavailable dotnet runtime')
-        try:
+
+        def check_package(moved):
             report=evidence/'moved.json'
             run('annotation-moved',[env['COMSPEC'],'/d','/c','start-game.cmd','--fixed-frame-step','--smoke-frames','20','--runtime-report',report],moved,env)
             data=json.loads(report.read_text(encoding="utf-8"));assert not data['scriptErrors'] and data['activeScripts']==1,data
@@ -97,10 +114,14 @@ def verify(build,backend,evidence,configuration):
             finally:module.write_bytes(saved)
             build_game.verify_package(moved)
             shutil.rmtree(moved/'captures',ignore_errors=True);shutil.rmtree(moved/'game/.azure',ignore_errors=True)
-            packageResult={'files':len(original['files']),'moved':True,'isolatedPath':env['PATH'],'sourceUnavailable':True,
-                'engineUnavailable':True,'dotnetRuntimeExternal':backend=='coreclr','tamperRejected':True}
-        finally:restoreAttempts=restore_package_directory(moved,package)
-        packageResult['directoryRestoreAttempts']=restoreAttempts
+
+        attempts = verify_isolated_package(root, package, check_package)
+        packageResult = {
+            'files': len(original['files']), 'moved': True, 'isolatedPath': env['PATH'],
+            'sourceUnavailable': True, 'engineUnavailable': True,
+            'dotnetRuntimeExternal': backend == 'coreclr', 'tamperRejected': True,
+            'directoryRestoreAttempts': attempts,
+        }
     summary={'status':'passed','backend':backend,'configuration':configuration,'workflows':results,'previewRestored':True,'package':packageResult,'inputs':str(root)}
     (evidence/'summary.json').write_text(json.dumps(summary,indent=2)+'\n');print(json.dumps(summary))
 
