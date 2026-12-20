@@ -1,0 +1,773 @@
+{
+  "schemaVersion": 1,
+  "stage": "S1",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "sourceRun": "20261214-184328-endfield-a3-launch-57f565",
+  "attribution": "20261214-162109-endfield-a1-survey-f3c3ed",
+  "gbufferRun": "20261027-211548-native-surface-normal-closure-cb9114",
+  "reference": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "bounds": {
+    "wallL": [
+      90,
+      317,
+      781,
+      806
+    ],
+    "wallR": [
+      1664,
+      504,
+      2534,
+      706
+    ],
+    "floorL": [
+      38,
+      1138,
+      717,
+      1418
+    ],
+    "floorR": [
+      1894,
+      1138,
+      2522,
+      1418
+    ],
+    "reflect": [
+      896,
+      994,
+      1664,
+      1418
+    ],
+    "shaft": [
+      1221,
+      979,
+      1313,
+      1418
+    ],
+    "canopy": [
+      346,
+      22,
+      2214,
+      245
+    ],
+    "lamp": [
+      1188,
+      26,
+      1364,
+      461
+    ],
+    "glass": [
+      640,
+      742,
+      1882,
+      914
+    ],
+    "frame": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "glassL": [
+      640,
+      742,
+      840,
+      914
+    ],
+    "glassC": [
+      840,
+      742,
+      1682,
+      914
+    ],
+    "glassR": [
+      1682,
+      742,
+      1882,
+      914
+    ],
+    "shaftLeft": [
+      1221,
+      1138,
+      1260,
+      1418
+    ],
+    "shaftMiddle": [
+      1260,
+      1138,
+      1280,
+      1418
+    ],
+    "shaftRight": [
+      1280,
+      1138,
+      1313,
+      1418
+    ]
+  },
+  "audit": {
+    "event": 8912,
+    "inputs": {
+      "native-slot-2.bin": "8e3f50a0343673677148d7a50bbb27b2b7bb9143b60d39c4b821ab6090cf4ebf",
+      "native-slot-27.bin": "a2d3b7893c20fb0909d043f9d43adee1b1307c857210a6b5d63ba2f8bd9248b4"
+    },
+    "level": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+    "camera": "c5255094e98852ae843f450a662a86beb9dc2b5afae90cf0a6d6c366c87fcaaa",
+    "owner": "2d8ed15a1c1ae8c20beabbbaadd5b880ff6f4a1f43c09d456a1b50a475c27524",
+    "index": "70a7cd55022d74f26206496eb1e478cc60507f74ed7eeb6660967900827995c6"
+  },
+  "eligible": 38,
+  "accepted": [
+    1,
+    4,
+    9,
+    11,
+    16,
+    20,
+    22,
+    27,
+    31,
+    32,
+    41,
+    42,
+    43,
+    235
+  ],
+  "auditManifest": "beautyBridge01/frames/capture_manifest.json",
+  "auditReport": "766698385f86dc7d90e8d9cdfa6760ea1934c8953460bd259ad41df61f4dc3d3",
+  "recipe": {
+    "manifest": "c6a1124229df5371a7a539896a2739b6ac568fde0fabd7ab68ef32f9b2ca6e09",
+    "assets": [
+      {
+        "id": 1,
+        "path": "project/content-central/mesh-5e30159980a5a31b.glb",
+        "material": "M_prop_map01_box+1_002_07",
+        "texture": "a637a12d29aa997c0b7c3b0d44620a0895dbf62d2faa86b3f0f74d026b1ab407",
+        "source": "c71d69bca6d6097b10cd418b38391919d86da15b961d6afbbf6b4ef297b7a810",
+        "output": "e6a7f85b08a0df2dac9c3bda53484872d6dd76f100455c9503c19c47f3df4540",
+        "convertedTexture": "ad18dedba919cd3717ad4abb239e3c3d0cda477666c0db332e12fc9e491c2d47",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 722,
+          "correlation": -0.9527309643643322,
+          "meanDegrees": {
+            "original": 16.493886774575714,
+            "invertGreen": 5.252112979719831,
+            "invertRed": 19.71166339619045,
+            "invertBoth": 8.488886303813267
+          }
+        },
+        "validation": {
+          "samples": 907,
+          "correlation": -0.923850991663212,
+          "meanDegrees": {
+            "original": 17.966905522123625,
+            "invertGreen": 4.813933563629446,
+            "invertRed": 18.148253413504925,
+            "invertBoth": 5.034767288860643
+          }
+        }
+      },
+      {
+        "id": 4,
+        "path": "project/content-central/mesh-77cb557105010d51.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_08",
+        "texture": "b4c3ad952a385ab7bc1387b43d4ff8d5223676c520f8abe868437f3f772cf699",
+        "source": "67420c11f7c39c0db5f334cc2829e410118f6869f094624d6118947b9e3572c4",
+        "output": "4ca2d55e0cbbc53878adf9fca26b6835903276df79b13ca80bbf86144fd21c33",
+        "convertedTexture": "faf6a2d30f6355a35e5fe99137879bc8792b521c15a29c5e2c19a7c5c1c18154",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 6427,
+          "correlation": -0.9951227869151593,
+          "meanDegrees": {
+            "original": 1.4743113269922201,
+            "invertGreen": 0.33965579979748267,
+            "invertRed": 1.6433838067433755,
+            "invertBoth": 0.555131297513775
+          }
+        },
+        "validation": {
+          "samples": 6336,
+          "correlation": -0.989515307743224,
+          "meanDegrees": {
+            "original": 2.9544594512931814,
+            "invertGreen": 0.4048545322573242,
+            "invertRed": 3.2458554134868733,
+            "invertBoth": 0.7697889259102139
+          }
+        }
+      },
+      {
+        "id": 9,
+        "path": "project/content-central/mesh-98ee47d65055ce15.glb",
+        "material": "M_prop_map01_zmdchair+1_002_01",
+        "texture": "a235490bee9239539e50678f7f7b11832aefc359472db82d04c3e48caaaf2c68",
+        "source": "4179125753ba1e2a71b5373d819a3591e4d2280210c8c909405d3c41174cf13a",
+        "output": "9715a09987462bacd0d3fa19888d11a824b10af36ffc99dca37a9c1be332ba25",
+        "convertedTexture": "4f430bb05672311aec005f477ed8155edfe989194d3e9676adcc556991af28ae",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 2680,
+          "correlation": -0.950416335617618,
+          "meanDegrees": {
+            "original": 13.53050781951318,
+            "invertGreen": 1.7406125963655392,
+            "invertRed": 15.727790497818857,
+            "invertBoth": 5.810023748349638
+          }
+        },
+        "validation": {
+          "samples": 2364,
+          "correlation": -0.9687250123725666,
+          "meanDegrees": {
+            "original": 16.660763403889888,
+            "invertGreen": 1.7305245397273648,
+            "invertRed": 18.844484523785948,
+            "invertBoth": 6.603853968190916
+          }
+        }
+      },
+      {
+        "id": 11,
+        "path": "project/content-central/mesh-43b1b29a0f927cbe.glb",
+        "material": "M_prop_map01_zmdlogo+1_001_02",
+        "texture": "f3397a35f31962aa47b6418d242f624d7a6912f81a6dbf5d49f104cd3f3accd4",
+        "source": "0805dcaee86527f12396aba979202e11241fa3e1e8b8f71140d2ae7c4c470f14",
+        "output": "8c6c69f604935e5f20f8bc4cc7455c90de8f6a4f7ef298bf77d0d69425951dc2",
+        "convertedTexture": "db8386e61d457bafea70d9b0c67b8ca9ecd23e1eecd87ef715da73f03f8870b9",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 319,
+          "correlation": -0.9495600893971001,
+          "meanDegrees": {
+            "original": 10.20591631569999,
+            "invertGreen": 1.0741716988632697,
+            "invertRed": 12.69453243459302,
+            "invertBoth": 3.707462658629374
+          }
+        },
+        "validation": {
+          "samples": 364,
+          "correlation": -0.9808018204887787,
+          "meanDegrees": {
+            "original": 4.844632383936598,
+            "invertGreen": 0.8619011197917905,
+            "invertRed": 5.8132062729344,
+            "invertBoth": 2.074760325385824
+          }
+        }
+      },
+      {
+        "id": 16,
+        "path": "project/content-central/mesh-cbd32c5f598fee78.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_20",
+        "texture": "b16ed069c6f0aac9e097bb442f0f676a1e081585815fc79bb4d09e8c19d69ebe",
+        "source": "ae402a0f37f6ac8e8fd2a90eb2506a4df7ed8c7c3ba7d4b9ad0740e1ae3faceb",
+        "output": "1188cf5b19af50c4ce63084400b514be6ce6b705e67b3580f3449a34817ff211",
+        "convertedTexture": "6c5bdfe84ccc4110cb4d2ce089492a1938a87a4c24a137dd6948199d3854f805",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 47021,
+          "correlation": -0.8648346154788052,
+          "meanDegrees": {
+            "original": 1.3663265146985046,
+            "invertGreen": 0.8898565370780465,
+            "invertRed": 1.4998346963984626,
+            "invertBoth": 1.0199195537597123
+          }
+        },
+        "validation": {
+          "samples": 47597,
+          "correlation": -0.8555039906867742,
+          "meanDegrees": {
+            "original": 1.428328567042897,
+            "invertGreen": 0.9073591542464209,
+            "invertRed": 1.5635888120702834,
+            "invertBoth": 1.0391443025721536
+          }
+        }
+      },
+      {
+        "id": 20,
+        "path": "project/content-central/mesh-d6d19e15c9d403db.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_03",
+        "texture": "042b115dbafdea1436de9a8a3750b1667d2793c310349f7aadd0010896ca9fe2",
+        "source": "f0ef1834fe730fe1627ac37ba0c321c0e37f6a0bae927e7268b95f0e157bf134",
+        "output": "b7ac1abab3e7392b804e6f693402b759c79bad449627197f8482577453576d5d",
+        "convertedTexture": "6e80b3f8d0e82acc0064b53215c7762c71c8b1b25f84c61c3b0d72643023e871",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 12359,
+          "correlation": -0.955633339414217,
+          "meanDegrees": {
+            "original": 16.688814595742294,
+            "invertGreen": 1.1993387266433888,
+            "invertRed": 16.71953543771829,
+            "invertBoth": 1.2398323231578263
+          }
+        },
+        "validation": {
+          "samples": 13464,
+          "correlation": -0.9608714290965518,
+          "meanDegrees": {
+            "original": 15.731616691449332,
+            "invertGreen": 1.1064622836208728,
+            "invertRed": 15.768662936685145,
+            "invertBoth": 1.1578270273200462
+          }
+        }
+      },
+      {
+        "id": 22,
+        "path": "project/content-central/mesh-88a39a73608bd08c.glb",
+        "material": "M_prop_map01_zmdchair+1_002_01",
+        "texture": "a235490bee9239539e50678f7f7b11832aefc359472db82d04c3e48caaaf2c68",
+        "source": "f53bcbc3b2d36c4004ed7f8d3ab8a03df5f06ccd71222f99d7a013f1dae3ba7e",
+        "output": "f86bb663b43d351375658b1e8c38d138235ea6ae7bcf8166166adc7b942966f2",
+        "convertedTexture": "4f430bb05672311aec005f477ed8155edfe989194d3e9676adcc556991af28ae",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 867,
+          "correlation": -0.9728045079151982,
+          "meanDegrees": {
+            "original": 11.729699428911937,
+            "invertGreen": 1.3566789683933391,
+            "invertRed": 27.018124130439542,
+            "invertBoth": 22.563813055329376
+          }
+        },
+        "validation": {
+          "samples": 645,
+          "correlation": -0.974575565270817,
+          "meanDegrees": {
+            "original": 12.014400621145878,
+            "invertGreen": 1.9030767095576464,
+            "invertRed": 25.64239182354936,
+            "invertBoth": 20.41794745446751
+          }
+        }
+      },
+      {
+        "id": 27,
+        "path": "project/content-central/mesh-80eb748aa8e53bfe.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_20",
+        "texture": "b16ed069c6f0aac9e097bb442f0f676a1e081585815fc79bb4d09e8c19d69ebe",
+        "source": "0dd2aa0d20f59bcf1eb815da0f46f24eecff3c2c37c476ebc12a10c4453b66a8",
+        "output": "399b544b06d59b2bb0849e90b08d10030293bfd8be1ef2bfae034bfaff19e6d6",
+        "convertedTexture": "6c5bdfe84ccc4110cb4d2ce089492a1938a87a4c24a137dd6948199d3854f805",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 28478,
+          "correlation": -0.9982203840319375,
+          "meanDegrees": {
+            "original": 1.3564418193561114,
+            "invertGreen": 0.7022944223383465,
+            "invertRed": 1.3687900182070682,
+            "invertBoth": 0.7162467709150319
+          }
+        },
+        "validation": {
+          "samples": 28162,
+          "correlation": -0.994697933613212,
+          "meanDegrees": {
+            "original": 1.686731876964242,
+            "invertGreen": 0.7250671966243145,
+            "invertRed": 1.705159473938232,
+            "invertBoth": 0.7479840543035725
+          }
+        }
+      },
+      {
+        "id": 31,
+        "path": "project/content-central/mesh-a7d3b35db3effcc1.glb",
+        "material": "M_common_glass+1_001_02a",
+        "texture": "c912010d625f53023237f633a8a4e85ac76593c33d6f3a037bdf1b90461377e6",
+        "source": "a12a4e2402ff21a251ac00c92e430071967ade04bc4e3b793eefdec434409898",
+        "output": "c038bc94ec82729a9e8202e6d1015e7847565249c30de45ebe11b1c4a66aaa30",
+        "convertedTexture": "ff5d70b242d027b9c2a54236ed4000dd6b348b114b0d4eb2465e399e0a7afb40",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 12742,
+          "correlation": -0.9476256078445693,
+          "meanDegrees": {
+            "original": 7.773857279250601,
+            "invertGreen": 1.2170622493941046,
+            "invertRed": 7.97885723825507,
+            "invertBoth": 1.545921915763315
+          }
+        },
+        "validation": {
+          "samples": 12967,
+          "correlation": -0.9424148023105053,
+          "meanDegrees": {
+            "original": 6.993272968061315,
+            "invertGreen": 1.1769230485653288,
+            "invertRed": 7.23915656352242,
+            "invertBoth": 1.5519747255945908
+          }
+        }
+      },
+      {
+        "id": 32,
+        "path": "project/content-central/mesh-6017560d5a9413ac.glb",
+        "material": "M_common_glass+1_001_02a",
+        "texture": "c912010d625f53023237f633a8a4e85ac76593c33d6f3a037bdf1b90461377e6",
+        "source": "4ded2555b1b0936f5ce91e1c45fce2a7ee507cdebd39cace8e5ad55acd306b0e",
+        "output": "6cfda91096059b1a5e29eeeb545d627cebae4fcbf3840d3a51a859d0a024b940",
+        "convertedTexture": "ff5d70b242d027b9c2a54236ed4000dd6b348b114b0d4eb2465e399e0a7afb40",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 4032,
+          "correlation": -0.9769347293498325,
+          "meanDegrees": {
+            "original": 4.544959985579193,
+            "invertGreen": 0.5456802637497323,
+            "invertRed": 4.810999658082498,
+            "invertBoth": 0.9801398215718673
+          }
+        },
+        "validation": {
+          "samples": 3883,
+          "correlation": -0.946342678407422,
+          "meanDegrees": {
+            "original": 4.487303661454742,
+            "invertGreen": 0.8752779113263013,
+            "invertRed": 4.692638975970014,
+            "invertBoth": 1.2248039732292277
+          }
+        }
+      },
+      {
+        "id": 41,
+        "path": "project/content-upper/mesh-3aeae09baa862313.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_08",
+        "texture": "b4c3ad952a385ab7bc1387b43d4ff8d5223676c520f8abe868437f3f772cf699",
+        "source": "e4bf27fcc6d023854959bd0e47efaba12d17ba924d0ab6bf6b222ba2a4f5eff5",
+        "output": "8a35930f427cc3f98664e279647393fe1476b0e3b3a28b8df2a9afb8a13756f0",
+        "convertedTexture": "faf6a2d30f6355a35e5fe99137879bc8792b521c15a29c5e2c19a7c5c1c18154",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 2374,
+          "correlation": -0.98739157704235,
+          "meanDegrees": {
+            "original": 3.9401107299150433,
+            "invertGreen": 0.8490488793948724,
+            "invertRed": 10.6665601300277,
+            "invertBoth": 7.9686368918188935
+          }
+        },
+        "validation": {
+          "samples": 1356,
+          "correlation": -0.9849757254270599,
+          "meanDegrees": {
+            "original": 3.207021203869212,
+            "invertGreen": 0.8594887858201562,
+            "invertRed": 11.69679725314166,
+            "invertBoth": 9.677920067815107
+          }
+        }
+      },
+      {
+        "id": 42,
+        "path": "project/content-upper/mesh-39c0d7c9e6b95865.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_23",
+        "texture": "1e393d76ea944a180c5079bc7d35c6b1af2cf65e33a0c7401684f3c3bddc9997",
+        "source": "862edffe709fe7426b0b5eb353b83f389add049feb793225a439518f40eab7ef",
+        "output": "6e586806f6fb918fcc5b90544a48db51cb790e82a01d03b50598b197fca3593d",
+        "convertedTexture": "51c660b35f907853635713dec3f631e27e732b16c93465dfa32b10eaa7ae518c",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 40496,
+          "correlation": -0.9955595219873968,
+          "meanDegrees": {
+            "original": 3.5439525243681285,
+            "invertGreen": 0.7356386867280633,
+            "invertRed": 3.6580266435872484,
+            "invertBoth": 0.8570688885903402
+          }
+        },
+        "validation": {
+          "samples": 40166,
+          "correlation": -0.9956627215660555,
+          "meanDegrees": {
+            "original": 4.027463698450686,
+            "invertGreen": 0.7519390566312905,
+            "invertRed": 4.139707593213488,
+            "invertBoth": 0.8728977970051737
+          }
+        }
+      },
+      {
+        "id": 43,
+        "path": "project/content-upper/mesh-2d234c060a2f2a85.glb",
+        "material": "M_mod_map01_zmdbuliding+1_002_03",
+        "texture": "cee3c9ccf6611a3089e03d6809a8a02f552b7ade92c12cf0c413b18f33dc09fe",
+        "source": "7cb7a37f725b79ed09c6d80fa1411a6d5c03bb080d4c6317ceecbc09eea23d43",
+        "output": "14118388966b056edda651c52c64d9f1b85c13512243a42e76d6b95abb9f5631",
+        "convertedTexture": "4e23880148a86ec9ad046ea26b3f719d7f0b2a6a7f5c401f274d2807eb9a1557",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 4185,
+          "correlation": -0.9845913835196349,
+          "meanDegrees": {
+            "original": 19.415550783888857,
+            "invertGreen": 2.947327879378081,
+            "invertRed": 21.28713443656973,
+            "invertBoth": 5.000516211192374
+          }
+        },
+        "validation": {
+          "samples": 3420,
+          "correlation": -0.9899954420876875,
+          "meanDegrees": {
+            "original": 15.115618459868097,
+            "invertGreen": 2.2667477084796723,
+            "invertRed": 16.689914503880726,
+            "invertBoth": 3.9927533510262445
+          }
+        }
+      },
+      {
+        "id": 235,
+        "path": "project/content-back/details/native-898c3adcfd95b81a.glb",
+        "material": "M_prop_map01_zmdlife+1_005_01",
+        "texture": "4347234f29b85e6fec87ee7b823bbf0f3800bf55a09efc9361ef8f57d772c936",
+        "source": "07616f150ee9dad61a8f34f41730b72ecd2ee5c350a3111084a7a10d6cdef527",
+        "output": "a9413ad33968245af95ee12d2629c551c8cdfe1bcdcd0dadb8137b0a48fa2752",
+        "convertedTexture": "c26f382d278e3286b063304342d2621785645d24204c8af10e9da0dcbbee29b5",
+        "test": "joint-axes",
+        "discovery": {
+          "samples": 1325,
+          "correlation": -0.9743587051924407,
+          "meanDegrees": {
+            "original": 10.951648410221017,
+            "invertGreen": 1.5696451580789192,
+            "invertRed": 14.18815888373838,
+            "invertBoth": 6.691231790671367
+          }
+        },
+        "validation": {
+          "samples": 1574,
+          "correlation": -0.9915804320121708,
+          "meanDegrees": {
+            "original": 11.919861348823842,
+            "invertGreen": 0.8442595149315998,
+            "invertRed": 13.156728438594643,
+            "invertBoth": 4.449385326261128
+          }
+        }
+      }
+    ],
+    "finalManifest": "7127898b14f3782a843411ed3494b0e2d9a82353709b2dced4cb1eb9baaefeaf"
+  },
+  "controlMatch": "32df5f867934cc942bff54f9fab8a7822847237a584b747d1a8b6d04ff8b7bca",
+  "trials": [
+    {
+      "tag": "beautyBasisCtrl01",
+      "dispatch": 9767,
+      "duration": 71.51600000000326,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "bare",
+        "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+        "ac": true
+      },
+      "image": "32df5f867934cc942bff54f9fab8a7822847237a584b747d1a8b6d04ff8b7bca",
+      "manifest": "d37ed41f8f04ee3b89d505e07dfac4528818d6be4c3fdb98ef233288a5f9c576",
+      "outside": 0.054333768214359604,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293862535650863,
+          "mae": 6.288817072557184,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 0
+        },
+        "wallR": {
+          "ssim": 0.9456369862913444,
+          "mae": 4.68776412123971,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9170675074618558,
+          "mae": 7.2410898379970545,
+          "luma": 0.02861273623014582,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9266620785883486,
+          "mae": 7.0842261904761905,
+          "luma": 0.04444665878224496,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9100979787218627,
+          "mae": 9.328480206695493,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8598107877237589,
+          "mae": 9.419513768192482,
+          "luma": 0.10976614023069642,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.7058105627551032,
+          "mae": 15.305438527506272,
+          "luma": -0.17709140440079418,
+          "changedFromControl": 0
+        },
+        "frame": {
+          "ssim": 0.902026430833411,
+          "mae": 8.273060709635416,
+          "luma": 0.04814913615535432,
+          "changedFromControl": 0
+        }
+      }
+    },
+    {
+      "tag": "beautyBasisGlass01",
+      "dispatch": 9777,
+      "duration": 115.79700000000594,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "glazing",
+        "signature": "ec830d0f114beee73fa6d55ae0ec1eab35d2df20f7c901c521c345b2738d2679",
+        "ac": true
+      },
+      "image": "342030ebeb92af33db28cc1b227474b7f30905c2060ec98235d83f920612ae41",
+      "manifest": "7531dc89adc1e03ea14b55a7e997c0352e2317437c1235c514b1a453890d12ba",
+      "outside": 0.054247553705227804,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293848604246998,
+          "mae": 6.2888515996397345,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 198
+        },
+        "wallR": {
+          "ssim": 0.9456406288010873,
+          "mae": 4.687737566860134,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 52
+        },
+        "floorL": {
+          "ssim": 0.9170678923975203,
+          "mae": 7.241075811768006,
+          "luma": 0.02861273623014582,
+          "changedFromControl": 13
+        },
+        "floorR": {
+          "ssim": 0.9266637764064691,
+          "mae": 7.084290643008796,
+          "luma": 0.04444665878224496,
+          "changedFromControl": 197
+        },
+        "reflect": {
+          "ssim": 0.910097644684054,
+          "mae": 9.32858564268868,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 453
+        },
+        "canopy": {
+          "ssim": 0.8598087628042006,
+          "mae": 9.419797037990161,
+          "luma": 0.10976614023069642,
+          "changedFromControl": 558
+        },
+        "glass": {
+          "ssim": 0.7509054058660187,
+          "mae": 14.746879252019124,
+          "luma": -0.1810487205500546,
+          "changedFromControl": 37324
+        },
+        "frame": {
+          "ssim": 0.9047734453904476,
+          "mae": 8.240045301649305,
+          "luma": 0.04951710105607399,
+          "changedFromControl": 75713
+        }
+      }
+    },
+    {
+      "tag": "beautyBasisFull01",
+      "dispatch": 9754,
+      "duration": 94.125,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "all14",
+        "signature": "0e0e4dc9da532083aee0fd2cf65b73cea2e2f47f0d56559bc39d844911d43e30",
+        "ac": true
+      },
+      "image": "296400335c01f87bd020e43b3e73e2a4064edd4a5dd3479e903e167f129b5522",
+      "manifest": "3c6de632f9c1040a06a0e36460bc29fe9f2ac2dbd59e7c17fba07cdc574ed867",
+      "outside": 0.052698974802219696,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293851218791623,
+          "mae": 6.288833842854423,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 373
+        },
+        "wallR": {
+          "ssim": 0.945638460534945,
+          "mae": 4.689294791548121,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 2496
+        },
+        "floorL": {
+          "ssim": 0.9217640230482561,
+          "mae": 7.057744231713304,
+          "luma": 0.03117542296635767,
+          "changedFromControl": 97170
+        },
+        "floorR": {
+          "ssim": 0.9315111825609146,
+          "mae": 5.938373900515621,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 132183
+        },
+        "reflect": {
+          "ssim": 0.9101077164644787,
+          "mae": 9.344228044745806,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 11869
+        },
+        "canopy": {
+          "ssim": 0.8719697708381364,
+          "mae": 9.214205580254974,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 71465
+        },
+        "glass": {
+          "ssim": 0.7519282772246519,
+          "mae": 14.741155800222197,
+          "luma": -0.182319178542228,
+          "changedFromControl": 62136
+        },
+        "frame": {
+          "ssim": 0.9077900844697069,
+          "mae": 8.108008174189814,
+          "luma": 0.044750116555301256,
+          "changedFromControl": 749612
+        }
+      }
+    }
+  ]
+}

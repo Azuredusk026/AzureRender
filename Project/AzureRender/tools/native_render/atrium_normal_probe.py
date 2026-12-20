@@ -131,15 +131,28 @@ def convert(raw, material, digest):
     if mat["name"] != material or normal.get("texCoord", 0) != 0 or "extensions" in normal:
         raise ValueError("Unexpected normal material or UV mapping")
     index = normal["index"]
-    if not 0 <= index < len(doc["textures"]):
+    if type(index) != int or not 0 <= index < len(doc["textures"]):
         raise ValueError("Invalid normal texture index")
     texture = doc["textures"][index]
     source = texture["source"]
+    if type(source) != int or not 0 <= source < len(doc["images"]):
+        raise ValueError("Invalid normal image index")
     image = doc["images"][source]
     others = [mat.get(k, {}) for k in ("occlusionTexture", "emissiveTexture")]
     others.extend(mat.get("pbrMetallicRoughness", {}).get(k, {})
                   for k in ("baseColorTexture", "metallicRoughnessTexture"))
-    if (any(t.get("index") == index for t in others) or "extensions" in mat
+    extensions = mat.get("extensions", {})
+    if not isinstance(extensions, dict):
+        raise ValueError("Invalid material extensions")
+    if extensions:
+        emission = extensions.get("KHR_materials_emissive_strength", {})
+        if not isinstance(emission, dict):
+            raise ValueError("Invalid emission extension")
+        value = emission.get("emissiveStrength", 1.)
+        if (set(extensions) != {"KHR_materials_emissive_strength"} or set(emission) - {"emissiveStrength"}
+                or type(value) not in (int, float) or not np.isfinite(value) or value < 0):
+            raise ValueError("Unsupported extension on a normal-bearing material")
+    if (any(t.get("index") == index for t in others)
             or "extensions" in texture or source < 0 or image.get("mimeType") != "image/png"
             or sum(t.get("source") == source for t in doc["textures"]) != 1):
         raise ValueError("Expected an unshared PNG normal texture")
@@ -178,10 +191,18 @@ def assemble(baseline, recipe):
         key = row["path"]
         name = PurePosixPath(key)
         if (name.parts[:1] != ("project",) or name.suffix != ".glb" or ".." in name.parts
-                or "\\" in key or ":" in key or key in files or staged[key] != row["source"]):
+                or "\\" in key or ":" in key or name.as_posix() != key or key in files
+                or not (baseline / key).resolve().is_relative_to((baseline / "project").resolve())
+                or staged.get(key) != row["source"]):
             raise ValueError("Unexpected project path or source digest")
         raw = _checked((baseline / key).read_bytes(), staged[key])
-        data = convert(raw, recipe["material"], recipe["texture"])
+        # The original single-material receipts bind both fields at the top
+        # level. A survey may instead bind one material per immutable input.
+        binding = recipe if "material" in recipe or "texture" in recipe else row
+        if (not binding.get("material") or not binding.get("texture")
+                or any(row.get(k, binding[k]) != binding[k] for k in ("material", "texture"))):
+            raise ValueError("Inconsistent material or texture evidence")
+        data = convert(raw, binding["material"], binding["texture"])
         files[key] = _checked(data, row["output"])
         staged[key] = hashlib.sha256(data).hexdigest()
     if not files:

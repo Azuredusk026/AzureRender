@@ -2,7 +2,7 @@
 
 从[构建目标与资源格式](docs/architecture/build-targets.md)了解渲染核心、场景与工具的依赖方向。
 [渲染核心与引擎分层](docs/plans/2026-12-20-render-core.md)列出实施顺序与复验范围。
-[中庭运动与光照](docs/acceptance/nr/atrium-motion-and-lighting.md)提供步幅、支撑与逐帧骨骼复核方法。
+[中庭运动与光照](docs/acceptance/nr/atrium-motion-and-lighting.md)提供逐帧骨骼、光照夹具和表面方向复核方法。
 [项目装配](docs/runtime/system-composition.md)介绍空场景与可玩模板。
 [探索示例](examples/exploration/README.md)展示独立项目如何接入共享系统。
 

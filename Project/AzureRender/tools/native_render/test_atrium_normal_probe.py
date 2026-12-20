@@ -2,12 +2,15 @@ import hashlib
 import io
 import json
 import struct
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from native_render.atrium_normal_probe import compare_axes, convert, decode_world, frame, visible_samples
+from native_render.atrium_normal_probe import assemble, compare_axes, convert, decode_world, frame, visible_samples
+from native_render.atrium_sign_probe import _json
 
 
 class NormalProbeTests(unittest.TestCase):
@@ -67,7 +70,7 @@ class NormalProbeTests(unittest.TestCase):
                 compare_axes(obs, bad)
 
     @staticmethod
-    def fixture(shared=False):
+    def fixture(shared=False, extensions=None):
         buf = io.BytesIO()
         pixels = np.array([[[1, 2, 3, 4], [5, 255, 6, 7]]], dtype=np.uint8)
         Image.fromarray(pixels).save(buf, format="PNG")
@@ -75,6 +78,8 @@ class NormalProbeTests(unittest.TestCase):
         mat = dict(name="test", normalTexture=dict(index=0))
         if shared:
             mat["emissiveTexture"] = dict(index=0)
+        if extensions is not None:
+            mat["extensions"] = extensions
         doc = dict(materials=[mat], textures=[dict(source=0)],
                    images=[dict(bufferView=0, mimeType="image/png")],
                    bufferViews=[dict(buffer=0, byteLength=len(data))],
@@ -86,6 +91,35 @@ class NormalProbeTests(unittest.TestCase):
         raw = header + body + struct.pack("<I4s", len(binary), b"BIN\0") + binary
         return raw, hashlib.sha256(data).hexdigest(), binary
 
+    def test_multi_binding_receipt_and_legacy_receipt(self):
+        raw, texture, _ = self.fixture()
+        output = convert(raw, "test", texture)
+        source = hashlib.sha256(raw).hexdigest()
+        updated = hashlib.sha256(output).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "project").mkdir()
+            keys = ["project/a.glb", "project/b.glb"]
+            binding = dict(material="test", texture=texture)
+            for key in keys:
+                (root / key).write_bytes(raw)
+            before = _json(dict.fromkeys(keys, source))
+            after = _json(dict.fromkeys(keys, updated))
+            (root / "staged.json").write_bytes(before)
+            proof = dict(manifest=hashlib.sha256(before).hexdigest(), finalManifest=hashlib.sha256(after).hexdigest(),
+                         assets=[dict(path=k, source=source, output=updated) for k in keys])
+            legacy = assemble(root, {**proof, **binding})
+            for entry in proof["assets"]:
+                entry.update(binding)
+            self.assertEqual(assemble(root, proof), legacy)
+            self.assertEqual(legacy["staged.json"], after)
+            self.assertEqual((root / keys[0]).read_bytes(), raw)
+            with self.assertRaises(ValueError):
+                assemble(root, {**proof, **binding, "material": "different"})
+            proof["assets"][-1]["path"] = keys[0]
+            with self.assertRaises(ValueError):
+                assemble(root, proof)
+
     def test_only_normal_green_changes(self):
         raw, digest, binary = self.fixture()
         changed = convert(raw, "test", digest)
@@ -96,6 +130,19 @@ class NormalProbeTests(unittest.TestCase):
         start = end + 8 + view["byteOffset"]
         with Image.open(io.BytesIO(changed[start:start + view["byteLength"]])) as image:
             np.testing.assert_array_equal(np.asarray(image), [[[1, 253, 3, 4], [5, 0, 6, 7]]])
+
+    def test_scalar_emissive_strength_is_preserved(self):
+        ext = {"KHR_materials_emissive_strength": {"emissiveStrength": 4.25}}
+        raw, digest, _ = self.fixture(extensions=ext)
+        output = convert(raw, "test", digest)
+        length = struct.unpack_from("<I", output, 12)[0]
+        self.assertEqual(json.loads(output[20:20 + length])["materials"][0]["extensions"], ext)
+        for invalid in ({"unknown": {}}, {"KHR_materials_emissive_strength": {"index": 0}},
+                        {"KHR_materials_emissive_strength": []}, {"KHR_materials_emissive_strength": 1},
+                        {"KHR_materials_emissive_strength": {"emissiveStrength": -1}}):
+            raw, digest, _ = self.fixture(extensions=invalid)
+            with self.assertRaises(ValueError):
+                convert(raw, "test", digest)
 
     def test_material_digest_and_sharing_guards(self):
         raw, digest, _ = self.fixture()
