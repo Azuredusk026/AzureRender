@@ -1,4 +1,5 @@
 #include "assets/GltfImportInternal.hpp"
+#include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
@@ -2104,10 +2105,12 @@ bool decodeGltfImage(tinygltf::Image* image,int imageIndex,std::string* error,st
     int requestedWidth,int requestedHeight,const unsigned char* bytes,int size,void* userData) {
     try {
         if(size<=0||size>64*1024*1024)throw std::invalid_argument("glTF image exceeds the source budget");
-        auto decoded=azurerender::decodeImageBytes({bytes,bytes+size});
+        auto* state=static_cast<azurerender::gltf::ImageImportState*>(userData);
+        auto decoded=state && state->cache ? state->cache->decode({bytes,bytes+size})
+                                            : azurerender::decodeImageBytes({bytes,bytes+size});
         if((requestedWidth>0&&decoded.width!=static_cast<unsigned>(requestedWidth))||
            (requestedHeight>0&&decoded.height!=static_cast<unsigned>(requestedHeight)))throw std::invalid_argument("glTF image dimensions differ from the declaration");
-        if(userData&&!decoded.mipLevels.empty())(*static_cast<AuthoredImageMips*>(userData))[imageIndex]={std::move(decoded.mipLevels),std::move(decoded.sourceCompression)};
+        if(state&&!decoded.mipLevels.empty())state->authored[imageIndex]={std::move(decoded.mipLevels),std::move(decoded.sourceCompression)};
         auto material=azurerender::convertImageToRgba8(std::move(decoded));
         image->width=static_cast<int>(decoded.width);image->height=static_cast<int>(decoded.height);
         image->component=4;
@@ -2167,7 +2170,8 @@ AssetImage loadAssetImage(const std::string& path){
 
 namespace azurerender::gltf {
 
-void MaterialImport::attach(tinygltf::TinyGLTF& loader) {
+void MaterialImport::attach(tinygltf::TinyGLTF& loader, GltfSceneImageCache* cache) {
+    images_.cache = cache;
     loader.SetImageLoader(decodeGltfImage, &images_);
 }
 
@@ -2183,7 +2187,7 @@ std::uint32_t MaterialImport::append(const tinygltf::Model& model, LoadedAsset& 
                                      const std::vector<nlohmann::json>* imageSettings) const {
     asset.materials.reserve(model.materials.size() + 1);
     for (const auto& material : model.materials) {
-        asset.materials.push_back(loadMaterial(model, &material,&images_,imageSettings));
+        asset.materials.push_back(loadMaterial(model, &material,&images_.authored,imageSettings));
     }
     const AssetFaceSdfProfile* faceFrame=nullptr;
     for(const auto& material:asset.materials)if(material.faceSdf.present) {
@@ -2195,7 +2199,7 @@ std::uint32_t MaterialImport::append(const tinygltf::Model& model, LoadedAsset& 
     }
     const std::uint32_t fallbackMaterial =
         static_cast<std::uint32_t>(asset.materials.size());
-    asset.materials.push_back(loadMaterial(model, nullptr,&images_));
+    asset.materials.push_back(loadMaterial(model, nullptr,&images_.authored));
     return fallbackMaterial;
 }
 
@@ -2206,7 +2210,7 @@ std::vector<AssetMaterial> MaterialImport::read(const tinygltf::Model& model,
     std::vector<AssetMaterial> materials;
     materials.reserve(model.materials.size());
     for (const auto& source : model.materials) {
-        auto material = loadMaterial(model, &source, &images_, imageSettings.empty() ? nullptr : &imageSettings);
+        auto material = loadMaterial(model, &source, &images_.authored, imageSettings.empty() ? nullptr : &imageSettings);
         validateEyeTextureSettings(material);
         materials.push_back(std::move(material));
     }

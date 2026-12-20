@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialPixelStorage.hpp"
 #include "assets/SceneMaterialCache.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -15,6 +16,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -134,6 +136,8 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
                                                   SceneMaterialCache& sceneMaterials, bool blocking) {
     const auto initialTextureStats = materialTable_.cache().statistics();
     const auto& resolvedAssetPath = context.scene.resources.front().path;
+    const auto budget = blocking ? GltfSceneImageCache::budget(std::getenv("AZURERENDER_SCENE_IMAGE_CACHE_MIB")) : 0;
+    GltfSceneImageCache images(budget);
     const auto loadMesh = [&](std::size_t key, double* decodeMs = nullptr) -> LoadedAsset {
         const auto& path = layout.paths.at(key);
         if (context.preparedMeshes) {
@@ -144,7 +148,8 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
             }
         }
         const auto start = std::chrono::steady_clock::now();
-        auto mesh = loadGltfAsset(key == 0 ? resolvedAssetPath : path);
+        bool selfContained = false;
+        auto mesh = loadSceneGltfAsset(key == 0 ? resolvedAssetPath : path, selfContained, budget ? &images : nullptr);
         if (decodeMs)
             *decodeMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -204,6 +209,12 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
                            });
     prepareSceneMeshes(layout.paths.size() - 1, readAhead ? preparationWorkers_ : nullptr, loadAdditional,
                        prepareAdditional);
+    if (budget) {
+        const auto stats = images.statistics();
+        RuntimeDiagnostics::instance().info("render", "Scene decode cache: hits=" + std::to_string(stats.hits) +
+            ", reusedBytes=" + std::to_string(stats.reusedBytes) +
+            ", retainedBytes=" + std::to_string(stats.retainedBytes) + ", budget=" + std::to_string(budget));
+    }
     const double decodeSumMs = std::accumulate(decodeTimes.begin(), decodeTimes.end(), 0.0);
     RuntimeDiagnostics::instance().info("render",
                                         "Additional scene meshes: count=" + std::to_string(decodeTimes.size()) +

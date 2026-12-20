@@ -12,6 +12,7 @@ struct Primitive;
 class TinyGLTF;
 }
 
+namespace azurerender { class GltfSceneImageCache; }
 namespace azurerender::gltf {
 
 using Matrix4 = std::array<double, 16>;
@@ -41,11 +42,15 @@ struct AuthoredImageData {
     std::string compression;
 };
 using AuthoredImageMips = std::map<int, AuthoredImageData>;
+struct ImageImportState {
+    AuthoredImageMips authored;
+    GltfSceneImageCache* cache = nullptr;
+};
 
 // Owned by one import. The image callback borrows this state only during parsing.
 class MaterialImport final {
 public:
-    void attach(tinygltf::TinyGLTF& loader);
+    void attach(tinygltf::TinyGLTF& loader, GltfSceneImageCache* cache = nullptr);
     void observe(const unsigned char* data, std::size_t size, bool binary);
     void validateSource(const tinygltf::Model& model) const;
     std::uint32_t append(const tinygltf::Model& model, LoadedAsset& asset,
@@ -54,7 +59,7 @@ public:
                                     const std::vector<nlohmann::json>& imageSettings) const;
 
 private:
-    AuthoredImageMips images_;
+    ImageImportState images_;
     std::vector<bool> authoredAlpha_;
 };
 

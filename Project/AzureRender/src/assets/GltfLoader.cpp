@@ -1,5 +1,6 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/GltfImportInternal.hpp"
+#include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 
@@ -110,16 +111,18 @@ struct ImportDocument {
     tinygltf::Model model;
     azurerender::gltf::MaterialImport materials;
 
-    void readFile(const std::string& path, bool binary, bool& selfContained);
+    void readFile(const std::string& path, bool binary, bool& selfContained,
+                  azurerender::GltfSceneImageCache* cache);
     void readEmbedded(const std::string& bytes, bool binary);
     LoadedAsset assemble(const ImageSettings* settings = nullptr);
 };
 
-void ImportDocument::readFile(const std::string& path, bool binary, bool& selfContained) {
+void ImportDocument::readFile(const std::string& path, bool binary, bool& selfContained,
+                              azurerender::GltfSceneImageCache* cache) {
     bool readRoot = false;
     tinygltf::TinyGLTF loader;
     loader.SetStoreOriginalJSONForExtrasAndExtensions(true);
-    materials.attach(loader);
+    materials.attach(loader, cache);
     std::string error, warning;
     tinygltf::FsCallbacks fs{
         [&](const std::string& file, void* user) {
@@ -223,13 +226,18 @@ LoadedAsset loadGltfAsset(const std::string& path) {
 }
 
 LoadedAsset loadGltfAsset(const std::string& path, bool& selfContained) {
+    return azurerender::loadSceneGltfAsset(path, selfContained, nullptr);
+}
+
+LoadedAsset azurerender::loadSceneGltfAsset(const std::string& path, bool& selfContained,
+                                           GltfSceneImageCache* images) {
     selfContained = true;
     const auto file = std::filesystem::u8path(path);
     auto extension = file.extension().u8string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     ImportDocument document;
-    document.readFile(path, extension == ".glb", selfContained);
+    document.readFile(path, extension == ".glb", selfContained, images);
     const auto settings = fileImageSettings(document.model, file.parent_path(), selfContained);
     auto asset = document.assemble(&settings);
     azurerender::gltf::validateTextures(asset);

@@ -1,6 +1,7 @@
 #include "assets/AssetFormatRegistry.hpp"
 #include "assets/AssetTransfer.hpp"
 #include "assets/GltfLoader.hpp"
+#include "assets/GltfSceneImageCache.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include <stb_image_write.h>
@@ -12,6 +13,7 @@
 #include <OpenEXR/ImfFrameBuffer.h>
 #include <array>
 #include <fstream>
+#include <future>
 #include <cmath>
 #include <chrono>
 #include <iostream>
@@ -20,6 +22,38 @@ using namespace azurerender;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F> void rejects(F&& f,const char* message){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}require(rejected,message);}
+void testSceneImageCache(){
+    for(const auto* bad:{"","-1","513","1k","1.5","4294967299"," 10","0"})
+        require(GltfSceneImageCache::budget(bad)==0,"Rejected cache budget must keep the baseline path");
+    require(!GltfSceneImageCache::budget(nullptr)&&GltfSceneImageCache::budget("512")==512ULL*1024*1024,
+            "Bounded opt-in image pool");
+    const std::string header="P6\n2 1\n255\n";
+    std::vector<unsigned char> a(header.begin(),header.end());
+    a.insert(a.end(),{100,110,120,130,140,150});
+    auto b=a;
+    b.back()=151;
+    auto expected=decodeImageBytes(a);
+    GltfSceneImageCache cache(32);
+    auto first=cache.decode(a);
+    first.rgba8.clear();
+    require(cache.decode(a).rgba8==expected.rgba8 && cache.statistics().hits==1 &&
+            cache.statistics().reusedBytes==8,"Image cache gives independent RGBA buffers");
+    require(cache.decode(b).rgba8!=expected.rgba8 && cache.statistics().hits==1,
+            "Same length and prefix do not identify a source");
+    require(cache.decode(a).rgba8==expected.rgba8 && cache.statistics().hits==1 &&
+            cache.statistics().retainedBytes<=32,"Eviction accounts for source and decoded storage");
+    GltfSceneImageCache tiny(4);
+    require(tiny.decode(a).rgba8==expected.rgba8 && !tiny.statistics().retainedBytes,"Large entry bypass");
+    rejects([&]{cache.decode({1,2,3});},"Invalid sources must not be cached");
+    GltfSceneImageCache shared(1024);
+    std::array<std::future<void>,4> readers;
+    for(auto& reader:readers)reader=std::async(std::launch::async,[&]{
+        for(unsigned i=0;i<16;++i)require(shared.decode(a).rgba8==expected.rgba8,"Parallel image miss or hit");
+    });
+    for(auto& reader:readers)reader.get();
+    require(shared.statistics().hits>=60 && shared.statistics().retainedBytes==a.size()+8,
+            "Concurrent readers insert one exact entry");
+}
 void writeTiff(const std::filesystem::path& path,int bits,int orientation=1){
     TIFF* file=TIFFOpen(path.string().c_str(),"w");require(file!=nullptr,"Create TIFF fixture");
     TIFFSetField(file,TIFFTAG_IMAGEWIDTH,2U);TIFFSetField(file,TIFFTAG_IMAGELENGTH,1U);
@@ -62,6 +96,7 @@ int main(int argc,char** argv){const auto root=std::filesystem::temp_directory_p
     const auto& formats=azurerender::assetFormatRegistry();
     for(const std::string id:{"png","jpeg","bmp","tga","ppm","hdr","exr","tiff","webp"})
         if(!formats.require(id).canRead)throw std::runtime_error("Image formats require production readers");
+    testSceneImageCache();
     const std::array<unsigned char,16> pixels{255,0,0,128,0,255,0,255,0,0,255,255,255,255,255,0};
     require(stbi_write_png((root/"alpha.png").string().c_str(),2,2,4,pixels.data(),8)!=0,"Create PNG");
     require(stbi_write_bmp((root/"color.bmp").string().c_str(),2,2,4,pixels.data())!=0,"Create BMP");

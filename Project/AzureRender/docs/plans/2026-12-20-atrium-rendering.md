@@ -65,3 +65,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [角色材质](../acceptance/nr/atrium-motion-and-lighting.md#角色材质输入)完成主光与面部高光的分项验证。
 三个机位均保留对照，原帧和独立机位分别验收。
+
+[装载图像复用](../acceptance/nr/atrium-motion-and-lighting.md#装载期间的图像复用)通过容量和像素一致性检查。
+单次开关对照未显示时间收益，默认关闭。

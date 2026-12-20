@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "stage": "P2",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "sources": {
+    "src/assets/GltfSceneImageCache.hpp": "a3940c531aed9be87d16fba511342ac25f26bb6f14e1e2fb6e599f256a963f02",
+    "src/assets/GltfMaterials.cpp": "59e4dd8d45814db4a13bf68fd51cf58c451a13ae8bc6f317b685a662e183343a",
+    "src/assets/GltfLoader.cpp": "f4532b98d73fd28769a6a8683f96fa4720bed0ee994decaaabaf63a25ecd807c",
+    "src/assets/GltfImportInternal.hpp": "94129ab3ad9c5a892ec20237fba3f873dd76a7430cc9a6aaef6bd1ba945c2fa4",
+    "src/scenes/CharacterLoad.cpp": "8f8419c85e8d75a91db09a670e35c3b68c98293f3bddf3c352e244263756656c",
+    "tests/ImageCodecTests.cpp": "10036abbf49c5e9236eb49a61282f0e48714b557b454a85a2386c1a901fa903e"
+  },
+  "inputs": {
+    "pack": "relay",
+    "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+    "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+    "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+    "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+    "source": "select",
+    "overlay": "track16",
+    "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+    "ac": true
+  },
+  "build": 9815,
+  "results": [
+    {
+      "case": "beautyRelayTrackWarm01",
+      "dispatch": 9939,
+      "image": "533254432643167bc5ba7bfd8edf59beeadcdaa147d2e780eab6582e0459ad16",
+      "manifest": "92aeba98fe13bf028c1b12e2132242512331dd77c1a10f75797298257fa34509",
+      "log": "05399686bcdb4f79dca95212341397b39b2b702d25e3d4ac6a32cde1daa032fe",
+      "preparationMs": 21912.7147,
+      "materialPixelBytes": 6154970964,
+      "cache": {},
+      "seconds": 72.42199999999866
+    },
+    {
+      "case": "beautyRelayTrackCached03",
+      "dispatch": 9928,
+      "image": "533254432643167bc5ba7bfd8edf59beeadcdaa147d2e780eab6582e0459ad16",
+      "manifest": "64ad311fcf34491c74e645571bf2e3c57b345f429c06e2fe77e05ac4e891466f",
+      "log": "0a7d3101c140caaca9a5bac9420dc68592479f7c3470742335bbcadd5ce1a682",
+      "preparationMs": 28579.0975,
+      "materialPixelBytes": 6154970964,
+      "cache": {
+        "hits": 718,
+        "reusedBytes": 3024093376,
+        "retainedBytes": 267377672,
+        "budgetBytes": 268435456
+      },
+      "seconds": 117.42199999999866
+    }
+  ],
+  "pixelIdentity": true,
+  "lowerPreparationTime": false
+}
