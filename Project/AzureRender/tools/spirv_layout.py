@@ -33,6 +33,7 @@ class Layout:
         self.arrays = {}
         self.strides = {}
         bindings = {}
+        locations, components, storage = {}, {}, {}
         for opcode, args in instructions(data):
             if opcode == 5:  # OpName
                 self.names[args[0]] = _string(args[1:])
@@ -46,6 +47,12 @@ class Layout:
                 self.arrays[args[0]] = args[1]
             elif opcode == 30:  # OpTypeStruct
                 self.structs[args[0]] = args[1:]
+            elif opcode == 59 and args[2] in (1, 3):  # OpVariable: Input, Output
+                storage[args[1]] = args[2]
+            elif opcode == 71 and args[1] == 30:  # Location
+                locations[args[0]] = args[2]
+            elif opcode == 71 and args[1] == 31:  # Component
+                components[args[0]] = args[2]
             elif opcode == 71 and args[1] == 6:  # ArrayStride
                 self.strides[args[0]] = args[2]
             elif opcode == 71 and args[1] == 33:  # Binding
@@ -53,6 +60,11 @@ class Layout:
             elif opcode == 72 and args[2] == 35:  # Offset
                 self.offsets[args[:2]] = args[3]
         self.bindings = {self.names[key]: value for key, value in bindings.items() if key in self.names}
+        self.inputs, self.outputs = {}, {}
+        for key, location in locations.items():
+            if key in storage:
+                interface = self.inputs if storage[key] == 1 else self.outputs
+                interface[self.names.get(key, key)] = (location, components.get(key, 0))
 
     def offsets_for(self, name):
         return {self.member_names[key]: offset for key, offset in self.offsets.items()

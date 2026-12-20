@@ -190,17 +190,7 @@ layout(constant_id=4) const float azureStaticIsolation=0.0;
 // Low bit selects the primitive; upper bits address the immutable material table.
 #define AZURE_SELECTED_PADDING 1U
 
-layout(location = 0) AZURE_SAMPLE in vec3 worldNormal;
-layout(location = 1) AZURE_SAMPLE in vec4 worldTangent;
-layout(location = 2) AZURE_SAMPLE in vec2 textureCoordinate;
-layout(location = 3) AZURE_SAMPLE in vec3 worldPosition;
-layout(location = 4) AZURE_SAMPLE in vec4 shadowPositions[4];
-layout(location = 8) AZURE_SAMPLE in float eyebrowRegion;
-layout(location=8,component=1) AZURE_SAMPLE in vec3 vertexColorRgb;
-layout(location=0,component=3) AZURE_SAMPLE in float vertexColorAlpha;
-layout(location = 9) flat in vec4 instanceFaceDirection;
-layout(location = 10) flat in mat4 instanceFaceFrame;
-layout(location = 14) AZURE_SAMPLE in vec3 opacityCoordinate;
+#include "mesh_fragment_inputs.glsl"
 #if defined(AZURE_OBJECT_SHADOW)
 layout(location=15) flat in uint instanceObjectShadow;
 layout(binding=29) uniform texture2D objectShadowDepth;

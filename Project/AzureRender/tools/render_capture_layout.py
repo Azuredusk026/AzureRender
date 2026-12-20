@@ -4,7 +4,7 @@
 MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION = 25
 
 # sizeof(UniformBufferObject) in CharacterSceneRenderer.hpp.
-CAMERA_UNIFORM_BYTES = 800
+CAMERA_UNIFORM_BYTES = 880
 
 # CameraViewDescriptor::kLayoutVersion in CameraViewDescriptor.hpp.
 CAMERA_PROJECTION_LAYOUT_VERSION = 3

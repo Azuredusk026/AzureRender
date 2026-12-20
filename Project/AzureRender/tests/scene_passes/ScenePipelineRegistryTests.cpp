@@ -293,7 +293,7 @@ using Resources = ScenePipelineResources;
 static_assert(std::is_same_v<decltype(std::declval<Resources&>().view()),const Resources::View&>);
 static_assert(!std::is_copy_constructible_v<Resources> && !std::is_move_constructible_v<Resources>);
 
-void surfaceRollback(const std::string& directory, bool indexed) {
+void surfaceRollback(const std::string& directory, bool indexed, bool objectShadows) {
     Probe gpu;
     SceneMaterialSampling sampling;
     RenderContext context{};
@@ -308,7 +308,7 @@ void surfaceRollback(const std::string& directory, bool indexed) {
     sampling.prepare(context, setup, {&mesh});
     const auto pass = reinterpret_cast<VkRenderPass>(std::uintptr_t{42});
     const auto history = reinterpret_cast<VkRenderPass>(std::uintptr_t{43});
-    Registry::Programs programs{directory, indexed, false, false, false, false, false, false};
+    Registry::Programs programs{directory, indexed, objectShadows, false, false, false, false, false};
     const Registry::Raster raster{pass, VK_SAMPLE_COUNT_1_BIT, 3, true, true, true};
     SceneSurfaceDemand demand;
     demand.stencils.push_back({{}, false, false});
@@ -346,6 +346,9 @@ void surfaceRollback(const std::string& directory, bool indexed) {
             early.depthCompare == VK_COMPARE_OP_LESS_OR_EQUAL && early.vertexBindings[1].stride == 16,
             "Early unlit overlay must preserve the mask and vertex stream");
     const auto& layer = gpu.recorded.at(15);
+    require(early.vertexShader == layer.vertexShader &&
+            (early.vertexShader != gpu.recorded.at(4).vertexShader) == objectShadows,
+            "Transparent layers need the plain mesh interface, independent of object shadows");
     require(layer.renderPass == history && layer.colorAttachmentCount == 1 && !layer.vertexBindings[1].stride &&
             layer.frontFace == VK_FRONT_FACE_CLOCKWISE && layer.cullMode == VK_CULL_MODE_NONE,
             "Projected history must retain mirrored, double-sided draws");
@@ -525,7 +528,7 @@ int main(int argc, char** argv) try {
     for (bool indexed : {false,true}) {
         missingLayout(argv[1],indexed);
         exercise(argv[1],indexed);
-        surfaceRollback(argv[1], indexed);
+        for (const bool objectShadows : {false, true}) surfaceRollback(argv[1], indexed, objectShadows);
         for (bool shadow : {false,true}) mirroredRollback(argv[1],indexed,shadow);
     }
     std::cout << "156 staged failures, reentry, missing layouts, repeated reset and recycled UV keys passed\n";

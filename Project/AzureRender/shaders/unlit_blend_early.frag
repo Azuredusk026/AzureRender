@@ -40,11 +40,7 @@ layout(binding = 25) uniform sampler2D shadowColorLutTexture;
 
 #define AZURE_SELECTED_PADDING 1U
 
-layout(location = 0) in vec3 worldNormal;
-layout(location = 0, component = 3) in float vertexColorAlpha;
-layout(location = 2) in vec2 textureCoordinate;
-layout(location = 3) in vec3 worldPosition;
-layout(location = 8, component = 1) in vec3 vertexColorRgb;
+#include "mesh_fragment_inputs.glsl"
 
 layout(location = 0) out vec4 outputColor;
 layout(location = 1) out vec4 outputNormal;

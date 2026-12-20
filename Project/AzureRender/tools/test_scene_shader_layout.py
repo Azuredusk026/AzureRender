@@ -1,9 +1,11 @@
 """Check the scene ABI in one compiled program per interface variant."""
 
 import argparse
+from itertools import product
 import json
 from pathlib import Path
 
+from render_capture_layout import CAMERA_UNIFORM_BYTES
 from spirv_layout import Layout
 
 SURFACES = {"mesh.frag", "unlit_blend_early.frag"}
@@ -30,9 +32,10 @@ def check(binary, source, flags):
         if source in {"mesh.vert", "outline.vert"} and "AZURE_REFERENCE_CAMERA" in flags:
             fields("CameraData", referenceColumns=688, referenceControl=768, referenceOffset=784)
         if source == "shadow.vert":
-            fields("CameraData", objectShadows=800)
+            fields("CameraData", objectShadows=CAMERA_UNIFORM_BYTES)
+            require("Shadow raster stride", layout.strides_for("ReferenceObjectShadowRaster"), {128})
         if source == "mesh.frag":
-            fields("CameraData", planarEquation=800, planarFilter=864,
+            fields("CameraData", planarEquation=800, planarFilter=CAMERA_UNIFORM_BYTES - 16,
                    referenceControl=768 if "AZURE_OBJECT_SHADOW" in flags else None)
     if source in MATERIALS:
         fields("MaterialData", alphaCutoff=0, hairParameters=64, materialClass=112,
@@ -48,8 +51,26 @@ def check(binary, source, flags):
         require("ClusterLight stride", layout.strides_for("ClusterLight"), {144})
 
 
+def check_transparency(directory):
+    # Both raw blend paths use mesh vertices without the optional object-shadow varying.
+    fragments = {}
+    for name, suffix in product(("unlit_blend_early", "character_projected_history"), ("", "_bindless")):
+        path = directory / f"{name}{suffix}.frag.spv"
+        fragments[path.name] = Layout(path.read_bytes()).inputs
+    projections = ("", "_projected", "_projected_bindless")
+    for projection, skin, camera in product(projections, ("", "_compute"), ("", "_reference_camera")):
+        path = directory / f"mesh{projection}{skin}{camera}.vert.spv"
+        outputs = Layout(path.read_bytes()).outputs
+        for name, inputs in fragments.items():
+            if not outputs or outputs != inputs:
+                diff = outputs.items() ^ inputs.items()
+                raise AssertionError(f"{path.name} -> {name}: varying mismatch {diff}")
+
+
 def run(catalog):
     config = json.loads(catalog.read_bytes())
+    directory = Path(config["binaryRoot"])
+    check_transparency(directory)
     seen = set()
     for entry in config["programs"]:
         source = entry["source"]
@@ -58,7 +79,7 @@ def run(catalog):
         flags = frozenset(d.split("=")[0] for d in entry["defines"]) & OPTIONS
         if (source, flags) in seen:
             continue
-        check(Path(config["binaryRoot"]) / entry["output"], source, flags)
+        check(directory / entry["output"], source, flags)
         seen.add((source, flags))
     missing = (CAMERAS | MATERIALS) - {source for source, _ in seen}
     if missing:

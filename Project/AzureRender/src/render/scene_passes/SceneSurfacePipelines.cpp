@@ -125,11 +125,20 @@ void ScenePipelineRegistry::createRawFacing(Facing& output, Description desc) co
 void ScenePipelineRegistry::createTransparency(Surfaces& output, const Description& base,
                                                 const SceneSurfaceDemand& demand, VkRenderPass history) const {
     createBlend(output, base, demand);
-    if (readOnlyDepth(base) && !demand.earlyUnlit.empty()) {
+    const bool early = readOnlyDepth(base) && !demand.earlyUnlit.empty();
+    const bool projectedHistory = history && !demand.history.empty();
+    // Neither raw fragment program consumes the object-shadow index. Share one
+    // matching vertex module for both, preserving projection and skinning.
+    std::optional<rhi::ScopedShaderModule> plainVertex;
+    if (programs_.objectShadows && (early || projectedHistory))
+        plainVertex.emplace(backend_, sampling_.readReferenceVertexProgram(meshVertexPath("mesh")));
+    const auto vertex = plainVertex ? plainVertex->get() : base.vertexShader;
+    if (early) {
         const auto path = programs_.indexed ? "/unlit_blend_early_bindless.frag.spv" : "/unlit_blend_early.frag.spv";
         const rhi::ScopedShaderModule shader(backend_, readBinaryFile(programs_.directory + path));
         for (const auto& [add, inclusive, color] : demand.earlyUnlit) {
             auto desc = base;
+            desc.vertexShader = vertex;
             desc.fragmentShader = shader.get();
             desc.depthCompare = inclusive ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_LESS;
             if (add) additiveBlend(desc, raster_.displayMask);
@@ -137,11 +146,12 @@ void ScenePipelineRegistry::createTransparency(Surfaces& output, const Descripti
             createRawFacing(output.unlitEarly[add][inclusive][color], std::move(desc));
         }
     }
-    if (history && !demand.history.empty()) {
+    if (projectedHistory) {
         const auto path = programs_.indexed ? "/character_projected_history_bindless.frag.spv"
                                             : "/character_projected_history.frag.spv";
         const rhi::ScopedShaderModule shader(backend_, readBinaryFile(programs_.directory + path));
         auto layer = base;
+        layer.vertexShader = vertex;
         layer.fragmentShader = shader.get();
         layer.renderPass = history;
         layer.colorAttachmentCount = 1;

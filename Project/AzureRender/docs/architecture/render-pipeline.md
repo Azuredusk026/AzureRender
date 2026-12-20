@@ -224,6 +224,11 @@ HUD 没有描述符集与推送常量。
 [表面字段](../../shaders/surface_camera_fields.glsl)在此基础上补齐灯光、投影和曝光，合计 688 字节。
 参考相机、阴影和反射按各自阶段声明扩展。
 
+平面反射参数从第 800 字节开始，占五个向量。
+主相机块合计 880 字节。
+[参考阴影光栅](../../shaders/shadow.vert)从第 880 字节读取页数组，每页占 128 字节。
+[上传端](../../src/scenes/CharacterInstances.cpp)用主相机结构大小确定写入位置。
+
 [材质常量](../../shaders/material_push.glsl)的前 128 字节对应 [MaterialPushConstants](../../src/scenes/CharacterSceneRenderer.hpp)。
 不透明辐射行宽与纹理基址按宏启用，分别从第 132 和 136 字节开始。
 节点不透明度的字节偏移固定为 140。
@@ -233,6 +238,11 @@ HUD 没有描述符集与推送常量。
 构建运行时着色器后运行 `AzureRender.SceneShaderLayout`。
 [布局检查](../../tools/test_scene_shader_layout.py)按接口宏组合抽取编译产物，核实关键偏移、绑定和光源步长。
 每个编译产物还会单独通过 `spirv-val` 校验。
+
+[透明分层](../../src/render/scene_passes/SceneSurfacePipelines.cpp)与常规着色共用[网格片元输入](../../shaders/mesh_fragment_inputs.glsl)。
+提前深度测试的无光照混合与投影历史都使用普通网格顶点接口。
+当主材质需要额外输出物体阴影索引时，这两条路径共用一个独立模块。
+顶点投影、蒙皮与参考相机选项继续生效。
 
 ## 主材质着色
 

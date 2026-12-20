@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 透明层与参考物体阴影
+
+- [参考阴影](shaders/shadow.vert)的光栅数组改为从相机块末尾读取，修正与平面反射的 80 字节重叠。
+- [透明管线](src/render/scene_passes/SceneSurfacePipelines.cpp)按片元输入选择顶点模块，复用现有投影、蒙皮和相机变体。
+- [接口回归](docs/plans/2026-12-20-render-core.md#rc16-跨阶段接口)核对 48 组连接和阴影记录的起点、步长与捕获布局。
+
 ## 2026-12-20 场景着色器接口
 
 - 顶点与片元阶段共用[相机、材质和分簇光照声明](docs/architecture/render-pipeline.md#场景着色器接口)，各自保留按需启用的字段。

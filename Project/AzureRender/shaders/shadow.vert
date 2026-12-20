@@ -17,8 +17,8 @@ struct ReferenceObjectShadowRaster {
 
 layout(std140,binding = 0) uniform CameraData {
 #include "scene_camera_fields.glsl"
-    // The extension starts after the 800-byte scene camera block.
-    layout(offset=800) ReferenceObjectShadowRaster objectShadows[8];
+    // CharacterInstances appends these pages after the entire camera block, including planar data.
+    layout(offset=880) ReferenceObjectShadowRaster objectShadows[8];
 } camera;
 
 layout(std430, binding = 10) readonly buffer JointData {
