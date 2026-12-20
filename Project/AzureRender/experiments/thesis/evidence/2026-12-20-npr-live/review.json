@@ -1,0 +1,263 @@
+{
+  "kind": "npr-live-1",
+  "identity": {
+    "editorSha256": "564de7458d85872a5636a739babd7bfe271032555f51b5a17ac660aa8f00e71c",
+    "bundleSha256": "78e4e9e14b75be5f0a458bcc716d0cee100e44d6154c888e12f35708603f80fb",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  },
+  "vulkan": {
+    "renderDoc": "1.46",
+    "paths": [
+      {
+        "path": "traditional",
+        "capture": "editor_frame9.rdc",
+        "sha256": "940112a57dcaf97b6cec69994f1243e4ca2f4740f2c6198306d5a3108c22d499",
+        "materialEvents": [
+          455,
+          461,
+          467,
+          473,
+          479,
+          485,
+          491,
+          499,
+          505,
+          511,
+          518,
+          520
+        ],
+        "transition": [
+          [
+            521,
+            "vkCmdEndRenderPass"
+          ],
+          [
+            522,
+            "vkCmdBeginRenderPass"
+          ]
+        ],
+        "lighting": 528,
+        "outline": 538,
+        "resolve": 547,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "f598c68fc74a597b3c2367bc4dfac1584094f652ec7e65da94e368b7f6c7ffd1",
+        "drawCount": 121
+      },
+      {
+        "path": "subpasses",
+        "capture": "editor_frame19.rdc",
+        "sha256": "5f73aeca28f53ed1291fc6f4c82a8dea64ab2c0cc0f1affa81943a095f0beaea",
+        "materialEvents": [
+          455,
+          461,
+          467,
+          473,
+          479,
+          485,
+          491,
+          499,
+          505,
+          511,
+          518,
+          520
+        ],
+        "transition": [
+          [
+            521,
+            "vkCmdNextSubpass"
+          ]
+        ],
+        "lighting": 527,
+        "outline": 537,
+        "resolve": 546,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "87bab75ada1ac5fd893889470a3e5e650f2d6198307c2c74a2c58b063e7ccf43",
+        "drawCount": 121
+      },
+      {
+        "path": "dynamic",
+        "capture": "editor_frame29.rdc",
+        "sha256": "0eddd4c2e0913feaec18d8cbfcc39330ec8cf150254886ba9460452dddb5ac1d",
+        "materialEvents": [
+          458,
+          464,
+          470,
+          476,
+          482,
+          488,
+          494,
+          502,
+          508,
+          514,
+          521,
+          523
+        ],
+        "transition": [
+          [
+            524,
+            "vkCmdPipelineBarrier"
+          ]
+        ],
+        "lighting": 530,
+        "outline": 541,
+        "resolve": 550,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "d3c8beac92df67023855b4627fc9285c1e76d79165e37e51909d5e297f783895",
+        "drawCount": 121
+      }
+    ],
+    "materialPrograms": 5,
+    "materialDraws": [
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        17337,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        102927,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        61923,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        7698,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        21489,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        8718,
+        1
+      ],
+      [
+        "ac04bd4ce649e7cf562bfa673f535df12d0ba5d33bddf01172af53e42be13473",
+        43044,
+        1
+      ],
+      [
+        "544d5281f5c4d3bec806cbf73cd8e3a8bd1edc172825fac568478887f2707904",
+        10698,
+        1
+      ],
+      [
+        "064e6cc62fd11a42aee607cfd5d210d0c49d1fdefda71006bb0354c163c31a7e",
+        96,
+        1
+      ],
+      [
+        "d1f83118fceee34aac9867fe9c1266089b1a0317031c0ba3bd2e77a4fa9df2d3",
+        43044,
+        1
+      ],
+      [
+        "064e6cc62fd11a42aee607cfd5d210d0c49d1fdefda71006bb0354c163c31a7e",
+        444,
+        1
+      ],
+      [
+        "064e6cc62fd11a42aee607cfd5d210d0c49d1fdefda71006bb0354c163c31a7e",
+        444,
+        1
+      ]
+    ],
+    "pixelsSha256": [
+      "e2815c83a16e6bd939030f5b7ebcbb1bb17955773600e7eab2a0b431ed973aa6",
+      "d54d82f7416446b1774d18324eb0711c1f23e50bab091d4f51d45306c320bbb9",
+      "274fd25e5cb8c57978674115ab1cbdea7d1bb1b6d412edd7b92dcc0fd3d7b9b2"
+    ],
+    "commonPostSha256": [
+      "4bffb4b82a99046b5e246f302528f0206026927a04d3639a9de2dfa91bbbbc2e",
+      "0006fd2a83351ae3da266f6e3db5858fc9f8a96bab581ae1f85a982c326dd273"
+    ]
+  },
+  "validation": {
+    "valid": {
+      "frames": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        39
+      ],
+      "peak": 18,
+      "maxChannelError": 1,
+      "pathErrors": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "perShotMaxOutside": 0
+    },
+    "validate-repeat": {
+      "frames": [],
+      "peak": 0,
+      "maxChannelError": 0,
+      "pathErrors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "perShotMaxOutside": 0
+    },
+    "validate-same": {
+      "frames": [],
+      "peak": 0,
+      "maxChannelError": 0,
+      "pathErrors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "perShotMaxOutside": 0
+    },
+    "validate-reverse": {
+      "frames": [],
+      "peak": 0,
+      "maxChannelError": 0,
+      "pathErrors": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "perShotMaxOutside": 0
+    }
+  },
+  "files": {
+    "vulkan.json.gz": "878058ca5dde428bd386f0026f0c7216e53dbc10b97abc53b926823b9cc082f3",
+    "earlier.json.gz": "d01adacf005d327446f59c2b747f0265a9c0316650ef5306a6dff80fd66e49e9",
+    "visuals.json.gz": "f019a2808bab1915362abdae0f20c462f03a407ed7769d613890f3fbb46164c0",
+    "checks.json": "b3107e376c55360aff46383e52930fecd59973487b473000bc37122b5c74f2cc",
+    "validation.json.gz": "2601bb3e5ad3fb8001af2a28758846bd6d5822d9a339092a559e50fb85f5a037"
+  }
+}

@@ -4,6 +4,7 @@ set "PROJECT=%~dp0"
 for %%D in ("%PROJECT%..\..") do set "ROOT=%%~fD"
 set "EDITOR=%ROOT%\build\ninja-msvc-release"
 if exist "%ROOT%\dist\npr-study-editor\AzureRender.exe" set "EDITOR=%ROOT%\dist\npr-study-editor"
+if exist "%ROOT%\dist\npr-study-live\AzureRender.exe" set "EDITOR=%ROOT%\dist\npr-study-live"
 if not exist "%EDITOR%\AzureRender.exe" (
     echo Build the AzureRender target in build\ninja-msvc-release first.
     pause

@@ -35,9 +35,14 @@ B 在初始化、按键、焦点和窗口区域改变后补查位置。捕获和
 
 [对照结果](comparison.json)中，A 合计 13 个长间隔，B 合计 12 个。超过 100 ms 的计数分别为 9 和 11。
 两组内部的波动均大于组间差异。B 消除了空闲时的重复坐标查询，数据不足以说明长帧总量改善。
-B 的 12 个长间隔有 10 个以帧槽等待阶段为主，另两个以残余时间为主。
-该阶段包含同步和已完成帧资源处理。单项归因需要进一步的系统跟踪。
+B 的 12 个长间隔有 10 个以主机等待项为主，另两个以残余时间为主。
+等待项合计帧槽等待、取图、提交与呈现。单帧缺少四者各自的明细。
 长间隔对应的 GPU 帧时间均低于 33.33 ms。主机返回时间与显示输出时间分别解释。
+
+## 启动脚本
+
+[普通运行](launch-live.json.gz)和[呈现查询](launch-screen.json.gz)均由答辩脚本启动。
+[两轮统计](launch.json)保留全部长间隔。[发布版验收](../2026-12-20-npr-live/README.md)说明实测范围。
 
 ## 复算
 
@@ -47,6 +52,7 @@ B 的 12 个长间隔有 10 个以帧槽等待阶段为主，另两个以残余�
 $t = 'experiments/thesis/tools/npr_study'
 $a = 'experiments/thesis/evidence/2026-12-20-npr-cursor'
 python -B "$t/cursor_trace.py" "$a"
+python -B "$t/display_replay.py" audit "$a" --include-launch
 ```
 
 [窗口测试](../../../../tests/WindowDisplayTests.cpp)覆盖移动、离开、重新进入和静止。

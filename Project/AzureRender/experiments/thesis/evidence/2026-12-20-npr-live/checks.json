@@ -1,0 +1,88 @@
+{
+  "ctest": [
+    "AzureHost.FrameSynchronization",
+    "AzureHost.DeviceSwapchainGpu",
+    "AzureHost.FrameExecution",
+    "AzureHost.CaptureReplay",
+    "AzureRender.CommandLine",
+    "AzureRender.PipelineCacheStore",
+    "AzureRender.VulkanPipelineCache",
+    "AzureRender.MaterialPipelinePolicy",
+    "AzureRender.ScenePipelineRegistry",
+    "AzureRender.DepthOnlyPipeline",
+    "AzureRender.RenderViewSubmission",
+    "AzureEngine.SettingsOverlay",
+    "AzureEngine.SettingRegistry",
+    "AzureEditor.UiFoundation",
+    "AzureEditor.NprStudy",
+    "AzureEditor.PanelContext",
+    "AzureRender.RenderView",
+    "AzureRender.ShaderCatalogCompilation",
+    "AzureRender.GpuTimingCsv",
+    "AzureEditor.SettingsHost",
+    "AzurePlatform.WindowDisplay",
+    "AzureEditor.EditService",
+    "AzureEditor.EditTransaction",
+    "AzureEditor.Workspace",
+    "AzureRender.GraphVulkanImages",
+    "AzureEditor.AssetWorkflow",
+    "AzureEditor.ProjectFlow",
+    "AzureEditor.DocumentManager",
+    "AzureEditor.PreviewSimulation",
+    "AzureEditor.EditorProjection",
+    "AzureEditor.ViewportOverlays"
+  ],
+  "ctestLog": "579ca4a9e2365f7830fe30a17a5d8e77f7e022812763c9c1ac7204eb217d5866",
+  "navigation": {
+    "passed": true,
+    "heldWheelAdjustsSpeed": true,
+    "sixDirections": true,
+    "shiftSpeedRatio": 3.9999998939999744,
+    "releasedToolKeys": [
+      "W",
+      "E",
+      "R"
+    ],
+    "contextMenuBlocksToolKeys": true,
+    "escapeReleases": true,
+    "exitCases": [
+      "focus",
+      "popup",
+      "dpi",
+      "outside"
+    ],
+    "nativeCaptureRestored": true,
+    "axisViewsPicked": [
+      "+X",
+      "-X",
+      "+Y",
+      "-Y",
+      "+Z",
+      "-Z"
+    ],
+    "physicalKeyboardMouse": "not performed"
+  },
+  "center": {
+    "noArgumentWindow": true,
+    "resize": true,
+    "nativeClose": true,
+    "validationErrors": false,
+    "cwd": "unrelated directory",
+    "physicalKeyboardMouse": "not performed"
+  },
+  "catalog": {
+    "byteExactPrograms": 896,
+    "cancelled": false,
+    "diagnostic": "",
+    "elapsedSeconds": 39.3848671,
+    "fingerprint": "5bfe8cde402067f1",
+    "passed": true,
+    "programs": 896,
+    "status": "passed",
+    "timeoutMs": 60000,
+    "exitCode": 0,
+    "executableSha256": "28a53c5e819bf8197b3876e160f0d36212a91f3f013f10d603bd4f4bc3915f00",
+    "configSha256": "e31d536f4f7d1c48e876c06980bf1e9db02ee195902e1b50bec7f4cda0f4b15b",
+    "plannedBytes": 383590440
+  }
+}

@@ -13,6 +13,7 @@
 [答辩工程](../../projects/npr-study/README.md)提供同一角色的三个场景与研究面板。
 [演示提纲](../../projects/npr-study/答辩演示.md)对应现场陈述、操作顺序与答问。
 [六章校订清单](docs/paper/六章审阅稿校订清单.md)列出图表、判据、修改顺序及交件检查。
+[答辩版验收](evidence/2026-12-20-npr-live/README.md)核对发布程序、材质、命令、视口和输入。
 [窗口诊断](evidence/2026-12-20-npr-display/README.md)核对显示查询和主机长间隔。
 [启动验收](evidence/2026-12-20-npr-launch/README.md)记录真实控件回放、长帧与适用范围。
 [角色管线](docs/character-paths.md)说明完整材质、同像素读取和计时边界。

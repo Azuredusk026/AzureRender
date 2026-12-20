@@ -62,9 +62,13 @@ python -B projects/npr-study/verify.py --local
 目标文件已存在时逐项验证，内容冲突时保留原件并报错。
 缺少资源的检出可执行 `python -B projects/npr-study/verify.py` 检查场景结构。
 
-启动脚本优先使用本机验证过的 `dist/npr-study-editor/AzureRender.exe`。
-没有该副本时使用 `build/ninja-msvc-release/AzureRender.exe`。
-两处均为引擎编辑器，使用相同项目文件。
+启动脚本依次查找以下原生编辑器，使用第一个可用的程序。
+
+1. `dist/npr-study-live/AzureRender.exe` 为本机[答辩版](../../experiments/thesis/evidence/2026-12-20-npr-live/README.md)。
+2. `dist/npr-study-editor/AzureRender.exe` 为固定机位实验使用的冻结版本。
+3. `build/ninja-msvc-release/AzureRender.exe` 为当前 Release 构建。
+
+三处共用同一项目。正式复验用对应归档指定的二进制。
 启动脚本为当前进程隔离隐式 Vulkan 层和偏好目录。
 角色缓存及布局位于本机。驱动或着色器变化后请提前启动一次，等待管线创建完成。
 
@@ -80,4 +84,4 @@ python -B projects/npr-study/verify.py --local
 [启动器与控件回放](../../experiments/thesis/evidence/2026-12-20-npr-launch/README.md)列出 378 次控件点击和各窗口布局。
 [答辩窗口复核](../../experiments/thesis/evidence/2026-12-20-npr-pacing/README.md)记录上限选择与有效输出间隔。
 [本机验收记录](../../experiments/thesis/evidence/2026-12-20-npr-editor/README.md)提供实测间隔、长帧和图像对照。
-本机 `.azure/review` 保存三个镜头、各观察视图和展开读数的 Measurements.png，仅供非商用预演。
+本机 `.azure/review/Live` 保存三个镜头、各观察视图和展开读数的 Measurements.png，仅供非商用预演。
