@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "fixture": "20261220-180028-endfield-material-fixture-9f30dc",
+  "build": {
+    "name": "coneSpeedBuild01",
+    "dispatch": 10362,
+    "seconds": 21.266,
+    "tests": [
+      "passed AzureMaterialPipelinePolicyTests a363a218f95c072069ab36f6f9c77bb848150848796e08cc46070db14c9f1f97",
+      "passed AzureProjectedScreenReflectionTests 5266bdb3733b6ddb9bc22d4ce64e077d4cc1599bf51fa99a5521519f316add60",
+      "passed AzureUnlitTextureLayersTests 61c67349cf4a8337aa650acf004ccedab508b643e952897d0df99541d07ed1a8",
+      "passed AzureSceneSurfaceOverlaysTests 9dc149d59f6755539ade86135af40d69716181e471f3fa6f98b6a8d0d8e739e8",
+      "passed AzureUnlitTextureMaterialTests 95013b1d81bbac1a3028138967960b58f54c9fc87154c24c9884faacefd4bc8a",
+      "passed AzureTextureMaterialImportTests d18e7d85722bb72990aa857ecef7fd91ca24f0de75e7e06c096dc1c7adb410b8",
+      "passed AzurePlanarReflectionTests 2bf931d2cb26dd7479f926ef631f76199a674a4fc3f4a1459ee00477f3ff67be",
+      "passed AzureDynamicIrradianceTests 2916ea91f92acbdd4ac1ec1810e11173db8a808b00182b560c9b6abb2aabd5e2"
+    ],
+    "player": "06a835c9e4ead415e1aff7a247bf6ba8f5baeaf133f5c96e8b29d9fc9ff1545e",
+    "build": "ba280ddcbf927427ebe831a1dd588e46aa487174cc19bd77ca293cded8f47c62",
+    "prior": "c38521bc67a620d1f916c5329d76c7b7819c9fb5de6a77a6154c96643c41e56b",
+    "log": "df80f051131d34a13f9cd743d851d8614f3f4834f24cdbeb873c0d0361ebe5ab",
+    "changes": "cfa046d02259c84b77b7a4c17562600f989d98fdde926c17bc72a2958c1f4dac"
+  },
+  "source": {
+    "src/render/DynamicIrradiance.cpp": {
+      "before": "bb9fa102838047536e4e43830ea71bf9b8be129a8f060e9b99d1af63f696fac4",
+      "after": "4962ec80982477e08282a8bef625344d386d0c7b2d506aa32721a57b4a69a8d1"
+    },
+    "tests/DynamicIrradianceTests.cpp": {
+      "before": "5e07c49c845d2cdc9ac9029f6d075936489bd05f373fdc08b1b13013cc40fe0c",
+      "after": "7c89354e9c131a6ae12c5ef0cbfb225ee9ab65896412964ab6da408beb6728de"
+    }
+  },
+  "columns": [
+    "case",
+    "frames",
+    "links",
+    "oldP50us",
+    "oldP95us",
+    "newP50us",
+    "newP95us"
+  ],
+  "benchmarks": [
+    {
+      "name": "indirectBench01",
+      "dispatch": 10329,
+      "seconds": 25.875,
+      "benchmark": "812a28d5fb4d6a28c2e8a66b159eabf2e461bba47247ea51740be4c0a984614e",
+      "stagedSourceAtRun": "9516eb31619c6cfcf9267e0cb27b9d5f96368117450ddc445c4fc1bd2a3e90db",
+      "receipt": "4c3342f63fd31df70669c07402c76fa930f785213874b2b39df351b596e5c2ef",
+      "reference": "bb9fa102838047536e4e43830ea71bf9b8be129a8f060e9b99d1af63f696fac4",
+      "compiledReference": {
+        "cpp": "fd66073287e00fe545fa31eb6677582f22d05deedf6d95b5b098525ed9db30b4",
+        "hpp": "5412cc11b3004f0ad536360e7698aa4086bd892e186bc69a6fa10277cb415fcc"
+      },
+      "oldArgs": "4def067a5053283fdb9145f842aa4e9a9990c7d7a0d0dffb1b5dd40a37b7d975",
+      "checks": {
+        "v1": {
+          "hash": "07285aa6a4c899d8fd2a494219b4e172542c616ecc609ff14a975c783786e7dc",
+          "exe": "dbac717e4d21d9f223da8b2fb97edf8387230244cbc4fbb125e0a111f3d611dd",
+          "motion": [
+            "1 1600 29640 550.3 664.3 346.9 416.3",
+            "0 400 29640 202.9 214.2 140 150.9",
+            "2 400 29640 633.7 692.7 483.3 533.2",
+            "3 400 29640 1356.5 1511.9 1247.4 1387.1",
+            "4 400 4200 106.3 112 79.4 84",
+            "5 400 20400 405.2 1108.5 267 689.8",
+            "6 400 0 1.6 1.6 1.6 1.6"
+          ],
+          "rsp": "8187d1361eb28454b0c6314e58a7aff9663683359e5911a56add974496dea065"
+        },
+        "v2": {
+          "hash": "02229cdfc205b5cd3d274d7064baaed6c073b6ced29a2050529c69f4a29505bd",
+          "exe": "de7696a0f6f14e97aa2cfde10dfab7e37f2280abae8b7f0680712e8dceae7a2e",
+          "motion": [
+            "1 1600 29640 632.9 1365.6 223.9 502.4",
+            "0 400 29640 382.6 516 402.1 530",
+            "2 400 29640 928 1492.7 969 1506.2",
+            "3 400 29640 2396.9 3624.4 2419.8 3651.3",
+            "4 400 4200 109.7 211 60.1 93.1",
+            "5 400 20400 382.4 825.3 144.8 281.7",
+            "6 400 0 0.6 0.6 0.6 0.7"
+          ],
+          "rsp": "3721d3e38eb35106fa68c6066755dcb090b2c8e774ac567a0e456ab0627e069f"
+        },
+        "v3": {
+          "hash": "f487a93dcb9cfc82f5c9e7909701f2ea40513ed756e05b33e65c03f4d82c85ef",
+          "exe": "50eaed8e01fd1f07421c5dd1118e891249d159efc37f139e90a5768fe23b6d16",
+          "motion": [
+            "1 1600 29640 509.9 595.9 130 168.1",
+            "0 400 29640 198.5 230.4 145.2 167.3",
+            "2 400 29640 577.5 665.1 444.4 506.1",
+            "3 400 29640 1312.5 1627.8 1203.2 1430.6",
+            "4 400 4200 104.1 124.8 50.4 59.8",
+            "5 400 20400 358.5 424.2 102.7 124",
+            "6 400 0 0.5 0.6 0.5 0.6"
+          ],
+          "rsp": "8a40efd61169ba00daaec83777926443525a304ada1bee08b1ff23054ab82ff7"
+        }
+      }
+    },
+    {
+      "name": "indirectBench02",
+      "dispatch": 10340,
+      "seconds": 24.469,
+      "benchmark": "812a28d5fb4d6a28c2e8a66b159eabf2e461bba47247ea51740be4c0a984614e",
+      "stagedSourceAtRun": "9516eb31619c6cfcf9267e0cb27b9d5f96368117450ddc445c4fc1bd2a3e90db",
+      "receipt": "e3b387e383a3aae51cc20535b3fea7be29f9037ffe886984708917d7f5b1ec72",
+      "reference": "bb9fa102838047536e4e43830ea71bf9b8be129a8f060e9b99d1af63f696fac4",
+      "compiledReference": {
+        "cpp": "fd66073287e00fe545fa31eb6677582f22d05deedf6d95b5b098525ed9db30b4",
+        "hpp": "5412cc11b3004f0ad536360e7698aa4086bd892e186bc69a6fa10277cb415fcc"
+      },
+      "oldArgs": "9b640d09eba308962d77fe53d879c34e281840c2cd1e19ac397e9778c5759259",
+      "checks": {
+        "v4": {
+          "hash": "5056d2c02c274267e2c5ed7a2f01766f918be6dee6fc440231addd33d7af610b",
+          "exe": "88a87a4103fcffe389d334f25149a342374ffa3efadc842b1875d9d0efbc80e6",
+          "motion": [
+            "1 1600 29640 526 639.2 155.6 191.7",
+            "0 400 29640 219.1 251.5 182 198.1",
+            "2 400 29640 717.7 923.4 649.3 891.9",
+            "3 400 29640 1467.3 1921.4 1424.3 1860.1",
+            "4 400 4200 112.4 118.8 57.2 62.6",
+            "5 400 20400 408.1 439.7 130.9 146.2",
+            "6 400 0 0.6 0.7 0.6 0.7"
+          ],
+          "rsp": "17d2910804dc13232c7b29ab5953df4d997271d9bb2d4834f6dc0b3f7d5a9981"
+        },
+        "v5": {
+          "hash": "971f3d3654f045af87dcdff50a6238b5f2ac0c8efd52c562e1413c7a03625e96",
+          "exe": "21259c7bd7804a6a2ac35593e489339ef1c0d45739a174b6f7a2acff4c2b2744",
+          "motion": [
+            "1 1600 29640 535.4 687.2 189.1 253.1",
+            "0 400 29640 207.3 236.8 195.9 218.6",
+            "2 400 29640 632.8 914.4 629.1 933.5",
+            "3 400 29640 1348.9 1536.3 1357.2 1558.6",
+            "4 400 4200 108.1 118.5 58.8 69",
+            "5 400 20400 398.9 431.7 154.3 182",
+            "6 400 0 0.6 0.7 0.6 0.7"
+          ],
+          "rsp": "afd2a77ff7c81c683ed6fcc53041ae492c4e0960f60c53a67355bb0f559eb9ea"
+        },
+        "v6": {
+          "hash": "aa4e91c6d2d06381afd6230da383600119484d40b28be802d0bf75f53c9dab1d",
+          "exe": "28e7edaa5d158f87abfcf32bea08263467352b440ec431659dc5086f843ec7d4",
+          "motion": [
+            "1 1600 29640 544.3 657.3 190.1 246",
+            "0 400 29640 215.1 232.7 207.2 222.4",
+            "2 400 29640 617.1 965.8 617.1 961.6",
+            "3 400 29640 1419.7 1820.1 1421.4 1829",
+            "4 400 4200 109.2 120.9 59.6 67.2",
+            "5 400 20400 391.8 439.2 146.8 178",
+            "6 400 0 0.6 0.8 0.6 0.9"
+          ],
+          "rsp": "3e22f08456584ec200ac31c21f14688961a42b67776ba117d4bb8f19e54c8251"
+        }
+      }
+    },
+    {
+      "name": "indirectBench03",
+      "dispatch": 10365,
+      "seconds": 12.579,
+      "benchmark": "812a28d5fb4d6a28c2e8a66b159eabf2e461bba47247ea51740be4c0a984614e",
+      "stagedSourceAtRun": "4962ec80982477e08282a8bef625344d386d0c7b2d506aa32721a57b4a69a8d1",
+      "receipt": "b983e5dce03eb751b27c0dbc563c982446ee94c16b872f23c7de2d7fee82d692",
+      "reference": "bb9fa102838047536e4e43830ea71bf9b8be129a8f060e9b99d1af63f696fac4",
+      "compiledReference": {
+        "cpp": "fd66073287e00fe545fa31eb6677582f22d05deedf6d95b5b098525ed9db30b4",
+        "hpp": "5412cc11b3004f0ad536360e7698aa4086bd892e186bc69a6fa10277cb415fcc"
+      },
+      "oldArgs": "030b93f0e5f1e8213447ca3823a39de25957a8fcef80f3cb7eef8a3bb6914b9a",
+      "checks": {
+        "v7": {
+          "hash": "4962ec80982477e08282a8bef625344d386d0c7b2d506aa32721a57b4a69a8d1",
+          "exe": "c5663262124d37652619e30a8ff7d941594da4a42ea021519f245c7517ca6605",
+          "motion": [
+            "1 1600 29640 556.3 716.6 195.8 269.7",
+            "0 400 29640 218.9 241.9 211.1 235",
+            "2 400 29640 711.1 998.1 708.1 928.3",
+            "3 400 29640 1292.3 1397.2 1292.5 1399.8",
+            "4 400 4200 101.4 113.7 55.8 62.8",
+            "5 400 20400 367.9 394.7 140.4 160.2",
+            "6 400 0 0.5 0.6 0.5 0.6"
+          ],
+          "rsp": "b346b32d27680725c255ec50f26d5ae776380779bc969198fb261ed2386f9de8"
+        }
+      }
+    }
+  ],
+  "stills": [
+    {
+      "name": "beautyFinalStrataNearSharedCapCached01",
+      "dispatch": 10366,
+      "seconds": 60.484,
+      "pack": "lobe",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "image": "5106218e4b028022e161f5d8d4aab25b0f11156133c2aba6290d68d698860aed",
+      "ssim": 0.945099716029077,
+      "log": "84f6acd5b40e61a240f4b428ad1cc9f69d2cd7a025de91efd4db07f2db3cb929",
+      "profile": "dbcce1c409ebf886",
+      "requests": 614,
+      "hits": 614
+    },
+    {
+      "name": "beautyFinalConeControlFastSharedCapCached01",
+      "dispatch": 10372,
+      "seconds": 79.516,
+      "pack": "cone",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "image": "5106218e4b028022e161f5d8d4aab25b0f11156133c2aba6290d68d698860aed",
+      "ssim": 0.945099716029077,
+      "log": "b43a00cf9a6081818cbe88d44812c6f374ac88a8c917cb80574913d2beedfcf3",
+      "profile": "dbcce1c409ebf886",
+      "requests": 614,
+      "hits": 614
+    }
+  ],
+  "routes": [
+    {
+      "name": "perfFinalConeControlFastSharedCapCached01",
+      "dispatch": 10377,
+      "seconds": 104.86,
+      "pack": "cone",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "544067c57e461bcb2b9de25c2c9ec812abf737dc0ed3d8d70d6c0d1cba74fa39",
+      "runtime": "ab0f2d9116322f2bf6182b426c25a039526af555ab2868507539685b6f83e329",
+      "gpu": "1bf3330e32964415d3edddbdf45400626c51b7bec479e1b17903c34eb11a15d2",
+      "cpu": "22ddf439e8089f898c1a419ff21d171497e05053dfac9b18050d0911e8f6b50c",
+      "gpuP95": 10.642272,
+      "cpuP95": 9.724700000000002,
+      "passed": false,
+      "log": "cca966987faa0ff26fe456912c5183352366cbabbe00540032d0a66d644ea903",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615,
+      "cpuP50": 5.57209999999999
+    },
+    {
+      "name": "perfFinalSurfaceBeforeFastSharedCapCached01",
+      "dispatch": 10387,
+      "seconds": 101.219,
+      "pack": "current",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "9189fc5a1055d4da568c1e3929ea172cab95617244617d1f3d4d24e5d29385bd",
+      "runtime": "315e5b66a13608cb3250c4d64eb5839a8b4c5e65466d7712058165a7aac01d96",
+      "gpu": "fbc95e8fe5a705cdc49d482bdc518899666f92e8e17d5e2e178b3e08151a3d3f",
+      "cpu": "cdd1ece342cc9508c36ecdaf96794e167b95c851567fbb1fe160b2607c7cca48",
+      "gpuP95": 10.640224,
+      "cpuP95": 7.562199999999994,
+      "passed": true,
+      "log": "60dd3b4c06f83955469b5173783d0cc75f45d873c4753958ade28f8c49a0eae6",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615,
+      "cpuP50": 5.56905
+    },
+    {
+      "name": "perfFinalSurfaceAfterFastSharedCapCached01",
+      "dispatch": 10393,
+      "seconds": 105.797,
+      "pack": "cone",
+      "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+      "capacity": 800,
+      "scene": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "assets": "8bea86e5f873465156d4a5654a397fabeb9987e9420ec9465aaae1eaaf8ee556",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "18cc0adfacc9bdc6f2a02e3e766d4c339b29f153fb0100b1bc5951cdcf2693cb",
+      "runtime": "290ee80a76e98a455156f8af568141325c68b14aa2763e12642160a6bc223682",
+      "gpu": "436021b6c7a7ce909dee60e030b7ac2776b90e67b667b7abf7b7d180a691a052",
+      "cpu": "041db066ed8852fff629f912b47ed286adeb53048b2d9126405c0fc02067de33",
+      "gpuP95": 10.641184,
+      "cpuP95": 7.524300000000007,
+      "passed": true,
+      "log": "91686bebde4db21ce2e5f3a652ce9346cffac4c140ab79b7ec3c5790fac00cb4",
+      "profile": "dbcce1c409ebf886",
+      "requests": 615,
+      "hits": 615,
+      "cpuP50": 5.427850000000001
+    }
+  ]
+}

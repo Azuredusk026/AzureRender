@@ -42,6 +42,7 @@
 | 法线滤波与镜面射线 | XY 通道在贴图滤波后解码。量化残差会扩大掠射角偏差。核对输入法线、射线和成片。 | [地面法线](../acceptance/nr/atrium-motion-and-lighting.md#地面法线解码) |
 | 结构件贴图分层复核 | 按深度核对实例覆盖。分开测量底色、法线和粗糙度，再核查透射与镜面变化。 | [结构件材质](../acceptance/nr/atrium-motion-and-lighting.md#结构件材质与地面法线复核) |
 | 半透明反射首帧 | 同一附件的参与者全部允许时采样当前层。混用旧材质时保留历史限定。 | [首帧反射输入](../acceptance/nr/atrium-motion-and-lighting.md#首帧反射输入) |
+| 动态间接光遮挡 | 单球遮挡时以切锥排除无交集的方向。相切附近仍检查线段。 | [单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球遮挡计算) |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

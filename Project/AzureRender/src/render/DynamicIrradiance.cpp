@@ -1,4 +1,5 @@
 #include "render/DynamicIrradiance.hpp"
+#include <limits>
 
 namespace azurerender {
 namespace {
@@ -173,16 +174,57 @@ void DynamicIrradiance::update(const std::vector<scene::SceneLightDesc>& lights,
             outgoing_[i]=addVectors(outgoing_[i],current_[i]);
         }
     }
-    std::fill(fresh_.begin(),fresh_.end(),Row{});
-    for (const auto& link:toGrid_) {
-        const auto i=link.receiver, j=link.emitter;
-        const float factor=link.weight*visibility(planes_[j].center,centers_[i],occluders);
-        for (unsigned c=0;c<3;++c) {
-            const float energy=outgoing_[j][c]*factor;
-            auto& row=fresh_[3*i+c];
-            for (unsigned k=0;k<3;++k) row[k]+=.5F*energy*link.incoming[k];
-            row[3]+=.25F*energy;
+    // For a single moving blocker, reject rays outside the tangent
+    // cone at each emitter. Keep borderline links on the exact path.
+    struct Cone { Vec offset; float threshold; };
+    std::array<Cone,128> cones;
+    const bool cull=occluders.size()==1 && planes_.size()<=cones.size()
+        && occluders[0].radius*occluders[0].radius>=std::numeric_limits<float>::min();
+    if (cull) {
+        const auto& sphere=occluders[0];
+        for (std::size_t i=0;i<planes_.size();++i) {
+            const auto delta=subtract(sphere.center,planes_[i].center);
+            // The incoming direction points towards the emitter. A ray can
+            // hit the sphere only if its forward projection is at least
+            // sqrt(distance^2 - radius^2). Widen the cone for float error
+            // in normalization, dot products and the segment projection.
+            constexpr float margin=192.F*std::numeric_limits<float>::epsilon();
+            const float cutoff=(1.F-margin)*dot(delta,delta)-sphere.radius*sphere.radius;
+            cones[i]={delta,cutoff>0 && std::isfinite(cutoff) ? -std::sqrt(cutoff) : 0.F};
         }
+    }
+    const auto transmission=[&](const Link& link) {
+        if (cull) {
+            const auto& cone=cones[link.emitter];
+            if (cone.threshold<0 && dot(cone.offset,link.incoming)>cone.threshold) return 1.F;
+        }
+        return visibility(planes_[link.emitter].center,centers_[link.receiver],occluders);
+    };
+    // Each patch emits into a probe at most once. Adjacent links
+    // target the same receiver, so an empty receiver stays black.
+    auto it=toGrid_.begin();
+    for (std::size_t i=0;i<centers_.size();++i) {
+        Row red{},green{},blue{};
+        while (it!=toGrid_.end() && it->receiver==i) {
+            const auto j=it->emitter;
+            const float factor=it->weight*transmission(*it);
+            const auto& v=it->incoming;
+            const auto accumulate=[&](Row& row,float energy) {
+                const float half=.5F*energy;
+                row[0]+=half*v[0];
+                row[1]+=half*v[1];
+                row[2]+=half*v[2];
+                row[3]+=.25F*energy;
+            };
+            const auto& light=outgoing_[j];
+            accumulate(red,light[0]*factor);
+            accumulate(green,light[1]*factor);
+            accumulate(blue,light[2]*factor);
+            ++it;
+        }
+        fresh_[3*i]=red;
+        fresh_[3*i+1]=green;
+        fresh_[3*i+2]=blue;
     }
     const float blend=(!initialized_ || resetHistory || settings_.responseSeconds==0)
         ? 1.F : static_cast<float>(-std::expm1(-deltaSeconds/settings_.responseSeconds));

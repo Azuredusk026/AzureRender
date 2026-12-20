@@ -85,6 +85,38 @@ void transport() {
     check(two.rows()[0][3]>one.rows()[0][3] && two.rows()[0][2]>one.rows()[0][2],"secondary bounce");
 }
 
+void projectedVisibility() {
+    auto s=fixture();
+    s.patches[0].emission={1,.5F,.25F};
+    s.origin={-3,-3,-1};
+    s.dimensions={7,7,5};
+    s.bounces=2;
+    // A second transparent blocker forces the full segment calculation.
+    using Sphere=DynamicIrradiance::Sphere;
+    const Sphere bypass{{1,1,1},1,0};
+    DynamicIrradiance narrow(s),full(s);
+    const auto compare=[&](const Sphere& obstacle) {
+        narrow.update({}, {obstacle},1./60);
+        full.update({}, {obstacle,bypass},1./60);
+        check(narrow.rows()==full.rows(),"Projected blocker rejection changed transport");
+    };
+    compare({{0,0,0},1,1});
+    compare({{0,0,-1},.5F,1});
+    compare({{0,0,2},1,.25F});
+    compare({{0,0,1},1.e-24F,1});
+    for (int k=-20;k<=20;++k) {
+        const float step=static_cast<float>(k)*.000001F;
+        compare({{.5F+step,0,1},.5F,.8F});
+        compare({{1.F+step,1.F,3.F},1.F,.5F});
+    }
+    check(narrow.rows()[3*(3*7+3)]==DynamicIrradiance::Row{},"Back-facing probes must remain empty");
+    compare({{0,0,.5F},.25F,1});
+    const auto middle=3*(2*49+3*7+3);
+    check(narrow.rows()[middle][3]==0,"Occluded cell leaked");
+    compare({{0,0,2},.5F,1});
+    check(narrow.rows()[middle][3]>0,"Probe endpoint must bound visibility");
+}
+
 void continuity() {
     auto s=fixture(); s.responseSeconds=.1F;
     DynamicIrradiance a(s),b(s);
@@ -144,6 +176,7 @@ void sceneIntegration() {
 
 int main() {
     transport();
+    projectedVisibility();
     continuity();
     sceneIntegration();
     std::cout<<"Dynamic irradiance tests passed\n";
