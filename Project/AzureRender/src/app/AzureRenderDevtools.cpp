@@ -237,7 +237,7 @@ void AzureRenderApp::pollDevtools(){
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(shader candidate)");frameExecution_.retireAll();
         invalidatePreviews();if(editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
         if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(frameExecution_.completed());
-        if(preparedRenderer_){RenderContext previous;buildRenderContext(previous);preparedRenderer_->onUnload(previous);preparedRenderer_.reset();preparedRendererReady_=false;}
+        releasePreparedRenderer();
         screenBlackout_.reset();
         RenderContext previous;buildRenderContext(previous);sceneRenderer_->onUnload(previous);sceneRenderer_=std::move(replacement);
         editorState_->activeShaderDirectory.swap(nextDirectory);

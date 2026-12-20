@@ -1010,12 +1010,13 @@ void AzureRenderApp::cleanup() {
         const auto idle = vkDeviceWaitIdle(gpu_.info().device);
         if (rhi_) rhi_->retireOneShotBeforePoolDestroy(idle);
         clearRoomGlitch();
-        releasePreparedGlitchView();
         applicationFrontend_->releaseDeveloperViews();
         gameUi_.reset();gameUiRenderer_.reset();
         frameExecution_.retireAll();
         applicationFrontend_->shutdownInterface();
-        if(preparedRenderer_){azurerender::RenderContext context;buildRenderContext(context);preparedRenderer_->onUnload(context);preparedRenderer_.reset();}
+        // A cancelled preload can still own its cross-view sampled images.
+        // Retire the shared preparation scope while the device is alive.
+        releasePreparedRenderer();
         cleanupSwapchain();
         if (sceneRenderer_ != nullptr) {
             azurerender::RenderContext unloadContext;

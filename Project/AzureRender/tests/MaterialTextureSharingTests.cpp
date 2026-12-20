@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <chrono>
@@ -204,6 +205,27 @@ void verifySharedViews(const std::filesystem::path& shaders) {
     scene::SceneNodeDesc node;
     node.id = node.resourceId = "surface";
     context.scene.nodes.push_back(node);
+    {
+        // Interrupt loading after the first shared image has entered the
+        // cross-view cache, before a second view acquires its resources.
+        auto loading = std::make_unique<CharacterSceneRenderer>();
+        auto preparation = std::make_shared<SceneViewPreparation>();
+        context.sceneViewPreparation = preparation.get();
+        auto images = preparation->textures(backend.allocator(), backend);
+        bool ready = false;
+        for (unsigned step = 0; step < 256 && !ready && !images->statistics().uniqueTextures; ++step)
+            ready = loading->prepareLoad(context, 0);
+        require(!ready && images->statistics().uniqueTextures, "Interrupted a live multi-view preparation");
+        std::weak_ptr<SampledTextureCache> pending = images;
+        images.reset();
+        loading->onUnload(context);
+        loading.reset();
+        require(backend.allocator().statistics().liveImages > 0, "Shared preparation still owns pending images");
+        context.sceneViewPreparation = nullptr;
+        preparation.reset();
+        require(pending.expired() && !backend.allocator().statistics().liveImages &&
+                !backend.allocator().statistics().liveBuffers, "Discard the preparation before destroying the device");
+    }
     {
         SceneViewPreparation preparation;
         context.sceneViewPreparation = &preparation;
