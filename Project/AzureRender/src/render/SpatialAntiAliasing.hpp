@@ -13,10 +13,12 @@ struct SceneUpscalingFrame {
     int mode=0;
     bool enabled=false,diagnostic=false,replay=false,display=false,easu=false,rcas=false;
     float sharpnessStops=0;
+    bool edgeFilter = false;
 };
 struct SceneUpscalingHistory {
     SceneUpscalingFrame pending{},last{};
     std::uint64_t frames=0,submission=0,easuFrames=0,rcasFrames=0;
+    std::uint64_t edgeFilterFrames = 0;
     SceneUpscalingFrame* begin(VkExtent2D scene,VkExtent2D output,std::uint32_t percent,
                                int mode,bool enabled,bool diagnostic) noexcept {
         pending={scene,scene,output,percent,mode,enabled,diagnostic};
@@ -28,12 +30,14 @@ struct SceneUpscalingHistory {
         ++frames;
         if (last.easu) ++easuFrames;
         if (last.rcas) ++rcasFrames;
+        if (last.edgeFilter) ++edgeFilterFrames;
     }
 };
 
-inline int spatialAntiAliasingMode(int requested,bool temporalReady,bool multisampleReady=false){
+inline int spatialAntiAliasingMode(int requested, bool temporalReady, bool multisampleReady = false,
+                                   bool edgeAfterResolve = false) {
     if(requested<0||requested>4)throw std::invalid_argument("AA mode must be within 0..4");
-    if(requested==4)return multisampleReady?0:1;
+    if (requested == 4) return !multisampleReady || edgeAfterResolve ? 1 : 0;
     return requested==3?(temporalReady?0:1):requested;
 }
 // Owns a linear display-color target and a resolve pipeline. The caller owns

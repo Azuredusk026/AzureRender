@@ -55,7 +55,8 @@ void RenderViewOutput::destroy() noexcept{
 }
 int RenderViewOutput::spatialMode(bool temporalReady) const{
     return spatialAntiAliasingMode(context_.renderSettings?context_.renderSettings->antiAliasing:1,
-        temporalReady,context_.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT);
+        temporalReady, context_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT,
+        context_.renderSettings && context_.renderSettings->msaaEdgeFilter);
 }
 RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGraph::ResourceId hdr,
         const std::string& name,bool temporalReady,RenderGraph::ResourceId displayMask,unsigned displayHistorySelector){

@@ -53,7 +53,7 @@ using Bytes = std::vector<unsigned char>;
 using Readback = std::array<Bytes,2>;
 
 Readback render(test::VulkanComputeFixture& host, const char* shaders, VkFormat depth,
-                bool stencil, bool allow, unsigned aa, unsigned requested, unsigned expected) {
+                bool stencil, bool allow, unsigned aa, unsigned requested, unsigned expected, bool edge = false) {
     RenderContext base;
     base.rhi = host.backend.get();
     base.allocator = &host.allocator;
@@ -82,6 +82,7 @@ Readback render(test::VulkanComputeFixture& host, const char* shaders, VkFormat 
     desc.msaaSamples = requested;
     desc.multisampleStencil = allow;
     desc.settings.antiAliasing = aa;
+    desc.settings.msaaEdgeFilter = edge;
     const auto handle = service.create(desc);
     Readback result;
     for (unsigned slot = 0; slot < 2; ++slot) {
@@ -146,6 +147,8 @@ int main(int argc, char** argv) try {
             const unsigned actual = available ? static_cast<unsigned>(count) : 1u;
             require(render(host, argv[1], depth, stencil, true, 4, count, actual) == (available ? reference : filtered),
                     "A preview was filtered twice or lost its fallback");
+            require(render(host, argv[1], depth, stencil, true, 4, count, actual, true) == filtered,
+                    "Explicit filtering after a multisample resolve must match one edge pass");
             if (available) ++checked;
             if (stencil && count == VK_SAMPLE_COUNT_2_BIT)
                 require(render(host, argv[1], depth, false, true, 4, count, actual) == (available ? reference : filtered),

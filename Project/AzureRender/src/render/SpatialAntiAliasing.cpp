@@ -84,6 +84,7 @@ std::uint32_t SpatialAntiAliasing::prepareDisplay(RenderGraph& graph,std::uint32
             commands.pushConstants(layout,VK_SHADER_STAGE_FRAGMENT_BIT,0,options.data(),sizeof(options));
             commands.draw(3);
             commands.endRenderPass();
+            if (trace && !easu && options[0] == 1.F) trace->edgeFilter = true;
             if (trace && easu) {
                 trace->input=sampled;
                 trace->output=size;
@@ -120,6 +121,9 @@ void SpatialAntiAliasing::resolve(rhi::ICommandRecorder& commands,int mode,bool 
     const std::array<float,4> parameters{float(mode),encodeSrgb?1.F:0.F,bypassEdge?1.F:0.F,0};
     commands.bindPipeline(pipeline_);commands.bindDescriptorSet(layout_,set_);
     commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,parameters.data(),sizeof(parameters));commands.draw(3);
-    if (trace) trace->display=true;
+    if (trace) {
+        trace->display = true;
+        trace->edgeFilter = mode == 1 && !bypassEdge;
+    }
 }
 }

@@ -51,6 +51,7 @@
 | `render.msaaSharedLighting` | 默认关闭。开启后，符合条件的不透明材质在覆盖样点之间共用光照 |
 | `render.compactObjectShadows` | 低档和平衡档按物件阴影实际页数分配深度图集 |
 | `render.bloomPyramidLevels` | 0 使用局部滤波，1 至 6 启用[多级泛光](#多级泛光)并受显存预算约束 |
+| `render.msaaEdgeFilter` | 多样点解析后启用空间边缘过滤，默认关闭 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |
 
@@ -147,6 +148,18 @@ UI 保持原输出清晰度。
 捕获清单中的 `cascadeSplitDistances` 按顺序列出四个距离，未使用的位置补零。
 
 计算与舍入边界见 [CascadedShadowTests](../../tests/CascadedShadowTests.cpp)，保存重开见 [SceneVisibilityTests](../../tests/SceneVisibilityTests.cpp)。
+
+## 多样点解析后的边缘过滤
+
+`render.msaaEdgeFilter` 默认为关闭，可在运行中更改。
+多样点解析成功后，启用该项可在显示前附加一次空间边缘过滤。
+启用场景放大时，边缘过滤先处理场景分辨率的图像。
+单样点回退和其他抗锯齿模式各自使用原有过滤策略。
+
+`sceneUpscaling.edgeFilterExecuted` 记录最近一次成功提交的主视图是否执行了边缘过滤。
+`edgeFilterFrames` 统计已执行的提交次数。
+实际过滤记录包括单样点边缘模式，判断多样点组合时还需核对 `renderQuality.actualSamples`。
+显示路径和累计规则见 [TemporalSettingsTests](../../tests/TemporalSettingsTests.cpp)。
 
 ## 注册与保存
 

@@ -102,6 +102,7 @@ void checkRenderQuality() {
               "MSAA request is separate from active AA mode");
         check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
         check(registry.get("render.msaaSharedLighting") == false, "Full sample shading by default");
+        check(registry.get("render.msaaEdgeFilter") == false, "Edge filtering after MSAA is opt-in");
         check(registry.get("render.compactObjectShadows") == (tier == 0 || tier == 1),
               "Compact shadow atlas tracks low and balanced presets");
         const auto shadow = mainLightShadowLayout(registry);
@@ -114,6 +115,8 @@ void checkRenderQuality() {
     check(registry.set(kRenderQualityTier, 2, SettingSource::Project).passed, "Higher priority selection");
     check(registry.set("render.msaaSamples", 2, SettingSource::CommandLine).passed, "Select 2x with high shadows");
     check(registry.set("render.msaaSharedLighting", true, SettingSource::Project).passed, "Opt into shared lighting");
+    check(registry.set("render.msaaEdgeFilter", true, SettingSource::Project).passed, "Enable post-resolve filter");
+    check(!registry.set("render.msaaEdgeFilter", 1, SettingSource::CommandLine).passed, "Require boolean edge filter");
     check(registry.set("render.compactObjectShadows", true, SettingSource::Project).passed, "Use compact atlas");
     check(!registry.set("render.compactObjectShadows", 1, SettingSource::CommandLine).passed, "Atlas type");
     check(!registry.set("render.msaaSharedLighting", 1, SettingSource::CommandLine).passed, "Require a boolean");
@@ -145,6 +148,13 @@ void checkRenderQuality() {
     check(!registry.set("render.compactObjectShadows", false, SettingSource::Console).passed, "Atlas is startup only");
     check(registry.get("render.compactObjectShadows") == true, "Rejected live changes retain compact atlas");
     check(!registry.set("render.msaaSharedLighting", false, SettingSource::Console).passed, "Shading is startup only");
+    check(resolveRenderSettings(registry, {}).msaaEdgeFilter, "Edge filter follows its project option");
+    check(registry.set("render.msaaEdgeFilter", false, SettingSource::Console).passed, "Live edge filter override");
+    registry.applyPending();
+    check(!resolveRenderSettings(registry, {}).msaaEdgeFilter, "Live option reaches the effective view");
+    check(registry.reset("render.msaaEdgeFilter", SettingSource::Console).passed, "Restore project option");
+    registry.applyPending();
+    check(resolveRenderSettings(registry, {}).msaaEdgeFilter, "Restored filtering without reallocating samples");
     check(registry.get("render.msaaSharedLighting") == true, "Rejected live changes retain shared lighting");
     const auto active = resolveRenderSettings(registry, {});
     check(active.antiAliasing == 0 && active.scalePercent == 87 && mainLightShadowLayout(registry).atlasSize == 4096,

@@ -2,6 +2,7 @@
 #include "runtime/LevelRenderSettings.hpp"
 #include "foundation/SettingRegistry.hpp"
 #include "render/SpatialAntiAliasing.hpp"
+#include "app/SceneUpscalingReport.hpp"
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
@@ -37,6 +38,26 @@ int main()try{
     decodeLevelRenderSettings(roundtrip,encodeLevelRenderSettings(settings));checkTemporalSetting(roundtrip.antiAliasing==4,"Multisample settings roundtrip");
     decodeLevelRenderSettings(roundtrip,{{"exposure",.25}});checkTemporalSetting(roundtrip.antiAliasing==4,"Partial overlays inherit multisample quality");
     checkTemporalSetting(spatialAntiAliasingMode(4,false,true)==0&&spatialAntiAliasingMode(4,false,false)==1,"Actual sample readiness controls spatial fallback");
+    for (int mode = 0; mode <= 4; ++mode) {
+        for (bool temporal : {false, true}) {
+            for (bool sampled : {false, true}) {
+                const int normal = spatialAntiAliasingMode(mode, temporal, sampled);
+                const int edge = spatialAntiAliasingMode(mode, temporal, sampled, true);
+                checkTemporalSetting(edge == (mode == 4 ? 1 : normal), "Post-resolve filtering is independent of other AA modes");
+            }
+        }
+    }
+    SceneUpscalingHistory history;
+    auto* pending = history.begin({883,497}, {1280,720}, 69, 1, true, false);
+    pending->edgeFilter = true;
+    checkTemporalSetting(sceneUpscalingReport(history).at("edgeFilterFrames") == 0, "Recording is not submission");
+    history.submitted(5);
+    checkTemporalSetting(sceneUpscalingReport(history).at("edgeFilterExecuted") == true, "Submitted filter");
+    history.begin({1280,720}, {1280,720}, 100, 1, true, true);
+    history.submitted(8);
+    const auto diagnostic = sceneUpscalingReport(history);
+    checkTemporalSetting(diagnostic.at("edgeFilterFrames") == 1 && diagnostic.at("edgeFilterExecuted") == false,
+                         "Do not inherit edge observations from older submissions");
     checkTemporalSetting(registry.set("render.antiAliasing",4,SettingSource::Console).passed,"Console accepts multisample mode");
     std::cout<<"Temporal settings version, migration, overlays and metadata passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

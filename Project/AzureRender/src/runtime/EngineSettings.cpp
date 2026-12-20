@@ -31,6 +31,8 @@ void RenderSettingOverlay::apply(const SettingRegistry& registry,RenderSettings&
     apply("render.scalePercent", [&]() -> Json { return settings.scalePercent; },
           [&](const Json& value) { settings.scalePercent = value.get<std::uint32_t>(); });
     apply("render.antiAliasing",[&]()->Json{return settings.antiAliasing;},[&](const Json& v){settings.antiAliasing=v.get<unsigned>();});
+    apply("render.msaaEdgeFilter", [&]() -> Json { return settings.msaaEdgeFilter; },
+          [&](const Json& value) { settings.msaaEdgeFilter = value.get<bool>(); });
     apply("render.diagnosticView",[&]()->Json{return settings.diagnosticView;},[&](const Json& v){settings.diagnosticView=v.get<unsigned>();});
     apply("render.exposure",[&]()->Json{return settings.grade.exposureEv;},[&](const Json& v){settings.grade.exposureEv=v.get<float>();});
     for (const auto& option : builtinSceneSettings().options()) {

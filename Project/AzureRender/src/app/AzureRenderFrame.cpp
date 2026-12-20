@@ -623,7 +623,8 @@ void AzureRenderApp::recordCommandBuffer(
     };
     auto* spatial=showcaseDisplay ? nullptr : spatialAntiAliasing_.at(imageIndex).get();
     const int displayMode=spatial ? azurerender::spatialAntiAliasingMode(
-        effectiveRenderSettings_.antiAliasing,temporalReady,sceneMultisampling_!=nullptr) : 0;
+        effectiveRenderSettings_.antiAliasing, temporalReady, sceneMultisampling_ != nullptr,
+        effectiveRenderSettings_.msaaEdgeFilter) : 0;
     auto* upscaleTrace=runOptions_.runtimeReportPath.empty() ? nullptr : sceneUpscaling_.begin(
         sceneRenderExtent_,renderExtent_,effectiveRenderSettings_.scalePercent,displayMode,
         spatial!=nullptr,effectiveRenderSettings_.diagnosticView!=0);

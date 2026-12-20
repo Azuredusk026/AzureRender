@@ -202,6 +202,9 @@ void AzureRenderApp::writeCaptureManifest(
     const auto fractionReport = fractions.empty() ? std::string{} :
         azurerender::encodeShadowCascadeFractions(fractions).dump();
     if (!fractionReport.empty()) qaState << "|shadowCascadeFractions=" << fractionReport;
+    const bool edgeAfterResolve = effectiveRenderSettings_.msaaEdgeFilter && sceneMultisampling_
+        && effectiveRenderSettings_.antiAliasing == 4 && !qa_.showcase && !effectiveRenderSettings_.diagnosticView;
+    if (edgeAfterResolve) qaState << "|msaaEdgeFilter=1";
     const std::string qaStateHash = fnv1a64Hex(qaState.str());
     output
         << "{\n"
@@ -329,6 +332,7 @@ void AzureRenderApp::writeCaptureManifest(
         << "  \"cameraNear\": " << captureNear << ",\n"
         << "  \"cameraFar\": " << captureFar << ",\n"
         << "  \"antiAliasing\": " << effectiveRenderSettings_.antiAliasing << ",\n"
+        << (edgeAfterResolve ? "  \"msaaEdgeFilter\": true,\n" : "")
         << "  \"nprLighting\": " << azurerender::encodeNprLighting(renderSettings_.nprLighting).dump() << ",\n"
         << "  \"antiAliasingPipeline\": " << std::quoted(qa_.showcase?"showcase-spatial-v1":sceneMultisampling_?"native-hdr-multisample-v1":temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors?"native-hdr-temporal-v4":"linear-display-spatial-v1") << ",\n"
         << "  \"rasterizationSamples\": " << (sceneMultisampling_?static_cast<unsigned>(sceneMultisampling_->samples()):1U) << ",\n"

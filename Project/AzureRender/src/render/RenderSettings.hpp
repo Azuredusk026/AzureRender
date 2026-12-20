@@ -162,6 +162,7 @@ struct RenderSettings {
     static constexpr std::uint32_t kMinScalePercent = 35;
     static constexpr std::uint32_t kMaxScalePercent = 100;
     std::uint32_t scalePercent = kMaxScalePercent;
+    bool msaaEdgeFilter = false;
 };
 
 void validateRenderSettings(const RenderSettings& settings);
