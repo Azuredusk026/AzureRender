@@ -317,6 +317,18 @@ std::vector<const char*> GlfwFrontend::requiredVulkanExtensions() const {
 }
 
 void GlfwFrontend::pollEvents() const {
+#ifdef _WIN32
+    // PeekMessage dispatches pending sent messages. Keep the normal GLFW path for
+    // queued input, cursor recentering and its Shift/Windows key release workaround.
+    MSG message{};
+    if (!PeekMessageW(&message, nullptr, 0, 0, PM_NOREMOVE) &&
+        GetActiveWindow() == glfwGetWin32Window(window_) &&
+        glfwGetInputMode(window_, GLFW_CURSOR) != GLFW_CURSOR_DISABLED &&
+        !glfwGetInputMode(window_, GLFW_STICKY_KEYS) &&
+        !keyDown(GLFW_KEY_LEFT_SHIFT) && !keyDown(GLFW_KEY_RIGHT_SHIFT) &&
+        !keyDown(GLFW_KEY_LEFT_SUPER) && !keyDown(GLFW_KEY_RIGHT_SUPER))
+        return;
+#endif
     glfwPollEvents();
 }
 void GlfwFrontend::recordFileDrop(int count,const char** paths) {

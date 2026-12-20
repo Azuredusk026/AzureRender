@@ -982,9 +982,19 @@ static void ImGui_ImplGlfw_UpdateMouseData()
         // See https://github.com/glfw/glfw/issues/1236 if you want to help in making this a GLFW feature.
 #if GLFW_HAS_MOUSE_PASSTHROUGH
         const bool window_no_input = (viewport->Flags & ImGuiViewportFlags_NoInputs) != 0;
-        glfwSetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH, window_no_input);
+        // Avoid a Win32 style change and its synchronous notifications on each idle frame.
+#ifdef _WIN32
+        if ((glfwGetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH) == GLFW_TRUE) != window_no_input)
+#endif
+            glfwSetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH, window_no_input);
 #endif
 #if GLFW_HAS_MOUSE_PASSTHROUGH || GLFW_HAS_WINDOW_HOVERED
+#ifdef _WIN32
+        // Single-viewport ImGui always selects its main viewport. Avoid WindowFromPoint
+        // and a synchronous desktop hit-test while preserving the normal cursor callbacks.
+        if ((io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) == 0)
+            continue;
+#endif
         if (glfwGetWindowAttrib(window, GLFW_HOVERED))
             mouse_viewport_id = viewport->ID;
 #else

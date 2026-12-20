@@ -1,0 +1,412 @@
+{
+  "sha256": "baf12618c6afc184c7ae44f99e8c3d182e14c64abc293373950c8bfcbe624c4f",
+  "rows": {
+    "diag3": {
+      "host": {
+        "count": 7199,
+        "medianMs": 9.9466,
+        "p95Ms": 16.4031,
+        "p99Ms": 21.237,
+        "maxMs": 286.7502,
+        "over16_67ms": 330,
+        "over33_33ms": 11,
+        "rateHz": 91.95071312516723
+      },
+      "longFrames": [
+        8,
+        626,
+        1731,
+        1761,
+        1898,
+        1907,
+        1932,
+        4264,
+        6315,
+        6742,
+        6784
+      ],
+      "calls": {
+        "ImGui_ImplGlfw_NewFrame()": {
+          "over7": 79,
+          "over100": [
+            [
+              1761,
+              248.4281
+            ]
+          ]
+        },
+        "ImGui_ImplGlfw_UpdateMouseData": {
+          "over7": 79,
+          "over100": [
+            [
+              1761,
+              248.3979
+            ]
+          ]
+        },
+        "WndProc": {
+          "over7": 15,
+          "over100": []
+        },
+        "editor-newFrame(float fixedDeltaSeconds)": {
+          "over7": 84,
+          "over100": [
+            [
+              1761,
+              248.4763
+            ]
+          ]
+        },
+        "glfwGetCursorPos(window, &mouse_x, &mouse_y)": {
+          "over7": 2,
+          "over100": []
+        },
+        "glfwPollEvents()": {
+          "over7": 12,
+          "over100": [
+            [
+              1731,
+              259.5781
+            ],
+            [
+              1898,
+              271.6332
+            ],
+            [
+              1932,
+              234.4534
+            ]
+          ]
+        }
+      }
+    },
+    "diag4": {
+      "host": {
+        "count": 7199,
+        "medianMs": 9.0326,
+        "p95Ms": 11.81,
+        "p99Ms": 14.6725,
+        "maxMs": 272.1766,
+        "over16_67ms": 30,
+        "over33_33ms": 5,
+        "rateHz": 106.40546235833176
+      },
+      "longFrames": [
+        2,
+        4,
+        1460,
+        1489,
+        1508
+      ],
+      "calls": {
+        "ImGui_ImplGlfw_NewFrame()": {
+          "over7": 19,
+          "over100": [
+            [
+              1508,
+              261.8246
+            ]
+          ]
+        },
+        "ImGui_ImplGlfw_UpdateMouseData": {
+          "over7": 18,
+          "over100": [
+            [
+              1508,
+              261.8107
+            ]
+          ]
+        },
+        "editor-newFrame(float fixedDeltaSeconds)": {
+          "over7": 20,
+          "over100": [
+            [
+              1508,
+              261.8753
+            ]
+          ]
+        },
+        "glfwPollEvents()": {
+          "over7": 7,
+          "over100": [
+            [
+              1489,
+              257.0347
+            ]
+          ]
+        },
+        "hovered": {
+          "over7": 18,
+          "over100": [
+            [
+              1508,
+              261.7359
+            ]
+          ]
+        }
+      }
+    },
+    "diag5": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.9318,
+        "p95Ms": 11.2311,
+        "p99Ms": 13.3487,
+        "maxMs": 400.3781,
+        "over16_67ms": 23,
+        "over33_33ms": 7,
+        "rateHz": 107.15696581730445
+      },
+      "longFrames": [
+        2,
+        4,
+        5,
+        1821,
+        1833,
+        1853,
+        4387
+      ],
+      "calls": {
+        "Peek": {
+          "over7": 3,
+          "over100": []
+        },
+        "glfwPollEvents()": {
+          "over7": 9,
+          "over100": [
+            [
+              1821,
+              305.4091
+            ],
+            [
+              1853,
+              393.1886
+            ]
+          ]
+        }
+      }
+    },
+    "diag6": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.806,
+        "p95Ms": 10.8899,
+        "p99Ms": 12.6441,
+        "maxMs": 85.4301,
+        "over16_67ms": 12,
+        "over33_33ms": 3,
+        "rateHz": 109.47228127243173
+      },
+      "longFrames": [
+        2,
+        4,
+        5
+      ],
+      "calls": {
+        "glfwPollEvents()": {
+          "over7": 1,
+          "over100": []
+        },
+        "key": {
+          "over7": 2,
+          "over100": []
+        }
+      }
+    },
+    "diag7": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.7983,
+        "p95Ms": 10.8405,
+        "p99Ms": 12.545,
+        "maxMs": 433.8939,
+        "over16_67ms": 13,
+        "over33_33ms": 2,
+        "rateHz": 109.03705107470239
+      },
+      "longFrames": [
+        6124,
+        6155
+      ],
+      "calls": {
+        "ImGui_ImplGlfw_NewFrame()": {
+          "over7": 5,
+          "over100": []
+        },
+        "ImGui_ImplGlfw_UpdateMouseData": {
+          "over7": 5,
+          "over100": []
+        },
+        "editor-newFrame(float fixedDeltaSeconds)": {
+          "over7": 5,
+          "over100": []
+        },
+        "glfwGetCursorPos(window, &mouse_x, &mouse_y)": {
+          "over7": 5,
+          "over100": []
+        },
+        "glfwPollEvents()": {
+          "over7": 1,
+          "over100": []
+        },
+        "key": {
+          "over7": 13,
+          "over100": [
+            [
+              6124,
+              429.2475
+            ],
+            [
+              6155,
+              337.5521
+            ]
+          ]
+        }
+      }
+    },
+    "diag8": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.7704,
+        "p95Ms": 10.5437,
+        "p99Ms": 12.045,
+        "maxMs": 96.3581,
+        "over16_67ms": 7,
+        "over33_33ms": 4,
+        "rateHz": 109.52396182093547
+      },
+      "longFrames": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "calls": {
+        "pump": {
+          "over7": 1,
+          "over100": []
+        }
+      }
+    },
+    "messages-1": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.8618,
+        "p95Ms": 11.1034,
+        "p99Ms": 13.1129,
+        "maxMs": 95.1769,
+        "over16_67ms": 18,
+        "over33_33ms": 2,
+        "rateHz": 109.35735741049264
+      },
+      "longFrames": [
+        2,
+        4
+      ],
+      "calls": {
+        "ImGui_ImplGlfw_NewFrame()": {
+          "over7": 4,
+          "over100": []
+        },
+        "ImGui_ImplGlfw_UpdateMouseData": {
+          "over7": 4,
+          "over100": []
+        },
+        "editor-newFrame(float fixedDeltaSeconds)": {
+          "over7": 4,
+          "over100": []
+        },
+        "glfwGetCursorPos(window, &mouse_x, &mouse_y)": {
+          "over7": 4,
+          "over100": []
+        },
+        "glfwPollEvents()": {
+          "over7": 12,
+          "over100": []
+        }
+      }
+    },
+    "messages-2": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.8612,
+        "p95Ms": 11.3217,
+        "p99Ms": 13.3031,
+        "maxMs": 96.6023,
+        "over16_67ms": 19,
+        "over33_33ms": 4,
+        "rateHz": 108.548553206183
+      },
+      "longFrames": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "calls": {
+        "ImGui_ImplGlfw_NewFrame()": {
+          "over7": 15,
+          "over100": []
+        },
+        "ImGui_ImplGlfw_UpdateMouseData": {
+          "over7": 15,
+          "over100": []
+        },
+        "editor-newFrame(float fixedDeltaSeconds)": {
+          "over7": 15,
+          "over100": []
+        },
+        "glfwGetCursorPos(window, &mouse_x, &mouse_y)": {
+          "over7": 15,
+          "over100": []
+        }
+      }
+    },
+    "messages-3": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.7075,
+        "p95Ms": 10.8114,
+        "p99Ms": 12.2965,
+        "maxMs": 91.3391,
+        "over16_67ms": 7,
+        "over33_33ms": 3,
+        "rateHz": 109.61698229107131
+      },
+      "longFrames": [
+        2,
+        4,
+        4301
+      ],
+      "calls": {
+        "pump": {
+          "over7": 1,
+          "over100": []
+        }
+      }
+    },
+    "messages-4": {
+      "host": {
+        "count": 7199,
+        "medianMs": 8.8068,
+        "p95Ms": 10.903,
+        "p99Ms": 12.7915,
+        "maxMs": 117.4156,
+        "over16_67ms": 9,
+        "over33_33ms": 3,
+        "rateHz": 109.29395733127484
+      },
+      "longFrames": [
+        2,
+        4,
+        5
+      ],
+      "calls": {
+        "glfwPollEvents()": {
+          "over7": 18,
+          "over100": []
+        }
+      }
+    }
+  }
+}

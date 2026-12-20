@@ -2,6 +2,7 @@
 #define NOMINMAX
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <windows.h>
+#include <commctrl.h>
 
 #include "platform/GlfwFrontend.hpp"
 #include <GLFW/glfw3native.h>
@@ -17,6 +18,65 @@ void require(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
+#ifdef GLFW_MOUSE_PASSTHROUGH
+LRESULT CALLBACK countChanges(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR data) {
+    if (msg == WM_STYLECHANGING && static_cast<int>(wp) == GWL_EXSTYLE)
+        ++*reinterpret_cast<int*>(data);
+    if (msg == WM_NCDESTROY) RemoveWindowSubclass(hwnd, countChanges, id);
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
+
+void checkMouseStyle(HWND hwnd, GLFWwindow* window) {
+    int changes = 0;
+    require(SetWindowSubclass(hwnd, countChanges, 11, reinterpret_cast<DWORD_PTR>(&changes)) != FALSE,
+            "Style observer");
+    ImGui_ImplGlfw_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    const int idle = changes;
+    auto* viewport = ImGui::GetMainViewport();
+    const auto flags = viewport->Flags;
+    viewport->Flags |= ImGuiViewportFlags_NoInputs;
+    ImGui_ImplGlfw_NewFrame();
+    const int disabled = changes;
+    const bool passthrough = glfwGetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH) == GLFW_TRUE;
+    ImGui_ImplGlfw_NewFrame();
+    const int unchanged = changes;
+    viewport->Flags = flags;
+    ImGui_ImplGlfw_NewFrame();
+    require(RemoveWindowSubclass(hwnd, countChanges, 11) != FALSE, "Remove style observer");
+    require(idle == 0 && disabled == unchanged, "Unchanged mouse style rewritten");
+    require(passthrough && disabled > 0 && changes > disabled &&
+            glfwGetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH) == GLFW_FALSE, "Mouse passthrough transition");
+}
+#endif
+
+void checkQueue(azurerender::HostFrontend& host) {
+    auto* win = host.nativeHandle();
+    HWND hwnd = glfwGetWin32Window(win);
+    host.pollEvents();
+    host.pollEvents();
+    // Post only to this hidden window. Avoid actual cursor or global keyboard changes.
+    constexpr LPARAM scan = 0x1e0001;
+    require(PostMessageW(hwnd, WM_KEYDOWN, 'A', scan) != FALSE, "Post key");
+    host.pollEvents();
+    require(host.keyDown(GLFW_KEY_A), "Queued press");
+    require(PostMessageW(hwnd, WM_KEYUP, 'A', scan | 0xc0000000U) != FALSE, "Post key release");
+    host.pollEvents();
+    require(!host.keyDown(GLFW_KEY_A), "Queued release");
+    glfwSetInputMode(win, GLFW_STICKY_KEYS, GLFW_TRUE);
+    require(PostMessageW(hwnd, WM_KEYDOWN, 'A', scan) && PostMessageW(hwnd, WM_KEYUP, 'A', scan | 0xc0000000U),
+            "Post sticky key pair");
+    host.pollEvents();
+    host.pollEvents();
+    require(host.keyDown(GLFW_KEY_A) && !host.keyDown(GLFW_KEY_A), "Sticky event was consumed");
+    glfwSetInputMode(win, GLFW_STICKY_KEYS, GLFW_FALSE);
+    require(PostMessageW(hwnd, WM_CLOSE, 0, 0) != FALSE, "Post close");
+    host.pollEvents();
+    require(host.shouldClose(), "Queued close");
+    host.cancelCloseRequest();
+    require(!host.shouldClose(), "Cancel close");
+}
+
 void checkDisplay(azurerender::HostFrontend& host) {
     const auto window = host.nativeHandle();
     auto hwnd = glfwGetWin32Window(window);
@@ -30,6 +90,10 @@ void checkDisplay(azurerender::HostFrontend& host) {
     auto& monitors = ImGui::GetPlatformIO().Monitors;
     ImGui_ImplGlfw_NewFrame();
     require(!monitors.empty(), "Initial monitor enumeration");
+
+#ifdef GLFW_MOUSE_PASSTHROUGH
+    checkMouseStyle(hwnd, window);
+#endif
 
     // Half-pixel sentinel is impossible for a native work area. Detect a re-query
     // without any wall-clock thresholds, including on slow projectors.
@@ -73,6 +137,7 @@ int main() {
             config.userPointer = &i;
             auto host = azurerender::makeGlfwHostFrontend(config);
             checkDisplay(*host);
+            checkQueue(*host);
             require(glfwGetWindowUserPointer(host->nativeHandle()) == &i, "Lost host user pointer");
         }
         return 0;
