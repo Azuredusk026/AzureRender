@@ -260,7 +260,10 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.skyRight = {cameraRight[0] * skyScale * aspect, cameraRight[1] * skyScale * aspect,
                         cameraRight[2] * skyScale * aspect, 0};
     uniform.skyUp = {cameraUp[0] * skyScale, cameraUp[1] * skyScale, cameraUp[2] * skyScale, 0};
-    uniform.skyForward = {cameraForward[0], cameraForward[1], cameraForward[2], 0};
+    // skyParameters.w also selects the native mesh shadow filter. Use the
+    // spare forward component for the studio backdrop, independently of it.
+    uniform.skyForward = {cameraForward[0], cameraForward[1], cameraForward[2],
+                          localLighting_ && settings.showcasePreset != 0 ? 1.F : 0.F};
     if (settings.cameraView) {
         const auto shift =
             cameraProjectionRayOffset(*settings.cameraView, cameraRight, cameraUp, skyScale * aspect, skyScale);
@@ -269,9 +272,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
     uniform.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
                              settings.sky.rotationDegrees * kPi / 180.F,
-                             localLighting_ && settings.showcasePreset != 0
-                                 ? 2.F
-                                 : (settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F)};
+                             settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
     uniform.clusterLighting = {settings.sceneLightingEnabled ? 1.F : 0.F, settings.sky.intensity,
                                settings.sky.rotationDegrees * kPi / 180.F,
                                float(settings.environmentSpecularModel)};

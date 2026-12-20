@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 多遍 NPR 角色研究
+
+- [答辩工程](projects/npr-study/README.md)提供三份场景和可停靠的 NPR Study 面板。
+- 三条 Vulkan 路径复用原生角色材质。棚拍背景和角色阴影滤波独立控制。
+- [编辑器验收](experiments/thesis/evidence/2026-12-20-npr-editor/README.md)保存六批计时、三份重放摘要和图像对照。
+
 ## 2026-12-20 组件注册与装配
 
 - [组件注册](docs/development/source-navigation.md)分为通用注册表、运行时装配与渲染组件声明。

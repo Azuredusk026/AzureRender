@@ -1,0 +1,974 @@
+{
+  "imageInputs": {
+    "images": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "images",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:30:55.406514+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "2514d34daf58d732d6bc6dbdc34a44e11a397508e5257027b7a9f9fa789a9d21",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+        "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+        "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 23.235000000000582,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1920",
+        "--height",
+        "1080",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "40",
+        "--fixed-frame-step",
+        "--editor-actions",
+        "actions.json"
+      ],
+      "rawSha256": {
+        "actions.json": "14e1b7f1a948ffdaf57e41e4aaa887108b5036476efa30276a6d4008c78086fc",
+        "run.json": "15b4283439ca18154e9d12521f69a3005b8a45ce110290deba8d0a31e3c8a1b3",
+        "runtime.json": "d5114f8d43ef5629a5978745e4d1fb48c62f1fe5fb2dc216a236773cea9a8d41"
+      }
+    },
+    "valid": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "validate",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:44:07.030200+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "2514d34daf58d732d6bc6dbdc34a44e11a397508e5257027b7a9f9fa789a9d21",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+        "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+        "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 135.11000000000058,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1920",
+        "--height",
+        "1080",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "40",
+        "--fixed-frame-step",
+        "--editor-actions",
+        "actions.json"
+      ],
+      "rawSha256": {
+        "actions.json": "14e1b7f1a948ffdaf57e41e4aaa887108b5036476efa30276a6d4008c78086fc",
+        "run.json": "bbbfb75a33e5533b3848b1858987cc59cd1050dce53d0a6f0b14d3e54eb7b46d",
+        "runtime.json": "9f374208eb46ddbd626aea3331e4f18a4e3d16576294d6933f46d78e476631a8"
+      }
+    },
+    "ui": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "ui",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:41:04.092091+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "2514d34daf58d732d6bc6dbdc34a44e11a397508e5257027b7a9f9fa789a9d21",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+        "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+        "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 43.25,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1366",
+        "--height",
+        "768",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "70",
+        "--fixed-frame-step"
+      ],
+      "rawSha256": {
+        "run.json": "8287a9b0351ed78548e3df4b05682ef2cfe62040020fafabdc19a2136ee78a34",
+        "runtime.json": "8766fd09c022848fb9f95ab3ab2ae0e1a5bc81782043034c4da3121a52db55e6",
+        "widgets.json": "f2ded121025d75821d315d9423b082745690d4a8c237d24aee13f47bc86e1b8f"
+      }
+    },
+    "matrix": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "matrix",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:36:50.210243+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "2514d34daf58d732d6bc6dbdc34a44e11a397508e5257027b7a9f9fa789a9d21",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+        "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+        "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 54.109000000004016,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1920",
+        "--height",
+        "1080",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "79",
+        "--fixed-frame-step",
+        "--editor-actions",
+        "actions.json"
+      ],
+      "rawSha256": {
+        "actions.json": "01340a1ea95306043e854410c304e7c58f002d0d0d8eac78e33bb4b2654266f1",
+        "run.json": "e51843126c0c118bbbdd3cc577995aba9bdde172e59acd77b5d52f12f9d730a0",
+        "runtime.json": "4708781a29e13146c62b8b87c7e6cb9f1a515c00f58db4eb5d0510fe8cfa1642"
+      }
+    },
+    "native3": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "reference",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:12:50.146039+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "7580a4f1c7a6bbd98f6611b2bf18b042d5a29639204a446655bc1e2d7e85d0f9",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "5c9223f80ca3bfcb4f7be1c94a5a2adca71d96c614ed0e07b2dee3a9e438ad17",
+        "02-details.azurelevel": "8f6406902745a71b640ad2f277286f4bd9e602b0dba923d33eefc6e6dbce1bed",
+        "03-paths.azurelevel": "c95ac7f9c68eaa0ff155608375f2072a47bfc5b0e7a3df146ad8eb0a621d9b42"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 773.4850000000006,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1920",
+        "--height",
+        "1080",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "20",
+        "--fixed-frame-step",
+        "--editor-actions",
+        "actions.json"
+      ],
+      "rawSha256": {
+        "actions.json": "b8110227b89379d62f65d4d38b2452c754be7123392767863e3716bc5be11dd3",
+        "run.json": "e56269a44e04d84be9584b64ddfa7b329152d64493ed8f24d54206deb776ebe6",
+        "runtime.json": "00a57b233ef46bb887a9f4c8f434567cba0a54fb5853f8d20eade47be76c6b92"
+      }
+    },
+    "material3": {
+      "schemaVersion": 1,
+      "kind": "editor-rehearsal",
+      "mode": "material",
+      "status": "ran",
+      "startedUtc": "2026-12-19T23:27:43.539727+00:00",
+      "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+      "sourceSha256": "2514d34daf58d732d6bc6dbdc34a44e11a397508e5257027b7a9f9fa789a9d21",
+      "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+      "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+      "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+      "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+      "loader": {
+        "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+        "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+      },
+      "visible": false,
+      "levels": {
+        "01-portrait.azurelevel": "a0efa3f696fe416fe199939ed820793c65b0aaa8fb0e69d66b53bc58a335901b",
+        "02-details.azurelevel": "1f1e7ca0887b3a9135e6ddf364558ba7eae6752776881ed3d04d744283951ada",
+        "03-paths.azurelevel": "5a14a7b1d24be113309c26e28c02e1f4dcf3fd88e062852aeca181e0489355fe"
+      },
+      "exitCode": 0,
+      "uiErrors": [],
+      "wallSeconds": 34.234000000004016,
+      "command": [
+        "AzureRender.exe",
+        "--editor-project",
+        "project.azureproject",
+        "--editor-close-policy",
+        "discard",
+        "--width",
+        "1920",
+        "--height",
+        "1080",
+        "--runtime-report",
+        "runtime.json",
+        "--capture-dir",
+        "frames",
+        "--capture-frames",
+        "20",
+        "--fixed-frame-step",
+        "--editor-actions",
+        "actions.json"
+      ],
+      "rawSha256": {
+        "actions.json": "24753c27bd587f514c9d8b06b9c1c10a5e125fdc8922e63f3a0ff1aa2ee1cb70",
+        "run.json": "a4cb5be3bc43df73c30cffe0735a5664b46334b08b0f46c08a6983bcda63a85f",
+        "runtime.json": "1e76a6b756cb604dfe8fe5cfca8674b949728d45cbfa2d32280ab6e6f474e5ae"
+      }
+    }
+  },
+  "images": {
+    "viewport": [
+      12,
+      170,
+      1494,
+      840
+    ],
+    "changedPixelsVsDetail": [
+      383608,
+      1254957,
+      1254942,
+      1254960,
+      1254957,
+      59692
+    ],
+    "pathMismatches": [
+      0,
+      0,
+      0
+    ],
+    "idleChangedPixels": 279234,
+    "finalRgbSha256": "57cbc04f37babd076eee9318411b04ccef73542b57204985e1c871d2eafc3eac",
+    "lightingDraws": [
+      32,
+      4,
+      4
+    ]
+  },
+  "validationImages": {
+    "viewport": [
+      12,
+      170,
+      1494,
+      840
+    ],
+    "changedPixelsVsDetail": [
+      383608,
+      1254957,
+      1254942,
+      1254960,
+      1254957,
+      59692
+    ],
+    "pathMismatches": [
+      0,
+      0,
+      0
+    ],
+    "idleChangedPixels": 279234,
+    "finalRgbSha256": "57cbc04f37babd076eee9318411b04ccef73542b57204985e1c871d2eafc3eac",
+    "lightingDraws": [
+      32,
+      4,
+      4
+    ]
+  },
+  "widgets": {
+    "viewport": [
+      12,
+      170,
+      940,
+      529
+    ],
+    "finalScene": "assets:/03-paths.azurelevel",
+    "finalPath": 2,
+    "lightingDraws": [
+      55,
+      4,
+      11
+    ],
+    "frozen": true
+  },
+  "matrix": {
+    "viewport": [
+      12,
+      170,
+      1494,
+      840
+    ],
+    "cases": [
+      {
+        "layer": 0,
+        "outline": true,
+        "frames": [
+          3,
+          5,
+          7
+        ],
+        "commands": [
+          4,
+          6,
+          8
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "57cbc04f37babd076eee9318411b04ccef73542b57204985e1c871d2eafc3eac"
+      },
+      {
+        "layer": 1,
+        "outline": true,
+        "frames": [
+          9,
+          11,
+          13
+        ],
+        "commands": [
+          10,
+          12,
+          14
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "012dd14de5689777faf5662bd73876cb756536c92d7f172673f68c5fea72cdb8"
+      },
+      {
+        "layer": 2,
+        "outline": true,
+        "frames": [
+          15,
+          17,
+          19
+        ],
+        "commands": [
+          16,
+          18,
+          20
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "735c4b9268f8362b84a9a4ae9c05ef0ae5223c8beea8af4402650ad38d3b899d"
+      },
+      {
+        "layer": 3,
+        "outline": true,
+        "frames": [
+          21,
+          23,
+          25
+        ],
+        "commands": [
+          22,
+          24,
+          26
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "e9c3e56be3f294fcf7d72ff9025bd8bca93c86c1e850b8a8ff8f2c3aeafe5947"
+      },
+      {
+        "layer": 4,
+        "outline": true,
+        "frames": [
+          27,
+          29,
+          31
+        ],
+        "commands": [
+          28,
+          30,
+          32
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "f6d74dd78617b918690a7945eefb6765b20544cb63b9ff5c5959258494afb1d5"
+      },
+      {
+        "layer": 5,
+        "outline": true,
+        "frames": [
+          33,
+          35,
+          37
+        ],
+        "commands": [
+          34,
+          36,
+          38
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "23b1ba039a4bce0c42e1df4b415fef80e628f91746c941a64b049e2208fbb9e8"
+      },
+      {
+        "layer": 0,
+        "outline": false,
+        "frames": [
+          39,
+          41,
+          43
+        ],
+        "commands": [
+          40,
+          42,
+          44
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "e04bbfcd898a0b1058e9c28a3278caccf5706aba172112d16e02be2bb9e20761"
+      },
+      {
+        "layer": 1,
+        "outline": false,
+        "frames": [
+          45,
+          47,
+          49
+        ],
+        "commands": [
+          46,
+          48,
+          50
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "836ef909fccdbffbcc021a4a014f6ba467937b0a307a30bf6f7cf3ee9dbee269"
+      },
+      {
+        "layer": 2,
+        "outline": false,
+        "frames": [
+          51,
+          53,
+          55
+        ],
+        "commands": [
+          52,
+          54,
+          56
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "735c4b9268f8362b84a9a4ae9c05ef0ae5223c8beea8af4402650ad38d3b899d"
+      },
+      {
+        "layer": 3,
+        "outline": false,
+        "frames": [
+          57,
+          59,
+          61
+        ],
+        "commands": [
+          58,
+          60,
+          62
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "c597680d9a338fb32a0a6ec98e9d638a60e13e23366957c02a4187977d083c7c"
+      },
+      {
+        "layer": 4,
+        "outline": false,
+        "frames": [
+          63,
+          65,
+          67
+        ],
+        "commands": [
+          64,
+          66,
+          68
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "f6d74dd78617b918690a7945eefb6765b20544cb63b9ff5c5959258494afb1d5"
+      },
+      {
+        "layer": 5,
+        "outline": false,
+        "frames": [
+          69,
+          71,
+          73
+        ],
+        "commands": [
+          70,
+          72,
+          74
+        ],
+        "crossPathMismatches": [
+          0,
+          0
+        ],
+        "driftMismatches": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "23b1ba039a4bce0c42e1df4b415fef80e628f91746c941a64b049e2208fbb9e8"
+      }
+    ],
+    "lightingDraws": [
+      27,
+      24,
+      28
+    ],
+    "outlineChangedPixels": 73581
+  },
+  "nativeComparison": {
+    "viewport": [
+      12,
+      170,
+      1494,
+      840
+    ],
+    "lightingDraws": [
+      7,
+      4,
+      9
+    ],
+    "comparison": [
+      {
+        "path": "traditional",
+        "frame": 5,
+        "mismatchedPixels": 0,
+        "maxChannelError": 0,
+        "meanChannelError": 0.0,
+        "referenceSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3",
+        "actualSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3"
+      },
+      {
+        "path": "subpasses",
+        "frame": 9,
+        "mismatchedPixels": 0,
+        "maxChannelError": 0,
+        "meanChannelError": 0.0,
+        "referenceSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3",
+        "actualSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3"
+      },
+      {
+        "path": "dynamic",
+        "frame": 13,
+        "mismatchedPixels": 0,
+        "maxChannelError": 0,
+        "meanChannelError": 0.0,
+        "referenceSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3",
+        "actualSha256": "910082c0515e99df145bd518a4b2a294e5383f53dfbb2989dcbb74aaf18862c3"
+      }
+    ]
+  },
+  "validation": {
+    "logSha256": "5f549905366b89c6f78b80e4f1fe1a1b7b9e5117ebf9537030b853121f816908",
+    "synchronization": true,
+    "errors": 0,
+    "warnings": 0
+  },
+  "clockValidation": {
+    "logSha256": "31dda9dbc686daeaf0d44bebee4a851410020e9192cc39b34e8e24e19ffbde75",
+    "synchronization": true,
+    "errors": 0,
+    "warnings": 0,
+    "present": {
+      "status": "enabled",
+      "stage": "first-pixel-out",
+      "requests": 150,
+      "complete": 150,
+      "skipped": 0,
+      "missing": [],
+      "unavailable": [
+        2,
+        15,
+        89,
+        96,
+        101,
+        102,
+        103
+      ],
+      "changedDomain": [],
+      "nonIncreasing": [],
+      "switchWindows": [],
+      "observed": {
+        "count": 142,
+        "medianMs": 8.3325,
+        "p95Ms": 16.6641,
+        "p99Ms": 62.4903,
+        "maxMs": 112.4804,
+        "over16_67ms": 6,
+        "over33_33ms": 2,
+        "rateHz": 88.53065423779401
+      },
+      "gapsBetweenObservations": [
+        {
+          "first": 1,
+          "last": 3,
+          "intervalMs": 112.4804
+        },
+        {
+          "first": 14,
+          "last": 16,
+          "intervalMs": 20.8314
+        },
+        {
+          "first": 88,
+          "last": 90,
+          "intervalMs": 16.6652
+        },
+        {
+          "first": 95,
+          "last": 97,
+          "intervalMs": 16.6641
+        },
+        {
+          "first": 100,
+          "last": 104,
+          "intervalMs": 29.1625
+        }
+      ],
+      "usableIntervals": 137,
+      "uninterrupted": false,
+      "adjacent": {
+        "count": 137,
+        "medianMs": 8.3325,
+        "p95Ms": 12.499,
+        "p99Ms": 29.1619,
+        "maxMs": 62.4903,
+        "over16_67ms": 3,
+        "over33_33ms": 1,
+        "rateHz": 97.2900392185379
+      },
+      "after120Adjacent": {
+        "count": 30,
+        "medianMs": 8.3322,
+        "p95Ms": 12.4984,
+        "p99Ms": 12.4985,
+        "maxMs": 12.4985,
+        "over16_67ms": 0,
+        "over33_33ms": 0,
+        "rateHz": 105.89701656335235
+      }
+    }
+  },
+  "clockRun": {
+    "schemaVersion": 1,
+    "kind": "editor-rehearsal",
+    "mode": "validate-present",
+    "status": "ran",
+    "startedUtc": "2026-12-19T23:49:13.564439+00:00",
+    "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+    "sourceSha256": "d743087b3ed02d4757033851c9076ec9bb9da266b1810bc1e2b32ec339253af2",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+    "loader": {
+      "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+      "VK_LOADER_DRIVERS_SELECT": "*nv-vk64*"
+    },
+    "visible": true,
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    },
+    "exitCode": 0,
+    "uiErrors": [],
+    "wallSeconds": 201.06300000000192,
+    "command": [
+      "AzureRender.exe",
+      "--editor-project",
+      "project.azureproject",
+      "--editor-close-policy",
+      "discard",
+      "--width",
+      "1920",
+      "--height",
+      "1080",
+      "--runtime-report",
+      "runtime.json",
+      "--smoke-frames",
+      "150",
+      "--gpu-timing",
+      "--gpu-timing-output",
+      "timing.json",
+      "--present-timing",
+      "--editor-actions",
+      "actions.json"
+    ],
+    "rawSha256": {
+      "actions.json": "b272884f1cce7d59f941732a8f95f6e619704e8bb757b374f73edd9c1871ec00",
+      "run.json": "53323338a840930ebd4703e92acc67deb495beafed7890d36b5aae4bbd60382f",
+      "runtime.json": "1534a4b34275b5c1c38228a012fa37ce7c7032b18b66f226944c3e062660604e",
+      "timing.json": "def74cb3729af41a523b5f109bfc07ffe9bd00a5edb4c9ddc5e8930d71955488"
+    }
+  },
+  "launches": [
+    {
+      "frames": 180,
+      "scene": "assets:/01-portrait.azurelevel",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "gpuFrame": {
+        "frames": 177,
+        "maxMs": 52.79168,
+        "medianMs": 9.457887999999999,
+        "p95Ms": 11.190144
+      },
+      "editor": {
+        "frames": 176,
+        "maxMs": 54.8515,
+        "medianMs": 9.481950000000001,
+        "p95Ms": 12.3053
+      },
+      "sceneToInterfaceMs": 15041,
+      "sceneLoad": {
+        "cpuPrepareMs": 9916.6881,
+        "meshUploadMs": 16.291,
+        "materialUploadMs": 2255.8191,
+        "sharedTexturesMs": 488.9782,
+        "buffersMs": 11.1042,
+        "skinningMs": 5.0231,
+        "descriptorsMs": 35.5275,
+        "pipelinesMs": 678.3455,
+        "decodedMaterialPixelBytes": 464452876,
+        "remainingMaterialPixelBytes": 8
+      },
+      "pipelineCache": "Pipeline cache saved: bytes=0, state=retained, requests=1054, hits=1054, feedback=1054",
+      "reportSha256": "268b53f24ca36f88c30e1adcea6b3f5268d127ddd346bb20bb23e065633bd1f2",
+      "logSha256": "a9002433abafee7d6af14aed2ee1fd8b923786878f94ec3ca541f92d6286cbe8"
+    },
+    {
+      "frames": 180,
+      "scene": "assets:/01-portrait.azurelevel",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "gpuFrame": {
+        "frames": 177,
+        "maxMs": 11.07488,
+        "medianMs": 9.387744,
+        "p95Ms": 10.132576
+      },
+      "editor": {
+        "frames": 176,
+        "maxMs": 12.48,
+        "medianMs": 9.310749999999999,
+        "p95Ms": 10.6003
+      },
+      "sceneToInterfaceMs": 11579,
+      "sceneLoad": {
+        "cpuPrepareMs": 8413.0879,
+        "meshUploadMs": 4.4907,
+        "materialUploadMs": 933.286,
+        "sharedTexturesMs": 189.0153,
+        "buffersMs": 5.9422,
+        "skinningMs": 2.4133,
+        "descriptorsMs": 9.1949,
+        "pipelinesMs": 297.8486,
+        "decodedMaterialPixelBytes": 464452876,
+        "remainingMaterialPixelBytes": 8
+      },
+      "pipelineCache": "Pipeline cache saved: bytes=0, state=retained, requests=1054, hits=1054, feedback=1054",
+      "reportSha256": "bb9133630fa6a7bd13a3003dfea2f633ec6e18c60cf29f6df1d24ce8a6205185",
+      "logSha256": "d847beae1f180b45e7582c4b70d1ee854df96312b85a44c07c8a7380fe7f781c"
+    }
+  ],
+  "ctest": [
+    "AzureHost.FrameSynchronization",
+    "AzureHost.DeviceSwapchainGpu",
+    "AzureHost.FrameExecution",
+    "AzureHost.CaptureReplay",
+    "AzureRender.PipelineCacheStore",
+    "AzureRender.VulkanPipelineCache",
+    "AzureRender.MaterialPipelinePolicy",
+    "AzureRender.ScenePipelineRegistry",
+    "AzureRender.DepthOnlyPipeline",
+    "AzureRender.RenderViewSubmission",
+    "AzureEditor.NprStudy",
+    "AzureEditor.PanelContext",
+    "AzureRender.RenderView",
+    "AzureRender.ShaderCatalogCompilation",
+    "AzureRender.GpuTimingCsv",
+    "AzureEditor.EditService",
+    "AzureEditor.EditTransaction",
+    "AzureEditor.Workspace",
+    "AzureRender.GraphVulkanImages",
+    "AzureRender.CommandLine",
+    "AzureEditor.AssetWorkflow",
+    "AzureEditor.ProjectFlow",
+    "AzureEditor.DocumentManager",
+    "AzureEditor.PreviewSimulation",
+    "AzureEditor.EditorProjection",
+    "AzureEditor.ViewportOverlays"
+  ]
+}

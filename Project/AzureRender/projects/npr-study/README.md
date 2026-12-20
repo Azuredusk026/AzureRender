@@ -74,3 +74,5 @@ python -B projects/npr-study/verify.py --local
 
 [角色管线](../../experiments/thesis/docs/character-paths.md)说明三种读取实现和观察边界。
 [论文修订方案](../../experiments/thesis/docs/paper/答辩与论文修订方案.md)列出历史结果与待验证假设。
+[本机验收记录](../../experiments/thesis/evidence/2026-12-20-npr-editor/README.md)提供实测间隔、长帧和图像对照。
+本机 `.azure/review` 保存三个镜头和各观察视图的原始截图，仅供非商用预演。

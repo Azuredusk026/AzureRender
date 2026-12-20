@@ -12,6 +12,7 @@
 [实验状态](docs/status.md)区分各次采集与论文审阅稿。
 [答辩工程](../../projects/npr-study/README.md)提供同一角色的三个场景与研究面板。
 [角色管线](docs/character-paths.md)说明完整材质、同像素读取和计时边界。
+[角色验收](evidence/2026-12-20-npr-editor/README.md)提供原生对照、图形捕获与连续帧复核。
 [球体负载](docs/workload.md)定义几何、卡通着色与邻域轮廓。
 [公开场景](docs/scenes.md)用于复核附加实验和画面。
 

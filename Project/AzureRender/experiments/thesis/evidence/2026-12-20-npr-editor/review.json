@@ -1,0 +1,931 @@
+{
+  "schemaVersion": 1,
+  "kind": "editor-rehearsal",
+  "identity": {
+    "editorSha256": "98ce2d3d1ac1d2fba04265b9e9e68354ca19dd275c59a76d9fba0320cbb9c3a8",
+    "bundleSha256": "f8d9e622bd3840a1b1cea4da81a01851dd4b2c5a2c57717df404780ddd583934",
+    "files": 1053,
+    "projectSha256": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2",
+    "idleSha256": "8be6678731ae31f564d7f0e891050be95247fe4fb68f2ca01945a46bd10d83a9",
+    "studySha256": "ec4deca6630a12ebf55c8fa2b98d2a0adcfd935c708855ee824e50d0ea93188e",
+    "settingsSha256": "6708987032e2f49c625cd2842cb4d1ec0288951e2766b7b5093dfbeb02d0059c",
+    "inputsSha256": "801593c685d3a5633acec98bda78b5b56b8d6bcfbfd46e964956594975b5752a",
+    "levels": {
+      "01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64"
+    }
+  },
+  "timing": {
+    "live": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 1320,
+      "lightingDraws": [
+        960,
+        180,
+        180
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 1320,
+        "medianMs": 9.756976,
+        "p95Ms": 11.917568,
+        "p99Ms": 12.23792,
+        "maxMs": 39.004288
+      },
+      "after120GpuFrame": {
+        "count": 1200,
+        "medianMs": 9.768495999999999,
+        "p95Ms": 11.944416,
+        "p99Ms": 12.24464,
+        "maxMs": 39.004288
+      },
+      "allPresentReturns": {
+        "count": 1319,
+        "medianMs": 9.7286,
+        "p95Ms": 12.1736,
+        "p99Ms": 13.5859,
+        "maxMs": 38.5046,
+        "over16_67ms": 6,
+        "over33_33ms": 3,
+        "rateHz": 101.60718689279292
+      },
+      "after120PresentReturns": {
+        "count": 1200,
+        "medianMs": 9.7537,
+        "p95Ms": 12.1796,
+        "p99Ms": 13.5859,
+        "maxMs": 38.5046,
+        "over16_67ms": 5,
+        "over33_33ms": 3,
+        "rateHz": 101.29548740336995
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 838,
+            "medianMs": 0.0325,
+            "p95Ms": 0.0714,
+            "p99Ms": 0.1108,
+            "maxMs": 0.2018
+          },
+          "gpu": {
+            "count": 838,
+            "medianMs": 0.8758079999999999,
+            "p95Ms": 1.679808,
+            "p99Ms": 1.936224,
+            "maxMs": 2.004512
+          }
+        },
+        "subpasses": {
+          "cpuRecording": {
+            "count": 180,
+            "medianMs": 0.0343,
+            "p95Ms": 0.0773,
+            "p99Ms": 0.119,
+            "maxMs": 0.1264
+          },
+          "gpu": {
+            "count": 180,
+            "medianMs": 0.83952,
+            "p95Ms": 1.331936,
+            "p99Ms": 1.409568,
+            "maxMs": 1.559968
+          }
+        },
+        "dynamic": {
+          "cpuRecording": {
+            "count": 180,
+            "medianMs": 0.041749999999999995,
+            "p95Ms": 0.0867,
+            "p99Ms": 0.1442,
+            "maxMs": 0.1865
+          },
+          "gpu": {
+            "count": 180,
+            "medianMs": 0.8338239999999999,
+            "p95Ms": 1.295776,
+            "p99Ms": 1.61648,
+            "maxMs": 1.6408639999999999
+          }
+        }
+      },
+      "visible": true,
+      "hostStallFrames": [
+        133,
+        750,
+        1245
+      ],
+      "actions": 6,
+      "peakHostNearActionMs": 16.4574
+    },
+    "screen": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 1320,
+      "lightingDraws": [
+        960,
+        180,
+        180
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 1320,
+        "medianMs": 9.674479999999999,
+        "p95Ms": 11.860128,
+        "p99Ms": 12.270144,
+        "maxMs": 62.780864
+      },
+      "after120GpuFrame": {
+        "count": 1200,
+        "medianMs": 9.67256,
+        "p95Ms": 11.860224,
+        "p99Ms": 12.204256,
+        "maxMs": 12.460128
+      },
+      "allPresentReturns": {
+        "count": 1319,
+        "medianMs": 8.4632,
+        "p95Ms": 12.9159,
+        "p99Ms": 14.895,
+        "maxMs": 62.48,
+        "over16_67ms": 8,
+        "over33_33ms": 4,
+        "rateHz": 101.47157400020717
+      },
+      "after120PresentReturns": {
+        "count": 1200,
+        "medianMs": 8.465,
+        "p95Ms": 12.8803,
+        "p99Ms": 13.8526,
+        "maxMs": 17.0837,
+        "over16_67ms": 2,
+        "over33_33ms": 0,
+        "rateHz": 103.05503826935977
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 838,
+            "medianMs": 0.0345,
+            "p95Ms": 0.0775,
+            "p99Ms": 0.1068,
+            "maxMs": 0.177
+          },
+          "gpu": {
+            "count": 838,
+            "medianMs": 0.866992,
+            "p95Ms": 1.650944,
+            "p99Ms": 1.935808,
+            "maxMs": 2.227168
+          }
+        },
+        "subpasses": {
+          "cpuRecording": {
+            "count": 180,
+            "medianMs": 0.0347,
+            "p95Ms": 0.0778,
+            "p99Ms": 0.145,
+            "maxMs": 0.1505
+          },
+          "gpu": {
+            "count": 180,
+            "medianMs": 0.8295839999999999,
+            "p95Ms": 1.1455359999999999,
+            "p99Ms": 1.354592,
+            "maxMs": 1.414912
+          }
+        },
+        "dynamic": {
+          "cpuRecording": {
+            "count": 180,
+            "medianMs": 0.042800000000000005,
+            "p95Ms": 0.088,
+            "p99Ms": 0.1212,
+            "maxMs": 0.1555
+          },
+          "gpu": {
+            "count": 180,
+            "medianMs": 0.8420639999999999,
+            "p95Ms": 1.3417919999999999,
+            "p99Ms": 1.378528,
+            "maxMs": 1.37936
+          }
+        }
+      },
+      "visible": true,
+      "hostStallFrames": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "actions": 6,
+      "peakHostNearActionMs": 15.932,
+      "presentation": {
+        "status": "enabled",
+        "stage": "first-pixel-out",
+        "requests": 1320,
+        "complete": 1320,
+        "skipped": 0,
+        "observed": {
+          "count": 1265,
+          "medianMs": 8.3327,
+          "p95Ms": 12.501,
+          "p99Ms": 20.8309,
+          "maxMs": 95.8221,
+          "over16_67ms": 22,
+          "over33_33ms": 7,
+          "rateHz": 97.79022463094896
+        },
+        "usableIntervals": 1241,
+        "uninterrupted": false,
+        "adjacent": {
+          "count": 1241,
+          "medianMs": 8.3326,
+          "p95Ms": 12.5,
+          "p99Ms": 16.664,
+          "maxMs": 62.4907,
+          "over16_67ms": 6,
+          "over33_33ms": 3,
+          "rateHz": 101.45724487872691
+        },
+        "after120Adjacent": {
+          "count": 1200,
+          "medianMs": 8.3326,
+          "p95Ms": 12.4998,
+          "p99Ms": 12.5018,
+          "maxMs": 16.6686,
+          "over16_67ms": 2,
+          "over33_33ms": 0,
+          "rateHz": 103.05458159672412
+        },
+        "missingCount": 0,
+        "unavailableCount": 54,
+        "windowsWithMissingIntervals": 0,
+        "peakAdjacentNearActionMs": 16.6642
+      }
+    },
+    "sustained": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 7200,
+      "lightingDraws": [
+        5040,
+        1080,
+        1080
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 7200,
+        "medianMs": 9.738240000000001,
+        "p95Ms": 13.35888,
+        "p99Ms": 15.733696,
+        "maxMs": 19.257664
+      },
+      "after120GpuFrame": {
+        "count": 7080,
+        "medianMs": 9.743231999999999,
+        "p95Ms": 13.315616,
+        "p99Ms": 15.843744,
+        "maxMs": 19.257664
+      },
+      "allPresentReturns": {
+        "count": 7199,
+        "medianMs": 9.1772,
+        "p95Ms": 13.4792,
+        "p99Ms": 16.7849,
+        "maxMs": 52.586,
+        "over16_67ms": 129,
+        "over33_33ms": 6,
+        "rateHz": 98.87472011906252
+      },
+      "after120PresentReturns": {
+        "count": 7080,
+        "medianMs": 9.1874,
+        "p95Ms": 13.4644,
+        "p99Ms": 16.7726,
+        "maxMs": 52.586,
+        "over16_67ms": 124,
+        "over33_33ms": 6,
+        "rateHz": 98.86656852288519
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 4918,
+            "medianMs": 0.0826,
+            "p95Ms": 0.1426,
+            "p99Ms": 0.2125,
+            "maxMs": 1.8196
+          },
+          "gpu": {
+            "count": 4918,
+            "medianMs": 0.8798239999999999,
+            "p95Ms": 1.79392,
+            "p99Ms": 2.5086079999999997,
+            "maxMs": 3.2901439999999997
+          }
+        },
+        "subpasses": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.0829,
+            "p95Ms": 0.1384,
+            "p99Ms": 0.2006,
+            "maxMs": 0.3613
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.7239199999999999,
+            "p95Ms": 1.371712,
+            "p99Ms": 1.600128,
+            "maxMs": 1.9134399999999998
+          }
+        },
+        "dynamic": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.08549999999999999,
+            "p95Ms": 0.1484,
+            "p99Ms": 0.2096,
+            "maxMs": 0.2863
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.681472,
+            "p95Ms": 1.3395519999999999,
+            "p99Ms": 1.676928,
+            "maxMs": 2.4135679999999997
+          }
+        }
+      },
+      "visible": true,
+      "hostStallFrames": [
+        1725,
+        1729,
+        4022,
+        4026,
+        6236,
+        6241
+      ],
+      "actions": 36,
+      "peakHostNearActionMs": 21.9464,
+      "presentation": {
+        "status": "enabled",
+        "stage": "first-pixel-out",
+        "requests": 7200,
+        "complete": 7200,
+        "skipped": 0,
+        "observed": {
+          "count": 7169,
+          "medianMs": 8.3325,
+          "p95Ms": 12.5005,
+          "p99Ms": 16.665,
+          "maxMs": 49.9923,
+          "over16_67ms": 39,
+          "over33_33ms": 7,
+          "rateHz": 98.47660564742446
+        },
+        "usableIntervals": 7144,
+        "uninterrupted": false,
+        "adjacent": {
+          "count": 7144,
+          "medianMs": 8.3325,
+          "p95Ms": 12.5,
+          "p99Ms": 16.6649,
+          "maxMs": 41.661,
+          "over16_67ms": 29,
+          "over33_33ms": 2,
+          "rateHz": 98.93718350947043
+        },
+        "after120Adjacent": {
+          "count": 7046,
+          "medianMs": 8.3325,
+          "p95Ms": 12.5,
+          "p99Ms": 16.6649,
+          "maxMs": 41.661,
+          "over16_67ms": 25,
+          "over33_33ms": 2,
+          "rateHz": 98.94438738306883
+        },
+        "missingCount": 0,
+        "unavailableCount": 30,
+        "windowsWithMissingIntervals": 7,
+        "peakAdjacentNearActionMs": 20.8311
+      }
+    },
+    "profile": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 300,
+      "lightingDraws": [
+        300,
+        0,
+        0
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 300,
+        "medianMs": 9.626304000000001,
+        "p95Ms": 10.382944,
+        "p99Ms": 11.100576,
+        "maxMs": 11.285152
+      },
+      "after120GpuFrame": {
+        "count": 180,
+        "medianMs": 9.584064,
+        "p95Ms": 10.16944,
+        "p99Ms": 10.382944,
+        "maxMs": 10.57104
+      },
+      "allPresentReturns": {
+        "count": 299,
+        "medianMs": 9.4548,
+        "p95Ms": 11.2141,
+        "p99Ms": 12.9916,
+        "maxMs": 22.5034,
+        "over16_67ms": 2,
+        "over33_33ms": 0,
+        "rateHz": 105.51097217068713
+      },
+      "after120PresentReturns": {
+        "count": 180,
+        "medianMs": 9.37865,
+        "p95Ms": 10.8794,
+        "p99Ms": 12.3119,
+        "maxMs": 22.5034,
+        "over16_67ms": 1,
+        "over33_33ms": 0,
+        "rateHz": 105.86090054103738
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 178,
+            "medianMs": 0.032,
+            "p95Ms": 0.0731,
+            "p99Ms": 0.0856,
+            "maxMs": 0.0981
+          },
+          "gpu": {
+            "count": 178,
+            "medianMs": 0.82904,
+            "p95Ms": 1.19312,
+            "p99Ms": 1.3441919999999998,
+            "maxMs": 1.4439359999999999
+          }
+        }
+      },
+      "visible": false,
+      "hostStallFrames": [],
+      "actions": 2,
+      "peakHostNearActionMs": 12.9916
+    },
+    "probe": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 7200,
+      "lightingDraws": [
+        5040,
+        1080,
+        1080
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 7200,
+        "medianMs": 9.888448,
+        "p95Ms": 12.241024,
+        "p99Ms": 12.746464,
+        "maxMs": 63.716544
+      },
+      "after120GpuFrame": {
+        "count": 7080,
+        "medianMs": 9.898736,
+        "p95Ms": 12.244608,
+        "p99Ms": 12.746336,
+        "maxMs": 13.705568
+      },
+      "allPresentReturns": {
+        "count": 7199,
+        "medianMs": 9.8958,
+        "p95Ms": 12.5479,
+        "p99Ms": 13.876,
+        "maxMs": 64.5998,
+        "over16_67ms": 23,
+        "over33_33ms": 3,
+        "rateHz": 99.30234796794693
+      },
+      "after120PresentReturns": {
+        "count": 7080,
+        "medianMs": 9.907350000000001,
+        "p95Ms": 12.5507,
+        "p99Ms": 13.8344,
+        "maxMs": 25.8788,
+        "over16_67ms": 20,
+        "over33_33ms": 0,
+        "rateHz": 99.37644690369726
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 4918,
+            "medianMs": 0.07325000000000001,
+            "p95Ms": 0.125,
+            "p99Ms": 0.1838,
+            "maxMs": 0.3626
+          },
+          "gpu": {
+            "count": 4918,
+            "medianMs": 0.89632,
+            "p95Ms": 1.717536,
+            "p99Ms": 2.007136,
+            "maxMs": 2.48928
+          }
+        },
+        "subpasses": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.07685,
+            "p95Ms": 0.1241,
+            "p99Ms": 0.1818,
+            "maxMs": 0.3757
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.7526079999999999,
+            "p95Ms": 1.246144,
+            "p99Ms": 1.41472,
+            "maxMs": 1.611616
+          }
+        },
+        "dynamic": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.0802,
+            "p95Ms": 0.1362,
+            "p99Ms": 0.2077,
+            "maxMs": 1.2664
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.8466079999999999,
+            "p95Ms": 1.3340159999999999,
+            "p99Ms": 1.4731839999999998,
+            "maxMs": 1.668064
+          }
+        }
+      },
+      "visible": true,
+      "hostStallFrames": [
+        2,
+        4,
+        5
+      ],
+      "actions": 36,
+      "peakHostNearActionMs": 21.5239
+    },
+    "probeClock": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 7200,
+      "lightingDraws": [
+        5040,
+        1080,
+        1080
+      ],
+      "maxRate": 120,
+      "presentMode": "FIFO",
+      "vsync": true,
+      "gpuFrame": {
+        "count": 7200,
+        "medianMs": 9.857312,
+        "p95Ms": 12.499584,
+        "p99Ms": 13.018944,
+        "maxMs": 52.7976
+      },
+      "after120GpuFrame": {
+        "count": 7080,
+        "medianMs": 9.865088,
+        "p95Ms": 12.499584,
+        "p99Ms": 12.997312,
+        "maxMs": 13.761888
+      },
+      "allPresentReturns": {
+        "count": 7199,
+        "medianMs": 8.6942,
+        "p95Ms": 12.8589,
+        "p99Ms": 16.6216,
+        "maxMs": 55.0818,
+        "over16_67ms": 63,
+        "over33_33ms": 5,
+        "rateHz": 99.51081374157211
+      },
+      "after120PresentReturns": {
+        "count": 7080,
+        "medianMs": 8.69925,
+        "p95Ms": 12.8492,
+        "p99Ms": 16.6075,
+        "maxMs": 19.7925,
+        "over16_67ms": 57,
+        "over33_33ms": 0,
+        "rateHz": 99.65907587321308
+      },
+      "after120MaterialAndLighting": {
+        "traditional": {
+          "cpuRecording": {
+            "count": 4918,
+            "medianMs": 0.0344,
+            "p95Ms": 0.0812,
+            "p99Ms": 0.1202,
+            "maxMs": 0.233
+          },
+          "gpu": {
+            "count": 4918,
+            "medianMs": 0.8876959999999999,
+            "p95Ms": 1.7199039999999999,
+            "p99Ms": 1.9704,
+            "maxMs": 2.46944
+          }
+        },
+        "subpasses": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.035,
+            "p95Ms": 0.0742,
+            "p99Ms": 0.1293,
+            "maxMs": 0.2156
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.734464,
+            "p95Ms": 1.174656,
+            "p99Ms": 1.38368,
+            "maxMs": 1.86032
+          }
+        },
+        "dynamic": {
+          "cpuRecording": {
+            "count": 1080,
+            "medianMs": 0.0382,
+            "p95Ms": 0.0816,
+            "p99Ms": 0.1216,
+            "maxMs": 0.2341
+          },
+          "gpu": {
+            "count": 1080,
+            "medianMs": 0.7383679999999999,
+            "p95Ms": 1.175552,
+            "p99Ms": 1.42,
+            "maxMs": 1.721568
+          }
+        }
+      },
+      "visible": true,
+      "hostStallFrames": [
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "actions": 36,
+      "peakHostNearActionMs": 19.7925,
+      "presentation": {
+        "status": "enabled",
+        "stage": "first-pixel-out",
+        "requests": 7200,
+        "complete": 7200,
+        "skipped": 0,
+        "observed": {
+          "count": 7155,
+          "medianMs": 8.3328,
+          "p95Ms": 12.4998,
+          "p99Ms": 16.6644,
+          "maxMs": 49.9916,
+          "over16_67ms": 20,
+          "over33_33ms": 6,
+          "rateHz": 98.98105676879847
+        },
+        "usableIntervals": 7120,
+        "uninterrupted": false,
+        "adjacent": {
+          "count": 7120,
+          "medianMs": 8.3328,
+          "p95Ms": 12.4996,
+          "p99Ms": 16.6641,
+          "maxMs": 49.9916,
+          "over16_67ms": 7,
+          "over33_33ms": 4,
+          "rateHz": 99.39047992503895
+        },
+        "after120Adjacent": {
+          "count": 7058,
+          "medianMs": 8.3328,
+          "p95Ms": 12.4996,
+          "p99Ms": 16.6641,
+          "maxMs": 16.6672,
+          "over16_67ms": 3,
+          "over33_33ms": 0,
+          "rateHz": 99.57901651607021
+        },
+        "missingCount": 0,
+        "unavailableCount": 44,
+        "windowsWithMissingIntervals": 2,
+        "peakAdjacentNearActionMs": 16.6649
+      }
+    }
+  },
+  "vulkan": {
+    "renderDoc": "1.46",
+    "paths": [
+      {
+        "path": "traditional",
+        "capture": "editor_frame9.rdc",
+        "sha256": "bb3c47bd996b61866ff6ca4b93f1c10a0779a88e03a6c06820d9015daaafb957",
+        "materialEvents": [
+          455,
+          461,
+          467,
+          473,
+          479,
+          485,
+          491,
+          499,
+          505,
+          511,
+          518,
+          520
+        ],
+        "transition": [
+          [
+            521,
+            "vkCmdEndRenderPass"
+          ],
+          [
+            522,
+            "vkCmdBeginRenderPass"
+          ]
+        ],
+        "lighting": 528,
+        "outline": 538,
+        "resolve": 547,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "f598c68fc74a597b3c2367bc4dfac1584094f652ec7e65da94e368b7f6c7ffd1",
+        "drawCount": 121
+      },
+      {
+        "path": "subpasses",
+        "capture": "editor_frame19.rdc",
+        "sha256": "c66911ac7715bae6ed1931b01e51bb086ed5fa5f694fedbe9fec465cda4e6856",
+        "materialEvents": [
+          455,
+          461,
+          467,
+          473,
+          479,
+          485,
+          491,
+          499,
+          505,
+          511,
+          518,
+          520
+        ],
+        "transition": [
+          [
+            521,
+            "vkCmdNextSubpass"
+          ]
+        ],
+        "lighting": 527,
+        "outline": 537,
+        "resolve": 546,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "87bab75ada1ac5fd893889470a3e5e650f2d6198307c2c74a2c58b063e7ccf43",
+        "drawCount": 121
+      },
+      {
+        "path": "dynamic",
+        "capture": "editor_frame29.rdc",
+        "sha256": "a978ceb3c09ae743bbce00f1aaa8a66bebfd597fe8f727f3560ad1a85fd04fae",
+        "materialEvents": [
+          458,
+          464,
+          470,
+          476,
+          482,
+          488,
+          494,
+          502,
+          508,
+          514,
+          521,
+          523
+        ],
+        "transition": [
+          [
+            524,
+            "vkCmdPipelineBarrier"
+          ]
+        ],
+        "lighting": 530,
+        "outline": 541,
+        "resolve": 550,
+        "indexedDraws": 12,
+        "beforeMaterials": 96,
+        "lightingProgram": "d3c8beac92df67023855b4627fc9285c1e76d79165e37e51909d5e297f783895",
+        "drawCount": 121
+      }
+    ],
+    "materialPrograms": 5,
+    "materialDraws": [
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        17337,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        102927,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        61923,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        7698,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        21489,
+        1
+      ],
+      [
+        "6f7d3ff730777ecf01e8476edabe93c470ece88137225d4c5eefb5f8bad08058",
+        8718,
+        1
+      ],
+      [
+        "ac04bd4ce649e7cf562bfa673f535df12d0ba5d33bddf01172af53e42be13473",
+        43044,
+        1
+      ],
+      [
+        "a6a1036884ca32eae8274afb81665ca793a882c4bf00e27698a2d5cfd1be21bd",
+        10698,
+        1
+      ],
+      [
+        "d2b4065721205578c32f967154c29c6f9e171056a151a6f1d8f49045f38f5d1c",
+        96,
+        1
+      ],
+      [
+        "9269306bed41da292de7f8bf96762da87909d6d22ce6e7dc851585a6bd5609fa",
+        43044,
+        1
+      ],
+      [
+        "d2b4065721205578c32f967154c29c6f9e171056a151a6f1d8f49045f38f5d1c",
+        444,
+        1
+      ],
+      [
+        "d2b4065721205578c32f967154c29c6f9e171056a151a6f1d8f49045f38f5d1c",
+        444,
+        1
+      ]
+    ],
+    "pixelsSha256": [
+      "2f298d8da99284d0e312ac1c1eb194f9e5fa454fa6ec7456e545e2d25e8b19b9",
+      "b610d35729624803d8dfc0c98c420d2b488c6b06de9d08f46028010a03e363fb",
+      "274fd25e5cb8c57978674115ab1cbdea7d1bb1b6d412edd7b92dcc0fd3d7b9b2"
+    ],
+    "commonPostSha256": [
+      "4bffb4b82a99046b5e246f302528f0206026927a04d3639a9de2dfa91bbbbc2e",
+      "0006fd2a83351ae3da266f6e3db5858fc9f8a96bab581ae1f85a982c326dd273"
+    ]
+  },
+  "files": {
+    "live.json.gz": "8575d42af658154190372ce64f2c3046c590a5370a7a35d7e7ea9ed9b060c2b4",
+    "probe.json.gz": "e908c4c19a794897c463016c5b81251ae052a17a84a964db25ee4ac266408b21",
+    "probeClock.json.gz": "b4b17b96bd52ae50253e13a70b0697b5db333002d35ea6cadec85adbe720da97",
+    "profile.json.gz": "abae59e2ca74ec3901680c585cc313abbfe8e6f82f9fa07a11fd123aa81b988c",
+    "screen.json.gz": "2cc48fdece7078f5b629404c991876c7d4f9e78df2e0ba4a9d467de28ea96189",
+    "sustained.json.gz": "c0ef444ca42c198d7c365d0fe5bbc89132ef0f8701fd5af2fc8a695a3a0b0baa",
+    "visuals.json": "08e840aeac75515f072cd1577778313fc4a3a305507d7b9847be026fdd988de9",
+    "vulkan.json.gz": "407d15b58079af612c86c764619967edc7d40a0cf3cd1fc4788a91808314b124"
+  }
+}
