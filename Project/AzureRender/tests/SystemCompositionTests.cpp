@@ -96,7 +96,7 @@ void configuration() {
     rejects([&] { input.configure({{"bad",{999}}}); });check(input.down("navigate"),"Invalid rebinding must preserve existing state");
     input.configure({{"navigate",{265}}});check(!input.down("navigate")&&!input.bound(262),"Rebinding must release and replace held keys");
     input.key(265,true);input.setFocused(false);input.setFocused(true);check(!input.down("navigate"),"Focus loss must release rebound controls");
-    auto config=application::explorationConfiguration();auto registry=application::systems();
+    auto config=application::legacyConfiguration();auto registry=application::systems();
     RuntimeLifecycle runtime;SceneDocument scene;SceneNode ground;ground.id="floor";ground.translation={0,-1,0};scene.nodes.push_back(ground);
     SceneNode hero;hero.id="pilot";hero.translation={0,1,0};scene.nodes.push_back(hero);runtime.loadScene(scene);runtime.start();
     game::RigidBody floor;floor.halfExtent={50,1,50};runtime.world().addComponent(runtime.entity("floor"),floor);
@@ -149,7 +149,7 @@ void transitionInput() {
 void dynamicInput() {
     using Json=nlohmann::json;
     RuntimeLifecycle runtime;runtime.start();auto registry=application::systems();
-    GameRuntime game(runtime,registry,application::explorationConfiguration());
+    GameRuntime game(runtime,registry,application::legacyConfiguration());
     auto replay=GameInputReplay::parse({{"schemaVersion",1},{"actions",Json::array({{{"frame",10},{"action","key"},{"key",87},{"down",false}}})}});
     replay.enqueue({{"action","focus"},{"focused",true}},0);
     replay.enqueue({{"action","key"},{"key",87},{"down",true}},1);

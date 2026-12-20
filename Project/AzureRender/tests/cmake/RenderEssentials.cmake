@@ -1,0 +1,50 @@
+# These checks run in both the full workspace and the source review package.
+add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
+target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME AzureRender.RenderGraphBlackboard COMMAND AzureRenderGraphBlackboardTests)
+add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp)
+target_include_directories(AzureRenderRenderGraphTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(AzureRenderRenderGraphTests PRIVATE AzureGraph AzureRhi)
+add_test(NAME AzureRender.RenderGraph COMMAND AzureRenderRenderGraphTests)
+add_executable(AzureGraphResourceTests tests/RenderGraphResourceTests.cpp)
+target_link_libraries(AzureGraphResourceTests PRIVATE AzureGraph AzureRhi)
+add_test(NAME AzureRender.GraphResources COMMAND AzureGraphResourceTests)
+
+add_executable(AzureRenderClusteredLightGridTests tests/ClusteredLightGridTests.cpp)
+target_include_directories(AzureRenderClusteredLightGridTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME AzureRender.ClusteredLightGrid COMMAND AzureRenderClusteredLightGridTests)
+add_executable(AzureRenderClusteredLightReceiverTests tests/ClusteredLightReceiverTests.cpp)
+target_include_directories(AzureRenderClusteredLightReceiverTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME AzureRender.ClusteredLightReceiver COMMAND AzureRenderClusteredLightReceiverTests)
+add_executable(AzureRenderComputePassTests tests/ComputePassTests.cpp)
+target_link_libraries(AzureRenderComputePassTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.ComputePass COMMAND AzureRenderComputePassTests)
+
+add_executable(AzureRenderNullRhiTests tests/NullRhiTests.cpp)
+target_link_libraries(AzureRenderNullRhiTests PRIVATE AzureRhi)
+target_compile_options(AzureRenderNullRhiTests PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+add_test(
+    NAME AzureRender.NullRhi
+    COMMAND AzureRenderNullRhiTests)
+add_executable(AzureRenderNullRhiPassTests tests/NullRhiPassTests.cpp)
+target_link_libraries(AzureRenderNullRhiPassTests PRIVATE AzureSceneRenderers)
+add_dependencies(AzureRenderNullRhiPassTests AzureRenderShaders)
+target_compile_options(AzureRenderNullRhiPassTests PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
+target_compile_definitions(
+    AzureRenderNullRhiPassTests PRIVATE
+    AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(
+    NAME AzureRender.NullRhiPass
+    COMMAND AzureRenderNullRhiPassTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureViewBatchingTests tests/ViewBatchingTests.cpp)
+target_link_libraries(AzureViewBatchingTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.ViewBatching COMMAND AzureViewBatchingTests)
+
+add_executable(AzureRenderOnlyProjectTests tests/RenderOnlyProjectTests.cpp)
+target_link_libraries(AzureRenderOnlyProjectTests PRIVATE AzureRenderOnly AzureGameplay)
+add_test(NAME AzureEngine.RenderOnlyProject COMMAND AzureRenderOnlyProjectTests)

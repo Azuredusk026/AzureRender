@@ -9,6 +9,4 @@ configure_file(ExplorationDefaults.hpp.in ExplorationDefaults.hpp @ONLY)
 
 add_library(AzureExploration STATIC ExplorationModule.cpp)
 target_link_libraries(AzureExploration PRIVATE AzureGameplay)
-target_include_directories(AzureExploration
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/.."
-    PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(AzureExploration PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")

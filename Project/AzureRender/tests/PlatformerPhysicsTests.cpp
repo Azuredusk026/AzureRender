@@ -20,7 +20,7 @@ struct Fixture {
         runtimeComponentRegistry().install("azure.rigid-body",runtime.world(),runtime.entity("floor"),body);
         game::Character character;character.centerOffset=.9F;character.sprintMultiplier=1.4F;
         runtime.world().addComponent(runtime.entity("hero"),character);
-        game=std::make_unique<GameRuntime>(runtime,application::systems(),application::explorationConfiguration());
+        game=std::make_unique<GameRuntime>(runtime,application::systems(),application::legacyConfiguration());
         step(60);
     }
     void step(int count){for(int i=0;i<count;++i)game->advance(1.0/60);}

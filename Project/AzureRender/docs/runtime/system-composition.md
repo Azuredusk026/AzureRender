@@ -7,7 +7,9 @@
 ## 职责与所有权
 
 `GameRuntime` 维护固定步、输入与渲染插值。系统注册表根据项目描述创建实例。
-`AzureGameplay` 提供共享机制。`AzureProjectRuntime` 负责选择应用模块和脚本后端。
+`AzureGameplay` 提供共享机制。`AzureProjectRuntime` 负责调用项目入口及选择脚本后端。
+根工程通过 `AZURE_PROJECT_MODULE` 选择一套[项目入口](../../src/gameplay/ProjectModule.hpp)。
+Player 和编辑器使用同一套实现。下表适用于默认探索项目。
 
 | 使用入口 | 配置与行为 |
 | --- | --- |
@@ -16,6 +18,10 @@
 | 未声明 `runtime` 的旧项目 | 从[探索模块](../../examples/exploration/README.md)取得构建时嵌入的兼容配置 |
 | Player 验证、项目运行与编辑器播放 | 统一调用 `application::createGame`，按声明装配。空数组保留为空 |
 | 独立场景播放与物理模拟 | 独立播放使用空调度器。模拟只选择物理系统 |
+
+[纯渲染项目](../../examples/render-only/RenderOnlyModule.cpp)使用相同的宿主。
+它只创建空白模板，旧项目也采用空输入和空系统。
+共享工厂按需使用，项目模块无需引入探索策略或回放字段。
 
 依赖方向为应用、共享机制、Runtime。系统拥有内部运行状态，生命周期由调度器管理。物理、相机和交互查询作为运行服务供系统使用。系统扩展通过工厂进入公共循环。
 

@@ -1,3 +1,6 @@
+if(NOT TARGET "${AZURE_PROJECT_MODULE}")
+    message(FATAL_ERROR "Select one project module before creating application targets")
+endif()
 add_library(AzureProjectRuntime STATIC src/app/ProjectRuntimeAssembly.cpp)
 target_link_libraries(AzureProjectRuntime PRIVATE ${AZURE_PROJECT_MODULE})
 target_link_libraries(AzureProjectRuntime PUBLIC AzureGameplay AzureLuaScripting)

@@ -10,6 +10,7 @@ class ProvenanceTests(unittest.TestCase):
     def test_linked_examples_and_vendored_sources_participate_in_receipts(self):
         paths = ("examples/exploration/ExplorationModule.cpp",
                  "examples/exploration/ExplorationDefaults.hpp.in",
+                 "examples/render-only/RenderOnlyModule.cpp",
                  "examples/render-graph/main.cpp", "third_party/imgui/imgui.cpp",
                  "third_party/ImGuizmo/ImGuizmo.cpp", "third_party/ImViewGuizmo/ImViewGuizmo.h",
                  "third_party/nanosvg/nanosvg.h")

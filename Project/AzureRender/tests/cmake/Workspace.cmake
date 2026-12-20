@@ -1,3 +1,6 @@
+add_subdirectory(examples/render-only)
+include(tests/cmake/RenderEssentials.cmake)
+
 include(tests/cmake/Rendering.cmake)
 include(tests/cmake/AssetsAndRuntime.cmake)
 include(tests/cmake/RuntimeAndTools.cmake)

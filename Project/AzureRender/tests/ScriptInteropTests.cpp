@@ -8,7 +8,7 @@ using Json=nlohmann::json;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 int main() try {
     RuntimeLifecycle runtime;SceneDocument scene;SceneNode node;node.id="hero";scene.nodes.push_back(node);
-    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
     auto host=std::make_shared<ScriptBindingHost>(runtime,game);ScriptHostSession session(host);
     const auto api=session.api();const auto object=host->object("hero");
     auto request=Json{{"apiVersion",1},{"object",ScriptBindingHost::encode(object)},

@@ -12,7 +12,7 @@ int main(int argc,char** argv) try {
     const std::string backend=argv[1];const std::filesystem::path directory=argv[2];
     RuntimeLifecycle runtime;SceneDocument scene;
     for(const char* id:{"hero","second"}){SceneNode node;node.id=id;scene.nodes.push_back(node);}
-    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
     auto host=std::make_shared<ScriptBindingHost>(runtime,game);ScriptHostSession session(host);
     std::string text;host->setUiHandler([&](std::string,std::string value){text=value;});
     ManagedModule module(backend,directory/(backend=="coreclr"?"Azure.Engine.dll":"Azure.Engine.Native.dll"),directory/"Azure.Engine.runtimeconfig.json");

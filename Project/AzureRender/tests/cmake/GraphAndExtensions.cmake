@@ -16,16 +16,6 @@ add_test(NAME AzureEngine.RuntimeRenderSnapshotCache COMMAND AzureRuntimeRenderS
 add_executable(AzureRenderEnvironmentAssetTests tests/EnvironmentAssetTests.cpp)
 target_link_libraries(AzureRenderEnvironmentAssetTests PRIVATE AzureRenderCore OpenEXR::OpenEXR)
 add_test(NAME AzureRender.EnvironmentAsset COMMAND AzureRenderEnvironmentAssetTests)
-add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
-target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-add_test(NAME AzureRender.RenderGraphBlackboard COMMAND AzureRenderGraphBlackboardTests)
-add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp)
-target_include_directories(AzureRenderRenderGraphTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureRenderRenderGraphTests PRIVATE AzureGraph AzureRhi)
-add_test(NAME AzureRender.RenderGraph COMMAND AzureRenderRenderGraphTests)
-add_executable(AzureGraphResourceTests tests/RenderGraphResourceTests.cpp)
-target_link_libraries(AzureGraphResourceTests PRIVATE AzureGraph AzureRhi)
-add_test(NAME AzureRender.GraphResources COMMAND AzureGraphResourceTests)
 add_executable(AzureQueueOwnershipTests tests/QueueOwnershipTests.cpp)
 target_link_libraries(AzureQueueOwnershipTests PRIVATE AzureRenderCore)
 add_dependencies(AzureQueueOwnershipTests AzureRenderShaders)
@@ -135,15 +125,6 @@ set_tests_properties(AzureRender.IrradianceQueryGpu PROPERTIES LABELS gpu RUN_SE
 add_executable(AzureRenderCascadedShadowTests tests/CascadedShadowTests.cpp)
 target_include_directories(AzureRenderCascadedShadowTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.CascadedShadow COMMAND AzureRenderCascadedShadowTests)
-add_executable(AzureRenderClusteredLightGridTests tests/ClusteredLightGridTests.cpp)
-target_include_directories(AzureRenderClusteredLightGridTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-add_test(NAME AzureRender.ClusteredLightGrid COMMAND AzureRenderClusteredLightGridTests)
-add_executable(AzureRenderClusteredLightReceiverTests tests/ClusteredLightReceiverTests.cpp)
-target_include_directories(AzureRenderClusteredLightReceiverTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-add_test(NAME AzureRender.ClusteredLightReceiver COMMAND AzureRenderClusteredLightReceiverTests)
-add_executable(AzureRenderComputePassTests tests/ComputePassTests.cpp)
-target_link_libraries(AzureRenderComputePassTests PRIVATE AzureRenderCore)
-add_test(NAME AzureRender.ComputePass COMMAND AzureRenderComputePassTests)
 add_executable(AzureRenderFrameTaskSchedulerTests tests/FrameTaskSchedulerTests.cpp)
 target_include_directories(AzureRenderFrameTaskSchedulerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureRenderFrameTaskSchedulerTests PRIVATE AzureRenderCore)
@@ -319,26 +300,6 @@ target_include_directories(
 add_test(
     NAME AzureRender.UploadRing
     COMMAND AzureRenderUploadRingTests)
-add_executable(AzureRenderNullRhiTests tests/NullRhiTests.cpp)
-target_link_libraries(AzureRenderNullRhiTests PRIVATE AzureRhi)
-target_compile_options(AzureRenderNullRhiTests PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
-add_test(
-    NAME AzureRender.NullRhi
-    COMMAND AzureRenderNullRhiTests)
-add_executable(AzureRenderNullRhiPassTests tests/NullRhiPassTests.cpp)
-target_link_libraries(AzureRenderNullRhiPassTests PRIVATE AzureSceneRenderers)
-add_dependencies(AzureRenderNullRhiPassTests AzureRenderShaders)
-target_compile_options(AzureRenderNullRhiPassTests PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
-target_compile_definitions(
-    AzureRenderNullRhiPassTests PRIVATE
-    AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-add_test(
-    NAME AzureRender.NullRhiPass
-    COMMAND AzureRenderNullRhiPassTests "${SHADER_BINARY_DIR}")
 add_executable(
     AzureRenderSceneGraphTests
     tests/SceneGraphTests.cpp

@@ -8,7 +8,7 @@ import subprocess
 
 INPUT_DIRS = (
     "src", "shaders", "tools", "schemas", "assets_public", "cmake", "managed",
-    "examples/exploration", "examples/render-graph",
+    "examples/exploration", "examples/render-graph", "examples/render-only",
     "third_party/dotnet", "third_party/imgui", "third_party/ImGuizmo",
     "third_party/ImViewGuizmo", "third_party/nanosvg",
 )

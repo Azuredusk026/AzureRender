@@ -20,7 +20,7 @@ try{
         else if(it->is_regular_file())std::filesystem::copy_file(it->path(),target);
     }
     RuntimeLifecycle runtime;LevelSession levels(Project::load(root/"project.azureproject"),runtime);runtime.start();
-    GameRuntime game(runtime,application::systems(),application::explorationConfiguration());ScriptRuntime scripts(runtime,game,levels.assets());std::map<std::string,std::string> ui;
+    GameRuntime game(runtime,application::systems(),application::legacyConfiguration());ScriptRuntime scripts(runtime,game,levels.assets());std::map<std::string,std::string> ui;
     scripts.setUiHandler([&](auto id,auto text){ui[id]=text;});
     scripts.setLevelHandler([&](auto reference){levels.request(reference);});
     game.setBeforeStep([&](double dt){scripts.update(dt);});

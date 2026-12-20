@@ -1,11 +1,13 @@
-#include "ExplorationModule.hpp"
 #include "ExplorationDefaults.hpp"
+#include "gameplay/ProjectModule.hpp"
 #include "gameplay/SystemConfiguration.hpp"
+#include "resources/ResourceLocator.hpp"
 #include "runtime/GameRuntime.hpp"
+#include "runtime/Project.hpp"
 
 #include <utility>
 
-namespace azurerender::exploration {
+namespace azurerender::application {
 namespace {
 
 class ExplorationPolicy final : public IRuntimeSystem {
@@ -27,7 +29,11 @@ public:
 
 } // namespace
 
-void registerSystems(SystemRegistry& registry) {
+void createGameProject(const std::filesystem::path& directory, const std::string& name) {
+    Project::createFromTemplate(directory, name, ResourceLocator().publicAsset("gameplay"));
+}
+
+void registerProjectSystems(SystemRegistry& registry) {
     registry.add("exploration-policy", [](const nlohmann::json& config) {
         gameplay::fields(config, {});
         return std::make_unique<ExplorationPolicy>();
@@ -35,11 +41,11 @@ void registerSystems(SystemRegistry& registry) {
 }
 
 const nlohmann::json& legacyConfiguration() {
-    static const auto profile = nlohmann::json::parse(kLegacyRuntime);
+    static const auto profile = nlohmann::json::parse(exploration::kLegacyRuntime);
     return profile;
 }
 
-void appendObservations(RuntimeLifecycle& runtime, nlohmann::json& report) {
+void appendProjectObservations(RuntimeLifecycle& runtime, nlohmann::json& report) {
     // Platformer replays share the task fields but use their own interaction rules.
     auto& world = runtime.world();
     auto tasks = nlohmann::json::array();
@@ -63,4 +69,4 @@ void appendObservations(RuntimeLifecycle& runtime, nlohmann::json& report) {
     report["checkpointActivated"] = checkpointActivated;
 }
 
-} // namespace azurerender::exploration
+} // namespace azurerender::application

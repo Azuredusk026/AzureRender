@@ -8,7 +8,7 @@
 
 ## 生命周期
 
-应用装配调用 `registerSystems`，登记 `exploration-policy` 工厂。
+应用装配调用 `registerProjectSystems`，登记 `exploration-policy` 工厂。
 项目在 `runtime.systems` 中选用该系统后，初始化负责安装交互策略。
 已收集的物品和已开启的门退出目标筛选。
 关闭时清除本实例的策略。
@@ -24,7 +24,8 @@
 旧版项目省略 `runtime` 时，装配层读取构建时嵌入的探索配置。
 修改探索项目的运行配置会触发 CMake 重新配置。
 
-添加其他项目时，在独立模块中登记工厂，在项目配置中选择系统。
+添加其他项目时，实现[项目入口](../../src/gameplay/ProjectModule.hpp)，在项目配置中选择系统。
+根工程将 `AZURE_PROJECT_MODULE` 指向该模块，示例见[纯渲染装配](../render-only/ReviewRoot.cmake)。
 应用的装配入口为 [ProjectRuntimeAssembly.cpp](../../src/app/ProjectRuntimeAssembly.cpp)。
 共享系统及顺序约束见[运行系统装配](../../docs/runtime/system-composition.md)。
 

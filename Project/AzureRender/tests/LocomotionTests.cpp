@@ -44,7 +44,7 @@ int main() {
         catch(const std::exception& error) { ++failures;std::cerr<<"FAIL "<<name<<": "<<error.what()<<'\n'; }
     };
     test("both Shift keys and release",[] {
-        InputActions input;input.configure(application::explorationConfiguration().at("input"));
+        InputActions input;input.configure(application::legacyConfiguration().at("input"));
         input.key(340,true);check(input.down("sprint"),"Left Shift must activate sprint");
         input.key(344,true);input.key(340,false);check(input.down("sprint"),"Right Shift must keep sprint held");
         input.key(344,false);check(!input.down("sprint"),"Both released must stop sprint");
@@ -74,7 +74,7 @@ int main() {
         }
     });
     test("walk sprint diagonal and idle",[] {
-        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         game.input().key(340,true);settle(game);check(speed(game,runtime)<.001F,"Shift alone must stay still");
         game.input().key(87,true);settle(game);check(std::abs(speed(game,runtime)-5)<.1F,"Sprint speed must be five meters per second");
         game.input().key(68,true);settle(game);check(std::abs(speed(game,runtime)-5)<.1F,"Diagonal sprint must normalize speed");
@@ -88,7 +88,7 @@ int main() {
         const auto wall=runtime.world().createEntity();
         runtime.world().addComponent(wall,ecs::TransformComponent{{0,1,-2},{},{1,1,1}});
         game::RigidBody body;body.halfExtent={4,2,.1F};runtime.world().addComponent(wall,body);
-        GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         game.input().key(87,true);game.input().key(340,true);
         for(unsigned i=0;i<120;++i)game.advance(1.0/60);
         const auto stopped=position(runtime);settle(game);
@@ -106,7 +106,7 @@ int main() {
         const auto wall=runtime.world().createEntity();
         runtime.world().addComponent(wall,ecs::TransformComponent{{0,1,-2},{},{1,1,1}});
         game::RigidBody body;body.halfExtent={20,2,.1F};runtime.world().addComponent(wall,body);
-        GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         game.input().key(87,true);game.input().key(68,true);for(unsigned i=0;i<120;++i)game.advance(1.0/60);
         const auto* state=runtime.world().tryGet<game::Animator>(runtime.entity("hero"));
         check(state->state=="walk"&&std::abs(state->locomotionSpeed-1.41421356F)<.01F,
@@ -116,7 +116,7 @@ int main() {
         RuntimeLifecycle runtime;setup(runtime);
         runtime.world().tryGet<game::RigidBody>(runtime.entity("ground"))->kinematic=true;
         game::Animator animator;animator.locomotion=true;runtime.world().addComponent(runtime.entity("hero"),animator);
-        GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         auto* platform=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity("ground"));
         for(unsigned i=0;i<120;++i){platform->translation[0]+=.005F;game.advance(1.0/60);}
         const auto hero=runtime.entity("hero");const auto* state=runtime.world().tryGet<game::Animator>(hero);
@@ -129,14 +129,14 @@ int main() {
             "Moving support must preserve character-relative walking speed");
     });
     test("pause releases held controls",[] {
-        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         game.input().key(87,true);game.input().key(340,true);game.advance(1.0/60);
         runtime.pause();game.advance(1.0/60);
         check(!game.input().down("move-forward")&&!game.input().down("sprint"),"Pause must release held movement and sprint");
         runtime.resume();settle(game);check(speed(game,runtime)<.001F,"Resume must brake to rest");
     });
     test("restart preserves focus and clears controls",[] {
-        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
         game.input().key(87,true);game.input().key(344,true);
         runtime.replaceScene(fixtureScene(),configure);game.advance(1.0/60);
         check(!game.input().down("move-forward")&&!game.input().down("sprint"),"Restart must clear held controls");
@@ -146,7 +146,7 @@ int main() {
     test("30 60 144 Hz fixed step",[] {
         std::array<float,3> baseline{};unsigned baselineSteps=0;
         for(int hz:{30,60,144}) {
-            RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::explorationConfiguration());settle(game);
+            RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::legacyConfiguration());settle(game);
             game.input().key(87,true);game.input().key(344,true);
             for(int i=0;i<hz*2;++i)game.advance(1.0/hz);
             check(std::abs(speed(game,runtime)-5)<.1F,"All frame rates must reach sprint speed");
@@ -157,7 +157,7 @@ int main() {
     });
     test("replay accepts both Shift keys",[] {
         check(isGameplayKey(340)&&isGameplayKey(344)&&!isGameplayKey(999),"Physical keys must use the shared gameplay domain");
-        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+        RuntimeLifecycle runtime;setup(runtime);GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
         auto replay=GameInputReplay::parse({{"schemaVersion",1},{"actions",{
             {{"frame",0},{"action","key"},{"key",340},{"down",true}},
             {{"frame",1},{"action","key"},{"key",344},{"down",true}}}}});

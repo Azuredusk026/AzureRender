@@ -35,7 +35,7 @@ function trigger(other,entered) if entered then self:ui_text('event','触发：'
     };
     script(manifest);
     AssetDatabase assets(project);assets.refresh();RuntimeLifecycle runtime;SceneDocument scene;SceneNode node;node.id="hero";scene.nodes.push_back(node);
-    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
     auto entity=runtime.entity("hero");runtime.world().addComponent(entity,game::Script{reference,true});
     const auto start=std::chrono::steady_clock::now();
     auto scripts=application::scripts(project,runtime,game,assets);

@@ -1,0 +1,2 @@
+add_library(AzureRenderOnly STATIC RenderOnlyModule.cpp)
+target_link_libraries(AzureRenderOnly PRIVATE AzureGameplay)

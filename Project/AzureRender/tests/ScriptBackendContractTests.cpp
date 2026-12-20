@@ -29,7 +29,7 @@ void bindings() {
     RuntimeLifecycle runtime;SceneDocument scene;
     for(const auto* id:{"hero","target"}){SceneNode node;node.id=id;scene.nodes.push_back(node);}
     runtime.loadScene(scene);runtime.start();
-    GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+    GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
     ScriptBindingHost host(runtime,game);
     struct Media final : IMediaLibraryService {
         bool selected=false, cancelled=false, unavailable=false;

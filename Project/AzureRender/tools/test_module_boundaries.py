@@ -175,11 +175,11 @@ class BoundaryTests(unittest.TestCase):
                 result = self.run_case(extra_files=headers, extra_targets=sources)
                 self.assertEqual(result.returncode == 0, allowed, result.stdout)
 
-    def test_project_policy_can_only_be_selected_by_application_assembly(self):
+    def test_application_assembly_cannot_include_private_project_headers(self):
         header = '#include "exploration/ExplorationModule.hpp"'
         files = {'../examples/exploration/ExplorationModule.hpp': '#pragma once'}
         for name, allowed in [('AzureRuntime', False), ('AzureRenderCore', False),
-                              ('AzureEditor', False), ('AzureProjectRuntime', True)]:
+                              ('AzureEditor', False), ('AzureProjectRuntime', False)]:
             with self.subTest(name=name):
                 # The fixture already declares AzureRuntime and AzureEditor.
                 if name == 'AzureRuntime':
@@ -198,6 +198,26 @@ class BoundaryTests(unittest.TestCase):
                                extra_files={'../examples/exploration/detail/Rules.hpp': '#pragma once'})
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn('AzureExploration', result.stdout)
+
+    def test_application_cannot_link_two_project_modules(self):
+        result = self.run_case(extra_targets=[
+            ('AzureExploration', '../examples/exploration/Policy.cpp', ['gameplay']),
+            ('AzureRenderOnly', '../examples/render-only/Module.cpp', ['gameplay']),
+            ('AzureProjectRuntime', 'app/ProjectRuntimeAssembly.cpp', ['AzureExploration', 'AzureRenderOnly']),
+        ])
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('multiple-project-modules', result.stdout)
+
+    def test_render_only_module_stays_on_the_application_side(self):
+        path = '../examples/render-only/Module.cpp'
+        for name in ('AzureRenderOnly', 'AzureRenderCore'):
+            with self.subTest(target=name):
+                result = self.run_case(extra_files={path: '#include "gameplay/ProjectModule.hpp"',
+                                                    'gameplay/ProjectModule.hpp': '#pragma once'},
+                                       extra_targets=[(name, path, [])])
+                self.assertEqual(result.returncode == 0, name == 'AzureRenderOnly', result.stdout)
+                if name == 'AzureRenderCore':
+                    self.assertIn('source-ownership', result.stdout)
 
     def test_compiling_example_in_core_does_not_bypass_include_checks(self):
         path = '../examples/exploration/System.cpp'

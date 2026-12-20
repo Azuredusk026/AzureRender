@@ -16,6 +16,7 @@ class Project final {
     nlohmann::json runtimeConfiguration = nullptr;
     nlohmann::json scriptingConfiguration = {{"schemaVersion",1},{"backend","lua"}};
     std::map<std::string, std::filesystem::path> mounts;
+    static nlohmann::json emptyRuntimeConfiguration();
     static void create(const std::filesystem::path& directory, const std::string& name);
     // Templates contain a project.azureproject document and an assets directory.
     static void createFromTemplate(const std::filesystem::path& directory, const std::string& name,

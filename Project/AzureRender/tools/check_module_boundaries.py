@@ -5,6 +5,8 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
+PROJECT_MODULES = {"exploration": "AzureExploration", "render-only": "AzureRenderOnly"}
+
 # Direct module relationships. The File API also reports transitive static
 # libraries, and public headers expose their value types to downstream users.
 MODULES = {
@@ -34,8 +36,8 @@ MODULES = {
     'AzureScriptingHost': ('AzureRuntime',),
     'AzureLuaScripting': ('AzureScriptingHost',),
     'AzureManagedScripting': ('AzureScriptingHost',),
-    'AzureExploration': ('AzureGameplay',),
-    'AzureProjectRuntime': ('AzureExploration', 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
+    **{module: ('AzureGameplay',) for module in PROJECT_MODULES.values()},
+    'AzureProjectRuntime': (*PROJECT_MODULES.values(), 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
     'AzureDevtools': ('AzurePlatform', 'AzureRenderCore', 'AzureProcedural'),
     'AzureAI': ('AzureFoundation',),
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI'),
@@ -69,10 +71,9 @@ def allowed_edge(source, destination):
 
 
 def allowed_include(source, destination):
-    # Static linking carries sample code into both hosts. Only the assembly
-    # layer chooses the concrete module, including for editor previews.
-    if destination == 'AzureExploration':
-        return source in {'AzureProjectRuntime', 'AzureExploration'}
+    # Project implementations link at the root. Hosts use the shared declaration.
+    if destination in PROJECT_MODULES.values():
+        return source == destination
     return allowed_edge(source, destination)
 
 
@@ -112,8 +113,8 @@ def owner(path):
     parts = path.parts
     if 'examples' in parts:
         example = parts[parts.index('examples') + 1:]
-        if example and example[0] == 'exploration':
-            return 'AzureExploration'
+        if example and example[0] in PROJECT_MODULES:
+            return PROJECT_MODULES[example[0]]
     if 'src' not in parts:
         return None
     tail = parts[parts.index('src') + 1:]
@@ -202,9 +203,10 @@ def check(source, build):
         raise ValueError('CMake codemodel missing; configure after creating the File API query')
     model = json.loads(models[-1].read_text(encoding='utf-8'))
     violations = []
+    project_dirs = [source / 'examples' / name for name in PROJECT_MODULES]
     def source_area(path):
-        if path.is_relative_to(source / 'examples/exploration'):
-            return 'exploration'
+        if any(path.is_relative_to(root) for root in project_dirs):
+            return 'project'
         if path.is_relative_to(source / 'src'):
             return path.relative_to(source / 'src').parts[0]
         return None
@@ -230,14 +232,14 @@ def check(source, build):
                     source_targets.setdefault(path, set()).add(data['name'])
                 if path.suffix == '.cpp' and 'compileGroupIndex' in record:
                     if source_area(path) in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes',
-                                              'diagnostics', 'resources', 'exploration'}:
+                                              'diagnostics', 'resources', 'project'}:
                         compiled_sources.setdefault(path, set()).add(data['name'])
     # A source moved into a lower layer can hide the offending edge entirely.
     # Compare declared ownership with the actual translation unit as well.
     for path, users in source_targets.items():
         if path.suffix != '.cpp':
             continue
-        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'exploration'}:
+        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'project'}:
             continue
         expected = owner(path)
         for user in users:
@@ -251,12 +253,17 @@ def check(source, build):
         name = data['name']
         if name not in CHECKED_TARGETS:
             continue
+        selected = set()
         for dependency in data.get('dependencies', []):
             dest = targets.get(dependency['id'], {}).get('name')
+            if dest in PROJECT_MODULES.values():
+                selected.add(dest)
             if dest in CHECKED_TARGETS and not allowed_edge(name, dest):
                 violations.append({'kind':'dependency','from':name,'to':dest})
+        if len(selected) > 1:
+            violations.append({'kind': 'multiple-project-modules', 'from': name, 'targets': sorted(selected)})
     files = set(source_targets)
-    for root in (source/'src', source/'examples/exploration'):
+    for root in (source / 'src', *project_dirs):
         for path in root.rglob('*'):
             if path.suffix in {'.cpp', '.hpp', '.h'}:
                 files.add(path.resolve())

@@ -37,7 +37,7 @@
 | 模型与材质数据 | `src/assets/` | `AzureAssets` |
 | 资源转换与编解码 | `src/assets/AssetTargets.cmake` | `AzureAssetFormats`、`AzureImageCodec`、`AzureAudioCodec` |
 | 世界、场景文档与材质文档 | `src/runtime/`、`src/ecs/` | `AzureRuntime` |
-| 共享机制与项目规则 | `src/gameplay/`、[探索示例](../../examples/exploration/README.md) | `AzureGameplay`、`AzureExploration` |
+| 共享机制与项目规则 | [装配入口](../../src/gameplay/ProjectModule.hpp)、[探索示例](../../examples/exploration/README.md)、[纯渲染示例](../../examples/render-only/RenderOnlyModule.cpp) | `AzureGameplay`、`AzureExploration`、`AzureRenderOnly` |
 | 选择项目系统、模板与脚本 | [应用装配](../../src/app/ProjectRuntimeAssembly.cpp) | `AzureProjectRuntime` |
 | 类型注册 | `src/reflection/` | `AzureReflection` |
 | 组件注册与校验 | [注册表](../../src/runtime/ComponentRegistry.cpp)、[运行时装配](../../src/runtime/RuntimeComponentRegistry.cpp)、[渲染组件](../../src/runtime/RenderComponentRegistration.cpp) | `AzureRuntime` |

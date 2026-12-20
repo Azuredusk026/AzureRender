@@ -24,7 +24,8 @@ G0 提供模块库、项目创建、版本化配置、资源挂载和独立 Play
 | AzureRuntime | 项目、关卡、资产、物理、输入和脚本 | AzureRenderCore、AzureReflection、AzureAssetFormats |
 | AzureGameplay | 可装配角色、动画、相机与交互机制 | AzureRuntime |
 | AzureExploration | 探索任务策略、旧项目配置与回放观测 | AzureGameplay |
-| AzureProjectRuntime | 应用装配、模板选择与脚本后端 | AzureExploration、AzureGameplay、脚本模块 |
+| AzureRenderOnly | 空输入、空系统与场景模板 | AzureGameplay |
+| AzureProjectRuntime | 应用装配、模板选择与脚本后端 | 根工程选择的项目模块、AzureGameplay、脚本模块 |
 | AzureEditor | 编辑会话、相机控制和 Dear ImGui 界面 | AzureRuntime、AzurePlatform、AzureProjectRuntime、AzureAI |
 | AzureRenderEngine | 共享帧循环与场景装配 | AzureSceneRenderers、AzurePlatform、AzureProjectRuntime、宿主服务 |
 | AzureRenderHost | 编辑预览的 GPU 宿主 | AzureRenderEngine、AzureEditor、AzureDevtools |

@@ -118,6 +118,10 @@ void createProject(const fs::path& directory, const std::string& name, Prepare p
 
 } // namespace
 
+nlohmann::json Project::emptyRuntimeConfiguration() {
+    return {{"schemaVersion", 1}, {"input", Json::object()}, {"systems", Json::array()}};
+}
+
 void Project::create(const std::filesystem::path& directory, const std::string& name) {
     createProject(directory, name, [](const fs::path& assets) {
         auto scene = SceneDocument::fromAsset("engine:/assets_public/test_model.gltf");
@@ -126,7 +130,7 @@ void Project::create(const std::filesystem::path& directory, const std::string& 
         scene.save(assets / "startup.azscene");
         return Json{
             {"schemaVersion", kSchemaVersion},
-            {"runtime", {{"schemaVersion", 1}, {"input", Json::object()}, {"systems", Json::array()}}},
+            {"runtime", emptyRuntimeConfiguration()},
             {"mounts", Json::array({{{"name", "assets"}, {"path", "assets"}}})},
             {"startupScene", "assets:/startup.azscene"},
         };

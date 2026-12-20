@@ -46,7 +46,7 @@ void checkMotorWorld() {
     game::Animator animator;
     animator.state="authored";animator.playbackRate=.72F;animator.locomotion=true;
     w.addComponent(hero,animator);
-    GameRuntime g(r,application::systems(),application::explorationConfiguration());
+    GameRuntime g(r,application::systems(),application::legacyConfiguration());
     check(!g.physics().movement(hero),"No sample before first fixed step");
     for(int i=0;i<30;++i)g.advance(1./60);
     const auto* board=w.tryGet<game::MovementBlackboard>(hero);
@@ -100,7 +100,7 @@ std::array<float,3> sampleRate(int hz) {
     camera.sprintFov=7;
     camera.recoveryResponse=4;
     r.world().addComponent(hero,camera);
-    GameRuntime g(r,application::systems(),application::explorationConfiguration());
+    GameRuntime g(r,application::systems(),application::legacyConfiguration());
     g.input().key(87,true);
     g.input().key(340,true);
     for(int i=0;i<hz;++i)g.advance(1./hz);
