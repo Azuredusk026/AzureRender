@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 998" width="1600" height="998" role="img">
+<title>Path comparison   /   Paired differences at one fixed pose</title><desc>RTX 4060 Laptop GPU     1920 × 1080     12 blocks     60 separate editor runs     1,000 measured frames per run</desc>
+<rect width="100%" height="100%" fill="white"/>
+<text x="46" y="59" fill="#14233B" font-size="38" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Path comparison   /   Paired differences at one fixed pose</text>
+<text x="47" y="96" fill="#43536A" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">RTX 4060 Laptop GPU     1920 × 1080     12 blocks     60 separate editor runs     1,000 measured frames per run</text>
+<line x1="46" x2="1554" y1="122" y2="122" stroke="#14233B" stroke-width="2"/>
+<text x="447" y="166" fill="#14233B" font-size="24" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Local GPU time (ms)</text>
+<text x="266" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-0.8</text>
+<text x="447" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0</text>
+<text x="628" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0.8</text>
+<line x1="46" x2="1554" y1="224" y2="224" stroke="#D6DFEA" stroke-width="1.4"/>
+<text x="48" y="286" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Subpasses vs</text>
+<text x="48" y="316" fill="#14233B" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Traditional</text>
+<line x1="266" x2="266" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="447" x2="447" y1="235" y2="331" stroke="#43536A" stroke-width="1.2"/>
+<line x1="628" x2="628" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="454.80" cy="240.0" r="4.2" fill="#215CC1"><title>Block 1   S/T   +0.03446</title></circle>
+<circle cx="446.84" cy="247.6" r="4.2" fill="#215CC1"><title>Block 2   S/T   -0.00070</title></circle>
+<circle cx="475.36" cy="255.2" r="4.2" fill="#215CC1"><title>Block 3   S/T   +0.12534</title></circle>
+<circle cx="452.32" cy="262.8" r="4.2" fill="#215CC1"><title>Block 4   S/T   +0.02353</title></circle>
+<circle cx="466.63" cy="270.4" r="4.2" fill="#215CC1"><title>Block 5   S/T   +0.08678</title></circle>
+<circle cx="411.58" cy="278.0" r="4.2" fill="#215CC1"><title>Block 6   S/T   -0.15653</title></circle>
+<circle cx="519.86" cy="285.6" r="4.2" fill="#BF4A23"><title>Block 7   S/T   +0.32201</title></circle>
+<circle cx="461.35" cy="293.2" r="4.2" fill="#BF4A23"><title>Block 8   S/T   +0.06344</title></circle>
+<circle cx="446.50" cy="300.8" r="4.2" fill="#BF4A23"><title>Block 9   S/T   -0.00223</title></circle>
+<circle cx="411.65" cy="308.4" r="4.2" fill="#BF4A23"><title>Block 10   S/T   -0.15624</title></circle>
+<circle cx="444.91" cy="316.0" r="4.2" fill="#BF4A23"><title>Block 11   S/T   -0.00923</title></circle>
+<circle cx="448.79" cy="323.6" r="4.2" fill="#BF4A23"><title>Block 12   S/T   +0.00793</title></circle>
+<text x="447" y="361" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0157     |     Abs. median 0.0490</text>
+<line x1="46" x2="1554" y1="382" y2="382" stroke="#D6DFEA" stroke-width="1.4"/>
+<text x="48" y="444" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">DRLR vs</text>
+<text x="48" y="474" fill="#14233B" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Traditional</text>
+<line x1="266" x2="266" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="447" x2="447" y1="393" y2="489" stroke="#43536A" stroke-width="1.2"/>
+<line x1="628" x2="628" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="457.89" cy="398.0" r="4.2" fill="#215CC1"><title>Block 1   D/T   +0.04813</title></circle>
+<circle cx="481.41" cy="405.6" r="4.2" fill="#215CC1"><title>Block 2   D/T   +0.15209</title></circle>
+<circle cx="483.91" cy="413.2" r="4.2" fill="#215CC1"><title>Block 3   D/T   +0.16313</title></circle>
+<circle cx="313.97" cy="420.8" r="4.2" fill="#215CC1"><title>Block 4   D/T   -0.58799</title></circle>
+<circle cx="438.86" cy="428.4" r="4.2" fill="#215CC1"><title>Block 5   D/T   -0.03597</title></circle>
+<circle cx="471.07" cy="436.0" r="4.2" fill="#215CC1"><title>Block 6   D/T   +0.10638</title></circle>
+<circle cx="465.78" cy="443.6" r="4.2" fill="#BF4A23"><title>Block 7   D/T   +0.08302</title></circle>
+<circle cx="453.41" cy="451.2" r="4.2" fill="#BF4A23"><title>Block 8   D/T   +0.02834</title></circle>
+<circle cx="453.00" cy="458.8" r="4.2" fill="#BF4A23"><title>Block 9   D/T   +0.02654</title></circle>
+<circle cx="446.86" cy="466.4" r="4.2" fill="#BF4A23"><title>Block 10   D/T   -0.00061</title></circle>
+<circle cx="445.38" cy="474.0" r="4.2" fill="#BF4A23"><title>Block 11   D/T   -0.00715</title></circle>
+<circle cx="447.75" cy="481.6" r="4.2" fill="#BF4A23"><title>Block 12   D/T   +0.00330</title></circle>
+<text x="447" y="519" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0274     |     Abs. median 0.0421</text>
+<line x1="46" x2="1554" y1="540" y2="540" stroke="#D6DFEA" stroke-width="1.4"/>
+<text x="48" y="602" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">DRLR vs</text>
+<text x="48" y="632" fill="#14233B" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Subpasses</text>
+<line x1="266" x2="266" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="447" x2="447" y1="551" y2="647" stroke="#43536A" stroke-width="1.2"/>
+<line x1="628" x2="628" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="450.09" cy="556.0" r="4.2" fill="#215CC1"><title>Block 1   D/S   +0.01367</title></circle>
+<circle cx="481.57" cy="563.6" r="4.2" fill="#215CC1"><title>Block 2   D/S   +0.15279</title></circle>
+<circle cx="455.55" cy="571.2" r="4.2" fill="#215CC1"><title>Block 3   D/S   +0.03779</title></circle>
+<circle cx="308.64" cy="578.8" r="4.2" fill="#215CC1"><title>Block 4   D/S   -0.61152</title></circle>
+<circle cx="419.23" cy="586.4" r="4.2" fill="#215CC1"><title>Block 5   D/S   -0.12274</title></circle>
+<circle cx="506.48" cy="594.0" r="4.2" fill="#215CC1"><title>Block 6   D/S   +0.26291</title></circle>
+<circle cx="392.93" cy="601.6" r="4.2" fill="#BF4A23"><title>Block 7   D/S   -0.23899</title></circle>
+<circle cx="439.06" cy="609.2" r="4.2" fill="#BF4A23"><title>Block 8   D/S   -0.03510</title></circle>
+<circle cx="453.51" cy="616.8" r="4.2" fill="#BF4A23"><title>Block 9   D/S   +0.02877</title></circle>
+<circle cx="482.21" cy="624.4" r="4.2" fill="#BF4A23"><title>Block 10   D/S   +0.15563</title></circle>
+<circle cx="447.47" cy="632.0" r="4.2" fill="#BF4A23"><title>Block 11   D/S   +0.00208</title></circle>
+<circle cx="445.95" cy="639.6" r="4.2" fill="#BF4A23"><title>Block 12   D/S   -0.00463</title></circle>
+<text x="447" y="677" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0079     |     Abs. median 0.0803</text>
+<line x1="46" x2="1554" y1="698" y2="698" stroke="#14233B" stroke-width="1.4"/>
+<text x="48" y="760" fill="#14233B" font-size="23" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Reference</text>
+<text x="48" y="790" fill="#14233B" font-size="22" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Last vs first</text>
+<line x1="266" x2="266" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="447" x2="447" y1="709" y2="805" stroke="#43536A" stroke-width="1.2"/>
+<line x1="628" x2="628" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="448.63" cy="714.0" r="4.2" fill="#215CC1"><title>Block 1   T5/T1   +0.00720</title></circle>
+<circle cx="498.28" cy="721.6" r="4.2" fill="#215CC1"><title>Block 2   T5/T1   +0.22666</title></circle>
+<circle cx="445.90" cy="729.2" r="4.2" fill="#215CC1"><title>Block 3   T5/T1   -0.00484</title></circle>
+<circle cx="616.38" cy="736.8" r="4.2" fill="#215CC1"><title>Block 4   T5/T1   +0.74864</title></circle>
+<circle cx="450.88" cy="744.4" r="4.2" fill="#215CC1"><title>Block 5   T5/T1   +0.01713</title></circle>
+<circle cx="466.17" cy="752.0" r="4.2" fill="#215CC1"><title>Block 6   T5/T1   +0.08471</title></circle>
+<circle cx="405.83" cy="759.6" r="4.2" fill="#BF4A23"><title>Block 7   T5/T1   -0.18198</title></circle>
+<circle cx="368.61" cy="767.2" r="4.2" fill="#BF4A23"><title>Block 8   T5/T1   -0.34646</title></circle>
+<circle cx="337.90" cy="774.8" r="4.2" fill="#BF4A23"><title>Block 9   T5/T1   -0.48219</title></circle>
+<circle cx="435.10" cy="782.4" r="4.2" fill="#BF4A23"><title>Block 10   T5/T1   -0.05259</title></circle>
+<circle cx="448.23" cy="790.0" r="4.2" fill="#BF4A23"><title>Block 11   T5/T1   +0.00542</title></circle>
+<circle cx="455.40" cy="797.6" r="4.2" fill="#BF4A23"><title>Block 12   T5/T1   +0.03712</title></circle>
+<text x="447" y="835" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0063     |     Abs. median 0.0686</text>
+<text x="882" y="166" fill="#14233B" font-size="24" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Whole-frame GPU time (ms)</text>
+<text x="701" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-6</text>
+<text x="882" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0</text>
+<text x="1063" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">6</text>
+<line x1="701" x2="701" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="882" x2="882" y1="235" y2="331" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1063" x2="1063" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="880.09" cy="240.0" r="4.2" fill="#215CC1"><title>Block 1   S/T   -0.06341</title></circle>
+<circle cx="882.53" cy="247.6" r="4.2" fill="#215CC1"><title>Block 2   S/T   +0.01758</title></circle>
+<circle cx="889.21" cy="255.2" r="4.2" fill="#215CC1"><title>Block 3   S/T   +0.23887</title></circle>
+<circle cx="861.47" cy="262.8" r="4.2" fill="#215CC1"><title>Block 4   S/T   -0.68047</title></circle>
+<circle cx="897.53" cy="270.4" r="4.2" fill="#215CC1"><title>Block 5   S/T   +0.51482</title></circle>
+<circle cx="858.41" cy="278.0" r="4.2" fill="#215CC1"><title>Block 6   S/T   -0.78214</title></circle>
+<circle cx="949.34" cy="285.6" r="4.2" fill="#BF4A23"><title>Block 7   S/T   +2.23234</title></circle>
+<circle cx="892.21" cy="293.2" r="4.2" fill="#BF4A23"><title>Block 8   S/T   +0.33853</title></circle>
+<circle cx="879.89" cy="300.8" r="4.2" fill="#BF4A23"><title>Block 9   S/T   -0.07000</title></circle>
+<circle cx="859.82" cy="308.4" r="4.2" fill="#BF4A23"><title>Block 10   S/T   -0.73534</title></circle>
+<circle cx="881.12" cy="316.0" r="4.2" fill="#BF4A23"><title>Block 11   S/T   -0.02933</title></circle>
+<circle cx="885.85" cy="323.6" r="4.2" fill="#BF4A23"><title>Block 12   S/T   +0.12778</title></circle>
+<text x="882" y="361" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median -0.0059     |     Abs. median 0.2887</text>
+<line x1="701" x2="701" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="882" x2="882" y1="393" y2="489" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1063" x2="1063" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="874.75" cy="398.0" r="4.2" fill="#215CC1"><title>Block 1   D/T   -0.24029</title></circle>
+<circle cx="911.49" cy="405.6" r="4.2" fill="#215CC1"><title>Block 2   D/T   +0.97766</title></circle>
+<circle cx="905.20" cy="413.2" r="4.2" fill="#215CC1"><title>Block 3   D/T   +0.76898</title></circle>
+<circle cx="744.58" cy="420.8" r="4.2" fill="#215CC1"><title>Block 4   D/T   -4.55530</title></circle>
+<circle cx="885.65" cy="428.4" r="4.2" fill="#215CC1"><title>Block 5   D/T   +0.12091</title></circle>
+<circle cx="860.73" cy="436.0" r="4.2" fill="#215CC1"><title>Block 6   D/T   -0.70497</title></circle>
+<circle cx="902.40" cy="443.6" r="4.2" fill="#BF4A23"><title>Block 7   D/T   +0.67625</title></circle>
+<circle cx="887.26" cy="451.2" r="4.2" fill="#BF4A23"><title>Block 8   D/T   +0.17442</title></circle>
+<circle cx="886.26" cy="458.8" r="4.2" fill="#BF4A23"><title>Block 9   D/T   +0.14122</title></circle>
+<circle cx="881.21" cy="466.4" r="4.2" fill="#BF4A23"><title>Block 10   D/T   -0.02635</title></circle>
+<circle cx="881.03" cy="474.0" r="4.2" fill="#BF4A23"><title>Block 11   D/T   -0.03213</title></circle>
+<circle cx="879.38" cy="481.6" r="4.2" fill="#BF4A23"><title>Block 12   D/T   -0.08680</title></circle>
+<text x="882" y="519" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0473     |     Abs. median 0.2074</text>
+<line x1="701" x2="701" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="882" x2="882" y1="551" y2="647" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1063" x2="1063" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="876.66" cy="556.0" r="4.2" fill="#215CC1"><title>Block 1   D/S   -0.17688</title></circle>
+<circle cx="910.96" cy="563.6" r="4.2" fill="#215CC1"><title>Block 2   D/S   +0.96008</title></circle>
+<circle cx="897.99" cy="571.2" r="4.2" fill="#215CC1"><title>Block 3   D/S   +0.53010</title></circle>
+<circle cx="765.11" cy="578.8" r="4.2" fill="#215CC1"><title>Block 4   D/S   -3.87483</title></circle>
+<circle cx="870.12" cy="586.4" r="4.2" fill="#215CC1"><title>Block 5   D/S   -0.39392</title></circle>
+<circle cx="884.33" cy="594.0" r="4.2" fill="#215CC1"><title>Block 6   D/S   +0.07717</title></circle>
+<circle cx="835.06" cy="601.6" r="4.2" fill="#BF4A23"><title>Block 7   D/S   -1.55609</title></circle>
+<circle cx="877.05" cy="609.2" r="4.2" fill="#BF4A23"><title>Block 8   D/S   -0.16411</title></circle>
+<circle cx="888.37" cy="616.8" r="4.2" fill="#BF4A23"><title>Block 9   D/S   +0.21122</title></circle>
+<circle cx="903.39" cy="624.4" r="4.2" fill="#BF4A23"><title>Block 10   D/S   +0.70899</title></circle>
+<circle cx="881.92" cy="632.0" r="4.2" fill="#BF4A23"><title>Block 11   D/S   -0.00280</title></circle>
+<circle cx="875.53" cy="639.6" r="4.2" fill="#BF4A23"><title>Block 12   D/S   -0.21457</title></circle>
+<text x="882" y="677" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median -0.0835     |     Abs. median 0.3042</text>
+<line x1="701" x2="701" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="882" x2="882" y1="709" y2="805" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1063" x2="1063" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="885.36" cy="714.0" r="4.2" fill="#215CC1"><title>Block 1   T5/T1   +0.11136</title></circle>
+<circle cx="923.65" cy="721.6" r="4.2" fill="#215CC1"><title>Block 2   T5/T1   +1.38075</title></circle>
+<circle cx="889.56" cy="729.2" r="4.2" fill="#215CC1"><title>Block 3   T5/T1   +0.25077</title></circle>
+<circle cx="1042.12" cy="736.8" r="4.2" fill="#215CC1"><title>Block 4   T5/T1   +5.30775</title></circle>
+<circle cx="883.88" cy="744.4" r="4.2" fill="#215CC1"><title>Block 5   T5/T1   +0.06224</title></circle>
+<circle cx="889.27" cy="752.0" r="4.2" fill="#215CC1"><title>Block 6   T5/T1   +0.24109</title></circle>
+<circle cx="846.29" cy="759.6" r="4.2" fill="#BF4A23"><title>Block 7   T5/T1   -1.18374</title></circle>
+<circle cx="823.22" cy="767.2" r="4.2" fill="#BF4A23"><title>Block 8   T5/T1   -1.94846</title></circle>
+<circle cx="766.45" cy="774.8" r="4.2" fill="#BF4A23"><title>Block 9   T5/T1   -3.83025</title></circle>
+<circle cx="871.64" cy="782.4" r="4.2" fill="#BF4A23"><title>Block 10   T5/T1   -0.34355</title></circle>
+<circle cx="883.74" cy="790.0" r="4.2" fill="#BF4A23"><title>Block 11   T5/T1   +0.05781</title></circle>
+<circle cx="893.93" cy="797.6" r="4.2" fill="#BF4A23"><title>Block 12   T5/T1   +0.39541</title></circle>
+<text x="882" y="835" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +0.0868     |     Abs. median 0.3695</text>
+<text x="1317" y="166" fill="#14233B" font-size="24" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Local CPU recording (µs)</text>
+<text x="1136" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">-45</text>
+<text x="1317" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">0</text>
+<text x="1498" y="204" fill="#43536A" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="normal">45</text>
+<line x1="1136" x2="1136" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="1317" x2="1317" y1="235" y2="331" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1498" x2="1498" y1="235" y2="331" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="1407.49" cy="240.0" r="4.2" fill="#215CC1"><title>Block 1   S/T   +22.49660</title></circle>
+<circle cx="1262.54" cy="247.6" r="4.2" fill="#215CC1"><title>Block 2   S/T   -13.54030</title></circle>
+<circle cx="1438.67" cy="255.2" r="4.2" fill="#215CC1"><title>Block 3   S/T   +30.25000</title></circle>
+<circle cx="1485.70" cy="262.8" r="4.2" fill="#215CC1"><title>Block 4   S/T   +41.94080</title></circle>
+<circle cx="1217.01" cy="270.4" r="4.2" fill="#215CC1"><title>Block 5   S/T   -24.86020</title></circle>
+<circle cx="1378.37" cy="278.0" r="4.2" fill="#215CC1"><title>Block 6   S/T   +15.25790</title></circle>
+<circle cx="1315.47" cy="285.6" r="4.2" fill="#BF4A23"><title>Block 7   S/T   -0.37970</title></circle>
+<circle cx="1253.43" cy="293.2" r="4.2" fill="#BF4A23"><title>Block 8   S/T   -15.80590</title></circle>
+<circle cx="1365.91" cy="300.8" r="4.2" fill="#BF4A23"><title>Block 9   S/T   +12.15890</title></circle>
+<circle cx="1203.76" cy="308.4" r="4.2" fill="#BF4A23"><title>Block 10   S/T   -28.15280</title></circle>
+<circle cx="1338.77" cy="316.0" r="4.2" fill="#BF4A23"><title>Block 11   S/T   +5.41270</title></circle>
+<circle cx="1316.80" cy="323.6" r="4.2" fill="#BF4A23"><title>Block 12   S/T   -0.04940</title></circle>
+<text x="1317" y="361" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +2.68     |     Abs. median 15.53</text>
+<line x1="1136" x2="1136" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="1317" x2="1317" y1="393" y2="489" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1498" x2="1498" y1="393" y2="489" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="1396.85" cy="398.0" r="4.2" fill="#215CC1"><title>Block 1   D/T   +19.85260</title></circle>
+<circle cx="1330.23" cy="405.6" r="4.2" fill="#215CC1"><title>Block 2   D/T   +3.28850</title></circle>
+<circle cx="1284.54" cy="413.2" r="4.2" fill="#215CC1"><title>Block 3   D/T   -8.06900</title></circle>
+<circle cx="1411.18" cy="420.8" r="4.2" fill="#215CC1"><title>Block 4   D/T   +23.41600</title></circle>
+<circle cx="1244.04" cy="428.4" r="4.2" fill="#215CC1"><title>Block 5   D/T   -18.13870</title></circle>
+<circle cx="1345.76" cy="436.0" r="4.2" fill="#215CC1"><title>Block 6   D/T   +7.14950</title></circle>
+<circle cx="1383.48" cy="443.6" r="4.2" fill="#BF4A23"><title>Block 7   D/T   +16.52940</title></circle>
+<circle cx="1299.13" cy="451.2" r="4.2" fill="#BF4A23"><title>Block 8   D/T   -4.44350</title></circle>
+<circle cx="1339.31" cy="458.8" r="4.2" fill="#BF4A23"><title>Block 9   D/T   +5.54710</title></circle>
+<circle cx="1252.61" cy="466.4" r="4.2" fill="#BF4A23"><title>Block 10   D/T   -16.00870</title></circle>
+<circle cx="1380.52" cy="474.0" r="4.2" fill="#BF4A23"><title>Block 11   D/T   +15.79330</title></circle>
+<circle cx="1314.39" cy="481.6" r="4.2" fill="#BF4A23"><title>Block 12   D/T   -0.64780</title></circle>
+<text x="1317" y="519" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +4.42     |     Abs. median 11.93</text>
+<line x1="1136" x2="1136" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="1317" x2="1317" y1="551" y2="647" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1498" x2="1498" y1="551" y2="647" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="1306.37" cy="556.0" r="4.2" fill="#215CC1"><title>Block 1   D/S   -2.64400</title></circle>
+<circle cx="1384.69" cy="563.6" r="4.2" fill="#215CC1"><title>Block 2   D/S   +16.82880</title></circle>
+<circle cx="1162.87" cy="571.2" r="4.2" fill="#215CC1"><title>Block 3   D/S   -38.31900</title></circle>
+<circle cx="1242.49" cy="578.8" r="4.2" fill="#215CC1"><title>Block 4   D/S   -18.52480</title></circle>
+<circle cx="1344.04" cy="586.4" r="4.2" fill="#215CC1"><title>Block 5   D/S   +6.72150</title></circle>
+<circle cx="1284.39" cy="594.0" r="4.2" fill="#215CC1"><title>Block 6   D/S   -8.10840</title></circle>
+<circle cx="1385.01" cy="601.6" r="4.2" fill="#BF4A23"><title>Block 7   D/S   +16.90910</title></circle>
+<circle cx="1362.70" cy="609.2" r="4.2" fill="#BF4A23"><title>Block 8   D/S   +11.36240</title></circle>
+<circle cx="1290.41" cy="616.8" r="4.2" fill="#BF4A23"><title>Block 9   D/S   -6.61180</title></circle>
+<circle cx="1365.85" cy="624.4" r="4.2" fill="#BF4A23"><title>Block 10   D/S   +12.14410</title></circle>
+<circle cx="1358.75" cy="632.0" r="4.2" fill="#BF4A23"><title>Block 11   D/S   +10.38060</title></circle>
+<circle cx="1314.59" cy="639.6" r="4.2" fill="#BF4A23"><title>Block 12   D/S   -0.59840</title></circle>
+<text x="1317" y="677" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +3.06     |     Abs. median 10.87</text>
+<line x1="1136" x2="1136" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<line x1="1317" x2="1317" y1="709" y2="805" stroke="#43536A" stroke-width="1.2"/>
+<line x1="1498" x2="1498" y1="709" y2="805" stroke="#D6DFEA" stroke-width="1.2"/>
+<circle cx="1387.31" cy="714.0" r="4.2" fill="#215CC1"><title>Block 1   T5/T1   +17.48160</title></circle>
+<circle cx="1345.01" cy="721.6" r="4.2" fill="#215CC1"><title>Block 2   T5/T1   +6.96270</title></circle>
+<circle cx="1354.52" cy="729.2" r="4.2" fill="#215CC1"><title>Block 3   T5/T1   +9.32860</title></circle>
+<circle cx="1372.19" cy="736.8" r="4.2" fill="#215CC1"><title>Block 4   T5/T1   +13.72230</title></circle>
+<circle cx="1250.56" cy="744.4" r="4.2" fill="#215CC1"><title>Block 5   T5/T1   -16.51900</title></circle>
+<circle cx="1295.38" cy="752.0" r="4.2" fill="#215CC1"><title>Block 6   T5/T1   -5.37480</title></circle>
+<circle cx="1367.89" cy="759.6" r="4.2" fill="#BF4A23"><title>Block 7   T5/T1   +12.65310</title></circle>
+<circle cx="1344.01" cy="767.2" r="4.2" fill="#BF4A23"><title>Block 8   T5/T1   +6.71620</title></circle>
+<circle cx="1272.70" cy="774.8" r="4.2" fill="#BF4A23"><title>Block 9   T5/T1   -11.01450</title></circle>
+<circle cx="1229.28" cy="782.4" r="4.2" fill="#BF4A23"><title>Block 10   T5/T1   -21.80960</title></circle>
+<circle cx="1298.78" cy="790.0" r="4.2" fill="#BF4A23"><title>Block 11   T5/T1   -4.53070</title></circle>
+<circle cx="1318.60" cy="797.6" r="4.2" fill="#BF4A23"><title>Block 12   T5/T1   +0.39690</title></circle>
+<text x="1317" y="835" fill="#14233B" font-size="18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Median +3.56     |     Abs. median 10.17</text>
+<line x1="46" x2="1554" y1="862" y2="862" stroke="#14233B" stroke-width="1.6"/>
+<circle cx="55" cy="901" r="6.5" fill="#215CC1"/>
+<text x="73" y="908" fill="#14233B" font-size="21" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Blocks 1 to 6</text>
+<circle cx="260" cy="901" r="6.5" fill="#BF4A23"/>
+<text x="278" y="908" fill="#14233B" font-size="21" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Blocks 7 to 12</text>
+<text x="504" y="907" fill="#14233B" font-size="20" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Top to bottom in each panel follows block order. Negative values mean the first path took less time.</text>
+<text x="47" y="948" fill="#14233B" font-size="21" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Each point subtracts two process means. The last row compares the same traditional path at the end and start of a block.</text>
+<text x="47" y="980" fill="#43536A" font-size="19" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-weight="normal">Abs. median is the median of the absolute paired differences. The reference measures background variation over a longer separation.</text>
+</svg>
