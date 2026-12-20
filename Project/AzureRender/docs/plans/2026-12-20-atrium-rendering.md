@@ -148,3 +148,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [中庭光照与动作试玩](../acceptance/nr/atrium-motion-and-lighting.md#中庭光照与动作试玩)完成独立入口复验。
 主机位 SSIM 为 0.947558，780 帧交互满足两项预算。
 原生机位的 0.95 目标继续验收。
+
+[场景主光的可见性](../acceptance/nr/atrium-motion-and-lighting.md#场景主光的可见性)完成原生读写复核。
+中庭全图 SSIM 为 0.949321，右墙为 0.968117。
+保留玻璃与中央反射回退记录，继续核对辐照采样。
