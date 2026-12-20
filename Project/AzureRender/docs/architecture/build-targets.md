@@ -1,5 +1,23 @@
 # 构建目标与资源格式
 
+## 构建入口
+
+[根工程](../../CMakeLists.txt)选择项目模块、工具、测试和安装范围。
+公共模块以 CMake 目标表达依赖。具体项目在装配宿主前确定。
+
+| 维护内容 | 入口 |
+| --- | --- |
+| 工具链、第三方库与 Windows 清单 | [AzureDependencies.cmake](../../cmake/AzureDependencies.cmake) |
+| 公共接口快照与验收发现 | [AzureContracts.cmake](../../cmake/AzureContracts.cmake) |
+| 运行库、着色程序和资源工具 | [AzureEngine.cmake](../../cmake/AzureEngine.cmake) |
+| 前端、播放器与编辑宿主 | [ApplicationTargets.cmake](../../src/app/cmake/ApplicationTargets.cmake) |
+| 编辑器面板和项目工作区 | [EditorTargets.cmake](../../src/editor/EditorTargets.cmake) |
+| 集成测试与专项测试入口 | [Workspace.cmake](../../tests/cmake/Workspace.cmake) |
+| 安装目录、运行依赖与分发元数据 | [AzureInstallation.cmake](../../cmake/AzureInstallation.cmake) |
+
+编译警告、版本和调试宏通过 `AzureBuildOptions` 传递。
+修改依赖后，先核对目标的源文件和编译参数，再核对链接与安装结果。
+
 ## 链接入口
 
 依赖方向从使用方指向能力提供方。
