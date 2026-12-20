@@ -43,3 +43,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S1 静态表面方向](../acceptance/nr/atrium-motion-and-lighting.md#静态表面方向)完成 14 份绑定的同版对照。
 玻璃亮度、吊箱、主机位和移动画面的验收分别记录。
+
+[S2 运输轨道](../acceptance/nr/atrium-motion-and-lighting.md#运输轨道和吊箱)完成十条轨道的法线核对和四个实例的网格复位。
+主机位全图 SSIM 为 0.918057。中央反射和天窗亮度仍需复核。

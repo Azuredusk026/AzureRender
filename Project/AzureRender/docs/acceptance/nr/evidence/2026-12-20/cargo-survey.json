@@ -1,0 +1,1411 @@
+{
+  "schemaVersion": 1,
+  "stage": "S2",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "sourceRun": "20261214-184328-endfield-a3-launch-57f565",
+  "attribution": "20261214-162109-endfield-a1-survey-f3c3ed",
+  "gbufferRun": "20261027-211548-native-surface-normal-closure-cb9114",
+  "reference": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "bounds": {
+    "wallL": [
+      90,
+      317,
+      781,
+      806
+    ],
+    "wallR": [
+      1664,
+      504,
+      2534,
+      706
+    ],
+    "floorL": [
+      38,
+      1138,
+      717,
+      1418
+    ],
+    "floorR": [
+      1894,
+      1138,
+      2522,
+      1418
+    ],
+    "reflect": [
+      896,
+      994,
+      1664,
+      1418
+    ],
+    "shaft": [
+      1221,
+      979,
+      1313,
+      1418
+    ],
+    "canopy": [
+      346,
+      22,
+      2214,
+      245
+    ],
+    "lamp": [
+      1188,
+      26,
+      1364,
+      461
+    ],
+    "glass": [
+      640,
+      742,
+      1882,
+      914
+    ],
+    "frame": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "glassL": [
+      640,
+      742,
+      840,
+      914
+    ],
+    "glassC": [
+      840,
+      742,
+      1682,
+      914
+    ],
+    "glassR": [
+      1682,
+      742,
+      1882,
+      914
+    ],
+    "shaftLeft": [
+      1221,
+      1138,
+      1260,
+      1418
+    ],
+    "shaftMiddle": [
+      1260,
+      1138,
+      1280,
+      1418
+    ],
+    "shaftRight": [
+      1280,
+      1138,
+      1313,
+      1418
+    ]
+  },
+  "control": "beautyBasisFull01",
+  "auditManifest": "beautyBridge01/frames/capture_manifest.json",
+  "auditReport": "94b9b1275ac9bf1d6d9ba0fcfd47ffdb5025ccd51304fac50cf89d451eb30abe",
+  "anchors": "docs/acceptance/nr/evidence/2026-12-14/atrium-canopy-reflection.json",
+  "trials": [
+    {
+      "tag": "beautyBasisFull01",
+      "dispatch": 9754,
+      "duration": 94.125,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "all14",
+        "signature": "0e0e4dc9da532083aee0fd2cf65b73cea2e2f47f0d56559bc39d844911d43e30",
+        "ac": true
+      },
+      "image": "296400335c01f87bd020e43b3e73e2a4064edd4a5dd3479e903e167f129b5522",
+      "manifest": "3c6de632f9c1040a06a0e36460bc29fe9f2ac2dbd59e7c17fba07cdc574ed867",
+      "outside": 0.052698974802219696,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293851218791623,
+          "mae": 6.288833842854423,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 0
+        },
+        "wallR": {
+          "ssim": 0.945638460534945,
+          "mae": 4.689294791548121,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9217640230482561,
+          "mae": 7.057744231713304,
+          "luma": 0.03117542296635767,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9315111825609146,
+          "mae": 5.938373900515621,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9101077164644787,
+          "mae": 9.344228044745806,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8719697708381364,
+          "mae": 9.214205580254974,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.7519282772246519,
+          "mae": 14.741155800222197,
+          "luma": -0.182319178542228,
+          "changedFromControl": 0
+        },
+        "frame": {
+          "ssim": 0.9077900844697069,
+          "mae": 8.108008174189814,
+          "luma": 0.044750116555301256,
+          "changedFromControl": 0
+        }
+      }
+    },
+    {
+      "tag": "beautyCargo14Fast01",
+      "dispatch": 9793,
+      "duration": 82.0940000000046,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "cargo14",
+        "signature": "50d84d210049e36a1978852d59c6eb63dc84df6698a9c78d53eda8224595049e",
+        "ac": true
+      },
+      "image": "3b94f3f9ad8935313a61e1b05faafc2dde377cf5ca4087aa58d2adfd1b39390a",
+      "manifest": "3d8ad22b2ba97bfd62d96c4a318fdd360b3bed5d12df74e7cee1d89ef88d3f81",
+      "outside": 0.04716290891610883,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293847806021932,
+          "mae": 6.288855545592026,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 183
+        },
+        "wallR": {
+          "ssim": 0.9460618753578162,
+          "mae": 4.67878874094306,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 449
+        },
+        "floorL": {
+          "ssim": 0.9217627300134256,
+          "mae": 7.057223507959885,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 558
+        },
+        "floorR": {
+          "ssim": 0.9315103159881896,
+          "mae": 5.938208977858659,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 912
+        },
+        "reflect": {
+          "ssim": 0.9097604692579208,
+          "mae": 9.431335577175052,
+          "luma": -0.19293115157932805,
+          "changedFromControl": 58471
+        },
+        "canopy": {
+          "ssim": 0.8991974987712197,
+          "mae": 8.596428559997184,
+          "luma": 0.10461677852907258,
+          "changedFromControl": 41495
+        },
+        "glass": {
+          "ssim": 0.7604406070466608,
+          "mae": 14.636776142505836,
+          "luma": -0.1820095313336093,
+          "changedFromControl": 12069
+        },
+        "frame": {
+          "ssim": 0.9170075219666926,
+          "mae": 7.90801513671875,
+          "luma": 0.04393413648435751,
+          "changedFromControl": 194447
+        }
+      }
+    },
+    {
+      "tag": "beautyTrackFast01",
+      "dispatch": 9808,
+      "duration": 90.64099999999598,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "overlay": "track14",
+        "signature": "791effb2a97c34bc58749cd65e6d9c3884f40e48acc5bb2e7d59b81d3e067319",
+        "ac": true
+      },
+      "image": "81f3066f25651c4b5b460390e48610e8e7c28aefc8047f211a6799d1c7bddd18",
+      "manifest": "f07927116effc89e85fc0e5221752c8f942ec7e23a6a00936c7a4c7b2daf943a",
+      "outside": 0.046226693346980936,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293847132714963,
+          "mae": 6.288890072674576,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 324
+        },
+        "wallR": {
+          "ssim": 0.9460614089952819,
+          "mae": 4.678849436667805,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 503
+        },
+        "floorL": {
+          "ssim": 0.9217623067728795,
+          "mae": 7.057281366154709,
+          "luma": 0.030938511262792012,
+          "changedFromControl": 530
+        },
+        "floorR": {
+          "ssim": 0.9315106707361952,
+          "mae": 5.938119881710646,
+          "luma": 0.039787795546366134,
+          "changedFromControl": 948
+        },
+        "reflect": {
+          "ssim": 0.9096000749865627,
+          "mae": 9.44314543206237,
+          "luma": -0.19293115157932805,
+          "changedFromControl": 64248
+        },
+        "canopy": {
+          "ssim": 0.8995188598249716,
+          "mae": 8.574127865105963,
+          "luma": 0.1045925175876552,
+          "changedFromControl": 41892
+        },
+        "glass": {
+          "ssim": 0.7618130747196951,
+          "mae": 14.604208016577413,
+          "luma": -0.1820095313336093,
+          "changedFromControl": 12875
+        },
+        "frame": {
+          "ssim": 0.9180568916249765,
+          "mae": 7.8847457320601855,
+          "luma": 0.043693280401265744,
+          "changedFromControl": 208761
+        }
+      }
+    }
+  ],
+  "withoutAlignment": {
+    "supported": false,
+    "samples": 87086,
+    "tracks": [
+      {
+        "path": "project/dynamic-logistics/up_b_s04.glb",
+        "samples": 12111,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s04.glb",
+        "samples": 8493,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s03.glb",
+        "samples": 611,
+        "supported": false
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s03.glb",
+        "samples": 8646,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s01.glb",
+        "samples": 21457,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s01.glb",
+        "samples": 3826,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/up_q_01.glb",
+        "samples": 8137,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/up_q_02.glb",
+        "samples": 2759,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s02.glb",
+        "samples": 14651,
+        "supported": true
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s02.glb",
+        "samples": 6395,
+        "supported": true
+      }
+    ]
+  },
+  "motion": [
+    {
+      "path": "project/dynamic-logistics/up_b_s03.glb",
+      "duration": 42.30769348144531,
+      "keysPlus60Hz": 3789,
+      "nodes": 11,
+      "changed": {
+        "5": {
+          "visible": 3615,
+          "maxDisplacement": 0.0027205819352619865,
+          "maxStepChange": 1.9073486328125e-06,
+          "maxAlignmentError": 1.8179334793089197e-06
+        },
+        "6": {
+          "visible": 3616,
+          "maxDisplacement": 0.002705124163572649,
+          "maxStepChange": 4.76844435937096e-07,
+          "maxAlignmentError": 8.959775597006114e-07
+        }
+      },
+      "minimumBoxGaps": {
+        "0.00392156862745098": [
+          -0.2929601255048695,
+          -0.2929596486677113
+        ],
+        "0.5": [
+          0.41037869453430176,
+          0.41037917137145996
+        ],
+        "1.0": [
+          1.0749484973195003,
+          1.0749489741566585
+        ]
+      }
+    },
+    {
+      "path": "project/dynamic-logistics/up_b_s02.glb",
+      "duration": 45.45454406738281,
+      "keysPlus60Hz": 4060,
+      "nodes": 10,
+      "changed": {
+        "6": {
+          "visible": 3695,
+          "maxDisplacement": 0.005725076868078305,
+          "maxStepChange": 9.536852303426713e-07,
+          "maxAlignmentError": 1.6746599609263058e-06
+        },
+        "7": {
+          "visible": 3694,
+          "maxDisplacement": 0.005756906836188969,
+          "maxStepChange": 4.768444412661665e-07,
+          "maxAlignmentError": 7.024316701631506e-07
+        }
+      },
+      "minimumBoxGaps": {
+        "0.00392156862745098": [
+          -0.21043401557193064,
+          -0.21043401557193064
+        ],
+        "0.5": [
+          0.40124885250649456,
+          0.40124885250649456
+        ],
+        "1.0": [
+          0.9837212412087162,
+          0.9837212412087162
+        ]
+      }
+    }
+  ],
+  "recipe": {
+    "event": 8912,
+    "inputs": {
+      "native-slot-2.bin": "8e3f50a0343673677148d7a50bbb27b2b7bb9143b60d39c4b821ab6090cf4ebf",
+      "native-slot-27.bin": "a2d3b7893c20fb0909d043f9d43adee1b1307c857210a6b5d63ba2f8bd9248b4",
+      "native-slot-28.bin": "da25608f6c5ccf72ec70f6db51c75e08a19b90c0452132c60fa9e6afd0f53feb"
+    },
+    "level": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+    "camera": "c5255094e98852ae843f450a662a86beb9dc2b5afae90cf0a6d6c366c87fcaaa",
+    "samples": 103601,
+    "anchors": "3441cf50d8c45cdae5f113b243f622341b145b61803747664ce0663506423f68",
+    "owner": "2d8ed15a1c1ae8c20beabbbaadd5b880ff6f4a1f43c09d456a1b50a475c27524",
+    "shared": {
+      "discovery": {
+        "samples": 52172,
+        "supported": true,
+        "greenCorrelation": -0.8965965492073359,
+        "redStd": 0.10213572309464501,
+        "greenStd": 0.10954897859729083,
+        "errors": {
+          "xy": {
+            "mean": 7.425961946241303,
+            "median": 1.4056439798808773,
+            "p95": 36.73345564876907
+          },
+          "xY": {
+            "mean": 3.127157723043521,
+            "median": 1.0254644469477268,
+            "p95": 12.641326213288774
+          },
+          "Xy": {
+            "mean": 11.041643872082274,
+            "median": 1.8068436039178675,
+            "p95": 48.51059421826717
+          },
+          "XY": {
+            "mean": 7.160307190294098,
+            "median": 1.3596688472536362,
+            "p95": 34.84989492066772
+          }
+        }
+      },
+      "validation": {
+        "samples": 51429,
+        "supported": true,
+        "greenCorrelation": -0.8689072073972787,
+        "redStd": 0.1039288892311222,
+        "greenStd": 0.10478046912261846,
+        "errors": {
+          "xy": {
+            "mean": 7.345860637428715,
+            "median": 1.6146258208842064,
+            "p95": 35.477276853207
+          },
+          "xY": {
+            "mean": 3.3313406965173677,
+            "median": 1.1191742413128525,
+            "p95": 13.245006413610504
+          },
+          "Xy": {
+            "mean": 11.115475193856302,
+            "median": 2.136952408410162,
+            "p95": 48.65787324973863
+          },
+          "XY": {
+            "mean": 7.532790723972415,
+            "median": 1.5428026678071358,
+            "p95": 36.14753129368699
+          }
+        }
+      },
+      "supported": true,
+      "test": "joint-axes"
+    },
+    "tracks": [
+      {
+        "path": "project/dynamic-logistics/up_b_s04.glb",
+        "source": "38d45ed416d697605920268d4a1c326d82b713eaa99f3f14ae099a97d7508de4",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "38d45ed416d697605920268d4a1c326d82b713eaa99f3f14ae099a97d7508de4",
+        "corrections": [],
+        "output": "0a0a666854cc6ee35fa3eef741f9873f5c9fec4832bcac97209ba4b56d71850e",
+        "slots": [
+          6,
+          7
+        ],
+        "phase": 32.02016764373779,
+        "owned": 14729,
+        "samples": 12111,
+        "albedoMae": 2.4544528712365343,
+        "roughnessMae": 2.7379404469716584,
+        "folds": {
+          "discovery": {
+            "samples": 6080,
+            "supported": true,
+            "greenCorrelation": -0.958749491897377,
+            "redStd": 0.09359524713316403,
+            "greenStd": 0.16064879004465846,
+            "errors": {
+              "xy": {
+                "mean": 12.655034746733788,
+                "median": 2.72787420575298,
+                "p95": 41.311183990824176
+              },
+              "xY": {
+                "mean": 2.421528782989321,
+                "median": 0.6849356722044686,
+                "p95": 10.265951434956696
+              },
+              "Xy": {
+                "mean": 15.142122589382275,
+                "median": 4.04187192313901,
+                "p95": 53.19517226441458
+              },
+              "XY": {
+                "mean": 5.811424181509266,
+                "median": 0.7820660739844687,
+                "p95": 33.579867439738344
+              }
+            }
+          },
+          "validation": {
+            "samples": 6031,
+            "supported": true,
+            "greenCorrelation": -0.9493768929762,
+            "redStd": 0.11043862270231879,
+            "greenStd": 0.1474151478753848,
+            "errors": {
+              "xy": {
+                "mean": 12.392935150060717,
+                "median": 6.235355008189513,
+                "p95": 39.82349586716637
+              },
+              "xY": {
+                "mean": 2.826144964705592,
+                "median": 0.9895106770983073,
+                "p95": 11.300605985806857
+              },
+              "Xy": {
+                "mean": 15.932144213099017,
+                "median": 9.26583060389992,
+                "p95": 54.16023943473658
+              },
+              "XY": {
+                "mean": 7.5423005351090255,
+                "median": 1.3878271241383393,
+                "p95": 38.933077344622944
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s04.glb",
+        "source": "2a26971415b94328bf99225c3a5b9d40869a0d6c958263658d84027b476ff29b",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "2a26971415b94328bf99225c3a5b9d40869a0d6c958263658d84027b476ff29b",
+        "corrections": [],
+        "output": "998a67fd0adcf7f05c92cfe461da076c7ad7ed3dfb13ea958ad015dd398cf28d",
+        "slots": [
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "phase": 36.929696616382074,
+        "owned": 12638,
+        "samples": 8493,
+        "albedoMae": 1.9000735301015261,
+        "roughnessMae": 2.494489134830796,
+        "folds": {
+          "discovery": {
+            "samples": 4315,
+            "supported": true,
+            "greenCorrelation": -0.8121487387489372,
+            "redStd": 0.0866105684167378,
+            "greenStd": 0.08498597511010098,
+            "errors": {
+              "xy": {
+                "mean": 6.376939205927578,
+                "median": 1.3888517381016845,
+                "p95": 28.95740753347185
+              },
+              "xY": {
+                "mean": 2.990296467022371,
+                "median": 1.09189409175755,
+                "p95": 12.389722270527939
+              },
+              "Xy": {
+                "mean": 9.372585735786954,
+                "median": 1.8833783635833574,
+                "p95": 39.93587328650924
+              },
+              "XY": {
+                "mean": 6.7875386515704,
+                "median": 1.5534806019043508,
+                "p95": 30.440239543855217
+              }
+            }
+          },
+          "validation": {
+            "samples": 4178,
+            "supported": true,
+            "greenCorrelation": -0.8332963930503924,
+            "redStd": 0.08326754734950804,
+            "greenStd": 0.08484488173652388,
+            "errors": {
+              "xy": {
+                "mean": 6.2005617622197615,
+                "median": 0.8529891973152587,
+                "p95": 29.180919093796728
+              },
+              "xY": {
+                "mean": 2.669470837531017,
+                "median": 0.766519146571564,
+                "p95": 11.026137379669708
+              },
+              "Xy": {
+                "mean": 8.795679889285948,
+                "median": 1.0951198364231083,
+                "p95": 39.87011181353801
+              },
+              "XY": {
+                "mean": 6.067099232249524,
+                "median": 0.9840659252784344,
+                "p95": 29.58150489234301
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s03.glb",
+        "source": "d9359699dda2375402f411b5b6a9bb0eeebb26269e30e9c8e3e1d4ef2bef08df",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "378e36163e9ce59911b6bc610d59720812e116238cb63d804066f6d5971f2fb1",
+        "corrections": [
+          {
+            "node": 5,
+            "previous": 1,
+            "mesh": 0,
+            "event": [
+              6600,
+              0
+            ],
+            "extentError": 0.035416603088378906,
+            "offset": [
+              -5.7220457705398076e-08,
+              6.962560743101684,
+              -1.9226074073230848e-05
+            ],
+            "maxStepError": 1.9073486328125e-06,
+            "centerDelta": [
+              -0.0024872398376452054,
+              -1.4900341849255483e-07,
+              -0.0011023616789316293
+            ]
+          },
+          {
+            "node": 6,
+            "previous": 0,
+            "mesh": 1,
+            "event": [
+              6600,
+              1
+            ],
+            "extentError": 0.035416603088378906,
+            "offset": [
+              -5.7220457705398076e-08,
+              -6.962560711383282,
+              -1.9226074073230848e-05
+            ],
+            "maxStepError": 9.5367431640625e-07,
+            "centerDelta": [
+              0.0024871253967297946,
+              1.807218206195671e-07,
+              0.0010639095307851676
+            ]
+          }
+        ],
+        "output": "fec0fe29f740ba8097a92ce2913bcd749588a9f8102bb69e9d780dfae200af2c",
+        "slots": [
+          5,
+          6
+        ],
+        "phase": 0.2350338553525933,
+        "owned": 19135,
+        "samples": 16114,
+        "albedoMae": 1.613235453212693,
+        "roughnessMae": 3.278347226314485,
+        "folds": {
+          "discovery": {
+            "samples": 7982,
+            "supported": true,
+            "greenCorrelation": -0.91713306840999,
+            "redStd": 0.1005940223961519,
+            "greenStd": 0.09951306874607693,
+            "errors": {
+              "xy": {
+                "mean": 5.591527130852001,
+                "median": 0.841344864789984,
+                "p95": 32.05223053539793
+              },
+              "xY": {
+                "mean": 2.238788762857214,
+                "median": 0.7149515139714506,
+                "p95": 9.324901229168997
+              },
+              "Xy": {
+                "mean": 8.750548122770196,
+                "median": 0.9335562056815767,
+                "p95": 49.041431404516416
+              },
+              "XY": {
+                "mean": 5.859994087041355,
+                "median": 0.7923069492351866,
+                "p95": 30.200637264661093
+              }
+            }
+          },
+          "validation": {
+            "samples": 8132,
+            "supported": true,
+            "greenCorrelation": -0.8420889766440205,
+            "redStd": 0.11021684118963448,
+            "greenStd": 0.10344613329733775,
+            "errors": {
+              "xy": {
+                "mean": 6.855883656622037,
+                "median": 1.3028900922040716,
+                "p95": 35.260941635413495
+              },
+              "xY": {
+                "mean": 3.224347901429132,
+                "median": 1.043530145138774,
+                "p95": 12.226202681355598
+              },
+              "Xy": {
+                "mean": 10.567135798509753,
+                "median": 1.5691190890472062,
+                "p95": 51.30101323195629
+              },
+              "XY": {
+                "mean": 7.538808761252002,
+                "median": 1.3500487972661277,
+                "p95": 34.38959336515435
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s03.glb",
+        "source": "483402dbbbca9dc2da1d5270673decbb11f82adea8001c91ca5ba942c56a630c",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "483402dbbbca9dc2da1d5270673decbb11f82adea8001c91ca5ba942c56a630c",
+        "corrections": [],
+        "output": "99508709ba05bffe3f29ecfb6bf85f3c62e41d29dca2a0f2435008785044dbd1",
+        "slots": [
+          5,
+          6
+        ],
+        "phase": 42.475481943718336,
+        "owned": 11017,
+        "samples": 8646,
+        "albedoMae": 2.30420333811781,
+        "roughnessMae": 4.02696274602935,
+        "folds": {
+          "discovery": {
+            "samples": 4435,
+            "supported": true,
+            "greenCorrelation": -0.8819422173793688,
+            "redStd": 0.08639310300321765,
+            "greenStd": 0.112156870156631,
+            "errors": {
+              "xy": {
+                "mean": 8.728380771455154,
+                "median": 2.0952215822488287,
+                "p95": 38.79760923931096
+              },
+              "xY": {
+                "mean": 4.284663821438615,
+                "median": 1.598989544453742,
+                "p95": 16.344982447532786
+              },
+              "Xy": {
+                "mean": 11.757478992628645,
+                "median": 2.8001915788865803,
+                "p95": 50.660295404413894
+              },
+              "XY": {
+                "mean": 7.6128025761483595,
+                "median": 2.251948985672279,
+                "p95": 32.51708949527585
+              }
+            }
+          },
+          "validation": {
+            "samples": 4211,
+            "supported": true,
+            "greenCorrelation": -0.8661315367884213,
+            "redStd": 0.08845035285411762,
+            "greenStd": 0.09580121274904066,
+            "errors": {
+              "xy": {
+                "mean": 7.118126693679026,
+                "median": 1.757972562938151,
+                "p95": 36.00645457986022
+              },
+              "xY": {
+                "mean": 3.93004912093869,
+                "median": 1.4121585482338839,
+                "p95": 16.494655681771707
+              },
+              "Xy": {
+                "mean": 10.627356115248245,
+                "median": 2.709000675539522,
+                "p95": 45.28341811943592
+              },
+              "XY": {
+                "mean": 7.663244021842306,
+                "median": 2.078405022462687,
+                "p95": 31.952005110049242
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s01.glb",
+        "source": "6f8c0735386afeca723d34112bec2a982e7a8ac7c1bb5cbf1a9132d9f1662f4f",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "6f8c0735386afeca723d34112bec2a982e7a8ac7c1bb5cbf1a9132d9f1662f4f",
+        "corrections": [],
+        "output": "0673210b5b0ccb8651a9fdc8f646c5171174c6864d7f3cc18529c092b8effcd6",
+        "slots": [
+          8,
+          9
+        ],
+        "phase": 38.94650416650382,
+        "owned": 24045,
+        "samples": 21457,
+        "albedoMae": 4.8021524274571075,
+        "roughnessMae": 3.3095093450581947,
+        "folds": {
+          "discovery": {
+            "samples": 11110,
+            "supported": true,
+            "greenCorrelation": -0.9021391464984809,
+            "redStd": 0.13356428238611795,
+            "greenStd": 0.09887552304224398,
+            "errors": {
+              "xy": {
+                "mean": 6.510283388642997,
+                "median": 1.5683087294659992,
+                "p95": 34.98941958367841
+              },
+              "xY": {
+                "mean": 3.442519571615854,
+                "median": 1.2675226979296563,
+                "p95": 13.2095512877106
+              },
+              "Xy": {
+                "mean": 12.607026632003787,
+                "median": 2.190813088431145,
+                "p95": 52.40745204872274
+              },
+              "XY": {
+                "mean": 9.658297947671649,
+                "median": 1.8556849797553931,
+                "p95": 43.072091831320776
+              }
+            }
+          },
+          "validation": {
+            "samples": 10347,
+            "supported": true,
+            "greenCorrelation": -0.8468397292408694,
+            "redStd": 0.13209876023104974,
+            "greenStd": 0.07290801041233937,
+            "errors": {
+              "xy": {
+                "mean": 4.647991426110376,
+                "median": 1.0212902125661447,
+                "p95": 18.108426336125316
+              },
+              "xY": {
+                "mean": 3.0529682877173947,
+                "median": 0.915830218608762,
+                "p95": 12.324507539227634
+              },
+              "Xy": {
+                "mean": 10.720660570128349,
+                "median": 1.4530859918047783,
+                "p95": 48.57450930574596
+              },
+              "XY": {
+                "mean": 9.204534039809122,
+                "median": 1.2608449429308517,
+                "p95": 46.179378296614765
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s01.glb",
+        "source": "7420a55aae45ec39d1e4b7eaa97239f04339ae0d772625daa6c24ab73580343a",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "7420a55aae45ec39d1e4b7eaa97239f04339ae0d772625daa6c24ab73580343a",
+        "corrections": [],
+        "output": "ced1faabc1aeca328d3c807c24d541fcb4f689e9b7f34c3abf2f4f926174cc6d",
+        "slots": [
+          0,
+          1
+        ],
+        "phase": 18.763416211632443,
+        "owned": 5270,
+        "samples": 3826,
+        "albedoMae": 5.544548192226988,
+        "roughnessMae": 3.5264274090520793,
+        "folds": {
+          "discovery": {
+            "samples": 2092,
+            "supported": true,
+            "greenCorrelation": -0.8539842148967605,
+            "redStd": 0.07872630292992398,
+            "greenStd": 0.09885401059250679,
+            "errors": {
+              "xy": {
+                "mean": 7.875110832864235,
+                "median": 2.2634999019167825,
+                "p95": 40.1138059962838
+              },
+              "xY": {
+                "mean": 4.08705925131749,
+                "median": 1.8184707815457464,
+                "p95": 16.683759856931495
+              },
+              "Xy": {
+                "mean": 10.834473019479546,
+                "median": 3.2019528990353123,
+                "p95": 43.07658083669599
+              },
+              "XY": {
+                "mean": 7.1971412503149566,
+                "median": 2.643091100626162,
+                "p95": 33.80508748954358
+              }
+            }
+          },
+          "validation": {
+            "samples": 1734,
+            "supported": true,
+            "greenCorrelation": -0.8689570536870459,
+            "redStd": 0.09978803920156332,
+            "greenStd": 0.09230431761670563,
+            "errors": {
+              "xy": {
+                "mean": 7.4738884051346774,
+                "median": 2.8698274677965863,
+                "p95": 36.05366563120017
+              },
+              "xY": {
+                "mean": 4.275974165276423,
+                "median": 2.464216106587811,
+                "p95": 15.375819764928277
+              },
+              "Xy": {
+                "mean": 12.13075892636526,
+                "median": 3.94588247223069,
+                "p95": 47.824588913371606
+              },
+              "XY": {
+                "mean": 9.144687593333087,
+                "median": 3.519703704185968,
+                "p95": 37.69424337161245
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/up_q_01.glb",
+        "source": "9f6805ac774e3da536ed7f7c856b2b5177dbad48d079dbf5822a76c2bc0a3bb7",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "9f6805ac774e3da536ed7f7c856b2b5177dbad48d079dbf5822a76c2bc0a3bb7",
+        "corrections": [],
+        "output": "2ea495ceefd9998463648568d077772051c7ec746cd09770d87ee3a62c42ae2e",
+        "slots": [
+          1
+        ],
+        "phase": 9.2425,
+        "owned": 11725,
+        "samples": 8137,
+        "albedoMae": 3.0649455203951574,
+        "roughnessMae": 2.8953134056071423,
+        "folds": {
+          "discovery": {
+            "samples": 3936,
+            "supported": true,
+            "greenCorrelation": -0.9217465806242519,
+            "redStd": 0.10062314077907834,
+            "greenStd": 0.12280057953150142,
+            "errors": {
+              "xy": {
+                "mean": 7.100853672093901,
+                "median": 0.8832459698854594,
+                "p95": 37.97827147364512
+              },
+              "xY": {
+                "mean": 2.2687376476557546,
+                "median": 0.7483639939947994,
+                "p95": 8.604447735019658
+              },
+              "Xy": {
+                "mean": 9.920181026367743,
+                "median": 0.9894429867424394,
+                "p95": 53.74755387571135
+              },
+              "XY": {
+                "mean": 5.221110075358133,
+                "median": 0.8239096009879747,
+                "p95": 29.01813914328509
+              }
+            }
+          },
+          "validation": {
+            "samples": 4201,
+            "supported": true,
+            "greenCorrelation": -0.926509412420888,
+            "redStd": 0.09364387563009659,
+            "greenStd": 0.13503081779983533,
+            "errors": {
+              "xy": {
+                "mean": 8.132933895846765,
+                "median": 1.0630392810343494,
+                "p95": 41.66497773776299
+              },
+              "xY": {
+                "mean": 2.5054740415635015,
+                "median": 0.8404435423150219,
+                "p95": 9.011770213662011
+              },
+              "Xy": {
+                "mean": 10.608743512493776,
+                "median": 1.2363832739159815,
+                "p95": 53.78609209811492
+              },
+              "XY": {
+                "mean": 5.133029770400794,
+                "median": 0.9656493898137463,
+                "p95": 27.764137767004414
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/up_q_02.glb",
+        "source": "12e7be141716c02091fb67e891a941f8e9eeb4d72189fe4c79d56451e1c565e1",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "12e7be141716c02091fb67e891a941f8e9eeb4d72189fe4c79d56451e1c565e1",
+        "corrections": [],
+        "output": "f25413af76e9a58eaced4d5b94bbb1f98b4a2f275ad5fd6b6630ef272cfbc31c",
+        "slots": [
+          1
+        ],
+        "phase": 17.575083333333332,
+        "owned": 4932,
+        "samples": 2759,
+        "albedoMae": 3.444896556135989,
+        "roughnessMae": 2.5795120495149777,
+        "folds": {
+          "discovery": {
+            "samples": 1134,
+            "supported": true,
+            "greenCorrelation": -0.8541149269075736,
+            "redStd": 0.06514683772882553,
+            "greenStd": 0.12663715129226955,
+            "errors": {
+              "xy": {
+                "mean": 8.568785867785335,
+                "median": 1.6928237045146255,
+                "p95": 41.84009327791139
+              },
+              "xY": {
+                "mean": 2.921397933096582,
+                "median": 1.2449516621997547,
+                "p95": 8.372222611252
+              },
+              "Xy": {
+                "mean": 10.134534166633886,
+                "median": 2.20355558571024,
+                "p95": 47.92175401102592
+              },
+              "XY": {
+                "mean": 4.6139504902134565,
+                "median": 1.5390032419875166,
+                "p95": 22.83811724838864
+              }
+            }
+          },
+          "validation": {
+            "samples": 1625,
+            "supported": true,
+            "greenCorrelation": -0.8335914063217497,
+            "redStd": 0.06854843975066258,
+            "greenStd": 0.11268375005389251,
+            "errors": {
+              "xy": {
+                "mean": 8.350579436476432,
+                "median": 1.8716535323350114,
+                "p95": 34.34581347069215
+              },
+              "xY": {
+                "mean": 3.4329658096445717,
+                "median": 1.4282341342750762,
+                "p95": 14.530293493287486
+              },
+              "Xy": {
+                "mean": 10.099963848435202,
+                "median": 2.1788027101900793,
+                "p95": 38.170037807840785
+              },
+              "XY": {
+                "mean": 5.5051882288485166,
+                "median": 1.7849058770658472,
+                "p95": 22.262037390749523
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/down_b_s02.glb",
+        "source": "f666f783b6f36771246f689c87d0f2fd22897691b83d3a8ed495251cdee2a7f6",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "f666f783b6f36771246f689c87d0f2fd22897691b83d3a8ed495251cdee2a7f6",
+        "corrections": [],
+        "output": "647250e64ca7d6929e6bcc88bf29649764593e49a79f96ec8f370a11638ad278",
+        "slots": [
+          0,
+          1
+        ],
+        "phase": 22.016366179775257,
+        "owned": 17550,
+        "samples": 14651,
+        "albedoMae": 4.308815622635349,
+        "roughnessMae": 3.779058156908242,
+        "folds": {
+          "discovery": {
+            "samples": 7479,
+            "supported": true,
+            "greenCorrelation": -0.8639950203498742,
+            "redStd": 0.08917455484688662,
+            "greenStd": 0.09304060848662524,
+            "errors": {
+              "xy": {
+                "mean": 6.476574713105426,
+                "median": 1.4299865339020033,
+                "p95": 33.48975319786239
+              },
+              "xY": {
+                "mean": 3.3487910291563225,
+                "median": 1.1417755871652195,
+                "p95": 13.34166468508322
+              },
+              "Xy": {
+                "mean": 9.460038733412182,
+                "median": 1.8032104603333299,
+                "p95": 47.187576967081974
+              },
+              "XY": {
+                "mean": 6.917793265188891,
+                "median": 1.549811964549104,
+                "p95": 33.57185918748594
+              }
+            }
+          },
+          "validation": {
+            "samples": 7172,
+            "supported": true,
+            "greenCorrelation": -0.8266125530290765,
+            "redStd": 0.07585820947169344,
+            "greenStd": 0.09616741949895957,
+            "errors": {
+              "xy": {
+                "mean": 6.777278784073562,
+                "median": 1.4462710240343384,
+                "p95": 35.35398954347613
+              },
+              "xY": {
+                "mean": 3.667784638298922,
+                "median": 1.1239735642015305,
+                "p95": 14.452990081845476
+              },
+              "Xy": {
+                "mean": 9.162193352499013,
+                "median": 1.789940442050086,
+                "p95": 48.422252564060805
+              },
+              "XY": {
+                "mean": 6.430452838291883,
+                "median": 1.5124133891491711,
+                "p95": 30.57948230242136
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      },
+      {
+        "path": "project/dynamic-logistics/up_b_s02.glb",
+        "source": "e5d6e8f149b995ffa813f731eb00962e9a967d36a821e3f457190661fbb9bab3",
+        "material": "M_prop_base01_zmdmachine+1_001_02-baked",
+        "texture": "978dd3a1c6a18e735a37580b8e7ec95328021d3884ed586636c8783dd41380a3",
+        "aligned": "f13c6270be18492c36294234ad2bb40fc3f34f41b1d8456c1ec8e31ec86a9794",
+        "corrections": [
+          {
+            "node": 7,
+            "previous": 1,
+            "mesh": 0,
+            "event": [
+              6652,
+              1
+            ],
+            "extentError": 0.09279775619506836,
+            "offset": [
+              -9.536743306171047e-08,
+              -6.642704261252415,
+              -1.9092560251010582e-05
+            ],
+            "maxStepError": 9.5367431640625e-07,
+            "centerDelta": [
+              0.0031473875045762156,
+              -1.6183568263272718e-07,
+              -0.004820365906198276
+            ]
+          },
+          {
+            "node": 6,
+            "previous": 0,
+            "mesh": 1,
+            "event": [
+              6652,
+              2
+            ],
+            "extentError": 0.09279775619506836,
+            "offset": [
+              -9.536743306171047e-08,
+              6.642704242698441,
+              -1.9092560251010582e-05
+            ],
+            "maxStepError": 1.9073486328125e-06,
+            "centerDelta": [
+              -0.003147578239442339,
+              1.4328170827582198e-07,
+              0.004782180785696255
+            ]
+          }
+        ],
+        "output": "83c94e42b6f7deda797ff92ba19d67d87269c4939444db132aaf1e94363f3bee",
+        "slots": [
+          7,
+          8
+        ],
+        "phase": 37.98761820880968,
+        "owned": 9886,
+        "samples": 7407,
+        "albedoMae": 5.565615887650971,
+        "roughnessMae": 4.364239844493691,
+        "folds": {
+          "discovery": {
+            "samples": 3609,
+            "supported": true,
+            "greenCorrelation": -0.8278001243622917,
+            "redStd": 0.08884865915429266,
+            "greenStd": 0.0894589491348986,
+            "errors": {
+              "xy": {
+                "mean": 6.848988259572375,
+                "median": 1.8864618742924957,
+                "p95": 31.8115918732299
+              },
+              "xY": {
+                "mean": 4.036244771091823,
+                "median": 1.6385886544290407,
+                "p95": 15.942438544208073
+              },
+              "Xy": {
+                "mean": 10.40363797794471,
+                "median": 2.6488757177187363,
+                "p95": 42.756988502519825
+              },
+              "XY": {
+                "mean": 7.904630524186403,
+                "median": 2.400731507384871,
+                "p95": 31.6431494000764
+              }
+            }
+          },
+          "validation": {
+            "samples": 3798,
+            "supported": true,
+            "greenCorrelation": -0.8248755357822858,
+            "redStd": 0.09754884278000725,
+            "greenStd": 0.10527702091044268,
+            "errors": {
+              "xy": {
+                "mean": 8.957548785268195,
+                "median": 2.969281392306808,
+                "p95": 39.82247901274776
+              },
+              "xY": {
+                "mean": 4.988714551445861,
+                "median": 2.648252206072766,
+                "p95": 18.09131363249622
+              },
+              "Xy": {
+                "mean": 13.029616148540146,
+                "median": 4.1213072086538105,
+                "p95": 47.763857997433135
+              },
+              "XY": {
+                "mean": 9.285736416748431,
+                "median": 3.59606495100845,
+                "p95": 38.37166286485562
+              }
+            }
+          },
+          "supported": true,
+          "test": "joint-axes"
+        }
+      }
+    ],
+    "supported": true
+  }
+}

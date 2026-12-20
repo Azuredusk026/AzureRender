@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 中庭材质法线
+
+- [表面方向普查](docs/acceptance/nr/atrium-motion-and-lighting.md#静态表面方向)用原生深度和着色法线验证独立材质。
+- 14 份本地模型通过双区方向检查。重建清单保留原始绑定与转换结果的摘要。
+- [运输轨道核对](docs/acceptance/nr/atrium-motion-and-lighting.md#运输轨道和吊箱)覆盖十条轨道和四个网格枢轴。
+- 主机位全图 SSIM 达到 0.918057。中央反射和天窗亮度保留独立验收。
+
 ## 2026-12-20 屏幕效果与帧录制
 
 - [屏幕效果](docs/architecture/render-pipeline.md#屏幕效果)统一选择遮屏、色差、偏移、故障、帧保持与噪声。
