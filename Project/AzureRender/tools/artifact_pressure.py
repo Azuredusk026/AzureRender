@@ -102,6 +102,8 @@ def observe(build, *, refresh=True, sampled_free=None):
     build = shared_build(Path(build).absolute())
     path = state_path(build)
     free = shutil.disk_usage(build)[2] if sampled_free is None else sampled_free
+    from artifact_activity import coordination
+    trigger = HIGH if coordination(build) else LOW
     state = {}
     if path.exists():
         # Windows can retain the extended drive prefix during concurrent file creation.
@@ -113,14 +115,14 @@ def observe(build, *, refresh=True, sampled_free=None):
             # A concurrent first writer can still be creating the table.
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='pressure'").fetchone():
                 state = read_state(db)
-    if (not state.get('requestId') and free < LOW) or (state.get('requestId') and free > HIGH):
+    if (not state.get('requestId') and free < trigger) or (state.get('requestId') and free > HIGH):
         def transition(current):
             nonlocal free
             if current != state:
                 free = shutil.disk_usage(build)[2]
             if current.get('requestId') and free > HIGH:
                 return dict(phase='idle',closedAt=time.time())
-            if not current.get('requestId') and free < LOW:
+            if not current.get('requestId') and free < trigger:
                 return dict(requestId=uuid.uuid4().hex, openedAt=time.time(), phase='requested')
             return current
         state = update_state(path, transition)
@@ -139,7 +141,7 @@ def observe(build, *, refresh=True, sampled_free=None):
     return dict(active=bool(state.get('requestId')), actionable=actionable, phase=phase,
                 requestId=state.get('requestId'), reason=state.get('reason'),
                 sharedBuild=str(build), volumeFreeBytes=free,
-                triggerBelowBytes=LOW, releaseAboveBytes=HIGH)
+                triggerBelowBytes=trigger, releaseAboveBytes=HIGH)
 
 
 def queued_successor():

@@ -481,7 +481,7 @@ def volume_status(build):
     floor = HIGH if activity.coordination(build) else 0
     return dict(volumeFreeBytes=free, volumeReserveBytes=floor, volumeTargetBytes=HIGH,
                 volumeBytesToReserve=max(0, floor-free), volumeBytesToTarget=max(0, HIGH+1-free),
-                pressureTriggerBelowBytes=LOW, pressureReleaseAboveBytes=HIGH)
+                pressureTriggerBelowBytes=floor or LOW, pressureReleaseAboveBytes=HIGH)
 
 
 def status(build):
@@ -766,7 +766,8 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
             continue
         record = current[name]
         try:
-            if any(p == path or path in p.parents for p in tracked):
+            if (tracked.protects(path) if isinstance(tracked, TrackedPaths)
+                    else any(p == path or path in p.parents for p in tracked)):
                 raise ValueError('Tracked content is protected')
             value=expected_inventory(record)
             if any(Path(k).suffix.lower() in {'.rdc', '.nsight-gfx', '.rpd'} for k in value['files']):

@@ -106,6 +106,17 @@ class ActivityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'limit'):
                 maintenance.create_run(self.build, self.build / 'runs' / 'test-room-tier-12', dict(plannedBytes=10))
 
+    def test_shared_pressure_request_at_floor(self):
+        import artifact_pressure as pressure
+        with patch.object(activity, 'coordination', return_value=self.home):
+            def query(available):
+                return pressure.observe(self.build, refresh=False, sampled_free=available)
+
+            self.assertFalse(query(pressure.HIGH)['active'])
+            self.assertTrue(query(pressure.HIGH - 1)['active'])
+            self.assertTrue(query(pressure.HIGH)['active'])
+            self.assertFalse(query(pressure.HIGH + 1)['active'])
+
     def test_shared_floor_allows_exact_boundary(self):
         gib = 2**30
         with patch.object(activity, 'coordination', return_value=self.home), patch.object(

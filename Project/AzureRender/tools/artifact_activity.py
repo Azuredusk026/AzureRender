@@ -16,7 +16,8 @@ def names(text):
 
 def coordination(build):
     from shared_resources import DEFAULT_BUILD, DEFAULT_QUEUE
-    if Path(build).resolve() == Path(DEFAULT_BUILD).resolve():
+    from artifact_pressure import shared_build
+    if shared_build(Path(build).resolve()) == Path(DEFAULT_BUILD).resolve():
         return Path(DEFAULT_QUEUE).parent
     return None
 

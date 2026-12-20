@@ -21,7 +21,7 @@ python D:/Projects/FYP/Project/AzureRender/tools/artifact_maintenance.py status
 正常状态直接继续开发。
 状态查询读取索引、卷余量及目录根标记。
 构建、测试、采集及发布按实盘可用字节和预计新增量准入。
-实盘低于 150 GiB 时登记共享压力请求。
+共享工作区实盘低于 200 GiB 时登记压力请求。
 请求持续到实盘严格高于 200 GiB。
 递归盘点只用于首次建立历史清单或明确的新范围。
 
@@ -72,8 +72,8 @@ python tools/artifact_maintenance.py pressure --apply
 ```
 
 观察入口返回 JSON，并按本次实盘余量更新请求。
-低于 150 GiB 时派单，同一请求复用 `requestId`。
-恰为 150 GiB 时保持原状态。
+共享工作区低于 200 GiB 时派单，同一请求复用 `requestId`。
+独立工作区使用 150 GiB 触发值。恰达触发值时保持原状态。
 已触发的请求在 200 GiB 时仍然有效。
 严格高于 200 GiB 时解除请求。
 

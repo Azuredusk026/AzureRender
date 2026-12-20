@@ -106,7 +106,7 @@ python tools/artifact_budget.py --run build/runs/task-directory-name --planned-b
 
 共享工作区和同卷工作树按预计写入后的可用字节准入，D 盘至少保留 200 GiB。
 预留额度、按文件标识去重的实际分配和卷余量分列统计。
-实盘低于 150 GiB 时登记共享压力请求。
+共享工作区实盘低于 200 GiB 时登记压力请求。
 请求持续到实盘严格高于 200 GiB。
 单个任务核验失败时保留该目录。后续批次继续核验其他任务。
 目录链接及联接按路径门禁拒绝。
@@ -151,8 +151,8 @@ python tools/artifact_maintenance.py pressure --apply
 ```
 
 观察入口返回 JSON，并按本次实盘余量更新请求。
-低于 150 GiB 时派单，同一请求复用 `requestId`。
-恰为 150 GiB 时保持原状态。
+共享工作区低于 200 GiB 时派单，同一请求复用 `requestId`。
+独立工作区使用 150 GiB 触发值。恰达触发值时保持原状态。
 已触发的请求在 200 GiB 时仍然有效。
 严格高于 200 GiB 时解除请求。
 
