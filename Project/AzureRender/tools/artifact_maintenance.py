@@ -1,5 +1,6 @@
 """Indexed, bounded lifecycle for generated task directories."""
 import argparse
+import artifact_activity as activity
 from contextlib import contextmanager
 import hashlib
 import json
@@ -56,7 +57,14 @@ def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = real_path(path.with_name(path.name+'.tmp-'+str(os.getpid())))
     temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
-    os.replace(temporary, path)
+    for attempt in range(6):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(.015 * (2**attempt))
 
 
 @contextmanager
@@ -141,6 +149,11 @@ def create_run(build, path, budget, inputs=(), *, retention_days=1, retain_recov
         raise ValueError('Invalid task reservation')
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
+        if '-room-tier-' in path.name and activity.coordination(build):
+            slots = sum('-room-tier-' in key and row['status'] != 'released'
+                        for key, row in rows(db).items())
+            if slots >= 12:
+                raise ValueError('Room tier run limit reached; reuse the publication run')
         if any(not run_path(build, name).is_dir() for name in dependencies):
             raise ValueError('Input task disappeared before reservation')
         path.mkdir()
@@ -153,26 +166,58 @@ def create_run(build, path, budget, inputs=(), *, retention_days=1, retain_recov
 def inventory(path):
     path = real_path(path)
     files, directories, total = {}, [], 0
-    for current, dirs, names in os.walk(path, followlinks=False):
+    def fail(error):
+        raise error
+
+    for current, dirs, names in os.walk(path, followlinks=False, onerror=fail):
+        folder = real_path(Path(current))
         for name in dirs:
-            child = real_path(Path(current)/name)
+            child = folder / name
+            if is_link(child):
+                raise ValueError('Link/reparse point: '+str(child))
             if name == '.git':
                 raise ValueError('Nested Git worktree is protected')
             directories.append(child.relative_to(path).as_posix())
         for name in names:
             if name == '.finished' and Path(current) == path:
                 continue
-            child = real_path(Path(current)/name)
+            child = folder / name
+            if is_link(child):
+                raise ValueError('Link/reparse point: '+str(child))
             if name == '.git':
                 raise ValueError('Nested Git worktree is protected')
             stat = child.stat()
             total += stat.st_size
             sha = digest(child)
             after = child.stat()
-            if (stat.st_size, stat.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            if is_link(child) or (stat.st_ino, stat.st_size, stat.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
                 raise ValueError('Task changed while sealing')
             files[child.relative_to(path).as_posix()] = dict(bytes=stat.st_size, mtimeNs=stat.st_mtime_ns, sha256=sha)
     return dict(files=files, directories=sorted(directories), bytes=total)
+
+
+def finish_task(build, path, *, release=False):
+    """Mark completion once. An accepted release always uses the original seal."""
+    path = run_path(build, Path(path).name)
+    marker = path / '.finished'
+    if marker.is_symlink() or (marker.exists() and (is_link(marker) or not marker.is_file())):
+        raise ValueError('Invalid completion marker')
+    with database(build) as db:
+        records = rows(db)
+    record = records.get(path.name)
+    if release:
+        if not record or record['status'] not in ('active', 'closed'):
+            raise ValueError('Expected an active or sealed managed task')
+        if (path / '.keep').exists() or path.name in protected_names(records) | activity.protected(build, records):
+            raise ValueError('Protected task or active input')
+        if record.get('blocked'):
+            raise ValueError('Resolve the previous maintenance failure before release')
+    if not record or record['status'] != 'closed':
+        seal(build, path)
+    if not marker.exists():
+        marker.touch(exist_ok=False)
+    if release:
+        return maintain(build, accepted={path.name}, apply=True)
 
 
 def seal(build, path):
@@ -185,6 +230,8 @@ def seal(build, path):
         return False  # Historical task ownership remains with the existing policy.
     if record.get('processPid'):
         raise ValueError('Owned process is still running')
+    if activity.coordination(build) and path.name in activity.runtime_names(build):
+        raise ValueError('Cannot seal a queued or installed task')
     generation = record.get('generation',0)
     value = inventory(path)
     fingerprint = hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
@@ -197,7 +244,8 @@ def seal(build, path):
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
         other = rows(db)
-        if other[path.name].get('generation',0) != generation:
+        if (other[path.name].get('generation',0) != generation or other[path.name].get('processPid')
+                or (activity.coordination(build) and path.name in activity.runtime_names(build))):
             raise ValueError('Task lifecycle changed while sealing')
         if not evidence.is_file() or digest(evidence)!=record['evidenceSha256']:
             raise ValueError('Evidence changed before its lifecycle commit')
@@ -289,7 +337,7 @@ def compact_evidence(build,path,value):
     candidates=[]
     for name,item in value['files'].items():
         suffix=Path(name).suffix.lower()
-        priority=0 if suffix in source_extensions else 1 if suffix in {'.json','.csv','.txt'} else 2 if suffix=='.log' else 3 if suffix=='.png' else 9
+        priority=0 if suffix in source_extensions else 1 if suffix in {'.json','.csv','.txt','.md','.xml'} else 2 if suffix=='.log' else 3 if suffix=='.png' else 9
         if priority<9:candidates.append((priority,name,item))
     images=sorted(n for p,n,i in candidates if p==3)
     image_selection={images[0],images[len(images)//2],images[-1]} if images else set()
@@ -383,7 +431,8 @@ def lifecycle(record):
 
 
 def protected_names(records):
-    return {name for r in records.values() if r['status'] == 'active' for name in r.get('inputs', [])}
+    roots = (name for r in records.values() if r['status'] == 'active' for name in r.get('inputs', []))
+    return activity.input_chain(records, roots)
 
 
 def verification_blocked(record):
@@ -397,7 +446,8 @@ def task_protected(build, path, records):
     if runs not in path.parents:
         return False
     name = path.relative_to(runs).parts[0]
-    return records.get(name, {}).get('status') == 'active' or name in protected_names(records)
+    return (records.get(name, {}).get('status') == 'active' or name in protected_names(records)
+            or name in activity.protected(build, records))
 
 
 def input_protected(build, path):
@@ -428,8 +478,9 @@ def orphan_evidence(build,records,now):
 def volume_status(build):
     from artifact_pressure import LOW, HIGH
     free = shutil.disk_usage(build)[2]
-    return dict(volumeFreeBytes=free, volumeReserveBytes=0, volumeTargetBytes=HIGH,
-                volumeBytesToReserve=0, volumeBytesToTarget=max(0, HIGH+1-free),
+    floor = HIGH if activity.coordination(build) else 0
+    return dict(volumeFreeBytes=free, volumeReserveBytes=floor, volumeTargetBytes=HIGH,
+                volumeBytesToReserve=max(0, floor-free), volumeBytesToTarget=max(0, HIGH+1-free),
                 pressureTriggerBelowBytes=LOW, pressureReleaseAboveBytes=HIGH)
 
 
@@ -489,6 +540,8 @@ def active_processes(engine):
     data = json.loads(result.stdout)
     data=data if isinstance(data,list) else [data]
     if not any(item.get('ProcessId')==os.getpid() for item in data):raise ValueError('Process audit is incomplete')
+    with database(Path(engine)/'build') as db:
+        identifiers = {key.lower() for key, r in rows(db).items() if r['status'] != 'released'}
     engine = str(Path(engine)).lower().replace('/', '\\')
     from shared_resources import DEFAULT_QUEUE
     waiting = pending_dispatchers(DEFAULT_QUEUE)
@@ -506,8 +559,9 @@ def active_processes(engine):
             continue
         compiler = name in {'cl.exe','link.exe','ninja.exe','ctest.exe','msbuild.exe','qrenderdoc.exe','renderdoccmd.exe'}
         local = engine in command and (name.startswith('azure') or name in {'python.exe','cmake.exe'})
-        if compiler or local:
-            busy.append(dict(pid=item['ProcessId'], name=name))
+        targets = activity.command_runs(command, identifiers)
+        if targets or (local and arguments and engine in arguments) or (compiler and engine in command):
+            busy.append(dict(pid=item['ProcessId'], name=name, runs=targets))
     return busy
 
 
@@ -529,8 +583,9 @@ def tracked_paths(engine):
 
 
 def git_state(engine):
-    data = subprocess.check_output(['git','-C',str(engine),'diff','--binary'], stderr=subprocess.DEVNULL)
-    data += subprocess.check_output(['git','-C',str(engine),'status','--porcelain'], stderr=subprocess.DEVNULL)
+    # Unrelated edits in a working tree do not change the tracked path guard.
+    data = subprocess.check_output(['git', '--no-optional-locks', '-C', str(engine),
+                                    'ls-files', '--stage', '-z'], stderr=subprocess.DEVNULL)
     return hashlib.sha256(data).hexdigest()
 
 
@@ -563,19 +618,21 @@ def save_batch_receipt(db, report, item=None):
                (report['batchId'], time.time(), json.dumps(receipt)))
 
 
-def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None, git=None, deadline=None):
+def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=None, tracked=None, git=None, deadline=None):
     now = time.time() if now is None else now
     build = real_path(build)
     with database(build) as db:
         records = rows(db)
     candidates = []
-    references = protected_names(records)
+    references = protected_names(records) | activity.protected(build, records)
     for name, record in records.items():
+        if accepted is not None and name not in accepted:
+            continue
         path = run_path(build, name)
         marker = path/'.finished'
         if record['status'] != 'closed' or verification_blocked(record) or name in references or not marker.is_file() or (path/'.keep').exists():
             continue
-        if now-max(record['closed'], marker.stat().st_mtime) >= record.get('retentionDays',POLICY['retentionDays'])*86400:
+        if accepted is not None or now-max(record['closed'], marker.stat().st_mtime) >= record.get('retentionDays',POLICY['retentionDays'])*86400:
             candidates.append(name)
     candidates.sort(key=lambda name: records[name]['reservedBytes'], reverse=True)
     expired = [n for n,r in records.items() if r['status']=='released' and r.get('archive')
@@ -584,15 +641,22 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
                and n not in references and not r.get('blocked')]
     expired_evidence=[n for n,r in records.items() if r['status']=='released' and r.get('evidence')
                       and now-r['released']>=POLICY['evidenceDays']*86400 and n not in references and not r.get('blocked')]
-    orphans=orphan_evidence(build,records,now)
+    orphans = [] if accepted is not None else orphan_evidence(build, records, now)
+    if accepted is not None:
+        expired, expired_evidence, orphans = [], [], []
     report = dict(applied=apply, candidates=[str(run_path(build,n)) for n in candidates],
                   expiredRecoveryTasks=expired,expiredEvidenceTasks=expired_evidence,expiredUnreferencedEvidence=[str(p) for p in orphans],items=[],status='preview')
     if not apply or not (candidates or expired or expired_evidence or orphans):
         if apply:report['status']='idle'
         return report
     busy = active_processes(build.parent) if busy is None else busy
-    if busy:
-        report.update(status='deferred-active-work', activeProcesses=busy)
+    blocked = [key for key in candidates if activity.occupied(busy, key)]
+    if blocked:
+        report['occupiedRuns'] = blocked
+        candidates = [key for key in candidates if key not in blocked]
+    if activity.occupied(busy) or (blocked and not candidates and not (expired or expired_evidence or orphans)):
+        report.update(status='deferred-active-work', activeProcesses=[
+            row for row in busy if activity.occupied([row]) or any(activity.occupied([row], k) for k in blocked)])
         return report
     git = (lambda: git_state(build.parent)) if git is None else git
     before = git()
@@ -616,7 +680,7 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
             save_batch_receipt(db, report)
         try:
             apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
-                                report, cold, now, tracked, check_git, deadline, batch_size)
+                                report, cold, now, tracked, check_git, deadline, batch_size, accepted=accepted)
             check_git()
             report['status'] = 'blocked' if any('blocked' in item for item in report['items']) else 'completed'
         except MaintenanceGitChanged:
@@ -632,7 +696,7 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
 
 
 def apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
-                        report, cold, now, tracked, check_git, deadline, batch_size):
+                        report, cold, now, tracked, check_git, deadline, batch_size, accepted=None):
     items = report['items']
     for name in expired[:batch_size]:
         if time.monotonic() >= deadline:
@@ -647,7 +711,7 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
         with database(build, True) as db:
             db.execute('BEGIN IMMEDIATE')
             refreshed = rows(db);latest = refreshed[name]
-            if (name in protected_names(refreshed) or latest['status'] != 'released'
+            if (name in protected_names(refreshed) | activity.protected(build, refreshed) or latest['status'] != 'released'
                 or lifecycle(latest) != lifecycle(record) or latest.get('archive') != str(archive)
                 or latest.get('released') != record['released'] or run_path(build,name).exists()):
                 continue
@@ -667,7 +731,7 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
         with database(build,True) as db:
             db.execute('BEGIN IMMEDIATE');refreshed=rows(db);latest=refreshed[name]
             if (latest['status']!='released' or lifecycle(latest)!=lifecycle(record)
-                or name in protected_names(refreshed) or latest.get('evidence')!=str(evidence) or run_path(build,name).exists()):
+                or name in protected_names(refreshed) | activity.protected(build, refreshed) or latest.get('evidence')!=str(evidence) or run_path(build,name).exists()):
                 continue
             check_git()
             evidence.unlink();latest.update(evidence=None,evidenceExpiredAt=now);save(db,name,latest)
@@ -693,7 +757,7 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
             evidence.unlink()
             save_batch_receipt(db, report, item)
         items.append(item)
-    references = protected_names(current)
+    references = protected_names(current) | activity.protected(build, current)
     for name in candidates[:max(0,batch_size-len(items))]:
         if time.monotonic() >= deadline:
             break
@@ -705,6 +769,8 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
             if any(p == path or path in p.parents for p in tracked):
                 raise ValueError('Tracked content is protected')
             value=expected_inventory(record)
+            if any(Path(k).suffix.lower() in {'.rdc', '.nsight-gfx', '.rpd'} for k in value['files']):
+                raise ValueError('Native capture requires explicit archival review')
             evidence=real_path(record['evidence'])
             if evidence.parent!=metadata(build)/'evidence' or digest(evidence)!=record['evidenceSha256']:
                 raise ValueError('Compact evidence ownership/digest differs')
@@ -712,15 +778,18 @@ def apply_managed_batch(build, current, candidates, expired, expired_evidence, o
                 value = pack(build, name, record, cold=cold, deadline=deadline)
             if inventory(path) != value or (path/'.keep').exists():
                 raise ValueError('Task changed after recovery verification')
+            if activity.coordination(build) and activity.occupied(active_processes(build.parent), name):
+                report.setdefault('occupiedRuns', []).append(name)
+                continue
             # Serialize lease acquisition and resume against removal.
             with database(build, True) as db:
                 db.execute('BEGIN IMMEDIATE')
                 latest = rows(db)
                 marker = path/'.finished'
-                if (name in protected_names(latest) or latest[name]['status'] != 'closed'
+                if (name in protected_names(latest) or name in activity.protected(build, latest) or latest[name]['status'] != 'closed'
                     or verification_blocked(latest[name])
                     or lifecycle(latest[name]) != lifecycle(record) or (path/'.keep').exists()
-                    or not marker.is_file() or now-marker.stat().st_mtime < record.get('retentionDays',POLICY['retentionDays'])*86400):
+                    or not marker.is_file() or (accepted is None and now-marker.stat().st_mtime < record.get('retentionDays',POLICY['retentionDays'])*86400)):
                     continue
                 if time.monotonic() >= deadline:
                     break
@@ -862,6 +931,7 @@ def guarded_run(build, name, command, timeout=None):
     path = run_path(build,name)
     if not command or (timeout is not None and timeout <= 0):
         raise ValueError('Expected a command and positive timeout')
+    activity.require_dispatch(build, path, command)
     with database(build,True) as db:
         db.execute('BEGIN IMMEDIATE');record=rows(db).get(name)
         if not record or record['status']!='active' or record.get('processPid'):
@@ -906,7 +976,9 @@ def guarded_run(build, name, command, timeout=None):
                         raise
                     # A deleting worker holds the index writer until its unlink commits.
                     # Continue sampling the live child and enforce capacity and deadline.
-                    result = dict(allowed=shutil.disk_usage(build).free > 0, reasons=['insufficient-space'])
+                    from artifact_pressure import HIGH, shared_build
+                    floor = HIGH if activity.coordination(shared_build(build)) else 1
+                    result = dict(allowed=shutil.disk_usage(build).free >= floor, reasons=['insufficient-space'])
                 if not result['allowed']:raise ValueError(','.join(result['reasons']))
                 if errors:raise ValueError(errors[0])
                 if timeout is not None and time.monotonic()-start>timeout:raise TimeoutError('Owned command time budget exceeded')
@@ -951,10 +1023,13 @@ def daily_managed(build, apply, busy, stop=None, queue_head=None):
         if stop is not None and stop():
             result.update(status='target-reached',stopReason='target-reached')
             break
-        if busy:
+        if activity.occupied(busy):
             result.update(status='deferred-active-work', activeProcesses=busy, stopReason='active-work')
             break
-        batch = maintain(build, apply=True, busy=[])
+        batch = maintain(build, apply=True, busy=busy)
+        if batch['status'] == 'deferred-active-work':
+            result.update(status=batch['status'], activeProcesses=batch['activeProcesses'], stopReason='active-work')
+            break
         if batch['status'] == 'deferred-git-state-changed':
             result['batches'].append(batch)
             result['items'].extend(batch['items'])

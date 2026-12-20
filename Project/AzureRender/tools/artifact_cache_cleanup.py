@@ -104,6 +104,8 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=
         path=real_path(name)
         if path.is_file() and path.suffix!='.azcache':canonical.setdefault(sha,path)
     busy=active_processes(engine) if busy is None else busy
+    from artifact_activity import occupied
+    busy = occupied(busy, root.name)
     if busy:return dict(status='deferred-active-work',items=[],activeProcesses=busy)
     tracked=tracked_paths(engine) if tracked is None else tracked
     progress_path=build/'maintenance'/(catalog.stem+'-proofs.json')

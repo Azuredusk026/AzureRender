@@ -73,6 +73,8 @@ def create_catalog(engine,root,lock,catalog,*,seconds=None,busy=None):
     if seconds is not None and (not math.isfinite(seconds) or seconds <= 0):
         raise ValueError('Expected positive caller timeout')
     busy=active_processes(engine) if busy is None else busy
+    from artifact_activity import occupied
+    busy = occupied(busy, root.name)
     if busy:return dict(status='deferred-active-work',activeProcesses=busy,files=0)
     start=time.monotonic();deadline=start+seconds if seconds is not None else math.inf;protected,signatures=frozen_sources(engine,lock);items=[];sources_seconds=time.monotonic()-start
     program=shutil.which('rg')
@@ -104,8 +106,6 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,maximum_files=None
     if seconds is not None and (not math.isfinite(seconds) or seconds <= 0):
         raise ValueError('Expected positive caller timeout')
     start=time.monotonic();deadline=start+seconds if seconds is not None else math.inf;engine=real_path(engine);build=engine/'build';maintenance=build/'maintenance'
-    busy=active_processes(engine) if busy is None else busy
-    if busy:return dict(status='deferred-active-work',items=[],activeProcesses=busy,externalStorageUsed=False)
     remaining_bytes = math.inf if limit_bytes is None else limit_bytes
     remaining_files = math.inf if maximum_files is None else maximum_files
     catalog=inside(engine,catalog);lock=inside(engine,lock);info=read_json(catalog)
@@ -114,6 +114,10 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,maximum_files=None
     if limit_bytes is not None and not any(row['bytes']<=remaining_bytes for row in info['items']):
         return dict(status='requested-slice',items=[],logicalBytes=0,skippedForRemainingBudget=len(info['items']),externalStorageUsed=False)
     root=history_root(engine,info['root'])
+    busy=active_processes(engine) if busy is None else busy
+    from artifact_activity import occupied
+    busy = occupied(busy, root.name)
+    if busy:return dict(status='deferred-active-work',items=[],activeProcesses=busy,externalStorageUsed=False)
     from artifact_maintenance import input_protected, removal_guard
     if input_protected(build, root):
         return dict(status='protected-input', items=[], root=str(root), logicalBytes=0)

@@ -107,7 +107,11 @@ def main():
     parser.add_argument("--retention-days",type=int,choices=[1,3,7],default=1)
     parser.add_argument("--retain-recovery",action="store_true",help="Explicitly retain complete recovery for a unique required input")
     parser.add_argument("--finish", type=Path)
+    parser.add_argument("--release", action="store_true",
+                        help="Reclaim this accepted task immediately after verified sealing")
     args = parser.parse_args()
+    if args.release and (not args.finish or args.new_run):
+        parser.error('--release requires --finish and a completed acceptance')
     runs = BUILD / "runs"
     if any(is_link(p) for p in (BUILD, *BUILD.parents, runs) if p.exists() or p.is_symlink()):
         parser.error('Link in artifact output path')
@@ -131,15 +135,20 @@ def main():
         print(path)
         return
     if args.finish:
+        if args.finish.absolute() != args.finish.resolve() or is_link(args.finish):
+            parser.error('Linked --finish path')
         path = args.finish.resolve()
         if path.parent != runs.resolve() or is_link(path):
             parser.error("--finish requires a direct child of build/runs")
-        from artifact_maintenance import seal
+        from artifact_maintenance import finish_task
         try:
-            seal(BUILD, path)
+            report = finish_task(BUILD, path, release=args.release)
         except (ValueError, OSError) as error:
             parser.error(str(error))
-        (path / ".finished").touch()
+        if args.release:
+            print(json.dumps(report, ensure_ascii=True))
+            if path.exists():
+                parser.error('Task retained, check dependencies and protection markers')
         return
     from artifact_maintenance import database, rows, tracked_paths
     with database(BUILD) as db:
@@ -180,7 +189,14 @@ def main():
             if (path / ".keep").exists():
                 continue
             if args.apply:
-                remove_artifact(BUILD, path, tracked, apply=True)
+                from artifact_maintenance import active_processes, removal_guard
+                from artifact_activity import occupied
+                if occupied(active_processes(ENGINE), path.name):
+                    raise ValueError('Target is in use')
+                with removal_guard(BUILD, path) as available:
+                    if not available or (path / '.keep').exists():
+                        raise ValueError('Protected task or active input')
+                    remove_artifact(BUILD, path, tracked, apply=True)
             report["items"].append({"path": str(path), "bytes": size})
             report["bytes"] += size
             print(f"{path.name}: {size} bytes", flush=True)

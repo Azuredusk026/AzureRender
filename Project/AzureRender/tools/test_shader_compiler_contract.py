@@ -23,10 +23,10 @@ def main():
         child=json.loads((run/'work/result.json').read_text(encoding='utf-8'));assert child['status']=='passed';report['result']=child
         report['outputs']=[dict(file=str(p.relative_to(run)),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in sorted((run/'work/verified').glob('*.spv'))]
         assert len(report['outputs'])==3;report['status']='passed'
-        subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
-        print('Shader compiler contract passed:',run)
     except Exception as error:report.update(status='failed',error=str(error));raise
     finally:(run/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    subprocess.run([sys.executable,str(engine/'tools/artifact_cleanup.py'),'--finish',str(run)],check=True)
+    print('Shader compiler contract passed:',run)
 
 
 if __name__=='__main__':main()

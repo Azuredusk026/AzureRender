@@ -25,7 +25,9 @@ python tools/artifact_maintenance.py daily --apply
 ```
 
 正常状态直接继续开发，清理记录写入 `build/maintenance/`。
-活动构建、测试或采集期间延后回收。
+按受管目录核对进程参数、持有者、排队任务和传递输入。仅延后相关目录，进程清单不完整时停止本批。
+保护 `FINAL_LAUNCH/` 启动目标、交付锁、`ACTIVE_RELEASE.json`、回退目录、冻结实验与原生抓帧。
+Markdown 中的历史路径用于定位证据。需要持续使用的输入通过 `--input-run` 或交付锁登记。
 进程审计按队列登记的 PID 和调度命令识别等待者。
 维护入口按封存时登记的占用量从大到小分批核验。
 每批复核活动进程，连续回收符合条件的产物。
@@ -38,7 +40,7 @@ python tools/artifact_maintenance.py daily --apply
 索引收据保留三十天，重试建立独立批次。
 目录逻辑大小使用 `logicalBytes`，卷实测差值使用 `volumeFreedBytes`。
 卷采样失败时，收据保留空值和采样错误。
-Git 状态变化时结束当前批次，并记录 `git-state-changed`。
+Git 暂存索引变化时结束当前批次，并记录 `git-state-changed`。
 下次回收按当前 Git、活动引用和封存摘要复核剩余项。
 
 经用户授权的专项回收按空间目标连续执行有界批次。
@@ -102,13 +104,21 @@ python tools/artifact_cleanup.py --new-run capture-task --planned-bytes 10737418
 python tools/artifact_budget.py --run build/runs/task-directory-name --planned-bytes 1048576
 ```
 
-构建、测试、采集及发布按实盘可用字节和预计新增量准入。
+共享工作区和同卷工作树按预计写入后的可用字节准入，D 盘至少保留 200 GiB。
+预留额度、按文件标识去重的实际分配和卷余量分列统计。
 实盘低于 150 GiB 时登记共享压力请求。
 请求持续到实盘严格高于 200 GiB。
 单个任务核验失败时保留该目录。后续批次继续核验其他任务。
 目录链接及联接按路径门禁拒绝。
 
-持续写入的前台程序使用预算监控：
+GPU、CTest、性能采样和重测均经共享队列串行执行。包装脚本按实际工作选择类型。
+队列外旧测试退出前仅允许独立纯 CPU 构建利用空窗。正式计时在独占条件下重测。
+
+```powershell
+python D:/Projects/FYP-coordination/tools/dispatch.py run --owner $owner --task $task --run $name --kind gpu --estimate 90 --timeout 140 --command $program @arguments
+```
+
+其他轻量前台命令使用预算监控。
 
 ```powershell
 python tools/artifact_maintenance.py run --run task-directory-name --timeout 600 --command program.exe arguments
@@ -160,7 +170,16 @@ python tools/artifact_cleanup.py --finish build/runs/task-directory-name
 python tools/artifact_maintenance.py resume --run task-directory-name
 ```
 
-封存记录完整文件摘要，保留源码及精简证据。
+最后一项写入为验收摘要。成功和失败均在结束时执行 `--finish`，保留源码、清单、验证记录和日志摘要。
+已经验收的可重建中间目录使用以下命令，封存通过后立即核验并回收。
+
+```powershell
+python tools/artifact_cleanup.py --finish build/runs/task-directory-name --release
+```
+
+回收范围限这一项。已有封存发生变化时保留原记录，核对新增文件后单独处理。
+交付目录和同一项目的开发安装各复用一处。审阅不同配置时优先共享只读资源。
+房间收口期间复用 `room-tier-publication` 安装，受管索引在已有 12 个未回收的 `room-tier-*` 时拒绝新增。
 继续写入先执行 `resume`。
 同一工作树的活动输入在创建消费者任务时通过 `--input-run` 登记，消费者封存后解除。
 跨工作树使用其他任务中的 Release 安装、工程或回放数据时，先在输入所属工作树登记租约，再提交共享队列。

@@ -1,0 +1,104 @@
+"""Scope lifecycle checks to registered runs and live operational inputs."""
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+from contextlib import closing
+
+RUN = re.compile(r'(?<![\w-])(\d{8}-\d{6}-[a-z0-9-]+-[a-f0-9]{6})(?![\w-])', re.I)
+FROZEN = re.compile(r'(^|-)(thesis|pixel6|pixel7|native-capture|capture-baseline|native-render-evidence|room354-source|npr-original|recovery)(-|$)', re.I)
+
+
+def names(text):
+    return set(RUN.findall(text.lower()))
+
+
+def coordination(build):
+    from shared_resources import DEFAULT_BUILD, DEFAULT_QUEUE
+    if Path(build).resolve() == Path(DEFAULT_BUILD).resolve():
+        return Path(DEFAULT_QUEUE).parent
+    return None
+
+
+def runtime_names(build, home=None):
+    """Read only launch/lock data. Documentation links are not input leases."""
+    home = coordination(build) if home is None else Path(home)
+    result = set()
+    if not home:
+        return result
+    launch = home / 'FINAL_LAUNCH'
+    for file in [home / 'ACTIVE_RELEASE.json', launch / 'delivery-lock.json',
+                 *launch.glob('*.lnk'), *launch.glob('checks/*.lnk'),
+                 *launch.glob('checks/*.cmd')]:
+        if file.is_file():
+            # Extract ASCII run identifiers from ANSI and UTF-16 shortcut fields.
+            result.update(names(file.read_bytes().replace(b'\x00', b'').decode('latin1')))
+        elif file.suffix == '.json':
+            raise ValueError(f'Missing runtime protection inventory: {file}')
+    queue = home / 'resources'
+    lease = queue / 'current.json'
+    if lease.is_file():
+        item = json.loads(lease.read_bytes())
+        if item.get('state') == 'held':
+            result.update(names(item['output']))
+    database = queue / 'dispatch.sqlite3'
+    if database.is_file():
+        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
+            for output, in db.execute("SELECT output FROM jobs WHERE state IN ('pending','running')"):
+                result.update(names(output))
+    return result
+
+
+def input_chain(records, roots):
+    """Closed intermediate stages may still supply live installations."""
+    todo = list(roots)
+    seen = set()
+    while todo:
+        name = todo.pop()
+        if name not in seen:
+            seen.add(name)
+            todo.extend(records.get(name, {}).get('inputs', ()))
+    return seen
+
+
+def protected(build, records):
+    pinned = runtime_names(build)
+    for name, record in records.items():
+        if record.get('processPid') or FROZEN.search(name):
+            pinned.add(name)
+    return input_chain(records, pinned)
+
+
+def occupied(processes, target=None):
+    """Unknown audit records remain fail-closed, including on unsupported platforms."""
+    return [row for row in processes if not isinstance(row, dict) or 'runs' not in row
+            or (target is not None and target.lower() in row['runs'])]
+
+
+def command_runs(command, identifiers):
+    # Include relative paths, --run and --input-run, never retain command lines.
+    found = names(command)
+    tokens = set(re.findall(r'[\w-]+', command.lower()))
+    return sorted(found | (identifiers & tokens))
+
+
+def require_dispatch(build, path, command):
+    # Validate the caller against the live lease AND the running SQLite job.
+    home = coordination(build)
+    if not home:
+        return
+    binaries = {'ctest', 'azureplayer', 'azurerender', 'azureeditor', 'chart'}
+    wrappers = re.compile(r'(?:^whole\d+$|(?:^|[-_])(?:ctest|gpu|benchmark|strict-host)(?:$|[-_]))')
+    stems = [Path(str(arg).strip('"')).stem.lower() for arg in command]
+    if not any(stem in binaries or wrappers.search(stem) for stem in stems):
+        return
+    queue = home / 'resources'
+    lease = json.loads((queue / 'current.json').read_bytes())
+    if (lease.get('state') != 'held' or lease.get('pid') != os.getpid()
+            or Path(lease['output']) != path):
+        raise ValueError('Use dispatch.py for a foreground GPU or CTest command')
+    with closing(sqlite3.connect((queue / 'dispatch.sqlite3').as_uri() + '?mode=ro', uri=True)) as db:
+        if not db.execute("SELECT 1 FROM jobs WHERE pid=? AND state='running' AND output=?",
+                          (os.getpid(), str(path))).fetchone():
+            raise ValueError('No matching running dispatch job')

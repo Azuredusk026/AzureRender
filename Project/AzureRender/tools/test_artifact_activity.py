@@ -1,0 +1,145 @@
+"""Regression checks for concurrent task closeout and runtime protection."""
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import artifact_activity as activity
+import artifact_budget as budget
+import artifact_maintenance as maintenance
+
+
+class ActivityTests(unittest.TestCase):
+    def setUp(self):
+        tmp = Path(__file__).resolve().parents[1] / 'build' / 'maintenance' / 'tests'
+        tmp.mkdir(parents=True, exist_ok=True)
+        fixture = tempfile.TemporaryDirectory(dir=tmp)
+        self.addCleanup(fixture.cleanup)
+        self.root = Path(fixture.name)
+        self.build = self.root / 'build'
+        (self.build / 'runs').mkdir(parents=True)
+        self.home = self.root / 'coord'
+        self.launch = self.home / 'FINAL_LAUNCH'
+        self.launch.mkdir(parents=True)
+        self.queue = self.home / 'resources'
+        self.queue.mkdir()
+        (self.launch / 'delivery-lock.json').write_text('{}')
+        (self.home / 'ACTIVE_RELEASE.json').write_text('{}')
+        self.names = [f'20261220-113010-cpu-test-{i:06x}' for i in range(5)]
+
+    def closed(self, name):
+        run = self.build / 'runs' / name
+        maintenance.create_run(self.build, run, dict(plannedBytes=1024))
+        (run / 'objects.obj').write_bytes(b'fixture')
+        (run / 'receipt.md').write_text('summary')
+        maintenance.seal(self.build, run)
+        (run / '.finished').touch()
+        return run
+
+    def apply(self, selected, busy):
+        return maintenance.maintain(self.build, accepted=selected, apply=True,
+                                    tracked=set(), busy=busy, git=lambda: 'same')
+
+    def test_only_busy_target_is_deferred(self):
+        a, b, untouched = [self.closed(k) for k in self.names[:3]]
+        seen = [dict(pid=20, name='python.exe', runs=[b.name])]
+        report = self.apply({a.name, b.name}, seen)
+        self.assertEqual(report['occupiedRuns'], [b.name])
+        self.assertFalse(a.exists())
+        self.assertTrue(b.exists() and untouched.exists())
+        self.assertTrue(Path(report['items'][0]['evidence']).is_file())
+        self.assertEqual(self.apply({b.name}, seen)['status'], 'deferred-active-work')
+        self.assertEqual(self.apply({b.name}, [])['status'], 'completed')
+
+    def test_idle_interpreter_does_not_block_other_runs(self):
+        run = self.closed(self.names[0])
+        audit = [dict(ProcessId=os.getpid(), Name='python.exe'),
+                 dict(ProcessId=118317, Name='python.exe', CommandLine=f'python {self.root}/job.py'),
+                 dict(ProcessId=118318, Name='python.exe', CommandLine=f'python run.py --input-run {run.name}')]
+        sample = subprocess.CompletedProcess([], 0, json.dumps(audit), '')
+        with patch.object(maintenance.subprocess, 'run', return_value=sample):
+            busy = maintenance.active_processes(self.root)
+        self.assertEqual([p['pid'] for p in activity.occupied(busy, run.name)], [118318])
+        self.assertFalse(activity.occupied(busy, self.names[1]))
+
+    def test_operational_sources_and_not_markdown(self):
+        one, two, three, four, five = self.names
+        (self.launch / 'notes.md').write_text(one)
+        (self.launch / 'Room.lnk').write_bytes(two.encode('utf-16le'))
+        (self.home / 'ACTIVE_RELEASE.json').write_text(json.dumps([three]))
+        (self.launch / 'delivery-lock.json').write_text(json.dumps([four]))
+        with closing(sqlite3.connect(self.queue / 'dispatch.sqlite3')) as db, db:
+            db.execute('CREATE TABLE jobs(output, state)')
+            db.executemany('INSERT INTO jobs VALUES(?,?)', [(five, 'pending'), (one, 'failed')])
+        self.assertEqual(activity.runtime_names(self.build, self.home), {two, three, four, five})
+
+    def test_marker_frozen_experiment_and_lease_survive(self):
+        a, b, frozen = [self.closed(k) for k in [*self.names[:2], '20261220-123000-pixel7-aabbcc']]
+        (a / '.keep').touch()
+        maintenance.create_run(self.build, self.build / 'runs' / 'consumer', dict(plannedBytes=10), [b.name])
+        self.assertEqual(self.apply({a.name, b.name, frozen.name}, [])['items'], [])
+        self.assertTrue(a.exists() and b.exists() and frozen.exists())
+
+    def test_live_lease_requires_dispatch_record(self):
+        run = self.build / 'runs' / self.names[1]
+        with patch.object(activity, 'coordination', return_value=self.home):
+            (self.queue / 'current.json').write_text(json.dumps(dict(
+                output=str(run), pid=os.getpid(), state='held')))
+            with closing(sqlite3.connect(self.queue / 'dispatch.sqlite3')) as db, db:
+                db.execute('CREATE TABLE jobs(output, state, pid)')
+                with self.assertRaises(ValueError):
+                    activity.require_dispatch(self.build, run, ['ctest.exe'])
+                with self.assertRaises(ValueError):
+                    activity.require_dispatch(self.build, run, ['python', 'whole3.py'])
+                db.execute('INSERT INTO jobs VALUES(?,?,?)', (str(run), 'running', os.getpid()))
+            activity.require_dispatch(self.build, run, ['ctest.exe'])
+
+    def test_room_cap_under_index_lock(self):
+        with patch.object(activity, 'coordination', return_value=self.home):
+            for i in range(12):
+                maintenance.create_run(self.build, self.build / 'runs' / f'test-room-tier-{i}', dict(plannedBytes=10))
+            with self.assertRaisesRegex(ValueError, 'limit'):
+                maintenance.create_run(self.build, self.build / 'runs' / 'test-room-tier-12', dict(plannedBytes=10))
+
+    def test_shared_floor_allows_exact_boundary(self):
+        gib = 2**30
+        with patch.object(activity, 'coordination', return_value=self.home), patch.object(
+                budget.shutil, 'disk_usage', return_value=(500*gib, 299*gib, 201*gib)):
+            self.assertTrue(budget.check(self.build, planned=gib)['allowed'])
+            result = budget.check(self.build, planned=gib+1)
+            self.assertFalse(result['allowed'])
+            self.assertEqual(result['reserveBytes'], 200*gib)
+
+    def test_sealed_intermediate_keeps_its_inputs(self):
+        a, b, c = self.names[:3]
+        self.closed(a)
+        root = self.build / 'runs'
+        maintenance.create_run(self.build, root/b, dict(plannedBytes=1024), [a])
+        maintenance.finish_task(self.build, root/b)
+        maintenance.create_run(self.build, root/c, dict(plannedBytes=1024), [b])
+        with self.assertRaisesRegex(ValueError, 'active input'):
+            maintenance.finish_task(self.build, root/a, release=True)
+        self.assertFalse(self.apply({a, b}, [])['items'])
+
+    def test_releasing_drift_does_not_replace_seal(self):
+        run = self.closed(self.names[0])
+        (run / 'objects.obj').write_bytes(b'edited')
+        with patch.object(maintenance, 'tracked_paths', return_value=set()), patch.object(
+                maintenance, 'git_state', return_value='same'), patch.object(
+                maintenance, 'active_processes', return_value=[]):
+            result = maintenance.finish_task(self.build, run, release=True)
+        self.assertEqual(result['status'], 'blocked')
+        self.assertTrue(run.exists())
+
+    def test_native_capture_requires_review(self):
+        path = self.build / 'runs' / self.names[0]
+        maintenance.create_run(self.build, path, dict(plannedBytes=1024))
+        (path / 'capture.rdc').write_bytes(b'fixture')
+        maintenance.finish_task(self.build, path)
+        self.assertEqual(self.apply({path.name}, [])['status'], 'blocked')
+        self.assertTrue(path.exists())
