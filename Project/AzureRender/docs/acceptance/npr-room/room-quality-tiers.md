@@ -294,3 +294,39 @@ $cases = $names | ForEach-Object { Join-Path $folder $_ }
 2026 年 12 月 20 日的调度 9965、9966、9968、9971 与另一批 Vulkan 测试的运行时段重叠。
 [四组原始结果](../../../build/runs/20261220-060156-room-tier-rc-fd9936/perf-native-load.json)用于复现此项干扰。
 严格复算在四组记录上均报告监测范围不完整。正式性能统计单独采集。
+
+## 原作采样与相机后处理
+
+在引擎根目录对本机提供的原作资料执行只读核对。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_quality_reference `
+    --recovery "D:/Unity/Unity Project/Recovery"
+```
+
+[核对工具](../../../tools/npr_room/room_quality_reference.py)读取原作的质量设置、渲染管线、渲染器、脚本、相机组件与诊断日志。
+程序不启动原作，不访问玩家存档。
+配置表的顺序来自 `GraphicQualityLevel.cs` 和 `SettingService.cs`。
+原作脚本将低、中、高映射至 0、1、2。桌面初始设置为高档和 100%，移动初始设置为中档和 70%。
+档位切换后脚本重新设置渲染比例和垂直同步。
+
+| 原作档位 | 通用质量项 `antiAliasing` | URP 资源 `m_MSAA` | 主光阴影 | 有效分界比例 | 附加灯模式编号 | 附加灯图集 |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| 低 | 0 | 1 | 关闭 | 无 | 2 | 1024 |
+| 中 | 0 | 2 | 2048，两级 | 0.44709405 | 2 | 1024 |
+| 高 | 4 | 4 | 4096，四级 | 0.067、0.2、0.467 | 1 | 4096 |
+
+三档的 URP 阴影距离均为 10。低档保留的主光图集配置值为 256，阴影使能位为关。
+渲染器资源按 GUID 分别关联 8、9、9 个特性。低档注册一个全屏材质，中档和高档各注册两个。
+这些记录只表示资源配置。`Evidence/fullscreen-shader-reconstruction.json` 将工程中的全屏图识别为功能重建。
+原作运行中各材质的可见贡献仍需通过同帧实测核对。
+
+| 观测 | 可确认范围 |
+| --- | --- |
+| `Evidence/OriginalGameCapture/capture-manifest.json` | Windows 截图记录的设置为高档、最大渲染比例，配置分辨率为 1280×720。 |
+| `Evidence/mcp-main-camera-components.json` | 复原工程的主相机允许 MSAA，并启用后处理。 |
+| `ReferenceProbe/reference-sky.log` 与 `reference-player-third.log` | 两份日志的 326 条相机记录逐条相同，只计一次。主相机报告 FXAA 和已启用的后处理，深度纹理 1024×768，不透明场景纹理 512×384。 |
+
+窗口截图与相机诊断属于不同采集。相机序列没有同时记录渲染比例、质量档、颜色附件样本数或 GPU 帧耗时。
+由此可以确认高档配置请求 4×，尚不能确认每张原作截图均同时执行 4× 和 FXAA。
+引擎的几何样点、空间边缘滤波与放大分别验收。跨管线性能比较需要同设备、同输出尺寸与同步输入的双方有效帧时。
