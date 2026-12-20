@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 着色器重载目录
+
+- [编译任务](src/devtools/ShaderCompileJob.cpp)按代次独占候选目录，分离单程序编译与并发调度。
+- [重载服务](src/devtools/ShaderHotReloader.cpp)只回收本次取得的目录，兼容带末尾分隔符的路径。
+- [共享目录测试](tests/HotReloadTests.cpp)覆盖空号、并行申请、创建失败、递归输入与回滚。
+
 ## 2026-12-20 场景与宿主显示边界
 
 - [场景上下文](src/render/RenderContext.hpp)移除九个无消费方的字段，主帧显示和颜色复制统一走命令录制器。

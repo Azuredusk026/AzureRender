@@ -1,12 +1,33 @@
 """Compile the generated catalog within its production deadline and compare every binary."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
 import hashlib
 import json
 import subprocess
 import sys
+import time
 
 from artifact_maintenance import digest, real_path
+
+
+def verify_copies(binaries, candidate, outputs):
+    """Read-only phase. Keep all candidates until the entire catalog agrees."""
+    def check(path):
+        relative = path.relative_to(candidate)
+        original = real_path(binaries / relative)
+        if binaries not in original.parents or real_path(path) != path:
+            raise ValueError(f"Unexpected shader output path: {relative}")
+        sha256 = digest(path)
+        if sha256 != digest(original):
+            raise AssertionError(f"Different shader bytes: {relative}")
+        return relative.as_posix(), dict(bytes=path.stat().st_size, sha256=sha256)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        copies = dict(pool.map(check, sorted(candidate.rglob('*.spv'))))
+    if outputs != copies.keys():
+        raise AssertionError(f"Shader output set differs: {sorted(outputs ^ copies.keys())}")
+    return copies
 
 
 def main():
@@ -18,7 +39,8 @@ def main():
     config = args.config.resolve()
     descriptor = json.loads(config.read_bytes())
     binaries = real_path(config.parent / descriptor['binaryRoot'])
-    assert descriptor['completeCatalog'] is True
+    if descriptor['completeCatalog'] is not True:
+        raise ValueError("The reload descriptor must cover the complete runtime catalog")
     outputs = {entry['output'] for entry in descriptor['programs']}
     planned_bytes = sum((binaries / name).stat().st_size for name in outputs) + 64 * 1024 * 1024
     run = Path(subprocess.check_output([
@@ -36,19 +58,16 @@ def main():
                   plannedBytes=planned_bytes)
     (run / 'summary.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(dict(run=str(run), **report)), flush=True)
-    assert result.returncode == 0 and report['status'] == 'passed', report
-    assert report['byteExactPrograms'] == report['programs'] == len(descriptor['programs'])
+    result.check_returncode()
+    if report['status'] != 'passed' or not (
+            report['byteExactPrograms'] == report['programs'] == len(descriptor['programs'])):
+        raise AssertionError(report)
     candidate = real_path(run / 'work/1/binary')
-    assert real_path(run) in candidate.parents
-    copies = {}
-    for path in sorted(candidate.rglob('*.spv')):
-        relative = path.relative_to(candidate)
-        original = real_path(binaries / relative)
-        assert binaries in original.parents and real_path(path) == path
-        sha256 = digest(path)
-        assert sha256 == digest(original), relative
-        copies[relative.as_posix()] = dict(bytes=path.stat().st_size, sha256=sha256)
-    assert outputs == copies.keys()
+    if real_path(run) not in candidate.parents:
+        raise ValueError("Candidate must belong to the shader catalog run")
+    start = time.monotonic()
+    copies = verify_copies(binaries, candidate, outputs)
+    report['verificationSeconds'] = time.monotonic() - start
     (run / 'binary-copy-sha256.json').write_text(json.dumps(copies, indent=2) + '\n', encoding='utf-8')
     for name in copies:
         (candidate / name).unlink()
