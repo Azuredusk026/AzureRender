@@ -154,6 +154,7 @@ void CharacterSceneRenderer::rebuildSceneBindings() {
         SceneDescriptorLayout layout;
         layout.slots = kMaxFramesInFlight;
         layout.materials = totalMaterialCount();
+        layout.indexedReserve = indexedMaterialReserve_;
         layout.bindless = bindlessTextures_;
         layout.probeField = probeFieldActive_;
         layout.fog = static_cast<bool>(viewFog_);
@@ -184,7 +185,7 @@ void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings
                          {toonRampTexture_.view, toonRampTexture_.sampler},
                          materialSurfaceProfiles_,
                          projection ? &*projection : nullptr},
-                        bindlessTextures_);
+                        bindlessTextures_, indexedMaterialReserve_);
     const Writer::Texture probe =
         probeFieldTexture_ ? Writer::Texture{probeFieldTexture_->view(), probeFieldTexture_->sampler()}
                            : Writer::Texture{reflectionProbeTexture_->view(), reflectionProbeTexture_->sampler()};

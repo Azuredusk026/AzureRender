@@ -1,3 +1,4 @@
+#include "render/scene_passes/SceneDescriptorCapacity.hpp"
 #include "render/scene_passes/SceneDescriptorBindings.hpp"
 
 #include "render/SurfaceRadianceCache.hpp"
@@ -22,6 +23,9 @@ SceneDescriptorLayout::Plan SceneDescriptorLayout::plan() const {
     if (opaqueRadiance && (!bindless || surfaceRadiance))
         throw std::invalid_argument("Opaque radiance requires exclusive bindless binding 38");
     const auto materialCount = checkedCount(materials);
+    if (indexedReserve && (!bindless || indexedReserve < materialCount || indexedReserve > kMaxIndexedMaterialReserve))
+        throw std::invalid_argument("Invalid indexed material reserve");
+    const auto capacity = indexedReserve ? indexedReserve : materialCount;
     const auto frameCount = checkedCount(slots);
     Plan result{};
     result.setsPerSlot = bindless ? 1U : materialCount;
@@ -38,7 +42,7 @@ SceneDescriptorLayout::Plan SceneDescriptorLayout::plan() const {
     add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, vertex | fragment);
     if (bindless) {
         const auto textures = SceneMaterialTable::sharedSlots
-            + std::uint64_t{SceneMaterialTable::materialSlots} * materialCount;
+            + std::uint64_t{SceneMaterialTable::materialSlots} * capacity;
         add(1, image, checkedCount(textures));
     } else {
         for (unsigned binding = 1; binding <= 8; ++binding) add(binding, image);
@@ -74,7 +78,7 @@ SceneDescriptorLayout::Plan SceneDescriptorLayout::plan() const {
         for (unsigned binding : {29U, 50U, 51U}) add(binding, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE);
     if (outlineProjection) {
         add(30, storage, 1, vertex);
-        add(31, image, bindless ? materialCount : 1U, vertex);
+        add(31, image, bindless ? capacity : 1U, vertex);
     }
     add(37, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
     add(52, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);

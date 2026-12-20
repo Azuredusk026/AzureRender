@@ -399,6 +399,7 @@ private:
     // Global texture array path, enabled when the device offers descriptor
     // indexing. False keeps the per-material fixed descriptor tables.
     bool bindlessTextures_ = false;
+    std::uint32_t indexedMaterialReserve_ = 0;
     bool computeIblEnabled_ = false;
     bool computeSkinningEnabled_ = false;
     std::string shaderDirectory_;

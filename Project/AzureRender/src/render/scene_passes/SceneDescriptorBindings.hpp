@@ -22,6 +22,7 @@ struct SceneDescriptorLayout {
     bool diagnostics = false;
     bool frameSelection = false;
     bool shadowHistory = false;
+    std::uint32_t indexedReserve = 0;
 
     struct Plan {
         std::vector<rhi::DescriptorBindingDesc> bindings;

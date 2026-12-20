@@ -78,7 +78,7 @@ public:
     };
 
     // Build the shared array once per pending pool. A fixed layout uses an empty array.
-    SceneDescriptorWriter(rhi::IRhi&, Materials, bool indexed);
+    SceneDescriptorWriter(rhi::IRhi&, Materials, bool indexed, std::uint32_t indexedReserve = 0);
     void writeSlot(const Owner::Sets&, unsigned slot, const Buffer& uniform, Geometry,
                    Lighting, Shadows, Snapshot, Radiance) const;
 
@@ -97,6 +97,7 @@ private:
 
     rhi::IRhi& backend_;
     Materials materials_;
+    std::uint32_t indexedReserve_ = 0;
     std::vector<VkDescriptorImageInfo> images_;
 };
 } // namespace azurerender

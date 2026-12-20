@@ -106,3 +106,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S6 天窗与平台](../acceptance/nr/atrium-motion-and-lighting.md#天窗弧架与玻璃后方平台)完成两处几何重建和四组固定机位复测。
 同版对照的天窗亮度偏差降至 +7.77%。
+
+[P4 索引材质容量](../acceptance/nr/atrium-motion-and-lighting.md#索引材质容量与布局复用)完成同播放器开关对照。
+默认布局与预留 800 个材质槽的基准图摘要相同。

@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "fixture": "20261220-180028-endfield-material-fixture-9f30dc",
+  "full": "20261220-170537-endfield-optical-closure-b1c70a",
+  "selected": "20261220-205256-endfield-level-closure-0a84c1",
+  "build": {
+    "dispatch": 9990,
+    "seconds": 41.36000000000058,
+    "program": "0214aee37051fbcb13788c0acf4393635a3fa5ac274a5a262841184627385d76",
+    "pack": "9a871ecbc46a3923c2c4f924a30c151231a2db584e31e2b1342e498f4e501b74",
+    "prior": "78f13769833b7b8ff5f68ead6da39dd37e921ae331d52ff30f199c2593a4e952",
+    "tests": [
+      "passed AzureSceneDescriptorWriterTests 125314c7833edb4e4368b1b9e5e75237187b30dc7c0349d1ec364fceb8dc8703",
+      "passed AzureSceneDescriptorBindingsTests e89a041ac4784a431fa7d54efa11111bf89a3f708d30fe81004a9548d0f1eff3",
+      "passed AzureTextureMaterialImportTests 5eddd8a66538b303b73b7b23349170ae5797104a2ea2c57126eac00396033cd6",
+      "passed AzureCaptureWriteQueueTests 21807d80ad5b9b37ad7a7ff196fa752b3b94af1601906f361c7d01fbeebce028",
+      "passed AzureTemporalViewStateTests 17468355d3d923d8dcbf3c355ecaf564cad7e840fb64441f54099c8cf6d7ad0b",
+      "passed AzureImageCodecTests a54b5ea9d3fdcb3b05bcd2c7b26ccf8f63256ae332c1f0fe6641c98b0da7dfc5",
+      "passed AzureDynamicIrradianceTests ba0801364643f58c3f2548442e1cd4b4a69f5ec88a00a1e67811e5b7f5a2595d",
+      "passed AzurePlanarReflectionTests 2fc3c98e0ffd623acd12104355cab54a2dfc9ddd8a9fc755625483592763d85c"
+    ],
+    "source": {
+      "src/scenes/CharacterSceneRenderer.hpp": {
+        "before": "03231f39c52f524959c9852cac9987f8e4c134b54dd2791551f63b56a8577831",
+        "after": "24386e9e55e81a6435eb796218f85b44074610f4e86000694a78543dd87e8b91"
+      },
+      "src/scenes/CharacterLoad.cpp": {
+        "before": "8f8419c85e8d75a91db09a670e35c3b68c98293f3bddf3c352e244263756656c",
+        "after": "5da4e18d70c89b96f31bccbe769f617c5297f17b09dc305ec1fbcbca76b1231a"
+      },
+      "src/scenes/CharacterResources.cpp": {
+        "before": "d23df2f84b2c0e7d0a89a1eef9e8534bfcb7ae6cf62f2abbe1b45636a5875d64",
+        "after": "489f2b122fc8f917fc479add0441272c99af4bd9e3e61de599c9d1811e719b52"
+      },
+      "src/render/scene_passes/SceneDescriptorWriter.cpp": {
+        "before": "6511f731cd38b11bccbb1dbf6e8bdb75b0a626eb5ae75b775f2a16e82bd9ab8f",
+        "after": "6d1d3c7f6c148a74bca0ef58956a321a6ecf7448568a1bebf2a09a5cbc1ab1a9"
+      },
+      "src/render/scene_passes/SceneDescriptorWriter.hpp": {
+        "before": "88b829c94791caaa6d9458b03543d075174ceb24483591db8715f4951109b19b",
+        "after": "bd5d4290301dfb01b4d15fd927c7ccbd866c579367d5758e3b469577955bcd0c"
+      },
+      "tests/scene_passes/SceneDescriptorWriterTests.cpp": {
+        "before": "2c0aa5cf246d20f55255362f524806909eea02fe3a1dff3f9120dcb8d05d3db1",
+        "after": "d54a3c5e11ea3b47871f82d1592d02b1a70a4670a02368b73b9fe274941d88aa"
+      },
+      "src/render/scene_passes/SceneDescriptorBindings.hpp": {
+        "before": "88e56ce39d931bd90c5e4979a915118ab1655d10b3f46ccd51cc8e4d622d1650",
+        "after": "0c5f88b89a12a737955dcee40f8ab3111e3fb197fb873f133cb810d77e8da624"
+      },
+      "src/render/scene_passes/SceneDescriptorBindings.cpp": {
+        "before": "f2a979a2b3b4d5f81fac4c8b38a20f8a314c92457edda771bcfd8be4a80b5d81",
+        "after": "29cff020e205766b9eb0729ab9b7b8462d91f0776b0f4c5df7a78a031925ff6f"
+      },
+      "src/render/scene_passes/SceneDescriptorCapacity.hpp": {
+        "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after": "3cef2742795e81175e5f430be4bcdc7ec02d5960ff3ff77e1ec717353158bfe0"
+      }
+    },
+    "shaders": 937
+  },
+  "rebased": {
+    "src/scenes/CharacterSceneRenderer.hpp": {
+      "before": "354e2db65137468ceee6662fc6de85934549449945b117fa290d9f2f4543cd0d",
+      "after": "045568bc3272a5cca0f157d2e55b6e2a1aa85f38c155ddadee080bd0c0415f81"
+    }
+  },
+  "warmup": [
+    {
+      "name": "primePool01",
+      "dispatch": 10030,
+      "seconds": 109.266
+    },
+    {
+      "name": "primePool02",
+      "dispatch": 10045,
+      "seconds": 106.922
+    },
+    {
+      "name": "primePool03",
+      "dispatch": 10058,
+      "seconds": 108.156
+    },
+    {
+      "name": "primePool04",
+      "dispatch": 10075,
+      "seconds": 108.312
+    },
+    {
+      "name": "primePool05",
+      "dispatch": 10095,
+      "seconds": 108.672
+    },
+    {
+      "name": "primePool06",
+      "dispatch": 10106,
+      "seconds": 68.359
+    }
+  ],
+  "cache": {
+    "file": "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-5bef1a87c478f98c.azpc",
+    "source": "9a871ecbc46a3923c2c4f924a30c151231a2db584e31e2b1342e498f4e501b74",
+    "sha256": "1feb7a2d8083bc8b7f9f013a558db33bf4b0d3e6ee37125570490cef25d9b46a",
+    "dispatch": 10106,
+    "capacity": 800
+  },
+  "fixtureLog": {
+    "log": "3302efd8319e6d27f3b2b6e41a31fdc83b210d24cf74d7f88176fa18ea278f87",
+    "profile": "5bef1a87c478f98c",
+    "requests": 549,
+    "hits": 530
+  },
+  "fullTimeouts": [
+    {
+      "name": "beautyCapBridgeCached01",
+      "dispatch": 10122,
+      "seconds": 121.031
+    },
+    {
+      "name": "beautyWideCapBridgeCached01",
+      "dispatch": 10140,
+      "seconds": 116.531
+    }
+  ],
+  "images": [
+    {
+      "name": "beautyFinalCrownCached01",
+      "dispatch": 10054,
+      "seconds": 96.485,
+      "pack": "prism",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 0,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "ssim": 0.9333750913776568,
+      "log": "d423ed1bcb8dd1c2f837c787a49140259c369b18fc45c38d09d49b079c5f10ba",
+      "profile": "5bef1a87c478f98c",
+      "requests": 614,
+      "hits": 614
+    },
+    {
+      "name": "beautyFinalReserveZeroCached01",
+      "dispatch": 10213,
+      "seconds": 95.5,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 0,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "ssim": 0.9333750913776568,
+      "log": "d9fe7f1a742ad48b001a1721f7626d848d748705fb66a4011a6d3fc40f9db545",
+      "profile": "5bef1a87c478f98c",
+      "requests": 614,
+      "hits": 614
+    },
+    {
+      "name": "beautyFinalCapacityOffCached01",
+      "dispatch": 10186,
+      "seconds": 97.219,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 800,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "ssim": 0.9333750913776568,
+      "log": "13fcca8155ff668ab381c4954c055576ebbfa248cee739686fe6562a19c09d09",
+      "profile": "5bef1a87c478f98c",
+      "requests": 614,
+      "hits": 464
+    },
+    {
+      "name": "beautyCoreCapBridgeCached01",
+      "dispatch": 10159,
+      "seconds": 89.141,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 800,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "ssim": 0.9333750913776568,
+      "log": "2707c472efad4ad01d5317904557fcdefa831abc1b0742e127bd5674062ad121",
+      "profile": "5bef1a87c478f98c",
+      "requests": 614,
+      "hits": 602
+    },
+    {
+      "name": "beautyCoreCapMixedCached01",
+      "dispatch": 10164,
+      "seconds": 54.156,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 800,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "4294c50cf41e00cc7a107d5b5e0c9b166125991ce410af44ae20f8b888bd459d",
+      "image": "81863dddd207d66c1ba9364141a863507146c85f66b1907b84fc204d272f91cf",
+      "ssim": 0.9379939347302333,
+      "log": "1e75751407d234eddac543dc58037bb7e37d764d0306b9827b02f8ae987a7e84",
+      "profile": "5bef1a87c478f98c",
+      "requests": 614,
+      "hits": 614
+    }
+  ],
+  "replays": [
+    {
+      "name": "perfFinalCoreCapBridgeCached01",
+      "dispatch": 10170,
+      "seconds": 86.672,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 800,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "1ad0df05d657538984a7bc883bd25f7490ee5be2e70ca20fcfae9dfaf2709255",
+      "runtime": "e960ab538caf8d5b6642d66accbec5e0b2b778bb329f9e7d5b20bd31582a9494",
+      "gpu": "2224e57b94a3d8190b686e67b2579b04f81d5ca11af892d7c344b9839d9177f8",
+      "cpu": "60ba4fb274e616c4738e9a2c9d90c3a4b440a2be6e3d4466157176b7ff587d6f",
+      "gpuP95": 11.086464,
+      "cpuP95": 11.11690000000003,
+      "passed": false,
+      "log": "4f11d68e18135792b6d1c9affd84ed9b26f84df10b16299fa5393895eabd0eae",
+      "profile": "5bef1a87c478f98c",
+      "requests": 615,
+      "hits": 615
+    },
+    {
+      "name": "perfFinalCoreCapMixedCached01",
+      "dispatch": 10199,
+      "seconds": 103.266,
+      "pack": "pad",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "capacity": 800,
+      "scene": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "assets": "4294c50cf41e00cc7a107d5b5e0c9b166125991ce410af44ae20f8b888bd459d",
+      "motion": "a8411239207f26d636850c0d2cd46d36bbb1c1246409234885c8c8ca6f7e7db7",
+      "command": "a10bb5f3fa7ddf47d985ef0a26422eaa27e5a15c80c22a1185717b146fae0d7e",
+      "runtime": "c4b505d23cc825eec45e1a76c120d6a23cd3d928038c95d4c27acdcc236a426e",
+      "gpu": "5a29304674976e5bb5928acaf335daed5ccdd14712c888ebc1bb2641c125c203",
+      "cpu": "ef4db2aed86c3ad2fa7782af759857c8d92b7031c8dd30f9351a6c291844c92b",
+      "gpuP95": 10.69712,
+      "cpuP95": 7.678899999999999,
+      "passed": true,
+      "log": "414b3186fbcd9e7fae7a3885b88ac505a119a3b91b854f6d5847475b0555eef3",
+      "profile": "5bef1a87c478f98c",
+      "requests": 615,
+      "hits": 615
+    }
+  ]
+}

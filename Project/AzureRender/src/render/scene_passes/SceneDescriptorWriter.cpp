@@ -1,3 +1,4 @@
+#include "render/scene_passes/SceneDescriptorCapacity.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 
 #include "render/IrradianceClipmapGpu.hpp"
@@ -55,11 +56,14 @@ template<class F> void forSlot(const Writer::Owner& owner, std::size_t slot, F w
 }
 } // namespace
 
-SceneDescriptorWriter::SceneDescriptorWriter(Backend& gpu, Materials materials, bool indexed)
-    : backend_(gpu), materials_(materials) {
+SceneDescriptorWriter::SceneDescriptorWriter(Backend& gpu, Materials materials, bool indexed,
+                                             std::uint32_t indexedReserve)
+    : backend_(gpu), materials_(materials), indexedReserve_(indexedReserve) {
     const auto count = materials.entries.size();
     if (!count || (materials.projection && materials.projection->masks.size() != count))
         throw std::invalid_argument("Invalid material descriptor coverage");
+    if (indexedReserve && (!indexed || indexedReserve < count || indexedReserve > kMaxIndexedMaterialReserve))
+        throw std::invalid_argument("Invalid indexed material reserve");
     if (!indexed) return;
     constexpr auto shared = SceneMaterialTable::sharedSlots;
     constexpr auto block = SceneMaterialTable::materialSlots;
@@ -77,6 +81,11 @@ SceneDescriptorWriter::SceneDescriptorWriter(Backend& gpu, Materials materials, 
     append(materials.ramp);
     for (const auto& entry : materials.entries)
         for (unsigned i = 0; i < block; ++i) append(entry.slot(i));
+    // Every extra descriptor must be valid even on devices without partially bound arrays.
+    if (indexedReserve) {
+        const auto fallback = images_.at(shared);
+        images_.resize(shared + block * indexedReserve, fallback);
+    }
 }
 
 void SceneDescriptorWriter::writeTextures(VkDescriptorSet set, std::size_t material) const {
@@ -131,6 +140,10 @@ void SceneDescriptorWriter::writeSlot(const Owner::Sets& sets, unsigned slot, co
             else {
                 rhi::DescriptorImageArrayWrite masks{set, 31, {}};
                 for (const auto& mask : projection->masks) masks.elements.push_back({mask.sampler, mask.view, sampled});
+                if (indexedReserve_) {
+                    const auto fallback = masks.elements.front();
+                    masks.elements.resize(indexedReserve_, fallback);
+                }
                 backend_.writeDescriptorImageArray(masks);
             }
         }

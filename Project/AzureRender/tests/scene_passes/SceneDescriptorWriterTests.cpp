@@ -1,3 +1,4 @@
+#include "render/scene_passes/SceneDescriptorCapacity.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "render/ViewFogGpu.hpp"
 #include "render/FogVolumeData.hpp"
@@ -170,7 +171,7 @@ void runtime(Probe& gpu, const Bindings& owner, unsigned count) {
     require(gpu.writes.empty(), "Invalid slot emitted writes");
 }
 
-std::size_t exercise(Probe& gpu, bool indexed, bool full) {
+std::size_t exercise(Probe& gpu, bool indexed, bool full, unsigned reserve = 0) {
     std::vector<SceneMaterialTable::Bindings> materials;
     for (unsigned n : {10U, 20U})
         materials.push_back({image(n),image(n+1),image(n+2),image(n+3),image(n+4),image(n+5),
@@ -179,7 +180,9 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full) {
     const std::vector<Writer::Texture> masks{image(31),image(32)};
     const Writer::Projection projection{d,masks};
     const Writer::Materials resources{materials,image(1),image(2),a,full ? &projection : nullptr};
-    const Writer writer(gpu, resources, indexed);
+    const Writer writer(gpu, resources, indexed, reserve);
+    reject<std::invalid_argument>([&]{ Writer bad(gpu, resources, false, 3); });
+    reject<std::invalid_argument>([&]{ Writer bad(gpu, resources, true, 1); });
     const std::vector<SceneMaterialTable::Bindings> empty;
     reject<std::invalid_argument>([&]{ Writer bad(gpu, {empty,image(1),image(2),a,nullptr}, indexed); });
     const Writer::History history{a,b,c};
@@ -199,6 +202,7 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full) {
     IrradianceClipmapGpu clipmap(gpu, test::clipmapFixture());
     Bindings owner;
     SceneDescriptorLayout spec{2,materials.size(),indexed};
+    spec.indexedReserve = reserve;
     spec.opaqueRadiance = !full && indexed;
     spec.objectShadows = spec.fog = spec.probeField = spec.clipmap = spec.outlineProjection = full;
     spec.shadowHistory = spec.surfaceRadiance = spec.diagnostics = spec.frameSelection = full;
@@ -231,6 +235,11 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full) {
                 gpu.find(set,19).images.front().sampler == image(5).sampler, "Snapshot fallback");
         require(gpu.find(set,13).range == 96 && gpu.find(set,17).buffer == b.buffer, "Geometry binding");
         if (indexed) {
+            if (reserve) {
+                for (unsigned j = 20; j < 2 + reserve*9; ++j)
+                    require(view(1,j) == image(10).view, "Uninitialised reserved descriptor");
+                if (full) require(view(31, reserve-1) == masks.front().view, "Uninitialised projection");
+            }
             require(view(1,0) == image(1).view && view(1,1) == image(2).view, "Shared texture order");
             for (unsigned m : {0U,1U}) for (unsigned j = 0; j < 9; ++j)
                 require(view(1,2 + 9*m + j) == image(10 + m*10 + (m == 0 && j == 7 ? 1 : j)).view, "Texture array");
@@ -270,9 +279,27 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full) {
 } // namespace
 
 int main() try {
+    using namespace azurerender;
+    DeviceCapabilities caps;
+    caps.descriptorIndexingSupported = caps.descriptorIndexingEnabled = true;
+    auto& limits = caps.limits;
+    limits.maxPerStageDescriptorSampledImages = limits.maxDescriptorSetSampledImages = 64;
+    limits.maxPerStageDescriptorSamplers = limits.maxDescriptorSetSamplers = 64;
+    limits.maxPerStageResources = 128;
+    ResourceAccessRequirements request{20, 10, 4};
+    request.vertexCombinedImageSamplers = 2;
+    auto select = [&](const char* s){ return indexedMaterialReserve(s, 2, caps, request); };
+    require(!select(nullptr) && !select("") && !select("4 ") && !select("-2") && !select("1") &&
+            !select("16385") && !select("8") && select("4") == 4, "Reserve bounds");
+    limits.maxDescriptorSetSamplers = 40;
+    require(!select("4"), "Vertex descriptors did not count against the set budget");
+    caps.descriptorIndexingEnabled = false;
+    require(!select("3"), "Fixed device received a reserve");
     Probe gpu;
     std::size_t count = 0;
     for (bool indexed : {false,true}) for (bool full : {false,true}) count += exercise(gpu,indexed,full);
+    count += exercise(gpu, true, true, 4);
+    count += exercise(gpu, true, false, 3);
     require(gpu.allocator().statistics().liveBuffers == 0 && gpu.allocator().statistics().liveImages == 0,
             "Borrowed resources leaked");
     std::cout << count << " initial and " << count << " rebuild write failures checked\n";

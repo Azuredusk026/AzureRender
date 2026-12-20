@@ -6,6 +6,7 @@
 #include "render/IrradianceResource.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "render/ResourceAccessProfile.hpp"
+#include "render/scene_passes/SceneDescriptorCapacity.hpp"
 #include "render/SceneViewPreparation.hpp"
 #include "resources/BinaryFile.hpp"
 #include "scenes/CharacterProgramOptions.hpp"
@@ -413,6 +414,24 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
             ResourceAccessProfile::select(capabilities, cacheRequirements).mode == access.mode;
     }
 #endif
+    auto active = objectShadowPrepared_ ? objectRequirements : requirements;
+#if defined(AZURE_SURFACE_RADIANCE_PROGRAMS)
+    if (surfaceRadianceCapable_) active = radianceRequirements;
+#endif
+#if defined(AZURE_SHADOW_HISTORY_PROGRAMS)
+    if (shadowHistoryCapable_) active = historyRequirements;
+#endif
+    if (opaqueRadianceCapable_) {
+        ++active.fragmentBuffers;
+        ++active.descriptorSetBuffers;
+    }
+    indexedMaterialReserve_ = bindlessTextures_
+        ? indexedMaterialReserve(std::getenv("AZURERENDER_INDEXED_MATERIAL_RESERVE"), totalMaterialCount(),
+                                 capabilities, active)
+        : 0U;
+    if (indexedMaterialReserve_)
+        RuntimeDiagnostics::instance().info("render", "Indexed material capacity: " +
+                                                         std::to_string(indexedMaterialReserve_));
     azurerender::RuntimeDiagnostics::instance().info(
         "render", "Character texture access: " + std::string(bindlessTextures_ ? "indexed" : "fixed") +
                       ", requested slots=" + std::to_string(indexedSlots) +
