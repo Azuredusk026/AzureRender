@@ -2,6 +2,7 @@
 
 本工程供非商用答辩使用。通过 [OpenStudy.cmd](OpenStudy.cmd) 启动原生编辑器。
 在已打开的编辑器中，也可选择 [project.azureproject](project.azureproject)。
+[答辩演示](答辩演示.md)按 15 分钟陈述、10 分钟实机操作与 15 分钟问答组织。
 进入工程后角色自动待机。保持编辑模式即可操作右侧的 NPR Study 面板。
 
 ## 三个镜头
@@ -35,7 +36,7 @@ Reset shot 恢复该场景的机位、播放状态和起始时间。
 
 启动脚本通过 `--gpu-timing` 开启整帧计时。缺少查询结果时显示双短横线。
 换场景、图层或路径后，面板等待新条件下的在途帧回收。
-切换读数包括新帧提交至回收的等待。录制截图或抓帧时请单独排练。
+切换读数从选择路径时开始，计至新条件下的帧回收。录制截图或抓帧时请单独排练。
 
 三个场景的内部渲染尺寸固定为 1920 × 1080。窗口缩放只改变展示尺寸。
 项目使用垂直同步，宿主帧率上限为 120。现场流畅度目标为每秒 60 帧。
@@ -74,5 +75,6 @@ python -B projects/npr-study/verify.py --local
 
 [角色管线](../../experiments/thesis/docs/character-paths.md)说明三种读取实现和观察边界。
 [论文修订方案](../../experiments/thesis/docs/paper/答辩与论文修订方案.md)列出历史结果与待验证假设。
+[答辩窗口复核](../../experiments/thesis/evidence/2026-12-20-npr-pacing/README.md)记录上限选择与有效输出间隔。
 [本机验收记录](../../experiments/thesis/evidence/2026-12-20-npr-editor/README.md)提供实测间隔、长帧和图像对照。
 本机 `.azure/review` 保存三个镜头和各观察视图的原始截图，仅供非商用预演。
