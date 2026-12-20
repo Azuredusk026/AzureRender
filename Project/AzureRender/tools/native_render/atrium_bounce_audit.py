@@ -154,10 +154,8 @@ def measure(current, control, footprint):
                 clipGrowth=int((current == 255).sum())-int((control == 255).sum()))
 
 
-def audit(asset, lit, unlit, current, control):
-    level = read(lit)
-    hero, settings = check_pair(level, read(unlit))
-    model = world_transform(level, hero)
+def pose_frames(model, current, control):
+    """Return a pair of registered beauty views of the first idle pose."""
     frames, images = [], []
     view = None
     for path in (current, control):
@@ -180,6 +178,14 @@ def audit(asset, lit, unlit, current, control):
         with Image.open(png) as source:
             images.append(np.asarray(source.convert("RGB")))
         frames.append(dict(image=digest(png), manifest=digest(manifest), runtime=digest(path/"runtime.json")))
+    return frames, images, view
+
+
+def audit(asset, lit, unlit, current, control):
+    level = read(lit)
+    hero, settings = check_pair(level, read(unlit))
+    model = world_transform(level, hero)
+    frames, images, view = pose_frames(model, current, control)
     shape, mesh = project_geometry(asset, model, view)
     result = measure(*images, shape)
     return dict(asset=digest(asset), levels=[digest(lit), digest(unlit)], transport=settings, frames=frames,

@@ -91,3 +91,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S3c 玻璃反射](../acceptance/nr/atrium-motion-and-lighting.md#玻璃的环境反射保留率)通过两种采样和两条资源绑定路径。
 四组夹具共验证 20 帧。
+
+[R4 倒影几何](../acceptance/nr/atrium-motion-and-lighting.md#倒影与原始蒙皮的空间对应)按真实蒙皮复算三个视角。
+距倒影不超过一纹素的变化像素占 97.72% 至 98.20%。

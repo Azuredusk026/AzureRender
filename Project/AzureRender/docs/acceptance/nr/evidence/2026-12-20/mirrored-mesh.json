@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "tool": "5621f370d214148edf908250956bd48771b50e811f0b4d48570c1b8d8387c665",
+  "checks": [
+    {
+      "name": "front",
+      "run": "20261220-014612-endfield-motion-gi-fd3d17",
+      "dispatch": [
+        {
+          "name": "charMirrorCached05",
+          "dispatch": 9997,
+          "seconds": 58.891
+        },
+        {
+          "name": "charMirrorControlCached02",
+          "dispatch": 9952,
+          "seconds": 94.406
+        }
+      ],
+      "inputsProfile": {
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "overlay": "track16"
+      },
+      "asset": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "inputs": [
+        "a78baa8d667ed93b93fd756bc80a9ec06004182ece31642dc5a1635cda3923b0",
+        "a14b855b2b29ea80631606a5d891c91b0ed5756dde730a54e86986f1a97a8e30"
+      ],
+      "planeY": 1.0363678932189972,
+      "frames": [
+        {
+          "image": "59808e96af09dbf3f790cc6ec2beab1e3b26c04c69abd7e948dba19dfe131769",
+          "manifest": "769f3d012541cc14e6ca43cdbfcee620f3ef26df0038b76cec29bd18b2e5e0a0",
+          "runtime": "bea681dee511545defb6d41e318215c1d321b448357ef6cfd3f806c1145d5445"
+        },
+        {
+          "image": "ff6c9f92ba5462fa69f32ee90a3a9a9c04efeacdbb60c129687cd5b35a16debf",
+          "manifest": "bcf51eda9771793efd62b17e863eecfaa89f27558db031cf03ab80c73d6bf247",
+          "runtime": "f9a5198bec4dd382d3e039b8c7e5b63117649f2da18eeda35bab79419ef8a07d"
+        }
+      ],
+      "mesh": {
+        "joints": 313,
+        "triangles": 92992,
+        "clip": "a_actor_lady_idle_loop_closed"
+      },
+      "target": [
+        480,
+        270
+      ],
+      "result": {
+        "pitch": 4.0,
+        "reflectedPixels": 48208,
+        "directPixels": 49602,
+        "thresholds": {
+          "3": {
+            "pixels": 40887,
+            "onMesh": 35915,
+            "oneTexel": 39956,
+            "direct": 76,
+            "p50": 0.0,
+            "p90": 1.0
+          },
+          "10": {
+            "pixels": 21892,
+            "onMesh": 21547,
+            "oneTexel": 21859,
+            "direct": 13,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        }
+      }
+    },
+    {
+      "name": "side",
+      "run": "20261220-014612-endfield-motion-gi-fd3d17",
+      "dispatch": [
+        {
+          "name": "charMirrorSideCached01",
+          "dispatch": 9964,
+          "seconds": 79.64
+        },
+        {
+          "name": "charMirrorSideControlCached01",
+          "dispatch": 9982,
+          "seconds": 55.75
+        }
+      ],
+      "inputsProfile": {
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "signature": "fec8b845c6a0947aee935f5808255a2ddfbf36a0798ce987a0e78f898fe8b746",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "overlay": "track16"
+      },
+      "asset": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "inputs": [
+        "a8ef9e5f092b332ba1326c1b4b51ccb9ff272c6497242166d3b422d7a88dbea2",
+        "307a913be7e12f83edbc7c4ea19bca689e6887df65348bb06e4c0f1d33f0a9e2"
+      ],
+      "planeY": 1.0363678932189972,
+      "frames": [
+        {
+          "image": "f9263c2d131b2a0e93b8e7bfd8f6fe53589e661531f51221f185281be12f959b",
+          "manifest": "f8dee9c8826f809045446279172f31f5b3ae581359c31714d1cfe0f8cf38bc6f",
+          "runtime": "e5b2c50837c229edd89a0c95c870dce9acf61f024bc3de655af37ca886354327"
+        },
+        {
+          "image": "6d2e92d4c13adb145ea6125ccf6fc80c03dccbd4276b10f517a7f861b7bd06ba",
+          "manifest": "85acc4d98b66ed465431b99ac951f3faf5ac252e8cfb792352dc6464b9b85906",
+          "runtime": "4162c28a48e4f0e8eeef46f776825c730dbb46fc4f3244f52896d5a864db26dc"
+        }
+      ],
+      "mesh": {
+        "joints": 313,
+        "triangles": 92992,
+        "clip": "a_actor_lady_idle_loop_closed"
+      },
+      "target": [
+        480,
+        270
+      ],
+      "result": {
+        "pitch": 4.0,
+        "reflectedPixels": 47998,
+        "directPixels": 46858,
+        "thresholds": {
+          "3": {
+            "pixels": 23097,
+            "onMesh": 21501,
+            "oneTexel": 22681,
+            "direct": 59,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "10": {
+            "pixels": 15072,
+            "onMesh": 14422,
+            "oneTexel": 14976,
+            "direct": 9,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        }
+      }
+    },
+    {
+      "name": "low",
+      "run": "20261220-170537-endfield-optical-closure-b1c70a",
+      "dispatch": [
+        {
+          "name": "charMirrorLowCached01",
+          "dispatch": 10087,
+          "seconds": 91.719
+        },
+        {
+          "name": "charMirrorLowControlCached01",
+          "dispatch": 10102,
+          "seconds": 81.75
+        }
+      ],
+      "inputsProfile": {
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "signature": "00497e2633040e5b2702ffef19935e0019ff0e985c29fe0da8b8cd1cea1acefd",
+        "build": "4ad28d43f6cf82390958c6fd25269e4afeafc20e180766082e2c38c39535cb13",
+        "exe": "c4df1552edf73fb938663c1d37f3b69ee6f4f26e5899ddd520b2efeb3835948f",
+        "overlay": "floorNative"
+      },
+      "asset": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "inputs": [
+        "6beeebb8aee52c8bbbe28b1d558ce0696ae3d969bc2508ae830911b6b978a257",
+        "a8ed2d5668373a8110fbc81a9380324d73076aae3edc1f95f0de64e10b480de0"
+      ],
+      "planeY": 1.0363678932189972,
+      "frames": [
+        {
+          "image": "9a3ce92748fc372da64f8e73534395dd45dcfbba4c879b17950163a9a5c1128f",
+          "manifest": "0c7a8f7e54059c4f6c9e36adb0767f0bed1735160d376de5da57e9189e213a6c",
+          "runtime": "287306e4ff3d8cac397f88d93b593837a8a62fa865388b245522f8b4a91e5f1c"
+        },
+        {
+          "image": "619b444a38c2c2c8323a90f962238c6adb559b18c4695af2ebe2ecee97a62458",
+          "manifest": "7544806cdcbd42625328f1b7aab9b3c43c56855c3c9be5bc4801fb67a32771c7",
+          "runtime": "4241d187e93ff765a93d7dfa4948c3da7560e51e43e38423b205834432fc92a1"
+        }
+      ],
+      "mesh": {
+        "joints": 313,
+        "triangles": 92992,
+        "clip": "a_actor_lady_idle_loop_closed"
+      },
+      "target": [
+        480,
+        270
+      ],
+      "result": {
+        "pitch": 4.0,
+        "reflectedPixels": 54678,
+        "directPixels": 56951,
+        "thresholds": {
+          "3": {
+            "pixels": 45488,
+            "onMesh": 41044,
+            "oneTexel": 44485,
+            "direct": 60,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "10": {
+            "pixels": 28619,
+            "onMesh": 27969,
+            "oneTexel": 28553,
+            "direct": 10,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        }
+      }
+    }
+  ]
+}
