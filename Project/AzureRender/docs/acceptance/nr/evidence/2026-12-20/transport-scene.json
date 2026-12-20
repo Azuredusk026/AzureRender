@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "stage": "L2",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "baseline": "20261214-184328-endfield-a3-launch-57f565",
+  "sourceLevel": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+  "sourceManifest": "c6a1124229df5371a7a539896a2739b6ac568fde0fabd7ab68ef32f9b2ca6e09",
+  "profile": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+  "reference": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "parameters": {
+    "moving_sources": true,
+    "scale": 0.25,
+    "max_distance": 12.0,
+    "max_roughness": 0.28,
+    "filter_radius": 12
+  },
+  "bounds": {
+    "wallL": [
+      90,
+      317,
+      781,
+      806
+    ],
+    "wallR": [
+      1664,
+      504,
+      2534,
+      706
+    ],
+    "floorL": [
+      38,
+      1138,
+      717,
+      1418
+    ],
+    "floorR": [
+      1894,
+      1138,
+      2522,
+      1418
+    ],
+    "reflect": [
+      896,
+      994,
+      1664,
+      1418
+    ],
+    "shaft": [
+      1221,
+      979,
+      1313,
+      1418
+    ],
+    "canopy": [
+      346,
+      22,
+      2214,
+      245
+    ],
+    "lamp": [
+      1188,
+      26,
+      1364,
+      461
+    ],
+    "glass": [
+      640,
+      742,
+      1882,
+      914
+    ],
+    "frame": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "glassL": [
+      640,
+      742,
+      840,
+      914
+    ],
+    "glassC": [
+      840,
+      742,
+      1682,
+      914
+    ],
+    "glassR": [
+      1682,
+      742,
+      1882,
+      914
+    ],
+    "shaftLeft": [
+      1221,
+      1138,
+      1260,
+      1418
+    ],
+    "shaftMiddle": [
+      1260,
+      1138,
+      1280,
+      1418
+    ],
+    "shaftRight": [
+      1280,
+      1138,
+      1313,
+      1418
+    ]
+  },
+  "derived": {
+    "inputs": {
+      "neutral/playable.azurelevel": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+      "content-central/mesh-cbd32c5f598fee78.glb": "ae402a0f37f6ac8e8fd2a90eb2506a4df7ed8c7c3ba7d4b9ad0740e1ae3faceb",
+      "content-central/mesh-c45a236465439794.glb": "77c87527023e609aebf72b705daadca219da0f2104186ce83db1f16a85bf91ef",
+      "content-central/mesh-91a2f67757e0b4ae.glb": "2f2203c9bda5ff60e9b1b77bace78d68601538fbcc656b02ab4ee6d025165922",
+      "floor-fixed/floor-21.azurematerial": "49958ce1fd4335cfca5fc21762059544b4aa92412706cede2339b17465b980c5",
+      "floor-fixed/floor-21-base.png": "9acee6180a0c5ce7c041253dcf0a8d985da33a82cea19e22a52ddddc53560e56",
+      "floor-fixed/floor-21-orm.png": "36b0681ae1619388136cd9f8df423179dfa7743d7380efde581972db29d04f94"
+    },
+    "surfaces": [
+      3123,
+      364,
+      526
+    ],
+    "samples": 23280,
+    "area": 818.4375,
+    "meanAlbedo": [
+      0.1450942288971198,
+      0.1451008375994305,
+      0.14492744079031375
+    ],
+    "aperture": {
+      "center": [
+        4.268738873491884e-08,
+        1.0363678932189972,
+        -3.006924152374264
+      ],
+      "width": 22.778827902400224,
+      "height": 73.94093704223548,
+      "thickness": 0.009262084960937278
+    }
+  },
+  "patches": 30,
+  "sources": [
+    "hero",
+    "moving-logistics-up_b_s04",
+    "moving-logistics-down_b_s04",
+    "moving-logistics-up_b_s03",
+    "moving-logistics-down_b_s03",
+    "moving-logistics-down_b_s01",
+    "moving-logistics-up_b_s01",
+    "moving-logistics-up_q_01",
+    "moving-logistics-up_q_02",
+    "moving-logistics-down_b_s02",
+    "moving-logistics-up_b_s02"
+  ],
+  "trials": [
+    {
+      "tag": "beautyBridgeCtrl01",
+      "dispatch": 9734,
+      "duration": 58.65600000000268,
+      "inputs": {
+        "pack": "bridge",
+        "level": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "full",
+        "ac": true
+      },
+      "image": "2fbd6a32728245df2c60b36c6118e73f481140b9ecad453074b37377cbc778ec",
+      "manifest": "5546f1e584e2bf8fccc1b90310eda12c8596f9ff93fea51a4b2d87c45f17b90f",
+      "outside": 0.054310538607661926,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293761822098839,
+          "mae": 6.268164944751735,
+          "luma": -0.0504460437869132,
+          "changedFromControl": 0
+        },
+        "wallR": {
+          "ssim": 0.9455708285128823,
+          "mae": 4.755584006676529,
+          "luma": 0.037888294808876566,
+          "changedFromControl": 0
+        },
+        "floorL": {
+          "ssim": 0.9172100785700648,
+          "mae": 7.188517778245319,
+          "luma": 0.016259212885568752,
+          "changedFromControl": 0
+        },
+        "floorR": {
+          "ssim": 0.9267521626407892,
+          "mae": 7.047556490749166,
+          "luma": 0.04416052232524015,
+          "changedFromControl": 0
+        },
+        "reflect": {
+          "ssim": 0.9099027998853907,
+          "mae": 9.396230509696016,
+          "luma": -0.19418288174320286,
+          "changedFromControl": 0
+        },
+        "canopy": {
+          "ssim": 0.8598073332317385,
+          "mae": 9.417192396206426,
+          "luma": 0.10976614023069642,
+          "changedFromControl": 0
+        },
+        "glass": {
+          "ssim": 0.7043363043428175,
+          "mae": 15.50427386435981,
+          "luma": -0.19494442801829548,
+          "changedFromControl": 0
+        },
+        "frame": {
+          "ssim": 0.901950358296618,
+          "mae": 8.28584789134838,
+          "luma": 0.042102813479900636,
+          "changedFromControl": 0
+        }
+      }
+    },
+    {
+      "tag": "beautyBridge01",
+      "dispatch": 9731,
+      "duration": 62.82800000000134,
+      "inputs": {
+        "pack": "bridge",
+        "level": "7afa9684bf4a96d6275a8daade348a56d30c3109ed2d0d6bccfc774fa2bd24a6",
+        "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+        "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+        "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+        "source": "select",
+        "ac": true
+      },
+      "image": "32df5f867934cc942bff54f9fab8a7822847237a584b747d1a8b6d04ff8b7bca",
+      "manifest": "c5255094e98852ae843f450a662a86beb9dc2b5afae90cf0a6d6c366c87fcaaa",
+      "outside": 0.054333768214359604,
+      "regions": {
+        "wallL": {
+          "ssim": 0.9293862535650863,
+          "mae": 6.288817072557184,
+          "luma": -0.04928164199465901,
+          "changedFromControl": 36064
+        },
+        "wallR": {
+          "ssim": 0.9456369862913444,
+          "mae": 4.68776412123971,
+          "luma": 0.04158277494996043,
+          "changedFromControl": 17175
+        },
+        "floorL": {
+          "ssim": 0.9170675074618558,
+          "mae": 7.2410898379970545,
+          "luma": 0.02861273623014582,
+          "changedFromControl": 12957
+        },
+        "floorR": {
+          "ssim": 0.9266620785883486,
+          "mae": 7.0842261904761905,
+          "luma": 0.04444665878224496,
+          "changedFromControl": 7945
+        },
+        "reflect": {
+          "ssim": 0.9100979787218627,
+          "mae": 9.328480206695493,
+          "luma": -0.19023911129812687,
+          "changedFromControl": 80443
+        },
+        "canopy": {
+          "ssim": 0.8598107877237589,
+          "mae": 9.419513768192482,
+          "luma": 0.10976614023069642,
+          "changedFromControl": 3952
+        },
+        "glass": {
+          "ssim": 0.7058105627551032,
+          "mae": 15.305438527506272,
+          "luma": -0.17709140440079418,
+          "changedFromControl": 149951
+        },
+        "frame": {
+          "ssim": 0.902026430833411,
+          "mae": 8.273060709635416,
+          "luma": 0.04814913615535432,
+          "changedFromControl": 649513
+        }
+      }
+    }
+  ],
+  "limitedTrial": {
+    "tag": "perfFinalBridge01",
+    "dispatch": 9727,
+    "gpuP95": 13.851712,
+    "cpuP95": 19.548399999999994,
+    "accepted": false,
+    "checks": "a4752b0a316a95f975aada096885b66855378964392069c631457d7692e1ce6a"
+  }
+}

@@ -440,3 +440,27 @@ $src = 'build/runs/20261220-014612-endfield-motion-gi-fd3d17'
 中庭同帧反馈、画质和完整场景预算分别验证。
 旧构建调度 9758 用时 140.438 秒，超出单片上限 0.438 秒。
 该记录保留，后续构建缩短了内部时限。
+
+## 中庭的光照与反射来源
+
+[场景工具](../../../tools/native_render/atrium_lighting_profile.py)从三个地面网格读取 4,013 个三角形。
+23,280 个有效采样覆盖 818.44 平方米。
+30 块反射面按面积统计漫反射率。
+角色胶囊采用等体积球体近似遮挡。
+
+运行时使用 13 × 5 × 19 个网格点，间距 3 米。
+单次反弹的响应时间为 80 毫秒。
+独立反射相机仅纳入角色和十条轨道。
+其余实体仍参与遮挡，屏幕反射补充剩余贡献。
+
+在工程根目录运行以下命令，输入为受管基线的项目目录。
+输出路径须为空闲文件名。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.native_render.atrium_lighting_profile $project $level --moving-sources --scale 0.25 --distance 12 --max-roughness 0.28 --filter-radius 12
+```
+
+[来源和测量](evidence/2026-12-20/transport-scene.json)记录输入、参数、候选摘要和分区。
+调度 9734 和 9731 的固定视角 SSIM 分别为 0.901950 和 0.902026。
+早期调度 9727 的 GPU 和 CPU P95 为 13.852 和 19.548 毫秒。
+这次联合计时超限，保留为诊断。最终候选须单独计时。

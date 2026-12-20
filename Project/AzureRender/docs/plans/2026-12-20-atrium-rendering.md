@@ -59,3 +59,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [间接光与镜面接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)通过四组独立场景。
 半透明来源、完全遮挡和反射距离均有同版对照。
+
+[光照与反射来源](../acceptance/nr/atrium-motion-and-lighting.md#中庭的光照与反射来源)已按原网格生成。
+首轮静帧对照完成，交互计时超限。
