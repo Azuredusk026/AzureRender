@@ -100,3 +100,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [Q1a 试玩入口](../acceptance/nr/atrium-motion-and-lighting.md#独立试玩入口)完成同版静帧、交互和独立启动检查。
 后续材质与法线候选单独验收。
+
+[P6a 项目依赖](../acceptance/nr/atrium-motion-and-lighting.md#试玩包的项目依赖)在两套场景配置中复算通过。
+装配省去 551 个文件，启动读取量下降 24.7%。

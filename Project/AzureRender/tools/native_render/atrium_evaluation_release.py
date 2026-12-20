@@ -14,6 +14,7 @@ import sys
 from .atrium_evaluation_entry import check_state, digest, valid_key, validate_files
 from .atrium_lighting_profile import read, require
 from .atrium_sign_probe import _json
+from .atrium_project_closure import restrict
 
 LEVEL = "project/neutral/playable.azurelevel"
 GRAPH = "project/content-assets/joint-playable-speed-blend.json"
@@ -145,6 +146,9 @@ def inventory(base, run, inputs, tag, lab):
     require(all(valid_key(k) and (p.resolve().is_relative_to(base) or p.resolve().is_relative_to(run))
                 for k, (p, _) in files.items()), "Input outside managed directories")
     gameplay(read(files[LEVEL][0]))
+    if "closure" in inputs:
+        pinned = set(read(key)) | set(read(lab / "extras.json")) | {SCRIPT, GRAPH, LEVEL}
+        return restrict(files, lab, inputs["closure"], pinned)
     return files
 
 

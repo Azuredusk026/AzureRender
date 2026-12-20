@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "full": "20261220-170537-endfield-optical-closure-b1c70a",
+  "base": "20261214-184328-endfield-a3-launch-57f565",
+  "selection": {
+    "staging": "92b5504044b3571a4905a1e5706bb1ebea5ede4c2d318ee2161fbddbbe50557f",
+    "signature": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+    "extras": 26,
+    "before": 1883,
+    "after": 1332,
+    "omitted": 551,
+    "byType": {
+      ".png": 54,
+      ".azmeta": 289,
+      ".azurematerial": 46,
+      ".glb": 86,
+      ".dds": 27,
+      ".gltf": 49
+    },
+    "dangling": 27,
+    "bytes": 424602909
+  },
+  "startup": {
+    "inputs": {
+      "pack": "pad",
+      "level": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+      "build": "9a871ecbc46a3923c2c4f924a30c151231a2db584e31e2b1342e498f4e501b74",
+      "exe": "0214aee37051fbcb13788c0acf4393635a3fa5ac274a5a262841184627385d76",
+      "source": "focus-reflectiveGlass",
+      "overlay": "floorNative-actorB-edge",
+      "signature": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+      "capacity": 800,
+      "ac": true
+    },
+    "full": {
+      "name": "beautyCapBridgeCached01",
+      "dispatch": 10122,
+      "seconds": 121.031,
+      "ok": false,
+      "log": "6d8736e907cd64f68731dd851e996121b5d9d05ef8a2ff7d38cb6666309eca75",
+      "bytes": 1718516253,
+      "count": 935
+    },
+    "selected": {
+      "name": "beautyCoreCapBridgeCached01",
+      "dispatch": 10159,
+      "seconds": 89.141,
+      "ok": true,
+      "log": "2707c472efad4ad01d5317904557fcdefa831abc1b0742e127bd5674062ad121",
+      "bytes": 1293956734,
+      "count": 673
+    }
+  },
+  "reference": {
+    "name": "beautyFinalCrownCached01",
+    "dispatch": 10054,
+    "seconds": 96.485,
+    "image": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+    "pack": "prism"
+  },
+  "checks": [
+    {
+      "name": "beautyCoreCapBridgeCached01",
+      "dispatch": 10159,
+      "validation": {
+        "pack": "pad",
+        "graph": "4e0e86fa54b036343db6ff96ee280575f27d15db480f55fb21afaa9b7c439d24",
+        "build": "9a871ecbc46a3923c2c4f924a30c151231a2db584e31e2b1342e498f4e501b74",
+        "exe": "0214aee37051fbcb13788c0acf4393635a3fa5ac274a5a262841184627385d76",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "capacity": 800,
+        "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+      },
+      "photo": "4445ed5ec6441c2b9c4649a60c90dd536604c9d4388b7a8546df45875bf5a12a",
+      "assets": "b54864046c794ed9e66e1425d336fe30badd068d478e528de76595a99ca71583",
+      "level": "63b0af56c8b907ffeb14437f9c04386ac839e4ca712be25ed718e2d9dcb00c8d",
+      "ssim": 0.9333750913776568
+    },
+    {
+      "name": "beautyFinalAtriumSharedCapCached01",
+      "dispatch": 10179,
+      "validation": {
+        "pack": "pose",
+        "graph": "e016055e331f19da594f49f46ac746907248ecb470b3ec95481e64a9bc505aad",
+        "build": "d52e7e31d97e95668336695bcaa220452603a018749b6a2e356b07d16d2f3d80",
+        "exe": "1305b823fb9ad50fd9de6f6423d3bff9062569a853ed123fa83acdd208c3a080",
+        "extras": "baa67e284d1cd405dfebec47d8af0ffbdc2e16589f119864ecfb78dee68053a1",
+        "capacity": 800,
+        "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+      },
+      "photo": "33e03c861eb225a146ea35077b5742541b248fe3b425ad66ef5520a56fb4fd48",
+      "assets": "6ccc76abdeb7b80dd356abc521d7dce10c15480deae052cba3a8ac37b9647234",
+      "level": "907c95078b4746e45487a396b84f6aea86350b4a64894582925da84f7e26d0b9",
+      "ssim": 0.9423520852434307
+    }
+  ]
+}
