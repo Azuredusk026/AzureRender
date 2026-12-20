@@ -285,3 +285,38 @@ $proof = 'docs/acceptance/nr/evidence/2026-12-20/surface-basis.json'
 $anchors = 'docs/acceptance/nr/evidence/2026-12-14/atrium-canopy-reflection.json'
 & $python -B -m tools.native_render.atrium_cargo_probe $root $audit $native $manifest "$run/cargo.json" --anchors $anchors --overlays "$run/cargo"
 ```
+
+## 单轴变化占优的法线贴图
+
+[十六份静态绑定](evidence/2026-12-20/surface-green.json)包含上述十四份及两张建筑贴图。
+在后两张贴图中，红通道标准差小于 0.01。
+两组样本各自至少 2,048 个，绿通道标准差高于 0.02。
+原生法线和贴图绿通道的相关系数均低于 −0.95。
+
+红通道取两种方向时，绿色方向修正都须降低至少 20% 的角误差。
+绝对降幅须达到 0.25°。重建保留红通道原值。
+测量和选择方法见[方向检查工具](../../../tools/native_render/atrium_surface_audit.py)。
+
+| 表面 | 发现组像素 | 留出组像素 | 留出组相关系数 | 留出组平均角误差 |
+| --- | ---: | ---: | ---: | --- |
+| 40 | 20,056 | 19,965 | −0.9944 | 7.215° → 3.181° |
+| 44 | 193,862 | 195,698 | −0.9935 | 1.017° → 0.672° |
+
+| 调度 | 输入 | 对照 | 全图 SSIM | 天窗 SSIM |
+| --- | --- | --- | ---: | ---: |
+| 9806 | 十六份静态绑定 | 9754 | 0.911150 | 0.898655 |
+| 9822 | 另加十条吊箱法线，保留原枢轴 | 9793 | 0.920368 | 0.925888 |
+| 9802 | 仅 41、42 | 9767 | 0.903024 | 0.865521 |
+| 9816 | 仅 16、27 | 9767 | 0.902020 | 0.859811 |
+| 9830 | 仅 1、4、9、11、22、235 | 9767 | 0.902494 | 0.859813 |
+
+两组主试验分别提升约 0.00336。
+调度 9816 的全图 SSIM 略降 0.000006，保留方向证据与负收益。
+调度 9822 的天窗亮度偏高 11.21%，玻璃亮度偏低 18.20%。
+调度 9808 的枢轴收益需用十六份绑定重新验证。
+
+```powershell
+$green = 'docs/acceptance/nr/evidence/2026-12-20/surface-green.json'
+& $python -B -m tools.native_render.atrium_surface_audit $root $audit $native $manifest "$run/single-axis.json" --green-only
+& $python -B -m tools.native_render.atrium_normal_probe $root $green "$run/surfaces16"
+```

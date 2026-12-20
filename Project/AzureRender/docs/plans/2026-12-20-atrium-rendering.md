@@ -46,3 +46,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [S2 运输轨道](../acceptance/nr/atrium-motion-and-lighting.md#运输轨道和吊箱)完成十条轨道的法线核对和四个实例的网格复位。
 主机位全图 SSIM 为 0.918057。中央反射和天窗亮度仍需复核。
+
+[单轴法线复核](../acceptance/nr/atrium-motion-and-lighting.md#单轴变化占优的法线贴图)增加两张建筑贴图。
+保留原枢轴并修正吊箱法线时，全图 SSIM 为 0.920368。
