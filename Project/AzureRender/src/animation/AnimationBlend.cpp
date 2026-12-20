@@ -1,4 +1,4 @@
-#include "animation/MaskedAnimation.hpp"
+#include "animation/LayerPathCache.hpp"
 #include "assets/GltfLoader.hpp"
 
 #include <ozz/animation/runtime/blending_job.h>
@@ -212,11 +212,28 @@ void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<A
 
 void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
         const std::vector<AnimationClipLayerFrame>& frames, const PreparedAssetAnimations* prepared) {
+    applyMaskedAnimationLayers(asset,pose,frames,prepared,nullptr);
+}
+
+const std::vector<std::string>& LayerPathCache::paths(const LoadedAsset& asset) {
+    if (source_ && source_!=&asset)
+        throw std::invalid_argument("Animation layer path cache belongs to a different skeleton");
+    if (!source_) {
+        paths_=animationSkeletonPaths(asset);
+        source_=&asset;
+    }
+    return paths_;
+}
+
+void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
+        const std::vector<AnimationClipLayerFrame>& frames, const PreparedAssetAnimations* prepared,
+        LayerPathCache* cache) {
     using namespace ozz::math;
     if(pose.local.size()!=asset.nodes.size())throw std::invalid_argument("Pose skeleton mismatch");
     const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
     if (std::none_of(frames.begin(), frames.end(), active)) return;
-    const auto paths = animationSkeletonPaths(asset);
+    LayerPathCache local;
+    const auto& paths = (cache ? *cache : local).paths(asset);
     for (const auto& frame : frames) {
         if (!active(frame)) continue;
         const auto& layer = *frame.layer;

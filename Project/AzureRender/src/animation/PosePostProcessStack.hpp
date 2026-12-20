@@ -16,6 +16,7 @@ class PhysicsWorld;
 struct NodeAnimationFrame;
 struct RuntimeFootPlant;
 class LookAt;
+class LayerPathCache;
 class RuntimeSpringBones;
 class PoseInertializer;
 
@@ -40,6 +41,7 @@ public:
 private:
     std::shared_ptr<RuntimeFootPlant> feet_;
     std::unique_ptr<LookAt> lookAt_;
+    std::unique_ptr<LayerPathCache> layerPaths_;
     std::unique_ptr<RuntimeSpringBones> springs_;
     std::unique_ptr<PoseInertializer> history_;
     std::shared_ptr<const LoadedAsset> mesh_;

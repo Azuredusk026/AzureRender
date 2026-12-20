@@ -95,6 +95,19 @@ void checkMaskedClipPose() {
     validateMaskedAnimationLayers(model, frame.clipLayers);
     const auto base = sampleAnimationPose(model, 0, .5F, false, &prepared);
     const auto held = samplePresentedAnimationPose(model, frame, &prepared);
+    LayerPathCache cache;
+    const auto cached = samplePresentedAnimationPose(model, frame, &prepared, &cache);
+    check(cached.nodeWorldMatrices==held.nodeWorldMatrices,"Cached layer paths must preserve pose");
+    const auto* const paths = cache.paths(model).data();
+    const auto other = loadEmbeddedGltfAsset(rigidFixture(), true);
+    bool rejectedCache = false;
+    try { (void)cache.paths(other); } catch (const std::invalid_argument&) { rejectedCache = true; }
+    check(rejectedCache && cache.paths(model).data()==paths,"A cache cannot cross skeleton bindings");
+    layer->bones={"sibling"};
+    const auto changed = samplePresentedAnimationPose(model,frame,&prepared,&cache);
+    check(changed.nodeWorldMatrices==samplePresentedAnimationPose(model,frame,&prepared).nodeWorldMatrices,
+          "Changing a mask must still resolve the new bone names");
+    layer->bones={"root"};
     check(std::abs(held.local[0].translation[0] - 3.25F) < 1e-5F,
           "An independently held sample must apply its half-weight transform");
     check(held.local[1].scale == base.local[1].scale && held.local[2].translation == base.local[2].translation,

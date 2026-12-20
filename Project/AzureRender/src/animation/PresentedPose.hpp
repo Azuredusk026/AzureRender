@@ -1,8 +1,10 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
+#include "animation/LayerPathCache.hpp"
 #include "render/RenderContext.hpp"
 namespace azurerender {
-inline AssetPose samplePresentedAnimationPose(const LoadedAsset& asset,const NodeAnimationFrame& frame,const PreparedAssetAnimations* prepared=nullptr){
+inline AssetPose samplePresentedAnimationPose(const LoadedAsset& asset,const NodeAnimationFrame& frame,const PreparedAssetAnimations* prepared=nullptr,
+                                             LayerPathCache* cache=nullptr){
     if (frame.inertialPose) return *frame.inertialPose;
     auto result = [&] {
         if (asset.animations.empty()) return bindAnimationPose(asset);
@@ -14,7 +16,7 @@ inline AssetPose samplePresentedAnimationPose(const LoadedAsset& asset,const Nod
         plan.push_back({frame.clip, frame.time, frame.blend, frame.loop});
         return sampleAnimationBlend(asset, plan, prepared);
     }();
-    applyMaskedAnimationLayers(asset, result, frame.clipLayers, prepared);
+    applyMaskedAnimationLayers(asset, result, frame.clipLayers, prepared, cache);
     return result;
 }
 }

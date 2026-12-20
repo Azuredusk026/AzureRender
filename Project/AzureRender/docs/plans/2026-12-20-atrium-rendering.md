@@ -141,3 +141,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [上身转向与回正](../acceptance/nr/atrium-motion-and-lighting.md#上身转向与回正)通过 780 帧和 15 条弹簧链验证。
 下身十个关节与关闭转向层时逐帧一致。
+
+[分层动画的骨骼路径复用](../acceptance/nr/atrium-motion-and-lighting.md#分层动画的骨骼路径复用)完成同条件回放。
+骨架重绑和运行期间更换遮罩均有独立用例。

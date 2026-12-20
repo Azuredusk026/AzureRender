@@ -1,5 +1,6 @@
 #include "animation/PosePostProcessStack.hpp"
 #include "animation/LookAt.hpp"
+#include "animation/LayerPathCache.hpp"
 #include "animation/PoseInertializer.hpp"
 #include "runtime/RuntimeFootPlant.hpp"
 #include "runtime/RuntimeSpringBones.hpp"
@@ -39,6 +40,7 @@ void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const L
     if (feet_) feet_->bind(mesh);
     if (lookAt_) lookAt_->bind(*mesh);
     if (springs_) springs_->bind(path,mesh,animations);
+    layerPaths_.reset();
     mesh_ = std::move(mesh);
     samples_ = std::move(animations);
 }
@@ -61,7 +63,9 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
     }
 
     frame.inertialPose.reset();
-    auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get());
+    if (reuseSampledPose_ && !layerPaths_ && !frame.clipLayers.empty())
+        layerPaths_=std::make_unique<LayerPathCache>();
+    auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get(),layerPaths_.get());
     if (history_) {
         history_->apply(*mesh_,pose,inertia,delta);
         if (!feet_ && !lookAt_ && !springs_) {
