@@ -7,6 +7,22 @@ using namespace azurerender;
 
 namespace {
 void checkSurfaceDemand() {
+    {
+        std::vector<LoadedAsset> assets(1);
+        AssetMaterial layer;
+        layer.alphaMode=AssetAlphaMode::Blend;
+        layer.unlitTextureLayers.present=true;
+        layer.unlitTextureLayers.submission=UnlitTextureLayers::Submission::ProjectedReflection;
+        assets[0].materials.push_back(layer);
+        SceneSurfaceDemand active;
+        active.include(assets[0]);
+        if (!currentProjectedLayer(assets) || active.history.size()!=1 || opaqueSurfaceOverlay(layer))
+            throw std::runtime_error("Current and previous radiance require a transparent reflection pass");
+        layer.unlitTextureLayers.submission=UnlitTextureLayers::Submission::ProjectedHistory;
+        assets[0].materials.push_back(layer);
+        if (currentProjectedLayer(assets) || currentProjectedLayer({}))
+            throw std::runtime_error("Empty or mixed reflection layers must not supply current radiance");
+    }
     SceneSurfaceDemand demand;
     LoadedAsset base;
     AssetMaterial tint;

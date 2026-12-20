@@ -53,6 +53,8 @@ ProjectedScreenReflectionGpu::ProjectedScreenReflectionGpu(rhi::IRhi& backend,Vk
 ProjectedScreenReflectionGpu::~ProjectedScreenReflectionGpu(){if(neutralView_)backend_.destroyImageView(neutralView_);backend_.allocator().destroyImage(neutral_);}
 void ProjectedScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsigned slot,const ProjectedScreenReflectionInputs& inputs,const ReflectionTraceView& camera,
     const ProjectedScreenReflectionParameters& parameters,const ProjectedScreenReflectionHistory* history){
+    require(!inputs.currentColorLayer||(!history&&inputs.currentColorLayer!=inputs.color&&inputs.currentColorLayer!=inputs.surface&&inputs.currentColorLayer!=inputs.motion),
+            "Current transparent reflection requires a separate layer without history");
     require(slot<frames_&&inputs.surface&&inputs.color&&inputs.extent.width==source_.width&&inputs.extent.height==source_.height,"Projected composition requires matching complete snapshot inputs");
     if(history)require(history->slot<frames_&&history->slot!=slot&&history->color&&inputs.motion,"Projected history requires another submitted slot, color and motion");
     const auto view=projectedReflectionView(camera,history?&history->view:nullptr);
@@ -64,7 +66,7 @@ void ProjectedScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsign
     const ProjectedReflectionPreparationParameters surface{parameters.maxRoughness,parameters.strength};(void)surface.frame(source_,extent_,view.depthReciprocal);
     for(unsigned i=0;i<frames_;++i){const auto p=prepare_->output(i);const auto base=signals_->base(i),all=signals_->output(i);
         for(const auto own:{p.depth,p.normalRoughness,p.mask,p.footprint,base.color,base.confidence,all.color,all.confidence,depth_->output(i).view,filter_->output(i).view,neutralView_})
-            for(const auto borrowed:{inputs.surface,inputs.color,inputs.motion,history?history->color:VK_NULL_HANDLE,
+            for(const auto borrowed:{inputs.surface,inputs.color,inputs.motion,inputs.currentColorLayer,history?history->color:VK_NULL_HANDLE,
                 history?history->colorLayer:VK_NULL_HANDLE})
                 require(!borrowed||borrowed!=own,"Projected composition snapshot or history aliases owned resources");
     }
@@ -73,7 +75,7 @@ void ProjectedScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsign
         signals_->beginBaseWrite(commands,slot);const auto base=signals_->base(slot);
         prepare_->record(commands,slot,inputs.surface,{base.confidenceImage,base.confidence,extent_},view.depthReciprocal,surface);
         ProjectedReflectionInputs sampled;sampled.previousColor=history?history->color:inputs.color;sampled.currentDepth=p.depth;
-        sampled.previousColorLayer=history?history->colorLayer:VK_NULL_HANDLE;
+        sampled.previousColorLayer=history?history->colorLayer:inputs.currentColorLayer;
         sampled.currentColor=history?inputs.color:VK_NULL_HANDLE;
         sampled.previousDepth=history?prepare_->output(history->slot).depth:p.depth;sampled.motion=inputs.motion?inputs.motion:neutralView_;
         sampled.surfaceMask=p.mask;sampled.normalRoughness=p.normalRoughness;sampled.sourceExtent=source_;sampled.traceExtent=extent_;sampled.tiles=p.tiles;sampled.tileBytes=p.tileBytes;sampled.tileCount=p.tileCount;

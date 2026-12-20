@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <stdexcept>
+#include <vector>
 #include <utility>
 #include <string_view>
 namespace azurerender {
@@ -26,7 +27,21 @@ inline bool mainOnlyOpaqueMaterial(const AssetMaterial& material,bool ssrCompute
 }
 inline bool projectedHistoryOverlay(const AssetMaterial& material) noexcept {
     return material.unlitTextureLayers.present
-        &&material.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedHistory;
+        &&(material.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedHistory
+            ||material.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedReflection);
+}
+
+// A shared attachment is eligible on the first frame only if every
+// participant permits current sampling. Legacy layers remain history-only.
+inline bool currentProjectedLayer(const std::vector<LoadedAsset>& assets) noexcept {
+    bool found=false;
+    for(const auto& asset:assets) for(const auto& material:asset.materials) {
+        if(!projectedHistoryOverlay(material)) continue;
+        if(material.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::ProjectedReflection)
+            return false;
+        found=true;
+    }
+    return found;
 }
 // Matches shadow.frag priority: geometry coverage precedes alpha policies.
 inline bool fullyCoveredShadow(const AssetMaterial& material,float nodeOpacity) noexcept {

@@ -45,9 +45,25 @@ int main()try{
         history.slot=2;rejects([&]{resource.record(commands,0,bad,camera,parameters,&history);});
         history.slot=1;history.color=resource.prepared(1).mask;rejects([&]{resource.record(commands,0,bad,camera,parameters,&history);});
         rejects([&]{resource.record(commands,2,inputs,camera,parameters);});
+        auto layered=inputs;layered.currentColorLayer=inputs.color;
+        rejects([&]{resource.record(commands,0,layered,camera,parameters);});
+        layered.currentColorLayer=resource.prepared(1).mask;
+        rejects([&]{resource.record(commands,0,layered,camera,parameters);});
+        layered.currentColorLayer=reinterpret_cast<VkImageView>(906);
+        layered.motion=reinterpret_cast<VkImageView>(903);
+        ProjectedScreenReflectionHistory other{1,reinterpret_cast<VkImageView>(902),camera};
+        rejects([&]{resource.record(commands,0,layered,camera,parameters,&other);});
         require(commands.calls.empty()&&backend.descriptorImageWrites.size()==writes,"Composition rejection must precede mutations");
         resource.record(commands,0,inputs,camera,parameters);require(!commands.calls.empty(),"Current-only composition did not record");
         commands.calls.clear();resource.record(commands,0,inputs,camera,parameters);require(!commands.calls.empty(),"Canceled composition could not re-record");
+        const auto start=backend.descriptorImageWrites.size();
+        resource.record(commands,0,layered,camera,parameters);
+        bool bound=false;
+        for(auto index=start;index<backend.descriptorImageWrites.size();++index) {
+            const auto& update=backend.descriptorImageWrites[index];
+            bound|=update.binding==12 && update.view==layered.currentColorLayer;
+        }
+        require(bound,"Current layer must supply the ray color sampler when previous radiance is unavailable");
         history={0,reinterpret_cast<VkImageView>(902),camera};resource.record(commands,1,bad,camera,parameters,&history);
     }
     require(!backend.allocator().statistics().liveBuffers&&!backend.allocator().statistics().liveImages,"Composition resources leaked");

@@ -39,6 +39,12 @@ void parsing() {
    "Explicit projected history must preserve transparent material ownership");
  auto unsupportedHistory=history;unsupportedHistory["composite"]="additive";reject(unsupportedHistory);
  unsupportedHistory=history;unsupportedHistory["fogMode"]="scene";reject(unsupportedHistory);
+ auto reflected=unsupportedHistory;reflected["submission"]="projected-reflection";
+ const auto parsedReflection=parseUnlitTextureLayers(reflected,2);
+ require(parsedReflection.submission==UnlitTextureLayers::Submission::ProjectedReflection
+         &&parsedReflection.fogMode==UnlitTextureLayers::FogMode::Scene,
+         "Current reflection must preserve the direct-view fog mode");
+ reflected["composite"]="additive";reject(reflected);
  auto surfaceOverlay=base;surfaceOverlay["submission"]="opaque-overlay";
  surfaceOverlay["composite"]="additive";surfaceOverlay["depthCompare"]="less-or-equal";
  surfaceOverlay["softIntersection"]["enabled"]=false;

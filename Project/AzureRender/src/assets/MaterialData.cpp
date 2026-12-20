@@ -317,6 +317,8 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::OpaqueOverlay,"surface.submission");
         lost(source.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedHistory
             &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::ProjectedHistory,"surface.submission");
+        lost(source.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedReflection
+            &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::ProjectedReflection,"surface.submission");
         lost(source.outlineSurface.present&&!replacement.outlineSurface.present,"outlineSurface");
         lost(source.specularInput.present&&!replacement.specularInput.present,"specularInput");
         lost(source.specularRamp.present&&!replacement.specularRamp.present,"specularRamp");

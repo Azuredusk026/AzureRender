@@ -20,6 +20,9 @@ struct ProjectedScreenReflectionInputs {
     // Borrowed sampled RGBA32F snapshot and finite nonnegative HDR color.
     // Optional motion RG is current-minus-previous UV in normalized coordinates.
     VkImageView surface{},color{},motion{};VkExtent2D extent{};
+    // Optional premultiplied radiance at the current snapshot extent. Only
+    // supplied when there is no history and color belongs to this frame.
+    VkImageView currentColorLayer{};
 };
 struct ProjectedScreenReflectionHistory {
     // This slot must contain a successfully submitted depth from this owner.

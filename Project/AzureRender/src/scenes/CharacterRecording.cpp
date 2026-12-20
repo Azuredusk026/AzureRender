@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/DepthBarrierAspects.hpp"
 #include "render/OutlineMaskLayout.hpp"
@@ -298,6 +299,12 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
             publishPrevious(opaqueSceneColor_[reflectionHistorySlot_].image.image);
             if (projectedHistoryLayerPass_)
                 publishPrevious(projectedHistoryLayer_[reflectionHistorySlot_].image.image);
+        } else if (projectedHistoryLayerPass_ && currentProjectedLayer(sceneMeshes_)) {
+            context.commands->imageBarrier(
+                {projectedHistoryLayer_[slot].image.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                 VK_ACCESS_SHADER_READ_BIT});
         }
         recordScreenReflection(*context.commands, slot,
                                {overlaySceneDepth_[slot].view, opaqueSceneColor_[slot].view,

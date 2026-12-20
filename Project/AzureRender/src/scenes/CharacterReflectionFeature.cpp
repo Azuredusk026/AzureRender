@@ -1,5 +1,6 @@
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
 #include "resources/BinaryFile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <cstring>
@@ -46,10 +47,13 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
     if (renderer_.screenReflectionPrepared() && renderer_.reflectionActive_[context.currentFrame]) {
         const auto slot = context.currentFrame;
         renderer_.publishScreenReflectionOutput(slot);
+        std::optional<RenderGraph::ResourceId> currentLayer;
         if (renderer_.projectedHistoryLayerPass_) {
             rhi::ImageBarrierDesc layerInitial{};
             layerInitial.image = renderer_.projectedHistoryLayer_[slot].image.image;
             const auto layer = graph.importImage("character-projected-history-layer", layerInitial);
+            if (!renderer_.reflectionHistoryAvailable(slot) && currentProjectedLayer(renderer_.sceneMeshes_))
+                currentLayer = layer;
             const auto pass = graph.addGraphicsPass(
                 "character-projected-history-layer", renderer_.projectedHistoryLayerBegin(context),
                 [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
@@ -82,6 +86,8 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             true);
         graph.use(producer, overlayDepth, RenderGraphUsage::ComputeSampled, false);
         graph.use(producer, snapshotColor, RenderGraphUsage::ComputeSampled, false);
+        if (currentLayer)
+            graph.use(producer, *currentLayer, RenderGraphUsage::ComputeSampled, false);
         if (renderer_.screenReflectionTemporalPrepared())
             graph.use(producer, reflectionMotionResources[0], RenderGraphUsage::ComputeSampled, false);
         if (renderer_.projectedReflectionHistoryPrepared_ && renderer_.reflectionHistoryAvailable(slot)) {
@@ -429,7 +435,10 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
             {inputs.surface,
              inputs.color,
              projectedReflectionHistoryPrepared_ ? motion_.target()->view() : VK_NULL_HANDLE,
-             {inputs.width, inputs.height}},
+             {inputs.width, inputs.height},
+             !valid && projectedHistoryLayerPass_ && currentProjectedLayer(sceneMeshes_)
+                 ? projectedHistoryLayer_[slot].view
+                 : VK_NULL_HANDLE},
             view, parameters, valid ? &history : nullptr);
         reflectionHistoryValid_[slot] = valid;
         reflectionMotionUvOffsets_[slot] = parameters.motionUvOffset;

@@ -90,6 +90,7 @@ UnlitTextureLayers parseUnlitTextureLayers(const Json& source,std::size_t textur
     if(source.contains("submission")) {
         if(source.at("submission")=="opaque-overlay")result.submission=UnlitTextureLayers::Submission::OpaqueOverlay;
         else if(source.at("submission")=="projected-history")result.submission=UnlitTextureLayers::Submission::ProjectedHistory;
+        else if(source.at("submission")=="projected-reflection")result.submission=UnlitTextureLayers::Submission::ProjectedReflection;
         else if(source.at("submission")!="transparent")invalid("submission");
     }
     if(source.contains("colorBlendResponse")) {
@@ -177,6 +178,13 @@ void validateUnlitSubmission(const UnlitTextureLayers& profile) {
     if(profile.attenuateColorBlend&&profile.submission!=UnlitTextureLayers::Submission::OpaqueOverlay)
         invalid("colorBlendResponse requires opaque overlay submission");
     if(profile.submission==UnlitTextureLayers::Submission::Transparent)return;
+    if(profile.submission==UnlitTextureLayers::Submission::ProjectedReflection) {
+        // The reflection source stores radiance before the view fog pass.
+        // The direct transparent view applies its own configured fog.
+        if(!profile.present||profile.composite!=UnlitTextureLayers::Composite::Alpha)
+            invalid("projected reflection requires alpha compositing");
+        return;
+    }
     if(profile.submission==UnlitTextureLayers::Submission::ProjectedHistory) {
         if(!profile.present||profile.composite!=UnlitTextureLayers::Composite::Alpha
             ||profile.fogMode!=UnlitTextureLayers::FogMode::None)
