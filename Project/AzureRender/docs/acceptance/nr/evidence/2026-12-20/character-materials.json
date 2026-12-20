@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 1,
+  "stage": "C1b",
+  "run": "20261220-014612-endfield-motion-gi-fd3d17",
+  "baseline": "20261214-184328-endfield-a3-launch-57f565",
+  "captureDispatch": 9799,
+  "manifest": "c6a1124229df5371a7a539896a2739b6ac568fde0fabd7ab68ef32f9b2ca6e09",
+  "variants": {
+    "actorColors": {
+      "schemaVersion": 1,
+      "inputs": {
+        "assets/linear-display-materials/material-8.azurematerial": "eda060bb74915b70beeeb8a29e70b956633ad72612d1d8229377a8730f9db195",
+        "assets/linear-display-materials/material-0.azurematerial": "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596",
+        "assets/linear-display-materials/material-9.azurematerial": "261fe90554255d9b26f3264364d44663f2c08b1bc9e30bb2cd59bf2007f28b7b",
+        "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial": "c6f6c58d084302114c0f1d6efe5ba9f88f23346e95f58bd4f256d48274493cc8"
+      },
+      "saturation": true,
+      "highlight": false,
+      "output": {
+        "assets/linear-display-materials/material-8.azurematerial": "aac12961fdca8e250b9de382fc5e7d59eb5ee74d465825aaaffa1e0d2c80431c",
+        "assets/linear-display-materials/material-0.azurematerial": "545c554dc6e26bb26197dad199f97b3babc10a10c60ea277d89930a9a5e6c579",
+        "assets/linear-display-materials/material-9.azurematerial": "37b4b936534a03392992171b43fb3d93c05bb73c14bc12ee8de5fc80c5465b0f",
+        "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial": "13a02334971edb62b97402ccab2343db18a3eae1d500f58d293dafbb479d170b"
+      }
+    },
+    "actorHighlight": {
+      "schemaVersion": 1,
+      "inputs": {
+        "sourceLevels": "1bd81ac18328a89f314368b49f86e037be0f703badbe8bc2dfde86df0d185b61",
+        "assets/linear-display-materials/material-8.azurematerial": "eda060bb74915b70beeeb8a29e70b956633ad72612d1d8229377a8730f9db195",
+        "assets/linear-display-materials/material-8.azurematerial.azmeta": "6a2946cdece4ec596c0b111d8e2b760dba258f7e1c0d3b78afca6fca0a26bd61",
+        "assets/linear-display-materials/material-0.azurematerial": "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596",
+        "assets/linear-display-materials/material-9.azurematerial": "261fe90554255d9b26f3264364d44663f2c08b1bc9e30bb2cd59bf2007f28b7b",
+        "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial": "c6f6c58d084302114c0f1d6efe5ba9f88f23346e95f58bd4f256d48274493cc8"
+      },
+      "saturation": false,
+      "highlight": true,
+      "output": {
+        "assets/linear-display-materials/face-highlight-native-t12-production.dds": "6e5107d37a91e25d0b47d7f3be42e6f0b1a7d70e7eda6db9c19e615d656412ed",
+        "assets/linear-display-materials/face-highlight-native-t12-production.dds.azmeta": "9cc31b654f304a7b6465bb69a7777d2a2d1749a98161f27d73d36475dca33266",
+        "assets/linear-display-materials/material-8.azurematerial": "da40889de6c35375bfa73dc62a00709f383c47a29e63d4f45053b4e8ab1609a9",
+        "assets/linear-display-materials/material-8.azurematerial.azmeta": "580b12bf805f52460a87bb9cabc4d5db87cabc894b5237a3cc5828d03e323c52"
+      }
+    },
+    "actorEnhanced": {
+      "schemaVersion": 1,
+      "inputs": {
+        "sourceLevels": "1bd81ac18328a89f314368b49f86e037be0f703badbe8bc2dfde86df0d185b61",
+        "assets/linear-display-materials/material-8.azurematerial": "eda060bb74915b70beeeb8a29e70b956633ad72612d1d8229377a8730f9db195",
+        "assets/linear-display-materials/material-8.azurematerial.azmeta": "6a2946cdece4ec596c0b111d8e2b760dba258f7e1c0d3b78afca6fca0a26bd61",
+        "assets/linear-display-materials/material-0.azurematerial": "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596",
+        "assets/linear-display-materials/material-9.azurematerial": "261fe90554255d9b26f3264364d44663f2c08b1bc9e30bb2cd59bf2007f28b7b",
+        "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial": "c6f6c58d084302114c0f1d6efe5ba9f88f23346e95f58bd4f256d48274493cc8"
+      },
+      "saturation": true,
+      "highlight": true,
+      "output": {
+        "assets/linear-display-materials/face-highlight-native-t12-production.dds": "6e5107d37a91e25d0b47d7f3be42e6f0b1a7d70e7eda6db9c19e615d656412ed",
+        "assets/linear-display-materials/face-highlight-native-t12-production.dds.azmeta": "9cc31b654f304a7b6465bb69a7777d2a2d1749a98161f27d73d36475dca33266",
+        "assets/linear-display-materials/material-8.azurematerial": "64bc13d3a7654135dbb705eebe48d3358ad09e60e74ddee1796079df998f2425",
+        "assets/linear-display-materials/material-8.azurematerial.azmeta": "580b12bf805f52460a87bb9cabc4d5db87cabc894b5237a3cc5828d03e323c52",
+        "assets/linear-display-materials/material-0.azurematerial": "545c554dc6e26bb26197dad199f97b3babc10a10c60ea277d89930a9a5e6c579",
+        "assets/linear-display-materials/material-9.azurematerial": "37b4b936534a03392992171b43fb3d93c05bb73c14bc12ee8de5fc80c5465b0f",
+        "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial": "13a02334971edb62b97402ccab2343db18a3eae1d500f58d293dafbb479d170b"
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "inputs": {
+        "charActorAllFast01": {
+          "dispatch": 9832,
+          "image": "ce20063d1cdfdce91a65d01009ed5bcb56cdae216db92042555019ba7a24afa0",
+          "manifest": "0c99d6c28cab93b00465ced083947b8e44d8c7910931e9763471e3f79979e9c1",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "actorEnhanced",
+            "signature": "562f48f0d6c6d76c2865ee50eb33efc3d8dcce2f2d5a332f8b181d20331d3e87",
+            "ac": true
+          }
+        },
+        "charActorCtrlFast01": {
+          "dispatch": 9818,
+          "image": "29ce65c4bca703d3dff6efed35db40123a6d5536fdd164a40e89fb81b84bbead",
+          "manifest": "57518d918556cb1681153920776a8345bcb5c0c3661c59a8c82a229d7aef11b1",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "bare",
+            "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+            "ac": true
+          }
+        }
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.41887903213500977
+        },
+        "cameraUp": [
+          0.0,
+          0.9999434351921082,
+          -0.010637695901095867
+        ],
+        "qaCameraPosition": [
+          0,
+          2.61,
+          9.94
+        ],
+        "qaCameraTarget": [
+          0,
+          2.59936,
+          8.94006
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 134953,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "diff": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 127570,
+        "max": 61,
+        "clipGrowth": 0,
+        "above2": 1326,
+        "above10": 78,
+        "bounds": [
+          586,
+          299,
+          1345,
+          1079
+        ],
+        "mean": [
+          1.0587,
+          -0.2582,
+          -1.2676
+        ],
+        "mae": [
+          1.0633,
+          0.2839,
+          1.2929
+        ],
+        "p95": 2.0
+      }
+    },
+    {
+      "inputs": {
+        "charActorColorFast01": {
+          "dispatch": 9848,
+          "image": "b42c7cf026aee1c22ff4f8b2b73af5782c864e2bb9a7924f761d0a3498bb0b6a",
+          "manifest": "8f35a5d7556eba915de9a11ddd6bb72d15fce26de09e14337ecf6e74ec76184c",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "actorColors",
+            "signature": "0071f0deca37272c25b27f624a819e459313aa1241374dcd67f9bf37cf1dc1fa",
+            "ac": true
+          }
+        },
+        "charActorCtrlFast01": {
+          "dispatch": 9818,
+          "image": "29ce65c4bca703d3dff6efed35db40123a6d5536fdd164a40e89fb81b84bbead",
+          "manifest": "57518d918556cb1681153920776a8345bcb5c0c3661c59a8c82a229d7aef11b1",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "bare",
+            "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+            "ac": true
+          }
+        }
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.41887903213500977
+        },
+        "cameraUp": [
+          0.0,
+          0.9999434351921082,
+          -0.010637695901095867
+        ],
+        "qaCameraPosition": [
+          0,
+          2.61,
+          9.94
+        ],
+        "qaCameraTarget": [
+          0,
+          2.59936,
+          8.94006
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 134953,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "diff": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 127476,
+        "max": 61,
+        "clipGrowth": 0,
+        "above2": 1230,
+        "above10": 22,
+        "bounds": [
+          586,
+          299,
+          1345,
+          1079
+        ],
+        "mean": [
+          1.05,
+          -0.2695,
+          -1.2799
+        ],
+        "mae": [
+          1.0546,
+          0.2727,
+          1.2825
+        ],
+        "p95": 2.0
+      }
+    },
+    {
+      "inputs": {
+        "charActorSpotFast01": {
+          "dispatch": 9864,
+          "image": "08c521fe14965e16e7f86dbb4842a139fd9faafc9c4de564fcec3361059f2e0e",
+          "manifest": "06298d10c97edf889165d0e733305eb68bb09002cab8e425c624762be1c90046",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "actorHighlight",
+            "signature": "ec8f596fddf7d45cf561b9a89a4c94eff9c35b1f6fa13a9fb1377a414e2028a3",
+            "ac": true
+          }
+        },
+        "charActorCtrlFast01": {
+          "dispatch": 9818,
+          "image": "29ce65c4bca703d3dff6efed35db40123a6d5536fdd164a40e89fb81b84bbead",
+          "manifest": "57518d918556cb1681153920776a8345bcb5c0c3661c59a8c82a229d7aef11b1",
+          "inputs": {
+            "pack": "bridge",
+            "level": "8ca5981ff0f80caa0d5a77513327afdf4c238934168ac00a4c7d8b433de0dc91",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-front",
+            "overlay": "bare",
+            "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+            "ac": true
+          }
+        }
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.41887903213500977
+        },
+        "cameraUp": [
+          0.0,
+          0.9999434351921082,
+          -0.010637695901095867
+        ],
+        "qaCameraPosition": [
+          0,
+          2.61,
+          9.94
+        ],
+        "qaCameraTarget": [
+          0,
+          2.59936,
+          8.94006
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 134953,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "diff": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 125,
+        "max": 40,
+        "clipGrowth": 0,
+        "above2": 98,
+        "above10": 58,
+        "bounds": [
+          951,
+          685,
+          969,
+          692
+        ],
+        "mean": [
+          8.48,
+          11.712,
+          12.528
+        ],
+        "mae": [
+          8.48,
+          12.128,
+          12.8
+        ],
+        "p95": 36.8
+      }
+    },
+    {
+      "inputs": {
+        "charActorAngleAllFast01": {
+          "dispatch": 9879,
+          "image": "f3e99fe025c30099d2137510e8e7219e546576d26a441a30a42115d7af3f65f6",
+          "manifest": "033a41644b796531b24232473d396fb7001d98562e72dd6317ba9754009add42",
+          "inputs": {
+            "pack": "bridge",
+            "level": "a193feb2a98978c4dc805733e5ea43f9e57b9d637142aeb3fb3857ad7653b922",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-angle",
+            "overlay": "actorEnhanced",
+            "signature": "562f48f0d6c6d76c2865ee50eb33efc3d8dcce2f2d5a332f8b181d20331d3e87",
+            "ac": true
+          }
+        },
+        "charActorAngleCtrlFast01": {
+          "dispatch": 9897,
+          "image": "ba59a8ca994115f873a86c8f79bd8345ffd905d3036922afd79ba8fd4bdbd892",
+          "manifest": "463b93497815caf9bf9a181fa654abeecf1d602d388612223c48b64ff3447fc0",
+          "inputs": {
+            "pack": "bridge",
+            "level": "a193feb2a98978c4dc805733e5ea43f9e57b9d637142aeb3fb3857ad7653b922",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-angle",
+            "overlay": "bare",
+            "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+            "ac": true
+          }
+        }
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.41887903213500977
+        },
+        "cameraUp": [
+          0.0,
+          0.9999499917030334,
+          -0.009999499656260014
+        ],
+        "qaCameraPosition": [
+          0.587785,
+          2.61,
+          9.80902
+        ],
+        "qaCameraTarget": [
+          0,
+          2.60191,
+          9.00004
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 134953,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "diff": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 103996,
+        "max": 53,
+        "clipGrowth": 0,
+        "above2": 1206,
+        "above10": 45,
+        "bounds": [
+          664,
+          302,
+          1319,
+          1079
+        ],
+        "mean": [
+          1.0201,
+          -0.2568,
+          -1.259
+        ],
+        "mae": [
+          1.0233,
+          0.2778,
+          1.2785
+        ],
+        "p95": 2.0
+      }
+    },
+    {
+      "inputs": {
+        "charActorClothAllFast01": {
+          "dispatch": 9909,
+          "image": "99980af85d1ba7c7565a0ba2b49598f3b6cdb9683f6051c0b3b73ecbc5b96b33",
+          "manifest": "0409d81abfcf60309992aeedb733e8046bb4463d87c5e3e14782c88777501afa",
+          "inputs": {
+            "pack": "bridge",
+            "level": "b846b59738fe96c0620308fea8c602e5d2e4b7a94d662857185d996fb1ed65b0",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-cloth",
+            "overlay": "actorEnhanced",
+            "signature": "562f48f0d6c6d76c2865ee50eb33efc3d8dcce2f2d5a332f8b181d20331d3e87",
+            "ac": true
+          }
+        },
+        "charActorClothCtrlFast01": {
+          "dispatch": 9918,
+          "image": "9b22015a61b4889f53f7fcc7e6b61063e7e4841ab7107689c224667dbc534338",
+          "manifest": "2bebde4aa7ce5fe4bde780cf44ee997047067868a5d7eb00b78df3892e3c09cc",
+          "inputs": {
+            "pack": "bridge",
+            "level": "b846b59738fe96c0620308fea8c602e5d2e4b7a94d662857185d996fb1ed65b0",
+            "graph": "bc12f6fe82199d68492ea40ded837f706b7844fc3ec39e3fdf9a6e981f137de7",
+            "build": "67af2f0a36316fbcb4d133465d3c89017342431b5f35ddc7ca7380890ddaa4ea",
+            "exe": "bff3363941cf29969864dbcbae93625843898ef42d5b542e4e022912e11c84e8",
+            "source": "char-cloth",
+            "overlay": "bare",
+            "signature": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+            "ac": true
+          }
+        }
+      },
+      "view": {
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.05000000074505806,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.6981316804885864
+        },
+        "cameraUp": [
+          0.0,
+          0.9999805092811584,
+          -0.00624987855553627
+        ],
+        "qaCameraPosition": [
+          0.599371,
+          2.13,
+          10.4835
+        ],
+        "qaCameraTarget": [
+          0.224764,
+          2.12421,
+          9.55633
+        ],
+        "viewFogMatch": "disabled",
+        "skinnedVertices": 134953,
+        "qaDisableFaceCulling": false,
+        "rasterizationSamples": 1,
+        "qaIsolation": "beauty"
+      },
+      "diff": {
+        "resolution": [
+          1920,
+          1080
+        ],
+        "changed": 25431,
+        "max": 41,
+        "clipGrowth": 0,
+        "above2": 257,
+        "above10": 18,
+        "bounds": [
+          837,
+          5,
+          1100,
+          1079
+        ],
+        "mean": [
+          0.8871,
+          -0.234,
+          -1.0798
+        ],
+        "mae": [
+          0.8961,
+          0.2524,
+          1.096
+        ],
+        "p95": 2.0
+      }
+    }
+  ]
+}

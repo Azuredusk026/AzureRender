@@ -15,6 +15,7 @@
 | 动态漫反射与移动遮挡 | 装载时建立表面传输关系。每帧求光源、遮挡及一阶方向系数。无网格节点独立控制光照组件。 | [组件与预算](../runtime/local-light-transport.md)及[灯光和遮挡](../acceptance/nr/atrium-motion-and-lighting.md#动态间接光)保留 54 帧响应。 |
 | 独立镜面视锥与遮挡 | 镜像相机读取提交时的完整实例快照。颜色来源可选，实体遮挡保留。 | [镜面夹具](../acceptance/nr/atrium-motion-and-lighting.md#独立平面反射)核对主视图外物体、背面裁剪和相机视差。 |
 | 反射来源与遮挡 | 用原网格计算漫反射率，镜面单独标记动态来源。保留其他遮挡物。 | [同机位对照](../acceptance/nr/atrium-motion-and-lighting.md#中庭的光照与反射来源)分别记录画面和计时。 |
+| 角色材质输入 | 逐层验证面部高光，分离主光变化与局部高光。 | [三机位复核](../acceptance/nr/atrium-motion-and-lighting.md#角色材质输入)覆盖面部、发丝和服饰。 |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |

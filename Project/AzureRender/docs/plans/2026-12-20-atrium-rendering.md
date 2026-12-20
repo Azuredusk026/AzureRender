@@ -62,3 +62,6 @@ GPU 上限为 13.81 毫秒，CPU 上限为 8 毫秒。
 
 [光照与反射来源](../acceptance/nr/atrium-motion-and-lighting.md#中庭的光照与反射来源)已按原网格生成。
 首轮静帧对照完成，交互计时超限。
+
+[角色材质](../acceptance/nr/atrium-motion-and-lighting.md#角色材质输入)完成主光与面部高光的分项验证。
+三个机位均保留对照，原帧和独立机位分别验收。
