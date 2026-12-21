@@ -1,0 +1,826 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "source": "20261017-000956-endfield-native-3caf73",
+  "inputs": {
+    "bones": 38,
+    "maxError": [
+      1.710437660200132e-05,
+      0.0004014588580275391
+    ],
+    "channels": 64,
+    "output": "9a238047e24acc055d5e8f5d753bfb7c78e838d7df05690067e260c9b1288d54",
+    "source": "39d6e0ebe092faed0e215f4f71d8a9a3235984f2ebbf4e44f9bb043952ee7cd5",
+    "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+    "controller": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+    "priorController": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+    "registry": "5885e37fecd698bb71932018b1c32e9c57cbd5db64603e6c23814311295a7a30",
+    "prefix": "bbeeec180cc59a883a0d3071cc373aa31221e094d8958abf04328aa028ae694f"
+  },
+  "keys": [
+    23,
+    71
+  ],
+  "controlNames": [
+    "eye_thinkcloseeyes_a_R_ctrl",
+    "eye_thinkcloseeyes_a_L_ctrl"
+  ],
+  "references": 247,
+  "rests": 95,
+  "excluded": [
+    "eyeRtJoint",
+    "eyeLfJoint"
+  ],
+  "clock": {
+    "fps": 60,
+    "starts": [
+      102,
+      318,
+      606
+    ],
+    "period": 774,
+    "closing": 5,
+    "hold": 1,
+    "opening": 7,
+    "origin": "local",
+    "restartIndex": 450,
+    "firstStepAfterReload": 1
+  },
+  "camera": {
+    "width": 1920,
+    "height": 1080,
+    "skinnedVertices": 153494,
+    "frames": 20,
+    "shift": [
+      99,
+      315
+    ],
+    "control": "no envelope during sample",
+    "imageHash": "sha256 of ordered raw PNG digests",
+    "thresholds": [
+      0,
+      1,
+      8,
+      32,
+      64
+    ],
+    "tone": "HSV8 h120..159 s>=80 v>=70 on pixels changing >8, left/right"
+  },
+  "compared": {
+    "active": {
+      "name": "charLidFirstRiseFastSharedCapCached01",
+      "dispatch": 10683,
+      "seconds": 101.141,
+      "log": "b6a667e0d5c023b311179011d14e95bfbf2724471e985eee3e4189a42a68d734",
+      "profile": "dbcce1c409ebf886",
+      "requests": 588,
+      "hits": 588,
+      "trial": {
+        "tuning": {},
+        "pack": "mask",
+        "script": "f7a12d70ea75575a8904750459bd8783f9e1d9d9c7e07a8eea2d945a6f673713",
+        "history": "off",
+        "level": "cd5c08d7801e9b47fff615d20b623314eaa06d52fd4336e02c5d2cbc147a4cc4",
+        "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "rim-lens-eyeClose",
+        "overlay": "blinkStart",
+        "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "blinkLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "images": "ae53ecf712e9d34ef67edfeb04e437beb72921e04f5552078781a01fa4d8a3fa",
+      "trace": "30e61218d5093bbd61e38bfb9c4f9be606d2ffb9e7b432f4f6da2b375461c6fb",
+      "check": {
+        "rotations": 29,
+        "translations": 10,
+        "frames": 20,
+        "gazeJoints": 6,
+        "peakGazeMm": 0.018663021559187254,
+        "peakDegrees": 1.6199215970291508e-05,
+        "peakMm": 0.0009221820156922452,
+        "closed": [
+          8,
+          9
+        ],
+        "active": 12
+      },
+      "manifest": "257f2ad65bca106dd9c99ce46dd6e3b4b80af831da0a84174471b8b76b23e802"
+    },
+    "control": {
+      "name": "charLidOpenRiseFastSharedCapCached01",
+      "dispatch": 10700,
+      "seconds": 103.391,
+      "log": "72179f70477ecc44a687b3b9a89008faf923d5a4c8ac2b07bced81107d3819a9",
+      "profile": "dbcce1c409ebf886",
+      "requests": 588,
+      "hits": 588,
+      "trial": {
+        "tuning": {},
+        "pack": "mask",
+        "script": "0032796daee5de15b45bc7aa1eb3623423e48babe9eb0126d03a7ebf66f461c1",
+        "history": "off",
+        "level": "cd5c08d7801e9b47fff615d20b623314eaa06d52fd4336e02c5d2cbc147a4cc4",
+        "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "source": "rim-lens-eyeClose",
+        "overlay": "blinkStart",
+        "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "blinkLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "images": "34544c98979ca455f92cb930d799be905216928eae346210c3f36850bd10e5fa",
+      "trace": "26789c4eaeef2042a869a2a3bd0374501e986576ab9368b54af6dabce9deccbe",
+      "manifest": "974625d46c2f38ec67c11af339aeb6eba7cf3c337f11a90cb5ff49c731d9ee36"
+    },
+    "motion": [
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          55713,
+          42944,
+          25839,
+          11660,
+          4543
+        ],
+        "bounds": [
+          560,
+          439,
+          1356,
+          617
+        ],
+        "tone": [
+          [
+            881,
+            845
+          ],
+          [
+            526,
+            483
+          ]
+        ],
+        "peak": 246
+      },
+      {
+        "different": [
+          69293,
+          57008,
+          43842,
+          24469,
+          12841
+        ],
+        "bounds": [
+          560,
+          402,
+          1357,
+          616
+        ],
+        "tone": [
+          [
+            2440,
+            2092
+          ],
+          [
+            1181,
+            812
+          ]
+        ],
+        "peak": 243
+      },
+      {
+        "different": [
+          78835,
+          68970,
+          53557,
+          34897,
+          21500
+        ],
+        "bounds": [
+          561,
+          400,
+          1357,
+          617
+        ],
+        "tone": [
+          [
+            4083,
+            3524
+          ],
+          [
+            1464,
+            989
+          ]
+        ],
+        "peak": 227
+      },
+      {
+        "different": [
+          80974,
+          71975,
+          56376,
+          41236,
+          26825
+        ],
+        "bounds": [
+          562,
+          398,
+          1356,
+          617
+        ],
+        "tone": [
+          [
+            4522,
+            3953
+          ],
+          [
+            515,
+            426
+          ]
+        ],
+        "peak": 227
+      },
+      {
+        "different": [
+          81512,
+          72803,
+          57016,
+          43121,
+          29271
+        ],
+        "bounds": [
+          547,
+          398,
+          1355,
+          817
+        ],
+        "tone": [
+          [
+            4550,
+            3981
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 226
+      },
+      {
+        "different": [
+          81584,
+          72807,
+          57030,
+          43141,
+          29314
+        ],
+        "bounds": [
+          563,
+          398,
+          1355,
+          621
+        ],
+        "tone": [
+          [
+            4528,
+            3961
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 226
+      },
+      {
+        "different": [
+          81272,
+          72452,
+          56750,
+          42298,
+          27979
+        ],
+        "bounds": [
+          560,
+          398,
+          1354,
+          617
+        ],
+        "tone": [
+          [
+            4529,
+            3957
+          ],
+          [
+            249,
+            184
+          ]
+        ],
+        "peak": 225
+      },
+      {
+        "different": [
+          80487,
+          71275,
+          55920,
+          39447,
+          24887
+        ],
+        "bounds": [
+          560,
+          399,
+          1355,
+          633
+        ],
+        "tone": [
+          [
+            4530,
+            3981
+          ],
+          [
+            1047,
+            865
+          ]
+        ],
+        "peak": 225
+      },
+      {
+        "different": [
+          77985,
+          67833,
+          52573,
+          33763,
+          20500
+        ],
+        "bounds": [
+          557,
+          397,
+          1355,
+          618
+        ],
+        "tone": [
+          [
+            3833,
+            3336
+          ],
+          [
+            1462,
+            954
+          ]
+        ],
+        "peak": 229
+      },
+      {
+        "different": [
+          71014,
+          59195,
+          45761,
+          26234,
+          14445
+        ],
+        "bounds": [
+          557,
+          398,
+          1431,
+          725
+        ],
+        "tone": [
+          [
+            2626,
+            2253
+          ],
+          [
+            1234,
+            812
+          ]
+        ],
+        "peak": 243
+      },
+      {
+        "different": [
+          62495,
+          49504,
+          35728,
+          16488,
+          7301
+        ],
+        "bounds": [
+          324,
+          401,
+          1353,
+          693
+        ],
+        "tone": [
+          [
+            1676,
+            1444
+          ],
+          [
+            988,
+            747
+          ]
+        ],
+        "peak": 245
+      },
+      {
+        "different": [
+          50361,
+          37199,
+          18289,
+          7471,
+          2795
+        ],
+        "bounds": [
+          557,
+          450,
+          1355,
+          615
+        ],
+        "tone": [
+          [
+            316,
+            366
+          ],
+          [
+            125,
+            172
+          ]
+        ],
+        "peak": 244
+      },
+      {
+        "different": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 1
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      },
+      {
+        "different": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bounds": [],
+        "tone": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak": 0
+      }
+    ]
+  },
+  "full": {
+    "name": "charLidFirstAllRiseFastSharedCapCached01",
+    "dispatch": 10715,
+    "seconds": 101.531,
+    "log": "06076b3e792bdc0716347a29486e632b9c11a3f3e47dd8b0ab410ebfcc283f24",
+    "profile": "dbcce1c409ebf886",
+    "requests": 588,
+    "hits": 588,
+    "trial": {
+      "tuning": {},
+      "pack": "mask",
+      "script": "f7a12d70ea75575a8904750459bd8783f9e1d9d9c7e07a8eea2d945a6f673713",
+      "history": "off",
+      "level": "cd5c08d7801e9b47fff615d20b623314eaa06d52fd4336e02c5d2cbc147a4cc4",
+      "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+      "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+      "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+      "source": "rim-lens-eyeClose",
+      "overlay": "blinkStart",
+      "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "blinkLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "images": "ae53ecf712e9d34ef67edfeb04e437beb72921e04f5552078781a01fa4d8a3fa",
+    "trace": "975d0051bf00713e331c0665369cfe757c3d236fdc2b4b91cdcad93691c85f71",
+    "check": {
+      "rotations": 38,
+      "translations": 38,
+      "frames": 20,
+      "gazeJoints": 6,
+      "peakGazeMm": 0.018663021559187254,
+      "peakDegrees": 1.6199215970291508e-05,
+      "peakMm": 0.0009414230176472278,
+      "closed": [
+        8,
+        9
+      ],
+      "active": 12
+    },
+    "manifest": "bf379a487c3e64aff47ca52036a0606c1ab6f723dc552789d60aae96f960de9e"
+  },
+  "angle": {
+    "name": "charLidLateRiseFastSharedCapCached01",
+    "dispatch": 10702,
+    "seconds": 102.688,
+    "log": "237769275ddb848ccf6d16e0975326d1a9359226fb2b7b7f381d32017585dba6",
+    "profile": "dbcce1c409ebf886",
+    "requests": 588,
+    "hits": 588,
+    "trial": {
+      "tuning": {},
+      "pack": "mask",
+      "script": "f2fdbb99e43fb1089bbcb4bb6dae01590528c358a8f61496f0b5717f49b32c3b",
+      "history": "off",
+      "level": "78b78079ca4ae23c14ba03fe59cbce6e639c7a9d27c8872e29e347a63cba3fab",
+      "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+      "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+      "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+      "source": "rim-lens-char-angle",
+      "overlay": "blinkStart",
+      "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "blinkLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "images": "e12b373043fc4db9eb77057b8accd6bb482f31d6a363096b0057b6d82e86b9c4",
+    "trace": "30e61218d5093bbd61e38bfb9c4f9be606d2ffb9e7b432f4f6da2b375461c6fb",
+    "check": {
+      "rotations": 29,
+      "translations": 10,
+      "frames": 20,
+      "gazeJoints": 6,
+      "peakGazeMm": 0.018663021559187254,
+      "peakDegrees": 1.6199215970291508e-05,
+      "peakMm": 0.0009221820156922452,
+      "closed": [
+        8,
+        9
+      ],
+      "active": 12
+    },
+    "manifest": "9a15712501444cd9947843ed6da43c75f583388fe30710e4b171da50b0418138"
+  },
+  "trace": {
+    "name": "perfFinalGateBlinkTraceRiseFastSharedCapCached01",
+    "dispatch": 10724,
+    "seconds": 91.875,
+    "trial": {
+      "tuning": {},
+      "pack": "mask",
+      "script": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+      "history": "off",
+      "level": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+      "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+      "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+      "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+      "source": "focus-rimGardenRigidGate",
+      "overlay": "blinkStart",
+      "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "blinkLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 10.203616,
+    "cpuP95": 5.637300000000009,
+    "passed": true,
+    "files": {
+      "runtime.json": "6d0c88a67c065cb05520b91e1613c97e18ec0f84319edb0d6cfc83d294019ed8",
+      "timing.csv": "395750df1cf75173ea98e3f4cb364c1ae8d42d86d64b5561e792aee7bf411b6d",
+      "timing.json": "3cf7aafe146e179f844def9c71156a7508d5b361c9f75163bbd2c1671930964a",
+      "cmd.json": "0c2817b571c4cea0bda06e538228eab648a88dc8b0c4f78329464be90bbef849"
+    },
+    "log": "52623e6840ee6db52c7b52ab474d7c5e91e149a097b55e2e961ce2104d3b3f76",
+    "profile": "dbcce1c409ebf886",
+    "requests": 627,
+    "hits": 627,
+    "poseFrames": "c7a475bd4217e7b907b1a3d6fe74aeaaf713eff046e0aaaa7f6c3ea09989529d",
+    "jointMeasures": {
+      "reference": "perfFinalTurnGaitRiseFastSharedCapCached02",
+      "comparedJoints": 23,
+      "otherLayers": 2,
+      "sameRoute": true,
+      "trace": {
+        "rotations": 29,
+        "translations": 10,
+        "frames": 780,
+        "gazeJoints": 6,
+        "peakGazeMm": 0.5944622333172134,
+        "peakDegrees": 2.492083229061081e-05,
+        "peakMm": 0.0009828420328119227,
+        "closed": [
+          107,
+          108,
+          323,
+          324,
+          556,
+          557,
+          772,
+          773
+        ],
+        "active": 48
+      }
+    }
+  },
+  "performance": {
+    "name": "perfFinalGateBlinkRiseFastSharedCapCached01",
+    "dispatch": 10701,
+    "seconds": 85.829,
+    "trial": {
+      "tuning": {},
+      "pack": "mask",
+      "script": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+      "history": "off",
+      "level": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+      "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+      "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+      "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+      "source": "focus-rimGardenRigidGate",
+      "overlay": "blinkStart",
+      "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "blinkLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 10.189376,
+    "cpuP95": 6.181999999999969,
+    "passed": true,
+    "files": {
+      "runtime.json": "957576fd5aed19ccb2e84ad99d9d1d181f8d0107372621e1f0a7396ee600d39a",
+      "timing.csv": "d5e511257af8dc59cd48291c424d8bd85b2cc721e4628911a405ffb6e1f25ad4",
+      "timing.json": "802c3752ad049947340493c34e43bf912fd09c0337ac37f17a4beba73801f27d",
+      "cmd.json": "107593ff3dbbd83a4595c1c811ea366039e93b177bd3c4418979b01b9c1cdde7"
+    },
+    "log": "a37fc386525046beae9f0d080832f456ebb52cea59fc578a9e07d824283839a7",
+    "profile": "dbcce1c409ebf886",
+    "requests": 627,
+    "hits": 627
+  },
+  "interactive": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 780,
+    "warmup": 300,
+    "actions": 19,
+    "chains": 15,
+    "bodies": 109
+  }
+}

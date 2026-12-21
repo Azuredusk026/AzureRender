@@ -163,3 +163,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [动态间接光的遮挡复用](../acceptance/nr/atrium-motion-and-lighting.md#动态间接光的遮挡复用)覆盖六类输入。
 三次反弹与多球遮挡的更新 P95 降至 5.153 毫秒。
 保留两项轻负载回退记录，整场交互通过。
+
+[眼睑与视线叠加](../acceptance/nr/atrium-motion-and-lighting.md#眼睑与视线叠加)通过双镜头和 780 帧验证。
+原始闭眼控制与本地节奏分开记录，转向和步态保持一致。
