@@ -1,0 +1,82 @@
+{
+  "sha256": {
+    "DMT2309242_FYP2_Thesis.docx": "37fb70d78c8114cb287f05f1ee76957f8d30d61b4d817aaee9b16fa15870a4fb",
+    "DMT2309242_FYP2_Thesis.pdf": "d62b62d4317c676d81e727536ef3d89808de6e71f3bb1427de59cf4d616d4fe9"
+  },
+  "base": {
+    "DMT2309242_FYP2_Thesis.docx": "f18025e97e15d316d3551f6384a7490997205b77ff356a82c7afb1d729e24331",
+    "DMT2309242_FYP2_Thesis.pdf": "e5c8d1baf4924e20648edc1a4646f43cc0f34cfb3637763213d493639db68fb5"
+  },
+  "sourceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+  "rehearsal": {
+    "plan.json": "258c4ab07bb931f8884d47e2404b391895944e25f6f413eb494034e9ca59f24a",
+    "results.json": "0f8023df1cc708caae7846ebb5e85917f4796c141881270fe433bf559cd54501",
+    "incomplete.json": "bcc3ada3956769675ca31aa4a2a9e91a576eeb8e580806181fafad83bf574388"
+  },
+  "pages": 73,
+  "chapterWords": [
+    1470,
+    2234,
+    3615,
+    3461,
+    2028,
+    1316
+  ],
+  "bodyWords": 14124,
+  "abstractWords": 188,
+  "navigationLinks": 102,
+  "referenceURLs": 33,
+  "references": 37,
+  "pageMap": {
+    "Table": {
+      "2.1": 12,
+      "3.1": 16,
+      "3.2": 17,
+      "3.3": 17,
+      "3.4": 24,
+      "4.1": 26,
+      "4.2": 28,
+      "4.3": 28,
+      "4.4": 33,
+      "4.5": 34,
+      "4.6": 34,
+      "4.7": 35,
+      "4.8": 36,
+      "4.9": 37,
+      "4.10": 38,
+      "4.11": 39,
+      "4.12": 40,
+      "4.13": 42,
+      "4.14": 43,
+      "4.15": 45,
+      "5.1": 46
+    },
+    "Figure": {
+      "3.1": 15,
+      "3.2": 16,
+      "3.3": 18,
+      "3.4": 18,
+      "3.5": 23,
+      "4.1": 27,
+      "4.2": 29,
+      "4.3": 31,
+      "4.4": 32,
+      "4.5": 36,
+      "4.6": 37,
+      "4.7": 39,
+      "4.8": 41,
+      "4.9": 44
+    }
+  },
+  "originalDataRows": 82,
+  "addedDataRows": 25,
+  "sphereBlocks": {
+    "pixel6": 14,
+    "rtx4060": 16,
+    "pixel7": 20
+  },
+  "editorBlocks": 12,
+  "editorLaunchPairs": 6,
+  "newMeasurements": 0,
+  "status": "unsigned, Turnitin report pending"
+}

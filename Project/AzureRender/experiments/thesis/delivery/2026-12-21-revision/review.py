@@ -1,0 +1,385 @@
+"""按本机归档复核六章修订稿。检查期间不运行引擎，不写入实验目录。"""
+import argparse
+import csv
+import gzip
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from statistics import mean, median, variance
+from zipfile import ZipFile
+
+import pymupdf
+from PIL import Image, ImageChops, ImageStat
+
+HERE = Path(__file__).resolve().parent
+THESIS = HERE.parents[1]
+BASE = HERE.parent / "2026-12-16-review"
+DATA = THESIS / "evidence"
+NPR = THESIS / "tools/npr_study"
+RUN = THESIS.parents[1] / "build/runs/20261220-145931-npr-live-release-audit-01ec9c/rehearsal"
+STEM = "DMT2309242_FYP2_Thesis"
+sys.path.insert(0, str(DATA / "2026-12-13-manuscript"))
+import trace as prior
+from trace import check, compact, content
+
+PAIRS = ("S/T", "D/T", "D/S")
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def read(path):
+    data = path.read_bytes()
+    return json.loads(gzip.decompress(data) if path.suffix == ".gz" else data)
+
+
+def rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def signed(n, digits=2):
+    return f"{n:+.{digits}f}".replace("-", "−")
+
+
+def expect(text, *items):
+    for item in items:
+        check(compact(item) in compact(text), ("missing", item))
+
+
+def book(doc):
+    return ET.fromstring(doc.read("word/document.xml")).find("{*}body")
+
+
+def navigation(pdf, body, rels):
+    labels = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi"]
+    labels.extend(str(i) for i in range(1, len(pdf) - 11))
+    targets = set()
+    jumps, fields = [], []
+    marks = {}
+    for i, page in enumerate(pdf):
+        text = page.get_text().strip()
+        check(len(text) > 40 and (i < 2 or text.split()[0] == labels[i]), ("footer", i+1))
+        check(not re.search(r"Error!|错误!|�", text), ("field or encoding", i+1))
+        layout = page.get_textpage()
+        for link in page.get_links():
+            if "uri" in link:
+                targets.add(link["uri"])
+            if link["kind"] == pymupdf.LINK_GOTO:
+                label = page.get_textbox(link["from"], textpage=layout).strip(" .\r\n")
+                target = link["page"]
+                check(target >= 0 and label == labels[target], ("page link", i+1, label))
+                jumps.append(label)
+    for node in body.findall("./{*}p"):
+        for mark in node.findall("./{*}bookmarkStart"):
+            marks[mark.get(W+"name")] = content(node)
+        for instr in node.findall(".//{*}instrText"):
+            if "PAGEREF" in instr.text:
+                fields.append((instr.text.split()[1], node.findall(".//{*}t")[-1].text))
+    check(len(fields) == len(jumps) == 102, "navigation count")
+    check(sorted(v for _, v in fields) == sorted(jumps), "Word/PDF page targets")
+    for key, label in fields:
+        if key.startswith("sec") or key.startswith("chapter") or re.match(r"^(Table|Figure) ", marks[key]):
+            expect(pdf[labels.index(label)].get_text(), marks[key])
+    external = {r.get("Target") for r in rels if r.get("TargetMode") == "External"}
+    check(targets == external and len(external) == 33, ("references", targets ^ external))
+    return len(fields), len(targets)
+
+
+def check_pdf(doc, pdf, source):
+    """确认题名、目标和问题，逐页定位图表并检查 Word 导出后的内容。"""
+    body = book(doc)
+    paras = body.findall("./{*}p")
+    rels = ET.fromstring(doc.read("word/_rels/document.xml.rels"))
+    media = {r.get("Id"): r.get("Target") for r in rels}
+    links, urls = navigation(pdf, body, rels)
+    with ZipFile(source) as old:
+        original = book(old).findall("./{*}p")
+        for i in [*range(26), 27, 148, 149, 150, 152, 153, 154, 425, 426]:
+            check(any(content(p) == content(original[i]) for p in paras), ("original paragraph", i))
+    cuts = [i for i, p in enumerate(paras) if content(p).startswith(("CHAPTER ", "APPENDIX "))]
+    check(len(cuts) == 8, "chapter boundaries")
+    words = [sum(len(content(p).split()) for p in paras[a:b] if p.find("./{*}pPr/{*}pStyle") is None)
+             for a, b in zip(cuts[:6], cuts[1:7])]
+    abstract = content(paras[26])
+    expect(pdf[6].get_text(), abstract)
+    check(10000 <= sum(words) <= 30000 and len(abstract.split()) <= 200, "length")
+    refs = [content(p) for p in paras[cuts[6]+1:cuts[7]] if content(p)]
+    check(len(refs) == 37, "references")
+    pages = {i-11: compact(page.get_text()) for i, page in enumerate(pdf) if i >= 12}
+    tables, positions = {}, {"Table": {}, "Figure": {}}
+    used_images = {}
+    for i, node in enumerate(body):
+        style = node.find("./{*}pPr/{*}pStyle")
+        if style is None or style.get(W+"val") != "ThesisCaption":
+            continue
+        caption = content(node)
+        kind, num = re.match(r"^(Table|Figure) (\d\.\d+)\. ", caption).groups()
+        matches = [k for k, page in pages.items() if compact(caption) in page]
+        check(len(matches) == 1 and num not in positions[kind], ("caption", caption, matches))
+        page = matches[0]
+        positions[kind][num] = page
+        if kind == "Table":
+            table = body[i+1]
+            check(table.tag == W+"tbl", caption)
+            expect(pages[page], caption+content(table))
+            tables[num] = [[content(c) for c in row.findall("./{*}tc")] for row in table.findall("./{*}tr")]
+        else:
+            key = body[i-1].find(".//{*}blip").get(REL+"embed")
+            bitmap = sorted(pdf[page+11].get_image_info(xrefs=True), key=lambda x:x["bbox"][1])
+            image = bitmap[used_images.get(page, 0)]
+            used_images[page] = used_images.get(page, 0)+1
+            source_rgb = Image.open(BytesIO(doc.read("word/"+media[key]))).convert("RGB")
+            actual = Image.open(BytesIO(pdf.extract_image(image["xref"])["image"])).convert("RGB")
+            aligned = source_rgb.resize(actual.size, Image.Resampling.LANCZOS)
+            error = mean(ImageStat.Stat(ImageChops.difference(aligned, actual)).mean)
+            check(error < 1.0, ("figure export", num, error))
+    check(len(tables) == 21 and len(positions["Figure"]) == 14, "table/figure count")
+    info = dict(pages=len(pdf), chapterWords=words, bodyWords=sum(words), abstractWords=len(abstract.split()),
+                navigationLinks=links, referenceURLs=urls, references=len(refs), pageMap=positions)
+    return tables, "".join(pages.values()), abstract, info
+
+
+def mobile_pairs():
+    """从每个正式进程的原始时间列计算统计量，试运行单列。"""
+    folder = DATA / "2026-12-19-pixel7"
+    sample = {}
+    for block in read(folder/"index.json"):
+        number = block["block"]
+        check(block["accepted"] and number not in sample and len(block["runs"]) == 3, number)
+        runs = {}
+        images, tasks = set(), set()
+        for launch in block["runs"]:
+            raw = gzip.decompress((folder/launch["raw"]).read_bytes())
+            record = json.loads(raw)
+            check(launch["accepted"] and sha256(raw).hexdigest() == launch["sha256"], launch["raw"])
+            check(record["path"] == launch["path"], launch["raw"])
+            images.add(launch["image"])
+            tasks.add((str(record["height"]), record["complexity"]))
+            gpu, cpu = record["gpuMs"], record["cpuRecordingMs"]
+            check(len(gpu) == len(cpu) == 1000, launch["raw"])
+            runs[dict(zip(prior.PATHS, "TSD"))[launch["path"]]] = (
+                mean(gpu), mean(cpu)*1000, mean(gpu[:200]), mean(gpu[-200:]), variance(gpu))
+        check(len(images) == len(tasks) == 1 and len(runs) == 3, number)
+        sample[number] = (tasks.pop(), runs)
+    check(len(sample) == 20, "Pixel 7 block count")
+    return sample
+
+
+def check_sphere(tables, text, abstract, blocks, original_images):
+    check(tables["4.12"][0][2:] == ["S/T (%)", "D/T (%)", "D/S (%)", "D − S (µs)"],
+          "GPU percentages vs CPU recording differences")
+    source = mobile_pairs()
+    pairs = rows(DATA/"2026-12-20-review/pairs.csv")
+    baseline = {b.number: b for b in blocks}
+    check(len(pairs) == 150 and len(baseline) == 30, "sphere observations")
+    check(len({(r["device"], r["block"], r["comparison"]) for r in pairs}) == 150,
+          "duplicate series, block or contrast")
+    for row in pairs:
+        n, pair = int(row["block"]), row["comparison"]
+        a, b = pair.split("/")
+        if row["device"] == "pixel7":
+            task, sample = source[n]
+            check(task == (row["height"], row["mesh"]) and row["order"] == "".join(sample), n)
+            for field, i in (("gpuPercent", 0), ("firstPercent", 2), ("lastPercent", 3)):
+                ratio = 100*(sample[a][i]/sample[b][i]-1)
+                check(abs(ratio-float(row[field])) < 1e-7, (n, pair, field))
+            var_a, var_b = sample[a][4], sample[b][4]
+            check((var_a < var_b) == (row["lowerVariance"] == "True"), (n, pair, "variance"))
+            cv_lower = var_a**0.5/sample[a][0] < var_b**0.5/sample[b][0]
+            check(cv_lower == (row["lowerCv"] == "True"), (n, pair, "CV"))
+            cpu = sample[a][1]-sample[b][1]
+        else:
+            block = baseline[n]
+            i, j = map("TSD".index, (a, b))
+            check(block.device == row["device"] and abs(block.percent(i,j)-float(row["gpuPercent"])) < 1e-7, n)
+            cpu = (block.runs[i][2]-block.runs[j][2])*1000
+        check(abs(cpu-float(row["cpuUs"])) < 1e-6, (n, pair, "recording"))
+
+    def by_pair(dev, subset=None):
+        return [[r for r in pairs if r["device"] == dev and r["comparison"] == c and
+                 (subset is None or int(r["block"]) in subset)] for c in PAIRS]
+
+    def medians(groups):
+        return [signed(median(float(r["gpuPercent"]) for r in g)) for g in groups]
+
+    by_load = []
+    for name in prior.LOADS:
+        task = tuple(name.replace("p ", " ").split())
+        subset = [n for n, (load, _) in source.items() if load == task]
+        check(len(subset) == 5, task)
+        times = [f"{median(source[n][1][k][0] for n in subset):.3f}" for k in "TSD"]
+        by_load.append([name, *times, *medians(by_pair("pixel7", subset))])
+    prior.compare_cells("4.11", tables["4.11"][1:], by_load)
+    common = [n for n, x in baseline.items() if x.device == "pixel6"]
+    followup = read(DATA/"2026-12-19-pixel7/index.json")
+    images = {x["block"]: x["runs"][0]["image"] for x in followup}
+    for n in common:
+        check(original_images[n] == images[n], ("image mismatch", n))
+        task, sample = source[n]
+        check(task[0]+"p "+task[1] == baseline[n].load and
+              tuple(prior.PATHS["TSD".index(k)] for k in sample) == tuple(baseline[n].order), ("match", n))
+    across = []
+    for label, dev, ids in [("Pixel 6","pixel6",None), ("Pixel 7","pixel7",None),
+                            ("Pixel 7 matched","pixel7",common), ("RTX 4060","rtx4060",None)]:
+        groups = by_pair(dev, ids)
+        result = medians(groups)
+        cpu = median(float(r["cpuUs"]) for r in groups[2])
+        across.append([label, str(len(groups[0])), *result, signed(cpu)])
+        if ids is None:
+            expect(abstract, *(x+"%" for x in result[:2]))
+    prior.compare_cells("4.12", tables["4.12"][1:], across)
+    sample = by_pair("pixel7")[2]
+    flips = sum(float(r["firstPercent"])*float(r["lastPercent"]) < 0 for r in sample)
+    check(flips == 9 and len(common) == 14, "window sensitivity")
+    expect(text, "Nine lines crossed zero", "U = 89", "adjusted p = .3549", "2/35", "2/70",
+           ".0125", "31 of 60 Pixel 7", "−55.16%", "14 Pixel 6 blocks", "12 of 14 Pixel 6")
+
+
+def check_archives(archive):
+    fixed = DATA/"2026-12-20-npr-blocks"
+    switch = DATA/"2026-12-20-npr-switches"
+    counters = DATA/"2026-12-20-npr-counters"
+    live = DATA/"2026-12-20-npr-live"
+    for script, args in [("fixed_results", [fixed]), ("switch_results", [switch]),
+                         ("counter_results", [counters]), ("live_review", [live]),
+                         ("rehearsal", ["audit", archive])]:
+        subprocess.run([sys.executable, "-B", NPR/(script+".py"), *args], check=True,
+                       stdout=subprocess.DEVNULL)
+
+def editor_tables(tables, text, abstract, archive):
+    fixed = DATA/"2026-12-20-npr-blocks"
+    switch = DATA/"2026-12-20-npr-switches"
+    counters = DATA/"2026-12-20-npr-counters"
+    live = DATA/"2026-12-20-npr-live"
+    check(tables["4.14"][0][2:] == ["Local (ms)", "Lower", "Frame (ms)", "CPU (µs)"],
+          "local vs whole-frame timing and units")
+    check(tables["4.15"][0][2:] == ["GPU P95", "Host P95", "Host max", ">33.33 ms"],
+          "GPU time vs host interval")
+    traces = read(live/"vulkan.json.gz")["replay"]["traces"]
+    check(len(traces) == 3, "character traces")
+    events = [{521:"vkCmdEndRenderPass", 522:"vkCmdBeginRenderPass"},
+              {521:"vkCmdNextSubpass"}, {524:"vkCmdPipelineBarrier"}]
+    for path, rec, calls, row in zip("TSD", traces, events, tables["3.4"][1:], strict=True):
+        check(len(rec["draws"]) == 121 and row[0] == path, "character draws")
+        for key, call in calls.items():
+            check([key,call] in rec["operations"] and str(key) in row[1], (path, call))
+        check(row[2:] == [str(s["event"]) for s in rec["stages"]], ("capture", path))
+    for stage in range(3):
+        check(len({item["stages"][stage]["pixelsSha256"] for item in traces}) == 1, stage)
+    images = read(live/"visuals.json.gz")
+    check(images["matrix"]["outlineChangedPixels"] == 73581 and len(images["matrix"]["cases"]) == 12,
+          "outline or views")
+    history = read(live/"validation.json.gz")
+    failures = {k:sum(f["changed"] > 0 for f in v["frames"]) for k, v in history.items()}
+    check(failures["valid"] == 10 and sum(failures.values()) == 10, "validation history")
+    check(max(f["changed"] for f in history["valid"]["frames"]) == 18, "changed pixels")
+    expect(text, "73,581 pixels", "ten of the first 40 frames", "18 pixels", "unresolved")
+
+    fields = ["events", "IAPrimitives", "VSInvocations", "PSInvocations"]
+    report = read(counters/"summary.json")
+    for attempt in report["attempts"]:
+        for replay in attempt.values():
+            for i, part in enumerate(("main","lighting","outline","aa"), 1):
+                values = [f"{replay['groups'][part][key]:,}" for key in fields]
+                check(tables["4.13"][i][1:] == values, (part, values))
+            check(not any(replay["byteSamples"].values()), "new DRAM data")
+    expect(text, f"{report['deltaMiB']:.2f} MiB", "returned no samples")
+
+    timing = []
+    for label, path, keys, count in [
+        ("Fresh process", fixed/"contrasts.csv", ["localGpu","frameGpu","cpuRecording"], 12),
+        ("Interleaved", switch/"pairs.csv", ["localGpuMs","frameGpuMs","cpuUs"], 6)
+    ]:
+        sample = rows(path)
+        for pair in PAIRS:
+            group = [r for r in sample if r["contrast"] == pair]
+            check(len(group) == count, (label,pair))
+            local, frame, cpu = [[float(r[k+"_delta"]) for r in group] for k in keys]
+            less = sum(x < 0 for x in local)
+            timing.append([label, pair.replace("/", " − "), signed(median(local),4), f"{less}/{count}",
+                           signed(median(frame),4), signed(median(cpu))])
+            if pair == "D/S":
+                expect(text, signed(median(local),4).lstrip("+")+" ms", signed(min(local),4), signed(max(local),4))
+                expect(abstract, f"{abs(median(local)):.4f} ms")
+    prior.compare_cells("4.14", tables["4.14"][1:], timing)
+    for path in "TSD":
+        group = [r for r in rows(fixed/"runs.csv") if r["role"] != "reference" and r["path"] == path]
+        check(len(group) == 12, ("reference exclusion", path))
+        share = median(100*float(r["localGpu_mean"])/float(r["frameGpu_mean"]) for r in group)
+        expect(text, f"{share:.2f}%")
+    measured = read(archive/"results.json")
+    incomplete = read(archive/"incomplete.json")["02"]["launch-live"]["scheduled"]
+    check(incomplete["state"] == "budget-stopped", "incomplete rehearsal")
+    expect(text, f"{incomplete['run_seconds']:.2f} s", "no complete frame report")
+    rehearsal = []
+    check(set(measured) == {"01","03"}, "monitored batches")
+    for batch in sorted(measured):
+        for mode, name in [("launch-live","Ordinary"), ("launch-screen","Query")]:
+            record = measured[batch][mode]
+            host = record["host"]
+            check(record["monitor"]["isolated"] == (batch == "03"), "rehearsal selection")
+            check(host["count"] == 7199 and record["presses"] == 126, "rehearsal completeness")
+            rehearsal.append([batch,name,f"{record['gpu']['p95Ms']:.2f}",f"{host['p95Ms']:.2f}",
+                              f"{host['maxMs']:,.2f}",str(host["over33_33ms"])])
+    prior.compare_cells("4.15", tables["4.15"][1:], rehearsal)
+    isolated = measured["03"]["launch-live"]
+    output = measured["03"]["launch-screen"]["output"]
+    expect(text, f"{isolated['maximumPathMs']:.2f} ms", f"{isolated['maximumSceneMs']:.2f} ms",
+           f"{output['zeroCount']} zero", f"{output['adjacent']['count']:,} intervals",
+           f"{output['adjacent']['p95Ms']:.2f} ms", f"{output['adjacent']['maxMs']:.2f} ms")
+    return {name:digest(archive/name) for name in ("plan.json","results.json","incomplete.json")}
+
+
+def verify(directory=HERE, archive=RUN):
+    original = read(BASE/"verification.json")
+    for filename, value in original["sha256"].items():
+        check(digest(BASE/filename) == value, "base manuscript changed")
+    check(digest(prior.ARCHIVE) == original["sourceSha256"], "source archive")
+    word, paper = (directory/(STEM+ext) for ext in (".docx",".pdf"))
+    before = {p.name:digest(p) for p in [word, paper]}
+    with ZipFile(word) as doc, pymupdf.open(paper) as pdf:
+        tables, text, abstract, info = check_pdf(doc, pdf, BASE/word.name)
+    with ZipFile(prior.ARCHIVE) as z:
+        blocks = prior.inputs(z)
+        original_images = {x["block"]:x["imageSha256"] for x in
+                           json.loads(z.read("frozen/formal-index.json"))["accepted"]}
+        prior.check_capture(z, tables["3.1"][1:])
+    expected = prior.tables_from_runs(blocks)
+    for number, data in expected.items():
+        prior.compare_cells(number, tables[number][1:], data)
+    check_sphere(tables, text, abstract, blocks, original_images)
+    check_archives(archive)
+    hashes = editor_tables(tables, text, abstract, archive)
+    check(before == {p.name:digest(p) for p in [word, paper]}, "manuscript changed during review")
+    return dict(sha256=before, base=original["sha256"], sourceSha256=original["sourceSha256"],
+                rehearsal=hashes, **info, originalDataRows=sum(map(len, expected.values())),
+                addedDataRows=sum(len(tables[n])-1 for n in ["3.4","4.11","4.12","4.13","4.14","4.15"]),
+                sphereBlocks=dict(pixel6=14, rtx4060=16, pixel7=20), editorBlocks=12, editorLaunchPairs=6,
+                newMeasurements=0, status="unsigned, Turnitin report pending")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rehearsal", type=Path, default=RUN)
+    parser.add_argument("--directory", type=Path, default=HERE)
+    parser.add_argument("--record", action="store_true", help="只为新副本首次创建核验记录")
+    args = parser.parse_args()
+    result = verify(args.directory, args.rehearsal)
+    manifest = args.directory/"verification.json"
+    if args.record:
+        with manifest.open("x", encoding="utf-8", newline="\n") as out:
+            json.dump(result, out, indent=2)
+            out.write("\n")
+    else:
+        check(result == read(manifest), "manifest mismatch")
+    print("Verified", result["pages"], "pages,", result["originalDataRows"]+result["addedDataRows"],
+          "data rows,", result["bodyWords"], "body words,", result["abstractWords"], "abstract words")
