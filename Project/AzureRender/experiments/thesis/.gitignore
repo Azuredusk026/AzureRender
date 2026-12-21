@@ -1,0 +1,6 @@
+~$*
+supervisor_emails.txt
+/delivery/**/*.docx
+/delivery/**/*.pdf
+/delivery/**/*.zip
+**/_local/

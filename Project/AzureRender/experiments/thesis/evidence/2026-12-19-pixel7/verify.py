@@ -1,5 +1,6 @@
 from pathlib import Path
-import csv, gzip, json, sys
+import argparse, csv, gzip, json, sys
+from io import StringIO
 from collections import Counter, defaultdict
 root = Path(__file__).resolve().parent
 sys.path.insert(0, str(root.parents[1]/'tools'))
@@ -7,6 +8,10 @@ from audit_experiment import sha, key, summarize, PATHS, condition_rows
 
 if not __debug__:
     raise RuntimeError("Assertions required")
+
+parser = argparse.ArgumentParser(description="Verify the archived Pixel 7 measurements.")
+parser.add_argument("--output", type=Path, help="Create a new directory for the recalculated tables.")
+args = parser.parse_args()
 
 def read(file):
     return json.loads((root/file).read_bytes())
@@ -68,9 +73,18 @@ for group in index:
                 files.add(row['raw'])
 assert files=={p.name for p in root.glob('*.json.gz')}
 rows=condition_rows(planned,groups,'pixel7',plan)
-with (root/'condition-summary.csv').open('w',newline='') as f:
-    writer=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for row in rows for k in row)),lineterminator='\n')
-    writer.writeheader()
-    writer.writerows(rows)
-(root/'run-summary.json').write_text(json.dumps(runs,indent=2)+'\n',newline='\n')
+stream=StringIO()
+writer=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for row in rows for k in row)),lineterminator='\n')
+writer.writeheader()
+writer.writerows(rows)
+tables = {
+    'condition-summary.csv': stream.getvalue(),
+    'run-summary.json': json.dumps(runs,indent=2)+'\n',
+}
+for name, text in tables.items():
+    assert (root/name).read_text(encoding='utf-8') == text, name
+if args.output:
+    args.output.mkdir(parents=True, exist_ok=False)
+    for name, text in tables.items():
+        (args.output/name).write_text(text, encoding='utf-8', newline='\n')
 print(len(runs),'verified')

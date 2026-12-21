@@ -1,4 +1,4 @@
-"""按本机归档复核六章修订稿。检查期间不运行引擎，不写入实验目录。"""
+"""按仓库归档复核六章修订稿。检查期间不运行引擎，不写入实验目录。"""
 import argparse
 import csv
 import gzip
@@ -21,8 +21,9 @@ THESIS = HERE.parents[1]
 BASE = HERE.parent / "2026-12-16-review"
 DATA = THESIS / "evidence"
 NPR = THESIS / "tools/npr_study"
-RUN = THESIS.parents[1] / "build/runs/20261220-145931-npr-live-release-audit-01ec9c/rehearsal"
-STEM = "DMT2309242_FYP2_Thesis"
+RUN = DATA / "2026-12-20-npr-rehearsal"
+STEM = next(Path(name).stem for name in json.loads((BASE/"verification.json").read_bytes())["sha256"]
+            if name.endswith(".docx"))
 sys.path.insert(0, str(DATA / "2026-12-13-manuscript"))
 import trace as prior
 from trace import check, compact, content
@@ -240,8 +241,9 @@ def check_sphere(tables, text, abstract, blocks, original_images):
     sample = by_pair("pixel7")[2]
     flips = sum(float(r["firstPercent"])*float(r["lastPercent"]) < 0 for r in sample)
     check(flips == 9 and len(common) == 14, "window sensitivity")
-    expect(text, "Nine lines crossed zero", "U = 89", "adjusted p = .3549", "2/35", "2/70",
-           ".0125", "31 of 60 Pixel 7", "−55.16%", "14 Pixel 6 blocks", "12 of 14 Pixel 6")
+    if text is not None:
+        expect(text, "Nine lines crossed zero", "U = 89", "adjusted p = .3549", "2/35", "2/70",
+               ".0125", "31 of 60 Pixel 7", "−55.16%", "14 Pixel 6 blocks", "12 of 14 Pixel 6")
 
 
 def check_archives(archive):
@@ -282,7 +284,8 @@ def editor_tables(tables, text, abstract, archive):
     failures = {k:sum(f["changed"] > 0 for f in v["frames"]) for k, v in history.items()}
     check(failures["valid"] == 10 and sum(failures.values()) == 10, "validation history")
     check(max(f["changed"] for f in history["valid"]["frames"]) == 18, "changed pixels")
-    expect(text, "73,581 pixels", "ten of the first 40 frames", "18 pixels", "unresolved")
+    if text is not None:
+        expect(text, "73,581 pixels", "ten of the first 40 frames", "18 pixels", "unresolved")
 
     fields = ["events", "IAPrimitives", "VSInvocations", "PSInvocations"]
     report = read(counters/"summary.json")
@@ -292,7 +295,8 @@ def editor_tables(tables, text, abstract, archive):
                 values = [f"{replay['groups'][part][key]:,}" for key in fields]
                 check(tables["4.13"][i][1:] == values, (part, values))
             check(not any(replay["byteSamples"].values()), "new DRAM data")
-    expect(text, f"{report['deltaMiB']:.2f} MiB", "returned no samples")
+    if text is not None:
+        expect(text, f"{report['deltaMiB']:.2f} MiB", "returned no samples")
 
     timing = []
     for label, path, keys, count in [
@@ -308,18 +312,21 @@ def editor_tables(tables, text, abstract, archive):
             timing.append([label, pair.replace("/", " − "), signed(median(local),4), f"{less}/{count}",
                            signed(median(frame),4), signed(median(cpu))])
             if pair == "D/S":
-                expect(text, signed(median(local),4).lstrip("+")+" ms", signed(min(local),4), signed(max(local),4))
+                if text is not None:
+                    expect(text, signed(median(local),4).lstrip("+")+" ms", signed(min(local),4), signed(max(local),4))
                 expect(abstract, f"{abs(median(local)):.4f} ms")
     prior.compare_cells("4.14", tables["4.14"][1:], timing)
     for path in "TSD":
         group = [r for r in rows(fixed/"runs.csv") if r["role"] != "reference" and r["path"] == path]
         check(len(group) == 12, ("reference exclusion", path))
         share = median(100*float(r["localGpu_mean"])/float(r["frameGpu_mean"]) for r in group)
-        expect(text, f"{share:.2f}%")
+        if text is not None:
+            expect(text, f"{share:.2f}%")
     measured = read(archive/"results.json")
     incomplete = read(archive/"incomplete.json")["02"]["launch-live"]["scheduled"]
     check(incomplete["state"] == "budget-stopped", "incomplete rehearsal")
-    expect(text, f"{incomplete['run_seconds']:.2f} s", "no complete frame report")
+    if text is not None:
+        expect(text, f"{incomplete['run_seconds']:.2f} s", "no complete frame report")
     rehearsal = []
     check(set(measured) == {"01","03"}, "monitored batches")
     for batch in sorted(measured):
@@ -333,10 +340,45 @@ def editor_tables(tables, text, abstract, archive):
     prior.compare_cells("4.15", tables["4.15"][1:], rehearsal)
     isolated = measured["03"]["launch-live"]
     output = measured["03"]["launch-screen"]["output"]
-    expect(text, f"{isolated['maximumPathMs']:.2f} ms", f"{isolated['maximumSceneMs']:.2f} ms",
-           f"{output['zeroCount']} zero", f"{output['adjacent']['count']:,} intervals",
-           f"{output['adjacent']['p95Ms']:.2f} ms", f"{output['adjacent']['maxMs']:.2f} ms")
+    if text is not None:
+        expect(text, f"{isolated['maximumPathMs']:.2f} ms", f"{isolated['maximumSceneMs']:.2f} ms",
+               f"{output['zeroCount']} zero", f"{output['adjacent']['count']:,} intervals",
+               f"{output['adjacent']['p95Ms']:.2f} ms", f"{output['adjacent']['maxMs']:.2f} ms")
     return {name:digest(archive/name) for name in ("plan.json","results.json","incomplete.json")}
+
+
+def verify_data(z, tables, text, abstract, archive):
+    blocks = prior.inputs(z)
+    original_images = {x["block"]: x["imageSha256"] for x in
+                       json.loads(z.read("frozen/formal-index.json"))["accepted"]}
+    prior.check_capture(z, tables["3.1"][1:])
+    expected = prior.tables_from_runs(blocks)
+    for number, data in expected.items():
+        prior.compare_cells(number, tables[number][1:], data)
+    check_sphere(tables, text, abstract, blocks, original_images)
+    check_archives(archive)
+    hashes = editor_tables(tables, text, abstract, archive)
+    return dict(rehearsal=hashes, originalDataRows=sum(map(len, expected.values())),
+                addedDataRows=sum(len(tables[n])-1 for n in ["3.4","4.11","4.12","4.13","4.14","4.15"]),
+                sphereBlocks=dict(pixel6=14, rtx4060=16, pixel7=20), editorBlocks=12, editorLaunchPairs=6)
+
+
+def published():
+    data = read(HERE/"review-data.json")
+    check(data["measurementsSha256"] == prior.PUBLIC_SHA256, "measurements source")
+    check(set(data["tables"]) == {"3.1", "3.4", *(f"4.{i}" for i in range(1, 16))}, "public tables")
+    check(len(data["abstractMetrics"]) == 8, "abstract metric count")
+    return data["tables"], " ".join(data["abstractMetrics"])
+
+
+def verify_public(archive=RUN):
+    tables, metrics = published()
+    with prior.public_archive() as z:
+        result = verify_data(z, tables, None, metrics, archive)
+    record = read(HERE/"verification.json")
+    for key, value in result.items():
+        check(value == record[key], ("public data", key))
+    return result
 
 
 def verify(directory=HERE, archive=RUN):
@@ -349,32 +391,32 @@ def verify(directory=HERE, archive=RUN):
     with ZipFile(word) as doc, pymupdf.open(paper) as pdf:
         tables, text, abstract, info = check_pdf(doc, pdf, BASE/word.name)
     with ZipFile(prior.ARCHIVE) as z:
-        blocks = prior.inputs(z)
-        original_images = {x["block"]:x["imageSha256"] for x in
-                           json.loads(z.read("frozen/formal-index.json"))["accepted"]}
-        prior.check_capture(z, tables["3.1"][1:])
-    expected = prior.tables_from_runs(blocks)
-    for number, data in expected.items():
-        prior.compare_cells(number, tables[number][1:], data)
-    check_sphere(tables, text, abstract, blocks, original_images)
-    check_archives(archive)
-    hashes = editor_tables(tables, text, abstract, archive)
+        data = verify_data(z, tables, text, abstract, archive)
     check(before == {p.name:digest(p) for p in [word, paper]}, "manuscript changed during review")
     return dict(sha256=before, base=original["sha256"], sourceSha256=original["sourceSha256"],
-                rehearsal=hashes, **info, originalDataRows=sum(map(len, expected.values())),
-                addedDataRows=sum(len(tables[n])-1 for n in ["3.4","4.11","4.12","4.13","4.14","4.15"]),
-                sphereBlocks=dict(pixel6=14, rtx4060=16, pixel7=20), editorBlocks=12, editorLaunchPairs=6,
-                newMeasurements=0, status="unsigned, Turnitin report pending")
+                **info, **data, newMeasurements=0, status="unsigned, Turnitin report pending")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rehearsal", type=Path, default=RUN)
-    parser.add_argument("--directory", type=Path, default=HERE)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--directory", type=Path, help="核验指定目录的完整 Word 与 PDF")
+    mode.add_argument("--public", action="store_true", help="仅核验匿名测量和数值表")
+    mode.add_argument("--manuscript", action="store_true", help="必须核验本地完整文稿")
     parser.add_argument("--record", action="store_true", help="只为新副本首次创建核验记录")
     args = parser.parse_args()
-    result = verify(args.directory, args.rehearsal)
-    manifest = args.directory/"verification.json"
+    if args.public and args.record:
+        parser.error("--record requires a manuscript")
+    if args.public or not (args.directory or args.manuscript or args.record or
+                           any((HERE/(STEM+ext)).exists() for ext in (".docx", ".pdf"))):
+        result = verify_public(args.rehearsal)
+        print("Public data:", result["originalDataRows"]+result["addedDataRows"],
+              "data rows, 50 sphere blocks, 12 character blocks, 6 interleaved launches. No manuscript check.")
+        sys.exit(0)
+    directory = args.directory or HERE
+    result = verify(directory, args.rehearsal)
+    manifest = directory/"verification.json"
     if args.record:
         with manifest.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(result, out, indent=2)

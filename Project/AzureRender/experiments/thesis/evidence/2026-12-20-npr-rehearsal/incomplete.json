@@ -1,0 +1,54 @@
+{
+  "02": {
+    "launch-live": {
+      "files": {
+        "widgets.json": {
+          "sha256": "dffa58c3d220f9e02ac9877a781925c091723d9b135840bc6df3d65850968650",
+          "bytes": 9884
+        }
+      },
+      "scheduled": {
+        "id": 10453,
+        "owner": "fyp-portrait",
+        "task": "monitored-02-live",
+        "kind": "formal",
+        "estimate_seconds": 123.0,
+        "state": "budget-stopped",
+        "submitted": 1797793743.172801,
+        "started": 1797795338.6162825,
+        "ended": 1797795485.3972561,
+        "wait_seconds": 1595.4060000000027,
+        "run_seconds": 146.78100000000268,
+        "exit_code": 1,
+        "reason": "Owned command time budget exceeded"
+      },
+      "events": [
+        [
+          1797795359012,
+          "Opened scene: 01-portrait"
+        ],
+        [
+          1797795359088,
+          "Opened scene: 02-details"
+        ],
+        [
+          1797795359149,
+          "Opened scene: 03-paths"
+        ],
+        [
+          1797795360285,
+          "Pipeline cache loaded: bytes=0, state=empty, profile=3029395458258908394, indexed=1, multisampled=0"
+        ],
+        [
+          1797795370036,
+          "Scene load phase createGraphicsPipeline begin"
+        ]
+      ],
+      "processLog": "c354316a18e04c36154d2fa2ffa587536df64efa86f1345000d79334115aeb97"
+    },
+    "launch-screen": {
+      "files": {},
+      "scheduled": null
+    }
+  }
+}

@@ -4,7 +4,7 @@ from math import comb
 import unittest
 
 from ranks import friedman, holm, mann_whitney, signed_rank, u_null
-from trace import ARCHIVE, ZipFile, compare_cells, inputs, tables_from_runs
+from trace import compare_cells, inputs, public_archive, tables_from_runs
 
 
 class RankTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class RankTests(unittest.TestCase):
 class EvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with ZipFile(ARCHIVE) as z:
+        with public_archive() as z:
             cls.blocks = inputs(z)
 
     def test_counterexample(self):

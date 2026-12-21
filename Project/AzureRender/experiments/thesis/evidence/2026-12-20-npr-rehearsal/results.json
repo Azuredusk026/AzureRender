@@ -1,0 +1,340 @@
+{
+  "01": {
+    "launch-live": {
+      "sha256": "fd5be0287ed95bece1d123c1981ed4f3a661f2f47d0bef368fd64320d3a15b93",
+      "cameraOrder": [
+        [
+          -1.0199999809265137,
+          1.4299999475479126,
+          1.633489966392517
+        ],
+        [
+          -1.088670015335083,
+          1.5369999408721924,
+          0.8994399905204773
+        ],
+        [
+          -1.1531800031661987,
+          1.4119999408721924,
+          1.4376100301742554
+        ]
+      ],
+      "presses": 126,
+      "host": {
+        "count": 7199,
+        "medianMs": 9.1055,
+        "p95Ms": 16.5282,
+        "p99Ms": 22.275,
+        "maxMs": 983.8953,
+        "over16_67ms": 342,
+        "over33_33ms": 26,
+        "rateHz": 89.7213098831662
+      },
+      "stalls": {
+        "count": 26,
+        "largest": {
+          "recordCommands": 4,
+          "wait": 11,
+          "other": 9,
+          "residual": 1,
+          "rendererUpdate": 1
+        },
+        "gpuMedianMs": 8.01968,
+        "gpuMaxMs": 84.469856,
+        "maxHostMs": 983.8953,
+        "gpuOver33": 2
+      },
+      "gpu": {
+        "count": 7200,
+        "medianMs": 8.312128,
+        "p95Ms": 10.364896,
+        "p99Ms": 10.738144,
+        "maxMs": 94.860256
+      },
+      "lighting": [
+        4110,
+        1500,
+        1590
+      ],
+      "maximumClickMs": 739.8685,
+      "maximumPathMs": 29.9091,
+      "maximumSceneMs": 53.1354,
+      "over100ms": 11,
+      "excess33ms": 7892.374233333332,
+      "startedUtc": "2026-12-20T09:33:45.335918+00:00",
+      "monitor": {
+        "samples": 1167,
+        "editorSamples": 1122,
+        "maxGapMs": 277.43799999999464,
+        "otherPids": 61,
+        "overlap": 1122,
+        "complete": true,
+        "isolated": false
+      }
+    },
+    "launch-screen": {
+      "sha256": "3ad57a486bdf33351e45440820cc7fa3f14620532a5fb19a023729b9e2ef5593",
+      "cameraOrder": [
+        [
+          -1.0199999809265137,
+          1.4299999475479126,
+          1.633489966392517
+        ],
+        [
+          -1.088670015335083,
+          1.5369999408721924,
+          0.8994399905204773
+        ],
+        [
+          -1.1531800031661987,
+          1.4119999408721924,
+          1.4376100301742554
+        ]
+      ],
+      "presses": 126,
+      "host": {
+        "count": 7199,
+        "medianMs": 9.4101,
+        "p95Ms": 18.5902,
+        "p99Ms": 28.9882,
+        "maxMs": 1159.083,
+        "over16_67ms": 523,
+        "over33_33ms": 49,
+        "rateHz": 78.67609622539213
+      },
+      "stalls": {
+        "count": 49,
+        "largest": {
+          "recordCommands": 3,
+          "wait": 25,
+          "other": 17,
+          "rendererUpdate": 2,
+          "residual": 2
+        },
+        "gpuMedianMs": 7.864128,
+        "gpuMaxMs": 96.038784,
+        "maxHostMs": 1159.083,
+        "gpuOver33": 1
+      },
+      "gpu": {
+        "count": 7200,
+        "medianMs": 7.97936,
+        "p95Ms": 10.360256,
+        "p99Ms": 10.827904,
+        "maxMs": 96.038784
+      },
+      "lighting": [
+        4110,
+        1500,
+        1590
+      ],
+      "maximumClickMs": 1159.083,
+      "maximumPathMs": 29.3555,
+      "maximumSceneMs": 953.1763,
+      "output": {
+        "observed": {
+          "count": 685,
+          "medianMs": 12.4983,
+          "p95Ms": 283.3107,
+          "p99Ms": 3995.3572,
+          "maxMs": 10998.606,
+          "over16_67ms": 190,
+          "over33_33ms": 61,
+          "rateHz": 7.536718383096435
+        },
+        "adjacent": {
+          "count": 527,
+          "medianMs": 12.4975,
+          "p95Ms": 20.8311,
+          "p99Ms": 33.3472,
+          "maxMs": 949.9272,
+          "over16_67ms": 60,
+          "over33_33ms": 6,
+          "rateHz": 70.70744462047358
+        },
+        "zeroCount": 6494,
+        "missingCount": 20,
+        "gapCount": 158,
+        "incompleteClicks": 125
+      },
+      "over100ms": 19,
+      "excess33ms": 14938.166766666667,
+      "startedUtc": "2026-12-20T09:48:13.682522+00:00",
+      "monitor": {
+        "samples": 1264,
+        "editorSamples": 1191,
+        "maxGapMs": 328.51499999998487,
+        "otherPids": 60,
+        "overlap": 1191,
+        "complete": true,
+        "isolated": false
+      }
+    }
+  },
+  "03": {
+    "launch-live": {
+      "sha256": "1c63100932565dd3a643d8d6db5fd60d2ef9dc1d9f191a57d5870d6754b98735",
+      "cameraOrder": [
+        [
+          -1.0199999809265137,
+          1.4299999475479126,
+          1.633489966392517
+        ],
+        [
+          -1.088670015335083,
+          1.5369999408721924,
+          0.8994399905204773
+        ],
+        [
+          -1.1531800031661987,
+          1.4119999408721924,
+          1.4376100301742554
+        ]
+      ],
+      "presses": 126,
+      "host": {
+        "count": 7199,
+        "medianMs": 8.7075,
+        "p95Ms": 10.6163,
+        "p99Ms": 11.675,
+        "maxMs": 43.5749,
+        "over16_67ms": 11,
+        "over33_33ms": 4,
+        "rateHz": 109.73612697560439
+      },
+      "stalls": {
+        "count": 4,
+        "largest": {
+          "recordCommands": 1,
+          "wait": 3
+        },
+        "gpuMedianMs": 35.101408,
+        "gpuMaxMs": 41.312608,
+        "maxHostMs": 43.5749,
+        "gpuOver33": 2
+      },
+      "gpu": {
+        "count": 7200,
+        "medianMs": 8.301808000000001,
+        "p95Ms": 10.393536,
+        "p99Ms": 10.734464,
+        "maxMs": 43.227616
+      },
+      "lighting": [
+        4110,
+        1500,
+        1590
+      ],
+      "maximumClickMs": 16.3457,
+      "maximumPathMs": 11.1485,
+      "maximumSceneMs": 14.106,
+      "over100ms": 0,
+      "excess33ms": 32.60486666666665,
+      "startedUtc": "2026-12-20T21:41:43.024717+00:00",
+      "monitor": {
+        "samples": 754,
+        "editorSamples": 689,
+        "maxGapMs": 271.77500000000873,
+        "otherPids": 0,
+        "overlap": 0,
+        "complete": true,
+        "isolated": true
+      }
+    },
+    "launch-screen": {
+      "sha256": "23469ad505978cd3061303175caf93b48c162db4fe203282c580b995dea2d8ac",
+      "cameraOrder": [
+        [
+          -1.0199999809265137,
+          1.4299999475479126,
+          1.633489966392517
+        ],
+        [
+          -1.088670015335083,
+          1.5369999408721924,
+          0.8994399905204773
+        ],
+        [
+          -1.1531800031661987,
+          1.4119999408721924,
+          1.4376100301742554
+        ]
+      ],
+      "presses": 126,
+      "host": {
+        "count": 7199,
+        "medianMs": 8.5772,
+        "p95Ms": 12.5521,
+        "p99Ms": 12.8913,
+        "maxMs": 37.6568,
+        "over16_67ms": 8,
+        "over33_33ms": 4,
+        "rateHz": 109.87948455071317
+      },
+      "stalls": {
+        "count": 4,
+        "largest": {
+          "recordCommands": 1,
+          "wait": 3
+        },
+        "gpuMedianMs": 35.885888,
+        "gpuMaxMs": 37.022688,
+        "maxHostMs": 37.6568,
+        "gpuOver33": 3
+      },
+      "gpu": {
+        "count": 7200,
+        "medianMs": 8.334304,
+        "p95Ms": 10.392352,
+        "p99Ms": 10.620832,
+        "maxMs": 37.907552
+      },
+      "lighting": [
+        4110,
+        1500,
+        1590
+      ],
+      "maximumClickMs": 16.6297,
+      "maximumPathMs": 12.5559,
+      "maximumSceneMs": 15.265,
+      "output": {
+        "observed": {
+          "count": 7140,
+          "medianMs": 8.3325,
+          "p95Ms": 12.5001,
+          "p99Ms": 12.5031,
+          "maxMs": 37.4976,
+          "over16_67ms": 24,
+          "over33_33ms": 4,
+          "rateHz": 109.04257282584601
+        },
+        "adjacent": {
+          "count": 7088,
+          "medianMs": 8.3325,
+          "p95Ms": 12.4999,
+          "p99Ms": 12.5019,
+          "maxMs": 37.4976,
+          "over16_67ms": 9,
+          "over33_33ms": 3,
+          "rateHz": 109.78519263168853
+        },
+        "zeroCount": 59,
+        "missingCount": 0,
+        "gapCount": 52,
+        "incompleteClicks": 17
+      },
+      "over100ms": 0,
+      "excess33ms": 15.506166666666651,
+      "startedUtc": "2026-12-20T22:08:45.904437+00:00",
+      "monitor": {
+        "samples": 920,
+        "editorSamples": 696,
+        "maxGapMs": 277.65400000000955,
+        "otherPids": 0,
+        "overlap": 0,
+        "complete": true,
+        "isolated": true
+      }
+    }
+  }
+}

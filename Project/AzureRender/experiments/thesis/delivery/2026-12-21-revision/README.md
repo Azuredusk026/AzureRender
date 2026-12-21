@@ -1,6 +1,6 @@
 # 六章论文修订稿与实验核验
 
-[Word 初稿](DMT2309242_FYP2_Thesis.docx) · [PDF 初稿](DMT2309242_FYP2_Thesis.pdf) · [核验记录](verification.json)
+[核验记录](verification.json) · [文稿与资料访问说明](../../docs/materials.md)
 
 2026 年 12 月 21 日修订。全文 73 页，正文 14,124 个英文词，第一章 1,470 词，摘要 188 词。
 保留[原审阅稿](../2026-12-16-review/论文自检.md)的题目、O1 至 O3 和 RQ1 至 RQ3。
@@ -65,15 +65,15 @@ T 为传统多遍，S 为子通道，D 为 DRLR。每个球体区组分别启动
 | 数据集 | 可复核记录 |
 | --- | --- |
 | 2026a | [原生材质与发布版抓帧](../../evidence/2026-12-20-npr-live/README.md)、[计时版三路抓帧](../../evidence/2026-12-20-npr-editor/README.md)、[九次管线计数重放](../../evidence/2026-12-20-npr-counters/README.md) |
-| 2026b | [原始归档](../2026-12-13/DMT2309242_Evidence.zip)、[原表复算](../../evidence/2026-12-13-manuscript/trace.py) |
-| 2026c | [独立启动](../../evidence/2026-12-20-npr-blocks/README.md)、[进程内切换](../../evidence/2026-12-20-npr-switches/README.md)、[排练设计](../../evidence/2026-12-20-npr-rehearsal/README.md)、[本机排练结果](../../../../build/runs/20261220-145931-npr-live-release-audit-01ec9c/rehearsal/README.md) |
+| 2026b | [匿名测量包](../../evidence/2026-12-13-manuscript/measurements.zip)、[原表复算](../../evidence/2026-12-13-manuscript/trace.py) |
+| 2026c | [独立启动](../../evidence/2026-12-20-npr-blocks/README.md)、[进程内切换](../../evidence/2026-12-20-npr-switches/README.md)、[排练设计与结果](../../evidence/2026-12-20-npr-rehearsal/README.md)、[排练结果表](../../evidence/2026-12-20-npr-rehearsal/results.json) |
 | 2026d | [Pixel 7 正式运行](../../evidence/2026-12-19-pixel7/README.md)、[配对与窗口敏感性](../../evidence/2026-12-20-review/README.md) |
 
 ## 复核与交件
 
 本机使用 Microsoft Word 16.0 刷新页码域并导出 PDF。
-[核验程序](review.py)读取原审阅稿、原始证据包、实验汇总和受管排练目录。
-在 AzureRender 根目录使用装有 PyMuPDF、Pillow 和实验复算依赖的 Python 环境。
+[核验程序](review.py)从[数值摘录](review-data.json)、匿名测量包和排练记录复算结果。
+环境安装及复算顺序见[远端开发快速上手](../../docs/remote-quickstart.md)。
 
 ```powershell
 $paper = 'experiments/thesis/delivery/2026-12-21-revision'
@@ -81,16 +81,22 @@ python -B "$paper/review.py"
 python -B "$paper/test_review.py"
 ```
 
-如迁移本机排练目录，用 `--rehearsal` 指定完整副本。
-记录包含 21 张表、14 幅图的定位和两份文件的 SHA-256。
-程序检查 102 个导航跳转、33 个外链目标、82 行原数据及 25 行新增数据。
+默认使用[归档排练记录](../../evidence/2026-12-20-npr-rehearsal/README.md)。
+如有另一份完整排练记录，可用 `--rehearsal` 指定输入目录。
+公开模式核对表 3.1、表 3.4、表 4.1 至 4.15 和摘要中的八个数值。
+其中，原统计表有 82 行数据，新增表有 25 行。表 3.1 单独核对命令次数。
+
+完整文稿模式另核验 21 张表、14 幅图的定位和两份文件的 SHA-256。
+该模式同时核对 102 个导航跳转与 33 个外链目标。
 [反例测试](test_review.py)在内存中检查方向、单位、区组配对、图像摘要与计时边界。
 外链检查核对 Word 与 PDF 的地址。外站可用性不在离线检查范围内。
-原稿和本稿的 Word、PDF 及含角色资产的记录在本机保留。
+本地论文目录保留基准审阅稿及本稿 Word 和 PDF。
+文稿通过单独授权提供。
+角色资产及原生采集文件按本机冻结规则保管。
 
-本机 `_local` 保留四幅新增插图和制图脚本 `figures.py`。
+[制图程序](figures.py)可重绘四幅新增插图。
 图 3.5 展示计时范围。图 4.7 至 4.9 分别读取球体与角色配对记录。
-在引擎根目录运行脚本时，参数为一个全新输出目录。
+运行脚本时指定一个全新输出目录。
 绘图环境使用 Windows Arial、ReportLab 和 pypdfium2。
 本机从同一组记录重绘，四幅 PNG 的 SHA-256 均与初次输出一致。
 

@@ -2,12 +2,15 @@
 
 本目录属于论文独立实验目标。
 源码基点为 `3f9c745`。
-论文材料位于 `D:/Assigment/2609/FYP2`。
+论文材料见[课程与研究材料说明](docs/materials.md)。
 基准实施与验收见[执行计划](docs/execution.md)。
 
 ## 研究与复验
 
-[12 月 21 日六章修订稿](delivery/2026-12-21-revision/README.md)收录 Word、PDF、页码索引与复核方法。
+[12 月 21 日六章修订稿](delivery/2026-12-21-revision/README.md)收录页码索引、实验结果与复核方法。
+[远端开发快速上手](docs/remote-quickstart.md)提供从检出到离线复算的操作步骤。
+公开检出可复算 107 行数据并重绘四幅新增插图。
+完整 Word、PDF 和课程原件按[材料说明](docs/materials.md)在本地管理。
 
 本目录提供独立 Vulkan 基准、资格检查和原始数据复算。
 [答辩与论文修订方案](docs/paper/答辩与论文修订方案.md)对应开题目标、六章修改和采集边界。
@@ -31,7 +34,7 @@
 ## 移动端实验
 
 当前移动端数据来自 Pixel 7（Mali-G710）。[实验记录](evidence/2026-12-19-pixel7/README.md)列出四组负载的实测结果、设备资格和构建方式。
-[条件表](evidence/2026-12-19-pixel7/condition-summary.csv)按五个独立进程汇总每个条件。以下命令在独立副本中复算统计表。
+[条件表](evidence/2026-12-19-pixel7/condition-summary.csv)按五个独立进程汇总每个条件。以下命令只读复算并核对两张归档表。
 
 ```powershell
 python -B evidence/2026-12-19-pixel7/verify.py

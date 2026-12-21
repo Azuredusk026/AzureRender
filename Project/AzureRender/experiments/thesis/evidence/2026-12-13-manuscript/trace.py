@@ -1,4 +1,5 @@
-"""Verify the 62-page manuscript against the archived measurements, offline."""
+"""离线复算球体实验。持有原稿时另核对文稿、插图和数值段落。"""
+import argparse
 from collections import Counter
 import csv
 from dataclasses import dataclass
@@ -10,7 +11,6 @@ from math import isclose
 from pathlib import Path
 import re
 from statistics import mean, median, variance
-import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
@@ -22,7 +22,11 @@ from ranks import friedman, holm, mann_whitney, signed_rank
 HERE = Path(__file__).resolve().parent
 DELIVERY = HERE.parents[1] / "delivery"
 PAPER = DELIVERY / "2026-12-13-manuscript"
-ARCHIVE = DELIVERY / "2026-12-13/DMT2309242_Evidence.zip"
+SOURCE = DELIVERY / "2026-12-13"
+ARCHIVE = SOURCE / next(key for key in json.loads((SOURCE / "verification.json").read_bytes())["sha256"]
+                        if key.endswith("_Evidence.zip"))
+PUBLIC_ARCHIVE = HERE / "measurements.zip"
+PUBLIC_SHA256 = "4d0fe7b6059c6fecedc4d69b13aca820d495823b8c93dd3c9dfada2a8f23fa6a"
 DEVICES = {"pixel6": "Pixel 6", "rtx4060": "RTX 4060"}
 PATHS = ("traditional", "subpasses", "drlr")
 SHORT = ("Conv.", "Subp.", "DRLR")
@@ -128,6 +132,12 @@ def inputs(z):
         blocks.append(block)
     check([b.number for b in blocks] == list(range(1, 31)), "unexpected schedule")
     return blocks
+
+
+def public_archive():
+    data = PUBLIC_ARCHIVE.read_bytes()
+    check(sha256(data).hexdigest() == PUBLIC_SHA256, "public measurements changed")
+    return ZipFile(BytesIO(data))
 
 
 def signed(x, digits):
@@ -357,7 +367,9 @@ def verify(proof=False):
     for path, digest in manifest["sha256"].items():
         check(sha256((paper / path).read_bytes()).hexdigest() == digest, path)
     check(sha256(ARCHIVE.read_bytes()).hexdigest() == manifest["originalEvidenceSha256"], ARCHIVE)
-    with ZipFile(paper / "DMT2309242_FYP2_Thesis.docx") as doc, pymupdf.open(paper / "DMT2309242_FYP2_Thesis.pdf") as pdf:
+    word, article = [paper / next(name for name in manifest["sha256"] if name.endswith(ext))
+                     for ext in (".docx", ".pdf")]
+    with ZipFile(word) as doc, pymupdf.open(article) as pdf:
         check(len(pdf) == 62, "pagination")
         tables = compare_documents(doc, pdf)
         text = {p: " ".join(pdf[p+11].get_text().split()) for p in range(1, 51)}
@@ -373,11 +385,24 @@ def verify(proof=False):
 
 
 if __name__ == "__main__":
-    sheet = block_sheet(verify(sys.argv[1:] == ["--proof"]))
-    if sys.argv[1:] == ["--create-sheet"]:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--public", action="store_true", help="只使用匿名测量包")
+    mode.add_argument("--manuscript", action="store_true", help="要求本地成稿和原始证据包")
+    mode.add_argument("--proof", action="store_true", help="要求本地校样和原始证据包")
+    parser.add_argument("--create-sheet", action="store_true")
+    args = parser.parse_args()
+    local = [PAPER / name for name in json.loads((PAPER / "verification.json").read_bytes())["sha256"]]
+    if args.public or not (args.proof or args.manuscript or any(p.exists() for p in local)):
+        with public_archive() as archive:
+            blocks = inputs(archive)
+        print(f"Public data: {len(blocks)} blocks, 90 launches, 90000 measured frames. No manuscript check.")
+    else:
+        blocks = verify(args.proof)
+    sheet = block_sheet(blocks)
+    if args.create_sheet:
         with (HERE / "blocks.csv").open("x", encoding="utf8", newline="") as stream:
             stream.write(sheet)
     else:
-        check(sys.argv[1:] in ([], ["--proof"]), "unexpected argument")
         check(sheet == (HERE / "blocks.csv").read_text(encoding="utf8"), "lookup differs")
         print("Verified blocks.csv")

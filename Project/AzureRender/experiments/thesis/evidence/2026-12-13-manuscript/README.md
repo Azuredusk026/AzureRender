@@ -2,10 +2,23 @@
 
 本目录对应 62 页英文成稿。文件摘要见[成稿清单](../../delivery/2026-12-13-manuscript/verification.json)。
 交稿前校样的文件摘要见[校样清单](../../delivery/2026-12-13-proof/verification.json)。
-复核程序读取本机论文和原始实验包，按完整区组重算第 4 章的统计结果。
+复核程序按完整区组重算第 4 章的统计结果。
 [区组查询表](blocks.csv)列出每次比较用到的三条路径、执行顺序和耗时。
 
-## 运行方法
+## 公开测量
+
+[匿名测量包](measurements.zip)含 90 次启动的原始时间列。
+另含冻结计划、暂停记录、精简索引、原统计表及采集源码。
+三份抓帧 XML 仅保留 Vulkan 命令名及顺序。
+归档排除设备监测详情、原生抓帧和图像。
+
+在本目录运行 `python -B trace.py --public` 复算 30 个区组。
+程序核对计划、启动顺序、数据摘要和查询表。
+[修订稿复核](../../delivery/2026-12-21-revision/README.md)进一步核对统计表和命令次数。
+[导出程序](../../delivery/2026-12-21-revision/export_measurements.py)仅接受已审核的本地原件。
+导出目标须为新目录。
+
+## 本地成稿与校样
 
 在本目录使用 Python 3.11、PyMuPDF 和 Pillow。
 本机验证环境为 Python 3.11.9、PyMuPDF 2.1 和 Pillow 13.0.0。
@@ -13,12 +26,12 @@
 
 | 本机输入 | 用途 |
 | --- | --- |
-| `delivery/2026-12-13-manuscript/DMT2309242_FYP2_Thesis.docx` | 读取表格单元格、题注和原始插图 |
-| `delivery/2026-12-13-manuscript/DMT2309242_FYP2_Thesis.pdf` | 定位图表和正文数字，检查导出结果 |
-| `delivery/2026-12-13/DMT2309242_Evidence.zip` | 读取原计划、时间序列、图像摘要与抓帧命令 |
+| `delivery/2026-12-13-manuscript/*_FYP2_Thesis.docx` | 读取表格单元格、题注和原始插图 |
+| `delivery/2026-12-13-manuscript/*_FYP2_Thesis.pdf` | 定位图表和正文数字，检查导出结果 |
+| `delivery/2026-12-13/*_Evidence.zip` | 读取原计划、时间序列、图像摘要与抓帧命令 |
 
 ```powershell
-python -B -X utf8 trace.py
+python -B -X utf8 trace.py --manuscript
 python -B -X utf8 trace.py --proof
 python -B -X utf8 -m unittest -v test_trace
 ```
