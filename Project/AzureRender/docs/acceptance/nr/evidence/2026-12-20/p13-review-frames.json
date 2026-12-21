@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "review": {
+    "page": "524827b33c301839039efd655e2ada2fbced037bbd0c82fcbb27b486c485087f",
+    "recipe": "33ffd345e5b851179c07791d98d0f147e7c83e9e81958fba4f1d81111cb740c8",
+    "input": "3aac45879d4273f45888f8bfc16596a4456c81f9f171cc574cafdef5d91a6964",
+    "template": "cdcd0e861fac5caf82694c34995e88960fdc28509e02a6f3a530dcb74eaae8a9",
+    "files": 116,
+    "stills": [
+      10904,
+      10812,
+      10823,
+      10676
+    ],
+    "timing": 10554,
+    "viewportTests": {
+      "1420x930": 251,
+      "390x844": 251
+    },
+    "eyeSamples": 20,
+    "eyes": [
+      10683,
+      10700
+    ],
+    "smoke": "1b903b3a73fb749f390fdfe14283cb12c85514e19aaa93336fcc65134112fd87"
+  },
+  "reference": {
+    "name": "perfFinalGateBlinkRiseFastSharedCapCached01",
+    "dispatch": 10701,
+    "seconds": 85.829,
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 10.189376,
+    "cpuP95": 6.181999999999969,
+    "frames": 780,
+    "chains": 15,
+    "actions": 19,
+    "evidence": {
+      "cmd.json": "107593ff3dbbd83a4595c1c811ea366039e93b177bd3c4418979b01b9c1cdde7",
+      "timing.json": "802c3752ad049947340493c34e43bf912fd09c0337ac37f17a4beba73801f27d",
+      "timing.csv": "d5e511257af8dc59cd48291c424d8bd85b2cc721e4628911a405ffb6e1f25ad4",
+      "runtime.json": "957576fd5aed19ccb2e84ad99d9d1d181f8d0107372621e1f0a7396ee600d39a",
+      "log.txt": "a37fc386525046beae9f0d080832f456ebb52cea59fc578a9e07d824283839a7"
+    }
+  },
+  "images": {
+    "name": "perfFinalGateBlinkClipsRiseFastSharedCapCached02",
+    "dispatch": 10932,
+    "seconds": 114.547,
+    "series": {
+      "route-000": {
+        "sha256": "038be7ace9a69db4fa40d395183d898c7455a6c92cab9e0c81e15cf647857567",
+        "frame": 1,
+        "state": "idle",
+        "grounded": false,
+        "speed": 0.0
+      },
+      "route-029": {
+        "sha256": "f7b071c8bc0c93149264145b8ccbdf717dab2edaacf0aa793d311fa26085213b",
+        "frame": 30,
+        "state": "walk",
+        "grounded": true,
+        "speed": 0.4
+      },
+      "route-076": {
+        "sha256": "ff28ff2e0143a91fae75ecf574f445653218712c2c3d01e54d2241c1dfd2fa2d",
+        "frame": 77,
+        "state": "walk",
+        "grounded": true,
+        "speed": 1.2
+      },
+      "route-110": {
+        "sha256": "ae9b0097ae20747ef709c96602aebe0210a0d67eaea8ed505ef92d2a02578852",
+        "frame": 111,
+        "state": "walk",
+        "grounded": true,
+        "speed": 1.2
+      },
+      "route-123": {
+        "sha256": "0f1e1f947b9e2c90df8fff05f22c4db5c1cbb359c1f52f0c79d4a0f576737411",
+        "frame": 124,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-124": {
+        "sha256": "80268613885b6672a3619491279a6940b945b0b980b834a79850d57749be71f6",
+        "frame": 125,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-125": {
+        "sha256": "fec6b65dae575c923f4cac260c95ce3cbc714dbc1f9c6fdf5d64a826b3df65aa",
+        "frame": 126,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-126": {
+        "sha256": "8f6f8f31b44dea6b17b978823a9a9f9f7573c92ae342846d7d255c013246b47f",
+        "frame": 127,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-153": {
+        "sha256": "5fc41b923da09e405b6d75b3d45a9219acbcd736d0f4be4511b08874e84c9835",
+        "frame": 154,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-207": {
+        "sha256": "a3efb329e66d6deae925dd5f3bd740ae4172b01385b7a7827f13198b86b36a03",
+        "frame": 208,
+        "state": "walk",
+        "grounded": false,
+        "speed": 3.0
+      },
+      "route-292": {
+        "sha256": "9ad9dda78fa98e7fbbb101c45518b2b3caef71f5ee7b4c7f529caedec59be093",
+        "frame": 293,
+        "state": "walk",
+        "grounded": true,
+        "speed": 1.2
+      },
+      "route-400": {
+        "sha256": "d53867fc9160a04098e8170f193f736d77574186f7a94d751ea2ee0efa959a68",
+        "frame": 401,
+        "state": "walk",
+        "grounded": true,
+        "speed": 1.2
+      },
+      "route-451": {
+        "sha256": "01f84ff8fa5ac47ef00b5999801ae835785e3501c7d136c789428fc0f2e24815",
+        "frame": 452,
+        "state": "idle",
+        "grounded": true,
+        "speed": 0.0
+      },
+      "route-554": {
+        "sha256": "b4a2689108af9e3416e7de33b8e475932e862468c05bbb37eade7818c630234d",
+        "frame": 555,
+        "state": "walk",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-632": {
+        "sha256": "a68bddacdaa71a7e4a5cb5643c3baeff405fd16da819647a67ab4b3fe0b9308f",
+        "frame": 633,
+        "state": "idle",
+        "grounded": true,
+        "speed": 3.0
+      },
+      "route-728": {
+        "sha256": "6dbaf049424ef838eacdbb76d9fa3b00b49ae30ea3966aa07bc2cc1022d9a6d9",
+        "frame": 729,
+        "state": "walk",
+        "grounded": true,
+        "speed": 1.2
+      }
+    },
+    "schedule": "19afa4d0363562eba57d8e6ec478ca5f46f9990f7be89935d5507de5151a09c5",
+    "validation": "4df567b262560153aefab3b9048e77273b48578fb62e7d7721b025c46d02151d",
+    "steps": 28,
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "inputs": "1663c86c2c481be957273907ad7b64bcadc15f61eaff91ad80f196d3034bd0ed",
+    "command": "08cf88637b8a546300bff77bb8b4271b58aee1e59569c9e36d2130fd6d3a3831",
+    "timingEligible": false
+  },
+  "interrupted": [
+    {
+      "name": "perfFinalGateBlinkPicturesRiseFastSharedCapCached03",
+      "dispatch": 10852,
+      "seconds": 117.438,
+      "files": 31,
+      "emptyLast": true
+    },
+    {
+      "name": "perfFinalGateBlinkClipsRiseFastSharedCapCached01",
+      "dispatch": 10883,
+      "seconds": 6.516,
+      "powerAtStart": false
+    }
+  ]
+}

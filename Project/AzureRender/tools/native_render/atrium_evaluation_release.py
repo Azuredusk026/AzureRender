@@ -79,6 +79,24 @@ def motion_profile(inputs):
     return FOCUS, None, ROUTE
 
 
+def verify_timed_command(command):
+    """Keep replay screenshots and scripted validation outside clean timing runs."""
+    require(isinstance(command, list) and all(isinstance(arg, str) for arg in command),
+            "Invalid replay command")
+    excluded = {"--gpu-pass-timing", "--capture-dir", "--capture-frames", "--screenshot"}
+    for arg in command:
+        key = arg.partition("=")[0]
+        require(not key.startswith(("--qa-", "--validation-")) and key not in excluded,
+                "Capture or validation work in timing replay")
+    for key, value in (("--capture-fps", "60"), ("--smoke-frames", "780")):
+        selections = [command[i + 1] if i + 1 < len(command) else None
+                      for i, arg in enumerate(command) if arg == key]
+        require(selections == [value] and not any(arg.startswith(key+"=") for arg in command),
+                "Different replay clock or length")
+    require("--fixed-frame-step" in command and "--disable-parallel-recording" in command
+            and "runtime.maxFrameRate=60" in command, "Different replay mode")
+
+
 def verify_route(path, inputs=None):
     timing = read(path / "timing.json")
     runtime = read(path / "runtime.json")
@@ -93,11 +111,9 @@ def verify_route(path, inputs=None):
         gpu = percentile([float(row["frameMs"]) for row in csv.DictReader(source)])
     cpu = percentile(timing["cpuFrame"]["workSamplesMs"])
     log = (path / "log.txt").read_text(encoding="utf-8", errors="replace")
-    cmd = read(path / "cmd.json")
-    require("--disable-parallel-recording" in cmd and "runtime.maxFrameRate=60" in cmd
-            and not any(k.startswith("--qa-") for k in cmd) and "--gpu-pass-timing" not in cmd
-            and "Allocator after unload: buffers=0 images=0" in log and "VUID-" not in log,
-            "Unexpected replay mode or incomplete unload")
+    verify_timed_command(read(path / "cmd.json"))
+    require("Allocator after unload: buffers=0 images=0" in log and "VUID-" not in log,
+            "Incomplete unload or graphics validation error")
     require(cpu <= 8. and gpu <= 13.81, "Frame time outside budget")
     return dict(route=state, gpuP95=gpu, cpuP95=cpu, frames=780, chains=15, actions=19,
                 evidence={key: digest(path / key) for key in ("cmd.json", "timing.json", "timing.csv",

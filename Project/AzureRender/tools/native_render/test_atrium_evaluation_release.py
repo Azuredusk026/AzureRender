@@ -10,6 +10,19 @@ from . import atrium_evaluation_release as release
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_timing_is_separate_from_screenshots_and_probes(self):
+        command = ["player", "--fixed-frame-step", "--capture-fps", "60", "--smoke-frames", "780",
+                   "--disable-parallel-recording", "--set", "runtime.maxFrameRate=60"]
+        release.verify_timed_command(command)
+        for option in ("--capture-dir", "--screenshot", "--capture-frames=1", "--validation-script",
+                       "--validation-report=report", "--qa-camera", "--gpu-pass-timing", "--capture-fps"):
+            with self.subTest(option=option), self.assertRaises(ValueError):
+                release.verify_timed_command([*command, option, "file"])
+        for altered in (command[2:], [*command, "--smoke-frames=780"], [*command, "--capture-fps"],
+                        [*command[:3], "30", *command[4:]], [None], {}):
+            with self.assertRaises(ValueError):
+                release.verify_timed_command(altered)
+
     def test_power_receipts_catch_a_mid_capture_disconnect(self):
         with TemporaryDirectory() as folder:
             final = Path(folder) / "example-process.log"

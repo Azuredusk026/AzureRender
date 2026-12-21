@@ -184,3 +184,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [地面标记的颜色与裁剪](../acceptance/nr/atrium-motion-and-lighting.md#地面标记的颜色与裁剪)完成同机位对照。
 全图 SSIM 达到 0.953635，玻璃区域回退 0.000482。
 原始纹理层级偏移进入独立验证。
+
+[角色移动与眼睑实拍](../acceptance/nr/atrium-motion-and-lighting.md#角色移动与眼睑实拍)核对截图与回放帧号。
+实机动作、眼睑控制与独立计时分栏复核。
