@@ -1,8 +1,11 @@
 """Verify the launch boundary, active camera, motion and timing gates."""
 import copy
+import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from .atrium_evaluation_entry import arguments, check_state, digest, environment, project_mounts, valid_key, validate_files
 from .atrium_evaluation_release import command_file, gameplay, leaf, measured_environment, percentile
@@ -10,6 +13,257 @@ from . import atrium_evaluation_release as release
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_formal_record_recomputes_every_attempt(self):
+        path = (Path(__file__).resolve().parents[2] /
+                "docs/acceptance/nr/evidence/2026-12-20/q1-atrium-release.json")
+        data = json.loads(path.read_bytes())
+        fixed = data["fixedView"]
+        release.quality_gate({"source": fixed["reference"], "regions": {
+            "frame": {"ssim": fixed["ssim"]},
+            **{name: {"luma": value} for name, value in fixed["luma"].items()},
+        }}, formal=True)
+        replay = data["replay"]
+        self.assertEqual((replay["frames"], replay["startFrame"], replay["rankOneBased"]), (780, 301, 456))
+        self.assertEqual((replay["gpuLimitMs"], replay["cpuWorkLimitMs"]), (13.81, 8))
+        self.assertEqual(replay["routeSha256"], release.TURN_ROUTE)
+        self.assertEqual([row["ticket"] for row in replay["attempts"]], [11121, 11129, 11135, 11154, 11162])
+        accepted = {}
+        for row in replay["attempts"]:
+            with self.subTest(ticket=row["ticket"]):
+                gpu, cpu = percentile(row["gpuMs"]), percentile(row["cpuWorkMs"])
+                self.assertEqual((gpu, cpu), (row["gpuP95Ms"], row["cpuWorkP95Ms"]))
+                self.assertEqual(row["gpuOver"], sum(ms > 13.81 for ms in row["gpuMs"][300:]))
+                self.assertEqual(row["cpuOver"], sum(ms > 8 for ms in row["cpuWorkMs"][300:]))
+                self.assertIs(row["passed"], gpu <= 13.81 and cpu <= 8)
+                self.assertGreaterEqual(row["acSamples"], 20)
+                if row["passed"]:
+                    self.assertNotIn(row["stage"], accepted)
+                    accepted[row["stage"]] = row["ticket"]
+        self.assertEqual(accepted, {"trial": data["delivery"]["selectedTicket"],
+                                    "installed": data["delivery"]["installedTicket"]})
+
+    def test_delivery_uses_a_separately_budgeted_sibling(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run, base, pack, output = (root / "runs" / n for n in ("test", "base", "pack", "output"))
+            for parent in (run, base, pack, output, output / "nested"):
+                parent.mkdir(parents=True)
+            self.assertEqual(release.destination(base, run, pack, None, "copy"), run / "copy")
+            with self.assertRaisesRegex(ValueError, "budget"):
+                release.destination(base, run, pack, output, "copy")
+            for path in (run, base, pack, output, output / "nested"):
+                (path / "budget.json").write_text('{"allowed":true}', encoding="utf-8")
+            self.assertEqual(release.destination(base, run, pack, output, "copy"), output / "copy")
+            for path in (run, base, pack, output / "nested", root, output / ".." / "output"):
+                with self.subTest(path=path), self.assertRaises(ValueError):
+                    release.destination(base, run, pack, path, "copy")
+            with self.assertRaises(ValueError):
+                release.destination(base, run, pack, output, "../escape")
+            (output / "budget.json").write_text('{"allowed":false}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "budget"):
+                release.destination(base, run, pack, output, "copy")
+
+    def test_formal_quality_requires_full_image_and_each_region(self):
+        score = dict(source=release.FORMAL_REFERENCE,
+                     regions={"frame": {"ssim": .95}, "canopy": {"luma": .10},
+                              "glass": {"luma": 0}, "reflect": {"luma": -.10}})
+        self.assertEqual(release.quality_gate(score, formal=True)["ssim"], .95)
+        for name in release.FORMAL_REGIONS:
+            for value in (.10001, -.10001, float("nan"), float("inf"), True, ".01"):
+                bad = copy.deepcopy(score)
+                bad["regions"][name]["luma"] = value
+                with self.subTest(name=name, value=value), self.assertRaises(ValueError):
+                    release.quality_gate(bad, formal=True)
+            bad = copy.deepcopy(score)
+            del bad["regions"][name]
+            with self.assertRaises(ValueError):
+                release.quality_gate(bad, formal=True)
+        bad = copy.deepcopy(score)
+        bad["regions"]["frame"]["ssim"] = .949999
+        with self.assertRaises(ValueError):
+            release.quality_gate(bad, formal=True)
+        release.quality_gate(bad)
+        with self.assertRaises(ValueError):
+            release.quality_gate(dict(score, source="other"), formal=True)
+
+    def test_pack_root_must_be_a_direct_managed_sibling(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run = root / "runs/evaluation"
+            sibling = root / "runs/build"
+            for parent in (run, sibling, root / "outside", sibling / "nested"):
+                (parent / "point").mkdir(parents=True)
+            inputs = {"pack": "point"}
+            self.assertEqual(release.measured_pack(run, inputs), run / "point")
+            self.assertEqual(release.measured_pack(run, inputs, sibling), sibling / "point")
+            for bad in (root / "outside", sibling / "nested", sibling / ".." / "build"):
+                with self.subTest(path=bad), self.assertRaises(ValueError):
+                    release.measured_pack(run, inputs, bad)
+            with self.assertRaises(ValueError):
+                release.measured_pack(run, {"pack": "../point"}, sibling)
+
+    def fixture_pack(self, pack):
+        entries = {}
+        for key in ("bin/AzurePlayer.exe", "neutral/shaders/screen.spv", "share/build.json"):
+            path = pack / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(key.encode())
+            entries[key] = digest(path)
+        manifest = pack / "manifest.json"
+        manifest.write_text(json.dumps(entries), encoding="utf-8")
+        return dict(pack=pack.name, build=digest(manifest), exe=entries["bin/AzurePlayer.exe"])
+
+    def test_sibling_pack_checks_manifest_paths_and_executable(self):
+        with TemporaryDirectory() as folder:
+            pack = Path(folder).resolve() / "point"
+            inputs = self.fixture_pack(pack)
+            files = release.pack_inventory(pack, inputs)
+            self.assertEqual(set(files), {"bin/AzurePlayer.exe", "neutral/shaders/screen.spv", "share/build.json"})
+            for key in ("build", "exe"):
+                with self.assertRaises(ValueError):
+                    release.pack_inventory(pack, dict(inputs, **{key: "0" * 64}))
+            (pack / "bin/AzurePlayer.exe").write_bytes(b"tampered player")
+            with self.assertRaises(ValueError):
+                release.pack_inventory(pack, inputs)
+            inputs = self.fixture_pack(pack)
+            path = pack / "manifest.json"
+            manifest = json.loads(path.read_bytes())
+            manifest["bin/../outside"] = "0" * 64
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                release.pack_inventory(pack, dict(inputs, build=digest(path)))
+            del manifest["bin/../outside"]
+            manifest["bin/azureplayer.exe"] = inputs["exe"]
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Ambiguous player pack files"):
+                release.pack_inventory(pack, dict(inputs, build=digest(path)))
+
+    def test_formal_validation_checks_both_captures_and_timing(self):
+        with TemporaryDirectory() as folder:
+            runs = Path(folder).resolve() / "runs"
+            run, sibling = runs / "evaluation", runs / "build"
+            pack = sibling / "point"
+            inputs = dict(self.fixture_pack(pack), graph="legacy", lab="lab", ac=True)
+            project = run / "lab/project/neutral.azureproject"
+            project.parent.mkdir(parents=True)
+            project.touch()
+            timed, still = "perfFinalCached01", "beautyFinal01"
+
+            def write_json(path, value):
+                path.write_text(json.dumps(value), encoding="utf-8")
+
+            log = "Allocator after unload: buffers=0 images=0"
+            for index, name in enumerate((timed, still), 1):
+                folder = run / name
+                folder.mkdir()
+                write_json(run / (name+"-inputs.json"), inputs)
+                write_json(run / (name+"-dispatch.txt"), dict(id=index, task=name, owner="endfield",
+                                                              state="succeeded", run_seconds=80,
+                                                              kind="gpu", exit_code=0))
+                (run / (name+"-process.log")).write_text("end AC True\n", encoding="utf-8")
+                (folder / "log.txt").write_text(log, encoding="utf-8")
+                mode = (["--width", "1920", "--height", "1080", "--smoke-frames", "780"] if name == timed else
+                        ["--width", "2560", "--height", "1440", "--qa-camera", "scene", "--qa-light", "scene",
+                         "--capture-frames", "1"])
+                write_json(folder / "cmd.json", [str(pack / "bin/AzurePlayer.exe"), "--resource-root",
+                           str(pack / "neutral"), "--project", str(project), "--fixed-frame-step",
+                           "--capture-fps", "60", "--headless", *mode, "--disable-parallel-recording",
+                           "--set", "runtime.maxFrameRate=60"])
+            frames = run / still / "frames"
+            frames.mkdir()
+            (frames / "frame_000000.png").write_bytes(b"fixture image")
+            manifest = dict(width=2560, height=1440, capturedFrames=1, qaCamera="scene", qaLight="scene",
+                            qaIsolation="beauty", viewFogMatch="matched")
+            write_json(frames / "capture_manifest.json", manifest)
+            score = dict(source=release.FORMAL_REFERENCE, trial=inputs, dispatch=2,
+                         image=digest(frames / "frame_000000.png"), manifest=digest(frames / "capture_manifest.json"),
+                         regions={"frame": {"ssim": .951}, **{name: {"luma": .05} for name in release.FORMAL_REGIONS}})
+            result = run / (still+"-result.json")
+            write_json(result, score)
+            interactions = [dict(frame=i+1, loadError="", scriptErrors=[], presentationErrors=[], camera=[1., 2., 3.],
+                                 animations=[dict(node="hero", springBones=dict(joints=[
+                                     dict(chain=f"chain-{k}", displacement=0.) for k in range(15)])),
+                                     *[dict(node=f"moving-logistics-{n}", time=i/60.) for n in range(10)]])
+                            for i in range(780)]
+            runtime = dict(routeFrames=interactions, presentationErrors=[], scriptErrors=[], replayedActions=19)
+            write_json(run / timed / "runtime.json", runtime)
+            timing = dict(width=1920, height=1080, samples=780,
+                          cpuFrame=dict(sampleOffsetFrame=0, workSamplesMs=[8.] * 780))
+            write_json(run / timed / "timing.json", timing)
+            def csv_samples(ms, indices=range(1,781)):
+                (run / timed / "timing.csv").write_text(
+                    "frame,frameMs\n" + "".join(f"{i},{ms}\n" for i in indices), encoding="utf-8")
+            csv_samples(13.81)
+            route = hashlib.sha256(json.dumps(interactions, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            with patch.object(release, "ROUTE", route):
+                _, receipt = release.validation(run, timed, still, formal=True, pack_root=sibling)
+                self.assertEqual(receipt["mode"], "formal")
+                self.assertEqual(receipt["dispatch"], [1, 2])
+                self.assertEqual(receipt["packRun"], "build")
+                self.assertEqual(receipt["validation"]["gpuP95"], 13.81)
+                self.assertEqual(receipt["validation"]["cpuP95"], 8.)
+                self.assertEqual(receipt["validation"]["frames"], 780)
+                self.assertEqual(len(receipt["validation"]["logisticsTracks"]), 10)
+                csv_samples(13.81, reversed(range(1,781)))
+                with self.assertRaisesRegex(ValueError, "reordered GPU frames"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                csv_samples(13.81)
+
+                dispatch = run / (still+"-dispatch.txt")
+                original_dispatch = json.loads(dispatch.read_bytes())
+                write_json(dispatch, dict(original_dispatch, kind="build"))
+                with self.assertRaisesRegex(ValueError, "Invalid formal GPU receipt"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                write_json(dispatch, original_dispatch)
+
+                still_command = run / still / "cmd.json"
+                command = json.loads(still_command.read_bytes())
+                write_json(still_command, [*command, "--resource-root", str(pack / "neutral")])
+                with self.assertRaisesRegex(ValueError, "Different replay path"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                write_json(still_command, [*command, "--qa-camera=scene"])
+                with self.assertRaisesRegex(ValueError, "Different formal command"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                write_json(still_command, command)
+
+                timing["cpuFrame"]["workSamplesMs"] = [8.0001] * 780
+                write_json(run / timed / "timing.json", timing)
+                with self.assertRaisesRegex(ValueError, "Frame time outside budget"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                timing["cpuFrame"]["workSamplesMs"] = [8.] * 780
+                write_json(run / timed / "timing.json", timing)
+                csv_samples(13.8101)
+                with self.assertRaisesRegex(ValueError, "Frame time outside budget"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                csv_samples(13.81)
+                write_json(run / (still+"-inputs.json"), dict(inputs, capacity=1))
+                with self.assertRaisesRegex(ValueError, "Different validation inputs"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                write_json(run / (still+"-inputs.json"), inputs)
+                score["regions"]["reflect"]["luma"] = -.1001
+                write_json(result, score)
+                with self.assertRaisesRegex(ValueError, "Formal brightness budget exceeded"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                release.validation(run, timed, still, pack_root=sibling)
+                score["regions"]["reflect"]["luma"] = -.1
+                write_json(result, score)
+                (run / (still+"-process.log")).unlink()
+                with self.assertRaisesRegex(ValueError, "Missing final power state"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                (run / (still+"-process.log")).write_text("end AC True\n", encoding="utf-8")
+
+                for row in interactions:
+                    row["animations"][1]["time"] = 0.
+                write_json(run / timed / "runtime.json", runtime)
+                frozen = hashlib.sha256(json.dumps(interactions, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                with patch.object(release, "ROUTE", frozen), self.assertRaisesRegex(ValueError, "Stationary logistics"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+                interactions[1]["animations"].pop()
+                write_json(run / timed / "runtime.json", runtime)
+                missing = hashlib.sha256(json.dumps(interactions, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                with patch.object(release, "ROUTE", missing), self.assertRaisesRegex(ValueError, "Incomplete logistics motion"):
+                    release.validation(run, timed, still, formal=True, pack_root=sibling)
+
     def test_timing_is_separate_from_screenshots_and_probes(self):
         command = ["player", "--fixed-frame-step", "--capture-fps", "60", "--smoke-frames", "780",
                    "--disable-parallel-recording", "--set", "runtime.maxFrameRate=60"]

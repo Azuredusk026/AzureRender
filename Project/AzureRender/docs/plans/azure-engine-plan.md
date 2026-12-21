@@ -9,6 +9,8 @@
 [渲染核心与引擎分层](2026-12-20-render-core.md)记录代码质量、模块边界与公开审阅验收。
 [独立源码审阅](../acceptance/render-core/2026-12-20-source-review.md)提供实机首帧、灯光对照和构建结果。
 [中庭交互画质与角色运动](2026-12-20-atrium-rendering.md)列出角色支撑、光照、反射与整场验证顺序。
+[中庭正式包](../acceptance/nr/atrium-motion-and-lighting.md#正式包联合验收)已通过主机位、三区亮度和安装后回放验收。
+五轮实测保留三次超限，整包核验见调度 11171。
 [场景画质分级](../runtime/render-quality.md)统一启动档位、分项覆盖和设备回退观察。
 
 AI、脚本及界面通过统一生产操作观察和修改项目。
