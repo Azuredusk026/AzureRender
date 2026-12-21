@@ -155,3 +155,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [碰撞网格的独立载荷](../acceptance/nr/atrium-motion-and-lighting.md#碰撞网格的独立载荷)通过 6370 个三角形核对。
 静帧文件与 780 帧状态一致，交互启动三段合计节省 9.05 秒。
+
+[辐照采样与环境遮蔽](../acceptance/nr/atrium-motion-and-lighting.md#辐照采样与环境遮蔽)复核五次原生计算。
+右墙亮度超限的法线偏移仅保留为诊断。
+接触遮蔽采用独立的实时深度输入验证。
