@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "interrupted": [
+    {
+      "dispatch": 11026,
+      "recovery": "06696dd345e4cbba6c3afdc4728779cee1e1bd1f54254c8d99d24617799cd249"
+    },
+    {
+      "dispatch": 11027,
+      "task": "uniformProof01"
+    }
+  ],
+  "inputs": {
+    "name": "uniformStage01",
+    "dispatch": 10960,
+    "seconds": 18.171,
+    "source": "661b1321a3e42d43c12981ea1baaac5f0cabac704334aedfb57fec3e10fc78fe",
+    "distinct": 213,
+    "files": 241,
+    "counts": {
+      "emissive": 241,
+      "normal": 37,
+      "metallicRoughness": 33
+    },
+    "perRole": {
+      "emissive": 1010823408,
+      "normal": 155188656,
+      "metallicRoughness": 138411504
+    },
+    "expected": 1304423568,
+    "rerun": {
+      "name": "uniformProof02",
+      "dispatch": 11059,
+      "seconds": 44.421,
+      "sha256": "a50bd78fe06544af27f05fba642d2f116a603e2330f2df8d33b56a6af31f1b45",
+      "stage": "661b1321a3e42d43c12981ea1baaac5f0cabac704334aedfb57fec3e10fc78fe",
+      "generated": 241,
+      "checked": 249,
+      "changes": {
+        "emissive": 241,
+        "normal": 37,
+        "metallicRoughness": 33
+      },
+      "saved": {
+        "emissive": 1010823408,
+        "normal": 155188656,
+        "metallicRoughness": 138411504
+      }
+    }
+  },
+  "pairs": [
+    {
+      "run": "20261220-205256-endfield-level-closure-0a84c1",
+      "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+      "common": {
+        "pack": "lutFixture",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "9b1df6e56f12c534819b0a8b120fe66b361184d0a48263a33a498e06a1f3a8d3",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "capacity": 800,
+        "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+      },
+      "checks": [
+        {
+          "name": "beautyFinalLutMarksRiseFastSharedCapCached01",
+          "dispatch": 10904,
+          "seconds": 106.047,
+          "overlay": "turn-light-towerPanelMarks",
+          "assets": "9ab97039d2252631a51cde7e51b6cbb2e4c2baba726f0f331f8975cfb74cdb42",
+          "scene": "lutFixture-OffsetRadial",
+          "sceneHash": "2b791e1c37acddceb0584ccd6f3f31163dee23ad5c819e57958d042c9dd93f13",
+          "image": "c55811423f4f99a46e4980ad80e9843028c5f9cabe5180901c7a3f196030c984",
+          "manifest": "f38705f8792f8b89e94cac30c1e32d2b29ce1ebe38a02d175f7ec54db407d370",
+          "log": "797996e2daf980acd4f55b23163495c2d3d76be4862f52792067cd372b952e54",
+          "command": "dc2fb8eece5cc0b8cab40f1dfb95112a8e6ed2de7db80d3ffed491b671b2ae54",
+          "remaining": 0.027578693460288586,
+          "regions": {
+            "frame": {
+              "luma": 0.007115721000392483,
+              "ssim": 0.9536347111220229,
+              "mae": 5.439903971354167
+            },
+            "glass": {
+              "luma": 0.016484023701563544,
+              "ssim": 0.8476573399964699,
+              "mae": 11.11335024778739
+            },
+            "reflect": {
+              "luma": -0.11796949891506081,
+              "ssim": 0.9522503535637368,
+              "mae": 7.1254800920466455
+            },
+            "canopy": {
+              "luma": 0.02836798176339772,
+              "ssim": 0.9618186566167974,
+              "mae": 4.891457255067649
+            },
+            "wallR": {
+              "luma": 0.11686475696154397,
+              "ssim": 0.9720975186222648,
+              "mae": 3.9485167482265466
+            }
+          },
+          "lossByOwner": {
+            "17": 0.00964775837496475,
+            "0": 0.008662094489216182,
+            "46": 0.0029334748187396873,
+            "44": 0.0022168929451865382,
+            "25": 0.0012077007768886297,
+            "40": 0.0008864312910422063
+          },
+          "process": "fec7d20316d0cc682e7e015ccbe7b1eec49ea3d956755a2830e569033ab5ae50",
+          "elapsed": 59.38682709998102,
+          "cpuMs": 30745.1841,
+          "logicalBytes": 6591695268,
+          "endAC": true
+        },
+        {
+          "name": "beautyFinalLutMarksTinyRiseFastSharedCapCached01",
+          "dispatch": 10985,
+          "seconds": 66.828,
+          "overlay": "turn-light-towerPanelMarksTiny",
+          "assets": "dce5a94713f8a51f022cd5b7348e4e046d9bc8ffebf9bfe88cc620f24d79dd96",
+          "scene": "lutFixture-OffsetRadial",
+          "sceneHash": "2b791e1c37acddceb0584ccd6f3f31163dee23ad5c819e57958d042c9dd93f13",
+          "image": "c55811423f4f99a46e4980ad80e9843028c5f9cabe5180901c7a3f196030c984",
+          "manifest": "7d24c8ea09c53a7ad371384bd80c1d56dc4a5c7014d4ef48a5bedcf377a116b9",
+          "log": "97d43e4b583cc39cbc61550d058c00308f22bdc314d75b4af828003dffed8a12",
+          "command": "fa3b484452a692177546d87d1948e39d7bf3090ff247a25da029356ad5de1e91",
+          "remaining": 0.027578693460288586,
+          "regions": {
+            "frame": {
+              "luma": 0.007115721000392483,
+              "ssim": 0.9536347111220229,
+              "mae": 5.439903971354167
+            },
+            "glass": {
+              "luma": 0.016484023701563544,
+              "ssim": 0.8476573399964699,
+              "mae": 11.11335024778739
+            },
+            "reflect": {
+              "luma": -0.11796949891506081,
+              "ssim": 0.9522503535637368,
+              "mae": 7.1254800920466455
+            },
+            "canopy": {
+              "luma": 0.02836798176339772,
+              "ssim": 0.9618186566167974,
+              "mae": 4.891457255067649
+            },
+            "wallR": {
+              "luma": 0.11686475696154397,
+              "ssim": 0.9720975186222648,
+              "mae": 3.9485167482265466
+            }
+          },
+          "lossByOwner": {
+            "17": 0.00964775837496475,
+            "0": 0.008662094489216182,
+            "46": 0.0029334748187396873,
+            "44": 0.0022168929451865382,
+            "25": 0.0012077007768886297,
+            "40": 0.0008864312910422063
+          },
+          "process": "7281d781974ba4532f7b3a4ff645a3062eb2a89324afb520a484142d4d3adcd8",
+          "elapsed": 50.48767490001046,
+          "cpuMs": 23410.2621,
+          "logicalBytes": 5295660276,
+          "endAC": true
+        }
+      ],
+      "variantOrigins": []
+    },
+    {
+      "run": "20261220-205256-endfield-level-closure-0a84c1",
+      "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+      "common": {
+        "pack": "mask",
+        "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+        "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+        "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "capacity": 800,
+        "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+      },
+      "checks": [
+        {
+          "name": "beautyFinalGateBlinkRiseFastSharedCapCached02",
+          "dispatch": 10970,
+          "seconds": 59.422,
+          "overlay": "blinkStart",
+          "assets": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+          "scene": "focus-rimGardenRigidGate",
+          "sceneHash": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+          "image": "432e4beb115b23a5f2ee4043d716b3ad56d3ca8e349540a6312408dcd15a47da",
+          "manifest": "3a59c1d0d50bdd1c57d96fd12ef0a6983e2db7616f7fd61d21293222343e3ff0",
+          "log": "8b9186a8bc85c108a19f9bab407b7c27cf0a09776c91e8cf60bbef0a20174554",
+          "command": "3784071206112d16530a8de428863c312f08224da19ae9e1b90c28bb04df1b4f",
+          "remaining": 0.03179355116832111,
+          "regions": {
+            "frame": {
+              "luma": 0.029625924867828557,
+              "ssim": 0.9493205761803593,
+              "mae": 6.610629611545139
+            },
+            "glass": {
+              "luma": -0.01973075986344963,
+              "ssim": 0.8475847674863288,
+              "mae": 11.376321636769902
+            },
+            "reflect": {
+              "luma": -0.0887776909289808,
+              "ssim": 0.9521096260141676,
+              "mae": 6.56975153957023
+            },
+            "canopy": {
+              "luma": 0.08351542401750356,
+              "ssim": 0.9629657329134184,
+              "mae": 6.291330983954446
+            },
+            "wallR": {
+              "luma": 0.03651012558473443,
+              "ssim": 0.9681167217546373,
+              "mae": 4.163108379803497
+            }
+          },
+          "lossByOwner": {
+            "17": 0.011056385656210272,
+            "0": 0.008745366080886054,
+            "46": 0.004170554270765468,
+            "44": 0.0024585830740046066,
+            "25": 0.0018183066682947641,
+            "40": 0.0009698295693698656
+          },
+          "process": "e3bf790ae8513f4f7caca9d5bcbed7fc99e95afe7a3a9425063663eab6eb97f8",
+          "elapsed": 52.89221240000916,
+          "cpuMs": 20407.173,
+          "logicalBytes": 6566529444,
+          "endAC": true
+        },
+        {
+          "name": "beautyFinalGateBlinkTinyRiseFastSharedCapCached01",
+          "dispatch": 11006,
+          "seconds": 69.609,
+          "overlay": "blinkStartTiny",
+          "assets": "1633d4a291487e5d4f5dd73c939a66e2653fdc6abc6e30308fd540ab77f6f55e",
+          "scene": "focus-rimGardenRigidGate",
+          "sceneHash": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+          "image": "432e4beb115b23a5f2ee4043d716b3ad56d3ca8e349540a6312408dcd15a47da",
+          "manifest": "52d38ab967c44878b655c731ec71b7446e8dd4d8ca7a901b2c2096f72a85c143",
+          "log": "097d3652760ef08a79128ffb7084aa3b21a3dd457dca98e2082d9a183cef7f99",
+          "command": "1e134fa068046a3a4cab80f4bdd0a59d15b0fbc3d1c37661874bc612963d2f45",
+          "remaining": 0.03179355116832111,
+          "regions": {
+            "frame": {
+              "luma": 0.029625924867828557,
+              "ssim": 0.9493205761803593,
+              "mae": 6.610629611545139
+            },
+            "glass": {
+              "luma": -0.01973075986344963,
+              "ssim": 0.8475847674863288,
+              "mae": 11.376321636769902
+            },
+            "reflect": {
+              "luma": -0.0887776909289808,
+              "ssim": 0.9521096260141676,
+              "mae": 6.56975153957023
+            },
+            "canopy": {
+              "luma": 0.08351542401750356,
+              "ssim": 0.9629657329134184,
+              "mae": 6.291330983954446
+            },
+            "wallR": {
+              "luma": 0.03651012558473443,
+              "ssim": 0.9681167217546373,
+              "mae": 4.163108379803497
+            }
+          },
+          "lossByOwner": {
+            "17": 0.011056385656210272,
+            "0": 0.008745366080886054,
+            "46": 0.004170554270765468,
+            "44": 0.0024585830740046066,
+            "25": 0.0018183066682947641,
+            "40": 0.0009698295693698656
+          },
+          "process": "0cf9f6f5647879571d6573d480ee9c39714168f1b4ab52cecdd0d45f75cb5699",
+          "elapsed": 52.79231710001477,
+          "cpuMs": 19480.6155,
+          "logicalBytes": 5270494452,
+          "endAC": true
+        }
+      ],
+      "variantOrigins": [
+        {
+          "input": "62b19207c2ec25d03c7d8425410eb08188fe9a47bf7326f378b502fe3ab6e905",
+          "output": "3e5e496e55eae83f7f146cd23e03e5aa9f2113c45e5addb11abdcf57bba53a39",
+          "roles": [
+            "emissive"
+          ]
+        },
+        {
+          "input": "386fa17414df5cf5d8b239bfce6fb70d481dac16baa19f4eb9c00c0251d1f131",
+          "output": "c09cf898ad8eb56eb77190057bb66b68d6cee2a1fef614637636ca9b43e3fbf9",
+          "roles": [
+            "emissive",
+            "normal",
+            "metallicRoughness"
+          ]
+        }
+      ]
+    }
+  ],
+  "interactive": [
+    {
+      "trial": {
+        "name": "perfFinalGateBlinkRiseFastSharedCapCached01",
+        "dispatch": 10701,
+        "seconds": 85.829,
+        "trial": {
+          "tuning": {},
+          "pack": "mask",
+          "script": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+          "history": "off",
+          "level": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+          "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+          "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+          "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+          "source": "focus-rimGardenRigidGate",
+          "overlay": "blinkStart",
+          "signature": "105c41053d0d8dce0433e1f0208deb19b57640fe44d7c9b3e76137b8744c1edd",
+          "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+          "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+          "lab": "blinkLab",
+          "capacity": 800,
+          "ac": true
+        },
+        "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+        "gpuP95": 10.189376,
+        "cpuP95": 6.181999999999969,
+        "passed": true,
+        "files": {
+          "runtime.json": "957576fd5aed19ccb2e84ad99d9d1d181f8d0107372621e1f0a7396ee600d39a",
+          "timing.csv": "d5e511257af8dc59cd48291c424d8bd85b2cc721e4628911a405ffb6e1f25ad4",
+          "timing.json": "802c3752ad049947340493c34e43bf912fd09c0337ac37f17a4beba73801f27d",
+          "cmd.json": "107593ff3dbbd83a4595c1c811ea366039e93b177bd3c4418979b01b9c1cdde7"
+        },
+        "log": "a37fc386525046beae9f0d080832f456ebb52cea59fc578a9e07d824283839a7",
+        "profile": "dbcce1c409ebf886",
+        "requests": 627,
+        "hits": 627
+      },
+      "validation": {
+        "schemaVersion": 1,
+        "timed": "perfFinalGateBlinkRiseFastSharedCapCached01",
+        "still": "beautyFinalGateBlinkRiseFastSharedCapCached02",
+        "dispatch": [
+          10701,
+          10970
+        ],
+        "result": "249296fbab149460ce1735a0a650d5a92264aa26b8ec30d7302b970200a57713",
+        "validation": {
+          "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+          "gpuP95": 10.189376,
+          "cpuP95": 6.181999999999969,
+          "frames": 780,
+          "chains": 15,
+          "actions": 19,
+          "evidence": {
+            "cmd.json": "107593ff3dbbd83a4595c1c811ea366039e93b177bd3c4418979b01b9c1cdde7",
+            "timing.json": "802c3752ad049947340493c34e43bf912fd09c0337ac37f17a4beba73801f27d",
+            "timing.csv": "d5e511257af8dc59cd48291c424d8bd85b2cc721e4628911a405ffb6e1f25ad4",
+            "runtime.json": "957576fd5aed19ccb2e84ad99d9d1d181f8d0107372621e1f0a7396ee600d39a",
+            "log.txt": "a37fc386525046beae9f0d080832f456ebb52cea59fc578a9e07d824283839a7"
+          }
+        },
+        "centering": "0"
+      }
+    },
+    {
+      "trial": {
+        "name": "perfFinalGateBlinkTinyRiseFastSharedCapCached02",
+        "dispatch": 11064,
+        "seconds": 78.375,
+        "trial": {
+          "tuning": {},
+          "pack": "mask",
+          "script": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+          "history": "off",
+          "level": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+          "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+          "build": "7daabeeada679cfb059e10ff9c8c4150fdc98d1eccbf30abc5f95e2d2cfad931",
+          "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+          "source": "focus-rimGardenRigidGate",
+          "overlay": "blinkStartTiny",
+          "signature": "1633d4a291487e5d4f5dd73c939a66e2653fdc6abc6e30308fd540ab77f6f55e",
+          "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+          "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+          "lab": "blinkLab",
+          "capacity": 800,
+          "ac": true
+        },
+        "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+        "gpuP95": 12.460448,
+        "cpuP95": 7.180900000000011,
+        "passed": true,
+        "files": {
+          "runtime.json": "679cbbc94f1d6d1d4ee028ee7989097ae07f69958f13f0999342dd1297ce417e",
+          "timing.csv": "440a95e09f6fb558b1eceec1feefa6e98008b44a2031c9832fca4c2ddd303052",
+          "timing.json": "561aab94fbf1bc65bdc91911323dc54112b56ef0d57fe75dc1ed5d1d5584b9f7",
+          "cmd.json": "722d86c78bccc1e1cb777d8ef02aab8772ab75a58ed583d62654a8739433825e"
+        },
+        "log": "f45b34c3a03fd5f01a8910a59c4a805b9842fd34604d4073ce4d5f4e58379a40",
+        "profile": "dbcce1c409ebf886",
+        "requests": 627,
+        "hits": 627
+      },
+      "validation": {
+        "schemaVersion": 1,
+        "timed": "perfFinalGateBlinkTinyRiseFastSharedCapCached02",
+        "still": "beautyFinalGateBlinkTinyRiseFastSharedCapCached01",
+        "dispatch": [
+          11064,
+          11006
+        ],
+        "result": "bbb28199c9c217b9d78c0a1239aab2cfc06c9688fab90755075584d7aee1e5da",
+        "validation": {
+          "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+          "gpuP95": 12.460448,
+          "cpuP95": 7.180900000000011,
+          "frames": 780,
+          "chains": 15,
+          "actions": 19,
+          "evidence": {
+            "cmd.json": "722d86c78bccc1e1cb777d8ef02aab8772ab75a58ed583d62654a8739433825e",
+            "timing.json": "561aab94fbf1bc65bdc91911323dc54112b56ef0d57fe75dc1ed5d1d5584b9f7",
+            "timing.csv": "440a95e09f6fb558b1eceec1feefa6e98008b44a2031c9832fca4c2ddd303052",
+            "runtime.json": "679cbbc94f1d6d1d4ee028ee7989097ae07f69958f13f0999342dd1297ce417e",
+            "log.txt": "f45b34c3a03fd5f01a8910a59c4a805b9842fd34604d4073ce4d5f4e58379a40"
+          }
+        },
+        "centering": "0"
+      }
+    }
+  ],
+  "logicalBytesSaved": 1296034992
+}

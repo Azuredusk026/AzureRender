@@ -190,3 +190,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [材质图像解码与像素准备](../acceptance/nr/atrium-motion-and-lighting.md#材质图像解码与像素准备)完成同帧和字节核验。
 两项能力独立启用，保留单开像素准备时的超限记录。
+
+[P14 纯色纹理压缩](../acceptance/nr/atrium-motion-and-lighting.md#纯色纹理的等值压缩)完成两组同帧对照。
+实景材质像素逻辑用量各减少 1,296,034,992 字节。
+眼睑回放核对独立控制器和 780 帧轨迹，保留两次中断记录。
