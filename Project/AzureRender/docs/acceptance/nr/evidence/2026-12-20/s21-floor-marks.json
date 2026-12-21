@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "common": {
+    "pack": "lutFixture",
+    "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+    "build": "9b1df6e56f12c534819b0a8b120fe66b361184d0a48263a33a498e06a1f3a8d3",
+    "exe": "bed17a12103d0d52add64c5ebab168ecd8013df480db0fa747bbf282911da704",
+    "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+    "capacity": 800,
+    "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+  },
+  "checks": [
+    {
+      "name": "beautyFinalLutOpticalRadialRiseFastSharedCapCached01",
+      "dispatch": 10812,
+      "seconds": 67.062,
+      "overlay": "turn-light-towerPanel",
+      "assets": "97e74ad569f825dfdd9cb606017979984791d847601ca18515aa1f2d9c5880f8",
+      "scene": "lutFixture-OffsetRadial",
+      "sceneHash": "2b791e1c37acddceb0584ccd6f3f31163dee23ad5c819e57958d042c9dd93f13",
+      "image": "24d3b42f757de3fa542e08d923dc40b0ba89d52d1f28720bbdd9c9621fcca4f3",
+      "manifest": "93e2e4b9c008f9d6a358a9058213ebdf5cf91a8e5fdaa917babfc2a315fa9263",
+      "log": "4498c94c59cd5ef8addfc25df51c25bac672d706cf61e424ffa96048949182fe",
+      "command": "416d5f638990eb804ab5e2cac4ca09ffedf24e90d86cfaa65c52009515d3949c",
+      "remaining": 0.028938117203262816,
+      "regions": {
+        "frame": {
+          "luma": 0.002598454793518057,
+          "ssim": 0.952178609668487,
+          "mae": 5.4789427806712965
+        },
+        "glass": {
+          "luma": 0.016484023701563544,
+          "ssim": 0.8481392600856343,
+          "mae": 11.114472156686515
+        },
+        "reflect": {
+          "luma": -0.11922394263796621,
+          "ssim": 0.9509568190507056,
+          "mae": 7.194495626965409
+        },
+        "canopy": {
+          "luma": 0.02836798176339772,
+          "ssim": 0.9618186566167974,
+          "mae": 4.891457255067649
+        },
+        "wallR": {
+          "luma": 0.11686475696154397,
+          "ssim": 0.972097683569297,
+          "mae": 3.9485091612609535
+        },
+        "floorL": {
+          "ssim": 0.9514316896298611,
+          "luma": -0.08782476268624795,
+          "mae": 5.365854898660495
+        },
+        "floorR": {
+          "ssim": 0.9715456499097739,
+          "luma": -0.06546973677462908,
+          "mae": 4.892872308158933
+        }
+      },
+      "lossByOwner": {
+        "17": 0.011177873840240892,
+        "0": 0.008661959857592761,
+        "46": 0.0029334825416132983,
+        "44": 0.0022168929451865382,
+        "25": 0.0012076970170166157,
+        "40": 0.0008864312910422063
+      }
+    },
+    {
+      "name": "beautyFinalLutMarksRiseFastSharedCapCached01",
+      "dispatch": 10904,
+      "seconds": 106.047,
+      "overlay": "turn-light-towerPanelMarks",
+      "assets": "9ab97039d2252631a51cde7e51b6cbb2e4c2baba726f0f331f8975cfb74cdb42",
+      "scene": "lutFixture-OffsetRadial",
+      "sceneHash": "2b791e1c37acddceb0584ccd6f3f31163dee23ad5c819e57958d042c9dd93f13",
+      "image": "c55811423f4f99a46e4980ad80e9843028c5f9cabe5180901c7a3f196030c984",
+      "manifest": "f38705f8792f8b89e94cac30c1e32d2b29ce1ebe38a02d175f7ec54db407d370",
+      "log": "797996e2daf980acd4f55b23163495c2d3d76be4862f52792067cd372b952e54",
+      "command": "dc2fb8eece5cc0b8cab40f1dfb95112a8e6ed2de7db80d3ffed491b671b2ae54",
+      "remaining": 0.027578693460288586,
+      "regions": {
+        "frame": {
+          "luma": 0.007115721000392483,
+          "ssim": 0.9536347111220229,
+          "mae": 5.439903971354167
+        },
+        "glass": {
+          "luma": 0.016484023701563544,
+          "ssim": 0.8476573399964699,
+          "mae": 11.11335024778739
+        },
+        "reflect": {
+          "luma": -0.11796949891506081,
+          "ssim": 0.9522503535637368,
+          "mae": 7.1254800920466455
+        },
+        "canopy": {
+          "luma": 0.02836798176339772,
+          "ssim": 0.9618186566167974,
+          "mae": 4.891457255067649
+        },
+        "wallR": {
+          "luma": 0.11686475696154397,
+          "ssim": 0.9720975186222648,
+          "mae": 3.9485167482265466
+        },
+        "floorL": {
+          "ssim": 0.9621354786692433,
+          "luma": -0.07680397288779894,
+          "mae": 5.1393225331369665
+        },
+        "floorR": {
+          "ssim": 0.9788231541287329,
+          "luma": -0.06372698911536989,
+          "mae": 4.736732256596906
+        }
+      },
+      "lossByOwner": {
+        "17": 0.00964775837496475,
+        "0": 0.008662094489216182,
+        "46": 0.0029334748187396873,
+        "44": 0.0022168929451865382,
+        "25": 0.0012077007768886297,
+        "40": 0.0008864312910422063
+      }
+    }
+  ],
+  "binding": {
+    "path": "content-central/mesh-194538cad0927e3e.glb",
+    "event": 7639,
+    "source": "386fa17414df5cf5d8b239bfce6fb70d481dac16baa19f4eb9c00c0251d1f131",
+    "texture": 16716,
+    "color": "b33ad2f8e5e9537b35be8b0b02457283b9ccb3e42722bb0b3ab51a80bd54d98c",
+    "program": "22d3918eba038b6e826f69de257d9f672344310f2fe534cab2badd19ce815889",
+    "material": "ea26237458b2ae6f90e0cade1b58ca3ccb02e692db85a01cda72a4ac3900dbae",
+    "view": "fc4d4cf9b05bdf7316e3aaa95039e49772c1fd8a67b3185b755a9d99723858ad",
+    "nativeBias": -1.0,
+    "cutoff": 0.7310000061988831,
+    "digest": "f2d627b1bb6b7b5315657a5725550fd2fa97b2288630ea32b5548f540b6a6f60"
+  },
+  "original": {
+    "trace": {
+      "name": "sourceFloor01",
+      "dispatch": 10870,
+      "seconds": 12.906
+    },
+    "files": {
+      "receipt.json": "7ccf2390ed002f2198a92666c95c5b695d01513d81c256062c6904c7dc13fd3e",
+      "7625-15768.raw": "3f2b72ea669873cdf58205588c321c768dffbfaa7ada2af2aa4090f2768d04d4",
+      "7639-15768.raw": "b1294f0e5aa8e299f1b5bd5c0b736274d1333b647b45b5047b9dac8a15922cd4",
+      "7639-ps2.cb": "ea26237458b2ae6f90e0cade1b58ca3ccb02e692db85a01cda72a4ac3900dbae"
+    },
+    "post": "3342dbca6df69790974511db3aa95641c1b282f0d82060397ac3403ce235ca4a",
+    "indices": "954015ec4105f57349c64469aeeb05000c15d30f0247dd26e5427b2b2d644ade",
+    "triangles": 730,
+    "nearCross": 4,
+    "model": {
+      "source": "386fa17414df5cf5d8b239bfce6fb70d481dac16baa19f4eb9c00c0251d1f131",
+      "digest": "f2d627b1bb6b7b5315657a5725550fd2fa97b2288630ea32b5548f540b6a6f60",
+      "surface": "floor-mark"
+    },
+    "maxProjection": 0.00695617447809127,
+    "maxDepthDelta": 2.396215163535942e-05,
+    "maxUv": 0.0,
+    "samples": {
+      "left": {
+        "sites": 30398,
+        "changed": 27722,
+        "common": 26199,
+        "half": {
+          "falsePositive": 18,
+          "falseNegative": 1509,
+          "colorMae": 6.354162369010779,
+          "colorP95": 31.42888641357422
+        },
+        "source": {
+          "falsePositive": 37,
+          "falseNegative": 1012,
+          "colorMae": 5.493182796860872,
+          "colorP95": 29.129980468749984
+        },
+        "sourceNegativeBiasCheck": {
+          "falsePositive": 23,
+          "falseNegative": 416,
+          "colorMae": 2.044662286026832,
+          "colorP95": 13.330838012695306
+        }
+      },
+      "right": {
+        "sites": 30760,
+        "changed": 27795,
+        "common": 26042,
+        "half": {
+          "falsePositive": 21,
+          "falseNegative": 1749,
+          "colorMae": 6.212433431853049,
+          "colorP95": 31.591564178466797
+        },
+        "source": {
+          "falsePositive": 39,
+          "falseNegative": 1210,
+          "colorMae": 5.014685825882513,
+          "colorP95": 27.705951690673828
+        },
+        "sourceNegativeBiasCheck": {
+          "falsePositive": 31,
+          "falseNegative": 486,
+          "colorMae": 1.8100565700332278,
+          "colorP95": 12.054317474365234
+        }
+      }
+    }
+  },
+  "maskProgram": "3531724daaa8e5e0dcee998beef92befccbb1049b0c914da7dea800c0e38f493",
+  "sourceAudit": "f1d95e5a42e253f540b4908666c0551762c98159994a62d688ac199110772778",
+  "appliedBias": 0
+}

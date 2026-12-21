@@ -180,3 +180,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [试玩控制器与供电校验](../acceptance/nr/atrium-motion-and-lighting.md#试玩控制器与供电校验)完成文件和回放复查。
 眼睑控制器绑定归档脚本，跨供电状态的回放退出验收。
+
+[地面标记的颜色与裁剪](../acceptance/nr/atrium-motion-and-lighting.md#地面标记的颜色与裁剪)完成同机位对照。
+全图 SSIM 达到 0.953635，玻璃区域回退 0.000482。
+原始纹理层级偏移进入独立验证。
