@@ -32,13 +32,20 @@ private:
     };
     bool blocked(const Vec& origin, const Vec& ray) const;
     float transfer(const Vec& position, std::uint32_t from, Vec& incoming) const;
-    Vec direct(const Plane&,const std::vector<scene::SceneLightDesc>&,const std::vector<Sphere>&) const;
+    struct LightRay { Vec direction{}; bool blocked=false; };
+    static constexpr std::size_t cachedLights=64;
+    bool lightBlocked(std::size_t emitter,std::size_t light,const Vec& ray);
+    Vec direct(std::size_t emitter,const std::vector<scene::SceneLightDesc>&,const std::vector<Sphere>&);
+    void sampleReceivers(const std::vector<Sphere>&);
 
     DynamicIrradianceSettings settings_;
     std::vector<Plane> planes_;
     std::vector<Link> toGrid_, betweenPatches_;
     std::vector<Vec> centers_, outgoing_, current_, next_;
     std::vector<Row> rows_, fresh_;
+    std::vector<LightRay> lightRays_;
+    std::vector<Vec> previousOutgoing_;
+    std::vector<Sphere> previousOccluders_;
     bool initialized_=false;
 };
 

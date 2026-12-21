@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+  "fixture": "20261220-180028-endfield-material-fixture-9f30dc",
+  "build": {
+    "name": "linksBuild02",
+    "dispatch": 10649,
+    "seconds": 79.406,
+    "tests": [
+      "passed AzureMaterialPipelinePolicyTests f5a2ca18c51b01f21c4cbf9a4c54f477a885d17a12e55404a4e85a0ba62df2f9",
+      "passed AzureProjectedScreenReflectionTests e374b9a3cfff08b0529a1701d9d3ea6398b90d6c7ab6a86602748c502d6fd57f",
+      "passed AzureUnlitTextureLayersTests 7d394aecd91777f110e81a827c1ee95f9e666b46c97f5b837ffdaea451f27e72",
+      "passed AzureSceneSurfaceOverlaysTests 4ea148f294f826a8a78e93e4ded12c5d465b97b3b39f2760e33d8f1d286fd8ba",
+      "passed AzureUnlitTextureMaterialTests a7b1d1d0bdfbbc3901dbc7d22aaa944fb777fea718f4857bf6a90382a32f8352",
+      "passed AzureTextureMaterialImportTests 6653a9956eb3f60d465a0804ac7af5203dba0615d66869aaac6d939410147122",
+      "passed AzurePlanarReflectionTests 26d39995d340690e5a3cbcc5c2ff5215b6dedef632e369695f80d977a9040ec6",
+      "passed AzureDynamicIrradianceTests e3d6b0088f11e665afa68eca7c2b98855cd48c1eec230527aca1ca4066473e74",
+      "passed AzurePosePostProcessTests 3dbd25ee4d4e81cfbe9c5e21c349b300cc739c753be137b9f58b9e62472f90d6",
+      "passed AzureLocomotionBlendTests e96c118c5c92103e5e6eac035bbf0a97b76e1194dc176736106e33690f218d1d",
+      "passed AzureAnimationPoseTests 4ae608454d72fead95e5457f6d2dd762e0160260acee0df80e3a5d502c43874b",
+      "passed AzureThirdPersonTests 2e3b558b7f485fab29478a7eebc7c7f714d2cba06bf573f7047c0deb869d4ea1",
+      "passed AzureReflectionTemporalTests 2fea4c5e95332fd7d64e5797d35db9d58f35aabf933fdc276a2fbfd65624c81a",
+      "passed AzureReflectionReprojectionTests d35d92f94a53a003e68c4d921e8433f01ed025619c4222c7f664dfa4e08e998e",
+      "passed AzureProjectedReflectionRayTests 61cc04cbe906697965fdcfad10aa6406138d4b78ad0f98d7a4012c9641f0d950",
+      "passed AzureProjectedReflectionPreparationTests b2e56a3b50486be2279472d6fc5462e7d0dd1f42dcdccd13bcbb443b34f765cb"
+    ],
+    "player": "840795c222ab912312a126708ccb05579ff2b06484769291a14db875ebaa0651",
+    "build": "f687d06c9028b3b46a760c35bef9d2a2879332eb02160beab39332d571f1378f",
+    "prior": "da4be3ba237c9d58572677ed6559afdd2ae8f678158aa347e9b18790c8f53742",
+    "log": "b71b5425f64646e91f9c295fc7a65596a45f4e4f761f4769f24d42ba23af2706",
+    "changes": "e6387e15b40a9cd4b4cc0ac0813ed210a8ab5e8033f0a2e6a7d01b8013b07fa0"
+  },
+  "checkpoint": {
+    "name": "linksBuild01",
+    "dispatch": 10627,
+    "seconds": 96.422
+  },
+  "failedGrid": {
+    "name": "surfaceLinks01",
+    "dispatch": 10416,
+    "seconds": 11.141
+  },
+  "firstRun": {
+    "name": "surfaceLinks02",
+    "dispatch": 10479,
+    "seconds": 25.187
+  },
+  "fixtureResults": {
+    "baseline": "4962ec80982477e08282a8bef625344d386d0c7b2d506aa32721a57b4a69a8d1",
+    "header": "32ca687baba090a229bd3ae8b452e77d723399b637f79542cdce0e892d0dc7fc",
+    "bench": "e64ad8a8fbf4480e00642aaf89a2f680c7d94d789092125544809170eb4753a6",
+    "checks": {
+      "cones": {
+        "hash": "174f0fc0581eae36b1952453cf26a004793e01c829fb38059e9a4f700a6346bf",
+        "exe": "bbe04a8f2baa2ce18985c1848c362d4684daba6d0836d6e79ae0257fd1a31cb3",
+        "samples": [
+          {
+            "case": 1,
+            "patches": 30,
+            "links": 29640,
+            "beforeMedianUs": 149.0,
+            "beforeP95Us": 163.8,
+            "afterMedianUs": 154.8,
+            "afterP95Us": 161.4
+          },
+          {
+            "case": 2,
+            "patches": 78,
+            "links": 72932,
+            "beforeMedianUs": 377.7,
+            "beforeP95Us": 390.4,
+            "afterMedianUs": 382.0,
+            "afterP95Us": 399.3
+          },
+          {
+            "case": 3,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 326.9,
+            "beforeP95Us": 352.5,
+            "afterMedianUs": 313.4,
+            "afterP95Us": 346.5
+          },
+          {
+            "case": 4,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 1695.9,
+            "beforeP95Us": 13908.6,
+            "afterMedianUs": 784.9,
+            "afterP95Us": 5153.4
+          },
+          {
+            "case": 5,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 1832.4,
+            "beforeP95Us": 3584.5,
+            "afterMedianUs": 1791.3,
+            "afterP95Us": 3729.5
+          },
+          {
+            "case": 6,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 1800.1,
+            "beforeP95Us": 3218.1,
+            "afterMedianUs": 588.2,
+            "afterP95Us": 997.3
+          }
+        ]
+      },
+      "speed": {
+        "hash": "46b329d7b9cf16d8aed85e7685cebc12e21476b838862185d9396c3de55080a0",
+        "exe": "32d50105b9b0a6bbdaf1970b6420d0fc1efb4a75a0303e890d479b3d9217dddb",
+        "samples": [
+          {
+            "case": 1,
+            "patches": 30,
+            "links": 29640,
+            "beforeMedianUs": 181.3,
+            "beforeP95Us": 194.7,
+            "afterMedianUs": 166.4,
+            "afterP95Us": 188.3
+          },
+          {
+            "case": 2,
+            "patches": 78,
+            "links": 72932,
+            "beforeMedianUs": 387.5,
+            "beforeP95Us": 433.5,
+            "afterMedianUs": 367.0,
+            "afterP95Us": 382.3
+          },
+          {
+            "case": 3,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 310.6,
+            "beforeP95Us": 357.1,
+            "afterMedianUs": 284.9,
+            "afterP95Us": 323.0
+          },
+          {
+            "case": 4,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 2429.3,
+            "beforeP95Us": 16587.3,
+            "afterMedianUs": 2434.9,
+            "afterP95Us": 16717.9
+          },
+          {
+            "case": 5,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 1845.8,
+            "beforeP95Us": 3271.7,
+            "afterMedianUs": 1624.7,
+            "afterP95Us": 2956.2
+          },
+          {
+            "case": 6,
+            "patches": 106,
+            "links": 48125,
+            "beforeMedianUs": 1835.9,
+            "beforeP95Us": 2603.4,
+            "afterMedianUs": 559.8,
+            "afterP95Us": 817.3
+          }
+        ]
+      }
+    },
+    "name": "surfaceLinks03",
+    "dispatch": 10504,
+    "seconds": 36.047,
+    "digest": "2ffffd146c55e45f0da0389bd3e20d4047146b556d696f6a05e55a49772f3c29"
+  },
+  "sameView": [
+    {
+      "name": "beautyFinalGridDefaultFastSharedCapCached01",
+      "dispatch": 10626,
+      "seconds": 98.672,
+      "overlay": "light-high",
+      "assets": "3a9e86380994a30c16052f18348d779e60654b693922869fd486ebe1eebcd7cf",
+      "scene": "focus-rim",
+      "sceneHash": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+      "image": "2b5d1f083993f0de6708d2753be1bec2db5413b7c158e75131d61a4c38609ffd",
+      "manifest": "a158ae9047891a0a974268db84c5e37e39010a550462678c04c2f1c8d4472e2d",
+      "log": "77b1c2a1045b214cb63fb820e318b1e94bdf19455ba715f91e7e7c801b8966e0",
+      "command": "5d410ff233f4e7266a1c63b566cc48c2043e734cf34d5400afff7970b2bb897c",
+      "remaining": 0.03267051138985658,
+      "regions": {
+        "frame": {
+          "luma": 0.03904831877835058,
+          "ssim": 0.9471666813718431,
+          "mae": 6.6537896050347225
+        },
+        "glass": {
+          "luma": -0.0012003652976820822,
+          "ssim": 0.8467167786604077,
+          "mae": 11.338267235891099
+        },
+        "reflect": {
+          "luma": -0.07530792752689708,
+          "ssim": 0.9505755355017868,
+          "mae": 6.52563527745021
+        },
+        "canopy": {
+          "luma": 0.08368195098358977,
+          "ssim": 0.9630379397670279,
+          "mae": 6.293066611613101
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9456067060337815,
+          "mae": 4.498789878987899
+        }
+      },
+      "lossByOwner": {
+        "17": 0.011254570515570482,
+        "0": 0.008886503094484858,
+        "46": 0.004170595768948697,
+        "25": 0.00282005670550032,
+        "44": 0.0027002202178772533,
+        "40": 0.000973010477362118
+      }
+    },
+    {
+      "name": "beautyFinalGridLinksFastSharedCapCached01",
+      "dispatch": 10668,
+      "seconds": 99.797,
+      "overlay": "light-high",
+      "assets": "3a9e86380994a30c16052f18348d779e60654b693922869fd486ebe1eebcd7cf",
+      "scene": "focus-rim",
+      "sceneHash": "d780df6b7ff83c9d19ab50832752cbef987fadc039ddb30cdf034a5553371648",
+      "image": "2b5d1f083993f0de6708d2753be1bec2db5413b7c158e75131d61a4c38609ffd",
+      "manifest": "d93aa97d7f36f6501c593b451e1f5150add218d35043fcea056323813390c5a6",
+      "log": "79b496b84a714cdc41d30970a4acc0e51f3070f56e6b2278c3c80334fc00c7c8",
+      "command": "1f42efef379267f1e0a0ddd67db278179f388136ce0bb2b37c5f1b910030ed83",
+      "remaining": 0.03267051138985658,
+      "regions": {
+        "frame": {
+          "luma": 0.03904831877835058,
+          "ssim": 0.9471666813718431,
+          "mae": 6.6537896050347225
+        },
+        "glass": {
+          "luma": -0.0012003652976820822,
+          "ssim": 0.8467167786604077,
+          "mae": 11.338267235891099
+        },
+        "reflect": {
+          "luma": -0.07530792752689708,
+          "ssim": 0.9505755355017868,
+          "mae": 6.52563527745021
+        },
+        "canopy": {
+          "luma": 0.08368195098358977,
+          "ssim": 0.9630379397670279,
+          "mae": 6.293066611613101
+        },
+        "wallR": {
+          "luma": 0.04158277494996043,
+          "ssim": 0.9456067060337815,
+          "mae": 4.498789878987899
+        }
+      },
+      "lossByOwner": {
+        "17": 0.011254570515570482,
+        "0": 0.008886503094484858,
+        "46": 0.004170595768948697,
+        "25": 0.00282005670550032,
+        "44": 0.0027002202178772533,
+        "40": 0.000973010477362118
+      }
+    }
+  ],
+  "benchmark": {
+    "routeCount": 6,
+    "framesEach": 780,
+    "warmup": 300,
+    "medianIndex": 239,
+    "p95Index": 455,
+    "zeroTime": 300,
+    "reset": 450
+  },
+  "accepted": {
+    "name": "perfFinalLinksGateRiseFastSharedCapCached01",
+    "dispatch": 10686,
+    "seconds": 85.156,
+    "trial": {
+      "tuning": {},
+      "pack": "links",
+      "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+      "history": "off",
+      "level": "a6cdc58de6852e19cb773bce9168c19dda7b1ed12e0b345bdae8b8b936875f9f",
+      "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+      "build": "f687d06c9028b3b46a760c35bef9d2a2879332eb02160beab39332d571f1378f",
+      "exe": "840795c222ab912312a126708ccb05579ff2b06484769291a14db875ebaa0651",
+      "source": "focus-rimGardenRigidGate",
+      "overlay": "turn-light-tower",
+      "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "rigidLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 10.181472,
+    "cpuP95": 7.6346000000000105,
+    "passed": true,
+    "files": {
+      "runtime.json": "74b5d685e5d0e066eceec703c1a9dee53be1770be8494f489cbe3a981a51f211",
+      "timing.csv": "21155ec677377af53005f7b8a9fabd75486a31a57ffd926209407cefb0d735bb",
+      "timing.json": "feba72a62c57d5e5339e2fd7371bb67d9f4017600045ec40933e951d602152db",
+      "cmd.json": "1bf58adb6fa99cc35d0ca9ef9b1c0ee876f5ec514ce9fb3aa04c3f1a77ee0e3b"
+    },
+    "log": "707e8e804cfab09425d7f83569d03e1f8ee4a0116e4dba942aea4961d157c7b8",
+    "profile": "54af93b8d4f5a6fc",
+    "requests": 627,
+    "hits": 626
+  },
+  "route": {
+    "frames": 780,
+    "actions": 19,
+    "bodies": 109,
+    "chains": 15,
+    "stableFrames": 480
+  }
+}

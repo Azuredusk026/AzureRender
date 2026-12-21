@@ -117,6 +117,61 @@ void projectedVisibility() {
     check(narrow.rows()[middle][3]>0,"Probe endpoint must bound visibility");
 }
 
+void linkReuse() {
+    auto settings=fixture();
+    settings.patches.push_back({{0,0,1.5F},{1,0,0},{0,1,0}});
+    DynamicIrradiance cache(settings);
+    auto light=lamp();
+    light.position[2]=.75F;
+    cache.update({light},{},0);
+    const auto nearLight=cache.rows();
+    check(nearLight[0][3]>0,"Light on the receiver side must pass");
+    light.position[2]=2.25F;
+    cache.update({light},{},0);
+    check(cache.rows()[0][3]==0,"Same direction with longer displacement must hit the patch");
+    light.position[2]=.75F;
+    cache.update({light},{},0);
+    check(cache.rows()==nearLight,"Returning light reused a stale blocker");
+    light.intensity*=.25F;
+    cache.update({light},{},0);
+    check(cache.rows()[0][3]==nearLight[0][3]*.25F,"Changing intensity must refresh incident flux");
+    std::vector<scene::SceneLightDesc> lights(65,light);
+    for(std::size_t i=0;i<64;++i) lights[i].enabled=false;
+    cache.update(lights,{},0);
+    check(cache.rows()[0][3]==nearLight[0][3]*.25F,"Lights beyond the cache must remain visible");
+
+    auto glow=fixture();
+    glow.patches.front().emission={1,1,1};
+    DynamicIrradiance emit(glow);
+    emit.update({},{},0);
+    const auto bright=emit.rows();
+    std::vector<DynamicIrradiance::Sphere> blockers(8,{{-3,2,.5F},.1F,1});
+    blockers[7]={{0,0,.5F},.25F,.5F};
+    blockers[2]={{0,0,.4F},.25F,.25F};
+    emit.update({},blockers,0);
+    const auto dim=emit.rows();
+    check(std::abs(dim[0][3]-bright[0][3]*.375F)<1.e-6F,"Overlapping blocker transmission differs");
+    blockers[7].opacity=1;
+    emit.update({},blockers,0);
+    check(emit.rows()[0][3]==0,"Opacity-only blocker change ignored");
+    blockers.resize(2);
+    emit.update({},blockers,0);
+    check(emit.rows()==bright,"Removing blockers did not restore the target");
+    blockers.resize(9);
+    rejects([&]{emit.update({},blockers,0);});
+
+    glow.responseSeconds=.5F;
+    DynamicIrradiance history(glow);
+    history.update({},{},0);
+    blockers={{{0,0,.5F},.2F,1}};
+    history.update({},blockers,.1);
+    const float fading=history.rows()[0][3];
+    history.update({},blockers,.1);
+    check(history.rows()[0][3]<fading && history.rows()[0][3]>0,"A reused target must still integrate");
+    history.update({},blockers,0,true);
+    check(history.rows()[0][3]==0,"Reset did not publish an unchanged target");
+}
+
 void continuity() {
     auto s=fixture(); s.responseSeconds=.1F;
     DynamicIrradiance a(s),b(s);
@@ -178,6 +233,7 @@ int main() {
     transport();
     projectedVisibility();
     continuity();
+    linkReuse();
     sceneIntegration();
     std::cout<<"Dynamic irradiance tests passed\n";
 }

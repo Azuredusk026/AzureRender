@@ -159,3 +159,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [辐照采样与环境遮蔽](../acceptance/nr/atrium-motion-and-lighting.md#辐照采样与环境遮蔽)复核五次原生计算。
 右墙亮度超限的法线偏移仅保留为诊断。
 接触遮蔽采用独立的实时深度输入验证。
+
+[动态间接光的遮挡复用](../acceptance/nr/atrium-motion-and-lighting.md#动态间接光的遮挡复用)覆盖六类输入。
+三次反弹与多球遮挡的更新 P95 降至 5.153 毫秒。
+保留两项轻负载回退记录，整场交互通过。

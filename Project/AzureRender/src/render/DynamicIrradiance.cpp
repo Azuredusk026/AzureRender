@@ -10,13 +10,16 @@ Vector3 product(const Vector3& a,const Vector3& b) {
     return {a[0]*b[0],a[1]*b[1],a[2]*b[2]};
 }
 
-float visibility(const Vector3& start, const Vector3& end, const std::vector<Sphere>& blockers) {
+float visibility(const Vector3& start, const Vector3& end, const std::vector<Sphere>& blockers,
+                 unsigned candidates=~0U) {
     if (blockers.empty()) return 1;
     const auto ray=subtract(end,start);
     const float length2=dot(ray,ray);
     if (length2<=1e-10F) return 1;
     float result=1;
-    for (const auto& sphere:blockers) {
+    for (std::size_t i=0;i<blockers.size();++i) {
+        if (!(candidates & (1U<<i))) continue;
+        const auto& sphere=blockers[i];
         const auto offset=subtract(sphere.center,start);
         const float t=std::clamp(dot(offset,ray)/length2,0.F,1.F);
         const auto gap=subtract(offset,scaleVector(ray,t));
@@ -51,6 +54,9 @@ DynamicIrradiance::DynamicIrradiance(const DynamicIrradianceSettings& settings):
     using namespace internal;
     settings_.validate();
     const auto count=static_cast<std::uint32_t>(settings_.patches.size());
+    lightRays_.resize(count*cachedLights);
+    previousOutgoing_.resize(count);
+    previousOccluders_.reserve(8);
     current_.resize(count);
     next_.resize(count);
     outgoing_.resize(count);
@@ -126,11 +132,26 @@ float DynamicIrradiance::transfer(const Vec& position, std::uint32_t from, Vec& 
     return cosine*patch.area/(3.14159265F*length2+patch.area);
 }
 
-DynamicIrradiance::Vec DynamicIrradiance::direct(const Plane& p,const std::vector<scene::SceneLightDesc>& lights,
-                                                 const std::vector<Sphere>& occluders) const {
+bool DynamicIrradiance::lightBlocked(std::size_t emitter,std::size_t light,const Vec& ray) {
+    const auto& center=planes_[emitter].center;
+    if (light>=cachedLights) return blocked(center,ray);
+    // Patch geometry is immutable. The full displacement also distinguishes
+    // lights along the same line on opposite sides of a static blocker.
+    auto& entry=lightRays_[emitter*cachedLights+light];
+    if (entry.direction!=ray) {
+        entry.direction=ray;
+        entry.blocked=blocked(center,ray);
+    }
+    return entry.blocked;
+}
+
+DynamicIrradiance::Vec DynamicIrradiance::direct(std::size_t emitter,
+        const std::vector<scene::SceneLightDesc>& lights,const std::vector<Sphere>& occluders) {
     using namespace internal;
+    const auto& p=planes_[emitter];
     Vec incident{};
-    for (const auto& light:lights) {
+    for (std::size_t i=0;i<lights.size();++i) {
+        const auto& light=lights[i];
         if (!light.enabled || !light.shape.receivers.surfaces || light.intensity<=0) continue;
         const bool directional=light.shape.type==LightKind::Directional;
         const auto ray=directional ? scaleVector(light.shape.direction,-500000.F) : subtract(light.position,p.center);
@@ -141,7 +162,7 @@ DynamicIrradiance::Vec DynamicIrradiance::direct(const Plane& p,const std::vecto
         if (cosine<=0) continue;
         float factor=directional ? 1.F : falloff(light,squared)*light.shape.angularWeight(scaleVector(incoming,-1.F));
         factor*=light.shape.influenceBox.weight(p.center);
-        if (factor<=0 || blocked(p.center,ray)) continue;
+        if (factor<=0 || lightBlocked(emitter,i,ray)) continue;
         factor*=visibility(p.center,addVectors(p.center,ray),occluders);
         incident=addVectors(incident,scaleVector(light.color,light.intensity*cosine*factor));
     }
@@ -159,7 +180,7 @@ void DynamicIrradiance::update(const std::vector<scene::SceneLightDesc>& lights,
             throw std::invalid_argument("Invalid irradiance blocker");
     for (std::size_t i=0;i<planes_.size();++i) {
         const auto& p=settings_.patches[i];
-        current_[i]=addVectors(p.emission,product(p.albedo,direct(planes_[i],lights,occluders)));
+        current_[i]=addVectors(p.emission,product(p.albedo,direct(i,lights,occluders)));
         outgoing_[i]=current_[i];
     }
     for (unsigned bounce=1;bounce<settings_.bounces;++bounce) {
@@ -174,31 +195,67 @@ void DynamicIrradiance::update(const std::vector<scene::SceneLightDesc>& lights,
             outgoing_[i]=addVectors(outgoing_[i],current_[i]);
         }
     }
-    // For a single moving blocker, reject rays outside the tangent
-    // cone at each emitter. Keep borderline links on the exact path.
+
+    // Only the target is reusable. Even an unchanged target must advance
+    // the temporal response and honour history resets on every update.
+    const auto equal=[](const Sphere& a,const Sphere& b) {
+        return a.center==b.center && a.radius==b.radius && a.opacity==b.opacity;
+    };
+    if (!initialized_ || outgoing_!=previousOutgoing_ ||
+        !std::equal(occluders.begin(),occluders.end(),previousOccluders_.begin(),previousOccluders_.end(),equal)) {
+        sampleReceivers(occluders);
+        previousOutgoing_=outgoing_;
+        previousOccluders_=occluders;
+    }
+    const float blend=(!initialized_ || resetHistory || settings_.responseSeconds==0)
+        ? 1.F : static_cast<float>(-std::expm1(-deltaSeconds/settings_.responseSeconds));
+    for (std::size_t i=0;i<fresh_.size();++i)
+        for (unsigned k=0;k<4;++k) {
+            const float value=fresh_[i][k];
+            if (!std::isfinite(value)) throw std::invalid_argument("Non-finite dynamic irradiance");
+            auto& out=rows_[i][k];
+            out=blend==1.F ? value : out+(value-out)*blend;
+        }
+    initialized_=true;
+}
+
+void DynamicIrradiance::sampleReceivers(const std::vector<Sphere>& occluders) {
+    using namespace internal;
+    // Reject links outside each blocker's tangent cone. Only surviving
+    // blockers use the exact segment distance, in their original order.
     struct Cone { Vec offset; float threshold; };
-    std::array<Cone,128> cones;
-    const bool cull=occluders.size()==1 && planes_.size()<=cones.size()
-        && occluders[0].radius*occluders[0].radius>=std::numeric_limits<float>::min();
+    std::array<std::array<Cone,8>,128> cones;
+    const auto count=occluders.size();
+    const bool cull=count && planes_.size()<=cones.size() && count<=cones[0].size();
     if (cull) {
-        const auto& sphere=occluders[0];
         for (std::size_t i=0;i<planes_.size();++i) {
-            const auto delta=subtract(sphere.center,planes_[i].center);
-            // The incoming direction points towards the emitter. A ray can
-            // hit the sphere only if its forward projection is at least
-            // sqrt(distance^2 - radius^2). Widen the cone for float error
-            // in normalization, dot products and the segment projection.
-            constexpr float margin=192.F*std::numeric_limits<float>::epsilon();
-            const float cutoff=(1.F-margin)*dot(delta,delta)-sphere.radius*sphere.radius;
-            cones[i]={delta,cutoff>0 && std::isfinite(cutoff) ? -std::sqrt(cutoff) : 0.F};
+            for (std::size_t j=0;j<count;++j) {
+                const auto& sphere=occluders[j];
+                const auto delta=subtract(sphere.center,planes_[i].center);
+                // The incoming direction points towards the emitter. Widen
+                // the tangent cone for normalization and projection error.
+                constexpr float margin=192.F*std::numeric_limits<float>::epsilon();
+                const float r2=sphere.radius*sphere.radius;
+                const float cutoff=(1.F-margin)*dot(delta,delta)-r2;
+                const bool finite=r2>=std::numeric_limits<float>::min() && std::isfinite(cutoff);
+                cones[i][j]={delta,finite && cutoff>0 ? -std::sqrt(cutoff) : 0.F};
+            }
         }
     }
     const auto transmission=[&](const Link& link) {
+        if (!count) return 1.F;
+        unsigned candidates=~0U;
         if (cull) {
-            const auto& cone=cones[link.emitter];
-            if (cone.threshold<0 && dot(cone.offset,link.incoming)>cone.threshold) return 1.F;
+            candidates=0U;
+            const auto& row=cones[link.emitter];
+            for (std::size_t j=0;j<count;++j) {
+                const auto& cone=row[j];
+                if (!(cone.threshold<0 && dot(cone.offset,link.incoming)>cone.threshold))
+                    candidates|=1U<<j;
+            }
+            if (!candidates) return 1.F;
         }
-        return visibility(planes_[link.emitter].center,centers_[link.receiver],occluders);
+        return visibility(planes_[link.emitter].center,centers_[link.receiver],occluders,candidates);
     };
     // Each patch emits into a probe at most once. Adjacent links
     // target the same receiver, so an empty receiver stays black.
@@ -226,16 +283,6 @@ void DynamicIrradiance::update(const std::vector<scene::SceneLightDesc>& lights,
         fresh_[3*i+1]=green;
         fresh_[3*i+2]=blue;
     }
-    const float blend=(!initialized_ || resetHistory || settings_.responseSeconds==0)
-        ? 1.F : static_cast<float>(-std::expm1(-deltaSeconds/settings_.responseSeconds));
-    for (std::size_t i=0;i<fresh_.size();++i)
-        for (unsigned k=0;k<4;++k) {
-            const float value=fresh_[i][k];
-            if (!std::isfinite(value)) throw std::invalid_argument("Non-finite dynamic irradiance");
-            auto& out=rows_[i][k];
-            out=blend==1.F ? value : out+(value-out)*blend;
-        }
-    initialized_=true;
 }
 
 } // namespace azurerender
