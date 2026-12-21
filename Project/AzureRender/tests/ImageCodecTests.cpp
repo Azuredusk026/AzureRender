@@ -2,6 +2,7 @@
 #include "assets/AssetTransfer.hpp"
 #include "assets/GltfLoader.hpp"
 #include "assets/GltfSceneImageCache.hpp"
+#include "assets/GltfImageBatch.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include <stb_image_write.h>
@@ -22,6 +23,37 @@ using namespace azurerender;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F> void rejects(F&& f,const char* message){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}require(rejected,message);}
+void testImageBatch(){
+    using Batch=gltf::GltfImageBatch;
+    std::vector<unsigned char> input(64U*1024, 71);
+    Batch jobs,second;
+    auto take=[&](Batch& q,int i){return q.collect(i,2,1,input.data(),input.size());};
+    require(!take(jobs,4),"Image scheduling is opt-in");
+    jobs.enable("01");require(!take(jobs,4),"Unknown image mode");
+    jobs.enable("1");second.enable("1");
+    require(!take(jobs,3)&&!jobs.collect(4,1,2,input.data(),1024),"Retain small imports on the owner");
+    require(!jobs.collect(4,1,2,input.data(),129ULL*1024*1024),"Reject excess pending bytes");
+    for(int i=4;i<15;++i)require(take(jobs,i),"Capture image job");
+    require(!take(second,4),"Only one mesh may expand the worker pool");
+    rejects([&]{take(jobs,5);},"Pending image slots must be distinct");
+    input[0]=0;
+    std::array<int,11> result{};
+    jobs.complete([&](std::size_t slot,const Batch::Request& item){
+        require(item.bytes[0]==71&&item.width==2&&item.height==1,"Own the pending source");
+        result[slot]=item.index;
+    });
+    for(std::size_t i=0;i<result.size();++i)
+        require(result[i]==static_cast<int>(i+4),"Each decoded image belongs to its declared slot");
+    require(!jobs.size()&&take(second,5),"Release permit after completion");
+    rejects([&]{second.complete([](std::size_t,const Batch::Request&){
+        throw std::runtime_error("corrupt image");
+    });},"Worker error must reach the owner");
+    require(!second.size()&&take(jobs,15),"Release permit on failure");
+    jobs.complete([](std::size_t,const Batch::Request&){});
+    { Batch early;early.enable("1");require(take(early,8),"Enter early return path"); }
+    require(take(second,5),"Release permit when the parser exits early");
+}
+
 void testSceneImageCache(){
     for(const auto* bad:{"","-1","513","1k","1.5","4294967299"," 10","0"})
         require(GltfSceneImageCache::budget(bad)==0,"Rejected cache budget must keep the baseline path");
@@ -97,6 +129,7 @@ int main(int argc,char** argv){const auto root=std::filesystem::temp_directory_p
     for(const std::string id:{"png","jpeg","bmp","tga","ppm","hdr","exr","tiff","webp"})
         if(!formats.require(id).canRead)throw std::runtime_error("Image formats require production readers");
     testSceneImageCache();
+    testImageBatch();
     const std::array<unsigned char,16> pixels{255,0,0,128,0,255,0,255,0,0,255,255,255,255,255,0};
     require(stbi_write_png((root/"alpha.png").string().c_str(),2,2,4,pixels.data(),8)!=0,"Create PNG");
     require(stbi_write_bmp((root/"color.bmp").string().c_str(),2,2,4,pixels.data())!=0,"Create BMP");

@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -123,6 +124,7 @@ void ImportDocument::readFile(const std::string& path, bool binary, bool& selfCo
     tinygltf::TinyGLTF loader;
     loader.SetStoreOriginalJSONForExtrasAndExtensions(true);
     materials.attach(loader, cache);
+    materials.enableImageBatch(std::getenv("AZURERENDER_GLTF_IMAGE_JOBS"));
     std::string error, warning;
     tinygltf::FsCallbacks fs{
         [&](const std::string& file, void* user) {
@@ -145,6 +147,7 @@ void ImportDocument::readFile(const std::string& path, bool binary, bool& selfCo
     const bool loaded = binary
         ? loader.LoadBinaryFromFile(&model, &error, &warning, path)
         : loader.LoadASCIIFromFile(&model, &error, &warning, path);
+    if (loaded) materials.completeImages(model, warning);
     if (!warning.empty())
         azurerender::RuntimeDiagnostics::instance().warning("asset", "[glTF] " + warning);
     if (!loaded) throw std::runtime_error("Unable to load glTF asset: " + error);

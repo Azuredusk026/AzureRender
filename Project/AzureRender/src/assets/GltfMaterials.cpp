@@ -2134,6 +2134,8 @@ bool decodeGltfImage(tinygltf::Image* image,int imageIndex,std::string* error,st
     try {
         if(size<=0||size>64*1024*1024)throw std::invalid_argument("glTF image exceeds the source budget");
         auto* state=static_cast<azurerender::gltf::ImageImportState*>(userData);
+        if(state && state->batch.collect(imageIndex,requestedWidth,requestedHeight,bytes,static_cast<std::size_t>(size)))
+            return true;
         auto decoded=state && state->cache ? state->cache->decode({bytes,bytes+size})
                                             : azurerender::decodeImageBytes({bytes,bytes+size});
         if((requestedWidth>0&&decoded.width!=static_cast<unsigned>(requestedWidth))||
@@ -2201,6 +2203,28 @@ namespace azurerender::gltf {
 void MaterialImport::attach(tinygltf::TinyGLTF& loader, GltfSceneImageCache* cache) {
     images_.cache = cache;
     loader.SetImageLoader(decodeGltfImage, &images_);
+}
+
+void MaterialImport::completeImages(tinygltf::Model& model, std::string& warnings) {
+    auto& batch = images_.batch;
+    if (!batch.size()) return;
+    struct Result { AuthoredImageMips mips; std::string warning; };
+    std::vector<Result> results(batch.size());
+    batch.complete([&](std::size_t i, const GltfImageBatch::Request& task) {
+        // Each slot has a distinct index and private decoder state.
+        ImageImportState local;
+        local.cache = images_.cache;
+        std::string error;
+        auto& image = model.images.at(static_cast<std::size_t>(task.index));
+        if (!decodeGltfImage(&image, task.index, &error, &results[i].warning, task.width,
+                             task.height, task.bytes.data(), static_cast<int>(task.bytes.size()), &local))
+            throw std::runtime_error("Unable to load glTF asset: " + error);
+        results[i].mips = std::move(local.authored);
+    });
+    for (auto& result : results) {
+        images_.authored.merge(result.mips);
+        warnings += result.warning;
+    }
 }
 
 void MaterialImport::observe(const unsigned char* data, std::size_t size, bool binary) {

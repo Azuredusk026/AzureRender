@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/GltfLoader.hpp"
+#include "assets/GltfImageBatch.hpp"
 
 #include <map>
 
@@ -45,12 +46,15 @@ using AuthoredImageMips = std::map<int, AuthoredImageData>;
 struct ImageImportState {
     AuthoredImageMips authored;
     GltfSceneImageCache* cache = nullptr;
+    GltfImageBatch batch;
 };
 
 // Owned by one import. The image callback borrows this state only during parsing.
 class MaterialImport final {
 public:
     void attach(tinygltf::TinyGLTF& loader, GltfSceneImageCache* cache = nullptr);
+    void enableImageBatch(const char* value) { images_.batch.enable(value); }
+    void completeImages(tinygltf::Model& model, std::string& warnings);
     void observe(const unsigned char* data, std::size_t size, bool binary);
     void validateSource(const tinygltf::Model& model) const;
     std::uint32_t append(const tinygltf::Model& model, LoadedAsset& asset,

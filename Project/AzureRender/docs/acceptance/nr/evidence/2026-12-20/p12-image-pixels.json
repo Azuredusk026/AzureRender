@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "name": "imageJobsBuild02",
+    "dispatch": 10688,
+    "seconds": 107.109,
+    "tests": [
+      "passed AzureMaterialPipelinePolicyTests 370caa1ad260f573a2caa0e34fca56431aa390aecb4b477e6b5a40327be3b520",
+      "passed AzureProjectedScreenReflectionTests 84d0c8f81ad0c49be3f4b6c08cf256655da367461ce41f22f5bcc2e6a4a064b6",
+      "passed AzureUnlitTextureLayersTests 0dd5dfa94807fbd7628d7debcd5917d6db0a2b541b73e46c0a4b8e6ad94155ff",
+      "passed AzureSceneSurfaceOverlaysTests 3c55cb37a04ed2e7d4b829e547605cf711400b644288197eeec3475908bbf23a",
+      "passed AzureUnlitTextureMaterialTests 87d971d7f061d4ae1b205407eb65ab6c25eb487947eb061cacda029cb8c174d4",
+      "passed AzureTextureMaterialImportTests 56e8fa309ebce36d52cf18ae43a91deaf075395b8f3cb6567702a31ce0ab5c85",
+      "passed AzurePlanarReflectionTests 2594c680e5d756c265bf716a8e0a8e774e2dadb53f6104de4d78c1b5239cc4ed",
+      "passed AzureDynamicIrradianceTests 7c58a147d80435e512dfb48da1ba8a10230453e11c5cb266410ce2da402ed79b",
+      "passed AzurePosePostProcessTests 45e7a10684d144124203f0f2fac1c7ef93ba63f47d8106b8daf57b22160f96dd",
+      "passed AzureLocomotionBlendTests e96c118c5c92103e5e6eac035bbf0a97b76e1194dc176736106e33690f218d1d",
+      "passed AzureAnimationPoseTests 9498512c1cae640b3f400b6f4c18cb0482ade159478ba6ee3c5223ec6a6aa54e",
+      "passed AzureThirdPersonTests bee12cea906eb699aec69af4e252601fdb6c7d257ef1a82817ef4bbf321dc255",
+      "passed AzureReflectionTemporalTests 7623d5d7879de4722097864158c8997ce80af4c48e3e127bce15eeeceb304cec",
+      "passed AzureReflectionReprojectionTests 4a86488fd1fc796893b3c48af6610cb45bcfb04e82747e2575071fce50b56d6b",
+      "passed AzureProjectedReflectionRayTests 4119c16004fbf3c601c5b7c098ab620e6f1ab2e56db854946416daadb4be6aa1",
+      "passed AzureProjectedReflectionPreparationTests f3d7631739cf1835ae918b37be302721942c7787c89e0cb26e7f0effdd910ae9",
+      "passed AzureImageCodecTests 3c14fa77c2b5e958d833e2d3b7e751dc3874a17e4d01d72890a368b554bcc733",
+      "passed AzureSceneMeshPreparationTests b354672c0d3cb873c7d32691ec440f1afeecee9e85a917e06d8a8bbfa439fd4a"
+    ],
+    "player": "0be75374a7d8973264cfe93e5ed14d16e0f0e9c318028cc9c59a4f0a099cd609",
+    "build": "72a3a8271beee9f84df5de6df54a07d6f67dd0403ffd222668feebcc34663239",
+    "prior": "8f3673af18a1b74967dae26f152029cc7daa1d67bec4fba771b14cf2c54d481a",
+    "log": "2db67c354639015fb5f6fef3f41bd3846f1bb82e66a724a1f7c459332aa6ca6b",
+    "changes": "07163225176617b60df13983911379b61d1c51f808c83f857521de32acfac74f"
+  },
+  "fixture": {
+    "name": "bootProfile06",
+    "dispatch": 10645,
+    "seconds": 77.468,
+    "proof": "afe21a83fd0ef62b984fd8d3dcfeb226b17109da5c2d82915f3260414be3711e",
+    "log": "3a6e8e5b1f41817eac2a5842cc80135cab4ec047e7c70476f1edb76282032ad3",
+    "exe": "f4ee031b8428929620cb55e104f9247032a42e70af3d49545da17e041767da63",
+    "materials": 19,
+    "checkedBytes": 461918924,
+    "maps": 48,
+    "payloads": 30,
+    "decodedBytes": 273459868,
+    "storedBytes": 97171475,
+    "passes": [
+      {
+        "jobs": false,
+        "prepare": 0.0328,
+        "adopt": 4536.53
+      },
+      {
+        "jobs": true,
+        "prepare": 1814.69,
+        "adopt": 26.0881
+      },
+      {
+        "jobs": true,
+        "prepare": 1668.8,
+        "adopt": 25.2289
+      },
+      {
+        "jobs": false,
+        "prepare": 0.0359,
+        "adopt": 4463.93
+      }
+    ]
+  },
+  "static": {
+    "run": "20261220-205256-endfield-level-closure-0a84c1",
+    "archive": "20261220-014612-endfield-motion-gi-fd3d17",
+    "common": {
+      "pack": "packets",
+      "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+      "build": "72a3a8271beee9f84df5de6df54a07d6f67dd0403ffd222668feebcc34663239",
+      "exe": "0be75374a7d8973264cfe93e5ed14d16e0f0e9c318028cc9c59a4f0a099cd609",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "capacity": 800,
+      "native": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18"
+    },
+    "checks": [
+      {
+        "name": "beautyFinalLaunchPlainRiseFastSharedCapCached01",
+        "dispatch": 10710,
+        "seconds": 72.938,
+        "overlay": "turn-light-tower",
+        "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "scene": "focus-rimGardenRigid",
+        "sceneHash": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+        "manifest": "b547c5a7af46e5a2615c78988f34666b42c6090d569764fa7d87f5ae4140c2e9",
+        "log": "d2227b7c09e8ec7a1790029cecb3de096954ef2e58a7ebab28d8d526bb99c149",
+        "command": "201b972ffaff5416746c88bcecd1c15ed153ba31ee80eca942cf2955e70e99c5",
+        "remaining": 0.03245851512844575,
+        "regions": {
+          "frame": {
+            "luma": 0.0371747791463255,
+            "ssim": 0.9475580781343711,
+            "mae": 6.655250831886574
+          },
+          "glass": {
+            "luma": -0.004187653624362908,
+            "ssim": 0.8476337031597414,
+            "mae": 11.365860889538004
+          },
+          "reflect": {
+            "luma": -0.08415569495616204,
+            "ssim": 0.9522072154848091,
+            "mae": 6.530881485849057
+          },
+          "canopy": {
+            "luma": 0.08364619394602713,
+            "ssim": 0.9629105186149504,
+            "mae": 6.294996687183722
+          },
+          "wallR": {
+            "luma": 0.04158277494996043,
+            "ssim": 0.9455755626733677,
+            "mae": 4.4987917757292974
+          }
+        },
+        "lossByOwner": {
+          "17": 0.011054434250593131,
+          "0": 0.008750707675326165,
+          "46": 0.004169880832448642,
+          "25": 0.0028199051562390787,
+          "44": 0.002720495289611379,
+          "40": 0.000973472303685477
+        },
+        "tuning": {},
+        "measured": {
+          "index": [
+            1128.1555
+          ],
+          "level": [
+            16261.191
+          ],
+          "scene": [
+            19164.7569
+          ],
+          "render": [
+            31030.0
+          ],
+          "materials": [
+            6566529444.0
+          ]
+        },
+        "process": "5758e49926712380c94bd84e8e4fba5d50d1a9d0b82bdfc193a9e171bc9ab047",
+        "host": {
+          "elapsed": 54.05575580000004,
+          "peakRss": 1620811776,
+          "peakCommit": 4920209408,
+          "pageFaults": 12780498,
+          "reads": 497221,
+          "inputBytes": 5705194483,
+          "outputBytes": 6587488
+        }
+      },
+      {
+        "name": "beautyFinalLaunchImageJobsRiseFastSharedCapCached02",
+        "dispatch": 10914,
+        "seconds": 97.969,
+        "overlay": "turn-light-tower",
+        "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "scene": "focus-rimGardenRigid",
+        "sceneHash": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+        "manifest": "b7c92c7573ecf109231e63b5e10879893ce47b220bf194ade2f221729537e96e",
+        "log": "5b1d3657a94c50173a1cff0dfe4ef2aebc467ca90bee3b538f6fb7ecafa7bf6d",
+        "command": "80e797dfb9772b6baad63443b552200e92c1f174dc5ffb0920529b303e4d486f",
+        "remaining": 0.03245851512844575,
+        "regions": {
+          "frame": {
+            "luma": 0.0371747791463255,
+            "ssim": 0.9475580781343711,
+            "mae": 6.655250831886574
+          },
+          "glass": {
+            "luma": -0.004187653624362908,
+            "ssim": 0.8476337031597414,
+            "mae": 11.365860889538004
+          },
+          "reflect": {
+            "luma": -0.08415569495616204,
+            "ssim": 0.9522072154848091,
+            "mae": 6.530881485849057
+          },
+          "canopy": {
+            "luma": 0.08364619394602713,
+            "ssim": 0.9629105186149504,
+            "mae": 6.294996687183722
+          },
+          "wallR": {
+            "luma": 0.04158277494996043,
+            "ssim": 0.9455755626733677,
+            "mae": 4.4987917757292974
+          }
+        },
+        "lossByOwner": {
+          "17": 0.011054434250593131,
+          "0": 0.008750707675326165,
+          "46": 0.004169880832448642,
+          "25": 0.0028199051562390787,
+          "44": 0.002720495289611379,
+          "40": 0.000973472303685477
+        },
+        "tuning": {
+          "AZURERENDER_GLTF_IMAGE_JOBS": "1"
+        },
+        "measured": {
+          "index": [
+            1077.9049
+          ],
+          "level": [
+            11300.6647
+          ],
+          "scene": [
+            18819.6096
+          ],
+          "render": [
+            31229.0
+          ],
+          "materials": [
+            6566529444.0
+          ]
+        },
+        "process": "a246d6eb7ade3ec15580854737121c6dd93a285a16236600ab591560c3285f34",
+        "host": {
+          "elapsed": 58.6535118999891,
+          "peakRss": 1619316736,
+          "peakCommit": 4915654656,
+          "pageFaults": 12820150,
+          "reads": 497223,
+          "inputBytes": 5705216630,
+          "outputBytes": 6587247
+        }
+      },
+      {
+        "name": "beautyFinalLaunchPixelJobsRiseFastSharedCapCached02",
+        "dispatch": 10943,
+        "seconds": 46.5,
+        "overlay": "turn-light-tower",
+        "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "scene": "focus-rimGardenRigid",
+        "sceneHash": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+        "manifest": "023d8c320439749dc457aa34a55aa8a147bef8d3fb6add10f8b70d0fb6142f96",
+        "log": "205f736a5068445bdafde38e38c17344bcb7b3f9d2c37f6a58b5819d26613fed",
+        "command": "8b61e71fe91f2b2f3d87241e11795c2fbc9625ee87a9f9a52446e22a8fbc4812",
+        "remaining": 0.03245851512844575,
+        "regions": {
+          "frame": {
+            "luma": 0.0371747791463255,
+            "ssim": 0.9475580781343711,
+            "mae": 6.655250831886574
+          },
+          "glass": {
+            "luma": -0.004187653624362908,
+            "ssim": 0.8476337031597414,
+            "mae": 11.365860889538004
+          },
+          "reflect": {
+            "luma": -0.08415569495616204,
+            "ssim": 0.9522072154848091,
+            "mae": 6.530881485849057
+          },
+          "canopy": {
+            "luma": 0.08364619394602713,
+            "ssim": 0.9629105186149504,
+            "mae": 6.294996687183722
+          },
+          "wallR": {
+            "luma": 0.04158277494996043,
+            "ssim": 0.9455755626733677,
+            "mae": 4.4987917757292974
+          }
+        },
+        "lossByOwner": {
+          "17": 0.011054434250593131,
+          "0": 0.008750707675326165,
+          "46": 0.004169880832448642,
+          "25": 0.0028199051562390787,
+          "44": 0.002720495289611379,
+          "40": 0.000973472303685477
+        },
+        "tuning": {
+          "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+        },
+        "measured": {
+          "index": [
+            1182.1171
+          ],
+          "level": [
+            4769.1635
+          ],
+          "scene": [
+            20553.8201
+          ],
+          "render": [
+            32754.0
+          ],
+          "materials": [
+            6566529444.0
+          ]
+        },
+        "process": "7bb0c227fe1aed99db07bad62db8c807086d76f2e56e238bd93448066e1f503c",
+        "host": {
+          "elapsed": 41.72794179999619,
+          "peakRss": 1619755008,
+          "peakCommit": 4914143232,
+          "pageFaults": 12788554,
+          "reads": 497223,
+          "inputBytes": 5705215706,
+          "outputBytes": 6587328
+        }
+      },
+      {
+        "name": "beautyFinalLaunchBothJobsRiseFastSharedCapCached04",
+        "dispatch": 10934,
+        "seconds": 87.688,
+        "overlay": "turn-light-tower",
+        "assets": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "scene": "focus-rimGardenRigid",
+        "sceneHash": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "image": "5b4b6f079857f4d7441bc6cdd9f8e0d9a3d37257762a12c163b307be186c7021",
+        "manifest": "2995bd0421ed98ecdf42fb3138ded0a589b2d7cdfcf69a9abc6a5cf36d413957",
+        "log": "a5aa53d2c83a15454295118361f189ed485681bd594e958201e2824fb4d36e53",
+        "command": "5aa53e77006efca1ea20a3f895c9f2e0c6b9ef66dacdae7ebc87fbbc556326b7",
+        "remaining": 0.03245851512844575,
+        "regions": {
+          "frame": {
+            "luma": 0.0371747791463255,
+            "ssim": 0.9475580781343711,
+            "mae": 6.655250831886574
+          },
+          "glass": {
+            "luma": -0.004187653624362908,
+            "ssim": 0.8476337031597414,
+            "mae": 11.365860889538004
+          },
+          "reflect": {
+            "luma": -0.08415569495616204,
+            "ssim": 0.9522072154848091,
+            "mae": 6.530881485849057
+          },
+          "canopy": {
+            "luma": 0.08364619394602713,
+            "ssim": 0.9629105186149504,
+            "mae": 6.294996687183722
+          },
+          "wallR": {
+            "luma": 0.04158277494996043,
+            "ssim": 0.9455755626733677,
+            "mae": 4.4987917757292974
+          }
+        },
+        "lossByOwner": {
+          "17": 0.011054434250593131,
+          "0": 0.008750707675326165,
+          "46": 0.004169880832448642,
+          "25": 0.0028199051562390787,
+          "44": 0.002720495289611379,
+          "40": 0.000973472303685477
+        },
+        "tuning": {
+          "AZURERENDER_GLTF_IMAGE_JOBS": "1",
+          "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+        },
+        "measured": {
+          "index": [
+            1030.0579
+          ],
+          "level": [
+            7137.0458
+          ],
+          "scene": [
+            18632.0858
+          ],
+          "render": [
+            30296.0
+          ],
+          "materials": [
+            6566529444.0
+          ]
+        },
+        "process": "fa3886f140d87c9a43f53fb69a084681e6bd87e1cca673f798117daee88ae3d2",
+        "host": {
+          "elapsed": 52.520352999999886,
+          "peakRss": 1618649088,
+          "peakCommit": 4917354496,
+          "pageFaults": 12830749,
+          "reads": 497222,
+          "inputBytes": 5705194721,
+          "outputBytes": 6587302
+        }
+      }
+    ]
+  },
+  "timed": [
+    {
+      "name": "perfFinalLaunchBothJobsRiseFastSharedCapCached02",
+      "dispatch": 10963,
+      "seconds": 59.157,
+      "trial": {
+        "tuning": {
+          "AZURERENDER_GLTF_IMAGE_JOBS": "1",
+          "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+        },
+        "pack": "packets",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "72a3a8271beee9f84df5de6df54a07d6f67dd0403ffd222668feebcc34663239",
+        "exe": "0be75374a7d8973264cfe93e5ed14d16e0f0e9c318028cc9c59a4f0a099cd609",
+        "source": "focus-rimGardenRigid",
+        "overlay": "turn-light-tower",
+        "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "rigidLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 13.570112,
+      "cpuP95": 5.764900000000023,
+      "passed": true,
+      "files": {
+        "runtime.json": "d871723e8f48071598e186630d6f632cf15226288cba205e07f46892beb97ad6",
+        "timing.csv": "c9addabfafe1de85d027a8ddec1e2cc458d93a6af051ca0aa0b106e671046b41",
+        "timing.json": "a23fbc9c0aac97b8198e27d879b9f753b112c8f1f8918f284cacb75669a46d4d",
+        "cmd.json": "4d790ac478dfb6a6c7082651b1561fadcc20b3f7df8166a38d9a2da4db2bf3f7"
+      },
+      "log": "b0c35782a5b839298fed29d6d8ed0710e22698426f770d3f78b5526f3c2f20c0",
+      "profile": "6d2fa7eb48d0d3c3",
+      "requests": 627,
+      "hits": 627,
+      "tuning": {
+        "AZURERENDER_GLTF_IMAGE_JOBS": "1",
+        "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+      },
+      "measured": {
+        "index": [
+          1338.2423
+        ],
+        "level": [
+          3232.3019
+        ],
+        "scene": [
+          20204.1885
+        ],
+        "render": [
+          32318.0
+        ],
+        "materials": [
+          6566529444.0
+        ]
+      },
+      "process": "0783a71a51786e109e207c5922d5f189303cb3ad156eaa5ed29a80b69c9520be",
+      "host": {
+        "elapsed": 53.31768050001119,
+        "peakRss": 1619865600,
+        "peakCommit": 4587188224,
+        "pageFaults": 12871255,
+        "reads": 494548,
+        "inputBytes": 5693974587,
+        "outputBytes": 31401036
+      }
+    },
+    {
+      "name": "perfFinalLaunchPixelJobsRiseFastSharedCapCached01",
+      "dispatch": 10990,
+      "seconds": 85.656,
+      "trial": {
+        "tuning": {
+          "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+        },
+        "pack": "packets",
+        "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+        "history": "off",
+        "level": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+        "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+        "build": "72a3a8271beee9f84df5de6df54a07d6f67dd0403ffd222668feebcc34663239",
+        "exe": "0be75374a7d8973264cfe93e5ed14d16e0f0e9c318028cc9c59a4f0a099cd609",
+        "source": "focus-rimGardenRigid",
+        "overlay": "turn-light-tower",
+        "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+        "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+        "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+        "lab": "rigidLab",
+        "capacity": 800,
+        "ac": true
+      },
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 24.041824,
+      "cpuP95": 7.165700000000591,
+      "passed": false,
+      "files": {
+        "runtime.json": "2b002647c51dd25b529ff5eee3da310817cde8e655f3a2d1e66b65d6fff83ac3",
+        "timing.csv": "fdc82c0bfb12ffd3727c0bdb68b76b4f99c938a56883da03506c7a03294c36e6",
+        "timing.json": "20afffc0f5d44ca8484bfebef3c0320eb84b0311089aade840bceb4ff4c3c77d",
+        "cmd.json": "89581147e9b6ba6115cf52064bef582a998eae5d319aae88bb808a650da7e1cc"
+      },
+      "log": "30de5c87b785344f44f9223f49e266bdcf4b248fb15ae342e0c0694a62f4ca35",
+      "profile": "6d2fa7eb48d0d3c3",
+      "requests": 627,
+      "hits": 627,
+      "tuning": {
+        "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+      },
+      "measured": {
+        "index": [
+          1528.1292
+        ],
+        "level": [
+          5419.7979
+        ],
+        "scene": [
+          25338.259
+        ],
+        "render": [
+          38955.0
+        ],
+        "materials": [
+          6566529444.0
+        ]
+      },
+      "process": "076b310b5c41f1ea96873583646121ca352915e84c71c947778119e850f47ece",
+      "host": {
+        "elapsed": 77.10248440000578,
+        "peakRss": 1618186240,
+        "peakCommit": 4588875776,
+        "pageFaults": 12828436,
+        "reads": 494558,
+        "inputBytes": 5693988444,
+        "outputBytes": 31401038
+      }
+    }
+  ],
+  "interrupted": [
+    {
+      "name": "beautyFinalLaunchBothJobsRiseFastSharedCapCached01",
+      "dispatch": 10735,
+      "seconds": 5.453,
+      "reason": "battery"
+    },
+    {
+      "name": "beautyFinalLaunchBothJobsRiseFastSharedCapCached03",
+      "dispatch": 10882,
+      "seconds": 7.547,
+      "reason": "battery"
+    },
+    {
+      "name": "beautyFinalLaunchImageJobsRiseFastSharedCapCached01",
+      "dispatch": 10759,
+      "seconds": 16.562,
+      "reason": "battery"
+    },
+    {
+      "name": "perfFinalLaunchBothJobsRiseFastSharedCapCached01",
+      "dispatch": 10890,
+      "seconds": 9.625,
+      "reason": "battery"
+    },
+    {
+      "name": "beautyFinalLaunchBothJobsRiseFastSharedCapCached02",
+      "reason": "emptyReceipt"
+    },
+    {
+      "name": "beautyFinalLaunchPixelJobsRiseFastSharedCapCached01",
+      "reason": "emptyReceipt"
+    }
+  ],
+  "protocol": {
+    "frames": 780,
+    "last": 480,
+    "actions": 19,
+    "bodies": 109,
+    "chains": 15
+  }
+}

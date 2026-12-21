@@ -187,3 +187,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [角色移动与眼睑实拍](../acceptance/nr/atrium-motion-and-lighting.md#角色移动与眼睑实拍)核对截图与回放帧号。
 实机动作、眼睑控制与独立计时分栏复核。
+
+[材质图像解码与像素准备](../acceptance/nr/atrium-motion-and-lighting.md#材质图像解码与像素准备)完成同帧和字节核验。
+两项能力独立启用，保留单开像素准备时的超限记录。

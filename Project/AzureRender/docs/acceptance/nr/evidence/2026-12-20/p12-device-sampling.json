@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "input": "677808e455d15d122bf008c54cf9b5b6476a9e1e3e2c1909ad43151608929826",
+  "late": {
+    "name": "perfFinalLaunchPixelJobsRiseFastSharedCapCached01",
+    "dispatch": 10990,
+    "seconds": 85.656,
+    "trial": {
+      "tuning": {
+        "AZURERENDER_LEVEL_PIXEL_JOBS": "1"
+      },
+      "pack": "packets",
+      "script": "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25",
+      "history": "off",
+      "level": "c3c30b7d6df4890722b9543fdd6d8de742049d54390e1b8fd5171bd28c47148f",
+      "graph": "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31",
+      "build": "72a3a8271beee9f84df5de6df54a07d6f67dd0403ffd222668feebcc34663239",
+      "exe": "0be75374a7d8973264cfe93e5ed14d16e0f0e9c318028cc9c59a4f0a099cd609",
+      "source": "focus-rimGardenRigid",
+      "overlay": "turn-light-tower",
+      "signature": "3944fe360cc043193d6cec89d47c3ede56252fb170cddfd52b8fa616ba21d55e",
+      "extras": "1026d944927f7e3ae69617aed7eda5cfd1d53d297ac698697440e8fe88759145",
+      "closure": "c055c94e7636641cf79f6d3144179275ac854953797016e1f4c0f48a7b1e6a4f",
+      "lab": "rigidLab",
+      "capacity": 800,
+      "ac": true
+    },
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 24.041824,
+    "cpuP95": 7.165700000000591,
+    "passed": false,
+    "files": {
+      "runtime.json": "2b002647c51dd25b529ff5eee3da310817cde8e655f3a2d1e66b65d6fff83ac3",
+      "timing.csv": "fdc82c0bfb12ffd3727c0bdb68b76b4f99c938a56883da03506c7a03294c36e6",
+      "timing.json": "20afffc0f5d44ca8484bfebef3c0320eb84b0311089aade840bceb4ff4c3c77d",
+      "cmd.json": "89581147e9b6ba6115cf52064bef582a998eae5d319aae88bb808a650da7e1cc"
+    },
+    "log": "30de5c87b785344f44f9223f49e266bdcf4b248fb15ae342e0c0694a62f4ca35",
+    "profile": "6d2fa7eb48d0d3c3",
+    "requests": 627,
+    "hits": 627,
+    "endAC": true,
+    "statistics": {
+      "cpu": {
+        "p50": 5.520550000000025,
+        "p95": 7.165700000000591,
+        "high": 65.53550000000023,
+        "late": 11,
+        "segments": [
+          5.42086,
+          6.35838,
+          4.87327,
+          6.05536,
+          5.65935,
+          5.82728
+        ]
+      },
+      "shadowMs": {
+        "p50": 3.103216,
+        "p95": 3.746912,
+        "high": 4.417728
+      },
+      "sceneMs": {
+        "p50": 17.092095999999998,
+        "p95": 19.825664,
+        "high": 22.264832
+      },
+      "postProcessMs": {
+        "p50": 1.042432,
+        "p95": 1.174528,
+        "high": 2.424832
+      },
+      "frameMs": {
+        "p50": 21.11056,
+        "p95": 24.041824,
+        "high": 27.053568,
+        "late": 395,
+        "segments": [
+          21.17548,
+          21.36666,
+          20.13555,
+          22.0579,
+          19.87325,
+          12.98906
+        ]
+      }
+    },
+    "process": "27edcefae40195127c0b773f1b0a9415a7c5b39cf102a1fa4a2f96fc6ed90291",
+    "device": {
+      "input": "f98e3129bf7b139990fa7c7c910ff84745b00226ab2b5531d01c4a721c20606e",
+      "points": 128,
+      "tail": 16,
+      "span": 9.095135927200317,
+      "gap": 0.6147699356079102,
+      "duration": 77.10547733306885,
+      "observed": {
+        "graphicsMHz": {
+          "low": 2010,
+          "median": 2317.5,
+          "high": 2505
+        },
+        "gpuC": {
+          "low": 84,
+          "median": 86.0,
+          "high": 88
+        },
+        "gpuUtil": {
+          "low": 72,
+          "median": 99.0,
+          "high": 99
+        },
+        "wattsMilli": {
+          "low": 62815,
+          "median": 65277.5,
+          "high": 67011
+        },
+        "reasons": {
+          "low": 32,
+          "median": 32.0,
+          "high": 32
+        }
+      }
+    }
+  }
+}

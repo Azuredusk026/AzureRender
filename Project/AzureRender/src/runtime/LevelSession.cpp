@@ -43,6 +43,16 @@ LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& chec
     const auto workers = detail::decodeConcurrency(4);
     const auto batch = workers * 4;
     const auto publish = [&](std::size_t index, std::shared_ptr<LoadedAsset> mesh) {
+        if (const auto* mode = std::getenv("AZURERENDER_LEVEL_PIXEL_JOBS");
+                mode && std::string_view(mode) == "1" && mesh->materials.size() >= 4) {
+            // Worker-owned pools compress independent materials. The owner
+            // adopts prepared bytes in source order, retaining cross-mesh sharing.
+            check();
+            detail::decodeAssetBatch(mesh->materials.size(), workers, [&](std::size_t i) {
+                ImmutableBytePool local;
+                prepareMaterialPixels(mesh->materials[i], local);
+            });
+        }
         for (auto& material : mesh->materials) {
             check();
             prepareMaterialPixels(material, pixelPool);
