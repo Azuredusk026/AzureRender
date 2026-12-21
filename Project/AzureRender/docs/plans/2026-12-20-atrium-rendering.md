@@ -173,3 +173,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [右墙面板的反照率输入](../acceptance/nr/atrium-motion-and-lighting.md#右墙面板的反照率输入)完成分区留验。
 镜头组全图 SSIM 为 0.951414，右墙仍偏亮 11.69%。
 保留基准组的局部误差回退。
+
+[高亮提取与泛光合成](../acceptance/nr/atrium-motion-and-lighting.md#高亮提取与泛光合成)完成六级复算。
+宽滤波的平均误差为 0.3084 个灰阶。
+运行时验证保留逐级读回和默认路径对照。

@@ -57,6 +57,7 @@
 | 眼睑与视线叠加 | 眼睑闭合沿用原控制点，单独测量视线层对六个关节的贡献。 | [二十帧与长回放](../acceptance/nr/atrium-motion-and-lighting.md#眼睑与视线叠加) |
 | 调色前的场景细节 | 暗角分通道衰减，四邻点锐化保留邻域极值约束。 | [镜头输入复算](../acceptance/nr/atrium-motion-and-lighting.md#调色前的镜头衰减与细节恢复)核对同一帧的场景、泛光、调色表和输出。 |
 | 面板纹理与线性乘数 | 同一贴图的乘数取自材质常量。按可见性剔除边界。 | [反照率留验](../acceptance/nr/atrium-motion-and-lighting.md#右墙面板的反照率输入)分别报告输入误差和两组实机结果。 |
+| 高亮能量的提取与回混 | 先按颜色比例提取，合成时扣回原高亮。 | [泛光复算](../acceptance/nr/atrium-motion-and-lighting.md#高亮提取与泛光合成)对照九级原始输入、六级宽滤波及局部高亮。 |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |
