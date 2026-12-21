@@ -61,12 +61,18 @@ void AzureRenderApp::drawFrame() {
     applicationFrontend_->synchronizeViewportCamera();
     const auto desired = azurerender::resolveSceneRenderExtent(
         renderExtent_.width, renderExtent_.height, effectiveRenderSettings_);
-    if ((sceneRenderExtent_.width != desired.width || sceneRenderExtent_.height != desired.height
-        || (!spatialAntiAliasing_.empty() &&
-            spatialAntiAliasing_.front()->supersampled() != (effectiveRenderSettings_.antiAliasing==2))
-        ||(effectiveRenderSettings_.antiAliasing==3)!=temporalRequested_
-        ||(effectiveRenderSettings_.antiAliasing==4)!=multisampleRequested_)
-        &&!recreateSwapchain())return;
+    const bool resizeRaster = sceneRenderExtent_.width != desired.width || sceneRenderExtent_.height != desired.height;
+    const bool changeSampling =
+        (!spatialAntiAliasing_.empty() &&
+         spatialAntiAliasing_.front()->supersampled() != (effectiveRenderSettings_.antiAliasing == 2)) ||
+        (effectiveRenderSettings_.antiAliasing == 3) != temporalRequested_ ||
+        (effectiveRenderSettings_.antiAliasing == 4) != multisampleRequested_;
+    if (resizeRaster && !changeSampling && !framebufferResized_ && !editorViewportResizeRequested_ &&
+        engineSettings_->get("render.reuseScalePipelines").get<bool>()) {
+        rebuildViewportTargets(renderExtent_, true);
+    } else if ((resizeRaster || changeSampling) && !recreateSwapchain()) {
+        return;
+    }
     collectGpuTiming(frameSlot);
     frameExecution_.resetWorkers(frameSlot, sync.fence());
 

@@ -162,6 +162,47 @@ int main(int argc,char** argv)try{
             snapshot.reset();
         }
         check(pair.expired() && backend.allocator().statistics().liveImages == 0, "Release shared images once");
+        auto original = stencilTarget(samples);
+        const auto pass = original->renderPass();
+        const auto previous = original->sourcePassLease();
+        const auto retired = original->snapshotAttachments();
+        original.reset();
+        check(retired.expired() && backend.allocator().statistics().liveImages == 0,
+              "A pass lease retains no multisample images");
+        SceneMultisampling resized(backend, backend.allocator(), {43, 29}, depth,
+                                   VK_FORMAT_R8G8B8A8_UNORM, SceneSecondaryResolve::Average, 2,
+                                   {destination}, argv[1], false, samples, {}, previous);
+        check(resized.renderPass() == pass && resized.sourcePassLease() == previous &&
+                  resized.byteSize() == 43 * 29 * 20 * 2 * samples &&
+                  resized.depthAttachmentView(0) != resized.sourceView(0, 1),
+              "A scale change retains the stencil pass, replaces both image slots and keeps a separate depth view");
+        const auto baseline = backend.allocator().statistics().liveImageBytes;
+        const auto cold = [&](rhi::NullRhi& driver, VkFormat depthFormat, VkFormat secondary,
+                              VkSampleCountFlagBits count, SceneMultisampleDestination output) {
+            SceneMultisampling replacement(driver, driver.allocator(), {27, 19}, depthFormat, secondary,
+                                            SceneSecondaryResolve::Average, 2, {output}, argv[1], false,
+                                            count, {}, previous);
+            check(replacement.sourcePassLease() != previous, "Incompatible pass must be replaced");
+        };
+        cold(backend, depth, VK_FORMAT_R8G8B8A8_UNORM, wrongCount, destination);
+        cold(backend, VK_FORMAT_D32_SFLOAT, VK_FORMAT_R8G8B8A8_UNORM, samples, destination);
+        cold(backend, depth, VK_FORMAT_R32_SFLOAT, samples, destination);
+        auto masked = destination;
+        masked.images[3] = reinterpret_cast<VkImage>(160);
+        masked.views[3] = reinterpret_cast<VkImageView>(161);
+        cold(backend, depth, VK_FORMAT_R8G8B8A8_UNORM, samples, masked);
+        rhi::NullRhi other;
+        other.supportedSamples = backend.supportedSamples;
+        cold(other, depth, VK_FORMAT_R8G8B8A8_UNORM, samples, destination);
+        reject([&] {
+            SceneMultisampling broken(backend, backend.allocator(), {43, 29}, depth,
+                                       VK_FORMAT_R8G8B8A8_UNORM, SceneSecondaryResolve::Average,
+                                       2, {destination}, "missing-shaders", false, samples, {}, previous);
+        });
+        check(resized.renderPass() == pass && backend.allocator().statistics().liveImageBytes == baseline &&
+                  !other.allocator().statistics().liveImages,
+              "A failed resize preserves the retained pass and releases only its own allocations");
     }
+    check(backend.allocator().statistics().liveImages == 0, "Scaled views retire all attachments");
     std::cout<<"Scene multisampling ownership, bounded budget, source slots, graph validation and failure rollback passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

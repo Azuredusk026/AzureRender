@@ -524,7 +524,8 @@ void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
 }
 
 void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
-                                         const azurerender::ISceneRenderer& renderer) {
+                                         const azurerender::ISceneRenderer& renderer,
+                                         const azurerender::SceneMultisampling::SourcePassLease& previous) {
     if (context.renderSettings->antiAliasing != 4 || !renderer.capabilities().supportsMultisampleShading) {
         bindSceneSamples(context, nullptr);
         return;
@@ -549,7 +550,8 @@ void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
                     {sceneColorImageViews_[i], depthView, normalImageViews_[i], displayMaskImageViews_[i]}});
             }
             multisampleTargets_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
-                azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory,false,samples);
+                azurerender::SceneSecondaryResolve::Average, static_cast<std::uint32_t>(kMaxFramesInFlight),
+                std::move(destinations), context.shaderDirectory, false, samples, nullptr, previous);
         } catch (const std::exception& error) {
             multisampleAllocationError_ = error.what();
         }
@@ -568,11 +570,12 @@ void AzureRenderApp::publishSceneSamples(const azurerender::RenderContext& conte
     }
 }
 
-void AzureRenderApp::createMultisampleResources() {
+void AzureRenderApp::createMultisampleResources(
+    const azurerender::SceneMultisampling::SourcePassLease& previous) {
     if (!sceneRenderer_) return;
     azurerender::RenderContext context;
     buildRenderContext(context);
-    prepareSceneSamples(context, *sceneRenderer_);
+    prepareSceneSamples(context, *sceneRenderer_, previous);
     publishSceneSamples(context);
 }
 void AzureRenderApp::createSceneRenderer() {

@@ -103,6 +103,7 @@ void checkRenderQuality() {
         check(registry.get("render.multisampleStencil") == (tier >= 0), "Authored stencil compatibility");
         check(registry.get("render.msaaSharedLighting") == false, "Full sample shading by default");
         check(registry.get("render.reuseMsaaAttachments") == false, "Snapshot storage is independent by default");
+        check(registry.get("render.reuseScalePipelines") == false, "Scale changes retain the legacy path by default");
         check(registry.get("render.msaaEdgeFilter") == false, "Edge filtering after MSAA is opt-in");
         check(registry.get("render.compactObjectShadows") == (tier == 0 || tier == 1),
               "Compact shadow atlas tracks low and balanced presets");
@@ -125,10 +126,14 @@ void checkRenderQuality() {
     check(registry.set("render.compactObjectShadows", true, SettingSource::Project).passed, "Use compact atlas");
     check(registry.set("render.reuseMsaaAttachments", true, SettingSource::Project).passed, "Enable sample reuse");
     check(!registry.set("render.reuseMsaaAttachments", 2, SettingSource::CommandLine).passed, "Reject numeric reuse");
+    check(registry.set("render.reuseScalePipelines", true, SettingSource::Project).passed,
+          "A project can preserve compatible pipelines on resize");
+    check(!registry.set("render.reuseScalePipelines", 1, SettingSource::CommandLine).passed, "Reject numeric resize policy");
     check(!registry.set("render.compactObjectShadows", 1, SettingSource::CommandLine).passed, "Atlas type");
     check(!registry.set("render.msaaSharedLighting", 1, SettingSource::CommandLine).passed, "Require a boolean");
     check(registry.set("render.scalePercent", 87, SettingSource::Project).passed, "Independent scale");
     registry.applyPending();
+    check(registry.get("render.reuseScalePipelines") == true, "Invalid override preserves the project choice");
     auto report = renderQualityReport(registry, 4, 1, 0, "unsupported");
     check(report.at("tier") == 2 && report.at("source") == "project" &&
           report.at("settings").at("render.msaaSamples").at("inherited") == false &&

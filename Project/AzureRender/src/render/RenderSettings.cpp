@@ -256,6 +256,8 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.scalePercent", "Scene resolution as an integer percentage of the output",
            RenderSettings::kMaxScalePercent, RenderSettings::kMinScalePercent,
            RenderSettings::kMaxScalePercent, false, true, false});
+    r.add({"render.reuseScalePipelines", "Retain compatible scene pipelines on resolution scale changes",
+           false, {}, {}, false, true, true});
     r.add({"render.antiAliasing","Anti-aliasing: off, edge adaptive, supersampling, temporal, multisampling",1,0.,4.,false,true,false});
     r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
     r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});

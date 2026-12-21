@@ -300,7 +300,8 @@ private:
     void prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities,RecordingBufferSet& buffers);
     void recordOutlineMask(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands);
     void configureOcclusionExtent(const RenderContext&);
-    void createSnapshotAttachments(const RenderContext&);
+    VkFormat snapshotSurfaceFormat(const RenderContext&) const;
+    void createSnapshotAttachments(const RenderContext&, SceneMultisampling::SourcePassLease previous = {});
     void releaseSnapshotAttachments();
     void createOverlayDepth(const RenderContext& context);
     void destroyOverlayDepth();

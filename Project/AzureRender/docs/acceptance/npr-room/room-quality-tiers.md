@@ -608,6 +608,211 @@ Read-RoomQualityEvidence "20261220-060156-room-tier-rc-fd9936/diff50.json"
 由此可以确认高档配置请求 4×，尚不能确认每张原作截图均同时执行 4× 和 FXAA。
 引擎的几何样点、空间边缘滤波与放大分别验收。跨管线性能比较需要同设备、同输出尺寸与同步输入的双方有效帧时。
 
+## 内部渲染尺寸切换
+
+[运行选项](../../runtime/render-quality.md#运行中调整内部渲染尺寸)由项目在启动时选用。
+计时对照只改变 `render.reuseScalePipelines`，默认关闭。
+两种策略使用同一独立播放器，同一对照内的缓存输入完全相同。
+正式交付和研究安装保留各自的运行配置。
+本项使用独立收据，复算命令见[收据复核](#收据复核)。
+
+### 输入与测量
+
+播放器摘要为 `6b2f83b566935dfa80b0bbff25cba7220003b13a431e99c30ce4b7ab46a750a3`。
+使用 RTX 4060 Laptop GPU、交流供电、1280×720 离屏输出和 1/60 秒固定步长。
+项目加载启动、资源、入口、过渡和房间五个关卡，房间有 620 个节点和八个脚本。
+每组使用独立测试存档，显示钟固定，音乐关闭自动播放。
+
+首开无图形档，采用平衡档和共享光照，实际为 2× MSAA、2048 主光图集和两级联。
+在游戏界面点开设置，点击滑轨中心，再选择低档。
+控件以整数提交 67%，图形档先后写入 `[1,1,67]` 和 `[1,0,67]`。
+缩放在运行中生效，低档在复开时生效。
+
+按房间内的帧序对齐，第 21 帧首次以 858×482 渲染。
+[主机工作时间](../../../src/app/AzureRenderFrame.cpp)采用 `cpuFrame.workSamplesMs`。
+它从帧总时间扣除帧槽等待、交换链取图、提交和呈现时间。
+重建内部的同步等待仍计入工作时间。
+
+| 采集条件 | 调度和管线复用 | 第 20 帧 | 第 21 帧 | 第 22 帧 |
+| --- | --- | ---: | ---: | ---: |
+| 同步验证、逐帧截图 | 10821 关 | 81.590 | 9392.387 | 100.511 |
+| 同步验证、逐帧截图 | 10824 开 | 84.031 | 84.542 | 102.605 |
+| 关闭同步验证和截图 | 10864 关 | 33.601 | 1067.639 | 15.772 |
+| 关闭同步验证和截图 | 10867 开 | 12.001 | 41.845 | 5.261 |
+
+表中耗时单位为毫秒。同步验证下，完整重建会再次创建材质和透明管线。
+两组管线的创建分别用时 6627.520 和 1962.590 毫秒。
+启用复用后，主视图通道和角色管线保持原样，更新渲染目标用时 41.697 毫秒。
+
+关闭验证层和截图时，完整重建的 466 次管线请求全部命中缓存。
+启用复用后，338 次请求全部命中，更新目标用时 35.474 毫秒。
+第 21 帧的主机工作时间减少 96.1%，仍超过 60 Hz 的单帧预算。
+这项试验衡量单次切换，稳态帧率、窗口输入延迟和原作性能需另测。
+
+### 画面、存档与资源
+
+调度 10848 按房间帧序复算两次启动的画面。
+首开各 38 帧，后 18 帧启用 EASU 和 RCAS。
+复开对照为 10837 关和 10828 开。
+复开从首个房间帧起，全部 21 帧均以 67% 运行，实际为单样点，主光阴影关闭。
+
+两次启动共 59 对 PNG，文件摘要相同。
+逐帧解码后比较全图 RGBA，共 54,374,400 个像素位置，差异为零。
+可用渲染通道的名称与顺序逐帧一致。
+异步加载时长随进程变化，过渡画面独立于房间帧比较。
+
+| 检查项 | 首开 | 复开 |
+| --- | --- | --- |
+| 图形档 | 按序提交两次 | 摘要及修改时间保持不变 |
+| 滑轨 | 中心值 67，轨道覆盖 100% | 读取 67，轨道覆盖 100% |
+| [分配器](../../../src/rhi/GpuAllocator.cpp)设备本地内存块峰值 | 两组均为 1474.17 MiB | 两组均为 1271.17 MiB |
+| 退出 | 同步验证无报错，图像和缓冲区归零 | 同步验证无报错，图像和缓冲区归零 |
+
+调度 10805 使用空管线缓存和完整重建配置。
+运行在第一次图形档提交后达到测试进程的 128 秒上限。
+此轮保留为失败记录，独立于表中的热缓存对照。
+调度 10856 关闭验证层和截图后，338 次管线请求中有 1 次未命中。
+
+调度 10856 新增的 5615 字节计入预热。
+10864 与 10867 使用这次预热后的同一份缓存。
+两组运行前后的缓存文件摘要均保持不变。
+
+### 合入检查
+
+实机计时使用 `6658f4d16` 加本项改动编译的独立版本。
+[多重采样测试](../../../tests/SceneMultisamplingTests.cpp)检查双帧槽、资源回收与不兼容配置。
+[设备测试](../../../tests/SceneMultisamplingGpuTests.cpp)在调整尺寸前创建绘制管线。
+调整后用两个帧槽读回颜色、法线和最近深度，共校验 147,456 个值。
+
+[设置测试](../../../tests/EngineSettingsTests.cpp)覆盖默认关闭、项目开启和数字类型拒绝。
+合入点包含 `3a5f60bdd` 的间接光变更。
+调度 10886 的[相关测试](../../../build/maintenance/closure-20261221/room-results/scale/combo04.json)共 15 项，全部通过。
+其中四项在 Vulkan 真机上开启同步验证。
+
+[合入版播放器](../../../build/maintenance/closure-20261221/room-results/scale/joint/checked.json)摘要为 `7d4320ae65a6d53b603ae4dd4025b948788e730440a0c40406c3b00a0c3e8f8a`。
+调度 10901 和 10907 以 10856 预热后的缓存复核首次启动和复开。
+调度 10911 将这两次的房间帧与 10824 和 10828 [逐张比较](../../../build/maintenance/closure-20261221/room-results/scale/joint-pairs.json)。
+两版均启用管线复用，59 对 PNG 摘要和全部像素一致，逐帧通道顺序相同。
+
+### 缩放控件与连续操作
+
+房间画质、图形设置和原作对照工具的 13 个测试模块共通过 118 项单元测试。
+[设备测试记录](../../../build/maintenance/closure-20261221/room-results/scale/combo04.xml)覆盖 2× 和 4× 双帧槽。
+房间的合入版实测覆盖 2× 和单样点。
+
+调度 10916 使用原生 GameUi 和 Lua 控制器驱动[滑块](../../../build/maintenance/closure-20261221/room-results/scale/drags01/review.json)。
+中心点击后依次拖到 35%、50%、75%、100%、67%、67%。
+60 个中间位置均实时预览，释放前没有提交。
+每次释放的提交数依次为 1、1、1、1、1、0。
+
+界面测试采用内存保存回调和模拟采样请求。
+只有 75% 的平衡档由原生 ProjectSaveStore 另存为独立实机输入。
+调度 10891 在 CPU 测试中复用了[验证脚本](../../../src/app/AzureRenderValidation.cpp)的输入框焦点检查。
+点击中心后实际焦点落在 `sliderprogress` 子元素，未通过该前置检查。
+
+调度 10916 另按[桌面播放器](../../../src/app/AzureRenderApp.cpp)的顺序调用 [GameUi](../../../src/runtime/GameUi.cpp)。
+滑块拖动后，按左方向键显示 66%，按 Tab 离开控件提交一次。
+
+调度 10927 因测试目录标签不匹配在启动前退出。
+调度 10939 改正标签后复核[原生键盘输入](../../../build/maintenance/closure-20261221/room-results/scale/keys03/review.json)。
+滑轨被点击后，按左方向键可预览，回车未提交，Tab 离开时提交一次。
+用 Tab 选中输入元素后，右方向键预览 67%，回车提交一次。
+
+两次控件测试均使用进程内输入，未操作系统键鼠。
+焦点位于子元素时，回车仍需单独处理。
+
+调度 10935 读取 75% 的平衡档，首次进入房间时按 960×540 渲染。
+点击滑轨中心后，内部尺寸变为 858×482。
+38 个房间帧均以 2× MSAA、2048 主光图集和空间放大运行。
+两次尺寸调整保留兼容的渲染通道，交换链重建次数为零。
+
+调度 10939 对 10901 和 10935 的[连续调整结果](../../../build/maintenance/closure-20261221/room-results/scale/multi-compare.json)做全图比较。
+起始比例分别为 100% 和 75%，房间前 20 帧均有差异。
+两组从第 21 帧起均为 67%，后 18 帧的 PNG 摘要和 RGBA 像素完全一致。
+这组检查只比较画面与资源状态，未参与计时对照。
+
+### 收据复核
+
+[切换记录](../../../build/maintenance/closure-20261221/room-results/scale/room-scale.json)包含渲染设置、主机耗时与房间帧摘要。
+[解码记录](../../../build/maintenance/closure-20261221/room-results/scale/readback-pairs.json)包含全图比较结果。
+[独立检查清单](../../../build/maintenance/closure-20261221/room-results/scale/scale-review.json)关联关闭验证和截图时的原始计时数据。
+在保有本机归档的引擎根目录执行以下命令。
+
+```powershell
+@'
+from pathlib import Path
+import hashlib, json, zipfile
+
+root = Path("build/maintenance/closure-20261221/room-results/scale")
+def read(name, expected):
+    data = (root / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(name)
+    return json.loads(data)
+
+proof = read("room-scale.json", "5c4f8828b7ebd080aa55b3367897052ad09daf806deca49a134ea5024a914160")
+pairs = read("readback-pairs.json", "54b5f45b595db076c1f478e326cf770531ba83991fbb8cb522661b6747faa5e3")
+review = read("scale-review.json", "1626e80c69464e371ec477ecd096f7df151f37b8a5b37bb903fe6add91155183")
+if not __debug__:
+    raise RuntimeError("需要开启 Python 断言")
+for run in pairs:
+    phase = run["mode"]
+    assert run["files"] == run["frames"] and run["rgba"] == 0
+    source = root / f"scale-independent-{phase}.json"
+    result = json.loads(source.read_bytes())["results"]
+    frames = proof["first" if phase == "initial" else "repeat"]["framePairs"]
+    assert len(frames[0]) == len(frames[1]) == run["frames"]
+    for index, key in enumerate(("baseline", "reuse")):
+        assert [row["rgbaPng"] for row in frames[index]] == result[key]["hashes"]
+    print(phase, run["frames"], run["rgba"])
+
+archive = root / "scale-review.zip"
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == review["archive"]
+with zipfile.ZipFile(archive) as files:
+    assert sorted(files.namelist()) == sorted(review["hashes"])
+    for key, digest in review["hashes"].items():
+        assert hashlib.sha256(files.read(key)).hexdigest() == digest
+    times = []
+    for side in ("a", "b"):
+        case = proof["withoutValidationOrReadback"][side]
+        timing = json.loads(files.read(case["tag"] + "/timing.json"))
+        work = timing["cpuFrame"]["workSamplesMs"][-case["roomFrames"]:]
+        assert work == case["workSamples"] and work[20] == case["resize"]["work"]
+        times.append(work[20])
+    print(times, round(100 * (1 - times[1] / times[0]), 2))
+
+build = read("combo04.json", "b54e94b4d671d2287bdb13351e2016aaadb73bc8105afd9117557c92e97f54f3")
+host = read("joint/checked.json", "d17783726b339d97aa327e562add1e85adeb22055a1503002480f9bdbd12a847")
+joint = read("joint-pairs.json", "d2ad048ac4c3b886bd681f863ec42161104aa91efb65aef0a7e78cd37e9f9fbc")
+drag = read("drags01/review.json", "ec2635abe2cf0cdcec9593de2e87940f6ae4adc9dca1427b344b4c76acda8318")
+assert build["code"] == 0 and len(build["results"]) == 15
+assert len([t for t in build["results"].values() if t["label"] == "gpu" and t["sync"]]) == 4
+assert all(t["status"] == "run" and not (t["failed"] or t["skipped"] or t["problems"])
+           for t in build["results"].values())
+assert host["join"] == joint["review"] and host["exe"] in build["binaries"].values()
+for phase, count in (("initial", 38), ("repeat", 21)):
+    report = joint[phase]
+    before = proof["first" if phase == "initial" else "repeat"]["framePairs"][1]
+    assert report["after"] == host["exe"] and report["passesEqual"] and report["unload"]
+    assert report["monitor"]["sync"] and report["equalFiles"] == len(report["pairs"]) == count
+    for left, right in zip(before, report["pairs"], strict=True):
+        assert left["rgbaPng"] == right["baseline"] == right["combined"] and right["different"] == 0
+assert [p["edits"] for p in drag["changes"]] == [1, 1, 1, 1, 1, 0]
+assert all(len(p["preview"]) == 10 for p in drag["changes"])
+keys = read("keys03/review.json", "2987b96c7b51ee590acdb224db221d624ad1a0f4353c932c64004f2fb8bc1d3e")
+changes = [(p["key"], p["committed"], p["writes"]) for p in keys["keyboard"] if p["key"] != 258 or p["writes"]]
+assert changes == [(263, 67, 0), (257, 67, 0), (258, 66, 1), (262, 66, 0), (257, 67, 1)]
+other = read("multi-compare.json", "c64f3ef58ec35ab3ea1666789760417f2033069551518e05cba494a9245070ed")
+assert [other[k]["job"] for k in ("control", "alternate")] == [10901, 10935]
+assert len(other["rows"]) == 38 and all(p["differentPixels"] > 0 for p in other["rows"][:20])
+assert all(p["shaEqual"] and p["differentPixels"] == 0 for p in other["rows"][20:])
+'@ | & build/reinstall-environment/venv/Scripts/python.exe -B -
+```
+
+前两行输出记录类型、对照帧数和有差异的像素数。
+最后一行输出两种策略的第 21 帧工作时间与降幅百分比。
+复算读取归档内的逐帧摘要和原始计时，原图解码结果见调度 10848、10911 和 10939。
+
 ## 本机归档复核
 
 [研究安装复核](../../../build/maintenance/closure-20261221/room-research.md)记录当前播放器、项目清单、回退和实装测试。

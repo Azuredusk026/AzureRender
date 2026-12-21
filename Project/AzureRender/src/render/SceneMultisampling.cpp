@@ -3,6 +3,40 @@
 #include <algorithm>
 #include <stdexcept>
 namespace azurerender {
+// This single-subpass producer always has the same attachment order, layouts
+// and external dependency. Keep the exact native pass only for its own profile.
+struct SceneSamplePass final {
+    SceneSamplePass(rhi::IRhi& rhi, const rhi::RenderPassDesc& desc, SceneSecondaryResolve policy, bool packed)
+        : device(rhi), description(std::make_shared<const rhi::RenderPassDesc>(desc)),
+          resolve(policy), receivers(packed), handle(rhi.createRenderPass(desc)) {}
+    SceneSamplePass(const SceneSamplePass&) = delete;
+    SceneSamplePass& operator=(const SceneSamplePass&) = delete;
+    ~SceneSamplePass() { device.destroyRenderPass(handle); }
+
+    bool matches(const rhi::IRhi& rhi, const rhi::RenderPassDesc& desc,
+                 SceneSecondaryResolve policy, bool packed) const noexcept {
+        if (&rhi != &device || policy != resolve || packed != receivers ||
+            desc.attachments.size() != description->attachments.size()) return false;
+        for (std::size_t i = 0; i < desc.attachments.size(); ++i) {
+            const auto& previous = description->attachments[i];
+            const auto& next = desc.attachments[i];
+            if (next.format != previous.format || next.samples != previous.samples ||
+                next.clearStencil != previous.clearStencil) return false;
+        }
+        return true;
+    }
+    rhi::IRhi& device;
+    std::shared_ptr<const rhi::RenderPassDesc> description;
+    SceneSecondaryResolve resolve;
+    bool receivers;
+    VkRenderPass handle;
+};
+
+VkRenderPass SceneMultisampling::renderPass() const noexcept { return sourcePass_->handle; }
+const std::shared_ptr<const rhi::RenderPassDesc>& SceneMultisampling::sourceDescription() const noexcept {
+    return sourcePass_->description;
+}
+
 // One HDR/depth pair per in-flight slot. Views, framebuffers and extra
 // attachments belong to the individual passes. Neither pass borrows the
 // lifetime of the other pass's views.
@@ -33,7 +67,8 @@ std::uint64_t SceneMultisampling::reusedByteSize() const noexcept {
 
 SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& allocator,VkExtent2D extent,VkFormat depth,VkFormat secondary,
     SceneSecondaryResolve policy,std::uint32_t slots,std::vector<SceneMultisampleDestination> destinations,const std::string& shaders,
-    bool packSnapshotReceivers, VkSampleCountFlagBits samples, std::shared_ptr<SceneSampleAttachments> reuse)
+    bool packSnapshotReceivers, VkSampleCountFlagBits samples, std::shared_ptr<SceneSampleAttachments> reuse,
+    SourcePassLease previousPass)
     :samples_(samples),rhi_(rhi),allocator_(allocator),extent_(extent),secondaryResolve_(policy),packSnapshotReceivers_(packSnapshotReceivers),destinations_(std::move(destinations)){
     const std::array<VkFormat,4> formats{VK_FORMAT_R16G16B16A16_SFLOAT,depth,secondary,VK_FORMAT_R8_UNORM};
     if(!destinations_.empty()&&(destinations_[0].images[3]||destinations_[0].views[3]))attachmentCount_=4;
@@ -83,8 +118,10 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
         for(unsigned i=0;i<attachmentCount_;++i)pass.attachments.push_back({formats[i],VK_IMAGE_LAYOUT_UNDEFINED,
             i==1?VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,i==1,false,samples_});
         pass.attachments[1].clearStencil=stencil&&!packSnapshotReceivers_;
-        sourceDescription_=std::make_shared<rhi::RenderPassDesc>(pass);
-        sourcePass_=rhi_.createRenderPass(pass);
+        if (previousPass && previousPass->matches(rhi_, pass, policy, packSnapshotReceivers_))
+            sourcePass_ = std::move(previousPass);
+        else
+            sourcePass_ = std::make_shared<SceneSamplePass>(rhi_, pass, policy, packSnapshotReceivers_);
         // Stencil is consumed by ordered geometry within the source pass.
         pass.attachments[1].clearStencil=false;
         for(auto& attachment:pass.attachments)attachment.samples=VK_SAMPLE_COUNT_1_BIT;
@@ -120,7 +157,7 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
                     VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT,1);
                 attachments[1]=source.depthStencil;
             }
-            source.framebuffer=rhi_.createFramebuffer({sourcePass_,{attachments.begin(),attachments.begin()+attachmentCount_},extent.width,extent.height});
+            source.framebuffer=rhi_.createFramebuffer({renderPass(),{attachments.begin(),attachments.begin()+attachmentCount_},extent.width,extent.height});
         }
         allocatedBytes_=allocator_.statistics().liveImageBytes-priorBytes;
         if(allocatedBytes_>kMaximumBytes)throw std::runtime_error("Scene multisample allocation exceeds view budget");
@@ -163,7 +200,8 @@ void SceneMultisampling::reset() noexcept{
         for (auto& image : source.extras) if (image.image) allocator_.destroyImage(image);
     }
     pair_.reset();
-    if(resolvePass_)rhi_.destroyRenderPass(resolvePass_);if(sourcePass_)rhi_.destroyRenderPass(sourcePass_);
+    if(resolvePass_)rhi_.destroyRenderPass(resolvePass_);
+    sourcePass_.reset();
 }
 std::array<RenderGraph::ResourceId, 3> SceneMultisampling::importSources(
     RenderGraph& graph, std::uint32_t slot, const std::string& name,

@@ -166,8 +166,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     gpuTransparentAttempted_ = false;
     gpuTransparentFallback_.clear();
     renderSettings_ = context.renderSettings;
-    // The scene render pass is recreated by the engine; the character
-    // pipelines reference it and must be rebuilt.
+    // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
     destroyOverlayDepth();
     createOverlayDepth(context);
@@ -182,11 +181,13 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     // under a different pixel budget. Re-evaluate their full resource profile.
     if (localPass_) localPass_->releaseTargets();
     if ((!localPass_ && context.sceneRenderPass != sampling_.renderPass()) ||
-        context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT || snapshotMultisampling_ ||
+        context.rasterizationSamples != rasterizationSamples_ ||
+        bool(snapshotMultisampling_) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
         surfaceRadianceCapable_ || shadowHistoryCapable_ || referencePass_.ready() ||
         referencePass_.hasObjects() || referenceDemand(context).depth || referenceDemand(context).objects ||
-        screenReflectionPrepared() ||
-        (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled)) {
+        planar_ || screenReflectionPrepared() ||
+        (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
+        snapshotSurfaceFormat(context) != reflectionSurfaceFormat_) {
         onSwapchainRecreate(context);
         return;
     }
@@ -202,11 +203,19 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     conservativeClipMatrices_.clear();
     configureOcclusionExtent(context);
     outlineMaskViewExtent_ = context.renderExtent;
+    const auto previous = snapshotMultisampling_ ? snapshotMultisampling_->sourcePassLease() : nullptr;
+    snapshotMultisampling_.reset();
     releaseSnapshotAttachments();
-    createSnapshotAttachments(context);
+    createSnapshotAttachments(context, previous);
+    if (previous && snapshotMultisampling_->sourcePassLease() != previous) {
+        onSwapchainRecreate(context);
+        return;
+    }
     if (singlePassOpaquePrepared_) writeOpaqueSsrResolveDescriptors();
     rebuildSceneBindings();
     initializeMotion(context);
+    RuntimeDiagnostics::instance().info(
+        "render", "Scene pipelines retained on viewport resize: samples=" + std::to_string(rasterizationSamples_));
 }
 
 void CharacterSceneRenderer::onUnload(const RenderContext& context) {

@@ -45,8 +45,18 @@ int main(int argc,char** argv)try{
             destinations[d].images[i]=images[d*3+i].image;destinations[d].views[i]=backend.createImageView(images[d*3+i].image,formats[i],i==1?depthAspect:VK_IMAGE_ASPECT_COLOR_BIT,1);
         }
         for(unsigned i=0;i<3;++i)buffers[i]=host.allocator.createBuffer(32*32*(i==0?8:i==2&&minimum==2?16:4),VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
+        const auto policy = minimum == 2 ? SceneSecondaryResolve::MinimumDepthSample
+                           : minimum ? SceneSecondaryResolve::Minimum : SceneSecondaryResolve::Average;
+        const auto createPrimary = [&](VkExtent2D extent, SceneMultisampling::SourcePassLease previous) {
+            return std::make_unique<SceneMultisampling>(
+                backend, host.allocator, extent, formats[1], formats[2], policy, 2, destinations, argv[1],
+                false, count, nullptr, std::move(previous));
+        };
+        // Build geometry pipelines before allocating the final raster. The probe
+        // below still submits and reads back all 32 x 32 pixels of both slots.
+        constexpr VkExtent2D small{19, 13};
         try{
-            target=std::make_unique<SceneMultisampling>(backend,host.allocator,VkExtent2D{32,32},formats[1],formats[2],minimum==2?SceneSecondaryResolve::MinimumDepthSample:minimum?SceneSecondaryResolve::Minimum:SceneSecondaryResolve::Average,2,destinations,argv[1],false,count);
+            target = createPrimary(small, {});
         }catch(const std::runtime_error& error){
             if(supported||std::string(error.what()).find("requested multisample attachment")==std::string::npos)throw;
             std::cout<<"Unavailable samples="<<count<<" reason="<<error.what()<<'\n';
@@ -73,13 +83,14 @@ int main(int argc,char** argv)try{
                 }
             }
             snapshot = std::make_unique<SceneMultisampling>(
-                backend, host.allocator, VkExtent2D{32,32}, formats[1], VK_FORMAT_R32_SFLOAT,
+                backend, host.allocator, small, formats[1], VK_FORMAT_R32_SFLOAT,
                 SceneSecondaryResolve::Minimum, 2, snapshots, argv[1], true, count,
                 target->snapshotAttachments().lock());
             require(snapshot->reusesPrimaryAttachments() && snapshot->reusedByteSize() > 0,
                     "No shared color and depth storage");
         }
-        require(target->byteSize()==32*32*((minimum==2?28ULL:16ULL)+(stencil?4ULL:0ULL))*count*2,"Source budget must account for the complete secondary format");
+        const auto stride = ((minimum == 2 ? 28ULL : 16ULL) + (stencil ? 4ULL : 0ULL)) * count * 2;
+        require(target->byteSize() == small.width * small.height * stride, "Incorrect initial source budget");
         require(target->sourceView(0,2)!=VK_NULL_HANDLE&&target->sourceView(1,2)!=target->sourceView(0,2),"Source views belong to distinct in-flight slots");
         try{target->sourceView(2,0);throw std::runtime_error("Invalid source slot accepted");}catch(const std::out_of_range&){}
         try{target->sourceView(0,3);throw std::runtime_error("Invalid source attachment accepted");}catch(const std::out_of_range&){}
@@ -98,6 +109,25 @@ int main(int argc,char** argv)try{
                                        VK_COMPARE_OP_EQUAL,255,0,1};
         }
         pipeline=backend.createGraphicsPipeline(p);
+        {
+            const auto source = target->sourcePassLease();
+            const auto previous = target->snapshotAttachments();
+            const auto prepass = snapshot ? snapshot->sourcePassLease() : nullptr;
+            snapshot.reset();
+            target.reset();
+            require(previous.expired(), "Retained source pass kept the previous attachments alive");
+            target = createPrimary({32,32}, source);
+            require(target->renderPass() == p.renderPass && target->sourcePassLease() == source &&
+                    target->byteSize() == 32 * 32 * stride, "Resized raster must preserve the original drawing pass");
+            if (prepass) {
+                snapshot = std::make_unique<SceneMultisampling>(
+                    backend, host.allocator, VkExtent2D{32,32}, formats[1], VK_FORMAT_R32_SFLOAT,
+                    SceneSecondaryResolve::Minimum, 2, snapshots, argv[1], true, count,
+                    target->snapshotAttachments().lock(), prepass);
+                require(snapshot->sourcePassLease() == prepass && snapshot->reusesPrimaryAttachments(),
+                        "Snapshot must keep its pass while borrowing the replacement images");
+            }
+        }
         for(unsigned phase=0;phase<2;++phase){
             RenderGraph graph;auto sources=target->importSources(graph,phase,"samples");std::array<RenderGraph::ResourceId,3> outputs{};
             for(unsigned i=0;i<3;++i){rhi::ImageBarrierDesc initial;initial.image=destinations[phase].images[i];if(i==1)initial.aspectMask=depthAspect;outputs[i]=graph.importImage("resolved",initial);}

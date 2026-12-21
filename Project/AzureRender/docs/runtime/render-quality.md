@@ -203,6 +203,33 @@ UI 保持原输出清晰度。
 容量检查、退役与失败回收见 [SceneMultisamplingTests](../../tests/SceneMultisamplingTests.cpp)。
 双槽带模板附件时的颜色、深度和接收标记读回见 [SceneMultisamplingGpuTests](../../tests/SceneMultisamplingGpuTests.cpp)。
 
+## 运行中调整内部渲染尺寸
+
+`render.reuseScalePipelines` 是独立的布尔启动选项，默认关闭。
+项目可在设置文件的 `values` 中写入 `"render.reuseScalePipelines": true`。
+调试时可用 `--set render.reuseScalePipelines=false` 恢复完整重建。
+画质档位、阴影、抗锯齿和内部缩放比例各自沿用原有配置。
+
+窗口和编辑器视口保持原尺寸、采样模式不变时，内部尺寸可独立更新。
+引擎等待相关帧结束，重新创建图像、视图、帧缓冲和描述符。
+主视图和不透明快照分别保留兼容的多重采样源通道。
+保留通道期间，旧尺寸的图像仍可退役。
+
+设备、附件格式、样本数、模板清除、解析策略和接收标记需一致。
+角色渲染器还会检查反射、辐照、历史与参考相机等附加资源。
+资源条件不满足时，渲染器沿用完整的管线重建流程。
+窗口调整和抗锯齿模式切换仍按原有规则重建交换链。
+
+日志 `Scene scale targets rebuilt` 记录输出尺寸、内部尺寸和耗时。
+`retainedPass=1` 表示主视图通道兼容，单样点路径也可满足此条件。
+角色渲染器保留管线时会输出 `Scene pipelines retained on viewport resize`。
+实际样点数以运行报告中的 `renderQuality.actualSamples` 为准。
+
+[采样查询](../../src/app/AzureRenderValidation.cpp)的 `render.sampling.quality` 表示抗锯齿模式。
+模式值 4 对应 MSAA，实际样点数可为 2 或 4。
+`sceneExtent` 记录内部栅格，`outputExtent` 记录视口输出尺寸。
+[计时文件](../../src/app/AzureRenderCapture.cpp)的 `sceneWidth` 和 `sceneHeight` 对应视口输出。
+
 ## 注册与保存
 
 `SettingRegistry::addPreset` 在启动前注册配置表。

@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <stdexcept>
 #include <string>
 
@@ -91,12 +92,24 @@ void AzureRenderApp::recreateEditorViewportResources() {
         return;
     }
 
+    rebuildViewportTargets(newExtent, false);
+    azurerender::RuntimeDiagnostics::instance().print(
+        "editor", "Editor viewport resources rebuilt: "
+            + std::to_string(renderExtent_.width) + 'x'
+            + std::to_string(renderExtent_.height));
+}
+
+void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
+    const auto start = std::chrono::steady_clock::now();
     gpu_.sync().waitAll();
     frameExecution_.retireAll();
     releasePreparedRenderer();
+    const bool wasMultisampled = sceneMultisampling_ != nullptr;
+    const auto previous = scaleOnly && sceneMultisampling_ ? sceneMultisampling_->sourcePassLease() : nullptr;
+    if (scaleOnly) screenBlackout_.reset();
     applicationFrontend_->clearViewportTextures();
     cleanupEditorViewportResources(false);
-    renderExtent_ = newExtent;
+    renderExtent_ = view;
     updateSceneRenderExtent();
     createEditorViewportResources();
     createSceneColorResources();
@@ -106,13 +119,26 @@ void AzureRenderApp::recreateEditorViewportResources() {
     createPostProcessFramebuffers();
     createPostProcessDescriptorSets();
     createTemporalResources();
-    createMultisampleResources();
-    if(sceneRenderer_){azurerender::RenderContext context;buildRenderContext(context);sceneRenderer_->onViewportResize(context);}
+    createMultisampleResources(previous);
+    // A changed sample count or an allocation fallback needs fresh pipelines.
+    // Compare the owning pass, not a potentially recycled native handle.
+    const bool samePass = sceneMultisampling_ ? previous == sceneMultisampling_->sourcePassLease()
+                                              : !wasMultisampled;
+    if (sceneRenderer_) {
+        azurerender::RenderContext context;
+        buildRenderContext(context);
+        if (samePass) sceneRenderer_->onViewportResize(context);
+        else sceneRenderer_->onSwapchainRecreate(context);
+    }
     applicationFrontend_->bindViewportTextures();
-    azurerender::RuntimeDiagnostics::instance().print(
-        "editor", "Editor viewport resources rebuilt: "
-            + std::to_string(renderExtent_.width) + 'x'
-            + std::to_string(renderExtent_.height));
+    if (scaleOnly) {
+        const auto elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start);
+        azurerender::RuntimeDiagnostics::instance().info(
+            "render", "Scene scale targets rebuilt: output=" + std::to_string(view.width) + "x" +
+                          std::to_string(view.height) + " raster=" + std::to_string(sceneRenderExtent_.width) +
+                          "x" + std::to_string(sceneRenderExtent_.height) + " retainedPass=" +
+                          std::to_string(samePass) + " ms=" + std::to_string(elapsed.count()));
+    }
 }
 
 void AzureRenderApp::clearRoomGlitch() {

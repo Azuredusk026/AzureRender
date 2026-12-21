@@ -363,9 +363,10 @@ private:
 
     void createSceneRenderer();
     void createTemporalResources();
-    void createMultisampleResources();
+    void createMultisampleResources(const azurerender::SceneMultisampling::SourcePassLease& previous = {});
     void bindSceneSamples(azurerender::RenderContext&, azurerender::SceneMultisampling*) const;
-    void prepareSceneSamples(azurerender::RenderContext&, const azurerender::ISceneRenderer&);
+    void prepareSceneSamples(azurerender::RenderContext&, const azurerender::ISceneRenderer&,
+                             const azurerender::SceneMultisampling::SourcePassLease& previous = {});
     void publishSceneSamples(const azurerender::RenderContext&);
     bool preloadLevelRenderer(const azurerender::Level& level, bool allowActiveReuse = true);
     void prepareLevelRenderer(const azurerender::Level& level);
@@ -398,6 +399,7 @@ private:
         const azurerender::SceneFrameData& frame);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
+    void rebuildViewportTargets(VkExtent2D view, bool scaleOnly);
     void cleanupEditorViewportResources(bool destroySampler);
     void cleanupSwapchain();
 
