@@ -110,14 +110,45 @@ def require_dispatch(build, path, command):
     binaries = {'ctest', 'azureplayer', 'azurerender', 'azureeditor', 'chart'}
     wrappers = re.compile(r'(?:^whole\d+$|(?:^|[-_])(?:ctest|gpu|benchmark|strict-host)(?:$|[-_]))')
     stems = [Path(str(arg).strip('"')).stem.lower() for arg in command]
-    if not any(stem in binaries or wrappers.search(stem) for stem in stems):
-        return
+    required = any(stem in binaries or wrappers.search(stem) for stem in stems)
     queue = home / 'resources'
-    lease = json.loads((queue / 'current.json').read_bytes())
+    try:
+        lease = json.loads((queue / 'current.json').read_bytes())
+    except FileNotFoundError:
+        if not required:
+            return
+        raise ValueError('Missing dispatch lease') from None
     if (lease.get('state') != 'held' or lease.get('pid') != os.getpid()
             or Path(lease['output']) != path):
+        if not required:
+            return
         raise ValueError('Use dispatch.py for a foreground GPU or CTest command')
+    if not required and not (queue / 'dispatch.sqlite3').is_file():
+        return
     with closing(sqlite3.connect((queue / 'dispatch.sqlite3').as_uri() + '?mode=ro', uri=True)) as db:
-        if not db.execute("SELECT 1 FROM jobs WHERE pid=? AND state='running' AND output=?",
-                          (os.getpid(), str(path))).fetchone():
+        jobs = db.execute("SELECT rowid FROM jobs WHERE pid=? AND state='running' AND output=?",
+                          (os.getpid(), str(path))).fetchall()
+        if len(jobs) != 1:
+            if not required:
+                return
             raise ValueError('No matching running dispatch job')
+        return jobs[0][0]
+
+
+def interrupted_owner(build, path, record, ticket):
+    """Allow a new dispatch to take over only an exited Windows job on this run."""
+    from shared_resources import process_alive
+    previous = record.get('dispatchJob')
+    owner = record.get('dispatchPid')
+    child = record.get('processPid')
+    if (os.name != 'nt' or not all(type(v) is int and v > 0 for v in (previous, owner, child, ticket))
+            or previous >= ticket or process_alive(owner) or process_alive(child)):
+        return False
+    # The Windows job closes with the launcher. PID reuse or a missing queue
+    # receipt keeps the run busy until it can be checked independently.
+    history = coordination(build) / 'resources' / 'dispatch.sqlite3'
+    with closing(sqlite3.connect(history.as_uri() + '?mode=ro', uri=True, timeout=0)) as db:
+        return db.execute(
+            """SELECT 1 FROM jobs WHERE id=? AND pid=? AND output=? AND started IS NOT NULL
+               AND state='interrupted' AND reason='Queue process exited'""",
+            (previous, owner, str(path))).fetchone() is not None

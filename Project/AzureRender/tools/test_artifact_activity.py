@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -116,7 +117,59 @@ class ActivityTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     activity.require_dispatch(self.build, run, ['python', 'whole3.py'])
                 db.execute('INSERT INTO jobs VALUES(?,?,?)', (str(run), 'running', os.getpid()))
-            activity.require_dispatch(self.build, run, ['ctest.exe'])
+            self.assertEqual(activity.require_dispatch(self.build, run, ['ctest.exe']), 1)
+
+    def interrupted_run(self):
+        path = self.build / 'runs' / self.names[0]
+        maintenance.create_run(self.build, path, dict(plannedBytes=1024*1024))
+        (path / 'budget.json').write_text('{}')
+        with maintenance.database(self.build, True) as db:
+            row = maintenance.rows(db)[path.name]
+            row.update(dispatchJob=71, dispatchPid=122, processPid=123, generation=5)
+            maintenance.save(db, path.name, row)
+        (self.queue / 'current.json').write_text(json.dumps(dict(
+            output=str(path), pid=os.getpid(), state='held')))
+        with closing(sqlite3.connect(self.queue / 'dispatch.sqlite3')) as db, db:
+            db.execute('CREATE TABLE jobs(id INTEGER PRIMARY KEY, output, state, pid, started, reason)')
+            db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?)', [
+                (71, str(path), 'interrupted', 122, 1, 'Queue process exited'),
+                (72, str(path), 'running', os.getpid(), 2, None)])
+        return path, row
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows job objects')
+    def test_recover_only_exact_interrupted_job(self):
+        path, old = self.interrupted_run()
+        with patch.object(activity, 'coordination', return_value=self.home), patch(
+                'shared_resources.process_alive', return_value=False):
+            result = maintenance.guarded_run(self.build, path.name, [sys.executable,'-c','print(72)'], 8)
+        self.assertEqual(result['exitCode'], 0)
+        self.assertEqual(result['previousInterrupted']['dispatchJob'], 71)
+        with maintenance.database(self.build) as db:
+            row = maintenance.rows(db)[path.name]
+        self.assertEqual(row['generation'], old['generation'] + 1)
+        self.assertEqual(row['lastInterrupted']['resumedBy'], 72)
+        self.assertIsNone(row['processPid'])
+        self.assertNotIn('dispatchJob', row)
+        self.assertNotIn('dispatchPid', row)
+
+    def test_keep_unconfirmed_or_live_job(self):
+        path, old = self.interrupted_run()
+        with patch.object(activity, 'coordination', return_value=self.home), patch(
+                'shared_resources.process_alive') as alive:
+            for pid in (122,123):
+                alive.side_effect = lambda check: check == pid
+                with self.assertRaisesRegex(ValueError, 'idle'):
+                    maintenance.guarded_run(self.build, path.name, [sys.executable, '-c', 'pass'], 5)
+            alive.side_effect = None
+            alive.return_value = False
+            for ticket, target, changes in [(None,path,{}), (71,path,{}), (72,path.parent,{}),
+                    (72,path,{'dispatchJob':70}), (72,path,{'dispatchPid':99}), (72,path,{'processPid':-1})]:
+                self.assertFalse(activity.interrupted_owner(self.build,target,old | changes,ticket))
+            with closing(sqlite3.connect(self.queue / 'dispatch.sqlite3')) as db, db:
+                db.execute("UPDATE jobs SET state='failed' WHERE id=71")
+            self.assertFalse(activity.interrupted_owner(self.build,path,old,72))
+        with maintenance.database(self.build) as db:
+            self.assertEqual(maintenance.rows(db)[path.name], old)
 
     def test_room_cap_under_index_lock(self):
         with patch.object(activity, 'coordination', return_value=self.home):

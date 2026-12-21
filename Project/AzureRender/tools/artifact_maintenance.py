@@ -1020,11 +1020,19 @@ def guarded_run(build, name, command, timeout=None):
     path = run_path(build,name)
     if not command or (timeout is not None and timeout <= 0):
         raise ValueError('Expected a command and positive timeout')
-    activity.require_dispatch(build, path, command)
+    ticket = activity.require_dispatch(build, path, command)
+    recovered = None
     with database(build,True) as db:
         db.execute('BEGIN IMMEDIATE');record=rows(db).get(name)
-        if not record or record['status']!='active' or record.get('processPid'):
+        if not record or record['status']!='active':
             raise ValueError('Command requires an active, idle managed task')
+        if record.get('processPid'):
+            if not activity.interrupted_owner(build, path, record, ticket):
+                raise ValueError('Command requires an active, idle managed task')
+            recovered = {k: record[k] for k in ('dispatchJob', 'dispatchPid', 'processPid', 'generation')}
+            record['lastInterrupted'] = dict(recovered, resumedBy=ticket)
+        if ticket is not None:
+            record.update(dispatchJob=ticket, dispatchPid=os.getpid())
         record.update(processPid=-1,generation=record.get('generation',0)+1);save(db,name,record)
     process=None;job=None;reader=None;errors=[];truncated=[False];start=time.monotonic();reason=None
     try:
@@ -1102,10 +1110,16 @@ def guarded_run(build, name, command, timeout=None):
             job.close()
         if process and process.stdout:process.stdout.close()
         with database(build,True) as db:
-            current=rows(db)[name];current['processPid']=None;save(db,name,current)
+            current=rows(db)[name]
+            current['processPid']=None
+            current.pop('dispatchJob', None)
+            current.pop('dispatchPid', None)
+            save(db,name,current)
     report=dict(status='budget-stopped' if reason else 'exited',exitCode=process.returncode,reason=reason,
                 seconds=time.monotonic()-start,logTruncated=truncated[0],samplingSeconds=1,command=command,
                 temporaryDirectory=str(temporary))
+    if recovered:
+        report['previousInterrupted'] = recovered
     write_json(metadata(build)/'process-receipts'/(name+'.json'),report)
     return report
 

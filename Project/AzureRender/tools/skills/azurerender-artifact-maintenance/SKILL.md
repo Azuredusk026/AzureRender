@@ -111,6 +111,9 @@ python tools/artifact_maintenance.py run --run task-directory-name --timeout 600
 它提供采样保护，文件系统硬配额独立配置。
 共享工作区及同卷工作树预计写入后 D 盘至少保留 200 GiB。普通写入边界通过 `artifact_budget.py` 追加预留。
 GPU、CTest、性能采样及重测的完整命令通过 `D:/Projects/FYP-coordination/tools/dispatch.py` 串行执行。
+Windows 调度进程异常退出后，原任务的下一次调度核对同目录的中断记录、原调度进程和受管子进程。
+仅当旧记录明确为进程退出且两个进程均已消失时接续，保留原编号和本次接续收据。
+进程标识重用、启动状态不明或历史记录缺失时保留占用，交总控单独核对。中断结果单列，验收取完整重测结果。
 子进程的临时目录统一为任务目录下的 `tmp/`。
 `TEMP`、`TMP`、`TMPDIR` 及 `SQLITE_TMPDIR` 均采用该位置。
 运行器同时设置 .NET 主目录、解包目录及 NuGet 缓存。
