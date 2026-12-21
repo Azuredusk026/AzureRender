@@ -10,6 +10,81 @@ from . import atrium_evaluation_release as release
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_power_receipts_catch_a_mid_capture_disconnect(self):
+        with TemporaryDirectory() as folder:
+            final = Path(folder) / "example-process.log"
+            legacy = dict(graph=release.TURN_GRAPH, ac=True)
+            release.validate_power(legacy, final)
+            blink = dict(legacy, graph=release.BLINK_GRAPH)
+            for item in (blink, dict(legacy, history="fixed"), dict(legacy, ac=1)):
+                with self.assertRaises(ValueError):
+                    release.validate_power(item, final)
+            for log in ("", "end AC False", "end AC False\nend AC True", "end AC True\nend AC True"):
+                final.write_text(log, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    release.validate_power(blink, final)
+            final.write_text("warm\nend AC True\n", encoding="utf-8")
+            release.validate_power(blink, final)
+            with self.assertRaises(ValueError):
+                release.validate_power(dict(blink, ac=False), final)
+
+    def test_blink_graph_has_its_own_asset_and_controller(self):
+        blink = dict(graph=release.BLINK_GRAPH, script=release.BLINK_SCRIPT)
+        self.assertEqual(release.motion_profile(blink),
+                         (release.BLINK_SCRIPT, release.BLINK_MODEL, release.TURN_ROUTE))
+        for script in (None, release.FOCUS, release.TURN_SCRIPT):
+            with self.assertRaises(ValueError):
+                release.motion_profile(dict(blink, script=script))
+        with self.assertRaises(ValueError):
+            release.motion_profile(dict(blink, graph=release.TURN_GRAPH))
+
+    def test_archived_controller_is_pinned_to_timed_run(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            script = root / "perf-input.lua"
+            script.write_bytes(b"original")
+            with patch.object(release, "BLINK_SCRIPT", digest(script)):
+                self.assertEqual(release.controller_file(root, "perf", root, release.BLINK_SCRIPT), script)
+                script.write_bytes(b"changed")
+                with self.assertRaises(ValueError):
+                    release.controller_file(root, "perf", root, release.BLINK_SCRIPT)
+
+    def test_measured_switches_do_not_leak_between_sessions(self):
+        prior = {"PATH": "bin", "AZURERENDER_PROJECTED_TEMPORAL": "cycle",
+                 "azurerender_projected_pattern": "bottom", "AZURERENDER_LEVEL_PIXEL_JOBS": "1",
+                 "AZURERENDER_SCREEN_OCCLUSION": "fine"}
+        plain = environment(Path("bin"), Path("tmp"), "0", prior)
+        self.assertFalse(set(prior).intersection(plain) - {"PATH"})
+        tuning = {"AZURERENDER_PROJECTED_GRID": "packed", "AZURERENDER_PROJECTED_SEED": "42",
+                  "AZURERENDER_SCREEN_OCCLUSION": "balanced", "AZURERENDER_GLTF_IMAGE_JOBS": "1"}
+        selected = environment(Path("bin"), Path("tmp"), "0", prior, inputs=dict(tuning=tuning, history="fixed"))
+        self.assertEqual(selected["AZURERENDER_PROJECTED_TEMPORAL"], "1")
+        self.assertNotIn("AZURERENDER_LEVEL_PIXEL_JOBS", selected)
+        self.assertTrue(tuning.items() <= selected.items())
+        self.assertNotIn("AZURERENDER_PROJECTED_TEMPORAL", tuning)
+
+    def test_reject_diagnostic_or_unmeasured_configuration(self):
+        for options in ({"history": "cycle"}, {"tuning": {"PATH": "other"}}, {"tuning": []},
+                        {"tuning": {"AZURERENDER_PROJECTED_SEED": 42}}, {"displaySettings": None},
+                        {"displaySettings": ["render.bloomPyramidLevels=6"]},
+                        {"tuning": {"AZURERENDER_SCREEN_OCCLUSION": "unsupported"}}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                release.measured_switches(options)
+
+    def test_display_settings_match_in_interactive_and_smoke_mode(self):
+        selected = dict(displaySettings=["render.bloomPyramidLevels=6", "render.bloomSpread=0.41",
+                                         "render.bloomScattering=true"])
+        for mode in (True, False):
+            cmd = arguments(Path("project"), Path("tmp"), mode, inputs=selected)
+            release.validate_switches(selected, cmd)
+            for altered in (cmd + ["--set"], cmd + ["--set=unknown"], cmd + ["--set", "runtime.maxFrameRate=0"],
+                            [arg for arg in cmd if arg != "render.bloomScattering=true"]):
+                with self.assertRaises(ValueError):
+                    release.validate_switches(selected, altered)
+            with self.assertRaises(ValueError):
+                release.validate_switches({}, cmd)
+
     def test_private_inputs_are_independent_and_keep_manifest_order(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

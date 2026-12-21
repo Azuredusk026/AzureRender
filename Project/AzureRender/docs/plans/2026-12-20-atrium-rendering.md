@@ -177,3 +177,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 [高亮提取与泛光合成](../acceptance/nr/atrium-motion-and-lighting.md#高亮提取与泛光合成)完成六级复算。
 宽滤波的平均误差为 0.3084 个灰阶。
 运行时验证保留逐级读回和默认路径对照。
+
+[试玩控制器与供电校验](../acceptance/nr/atrium-motion-and-lighting.md#试玩控制器与供电校验)完成文件和回放复查。
+眼睑控制器绑定归档脚本，跨供电状态的回放退出验收。

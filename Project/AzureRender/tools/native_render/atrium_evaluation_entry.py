@@ -69,7 +69,37 @@ def validate_files(root, manifest):
     project_mounts(root)
 
 
-def environment(bin_dir, tmp, centering, parent, capacity=0):
+# Launch only switches tested by the local evaluation protocol. Texture filters
+# and ray diagnostics from an unrelated parent shell must not leak into play.
+TUNING = {
+    "AZURERENDER_PROJECTED_GRID": ("packed",),
+    "AZURERENDER_PROJECTED_SEED": ("42",),
+    "AZURERENDER_SCREEN_OCCLUSION": ("balanced", "fine"),
+    "AZURERENDER_GLTF_IMAGE_JOBS": ("1",),
+    "AZURERENDER_LEVEL_PIXEL_JOBS": ("1",),
+}
+BLOOM_SETTINGS = ("render.bloomPyramidLevels=6", "render.bloomSpread=0.41", "render.bloomScattering=true")
+
+
+def measured_switches(inputs):
+    if not isinstance(inputs, dict):
+        raise ValueError("Invalid measurement inputs")
+    options = inputs.get("tuning", {})
+    if not isinstance(options, dict) or any(value not in TUNING.get(key, ()) for key, value in options.items()):
+        raise ValueError("Unsupported evaluation option")
+    use = dict(options)
+    history = inputs.get("history", "off")
+    if history not in ("off", "fixed"):
+        raise ValueError("Unsupported evaluation history")
+    if history == "fixed":
+        use["AZURERENDER_PROJECTED_TEMPORAL"] = "1"
+    overrides = inputs.get("displaySettings", [])
+    if not isinstance(overrides, list) or tuple(overrides) not in ((), BLOOM_SETTINGS):
+        raise ValueError("Unsupported display settings")
+    return use, tuple(overrides)
+
+
+def environment(bin_dir, tmp, centering, parent, capacity=0, inputs=None):
     if centering not in {"0", "1", "quadratic"}:
         raise ValueError("Unrecognized temporal reconstruction")
     if type(capacity) is not int or not 0 <= capacity <= 16384:
@@ -78,7 +108,10 @@ def environment(bin_dir, tmp, centering, parent, capacity=0):
     excluded = {"AZURE_RENDER_POSE_TRACE", "AZURERENDER_PIPELINE_CHECKPOINTS",
                 "AZURERENDER_CAPTURE_WRITERS", "AZURE_EXPERIMENT_LEVEL", "AZURE_EXPERIMENT_PACK",
                 "AZURERENDER_INDEXED_MATERIAL_RESERVE", "AZURE_LOCAL_STOP_AT"}
+    excluded.update(TUNING)
+    excluded.update({"AZURERENDER_PROJECTED_TEMPORAL", "AZURERENDER_PROJECTED_PATTERN"})
     env = {key: value for key, value in parent.items() if key.upper() not in excluded}
+    env.update(measured_switches({} if inputs is None else inputs)[0])
     env.update(AZURERENDER_RESOURCE_ROOT=str(bin_dir), VK_LOADER_DRIVERS_SELECT="*nv-vk64*",
                PATH=str(bin_dir)+os.pathsep+env["PATH"], TEMP=str(tmp), TMP=str(tmp),
                AZURERENDER_PARALLEL_SCENE_PREPARATION="1", AZURERENDER_PARALLEL_MATERIAL_PIPELINES="1",
@@ -89,11 +122,13 @@ def environment(bin_dir, tmp, centering, parent, capacity=0):
     return env
 
 
-def arguments(root, session, check):
+def arguments(root, session, check, inputs=None):
     cmd = [str(root / "bin/AzurePlayer.exe"), "--project", str(root / "project/neutral.azureproject"),
            "--resource-root", str(root / "neutral"), "--save-root", str(session / "profile"),
            "--width", "1920", "--height", "1080", "--set", "runtime.maxFrameRate=60",
            "--disable-parallel-recording"]
+    for value in measured_switches({} if inputs is None else inputs)[1]:
+        cmd.extend(["--set", value])
     if check:
         cmd.extend(["--headless", "--fixed-frame-step", "--capture-fps", "60", "--game-actions",
                     str(session / "focus.json"), "--smoke-frames", "36",
@@ -136,8 +171,8 @@ def main():
     tmp = session / "tmp"
     tmp.mkdir()
     capacity = settings["inputs"].get("capacity", 0)
-    env = environment(root / "bin", tmp, settings["centering"], os.environ, capacity)
-    cmd = arguments(root, session, check)
+    env = environment(root / "bin", tmp, settings["centering"], os.environ, capacity, settings["inputs"])
+    cmd = arguments(root, session, check, settings["inputs"])
     if check:
         focus = dict(schemaVersion=1, actions=[dict(frame=0, action="focus", focused=True)])
         (session / "focus.json").write_text(json.dumps(focus), encoding="utf-8")

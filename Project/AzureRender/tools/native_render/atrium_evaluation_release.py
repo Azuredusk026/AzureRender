@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 
-from .atrium_evaluation_entry import check_state, digest, project_mounts, valid_key, validate_files
+from .atrium_evaluation_entry import check_state, digest, measured_switches, project_mounts, valid_key, validate_files
 from .atrium_lighting_profile import read, require
 from .atrium_sign_probe import _json
 from .atrium_project_closure import restrict
@@ -31,6 +31,9 @@ TURN_GRAPH = "409ca98b379075e185bf81754702a692cfce60b51196c497a224d1cc1054fe31"
 TURN_MODEL = "39d6e0ebe092faed0e215f4f71d8a9a3235984f2ebbf4e44f9bb043952ee7cd5"
 TURN_SCRIPT = "23bd76a126c32e0c300f79495a0343eea62ae08ab878d1c1683d61eb06b98a25"
 TURN_ROUTE = "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5"
+BLINK_GRAPH = "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad"
+BLINK_MODEL = "9a238047e24acc055d5e8f5d753bfb7c78e838d7df05690067e260c9b1288d54"
+BLINK_SCRIPT = "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e"
 PRISM_INPUTS = "9e4fe53a0f248ec2fc91c9e349646cd70f39fe091e5635bf655a8f41d756634b"
 
 
@@ -64,6 +67,9 @@ def gameplay(scene):
 def motion_profile(inputs):
     """Bind each opt-in graph to its measured controller, model and full route."""
     graph = inputs["graph"]
+    if graph == BLINK_GRAPH:
+        require(inputs.get("script") == BLINK_SCRIPT, "Blink layer requires the measured controller")
+        return BLINK_SCRIPT, BLINK_MODEL, TURN_ROUTE
     if graph == TURN_GRAPH:
         require(inputs.get("script") == TURN_SCRIPT, "Turn layer requires the measured controller")
         return TURN_SCRIPT, TURN_MODEL, TURN_ROUTE
@@ -112,6 +118,24 @@ def measured_environment(inputs, tag, image, logs):
     return mode(tag)
 
 
+def validate_switches(inputs, command):
+    overrides = measured_switches(inputs)[1]
+    selected = [command[i + 1] if i + 1 < len(command) else None
+                for i, arg in enumerate(command) if arg == "--set"]
+    require(selected == ["runtime.maxFrameRate=60", *overrides]
+            and not any(arg.startswith("--set=") for arg in command), "Unmeasured launch settings")
+
+
+def validate_power(inputs, process):
+    """Require the recorded power state at both ends of new captures."""
+    require(inputs.get("ac") is True, "Capture started on battery")
+    if process.exists() or inputs.get("graph") == BLINK_GRAPH or any(measured_switches(inputs)):
+        require(process.is_file(), "Missing final power state")
+        flags = [s.strip() for s in process.read_text(encoding="utf-8", errors="replace").splitlines()
+                 if s.strip().startswith("end AC ")]
+        require(flags == ["end AC True"], "Unstable power during capture")
+
+
 def validation(run, tag, image):
     """Pin both interactive and still-image inputs before copying resources."""
     leaf(tag)
@@ -120,9 +144,11 @@ def validation(run, tag, image):
             "Expected a timed build and a fixed validation view")
     inputs = read(run / (tag+"-inputs.json"))
     require(inputs["ac"] and inputs == read(run / (image+"-inputs.json")), "Different validation inputs")
-    require(inputs.get("history", "off") == "off", "Unverified projected reflection history mode")
+    measured_switches(inputs)
     dispatches = []
     for name in (tag, image):
+        validate_power(inputs, run / (name+"-process.log"))
+        validate_switches(inputs, read(run / name / "cmd.json"))
         result = read(run / (name+"-dispatch.txt"))
         require(result["task"] == name and result["state"] == "succeeded" and result["owner"] == "endfield"
                 and result["run_seconds"] <= 140, "Invalid GPU receipt")
@@ -138,6 +164,14 @@ def validation(run, tag, image):
     return inputs, dict(schemaVersion=1, timed=tag, still=image, dispatch=dispatches,
                         result=digest(run / (image+"-result.json")), validation=verify_route(run / tag, inputs),
                         centering=mode)
+
+
+def controller_file(run, tag, lab, controller):
+    # A blink capture restores the turn controller on exit. Its archived
+    # script, not the next run's working copy, belongs to the measured graph.
+    path = run / (leaf(tag)+"-input.lua") if controller == BLINK_SCRIPT else lab / SCRIPT
+    require(path.resolve().is_relative_to(run.resolve()) and digest(path) == controller, "Changed controller")
+    return path
 
 
 def inventory(base, run, inputs, tag, lab):
@@ -168,8 +202,7 @@ def inventory(base, run, inputs, tag, lab):
     controller, model, _ = motion_profile(inputs)
     if model is not None:
         require(ACTOR in files and files[ACTOR][1] == model, "Character differs from the verified motion profile")
-    require(digest(lab / SCRIPT) == controller, "Changed controller")
-    files[SCRIPT] = (lab / SCRIPT, controller)
+    files[SCRIPT] = (controller_file(run, tag, lab, controller), controller)
     require(all(valid_key(k) and (p.resolve().is_relative_to(base) or p.resolve().is_relative_to(run))
                 for k, (p, _) in files.items()), "Input outside managed directories")
     gameplay(read(files[LEVEL][0]))

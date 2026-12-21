@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "archive": {
+    "source": "20261221-050528-endfield-atrium-peak-f25b25",
+    "validated": 2329,
+    "manifest": "39dc0591ad7520bfd6cc70f699240af5b401d3bc31ecd02df734fcd3ef0174ce",
+    "shortcut": "e3307796c40d300261261aa6e136277020b8c5d37e9d1e06c4d9715bab386f7d",
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "dispatch": [
+      10554,
+      10532
+    ],
+    "verification": {
+      "name": "reviewEntry01",
+      "dispatch": 10896,
+      "seconds": 11.438
+    },
+    "record": "bf0ec5bb09af1857c36d0e9a7c36af597b54357b7b51fac2642d15b478eaff07",
+    "sameValidation": {
+      "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+      "gpuP95": 11.101408,
+      "cpuP95": 5.7775000000000185,
+      "frames": 780,
+      "chains": 15,
+      "actions": 19,
+      "evidence": {
+        "cmd.json": "308360990dc3cda9ca31cb6fa8d1708a220a5946ec4ebcb9827556bed52b2f1e",
+        "timing.json": "b028d3c1a08921c7a24f1481ec87b11c3f0ce77cc3a4998b8f8a1f948a90560b",
+        "timing.csv": "48acd78abe0a6a14a9081a155146687b70915ce5313b64ecee410615b88c53a2",
+        "runtime.json": "a8989a90d2671fec04dcfdfe4c381b2edd797395fbf40ca051ad7989047e0e9f",
+        "log.txt": "d2679549bd0d5d3760ad9397b4655695578e62b7eb012028fa3f950a0cafa3d4"
+      }
+    }
+  },
+  "timed": {
+    "name": "perfFinalGateBlinkRiseFastSharedCapCached01",
+    "dispatch": 10701,
+    "seconds": 85.829,
+    "route": "78e8c999bdfcd99bd7e83f5cf56c5c61b007341e9597f3e6b25c5ba2f0c2e5e5",
+    "gpuP95": 10.189376,
+    "cpuP95": 6.181999999999969,
+    "frames": 780,
+    "chains": 15,
+    "actions": 19,
+    "evidence": {
+      "cmd.json": "107593ff3dbbd83a4595c1c811ea366039e93b177bd3c4418979b01b9c1cdde7",
+      "timing.json": "802c3752ad049947340493c34e43bf912fd09c0337ac37f17a4beba73801f27d",
+      "timing.csv": "d5e511257af8dc59cd48291c424d8bd85b2cc721e4628911a405ffb6e1f25ad4",
+      "runtime.json": "957576fd5aed19ccb2e84ad99d9d1d181f8d0107372621e1f0a7396ee600d39a",
+      "log.txt": "a37fc386525046beae9f0d080832f456ebb52cea59fc578a9e07d824283839a7"
+    },
+    "archivedController": "0e22def52246319d88b4f827cf1645b8ddae577e4e348c9f5968c81f110a299e",
+    "graph": "7515726e40dd581cfd49ba3719b8692ce312b5b15dbb1acaaece4db88491f1ad",
+    "model": "9a238047e24acc055d5e8f5d753bfb7c78e838d7df05690067e260c9b1288d54",
+    "inputs": "1663c86c2c481be957273907ad7b64bcadc15f61eaff91ad80f196d3034bd0ed",
+    "power": "cb43c196e6d87bca505c3d4394786a7e21c14494f0a936284ebd224b415f8cba"
+  },
+  "interrupted": {
+    "name": "perfFinalGateRepeatHistoryRiseFastSharedCapCached01",
+    "dispatch": 10880,
+    "seconds": 114.0,
+    "inputs": "8fa72e7d0735aef536c0c476c0fd2f691c69f9b7af4aa46479acf814d5e366b6",
+    "process": "d4d8f701ca476d7d054037bb61f4adb00ca20df1603642542a5a505f75ba749c",
+    "startAC": true,
+    "endAC": false
+  }
+}
