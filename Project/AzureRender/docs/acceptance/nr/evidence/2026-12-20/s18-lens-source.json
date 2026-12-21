@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "run": "20261220-205256-endfield-level-closure-0a84c1",
+  "prior": "20261214-030535-controller-delivery-6982ee",
+  "control": "7032ff142c7ba54f41b9e5e6a53f5c240080fc52eb907d808d6e22d380b418ea",
+  "replay": {
+    "name": "sourceLut02",
+    "dispatch": 10799,
+    "seconds": 8.984
+  },
+  "receipt": "4cea9bf51122ba9abd600932ae175f8a2b77957b7904a97af2fa6cc1395b1396",
+  "evidence": {
+    "program": "91f1634989e86fc383a6d2474280d2f2465ef503e639c56e45580e0bb7da8077",
+    "event": 11393,
+    "frame": 3534,
+    "table": "266d3041215d9b50e570a42a8d36241d217c3ffc6bc3b68b8a1a8f9009b00a11",
+    "constants": [
+      "f6ba28e0d54d2dd7dd26e76f6cad4963dacd09813e703ac39db4b9aefe3aa765",
+      "d9044989f8b693abd46e149a7057079273471090f634df9dfccbae19fa8d5d77"
+    ],
+    "source": {
+      "16349": "0dc2fbd314f20afdce56e21d63635dd10dd931b22df82b8497422103cf8ede26",
+      "15861": "eb34d8c18c49a36d9d0829a31c67b78100814cc8d4af2a058c58d53b795f525a",
+      "15724": "8a88e41a1e22fc656136d6a90e118b452ca638169bce8aed767d7152da8d0809",
+      "15929": "1290f9e1734c838ebb5457466bb62d62d59989bd956b169e18e6947bde752771"
+    },
+    "inputFilter": {
+      "schemaVersion": 1,
+      "radialFalloff": [
+        0.6475392995132903,
+        0.5734988862154955,
+        0.5081487149787857
+      ],
+      "sharpness": 0.30000001192092896
+    },
+    "grayLevelMAE": {
+      "frame": {
+        "samples": 74825,
+        "baseline": 6.194272865329949,
+        "radial": 0.44072436761448075,
+        "both": 0.2712521815901386,
+        "p99": 0.5363520066537955
+      },
+      "left": {
+        "samples": 37515,
+        "baseline": 6.172269752713068,
+        "radial": 0.4667437012629347,
+        "both": 0.27173953277957963,
+        "p99": 0.5358119060624418
+      },
+      "right": {
+        "samples": 37310,
+        "baseline": 6.216396874169948,
+        "radial": 0.41456207059432126,
+        "both": 0.270762152646905,
+        "p99": 0.5379454295028859
+      }
+    }
+  },
+  "grid": {
+    "width": 2560,
+    "height": 1440,
+    "first": [
+      4,
+      5
+    ],
+    "stride": 7,
+    "holdoutX": 1280,
+    "units": "display RGB 0..255",
+    "dither": false
+  },
+  "interrupted": {
+    "dispatch": 10798,
+    "state": "interrupted",
+    "started": false
+  }
+}

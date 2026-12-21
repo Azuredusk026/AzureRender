@@ -166,3 +166,6 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [眼睑与视线叠加](../acceptance/nr/atrium-motion-and-lighting.md#眼睑与视线叠加)通过双镜头和 780 帧验证。
 原始闭眼控制与本地节奏分开记录，转向和步态保持一致。
+
+[调色前的镜头衰减与细节恢复](../acceptance/nr/atrium-motion-and-lighting.md#调色前的镜头衰减与细节恢复)通过原生输入复算。
+左右半幅的平均误差均小于 0.28 个灰阶。

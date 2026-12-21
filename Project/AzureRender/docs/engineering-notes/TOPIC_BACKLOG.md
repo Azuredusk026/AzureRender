@@ -55,6 +55,7 @@
 | 辐照采样与环境遮蔽 | 遮蔽系数按材质与屏幕两项取小。偏移和抖动独立复核。 | [原生处理链](../acceptance/nr/atrium-motion-and-lighting.md#辐照采样与环境遮蔽)记录亮度代价和像素范围。 |
 | 动态间接光的遮挡复用 | 静态求交按完整位移复用。动态目标相同时继续推进时域响应。 | [多球压力测试](../acceptance/nr/atrium-motion-and-lighting.md#动态间接光的遮挡复用)保留轻负载回退和退化用例。 |
 | 眼睑与视线叠加 | 眼睑闭合沿用原控制点，单独测量视线层对六个关节的贡献。 | [二十帧与长回放](../acceptance/nr/atrium-motion-and-lighting.md#眼睑与视线叠加) |
+| 调色前的场景细节 | 暗角分通道衰减，四邻点锐化保留邻域极值约束。 | [镜头输入复算](../acceptance/nr/atrium-motion-and-lighting.md#调色前的镜头衰减与细节恢复)核对同一帧的场景、泛光、调色表和输出。 |
 | 镜面淡出与混合 | 透明度同时影响颜色与覆盖率。屏幕反射只替换剩余份额。 | [运行时接入](../acceptance/nr/atrium-motion-and-lighting.md#间接光与镜面的运行时接入)包含隐藏来源、半透明与相机运动。 |
 | 串行录制与网格预读 | 准备资源与录制命令分开选择线程策略。比较加载总时长时保留解码与处理的重叠。 | [同版 373 个附加网格](../acceptance/nr/atrium-motion-and-lighting.md#串行录制与场景预读)记录提交 `732d0f1d1` 对应的启动与计时。 |
 | 屈膝和脚底支撑 | 步幅与混合速度独立。连续帧同时检查屈膝符号、脚底纠正量、支撑时长与漂移。 | [同版骨骼复核](../acceptance/nr/atrium-motion-and-lighting.md#同版对照)保留仅调整相位的失败记录与台阶预判结果。 |
