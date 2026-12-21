@@ -4,9 +4,27 @@
 离线核验无需 Vulkan、引擎构建、手机或角色资产。
 校方材料、完整文稿和原始证据包按[材料说明](materials.md)在本地保管。
 
+## 按章节写作
+
+在[逐章清单](paper/六章审阅稿校订清单.md)按研究目标选择段落。
+用[页码索引](../delivery/2026-12-21-revision/README.md)定位表图及答辩问题。
+第 4 章的数值来源、子集和计时口径按下表核对。
+
+| 要回答的问题 | 材料 | 核对重点 |
+| --- | --- | --- |
+| 原始样本如何回答 H2 | [原始区组表](../evidence/2026-12-13-manuscript/blocks.csv) | 两台设备共 30 组。设备间比较取同一区组的 D/S 比值 |
+| 为什么两款手机的方向不同 | [Pixel 7 条件表](../evidence/2026-12-19-pixel7/condition-summary.csv) | 后续 20 组单独报告。匹配的 14 组属于这 20 组 |
+| 角色负载中哪些成本会变 | [数值摘录](../delivery/2026-12-21-revision/review-data.json) | 表 4.13 至 4.15 区分命令、局部 GPU、整帧 GPU、CPU 录制和首像素 |
+| 答辩现场如何解释显示卡顿 | [排练记录](../evidence/2026-12-20-npr-rehearsal/README.md) | 分列窗口、有效呈现间隔和缺失记录。保留排练 02 超时 |
+
+可先在 `experiments/thesis/_local/` 编写个人草稿。
+正文中的比例和配对差应同时写明参照路径、统计单位与设备。
+修改结论时同步核对[答辩演示](../../../projects/npr-study/答辩演示.md)中的问答。
+
 完整检出已包含复核所需文件。
 稀疏检出时保留 `experiments/thesis/` 和[场景配置](../../../projects/npr-study/npr-study.json)。
 角色复核从该配置校验三景的打开顺序。
+编写答辩讲稿时还需检出 `projects/npr-study/答辩演示.md`。
 
 ## 环境
 
@@ -102,6 +120,14 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 新副本需按实际正文更新统计及页码索引。
 冻结稿的核验记录对应其原始文件摘要。
 使用 `review.py --directory <副本路径>` 选择另一份具备对应结构的修订稿。
+
+持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
+校订副本预期为 72 页、正文 14,134 词、摘要 188 词和 107 行数据。
+
+```powershell
+& $python -B experiments/thesis/materials/verify_archive.py
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/apa-review
+```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
 提交检查见[交件核对](../delivery/2026-12-13-proof/提交核对.md)。

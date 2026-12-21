@@ -11,6 +11,8 @@
 [远端开发快速上手](docs/remote-quickstart.md)提供从检出到离线复算的操作步骤。
 公开检出可复算 107 行数据并重绘四幅新增插图。
 完整 Word、PDF 和课程原件按[材料说明](docs/materials.md)在本地管理。
+本地 `materials/README.md` 索引 34 份原件、引用校订副本和工作日志草稿。
+公开写作可直接使用[章节与图表定位](docs/paper/六章审阅稿校订清单.md#章节与图表定位)和[数值摘录](delivery/2026-12-21-revision/review-data.json)。
 
 本目录提供独立 Vulkan 基准、资格检查和原始数据复算。
 [答辩与论文修订方案](docs/paper/答辩与论文修订方案.md)对应开题目标、六章修改和采集边界。

@@ -16,8 +16,12 @@
 | `materials/fyp2/` | 课程指南、报告与答辩 Rubric、日志和论文模板 |
 | `materials/fyp2/thesis/` | 历史研究方案、统计方法及写作准备 |
 | `materials/README.md` | 本地课程与研究材料索引 |
-| `materials/manifest.json` | 本地归档文件名与摘要 |
-| `delivery/2026-12-21-revision/` | 最新六章修订稿 |
+| `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
+| `materials/apa-review/`、`materials/apa-audit.md` | 72 页 APA 第六版校订副本、改动与分页核验 |
+| `materials/reference-audit/` | 33 个外链的核查记录及原始出处补证 |
+| `materials/publisher-locations.md` | 会议论文集与技术报告的出版信息及待查字段 |
+| `materials/local-logbook/` | 14 周日志草稿、排版校样及逐周来源 |
+| `delivery/2026-12-21-revision/` | 73 页六章修订稿与公开数据复算工具 |
 | `delivery/2026-12-16-review/` | 最近基准审阅稿 |
 | `delivery/2026-12-13-manuscript/` | 原 62 页成稿 |
 | `delivery/2026-12-13-proof/` | 原 62 页校样 |
@@ -26,6 +30,11 @@
 最新修订稿及三个历史文稿目录各需要同名的 Word 与 PDF 文件。
 完整复核使用各次已有的核验记录及原始实验输入。
 [远端开发快速上手](remote-quickstart.md)列出核验步骤。
+
+持有本地资料时，在论文目录运行 `python -B materials/verify_archive.py`。
+核验覆盖 34 份原件及其查阅版。
+12 份材料直接使用原件，另 22 份提供独立的查阅版。
+内容相同的文件可共用同一份副本。
 
 私人通信、联系方式、签名及学校受限资料由材料负责人保管。
 本地材料索引与文件清单随授权资料提供。
