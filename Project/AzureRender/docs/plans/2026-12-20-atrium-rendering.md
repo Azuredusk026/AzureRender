@@ -169,3 +169,7 @@ P7 的[单球遮挡计算](../acceptance/nr/atrium-motion-and-lighting.md#单球
 
 [调色前的镜头衰减与细节恢复](../acceptance/nr/atrium-motion-and-lighting.md#调色前的镜头衰减与细节恢复)通过原生输入复算。
 左右半幅的平均误差均小于 0.28 个灰阶。
+
+[右墙面板的反照率输入](../acceptance/nr/atrium-motion-and-lighting.md#右墙面板的反照率输入)完成分区留验。
+镜头组全图 SSIM 为 0.951414，右墙仍偏亮 11.69%。
+保留基准组的局部误差回退。
