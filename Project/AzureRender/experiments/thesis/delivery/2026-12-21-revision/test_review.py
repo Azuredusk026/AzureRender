@@ -43,6 +43,62 @@ class RevisionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, n.replace(".", r"\.")):
                     review.check_sphere(tables, self.text, self.abstract, self.blocks, self.images)
 
+    def test_retained_frame_checks(self):
+        with review.prior.public_archive() as z:
+            original = review.original_pairs(z, self.blocks)
+        phone = review.mobile_pairs()
+        records = review.rows(review.DATA/"2026-12-20-review/pairs.csv")
+        for device in ("pixel6", "pixel7", "rtx4060"):
+            for field in ("width", "height", "mesh", "order", "comparison", "numeratorFirst",
+                          "gpuMs", "gpuPercent", "firstPercent", "lastPercent", "signReversed",
+                          "cpuUs", "lowerVariance", "lowerCv"):
+                with self.subTest(device=device, field=field):
+                    rows = deepcopy(records)
+                    row = next(item for item in rows if item["device"] == device)
+                    old = row[field]
+                    if old in ("True", "False"):
+                        row[field] = str(old != "True")
+                    elif field in ("comparison", "mesh", "order"):
+                        row[field] = old[::-1]
+                    else:
+                        row[field] = str(float(old) + .0001)
+                    with self.assertRaises(ValueError):
+                        review.check_pairs(rows, original, phone)
+        with self.assertRaises(ValueError):
+            review.check_pairs([*records[1:], records[1]], original, phone)
+
+    def test_unrounded_statistics(self):
+        with review.prior.public_archive() as z:
+            original = review.original_pairs(z, self.blocks)
+        values = review.check_pairs(review.rows(review.DATA/"2026-12-20-review/pairs.csv"),
+                                    original, review.mobile_pairs())
+        self.assertEqual(values["pixel7"]["D/T"]["gpuMs"], "+0.571")
+        self.assertEqual(values["pixel6"]["coarse1080GapMs"], "0.018")
+        self.assertEqual([values[dev]["drift"] for dev in ("pixel6", "pixel7", "rtx4060")],
+                         [13, 31, 3])
+        for dev, lower, cv, flips in [("pixel6", [14,14], [12,12], 4),
+                                      ("pixel7", [10,9], [10,9], 9),
+                                      ("rtx4060", [7,11], [7,11], 3)]:
+            self.assertEqual([values[dev][k]["variance"] for k in ("S/T", "D/T")], lower)
+            self.assertEqual([values[dev][k]["cv"] for k in ("S/T", "D/T")], cv)
+            self.assertEqual(values[dev]["D/S"]["flips"], flips)
+
+    def test_whole_frame_direction(self):
+        read_rows = review.rows
+
+        def perturb(path):
+            records = read_rows(path)
+            if path.name == "contrasts.csv":
+                # 将最大的正差改成接近零的负差，保持中间两项不变。
+                items = [row for row in records if row["contrast"] == "D/S"]
+                positive = max(items, key=lambda row: float(row["frameGpu_delta"]))
+                positive["frameGpu_delta"] = "-0.000001"
+            return records
+
+        with patch.object(review, "rows", side_effect=perturb):
+            with self.assertRaisesRegex(ValueError, "whole-frame direction"):
+                review.editor_tables(self.tables, self.text, self.abstract, review.RUN)
+
     def test_image_pairing(self):
         images = self.images.copy()
         num = next(b.number for b in self.blocks if b.device == "pixel6")

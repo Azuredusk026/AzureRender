@@ -7,11 +7,12 @@
 
 ## 研究与复验
 
-[12 月 21 日六章修订稿](delivery/2026-12-21-revision/README.md)收录页码索引、实验结果与复核方法。
+[六章内容补正稿](docs/paper/六章审阅稿校订清单.md)按论文页码列出研究问题、图表和实验证据。
+[12 月 21 日修订稿](delivery/2026-12-21-revision/README.md)保留原稿索引与共用复核方法。
 [远端开发快速上手](docs/remote-quickstart.md)提供从检出到离线复算的操作步骤。
 公开检出可复算 107 行数据并重绘四幅新增插图。
 完整 Word、PDF 和课程原件按[材料说明](docs/materials.md)在本地管理。
-本地 `materials/README.md` 索引 34 份原件、引用校订副本和工作日志草稿。
+本地 `materials/README.md` 索引 34 份原件、72 页内容补正稿、引用校订副本和工作日志草稿。
 公开写作可直接使用[章节与图表定位](docs/paper/六章审阅稿校订清单.md#章节与图表定位)和[数值摘录](delivery/2026-12-21-revision/review-data.json)。
 
 本目录提供独立 Vulkan 基准、资格检查和原始数据复算。

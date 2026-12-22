@@ -17,6 +17,7 @@
 | `materials/fyp2/thesis/` | 历史研究方案、统计方法及写作准备 |
 | `materials/README.md` | 本地课程与研究材料索引 |
 | `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
+| `materials/content-review/` | 72 页内容补正稿、逐项修订、逐帧复算和 Word 导出版面核验 |
 | `materials/apa-review/`、`materials/apa-audit.md` | 72 页 APA 第六版校订副本、改动与分页核验 |
 | `materials/reference-audit/` | 33 个外链的核查记录及原始出处补证 |
 | `materials/publisher-locations.md` | 会议论文集与技术报告的出版信息及待查字段 |
@@ -27,7 +28,7 @@
 | `delivery/2026-12-13-proof/` | 原 62 页校样 |
 | `delivery/2026-12-13/` | 原始实验输入证据包 |
 
-最新修订稿及三个历史文稿目录各需要同名的 Word 与 PDF 文件。
+内容补正稿、APA 校订副本及各次历史稿使用各自目录内的同名 Word 和 PDF 文件。
 完整复核使用各次已有的核验记录及原始实验输入。
 [远端开发快速上手](remote-quickstart.md)列出核验步骤。
 

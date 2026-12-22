@@ -11,6 +11,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from statistics import mean, median, variance
+from typing import NamedTuple
 from zipfile import ZipFile
 
 import pymupdf
@@ -149,6 +150,35 @@ def check_pdf(doc, pdf, source):
     return tables, "".join(pages.values()), abstract, info
 
 
+class Run(NamedTuple):
+    gpu_ms: float
+    cpu_us: float
+    early_ms: float
+    late_ms: float
+    variance: float
+
+    @property
+    def cv(self):
+        return self.variance**.5 / self.gpu_ms
+
+
+def original_pairs(z, blocks):
+    """沿用已核验的正式排程和整段统计，从同一归档取首尾各 200 帧。"""
+    accepted = json.loads(z.read("frozen/formal-index.json"))["accepted"]
+    files = {(row["block"], row["path"]): row["raw"] for row in accepted}
+    result = {}
+    for block in blocks:
+        sample = {}
+        for path in block.order:
+            i = prior.PATHS.index(path)
+            times = json.loads(gzip.decompress(z.read("frozen/"+files[block.number, path])))["gpuMs"]
+            gpu, _, cpu, var = block.runs[i]
+            sample["TSD"[i]] = Run(gpu, 1000*cpu, mean(times[:200]), mean(times[-200:]), var)
+        task = tuple(block.load.replace("p ", " ").split())
+        result[block.device, block.number] = task, sample
+    return result
+
+
 def mobile_pairs():
     """从每个正式进程的原始时间列计算统计量，试运行单列。"""
     folder = DATA / "2026-12-19-pixel7"
@@ -167,7 +197,7 @@ def mobile_pairs():
             tasks.add((str(record["height"]), record["complexity"]))
             gpu, cpu = record["gpuMs"], record["cpuRecordingMs"]
             check(len(gpu) == len(cpu) == 1000, launch["raw"])
-            runs[dict(zip(prior.PATHS, "TSD"))[launch["path"]]] = (
+            runs[dict(zip(prior.PATHS, "TSD"))[launch["path"]]] = Run(
                 mean(gpu), mean(cpu)*1000, mean(gpu[:200]), mean(gpu[-200:]), variance(gpu))
         check(len(images) == len(tasks) == 1 and len(runs) == 3, number)
         sample[number] = (tasks.pop(), runs)
@@ -175,35 +205,67 @@ def mobile_pairs():
     return sample
 
 
-def check_sphere(tables, text, abstract, blocks, original_images):
+def check_pairs(pairs, original, phone):
+    """逐行核对三种设备的区组、执行顺序、时间差、窗口和离散程度。"""
+    series = {**original, **{("pixel7", n): item for n, item in phone.items()}}
+    expected = {(dev, n, pair) for dev, n in series for pair in PAIRS}
+    check(len(expected) == len(pairs) == 150, "sphere observations")
+    widths = {"1080": "1920", "1440": "2560"}
+    for row in pairs:
+        key = row["device"], int(row["block"]), row["comparison"]
+        check(key in expected, ("unexpected or repeated contrast", key))
+        expected.remove(key)
+        (height, mesh), sample = series[key[:2]]
+        a, b = key[2].split("/")
+        order = "".join(sample)
+        x, y = sample[a], sample[b]
+        early = 100*(x.early_ms/y.early_ms-1)
+        late = 100*(x.late_ms/y.late_ms-1)
+        labels = dict(width=widths[height], height=height, mesh=mesh, order=order,
+                      numeratorFirst=order.index(a) < order.index(b), signReversed=early*late < 0,
+                      lowerVariance=x.variance < y.variance, lowerCv=x.cv < y.cv)
+        for field, value in labels.items():
+            check(row[field] == str(value), (key, field))
+        values = dict(gpuMs=x.gpu_ms-y.gpu_ms, gpuPercent=100*(x.gpu_ms/y.gpu_ms-1),
+                      firstPercent=early, lastPercent=late, cpuUs=x.cpu_us-y.cpu_us)
+        for field, value in values.items():
+            check(abs(value-float(row[field])) < 1e-8, (key, field))
+
+    results = {}
+    for dev, count in (("pixel6", 14), ("rtx4060", 16), ("pixel7", 20)):
+        runs = [group for (device, _), (_, group) in series.items() if device == dev]
+        check(len(runs) == count, (dev, "blocks"))
+        summary = {"drift": sum(abs(r.late_ms/r.early_ms-1) > .1 for g in runs for r in g.values())}
+        for pair in PAIRS:
+            a, b = pair.split("/")
+            matched = [(g[a], g[b]) for g in runs]
+            summary[pair] = dict(
+                gpuMs=signed(median(x.gpu_ms-y.gpu_ms for x, y in matched), 3),
+                variance=sum(x.variance < y.variance for x, y in matched),
+                cv=sum(x.cv < y.cv for x, y in matched),
+                flips=sum((x.early_ms-y.early_ms)*(x.late_ms-y.late_ms) < 0 for x, y in matched))
+        results[dev] = summary
+    coarse = [g for (dev, _), (task, g) in original.items()
+              if dev == "pixel6" and task == ("1080", "low")]
+    check(len(coarse) == 3, "1080p low repetitions")
+    s, d = (median(g[path].gpu_ms for g in coarse) for path in "SD")
+    results["pixel6"]["coarse1080GapMs"] = f"{abs(s-d):.3f}"
+    return results
+
+
+def check_sphere(tables, text, abstract, blocks, original_images, original=None):
     check(tables["4.12"][0][2:] == ["S/T (%)", "D/T (%)", "D/S (%)", "D − S (µs)"],
           "GPU percentages vs CPU recording differences")
     source = mobile_pairs()
     pairs = rows(DATA/"2026-12-20-review/pairs.csv")
     baseline = {b.number: b for b in blocks}
-    check(len(pairs) == 150 and len(baseline) == 30, "sphere observations")
-    check(len({(r["device"], r["block"], r["comparison"]) for r in pairs}) == 150,
-          "duplicate series, block or contrast")
-    for row in pairs:
-        n, pair = int(row["block"]), row["comparison"]
-        a, b = pair.split("/")
-        if row["device"] == "pixel7":
-            task, sample = source[n]
-            check(task == (row["height"], row["mesh"]) and row["order"] == "".join(sample), n)
-            for field, i in (("gpuPercent", 0), ("firstPercent", 2), ("lastPercent", 3)):
-                ratio = 100*(sample[a][i]/sample[b][i]-1)
-                check(abs(ratio-float(row[field])) < 1e-7, (n, pair, field))
-            var_a, var_b = sample[a][4], sample[b][4]
-            check((var_a < var_b) == (row["lowerVariance"] == "True"), (n, pair, "variance"))
-            cv_lower = var_a**0.5/sample[a][0] < var_b**0.5/sample[b][0]
-            check(cv_lower == (row["lowerCv"] == "True"), (n, pair, "CV"))
-            cpu = sample[a][1]-sample[b][1]
-        else:
-            block = baseline[n]
-            i, j = map("TSD".index, (a, b))
-            check(block.device == row["device"] and abs(block.percent(i,j)-float(row["gpuPercent"])) < 1e-7, n)
-            cpu = (block.runs[i][2]-block.runs[j][2])*1000
-        check(abs(cpu-float(row["cpuUs"])) < 1e-6, (n, pair, "recording"))
+    check(len(baseline) == 30, "original blocks")
+    if original is None:
+        with prior.public_archive() as z:
+            original = original_pairs(z, blocks)
+    values = check_pairs(pairs, original, source)
+    check(values["pixel7"]["D/T"]["gpuMs"] == "+0.571" and
+          values["pixel6"]["coarse1080GapMs"] == "0.018", "unrounded changes")
 
     def by_pair(dev, subset=None):
         return [[r for r in pairs if r["device"] == dev and r["comparison"] == c and
@@ -217,7 +279,7 @@ def check_sphere(tables, text, abstract, blocks, original_images):
         task = tuple(name.replace("p ", " ").split())
         subset = [n for n, (load, _) in source.items() if load == task]
         check(len(subset) == 5, task)
-        times = [f"{median(source[n][1][k][0] for n in subset):.3f}" for k in "TSD"]
+        times = [f"{median(source[n][1][k].gpu_ms for n in subset):.3f}" for k in "TSD"]
         by_load.append([name, *times, *medians(by_pair("pixel7", subset))])
     prior.compare_cells("4.11", tables["4.11"][1:], by_load)
     common = [n for n, x in baseline.items() if x.device == "pixel6"]
@@ -238,9 +300,7 @@ def check_sphere(tables, text, abstract, blocks, original_images):
         if ids is None:
             expect(abstract, *(x+"%" for x in result[:2]))
     prior.compare_cells("4.12", tables["4.12"][1:], across)
-    sample = by_pair("pixel7")[2]
-    flips = sum(float(r["firstPercent"])*float(r["lastPercent"]) < 0 for r in sample)
-    check(flips == 9 and len(common) == 14, "window sensitivity")
+    check(values["pixel7"]["D/S"]["flips"] == 9 and len(common) == 14, "window sensitivity")
     if text is not None:
         expect(text, "Nine lines crossed zero", "U = 89", "adjusted p = .3549", "2/35", "2/70",
                ".0125", "31 of 60 Pixel 7", "−55.16%", "14 Pixel 6 blocks", "12 of 14 Pixel 6")
@@ -312,6 +372,8 @@ def editor_tables(tables, text, abstract, archive):
             timing.append([label, pair.replace("/", " − "), signed(median(local),4), f"{less}/{count}",
                            signed(median(frame),4), signed(median(cpu))])
             if pair == "D/S":
+                check(sum(x < 0 for x in frame) == (7 if label == "Fresh process" else 3),
+                      (label, "whole-frame direction"))
                 if text is not None:
                     expect(text, signed(median(local),4).lstrip("+")+" ms", signed(min(local),4), signed(max(local),4))
                 expect(abstract, f"{abs(median(local)):.4f} ms")
@@ -355,7 +417,7 @@ def verify_data(z, tables, text, abstract, archive):
     expected = prior.tables_from_runs(blocks)
     for number, data in expected.items():
         prior.compare_cells(number, tables[number][1:], data)
-    check_sphere(tables, text, abstract, blocks, original_images)
+    check_sphere(tables, text, abstract, blocks, original_images, original_pairs(z, blocks))
     check_archives(archive)
     hashes = editor_tables(tables, text, abstract, archive)
     return dict(rehearsal=hashes, originalDataRows=sum(map(len, expected.values())),

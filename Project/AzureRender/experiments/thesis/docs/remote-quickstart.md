@@ -56,9 +56,11 @@ $original = 'experiments/thesis/evidence/2026-12-13-manuscript'
 & $python -B "$original/test_trace.py"
 ```
 
-修订稿公开复算覆盖 107 行数据。两组测试各有 7 项和 8 项。
+修订稿公开复算覆盖 107 行数据。两组测试各有 10 项和 8 项。
 [匿名测量包](../evidence/2026-12-13-manuscript/measurements.zip)保留 30 个区组的 90 次启动。
 Pixel 7 的 60 次启动单独复算。角色计时和排练另列。
+程序逐行检查[150 条配对](../evidence/2026-12-20-review/pairs.csv)的工作负载、执行次序、绝对差、相对变化、方差、变异系数和首尾窗口。
+两处正文时间差按未舍入数据计算，具体方法见[时间差与重复单位](paper/六章审阅稿校订清单.md#时间差与重复单位)。
 [数值摘录](../delivery/2026-12-21-revision/review-data.json)用于交叉核对表格和摘要数字。
 
 无参数运行 `review.py` 或 `trace.py` 时会检查对应目录的稿件。
@@ -97,7 +99,7 @@ Windows 使用系统 Arial 字体。
 
 将获授权的原始证据包放在 `delivery/2026-12-13/`。
 各版 Word 与 PDF 的文件名和摘要见对应目录的 `verification.json`。
-路径相对于论文根目录。最新稿还使用 12 月 16 日审阅稿。
+路径相对于论文根目录。12 月 21 日稿及其校订副本还使用 12 月 16 日审阅稿。
 
 ```powershell
 & $python -B "$paper/review.py" --manuscript
@@ -105,13 +107,13 @@ Windows 使用系统 Arial 字体。
 & $python -B "$original/trace.py" --proof
 ```
 
-最新稿应通过 73 页、21 张表、14 幅图及 102 处页码跳转核验。
+第一条命令核验 12 月 21 日稿的 73 页、21 张表、14 幅图及 102 处页码跳转。
 两版历史文稿各有 62 页，统计表均对应 30 个原始区组。
 文稿核验缺少原件时会报错。
 
 ## Word 修订与 PDF 导出
 
-按[修订稿索引](../delivery/2026-12-21-revision/README.md)定位 Word 和 PDF 的页码。
+按[内容补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
 以最新稿为工作副本，编辑时保留正文、图表及域结构。
 Word 导出使用 Microsoft Word 16.0 和原论文模板。
 在导出前刷新目录、图表目录、页码及交叉引用域。
@@ -122,11 +124,13 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 使用 `review.py --directory <副本路径>` 选择另一份具备对应结构的修订稿。
 
 持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
-校订副本预期为 72 页、正文 14,134 词、摘要 188 词和 107 行数据。
+两份副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
+内容补正稿正文 13,989 词，摘要 194 词。逐项核对以相应目录的 `verification.json` 为准。
 
 ```powershell
 & $python -B experiments/thesis/materials/verify_archive.py
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/apa-review
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/content-review
 ```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
