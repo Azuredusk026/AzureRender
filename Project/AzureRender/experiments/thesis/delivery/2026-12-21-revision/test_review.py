@@ -157,6 +157,68 @@ class RevisionTests(unittest.TestCase):
             self.assertEqual([values[dev][k]["cv"] for k in ("S/T", "D/T")], cv)
             self.assertEqual(values[dev]["D/S"]["flips"], flips)
 
+    def test_pause_and_retry_rule(self):
+        with review.prior.public_archive() as z:
+            plan = json.loads(z.read("frozen/formal-plan.json"))
+            pause = json.loads(z.read("frozen/pause-checkpoint.json"))
+        cache = review.read(review.HERE.parent/"2026-12-13-revised/cache_info.json")
+        review.check_collection(plan, pause, cache)
+        for field, value in [("reason", "thermal failure"), ("rejectedBlocks", 1),
+                             ("completedBlocks", 40), ("pausedUtc", "2026-11-13T00:00:00Z")]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "pause record"):
+                review.check_collection(plan, {**pause, field: value}, cache)
+        plan["gates"]["retry"] = "Retry one failed path."
+        with self.assertRaisesRegex(ValueError, "thermal retry rule"):
+            review.check_collection(plan, pause, cache)
+
+    def test_cache_identity_and_units(self):
+        with review.prior.public_archive() as z:
+            plan = json.loads(z.read("frozen/formal-plan.json"))
+            pause = json.loads(z.read("frozen/pause-checkpoint.json"))
+        cache = review.read(review.HERE.parent/"2026-12-13-revised/cache_info.json")
+        for field, value, message in [
+                ("name", "desktop", "device identity"),
+                ("driverInventory", cache["name"] + ", 592.82", "cache provenance"),
+                ("L2Bytes", 32000000, "L2 capacity"),
+                ("MiB", cache["MiB"][:1], "uncompressed image sizes")]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, message):
+                review.check_collection(plan, pause, {**cache, field: value})
+        cache["MiB"][0]["fiveImages"] = cache["MiB"][0]["threeImages"]
+        with self.assertRaisesRegex(ValueError, "uncompressed image sizes"):
+            review.check_collection(plan, pause, cache)
+
+    def test_replay_coverage(self):
+        table = self.tables["4.13"]
+        report = review.read(review.DATA/"2026-12-20-npr-counters/summary.json")
+        review.check_counter_table(table, report)
+        for count in (0, 1, 2, 4):
+            altered = {**report, "attempts": (report["attempts"] * 2)[:count]}
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, "three replay rounds"):
+                review.check_counter_table(table, altered)
+        for n, attempt in enumerate(report["attempts"]):
+            for path in attempt:
+                altered = deepcopy(report)
+                del altered["attempts"][n][path]
+                with self.subTest(n=n, path=path), self.assertRaisesRegex(ValueError, "three replay paths"):
+                    review.check_counter_table(table, altered)
+
+    def test_counter_labels_and_missing_samples(self):
+        table = deepcopy(self.tables["4.13"])
+        report = review.read(review.DATA/"2026-12-20-npr-counters/summary.json")
+        pair = report["attempts"][-1]["dynamic"]
+        for samples in ({}, {"dram__bytes_read.sum": 0},
+                        {"dram__bytes_read.sum": 0, "dram__bytes_write.sum": 1}):
+            with self.subTest(samples=samples), self.assertRaisesRegex(ValueError, "DRAM sample counts"):
+                with patch.dict(pair, byteSamples=samples):
+                    review.check_counter_table(table, report)
+        with patch.dict(pair["groups"]["aa"], PSInvocations=1920*1080-1):
+            with self.assertRaisesRegex(ValueError, "full-screen draw total"):
+                review.check_counter_table(table, report)
+        # 三个全屏绘制的各列数值相等，调换标签也应报错。
+        table[2], table[3] = table[3], table[2]
+        with self.assertRaisesRegex(ValueError, "Table 4.13 labels"):
+            review.check_counter_table(table, report)
+
     def test_whole_frame_direction(self):
         read_rows = review.rows
 

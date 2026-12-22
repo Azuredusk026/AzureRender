@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 原始样本如何回答 H2 | [原始区组表](../evidence/2026-12-13-manuscript/blocks.csv) | 两台设备共 30 组。设备间比较取同一区组的 D/S 比值 |
 | 为什么两款手机的方向不同 | [Pixel 7 条件表](../evidence/2026-12-19-pixel7/condition-summary.csv) | 后续 20 组单独报告。匹配的 14 组属于这 20 组 |
-| 角色负载中哪些成本会变 | [数值摘录](../delivery/2026-12-21-revision/review-data.json) | 表 4.13 至 4.15 区分命令、局部 GPU、整帧 GPU、CPU 录制和首像素 |
+| 角色负载中哪些成本会变 | [数值摘录](../delivery/2026-12-21-revision/review-data.json) | 表 4.13 至 4.15 区分绘制计数、局部 GPU、整帧 GPU、CPU 录制和主机呈现间隔 |
 | 答辩现场如何解释显示卡顿 | [排练记录](../evidence/2026-12-20-npr-rehearsal/README.md) | 分列窗口、有效呈现间隔和缺失记录。保留排练 02 超时 |
 
 可先在 `experiments/thesis/_local/` 编写个人草稿。
@@ -58,7 +58,8 @@ $original = 'experiments/thesis/evidence/2026-12-13-manuscript'
 & $python -B experiments/thesis/evidence/2026-12-22-schedule/test_resample.py
 ```
 
-修订稿公开复算覆盖 107 行数据。文稿、原始测量与排程分析的测试分别有 14、8 和 11 项。
+修订稿公开复算覆盖 107 行数据。文稿、原始测量与排程分析的测试分别有 18、8 和 11 项。
+运行时还核对温控重试条件、实际暂停、独立缓存容量查询，以及三轮三路径的[绘制计数](../evidence/2026-12-20-npr-counters/README.md)。
 文稿测试使用内存构造的页面核对章首页、页码位置与连续编号，并逐格检查附表的 32 个概率。
 [排程复算](../evidence/2026-12-22-schedule/README.md)从冻结种子重建 40 个区组，逐项核对前 30 组的 32 个设备内检验。
 在相同的 Holm 校正范围下，32 项判定均保持一致。按负载等权的三项跨设备秩效应只作描述。
@@ -118,7 +119,7 @@ Windows 使用系统 Arial 字体。
 
 ## Word 修订与 PDF 导出
 
-按[内容与格式补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
+按[证据与推断补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
 以最新稿为工作副本，编辑时保留正文、图表及域结构。
 Word 导出使用 Microsoft Word 16.0 和原论文模板。
 在导出前刷新目录、图表目录、页码及交叉引用域。
@@ -129,7 +130,9 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 使用 `review.py --directory <副本路径>` 选择另一份具备对应结构的修订稿。
 
 持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
-当前内容与格式补正稿共 73 页，正文 14,116 词，摘要 194 词，正文统计数据 107 行。
+当前证据与推断补正稿共 73 页，摘要 194 词，正文统计数据 107 行。
+同一组 218 个正文叙述段在 Word 16.0 中计 14,141 词，脚本按空白分词计 14,140 词。
+第 3.7 节的 Mann–Whitney 在 Word 中计作两个词。前版内容与格式补正稿按空白分词计 14,116 词。
 核验时按章检查六处首页和 65 个居中页码，核对 104 个跳转，从冻结测量计算表 A.1 的 8 行数据。
 以下四份历史副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
 内容补正稿正文 13,989 词。排程补正稿和作者审阅稿正文均为 14,088 词。三稿摘要均为 194 词。
@@ -138,11 +141,13 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 
 ```powershell
 & $python -B experiments/thesis/materials/verify_archive.py
+& $python -B experiments/thesis/materials/week10-evidence/verify.py
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/apa-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/content-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/schedule-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/author-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/format-review
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/evidence-review
 ```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。

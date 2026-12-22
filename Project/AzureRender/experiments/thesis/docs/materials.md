@@ -17,16 +17,18 @@
 | `materials/fyp2/thesis/` | 历史研究方案、统计方法及写作准备 |
 | `materials/README.md` | 本地课程与研究材料索引 |
 | `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
-| `materials/format-review/` | 当前 73 页内容与格式补正稿、正文修订、分节页码、排程附表和逐页核验 |
-| `materials/format-review/` 下的核对材料 | 报告九项评分对照、校本部审核中英文填报底稿、辅助使用与本人核实清单 |
+| `materials/evidence-review/` | 当前 73 页证据与推断补正稿、8 处修订依据、两种词数统计和逐页核验 |
+| `materials/evidence-review/` 下的核对材料 | 报告九项评分对照、中英文填报底稿、本人核实清单、逐页陈述、现场操作和英文问答 |
+| `materials/format-review/` | 73 页内容与格式补正稿、正文修订、分节页码、排程附表和逐页核验 |
 | `materials/author-review/` | 72 页作者审阅稿、两处出版地补正、全部题录和逐页核验 |
 | `materials/schedule-review/` | 72 页排程补正稿、11 处正文修订、统计及逐页复核 |
 | `materials/content-review/` | 72 页内容补正稿、逐项修订、逐帧复算和 Word 导出版面核验 |
 | `materials/apa-review/`、`materials/apa-audit.md` | 72 页 APA 第六版校订副本、改动与分页核验 |
 | `materials/reference-audit/` | 33 个外链的核查记录、学术题录和卷级馆藏字段摘录 |
 | `materials/publisher-locations.md` | 会议论文集与技术报告的出版信息及待查字段 |
-| `materials/local-logbook/` | 14 周日志草稿、排版校样及逐周来源 |
-| `materials/defence-rehearsal/` | 当前英文答辩材料，含 17 页可编辑幻灯片、投影 PDF、逐页陈述、源码演示、15 个主问题、6 个追问和排练记录表 |
+| `materials/local-logbook/` | 逐周来源、初版及 `review-20261222/` 下的 16 页未签字更新稿 |
+| `materials/week10-evidence/` | 第 10 周的 6 份原件、统计表与图像读回核验清单 |
+| `materials/defence-rehearsal/` | 17 页可编辑幻灯片、投影 PDF 和排练表。当前陈述、15 个主问题和 9 个追问见 `materials/evidence-review/` |
 | `materials/defence-review/` | 前次答辩文稿及对应作者稿和排程补正稿的核验记录 |
 | `delivery/2026-12-21-revision/` | 73 页六章修订稿与公开数据复算工具 |
 | `delivery/2026-12-16-review/` | 最近基准审阅稿 |
@@ -43,6 +45,10 @@
 核验覆盖 34 份原件及其查阅版。
 12 份材料直接使用原件，另 22 份提供独立的查阅版。
 内容相同的文件可共用同一份副本。
+
+第 10 周另有六章初稿、统计及图像核验记录共 6 份原件。
+运行 `python -B materials/week10-evidence/verify.py` 可核对这批原件、交件包中的 11 张历史统计表及 6 份读回收据。
+两批合计 40 份原件。日志所列日期为可查记录时点，实际参与、会议和工时由相关人员据实确认。
 
 私人通信、联系方式、签名及学校受限资料由材料负责人保管。
 本地材料索引与文件清单随授权资料提供。
