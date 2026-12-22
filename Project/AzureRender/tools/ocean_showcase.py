@@ -1,4 +1,4 @@
-"""采集海天五镜、独立远海片和潮汐岬四段运镜。"""
+"""采集海天分镜、潮汐岬运镜和礁石绕流的连续固定镜头。"""
 from __future__ import annotations
 
 import argparse
@@ -30,10 +30,10 @@ class Shot:
     warmup: int
     pose: tuple[float, ...] = ()
     end_pose: tuple[float, ...] = ()
+    fps: int = FPS
 
-    @property
-    def fps(self) -> int:
-        return 60 if self.end_pose else FPS
+    def record(self) -> dict:
+        return dict(vars(self), pose=list(self.pose), end_pose=list(self.end_pose))
 
 
 SHOTS = (
@@ -51,14 +51,24 @@ OFFSHORE = (*SHOTS[:3], replace(SHOTS[-1], first=SHOTS[3].first))
 # still in motion. Coordinates are eye XYZ, target XYZ and vertical FOV.
 TOUR = (
     Shot("wide", "OceanCoast", 0, 330, 24,
-         (-6.7, 5.05, 10.4, .2, 2.24, 1., 56), (-5.25, 4.25, 8.5, .75, 2.03, -.2)),
+         (-6.7, 5.05, 10.4, .2, 2.24, 1., 56), (-5.25, 4.25, 8.5, .75, 2.03, -.2), fps=60),
     Shot("rock", "OceanCoast", 330, 390, 24,
-         (-6.54, 2.22, 3.74, -4.25, .43, -1.4, 48), (-4.38, 1.78, 3.60, -3.87, .45, -1.63)),
+         (-6.54, 2.22, 3.74, -4.25, .43, -1.4, 48), (-4.38, 1.78, 3.60, -3.87, .45, -1.63), fps=60),
     Shot("foam", "OceanCoast", 720, 330, 24,
-         (1.8, 2.58, 5.66, 2.44, .02, 1.38, 48), (3., 2., 4.69, 3.43, .14, .51)),
+         (1.8, 2.58, 5.66, 2.44, .02, 1.38, 48), (3., 2., 4.69, 3.43, .14, .51), fps=60),
     Shot("tide", "OceanCoast", 1050, 330, 24,
-         (-.03, 1.82, 3.91, -.91, 1.03, -3.16, 56), (-1.13, 1.31, 3.25, -1.75, .93, -4.52)),
+         (-.03, 1.82, 3.91, -.91, 1.03, -3.16, 56), (-1.13, 1.31, 3.25, -1.75, .93, -4.52), fps=60),
 )
+
+# Two independent, uncut views of the same incoming wave. Keep the
+# retreat in frame, including the interval before the next front arrives.
+CYCLES = (
+    Shot("reef", "OceanCoast", 0, 540, 36, (1.4, 1.7, 1.1, 4.2, .14, -2.5, 47), fps=60),
+    Shot("channels", "OceanCoast", 0, 540, 36, (3.1, 5.4, .4, 4.1, .01, -2.42, 43), fps=60),
+)
+COAST_CYCLE = (*TOUR, replace(CYCLES[0], first=sum(s.frames for s in TOUR)))
+CONTROL = replace(CYCLES[0], name="no-reef")
+COAST_LEVEL = "assets/coast.azurelevel"
 
 
 def reserve(run: Path, mib: int) -> None:
@@ -188,6 +198,10 @@ def prepare(shot: Shot, project: Path, coast: Path | None) -> Path:
         project.mkdir(parents=True)
         shutil.copyfile(source / "project.azureproject", project / "project.azureproject")
         shutil.copytree(source / "assets", project / "assets")
+    if shot == CONTROL:
+        check_cycle_input(project)
+        (project / COAST_LEVEL).write_text(json.dumps(cycle_scene(False), ensure_ascii=False, indent=2) + "\n",
+                                             encoding="utf8")
     if shot.end_pose:
         prepare_tour(shot, project)
     if shot.project == "OceanClouds":
@@ -248,6 +262,8 @@ def capture(shot: Shot, options) -> None:
     reserve(options.run, 100 + (shot.frames + shot.warmup) * 9)
     root = options.run / "showcase" / shot.name
     project = prepare(shot, root / "project", options.coast)
+    if shot in CYCLES or shot == CONTROL:
+        check_cycle_input(project.parent, enabled=shot != CONTROL)
     command = [str(options.player), *arguments(shot, project, root)]
     if options.resources:
         command.extend(["--resource-root", str(options.resources)])
@@ -267,6 +283,23 @@ def capture(shot: Shot, options) -> None:
     check_runtime(shot, json.loads((root / "runtime.json").read_bytes()))
 
 
+def cycle_scene(enabled: bool) -> dict:
+    scene = json.loads((ENGINE / "projects/OceanCoast" / COAST_LEVEL).read_bytes())
+    obstacles = [node.get("components", {}).get("azure.shore-obstacle", {}).get("data", {})
+                 for node in scene["nodes"] if node.get("visible", True)]
+    active = [obj for obj in obstacles if obj.get("enabled") is True]
+    if not active:
+        raise ValueError("潮汐岬关卡未启用浅水阻流")
+    for obj in active:
+        obj["enabled"] = enabled
+    return scene
+
+
+def check_cycle_input(project: Path, *, enabled=True) -> None:
+    if json.loads((project / COAST_LEVEL).read_bytes()) != cycle_scene(enabled):
+        raise ValueError("礁石镜头的关卡或阻流开关与拍摄计划不符")
+
+
 def ffmpeg() -> str:
     executable = shutil.which("ffmpeg")
     if not executable:
@@ -284,7 +317,7 @@ def check_sequence(shot: Shot, source: Path) -> None:
 def encode_options(shot: Shot) -> list[str]:
     options = ["-frames:v", str(shot.frames), "-an", "-c:v", "libx264", "-threads", "6",
                "-preset", "veryfast", "-movflags", "+faststart"]
-    if shot.end_pose:
+    if shot.end_pose or shot in CYCLES:
         return options + ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
                           "-crf", "14", "-g", str(2 * shot.fps), "-colorspace", "bt709",
                           "-color_primaries", "bt709", "-color_trc", "bt709"]
@@ -299,9 +332,16 @@ def encode(shot: Shot, run: Path) -> None:
     check_capture(shot, json.loads((source / "capture_manifest.json").read_bytes()))
     check_runtime(shot, json.loads((root / "runtime.json").read_bytes()))
     check_sequence(shot, source)
+    if shot in CYCLES:
+        check_cycle_input(root / "project")
+    output = root.parent / (shot.name + ".mp4") if shot in CYCLES else root / "clip.mp4"
     subprocess.run([ffmpeg(), "-n", "-v", "error", "-xerror", "-framerate", str(shot.fps),
                     "-start_number", str(shot.warmup), "-i", str(source / "frame_%06d.png"),
-                    *encode_options(shot), str(root / "clip.mp4")], check=True)
+                    *encode_options(shot), str(output)], check=True)
+    if shot in CYCLES:
+        report = verify_movie(output, (shot,))
+        report["inputs"] = json.loads((root / "inputs.json").read_bytes())
+        output.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 
 
 def edit_graph(shots=SHOTS) -> str:
@@ -330,19 +370,38 @@ def verify_movie(movie: Path, shots) -> dict:
     # The two fades in the sky films can both reach black.
     if (shots[0].end_pose or len(shots) == 1) and len({row[-1].strip() for row in rows}) != total:
         raise ValueError("成片出现重复帧")
-    return dict(frames=total, fps=rate, sha256=digest(movie), shots=[vars(shot) for shot in shots])
+    return dict(frames=total, fps=rate, sha256=digest(movie), shots=[shot.record() for shot in shots])
+
+
+def checked_report(movie: Path, shots) -> dict:
+    meta = json.loads(movie.with_suffix(".json").read_bytes())
+    total = shots[-1].first + shots[-1].frames
+    if meta["frames"] != total or meta["fps"] != shots[0].fps or digest(movie) != meta["sha256"]:
+        raise ValueError(f"影片与验片记录不匹配 {movie}")
+    if meta["shots"] != [s.record() for s in shots]:
+        raise ValueError(f"影片机位或时段与拍摄计划不符 {movie}")
+    return meta
+
+
+def coast_playlist(root: Path, shots) -> str:
+    files = [f"{s.name}/clip.mp4" for s in TOUR]
+    if shots == COAST_CYCLE:
+        take = CYCLES[0]
+        movie = root / (take.name + ".mp4")
+        checked_report(movie, (take,))
+        files.append(movie.name)
+    return "ffconcat version 1.0\n" + "".join(f"file {name}\n" for name in files)
 
 
 def assemble(run: Path, shots=SHOTS) -> None:
     reserve(run, 450)
     root = run / "showcase"
-    name = {SHOTS: "ocean-sky", OFFSHORE: "fft-sky", TOUR: "ocean-coast"}[shots]
+    name = {SHOTS: "ocean-sky", OFFSHORE: "fft-sky", TOUR: "ocean-coast", COAST_CYCLE: "coast-cycle"}[shots]
     movie = root / (name + ".mp4")
     exe = ffmpeg()
-    if shots == TOUR:
-        playlist = root / "coast.ffconcat"
-        playlist.write_text("ffconcat version 1.0\n" + "".join(f"file {s.name}/clip.mp4\n" for s in shots),
-                            encoding="ascii")
+    if shots in (TOUR, COAST_CYCLE):
+        playlist = root / ("coast.ffconcat" if shots == TOUR else "coast-cycle.ffconcat")
+        playlist.write_text(coast_playlist(root, shots), encoding="ascii")
         args = ["-f", "concat", "-i", str(playlist), "-map", "0:v:0", "-c", "copy",
                 "-video_track_timescale", "60000"]
     else:
@@ -366,12 +425,13 @@ def main() -> None:
     parser.add_argument("--resources", type=Path)
     parser.add_argument("--coast", type=Path, help="复用已有的潮汐岬工程目录，省略时生成风化礁石")
     group = parser.add_mutually_exclusive_group(required=True)
-    sources = {shot.name: shot for shot in (*SHOTS, *TOUR)}
-    group.add_argument("--capture", choices=sources)
+    sources = {shot.name: shot for shot in (*SHOTS, *TOUR, *CYCLES)}
+    group.add_argument("--capture", choices=(*sources, CONTROL.name))
     group.add_argument("--encode", choices=sources)
     group.add_argument("--assemble", action="store_true")
     group.add_argument("--assemble-sea", action="store_true")
     group.add_argument("--assemble-coast", action="store_true")
+    group.add_argument("--assemble-coast-cycle", action="store_true", help="四段近岸运镜后接完整的低机位礁石长镜头")
     options = parser.parse_args()
     for key in ("run", "player", "resources", "coast"):
         if value := getattr(options, key):
@@ -382,8 +442,10 @@ def main() -> None:
         assemble(options.run, OFFSHORE)
     elif options.assemble_coast:
         assemble(options.run, TOUR)
+    elif options.assemble_coast_cycle:
+        assemble(options.run, COAST_CYCLE)
     elif options.capture:
-        capture(sources[options.capture], options)
+        capture(CONTROL if options.capture == CONTROL.name else sources[options.capture], options)
     else:
         encode(sources[options.encode], options.run)
 

@@ -14,6 +14,13 @@
 - 各实体独立读取数据表。重载时保留验证失败前的运行环境。
 - [运行时测试](tests/ScriptRuntimeTests.cpp)覆盖商品目录、依赖记录和候选初始化失败。
 
+## 2026-12-23 礁石整轮浪实拍
+
+- [采集流程](tests/ocean/sky-edit.md#近岸整轮浪)提供两个固定机位和包含完整退水的 32 秒近岸长片。
+- [离线点评](tools/ocean_review.py)按相同帧号切换机位，支持播放、标记和导出。
+- [整轮浪检查](tests/ocean/check_reef_cycle.py)测量石群周围的白沫覆盖与退水时序。
+- [验片记录](docs/acceptance/ocean/2026-12-23-reef-film.md)收录同机位阻流对照与海天五镜复测。
+
 ## 2026-12-23 潮汐岬礁石阻流
 
 - [静态障碍物](projects/OceanCoast/shore-interface.md#礁石与浅水)将不透明网格投影到浅水底床。

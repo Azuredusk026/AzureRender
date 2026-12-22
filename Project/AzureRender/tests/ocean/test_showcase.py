@@ -5,6 +5,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+
+import cv2
+import numpy as np
+import check_reef_cycle as cycle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import ocean_showcase as film
@@ -119,6 +124,118 @@ class OceanShowcase(unittest.TestCase):
                 self.assertTrue((project.parent / "assets/drift.lua.azmeta").exists())
                 self.assertEqual((project.parent / "assets/drift.lua").read_text(), film.camera_script(shot))
             self.assertFalse((coast / "assets/drift.lua").exists())
+
+    def test_uninterrupted_shore_cycle(self):
+        self.assertEqual([s.name for s in film.CYCLES], ["reef", "channels"])
+        self.assertEqual(len({s.pose for s in film.CYCLES}), 2)
+        starts = []
+        for shot in film.CYCLES:
+            self.assertEqual((shot.first, shot.frames, shot.warmup, shot.fps), (0, 540, 36, 60))
+            self.assertFalse(shot.end_pose)
+            args = film.arguments(shot, Path("project"), Path("root"))
+            self.assertIn("--fixed-frame-step", args)
+            self.assertEqual(tuple(map(float, args[-7:])), shot.pose)
+            self.assertEqual(args[args.index("--capture-frames") + 1], str(shot.frames + shot.warmup))
+            self.assertEqual(args[args.index("--capture-fps") + 1], str(shot.fps))
+            self.assertNotIn("--game-actions", args)
+            enc = film.encode_options(shot)
+            self.assertIn("bt709", enc)
+            self.assertIn("yuv420p", enc[enc.index("-vf") + 1])
+            self.assertFalse(any(token in " ".join(enc) for token in ("fade=", "tpad=", "setpts=", "fps=")))
+            phases = review.cycle_chapters(shot)
+            self.assertEqual(len(phases), 5)
+            starts.append([c["start"] for c in phases])
+            self.assertEqual(starts[-1][0], 0)
+            for phase, end in zip(phases, starts[-1][1:] + [shot.frames]):
+                self.assertTrue(phase["start"] <= phase["preview"] < end)
+            self.assertGreaterEqual(shot.frames - phases[-1]["start"], shot.fps)
+        self.assertEqual(*starts)
+
+    def test_cycle_rejects_inactive_obstacles(self):
+        source = film.ENGINE / "projects/OceanCoast"
+        film.check_cycle_input(source)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "assets").mkdir()
+            path = "assets/coast.azurelevel"
+            data = json.loads((source / path).read_bytes())
+            node = next(n for n in data["nodes"] if "azure.shore-obstacle" in n["components"])
+            node["components"]["azure.shore-obstacle"]["data"]["enabled"] = False
+            (root / path).write_text(json.dumps(data), encoding="utf8")
+            with self.assertRaises(ValueError):
+                film.check_cycle_input(root)
+
+    def test_extended_cut_preserves_original_tour_and_entire_reef(self):
+        shots = film.COAST_CYCLE
+        self.assertEqual(shots[:-1], film.TOUR)
+        self.assertEqual([c["start"] for c in review.chapters(shots)], [0, 330, 720, 1050, 1380])
+        self.assertEqual(shots[-1].first + shots[-1].frames, 32 * 60)
+        self.assertEqual(shots[-1].pose, film.CYCLES[0].pose)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            movie = root / "reef.mp4"
+            movie.write_bytes(b"matched")
+            report = dict(fps=60, frames=540, sha256=film.digest(movie), shots=[film.CYCLES[0].record()])
+            movie.with_suffix(".json").write_text(json.dumps(report), encoding="utf8")
+            lines = film.coast_playlist(root, shots).splitlines()
+            self.assertEqual(lines[1:-1], [f"file {s.name}/clip.mp4" for s in film.TOUR])
+            self.assertEqual(lines[-1], "file reef.mp4")
+            with self.assertRaises(ValueError):
+                film.checked_report(movie, (film.CYCLES[1],))
+            movie.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                film.coast_playlist(root, shots)
+
+    def test_control_switches_only_the_bed_in_a_copy(self):
+        self.assertEqual(film.CONTROL.pose, film.CYCLES[0].pose)
+        self.assertEqual(film.CONTROL.warmup, film.CYCLES[0].warmup)
+        self.assertEqual(film.CONTROL.frames, film.CYCLES[0].frames)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source = folder / "source"
+            (source / "assets").mkdir(parents=True)
+            for f in ("project.azureproject", film.COAST_LEVEL):
+                (source / f).write_bytes((film.ENGINE / "projects/OceanCoast" / f).read_bytes())
+            (source / "assets/shore.gltf").touch()
+            project = film.prepare(film.CONTROL, folder / "off", source).parent
+            film.check_cycle_input(source)
+            film.check_cycle_input(project, enabled=False)
+            with self.assertRaises(ValueError):
+                film.check_cycle_input(project)
+            level = json.loads((project / film.COAST_LEVEL).read_bytes())
+            for node in level["nodes"]:
+                if "azure.shore-obstacle" in node.get("components", {}):
+                    node["components"]["azure.shore-obstacle"]["data"]["enabled"] = True
+            self.assertEqual(level, film.cycle_scene(True))
+
+    def test_foam_must_appear_and_fade_on_the_return(self):
+        amounts = [0]*7 + [1, 15, 39, 62, 80, 54, 39, 20, 8, 3, 1]
+        trial = [(v, v//2) for v in amounts for _ in range(30)]
+        result = cycle.assess(trial, 1000)
+        self.assertEqual(result["white"]["peakFrame"], 330)
+        self.assertAlmostEqual(result["white"]["decline"], 1 - 1/80)
+        for invalid in (trial[:-1], [(0, 0)] * 540, trial[:390] + [(0, 0)] * 150,
+                        trial[:450] + [(40, 20)] * 90, trial[::-1]):
+            with self.assertRaises(ValueError):
+                cycle.assess(invalid, 1000)
+
+    def test_cut_must_match_from_the_first_pixel_of_the_fixed_take(self):
+        self.assertEqual(cycle.CUT_START, film.COAST_CYCLE[-1].first)
+        self.assertEqual(cycle.FRAMES, film.COAST_CYCLE[-1].frames)
+        reference, cut = Mock(), Mock()
+        for video, count in ((reference, 540), (cut, 1920)):
+            video.get.side_effect = {cv2.CAP_PROP_FPS: 60, cv2.CAP_PROP_FRAME_COUNT: count}.__getitem__
+        raw = np.full((1080, 1920, 3), 128, np.uint8)
+        changed = raw.copy()
+        changed[0, 0, 0] += 1
+        reference.read.return_value = True, raw
+        cut.read.return_value = True, changed
+        with patch.object(cv2, "VideoCapture", side_effect=[reference, cut]):
+            with self.assertRaisesRegex(ValueError, "1380 帧与低机位第 0 帧不同"):
+                cycle.inspect(Path("reef.mp4"), "reef", cut=Path("coast-cycle.mp4"))
+        self.assertEqual(cut.grab.call_count, cycle.CUT_START)
+        cut.release.assert_called_once()
+        reference.release.assert_called_once()
 
     def test_runtime_rejects_static_and_missing_camera(self):
         shot = film.TOUR[0]

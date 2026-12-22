@@ -26,7 +26,8 @@ python -B tools/ocean_showcase.py --run "$run" --encode $shot
 
 PNG 默认使用四个写入线程，可通过 `AZURERENDER_CAPTURE_WRITERS` 指定 1 至 4 个线程。
 编码前检查 PNG 序号和文件大小。编码时裁去预热区，保留完整的有效帧。
-各镜头生成 `showcase/<镜头>/clip.mp4`。保留源片用于叠化验片。
+分镜生成 `showcase/<镜头>/clip.mp4`。保留源片用于叠化验片。
+固定机位的整轮浪直接生成 `showcase/reef.mp4` 和 `showcase/channels.mp4`。
 
 ```powershell
 python -B tools/ocean_showcase.py --run "$run" --assemble
@@ -39,6 +40,10 @@ python -B tools/ocean_showcase.py --run "$run" --assemble-coast
 | `ocean-sky.mp4` | 海天五镜 | 30 | 1440 | 48 秒 |
 | `fft-sky.mp4` | 晨浪、云隙光、浮标、日落至暮光 | 30 | 1080 | 36 秒 |
 | `ocean-coast.mp4` | 近岸四段连续运镜 | 60 | 1380 | 23 秒 |
+| `coast-cycle.mp4` | 四段运镜与低机位整轮浪 | 60 | 1920 | 32 秒 |
+| `reef.mp4` | 低机位整轮浪 | 60 | 540 | 9 秒 |
+| `channels.mp4` | 俯视整轮浪 | 60 | 540 | 9 秒 |
+| `reef-compare.mp4` | 同机位关闭和开启礁石阻流 | 60 | 540 | 9 秒 |
 
 ## 验片命令
 
@@ -82,6 +87,75 @@ python -B tests/ocean/check_dusk_stability.py "$s/coast/clip.mp4" --coast-clip
 | 礁石近景 | `rock` | 5.5 秒 | 330–719 |
 | 浅滩碎石 | `foam` | 12 秒 | 720–1049 |
 | 低机位浪涌 | `tide` | 17.5 秒 | 1050–1379 |
+
+## 近岸整轮浪
+
+用同一个播放器和同一份启用障碍物的潮汐岬工程采集两次。
+使用 `reef` 和 `channels` 作为采集与编码命令的镜头标识。
+两个机位以每秒 60 帧固定步进。每次从零开始，预热 36 帧后保留源帧 36 至 575。
+整轮浪保留原速度，固定相机，无切换、叠化或淡出。
+
+| 观察点 | 开始时间 | 帧号 | 观察内容 |
+| --- | ---: | ---: | --- |
+| 来浪 | 0 秒 | 0 | 中央石群和低处的沙面 |
+| 触礁 | 3.95 秒 | 237 | 迎浪面水位抬升并产生白沫 |
+| 绕石分流 | 4.75 秒 | 285 | 高石侧面、低石上方和石缝中的水流 |
+| 退水 | 6.25 秒 | 375 | 水线回落和泡纹变薄 |
+| 余沫消散 | 7.50 秒 | 450 | 中央石群周围的石缝与湿沙重新露出 |
+
+制作近岸长片时，先编码四段运镜和 `reef`。
+拼接直接复用五段视频流。第 1380 帧至 1919 帧为完整的低机位整轮浪。
+以下命令分项调度。独立验片和点评页只要求两条固定机位原片。
+
+```powershell
+python -B tools/ocean_showcase.py --run "$run" --assemble-coast-cycle
+python -B tests/ocean/check_reef_cycle.py "$run/showcase"
+python -B tests/ocean/check_reef_cycle.py "$run/showcase" --cut "$run/showcase/coast-cycle.mp4"
+python -B tools/ocean_review.py --run "$run" --cycles
+```
+
+提供 `--cut` 时从片头开始解码近岸长片。
+程序逐像素核对第 1380 帧至末帧，要求与低机位原片完全相同。
+可直接在含三部 MP4 的点评目录执行该检查。
+
+在输出目录打开 `Reef-review.html`。暂停时切换机位保留当前帧。
+播放时切换机位从同一时刻续播。时间码依次表示分、秒和帧。
+如有同期的阻流对照、近岸长片或海天五镜，页面同时列出这些影片。
+移动页面时保留影片与 `stills` 目录。
+
+### 礁石阻流对照
+
+保留 `reef` 的原始 PNG，使用相同的播放器、资源根和风化工程拍摄 `no-reef`。
+采集工具只在新工程副本中关闭障碍物。
+关卡中的波谱、岸线、光照、相机与网格保持一致。
+
+```powershell
+python -B tools/ocean_showcase.py --run "$run" --capture no-reef
+python -B tools/ocean_review.py --run "$run" --compare-reef
+python -B tools/ocean_review.py --run "$run" --cycles
+```
+
+对照片从两组源帧的 (480, 40) 开始，各取 960 × 1000 像素。
+左侧关闭阻流，右侧开启阻流。画面上方 80 像素用于标注。
+三条 9 秒影片可按帧切换。较长的运镜和海天五镜从片头开始播放。
+复拍数据与水流方向见[礁石整轮浪实拍验收](../../docs/acceptance/ocean/2026-12-23-reef-film.md)。
+
+### 可见白沫
+
+[整轮浪验片](check_reef_cycle.py)使用像素坐标，原点在左上角，区间左闭右开。
+低机位测区为 X 552 至 1380、Y 380 至 800。
+俯视测区为 X 600 至 1460、Y 296 至 904。
+更改相机、曝光或场景后需重新标定。
+
+以 8 位 RGB 最小通道值至少 195、通道极差至多 24 统计亮白像素。
+另以最小通道值至少 210、极差至多 18 统计亮白核心。
+主测区亮白覆盖峰值至少占测区面积的 5%。
+两种测量的峰值应在第 225 至 408 帧，且大于首半秒均值的 20 倍。
+
+每半秒取 30 帧均值。第 6 至 8 秒的四段均值须依次下降。
+最后一秒的两段均值均须低于对应峰值的 8%。
+同步检查重复画面及固定沙面的亮度，排除定格与片尾黑场。
+测区可能包含高光和下一道浪。余沫浓度与流量见[水动力验收](../../docs/acceptance/ocean/2026-12-23-reef.md)。
 
 ## 同机位对照与点评
 

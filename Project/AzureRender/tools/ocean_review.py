@@ -1,5 +1,6 @@
 """制作潮汐岬同时间对照和本机海天点评页。"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 import cv2
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import ocean_showcase as film
@@ -17,13 +19,20 @@ CROP = (80, 352, 960, 540)
 TITLES = {
     "dawn": "晨浪", "beams": "云隙光", "buoy": "浮标起伏", "coast": "潮汐岬",
     "sunset": "日落至暮光", "wide": "岬角全景", "rock": "礁石近景",
-    "foam": "浅滩碎石", "tide": "低机位浪涌", "comparison": "同机位对照",
+    "foam": "浅滩碎石", "tide": "低机位浪涌", "comparison": "同机位对照", "reef": "礁石整轮浪",
 }
 MOVIES = (
     ("ocean-sky", "海天五镜", film.SHOTS),
     ("fft-sky", "FFT 海面与天空", film.OFFSHORE),
     ("ocean-coast", "近岸浅水", film.TOUR),
     ("coast-compare", "前后对照", (replace(FIXED, name="comparison"),)),
+)
+CYCLE_MOVIES = (
+    ("reef", "低机位", (film.CYCLES[0],)),
+    ("channels", "俯视", (film.CYCLES[1],)),
+    ("reef-compare", "阻流对照", (replace(film.CYCLES[0], name="reef-compare"),)),
+    ("coast-cycle", "近岸长片", film.COAST_CYCLE),
+    ("ocean-sky", "海天五镜", film.SHOTS),
 )
 
 
@@ -131,30 +140,124 @@ def compare(run, before, font):
     print(result)
 
 
+def reef_header(font: Path):
+    bar = Image.new("RGB", (1920, 80), "#111b2b")
+    draw = ImageDraw.Draw(bar)
+    regular = font.with_name("msyh.ttc") if font.name.lower() == "msyhbd.ttc" else font
+    title = ImageFont.truetype(str(font), 28)
+    detail = ImageFont.truetype(str(regular if regular.is_file() else font), 21)
+    letter = ImageFont.truetype(str(font), 25)
+    for i, (name, hint, color) in enumerate((
+            ("关闭礁石阻流", "坡岸上的连续水膜", "#a0bad5"), ("开启礁石阻流", "迎浪破碎、两侧分流与回流", "#f9be72"))):
+        x = i * 960
+        draw.rounded_rectangle((x+30, 23, x+35, 57), radius=2, fill=color)
+        draw.text((x+54, 38), name, font=title, fill="white", anchor="lm")
+        draw.text((x+272, 39), hint, font=detail, fill="#b8c7d8", anchor="lm")
+        draw.text((x+929, 38), "AB"[i], font=letter, fill=color, anchor="rm")
+    return cv2.cvtColor(np.asarray(bar), cv2.COLOR_RGB2BGR)
+
+
+def reef_sources(folder: Path):
+    inputs = []
+    for shot in (film.CONTROL, film.CYCLES[0]):
+        root = folder / shot.name
+        film.check_inputs(root)
+        film.check_cycle_input(root / "project", enabled=shot != film.CONTROL)
+        film.check_sequence(shot, root / "frames")
+        film.check_capture(shot, json.loads((root / "frames/capture_manifest.json").read_bytes()))
+        film.check_runtime(shot, json.loads((root / "runtime.json").read_bytes()))
+        inputs.append(json.loads((root / "inputs.json").read_bytes()))
+    before, after = inputs
+    if (before["player"] != after["player"] or
+            before["project"] | {film.COAST_LEVEL: after["project"][film.COAST_LEVEL]} != after["project"]):
+        raise ValueError("阻流对照要求相同的播放器、工程和网格")
+    return inputs
+
+
+def compare_reef(folder: Path, result: Path, font: Path):
+    before, after = reef_sources(folder)
+    shot = film.CYCLES[0]
+    paths = [folder / s.name / "frames" for s in (film.CONTROL, shot)]
+    command = [film.ffmpeg(), "-n", "-v", "error", "-xerror", "-f", "rawvideo", "-pix_fmt", "bgr24",
+               "-video_size", "1920x1080", "-framerate", str(shot.fps), "-i", "pipe:0",
+               *film.encode_options(shot), str(result)]
+    canvas = np.empty((1080, 1920, 3), dtype=np.uint8)
+    canvas[:80] = reef_header(font)
+
+    def crop(path):
+        image = cv2.imread(str(path))
+        if image is None or image.shape != canvas.shape:
+            raise ValueError(f"礁石源帧尺寸错误 {path}")
+        return image[40:1040, 480:1440].copy()
+
+    # Keep a bounded batch of crops and preserve PNG order across workers.
+    end = shot.warmup + shot.frames
+    with ThreadPoolExecutor(4) as pool, subprocess.Popen(command, stdin=subprocess.PIPE) as writer:
+        for first in range(shot.warmup, end, 8):
+            batch = [p / f"frame_{i:06d}.png" for i in range(first, min(first+8, end)) for p in paths]
+            images = pool.map(crop, batch)
+            for left, right in zip(images, images, strict=True):
+                canvas[80:, :960] = left
+                canvas[80:, 960:] = right
+                canvas[:, 959:961] = (50, 40, 26)
+                writer.stdin.write(canvas)
+    if writer.returncode:
+        raise subprocess.CalledProcessError(writer.returncode, command)
+    report = film.verify_movie(result, (replace(shot, name="reef-compare"),))
+    report.update(inputsOff=before, inputsOn=after, crop=[480, 40, 960, 1000])
+    result.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+    print(result)
+
+
 def chapters(shots):
     # Navigation jumps to the centre of a dissolve, or exactly to a cut.
+    offset = film.DISSOLVE // 2 if shots in (film.SHOTS, film.OFFSHORE) else 0
     return [dict(name=TITLES[shot.name], key=shot.name,
-                 start=shot.first + (film.DISSOLVE // 2 if shot.first and not shot.end_pose else 0),
+                 start=shot.first + (offset if shot.first else 0),
                  preview=shot.first + round(shot.frames * (.21 if shot.name == "sunset" else .49)))
             for shot in shots]
 
 
-def make_page(run):
+def cycle_chapters(shot):
+    # These are observations along one uninterrupted camera take.
+    phases = (("来浪", 0., 2.35), ("触礁", 3.95, 4.35), ("绕石分流", 4.75, 5.50),
+              ("退水", 6.25, 6.70), ("余沫消散", 7.50, 8.45))
+    return [dict(name=name, key=f"{shot.name}-{i}", start=round(start * shot.fps),
+                 preview=round(preview * shot.fps)) for i, (name, start, preview) in enumerate(phases)]
+
+
+def make_page(run, *, cycles=False):
     film.reserve(run, 40)
     folder = run / "showcase"
     stills = folder / "stills"
     stills.mkdir(exist_ok=True)
     entries = []
-    for stem, title, shots in MOVIES:
+    movies = CYCLE_MOVIES if cycles else MOVIES
+    reference = None
+    for stem, title, shots in movies:
         movie = folder / (stem + ".mp4")
-        if stem == "coast-compare" and not movie.is_file():
+        optional = stem not in ("reef", "channels") if cycles else stem == "coast-compare"
+        if optional and not movie.is_file():
             continue
-        meta = json.loads(movie.with_suffix(".json").read_bytes())
         fps = shots[0].fps
         count = shots[-1].first + shots[-1].frames
-        if meta["frames"] != count or meta["fps"] != fps or film.digest(movie) != meta["sha256"]:
-            raise ValueError(f"影片与验片记录不匹配 {movie}")
-        sequence = chapters(shots)
+        if cycles:
+            meta = film.checked_report(movie, shots)
+        else:
+            # Existing review archives predate per-shot frame rates.
+            meta = json.loads(movie.with_suffix(".json").read_bytes())
+            if meta["frames"] != count or meta["fps"] != fps or film.digest(movie) != meta["sha256"]:
+                raise ValueError(f"影片与验片记录不匹配 {movie}")
+        if cycles and len(shots) == 1:
+            inputs = meta["inputsOn" if stem == "reef-compare" else "inputs"]
+            if not inputs["player"] or not inputs["project"].get("assets/shore.gltf"):
+                raise ValueError("缺少浅水镜头的播放器或模型摘要")
+            if reference is not None and inputs != reference:
+                raise ValueError("同步镜头使用了不同的播放器或工程")
+            reference = inputs
+            sequence = cycle_chapters(shots[0])
+        else:
+            sequence = chapters(shots)
         with video(movie, fps, count) as capture:
             for chapter in sequence:
                 image = frame_at(capture, chapter["preview"])
@@ -169,7 +272,9 @@ def make_page(run):
     marker = "/*MOVIES*/[]"
     if template.count(marker) != 1:
         raise ValueError("找不到影片清单插入点")
-    page = folder / "Ocean-review.html"
+    if cycles:
+        template = template.replace("海天与潮汐岬", "礁石绕流与白沫消散").replace("分镜", "观察点")
+    page = folder / ("Reef-review.html" if cycles else "Ocean-review.html")
     page.write_text(template.replace(marker, json.dumps(entries, ensure_ascii=False)), encoding="utf8")
     print(page)
 
@@ -179,11 +284,17 @@ if __name__ == "__main__":
     parser.add_argument("--run", required=True, type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--compare", type=Path, help="原机位、相同时间、已裁去预热帧的 378 帧基准片")
+    action.add_argument("--compare-reef", action="store_true", help="用低机位和关闭阻流的同机位源帧制作左右对照")
     action.add_argument("--page", action="store_true")
+    action.add_argument("--cycles", action="store_true", help="按同一轮浪的两个机位生成逐帧点评页")
     parser.add_argument("--font", type=Path, default=Path("C:/Windows/Fonts/msyhbd.ttc"))
     args = parser.parse_args()
     cv2.setNumThreads(2)
     if args.compare:
         compare(args.run.resolve(strict=True), args.compare.resolve(strict=True), args.font)
+    elif args.compare_reef:
+        run = args.run.resolve(strict=True)
+        film.reserve(run, 180)
+        compare_reef(run / "showcase", run / "showcase/reef-compare.mp4", args.font)
     else:
-        make_page(args.run.resolve(strict=True))
+        make_page(args.run.resolve(strict=True), cycles=args.cycles)

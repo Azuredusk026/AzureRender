@@ -186,6 +186,10 @@ const films = /*MOVIES*/[]
 const $ = id => document.getElementById(id)
 const movie = $('movie'), timeline = $('timeline'), notes = $('notes')
 const hints = {
+  'reef':'留意中间的石群。浪头从左侧靠近，白沫绕过石头，沿沙面变薄、消散。切换机位可查看同一时刻。',
+  'channels':'对照石群上下两侧的水路。低矮的石脊被水淹过，较高的石头分开水流，退水后石缝重新露出。',
+  'reef-compare':'左侧关闭阻流，右侧开启阻流。两边共用相同的相机、礁石和波列。留意前排两块石头间的白沫和背水侧的退水时间。',
+  'coast-cycle':'沿岸依次经过岬角、礁石和浅滩。第 23 秒起固定机位，完整观察来浪、分流与白沫消散。',
   'ocean-sky':'晨浪、云隙光、浮标、潮汐岬和日落依次叠化。最后一镜从太阳触及海面前持续到暮光。',
   'fft-sky':'从低机位观察涌浪越过镜头，再看云隙光、浮标起伏和暮光中的海平线。',
   'ocean-coast':'从礁石近景跟随白沫到浅滩。最后一镜可观察浪头经过礁口、前冲和退水。',
@@ -197,6 +201,8 @@ const code = f => [Math.floor(f/film.fps/60),Math.floor(f/film.fps)%60,f%film.fp
 const bounded = x => Math.max(0,Math.min(film.count-1,x))
 const chapters = $('chapters')
 const modes = $('modes')
+const paired = item => item && ['reef','channels','reef-compare'].includes(item.id)
+const poster = item => item.chapters[paired(item) ? 2 : 0]
 function show(f){
   frame=bounded(f)
   timeline.value=frame
@@ -226,6 +232,9 @@ function seek(f, pause=true){
   }
 }
 function choose(item){
+  const synced=paired(film) && paired(item) && $('still').hidden
+  const position=synced ? Math.round(frame*item.fps/film.fps) : 0
+  const resume=synced && !movie.paused
   movie.pause()
   cancelAnimationFrame(request)
   film=item
@@ -235,7 +244,7 @@ function choose(item){
   const path=film.id+'.mp4'
   $('source').href=path
   $('error').hidden=true
-  $('still').src='stills/'+film.chapters[0].key+'.jpg'
+  $('still').src='stills/'+poster(film).key+'.jpg'
   $('still').hidden=false
   $('go').hidden=false
   movie.src=path
@@ -266,7 +275,10 @@ function choose(item){
       $('ticks').append(tick)
     }
   })
-  show(0)
+  if(synced){
+    seek(position)
+    if(resume)toggle()
+  }else show(0)
 }
 function toggle(){
   if(!movie.paused){movie.pause();return}
@@ -311,7 +323,7 @@ notes.oninput=()=>{
   catch{info('本机存储不可用，请在关闭前导出点评。')}
 }
 function mark(){
-  if(!$('still').hidden)seek(film.chapters[0].preview)
+  if(!$('still').hidden)seek(poster(film).preview)
   movie.pause()
   const stamp='['+film.title+' · '+film.chapters[active].name+' · '+code(frame)+' · 第 '+frame+' 帧] '
   notes.value+=(notes.value && !notes.value.endsWith('\n')?'\n':'')+stamp
