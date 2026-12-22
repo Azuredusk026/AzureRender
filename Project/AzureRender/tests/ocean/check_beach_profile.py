@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "projects/OceanCoast"))
 import generate as coast
+import rock_surface as rocks
 
 
 def verify_chart(profile):
@@ -44,5 +45,29 @@ def check_bed():
                 maximumRelief=float(np.max(np.abs(relief))), chartCases=2)
 
 
+def check_rocks():
+    count = vertices = triangles = 0
+    for variant, rock in coast.outcrops(rocks.make_rock):
+        p, n, uv, faces = rocks.geometry(rock, variant)
+        if faces.min() < 0 or faces.max() >= len(p) or len(n) != len(p) or len(uv) != len(p):
+            raise ValueError("Invalid rock index or attribute count")
+        if not np.isfinite(uv).all() or not np.isfinite(p).all() or not np.allclose(np.linalg.norm(n, axis=1), 1.):
+            raise ValueError("Invalid rock coordinates or normals")
+        a, b, c = p[faces].transpose(1, 0, 2)
+        cross = np.cross(b - a, c - a)
+        if (np.sum(cross[:, None, :] * n[faces], axis=2) <= 0).any():
+            raise ValueError("Degenerate or back-facing weathered triangle")
+        _, weld = rocks.topology(rocks.resolution(rock))
+        _, first = np.unique(weld, return_index=True)
+        if not np.allclose(p, p[first[weld]]) or not np.allclose(n, n[first[weld]]):
+            raise ValueError("Separated rock chart boundaries")
+        count += 1
+        vertices += len(p)
+        triangles += len(faces)
+    if not count:
+        raise ValueError("No weathered outcrops")
+    return dict(count=count, vertices=vertices, triangles=triangles)
+
+
 if __name__ == "__main__":
-    print(json.dumps(check_bed(), indent=2))
+    print(json.dumps(dict(**check_bed(), rocks=check_rocks()), indent=2))

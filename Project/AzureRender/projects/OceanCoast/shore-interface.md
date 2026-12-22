@@ -11,6 +11,26 @@ python -B projects/OceanCoast/generate.py --stage projects/OceanCoast
 build/ninja-msvc-release/AzurePlayer.exe --project projects/OceanCoast/project.azureproject --width 1920 --height 1080
 ```
 
+## 风化礁石
+
+生成器默认创建玄武岩、湿页岩和石英。
+拍摄近景时可用 `--weathered-rocks` 选择风化礁石。
+两种网格共用布景种子、石块分布和沙滩底床。
+各自使用独立目录，便于在相同机位比较水面。
+
+[风化礁石生成器](rock_surface.py)按石块大小和位置分配网格密度。
+索引网格在相邻面之间共享法线，底面单独展开。
+顶面和侧壁共用矿物颜色、粗糙度和切线空间法线贴图。
+模型的 `asset.generator` 字段记录生成器版本。
+
+```powershell
+python -B projects/OceanCoast/generate.py --stage "$run/coast" --weathered-rocks
+python -B tests/ocean/check_beach_profile.py
+```
+
+`$run` 指向已登记的[任务目录](../../docs/development/artifact-retention.md)。
+检查覆盖沙滩起伏及风化网格的索引、朝向、接缝和法线。
+
 ## 底床与风向
 
 场景以米为单位，Y 轴向上，静水面在 Y = 0。向岸方位从世界坐标 +X 朝 +Z 增大。潮汐岬的向岸方位为 67.22 度，主风向为 68 度。底床高度与水面共用关卡中的坡度、偏移和弯曲参数。

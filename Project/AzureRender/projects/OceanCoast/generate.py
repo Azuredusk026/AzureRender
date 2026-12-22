@@ -153,7 +153,7 @@ def basalt(rng, centre, radius, density, yaw):
     return xyz, normal, uv/max(1.6, radius[0]*.46)
 
 
-def outcrops():
+def outcrops(make_rock=basalt):
     rng = np.random.default_rng(SEED)
     # Large submerged foundations tie the high ridges to the beach.
     ridges = [
@@ -168,19 +168,19 @@ def outcrops():
         (-128, -3, -124, 29, 16, 22), (112, -5, -211, 56, 17, 42),
     ]
     for x, y, z, w, h, depth in ridges:
-        yield 1, basalt(rng, (x, y, z), (w, h, depth), 15 if w < 3 else 12, -.27)
+        yield 1, make_rock(rng, (x, y, z), (w, h, depth), 15 if w < 3 else 12, -.27)
         for _ in range(9):
             size = rng.uniform(.17, .63)*w
             pos = (x + rng.uniform(-1.45, 1.45)*w, -.23*size, z+rng.uniform(.3, 1.25)*depth)
-            yield 2, basalt(rng, pos, (size, size*rng.uniform(.46, .98), size*.71), 7, rng.uniform(-.7, .35))
+            yield 2, make_rock(rng, pos, (size, size*rng.uniform(.46, .98), size*.71), 7, rng.uniform(-.7, .35))
     for x0, z0, scale, count in [(2.6, 1.85, .32, 52), (-2.4, 1.8, .24, 38),
                                   (4, -2.5, .48, 51), (.3, 2.9, .057, 54),
                                   (6.7, 1.2, .14, 46), (7.2, 1.7, .05, 89), (10.6, -1.1, .32, 26)]:
         for _ in range(count):
             x, z = rng.normal(x0, .91), rng.normal(z0, .61)
             size = scale * rng.uniform(.28, 1)**2.8
-            yield rng.choice([1, 2, 3]), basalt(rng, (x, beach(x, z)-.08*size, z),
-                                               (size, .53*size, .72*size), 5, rng.uniform(-3, 3))
+            yield rng.choice([1, 2, 3]), make_rock(rng, (x, beach(x, z)-.08*size, z),
+                                                  (size, .53*size, .72*size), 5, rng.uniform(-3, 3))
 
 
 def png_uri(rgb):
@@ -189,7 +189,18 @@ def png_uri(rgb):
     return "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
 
 
-def generate():
+def weathered_outcrops(append):
+    from rock_surface import geometry, make_rock, mineral_maps
+
+    pieces = [geometry(rock, variant) for variant, rock in outcrops(make_rock)]
+    xyz, normal, uv, faces = zip(*pieces)
+    offsets = np.cumsum([0] + [len(points) for points in xyz[:-1]])
+    indices = np.concatenate([f + base for f, base in zip(faces, offsets)])
+    append(1, np.concatenate(xyz), np.concatenate(normal), np.concatenate(uv), indices)
+    return mineral_maps(SEED + 2)
+
+
+def generate(*, weathered_rocks=False):
     data = bytearray()
     views, accessors, primitives, materials = [], [], [], []
 
@@ -211,28 +222,37 @@ def generate():
         primitives.append(dict(attributes=attrs, indices=accessor(triangles.flatten(), 'SCALAR'), material=index))
 
     append(0, *terrain())
-    groups = {1: [], 2: [], 3: []}
-    for index, arrays in outcrops():
-        groups[index].append(arrays)
-    for index, pieces in groups.items():
-        p, n, uv = [np.concatenate(parts) for parts in zip(*pieces)]
-        append(index, p, n, uv, np.arange(len(p)))
-    for name, color, rough in [('sand', [1, 1, 1], 1.), ('basalt', [.39, .44, .48], .89),
-                               ('wet shale', [.22, .26, .30], .56), ('quartz', [1, .94, .86], .94)]:
+    if weathered_rocks:
+        rocks = weathered_outcrops(append)
+        palette = [('sand', [1., 1., 1.], 1.), ('weathered rock', [1., 1., 1.], 1.)]
+    else:
+        groups = {1: [], 2: [], 3: []}
+        for index, arrays in outcrops():
+            groups[index].append(arrays)
+        for index, pieces in groups.items():
+            p, n, uv = [np.concatenate(parts) for parts in zip(*pieces)]
+            append(index, p, n, uv, np.arange(len(p)))
+        rocks = surface_maps(False)
+        palette = [('sand', [1, 1, 1], 1.), ('basalt', [.39, .44, .48], .89),
+                   ('wet shale', [.22, .26, .30], .56), ('quartz', [1, .94, .86], .94)]
+    for name, color, rough in palette:
         tex = 0 if name == 'sand' else 2
         materials.append(dict(name=name, pbrMetallicRoughness=dict(
             baseColorTexture=dict(index=tex), metallicRoughnessTexture=dict(index=tex+1),
             baseColorFactor=color+[1.], roughnessFactor=rough, metallicFactor=0.)))
-    images = [dict(uri=png_uri(p)) for sand in (True, False) for p in surface_maps(sand)]
+    if weathered_rocks:
+        materials[1]["normalTexture"] = dict(index=4)
+    images = [dict(uri=png_uri(p)) for p in (*surface_maps(True), *rocks)]
     uri = "data:application/octet-stream;base64," + base64.b64encode(data).decode()
-    doc = dict(asset=dict(version="2.0", generator=VERSION), scene=0, scenes=[dict(nodes=[0])],
+    version = "OceanCoast 3" if weathered_rocks else VERSION
+    doc = dict(asset=dict(version="2.0", generator=version), scene=0, scenes=[dict(nodes=[0])],
                nodes=[dict(mesh=0)], meshes=[dict(primitives=primitives)], materials=materials,
                textures=[dict(source=i) for i in range(len(images))], images=images,
                accessors=accessors, bufferViews=views, buffers=[dict(byteLength=len(data), uri=uri)])
     return json.dumps(doc, separators=(',', ':')).encode()
 
 
-def stage(output):
+def stage(output, *, weathered_rocks=False):
     root = output.resolve()
     if root != ROOT:
         root.mkdir(parents=True, exist_ok=False)
@@ -241,7 +261,7 @@ def stage(output):
                      'assets/coast.azurelevel.azmeta', 'assets/shore.gltf.azmeta']:
             shutil.copyfile(ROOT/name, root/name)
     path = root/'assets/shore.gltf'
-    result = generate()
+    result = generate(weathered_rocks=weathered_rocks)
     if path.exists():
         if path.read_bytes() == result:
             return path
@@ -256,5 +276,7 @@ def stage(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True)
-    path = stage(parser.parse_args().stage)
+    parser.add_argument("--weathered-rocks", action="store_true", help="使用带矿物法线和潮湿带的索引礁石网格")
+    options = parser.parse_args()
+    path = stage(options.stage, weathered_rocks=options.weathered_rocks)
     print(path, path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())

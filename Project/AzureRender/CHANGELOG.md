@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 潮汐岬拍摄输入
+
+- [场景生成器](projects/OceanCoast/generate.py)可选用风化礁石和矿物法线贴图。
+- [底床检查](tests/ocean/check_beach_profile.py)覆盖礁石接缝、三角形朝向和法线。
+- 默认模型和风化模型分别与固定机位对照输入逐字节一致。
+
 ## 2026-12-20 渲染架构阅读路径
 
 - [架构总览](docs/architecture.md)按实际代码说明设备初始化、图录制、提交与放弃。
