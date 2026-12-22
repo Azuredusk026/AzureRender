@@ -10,6 +10,12 @@ void AzureRenderApp::initializeValidation() {
     using namespace azurerender;
     auto observations = std::make_unique<ObservationRegistry>();
     observations->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
+    observations->add("game.calendar",[this]{
+        const auto* game=activeGame();
+        if(!game)throw std::logic_error("Calendar observation requires an active project");
+        return ObservationValue(nlohmann::json{{"localDateTime",game->localDateTime()},
+                                               {"pinned",game->localDateTimePinned()}}.dump());
+    });
     observations->add("render.residency",[this]{
         const auto& allocation=gpu_.allocator().statistics();
         const auto ui=gameUiRenderer_?gameUiRenderer_->statistics():GameUiGeometryStatistics{};
@@ -67,6 +73,17 @@ void AzureRenderApp::initializeValidation() {
         if(domain=="editor"){
             applicationFrontend_->queueEditorEvent(event);
             return nlohmann::json{{"queued",true},{"domain",domain}};
+        }
+        if(domain=="game-calendar"){
+            auto* game=activeGame();
+            if(!game || runOptions_.editorMode || !runOptions_.headless || !runOptions_.fixedFrameStep ||
+               runOptions_.validationScript.empty() || !runOptions_.validationTokenEnvironment.empty())
+                throw std::logic_error("Calendar input requires an offline fixed-step Player replay");
+            if(event.size()==2 && event.at("action")=="pin")
+                game->pinLocalDateTime(event.at("localDateTime").get<std::string>());
+            else if(event.size()==1 && event.at("action")=="system")game->useSystemDateTime();
+            else throw std::invalid_argument("Invalid game calendar input");
+            return nlohmann::json{{"domain",domain},{"pinned",game->localDateTimePinned()}};
         }
         if(domain=="game-ui"){
             if(!gameUi_)throw std::logic_error("Game UI input requires an active document");

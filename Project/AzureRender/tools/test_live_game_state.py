@@ -32,6 +32,12 @@ def run(player,project,out):
                 time.sleep(.05);first=state()
             assert first['characters']
             assert first['levelReference']=='assets:/platformer.azurelevel'
+            calendar=json.loads(call('query',name='game.calendar'))
+            assert calendar['pinned'] is False and len(calendar['localDateTime'])==14
+            denied=exchange(address,token,dict(op='input',domain='game-calendar',
+                            event=dict(action='pin',localDateTime='20240229235959')))
+            assert not denied['passed'] and 'offline fixed-step' in denied['message'],denied
+            assert json.loads(call('query',name='game.calendar'))['pinned'] is False
             p=first['characters'][0]['position']
             call('input',event=dict(action='key',key=68,down=True));time.sleep(.4)
             call('input',event=dict(action='key',key=68,down=False))

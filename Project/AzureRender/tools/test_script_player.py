@@ -67,14 +67,33 @@ datasets.route.autoplay = false"""))
         </div></body>"""))
     actions = root / "input.json"
     receipt = root / "validation.json"
+    # Pin the project calendar across leap midnight. A Lua action and a host
+    # observation must see the same date without suppressing physics steps.
+    marker = 'self:move(x, z, self:pressed("jump"))'
+    code = player.read_text()
+    assert code.count(marker) == 1
+    player.write_text(code.replace(marker, """local jump = self:pressed("jump")
+    if jump then assert(self:local_datetime() == "20240301000000") end
+    self:move(x, z, jump)"""))
+
+    def pin(stamp):
+        return {"op": "input", "domain": "game-calendar", "event": {"action": "pin", "localDateTime": stamp}}
+
+    calendar = {"op": "query", "name": "game.calendar"}
     steps = [
+        pin("20240229235959"),
         {"op": "wait-frames", "frames": 8},
+        calendar,
         {"op": "input", "domain": "game-ui", "event": {"action": "scroll-into-view", "target": "jump"}},
         {"op": "wait-frames", "frames": 2},
         {"op": "query", "name": "game.state"},
+        pin("20240301000000"),
         {"op": "input", "domain": "game-ui", "event": {"action": "click", "target": "jump"}},
         {"op": "wait-frames", "frames": 7},
         {"op": "query", "name": "game.state"},
+        calendar,
+        {"op": "input", "domain": "game-calendar", "event": {"action": "system"}},
+        calendar,
     ]
     actions.write_text(json.dumps({"schemaVersion": 1, "steps": steps}))
     result = subprocess.run([
@@ -85,11 +104,15 @@ datasets.route.autoplay = false"""))
     assert result.returncode == 0, result.stdout + result.stderr
     validation = json.loads(receipt.read_text())
     assert validation["passed"] and len(validation["steps"]) == len(steps), validation
-    revealed = validation["steps"][1]["value"]
+    values = [row["value"] for row in validation["steps"]]
+    assert json.loads(values[2]) == {"localDateTime": "20240229235959", "pinned": True}
+    assert json.loads(values[10]) == {"localDateTime": "20240301000000", "pinned": True}
+    assert json.loads(values[12])["pinned"] is False
+    revealed = values[3]
     assert revealed["target"] == "jump" and 170 <= revealed["bounds"][1] < 242, revealed
-    assert validation["steps"][4]["value"] == {"domain": "game-ui", "clicked": "jump"}
-    before, after = [next(row for row in json.loads(validation["steps"][index]["value"])["characters"]
-                          if row["node"] == "hero") for index in (3, 6)]
+    assert values[7] == {"domain": "game-ui", "clicked": "jump"}
+    before, after = [next(row for row in json.loads(values[index])["characters"]
+                          if row["node"] == "hero") for index in (5, 9)]
     assert before["grounded"] and not after["grounded"], (before, after)
     assert after["position"][1] > before["position"][1] + .15, (before, after)
     assert "VUID-" not in result.stderr and "Allocator after unload: buffers=0 images=0" in result.stdout

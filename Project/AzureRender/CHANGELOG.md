@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 会话日历
+
+- [本地时间](docs/runtime/scripts-gameplay.md#会话日历)支持在离线固定步回放中指定日期和恢复系统时间。
+- [脚本契约](tests/ScriptBackendContractTests.cpp)覆盖闰日、无效值和会话隔离。实时连接可以查询当前来源。
+
 ## 2026-12-23 房间窗景和环境声
 
 - [积分脚本](examples/npr-room/assets/room-wallet.lua)兼容含绘本活动的工时档，保留工时和已购记录。

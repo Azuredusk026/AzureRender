@@ -25,6 +25,31 @@ void entityLifetimes() {
     world.swap(other);
     check(!world.valid(current) && other.valid(current),"Swap must transfer identities with their entities");
 }
+void sessionCalendar() {
+    RuntimeLifecycle runtime;
+    SceneDocument scene; SceneNode node; node.id="calendar"; scene.nodes.push_back(node);
+    runtime.loadScene(scene); runtime.start();
+    GameRuntime game(runtime), other(runtime);
+    ScriptBindingHost host(runtime,game);
+    const auto calendar=host.object("calendar");
+    auto read=[&]{return host.invoke(calendar,"local_datetime",Json::array()).get<std::string>();};
+    check(!game.localDateTimePinned() && read().size()==14,"A project must start on system time");
+    for(const char* stamp:{"00010101000000","20000229125959","20241231235959","20250101000000","99991231235959"}) {
+        game.pinLocalDateTime(stamp);
+        check(read()==stamp && game.localDateTimePinned(),"Calendar must be visible through script bindings");
+    }
+    game.pinLocalDateTime("20280229034500");
+    for(const char* bad:{"","2028-02-29","2028120100000Z","00000101000000","19000229000000","21000229000000",
+                         "20280001000000","20281301000000","20280100000000","20280431000000","20280230000000",
+                         "20280229240000","20280229236000","20280229235960","202802292359591"}) {
+        rejects([&]{game.pinLocalDateTime(bad);},"Expected an invalid calendar value");
+        check(read()=="20280229034500","Failed updates must keep the previous stamp");
+    }
+    game.advance(.2);
+    check(read()=="20280229034500" && !other.localDateTimePinned(),"Calendar must be session-local and stable");
+    game.useSystemDateTime();
+    check(!game.localDateTimePinned() && read().size()==14,"Cannot restore the system clock source");
+}
 void bindings() {
     RuntimeLifecycle runtime;SceneDocument scene;
     for(const auto* id:{"hero","target"}){SceneNode node;node.id=id;scene.nodes.push_back(node);}
@@ -105,7 +130,7 @@ void bindings() {
 }
 }
 int main() try {
-    entityLifetimes();bindings();
+    entityLifetimes();sessionCalendar();bindings();
     std::cout<<"Script entity identities, binding permissions and shared initialization transactions passed\n";
     return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

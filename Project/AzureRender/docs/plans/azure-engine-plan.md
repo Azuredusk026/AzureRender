@@ -1893,6 +1893,7 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [界面回放](../runtime/editor-game-ui.md#自动验收)按实际命中验证按钮归属，支持滚动至列表末项。
 [环境购买](../acceptance/npr-room/ambient-access.md#独立预览回放)通过七笔扣点、29 个窗景和 28 条循环声的本机回放。
 46 项环境均有局部证据，剧情前置采用隔离档。
+[会话日历](../runtime/scripts-gameplay.md#会话日历)通过离线跨月输入和实时连接写入拒绝复测。
 
 [第六至第十二章](../acceptance/npr-room/opening-story.md#主线第六至第十二章)包含剧情环境声、进度存档及分页回看。
 

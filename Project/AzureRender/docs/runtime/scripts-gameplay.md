@@ -64,10 +64,52 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 | `self:audio_playing()` | 查询当前实体音源是否正在播放 |
 | `self:audio_position()` | 获取当前实体音源的播放位置，单位为秒 |
 | `self:ui_text(id, text)` | 设置游戏界面的纯文本 |
+| `self:local_datetime()` | 获取[会话日历](#会话日历)的本地时间，格式为 `yyyyMMddHHmmss` |
 
 关卡请求处理器负责排队，主循环在固定步之外准备和提交关卡。修改接口在顶层代码中调用产生错误。数组需稠密，最多 1024 项，嵌套深度最多 16。
 
 项目 Player 和编辑器播放会话使用同一关卡准备接口。Lua 和托管脚本均可先请求预加载，逐帧检查就绪或错误，再调用关卡切换。初始化回调中的切换、预加载和取消随初始化事务提交。
+
+## 会话日历
+
+[游戏会话](../../src/runtime/GameRuntime.hpp)持有一个本地日历。
+默认从系统读取日期和时间。Lua 与托管脚本通过同一宿主读取。
+固定步长、音频和物理继续按各自时间推进。
+
+主线程可用 `pinLocalDateTime` 固定日期，以 `useSystemDateTime` 恢复系统时间。
+固定值随会话保留，换关时继续有效，退出后释放。系统时钟和其他会话保持原样。
+输入为 14 位十进制数字，采用公历和 24 小时制，年份范围为 0001 至 9999。
+非法日期、小时、分钟或秒会被拒绝，当前值保持不变。
+
+[验证端点](../../src/app/AzureRenderValidation.cpp)通过 `game.calendar` 查询时间及固定状态。
+写入仅用于 Player 的离线验证脚本，需同时启用 `--headless` 和 `--fixed-frame-step`。
+实时端点和编辑器只接受查询。涉及每日奖励、日历分组或跨日记录时使用独立测试存档。
+
+```json
+[
+  {"op":"input","domain":"game-calendar","event":{"action":"pin","localDateTime":"20240229235959"}},
+  {"op":"query","name":"game.calendar"},
+  {"op":"input","domain":"game-calendar","event":{"action":"pin","localDateTime":"20240301000000"}},
+  {"op":"input","domain":"game-calendar","event":{"action":"system"}}
+]
+```
+
+[脚本契约](../../tests/ScriptBackendContractTests.cpp)核对跨世纪闰年、无效输入和会话隔离。
+[独立 Player](../../tools/test_script_player.py)在跨月时按脚本读取的日期触发跳跃。
+[实时连接](../../tools/test_live_game_state.py)核对改写请求被拒绝后的查询、移动和换关。
+
+Windows 验收使用会话独立的测试档。Release 任务 11845 通过七项回归。
+任务 11848 的 CoreCLR 使用本机默认 9.0.21，与项目指定的 9.0.22 不符。
+验签并逐文件核对本机包后，任务 11854 只在子进程指定 9.0.22。
+模块边界、三种脚本后端、项目启动、存档、生命周期和实时连接共九项通过。
+
+Debug 任务 11852 在构建第 484 项达到调度时限。
+任务 11857 续编独立 Player，界面、演出与脚本实体三项通过。
+任务 11860 通过脚本运行时回归。
+任务 11861 通过含跨月跳跃的五项 Debug 回归。
+
+编辑器 Release 构建在任务 11862 和 11865 分别达到调度时限。
+任务 11869 续编完成，链接 `AzureRender.exe`。
 
 ## 动画图输入
 
