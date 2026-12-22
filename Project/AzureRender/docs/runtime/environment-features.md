@@ -34,6 +34,13 @@
 零坡度只按不透明底床计算浅水光照与碎浪。
 水动力条件和历史管理见[海面参数](../../src/render/features/ocean/README.md)。
 
+正坡岸可同时接收多个静态障碍物。
+在可见网格节点上挂载 `azure.shore-obstacle` 第 1 版。
+布尔属性 `enabled` 默认为真。只投影不透明三角形。
+隐藏节点、移除组件或关闭该属性后，网格退出水动力计算。
+障碍物作用于浅水网格内的水深、通量和泡沫。
+配置与适用范围见[潮汐岬](../../projects/OceanCoast/shore-interface.md#礁石与浅水)。
+
 ## 验证入口
 
 `AzureEngine.EnvironmentComponents` 检查大气启用、停用和移除。

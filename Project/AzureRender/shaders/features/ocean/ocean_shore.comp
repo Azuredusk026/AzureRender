@@ -41,7 +41,9 @@ vec2 limitSpeed(vec2 v) {
     return v * min(1., s.limits.z * inversesqrt(max(1.e-8, dot(v, v))));
 }
 vec2 planeAt(ivec2 cell) {
-    return s.grid.xy + (vec2(cell) + .5) * s.grid.zw;
+    // Evaluate a world row with the same rounding after a camera shift.
+    float row = round(s.grid.y / s.grid.w) + float(cell.y);
+    return vec2(s.grid.x + (float(cell.x) + .5) * s.grid.z, (row + .5) * s.grid.w);
 }
 bool retained(ivec2 previous) {
     return stepData.reset == 0 && previous.y >= 0 && previous.y < imageSize(field).y;
@@ -66,13 +68,12 @@ vec3 incidentWave(vec2 point) {
 }
 
 void initialise(ivec2 cell, ivec2 previous) {
-    vec2 plane = planeAt(cell);
-    float bottom = max(-.70 * s.limits.y, beachAt(cell));
-    if (stepData.obstacles != 0) {
-        float top = s.terrain[cell.y * imageSize(field).x + cell.x];
-        // The beach mesh itself includes fine relief within the wet film.
-        if (top > bottom + .018) bottom = top;
+    if (stepData.elapsed == 0. && retained(previous)) {
+        imageStore(field, ivec3(cell, stepData.destination), texelFetch(history, ivec3(previous, fluid), 0));
+        imageStore(field, ivec3(cell, forcing), texelFetch(history, ivec3(previous, forcing), 0));
+        return;
     }
+    vec2 plane = planeAt(cell);
     mat2 axes = shoreAxes(s.bed.xy);
     vec3 incident = incidentWave(axes * (plane + vec2(s.bed.z, 0.)));
     vec4 state;
@@ -80,9 +81,14 @@ void initialise(ivec2 cell, ivec2 previous) {
     if (retained(previous)) {
         state = texelFetch(history, ivec3(previous, fluid), 0);
         wet = texelFetch(history, ivec3(previous, forcing), 0).w;
-        if (stepData.elapsed > 0.)
-            wet = max(smoothstep(.004, .035, state.x), wet * exp(-stepData.elapsed * 1.8 / s.wash.w));
+        wet = max(smoothstep(.004, .035, state.x), wet * exp(-stepData.elapsed * 1.8 / s.wash.w));
     } else {
+        float bottom = max(-.70 * s.limits.y, beachAt(cell));
+        if (stepData.obstacles != 0) {
+            float top = s.terrain[cell.y * imageSize(field).x + cell.x];
+            // The beach mesh itself includes fine relief within the wet film.
+            if (top > bottom + .018) bottom = top;
+        }
         float h = max(0., -bottom);
         float eta = incidentElevation(incident.y, h);
         float depth = h + eta;
@@ -203,6 +209,10 @@ float impact(vec4 a, vec4 neighbour, float approach) {
 }
 
 void transportFoam(ivec2 cell, ivec2 previous) {
+    if (stepData.elapsed == 0. && retained(previous)) {
+        imageStore(field, ivec3(cell, bubbles), texelFetch(history, ivec3(previous, bubbles), 0));
+        return;
+    }
     vec4 a = stateAt(cell, fluid);
     vec4 left = stateAt(cell - ivec2(1,0), fluid), right = stateAt(cell + ivec2(1,0), fluid);
     vec4 down = stateAt(cell - ivec2(0,1), fluid), up = stateAt(cell + ivec2(0,1), fluid);
@@ -212,10 +222,6 @@ void transportFoam(ivec2 cell, ivec2 previous) {
     vec4 render = stateAt(cell, forcing);
     render.x = surfaceHeight(a, beach, left, right, down, up);
     imageStore(field, ivec3(cell, forcing), render);
-    if (stepData.elapsed == 0. && retained(previous)) {
-        imageStore(field, ivec3(cell, bubbles), texelFetch(history, ivec3(previous, bubbles), 0));
-        return;
-    }
     if (a.x <= .003) {
         imageStore(field, ivec3(cell, bubbles), vec4(0.));
         return;
@@ -274,7 +280,13 @@ void transportFoam(ivec2 cell, ivec2 previous) {
     float lifetime = min(.40 * s.wash.w, s.limits.w);
     float retention = lifetime > 0. ? exp(-dt / lifetime) : 0.;
     float trailing = max(.92 * fresh, old.y * retention * exp(dt * min(0., convergence) * .27));
-    vec2 drift = (old.zw + v * dt) / (1. + dt * .52);
+    // Re-form the pore pattern where the stream splits and rejoins.
+    // Coverage still travels with the full discharge. Only the material
+    // coordinates have a shorter memory under high strain.
+    float strain = .5 * max(length(velocity(right) - velocity(left)) / s.grid.z,
+                            length(velocity(up) - velocity(down)) / s.grid.w);
+    float renewal = .52 + min(6., 1.25 * strain) + .85 * source;
+    vec2 drift = (old.zw + v * dt) / (1. + dt * renewal);
     imageStore(field, ivec3(cell, bubbles), vec4(fresh, trailing, drift) * wet);
 }
 

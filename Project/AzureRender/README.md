@@ -14,7 +14,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 不启动引擎，先看一张图如何编译 | 用浏览器打开[渲染图查看器](examples/render-graph/inspect.html)，比较单队列与跨队列的资源槽位 |
 | 独立编译渲染图 | [无设备示例](examples/render-graph/README.md)只需要 C++17、CMake 和 Vulkan 头文件 |
 | 验证真实的场景、相机和灯光 | [星轨仪](examples/render-only/create_demo.py)用 Python 标准库生成五种材质和三盏灯 |
-| 检查海浪和沙滩的衔接 | [潮汐岬](projects/OceanCoast/shore-interface.md)提供两种礁石网格，[坡岸断面](tests/ocean/shore-propagation.md)检查长波传播、破浪与退水 |
+| 检查海浪和沙滩的衔接 | [潮汐岬](projects/OceanCoast/shore-interface.md)配置静态礁石，[坡岸断面](tests/ocean/shore-propagation.md)检查长波传播、绕石分流、破浪与退水 |
 | 复拍海天与近岸影片 | [分镜验片](tests/ocean/sky-edit.md)提供五镜主片、独立远海片、近岸运镜和同机位对照的制作步骤 |
 | 只审阅渲染引擎 | [导出源码包](docs/development/build-scopes.md#导出渲染源码)，按[独立工程说明](examples/render-only/README.md)编译 |
 | 接入自己的项目 | 阅读[项目入口](src/gameplay/ProjectModule.hpp)、[纯渲染模块](examples/render-only/RenderOnlyModule.cpp)与[探索项目](examples/exploration/README.md) |

@@ -50,7 +50,9 @@ inline void verifyShoreTransport(const char* shaders) {
     using Texel = std::array<float, 4>;
     constexpr unsigned columns = 128;
     constexpr VkDeviceSize bytes = 3 * columns * sizeof(Texel);
-    auto output = host.allocator.createBuffer(bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+    std::optional<FeatureBuffer> readback;
+    readback.emplace(host.allocator, bytes, true, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    const auto& output = readback->value();
     unsigned submission = 0;
     float origin = 0, dx = 0;
     std::vector<RendererSceneState::Pickable> geometry;
@@ -223,7 +225,50 @@ inline void verifyShoreTransport(const char* shaders) {
     }
     obstacle->values[ShoreObstacleComponent::kTypeId] = ShoreObstacleComponent{false};
     if (capture(0.) != plain) throw std::runtime_error("Disabling an obstacle left a stale bed");
-    host.allocator.destroyBuffer(output);
+    obstacle->values[ShoreObstacleComponent::kTypeId] = ShoreObstacleComponent{};
+    geometry.front().model[13] -= .65F;
+    auto submerged = capture(0.);
+    if (std::abs(submerged[centre][0] - .1F) > .001F || std::abs(submerged[centre][3] + .1F) > .001F)
+        throw std::runtime_error("A submerged shelf was treated as a vertical wall");
+    geometry.front().model = model;
+    sea.windSpeedMetersPerSecond = 12.F;
+    sea.swellStrength = .45F;
+    node.visible = false;
+    std::vector<float> openFlow;
+    const auto lee = column(-2.55F);
+    const auto face = column(-4.28F);
+    constexpr int steps = 210;
+    for (int i = 0; i <= steps; ++i)
+        openFlow.push_back(capture(i / 30.)[lee][1]);
+    node.visible = true;
+    float split = 0.F, leeChange = 0.F, wetFace = 0.F;
+    for (int i = 0; i <= steps; ++i) {
+        const auto mid = capture(i / 30.);
+        const auto& solid = mid[centre];
+        if (solid[0] != 0.F || solid[1] != 0.F || solid[2] != 0.F ||
+            mid[centre + columns][0] != 0.F || mid[centre + columns][1] != 0.F)
+            throw std::runtime_error("Discharge or foam crossed an emergent solid");
+        if (i < 30) continue;
+        leeChange = std::max(leeChange, std::abs(mid[lee][1] - openFlow[i]));
+        wetFace = std::max(wetFace, mid[face + columns][0]);
+        const auto low = capture(i / 30., false, -5);
+        const auto high = capture(i / 30., false, 4);
+        if (mid[face][1] > .01F)
+            split = std::max(split, std::min(-low[face][2], high[face][2]));
+    }
+    std::cout << "Reef split " << split << ", lee change " << leeChange << ", face foam " << wetFace << '\n';
+    if (split < .005F || leeChange < .02F || wetFace < .05F)
+        throw std::runtime_error("Expected lateral diversion, a wake and impact foam");
+    const auto stopped = capture(steps / 30.);
+    geometry.front().model[12] -= 2.F;
+    capture(steps / 30., true);
+    geometry.front().model = model;
+    if (capture(steps / 30.) != stopped)
+        throw std::runtime_error("An abandoned placement displaced the current water");
+    frame.camera.view.position[2] = -27.F;
+    if (capture(steps / 30.) != stopped)
+        throw std::runtime_error("Recentring the obstacle cache discarded an overlapping wake");
+    readback.reset();
     feature.detach(context);
     if (host.errors.load() || host.allocator.statistics().liveBuffers || host.allocator.statistics().liveImages)
         throw std::runtime_error("Shore validation or resource lifetime failure");

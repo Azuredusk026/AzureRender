@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 潮汐岬礁石阻流
+
+- [静态障碍物](projects/OceanCoast/shore-interface.md#礁石与浅水)将不透明网格投影到浅水底床。
+- 高石阻断水流，低石允许越顶。撞击白沫随水流分散，退水时泡纹逐步消失。
+- [断面回归](tests/ocean/shore-propagation.md)覆盖静水、分流、取消和沿岸缓存重定位。
+- [实机记录](docs/acceptance/ocean/2026-12-23-reef.md)核对风化网格开关、通量、余沫与同步。
+
 ## 2026-12-22 海天分镜与近岸对照
 
 - [采集工具](tools/ocean_showcase.py)按五个固定机位和四段连续运镜生成独立工程。

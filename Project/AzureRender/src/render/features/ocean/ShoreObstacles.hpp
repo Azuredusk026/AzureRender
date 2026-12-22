@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -24,6 +25,13 @@ class ShoreObstacles {
         bool operator==(const Placement& other) const {
             return mesh == other.mesh && model == other.model;
         }
+    };
+    struct Cache {
+        std::vector<Placement> placements;
+        std::vector<float> heights;
+        Four chart{}, bed{};
+        std::uint64_t revision = 0;
+        int first = 0;
     };
 
 public:
@@ -51,21 +59,26 @@ public:
         }
         const Four chart{grid[0], grid[2], grid[3], level};
         const int row = static_cast<int>(std::round(grid[1] / grid[3]));
-        const bool changed = placements != placements_ || chart != chart_ || bed != bed_;
-        if (changed || (!instances.empty() && (row < first_ || row > first_ + 2 * guard))) {
+        pending_.reset();
+        const bool changed = placements != current_.placements || chart != current_.chart || bed != current_.bed;
+        if (changed || (!instances.empty() && (row < current_.first || row > current_.first + 2 * guard))) {
             const int first = row - guard;
             auto heights = instances.empty() ? std::vector<float>{} : bake(instances, bed, chart, first);
-            heights_ = std::move(heights);
-            placements_ = std::move(placements);
-            chart_ = chart;
-            bed_ = bed;
-            first_ = first;
             // Only a different bed invalidates simulation history. A recentered
             // cache changes the CPU address, not the surface at a world point.
-            if (changed) ++revision_;
+            pending_ = Cache{std::move(placements), std::move(heights), chart, bed,
+                             changed ? ++revision_ : current_.revision, first};
         }
-        return {heights_.empty() ? nullptr : heights_.data() + (row - first_) * columns, revision_, row};
+        const auto& result = pending_ ? *pending_ : current_;
+        const auto* data = result.heights.empty() ? nullptr : result.heights.data() + (row - result.first) * columns;
+        return {data, result.revision, row};
     }
+
+    void submitted() noexcept {
+        if (pending_) current_ = std::move(*pending_);
+        pending_.reset();
+    }
+    void abandoned() noexcept { pending_.reset(); }
 
 private:
     static constexpr int guard = rows / 4, height = rows + 2 * guard;
@@ -139,11 +152,9 @@ private:
         return result;
     }
 
-    std::vector<Placement> placements_;
-    std::vector<float> heights_;
-    Four chart_{}, bed_{};
+    Cache current_;
+    std::optional<Cache> pending_;
     std::uint64_t revision_ = 0;
-    int first_ = 0;
 };
 
 } // namespace azurerender::ocean

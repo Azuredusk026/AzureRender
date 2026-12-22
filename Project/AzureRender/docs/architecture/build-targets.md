@@ -23,6 +23,10 @@ CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/l
 使用较早版本时，首次配置生成查询文件，再执行一次配置来取得结果。
 验证入口为 `AzureEngine.ModuleBoundaries`。
 
+[分层路径缓存](../../src/animation/LayerPathCache.hpp)由 `AzureAssets` 中的动画混合实现。
+场景渲染器通过姿态数据使用该缓存。
+姿态后处理栈仍属于 `AzureRuntime`，依赖边界由[独立夹具](../../tools/test_module_boundaries.py)核对。
+
 [源码审阅包](../development/build-scopes.md#导出渲染源码)复用库、宿主和渲染测试。
 它的根工程选择 `AzureRenderOnly`，省略探索玩法和独立的黑洞示例。
 场景目录、着色声明和检查范围随同一个构建开关切换。

@@ -64,6 +64,23 @@ class BoundaryTests(unittest.TestCase):
         result = self.run_case(editor_include='#include "runtime/Core.hpp"\n')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
+    def test_layer_cache_is_an_asset_contract_not_a_runtime_dependency(self):
+        for header, allowed in [('LayerPathCache', True), ('PosePostProcessStack', False)]:
+            with self.subTest(header=header):
+                result = self.run_case(extra_files={
+                    f'animation/{header}.hpp': '#include "animation/MaskedAnimation.hpp"',
+                    'animation/MaskedAnimation.hpp': '',
+                    'animation/AnimationBlend.cpp': f'#include "animation/{header}.hpp"',
+                    'animation/PresentedPose.hpp': f'#include "animation/{header}.hpp"',
+                    'scenes/CharacterInstances.cpp': '#include "animation/PresentedPose.hpp"',
+                }, extra_targets=[
+                    ('AzureAssets', 'animation/AnimationBlend.cpp', []),
+                    ('AzureSceneRenderers', 'scenes/CharacterInstances.cpp', []),
+                ])
+                self.assertEqual(result.returncode == 0, allowed, result.stderr + result.stdout)
+                if not allowed:
+                    self.assertIn('AzureRuntime', result.stdout)
+
     def test_runtime_cannot_include_editor(self):
         result = self.run_case(runtime_include='#include "editor/Panel.hpp"\n')
         self.assertNotEqual(result.returncode, 0)

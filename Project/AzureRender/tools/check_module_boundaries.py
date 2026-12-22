@@ -145,7 +145,7 @@ def owner(path):
         return 'AzureScriptingHost'
     if area == 'animation':
         if path.stem in {'AnimationBlend', 'AnimationClipSample', 'AnimationCurve', 'ExpressionPose',
-                         'MaskedAnimation', 'QuaternionMath'}:
+                         'LayerPathCache', 'MaskedAnimation', 'QuaternionMath'}:
             return 'AzureAssets'
         return 'AzureRenderCore' if path.stem == 'PresentedPose' else 'AzureRuntime'
     if area == 'assets':

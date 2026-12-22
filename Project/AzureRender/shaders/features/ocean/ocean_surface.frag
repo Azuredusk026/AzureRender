@@ -80,7 +80,10 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     float contactWeight = smoothstep(0., .02, contact.x);
     vec2 coords = mix(material, shore, contactWeight);
     float carried = swash.x * swash.z;
-    vec2 wetUV = (position.xz - shoreFoam.zw) * windFrame * (water.foam.z / 4.6);
+    // Limit distortion of the pore texture across the few centimetres
+    // between the moving sheet and stationary grains on a rock.
+    vec2 travel = shoreFoam.zw * inversesqrt(1. + 12. * dot(shoreFoam.zw, shoreFoam.zw));
+    vec2 wetUV = (position.xz - travel) * windFrame * (water.foam.z / 4.6);
     vec2 wetDx = dFdx(wetUV), wetDy = dFdy(wetUV);
     float scale = max(.25, water.foam.z);
     vec2 uv = coords * scale / 4.6;
@@ -138,7 +141,7 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     float pores = smoothstep(.12, .81, detail.r);
     float filament = smoothstep(.36, .72, thread + .12 * (detail.r - .5));
     float crest = smoothstep(.09, .69, breaker) * (1. - .72 * trough);
-    float strands = smoothstep(.16, .72, history) * filament;
+    float strands = smoothstep(mix(.16, .075, carried), mix(.72, .61, carried), history) * filament;
     float bubbles = smoothstep(.34, .77, detail.r + .38 * (thread - .5));
     float contactErosion = smoothstep(.21, .69, detail.g + .48 * (detail.r - .5) + .20 * heightNorm);
     float impact = contact.y * (.43 + .57 * filament);

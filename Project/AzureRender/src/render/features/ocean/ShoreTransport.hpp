@@ -145,10 +145,14 @@ public:
     }
 
     void submitted() noexcept {
+        obstacles_.submitted();
         submitted_ = pending_;
         pending_.reset();
     }
-    void abandoned() noexcept { pending_.reset(); }
+    void abandoned() noexcept {
+        obstacles_.abandoned();
+        pending_.reset();
+    }
 
 private:
     void record(rhi::ICommandRecorder& commands, unsigned slot, VkImage image, int count, Step step) const {
