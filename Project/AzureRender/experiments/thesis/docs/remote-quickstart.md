@@ -117,7 +117,7 @@ Windows 使用系统 Arial 字体。
 
 ## Word 修订与 PDF 导出
 
-按[排程补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
+按[作者审阅稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
 以最新稿为工作副本，编辑时保留正文、图表及域结构。
 Word 导出使用 Microsoft Word 16.0 和原论文模板。
 在导出前刷新目录、图表目录、页码及交叉引用域。
@@ -129,7 +129,8 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 
 持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
 下列副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
-内容补正稿正文 13,989 词，排程补正稿正文 14,088 词，摘要均为 194 词。
+内容补正稿正文 13,989 词。排程补正稿和作者审阅稿正文均为 14,088 词。三稿摘要均为 194 词。
+作者审阅稿的[书目核查](paper/六章审阅稿校订清单.md#参考文献出版项)列出两处已确认的出版地和一处待核字段。
 逐项核对以相应目录的 `verification.json` 为准。
 
 ```powershell
@@ -137,6 +138,7 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/apa-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/content-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/schedule-review
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/author-review
 ```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
