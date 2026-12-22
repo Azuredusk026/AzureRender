@@ -3,7 +3,7 @@
 import unittest
 
 from tools.npr_room.build_voice_room import LANGUAGES
-from tools.npr_room.story_chapters import compile_chapters, compile_side_chapter
+from tools.npr_room.story_chapters import compile_chapters, compile_extra_chapters, compile_side_chapter
 
 
 class StoryChaptersTests(unittest.TestCase):
@@ -35,6 +35,19 @@ class StoryChaptersTests(unittest.TestCase):
 
     def compile(self):
         return compile_chapters(self.story, self.names, self.media, self.native, ["tutorial"])
+
+    def test_extra_episodes_are_not_part_of_main_or_special_order(self):
+        def extra():
+            return compile_extra_chapters(self.story, self.names, self.media, self.native, ["tutorial"])
+        with self.assertRaises(ValueError):
+            extra()
+        self.story["groups"][0]["Scenario"] = "24"
+        with self.assertRaises(ValueError):
+            self.compile()
+        with self.assertRaises(ValueError):
+            compile_side_chapter(self.story, self.names, self.media, self.native, "tutorial", 24)
+        chapters, media = extra()
+        self.assertEqual((chapters[0]["category"], len(media)), (24, 1))
 
     def test_special_story_is_opt_in_and_category_bound(self):
         self.story["groups"][0]["Scenario"] = "51"

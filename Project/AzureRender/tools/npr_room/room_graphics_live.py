@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import ctypes
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -102,7 +103,7 @@ def approved(installation):
 
 def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, picture_source=None,
                 picture_progression=False, desktop_layout=False, main_source=None, script_tables=False,
-                phase_voice=False, environment_shop=False, rest_voice=False):
+                phase_voice=False, environment_shop=False, rest_voice=False, extra_story=False):
     require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
             "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
@@ -120,6 +121,8 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             "Rest dialogue requires phase dialogue")
     require(type(environment_shop) is bool and (not environment_shop or main_source is not None),
             "Environment shop requires the local source for window unlocks")
+    require(type(extra_story) is bool and (not extra_story or (environment_shop and script_tables)),
+            "Extra episodes require script tables and the environment shop")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -190,6 +193,13 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             media.update(voices)
             private += sum(path.stat().st_size for path, _ in voices.values())
             optional["restVoices"] = sorted(voices)
+        if extra_story:
+            from .room_extra_story import assemble as add_extra
+            mounted.update({name: digest for name, (_, digest) in media.items()})
+            merged, voices = add_extra(main_source, ENGINE / "assets_private/npr-room-dev", sources, merged, mounted)
+            media.update(voices)
+            private += sum(path.stat().st_size for path, _ in voices.values())
+            optional["extraVoices"] = sorted(voices)
         private += sum(len(encode(merged[k])) for k in merged.keys() - edits.keys())
         edits = merged
         optional["scriptTables"] = True
@@ -198,6 +208,12 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         edits, optional["environmentShop"] = assemble(
             main_source, ENGINE / "assets_private/npr-room-dev", sources, edits)
         private += len(edits[AMBIENT].encode("utf8")) - sources[AMBIENT].stat().st_size
+    elif main_source is not None:
+        from .room_story_windows import AMBIENT, scope_city
+        edits[AMBIENT] = scope_city(sources[AMBIENT].read_text(encoding="utf8"))
+        data = edits[AMBIENT].encode("utf8")
+        optional["storyWindowControl"] = hashlib.sha256(data).hexdigest()
+        private += len(data) - sources[AMBIENT].stat().st_size
     if desktop_layout:
         from .room_graphics_panel import desktop_panel
         from .room_graphics_defaults import graphics_defaults

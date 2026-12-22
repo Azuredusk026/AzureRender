@@ -39,9 +39,17 @@ def voice_metadata(name):
 
 def check_content(base, inventory, files, picture, progression):
     """Check optional voice packs independently. The player needs no access to the source export."""
+    if "extraVoices" in inventory:
+        from .room_extra_story import verify as verify_extra
+        inventory, files = verify_extra(inventory, files)
     if "environmentShop" in inventory:
         from .room_environment_shop import verify as verify_shop
         inventory = verify_shop(inventory, files)
+    if "storyWindowControl" in inventory:
+        require("environmentShop" not in inventory and inventory.get("storyWindows") is True
+                and inventory["overrides"].count(AMBIENT) == 1 and AMBIENT in files
+                and files[AMBIENT] == inventory["storyWindowControl"], "Missing story window controller")
+        inventory = dict(inventory, overrides=[name for name in inventory["overrides"] if name != AMBIENT])
     if "restVoices" in inventory:
         from .room_rest_voice import verify as verify_rest
         inventory, files = verify_rest(inventory, files)

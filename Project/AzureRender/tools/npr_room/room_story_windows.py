@@ -10,6 +10,7 @@ from .story_chapters import lua_value
 AMBIENT = "assets/ambient.lua"
 AMBIENT_SHA = "55f6465b949cb87080fc37abd47262392a4180e16c95e0d0e886f8198853d2fe"
 PHASES = {name: "source-weather-" + name.lower() for name in ("Day", "Sunset", "Night", "Cloudy")}
+CITY = "window-city-8472"
 
 EFFECT = '''function new_story_window(host)
     -- Use the very same project bindings as the interactive window catalogue.
@@ -39,20 +40,31 @@ EFFECT = '''function new_story_window(host)
         node:set(kind, key, value)
     end
 
-    function effect:effect(row)
-        if row.command ~= "ChangeWindowView" then return end
-        local name, enabled = row.arguments[1], row.arguments[2] == "1"
-        if skies[name] then
-            -- Deactivating a time of day is a no-op in WindowViewService.
-            if enabled then apply(name) end
-            return
-        end
-        local option = assert(scenery[name])
+    local function present(option, enabled)
         for _, id in ipairs(option.nodes) do
             change(id, "azure.renderable", "visible", enabled)
         end
         for _, id in ipairs(option.tracks) do
             change(id, "azure.animator", "state", enabled and "play" or "park")
+        end
+    end
+
+    local city = assert(host:find("@CITY@"))
+    local windowStarted = false
+    function effect:effect(row)
+        if row.command ~= "ChangeWindowView" then return end
+        local name, enabled = row.arguments[1], row.arguments[2] == "1"
+        -- ScenarioReader clears the player's non-weather scenery once before
+        -- applying the chapter's first batch of window commands.
+        if not windowStarted then
+            windowStarted = true
+            city:set("azure.task-state", "started", true)
+            for _, option in pairs(scenery) do present(option, false) end
+        end
+        if skies[name] then
+            if enabled then apply(name) end
+        else
+            present(assert(scenery[name]), enabled)
         end
     end
 
@@ -63,6 +75,8 @@ EFFECT = '''function new_story_window(host)
             row[1]:set(row[2], row[3], row[4])
             restore[i] = nil
         end
+        if windowStarted then city:set("azure.task-state", "started", false) end
+        windowStarted = false
     end
 
     function effect:begin() self:finish() end
@@ -95,21 +109,29 @@ def catalogue(source):
     return "\n    ".join(entries)
 
 
+def scope_city(program):
+    """Only one of the menu and the story can drive the shared city renderer."""
+    anchor = "local function sync_city_visibility()\n    if cityWindow then\n        local node = assert(self:find(city_window_node))"
+    require(program.count(f'local city_window_node = "{CITY}"') == 1 and program.count(anchor) == 1
+            and "if node:get(\"azure.task-state\", \"started\") then return end" not in program, "Unexpected city binding")
+    return program.replace(anchor, anchor + '\n        if node:get("azure.task-state", "started") then return end')
+
+
 def mount_windows(level, timer, weather, ambient):
     """Route script-local cues through existing phase entities and the weather controller."""
     require("function new_story_window(" not in timer and "local function storyPhase(" not in weather,
             "Story window effects already present")
     level = deepcopy(level)
-    for identity in PHASES.values():
+    for identity in (*PHASES.values(), CITY):
         targets = [node for node in level["nodes"] if node["id"] == identity]
-        require(len(targets) == 1, "Expected one source weather node per phase")
+        require(len(targets) == 1, "Expected one window control node for " + identity)
         components = targets[0]["components"]
         require("azure.renderable" in components and "azure.task-state" not in components,
                 "Missing weather renderer or occupied weather signal")
         components["azure.task-state"] = dict(type="azure.task-state", version=1, data=dict(
             started=False, collected=0, doorOpened=False, completed=False))
     bindings = lua_value(PHASES)
-    factory = EFFECT.replace("@OPTIONS@", catalogue(ambient)).replace("@SKIES@", bindings)
+    factory = EFFECT.replace("@OPTIONS@", catalogue(ambient)).replace("@SKIES@", bindings).replace("@CITY@", CITY)
     entry = "function new_story_room(host,"
     timer = replace_once(timer, entry, factory + "\n" + entry)
     effects = "local effects = {...}"

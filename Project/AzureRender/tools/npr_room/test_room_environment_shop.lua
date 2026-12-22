@@ -19,6 +19,7 @@ function host:find(key)
     if not nodes[key] then
         nodes[key] = {
             set = function(_, _, prop, value) releases[key .. ":" .. prop] = value end,
+            get = function(_, _, prop) return releases[key .. ":" .. prop] end,
             try_audio_play = function() assert(key == "room-buy-item"); fx = fx + 1; return false end,
             audio_play = function() releases[key] = true end
         }
@@ -110,3 +111,11 @@ assert(not visible[confirm] and slots[choice] == previous)
 slots["room-unlocks"] = {1,{"main_07"}, {}, {}}
 click(grid(0))
 assert(slots[choice][2] == "reference-window-0" and calls[buy] == 7)
+local city = host:find("window-city-8472")
+city:set("azure.task-state", "started", true)
+city:set("azure.renderable", "visible", true)
+update(1/60)
+assert(city:get("azure.renderable", "visible"))
+city:set("azure.task-state", "started", false)
+update(1/60)
+assert(not city:get("azure.renderable", "visible"))

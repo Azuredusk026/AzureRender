@@ -57,10 +57,20 @@ def exercise(folder, digest):
         fixtures.append("test_room_phase_voice.lua")
     if "restVoices" in inventory:
         fixtures.append("test_room_rest_voice.lua")
+    if "extraVoices" in inventory:
+        fixtures.append("test_room_extra_story.lua")
     for name in fixtures:
         test = Path(__file__).with_name(name)
         run(library, [Script(code + "\n" + test.read_text(encoding="utf-8"))])
         print(name, "passed", sha(test))
+    if "extraVoices" in inventory:
+        from .room_picture_pack import WEATHER
+        test = Path(__file__).with_name("test_room_story_windows.lua")
+        prelude = "local room_story_chapters = datasets.chapters.main\nlocal expectPicture = "
+        prelude += "true\n" if receipt.get("pictureStory") else "false\n"
+        run(library, [Script(code), Script(prelude + source(WEATHER).read_text(encoding="utf8")
+                                           + "\n" + test.read_text(encoding="utf8"))])
+        print(test.name, "passed", sha(test))
     if "environmentShop" in inventory:
         from .room_environment_shop import AMBIENT, verify
         verify(inventory, files)

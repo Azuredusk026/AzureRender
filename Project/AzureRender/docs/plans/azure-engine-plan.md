@@ -1898,6 +1898,9 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [独白与普通回应合包](../acceptance/npr-room/room-voice.md#独白与普通回应合包)通过七语脚本及两次独立 Player 启动。
 三条实机录音与历史记录重复，剧情覆盖按组去重。
 
+[窗景附加剧情](../acceptance/npr-room/room-quality-tiers.md#窗景购买与附加剧情)已通过三篇连续首读和分别回看开篇。
+城市篇已复核楼群及退出恢复。极光材质、原作同帧和从新档开始的自然累积待验。
+
 [第六至第十二章](../acceptance/npr-room/opening-story.md#主线第六至第十二章)包含剧情环境声、进度存档及分页回看。
 
 [剧情进度与日历](../acceptance/npr-room/opening-story.md#日历翻月与关闭)已通过已读档、翻月、正计时结算及关闭复验。
@@ -1949,4 +1952,4 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [剧情对白与选项](../acceptance/npr-room/dialogue-interface.md#可玩房间的对白与选项)已接入十三章可玩房间，首次教学与第一章的 32 段原声通过实际回放。
 
 [计时语音跨轮抽取](../acceptance/npr-room/timer-voice-sources.md#跨轮抽取)已核对 65 组常规开始与结束语音。
-剧情组中有 295/610 组具有局部 Player 证据。
+剧情组中有 298/610 组具有局部 Player 证据。

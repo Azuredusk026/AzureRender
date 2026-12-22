@@ -119,6 +119,54 @@ def attach_chapter_entries(story, raw, inventory_digest):
             entry["evidence"].append(evidence)
 
 
+EXTRA_RUN = "evidence/2026-12-23/extra-stories.json"
+EXTRA_HASH = "6d9a9ce510e80362901b6e058845000ce7e174cf0be0c24c693715ed37647019"
+
+
+def checked_readings(story, raw, inventory_digest, commands, pin, category):
+    """Match whole ordered voice lists and all source commands before assigning any credit."""
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    if digest != pin:
+        raise ValueError("Room readings do not match the reviewed receipt")
+    receipt = json.loads(raw)
+    if receipt["sourceInventorySHA256"] != inventory_digest:
+        raise ValueError("Room readings use a different source inventory")
+    entries = {}
+    for line in receipt["observed"]:
+        group = line["group"]
+        item = story.get(group)
+        actual = [v["row"] for v in line["voices"]]
+        if (group in entries or not item or item["source"]["category"] != category or
+                item["source"]["commandRows"] != line["commandRows"] or not actual or
+                any(commands[i]["ScenarioGroupID"] != group for i in line["commandRows"]) or
+                actual != [i for i in line["commandRows"] if int(commands[i]["Command"]) == 0]):
+            raise ValueError(f"Room readings differ from the source sequence: {group}")
+        entries[group] = item, line, actual
+    return receipt, entries
+
+
+def attach_extra_readings(story, raw, inventory_digest, commands):
+    receipt, entries = checked_readings(story, raw, inventory_digest, commands, EXTRA_HASH, "ExtraScenario")
+    runs = receipt["runs"]
+    if (list(entries) != ["extra_01", "extra_02", "extra_03"] or len(runs) != 5 or
+            len({run["ledgerSHA256"] for run in runs}) != 1 or
+            any(prev["saveAfter"] != current["saveBefore"] for prev, current in zip(runs, runs[1:])) or
+            runs[0]["saveBefore"] != runs[0]["saveAfter"] or runs[-1]["saveBefore"] != runs[-1]["saveAfter"] or
+            runs[-1]["replayRows"] != [rows[0] for _, _, rows in entries.values()]):
+        raise ValueError("Unexpected extra story history or replay order")
+    for run, (item, line, rows) in zip(runs[1:-1], entries.values(), strict=True):
+        gate = item["preconditions"]
+        if (gate["ContentType"] != "PurchaseEnvironment" or gate["arguments"][0] != line["purchase"] or
+                run["task"] != line["task"] or run["saveBefore"] == run["saveAfter"]):
+            raise ValueError("Unexpected extra story purchase or progress")
+    for item, line, rows in entries.values():
+        evidence = {"record": EXTRA_RUN, "sha256": EXTRA_HASH, "level": "player-partial",
+                    "task": line["task"], "voiceRows": rows, "replay": runs[-1]["task"],
+                    "scope": "Confirmed purchase, all original voices in order, completion and log opening"}
+        if evidence not in item["evidence"]:
+            item["evidence"].append(evidence)
+
+
 def attach_click_replay(story, receipt, inventory_hash, record_name, scope="Timer phase talk and original audio"):
     if receipt["sourceInventorySHA256"] != inventory_hash:
         raise ValueError("Player replay uses a different story inventory")
@@ -368,6 +416,8 @@ def assemble(source, locks):
     story, unassigned = story_rows(inventory, routes, enum_values(read("MasterData/ScenarioType.cs")))
     acceptance = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
     attach_chapter_entries(story, (acceptance / CHAPTER_RUN).read_bytes(), identities["story-inventory"])
+    attach_extra_readings(story, (acceptance / EXTRA_RUN).read_bytes(), identities["story-inventory"],
+                          inventory["commands"])
     for batch in ("working-click", "break-click", "break-motion"):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())

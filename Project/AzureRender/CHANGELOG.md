@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 窗景附加剧情
+
+- [附加剧情](docs/acceptance/npr-room/room-quality-tiers.md#窗景购买与附加剧情)接入水母、城市和极光的首读与回看。
+- [城市显隐](docs/acceptance/npr-room/city-window.md#剧情期间的城市显隐)修复普通窗景残留和每帧覆盖建筑的问题。
+- [功能矩阵](docs/acceptance/npr-room/feature-matrix.md)核对 36 条原声顺序，新增三组剧情的局部实机记录。
+
 ## 2026-12-23 房间独白与普通回应
 
 - [独白与普通回应合包](docs/acceptance/npr-room/room-voice.md#独白与普通回应合包)支持七语独白、普通回应表情和按手动作。

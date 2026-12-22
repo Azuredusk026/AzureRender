@@ -6,7 +6,7 @@ import re
 
 from .room_desk_book import local_input
 from .room_parity_audit import checked, load, require
-from .room_story_windows import AMBIENT, AMBIENT_SHA
+from .room_story_windows import AMBIENT, AMBIENT_SHA, scope_city
 
 
 WALLET = Path(__file__).resolve().parents[2] / "examples/npr-room/assets/room-wallet.lua"
@@ -67,7 +67,7 @@ def assemble(source, dev, sources, edits):
     lock = local_input(dev, CATALOG)
     checked(lock, CATALOG_HASH)
     require(AMBIENT in sources and AMBIENT not in edits, "Expected one environment controller")
-    text = bind(sources[AMBIENT].read_text(encoding="utf8"), load(lock))
+    text = scope_city(bind(sources[AMBIENT].read_text(encoding="utf8"), load(lock)))
     return {**edits, AMBIENT: text}, digest(text)
 
 

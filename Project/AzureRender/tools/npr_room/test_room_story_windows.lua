@@ -88,6 +88,24 @@ do
     assert(not node:get("azure.renderable", "visible") and node:get("azure.animator", "state") == "park")
     effect:finish()
     assert(node:get("azure.renderable", "visible") and node:get("azure.animator", "state") == "play")
+    local jellyfish = self:find("window-source-particle-9640-0")
+    local city = self:find("window-city-8472")
+    jellyfish:set("azure.renderable", "visible", true)
+    effect:begin()
+    effect:effect({command="PlayBGM"})
+    assert(jellyfish:get("azure.renderable", "visible"))
+    change("Night", true)
+    assert(not jellyfish:get("azure.renderable", "visible"))
+    assert(city:get("azure.task-state", "started"))
+    assert(not node:get("azure.renderable", "visible") and node:get("azure.animator", "state") == "park")
+    change("City", true)
+    assert(city:get("azure.renderable", "visible"))
+    change("LightRain", true)
+    assert(city:get("azure.renderable", "visible") and node:get("azure.animator", "state") == "play")
+    effect:finish()
+    assert(not city:get("azure.renderable", "visible") and jellyfish:get("azure.renderable", "visible"))
+    assert(not city:get("azure.task-state", "started"))
+    assert(node:get("azure.renderable", "visible") and node:get("azure.animator", "state") == "play")
     saves["room-window-selection"] = {1, "reference-window-12"}
     visual("Sunset")
     press = true
@@ -98,7 +116,7 @@ do
     change("Cloudy", true)
     visual("Cloudy")
     book = true
-    visual("Night")
+    visual(expectPicture == false and "Cloudy" or "Night")
     book = false
     visual("Cloudy")
     effect:finish()

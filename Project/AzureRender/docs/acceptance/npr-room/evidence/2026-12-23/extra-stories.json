@@ -1,0 +1,790 @@
+{
+  "schemaVersion": 1,
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "17172efeed9e8ddab2bd369f8651c4b35ed6a7dc231afdce4b28784b25e3e336",
+  "chaptersSHA256": "5f7ffa312be5eed415d28b48e831318eb727a595664a2e6a2b99dd5f464e4a53",
+  "recordingsSHA256": "d8fa1b5c442e863b7bdf2b746b4af5bd31ca55e72cdcae80810c886471c86def",
+  "bytes": 1505563,
+  "profile": "isolated, level 37 and prior tutorial and main readings supplied",
+  "resolution": [
+    1280,
+    720
+  ],
+  "samples": 2,
+  "language": 3,
+  "initialPoints": 41000,
+  "grant": 10000,
+  "spent": 42000,
+  "balance": 9000,
+  "cityComparison": {
+    "failedTask": 11876,
+    "failure": "menu overwrote city visibility",
+    "failedPreviewSHA256": "d028dc34bf48c2cb9d4c5a59c2357f5e918383a18a904ba53647c7059d8a11c1",
+    "failedCaptureSHA256": "b74c37d88997c94559d8ef199212176bfd6e55a0e94d47636c398586d6d0e636",
+    "retestTask": 11883,
+    "retestCaptureSHA256": "8fe244fdfe82f46852b54930c75e08416d698cc5bcf1a1a0e299c129087a129a",
+    "row": 1169,
+    "cropXYXY": [
+      340,
+      180,
+      448,
+      291
+    ],
+    "minimumRedGreen": [
+      160,
+      140
+    ],
+    "maximumBlueExclusive": 160,
+    "litPixels": [
+      0,
+      155
+    ],
+    "maxChannelDeltaAbove8": 6428,
+    "unchangedCrop": [
+      "start",
+      "done",
+      "finish"
+    ]
+  },
+  "runs": [
+    {
+      "task": 11868,
+      "previewSHA256": "fb200624a25b8415d6c08d7e48c771cac7c1b3f630083a6c45b1b2024ff77858",
+      "controllerSHA256": "0dccbda14740cd8673e6e2030fdd7b62103b7d3e560a870491172f38b4b7d096",
+      "clicks": [
+        "ambient-toggle",
+        "room-window-options-toggle",
+        "room-select-window-reference-window-23",
+        "ambient-purchase-confirm",
+        "room-select-window-reference-window-20",
+        "ambient-purchase-confirm",
+        "room-select-window-reference-window-21",
+        "ambient-purchase-confirm",
+        "room-select-window-reference-window-21",
+        "room-window-options-close",
+        "ambient-toggle"
+      ],
+      "saveBefore": "43c474af4116c677e065f49a32673d190e23e7c28f69240dd055c755932d74f4",
+      "saveAfter": "43c474af4116c677e065f49a32673d190e23e7c28f69240dd055c755932d74f4",
+      "ledgerSHA256": "b78ca99b954553886694a555df1972742ca8b6e971b26c9977b35a3cbdae6e0e",
+      "selectedWindowSHA256": "d0bd9a060b53b9a7ed4ee89eaf9fb025c71792f037791877183dde7cdb36ead3",
+      "files": {
+        "log": "e2596bb3a7cea6b2219a76369bc26935808c893dff846f07f105a26b8b809dce",
+        "actions": "0c6cc1d863a47ab2ad46c7ce847050b94ae7343db7b32f19778a761458d1ae7a",
+        "validation": "9037dbd9a66de3a70b6ed3061bc1127e74452d17c2fd697e70079e33625a5eef",
+        "runtime": "e27850807b453e7e1f1b18b7e556bf7fc9b54d9e4848bc316ad78b424dc1932f"
+      },
+      "frames": [
+        306,
+        366,
+        393,
+        420,
+        465
+      ],
+      "audioStarts": [
+        1,
+        2,
+        3,
+        4,
+        4
+      ],
+      "night": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bodyClips": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captures": {
+        "paid01-start": "d0e3cd37bef4cdb3e1f3bea3516dfab6c4bb02fce0c0ff5ac5f1db0cb7b74495",
+        "paid01-grid": "fbe11a27a192e732c791acccd4350ad75d88f267167e9a59d82f16ba9ceab5cb",
+        "paid01-Auroraprice": "4d6eb15a02e138a466a93536018057dba276a70bb70020911402b4e011217530",
+        "paid01-Aurora": "0ee6b9dcb54ec294a99e7e9710e708b7ba6c20900e791a3798a40324bb59622f",
+        "paid01-Cityprice": "ae2018b10b163bd6e7554e9e789c0fd6b1e92e1e671a229647b4c1b7850aa788",
+        "paid01-City": "7c2d175475d0bcb4397b0cead58bfb4bea72f43a2d73a28a59cac285eb982fa3",
+        "paid01-Jellyfishprice": "967bd0b7a6c1aa34c9bf9632d28340672a3bb2d00fe41338411ed0f7e927165d",
+        "paid01-Jellyfish": "59fb7a3d4c4042cba8566aa5e8ce7102e0a93a09392ca5df9f7b29d86d4ce971",
+        "paid01-off": "b87e0b6d9d00eb1725bd4396b39e8ccc8d8c5ade883946d3475d5da6a06a2447",
+        "paid01-available": "a7a3d8bd9d933a1cb20a74b2c489d403a08f521d239305ffe0ed2707b56ead15",
+        "paid01-finish": "da3bfe4287eb9f4fb262201496ac7f280691c2cec6effe4e0f78835440bc403a"
+      }
+    },
+    {
+      "task": 11871,
+      "previewSHA256": "fb200624a25b8415d6c08d7e48c771cac7c1b3f630083a6c45b1b2024ff77858",
+      "controllerSHA256": "0dccbda14740cd8673e6e2030fdd7b62103b7d3e560a870491172f38b4b7d096",
+      "clicks": [
+        "opening-story-start"
+      ],
+      "saveBefore": "43c474af4116c677e065f49a32673d190e23e7c28f69240dd055c755932d74f4",
+      "saveAfter": "745d331893133a00f153856623ca9001c0a4dfd56e14fd914a87af3949b19733",
+      "ledgerSHA256": "b78ca99b954553886694a555df1972742ca8b6e971b26c9977b35a3cbdae6e0e",
+      "selectedWindowSHA256": "d0bd9a060b53b9a7ed4ee89eaf9fb025c71792f037791877183dde7cdb36ead3",
+      "files": {
+        "log": "173674c2a3890cce88969f7a94b12c2256bbb690072e1f2907afd24150fb353a",
+        "actions": "1476abee014ebcaec2c8526f2787504551b5106924aab9f36ae8029695542322",
+        "validation": "939abc1738bff6fe2f839d2b0de7904672412f40f8a35ec0b8a1884e84042b2d",
+        "runtime": "bc534268768915ed4c3d7a64f5f4ff9d00caa6a6d4142686120477a3d93828a2"
+      },
+      "frames": [
+        330,
+        396,
+        533,
+        667,
+        776,
+        903,
+        1042,
+        1165,
+        1297,
+        1439,
+        1512,
+        1611,
+        1755,
+        1765
+      ],
+      "audioStarts": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        18,
+        21,
+        22,
+        22,
+        22
+      ],
+      "night": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bodyClips": [
+        0,
+        243,
+        0,
+        0,
+        0,
+        285,
+        0,
+        26,
+        26,
+        271,
+        27,
+        0,
+        0,
+        0
+      ],
+      "captures": {
+        "sea01-start": "3ed2530d62cff323185767e7e8bb77aff6cf17cada7660a71b9660abdf7cb34e",
+        "sea01-row1151": "9bf16b0851a3fd46dadf8276c97c633662e2d213d7a80333d2042bee37a4ac85",
+        "sea01-row1153": "adce77191d7319329f27494360d89d91ad297c116c4e0c579a7559fbb2842712",
+        "sea01-row1154": "b09474a489d0af137536e3e674e1e39d3f8104d771583dc681c1a8b8ba17546f",
+        "sea01-row1155": "87132f67e23049f0286231916258b5b60825ac941a1a21df38b070162ffb5885",
+        "sea01-row1156": "d123adbceac8e697ca491846e01ab185a6396149894e204bbf427d1afd0cec62",
+        "sea01-row1157": "37642754159262a52df8a21124752baa4732fefb2e011231e7e2fdeebe7eae27",
+        "sea01-row1158": "2b8862abb3a8327d20f3368514f67d44bc6d23dd6e8acbf70974525f7343559f",
+        "sea01-row1159": "1bdbe75097be7470ada713ad2528977db15d2b736c144dd84f6eaff31fc4fd5f",
+        "sea01-row1160": "cec1b850a3aa3c8685d7cb880912935713d8ecac3eb571713657ad677c187986",
+        "sea01-row1161": "404962ae9d50b3850880fb361f9c1e97ecbb4b6ed9fa79c429460d79abcc28cf",
+        "sea01-row1162": "7ea9f7163e74bd70c0e918315b77be68993bd47e7c7bf1cbe1fb11c5346289e6",
+        "sea01-done": "79928d020c61052848550b651a662492f4eb32ae1c28bfe0a89d9880dff51ff6",
+        "sea01-finish": "6ef6a6f5207f296ff9985af1142d60f99d79ebd04627ed5d42cabbd2eadaa042"
+      }
+    },
+    {
+      "task": 11883,
+      "previewSHA256": "4c263bf5b0af44f01c4bfb7c883002e010d6f409ac875c4cc0346f36718b29c0",
+      "controllerSHA256": "5f87a6166458daf3804dbbdb9d280b58b8dff7d71ad4f7647c5af8384d4b72d2",
+      "clicks": [
+        "opening-story-start"
+      ],
+      "saveBefore": "745d331893133a00f153856623ca9001c0a4dfd56e14fd914a87af3949b19733",
+      "saveAfter": "c564f16ddca21ee25890b65f11fa7c26be96cd656819c5290120ee597eab4859",
+      "ledgerSHA256": "b78ca99b954553886694a555df1972742ca8b6e971b26c9977b35a3cbdae6e0e",
+      "selectedWindowSHA256": "d0bd9a060b53b9a7ed4ee89eaf9fb025c71792f037791877183dde7cdb36ead3",
+      "files": {
+        "log": "385a7d0a366f640634c3eb3d4705c88bae799b544e70292518b26a753e5cc01c",
+        "actions": "0ed39e98a702113245c8ea33eec1cb50c74482e87583553b8846b6a610cf2bf0",
+        "validation": "82c008fad2c1cbedcc53aa436660ceb912e3cbf0cb8ef90efcd62893eee33dea",
+        "runtime": "a7316e75f89f0069b16aead6dc59653d8ff3a65d94afdd5a12dab5d2f2aa45b5"
+      },
+      "frames": [
+        280,
+        301,
+        375,
+        452,
+        594,
+        690,
+        771,
+        878,
+        956,
+        1045,
+        1098,
+        1155,
+        1206,
+        1334,
+        1435,
+        1526,
+        1605,
+        1708,
+        1718
+      ],
+      "audioStarts": [
+        1,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        12,
+        12,
+        14,
+        15,
+        16,
+        16,
+        19,
+        20,
+        24,
+        24,
+        24,
+        24
+      ],
+      "night": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "bodyClips": [
+        0,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        55,
+        24,
+        23,
+        27,
+        0,
+        0,
+        0
+      ],
+      "captures": {
+        "city02-start": "c5c7a8430d697c9c305dec21d0ae46bb2399667ece50e85f6122c86b67c409ea",
+        "city02-row1167": "13d2bd6a98503a04658879c2ec89c235bdccfb99564031e8789e46534eafb790",
+        "city02-row1168": "03bd5d5e8b36da387c7d86b9e8ef457ba8a23e68619d6933e720eb623d93454c",
+        "city02-row1169": "8fe244fdfe82f46852b54930c75e08416d698cc5bcf1a1a0e299c129087a129a",
+        "city02-row1171": "79eb15367099900999bf56caa9bedd46fb5a0a84ae535475a488a9172cf88ca9",
+        "city02-row1172": "100a17288ad335a21f11cf50fdedc2e9bbebe703d462106bc23f830b6435fcd1",
+        "city02-row1173": "bcb8362781cd85bb2456ca77a5670dd18844096ccd7a098094f78c1682dfffaa",
+        "city02-row1175": "7f4803c008cda45739e04e5afdce9d3ebe88c252cdb815f5e1d8e88f07748894",
+        "city02-row1176": "420e918b04dbbee36113c59e9af066ffba063fe345995bce249530ff268e7076",
+        "city02-row1178": "6e60a48c58f039d4630eb2714f311886e7e07e2d26ce06fbeee21f0bd6efafa4",
+        "city02-row1179": "90fc635946df728547233e82b9816ae0c1f2bab4407246718cd3cf4310eeb5e1",
+        "city02-row1180": "36eb34f81ee415f4c3c5350b38bf20e44daadc4423aa4703d150daed397f8ef5",
+        "city02-row1181": "61cac5bfa4b7d0df75079036f07ad045e932e56f4b91d0c7d75de75da8556e4a",
+        "city02-row1184": "096ba4992ac7e0ef6596605dcfba3462b973b827375daba23f3b7e4ed61e5eec",
+        "city02-row1185": "2cb61f96b7ae841e77a2af2e1e9177d0a57ff1837511ee3cff3366547e11794b",
+        "city02-row1186": "23f493ce639dc3c1802f6fb71add7a1a94e5e737c3051d98542673f155f5171e",
+        "city02-row1187": "14ff70a4fd0951e593aa51cd2d78b67aeafcf358a85c0f40cb50e46dfcebcb7c",
+        "city02-done": "31e79bdf4655e3d42113d60f31cd5d945101ea5c630d83daa7b179bd06798d3e",
+        "city02-finish": "1ed2d5242ac4695223b99675945136dcc8ee85d260326519e0634df5974c3c79"
+      }
+    },
+    {
+      "task": 11887,
+      "previewSHA256": "4c263bf5b0af44f01c4bfb7c883002e010d6f409ac875c4cc0346f36718b29c0",
+      "controllerSHA256": "5f87a6166458daf3804dbbdb9d280b58b8dff7d71ad4f7647c5af8384d4b72d2",
+      "clicks": [
+        "opening-story-start"
+      ],
+      "saveBefore": "c564f16ddca21ee25890b65f11fa7c26be96cd656819c5290120ee597eab4859",
+      "saveAfter": "dff9d3fcf470690402353b3ff1e542275802a1700f4e9015141a6d0e71efa4e6",
+      "ledgerSHA256": "b78ca99b954553886694a555df1972742ca8b6e971b26c9977b35a3cbdae6e0e",
+      "selectedWindowSHA256": "d0bd9a060b53b9a7ed4ee89eaf9fb025c71792f037791877183dde7cdb36ead3",
+      "files": {
+        "log": "6b2aa04e3033e980c82390026b9563269668e6c277e6cfc118a283a00aa6e74f",
+        "actions": "1fa76d2eb81f4fc62bc5461bdb8709376d71aca855c48216f9884ca52ec5bda2",
+        "validation": "5287ee2b7191a28686bcda97179e6ef607ca5214f2368bce69abef55ea382285",
+        "runtime": "551a105d53f4dd132059f25c981b64bdae0b8fd2a0b9f9cec7c2a6c3c258667e"
+      },
+      "frames": [
+        300,
+        361,
+        494,
+        582,
+        687,
+        782,
+        850,
+        944,
+        1045,
+        1190,
+        1327,
+        1337
+      ],
+      "audioStarts": [
+        1,
+        3,
+        4,
+        5,
+        7,
+        8,
+        11,
+        12,
+        14,
+        17,
+        17,
+        17
+      ],
+      "night": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "bodyClips": [
+        0,
+        20,
+        0,
+        0,
+        23,
+        23,
+        180,
+        180,
+        0,
+        271,
+        0,
+        0
+      ],
+      "captures": {
+        "aurora01-start": "3ed2530d62cff323185767e7e8bb77aff6cf17cada7660a71b9660abdf7cb34e",
+        "aurora01-row1191": "98bfe52850bfb6eae9239ffa363bbd59bc6cdc1d9d29ecb4d662e389c243f8cf",
+        "aurora01-row1192": "e104ca1b38dec75ed530f0947000dede19100fb9e63816184af620147406def7",
+        "aurora01-row1193": "7984c3f91d4377303ec699dff34aa5c1cf0b5e2de4db7da04a5ca01ea3cf0af5",
+        "aurora01-row1195": "950ef7a18b4bf7eaa7452a7b90995436efe83dce444c422a4ab22102e82870fb",
+        "aurora01-row1196": "2ae03762ad126b5ccc55dcdc51c70a60fb4a206c49bb8ddd4cb79663dfb042a9",
+        "aurora01-row1197": "3c9ea9177316a002e48fb7c21f42898aeed0ffc575935d074583f8d55a098484",
+        "aurora01-row1198": "18f33ca06f09b279c0ae3f1666e32c84a67f87503f941c353991d4ff4775dca4",
+        "aurora01-row1199": "83ed9d1eb911713e629cdf0c2d6e4780d7c4cacd5fa312ba9c16a02376ab3da8",
+        "aurora01-row1200": "6df548169ad1c7cf78028be97489e6e98369d46f8521ccaccb80487f702c02c1",
+        "aurora01-done": "e7d4cceb86d1f07e8d48ec342d97af7c1bb89696686cf8d1502d5aca95f88e20",
+        "aurora01-finish": "a5b21bdf36ef753021a3026ba8fc599510772574f78e17581fec3774e49f7cae"
+      }
+    },
+    {
+      "task": 11892,
+      "previewSHA256": "4c263bf5b0af44f01c4bfb7c883002e010d6f409ac875c4cc0346f36718b29c0",
+      "controllerSHA256": "5f87a6166458daf3804dbbdb9d280b58b8dff7d71ad4f7647c5af8384d4b72d2",
+      "clicks": [
+        "opening-story-log",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-replay-38",
+        "opening-story-skip",
+        "opening-story-log",
+        "opening-story-replay-39",
+        "opening-story-skip",
+        "opening-story-log",
+        "opening-story-replay-40",
+        "opening-story-skip"
+      ],
+      "saveBefore": "dff9d3fcf470690402353b3ff1e542275802a1700f4e9015141a6d0e71efa4e6",
+      "saveAfter": "dff9d3fcf470690402353b3ff1e542275802a1700f4e9015141a6d0e71efa4e6",
+      "ledgerSHA256": "b78ca99b954553886694a555df1972742ca8b6e971b26c9977b35a3cbdae6e0e",
+      "selectedWindowSHA256": "d0bd9a060b53b9a7ed4ee89eaf9fb025c71792f037791877183dde7cdb36ead3",
+      "files": {
+        "log": "2ac91dc360eb27ca88bce4eb0283d809ee44843b74e1a54660e86455d4e1c8ba",
+        "actions": "94675882f71740bf78990069ef645c98edfb38e50fe022590e06306cd39bcdd3",
+        "validation": "71be92596889863370ce7b84ca14ec7ba8ddc9cec40b771b44d00f1d58d1149c",
+        "runtime": "6d5d3ecd922f24304f66f9b39e5ce0f6d0b040f6c6e07eb2a4f502b6a7b7a922"
+      },
+      "frames": [
+        298,
+        361,
+        385,
+        416,
+        440,
+        471,
+        495,
+        504
+      ],
+      "audioStarts": [
+        1,
+        3,
+        3,
+        5,
+        6,
+        7,
+        8,
+        8
+      ],
+      "night": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "bodyClips": [
+        0,
+        243,
+        0,
+        72,
+        0,
+        20,
+        0,
+        0
+      ],
+      "captures": {
+        "exlog01-start": "72b7dc854d8ab11359eec8b1b3c3e33798ec429a57960af06eb88335b8cf259a",
+        "exlog01-page7": "2d5bf33944173cde5324a8e8d3ef042bbb90c616303a67e7aedf5db1395eed7d",
+        "exlog01-episode1": "18e0e09f188ec50db5b8433f3d6af6d6a4133ce7d8beb2f7bed607aeab9610e7",
+        "exlog01-episode2": "0f6111179fdc0f8e0514aed37dac8677f5257de6304029fd2bc1d13988525872",
+        "exlog01-episode3": "8e3bccf2e34c20369133cac8db741ba40b65f0dd2ff04347e9654e513f07fe9b",
+        "exlog01-finish": "fa0fe988a63a2c90c7629e89198768151d69a0c2c561e79fb23fa79ace8dba98"
+      },
+      "replayRows": [
+        1151,
+        1167,
+        1191
+      ]
+    }
+  ],
+  "observed": [
+    {
+      "task": 11871,
+      "group": "extra_01",
+      "purchase": "Jellyfish",
+      "commandRows": [
+        1148,
+        1149,
+        1150,
+        1151,
+        1152,
+        1153,
+        1154,
+        1155,
+        1156,
+        1157,
+        1158,
+        1159,
+        1160,
+        1161,
+        1162
+      ],
+      "voices": [
+        {
+          "row": 1151,
+          "guid": "ec4bf92bd7b40bf45a01ccc4cf6b7f50",
+          "sha256": "42c06e3e76f8838e218d2a505ccd424bd5126c50181607d9fe16c9335a5b42a4"
+        },
+        {
+          "row": 1153,
+          "guid": "3efd7f784d10f0c43b8f60006b2f7ed8",
+          "sha256": "51e727aea8fd2832076f959163d0c5b22d379cf91c8b46ab18128c31b4614bbe"
+        },
+        {
+          "row": 1154,
+          "guid": "956070ae54cf143478297f184a682c9e",
+          "sha256": "5e4c41a1aaf1d98c2229f03f8cad6d337b9525c8203e595881369aed0548388b"
+        },
+        {
+          "row": 1155,
+          "guid": "473642c79e289fc49996439398516ae7",
+          "sha256": "4a39a144d84d4196af91f662087b556f6d8094eb0503935bd980ddc1c791d7ad"
+        },
+        {
+          "row": 1156,
+          "guid": "768a32403c659c74ca4b260af099df25",
+          "sha256": "96ba946b1ccbe3978ac7bd6f01ffc8dafd1da7c5ef0cab705ec761f63cd7dbde"
+        },
+        {
+          "row": 1157,
+          "guid": "44be6e9abcd6e6c49bf39df636b5d99a",
+          "sha256": "308cbc0467e8722d2aaaac6340b0336c85a0019ad2492fd7ae158dfb395aeca1"
+        },
+        {
+          "row": 1158,
+          "guid": "b8b158575fd950e40b8dd6356b478f14",
+          "sha256": "15e83a8f6a428cd24c1b5324cd001822120d04ce2ccec19bbc0dca7d1fab599a"
+        },
+        {
+          "row": 1159,
+          "guid": "742fb7212ecf94e41960f3a8e5bad4ef",
+          "sha256": "63a7e8fe7ae0cb10dd5f5abaa14d9067f67d3b4fbe89d044ee49d062f1191a32"
+        },
+        {
+          "row": 1160,
+          "guid": "8b64321672a62294d804eb0843b72667",
+          "sha256": "5024b1985a7b303ca371093cfbd08fd1ee051e2b8abd56dec689a364f81ae68a"
+        },
+        {
+          "row": 1161,
+          "guid": "22f5dd56465457e40a26ca65ab73d2d5",
+          "sha256": "fa7f7ebec66e58e130ff8c64b242fdf0c1166f13195a15cc99a1d3953356e03b"
+        },
+        {
+          "row": 1162,
+          "guid": "b02de99620cc1634dad6c81668674a81",
+          "sha256": "cf5f9402fb212005662c3fa670b9f9f7bbc8b642deb418bab376ca7a05ab32da"
+        }
+      ]
+    },
+    {
+      "task": 11883,
+      "group": "extra_02",
+      "purchase": "City",
+      "commandRows": [
+        1163,
+        1164,
+        1165,
+        1166,
+        1167,
+        1168,
+        1169,
+        1170,
+        1171,
+        1172,
+        1173,
+        1174,
+        1175,
+        1176,
+        1177,
+        1178,
+        1179,
+        1180,
+        1181,
+        1182,
+        1183,
+        1184,
+        1185,
+        1186,
+        1187
+      ],
+      "voices": [
+        {
+          "row": 1167,
+          "guid": "a03e44f15abe7a4469d4d4cf1d0d57df",
+          "sha256": "3807b1b8618993e5351cedd48f414cd635cf9b6a13c1bcc439982967cec3a99a"
+        },
+        {
+          "row": 1168,
+          "guid": "906ce628b5039fe4492af65dde713dcd",
+          "sha256": "51153478701f86a77556f43535df17a593976dd8406c133e3ad2ba951bc0d66c"
+        },
+        {
+          "row": 1169,
+          "guid": "e5ef6fbca44271543948da1cfc257dbf",
+          "sha256": "b9d0fcba55080a4f629089f6031ab77aceae4890b22892ae1a74f4f896f8bd37"
+        },
+        {
+          "row": 1171,
+          "guid": "fec4a31cf022ccd47ba8dacac4c7e572",
+          "sha256": "4a7e341ec8ef724d05d1895c2fca6ade6e0ff6e6e92bc70842580c2be9260a7e"
+        },
+        {
+          "row": 1172,
+          "guid": "b90d527e73a2e754791fd20c892e925d",
+          "sha256": "9007cfb5cde2d847aa687092243a89a4f1559d29f0ca5ffe246fefde0d4c0f5f"
+        },
+        {
+          "row": 1173,
+          "guid": "73dcc7354438f984698edb88e95eab90",
+          "sha256": "0b285865221ba94d4f9bd037acb661d116fda780e852ae58fd82d0cb6d414d79"
+        },
+        {
+          "row": 1175,
+          "guid": "be29d75f432ef324996c9f27c41e9027",
+          "sha256": "8861b4b82e11b5a1f10b79edbaa4fdbbde128369279cb6bc23c9283e55579842"
+        },
+        {
+          "row": 1176,
+          "guid": "990a6698ee0d689448d0ea3c2ab81ef2",
+          "sha256": "5d3f5b2f33be37a098354e9e50f1d1928fd64c7a7ae737526bc271569af47077"
+        },
+        {
+          "row": 1178,
+          "guid": "cd116b8f2bf4a014bacdc53f4c0b9e62",
+          "sha256": "7b0ca1a4928b0889003fa8a4f8a2732e05349f9ecc8cb2b44c94da16a861d103"
+        },
+        {
+          "row": 1179,
+          "guid": "1d614982965ccaf45a48d9ed6c315729",
+          "sha256": "dc16832184614c0445e79474192b03b19596068878ca44e58b768ef331655711"
+        },
+        {
+          "row": 1180,
+          "guid": "30abd1980d7bf0646a78dc30d792ef9c",
+          "sha256": "31041d897f457b4ab2e1096c5f38bb9b657c1452dd3862373d6fbb7ea4ad75fa"
+        },
+        {
+          "row": 1181,
+          "guid": "7d51e0fcaa85f544b9b55b7da95e47dc",
+          "sha256": "a908dbde9831925802749d803e8db00a67fa96b96196e84764e82508ec73e5ce"
+        },
+        {
+          "row": 1184,
+          "guid": "89025a3c52d8bd447aad46986c7b64a9",
+          "sha256": "d3d4208ebcd18fadeb05b15a93c7c81009f81c99d0b013c2f4ed6baa291c1ec5"
+        },
+        {
+          "row": 1185,
+          "guid": "adf9f88cd4fb74041aa094337c73d8ff",
+          "sha256": "8ea048262765df765b8287fd1220a5096b8f386226a29ddfa78d0905e116fd70"
+        },
+        {
+          "row": 1186,
+          "guid": "01c10ba007de9024cb94a1de0a2e34b8",
+          "sha256": "a1913a056597c51b3804a9b1255701409be0da1fa7db128dead2f40571604e14"
+        },
+        {
+          "row": 1187,
+          "guid": "2c5d53c96f4b5c34a9f1f510fb23b00c",
+          "sha256": "3818c775e0d084d942ffd800076da4a5af18650ad693bb1a4c3e6e06a3c15e90"
+        }
+      ]
+    },
+    {
+      "task": 11887,
+      "group": "extra_03",
+      "purchase": "Aurora",
+      "commandRows": [
+        1188,
+        1189,
+        1190,
+        1191,
+        1192,
+        1193,
+        1194,
+        1195,
+        1196,
+        1197,
+        1198,
+        1199,
+        1200
+      ],
+      "voices": [
+        {
+          "row": 1191,
+          "guid": "3551095a7a60e344c8af1665fe131763",
+          "sha256": "8e1cafc8195f5f67ddec89c9a7acd571ba892b8fcb95ca522535d93b96338fd7"
+        },
+        {
+          "row": 1192,
+          "guid": "0bc388a237481424bab0e8dd28fda7d8",
+          "sha256": "175b59df6402e0d6059ec02b653fa65029ecfcb734bf22895f09a93820fbaf8d"
+        },
+        {
+          "row": 1193,
+          "guid": "f6b6fc7252271fb4eb2c9f8c2514924b",
+          "sha256": "df59be673151b341bfa61caed7f780cb900b11d146f501c1d3e394682055ab48"
+        },
+        {
+          "row": 1195,
+          "guid": "98f5ee0a10fdc6e448684d8494bdd09d",
+          "sha256": "161c660858860c8b3efdea9feef5d719bc15f0b6dc7a4dbc5c8ea84f55039d0a"
+        },
+        {
+          "row": 1196,
+          "guid": "0eb679de4bd3ed14b9544ee8a525900d",
+          "sha256": "30d026f7ea01675feeb11dcd3eeae7a5ecb94d561bd1e35f1b5ba0372ba12ae2"
+        },
+        {
+          "row": 1197,
+          "guid": "39910dac83af2d7468848bd3a63dec2a",
+          "sha256": "9fa8648584d330dad966793a701aff55f26c4284958206e86d2efd9e7d70eed3"
+        },
+        {
+          "row": 1198,
+          "guid": "f8dea34489ca53841a24941566bb2e50",
+          "sha256": "39358e4fa6f31d1d2e5802f513d70bd999323f9460ecfd77b2bbefb36f0dcd90"
+        },
+        {
+          "row": 1199,
+          "guid": "c25e78f458bfa8844972f93d3d833f54",
+          "sha256": "0a63b9b7c3059a2dff43844951e41b72c39084dc8dc070807990955e901a8a23"
+        },
+        {
+          "row": 1200,
+          "guid": "1b81bbb43934c7a41ae43f63146696ee",
+          "sha256": "f85e7f6c5bcad4272cb27f3263fb9265018c6273bf25e826d6badb0740658748"
+        }
+      ]
+    }
+  ],
+  "purchases": [
+    [
+      "Aurora",
+      14000
+    ],
+    [
+      "City",
+      14000
+    ],
+    [
+      "Jellyfish",
+      14000
+    ]
+  ]
+}

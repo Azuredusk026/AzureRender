@@ -44,6 +44,39 @@ class FeatureMatrixTests(unittest.TestCase):
         self.assertEqual(windows["Aurora"]["evidence"][0]["cost"], 14000)
         self.assertEqual(player_coverage({"environment": env})["environment"]["withPlayerEvidence"], 46)
 
+    def test_paid_episodes_require_all_voices_and_correct_purchases(self):
+        from copy import deepcopy
+        from pathlib import Path
+        import json
+        from tools.npr_room.feature_matrix import EXTRA_RUN, attach_extra_readings, player_coverage
+        raw = (Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room" / EXTRA_RUN).read_bytes()
+        proof = json.loads(raw)
+        sha = proof["sourceInventorySHA256"]
+        story, commands = {}, {}
+        for item in proof["observed"]:
+            gate = {"ContentType": "PurchaseEnvironment", "arguments": [item["purchase"]]}
+            rows = item["commandRows"]
+            story[item["group"]] = {"source": {"category": "ExtraScenario", "commandRows": rows},
+                                    "preconditions": gate, "evidence": []}
+            voices = {v["row"] for v in item["voices"]}
+            commands.update({i: {"Command": "0" if i in voices else "1", "ScenarioGroupID": item["group"]}
+                             for i in rows})
+        invalid = deepcopy(story)
+        invalid["extra_03"]["preconditions"]["arguments"] = ["City"]
+        altered = deepcopy(commands)
+        altered[1200]["Command"] = "5"
+        for data, body, identity, source in ((invalid, raw, sha, commands), (story, raw, sha, altered),
+                                              (story, raw, "bad", commands), (story, raw + b" ", sha, commands)):
+            before = deepcopy(data)
+            with self.assertRaises(ValueError):
+                attach_extra_readings(data, body, identity, source)
+            self.assertEqual(data, before)
+        for body in (raw, raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")):
+            attach_extra_readings(story, body, sha, commands)
+        self.assertEqual(sum(len(v["evidence"]) for v in story.values()), 3)
+        self.assertEqual(sum(len(v["evidence"][0]["voiceRows"]) for v in story.values()), 36)
+        self.assertEqual(player_coverage({"story": story})["story"]["withPlayerEvidence"], 3)
+
     def test_openings_require_original_rows_and_do_not_double_count_the_loop(self):
         from copy import deepcopy
         from pathlib import Path

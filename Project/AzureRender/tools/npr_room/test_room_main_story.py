@@ -10,7 +10,7 @@ from uuid import UUID
 from tools.npr_room.room_main_story import (BUTTON, LANGUAGES, REPLAY, SEQUENCE, TIMER,
                                             check_content, extend, strip_indentation, validate_chapters,
                                             voice_metadata)
-from tools.npr_room.room_story_windows import PHASES, mount_windows
+from tools.npr_room.room_story_windows import CITY, PHASES, mount_windows, scope_city
 from tools.npr_room.story_chapters import lua_value
 
 
@@ -139,7 +139,7 @@ class MainStoryTests(TestCase):
                     check_content({"project"}, dict(inventory, mainVoices=bad), files, False, False)
 
     def test_window_overlay_is_private_and_single_use(self):
-        room = {"nodes": [{"id": name, "components": {"azure.renderable": {}}} for name in PHASES.values()]}
+        room = {"nodes": [{"id": name, "components": {"azure.renderable": {}}} for name in (*PHASES.values(), CITY)]}
         trial = deepcopy(room)
         timer = "function new_story_room(host, chapters)\nlocal effects = {...}\nend"
         weather = "local function window_sky() end\n    local desired = window_sky()"
@@ -148,7 +148,7 @@ class MainStoryTests(TestCase):
         with patch("tools.npr_room.room_story_windows.AMBIENT_SHA", hashlib.sha256(catalog.encode()).hexdigest()):
             output, controller, sky = mount_windows(room, timer, weather, catalog)
             self.assertEqual(room, trial)
-            self.assertEqual(len(output["nodes"]), 4)
+            self.assertEqual(len(output["nodes"]), 5)
             self.assertTrue(all(not node["components"]["azure.task-state"]["data"]["started"]
                                 for node in output["nodes"]))
             self.assertIn("chapters == room_story_chapters", controller)
@@ -157,9 +157,24 @@ class MainStoryTests(TestCase):
                          (room, timer, sky, catalog), (room, timer, weather, catalog + " "),
                          (room, timer, weather + weather, catalog), (room, timer + "x" * 2**20, weather, catalog),
                          ({"nodes": room["nodes"][1:]}, timer, weather, catalog),
+                         ({"nodes": room["nodes"][:-1]}, timer, weather, catalog),
                          ({"nodes": room["nodes"] * 2}, timer, weather, catalog)):
                 with self.assertRaises(ValueError):
                     mount_windows(*args)
+
+    def test_city_renderer_has_one_writer_during_a_story(self):
+        program = f'''local city_window_node = "{CITY}"
+local function sync_city_visibility()
+    if cityWindow then
+        local node = assert(self:find(city_window_node))
+        node:set("azure.renderable", "visible", true)
+    end
+end'''
+        amended = scope_city(program)
+        self.assertLess(amended.index('node:get("azure.task-state"'), amended.index("node:set("))
+        for altered in (amended, program + program, program.replace(CITY, "other"), program.replace("find", "look")):
+            with self.assertRaises(ValueError):
+                scope_city(altered)
 
     def test_legacy_bundles_do_not_require_an_export(self):
         check_content({"project"}, {"overrides": ["project"]}, {"project": "digest"}, False, False)

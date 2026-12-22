@@ -69,6 +69,11 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
     return _compile_chapters(story, names, audio_catalog, native_audio, selected, {1, 18})
 
 
+def compile_extra_chapters(story, names, audio_catalog, native_audio, selected):
+    """Compile environment episodes separately from level-based progression."""
+    return _compile_chapters(story, names, audio_catalog, native_audio, selected, {24})
+
+
 def compile_side_chapter(story, names, audio_catalog, native_audio, identity, category):
     """Compile a separately gated side story without changing the main progression."""
     if type(category) is not int or not 50 <= category <= 56 or not isinstance(identity, str) or not identity:
