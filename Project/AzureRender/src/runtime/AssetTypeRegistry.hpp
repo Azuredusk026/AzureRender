@@ -37,6 +37,7 @@ inline AssetTypeRegistry& assetTypeRegistry() {
         for(const auto& format:assetFormatRegistry().list(AssetDomain::Model))if(format.canRead)modelExtensions.insert(modelExtensions.end(),format.extensions.begin(),format.extensions.end());
         value.add({"model","Models",modelExtensions,true,AssetDomain::Model});value.add({"script","Scripts",{".lua"}});
         value.add({"lua-library-set","Lua library sets",{".azlualibs"}});
+        value.add({"lua-data","Lua data tables",{".azluadata"}});
         value.add({"managed-script","Managed scripts",{".azscript",".cs",".dll"}});value.add({"prefab","Prefabs",{".azureprefab"},true});
         value.add({"animation","Animation graphs / JSON",{".json"}});
         std::vector<std::string> audioExtensions;

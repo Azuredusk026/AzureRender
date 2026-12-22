@@ -13,11 +13,27 @@ with tempfile.TemporaryDirectory() as directory:
     project = root / "game"
     shutil.copytree(sample, project)
     player = project / "assets/player.lua"
-    player.write_text(player.read_text().replace("local autoplay = false", "local autoplay = true"))
+    # Both levels read the same package. Mutating the first level's data must
+    # leave the next instance's automatic traversal intact.
+    directive = "local autoplay = false"
+    entry = player.read_text()
+    assert entry.count(directive) == 1
+    player.write_text(entry.replace(directive, """local autoplay = datasets.route.autoplay
+assert(autoplay == true and datasets.route.labels[2] == 'destination')
+datasets.route.autoplay = false"""))
+    (project / "assets/route.azluadata").write_text(json.dumps({
+        "schemaVersion": 1, "value": {"autoplay": True, "labels": ["courtyard", "destination"]}}))
+    (project / "assets/route.azlualibs").write_text(json.dumps({
+        "schemaVersion": 2, "libraries": [], "tables": [{"name": "route", "asset": "assets:/route.azluadata"}]}))
     (project / "assets/fault.lua").write_text("function update(dt) error('isolated player failure') end")
     for name in ["courtyard", "destination"]:
         path = project / f"assets/{name}.azurelevel"
         level = json.loads(path.read_text())
+        hero, = [node for node in level["nodes"] if node["id"] == "hero"]
+        script = hero["components"]["azure.script"]
+        assert script["data"]["asset"] == "assets:/player.lua"
+        script["version"] = 2
+        script["data"]["librarySet"] = "assets:/route.azlualibs"
         level["nodes"].append({"id": "fault", "components": {"azure.script": {
             "type": "azure.script", "version": 1, "data": {"asset": "assets:/fault.lua"}}}})
         path.write_text(json.dumps(level))

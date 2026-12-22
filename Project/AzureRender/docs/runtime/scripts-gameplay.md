@@ -2,9 +2,9 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-12-03
+> 更新日期：2026-12-23
 > 适用范围：Windows Player 项目运行
-> 源码入口：`src/runtime/ScriptRuntime.*`、`src/runtime/GameRuntime.*`
+> 源码入口：`src/scripting/lua/ScriptRuntime.cpp`、`src/runtime/GameRuntime.*`
 > 关联测试：`AzureEngine.ScriptRuntime`、`AzureEngine.ScriptPlayer`
 
 ## 职责与使用场景
@@ -25,7 +25,7 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 
 脚本提供可选的 `init()`、`update(dt)` 与 `shutdown()`。事件回调为 `trigger(other, entered)` 和 `interact(actor)`。`dt` 单位为秒，当前为 1/60。事件参数使用稳定节点标识。
 
-每 500 ms 检查入口、库清单和库源文件。
+每 500 ms 检查入口、库清单、库源文件和数据表。
 宿主在同一候选环境依序执行库和入口，再校验回调。
 候选的 `init` 在暂存状态执行。
 初始化成功后，当前脚本执行 `shutdown`，宿主提交候选属性和副作用。
@@ -104,7 +104,7 @@ Lua 状态、回调、重载和关卡请求均在主线程执行。脚本使用�
 版本 1 的组件以空库清单加载。
 
 可选字段 `librarySet` 引用 `.azlualibs` 资产。
-清单包含 `schemaVersion: 1` 和有序的 `libraries` 数组。
+版本 1 的清单包含 `schemaVersion` 和有序的 `libraries` 数组。
 数组可包含最多 16 个唯一的挂载内 `.lua` 引用。
 清单、库和入口合计最多 1 MiB。
 
@@ -112,6 +112,62 @@ Lua 状态、回调、重载和关卡请求均在主线程执行。脚本使用�
 发布包复制项目挂载及这些资源。
 Player 和编辑器预览按清单顺序加载库。
 托管脚本资产使用 `.azscript`。
+
+## Lua 数据表
+
+版本 2 的库清单可给脚本绑定独立的 JSON 数据。
+项目用它保存多语言文本、商品价格和事件参数。
+每个实体在运行库代码前获得一份独立的 `datasets` 表。
+无清单和版本 1 的脚本沿用原有环境。
+
+例如，项目创建 `assets:/shop.azlualibs`。
+脚本组件的 `librarySet` 引用该清单。
+
+```json
+{
+  "schemaVersion": 2,
+  "libraries": [],
+  "tables": [
+    {"name": "catalog", "asset": "assets:/prices.azluadata"}
+  ]
+}
+```
+
+`tables` 有 1 至 16 项。名称和资源路径在清单内各自唯一。
+名称由 1 至 64 个英文字母、数字或下划线组成，首字符限字母或下划线。
+路径指向项目挂载中的 `.azluadata` 文件。
+资产数据库记录从关卡到清单再到各表的依赖。
+
+`prices.azluadata` 使用以下结构。
+
+```json
+{"schemaVersion": 1, "value": [{"id": "tea", "price": 8, "available": true}]}
+```
+
+入口通过 `datasets.catalog[1].price` 读取价格。
+根值为对象或数组。对象保留字符串键，数组从 1 开始编号。
+叶值支持布尔值、字符串、有符号 64 位整数和有限浮点数。
+重复键和 `null` 会使加载失败。
+整数写法超出有符号 64 位范围时拒绝加载。
+带小数点或指数的数值按浮点数处理。
+
+清单、库和入口仍共享 1 MiB 的代码预算。
+同一实体的表文件合计至多 4 MiB，含封装在内至多 262,144 个值。
+每个容器和标量各算一个值，键名不计数。
+从文件根的第 0 层算起，最深为第 32 层。
+
+运行时按值导入，脚本对表的修改仅在本实体当前环境有效。
+宿主在主线程上随脚本重载重新构建数据。
+数据解析或候选初始化失败时保留正在运行的环境。
+修正文件后由下次检查重试。持久状态通过项目存档保存。
+
+### 数据表验证
+
+[脚本运行时测试](../../tests/ScriptRuntimeTests.cpp)用商店和预览两个实体读取同一目录。
+检查项包括中文、数值边界、重名、依赖索引和候选初始化失败。
+[独立 Player 回放](../../tools/test_script_player.py)使用双关卡的导航配置。
+第一关修改导航选项后，第二关从原始数据读取起始值。
+另一个脚本触发错误时，导航脚本继续运行。
 
 ## 平台行为
 

@@ -82,7 +82,7 @@ void checkScriptLibraries(Project project) {
     write(assets/"test-entry.lua",R"(function update(dt)
         self:set('azure.transform','translation',{value(),0,0})
     end)");
-    write(assets/"test-legacy.lua",R"(function update(dt) assert(base==nil and value==nil) end)");
+    write(assets/"test-legacy.lua",R"(function update(dt) assert(base==nil and value==nil and datasets==nil) end)");
     project.startupScene="assets:/library-fixture.azurelevel";
 
     RuntimeLifecycle runtime;
@@ -116,6 +116,88 @@ void checkScriptLibraries(Project project) {
     write(library,"function base() return 10 end");
     scripts->reloadChanged();
     check(translation()==12 && scripts->activeCount()==2);
+}
+void checkDataLibraries(Project project) {
+    const auto& assets=project.mounts.at("assets");
+    const auto manifest=assets/"catalog.azlualibs";
+    const auto table=assets/"costs.azluadata";
+    const std::string definition=R"({"schemaVersion":2,"libraries":["assets:/prices.lua"],
+        "tables":[{"name":"prices","asset":"assets:/costs.azluadata"},
+                  {"name":"labels","asset":"assets:/labels.azluadata"}]})";
+    write(manifest,definition);
+    write(assets/"labels.azluadata",R"({"schemaVersion":1,"value":{"title":"\u8d27\u7269","flag":true,
+        "code":9007199254740993,"limits":[-9223372036854775808,9223372036854775807,1.25e30]}})");
+    write(table,R"({"schemaVersion":1,"value":[2,3.25]})");
+    write(assets/"prices.lua",R"(
+        assert(datasets.labels.title == "\xE8\xB4\xA7\xE7\x89\xA9" and datasets.labels.flag)
+        assert(datasets.labels.code == 9007199254740993 and math.type(datasets.labels.code)=="integer")
+        local limits = datasets.labels.limits
+        assert(limits[1] == math.mininteger and limits[2] == math.maxinteger and limits[3] == 1.25e30)
+        local price = datasets.prices[1] + datasets.prices[2]
+        datasets.prices[1] = 999
+        function total() return price end
+    )");
+    write(assets/"client.lua",R"(
+        function init()
+            self:set('azure.transform','translation',{total(),0,0})
+            assert(total() < 100)
+        end
+    )");
+    write(assets/"catalog.azurelevel",R"({"schemaVersion":1,"id":"catalog","resources":[],"nodes":[
+        {"id":"shop","components":{"azure.script":{"type":"azure.script","version":2,
+        "data":{"asset":"assets:/client.lua","librarySet":"assets:/catalog.azlualibs"}}}},
+        {"id":"preview","components":{"azure.script":{"type":"azure.script","version":2,
+        "data":{"asset":"assets:/client.lua","librarySet":"assets:/catalog.azlualibs"}}}}
+    ]})");
+    project.startupScene="assets:/catalog.azurelevel";
+    RuntimeLifecycle runtime;
+    runtime.start();
+    LevelSession levels(project,runtime);
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    auto scripts=application::scripts(project,runtime,game,levels.assets());
+    scripts->setLevelSession(levels);
+    const auto verify=[&](float expected) {
+        scripts->fixedStep(1.0/60);
+        check(scripts->activeCount()==2);
+        for(const auto* name:{"shop","preview"})
+            check(runtime.world().tryGet<ecs::TransformComponent>(runtime.entity(name))->translation[0]==expected);
+    };
+    verify(5.25f);
+    check(scripts->errors().empty());
+    const auto& dependencies=levels.assets().records().at(levels.assets().idForPath("assets:/catalog.azlualibs")).dependencies;
+    check(dependencies.size()==3);
+    for (const auto* file:{"assets:/prices.lua","assets:/costs.azluadata","assets:/labels.azluadata"})
+        check(std::find(dependencies.begin(),dependencies.end(),levels.assets().idForPath(file))!=dependencies.end());
+
+    // Reload a table without changing any Lua source. A rejected candidate keeps both live instances.
+    const auto reject=[&](const std::string& input,const char* reason){
+        write(table,input);
+        const auto previous=scripts->errors().size();
+        scripts->reloadChanged();
+        verify(5.25f);
+        check(scripts->errors().size()>previous && scripts->errors().back().find(reason)!=std::string::npos);
+    };
+    reject(R"({"schemaVersion":2,"value":[]})","costs.azluadata");
+    reject(R"({"schemaVersion":1,"value":[9223372036854775808]})","integer out of range");
+    reject(R"({"schemaVersion":1,"value":[1,null]})","cannot contain null");
+    reject(R"({"schemaVersion":1,"value":[18446744073709551616]})","integer out of range");
+    reject(R"({"schemaVersion":1,"value":{"a":1,"a":2}})","Duplicate Lua data key");
+    reject(R"({"schemaVersion":1,"value":[-9223372036854775809]})","integer out of range");
+    reject(R"({"schemaVersion":1,"value":[1.0e400]})","costs.azluadata");
+    reject(R"({"schemaVersion":1,"value":[1,2]})" " extra","costs.azluadata");
+    reject(R"({"schemaVersion":1,"value":)" + std::string(40,'[') + "1" + std::string(40,']') + "}","costs.azluadata");
+    reject(std::string(4*1024*1024+1,' '),"costs.azluadata");
+    reject(R"({"schemaVersion":1,"value":[100,1]})","assertion failed");
+    write(manifest,R"({"schemaVersion":2,"libraries":[],"tables":[
+        {"name":"prices","asset":"assets:/costs.azluadata"},{"name":"prices","asset":"assets:/labels.azluadata"}]})");
+    scripts->reloadChanged();
+    verify(5.25f);
+    check(scripts->errors().back().find("prices")!=std::string::npos);
+    write(manifest,definition);
+    write(table,R"({"schemaVersion":1,"value":[4,5.25]})"+std::string(1024*1024,' '));
+    scripts->reloadChanged();
+    verify(9.25f);
+    std::cout<<"Lua data libraries, dependency records, independent state and transactional reload passed\n";
 }
 class RoomUiRenderer final : public Rml::RenderInterface {
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex>,Rml::Span<const int>) override { return 1; }
@@ -325,6 +407,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
   Project::create(root,"Scripts");auto project=Project::load(root/"project.azureproject");
   checkScriptLevelControl(project);
   checkScriptLibraries(project);
+  checkDataLibraries(project);
   if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");
   write(root/"assets/good.lua",R"(function update(dt) self:set('azure.transform','translation',{3,4,5}) end
 function trigger(other, entered) if entered then self:load_level('assets:/startup.azscene') end end)");

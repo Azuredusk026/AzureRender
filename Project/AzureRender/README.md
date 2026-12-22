@@ -32,6 +32,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 着色与绘制 | [主材质](shaders/mesh.frag)、[分簇光照](src/render/ClusteredLightGrid.hpp)、[渲染管线](docs/architecture/render-pipeline.md) |
 | 调度与设备 | [图编译](src/render/RenderGraph.cpp)、[帧执行](src/app/FrameExecutionHost.cpp)、[设备接口](src/rhi/Rhi.hpp)、[逻辑设备与后端](docs/architecture/render-pipeline.md#逻辑设备与后端) |
 | 引擎与项目 | [构建目标](docs/architecture/build-targets.md)、[系统装配](docs/runtime/system-composition.md)、[源码导航](docs/development/source-navigation.md) |
+| 脚本与项目数据 | [Lua 数据表](docs/runtime/scripts-gameplay.md#lua-数据表)将商品、剧情和本地化数据绑定到脚本实体，支持独立重载与失败恢复 |
 
 运行时提供组件、资产与生命周期。项目独立登记系统，在配置中选择动作和运行顺序。
 物理使用 Jolt，动画采样使用 ozz。角色移动、关卡交互和任务规则各有对应入口。

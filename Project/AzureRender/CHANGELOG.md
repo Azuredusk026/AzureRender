@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 脚本数据表
+
+- [Lua 库清单](docs/runtime/scripts-gameplay.md#lua-数据表)支持按名称挂载项目数据表。
+- 数据表和脚本分别限制体积。脚本与库仍共用 1 MiB。
+- 各实体独立读取数据表。重载时保留验证失败前的运行环境。
+- [运行时测试](tests/ScriptRuntimeTests.cpp)覆盖商品目录、依赖记录和候选初始化失败。
+
 ## 2026-12-23 潮汐岬礁石阻流
 
 - [静态障碍物](projects/OceanCoast/shore-interface.md#礁石与浅水)将不透明网格投影到浅水底床。

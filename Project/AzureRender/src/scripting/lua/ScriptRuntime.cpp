@@ -15,10 +15,95 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <limits>
+#include <map>
 #include <regex>
+#include <set>
 namespace azurerender {
 namespace {
 using Json=nlohmann::json;
+constexpr std::size_t sourceBudget=1024*1024;
+constexpr std::size_t dataBudget=4*1024*1024;
+constexpr std::size_t dataValues=262144;
+
+// The DOM parser converts overflowing integer literals to doubles. The SAX
+// interface retains the original token and lets us bound depth before allocation.
+struct DatasetReader final : nlohmann::json_sax<Json> {
+    explicit DatasetReader(std::size_t& budget) : remaining(budget) {}
+    Json document;
+    std::size_t& remaining;
+    std::vector<Json*> stack;
+    std::string field;
+
+    Json& append(Json value) {
+        if(stack.size()>32)throw std::invalid_argument("Lua data nesting exceeds 32");
+        if(!remaining)throw std::invalid_argument("Lua data value budget exceeded");
+        --remaining;
+        if(stack.empty())return document=std::move(value);
+        auto& parent=*stack.back();
+        if(parent.is_object())return parent[field]=std::move(value);
+        parent.push_back(std::move(value));
+        return parent.back();
+    }
+    bool key(string_t& name) override {
+        if(stack.back()->contains(name))throw std::invalid_argument("Duplicate Lua data key");
+        field=std::move(name);
+        return true;
+    }
+    bool start_object(std::size_t) override {stack.push_back(&append(Json::object()));return true;}
+    bool start_array(std::size_t) override {stack.push_back(&append(Json::array()));return true;}
+    bool end_object() override {stack.pop_back();return true;}
+    bool end_array() override {stack.pop_back();return true;}
+    bool null() override {throw std::invalid_argument("Lua data cannot contain null");}
+    bool binary(binary_t&) override {throw std::invalid_argument("Lua data cannot contain binary");}
+    bool boolean(bool value) override {append(value);return true;}
+    bool string(string_t& value) override {append(std::move(value));return true;}
+    bool number_integer(number_integer_t value) override {append(value);return true;}
+    bool number_unsigned(number_unsigned_t value) override {
+        if(value>static_cast<number_unsigned_t>((std::numeric_limits<lua_Integer>::max)()))
+            throw std::invalid_argument("Lua data integer out of range");
+        append(value);
+        return true;
+    }
+    bool number_float(number_float_t value,const string_t& token) override {
+        if(token.find_first_of(".eE")==string_t::npos)
+            throw std::invalid_argument("Lua data integer out of range");
+        if(!std::isfinite(value))throw std::invalid_argument("Lua data requires a finite number");
+        append(value);
+        return true;
+    }
+    bool parse_error(std::size_t,const std::string&,const nlohmann::json::exception& failure) override {
+        throw std::invalid_argument(failure.what());
+    }
+};
+
+Json parseDataset(const std::string& bytes,std::size_t& remaining) {
+    DatasetReader reader(remaining);
+    if(!Json::sax_parse(bytes,&reader))throw std::invalid_argument("Invalid Lua data JSON");
+    auto& document=reader.document;
+    if(!document.is_object() || document.size()!=2 || !document.contains("schemaVersion")
+        || !document.at("schemaVersion").is_number_integer() || document.at("schemaVersion")!=1
+        || !document.contains("value") || !document.at("value").is_structured())
+        throw std::invalid_argument("Expected Lua data version 1 with an object or array value");
+    return std::move(document.at("value"));
+}
+
+sol::object datasetValue(sol::state& lua,const Json& value) {
+    if(value.is_number_integer())return sol::make_object(lua,value.get<lua_Integer>());
+    if(value.is_number_float())return sol::make_object(lua,value.get<double>());
+    if(value.is_boolean())return sol::make_object(lua,value.get<bool>());
+    if(value.is_string())return sol::make_object(lua,value.get_ref<const std::string&>());
+    const int count=static_cast<int>(value.size());
+    auto result=lua.create_table(value.is_array()?count:0,value.is_object()?count:0);
+    if(value.is_array()) {
+        int index=1;
+        for(const auto& child:value)result.set(index++,datasetValue(lua,child));
+    } else {
+        for(const auto& item:value.items())result.set(item.key(),datasetValue(lua,item.value()));
+    }
+    return sol::make_object(lua,result);
+}
+
 Json json(const sol::object& value,unsigned depth=0) {
     if(depth>16)throw std::invalid_argument("Lua value nesting exceeds limit");
     switch(value.get_type()) {
@@ -71,10 +156,11 @@ struct ScriptRuntime::Impl {
     };
     struct Program {
         std::string manifest;
+        std::map<std::string,Chunk> tables;
         std::vector<Chunk> chunks;
 
         bool operator!=(const Program& other) const {
-            return manifest!=other.manifest || chunks!=other.chunks;
+            return manifest!=other.manifest || tables!=other.tables || chunks!=other.chunks;
         }
     };
     struct Entry {
@@ -155,13 +241,18 @@ struct ScriptRuntime::Impl {
         }
         env["_G"]=env;env["self"]=objectTable(object);return env;
     }
-    Chunk readChunk(const std::string& reference, const char* extension=nullptr) {
+    Chunk readChunk(const std::string& reference, const char* extension=nullptr,std::size_t budget=sourceBudget) {
         const auto path=assets.resolveReference(reference);
         if(extension&&path.extension()!=extension)throw std::invalid_argument("Unexpected Lua asset type: "+reference);
-        std::ifstream file(path,std::ios::binary);
+        std::ifstream file(path,std::ios::binary|std::ios::ate);
         if(!file)throw std::runtime_error("Cannot read Lua asset: "+reference);
-        std::string result{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
-        if(result.size()>1024*1024)throw std::runtime_error("Lua source exceeds one MiB");
+        const std::streamoff size=file.tellg();
+        if(size<0 || static_cast<std::uintmax_t>(size)>budget)
+            throw std::runtime_error("Lua asset exceeds byte budget: "+reference);
+        std::string result(static_cast<std::size_t>(size),'\0');
+        file.seekg(0);
+        if(!file.read(result.data(),size) || file.peek()!=std::ifstream::traits_type::eof() || file.bad())
+            throw std::runtime_error("Lua asset changed during read: "+reference);
         return {reference,path.generic_string(),std::move(result)};
     }
     Program source(const std::string& asset,const std::string& librarySet) {
@@ -170,15 +261,22 @@ struct ScriptRuntime::Impl {
         if(!librarySet.empty()) {
             result.manifest=readChunk(librarySet,kLuaLibrarySetExtension).code;
             bytes+=result.manifest.size();
-            for(const auto& reference:luaLibraryReferences(Json::parse(result.manifest))) {
+            const auto set=parseLuaLibrarySet(Json::parse(result.manifest));
+            std::size_t remaining=dataBudget;
+            for(const auto& table:set.tables) {
+                auto data=readChunk(table.asset,kLuaDataExtension,remaining);
+                remaining-=data.code.size();
+                result.tables.emplace(table.name,std::move(data));
+            }
+            for(const auto& reference:set.libraries) {
                 auto library=readChunk(reference,".lua");
                 bytes+=library.code.size();
-                if(bytes>1024*1024)throw std::runtime_error("Lua library set exceeds one MiB: "+librarySet);
+                if(bytes>sourceBudget)throw std::runtime_error("Lua library set exceeds one MiB: "+librarySet);
                 result.chunks.push_back(std::move(library));
             }
         }
         auto entry=readChunk(asset);
-        if(bytes+entry.code.size()>1024*1024)throw std::runtime_error("Lua script and libraries exceed one MiB: "+asset);
+        if(bytes+entry.code.size()>sourceBudget)throw std::runtime_error("Lua script and libraries exceed one MiB: "+asset);
         result.chunks.push_back(std::move(entry));
         return result;
     }
@@ -203,6 +301,19 @@ struct ScriptRuntime::Impl {
         auto existing=entries.find(entity);
         if(existing!=entries.end())existing->second.attemptedSource=source;
         const auto object=host.object(runtime.nodeId(entity));auto env=environment(object);
+        if(!source.tables.empty()) {
+            auto datasets=lua.create_table();
+            std::size_t remaining=dataValues;
+            for(const auto& [name,file]:source.tables) {
+                try {
+                    datasets.set(name,datasetValue(lua,parseDataset(file.code,remaining)));
+                } catch(const std::exception& failure) {
+                    error(file.reference+": "+failure.what(),object.node,file.reference);
+                    return false;
+                }
+            }
+            env["datasets"]=datasets;
+        }
         for(const auto& file:source.chunks) {
             const sol::load_result loaded=lua.load(file.code,"@"+file.path);
             if(!loaded.valid()){const sol::error failure=loaded;error(file.reference+": "+failure.what(),object.node,file.reference);return false;}
