@@ -9,6 +9,41 @@ WINDOW_NAMES = ("Fireworks DeepSea Books WindBell Sakura Snow LightRain HeavyRai
 
 
 class FeatureMatrixTests(unittest.TestCase):
+    def test_environment_menu_requires_real_source_ids_prices_and_eligibility(self):
+        import json
+        from pathlib import Path
+        from copy import deepcopy
+        from tools.npr_room.feature_matrix import ENVIRONMENT_RUN, attach_environment_run, player_coverage
+        raw = (Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room" / ENVIRONMENT_RUN).read_bytes()
+        proof = json.loads(raw)
+        identities = {"unlock-catalog": proof["unlockSHA256"], "window-scenes": proof["windowScenesSHA256"]}
+        hashes = {"AmbientSoundType.cs": proof["ambientEnumSHA256"],
+                  "OneTimePointGrantService.cs": proof["grantSourceSHA256"]}
+        sounds = {row["id"]: row["name"] for row in proof["loops"]}
+        sounds.update({5: "Fireworks_First", 6: "Fireworks_Second"})
+        windows = {row["name"]: {"source": {"windowViewType": row["id"]}, "evidence": []}
+                   for row in proof["views"]}
+        env = {row["name"]: {"preconditions": {"policy": "always"}, "evidence": []}
+               for row in proof["views"] + proof["loops"]}
+        for row in proof["purchases"]:
+            env[row["name"]]["preconditions"] = {"policy": "purchase", "cost": row["cost"]}
+        wrong_price, locked = deepcopy(env), deepcopy(env)
+        wrong_price["Aurora"]["preconditions"]["cost"] += 1
+        locked["Brook"]["preconditions"] = {"policy": "scenario", "scenario": "unknown"}
+        for items, mapping, data, locks in ((env, {**sounds, 0: "Other"}, raw, identities),
+                                             (env, sounds, raw + b" ", identities),
+                                             (env, sounds, raw, {**identities, "unlock-catalog": ""}),
+                                             (wrong_price, sounds, raw, identities), (locked, sounds, raw, identities)):
+            with self.assertRaises(ValueError):
+                attach_environment_run(items, windows, mapping, data, locks, hashes)
+            self.assertFalse(any(x["evidence"] for x in [*items.values(), *windows.values()]))
+        for _ in range(2):
+            attach_environment_run(env, windows, sounds, raw, identities, hashes)
+        self.assertEqual(len(env["City"]["evidence"]), 2)
+        self.assertEqual(len(env["Fireworks"]["evidence"]), 1)
+        self.assertEqual(windows["Aurora"]["evidence"][0]["cost"], 14000)
+        self.assertEqual(player_coverage({"environment": env})["environment"]["withPlayerEvidence"], 46)
+
     def test_openings_require_original_rows_and_do_not_double_count_the_loop(self):
         from copy import deepcopy
         from pathlib import Path

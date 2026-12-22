@@ -11,6 +11,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 环境声与窗景的本地权益 | 两个菜单共用购买记录。选景保存失败时保留权益。外部读者允许原子替换存档。 | [七项扣点与重开](../acceptance/npr-room/ambient-access.md#独立预览回放)、[菜单测试](../../tools/npr_room/test_room_environment_shop.lua)、[读取方式](../../tools/save_snapshot.py)。 |
 | 滚动列表与控件命中 | 滚动只改变可见区域。验证端点按命中层级核对控件归属，点击沿用指针按下和抬起。 | [回放协议](../runtime/editor-game-ui.md#自动验收)、[遮挡和嵌套](../../tests/GameUiTests.cpp)、[跳跃输入](../../tools/test_script_player.py)。 |
 | 房间剧情和计时交谈 | 四表复用脚本实体的装配与重载。主线按原编号核对入口、录音和已读档。点击回应服从阶段和动画事件。 | [主线入口](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)、[交谈验收](../acceptance/npr-room/room-voice.md#计时交谈装配) |
 | Lua 脚本数据表 | 版本 2 的库清单声明数据依赖。宿主按实体导入 JSON，库和入口共用同一份数据。候选加载或初始化失败时保留当前环境。 | [数据格式](../runtime/scripts-gameplay.md#lua-数据表)、[商品目录和热重载](../../tests/ScriptRuntimeTests.cpp) |

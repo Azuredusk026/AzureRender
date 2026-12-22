@@ -206,10 +206,13 @@ def lighting_options(enabled, handoff, *, per_sample=False):
 
 
 def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, picture_source=None,
-            picture_progression=False, desktop_layout=False, main_source=None, script_tables=False, phase_voice=False):
+            picture_progression=False, desktop_layout=False, main_source=None, script_tables=False, phase_voice=False,
+            environment_shop=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
     require(type(desktop_layout) is bool, "Invalid desktop layout option")
+    require(type(environment_shop) is bool and (not environment_shop or main_source is not None),
+            "Environment shop requires the local story source")
     require(type(phase_voice) is bool and type(script_tables) is bool
             and (not phase_voice or script_tables) and (not script_tables or main_source is not None),
             "Expected a complete data-backed preview for phase dialogue")
@@ -221,13 +224,14 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
     require(not folder.exists() and folder.resolve() == folder, "Expected fresh preview")
     reserve = (1120 if picture_source else 1088) + (4 if main_source is not None else 0)
     reserve += (4 if script_tables else 0) + (4 if phase_voice else 0)
+    reserve += int(environment_shop)
     check_allocation(run, reserve * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
     _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier,
                              picture_source=picture_source, picture_progression=picture_progression,
                              desktop_layout=desktop_layout, main_source=main_source, script_tables=script_tables,
-                             phase_voice=phase_voice)
+                             phase_voice=phase_voice, environment_shop=environment_shop)
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
@@ -335,6 +339,7 @@ def main():
     stage.add_argument("--main-story-source", type=Path, help="Complete the main route from a local export")
     stage.add_argument("--script-tables", action="store_true", help="Bind the main route with Lua library set version 2")
     stage.add_argument("--phase-voice", action="store_true", help="Enable work and break dialogue with --script-tables")
+    stage.add_argument("--environment-shop", action="store_true", help="Enable the point grant and window purchases")
     stage.add_argument("--picture-source", type=Path, help="Mount the picture book chapter from a local export")
     stage.add_argument("--picture-progression", action="store_true", help="Enable both episodes and the mug collection")
     install = tasks.add_parser("install")
@@ -360,6 +365,7 @@ def main():
                       shared_lighting=args.shared_lighting,
                       main_source=args.main_story_source.absolute() if args.main_story_source else None,
                       script_tables=args.script_tables, phase_voice=args.phase_voice,
+                      environment_shop=args.environment_shop,
                       picture_source=args.picture_source.absolute() if args.picture_source else None,
                       picture_progression=args.picture_progression, desktop_layout=args.desktop_panel))
         return 0

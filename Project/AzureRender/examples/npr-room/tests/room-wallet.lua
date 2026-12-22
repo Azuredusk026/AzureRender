@@ -73,3 +73,27 @@ assert(select(2, cups:purchase("Cup_2A")) == "save-failed" and cups:balance() ==
 blocked["room-purchases"] = false
 assert(cups:purchase("Cup_2A") and cups:balance() == 0)
 assert(select(2, cups:purchase("Cup_2A")) == "owned" and #records["room-purchases"][2] == 1)
+
+-- The picture activity extends the existing calendar. Switching activity mode
+-- must not hide earned points or re-credit an existing purchase.
+local v3 = {3, {{"2026", {{"1211", 170}}}}, {9, 20, 17100}, 5, false, {1, true, 865}}
+records["work-calendar"] = v3
+local combined = {Cup_2A={3000,""}, City={14000,""}, Horizon={6000,""}}
+local shop = new_room_wallet(store, combined)
+assert(shop:balance() == 14100 and shop:purchase("City") and shop:balance() == 100)
+v3[6] = {1, false, 1800}
+assert(new_room_wallet(store, combined):balance() == 100)
+assert(records["work-calendar"] == v3 and v3[3][3] == 17100 and #records["room-purchases"][2] == 2)
+for _,bad in ipairs({
+    {4, {}, {2, 0, 53000}, 0, false, {1,false,0}},
+    {3, {}, {2, 0, 53000}, 0, true},
+    {3, {}, {2, 0, 53000}, 0, false, {2,false,0}},
+    {3, {}, {2, 0, 53000}, 0, false, {1,false,1801}},
+    {3, {}, {2, 0, 53000}, 0, false, {1,2,111}},
+    {3, {}, {2, 0, "53000"}, 0, false, {1,false,0}},
+    {2, {}, {2, 0, 53000.25}, 0}
+}) do
+    records["work-calendar"] = bad
+    assert(shop:balance() == 0 and select(2,shop:purchase("Horizon")) == "insufficient")
+    assert(records["work-calendar"] == bad and #records["room-purchases"][2] == 2)
+end

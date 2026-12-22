@@ -102,7 +102,7 @@ def approved(installation):
 
 def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, picture_source=None,
                 picture_progression=False, desktop_layout=False, main_source=None, script_tables=False,
-                phase_voice=False):
+                phase_voice=False, environment_shop=False):
     require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
             "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
@@ -116,6 +116,8 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             "Script tables require the complete main route")
     require(type(phase_voice) is bool and (not phase_voice or script_tables),
             "Phase dialogue requires script tables")
+    require(type(environment_shop) is bool and (not environment_shop or main_source is not None),
+            "Environment shop requires the local source for window unlocks")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -181,6 +183,11 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
         private += sum(len(encode(merged[k])) for k in merged.keys() - edits.keys())
         edits = merged
         optional["scriptTables"] = True
+    if environment_shop:
+        from .room_environment_shop import AMBIENT, assemble
+        edits, optional["environmentShop"] = assemble(
+            main_source, ENGINE / "assets_private/npr-room-dev", sources, edits)
+        private += len(edits[AMBIENT].encode("utf8")) - sources[AMBIENT].stat().st_size
     if desktop_layout:
         from .room_graphics_panel import desktop_panel
         from .room_graphics_defaults import graphics_defaults

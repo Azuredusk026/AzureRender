@@ -59,6 +59,12 @@ def exercise(folder, digest):
         test = Path(__file__).with_name(name)
         run(library, [Script(code + "\n" + test.read_text(encoding="utf-8"))])
         print(name, "passed", sha(test))
+    if "environmentShop" in inventory:
+        from .room_environment_shop import AMBIENT, verify
+        verify(inventory, files)
+        test = Path(__file__).with_name("test_room_environment_shop.lua")
+        run(library, [Script(source(AMBIENT).read_text(encoding="utf8") + "\n" + test.read_text(encoding="utf8"))])
+        print(test.name, "passed", sha(test))
     print("controller", sha(controller), "inputs", inventory["inputs"])
 
 

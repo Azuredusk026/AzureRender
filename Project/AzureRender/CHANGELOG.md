@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 房间窗景和环境声
+
+- [积分脚本](examples/npr-room/assets/room-wallet.lua)兼容含绘本活动的工时档，保留工时和已购记录。
+- [独立预览](docs/acceptance/npr-room/ambient-access.md#窗景与环境声共用积分)支持首次领取积分及七项窗景购买。
+- [功能矩阵](docs/acceptance/npr-room/feature-matrix.md)新增 35 项环境局部实测。29 个窗景和 28 条循环声逐项按原编号核对。
+
 ## 2026-12-23 游戏界面回放
 
 - [验证端点](docs/runtime/editor-game-ui.md#自动验收)支持把长列表中的目标滚入视口，返回当前边框。

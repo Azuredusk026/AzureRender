@@ -1,0 +1,604 @@
+{
+  "schemaVersion": 1,
+  "previewSHA256": "d58a4acb6b6fd7fd4c67feaeae55138d0a5392e19b80912fa305f73fa6f18fe2",
+  "playerSHA256": "1141767f00cda0b491379392474b5373d7428e2cc84ac1fd3cc6a146f07f9f95",
+  "controllerSHA256": "ef7cda8523530f2b78853b9ed6787c310f21a5dc9e1be13084a09cda0f38b540",
+  "unlockSHA256": "326bb0be2016dbf1a3d8ba7f3e2b81c1de39c2e96a6762ae08da3121dca3afea",
+  "grantSourceSHA256": "873007f90106130831f819151f22d2ba9a6ae844720318d0bed45536c1c55050",
+  "windowScenesSHA256": "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa",
+  "ambientReceiptSHA256": "4b7c6265a914c464bea0ab56cff62eb1d70013a215f0ee4b814b9a5ee40ba15e",
+  "ambientEnumSHA256": "7abf14ada77a09a9b2319b920c087a57df6847ed4d64f8c7983635156270c021",
+  "initial": {
+    "calendarVersion": 3,
+    "level": 37,
+    "earned": 41000,
+    "language": 3,
+    "source": "isolated profile with read prerequisites"
+  },
+  "firstGrant": 10000,
+  "remaining": 0,
+  "resolution": [
+    1280,
+    720
+  ],
+  "samples": 2,
+  "batches": [
+    {
+      "task": 11828,
+      "steps": 95,
+      "clicks": 21,
+      "shots": 21,
+      "levels": [
+        6,
+        7,
+        7,
+        327,
+        326
+      ],
+      "sync": false,
+      "validationSHA256": "b8b1586395ab6d0ae2089b8bcc0239f4a3492d28e934c158ad5ce637eac147d9",
+      "reportSHA256": "7abab3cc2effb4062599a2effed06ebd4c9267de9fc171e10c4295d26bfda864",
+      "inputSHA256": "bd8cf1b2b9485137533486accdb1d35da4569064c22329fc6219a11cab65b621",
+      "logSHA256": "d56e94aa7a8d25446208e8a793ff2a3e97de644582743e2699cf57fb6e0c40bb",
+      "observationSHA256": "b50aacd6f753964f649a58924b60db411574bee535c02244aaad3502ab6ad960",
+      "before": {
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      },
+      "after": {
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      }
+    },
+    {
+      "task": 11836,
+      "steps": 293,
+      "clicks": 85,
+      "shots": 31,
+      "levels": [
+        7,
+        6,
+        6,
+        320,
+        937
+      ],
+      "sync": false,
+      "validationSHA256": "4234778658fd42e42bc09eed3ced71fde0eaac64931d524a1fc88fdfae46fbde",
+      "reportSHA256": "8f870516d2d465699f41efbbd3eff04a2eb7cceb9b20891b5e5fa0d11469c966",
+      "inputSHA256": "e912cc38acb24533a555cf99cd163b8eb5dda74414457e318d9b7607267d8877",
+      "logSHA256": "73c51b1fa352167135f021ede994bf92aeb0c4dd44f3c37d2e970ae24fc05d95",
+      "observationSHA256": "dfbb017567746510252a80199ff6d5cc3b9cc42927c02b0cac9b0b255c517e15",
+      "before": {
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      },
+      "after": {
+        "ambient": "97f503b80820de02af76c1dc7acf8c03b3a629a944206307320ff9456fd97656",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      }
+    },
+    {
+      "task": 11838,
+      "steps": 193,
+      "clicks": 33,
+      "shots": 32,
+      "levels": [
+        7,
+        6,
+        6,
+        356,
+        627
+      ],
+      "sync": false,
+      "validationSHA256": "d7fa149d0bf43c3b0bdbbdf1333523822858717bcc7bd8fa5f22015546a8ad14",
+      "reportSHA256": "d71d8a06b88bc6de6d077e49d1b8213adb7b7d18f59356e553077bcb08fa1d1b",
+      "inputSHA256": "98e1f802aa6943cc8eda3aa31c2d997ffdbbfadfdc3b07b51bd6ad040a215dfb",
+      "logSHA256": "fddf8989f8b1e44d23929060a3a879162e9479062761106b706f6279e6024031",
+      "observationSHA256": "c13941511ef008b84e834515f038c7b326504fea655138d426618d86b1bcef7a",
+      "before": {
+        "ambient": "97f503b80820de02af76c1dc7acf8c03b3a629a944206307320ff9456fd97656",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      },
+      "after": {
+        "ambient": "97f503b80820de02af76c1dc7acf8c03b3a629a944206307320ff9456fd97656",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      }
+    },
+    {
+      "task": 11838,
+      "steps": 28,
+      "clicks": 6,
+      "shots": 5,
+      "levels": [
+        7,
+        6,
+        6,
+        352,
+        105
+      ],
+      "sync": false,
+      "validationSHA256": "5a0ef8e2a4d700bf6fda181a05e09f9b5a1ca746cc961c59ecb1c95762a24850",
+      "reportSHA256": "668ba41a5114846910b97e89d60eae0281d741573c6ba7d8b4935b2e19970e3e",
+      "inputSHA256": "abe638824951b1cfc32e54db4c71f119d893a57765de88a09cf4bd68878e3d53",
+      "logSHA256": "e0180e8196ea13a39cd63aa5cdb217ecab4c903439431116eec865907c889b7d",
+      "observationSHA256": "5ca673fffc2422c5b004385549e6e6b5027e65139789fb3f35922b516e478a9e",
+      "before": {
+        "ambient": "97f503b80820de02af76c1dc7acf8c03b3a629a944206307320ff9456fd97656",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      },
+      "after": {
+        "ambient": "97f503b80820de02af76c1dc7acf8c03b3a629a944206307320ff9456fd97656",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-graphics-options": "67bd8c3ffc6d76dc21a34a5db8327bc318783b170f8ab410a513a93bb5377347",
+        "room-language": "1951f95d45286aea40989caef9bdffa5742fa410ddf4357b57f392678d476a4b",
+        "room-purchases": "cd65ebeb349d1a2928ea0b5455b4ed5165edaa651e4cc5eb31925565a54b9562",
+        "room-sky": "8c5ef8139d7a8bdac66cf8fe7f7dde61c591dd736468bb15f36aeabd1b8dec29",
+        "room-unlocks": "5cc4db858dd151348769e1facba97038689d6fdc768f5f53898a9dea04c24167",
+        "room-window-selection": "b075cf85cb3cfb2ed9ebc2ab35b95b13c31975a9345c37f52c32ca5c5b0da9d9",
+        "work-calendar": "42b8436e49d88eef0ad008e0beca4655cd4ad2e2da7772af8e6b243b2cbca33c"
+      }
+    }
+  ],
+  "readPrerequisites": [
+    "tutorial_01",
+    "main_01",
+    "main_02",
+    "main_03",
+    "main_04",
+    "main_05",
+    "main_06",
+    "main_07",
+    "main_08",
+    "main_09",
+    "main_10",
+    "main_11",
+    "main_12",
+    "main_13",
+    "main_14",
+    "main_15",
+    "main_16",
+    "main_17",
+    "main_18",
+    "main_19",
+    "main_20",
+    "main_21",
+    "main_22",
+    "main_23",
+    "main_24",
+    "main_25",
+    "main_26",
+    "main_27",
+    "main_28",
+    "main_29",
+    "main_30",
+    "main_31",
+    "main_32",
+    "main_33",
+    "later_01",
+    "later_02",
+    "later_03",
+    "smalltalk_02",
+    "smalltalk_04",
+    "special_bearsrestaurant_scenario_001",
+    "special_bearsrestaurant_scenario_002",
+    "special_valentine2026_scenario_001",
+    "special_valentine2026_scenario_002",
+    "special_alterego_scenario_001",
+    "special_alterego_scenario_002",
+    "special_nearspring2026_scenario_001"
+  ],
+  "purchases": [
+    {
+      "name": "Aurora",
+      "cost": 14000,
+      "view": 23,
+      "offer": "f912a3d3eb2f27a699884228f1a3452cf727a84045820213301d585891634e94",
+      "selected": "089a6d1757a8ce77a2abb3011f13e6e3eabffc3a44f9d71de4232782d872e518"
+    },
+    {
+      "name": "FerrisWheel",
+      "cost": 1000,
+      "view": 25,
+      "offer": "fdaf223e1d19e8ef4ee8acb47539ab39dbfd96d1cfa59d8beb0758306d1a81f5",
+      "selected": "397a6c54f5fdd8c4e3ac8b9f3f625784006c770a15504fe4a2f4308d37b22221"
+    },
+    {
+      "name": "Tulip",
+      "cost": 1000,
+      "view": 24,
+      "offer": "f5119398c68fa7b4c444f0c6ac31d7797df761e3c16841b52ecd5eb2f19fe450",
+      "selected": "89e1a63e892185d15416190b92d2ee1176e367828df9b1bfc82d0ef32ba91a85"
+    },
+    {
+      "name": "FreshGreenery",
+      "cost": 1000,
+      "view": 26,
+      "offer": "ccdad3b6d9ae1289c0ed534335ae70bbb8f808203d76e4865cc89c0a6a8c07f9",
+      "selected": "7ad5289cdb60db7e40db9a62fae27e68f2d289e8c47eb566ff7883e81ed1ac1a"
+    },
+    {
+      "name": "City",
+      "cost": 14000,
+      "view": 20,
+      "offer": "7e25f9d52e7690a6343d9a099431b6995c7fe618f2e3da0d654b34e7ad7a28c5",
+      "selected": "e48f40f66308cb4eae7230bf6ca63ff13a1526f25dc1f0032cb8f1e609b9a370"
+    },
+    {
+      "name": "Jellyfish",
+      "cost": 14000,
+      "view": 21,
+      "offer": "12c85134ed98b9828de1206c87fcdcfa5d880eefe9f666118ef67aa6ea253f9a",
+      "selected": "12222dff2596b34f3790e4df2dd8e18aaa95b589cf4c224df8dca405e2253112"
+    },
+    {
+      "name": "Horizon",
+      "cost": 6000,
+      "view": 28,
+      "offer": "29e3dab8b80369a96c9261a71981473f86511bfe2e7d0e13f069cab6d49c4658",
+      "selected": "3090a48d563a92d3126db6f50d9a0273319d42bf70fb3d1c805464a2f2c50578"
+    }
+  ],
+  "cancel": "823cfbb61440513be2f0993a00328a71ebe367d2baa43117475b9a23e3447092",
+  "loops": [
+    {
+      "id": 0,
+      "name": "RadioNoise",
+      "sha256": "50847539627467f9096fcc2e1ac6eb72f29256283def99cea7cc380850c5fce9",
+      "capture": "940bf8fce085ccd0823a1fc496872e07c06d3f8acd2e30024a36aaf44b479303"
+    },
+    {
+      "id": 1,
+      "name": "PinkNoise",
+      "sha256": "b5ec8ce890675abb005a72d0292227889a8f537f060b34a9353b592117bdcedc",
+      "capture": "b6e283bdcecf8c5feb1896d2393a890dfa1e618510da211e313bfcde1dbaec19"
+    },
+    {
+      "id": 2,
+      "name": "RecordNoise",
+      "sha256": "eca2f9c1fe10c5a9b45c61df2b4450a96a43320235ac2dbd06adaacb3c3a16e9",
+      "capture": "5abeb07dda2348489ef264777cdc4665b30af72f10372c0d28c6cb1aea354916"
+    },
+    {
+      "id": 3,
+      "name": "DeepSea",
+      "sha256": "d4098e1fd8f7b5bf2b562ad2cfa958f921bc258ade84ea463ea980a63993a803",
+      "capture": "39899964a5633d2f7f4511285f46fcf193329b4bd773cb5c8e67af0cc078ec6c"
+    },
+    {
+      "id": 4,
+      "name": "Wind",
+      "sha256": "9160cd2cf34dc75d9b79db9a517099ec79bdcd3a0f1a39fef75e9593222b7118",
+      "capture": "c5aa6a862dd2c985f41f54c30ce9725d6375d3f7988aab080ae503b3c2fb1b14"
+    },
+    {
+      "id": 7,
+      "name": "WindBell",
+      "sha256": "b416a0262efc5dccd4cee2a54d02a8aa4d78dd2fcd198f8f39ae19c2f4ee67b0",
+      "capture": "3d1b82a9a77dbec964aeb252d0c297fd899fa6e9f5826ac73f7b4aa6878f2963"
+    },
+    {
+      "id": 8,
+      "name": "LightRain",
+      "sha256": "260d6ecdd29a1f06f1f6040b0c7940c2f1078bc49062dfb73c6227b705f922e2",
+      "capture": "c7b8d169f029f34daa57a47b945c79791b80b4311be985a86231e5b8edec1f59"
+    },
+    {
+      "id": 9,
+      "name": "HeavyRain",
+      "sha256": "8547d78706b6693b4ec9e4bfd768e3fdd3c411183aeae85467902dadff624b50",
+      "capture": "07bec78562704698efe0ac7b38bc90b13f4f53a825264f4b4dcaf39139fc1c8f"
+    },
+    {
+      "id": 10,
+      "name": "ThunderRain",
+      "sha256": "283a89a07505b1bd16b3e203b98d9fa134b76d862ad050910549cc723795633a",
+      "capture": "e60bac559b6c48be6868a278bea89ed4d998e511d619d4956ea1f73714be5342"
+    },
+    {
+      "id": 11,
+      "name": "CookSimmer",
+      "sha256": "d631b2a03afa64e2473c04d8c128a671c3f290b01b558abaa199a7eccbe26e10",
+      "capture": "dd4227f19e45dd297bc6dbc23a1d0ee69ae28202b5fd352cb726a0f5640fbb4b"
+    },
+    {
+      "id": 12,
+      "name": "Crickets",
+      "sha256": "07dff0874b1e245c79e30bf07a3c807b13c19b1eca30ba8ca1800adbe40d90a1",
+      "capture": "6303ebb4d8ab0eae48a75cd0a3677aebfabf518b2c0b4b5ba8bae669564c3d39"
+    },
+    {
+      "id": 13,
+      "name": "Frog1",
+      "sha256": "a25cf7ff18f1e8842d9a2fd2eb4d61e3f75b74c675fde8494901d2340236f6f5",
+      "capture": "5ca2045e8a2e8d5ff02fa7f3cbecb59368fac5af1030903d6858d1345373f3c6"
+    },
+    {
+      "id": 14,
+      "name": "Frog2",
+      "sha256": "016f715a835ee498b863818aa9e66f1f1bddb41059e3d88f4459295dc2122ca2",
+      "capture": "15f1766db38484a724542ef57be628dc100400a865e3bdd8dfeacc502f032660"
+    },
+    {
+      "id": 15,
+      "name": "Chicada",
+      "sha256": "d6cadc193f96947ca212a532ca38a644713d5714c3d06eff537c86028bb977d8",
+      "capture": "070545b85cd88ad3f227c9a12d8e0a6f86dccdab795de058f27d8d084edadc74"
+    },
+    {
+      "id": 16,
+      "name": "Higurashi",
+      "sha256": "094e471e8e4ab8c2e0a71cd92820901dca4f9f087ec541d5abb9b4fbb27ff9d7",
+      "capture": "f78bc811227cea6eeffcdbd669d71e8d4f455c01d2ef60b1988d7097c597f965"
+    },
+    {
+      "id": 17,
+      "name": "TurtleDove",
+      "sha256": "f4b61d0d0ee46ffcaab9ab41f8cfdb6b5a3fb2a45980f49648ca2370cebeb0cd",
+      "capture": "a395d9f745083ee9610e8910ade0741c1c688c2ec69dcb4b54bc12bc3fb4b2c6"
+    },
+    {
+      "id": 18,
+      "name": "BirdChorus",
+      "sha256": "817488e29ec7a6dc638f89c8e55ddf228e70f9e4ff458efb29c9553ca4c74584",
+      "capture": "87cb51ea18d381f0f3b2069b507a965b3c5419659bed1c608bd188574a365079"
+    },
+    {
+      "id": 19,
+      "name": "Whale",
+      "sha256": "d44852643b6756671e65968defd22f4653f45a5394bbf572a00e4bc2b91bc2df",
+      "capture": "035be976d0e0fe1e82bfe6f3805968b33173f9a9b1f97d5be4e0fbf71e272a6c"
+    },
+    {
+      "id": 20,
+      "name": "HotSpring",
+      "sha256": "6e2b6fbfa59af30ce140ad7d27f1b909d343fe024a198b4ca7991a330cb3106f",
+      "capture": "3160008e5ed56f98d44bd77388d53c1d1846ba869f73adbea4cc390fd2aea29a"
+    },
+    {
+      "id": 21,
+      "name": "Locomotive",
+      "sha256": "35d2d249e93fe44de05c977a5c785f144910c5d46b537fa12fb63b0ad41f6336",
+      "capture": "41111c417604d713ff1e14e26e9190a2a26c4b3669b760409174e07536ba0381"
+    },
+    {
+      "id": 22,
+      "name": "Sea",
+      "sha256": "ca15d851cb095f4ae536625a72ddd6253ac32b6742bf043e29f47a4d61e9429a",
+      "capture": "491b1f95e243858ae275c9de06aa6704873e5a9aebaec289a0350cd9a7e3380f"
+    },
+    {
+      "id": 23,
+      "name": "RoomNoise",
+      "sha256": "f3aab03ad0768e63ee102b1c738eaae5b19ab354dcac90038dbf069e2712e108",
+      "capture": "08f0f52d35846b9d00034453072d8c7b996fae9ed62c472f296c4791d6dad39f"
+    },
+    {
+      "id": 24,
+      "name": "CookTypeB",
+      "sha256": "ad1e4b904fa1b26a6151f1d6edd1443573b3df723e018a5ebfd573bbc04cc283",
+      "capture": "8410f5430583fcb02f0577b1b4231eefd6b41527959b18577bb60ebe0f14c112"
+    },
+    {
+      "id": 25,
+      "name": "City",
+      "sha256": "f4c68740d6d42599b1d20aaca9da786754a91f9577a8adc818d9c6aa4871ac2f",
+      "capture": "d61a1d6baf17d0cc7c7b5a199bb59b9ae1a3e900bd8fdd0902f33ed15bd1ce87"
+    },
+    {
+      "id": 26,
+      "name": "Jellyfish",
+      "sha256": "e986d075d36c03883a9643000abe8ffe996bf1d881f62665fa16f2a601af2ad0",
+      "capture": "c0c9b5866d9cfcdb0d2b2f5c3f4b05bd987a297dfc55a00f5d2001d1b2f6c26c"
+    },
+    {
+      "id": 27,
+      "name": "Fireplace",
+      "sha256": "474f8439df860ff2a2646569d1ccbb3368452df66e19c0b5aa3262066ad23331",
+      "capture": "ee16cd382512292324c368fbb098446e4272e5424ffade2134ebab010bf3725e"
+    },
+    {
+      "id": 28,
+      "name": "Brook",
+      "sha256": "9e0a02da508d2b1d6479fe85c0322f2fbb148a68357b447b1acc38b7e99b69e3",
+      "capture": "4e79929c9bf23468e4337de9db31287dc4db0f5e112f22c5f3905a998e2dee83"
+    },
+    {
+      "id": 29,
+      "name": "Horizon",
+      "sha256": "c4815901c2e499507c332dd002b1b4293487045ab5b11cde3556f5beb22f7eb6",
+      "capture": "6becdd07ecdae5c44a8921e486f6742abfdb4afa20392f7022649a900d01def3"
+    }
+  ],
+  "mixWrites": 55,
+  "views": [
+    {
+      "id": 0,
+      "name": "Fireworks",
+      "capture": "9b3301c643248c06345dff16ae39acdf73040c7ef78fe94c9fa064d4b4381546"
+    },
+    {
+      "id": 1,
+      "name": "DeepSea",
+      "capture": "ec3c778b66a890135fbb1139bca580715ce628d3a623edf3b6240e6a89069f31"
+    },
+    {
+      "id": 2,
+      "name": "Books",
+      "capture": "e8a4976ff4b4072a4e2888351c8863227b177ff36a085bdbdaa2609706e48176"
+    },
+    {
+      "id": 3,
+      "name": "WindBell",
+      "capture": "9a4ceaacc3f7dae545226e77e4c6d8af0c07aeb773edd8972e7273a5d862ceb9"
+    },
+    {
+      "id": 4,
+      "name": "Sakura",
+      "capture": "7d1891088a3d795e57b81d88682551894c7ed9f5a018e4b0a730ac4b73eaae68"
+    },
+    {
+      "id": 5,
+      "name": "Snow",
+      "capture": "57d11371a0f2f6297c8edfa5d132d0e9bbd6f2e168b8e7c4f24befbdda3b506b"
+    },
+    {
+      "id": 6,
+      "name": "LightRain",
+      "capture": "bea173db8eea098a7164f52a533e6a4b728f75b5146db4256541daa82cb7c1ef"
+    },
+    {
+      "id": 7,
+      "name": "HeavyRain",
+      "capture": "c83076eb75cf1338856ed46f77bb0565a10505e1647518f857b5458966569c15"
+    },
+    {
+      "id": 8,
+      "name": "ThunderRain",
+      "capture": "87489486dc9149f99e490e96fc5a7267618bd12174afe518f2a976225c05f079"
+    },
+    {
+      "id": 9,
+      "name": "Jet",
+      "capture": "dd3ecf4520e64bb5919ecd0aa753bbfc26bfc59400078b49fea7f5d947eca1c5"
+    },
+    {
+      "id": 10,
+      "name": "Balloon",
+      "capture": "2a28acf8b22a0d6dbd10f06f6338d4cdf4a82046e63a397178080cb684a1f521"
+    },
+    {
+      "id": 11,
+      "name": "Day",
+      "capture": "f7de25215e3e3929273d2530509d2f5fdb2afda787a4b95f4bae7a4399440aa7"
+    },
+    {
+      "id": 12,
+      "name": "Sunset",
+      "capture": "1c5e6b8015494c07c810c72a867b9ca14cc969c50ab0b9b5e214bbfe40678a91"
+    },
+    {
+      "id": 13,
+      "name": "Night",
+      "capture": "8a51b32695b11a80b343801359327da461995de8b9c1fe6cfcc104a1eb9d1070"
+    },
+    {
+      "id": 14,
+      "name": "Cloudy",
+      "capture": "ca5f5d49a863160f503c361b4bba1fbf8ed4d68ab461c42f94ca11ac1201ad8d"
+    },
+    {
+      "id": 15,
+      "name": "Whale",
+      "capture": "f74d154c2699b3e49a07adba17e819a991245ba45b642326d66c9ac1f4b7116b"
+    },
+    {
+      "id": 16,
+      "name": "HotSpring",
+      "capture": "4657d3a8d90a5c5667ea2457bfed351a53641c925cc339421e7fb9dbbc7ce045"
+    },
+    {
+      "id": 17,
+      "name": "Space",
+      "capture": "e4230dc84658820e055cf0d8b0b92b39c2fa302c7656d16368b2a13185f00929"
+    },
+    {
+      "id": 18,
+      "name": "Locomotive",
+      "capture": "e194af0bec2d65a557ac53cc42a7a96d9cf07d943270c6f9605bf67827498bc0"
+    },
+    {
+      "id": 19,
+      "name": "BlueButterfly",
+      "capture": "c611f302b34c18daf750e3a9cc0fdfd563c379ae0b038c9d170b3730303a8204"
+    },
+    {
+      "id": 20,
+      "name": "City",
+      "capture": "4a3041fb0a3b4456e9f209a1914d549b6e68953c26bc5ec119b7e49040a5c86e"
+    },
+    {
+      "id": 21,
+      "name": "Jellyfish",
+      "capture": "d28c0b89961090223c8d27d0cf99b0b43f7a61e9503caf5d0b63eb206911b514"
+    },
+    {
+      "id": 22,
+      "name": "ValentineSweets",
+      "capture": "ff242466f1a8b4ebc734a92e538bc7379c235096651bf6f79452806b08c4f5d9"
+    },
+    {
+      "id": 23,
+      "name": "Aurora",
+      "capture": "afdffec5f9050d0d04fe345d7ddc94db89d4fee31d9d5d28c66fa484ecd9a426"
+    },
+    {
+      "id": 24,
+      "name": "Tulip",
+      "capture": "e0cb04598b3f578e4436732beb16dbd1057c37a9070ca58cbbb2d748201f1bea"
+    },
+    {
+      "id": 25,
+      "name": "FerrisWheel",
+      "capture": "c36719caa68fefd6077cf98ea6da045237fe42cb6c39caf9bc03fac1eaf369c1"
+    },
+    {
+      "id": 26,
+      "name": "FreshGreenery",
+      "capture": "0196025d0d7610fcec40a9c7d5be77597e76661476394660824725c095378c5c"
+    },
+    {
+      "id": 27,
+      "name": "SpaceB",
+      "capture": "fb8b86e83a8a7c85a53bb6bb889c3b2bc0aa164eb52dd9d61d034a7e85b7ca6b"
+    },
+    {
+      "id": 28,
+      "name": "Horizon",
+      "capture": "755d64711471e03574e6a17e79c77801d92ad77ada82cba8d55704e4cca1deea"
+    }
+  ],
+  "restored": "0bed7b9bf660fea4f6dcaa9d8b0f32c3a750690ad8c3bfa987c5c21ead8b157c"
+}

@@ -357,6 +357,9 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 装配 37 段剧情、190 条计时播报、23 组普通回应和 20 组工后选项。
 计时期间的点击对话由[计时交谈装配](room-voice.md#计时交谈装配)提供。
 
+`--main-story-source` 可搭配 `--environment-shop` 启用[窗景与环境声共用积分](ambient-access.md#窗景与环境声共用积分)。
+该选项核对首次积分来源、七项价格和控制器身份，可单独搭配主线使用。
+
 下表记录本机独立 Player 的五关卡入口。
 各次回放使用 1280×720 输出、平衡档、2× MSAA 和共享光照。
 测试档等级为 37，预置的已读记录按各批次注明。

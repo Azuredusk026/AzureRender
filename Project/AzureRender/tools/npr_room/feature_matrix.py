@@ -236,6 +236,61 @@ def unlock_rows(catalog, story, windows):
     return result
 
 
+ENVIRONMENT_RUN = "evidence/2026-12-23/environment.json"
+
+
+def attach_environment_run(items, windows, sounds, raw, identities, hashes):
+    """Credit menu selection and persistence separately from playing prerequisite stories."""
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    if digest != "d47f00ed6570f40e8c445c54b0e430587c3bad51332f49b2eb31dcb026813de8":
+        raise ValueError("Environment replay does not match the reviewed receipt")
+    proof = json.loads(raw)
+    batches = proof["batches"]
+    if (proof["ambientEnumSHA256"] != hashes["AmbientSoundType.cs"] or
+            proof["grantSourceSHA256"] != hashes["OneTimePointGrantService.cs"] or
+            proof["unlockSHA256"] != identities["unlock-catalog"] or
+            proof["windowScenesSHA256"] != identities["window-scenes"] or
+            len(batches) != 4 or any(a["after"] != b["before"] for a, b in zip(batches, batches[1:])) or
+            batches[-1]["before"] != batches[-1]["after"] or proof["mixWrites"] != 55):
+        raise ValueError("Environment replay catalog or profile chain differs")
+    views = {row["id"]: row["name"] for row in proof["views"]}
+    loops = {row["id"]: row["name"] for row in proof["loops"]}
+    if (len(views) != len(proof["views"]) or len(loops) != len(proof["loops"]) or
+            views != {row["source"]["windowViewType"]: name for name, row in windows.items()} or
+            loops != {k: v for k, v in sounds.items() if v not in {"Fireworks_First", "Fireworks_Second"}} or
+            set(views.values()) | set(loops.values()) != items.keys()):
+        raise ValueError("Environment source IDs differ")
+    charges = {row["name"]: row["cost"] for row in proof["purchases"]}
+    expected = {name: row["preconditions"]["cost"] for name, row in items.items()
+                if row["preconditions"]["policy"] == "purchase"}
+    if (len(charges) != len(proof["purchases"]) or expected != charges or
+            any(views.get(row["view"]) != row["name"] for row in proof["purchases"]) or
+            proof["initial"]["earned"] + proof["firstGrant"] - sum(charges.values()) != proof["remaining"]):
+        raise ValueError("Unexpected environment purchase or credit")
+    additions = []
+    for name, item in items.items():
+        rule = item["preconditions"]
+        if rule["policy"] == "scenario" and rule["scenario"] not in proof["readPrerequisites"]:
+            raise ValueError(f"Missing preloaded scenario for {name}")
+        for key, rows, index, scope in (
+                ("loop", proof["loops"], 1, "Loop source, playback start and persisted gain"),
+                ("view", proof["views"], 2, "Window selection and saved ID")):
+            for row in rows:
+                if row["name"] != name:
+                    continue
+                evidence = {"level": "player-partial", "record": ENVIRONMENT_RUN, "sha256": digest,
+                            "task": batches[index]["task"], key: row["id"], "scope": scope}
+                if key == "view":
+                    if name in charges:
+                        evidence["cost"] = charges[name]
+                        evidence["purchaseTask"] = batches[0]["task"]
+                    additions.append((windows[name], evidence))
+                additions.append((item, evidence))
+    for row, evidence in additions:
+        if evidence not in row["evidence"]:
+            row["evidence"].append(evidence)
+
+
 def settings(text):
     internal_fields = {"AmbientBGMVolumeBeforeStory", "AmbientSEVolumeBeforeStory", "IsAppliedTimerSeMigrationOnStartup"}
     fields = re.findall(r"^\s*public\s+([\w<>]+)\s+(\w+)\s*(?:=[^;\n]*)?;\s*$", text, re.MULTILINE)
@@ -303,7 +358,7 @@ def assemble(source, locks):
                     "WindowViewService.cs", "EnvironmentTypeExtensions.cs", "AmbientSoundType.cs",
                     "DecorationService.cs", "GameLanguageType.cs", "SettingData.cs", "SettingService.cs",
                     "AllPlatformSettingData.cs", "WindowModeType.cs", "WindowResolutionType.cs",
-                    "UnlockConditionService.cs")
+                    "UnlockConditionService.cs", "OneTimePointGrantService.cs")
     path_for = {name: scripts / name for name in source_paths}
     path_for["DecorationService.cs"] = scripts.parent / "DecorationService.cs"
     source_hashes = {name: file_hash(path) for name, path in path_for.items()}
@@ -367,12 +422,15 @@ def assemble(source, locks):
             raise ValueError(f"Book menu prerequisite differs from source: {name}")
         item["evidence"].append({"level": "player-partial", "record": book_record,
                                  "scope": "Room menu selection, saved layout ID and distinct rendered arrangement"})
-    sounds = set(enum_values(read("AmbientSoundType.cs")).values())
+    sound_types = enum_values(read("AmbientSoundType.cs"))
+    sounds = set(sound_types.values())
     for name, row in items["environment"].items():
         sound = "Fireworks_First" if name == "Fireworks" else name
         row["source"]["ambientSound"] = sound if sound in sounds else None
         if not (row["source"]["ambientSound"] or row["source"]["windowCase"]):
             raise ValueError(f"Environment has no source audio or window branch: {name}")
+    attach_environment_run(items["environment"], windows, sound_types, (acceptance / ENVIRONMENT_RUN).read_bytes(),
+                           identities, source_hashes)
     languages = {name: record("GameLanguageType", {"languageID": number}, "Switch language and reopen",
                               "Refresh visible source text while retaining current voice",
                               "SettingData.GameLanguage", {"languageID": number},

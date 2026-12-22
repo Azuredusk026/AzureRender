@@ -39,6 +39,9 @@ def voice_metadata(name):
 
 def check_content(base, inventory, files, picture, progression):
     """Check optional voice packs independently. The player needs no access to the source export."""
+    if "environmentShop" in inventory:
+        from .room_environment_shop import verify as verify_shop
+        inventory = verify_shop(inventory, files)
     if "phaseVoices" in inventory:
         from .room_phase_voice import verify as verify_dialogue
         inventory, files = verify_dialogue(inventory, files)
