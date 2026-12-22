@@ -418,6 +418,55 @@ def check_archives(archive):
         subprocess.run([sys.executable, "-B", NPR/(script+".py"), *args], check=True,
                        stdout=subprocess.DEVNULL)
 
+def check_collection(plan, pause, cache):
+    """区分计划中的重试条件、实际暂停以及独立查询的缓存容量。"""
+    check(plan["gates"]["retry"] == (
+        "Preserve rejected observations. Retry one entire block for a thermal gate after recovery. "
+        "Stop for repeated thermal gate or other failure."), "thermal retry rule")
+    check(pause["reason"] == "user-requested device pause" and
+          pause["pausedUtc"].startswith("2026-11-12T") and
+          (pause["completedBlocks"], pause["acceptedRuns"], pause["rejectedBlocks"]) == (30, 90, 0),
+          "pause record")
+    laptop = plan["devices"]["rtx4060"]
+    check(plan["devices"]["pixel6"]["deviceName"] == "Mali-G78" and
+          laptop["deviceName"] == cache["name"] == "NVIDIA GeForce RTX 4060 Laptop GPU",
+          "device identity")
+    # 此处只对比 NVIDIA 的冻结驱动编码和独立查询所得的显示版本。
+    check(laptop["driverVersion"] == (592 << 22 | 82 << 14) and
+          cache["driverInventory"] == cache["name"] + ", 595.79" and
+          cache["purpose"] == "Capacity only. Separate from Vulkan timings.", "cache provenance")
+    check(cache["L2Bytes"] == 32 * 2**20, "L2 capacity")
+    expected = []
+    for width, height in [(1920, 1080), (2560, 1440)]:
+        rgba = width * height * 4 / 2**20
+        expected.append(dict(width=width, height=height, albedo=rgba, packed=2*rgba, toon=rgba,
+                             threeImages=4*rgba, fiveImages=6*rgba))
+    check(cache["MiB"] == expected, "uncompressed image sizes")
+
+
+def check_counter_table(table, report):
+    """按九份重放记录逐项核对表 4.13。片元调用数是绘制总量。"""
+    stages = (("main", "Main materials"), ("lighting", "Lighting"),
+              ("outline", "Outline"), ("aa", "Spatial AA"))
+    fields = ("events", "IAPrimitives", "VSInvocations", "PSInvocations")
+    check(len(table) == 5 and table[0] == ["Stage", "Draws", "Primitives", "Vertex calls", "Fragment calls"]
+          and [row[0] for row in table[1:]] == [name for _, name in stages], "Table 4.13 labels")
+    check(len(report["attempts"]) == 3, "three replay rounds")
+    for attempt in report["attempts"]:
+        check(set(attempt) == {"traditional", "subpasses", "dynamic"}, "three replay paths")
+        for replay in attempt.values():
+            for i, (part, _) in enumerate(stages, 1):
+                group = replay["groups"][part]
+                check(report["equalAcrossReplays"][part] is True, ("replay mismatch", part))
+                if part != "main":
+                    check(group["events"] == 1 and group["PSInvocations"] == 1920*1080,
+                          ("full-screen draw total", part))
+                values = [f"{group[key]:,}" for key in fields]
+                check(table[i][1:] == values, (part, values))
+            check(replay["byteSamples"] == {"dram__bytes_read.sum": 0, "dram__bytes_write.sum": 0},
+                  "DRAM sample counts")
+
+
 def editor_tables(tables, text, abstract, archive):
     fixed = DATA/"2026-12-20-npr-blocks"
     switch = DATA/"2026-12-20-npr-switches"
@@ -448,14 +497,8 @@ def editor_tables(tables, text, abstract, archive):
     if text is not None:
         expect(text, "73,581 pixels", "ten of the first 40 frames", "18 pixels", "unresolved")
 
-    fields = ["events", "IAPrimitives", "VSInvocations", "PSInvocations"]
     report = read(counters/"summary.json")
-    for attempt in report["attempts"]:
-        for replay in attempt.values():
-            for i, part in enumerate(("main","lighting","outline","aa"), 1):
-                values = [f"{replay['groups'][part][key]:,}" for key in fields]
-                check(tables["4.13"][i][1:] == values, (part, values))
-            check(not any(replay["byteSamples"].values()), "new DRAM data")
+    check_counter_table(tables["4.13"], report)
     if text is not None:
         expect(text, f"{report['deltaMiB']:.2f} MiB", "returned no samples")
 
@@ -512,6 +555,9 @@ def editor_tables(tables, text, abstract, archive):
 
 def verify_data(z, tables, text, abstract, archive):
     blocks = prior.inputs(z)
+    check_collection(json.loads(z.read("frozen/formal-plan.json")),
+                     json.loads(z.read("frozen/pause-checkpoint.json")),
+                     read(HERE.parent/"2026-12-13-revised/cache_info.json"))
     original_images = {x["block"]: x["imageSha256"] for x in
                        json.loads(z.read("frozen/formal-index.json"))["accepted"]}
     prior.check_capture(z, tables["3.1"][1:])
