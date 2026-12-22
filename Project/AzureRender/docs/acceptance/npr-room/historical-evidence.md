@@ -72,16 +72,40 @@ C4.27 的交叉复算收据另有独立归档。
 调度 9144 的 `receipt.json` 为 55,747 字节，SHA-256 为 `441977185b0d9651d81ed9daf086976e449761acf7cd4b1c9e8c8b3a2fc8003a`。
 与之配对的调度 9148 见[长期保留范围](#长期保留范围)中的 `602ec5`。
 
+## 过渡关卡和固定画面对照
+
+本机 `transition-archive/` 保存下列三份房间归档，另有一份中庭入口切换时的核验副本。
+归档核对时现存文件的摘要均相符。房间三份清单的 `knownMissing` 共列出 3,867 个此前已缺失的路径。
+
+| 用途 | 运行目录 | 成员相对路径 | 归档前缺失项 |
+| --- | --- | --- | ---: |
+| C4.25 调度 9067 与同版预热 | `20261216-070318-room-c416-c425-242fd8` | `bfirst-dispatch.json`、`handoff.json`、`wb/initial/proof.json` | 3,115 |
+| C4.26 调度 9126 | `20261216-075515-room-c416-c426-fda2c2` | `cold-dispatch.json`、`receipt.json` | 376 |
+| C4.26 调度 9135 | `20261216-080503-room-c416-c426-release-5e7056` | `release-dispatch.json`、`receipt.json` | 376 |
+
+调度 9067、9126、9135 均为[空管线缓存超时](room-parity-audit.md#空项目管线缓存)。
+三份调度记录和两份运行收据与 `build/archives/development-cleanup-20261216/acceptance.zip` 中的成员逐字节相同。
+该包的成员前缀为 `Projects/FYP/Project/AzureRender/build/runs/`，其后接运行目录名及成员相对路径。
+调度 9023 的失败收据另见该包内 `20261216-061826-room-c416-c424-ff9073/repeat-dispatch.json`。该任务原址缺失。
+
+C4.23 的 `20261216-054624-room-c416-c423-1aa593/result.json` 也按上述前缀从验收包读取。
+`transition-receipts/` 保留八份运行证明。首启 33 对、复启 21 对，记录涵盖原组和固定时钟及音乐组。
+核对程序按登记的图像摘要和逐帧统计重算两组差异总数，逐帧核对进度条宽差乘以四得到的像素数。
+216 张图像未在采集路径找到。历史 PNG 摘要可以两两比较，重新逐像素计算须恢复原图。
+
 ## 复核方法
 
 在保存本机归档的引擎目录执行摘要核验。
-两次核验合计覆盖 20 个 ZIP 及登记的共享源文件。
+三批核验合计覆盖 24 个 ZIP 及登记的共享源文件，最后一条命令核对固定画面对照和过渡关卡收据。
 
 ```powershell
 $archive = 'build/maintenance/closure-20261222/legacy-evidence'
 python -B "$archive/verify_legacy.py" --verify-linked
 $room = 'build/maintenance/closure-20261222/room-followup'
 python -B "$room/verify_legacy.py" --verify-linked
+$transition = 'build/maintenance/closure-20261222/transition-archive'
+python -B "$transition/verify_legacy.py" --verify-linked
+python -B build/maintenance/closure-20261222/transition-receipts/verify.py
 ```
 
 读取具体成员时，先创建独立受管目录。

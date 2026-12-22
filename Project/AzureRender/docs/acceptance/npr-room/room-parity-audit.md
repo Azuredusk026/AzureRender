@@ -836,10 +836,12 @@ C4.23 使用两份独立工程，分别运行 C4.21 和 C4.22 的播放器。每
 
 调度 8993 另行复算实时播放的两组画面。每帧进度条白色填充宽度的差值乘以 4 像素高度，逐帧符合时钟区外的差异数，累计 368 个像素。该结论适用于本次跨构建对照。音频同步精度和原作画面匹配程度各自独立评价。
 
-在引擎根目录执行以下命令可复算两组记录。结果文件 [result.json](../../../build/runs/20261216-054624-room-c416-c423-1aa593/result.json) 的 SHA-256 为 `1851b18dfeeef31fd79b3c825407266433bc657ec303c4aded60e82e0c11b991`。
+现有[对照记录及原图范围](historical-evidence.md#过渡关卡和固定画面对照)可复核 8 份运行证明、216 个已登记的图像摘要与 54 对逐帧统计。
+结果文件 `result.json` 的 SHA-256 为 `1851b18dfeeef31fd79b3c825407266433bc657ec303c4aded60e82e0c11b991`。
+原始 PNG 在采集路径缺失。以下命令核对汇总与逐帧记录。逐像素复算需要先恢复相同摘要的图像。
 
 ```powershell
-& ./build/reinstall-environment/venv/Scripts/python.exe -B ./build/runs/20261216-054624-room-c416-c423-1aa593/compare.py --verify-only
+& ./build/reinstall-environment/venv/Scripts/python.exe -B ./build/maintenance/closure-20261222/transition-receipts/verify.py
 ```
 
 ## 过渡关卡与视口投影
@@ -879,7 +881,7 @@ C4.23 使用两份独立工程，分别运行 C4.21 和 C4.22 的播放器。每
 | 9126 | 开启 | 68.021 秒 | 71.499 秒 | 超时 |
 | 9135 | 关闭 | 59.591 秒 | 60.793 秒 | 超时 |
 
-[同步验证收据](../../../build/runs/20261216-075515-room-c416-c426-fda2c2/receipt.json)与[普通运行收据](../../../build/runs/20261216-080503-room-c416-c426-release-5e7056/receipt.json)均止于过渡关卡。三次均未写入图形档，卸载正常。这些结果针对隔离工程，正式 6850 的计时和交付索引独立保存。
+[同步验证与普通运行收据](historical-evidence.md#过渡关卡和固定画面对照)记录的三次运行均在过渡关卡超时。三次均未写入图形档，卸载正常。这些结果针对隔离工程，正式 6850 的计时和交付索引独立保存。
 
 ### 并行材质管线
 
