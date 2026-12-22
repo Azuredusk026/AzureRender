@@ -34,16 +34,43 @@ def selected_pages(doc):
     return indexes, [start, *chapters]
 
 
+def page_numbers(source, indexes, starts):
+    """按摘要的实际罗马页码和第一章的位置分段。章首页计页，页脚可隐藏。"""
+    def footer(page):
+        # 正文末行的下缘可能落入页脚范围，按字框上缘筛选。
+        top = page.rect.y1 - 76
+        return " ".join(w[4] for w in page.get_text("words") if w[1] >= top)
+
+    printed = footer(source[starts[0]])
+    number = next((i for i in range(1, len(source) + 1)
+                   if pymupdf.utils.integerToRoman(i).lower() == printed), None)
+    require(number is not None, "无法识别摘要的小写罗马页码")
+    first = indexes.index(starts[1])
+    rules = [{"startpage": 0, "style": "r", "firstpagenum": number},
+             {"startpage": first, "style": "D", "firstpagenum": 1}]
+    labels = []
+    for target, original in enumerate(indexes):
+        expected = (pymupdf.utils.integerToRoman(number + target).lower()
+                    if target < first else str(target - first + 1))
+        value = footer(source[original])
+        require(value == expected or (not value and original in starts[1:]),
+                f"原件第 {original + 1} 页的印刷页码与预期 {expected} 不符")
+        labels.append(expected)
+    return rules, labels
+
+
 def verify(source, excerpt):
-    """逐页核对文字、字词位置、内容流、图像和透明度组。"""
-    indexes, _ = selected_pages(source)
+    """核对书签落点、页码标签、文字、字词位置、内容流、图像和透明度组。"""
+    indexes, starts = selected_pages(source)
     require(len(excerpt) == len(indexes), "副本页数异常")
     require(not excerpt.is_form_pdf and not excerpt.embfile_count(), "副本含表单或嵌入文件")
+    _, labels = page_numbers(source, indexes, starts)
     for target, original in enumerate(indexes):
         a, b = source[original], excerpt[target]
         label = f"副本第 {target + 1} 页与原件第 {original + 1} 页"
         require(not b.get_links() and not list(b.annots()), label + "存在额外链接或批注")
         require(a.rect == b.rect and a.read_contents() == b.read_contents(), label + "内容流不一致")
+        require(b.get_label() == labels[target], label + "页码标签不一致")
         require(a.get_text() == b.get_text() and a.get_text("words") == b.get_text("words"),
                 label + "文字或位置不一致")
         require(source.xref_get_key(a.xref, "Group") == excerpt.xref_get_key(b.xref, "Group"),
@@ -51,11 +78,14 @@ def verify(source, excerpt):
         scale = pymupdf.Matrix(1.35, 1.35)
         require(a.get_pixmap(matrix=scale).samples == b.get_pixmap(matrix=scale).samples,
                 label + "渲染结果不一致")
+    require([(level, page) for level, _, page in excerpt.get_toc()] ==
+            [(1, indexes.index(i) + 1) for i in starts], "摘要或六章的书签落点异常")
     return len(indexes)
 
 
 def extract(source):
     indexes, starts = selected_pages(source)
+    rules, _ = page_numbers(source, indexes, starts)
     with pymupdf.open() as part:
         for i, original in enumerate(indexes):
             page = source[original]
@@ -70,6 +100,7 @@ def extract(source):
                 part.xref_set_key(part[i].xref, "Group", group)
         names = ["Abstract", *(f"Chapter {i}" for i in range(1, 7))]
         part.set_toc([[1, name, indexes.index(p) + 1] for name, p in zip(names, starts, strict=True)])
+        part.set_page_labels(rules)
         return part.tobytes(garbage=4, deflate=True)
 
 

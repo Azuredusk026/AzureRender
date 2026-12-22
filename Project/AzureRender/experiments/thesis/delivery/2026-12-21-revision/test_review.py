@@ -29,10 +29,49 @@ class ExcerptTests(unittest.TestCase):
         pages += ["REFERENCES", "APPENDIX A", "Other material"]
         for n, text in enumerate(pages):
             page = doc.new_page()
-            page.insert_text((300, 793), str(n))
+            if n in (1, 2):
+                page.insert_text((300, 793), "iv" if n == 1 else "v")
+            elif text == "Continued":
+                page.insert_text((300, 793), "2")
             page.insert_text((80, 85), text)
             doc.xref_set_key(page.xref, "Group", "<</Type/Group/S/Transparency/CS/DeviceRGB>>")
         return doc
+
+    def test_word_footer_labels_survive_reflow(self):
+        full = self.manuscript()
+        self.assertFalse(full.get_page_labels())
+        with pymupdf.open(stream=excerpt.extract(full), filetype="pdf") as sub:
+            self.assertEqual([p.get_label() for p in sub], ["iv", "v", "1", "2", "3", "4", "5", "6", "7"])
+            self.assertEqual(excerpt.verify(full, sub), 9)
+
+    def test_wrong_label_with_unchanged_page_content(self):
+        full = self.manuscript()
+        raw = excerpt.extract(full)
+        for front, body in [(3, 1), (4, 2)]:
+            with self.subTest(front=front, body=body), pymupdf.open(stream=raw, filetype="pdf") as sub:
+                sub.set_page_labels([{"startpage": 0, "style": "r", "firstpagenum": front},
+                                     {"startpage": 2, "style": "D", "firstpagenum": body}])
+                with self.assertRaisesRegex(ValueError, "页码标签"):
+                    excerpt.verify(full, sub)
+
+    def test_missing_or_misdirected_bookmarks(self):
+        full = self.manuscript()
+        with pymupdf.open(stream=excerpt.extract(full), filetype="pdf") as sub:
+            toc = sub.get_toc()
+            toc[1][2] = 2
+            for replacement in (toc, []):
+                sub.set_toc(replacement)
+                with self.assertRaisesRegex(ValueError, "书签"):
+                    excerpt.verify(full, sub)
+
+    def test_printed_number_must_agree_with_navigation(self):
+        full = self.manuscript()
+        page = full[6]
+        page.add_redact_annot(page.search_for("2")[0])
+        page.apply_redactions()
+        page.insert_text((300, 793), "3")
+        with self.assertRaisesRegex(ValueError, "印刷页码"):
+            excerpt.extract(full)
 
     def test_reflow_and_word_transparency(self):
         full = self.manuscript()

@@ -119,7 +119,7 @@ Windows 使用系统 Arial 字体。
 
 ## Word 修订与 PDF 导出
 
-按[证据与推断补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
+按[研究问题与结果补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
 以最新稿为工作副本，编辑时保留正文、图表及域结构。
 Word 导出使用 Microsoft Word 16.0 和原论文模板。
 在导出前刷新目录、图表目录、页码及交叉引用域。
@@ -130,9 +130,10 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 使用 `review.py --directory <副本路径>` 选择另一份具备对应结构的修订稿。
 
 持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
-当前证据与推断补正稿共 73 页，摘要 194 词，正文统计数据 107 行。
-同一组 218 个正文叙述段在 Word 16.0 中计 14,141 词，脚本按空白分词计 14,140 词。
-第 3.7 节的 Mann–Whitney 在 Word 中计作两个词。前版内容与格式补正稿按空白分词计 14,116 词。
+当前研究问题与结果补正稿共 73 页，摘要 197 词，正文统计数据 107 行。
+同一组 218 个正文叙述段在 Word 16.0 中计 14,134 词，脚本按空白分词计 14,133 词。
+第 3.7 节的 Mann–Whitney 在 Word 中计作两个词。
+证据与推断补正稿和内容与格式补正稿按空白分词分别计 14,140 词和 14,116 词。
 核验时按章检查六处首页和 65 个居中页码，核对 104 个跳转，从冻结测量计算表 A.1 的 8 行数据。
 以下四份历史副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
 内容补正稿正文 13,989 词。排程补正稿和作者审阅稿正文均为 14,088 词。三稿摘要均为 194 词。
@@ -148,6 +149,7 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/author-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/format-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/evidence-review
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/decision-review
 ```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
@@ -159,21 +161,24 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 输入为本人持有的完整审阅稿。工具按页首独立标题识别摘要、目录、六章和参考文献。
 摘要包含关键词，正文保留原图、原表和文内引文。目录、参考文献和附录各自留在完整稿中。
 
-在引擎根目录沿用上文的 `$python` 和 `$paper`。下例查找本地证据与推断补正稿，核对已有副本。
+在引擎根目录沿用上文的 `$python` 和 `$paper`。下例查找本地研究问题与结果补正稿，核对已有副本。
 
 ```powershell
 $local = 'experiments/thesis/materials'
-$full = (Get-ChildItem -File "$local/evidence-review/*.pdf").FullName
-& $python -B "$paper/excerpt.py" $full --check "$local/submission-prep/FYP2_Abstract_and_Chapters_Review.pdf"
-& $python -B "$local/submission-prep/verify.py"
+$full = (Get-ChildItem -File "$local/decision-review/*.pdf").FullName
+& $python -B "$paper/excerpt.py" $full --check "$local/decision-prep/FYP2_Abstract_and_Chapters_Review.pdf"
+& $python -B "$local/decision-prep/verify.py"
 ```
 
 改稿后，将 `$full` 指向修订版完整 PDF。选择一个尚未使用的本地输出文件名。
 
 ```powershell
-& $python -B "$paper/excerpt.py" $full --output "$local/submission-prep/chapters-new.pdf"
+& $python -B "$paper/excerpt.py" $full --output "$local/decision-prep/chapters-new.pdf"
 ```
 
 创建前逐页核对内容流、字词位置、透明度组和渲染结果。目标已存在时停止，原件始终只读。
+工具从摘要页脚读取小写罗马数字。第一章从 1 起计，章首页可隐藏页码。
+当前稿在阅读器中显示 vi、1 至 55。摘要和六章书签分别指向副本第 1、2、7、14、27、47、53 页。
+印刷页码与阅读器标签不符或书签落点错误时，核对会指出问题。
 标题顺序异常、选取页面含链接或批注时，先复核源稿和导出设置。
 独立检查限于来源和页面一致性。正式相似度结果和回执由学校指定系统出具。

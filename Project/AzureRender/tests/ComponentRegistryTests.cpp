@@ -30,7 +30,8 @@ int main() {
         registry.addMigration("tool.counter", 1, [](auto data) { data["value"] = data.at("count"); data.erase("count"); return data; });
         ecs::World world;
         auto entity = world.createEntity();
-        for (const auto* type : {"azure.atmosphere", "azure.ocean-surface", "azure.volumetric-cloud"}) {
+        for (const auto* type : {"azure.atmosphere", "azure.ocean-surface", "azure.volumetric-cloud",
+                                 "azure.shoreline", "azure.shore-obstacle"}) {
             const auto defaults = registry.defaults(type);
             registry.install(type, world, entity, defaults);
             require(registry.encode(type, world, entity) == defaults, "Environment component round trip failed");
@@ -39,6 +40,14 @@ int main() {
         }
         rejects([&] { registry.validateWrite("azure.volumetric-cloud", "coverage", 1.1); });
         rejects([&] { registry.validateWrite("azure.ocean-surface", "cascadeCount", 2); });
+        constexpr auto obstacleType = "azure.shore-obstacle";
+        auto obstacle = registry.defaults(obstacleType);
+        require(obstacle["data"]["enabled"] == true, "Marked static geometry must obstruct water");
+        obstacle["data"]["enabled"] = false;
+        registry.install(obstacleType, world, entity, obstacle);
+        require(registry.encode(obstacleType, world, entity) == obstacle, "Disabled shore obstacle changed");
+        registry.remove(obstacleType, world, entity);
+        rejects([&] { registry.validateWrite(obstacleType, "enabled", "yes"); });
         auto invalidSun = registry.defaults("azure.atmosphere");
         invalidSun["data"]["sunDirection"] = {0,0,0};
         rejects([&] { registry.install("azure.atmosphere", world, entity, invalidSun); });

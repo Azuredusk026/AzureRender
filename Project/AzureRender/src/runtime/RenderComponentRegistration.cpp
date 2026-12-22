@@ -137,6 +137,12 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
         registry.setPresentation(T::kTypeId, {"近岸浅水", "环境渲染"});
     }
     {
+        using T = ShoreObstacleComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion, {field("enabled", "参与浅水阻流", &T::enabled, 0, 1, "", 0)}));
+        registry.setPresentation(T::kTypeId, {"浅水障碍物", "环境渲染"});
+    }
+    {
         using T = VolumetricCloudComponent;
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(
             T::kTypeId, T::kVersion,

@@ -192,6 +192,13 @@
       "id": "foreshore",
       "name": "砂滩、岩脊和岬角",
       "components": {
+        "azure.shore-obstacle": {
+          "type": "azure.shore-obstacle",
+          "version": 1,
+          "data": {
+            "enabled": true
+          }
+        },
         "azure.transform": {
           "type": "azure.transform",
           "version": 1,

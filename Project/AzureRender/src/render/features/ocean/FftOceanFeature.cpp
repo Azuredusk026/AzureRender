@@ -165,6 +165,7 @@ void FftOceanFeature::prepare(const SceneFrameData& frame) {
     bed_ = {};
     firstBend_ = {};
     secondBend_ = {};
+    obstacleNodes_.clear();
     if (bed && bed->enabled) {
         shore_ = {bed->depthMeters, bed->foamStrength, bed->bottomVisibility, bed->swashPeriodSeconds};
         const float angle = bed->landwardDegrees * .01745329252F;
@@ -175,6 +176,13 @@ void FftOceanFeature::prepare(const SceneFrameData& frame) {
         };
         firstBend_ = packBend(bed->primaryBend, bed->runupMeters);
         secondBend_ = packBend(bed->secondaryBend, 0.F);
+        if (bed->beachGrade > 0.F) {
+            for (const auto& node : frame.sceneSnapshot->nodes) {
+                if (!node.visible || !node.renderComponents) continue;
+                const auto* obstacle = node.renderComponents->get<ShoreObstacleComponent>();
+                if (obstacle && obstacle->enabled) obstacleNodes_.push_back(node.id);
+            }
+        }
     }
     settings_.cascadeCount = std::clamp<std::uint32_t>(settings_.cascadeCount, 1U, maxCascades);
     if (!std::isfinite(settings_.foamPersistence) || settings_.foamPersistence <= 0.F)
@@ -271,7 +279,7 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
         if (!transport_) transport_ = std::make_unique<ocean::ShoreTransport>(context);
         const float tangent = bed_[1] * camera_.position[0] - bed_[0] * camera_.position[2];
         board.publish(ocean::shoreField, transport_->schedule(graph, context, displacement, settings_,
-            push.lengths, bed_, firstBend_, secondBend_, shore_, tangent, seconds_, changed));
+            push.lengths, bed_, firstBend_, secondBend_, shore_, tangent, seconds_, changed, board, obstacleNodes_));
     }
 }
 void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& graph,const SceneGraphResources& res,
@@ -424,6 +432,7 @@ void FftOceanFeature::onFrameAbandoned() noexcept {
 
 void FftOceanFeature::detach(const RenderContext&) noexcept {
     transport_.reset();
+    obstacleNodes_.clear();
     gridIndices_.reset();
     mipKernel_.reset();
     mipBindings_.reset();

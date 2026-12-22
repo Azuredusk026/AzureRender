@@ -2,6 +2,8 @@
 
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/ShoreTransport.hpp"
+#include "render/SceneGeometryView.hpp"
+#include "assets/GltfLoader.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "scene/ShorelineComponent.hpp"
@@ -51,7 +53,8 @@ inline void verifyShoreTransport(const char* shaders) {
     auto output = host.allocator.createBuffer(bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
     unsigned submission = 0;
     float origin = 0, dx = 0;
-    const auto capture = [&](double seconds, bool abandon = false) {
+    std::vector<RendererSceneState::Pickable> geometry;
+    const auto capture = [&](double seconds, bool abandon = false, int sampleRow = 0) {
         components->values[OceanSurfaceComponent::kTypeId] = sea;
         components->values[ShorelineComponent::kTypeId] = bed;
         context.currentFrame = submission % context.maxFramesInFlight;
@@ -59,6 +62,7 @@ inline void verifyShoreTransport(const char* shaders) {
         feature.prepare(frame);
         RenderGraph graph;
         RenderGraphBlackboard board;
+        board.publish(sceneGeometryView, SceneGeometryView{geometry});
         feature.declarePasses(graph, {}, context, board);
         const auto* shore = board.find(ocean::shoreField);
         if (bool(shore) != (bed.enabled && bed.beachGrade > 0.F))
@@ -74,7 +78,7 @@ inline void verifyShoreTransport(const char* shaders) {
         const auto pass = graph.addCommandPass("read-shore", [&](auto& commands) {
             VkBufferImageCopy region{};
             region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 3};
-            region.imageOffset.y = static_cast<int>(std::round(-shore->grid[1] / shore->grid[3]));
+            region.imageOffset.y = static_cast<int>(std::round(-shore->grid[1] / shore->grid[3])) + sampleRow;
             region.imageExtent = {columns, 1, 1};
             vkCmdCopyImageToBuffer(active, graph.image(shore->surface.resource),
                                    VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, output.buffer, 1, &region);
@@ -181,6 +185,44 @@ inline void verifyShoreTransport(const char* shaders) {
     if (row != capture(9.)) throw std::runtime_error("Alongshore tracking moved retained water");
     frame.camera.view.position = {};
     if (initial != capture(0.)) throw std::runtime_error("Seeking backwards retained future water");
+    // A translated, emergent slab stands in a straight beach. Its top
+    // intersects the waves, although the opaque depth pass never runs here.
+    bed.primaryBend[0] = bed.secondaryBend[0] = 0.F;
+    sea.windDirectionDegrees = 0.F;
+    sea.windSpeedMetersPerSecond = 0.F;
+    sea.waterLevelMeters = .75F;
+    LoadedAsset rock;
+    rock.vertices.resize(4);
+    rock.vertices[0].position = {-.65F, .55F, -.8F};
+    rock.vertices[1].position = {-.65F, .55F,  .8F};
+    rock.vertices[2].position = { .65F, .55F,  .8F};
+    rock.vertices[3].position = { .65F, .55F, -.8F};
+    rock.indices = {0, 1, 2, 2, 3, 0};
+    rock.primitives.push_back({0, 6, 0});
+    rock.materials.resize(1);
+    auto obstacle = std::make_shared<scene::RenderComponentSet>();
+    auto& node = snapshot->nodes.emplace_back();
+    node.id = "breakwater";
+    node.renderComponents = obstacle;
+    auto model = scene::identityMatrix();
+    model[12] = -3.5F;
+    model[13] = sea.waterLevelMeters;
+    geometry.push_back({node.id, &rock, model});
+    const auto plain = capture(0.);
+    const auto column = [&](float x) { return static_cast<unsigned>((x - origin) / dx); };
+    const auto centre = column(-3.5F);
+    if (plain[centre][0] < .3F) throw std::runtime_error("Unmarked mesh displaced water");
+    obstacle->values[ShoreObstacleComponent::kTypeId] = ShoreObstacleComponent{};
+    for (int i = 0; i < 8; ++i) {
+        const auto still = capture(i / 30.);
+        if (std::abs(still[centre][3] - .55F) > .001F || still[centre][0] != 0.F)
+            throw std::runtime_error("Shallow water passed through the translated breakwater");
+        for (unsigned k = 0; k < columns; ++k)
+            if (std::hypot(still[k][1], still[k][2]) > .0001F || still[k + columns][0] > .0001F)
+                throw std::runtime_error("Still water beside a solid generated motion or foam");
+    }
+    obstacle->values[ShoreObstacleComponent::kTypeId] = ShoreObstacleComponent{false};
+    if (capture(0.) != plain) throw std::runtime_error("Disabling an obstacle left a stale bed");
     host.allocator.destroyBuffer(output);
     feature.detach(context);
     if (host.errors.load() || host.allocator.statistics().liveBuffers || host.allocator.statistics().liveImages)

@@ -4,6 +4,7 @@
 #include "render/OutlineMaskLayout.hpp"
 #include "render/RecordingWorkerPool.hpp"
 #include "render/RenderMath.hpp"
+#include "render/SceneGeometryView.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
 #include "scenes/CharacterViewFogFeature.hpp"
 
@@ -65,6 +66,7 @@ void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage, Rende
     switch (stage) {
     case RenderFeatureStage::ComputePrepass:
         declareGeometryInputs(graph, resources, context, board);
+        board.publish(sceneGeometryView, SceneGeometryView{state_.pickables});
         break;
     case RenderFeatureStage::Shadow:
         staticOpaqueDeclared_ = false;

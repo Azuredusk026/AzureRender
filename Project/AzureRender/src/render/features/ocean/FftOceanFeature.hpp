@@ -54,6 +54,7 @@ private:
     CameraViewDescriptor camera_;
     OceanSurfaceComponent settings_;
     std::array<float,4> shore_{},bed_{},firstBend_{},secondBend_{};
+    std::vector<std::string> obstacleNodes_;
     std::unique_ptr<ocean::ShoreTransport> transport_;
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;

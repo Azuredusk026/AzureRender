@@ -8,8 +8,7 @@ vec4 shoreAt(vec2 uv, int layer) {
 }
 
 float elevation(vec2 uv) {
-    vec4 state = shoreAt(uv, 0);
-    return state.x + state.w;
+    return shoreAt(uv, 2).x;
 }
 
 // X = coupling weight, Y = film depth, Z = wet coverage, W = retained
@@ -39,14 +38,14 @@ vec4 swashDisplacement(vec2 domain, inout vec3 shift, inout float compression) {
     vec2 cell = water.shoreGrid.zw;
     vec2 texel = 1. / vec2(textureSize(shoreField, 0).xy);
     vec2 uv = (plane - water.shoreGrid.xy) * texel / cell;
-    vec4 state = shoreAt(uv, 0);
+    vec4 surface = shoreAt(uv, 2);
     vec4 aeration = shoreAt(uv, 1);
-    float wet = shoreAt(uv, 2).w;
+    float wet = surface.w;
     // Outside the simulated reach, taper to the bounded local sea level.
     // The terrain still clips the water at the same signed elevation.
     vec2 edgeDistance = min(uv, 1. - uv);
     float activeBand = smoothstep(0., .08, edgeDistance.y) * smoothstep(0., .035, edgeDistance.x);
-    float height = mix(clamp(shift.y, -.42, .42), state.x + state.w, activeBand);
+    float height = mix(clamp(shift.y, -.42, .42), surface.x, activeBand);
     float h = max(0., height - bed);
     float edge = smoothstep(.003, .030, h);
     float extent = water.firstBend.w;

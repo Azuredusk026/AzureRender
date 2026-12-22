@@ -22,4 +22,12 @@ struct ShorelineComponent {
     std::array<float,3> primaryBend{0.F,20.F,0.F};
     std::array<float,3> secondaryBend{0.F,8.F,0.F};
 };
+
+// Attach to a static mesh instance. Its opaque upper surface displaces
+// shallow water independently of the active camera and the depth buffer.
+struct ShoreObstacleComponent {
+    static constexpr const char* kTypeId = "azure.shore-obstacle";
+    static constexpr std::uint32_t kVersion = 1;
+    bool enabled = true;
+};
 } // namespace azurerender

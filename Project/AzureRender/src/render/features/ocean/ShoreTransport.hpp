@@ -4,6 +4,7 @@
 #include "render/RenderGraphBlackboard.hpp"
 #include "render/features/FeatureGpuResources.hpp"
 #include "render/features/ocean/GerstnerSurface.hpp"
+#include "render/features/ocean/ShoreObstacles.hpp"
 
 #include <algorithm>
 #include <array>
@@ -26,7 +27,8 @@ inline constexpr RenderGraphKey<ShoreField> shoreField{"environment.shore-field"
 
 class ShoreTransport final {
     using Four = std::array<float, 4>;
-    static constexpr unsigned columns = 128, rows = 512, layers = 3;
+    static constexpr unsigned columns = ShoreObstacles::columns, rows = ShoreObstacles::rows, layers = 3;
+    static constexpr std::size_t terrainBytes = columns * rows * sizeof(float);
     static constexpr float rowSpacing = .20F;
     static constexpr float gravity = 9.81F;
     static constexpr float speedLimit = 4.F;
@@ -41,7 +43,7 @@ class ShoreTransport final {
     struct Step {
         int source, destination, cascades, rowDelta;
         float dt, elapsed;
-        int reset, padding;
+        int reset, obstacles;
     };
     static_assert(sizeof(Input) == 320 && sizeof(Step) == 32);
 
@@ -50,12 +52,13 @@ class ShoreTransport final {
         float depth;
         float origin, seconds, height, strength, longest, shortest, steepness, choppiness;
         unsigned swellCount, image;
+        std::uint64_t terrain;
 
         bool compatible(const Snapshot& old) const {
             return bed == old.bed && firstBend == old.firstBend && secondBend == old.secondBend &&
                 depth == old.depth && height == old.height && strength == old.strength &&
                 longest == old.longest && shortest == old.shortest && steepness == old.steepness &&
-                choppiness == old.choppiness && swellCount == old.swellCount;
+                choppiness == old.choppiness && swellCount == old.swellCount && terrain == old.terrain;
         }
     };
 
@@ -76,7 +79,8 @@ public:
                       layers, 1, {computeRead | computeWrite, vertexRead | copySource});
         batch.commit();
         for (unsigned i = 0; i < context.maxFramesInFlight; ++i) {
-            inputs_.push_back(std::make_unique<FeatureBuffer>(*context.allocator, sizeof(Input), true));
+            inputs_.push_back(std::make_unique<FeatureBuffer>(*context.allocator, sizeof(Input) + terrainBytes, true));
+            uploads_.emplace_back();
             bindings_.buffer(i, 3, inputs_.back()->value());
         }
     }
@@ -84,17 +88,19 @@ public:
     ShoreField schedule(RenderGraph& graph, const RenderContext& context, const FeatureImageBinding& waves,
                         const OceanSurfaceComponent& sea, const Four& lengths, const Four& bed,
                         const Four& firstBend, const Four& secondBend, const Four& shore,
-                        float tangent, float seconds, bool spectrumChanged) {
+                        float tangent, float seconds, bool spectrumChanged, const RenderGraphBlackboard& board,
+                        const std::vector<std::string>& obstacleNodes) {
         const float origin = (std::floor(tangent / rowSpacing) - rows * .5F) * rowSpacing;
         const unsigned index = submitted_ ? 1u - submitted_->image : 0u;
-        const Snapshot next{bed, firstBend, secondBend, shore[0], origin, seconds, sea.waveHeightMeters,
-                            sea.swellStrength, sea.swellLongestMeters, sea.swellShortestMeters,
-                            sea.swellSteepness, sea.choppiness, sea.swellCount, index};
         const float runup = firstBend[3];
         const float width = std::clamp(std::max(2.F * runup, .82F * shore[0] / bed[3]), 4.F, 24.F);
         const float margin = std::min(12.F, std::abs(firstBend[0]) + std::abs(secondBend[0])) + .75F;
         const float dx = std::max(.10F, (width + runup + 2.F * margin) / columns);
         const Four grid{-width - margin, origin, dx, rowSpacing};
+        const auto slice = obstacles_.update(board, obstacleNodes, bed, grid, sea.waterLevelMeters);
+        const Snapshot next{bed, firstBend, secondBend, shore[0], origin, seconds, sea.waveHeightMeters,
+                            sea.swellStrength, sea.swellLongestMeters, sea.swellShortestMeters,
+                            sea.swellSteepness, sea.choppiness, sea.swellCount, index, slice.revision};
         const float depthLimit = std::clamp(1.8F * width * bed[3], .6F, 12.F);
         const float fastest = speedLimit + std::sqrt(gravity * depthLimit);
         // Bound both characteristic speeds for the unsplit finite-volume update.
@@ -111,7 +117,12 @@ public:
         const auto slot = context.currentFrame;
         const auto& buffer = inputs_.at(slot)->value();
         std::memcpy(buffer.mapped, &input, sizeof(input));
-        context.allocator->flush(buffer, 0, sizeof(input));
+        const auto region = std::make_pair(slice.revision, slice.row);
+        const bool upload = slice.heights && uploads_[slot] != region;
+        if (upload)
+            std::memcpy(static_cast<char*>(buffer.mapped) + sizeof(input), slice.heights, terrainBytes);
+        context.allocator->flush(buffer, 0, sizeof(input) + (upload ? terrainBytes : 0));
+        if (upload) uploads_[slot] = region;
         const auto old = images_[1u - index]->import(graph, "ocean.shore-history");
         const auto field = images_[index]->import(graph, "ocean.shore-field");
         bindings_.sampled(slot, 0, waves, repeat_);
@@ -119,7 +130,7 @@ public:
         bindings_.storage(slot, 2, field);
         const Step step{0, count & 1, static_cast<int>(sea.cascadeCount),
                         reset ? 0 : static_cast<int>(std::round(offset)),
-                        count ? elapsed / count : 0.F, reset ? 0.F : elapsed, reset ? 1 : 0, 0};
+                        count ? elapsed / count : 0.F, reset ? 0.F : elapsed, reset ? 1 : 0, slice.heights ? 1 : 0};
         const auto pass = graph.addCommandPass("ocean.shore-transport",
             [this, slot, index, count, step](auto& commands) {
                 record(commands, slot, images_[index]->image(), count, step);
@@ -165,6 +176,8 @@ private:
 
     std::array<std::unique_ptr<FeatureTexture>, 2> images_;
     std::vector<std::unique_ptr<FeatureBuffer>> inputs_;
+    ShoreObstacles obstacles_;
+    std::vector<std::pair<std::uint64_t, int>> uploads_;
     FeatureSampler clamp_, repeat_;
     FeatureBindings bindings_;
     FeatureComputeKernel kernel_;
