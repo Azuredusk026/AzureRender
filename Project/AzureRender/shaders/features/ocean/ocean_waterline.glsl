@@ -38,8 +38,18 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     float gap = length(delta);
 #ifdef OCEAN_SHORE_SAMPLE
     // A grazing ray can miss contact and still see a shallow bed.
-    bool shallow = water.shore.x > 0. && delta.y < water.shore.x;
+    float probeDepth = water.shore.x * (water.bed.w > 0. ? 2.6 : 1.);
+    bool shallow = water.shore.x > 0. && delta.y < probeDepth;
     if (delta.y <= 0. || (gap >= .35 && !shallow)) return vec3(0.);
+    // On a graded shore the bed is known, even on glancing rays. Only
+    // neighbouring solids in the contact zone need a face normal.
+    if (shallow && water.bed.w > 0.) {
+        vec2 plane = hit.xz * shoreAxes(water.bed.xy) - vec2(water.bed.z, 0.);
+        float bedY = p.eye.w + water.bed.w * shoreDistance(plane, water.firstBend.xyz, water.secondBend.xyz);
+        shore.depth = delta.y;
+        shore.bed = 1. - smoothstep(.026, .14, hit.y - bedY);
+        if (gap >= .35) return vec3(0.);
+    }
 #else
     if (delta.y <= 0. || gap >= .35) return vec3(0.);
 #endif
@@ -52,7 +62,7 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     vec3 face = cross(a, b);
 #ifdef OCEAN_SHORE_SAMPLE
     float invLength = inversesqrt(max(dot(face, face), 1e-20));
-    if (shallow) {
+    if (shallow && water.bed.w <= 0.) {
         float up = abs(face.y) * invLength;
         shore.depth = delta.y;
         shore.bed = smoothstep(.72, .96, up) * (1. - smoothstep(.12, .44, max(length(a), length(b))));
@@ -67,6 +77,8 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     float k = 2. * 3.14159265 / clamp(water.optics.z, .65, 2.6);
     float phase = dot(domain, water.wind.xy) * k - water.optics.w * sqrt(9.81 * k);
     float runup = smoothstep(-.58, .72, sin(phase) + .55 * heightNorm + .34 * compression);
+    if (water.bed.w > 0.)
+        runup = smoothstep(-.02, .38, heightNorm + .58 * compression);
     float stable = smoothstep(.12, .57, dot(face, V));
     stable *= 1. - smoothstep(.0025, .0225, max(dot(a, a), dot(b, b)));
     return vec3(edge, facing * (.28 + .72 * runup), stable);

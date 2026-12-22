@@ -7,6 +7,7 @@
 #include "render/SampledTextureCache.hpp"
 
 namespace azurerender {
+namespace ocean { class ShoreTransport; }
 struct OceanWaves {
     FeatureImageBinding displacement, normalsFoam;
     std::array<float,4> lengths;
@@ -16,7 +17,8 @@ inline constexpr RenderGraphKey<OceanWaves> oceanWaves{"environment.ocean-waves"
 
 class FftOceanFeature final : public IExecutableRenderFeature {
 public:
-    explicit FftOceanFeature(unsigned resolution = 256) : size_(resolution) {}
+    explicit FftOceanFeature(unsigned resolution = 256);
+    ~FftOceanFeature() override;
     std::string_view name() const noexcept override { return "environment.fft-ocean"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::ComputePrepass; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
@@ -29,7 +31,7 @@ public:
     void declarePasses(RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void declareStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void onFrameSubmitted(std::uint64_t) noexcept override;
-    void onFrameAbandoned() noexcept override { pendingKey_.reset(); }
+    void onFrameAbandoned() noexcept override;
     void detach(const RenderContext&) noexcept override;
 private:
     void configureFoam(const RenderContext& context);
@@ -43,7 +45,7 @@ private:
         internal::Matrix4 cloudVP;
         std::array<float,2> planetRadiusAndHeight;
         std::array<float,2> std430Padding;
-        std::array<float,4> shore,bed,firstBend,secondBend;
+        std::array<float,4> shore,bed,firstBend,secondBend,shoreGrid;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     std::unique_ptr<FeatureBuffer> gridIndices_;
@@ -52,6 +54,7 @@ private:
     CameraViewDescriptor camera_;
     OceanSurfaceComponent settings_;
     std::array<float,4> shore_{},bed_{},firstBend_{},secondBend_{};
+    std::unique_ptr<ocean::ShoreTransport> transport_;
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;
     using SpectrumKey=std::array<float,11>;

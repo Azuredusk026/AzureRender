@@ -8,6 +8,7 @@
 #include "OceanPropagationTests.hpp"
 #include "scene/SceneDescription.hpp"
 #include "support/VulkanComputeFixture.hpp"
+#include "ShoreTransportTests.hpp"
 
 #include <cfenv>
 #include <complex>
@@ -356,6 +357,7 @@ int main(int argc,char** argv) try {
     checkOceanInputs(argv[1]);
     test::checkOceanGrid(argv[1]);
     test::verifyOceanPropagation();
+    test::verifyShoreTransport(argv[1]);
     compareDisplacements(argv[1],16);
     compareDisplacements(argv[1],256);
     compareDisplacements(argv[1],16,true);

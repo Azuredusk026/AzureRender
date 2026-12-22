@@ -29,6 +29,11 @@
 每帧重新确定岸线和弯曲参数。
 视图持有本帧的参数副本，节点引用仅在准备阶段有效。
 
+正坡度岸线通过 `ocean.shore-transport` 接收外海波列。
+水深、水平通量和泡沫共用沿岸移动的网格。
+零坡度只按不透明底床计算浅水光照与碎浪。
+水动力条件和历史管理见[海面参数](../../src/render/features/ocean/README.md)。
+
 ## 验证入口
 
 `AzureEngine.EnvironmentComponents` 检查大气启用、停用和移除。
@@ -71,7 +76,7 @@ CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
 | --- | --- | ---: | ---: |
 | `OceanClouds` 远海 | `test_model.gltf` | 8 ms | 22 |
 | `OceanCloudsMesh` 浮标 | `navigation-buoy.gltf` | 8 ms | 26 |
-| `OceanCoast` 近岸 | `shore.gltf` | 10 ms | 25 |
+| `OceanCoast` 近岸 | `shore.gltf` | 10 ms | 26 |
 
 检查按所选场景核对 `asset` 中的模型文件名，允许各次运行使用独立安装目录。
 模型字段缺失或名称不符时拒绝计分。资源版本和关卡配置由运行清单单独核验。

@@ -5,6 +5,7 @@ compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag" DEFINES AZURE_INPUT_ATTACHM
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_luts.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_composite.frag")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_fft.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_shore.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_depth.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_normal_mip.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.vert")

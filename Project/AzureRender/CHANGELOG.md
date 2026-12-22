@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 潮汐岬浅水传播
+
+- 正坡岸由外海 FFT 长波和 Gerstner 波列提供入射水位及水平通量。
+- [浅水场](src/render/features/ocean/README.md)推进水深、动量、白沫和湿沙，保留原关卡的斜向来浪。
+- [底床折射](tests/ocean/shoreline-sampling.md)按水柱和坡度修正光程，礁石接触白沫随回流消退。
+- [GPU 断面](tests/ocean/shore-propagation.md)覆盖静水、纯 FFT 波列、相机移动、暂停、取消提交及倒放。
+- [实机记录](docs/acceptance/ocean/2026-12-22-shore.md)列出 30 Hz 与 60 Hz 的传播时延、礁口光流和整帧预算。
+
 ## 2026-12-22 潮汐岬拍摄输入
 
 - [场景生成器](projects/OceanCoast/generate.py)可选用风化礁石和矿物法线贴图。

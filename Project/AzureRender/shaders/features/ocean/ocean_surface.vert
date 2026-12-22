@@ -47,10 +47,11 @@ void main(){
     geometryWeight*=1.-max(guard.x,guard.y);
     bool sloping=water.bed.w>0.;
     swash=vec4(0.);
+    shoreFoam=vec4(0.);
+    shoreSlope=vec2(0.);
     if(sloping)swash=swashDisplacement(domain,shift,compression);
     shift*=geometryWeight;
     swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,compression,shift.y);
-    swellSlope.xy*=1.-swash.x;
     position=vec3(domain.x,p.eye.w,domain.y)+shift;
     gl_Position=p.vp*vec4(position,1);
     if (swash.x < .01 && d < 24. && water.foam.w > 0. && gl_Position.w > 0.) {

@@ -13,7 +13,7 @@ import sys
 FRAMES = 600
 WARMUP = 120
 GPU_LIMIT_MS = {"OceanClouds": 8, "OceanCloudsMesh": 8, "OceanCoast": 10}
-PASS_COUNTS = {"OceanClouds": 22, "OceanCloudsMesh": 26, "OceanCoast": 25}
+PASS_COUNTS = {"OceanClouds": 22, "OceanCloudsMesh": 26, "OceanCoast": 26}
 SCENE_MODELS = {
     "OceanClouds": "test_model.gltf",
     "OceanCloudsMesh": "navigation-buoy.gltf",
@@ -40,6 +40,9 @@ def profile_costs(lines, summary, scene, tail):
     require(len(lines) == FRAMES, "分通道记录帧数不完整")
     samples = {}
     counts = {}
+    required = {"ocean.projected-grid", "clouds.ray-march"}
+    if scene == "OceanCoast":
+        required.add("ocean.shore-transport")
     for number, line in enumerate(lines, 1):
         frame = json.loads(line)
         require(frame["frame"] == number, f"通道帧号不连续，预期第 {number} 帧")
@@ -55,7 +58,7 @@ def profile_costs(lines, summary, scene, tail):
                 samples.setdefault(name, []).append(ms)
         if number > WARMUP:
             require(len(seen) == PASS_COUNTS[scene] and seen == samples.keys()
-                    and {"ocean.projected-grid", "clouds.ray-march"} <= seen,
+                    and required <= seen,
                     f"第 {number} 帧的稳态通道集合不符")
     require(len(summary) == len(counts) and counts == {s["name"]: s["samples"] for s in summary},
             "分通道样本数与播放器汇总不一致")

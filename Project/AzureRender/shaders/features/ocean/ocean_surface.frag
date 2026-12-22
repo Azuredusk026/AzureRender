@@ -1,10 +1,13 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "ocean_surface.glsl"
+#include "shore_chart.glsl"
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 swellSlope;
 layout(location=2) in vec2 domain;
 layout(location=3) in vec4 swash;
+layout(location=4) in vec4 shoreFoam;
+layout(location=5) in vec2 shoreSlope;
 layout(location=0) out vec4 color;
 layout(binding=1) uniform sampler2DArray normalsFoam;
 layout(binding=2) uniform sampler2D skyView;
@@ -76,6 +79,9 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     vec2 shore = (domain + .48 * displacement + .24 * swellSlope.xy) * windFrame;
     float contactWeight = smoothstep(0., .02, contact.x);
     vec2 coords = mix(material, shore, contactWeight);
+    float carried = swash.x * swash.z;
+    vec2 wetUV = (position.xz - shoreFoam.zw) * windFrame * (water.foam.z / 4.6);
+    vec2 wetDx = dFdx(wetUV), wetDy = dFdy(wetUV);
     float scale = max(.25, water.foam.z);
     vec2 uv = coords * scale / 4.6;
     vec2 dx = dFdx(uv), dy = dFdy(uv);
@@ -113,6 +119,18 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
         detail = mix(detail, pores, correction);
         ribbon = mix(ribbon, lace, correction);
     }
+    if (carried > 0.) {
+        // Interpolate filtered samples. Blending two translating coordinates
+        // would make the stretch at the coupling boundary grow with uptime.
+        vec2 eddy = textureGrad(foamDetail, wetUV * .24, wetDx * .24, wetDy * .24).rg - .5;
+        vec4 film = textureGrad(foamDetail, wetUV + .052 * eddy, wetDx, wetDy);
+        breaker *= mix(1., clamp(.88 + 1.65 * eddy.x + .45 * eddy.y, .21, 1.35), carried);
+        history *= mix(1., clamp(1.08 + .94 * eddy.x, .6, 1.45), carried);
+        vec2 band = vec2(.74, .39);
+        vec2 lace = textureGrad(foamDetail, wetUV * band + .23, wetDx * band, wetDy * band).rg;
+        detail = mix(detail, film, carried);
+        ribbon = mix(ribbon, lace, carried);
+    }
     float thread = .75 * ribbon.g + .25 * detail.g;
     // Use a shorter coherence length for loose foam on the wave face.
     if (contact.x <= .0)
@@ -127,6 +145,11 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     float lip = sqrt(contact.x) * (.30 + .70 * contactErosion);
     float rim = clamp(water.foam.w * (.24 * contact.x * contactErosion + 3.4 * impact * lip), 0., 1.);
     float cap = crest * (.16 + .50 * pores + .47 * filament);
+    // Break up the lip in the advected water coordinates. A continuous
+    // dense rim would mark the wet/dry boundary even on a draining beach.
+    float islands = smoothstep(.25, .72, .54 * ribbon.r + .24 * ribbon.g + .22 * detail.r);
+    cap *= mix(1., .10 + 1.12 * islands, carried);
+    strands *= mix(1., .30 + .92 * islands, carried);
     float surface = max(cap, .86 * strands * (.39 + .61 * bubbles));
     surface = max(surface, rim * (.45 + .55 * bubbles));
     float air = max(.44 * history, max(breaker, rim)) * (.22 + .78 * ribbon.r);
@@ -189,7 +212,10 @@ void main(){
         distanceMeters=abs(dot(p.eye.xyz-position,V));
     }
     float footprint=max(length(dFdx(domain)),length(dFdy(domain)));
-    vec2 slope=swellSlope.xy;
+    // Replace the long-wave slope progressively. The remaining fraction
+    // of every FFT band retains the original offshore accumulation order.
+    float ripples = mix(.16, 1., smoothstep(.015, .39, swash.y));
+    vec2 slope = mix(swellSlope.xy, shoreSlope, swash.x);
     float foam=0.,unresolvedVariance=0.;
     const vec4 foamWeights=vec4(.55,1.,.94,.72);
     vec2 normalSize=vec2(textureSize(normalsFoam,0).xy);
@@ -204,14 +230,12 @@ void main(){
         float toksvigVar=clamp((1.-normalLen)/normalLen,0.,1.);
         unresolvedVariance+=weight*weight*toksvigVar;
         float resolved = 1. - nearWeight * (i == 0 ? .37 : (i == 1 ? .10 : 0.));
+        resolved *= mix(1., ripples * (1. - shoreBand(i, int(p.levels.y))), swash.x);
         slope+=weight*resolved*nf.xz/max(.12,nf.y);
         foam=max(foam,foamWeights[i]*weight*nf.w);
     }
-    if(distanceMeters<10.)slope+=microSlope(domain,footprint)*(1.-smoothstep(2.5,10.,distanceMeters));
-    if(water.bed.w>0.){
-        slope*=1.-.86*swash.x;
-        foam*=1.-swash.x;
-    }
+    if(distanceMeters<10.)
+        slope+=microSlope(domain,footprint)*((1.-smoothstep(2.5,10.,distanceMeters))*mix(1.,ripples,swash.x));
     vec3 N=normalize(vec3(slope.x,1,slope.y)),L=normalize(p.sun.xyz);
     float visibility=cloudVisibility(position.xz);
     float nv=clamp(dot(N,V),.018,1.),nl=max(0.,dot(N,L));
@@ -270,11 +294,18 @@ void main(){
     sky*=skyVisibility*water.scattering.w*(1.-.24*trough*(1.-nv));
     // Low facets in the lee lose the broad sky reflection to neighbouring
     // waves. Preserve the narrow solar peak and the exposed breaking crests.
-    float shelter = nearWeight * (1. - .42 * ridge) * (1. - .39 * nl);
+    float shelter = nearWeight * (1. - .42 * ridge) * (1. - .39 * nl) * (1. - .78 * swash.x);
     float focused = smoothstep(.15, 2.65, glint);
     fresnel *= 1. - .73 * shelter;
     if (contact.x <= .0) fresnel *= 1. - .18 * nearWeight * (1. - focused);
     glint *= 1. - .83 * shelter * (1. - focused);
+    if (water.bed.w > 0.) {
+        float film = swash.x * (1. - smoothstep(.025, .28, swash.y));
+        glint = mix(glint, glint / (1. + glint * 1.65), film);
+        fresnel *= 1. - .3 * film;
+        // A facet below the sky horizon reflects neighbouring water.
+        fresnel *= 1. - .84 * (1. - skyVisibility) * swash.x;
+    }
     // Forward scatter through the crest and into shaded water below.
     vec3 fill = water.scattering.rgb * vec3(.27, 1.32, 2.14);
     fill *= (1. - transmittance) * water.subsurface.w;
@@ -291,7 +322,7 @@ void main(){
     float breaker=clamp(crestSeed*clamp(.70+.36*coverage,0.,1.75),0.,1.25);
     float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
     shadeShoreline(body,breaker,residual,contact,shore,V,N,sunlight,skylight,visibility,footprint);
-    if (water.bed.w>0. && swash.x>0.) swashFoam(breaker,residual,contact,footprint);
+    if (water.bed.w>0. && swash.x>0.) swashFoam(breaker,residual,contact);
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);
     if(p.sun.w>.5){
@@ -312,13 +343,13 @@ void main(){
         if(sampleData.r<1. && sampleData.r>gl_FragCoord.z){
             vec3 sand=unpackUnorm4x8(floatBitsToUint(sampleData.g)).rgb;
             sand/=max(1.-sand,vec3(.004));
-            float wet=swash.w*exp(-max(0.,-swash.y)*.33);
+            float wet=swash.w;
             // Thin water in the grains darkens the diffuse return and narrows
             // the specular lobe. Its influence vanishes at the high-water mark.
-            float roughness=mix(.59,.12,wet);
+            float roughness=mix(.59,.20,wet);
             float spec=ggxSun(nh,nv,nl,vh,roughness);
-            vec3 film=sky*(.065+.52*fresnel)+sunlight*visibility*min(spec,.35);
-            vec3 damp=sand*(1.-.46*wet)+film*wet;
+            vec3 film=sky*(.048+.31*fresnel)+sunlight*visibility*min(spec,.09);
+            vec3 damp=attenuateBedSpecular(sand, wet)*(1.-.46*wet)+film*wet;
             radiance=mix(radiance,damp,swash.x*(1.-swash.z));
         }
     }

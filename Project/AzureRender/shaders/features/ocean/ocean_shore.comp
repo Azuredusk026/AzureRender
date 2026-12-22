@@ -1,0 +1,213 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "gerstner_math.glsl"
+#include "shore_chart.glsl"
+layout(local_size_x=8, local_size_y=8) in;
+layout(constant_id=0) const int operation = 0;
+layout(binding=0) uniform sampler2DArray ocean;
+layout(binding=1) uniform sampler2DArray history;
+layout(rgba32f, binding=2) uniform image2DArray field;
+layout(std430, binding=3) readonly buffer ShoreInput {
+    GerstnerWave waves[6];
+    vec4 lengths, bed, firstBend, secondBend, grid;
+    vec4 incident; // wind direction XZ, wave height, time
+    vec4 limits;   // coupling width, depth bound, speed bound, foam lifetime
+    vec4 wash;     // optical depth, foam gain, bottom visibility, drainage period
+} s;
+layout(push_constant) uniform Step {
+    int source, destination, cascades, rowDelta;
+    float dt, elapsed;
+    int reset, padding;
+} stepData;
+
+const float gravity = 9.81;
+const float dry = .001;
+const int fluid = 0, bubbles = 1, forcing = 2;
+// Limit peak-to-trough height to half the local still-water column in
+// the spilling surf zone. Keep small incoming waves linear.
+const float amplitudeRatio = .25;
+
+float incidentElevation(float height, float rest) {
+    float bound = amplitudeRatio * rest;
+    return bound * tanh(height / max(.001, bound));
+}
+
+vec2 velocity(vec4 state) {
+    // Regularise the discharge on the wet/dry interface.
+    return state.yz * (state.x / max(state.x * state.x, .000025));
+}
+vec2 limitSpeed(vec2 v) {
+    return v * min(1., s.limits.z * inversesqrt(max(1.e-8, dot(v, v))));
+}
+vec2 planeAt(ivec2 cell) {
+    return s.grid.xy + (vec2(cell) + .5) * s.grid.zw;
+}
+bool retained(ivec2 previous) {
+    return stepData.reset == 0 && previous.y >= 0 && previous.y < imageSize(field).y;
+}
+
+// Long FFT bands and the actual Gerstner train at the same simulation time
+// as the mesh. Short wind ripples stay on the rendering grid.
+vec3 incidentWave(vec2 point) {
+    WaveSurface g = WaveSurface(0,0,0,1,0,0,0,0,1);
+    for (int i = 0; i < 6; ++i)
+        addGerstnerWave(s.waves[i], point.x, point.y, s.incident.w, g);
+    vec3 wave = vec3(g.x, g.y, g.z);
+    vec2 halfTexel = .5 / vec2(textureSize(ocean, 0).xy);
+    for (int i = max(0, stepData.cascades - 2); i < stepData.cascades; ++i) {
+        vec2 uv = point / s.lengths[i] + halfTexel;
+        wave += shoreBand(i, stepData.cascades) * textureLod(ocean, vec3(uv, i), 0.).xyz;
+    }
+    return wave;
+}
+
+void initialise(ivec2 cell, ivec2 previous) {
+    vec2 plane = planeAt(cell);
+    float d = shoreDistance(plane, s.firstBend.xyz, s.secondBend.xyz);
+    float bottom = max(-.70 * s.limits.y, d * s.bed.w);
+    mat2 axes = shoreAxes(s.bed.xy);
+    vec3 incident = incidentWave(axes * (plane + vec2(s.bed.z, 0.)));
+    vec4 state;
+    float wet = 0.;
+    if (retained(previous)) {
+        state = texelFetch(history, ivec3(previous, fluid), 0);
+        wet = texelFetch(history, ivec3(previous, forcing), 0).w;
+        if (stepData.elapsed > 0.)
+            wet = max(smoothstep(.004, .035, state.x), wet * exp(-stepData.elapsed * 1.8 / s.wash.w));
+    } else {
+        float h = max(0., -bottom);
+        float eta = incidentElevation(incident.y, h);
+        float depth = h + eta;
+        vec2 q = (s.incident.xy * axes) * (eta * sqrt(gravity * h));
+        state = vec4(depth, q, bottom);
+        wet = smoothstep(.004, .035, depth);
+    }
+    imageStore(field, ivec3(cell, stepData.destination), state);
+    imageStore(field, ivec3(cell, forcing), vec4(incident.y, incident.xz * axes, wet));
+}
+
+// Outward local Lax-Friedrichs flux after hydrostatic reconstruction at
+// the higher bed. Subtract this cell's hydrostatic face pressure. Equal
+// free surfaces at rest then give zero update even beside a dry neighbour.
+vec3 flux(vec4 a, vec4 b, vec2 va, vec2 normal) {
+    float ha = max(0., a.x + min(0., a.w - b.w));
+    float hb = max(0., b.x + min(0., b.w - a.w));
+    vec2 vb = velocity(b);
+    float ua = dot(va, normal), ub = dot(vb, normal);
+    float speed = max(abs(ua), abs(ub)) + sqrt(gravity * max(ha, hb));
+    vec3 qa = vec3(ha, ha * va), qb = vec3(hb, hb * vb);
+    vec2 pressure = .25 * gravity * (hb - ha) * (ha + hb) * normal;
+    return .5 * (ua * qa + ub * qb + speed * (qa - qb)) + vec3(0., pressure);
+}
+
+vec4 stateAt(ivec2 cell, int layer) {
+    return imageLoad(field, ivec3(clamp(cell, ivec2(0), imageSize(field).xy - 1), layer));
+}
+
+void advance(ivec2 cell, ivec2 previous) {
+    int src = stepData.source;
+    vec4 a = stateAt(cell, src);
+    vec2 va = velocity(a);
+    vec3 crossFlux = flux(a, stateAt(cell + ivec2(1,0), src), va, vec2(1,0))
+                   + flux(a, stateAt(cell - ivec2(1,0), src), va, vec2(-1,0));
+    vec3 alongFlux = flux(a, stateAt(cell + ivec2(0,1), src), va, vec2(0,1))
+                   + flux(a, stateAt(cell - ivec2(0,1), src), va, vec2(0,-1));
+    float dt = stepData.dt;
+    vec3 next = a.xyz - dt * (crossFlux / s.grid.z + alongFlux / s.grid.w);
+    float h = clamp(next.x, 0., s.limits.y);
+    vec2 discharge = next.yz;
+    vec2 v = discharge / max(.005, h);
+    discharge /= 1. + dt * (.035 + .014 * length(v) / max(.015, h));
+    float d = shoreDistance(planeAt(cell), s.firstBend.xyz, s.secondBend.xyz);
+    float drive = smoothstep(.56, .99, -d / s.limits.x);
+    if (drive > 0.) {
+        vec3 incoming = imageLoad(field, ivec3(cell, forcing)).xyz;
+        float rest = max(.01, -a.w);
+        float c = sqrt(gravity * rest);
+        float eta = incidentElevation(incoming.x, rest);
+        // Relax discharge, not velocity. Multiplying a height-dependent
+        // velocity by the moving depth would pump eta^2 into the beach.
+        vec2 q = (s.incident.xy * shoreAxes(s.bed.xy)) * (eta * c);
+        if (retained(previous) && stepData.elapsed > .0001) {
+            vec2 prior = texelFetch(history, ivec3(previous, forcing), 0).yz;
+            vec2 orbit = (incoming.yz - prior) / stepData.elapsed;
+            float limit = amplitudeRatio * c;
+            q = mix(q, rest * limit * tanh(orbit / limit), .32);
+        }
+        float weight = 1. - exp(-dt * 16. * drive);
+        h = mix(h, min(s.limits.y, rest + eta), weight);
+        discharge = mix(discharge, q, weight);
+    }
+    v = discharge / max(.005, h);
+    // An absorbing upper runout prevents a reflecting wall at the strip end.
+    float end = s.firstBend.w;
+    float drain = smoothstep(.65 * end, end, d);
+    h *= exp(-dt * 12. * drain / max(.02, 1. - drain));
+    if (d >= end || h < dry) h = 0.;
+    imageStore(field, ivec3(cell, stepData.destination), vec4(h, h * limitSpeed(v), a.w));
+}
+
+vec4 backtrace(ivec2 previous, vec2 v) {
+    vec2 st = vec2(previous) + .5 - stepData.elapsed * v / s.grid.zw;
+    return textureLod(history, vec3(st / vec2(imageSize(field).xy), bubbles), 0.);
+}
+
+void transportFoam(ivec2 cell, ivec2 previous) {
+    if (stepData.elapsed == 0. && retained(previous)) {
+        imageStore(field, ivec3(cell, bubbles), texelFetch(history, ivec3(previous, bubbles), 0));
+        return;
+    }
+    vec4 a = stateAt(cell, fluid);
+    vec4 left = stateAt(cell - ivec2(1,0), fluid), right = stateAt(cell + ivec2(1,0), fluid);
+    vec4 down = stateAt(cell - ivec2(0,1), fluid), up = stateAt(cell + ivec2(0,1), fluid);
+    vec2 v = velocity(a);
+    vec2 slope = .5 * vec2((right.x - left.x) + (right.w - left.w),
+                            (up.x - down.x) + (up.w - down.w)) / s.grid.zw;
+    float convergence = -.5 * ((velocity(right).x - velocity(left).x) / s.grid.z
+                             + (velocity(up).y - velocity(down).y) / s.grid.w);
+    float wet = smoothstep(.003, .030, a.x);
+    float speed = sqrt(gravity * max(.025, a.x));
+    // The bed normal turns with the bends, including in very thin water.
+    vec2 land = normalize(vec2(2. * s.grid.w * s.bed.w, up.w - down.w));
+    float forward = max(0., dot(v, land));
+    float froude = forward / speed;
+    float face = smoothstep(.035, .24, -dot(slope, land));
+    float steep = smoothstep(.16, 1.2, convergence);
+    float depthWindow = 1. - smoothstep(.55, 1.3, -a.w / s.wash.x);
+    float breaking = steep * max(face, smoothstep(.28, .82, froude));
+    float uprush = smoothstep(.48, 1.3, froude) * (1. - smoothstep(.04, .20, a.x));
+    // Discharge vanishes at the absorbing boundary. It must not emit a
+    // permanent line of breakers there as the sheet drains.
+    float runout = smoothstep(.57, .91, a.w / (s.bed.w * s.firstBend.w));
+    // Offshore crests still supply air as they enter the overlap.
+    // Use local elevation and forward momentum, fading before run-up.
+    float rest = max(.005, -a.w);
+    float shoaling = smoothstep(.18, .55, rest / s.wash.x);
+    float incident = smoothstep(.09, .28, (a.x - rest) / rest);
+    float cap = shoaling * incident * smoothstep(.04, .30, froude);
+    float source = wet * depthWindow * (1. - runout) * max(max(breaking, uprush), .46 * cap);
+    float dt = stepData.elapsed;
+    vec4 old = vec4(0.);
+    float roller = 0.;
+    if (retained(previous)) {
+        // Aerated water moves ahead of the crest. Older bubbles and their
+        // detail chart return with the local discharge as the beach drains.
+        vec2 jet = v + .64 * speed * smoothstep(.05, .54, forward) * land;
+        roller = backtrace(previous, jet).x;
+        old = backtrace(previous, v);
+    }
+    float fresh = max(source, roller * exp(-dt * 3.4));
+    float lifetime = min(.40 * s.wash.w, s.limits.w);
+    float retention = lifetime > 0. ? exp(-dt / lifetime) : 0.;
+    float trailing = max(.92 * fresh, old.y * retention * exp(dt * min(0., convergence) * .27));
+    vec2 drift = (old.zw + v * dt) / (1. + dt * .52);
+    imageStore(field, ivec3(cell, bubbles), vec4(fresh, trailing, drift) * wet);
+}
+
+void main() {
+    ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 previous = cell + ivec2(0, stepData.rowDelta);
+    if (operation == 0) initialise(cell, previous);
+    else if (operation == 1) advance(cell, previous);
+    else transportFoam(cell, previous);
+}

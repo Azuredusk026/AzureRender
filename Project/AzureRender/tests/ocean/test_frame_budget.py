@@ -107,6 +107,28 @@ class FrameBudgetTests(unittest.TestCase):
             self.measure([])
         self.assertFalse(self.measure()["withinBudget"])
 
+    def test_coast_requires_the_shallow_water_pass(self):
+        self.meta["asset"] = "assets/shore.gltf"
+        names = ["ocean.projected-grid", "clouds.ray-march", "ocean.shore-transport"] + [
+            f"p{i}" for i in range(23)]
+        for expected in (True, False):
+            if not expected:
+                names[2] = "duplicate-work"
+            self.meta["gpuPassTimings"] = [dict(name=name, samples=600) for name in names]
+            rows = [dict(frame=i, passes=[dict(name=name, milliseconds=1., available=True)
+                                         for name in names]) for i in range(1, 601)]
+            self.path.write_text(json.dumps(self.meta), encoding="utf-8")
+            self.path.with_suffix(".csv").write_text(
+                "frame,frameMs\n" + "".join(f"{i},6.0\n" for i in range(1, 601)), encoding="utf-8")
+            self.path.with_suffix(".passes.jsonl").write_text(
+                "\n".join(map(json.dumps, rows)), encoding="utf-8")
+            if expected:
+                measured = evaluate(self.path, "OceanCoast", profile=True)
+                self.assertIn("ocean.shore-transport", measured["passes"])
+            else:
+                with self.assertRaises(ValueError):
+                    evaluate(self.path, "OceanCoast", profile=True)
+
     def test_profile_requires_complete_and_aligned_passes(self):
         names = ["ocean.projected-grid", "clouds.ray-march"] + [f"p{i}" for i in range(20)]
         self.meta["gpuPassTimings"] = [dict(name=name, samples=600) for name in names]

@@ -2,6 +2,7 @@
 #include "render/features/ocean/OceanSpectrum.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
+#include "render/features/ocean/ShoreTransport.hpp"
 #include "render/features/ocean/GaussianNoise.hpp"
 #include "render/features/ocean/FoamTexture.hpp"
 #include <algorithm>
@@ -55,6 +56,9 @@ float foamRetention(float elapsed, float lifetime) {
     return std::exp(-elapsed / lifetime);
 }
 }
+FftOceanFeature::FftOceanFeature(unsigned resolution) : size_(resolution) {}
+FftOceanFeature::~FftOceanFeature() = default;
+
 void FftOceanFeature::attach(const RenderContext& context) {
     if (size_<2 || size_>256 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 256");
     auto indices = makeGridIndices(context);
@@ -79,7 +83,7 @@ void FftOceanFeature::attach(const RenderContext& context) {
         batch.add(*target, VK_IMAGE_VIEW_TYPE_2D_ARRAY, grid, VK_FORMAT_R16G16B16A16_SFLOAT, maxCascades, levels,
                   {computeRead | computeWrite, fragmentRead | copySource});
     batch.add(displacement_, VK_IMAGE_VIEW_TYPE_2D_ARRAY, grid, VK_FORMAT_R32G32B32A32_SFLOAT, maxCascades, 1,
-              {computeWrite, vertexRead | copySource});
+              {computeWrite, computeRead | vertexRead | copySource});
     batch.commit();
 
     if (levels > 1) {
@@ -263,6 +267,12 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     }
     pendingKey_=key;
     board.publish(oceanWaves,OceanWaves{displacement,normals,push.lengths,push.cascades});
+    if (bed_[3] > 0.F) {
+        if (!transport_) transport_ = std::make_unique<ocean::ShoreTransport>(context);
+        const float tangent = bed_[1] * camera_.position[0] - bed_[0] * camera_.position[2];
+        board.publish(ocean::shoreField, transport_->schedule(graph, context, displacement, settings_,
+            push.lengths, bed_, firstBend_, secondBend_, shore_, tangent, seconds_, changed));
+    }
 }
 void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& graph,const SceneGraphResources& res,
                                        const RenderContext& context,RenderGraphBlackboard& board) {
@@ -284,7 +294,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {6,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,both},
             {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+            {9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {10,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT}};
         auto bindings = std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -338,6 +349,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     drawBindings_->sampled(slot, 8, light ? light->transmittance : fallback, *nearest_,
                            light ? sampled : VK_IMAGE_LAYOUT_GENERAL);
     drawBindings_->sampled(slot, 0, waves->displacement, *repeat_);
+    const auto* shoreField = board.find(ocean::shoreField);
+    drawBindings_->sampled(slot, 10, shoreField ? shoreField->surface : waves->displacement, *clamp_);
     drawBindings_->sampled(slot, 1, waves->normalsFoam, *repeat_);
     drawBindings_->sampled(slot, 2, light ? light->skyView : fallback, *clamp_,
                            light ? sampled : VK_IMAGE_LAYOUT_GENERAL);
@@ -359,7 +372,9 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],foamDrift(settings_.windSpeedMetersPerSecond)},
         {settings_.foamCoverage,settings_.foamPersistence,settings_.foamLaceScale,settings_.contactFoamStrength},
         reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
-        light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_,bed_,firstBend_,secondBend_};
+        light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_,bed_,firstBend_,secondBend_,
+        shoreField ? shoreField->grid : std::array<float,4>{}};
+    if (shoreField) parameters.secondBend[3] = shoreField->width;
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->sampled(slot, 5, light ? light->aerialPerspective : fallbackVolume_->binding(), *clamp_,
@@ -382,6 +397,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     if(reflection)graph.use(pass,reflection->radiance.resource,RenderGraphUsage::Sampled,false);
     if(light)graph.use(pass,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
     graph.use(pass,waves->displacement.resource,RenderGraphUsage::VertexSampled,false);
+    if (shoreField) graph.use(pass, shoreField->surface.resource, RenderGraphUsage::VertexSampled, false);
     graph.use(pass,waves->normalsFoam.resource,RenderGraphUsage::Sampled,false);
     if(shadow)graph.use(pass,shadow->resource,RenderGraphUsage::Sampled,false);
     if(light){
@@ -391,6 +407,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
 }
 
 void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
+    if (transport_) transport_->submitted();
     if (!pendingKey_) return;
 
     submittedKey_ = pendingKey_;
@@ -400,7 +417,13 @@ void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
     previousSeed_ = settings_.seed;
 }
 
+void FftOceanFeature::onFrameAbandoned() noexcept {
+    pendingKey_.reset();
+    if (transport_) transport_->abandoned();
+}
+
 void FftOceanFeature::detach(const RenderContext&) noexcept {
+    transport_.reset();
     gridIndices_.reset();
     mipKernel_.reset();
     mipBindings_.reset();
