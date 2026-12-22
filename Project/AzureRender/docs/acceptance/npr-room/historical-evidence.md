@@ -2,7 +2,8 @@
 
 本页登记房间图形设置及海天历史试验的证据入口。
 验收结果见对应文档。运行目录编号保留为来源标识。
-本机归档位于引擎的 `build/maintenance/closure-20261222/legacy-evidence/`。
+本机归档位于引擎的 `build/maintenance/closure-20261222/`。
+其中 `legacy-evidence/` 保存房间与海天的首批 15 项资料，`room-followup/` 保存[房间补充归档](#房间补充归档)的 5 项资料。
 仓内正式验收摘要仍可直接阅读。
 
 ## 历史归档
@@ -53,23 +54,44 @@ C4.27 的交叉复算收据另有独立归档。
 成员为 `Projects/FYP/Project/AzureRender/build/runs/20261215-130901-main-milestones-58d616/build-Overlay/cold427.json`。
 该归档保存复算收据，原始画面仍需恢复。
 
+## 房间补充归档
+
+本批次的 ZIP、逐目录清单、`index.json` 和 `verify_legacy.py` 均位于 `room-followup/`。
+每个 ZIP 的第一层目录采用表中完整运行目录名。下表列出该目录下的代表性成员。
+
+| 用途 | 运行目录 | 成员相对路径 | 归档前缺失项 |
+| --- | --- | --- | ---: |
+| C4.11 单因素播放器 | `20261215-161825-c411-b-977d3d` | `handoff.json` | 0 |
+| C4.11 复验与 C4.12 | `20261215-173947-room-c411-recheck-c412-00f908` | `handoff.json`、`receipt.json` | 686 |
+| C4.27 调度 9144 | `20261216-081242-room-c416-c427-plain-6acc51` | `receipt.json`、`cold-dispatch.json`、`initial/proof.json` | 730 |
+| 动画检查 | `20261212-133200-room402-animation-e9a2a7` | `animation-inputs.json`、`offline.json` | 0 |
+| C3 交付检查 | `20261214-211325-room-c3-delivery-a1f89d` | `installed.json`、`official-link.json` | 0 |
+
+前三项使用归档查阅，后两项同时保留原目录。
+本批归档前已有 1,416 项登记文件缺失，路径见各自清单的 `knownMissing`。
+调度 9144 的 `receipt.json` 为 55,747 字节，SHA-256 为 `441977185b0d9651d81ed9daf086976e449761acf7cd4b1c9e8c8b3a2fc8003a`。
+与之配对的调度 9148 见[长期保留范围](#长期保留范围)中的 `602ec5`。
+
 ## 复核方法
 
 在保存本机归档的引擎目录执行摘要核验。
-完整核验覆盖 15 个 ZIP 及登记的共享源文件。
+两次核验合计覆盖 20 个 ZIP 及登记的共享源文件。
 
 ```powershell
 $archive = 'build/maintenance/closure-20261222/legacy-evidence'
 python -B "$archive/verify_legacy.py" --verify-linked
+$room = 'build/maintenance/closure-20261222/room-followup'
+python -B "$room/verify_legacy.py" --verify-linked
 ```
 
 读取具体成员时，先创建独立受管目录。
-以下示例提取 C4.3 的边界事件记录。
+以下示例分别提取 C4.3 的边界事件记录和 C4.27 的调度 9144 收据。
 程序核验文件摘要，并输出提取后的路径。
 
 ```powershell
 $reviewRun = python -B tools/artifact_cleanup.py --new-run room-evidence-review --planned-bytes 10485760
 python -B "$archive/verify_legacy.py" --run 71d501 --extract-member boundary/result.json --output-run $reviewRun
+python -B "$room/verify_legacy.py" --run 6acc51 --extract-member receipt.json --output-run $reviewRun
 ```
 
 提取文件保持原始字节和摘要。

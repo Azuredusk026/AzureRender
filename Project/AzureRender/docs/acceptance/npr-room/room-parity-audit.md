@@ -454,7 +454,7 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 
 调度 8066 已在预检目录内准备隔离项目，逐项核验 3412 份输入，含 1366 份只读复用介质。项目含 616 个节点，材质模板保持开启。
 
-`room/prepared.json` 的 SHA-256 为 `51ebf5acf595812542830d7bd20af6de725db6211942432fbb99c0891477c0b7`。`control-inputs.json` 记录三份单项配置与 `joint04.json` 的源码摘要。受检播放器及依赖清单见 `build/runs/20261215-161825-c411-b-977d3d/handoff.json`，清单 SHA-256 为 `20174463d3d5640432670d820f41bbc64299ce7a429594048c52873c3c137cbe`。
+`room/prepared.json` 的 SHA-256 为 `51ebf5acf595812542830d7bd20af6de725db6211942432fbb99c0891477c0b7`。`control-inputs.json` 记录三份单项配置与 `joint04.json` 的源码摘要。受检播放器及依赖清单见[房间补充归档](historical-evidence.md#房间补充归档)中的 `20261215-161825-c411-b-977d3d/handoff.json`，清单 SHA-256 为 `20174463d3d5640432670d820f41bbc64299ce7a429594048c52873c3c137cbe`。
 
 | 对照名称 | 同帧参照 | 唯一覆盖项 | 观察量 |
 |---|---|---|---|
@@ -534,7 +534,7 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 
 ## 同步验证与安装目录复验
 
-隔离复验目录为 `build/runs/20261215-173947-room-c411-recheck-c412-00f908`。调度 8272 逐项核对播放器和 1064 份配套文件。程序 SHA-256 为 `97c42c4a0d040c87fd5198ff361fce6c5bec15ee7243af57a9e90a50fa8f0450`，运行清单 `handoff.json` 的 SHA-256 为 `3b74408bc77c4cf1e3764eb87eadcb8a227fd2ec127932afcd7d3c798dee7415`。
+隔离复验的运行清单及收据见[房间补充归档](historical-evidence.md#房间补充归档)中的 `20261215-173947-room-c411-recheck-c412-00f908`。调度 8272 逐项核对播放器和 1064 份配套文件。程序 SHA-256 为 `97c42c4a0d040c87fd5198ff361fce6c5bec15ee7243af57a9e90a50fa8f0450`，运行清单 `handoff.json` 的 SHA-256 为 `3b74408bc77c4cf1e3764eb87eadcb8a227fd2ec127932afcd7d3c798dee7415`。
 
 从 6850 复制的 `runtime-build.json` 仅用于识别测试安装目录。播放器版本以运行清单和可执行文件摘要为准。
 
@@ -678,6 +678,7 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 已存报告和收据见[历史证据索引](historical-evidence.md#长期保留范围)。
 
 以下为历史复算入口，待同摘要输入恢复后方可完整运行。
+`$repairedRun` 指向恢复了 `00f908` 原始输入的独立受管目录。该批归档前缺失 686 项，清单和收据的提取方法见[复核方法](historical-evidence.md#复核方法)。
 输出路径使用全新受管目录，命令交由调度器运行。
 仅生成原作、主房间与独立回放的区域报告时，省略 `--control`、`--emission` 与 `--unity-assets`。
 
@@ -685,7 +686,7 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 & $py -B -m tools.npr_room.room_graphics_reference `
   --original assets_private/npr-room-dev/windows-atmosphere-reference/original-room-dynamics/complete-program-frames `
   --recordings build/runs/20261215-143236-room-c411-matrix-186451 `
-  --repaired build/runs/20261215-173947-room-c411-recheck-c412-00f908 `
+  --repaired $repairedRun `
   --control build/runs/20261215-195458-room-c413-reference-544abe `
   --emission build/runs/20261215-201320-room-c414-emission-1db544 `
   --unity-assets 'D:/Unity/Unity Project/Recovery/UnityProject/ExportedProject/Assets' `
@@ -888,7 +889,7 @@ C4.23 使用两份独立工程，分别运行 C4.21 和 C4.22 的播放器。每
 
 | 调度 | 同步验证 | 材质管线 | 等待 616 个节点就绪 | 首次进程采样至进房 | 与预热组一致的 PNG |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [9144](../../../build/runs/20261216-081242-room-c416-c427-plain-6acc51/receipt.json) | 关闭 | 12.444 秒 | 40.969 秒 | 62.109 秒 | 33 / 33 |
+| [9144](historical-evidence.md#房间补充归档) | 关闭 | 12.444 秒 | 40.969 秒 | 62.109 秒 | 33 / 33 |
 | 9148 | 开启 | 15.866 秒 | 48.617 秒 | 74.421 秒 | 33 / 33 |
 
 两轮均在就绪上限内进房。首个角色帧起使用 4 倍多重采样及 4096 四级主光图集。
