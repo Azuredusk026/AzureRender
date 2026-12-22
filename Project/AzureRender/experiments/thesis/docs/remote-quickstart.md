@@ -152,3 +152,28 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
 提交检查见[交件核对](../delivery/2026-12-13-proof/提交核对.md)。
+
+## 摘要和六章核对副本
+
+[范围工具](../delivery/2026-12-21-revision/excerpt.py)用于独立参考文献版的 Word 导出 PDF。
+输入为本人持有的完整审阅稿。工具按页首独立标题识别摘要、目录、六章和参考文献。
+摘要包含关键词，正文保留原图、原表和文内引文。目录、参考文献和附录各自留在完整稿中。
+
+在引擎根目录沿用上文的 `$python` 和 `$paper`。下例查找本地证据与推断补正稿，核对已有副本。
+
+```powershell
+$local = 'experiments/thesis/materials'
+$full = (Get-ChildItem -File "$local/evidence-review/*.pdf").FullName
+& $python -B "$paper/excerpt.py" $full --check "$local/submission-prep/FYP2_Abstract_and_Chapters_Review.pdf"
+& $python -B "$local/submission-prep/verify.py"
+```
+
+改稿后，将 `$full` 指向修订版完整 PDF。选择一个尚未使用的本地输出文件名。
+
+```powershell
+& $python -B "$paper/excerpt.py" $full --output "$local/submission-prep/chapters-new.pdf"
+```
+
+创建前逐页核对内容流、字词位置、透明度组和渲染结果。目标已存在时停止，原件始终只读。
+标题顺序异常、选取页面含链接或批注时，先复核源稿和导出设置。
+独立检查限于来源和页面一致性。正式相似度结果和回执由学校指定系统出具。

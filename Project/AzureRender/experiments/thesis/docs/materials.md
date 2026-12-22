@@ -18,7 +18,8 @@
 | `materials/README.md` | 本地课程与研究材料索引 |
 | `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
 | `materials/evidence-review/` | 当前 73 页证据与推断补正稿、8 处修订依据、两种词数统计和逐页核验 |
-| `materials/evidence-review/` 下的核对材料 | 报告九项评分对照、中英文填报底稿、本人核实清单、逐页陈述、现场操作和英文问答 |
+| `materials/evidence-review/` 下的核对材料 | 报告九项评分对照、中英文填报底稿、本人核实清单和正文改动依据 |
+| `materials/submission-prep/` | 摘要与六章核对副本、17 页答辩文稿及投影 PDF、英文陈述、15 个主问题、9 个追问和双面排练表 |
 | `materials/format-review/` | 73 页内容与格式补正稿、正文修订、分节页码、排程附表和逐页核验 |
 | `materials/author-review/` | 72 页作者审阅稿、两处出版地补正、全部题录和逐页核验 |
 | `materials/schedule-review/` | 72 页排程补正稿、11 处正文修订、统计及逐页复核 |
@@ -28,7 +29,7 @@
 | `materials/publisher-locations.md` | 会议论文集与技术报告的出版信息及待查字段 |
 | `materials/local-logbook/` | 逐周来源、初版及 `review-20261222/` 下的 16 页未签字更新稿 |
 | `materials/week10-evidence/` | 第 10 周的 6 份原件、统计表与图像读回核验清单 |
-| `materials/defence-rehearsal/` | 17 页可编辑幻灯片、投影 PDF 和排练表。当前陈述、15 个主问题和 9 个追问见 `materials/evidence-review/` |
+| `materials/defence-rehearsal/` | 前次 17 页答辩文稿、投影 PDF 及核验记录 |
 | `materials/defence-review/` | 前次答辩文稿及对应作者稿和排程补正稿的核验记录 |
 | `delivery/2026-12-21-revision/` | 73 页六章修订稿与公开数据复算工具 |
 | `delivery/2026-12-16-review/` | 最近基准审阅稿 |
@@ -49,6 +50,10 @@
 第 10 周另有六章初稿、统计及图像核验记录共 6 份原件。
 运行 `python -B materials/week10-evidence/verify.py` 可核对这批原件、交件包中的 11 张历史统计表及 6 份读回收据。
 两批合计 40 份原件。日志所列日期为可查记录时点，实际参与、会议和工时由相关人员据实确认。
+
+持有本地材料时，运行 `python -B materials/submission-prep/verify.py`。
+该检查将 56 页核对副本与完整论文逐页对照，并复核答辩引用和 21 个排练填写栏。
+改稿后使用[范围核对步骤](remote-quickstart.md#摘要和六章核对副本)重新选取新版本的页码。
 
 私人通信、联系方式、签名及学校受限资料由材料负责人保管。
 本地材料索引与文件清单随授权资料提供。

@@ -3,12 +3,78 @@ import json
 import unittest
 import xml.etree.ElementTree as ET
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
 import pymupdf
 
+import excerpt
 import review
+
+
+class ExcerptTests(unittest.TestCase):
+    def manuscript(self, chapters=range(1, 7), keywords=True, before_refs=False):
+        # 用可变的摘要和章节长度验证页首边界。页脚应排除在标题匹配范围外。
+        doc = pymupdf.open()
+        self.addCleanup(doc.close)
+        pages = ["Front matter", "ABSTRACT\nExample", "Keywords: a" if keywords else "Example",
+                 "TABLE OF CONTENTS\nCHAPTER 1 ...... 1", "CHAPTER 2 ...... 3"]
+        for n in chapters:
+            pages.append(f"CHAPTER {n}\nText {n}")
+            if n == 1:
+                pages.append("Continued")
+        if before_refs:
+            pages.append("APPENDIX A")
+        pages += ["REFERENCES", "APPENDIX A", "Other material"]
+        for n, text in enumerate(pages):
+            page = doc.new_page()
+            page.insert_text((300, 793), str(n))
+            page.insert_text((80, 85), text)
+            doc.xref_set_key(page.xref, "Group", "<</Type/Group/S/Transparency/CS/DeviceRGB>>")
+        return doc
+
+    def test_reflow_and_word_transparency(self):
+        full = self.manuscript()
+        with pymupdf.open(stream=excerpt.extract(full), filetype="pdf") as sub:
+            self.assertEqual(excerpt.verify(full, sub), 9)
+            self.assertEqual([item[2] for item in sub.get_toc()], [1, 3, 5, 6, 7, 8, 9])
+            self.assertTrue(all("Front matter" not in p.get_text() for p in sub))
+            sub.xref_set_key(sub[0].xref, "Group", "null")
+            with self.assertRaisesRegex(ValueError, "透明度组"):
+                excerpt.verify(full, sub)
+
+    def test_ambiguous_or_incomplete_sections(self):
+        for ordering in ((1, 2, 4, 5, 6), (1, 2, 2, 3, 4, 5, 6), (1, 3, 2, 4, 5, 6), range(1, 8)):
+            with self.subTest(order=ordering), self.assertRaisesRegex(ValueError, "顺序异常"):
+                excerpt.extract(self.manuscript(ordering))
+        with self.assertRaisesRegex(ValueError, "关键词"):
+            excerpt.extract(self.manuscript(keywords=False))
+        with self.assertRaisesRegex(ValueError, "附录"):
+            excerpt.extract(self.manuscript(before_refs=True))
+
+    def test_wrong_page_extra_page_and_altered_text(self):
+        full = self.manuscript()
+        raw = excerpt.extract(full)
+        for op in ("order", "extra", "edit"):
+            with self.subTest(op=op), pymupdf.open(stream=raw, filetype="pdf") as sub:
+                if op == "order":
+                    sub.move_page(3, 2)
+                elif op == "extra":
+                    sub.new_page()
+                else:
+                    sub[1].insert_text((100, 350), "Changed")
+                with self.assertRaisesRegex(ValueError, "内容流|页数"):
+                    excerpt.verify(full, sub)
+
+    def test_annotation_and_output_guard(self):
+        doc = self.manuscript()
+        page = doc[1]
+        page.add_text_annot((100, 200), "Unreviewed")
+        with self.assertRaisesRegex(ValueError, "交互内容"):
+            excerpt.extract(doc)
+        with patch.object(Path, "exists", return_value=True), self.assertRaises(FileExistsError):
+            excerpt.run(Path("input.pdf"), output=Path("occupied.pdf"))
 
 
 class LayoutTests(unittest.TestCase):
