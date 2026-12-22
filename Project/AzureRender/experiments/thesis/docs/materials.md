@@ -26,7 +26,8 @@
 | `materials/reference-audit/` | 33 个外链的核查记录、学术题录和卷级馆藏字段摘录 |
 | `materials/publisher-locations.md` | 会议论文集与技术报告的出版信息及待查字段 |
 | `materials/local-logbook/` | 14 周日志草稿、排版校样及逐周来源 |
-| `materials/defence-review/` | 英文答辩文稿、投影 PDF、逐页陈述、现场操作和 15 个问答 |
+| `materials/defence-rehearsal/` | 当前英文答辩材料，含 17 页可编辑幻灯片、投影 PDF、逐页陈述、源码演示、15 个主问题、6 个追问和排练记录表 |
+| `materials/defence-review/` | 前次答辩文稿及对应作者稿和排程补正稿的核验记录 |
 | `delivery/2026-12-21-revision/` | 73 页六章修订稿与公开数据复算工具 |
 | `delivery/2026-12-16-review/` | 最近基准审阅稿 |
 | `delivery/2026-12-13-manuscript/` | 原 62 页成稿 |
