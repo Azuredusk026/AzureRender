@@ -1,6 +1,7 @@
 """反例只在内存中构造，原稿和原始测量均只读。"""
 import json
 import unittest
+import xml.etree.ElementTree as ET
 from copy import deepcopy
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -8,6 +9,79 @@ from zipfile import ZipFile
 import pymupdf
 
 import review
+
+
+class LayoutTests(unittest.TestCase):
+    def test_chapter_opening_and_centred_footer(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=595, height=842)
+            page.insert_text((250, 90), "CHAPTER 1")
+            review.check_footer(page, "", 319)
+            with self.assertRaisesRegex(ValueError, "footer"):
+                review.check_footer(page, "1", 319)
+            page.insert_text((316, 785), "1", fontsize=11)
+            review.check_footer(page, "1", 319)
+            with self.assertRaisesRegex(ValueError, "footer"):
+                review.check_footer(page, "", 319)
+            with self.assertRaisesRegex(ValueError, "footer"):
+                review.check_footer(page, "2", 319)
+
+    def test_front_footer_alignment_and_duplicate(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=595, height=842)
+            page.insert_text((515, 796), "xi", fontsize=11)
+            review.check_footer(page, "xi")
+            with self.assertRaisesRegex(ValueError, "footer position"):
+                review.check_footer(page, "xi", 319)
+            page.insert_text((315, 796), "xi", fontsize=11)
+            with self.assertRaisesRegex(ValueError, "footer"):
+                review.check_footer(page, "xi", 319)
+
+    def test_chapter_sections(self):
+        w = review.W
+        body = ET.Element(w+"body")
+        ET.SubElement(ET.SubElement(body, w+"p"), w+"t").text = "REFERENCES"
+        ET.SubElement(body, w+"sectPr")
+        for index in range(7):
+            section = ET.SubElement(body, w+"sectPr")
+            ET.SubElement(section, w+"pgSz", {w+"w": "11909"})
+            ET.SubElement(section, w+"pgMar", {w+"left": "2268", w+"right": "1418"})
+            if index < 2:
+                ET.SubElement(section, w+"pgNumType", {w+"start": "1"})
+            ET.SubElement(section, w+"titlePg")
+        labels = [""] * 12 + [str(i) for i in range(1, 62)]
+        starts = [1, 6, 13, 26, 46, 52]
+        fields = [(f"chapter{i}", str(v)) for i, v in enumerate(starts, 1)]
+        hidden, centres = review.section_layout(body, fields, labels)
+        self.assertEqual(hidden, {0, 1, 12, 17, 24, 37, 57, 63})
+        self.assertAlmostEqual(centres[-1], 318.975)
+        with self.assertRaisesRegex(ValueError, "chapter order"):
+            review.section_layout(body, fields[:-1]+[("chapter6", "46")], labels)
+        restart = ET.SubElement(section, w+"pgNumType", {w+"start": "1"})
+        with self.assertRaisesRegex(ValueError, "page restart"):
+            review.section_layout(body, fields, labels)
+        section.remove(restart)
+        section.find(w+"titlePg").set(w+"val", "0")
+        with self.assertRaisesRegex(ValueError, "different first page"):
+            review.section_layout(body, fields, labels)
+        section.remove(section.find(w+"titlePg"))
+        with self.assertRaisesRegex(ValueError, "different first page"):
+            review.section_layout(body, fields, labels)
+
+    def test_schedule_appendix(self):
+        expected = review.schedule_table()
+        self.assertEqual(expected[1][2:], ["8.40×10⁻⁵", ".0029", ".0078", ".8398"])
+        self.assertEqual(expected[-1][-1], ".0879")
+        review.check_schedule_table(expected, expected)
+        for row in range(1, 9):
+            for col in range(2, 6):
+                with self.subTest(row=row, col=col):
+                    altered = deepcopy(expected)
+                    altered[row][col] = ".0500"
+                    with self.assertRaisesRegex(ValueError, "Table A.1"):
+                        review.check_schedule_table(altered, expected)
+        with self.assertRaisesRegex(ValueError, "row count"):
+            review.check_schedule_table(expected[:-1], expected)
 
 
 class RevisionTests(unittest.TestCase):

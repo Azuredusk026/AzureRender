@@ -58,7 +58,8 @@ $original = 'experiments/thesis/evidence/2026-12-13-manuscript'
 & $python -B experiments/thesis/evidence/2026-12-22-schedule/test_resample.py
 ```
 
-修订稿公开复算覆盖 107 行数据。文稿、原始测量与排程分析的测试分别有 10、8 和 11 项。
+修订稿公开复算覆盖 107 行数据。文稿、原始测量与排程分析的测试分别有 14、8 和 11 项。
+文稿测试使用内存构造的页面核对章首页、页码位置与连续编号，并逐格检查附表的 32 个概率。
 [排程复算](../evidence/2026-12-22-schedule/README.md)从冻结种子重建 40 个区组，逐项核对前 30 组的 32 个设备内检验。
 在相同的 Holm 校正范围下，32 项判定均保持一致。按负载等权的三项跨设备秩效应只作描述。
 [匿名测量包](../evidence/2026-12-13-manuscript/measurements.zip)保留 30 个区组的 90 次启动。
@@ -117,7 +118,7 @@ Windows 使用系统 Arial 字体。
 
 ## Word 修订与 PDF 导出
 
-按[作者审阅稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
+按[内容与格式补正稿索引](paper/六章审阅稿校订清单.md#章节与图表定位)定位 Word 和 PDF 的页码。
 以最新稿为工作副本，编辑时保留正文、图表及域结构。
 Word 导出使用 Microsoft Word 16.0 和原论文模板。
 在导出前刷新目录、图表目录、页码及交叉引用域。
@@ -128,7 +129,9 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 使用 `review.py --directory <副本路径>` 选择另一份具备对应结构的修订稿。
 
 持有本地校订副本时，以下命令分别检查材料摘要与文稿结构。
-下列副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
+当前内容与格式补正稿共 73 页，正文 14,116 词，摘要 194 词，正文统计数据 107 行。
+核验时按章检查六处首页和 65 个居中页码，核对 104 个跳转，从冻结测量计算表 A.1 的 8 行数据。
+以下四份历史副本各有 72 页和 107 行统计数据。APA 校订稿正文 14,134 词，摘要 188 词。
 内容补正稿正文 13,989 词。排程补正稿和作者审阅稿正文均为 14,088 词。三稿摘要均为 194 词。
 作者审阅稿的[书目核查](paper/六章审阅稿校订清单.md#参考文献出版项)列出两处已确认的出版地和一处待核字段。
 逐项核对以相应目录的 `verification.json` 为准。
@@ -139,6 +142,7 @@ Word 导出使用 Microsoft Word 16.0 和原论文模板。
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/content-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/schedule-review
 & $python -B "$paper/review.py" --directory experiments/thesis/materials/author-review
+& $python -B "$paper/review.py" --directory experiments/thesis/materials/format-review
 ```
 
 人工签署和正式 Turnitin 回执须由学校规定流程取得。
