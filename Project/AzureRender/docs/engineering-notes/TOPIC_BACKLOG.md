@@ -11,6 +11,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 角色独白与动作交接 | 计时播报和独白共用动作调度，普通回应独立维护表情。 | [独白合包](../acceptance/npr-room/room-voice.md#独白与普通回应合包)、[中断测试](../../tools/npr_room/test_room_rest_voice.lua)。 |
 | 固定日期与模拟时间 | 日历由会话持有。离线验证指定日期，固定步、物理和动画仍按帧推进。 | [日历契约](../runtime/scripts-gameplay.md#会话日历)、[跨月跳跃](../../tools/test_script_player.py)、[实时连接](../../tools/test_live_game_state.py)。 |
 | 环境声与窗景的本地权益 | 两个菜单共用购买记录。选景保存失败时保留权益。外部读者允许原子替换存档。 | [七项扣点与重开](../acceptance/npr-room/ambient-access.md#独立预览回放)、[菜单测试](../../tools/npr_room/test_room_environment_shop.lua)、[读取方式](../../tools/save_snapshot.py)。 |
 | 滚动列表与控件命中 | 滚动只改变可见区域。验证端点按命中层级核对控件归属，点击沿用指针按下和抬起。 | [回放协议](../runtime/editor-game-ui.md#自动验收)、[遮挡和嵌套](../../tests/GameUiTests.cpp)、[跳跃输入](../../tools/test_script_player.py)。 |

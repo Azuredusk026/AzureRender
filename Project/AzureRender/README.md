@@ -35,6 +35,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 脚本与项目数据 | [Lua 数据表](docs/runtime/scripts-gameplay.md#lua-数据表)将商品、剧情和本地化数据绑定到脚本实体，支持独立重载与失败恢复 |
 | 游戏界面回放 | [滚动与点击](docs/runtime/editor-game-ui.md#自动验收)分别核对列表位置和实际命中的控件 |
 | 日期与时间回放 | [会话日历](docs/runtime/scripts-gameplay.md#会话日历)在离线脚本中指定本地日期，用于跨日、日历与分时内容验证 |
+| 房间分时交谈 | [独白与普通回应](docs/acceptance/npr-room/room-voice.md#独白与普通回应合包)按时段、工时和开关选择原声与动作 |
 | 私有房间验收 | [主线入口与回看](docs/acceptance/npr-room/room-quality-tiers.md#主线入口与回看)、[计时交谈](docs/acceptance/npr-room/room-voice.md#计时交谈装配)、[环境购买](docs/acceptance/npr-room/ambient-access.md#独立预览回放)、[功能矩阵](docs/acceptance/npr-room/feature-matrix.md) |
 
 运行时提供组件、资产与生命周期。项目独立登记系统，在配置中选择动作和运行顺序。

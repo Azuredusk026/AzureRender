@@ -55,6 +55,8 @@ def exercise(folder, digest):
     fixtures = ["test_room_main_story.lua"]
     if "phaseVoices" in inventory:
         fixtures.append("test_room_phase_voice.lua")
+    if "restVoices" in inventory:
+        fixtures.append("test_room_rest_voice.lua")
     for name in fixtures:
         test = Path(__file__).with_name(name)
         run(library, [Script(code + "\n" + test.read_text(encoding="utf-8"))])

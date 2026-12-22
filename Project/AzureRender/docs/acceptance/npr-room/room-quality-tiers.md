@@ -356,6 +356,7 @@ $trial = "build/current/room-quality-preview-727f3feb7b340a0e"
 四表的 25,016 个值与源脚本中的同批数据逐项一致。
 装配 37 段剧情、190 条计时播报、23 组普通回应和 20 组工后选项。
 计时期间的点击对话由[计时交谈装配](room-voice.md#计时交谈装配)提供。
+追加 `--rest-voice` 启用[独白与普通回应合包](room-voice.md#独白与普通回应合包)和独白开关。
 
 `--main-story-source` 可搭配 `--environment-shop` 启用[窗景与环境声共用积分](ambient-access.md#窗景与环境声共用积分)。
 该选项核对首次积分来源、七项价格和控制器身份，可单独搭配主线使用。

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 房间独白与普通回应
+
+- [独白与普通回应合包](docs/acceptance/npr-room/room-voice.md#独白与普通回应合包)支持七语独白、普通回应表情和按手动作。
+- [交谈测试](tools/npr_room/test_room_rest_voice.lua)覆盖丢失回调、计时器接管及开关重开。
+
 ## 2026-12-23 会话日历
 
 - [本地时间](docs/runtime/scripts-gameplay.md#会话日历)支持在离线固定步回放中指定日期和恢复系统时间。

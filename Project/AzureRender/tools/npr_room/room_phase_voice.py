@@ -173,15 +173,19 @@ or not action.voiceFailed and not audio:audio_playing() and audio:audio_position
 
 
 def verify(inventory, files):
-    names = inventory["phaseVoices"]
-    require(inventory.get("scriptTables") is True and type(names) is list and len(names) == EXTRA_COUNT
+    return verify_pack(inventory, files, "phaseVoices", EXTRA_COUNT, EXTRA_LOCK)
+
+
+def verify_pack(inventory, files, field, count, pin):
+    names = inventory[field]
+    require(inventory.get("scriptTables") is True and type(names) is list and len(names) == count
             and all(type(name) is str and name.startswith("assets/voice/") and VOICE.fullmatch(name)
                     for name in names) and sorted(set(names)) == names, "Unexpected dialogue inventory")
     extra = set(names) | {name + ".azmeta" for name in names}
     overrides = inventory["overrides"]
     require(len(overrides) == len(set(overrides)) and extra <= set(overrides) <= files.keys(),
             "Missing dialogue audio or metadata")
-    check_lock({name: files[name] for name in names}, EXTRA_LOCK)
+    check_lock({name: files[name] for name in names}, pin)
     for name in names:
         require(files[name + ".azmeta"] == hashlib.sha256(encode(voice_metadata(name))).hexdigest(),
                 "Dialogue audio identifier changed")
@@ -204,7 +208,7 @@ def assemble(dev, sources, edits, mounted):
             "Unexpected Room body binding")
     for path in set(parts.values()):
         layer = document(path.replace("assets:/", "assets/"))
-        require(all(layer[key] == graph[key] for key in ("states", "timeline")), "Split dialogue pose")
+        require(all(layer[key] == graph[key] for key in ("states", "timeline", "branches")), "Split dialogue pose")
     result = dict(edits)
     timer_key, response_key = table_file("timer"), table_file("responses")
     result[timer_key] = deepcopy(edits[timer_key])
@@ -220,6 +224,12 @@ def assemble(dev, sources, edits, mounted):
     result[response_key] = dict(schemaVersion=1, value=dict(idle=edits[response_key]["value"], **pools))
     result[TIMER] = bind_voice(edits[TIMER])
     result[UI] = bind_captions(edits[UI])
+    return attach_pack(dev, sources, result, mounted, recordings, EXTRA_COUNT, EXTRA_LOCK)
+
+
+def attach_pack(dev, sources, edits, mounted, recordings, count, pin, limit=4 * 1024**2):
+    """Add only recordings absent from the base game and other installed packs."""
+    result = dict(edits)
     require(sum(len(encode(v)) for k, v in result.items() if k.endswith(".azluadata")) <= 4 * 1024**2
             and len(encode(result[LIBRARY])) + len(result[TIMER].encode()) <= 1024**2, "Dialogue budget exceeded")
     audio = {}
@@ -228,7 +238,8 @@ def assemble(dev, sources, edits, mounted):
     for name, digest in recordings.items():
         sidecar = name + ".azmeta"
         if name in mounted:
-            require(mounted[name] == digest and document(sidecar) == voice_metadata(name), "Voice identity collision")
+            meta = edits[sidecar] if sidecar in edits else load(sources[sidecar])
+            require(mounted[name] == digest and meta == voice_metadata(name), "Voice identity collision")
             continue
         require(name not in result and sidecar not in result and sidecar not in mounted and Path(name).stem not in ids,
                 "Dialogue asset collision")
@@ -237,7 +248,7 @@ def assemble(dev, sources, edits, mounted):
         checked(path, digest)
         result[sidecar] = voice_metadata(name)
         audio[name] = path, digest
-    require(len(audio) == EXTRA_COUNT and sum(path.stat().st_size for path, _ in audio.values()) <= 4 * 1024**2,
+    require(len(audio) == count and sum(path.stat().st_size for path, _ in audio.values()) <= limit,
             "Unexpected dialogue storage")
-    check_lock({name: digest for name, (_, digest) in audio.items()}, EXTRA_LOCK)
+    check_lock({name: digest for name, (_, digest) in audio.items()}, pin)
     return result, audio

@@ -102,7 +102,7 @@ def approved(installation):
 
 def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None, picture_source=None,
                 picture_progression=False, desktop_layout=False, main_source=None, script_tables=False,
-                phase_voice=False, environment_shop=False):
+                phase_voice=False, environment_shop=False, rest_voice=False):
     require(type(desktop_layout) is bool and (not desktop_layout or interactive_tier is not None),
             "Desktop layout requires an interactive preview")
     require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
@@ -116,6 +116,8 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             "Script tables require the complete main route")
     require(type(phase_voice) is bool and (not phase_voice or script_tables),
             "Phase dialogue requires script tables")
+    require(type(rest_voice) is bool and (not rest_voice or phase_voice),
+            "Rest dialogue requires phase dialogue")
     require(type(environment_shop) is bool and (not environment_shop or main_source is not None),
             "Environment shop requires the local source for window unlocks")
     prefix = f"session/room-{PROJECT}/"
@@ -180,6 +182,14 @@ def materialize(root, files, lock, project, token, *, matrix=False, interactive_
             media.update(voices)
             private += sum(path.stat().st_size for path, _ in voices.values())
             optional["phaseVoices"] = sorted(voices)
+        if rest_voice:
+            from .room_rest_voice import assemble as add_rest_voice
+            mounted.update({name: digest for name, (_, digest) in media.items()})
+            merged, voices = add_rest_voice(main_source, ENGINE / "assets_private/npr-room-dev",
+                                            sources, merged, mounted)
+            media.update(voices)
+            private += sum(path.stat().st_size for path, _ in voices.values())
+            optional["restVoices"] = sorted(voices)
         private += sum(len(encode(merged[k])) for k in merged.keys() - edits.keys())
         edits = merged
         optional["scriptTables"] = True

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "previewSHA256": "2db706c520fe68614ec1471c9e6c5328798c85dbbb9c5dce48b3ea8ae0180c62",
+  "playerSHA256": "17172efeed9e8ddab2bd369f8651c4b35ed6a7dc231afdce4b28784b25e3e336",
+  "controllerSHA256": "d87dfcfd618b2aa05743104b4db04eb14282212ec8a65aa7d36acc0a2c09dc87",
+  "responseSHA256": "215d748cd632142dff4445065e0be788a1ec18662d5ec68883db1885d4247a2f",
+  "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "graphSHA256": "30799bb37e1d92757f94df4ee10a4a12876d2e259c009f4d8214ae75378cbdf6",
+  "recordingsSHA256": "0b88238acc751df591436daa669f7a9a54911672fdba9d431ad3ef7511e8fd1d",
+  "recordings": 61,
+  "bytes": 1792389,
+  "resolution": [
+    1280,
+    720
+  ],
+  "samples": 2,
+  "language": 3,
+  "profile": "isolated, read prerequisites supplied",
+  "runs": [
+    {
+      "task": 11850,
+      "times": [
+        "20261223064500",
+        "20261223070500",
+        "20261223070900"
+      ],
+      "clicks": 12,
+      "observedSettings": [
+        [
+          1,
+          false
+        ],
+        [
+          1,
+          true
+        ],
+        [
+          1,
+          false
+        ]
+      ],
+      "selected": [
+        {
+          "group": "selftalk_break_022",
+          "row": 1794,
+          "guid": "82731161d2d875c408be6bef993617d1",
+          "sha256": "6f542dedbafb594a71260b0f92dffd9c7ebc3a69ca7531992d6ec1a953269b12"
+        }
+      ],
+      "audioStartCounts": [
+        1,
+        1,
+        3,
+        4,
+        4
+      ],
+      "bodyClips": [
+        0,
+        0,
+        266,
+        266,
+        0
+      ],
+      "frames": [
+        336,
+        471,
+        589,
+        672,
+        996
+      ],
+      "files": {
+        "log": "0f245075e1c784a96bf6bcac01eff7d73d855d836e04be523261221ba4c25393",
+        "actions": "6fd3dfdbac18557b4500e197fa40f5da33892d0eca55c0e32f06d5190d985dad",
+        "validation": "cd33e53db100c94e8158e4a14a50b482c01a5fb3ff1fb1d603e83f1ea824626c",
+        "runtime": "39a9b28fb3fd2342d7a7f9686996519b29476e865df4dd8a0dff59cb9118c606"
+      },
+      "captures": {
+        "silence": "97efbc690bd269580a65282ddbe8c4b399e03ff43a9f5c8bb292d2dc136bf83d",
+        "voice": "2df4ea9eb69fe7b9b626d68b246c77dd6a669ecbcaba29b9bc61cc6de322395d",
+        "ending": "6809330e13a7de0a92b7a15283ac24a18935b2de3b88305f88aaa5faa9ffb02d"
+      }
+    },
+    {
+      "task": 11855,
+      "times": [
+        "20261223064500",
+        "20261223160000",
+        "20261223211000"
+      ],
+      "clicks": 8,
+      "observedSettings": [
+        [
+          1,
+          false
+        ],
+        [
+          1,
+          true
+        ]
+      ],
+      "selected": [
+        {
+          "group": "clickheroine_normal_011",
+          "row": 1660,
+          "guid": "940b264584dbf7848b47fe6af8770981",
+          "sha256": "f76e0110a53b8685896a2187d0fcd2f79994e11caa4c002f8f3cb7302ce2a87a"
+        },
+        {
+          "group": "selftalk_break_night_001",
+          "row": 1818,
+          "guid": "358561aa01145dc4c9050749e941f2da",
+          "sha256": "8a43474e2449d50c7c4bfac1088a66a133f8eeca05f8e9f2422f246a290b7b4f"
+        }
+      ],
+      "audioStartCounts": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "bodyClips": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "frames": [
+        340,
+        450,
+        476,
+        504,
+        827,
+        864,
+        1097
+      ],
+      "files": {
+        "log": "e87a4ab42e4608e1e67a206d841a863f56858ace67a1611bf49417cb3de0de3d",
+        "actions": "01316d86be6b005bbfdb36f0c47acfa42bc6489fa287d89ffebb9cd30628412d",
+        "validation": "f6973cb17e92db9110d3a3e26f8f3d69e580bf2779385b5518809722cbf910c6",
+        "runtime": "d70c2d1d50f4a84248db91fd57898328300a8f4c15f0472cf302e58899e5218d"
+      },
+      "captures": {
+        "disabled": "b7d353b3ac7c2014c8da6a042697b23f287c961ca60a10b40566487afbac8e30",
+        "manual": "fe622126c03e401d8650bbe9d37d256c35e8159dbdda0907272c25e6c86b2a87",
+        "night": "01afe67997d4075f78e04ea1ab13dde239b7bafd03ff983304d041994ca8d43a"
+      }
+    }
+  ]
+}
