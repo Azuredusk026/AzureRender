@@ -11,6 +11,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 房间剧情和计时交谈 | 四表复用脚本实体的装配与重载。主线按原编号核对入口、录音和已读档。点击回应服从阶段和动画事件。 | [主线入口](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)、[交谈验收](../acceptance/npr-room/room-voice.md#计时交谈装配) |
 | Lua 脚本数据表 | 版本 2 的库清单声明数据依赖。宿主按实体导入 JSON，库和入口共用同一份数据。候选加载或初始化失败时保留当前环境。 | [数据格式](../runtime/scripts-gameplay.md#lua-数据表)、[商品目录和热重载](../../tests/ScriptRuntimeTests.cpp) |
 | 逐样点光照与覆盖积分 | 不透明材质可在覆盖样点间共用光照，基础色仍按覆盖样点累积。主视图在单样点下保留原路径。眼镜边缘的单像素峰值与整帧误差分别登记，缩放场景另列。 | `808b9dd76`、`9768d128f`、[逐帧对照](../acceptance/npr-room/room-quality-tiers.md#共享光照逐帧对照)、[单样点与缩放](../acceptance/npr-room/room-quality-tiers.md#单样点和缩放对照) |
 | 画质档位和几何样点上限 | 档位为场景抗锯齿、主光阴影提供启动值。项目可以单独指定样点数，房间预览还可仅在单次启动限制样点数。内部比例由场景组件独立发布。 | `23abe0a04`、`171a9d747`、`a29eacf5d`、[配置项与优先级](../runtime/render-quality.md)、[实际写入与重开](../acceptance/npr-room/room-quality-tiers.md#本机画质预览) |

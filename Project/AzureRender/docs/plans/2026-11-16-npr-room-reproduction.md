@@ -96,6 +96,10 @@
 
 ## P3 玩法、界面与存档
 
+[主线入口与回看](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)记录第 13 至 33 章和三段后日谈。
+[计时交谈装配](../acceptance/npr-room/room-voice.md#计时交谈装配)记录工作、休息、暂停及连击验收。
+[功能矩阵](../acceptance/npr-room/feature-matrix.md)区分局部实机证据、脚本覆盖和全文演出。
+
 [正计时](../acceptance/npr-room/countup.md)登记模式切换、暂停、结束及独立 Player 重开。
 [房间笔记](../acceptance/npr-room/notes.md)登记中文输入、页面编辑和独立 Player 重开。
 [房间待办](../acceptance/npr-room/todo.md)登记多列表、任务顺序、完成时间和音效。

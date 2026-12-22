@@ -9,6 +9,32 @@ WINDOW_NAMES = ("Fireworks DeepSea Books WindBell Sakura Snow LightRain HeavyRai
 
 
 class FeatureMatrixTests(unittest.TestCase):
+    def test_openings_require_original_rows_and_do_not_double_count_the_loop(self):
+        from copy import deepcopy
+        from pathlib import Path
+        import json
+        from tools.npr_room.feature_matrix import CHAPTER_RUN, attach_chapter_entries, player_coverage
+        raw = (Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room" / CHAPTER_RUN).read_bytes()
+        proof = json.loads(raw)
+        sha = proof["sourceInventorySHA256"]
+        rows = {item["group"]: {"source": {"category": "MainScenario", "episode": str(item["episode"]),
+                                             "commandRows": [v["row"] for v in item["voices"]]},
+                                 "evidence": []} for item in proof["observed"]}
+        rows["main_32"]["evidence"].append({"level": "player-partial"})
+        invalid = deepcopy(rows)
+        invalid["later_03"]["source"]["commandRows"] = []
+        for items, body, identity in ((rows, raw, "bad"), (rows, raw + b" ", sha), (invalid, raw, sha)):
+            before = deepcopy(items)
+            with self.assertRaises(ValueError):
+                attach_chapter_entries(items, body, identity)
+            self.assertEqual(items, before)
+        for _ in range(2):
+            attach_chapter_entries(rows, raw, sha)
+        self.assertEqual(len(rows["main_32"]["evidence"]), 2)
+        self.assertEqual(player_coverage({"story": rows})["story"]["withPlayerEvidence"], 24)
+        self.assertIn(998, rows["main_32"]["evidence"][-1]["voiceRows"])
+        self.assertIn("skip", rows["later_01"]["evidence"][0]["scope"])
+
     def test_window_run_binds_all_numbered_views_and_keeps_the_evidence_scope(self):
         from pathlib import Path
         from tools.npr_room.feature_matrix import WINDOW_RUN, attach_window_run, player_coverage

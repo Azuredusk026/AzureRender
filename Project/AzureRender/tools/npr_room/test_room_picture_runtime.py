@@ -39,6 +39,9 @@ def exercise(run, digest):
         data = guarded_read(project / rel, 2 * MIB)
         require(hashlib.sha256(data).hexdigest() == files[rel], "Story script differs from preview receipt")
         scripts[rel] = data.decode("utf-8")
+    if inventory.get("scriptTables"):
+        from .test_room_content_runtime import fixture_tables
+        scripts[TIMER] = fixture_tables(project, files) + scripts[TIMER]
     fixtures = Path(__file__).parent
 
     def check(rel, name, options=""):

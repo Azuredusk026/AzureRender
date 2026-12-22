@@ -45,7 +45,9 @@
 
 ## 复验
 
-五份源目录和十四个源脚本的摘要写入报告。两次独立运行得到同一 SHA-256 `9b1702d56f176d4fc8d495b67f07bf8bcc4048bfd6c918eb53ece39d9f031e11`。本机复验文件位于 `build/runs/20261221-000856-room-tier-publication-475414/feature-check-01.json` 和同目录的 `feature-check-02.json`。`$featureMatrix` 指向受管目录内尚未创建的文件。
+五份源目录和十四个源脚本的摘要写入报告。
+两次独立运行得到同一 SHA-256 `a25baa0a474116a48c767ce4e216b8172f28eb4eec41ababa671c8701214baeb`。
+`$featureMatrix` 指向受管目录内尚未创建的文件。
 
 ```powershell
 python -B -m tools.npr_room.feature_matrix --source $unitySource --locks $sourceLock --output $featureMatrix
@@ -69,7 +71,8 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 中文目录内的 Player、命名入口及命令脚本共用档案。
 选择、播放、图片像素、重开和文件清单验证通过。
 
-[主线第三十二章的循环选择](story-routes.md#主线第三十二章的循环选择)覆盖第 985 至 998 行的原声和选项。等级 33 的常规入口、整章演出和完成存档待验。
+[主线第三十二章的循环选择](story-routes.md#主线第三十二章的循环选择)覆盖第 985 至 998 行的独立片段。
+常规入口已在等级 37 验证。等级 33 门槛和整章演出仍待实机验收。
 
 [主线与后日谈](room-quality-tiers.md#主线与后日谈)按教学和 36 个主线编号核对指令。
 七语脚本回放和 Player 实机条目分开登记，完整剧情分母还包括其他类型的剧情组。
@@ -80,6 +83,8 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 局部证据注明入口、场景和动作范围。
 [主线第二至第五章](opening-story.md#主线第二至第五章)已登记常规入口、原声及完成记录。
 [主线第六至第十二章](opening-story.md#主线第六至第十二章)增加七组剧情和六处剧情环境声。
+[主线入口与回看](room-quality-tiers.md#主线入口与回看)核对第 13 至 33 章和三段后日谈。
+24 组共确认 27 条原声，跳过产生的记录只计入口与保存证据。
 [工作计时交谈](room-voice.md#工作计时中的交谈)已核对通用和四个时段的全部 43 组原声。
 [休息计时交谈](room-voice.md#休息计时中的交谈)已核对 20 组通用及 31 组分时原声，其中五条对白另有七部件动作回放。
 [休息期间的工后选项](work-conversation.md#休息期间的工后选项)已核对两组剧情、六个选项及各自的重开结果。
@@ -102,7 +107,7 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
-| 剧情组 | 610 | 272 | 338 |
+| 剧情组 | 610 | 295 | 315 |
 | 窗景 | 29 | 29 | 0 |
 | 环境 | 46 | 11 | 35 |
 | 装饰 | 99 | 5 | 94 |

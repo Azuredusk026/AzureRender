@@ -1885,7 +1885,10 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 运动历史、默认法线、双配置双设备及短测均通过。
 人工项登记为待人工复验，参考输入与 592.82 专项延期。
 
-[房间剧情覆盖](../acceptance/npr-room/feature-matrix.md#已登记-player-证据的条目)按原版标识记录七类目录。主线已复测第三十二章的循环片段及第二至第五章的常规入口。
+[房间剧情覆盖](../acceptance/npr-room/feature-matrix.md#已登记-player-证据的条目)按原版标识记录七类目录。
+[主线入口与回看](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)已核对第 13 至 33 章和三段后日谈。
+第 32 章覆盖循环选择和后续原声。跳过记录与整章阅读分开验收。
+[工作和休息交谈](../acceptance/npr-room/room-voice.md#计时交谈装配)已在独立预览中通过连续点击复验。
 
 [第六至第十二章](../acceptance/npr-room/opening-story.md#主线第六至第十二章)包含剧情环境声、进度存档及分页回看。
 
@@ -1937,4 +1940,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 
 [剧情对白与选项](../acceptance/npr-room/dialogue-interface.md#可玩房间的对白与选项)已接入十三章可玩房间，首次教学与第一章的 32 段原声通过实际回放。
 
-[计时语音跨轮抽取](../acceptance/npr-room/timer-voice-sources.md#跨轮抽取)已核对 65 组常规开始与结束语音。剧情组局部覆盖为 272/610。
+[计时语音跨轮抽取](../acceptance/npr-room/timer-voice-sources.md#跨轮抽取)已核对 65 组常规开始与结束语音。
+剧情组中有 295/610 组具有局部 Player 证据。

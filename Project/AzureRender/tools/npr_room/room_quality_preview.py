@@ -118,6 +118,15 @@ def check_allocation(run, planned, *, inside_run):
         validate_budget(snapshot, planned)
 
 
+def deployment_inputs(host, files, marker):
+    """A player may already include its installation marker in the file list."""
+    deps = {Path(src): value for src, value in files.items()}
+    require(len(deps) == len(files) and all(src.is_relative_to(host) and ".." not in src.parts for src in deps),
+            "Duplicate or external installation dependency")
+    require(deps.setdefault(host / MARKER, marker) == marker, "Conflicting installation marker")
+    return deps
+
+
 def install_preview(run, digest, *, cache_digest=None, resume=False):
     """Install a separate local version with an empty profile. Never replace any existing version."""
     run = local_root(run)
@@ -133,13 +142,10 @@ def install_preview(run, digest, *, cache_digest=None, resume=False):
         player_arguments(run, digest, Path(temp) / "settings.json")
     host = Path(receipt["handoff"]).parent
     handoff = strict_json(guarded_read(host / "handoff.json", 4 * MIB))
-    deps = {Path(src): value for src, value in handoff["files"].items()}
-    require(all(src.is_relative_to(host) and ".." not in src.parts for src in deps),
-            "External installation dependency")
+    deps = deployment_inputs(host, handoff["files"], receipt["marker"])
     local = destination / "host"
     dest = destination / "private"
     pending = [(src, local / src.relative_to(host), value) for src, value in deps.items()]
-    pending.append((host / MARKER, local / MARKER, receipt["marker"]))
     inputs = strict_json(guarded_read(source / "inputs.json", 4 * MIB))
     pending.append((source / "inputs.json", dest / "inputs.json", receipt["materialized"]["inputs"]))
     pending.extend((source / "p" / rel, dest / "p" / rel, value) for rel, value in inputs.items())
@@ -200,10 +206,13 @@ def lighting_options(enabled, handoff, *, per_sample=False):
 
 
 def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, picture_source=None,
-            picture_progression=False, desktop_layout=False, main_source=None):
+            picture_progression=False, desktop_layout=False, main_source=None, script_tables=False, phase_voice=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
     require(type(desktop_layout) is bool, "Invalid desktop layout option")
+    require(type(phase_voice) is bool and type(script_tables) is bool
+            and (not phase_voice or script_tables) and (not script_tables or main_source is not None),
+            "Expected a complete data-backed preview for phase dialogue")
     root, files, lock = approved(installation)
     marker = files[(Path("session") / MARKER).as_posix()]
     exe, _, _ = deployment(handoff, digest, marker)
@@ -211,12 +220,14 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
     folder = run / "private"
     require(not folder.exists() and folder.resolve() == folder, "Expected fresh preview")
     reserve = (1120 if picture_source else 1088) + (4 if main_source is not None else 0)
+    reserve += (4 if script_tables else 0) + (4 if phase_voice else 0)
     check_allocation(run, reserve * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
     _, receipt = materialize(root, files, lock, folder / "p", token, interactive_tier=initial_tier,
                              picture_source=picture_source, picture_progression=picture_progression,
-                             desktop_layout=desktop_layout, main_source=main_source)
+                             desktop_layout=desktop_layout, main_source=main_source, script_tables=script_tables,
+                             phase_voice=phase_voice)
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
@@ -322,6 +333,8 @@ def main():
     stage.add_argument("--shared-lighting", action="store_true", help="Share lighting for eligible MSAA surfaces")
     stage.add_argument("--desktop-panel", action="store_true", help="Enable the desktop graphics drop-down layout")
     stage.add_argument("--main-story-source", type=Path, help="Complete the main route from a local export")
+    stage.add_argument("--script-tables", action="store_true", help="Bind the main route with Lua library set version 2")
+    stage.add_argument("--phase-voice", action="store_true", help="Enable work and break dialogue with --script-tables")
     stage.add_argument("--picture-source", type=Path, help="Mount the picture book chapter from a local export")
     stage.add_argument("--picture-progression", action="store_true", help="Enable both episodes and the mug collection")
     install = tasks.add_parser("install")
@@ -346,6 +359,7 @@ def main():
         print(prepare(run, args.installation, args.handoff.absolute(), args.digest, args.initial_tier,
                       shared_lighting=args.shared_lighting,
                       main_source=args.main_story_source.absolute() if args.main_story_source else None,
+                      script_tables=args.script_tables, phase_voice=args.phase_voice,
                       picture_source=args.picture_source.absolute() if args.picture_source else None,
                       picture_progression=args.picture_progression, desktop_layout=args.desktop_panel))
         return 0

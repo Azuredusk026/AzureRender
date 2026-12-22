@@ -79,8 +79,44 @@ def story_rows(inventory, routes, scenario_types):
     if "main_32" in result:
         result["main_32"]["evidence"].append({
             "level": "player-partial", "record": "story-routes.md#主线第三十二章的循环选择",
-            "scope": "Read-only loop dialogue route, rows 985-998; normal room entry and completion pending"})
+            "scope": "Read-only loop dialogue route, rows 985-998"})
     return result, sorted(row for positions in inventory["commandsWithoutGroup"].values() for row in positions)
+
+
+CHAPTER_RUN = "evidence/2026-12-23/chapter-entries.json"
+
+
+def attach_chapter_entries(story, raw, inventory_digest):
+    """Credit only the observed openings. A skip save is not a full reading."""
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+    if digest != "5040e5adfbc76e1a5ab3ce30d5aaafac022521ada7ffc7885745631020e2770e":
+        raise ValueError("Chapter replay does not match the reviewed receipt")
+    receipt = json.loads(raw)
+    expected = [f"main_{number:02}" for number in range(13, 34)] + ["later_01", "later_02", "later_03"]
+    batches = {batch["task"]: batch for batch in receipt["batches"]}
+    if (receipt["sourceInventorySHA256"] != inventory_digest or
+            [row["group"] for row in receipt["observed"]] != expected or
+            batches[11765]["saveAfter"] != batches[11774]["saveBefore"] or
+            batches[11774]["saveAfter"] != batches[11774]["saveBefore"]):
+        raise ValueError("Chapter replay source or read history differs")
+    additions = []
+    for line in receipt["observed"]:
+        entry = story.get(line["group"])
+        rows = [voice["row"] for voice in line["voices"]]
+        if (entry is None or entry["source"]["category"] != "MainScenario" or
+                entry["source"]["episode"] != str(line["episode"]) or
+                not rows or not set(rows) <= set(entry["source"]["commandRows"])):
+            raise ValueError(f"Chapter replay source row mismatch: {line['group']}")
+        scope = "Normal entry, original opening voice and skip save"
+        if line["episode"] == 32:
+            scope = "Normal entry, two loop voices, selection 990, voiced replies and skip save"
+        elif line["episode"] >= 33:
+            scope += ", reopened from the story log without rewriting progress"
+        additions.append((entry, {"record": CHAPTER_RUN, "sha256": digest, "level": "player-partial",
+                                  "task": line["task"], "voiceRows": rows, "scope": scope}))
+    for entry, evidence in additions:
+        if evidence not in entry["evidence"]:
+            entry["evidence"].append(evidence)
 
 
 def attach_click_replay(story, receipt, inventory_hash, record_name, scope="Timer phase talk and original audio"):
@@ -276,6 +312,7 @@ def assemble(source, locks):
     read = lambda name: path_for[name].read_text(encoding="utf-8-sig")
     story, unassigned = story_rows(inventory, routes, enum_values(read("MasterData/ScenarioType.cs")))
     acceptance = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
+    attach_chapter_entries(story, (acceptance / CHAPTER_RUN).read_bytes(), identities["story-inventory"])
     for batch in ("working-click", "break-click", "break-motion"):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())

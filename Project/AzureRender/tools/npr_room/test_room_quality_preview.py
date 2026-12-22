@@ -25,6 +25,18 @@ class RoomQualityPreviewTest(unittest.TestCase):
             "schemaVersion": 1, "id": self.token, "startupScene": "assets:/boot.azurelevel"}), encoding="utf8")
         (self.project / preview.SCRIPT).write_text("quality, percent, optionsLocale = 1, 100, nil", encoding="utf8")
 
+    def test_host_marker_is_pinned_only_once(self):
+        host = self.project / "host"
+        player = host / "runtime/bin/AzurePlayer.exe"
+        marker = host / preview.MARKER
+        digest = "a" * 64
+        for files in ({str(player): "b" * 64}, {str(marker): digest, str(player): "b" * 64}):
+            self.assertEqual(preview.deployment_inputs(host, files, digest), {player: "b" * 64, marker: digest})
+        for files in ({str(marker): "c" * 64}, {str(self.project / "external.dll"): digest},
+                      {str(host / "../bad"): digest}):
+            with self.assertRaises(ValueError):
+                preview.deployment_inputs(host, files, digest)
+
     def test_declared_budget_and_explicit_reserve(self):
         data = {"allowed": True, "plannedBytes": 64, "freeBytes": 64, "usedBytes": 16, "reserveBytes": 0}
         preview.validate_budget(data, 64, run_limit=80)

@@ -39,6 +39,12 @@ def voice_metadata(name):
 
 def check_content(base, inventory, files, picture, progression):
     """Check optional voice packs independently. The player needs no access to the source export."""
+    if "phaseVoices" in inventory:
+        from .room_phase_voice import verify as verify_dialogue
+        inventory, files = verify_dialogue(inventory, files)
+    if "scriptTables" in inventory:
+        from .room_script_data import verify
+        inventory, files = verify(inventory, files)
     overrides = inventory["overrides"]
     require(len(overrides) == len(set(overrides)) and set(overrides) <= set(files), "Invalid override inventory")
     if "storyWindows" in inventory:

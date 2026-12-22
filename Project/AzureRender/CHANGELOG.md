@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 房间剧情与计时交谈
+
+- [独立预览](docs/acceptance/npr-room/room-quality-tiers.md#主线入口与回看)将主线、计时播报、普通回应和工后选项迁入四张表。
+- 两节绘本和主线窗景同时启用时，控制器从 1,040,309 字节减至 445,820 字节。
+- [工作和休息交谈](docs/acceptance/npr-room/room-voice.md#计时交谈装配)接入 94 组原声。修复字幕遮挡、空字幕和交谈计数保存。
+- 第 13 至 33 章和三段后日谈补充实机入口证据。[剧情组](docs/acceptance/npr-room/feature-matrix.md)按原标识去重后新增 23 组。
+
 ## 2026-12-23 脚本数据表
 
 - [Lua 库清单](docs/runtime/scripts-gameplay.md#lua-数据表)支持按名称挂载项目数据表。
