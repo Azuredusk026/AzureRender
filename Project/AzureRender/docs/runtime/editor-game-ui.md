@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-05
+> 更新日期：2026-12-23
 > 适用范围：Windows 编辑器与 Player
 > 源码入口：`src/editor/`、`src/runtime/PresentationRuntime.*`、`src/render/GameUiRenderer.*`
 
@@ -105,8 +105,34 @@ GPU 对象按在途帧延迟回收。交换链重建和退出在 GPU 空闲后�
 ## 自动验收
 
 Player 验证端点的 `game-ui` 输入域支持按元素标识点击可见交互控件。
+验证端点按控件边框中心的像素查询命中元素。
+从该元素向上查找的首个交互控件须与目标一致。
+文字和图标可由所属按钮接收点击，独立的子控件单独接收点击。
+遮挡、隐藏、禁用及正在拖动时，点击请求失败并保留原有手势。
+
+长列表支持先滚动后点击。滚动请求调用 RmlUi 的父容器滚动接口。
+响应包含目标标识和滚动后的边框坐标，依次为左、上、宽、高。
+滚动保留键盘焦点。随后发出的点击请求独立核对命中。
+
+```json
+[
+  {"op":"input","domain":"game-ui","event":{"action":"scroll-into-view","target":"catalog-last"}},
+  {"op":"input","domain":"game-ui","event":{"action":"click","target":"catalog-last"}}
+]
+```
+
 焦点位于表单时，`character` 接收 Unicode 码点，`key` 接收物理键值及按下或抬起状态。
 请求通过与窗口输入相同的 RmlUi 处理及项目动作回调。
+
+### 列表与遮挡复验
+
+[控件测试](../../tests/GameUiTests.cpp)覆盖 100%、150% 和 200% 三种密度。
+批次 11810 的末项滚入视口后仍被无宽度约束的滚动条遮挡。
+夹具为滚动条指定 8dp。批次 11817 和 11820 分别通过 Release 和 Debug 复测。
+
+批次 11830 在 Release 下通过六项检查，包含模块边界、界面渲染和脚本 Player。
+[跳跃列表](../../tools/test_script_player.py)在滚动后检查角色着地，再点击按钮并核对离地与高度变化。
+房间批次 11828 通过同一输入域完成窗景购买和取消。
 
 `--editor-actions <json>` 执行按帧排序的生产编辑命令。`--runtime-report <json>` 输出操作耗时、运行步数、切关、错误恢复、动画帧与界面绘制统计。
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 游戏界面回放
+
+- [验证端点](docs/runtime/editor-game-ui.md#自动验收)支持把长列表中的目标滚入视口，返回当前边框。
+- 点击前核对命中归属，拦截遮挡、禁用、嵌套控件和拖动冲突。
+- [原生控件测试](tests/GameUiTests.cpp)覆盖三档像素密度。[独立 Player](tools/test_script_player.py)用滚动列表触发角色跳跃。
+
 ## 2026-12-23 房间剧情与计时交谈
 
 - [独立预览](docs/acceptance/npr-room/room-quality-tiers.md#主线入口与回看)将主线、计时播报、普通回应和工后选项迁入四张表。

@@ -1890,6 +1890,7 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [主线入口与回看](../acceptance/npr-room/room-quality-tiers.md#主线入口与回看)已核对第 13 至 33 章和三段后日谈。
 第 32 章覆盖循环选择和后续原声。跳过记录与整章阅读分开验收。
 [工作和休息交谈](../acceptance/npr-room/room-voice.md#计时交谈装配)已在独立预览中通过连续点击复验。
+[界面回放](../runtime/editor-game-ui.md#自动验收)按实际命中验证按钮归属，支持滚动至列表末项。
 
 [第六至第十二章](../acceptance/npr-room/opening-story.md#主线第六至第十二章)包含剧情环境声、进度存档及分页回看。
 

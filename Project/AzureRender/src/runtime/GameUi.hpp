@@ -19,10 +19,13 @@ public:
     void setVisible(const std::string& id, bool visible);
     void setClass(const std::string& id, const std::string& name, bool enabled);
     void resetScroll(const std::string& id);
+    bool scrollIntoView(const std::string& id);
     void focus(const std::string& id);
     std::array<float,4> bounds(const std::string& id) const;
     void setActionHandler(std::function<void(std::string)> handler);
     bool pointer(int x, int y, bool down);
+    // Dispatch through the normal pointer path only if this control owns the hit.
+    bool clickTarget(const std::string& id, int x, int y);
     bool wheel(int x, int y, float horizontal, float vertical);
     bool wantsPointer(int x,int y) const;
     void update(double delta);

@@ -2,6 +2,7 @@
 #include "foundation/NativeFilePath.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <iostream>
+#include <utility>
 #include <vector>
 #include <stdexcept>
 #include <filesystem>
@@ -97,6 +98,80 @@ static void testPointerRelease(const std::filesystem::path& folder, const std::f
     ui.update(.016);
     ui.pointer(600, 340, false);
     expect({});
+}
+
+static void testTargetClicks(const std::filesystem::path& folder, const std::filesystem::path& font,
+                             TestRenderer& renderer) {
+    const auto document=folder/"target-click.rml";
+    std::ofstream(document) << R"(<rml><head><style>
+        body { font-family: LatoLatin; }
+        .control { position: absolute; left: 20dp; top: 20dp; width: 120dp; height: 44dp; }
+        #icon, #inner { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+        #label { pointer-events: none; }
+        #list { position: absolute; left: 180dp; top: 20dp; width: 120dp; height: 70dp;
+                overflow-x: hidden; overflow-y: auto; }
+        #list scrollbarvertical { width: 8dp; }
+        #space { display: block; height: 360dp; width: 80dp; }
+        #tail { display: block; width: 80dp; height: 30dp; }
+        </style></head><body>
+        <button id="primary" class="control" data-action="launch"><span id="icon">Icon</span>
+            <span id="inner" data-action="details">Details</span></button>
+        <button id="cover" class="control" data-action="other">Other</button>
+        <button id="disabled" class="control" disabled="disabled" data-action="blocked">Blocked</button>
+        <div id="caption" class="control">Caption</div>
+        <div id="label" class="control">Transparent</div>
+        <div id="list"><div id="space">First</div><button id="tail" data-action="tail">Last</button></div>
+        </body></rml>)";
+    azurerender::GameUi ui(document,font,renderer);
+    std::vector<std::string> actions;
+    ui.setActionHandler([&](std::string name){ actions.push_back(std::move(name)); });
+    for (float density : {1.F,1.5F,2.F}) {
+        ui.resize(640,360,density);
+        for (const auto* name : {"primary","inner","cover","disabled","caption"}) ui.setVisible(name,true);
+        ui.update(.016);
+        const auto area=ui.bounds("primary");
+        const int x=static_cast<int>(area[0]+area[2]*.5F), y=static_cast<int>(area[1]+area[3]*.5F);
+        auto check=[&](const char* name,bool accepted) {
+            if (ui.clickTarget(name,x,y)!=accepted)
+                throw std::runtime_error(std::string("Invalid click ownership: ")+name);
+        };
+        auto hide=[&](const char* name) {ui.setVisible(name,false);ui.update(.016);};
+        check("primary",false);
+        hide("caption");
+        check("disabled",false);
+        hide("disabled");
+        if (!ui.wantsPointer(x,y)) throw std::runtime_error("Overlay must receive pointer input");
+        check("primary",false);
+        check("cover",true);
+        hide("cover");
+        check("cover",false);
+        check("primary",false);
+        check("inner",true);
+        hide("inner");
+        check("primary",true);
+        ui.pointer(x,y,true);
+        check("primary",false);
+        if (ui.scrollIntoView("tail")) throw std::runtime_error("Scroll interrupted a pointer gesture");
+        ui.pointer(x,y,false);
+        ui.resetScroll("list");
+        ui.update(.016);
+        const auto before=ui.bounds("tail");
+        if (ui.scrollIntoView("cover") || !ui.scrollIntoView("tail"))
+            throw std::runtime_error("Scroll visibility check failed");
+        const auto after=ui.bounds("tail");
+        const int tx=static_cast<int>(after[0]+after[2]*.5F), ty=static_cast<int>(after[1]+after[3]*.5F);
+        if (before[1]<=after[1] || !ui.clickTarget("tail",tx,ty)) {
+            const auto list=ui.bounds("list");
+            std::cerr<<"Scroll at density "<<density<<" list: "<<list[0]<<","<<list[1]<<","<<list[2]<<","<<list[3]
+                     <<" top: "<<before[1]<<" -> "<<after[1]<<" center: "<<tx<<","<<ty
+                     <<" interactive: "<<ui.wantsPointer(tx,ty)<<"\n";
+            throw std::runtime_error("Last control in a scrolling list is unreachable");
+        }
+        if (actions!=std::vector<std::string>{"other","details","launch","launch","tail"})
+            throw std::runtime_error("A rejected target dispatched an action or interrupted a gesture");
+        actions.clear();
+    }
+    std::cout<<"GameUi click ownership passed at three pixel densities\n";
 }
 
 static void testVerticalNavigation(const std::filesystem::path& folder,
@@ -242,6 +317,7 @@ int main(int argc,char** argv){
   }
   testVerticalNavigation(folder, font, renderer);
   testPointerRelease(folder, font, renderer);
+  testTargetClicks(folder, font, renderer);
   const auto scrollDocument=folder/"wheel.rml";
   std::ofstream(scrollDocument)<<R"(<rml><head><style>
       body { font-family: LatoLatin; }

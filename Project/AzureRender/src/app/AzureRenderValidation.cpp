@@ -85,6 +85,11 @@ void AzureRenderApp::initializeValidation() {
                 gameUi_->key(key,event.at("down").get<bool>());
                 return nlohmann::json{{"domain",domain},{"typed",true}};
             }
+            if(event.at("action")=="scroll-into-view"){
+                const auto id=event.at("target").get<std::string>();
+                if(!gameUi_->scrollIntoView(id))throw std::invalid_argument("Game UI target cannot be scrolled into view");
+                return nlohmann::json{{"domain",domain},{"target",id},{"bounds",gameUi_->bounds(id)}};
+            }
             if(event.at("action")!="click")throw std::invalid_argument("Unsupported game UI input");
             const auto id=event.at("target").get<std::string>();
             const auto bounds=gameUi_->bounds(id);
@@ -93,10 +98,8 @@ void AzureRenderApp::initializeValidation() {
                 && x<static_cast<float>(renderExtent_.width) && y<static_cast<float>(renderExtent_.height)))
                 throw std::invalid_argument("Game UI target is outside the viewport");
             const auto pixelX=static_cast<int>(x),pixelY=static_cast<int>(y);
-            if(!gameUi_->wantsPointer(pixelX,pixelY))
+            if(!gameUi_->clickTarget(id,pixelX,pixelY))
                 throw std::invalid_argument("Game UI target has no pointer interaction");
-            gameUi_->pointer(pixelX,pixelY,true);
-            gameUi_->pointer(pixelX,pixelY,false);
             return nlohmann::json{{"clicked",id},{"domain",domain}};
         }
         if(domain!="game")throw std::invalid_argument("Unknown input domain");

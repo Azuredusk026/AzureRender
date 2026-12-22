@@ -57,6 +57,17 @@ struct GameUi::Impl: Rml::EventListener {
         return target.IsVisible(true) && !target.HasAttribute("disabled") && !target.IsPseudoClassSet("disabled");
     }
 
+    Rml::Element* pointerOwner(int x, int y) const {
+        const Rml::Vector2f position{static_cast<float>(x),static_cast<float>(y)};
+        for (auto* hit=context->GetElementAtPoint(position); hit; hit=hit->GetParentNode()) {
+            const auto& tag=hit->GetTagName();
+            if (tag=="button" || tag=="input" || tag=="textarea" || tag=="select" ||
+                hit->HasAttribute("data-action") || hit->HasAttribute("data-action-on-release"))
+                return hit;
+        }
+        return nullptr;
+    }
+
     void beginPointer() {
         releaseOwner.reset();
         releaseAction.clear();
@@ -167,6 +178,16 @@ void GameUi::setClass(const std::string& id, const std::string& name, bool enabl
 void GameUi::resetScroll(const std::string& id) {
     impl_->element(id)->ScrollTo({0, 0});
 }
+bool GameUi::scrollIntoView(const std::string& id) {
+    if (impl_->down) return false;
+    impl_->context->Update();
+    auto* target=impl_->element(id);
+    if (!target->IsVisible(true)) return false;
+    target->ScrollIntoView(Rml::ScrollIntoViewOptions{Rml::ScrollAlignment::Adaptive,
+                                                     Rml::ScrollAlignment::Adaptive});
+    impl_->context->Update();
+    return true;
+}
 void GameUi::focus(const std::string& id) {
     auto* element = impl_->element(id);
     // Apply visibility changes before testing the target and its ancestors.
@@ -176,11 +197,14 @@ void GameUi::focus(const std::string& id) {
 std::array<float,4> GameUi::bounds(const std::string& id)const{auto* element=impl_->element(id);const auto offset=element->GetAbsoluteOffset(Rml::BoxArea::Border);const auto size=element->GetBox().GetSize(Rml::BoxArea::Border);return {offset.x,offset.y,size.x,size.y};}
 void GameUi::setActionHandler(std::function<void(std::string)> handler){impl_->action=std::move(handler);}
 bool GameUi::wantsPointer(int x,int y)const{
-    for(auto* element=impl_->context->GetElementAtPoint({static_cast<float>(x),static_cast<float>(y)});element;element=element->GetParentNode())
-        if(element->GetTagName()=="button"||element->GetTagName()=="input"||element->GetTagName()=="textarea"
-            ||element->GetTagName()=="select"||element->HasAttribute("data-action")
-            ||element->HasAttribute("data-action-on-release"))return true;
-    return false;
+    return impl_->pointerOwner(x,y)!=nullptr;
+}
+bool GameUi::clickTarget(const std::string& id, int x, int y) {
+    auto* target=impl_->element(id);
+    if (impl_->down || !Impl::acceptsRelease(*target) || impl_->pointerOwner(x,y)!=target) return false;
+    pointer(x,y,true);
+    pointer(x,y,false);
+    return true;
 }
 bool GameUi::pointer(int x, int y, bool down) {
     impl_->context->ProcessMouseMove(x, y, 0);
