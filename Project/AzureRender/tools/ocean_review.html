@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>海天与潮汐岬 · AzureRender</title>
+<style>
+:root{--bg:#0a111e;--ink:#f1f4fa;--soft:#a1b1c8;--line:#29374c;--sun:#ffc07d;--layer:#121e30;--hover:#1c2b40;--faint:#7c91ae;--time:ui-monospace,Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select,a{font:inherit;color:inherit}
+button,a,select{cursor:pointer;background:transparent;border:0;text-decoration:none}
+button{padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover,a:hover,select:hover{color:var(--sun)}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+[hidden]{display:none!important}
+svg{height:20px;width:20px;flex:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none}
+h1,h2,p{margin:0}
+header{border-bottom:1px solid var(--line);background:#0c1626}
+.wrap{width:min(94%,1660px);margin:auto}
+.top{display:flex;align-items:stretch;justify-content:space-between;gap:22px;min-height:74px}
+.wordmark{display:flex;align-items:center;gap:13px;flex-shrink:0}
+.wordmark svg{width:49px;height:39px;color:var(--sun)}
+.wordmark h1{font-size:20px;letter-spacing:.035em;line-height:1.35;font-weight:600}
+.wordmark small{display:block;font:600 10px/1.4 "Segoe UI",sans-serif;letter-spacing:.21em;color:#a9bad0}
+#modes{display:flex;gap:clamp(14px,2.55vw,44px)}
+#modes button{position:relative;color:var(--soft);font-size:15px;font-weight:500;text-wrap:nowrap}
+#modes button:is(:hover,[aria-pressed=true]){color:var(--ink)}
+#modes button[aria-pressed=true]::after{content:"";height:3px;background:var(--sun);position:absolute;bottom:-1px;left:0;right:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,23vw,350px);column-gap:clamp(20px,2.6vw,46px);align-items:start;padding-block:clamp(20px,2vw,36px) 30px}
+#deck{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0f1a2b;box-shadow:0 14px 46px #0002}
+#surface{position:relative;display:grid;place-items:center;aspect-ratio:16/9;cursor:pointer;background:#010409;isolation:isolate}
+video,.still{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.still{pointer-events:none}
+#go{width:74px;aspect-ratio:1;border-radius:50%;background:#091321a6;backdrop-filter:blur(8px);color:white;border:1px solid #ffffff7a;z-index:1;transition:background .2s,color .2s,transform .2s}
+#go:hover{color:#18212e;background:var(--sun);transform:scale(1.04);border-color:var(--sun)}
+#go svg{height:30px;width:30px;fill:currentColor;stroke:none;margin-left:4px}
+#error{position:absolute;inset:0;background:#0b1422ed;text-align:center;padding:10%;align-content:center;z-index:3}
+#deck:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#02050a;border:none;border-radius:0}
+#deck:fullscreen #surface{min-height:0;flex:auto}
+#deck:fullscreen .controls{flex:none}
+.controls{padding:7px 16px 9px;position:relative}
+.scrub{position:relative;display:flex;align-items:center;height:22px}
+#timeline{width:100%;margin:0;position:relative;cursor:pointer;appearance:none;height:4px;background:linear-gradient(90deg,var(--sun) var(--percent,0%),#394961 var(--percent,0%));border-radius:4px}
+#timeline::-webkit-slider-thumb{appearance:none;background:var(--sun);border:1px solid #ffd5a7;width:12px;height:12px;border-radius:100%}
+#timeline::-moz-range-thumb{background:var(--sun);width:12px;height:12px;border-radius:100%;border:0}
+#ticks{position:absolute;inset:0;pointer-events:none}
+#ticks i{position:absolute;top:7px;width:2px;height:8px;background:var(--bg);box-shadow:1px 0 #b7c5d492}
+.row,.group,.format,.titlebar,.tools{display:flex;align-items:center}
+.row,.format,.titlebar,.tools{justify-content:space-between}
+.group{gap:4px}
+.group button{width:36px;height:36px;border-radius:5px}
+.group button:hover{background:var(--hover)}
+#play svg{stroke:none;fill:currentColor}
+#timing{margin-left:10px;display:flex;align-items:baseline;gap:8px;font:14px var(--time);font-variant-numeric:tabular-nums}
+#length{color:var(--soft)}
+#speed{font:14px var(--time);padding:5px 3px;color:var(--ink);background:#0f1a2b;margin-right:8px}
+.format{margin-top:19px;gap:10px}
+.format h2{font-size:21px;font-weight:600;letter-spacing:.025em}
+.format a{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft)}
+.format a:hover{color:var(--sun)}
+#details{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:6px}
+#hint{margin-top:12px;color:#c6d3e5;font-size:14px}
+#help{margin-top:18px;font-size:13px;color:var(--faint);display:flex;align-items:center;gap:19px;flex-wrap:wrap}
+kbd{font:12px var(--time);color:var(--soft);padding:2px 5px;border:1px solid #34445c;border-radius:4px;margin-right:4px}
+aside{min-width:0}
+.titlebar{margin-bottom:14px;height:25px}
+.titlebar small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.titlebar h2{font-size:17px;font-weight:600;letter-spacing:.04em}
+#chapters{display:grid;gap:9px}
+#chapters button{position:relative;width:100%;display:grid;grid-template-columns:40% 1fr;align-items:center;gap:15px;overflow:hidden;text-align:left;border-radius:5px}
+#chapters img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
+#chapters button:hover{background:var(--layer)}
+#chapters span{min-width:0;font-size:15px;font-weight:550}
+#chapters small{display:block;color:var(--soft);font:13px/1.45 var(--time);margin-top:5px}
+#chapters [aria-current=true]{background:var(--hover);color:var(--sun)}
+#chapters [aria-current=true]::before{content:'';position:absolute;inset:0 auto 0 0;background:var(--sun);width:3px}
+#chapters [aria-current=true] small{color:#d3dfef}
+.notes{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+#mark{font-size:13px;color:var(--sun);line-height:1.75;gap:5px}
+#mark svg{width:16px;height:16px}
+textarea{display:block;resize:vertical;width:100%;min-height:104px;height:clamp(104px,13vh,164px);padding:12px 13px;background:#0e1929;border:1px solid #30435e;border-radius:6px;font-size:14px;line-height:1.65}
+textarea::placeholder{color:#8597af}
+.tools{margin-top:10px;flex-wrap:wrap;gap:10px;font-size:13px}
+.tools button{min-height:31px;gap:5px;color:#c5d4e7}
+.tools button:hover{color:var(--sun)}
+.tools svg,.format svg{width:16px;height:16px}
+#notice{font-size:12px;color:var(--soft);margin-top:7px;min-height:20px}
+@media(max-width:1120px){
+ .wrap{width:95%}.top{min-height:68px}#chapters button{gap:10px}#chapters span,#modes button{font-size:14px}.notes{margin-top:17px;padding-top:14px}
+}
+@media(max-width:970px){
+ main{display:block}.wrap{width:94%}aside{margin-top:23px}
+ #chapters{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:11px}
+ #chapters button{display:block;max-width:240px}#chapters span{display:block;padding:7px 9px}#chapters small{margin-top:2px}
+ #chapters img{border-radius:4px}#chapters [aria-current=true]::before{inset:auto 0 0;width:auto;height:2px}
+ .top{flex-wrap:wrap;gap:5px}.wordmark{padding:12px 0}.wordmark h1{font-size:18px}.tools{justify-content:flex-start;gap:23px}
+}
+@media(max-width:740px){
+ .wordmark{padding-bottom:7px}#modes{width:100%;gap:0;justify-content:space-between;height:44px}
+ main{padding-top:16px}.controls{padding:4px 10px 6px}#help{display:none}
+ .format h2{font-size:18px}#go{width:56px}#go svg{height:24px;width:24px}
+ #chapters{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .group{gap:0}.group button{width:31px}#timing{margin-left:6px;font-size:12px;gap:5px}#speed{font-size:12px;margin:0}
+ #chapters span{font-size:13px;padding:6px 4px;line-height:1.35}
+ #hint{font-size:13px}#chapters small{font-size:11px}
+}
+@media(max-width:460px){
+ #modes button{font-size:13px}.group button{width:26px}#timing{font-size:11px;gap:3px}
+ #length{display:none}.format h2{font-size:16px}#details{font-size:12px}.format a{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="wordmark">
+      <svg viewBox="0 0 50 38" aria-hidden="true">
+        <path d="M3 22 Q11 16 22 21 T46 19 M4 29 Q13 23 23 28 T46 26 M12 34 Q19 31 27 34 T41 33" stroke="#96bce6" stroke-width="2.2"/>
+        <path d="M12 16a12 12 0 0 1 24 2v1q-6 1-12-1t-12-2Z" fill="currentColor" stroke="none"/>
+        <path d="M40 15h6M3 15h5"/>
+      </svg>
+      <div><small>AZURE RENDER</small><h1>海天与潮汐岬</h1></div>
+    </div>
+    <nav id="modes" aria-label="选择影片"></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-label="影片播放">
+    <div id="deck">
+      <div id="surface">
+        <video id="movie" playsinline muted preload="metadata" aria-label="海面渲染实拍"></video>
+        <img id="still" class="still" alt="">
+        <button id="go" aria-label="播放影片"><svg viewBox="0 0 24 24"><path d="M5 2.7Q5 1 6.5 2L22 11Q23 12 22 13L6.5 22Q5 23 5 21Z"/></svg></button>
+        <div id="error" role="alert" hidden>无法播放影片。请将网页、MP4 和 stills 文件夹放在同一目录。</div>
+      </div>
+      <div class="controls">
+        <div class="scrub">
+          <input id="timeline" type="range" value="0" min="0" max="1" step="1" aria-label="逐帧定位">
+          <div id="ticks"></div>
+        </div>
+        <div class="row">
+          <div class="group">
+            <button id="play" title="播放或暂停（空格）" aria-label="播放"><svg viewBox="0 0 24 24"><path id="glyph" d="M5 2L22 12 5 22Z"/></svg></button>
+            <button id="prev" title="上一帧（←）" aria-label="上一帧"><svg viewBox="0 0 24 24"><path d="M4 4v16M19 5 8 12l11 7Z"/></svg></button>
+            <button id="next" title="下一帧（→）" aria-label="下一帧"><svg viewBox="0 0 24 24"><path d="M20 4v16M5 5l11 7-11 7Z"/></svg></button>
+            <div id="timing" title="分、秒、帧"><span id="timecode">00:00:00</span><span id="length"></span></div>
+          </div>
+          <div class="group">
+            <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
+            <button id="loop" aria-pressed="false" aria-label="循环播放" title="循环播放"><svg viewBox="0 0 24 24"><path d="M3 12V9a3 3 0 0 1 3-3h14l-3-3m3 3-3 3M21 12v3a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/></svg></button>
+            <button id="full" title="全屏（F）" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="format">
+      <h2 id="current"></h2>
+      <a id="source" href="#" target="_blank" rel="noopener">打开原片<svg viewBox="0 0 24 24"><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M12 12 21 3m-7 0h7v7"/></svg></a>
+    </div>
+    <p id="details"></p>
+    <p id="hint"></p>
+    <div id="help"><span><kbd>空格</kbd>播放 / 暂停</span><span><kbd>←</kbd><kbd>→</kbd>逐帧</span><span><kbd>M</kbd>标记画面</span><span><kbd>F</kbd>全屏</span></div>
+  </section>
+  <aside>
+    <div class="titlebar"><h2>分镜</h2><small id="counter"></small></div>
+    <nav id="chapters" aria-label="分镜定位"></nav>
+    <section class="notes" aria-label="点评">
+      <div class="titlebar">
+        <h2>画面点评</h2>
+        <button id="mark"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5zm4 6h6m-3-3v6"/></svg>标记当前帧</button>
+      </div>
+      <textarea id="notes" placeholder="记录浪向、泡沫或光照细节。标记时会自动写入片名、分镜和时间码。" aria-label="点评内容"></textarea>
+      <div class="tools">
+        <button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg>复制点评</button>
+        <button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5m-13 6v5h16v-5"/></svg>导出文本</button>
+      </div>
+      <p id="notice" role="status">点评仅保存在本机浏览器。</p>
+    </section>
+  </aside>
+</main>
+<script>
+'use strict'
+const films = /*MOVIES*/[]
+const $ = id => document.getElementById(id)
+const movie = $('movie'), timeline = $('timeline'), notes = $('notes')
+const hints = {
+  'ocean-sky':'晨浪、云隙光、浮标、潮汐岬和日落依次叠化。最后一镜从太阳触及海面前持续到暮光。',
+  'fft-sky':'从低机位观察涌浪越过镜头，再看云隙光、浮标起伏和暮光中的海平线。',
+  'ocean-coast':'从礁石近景跟随白沫到浅滩。最后一镜可观察浪头经过礁口、前冲和退水。',
+  'coast-compare':'左侧为修复前，右侧为修复后。上排是全景，下排按原像素截取浅水区域。两列从同一模拟时刻开始。'
+}
+let film, frame=0, active=-1, request=0, pending=null
+const pad = n => String(n).padStart(2,'0')
+const code = f => [Math.floor(f/film.fps/60),Math.floor(f/film.fps)%60,f%film.fps].map(pad).join(':')
+const bounded = x => Math.max(0,Math.min(film.count-1,x))
+const chapters = $('chapters')
+const modes = $('modes')
+function show(f){
+  frame=bounded(f)
+  timeline.value=frame
+  timeline.style.setProperty('--percent',100*frame/(film.count-1)+'%')
+  timeline.setAttribute('aria-valuetext',code(frame))
+  $('timecode').textContent=code(frame)
+  const index=film.chapters.reduce((i,s,n)=>frame>=s.start?n:i,0)
+  if(active!==index){
+    active=index
+    Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-current',i===index))
+    $('current').textContent=film.title+'   /   '+film.chapters[active].name
+    $('counter').textContent=pad(active+1)+'  /  '+pad(film.chapters.length)
+  }
+}
+function expose(){
+  $('still').hidden=true
+  $('go').hidden=true
+}
+function seek(f, pause=true){
+  if(pause)movie.pause()
+  expose()
+  show(bounded(f))
+  pending=frame
+  if(movie.readyState){
+    movie.currentTime=(frame+.15)/film.fps
+    pending=null
+  }
+}
+function choose(item){
+  movie.pause()
+  cancelAnimationFrame(request)
+  film=item
+  active=-1
+  pending=null
+  Array.from(modes.children).forEach((b,i)=>b.setAttribute('aria-pressed',item===films[i]))
+  const path=film.id+'.mp4'
+  $('source').href=path
+  $('error').hidden=true
+  $('still').src='stills/'+film.chapters[0].key+'.jpg'
+  $('still').hidden=false
+  $('go').hidden=false
+  movie.src=path
+  movie.load()
+  movie.playbackRate=Number($('speed').value)
+  timeline.max=film.count-1
+  $('length').textContent='/ '+code(film.count)
+  $('details').textContent='1920 × 1080　·　'+film.fps+' fps　·　'+film.count+' 帧　·　'+film.count/film.fps+' 秒'
+  $('hint').textContent=hints[film.id]
+  chapters.replaceChildren()
+  $('ticks').replaceChildren()
+  film.chapters.forEach((s,i)=>{
+    const button=document.createElement('button')
+    const thumb=document.createElement('img')
+    thumb.alt=''
+    thumb.src='stills/'+s.key+'.jpg'
+    const caption=document.createElement('span')
+    caption.textContent=s.name
+    const time=document.createElement('small')
+    time.textContent=code(s.start)
+    caption.append(time)
+    button.append(thumb,caption)
+    button.onclick=()=>seek(s.start,false)
+    chapters.append(button)
+    if(i){
+      const tick=document.createElement('i')
+      tick.style.left=100*s.start/(film.count-1)+'%'
+      $('ticks').append(tick)
+    }
+  })
+  show(0)
+}
+function toggle(){
+  if(!movie.paused){movie.pause();return}
+  if(movie.ended || frame===film.count-1)seek(0)
+  movie.play().catch(e=>{if(e.name!=='AbortError')$('error').hidden=false})
+}
+function icon(){
+  $('glyph').setAttribute('d',movie.paused?'M5 2L22 12 5 22Z':'M5 3h5v18H5zM14 3h5v18h-5z')
+  $('play').setAttribute('aria-label',movie.paused?'播放':'暂停')
+}
+function update(){
+  if(!movie.seeking && pending===null)show(Math.floor(movie.currentTime*film.fps+.0001))
+  if(!movie.paused)request=requestAnimationFrame(update)
+}
+movie.onloadedmetadata=()=>{if(pending!==null)seek(pending,false)}
+movie.onerror=()=>{if(movie.error)$('error').hidden=false}
+movie.onplay=()=>{expose();icon();cancelAnimationFrame(request);update()}
+movie.onpause=()=>{cancelAnimationFrame(request);icon();if(pending===null && !movie.seeking)update()}
+movie.onended=()=>show(film.count-1)
+$('surface').onclick=toggle
+$('play').onclick=toggle
+$('prev').onclick=()=>seek(frame-1)
+$('next').onclick=()=>seek(frame+1)
+timeline.oninput=()=>seek(Number(timeline.value))
+$('speed').onchange=()=>{movie.playbackRate=Number($('speed').value)}
+$('loop').onclick=()=>{
+  movie.loop=!movie.loop
+  $('loop').setAttribute('aria-pressed',movie.loop)
+  $('loop').style.color=movie.loop?'var(--sun)':''
+}
+async function fullscreen(){
+  if(document.fullscreenElement)await document.exitFullscreen()
+  else if($('deck').requestFullscreen)await $('deck').requestFullscreen()
+  else if(movie.webkitEnterFullscreen)movie.webkitEnterFullscreen()
+}
+$('full').onclick=fullscreen
+const info = text => {$('notice').textContent=text}
+const key='AzureRender.OceanReview.v1.'+location.pathname
+try {notes.value=localStorage.getItem(key)||''}catch{info('请在关闭页面前导出点评。')}
+notes.oninput=()=>{
+  try{localStorage.setItem(key,notes.value);info('点评已保存在本机浏览器。')}
+  catch{info('本机存储不可用，请在关闭前导出点评。')}
+}
+function mark(){
+  if(!$('still').hidden)seek(film.chapters[0].preview)
+  movie.pause()
+  const stamp='['+film.title+' · '+film.chapters[active].name+' · '+code(frame)+' · 第 '+frame+' 帧] '
+  notes.value+=(notes.value && !notes.value.endsWith('\n')?'\n':'')+stamp
+  notes.oninput()
+  notes.focus()
+  notes.setSelectionRange(notes.value.length,notes.value.length)
+  notes.scrollTop=notes.scrollHeight
+}
+$('mark').onclick=mark
+$('copy').onclick=async()=>{
+  if(!notes.value.trim()){info('请先写下点评。');return}
+  try{await navigator.clipboard.writeText(notes.value);info('点评已复制。')}
+  catch{
+    notes.focus();notes.select()
+    info(document.execCommand('copy')?'点评已复制。':'文字已选中，请按 Ctrl + C 复制。')
+  }
+}
+$('save').onclick=()=>{
+  if(!notes.value.trim()){info('请先写下点评。');return}
+  const a=document.createElement('a')
+  a.download='海天与潮汐岬点评.txt'
+  a.href=URL.createObjectURL(new Blob(['\uFEFF',notes.value],{type:'text/plain;charset=utf-8'}))
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+document.onkeydown=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||['TEXTAREA','SELECT','INPUT'].includes(e.target.tagName))return
+  if(e.code==='Space' && !e.target.matches('button:focus-visible,a:focus-visible')){
+    e.preventDefault();toggle()
+  }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();seek(frame+(e.key==='ArrowRight'?1:-1))
+  }else if(e.code==='KeyF')fullscreen()
+  else if(e.code==='KeyM'&&!e.repeat){
+    if(document.fullscreenElement)document.exitFullscreen().then(mark)
+    else mark()
+  }
+}
+for(const item of films){
+  const b=document.createElement('button')
+  b.textContent=item.title
+  b.onclick=()=>choose(item)
+  modes.append(b)
+}
+choose(films.find(f=>f.id===location.hash.slice(1))||films[0])
+</script>
+</body>
+</html>
