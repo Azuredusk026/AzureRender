@@ -17,7 +17,9 @@
 | `materials/fyp2/thesis/` | 历史研究方案、统计方法及写作准备 |
 | `materials/README.md` | 本地课程与研究材料索引 |
 | `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
-| `materials/author-review/` | 当前 72 页作者审阅稿、两处出版地补正、全部题录和逐页核验 |
+| `materials/format-review/` | 当前 73 页内容与格式补正稿、正文修订、分节页码、排程附表和逐页核验 |
+| `materials/format-review/` 下的核对材料 | 报告九项评分对照、校本部审核中英文填报底稿、辅助使用与本人核实清单 |
+| `materials/author-review/` | 72 页作者审阅稿、两处出版地补正、全部题录和逐页核验 |
 | `materials/schedule-review/` | 72 页排程补正稿、11 处正文修订、统计及逐页复核 |
 | `materials/content-review/` | 72 页内容补正稿、逐项修订、逐帧复算和 Word 导出版面核验 |
 | `materials/apa-review/`、`materials/apa-audit.md` | 72 页 APA 第六版校订副本、改动与分页核验 |

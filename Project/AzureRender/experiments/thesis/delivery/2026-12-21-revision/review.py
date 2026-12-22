@@ -8,6 +8,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
 from io import BytesIO
 from pathlib import Path
 from statistics import mean, median, variance
@@ -61,15 +62,79 @@ def book(doc):
     return ET.fromstring(doc.read("word/document.xml")).find("{*}body")
 
 
+def check_footer(page, label, centre=None):
+    """按页底坐标识别页码。章首页的正文首行属于章节标题。"""
+    words = page.get_text("words")
+    bottom = page.rect.height - 76
+    footer = [word for word in words if word[1] >= bottom]
+    check([word[4] for word in footer] == ([label] if label else []),
+          ("footer", page.number + 1, label, [word[4] for word in footer]))
+    if label and centre is not None:
+        x0, y0, x1, y1 = footer[0][:4]
+        check(abs((x0 + x1) / 2 - centre) <= 1.5 and y1 <= page.rect.height - 30,
+              ("footer position", page.number + 1, x0, x1))
+        check(all(word[3] < y0 for word in words if word[1] < bottom),
+              ("footer overlap", page.number + 1))
+
+
+def section_layout(body, fields, labels):
+    """早期审阅稿正文共用一节。独立参考文献版要求六个正文节连续计页。"""
+    sections = list(body.iter(W+"sectPr"))
+    separate = any(content(p) == "REFERENCES" for p in body.findall("./{*}p"))
+    check(len(sections) == (8 if separate else 3), "section count")
+    if not separate:
+        return {0, 1}, [None] * len(labels)
+    refs = dict(fields)
+    chapters = [refs.get(f"chapter{number}") for number in range(1, 7)]
+    check(all(label in labels[12:] for label in chapters), "chapter labels")
+    starts = [labels.index(label) for label in chapters]
+    check(starts[0] == 12 and starts == sorted(set(starts)), "chapter order")
+    centres = [None] * len(labels)
+    for i, (section, start) in enumerate(zip(sections[1:], [1, *starts])):
+        number = section.find(W+"pgNumType")
+        restart = number.get(W+"start") if number is not None else None
+        check(restart == ("1" if i <= 1 else None), ("page restart", i))
+        first = section.find(W+"titlePg")
+        check(first is not None and first.get(W+"val", "1") in ("1", "true", "on"),
+              ("different first page", i))
+        size, margins = section.find(W+"pgSz"), section.find(W+"pgMar")
+        centre = (int(size.get(W+"w")) + int(margins.get(W+"left")) -
+                  int(margins.get(W+"right"))) / 40
+        centres[start:] = [centre] * (len(labels) - start)
+    return {0, 1, *starts}, centres
+
+
+def check_footer_parts(doc, body, media):
+    """逐节核对 Word 页脚的 PAGE 域、居中方式和空白首页页脚。"""
+    for section in list(body.iter(W+"sectPr"))[1:]:
+        refs = {ref.get(W+"type"): ref.get(REL+"id") for ref in section.findall(W+"footerReference")}
+        check({"default", "first"} <= refs.keys(), "footer references")
+        default, first = [ET.fromstring(doc.read("word/"+media[refs[key]]))
+                          for key in ("default", "first")]
+        check(not content(first) and not list(first.iter(W+"instrText")), "first footer")
+        check([instr.text.strip() for instr in default.iter(W+"instrText")] == ["PAGE"], "PAGE field")
+        align = default.find("./{*}p/{*}pPr/{*}jc")
+        check(align is not None and align.get(W+"val") == "center", "Word footer alignment")
+
+
 def navigation(pdf, body, rels):
     labels = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi"]
     labels.extend(str(i) for i in range(1, len(pdf) - 11))
     targets = set()
     jumps, fields = [], []
     marks = {}
+    for node in body.findall("./{*}p"):
+        for mark in node.findall("./{*}bookmarkStart"):
+            marks[mark.get(W+"name")] = content(node)
+        for instr in node.findall(".//{*}instrText"):
+            if "PAGEREF" in instr.text:
+                fields.append((instr.text.split()[1], node.findall(".//{*}t")[-1].text))
+    hidden, centres = section_layout(body, fields, labels)
+    separate = len(hidden) == 8
     for i, page in enumerate(pdf):
         text = page.get_text().strip()
-        check(len(text) > 40 and (i < 2 or text.split()[0] == labels[i]), ("footer", i+1))
+        check(len(text) > 40, ("page content", i+1))
+        check_footer(page, "" if i in hidden else labels[i], centres[i])
         check(not re.search(r"Error!|错误!|�", text), ("field or encoding", i+1))
         layout = page.get_textpage()
         for link in page.get_links():
@@ -78,22 +143,46 @@ def navigation(pdf, body, rels):
             if link["kind"] == pymupdf.LINK_GOTO:
                 label = page.get_textbox(link["from"], textpage=layout).strip(" .\r\n")
                 target = link["page"]
-                check(target >= 0 and label == labels[target], ("page link", i+1, label))
+                check(0 <= target < len(pdf) and label == labels[target], ("page link", i+1, label))
                 jumps.append(label)
-    for node in body.findall("./{*}p"):
-        for mark in node.findall("./{*}bookmarkStart"):
-            marks[mark.get(W+"name")] = content(node)
-        for instr in node.findall(".//{*}instrText"):
-            if "PAGEREF" in instr.text:
-                fields.append((instr.text.split()[1], node.findall(".//{*}t")[-1].text))
-    check(len(fields) == len(jumps) == 102, "navigation count")
-    check(sorted(v for _, v in fields) == sorted(jumps), "Word/PDF page targets")
+    check(len(fields) == len(jumps) == (104 if separate else 102), "navigation count")
+    check([v for _, v in fields] == jumps, "Word/PDF page targets")
+    if separate:
+        check(len(dict(fields)) == len(fields) and {"refs", "scheduleCheck", "scheduleTests", "turnitin"}
+              <= dict(fields).keys(), "appendix targets")
+        check(marks["refs"] == "REFERENCES" and marks["scheduleCheck"].startswith("APPENDIX A")
+              and marks["turnitin"].startswith("APPENDIX B"), "references and appendices")
     for key, label in fields:
-        if key.startswith("sec") or key.startswith("chapter") or re.match(r"^(Table|Figure) ", marks[key]):
+        if (key.startswith(("sec", "chapter")) or re.match(r"^(Table|Figure) ", marks[key])
+                or key in ("refs", "scheduleCheck", "turnitin")):
             expect(pdf[labels.index(label)].get_text(), marks[key])
     external = {r.get("Target") for r in rels if r.get("TargetMode") == "External"}
     check(targets == external and len(external) == 33, ("references", targets ^ external))
     return len(fields), len(targets)
+
+
+def schedule_table():
+    """由冻结原始测量重新计算表 A.1 的 32 项概率。"""
+    folder = DATA/"2026-12-22-schedule"
+    spec = spec_from_file_location("schedule_resample", folder/"resample.py")
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    result = module.calculate()
+    check(result == read(folder/"results.json"), "schedule resampling")
+    tests = {(r["device"], r["outcome"], r["contrast"]): r for r in result["tests"]}
+    check(len(tests) == 32 and not any(r["thresholdChanged"] for r in tests.values()), "schedule tests")
+    table = [["Device", "Outcome", "Overall", "S − T", "D − T", "D − S"]]
+    for device, label in prior.DEVICES.items():
+        for metric in prior.METRICS:
+            table.append([label, metric, *(prior.display_p(tests[device, metric, key]["constrainedHolm"])
+                                           for key in ("all", "S-T", "D-T", "D-S"))])
+    return table
+
+
+def check_schedule_table(rows, expected):
+    check(len(rows) == len(expected) == 9, "Table A.1 row count")
+    for n, (row, correct) in enumerate(zip(rows, expected)):
+        check(row == correct, ("Table A.1", n, row, correct))
 
 
 def check_pdf(doc, pdf, source):
@@ -107,8 +196,14 @@ def check_pdf(doc, pdf, source):
         original = book(old).findall("./{*}p")
         for i in [*range(26), 27, 148, 149, 150, 152, 153, 154, 425, 426]:
             check(any(content(p) == content(original[i]) for p in paras), ("original paragraph", i))
-    cuts = [i for i, p in enumerate(paras) if content(p).startswith(("CHAPTER ", "APPENDIX "))]
-    check(len(cuts) == 8, "chapter boundaries")
+    separate = any(content(p) == "REFERENCES" for p in paras)
+    if separate:
+        check_footer_parts(doc, body, media)
+    cuts = [i for i, p in enumerate(paras) if content(p).startswith(("CHAPTER ", "APPENDIX "))
+            or content(p) == "REFERENCES"]
+    check(len(cuts) == (9 if separate else 8), "chapter boundaries")
+    check(all(content(paras[cuts[i]]).startswith("CHAPTER "+str(i+1)) for i in range(6)),
+          "chapter sequence")
     words = [sum(len(content(p).split()) for p in paras[a:b] if p.find("./{*}pPr/{*}pStyle") is None)
              for a, b in zip(cuts[:6], cuts[1:7])]
     abstract = content(paras[26])
@@ -124,7 +219,7 @@ def check_pdf(doc, pdf, source):
         if style is None or style.get(W+"val") != "ThesisCaption":
             continue
         caption = content(node)
-        kind, num = re.match(r"^(Table|Figure) (\d\.\d+)\. ", caption).groups()
+        kind, num = re.match(r"^(Table|Figure) ([1-6A]\.\d+)\. ", caption).groups()
         matches = [k for k, page in pages.items() if compact(caption) in page]
         check(len(matches) == 1 and num not in positions[kind], ("caption", caption, matches))
         page = matches[0]
@@ -144,9 +239,15 @@ def check_pdf(doc, pdf, source):
             aligned = source_rgb.resize(actual.size, Image.Resampling.LANCZOS)
             error = mean(ImageStat.Stat(ImageChops.difference(aligned, actual)).mean)
             check(error < 1.0, ("figure export", num, error))
-    check(len(tables) == 21 and len(positions["Figure"]) == 14, "table/figure count")
+    check(len(tables) == (22 if separate else 21) and len(positions["Figure"]) == 14,
+          "table/figure count")
     info = dict(pages=len(pdf), chapterWords=words, bodyWords=sum(words), abstractWords=len(abstract.split()),
                 navigationLinks=links, referenceURLs=urls, references=len(refs), pageMap=positions)
+    if separate:
+        check("A.1" in tables, "schedule appendix")
+        check_schedule_table(tables["A.1"], schedule_table())
+        info.update(scheduleRows=len(tables["A.1"])-1, scheduleComparisons=32, chapterOpeningNumbersHidden=6,
+                    centredPageNumbers=len(pdf)-8)
     return tables, "".join(pages.values()), abstract, info
 
 
@@ -487,3 +588,7 @@ if __name__ == "__main__":
         check(result == read(manifest), "manifest mismatch")
     print("Verified", result["pages"], "pages,", result["originalDataRows"]+result["addedDataRows"],
           "data rows,", result["bodyWords"], "body words,", result["abstractWords"], "abstract words")
+    if "scheduleRows" in result:
+        print("Appendix A:", result["scheduleRows"], "rows,", result["scheduleComparisons"],
+              "adjusted probabilities.", result["navigationLinks"], "internal links,",
+              result["centredPageNumbers"], "centred page numbers.")
