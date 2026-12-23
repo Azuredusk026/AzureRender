@@ -207,7 +207,7 @@ def lighting_options(enabled, handoff, *, per_sample=False):
 
 def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting=False, picture_source=None,
             picture_progression=False, desktop_layout=False, main_source=None, script_tables=False, phase_voice=False,
-            environment_shop=False, rest_voice=False, extra_story=False):
+            environment_shop=False, rest_voice=False, extra_story=False, small_talk=False):
     run = local_root(run)
     checked_initial_tier(initial_tier)
     require(type(desktop_layout) is bool, "Invalid desktop layout option")
@@ -217,6 +217,8 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
             "Extra episodes require script tables and the environment shop")
     require(type(rest_voice) is bool and (not rest_voice or phase_voice),
             "Rest dialogue requires the timed dialogue controller")
+    require(type(small_talk) is bool and (not small_talk or rest_voice),
+            "Small talk requires rest dialogue")
     require(type(phase_voice) is bool and type(script_tables) is bool
             and (not phase_voice or script_tables) and (not script_tables or main_source is not None),
             "Expected a complete data-backed preview for phase dialogue")
@@ -229,6 +231,7 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
     reserve = (1120 if picture_source else 1088) + (4 if main_source is not None else 0)
     reserve += (4 if script_tables else 0) + (4 if phase_voice else 0)
     reserve += int(environment_shop) + (4 if rest_voice else 0) + (4 if extra_story else 0)
+    reserve += 4 if small_talk else 0
     check_allocation(run, reserve * MIB, inside_run=True)
     folder.mkdir()
     token = "quality-" + uuid4().hex
@@ -236,7 +239,7 @@ def prepare(run, installation, handoff, digest, initial_tier, *, shared_lighting
                              picture_source=picture_source, picture_progression=picture_progression,
                              desktop_layout=desktop_layout, main_source=main_source, script_tables=script_tables,
                              phase_voice=phase_voice, environment_shop=environment_shop, rest_voice=rest_voice,
-                             extra_story=extra_story)
+                             extra_story=extra_story, small_talk=small_talk)
     (folder / "save").mkdir()
     save_json(folder / RECEIPT, dict(schemaVersion=1, projectId=token, initialTier=initial_tier,
                                      source=PROJECT, handoff=str(handoff), digest=digest, marker=marker,
@@ -347,6 +350,7 @@ def main():
     stage.add_argument("--environment-shop", action="store_true", help="Enable the point grant and window purchases")
     stage.add_argument("--rest-voice", action="store_true", help="Add monologues and facial motion to --phase-voice")
     stage.add_argument("--extra-story", action="store_true", help="Enable the three purchased environment episodes")
+    stage.add_argument("--small-talk", action="store_true", help="Add start and break conversations to --rest-voice")
     stage.add_argument("--picture-source", type=Path, help="Mount the picture book chapter from a local export")
     stage.add_argument("--picture-progression", action="store_true", help="Enable both episodes and the mug collection")
     install = tasks.add_parser("install")
@@ -373,6 +377,7 @@ def main():
                       main_source=args.main_story_source.absolute() if args.main_story_source else None,
                       script_tables=args.script_tables, phase_voice=args.phase_voice,
                       environment_shop=args.environment_shop, rest_voice=args.rest_voice, extra_story=args.extra_story,
+                      small_talk=args.small_talk,
                       picture_source=args.picture_source.absolute() if args.picture_source else None,
                       picture_progression=args.picture_progression, desktop_layout=args.desktop_panel))
         return 0

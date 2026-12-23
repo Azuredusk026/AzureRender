@@ -38,6 +38,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 房间分时交谈 | [独白与普通回应](docs/acceptance/npr-room/room-voice.md#独白与普通回应合包)按时段、工时和开关选择原声与动作 |
 | 私有房间验收 | [主线入口与回看](docs/acceptance/npr-room/room-quality-tiers.md#主线入口与回看)、[计时交谈](docs/acceptance/npr-room/room-voice.md#计时交谈装配)、[环境购买](docs/acceptance/npr-room/ambient-access.md#独立预览回放)、[功能矩阵](docs/acceptance/npr-room/feature-matrix.md) |
 | 房间附加剧情 | [窗景购买与附加剧情](docs/acceptance/npr-room/room-quality-tiers.md#窗景购买与附加剧情)、[城市窗景复核](docs/acceptance/npr-room/city-window.md#剧情期间的城市显隐) |
+| 房间闲谈 | [跨日启动与休息交谈](docs/acceptance/npr-room/room-voice.md#跨日启动与休息交谈)、[闲谈装配](tools/npr_room/room_smalltalk.py) |
 
 运行时提供组件、资产与生命周期。项目独立登记系统，在配置中选择动作和运行顺序。
 物理使用 Jolt，动画采样使用 ozz。角色移动、关卡交互和任务规则各有对应入口。

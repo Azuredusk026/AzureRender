@@ -39,6 +39,9 @@ def voice_metadata(name):
 
 def check_content(base, inventory, files, picture, progression):
     """Check optional voice packs independently. The player needs no access to the source export."""
+    if "smallTalkVoices" in inventory:
+        from .room_smalltalk import verify as verify_small_talk
+        inventory, files = verify_small_talk(inventory, files)
     if "extraVoices" in inventory:
         from .room_extra_story import verify as verify_extra
         inventory, files = verify_extra(inventory, files)

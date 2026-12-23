@@ -3,7 +3,9 @@
 import unittest
 
 from tools.npr_room.build_voice_room import LANGUAGES
-from tools.npr_room.story_chapters import compile_chapters, compile_extra_chapters, compile_side_chapter
+from tools.npr_room.story_chapters import (
+    compile_chapters, compile_extra_chapters, compile_side_chapter, compile_smalltalk_chapters,
+)
 
 
 class StoryChaptersTests(unittest.TestCase):
@@ -48,6 +50,23 @@ class StoryChaptersTests(unittest.TestCase):
             compile_side_chapter(self.story, self.names, self.media, self.native, "tutorial", 24)
         chapters, media = extra()
         self.assertEqual((chapters[0]["category"], len(media)), (24, 1))
+
+    def test_smalltalk_requires_an_untitled_group(self):
+        def talk():
+            return compile_smalltalk_chapters(self.story, self.names, self.media, self.native, ["tutorial"])
+        with self.assertRaises(ValueError):
+            talk()
+        group = self.story["groups"][0]
+        group["Scenario"] = "23"
+        with self.assertRaises(ValueError):
+            talk()
+        group["TitleLocalizationID"] = group["SubtitleLocalizationID"] = "0"
+        with self.assertRaises(ValueError):
+            self.compile()
+        chapters, media = talk()
+        self.assertEqual((chapters[0]["category"], len(media)), (23, 1))
+        self.assertNotIn("title", chapters[0])
+        self.assertNotIn("subtitle", chapters[0])
 
     def test_special_story_is_opt_in_and_category_bound(self):
         self.story["groups"][0]["Scenario"] = "51"

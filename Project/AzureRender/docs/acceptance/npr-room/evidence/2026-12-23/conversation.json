@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "17172efeed9e8ddab2bd369f8651c4b35ed6a7dc231afdce4b28784b25e3e336",
+  "previewSHA256": "0c0dad46605c63d25139dbf64643d6ee9f4e9ef6d2b80c332801a4b85c0a80d9",
+  "controllerSHA256": "2160fe1b2408b03c0bff344f55ac8c5f027a0ddde2997a22e88195df9bd6e233",
+  "sourceLogicSHA256": {
+    "SmallTalkSelector.cs": "9a721ab54b758bdd543d81e2003cf8e4d6a7552648f511ee9d7d93db867e99b2",
+    "HeroineLookDirectionService.cs": "26aab2a9994b508928eca711664faacdbfddd01de606ab97fe6690e8a16de74e",
+    "Bulbul/ScenarioReader.cs": "a7a028293b9262d6e0400e40482a5beae54706e8943b77c31cac4ef7160addb2",
+    "Bulbul/HeroineService.cs": "5dc8759387c99ba937aea1f8df36d34d4974ea31a4e2670db32cf35060a8d87e",
+    "Bulbul/RoomGameManager.cs": "d4e7f90ebff414671269a8933d3b7fcb1b4f38390871bdadbcf8e6e20a50bf2c",
+    "Bulbul/FacilityClickHeroine.cs": "f52b093990f1d78001d4443b363f129c422ffef1edb8956e942238fe398ec0d8",
+    "AchievementService.cs": "39f0ca193fde0e89ee375d93317db6ec7c109ae386bfbb747ae70e785e6c3811",
+    "GamePlayingDefectDirection.cs": "118704dd4d6146f48cbbbad0af746e8a6a9f6337bb787cab196755909be894aa",
+    "Bulbul/BirthdayUtility.cs": "562123b935e2a480d734cdcdb1a5721fb06a99b04ffb6b43c5d9e5e3f84bfa12",
+    "Bulbul/LimitedTimeEventPlayerBirthday.cs": "744261756651af865f6f453016db84d98974608cb88651b63db29140f73e8eb4",
+    "Bulbul/LimitedTimeEventAprilFool2026.cs": "a3274abc89410b1532904704dce27ae21ccd71dee2db4f843c4efc8994d2a4be",
+    "Bulbul/LimitedTimeEventChristmas2025.cs": "43fcb4c5a40c0d37fd4abb2998317efaddc5d1d31d42d17c79e136a14f8e7d72"
+  },
+  "responseSHA256": "45d6053d8b05984abfd49138f6b723e45ac2b4d3cc6baf5fcfef97381906b635",
+  "recordingsSHA256": "e59fba01ec91227d6725c0d32bfba9469248f3223637df9b7ee453f3c1226098",
+  "recordings": 45,
+  "bytes": 2212998,
+  "profile": "isolated, level 37, tutorial and main plus smalltalk 01, 04 and 05 supplied, 20261222180000 prior visit",
+  "resolution": [
+    1280,
+    720
+  ],
+  "samples": 2,
+  "language": 3,
+  "drawMiss": {
+    "task": 11890,
+    "log": "e4b83876bbd7438fc99fc832e8aeeb5bf595ba3a8f43ed044b9dfe36c0252a6b"
+  },
+  "failure": {
+    "task": 11895,
+    "atRow": 1218,
+    "lookEase": 2,
+    "log": "8c5e77d79d98668d22858cba0a7393e0bf4b36f02fa0d331904ed07c730c3e40",
+    "beforeSHA256": "5a2efb04e0dd552b221a496ee643178484755880b9647a54fa2b5b5978925598"
+  },
+  "runs": [
+    {
+      "task": 11901,
+      "clicks": [
+        "room-voice-talk"
+      ],
+      "times": [
+        {
+          "localDateTime": "20261223120000",
+          "pinned": true
+        },
+        {
+          "localDateTime": "20261223121500",
+          "pinned": true
+        }
+      ],
+      "saveBefore": "0217ef98fe7e2b145b91b5477761d8e53d324177ecf438e82d34c5fee2cbbdee",
+      "saveAfter": "d40dd5d0ff5ee694244d70b112cd587f383f10456cdcea6c5a4442e3f51d97fb",
+      "achievements": "20a516ddf4c582c4659452c4e12ae5015b2b0ee5afb6cb9b96cd8e214bb78119",
+      "files": {
+        "log": "12b535f5166261654d6431e215d44b6af23bbc05344df26b871bc068bc371ec9",
+        "actions": "d67fe7e9981a0cfc5b0ff5c026e80366390b1f9e0fe1b97952f133c0353ddab6",
+        "validation": "e2034ce4619f3411a961f6a22aecd3b0f80cb91c82687bfae9d9bd671933c624",
+        "runtime": "87d70883df0ef48f7ea488f93fd0649dadaffbf2f7bf50c86e9639ca5f2169a8"
+      },
+      "frames": [
+        266,
+        344,
+        422,
+        500,
+        578,
+        656,
+        734,
+        812,
+        845,
+        929,
+        1007,
+        1085,
+        1163,
+        1241,
+        1319,
+        1397,
+        1475,
+        1508,
+        1517
+      ],
+      "audioStarts": [
+        1,
+        2,
+        3,
+        5,
+        7,
+        8,
+        10,
+        10,
+        10,
+        12,
+        12,
+        15,
+        16,
+        17,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "bodyClips": [
+        297,
+        297,
+        297,
+        297,
+        0,
+        0,
+        262,
+        0,
+        0,
+        0,
+        0,
+        209,
+        285,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captures": {
+        "gaze01-start": "0fbe860df14dce7ea84de143191a93b4b6ccaa475886ece40f048896301afd24",
+        "gaze01-startup0": "bf8966af57c9ff567051f126565a32f35789748dd0ac65760fb0ee8a237ead4c",
+        "gaze01-startup1": "fb43a0a09bf0a2ac5ec5f143c873354fa4644762980eb77682e8fb1fecf83202",
+        "gaze01-startup2": "235670f94e88435e51c46f73271c294cf24d3ad531a69326c9a20bfe7d7f9c8d",
+        "gaze01-startup3": "6c821494fa812679fd5af15b0cf55394c3685880b94e7b6e8977d321399ebde6",
+        "gaze01-startup4": "c5d39b816b3c890aa47a1c74ba37355fe458997fbb06554432bddacf3c69c3ee",
+        "gaze01-startup5": "4ae61db76292ae30235b525891cfaba131f836bf304cd39e702139dfce9e4dc6",
+        "gaze01-startup6": "4c7fc3b65e677ea2f166c96b641864d1273046c87e1b48f1c9b9d1ecfd9be311",
+        "gaze01-manual0": "cebd3f07a3fba7e509a72650509fabe425753e25dee6e845e9cf273cc09b5ec5",
+        "gaze01-manual1": "92c90574ba25aac41663c0dd2b42f94b7e9d36c42a628ac7861a802711b7e749",
+        "gaze01-manual2": "698c06d60ea76197ef43cdd1867456af91a12e862c5213170ef1f33556d22f2e",
+        "gaze01-manual3": "c160a64fec327f0b0fc9ab88e3f4a867da442cbbca150cd2ed42cb3d530420ab",
+        "gaze01-manual4": "e01a76ed7ce4baeb1248486dc26b1ecaa38c945df35b42a5ed77883de7ec0e24",
+        "gaze01-manual5": "2c165adb13297f749999687d7d6e4cd0b2e149b29c2a80f989f8cb0cd3d786b0",
+        "gaze01-manual6": "b5468616543638d10d0e3f5321e4a339de963afc9338fdf3e02d86a240e397a8",
+        "gaze01-manual7": "1230322be94ddbe40b6160d16c9ec80ef502737a74782bcfa8442d0e3a78519d",
+        "gaze01-finish": "57616d10a2fb885d2732a0de76df2521fbbcb8c7695b5fe8a158470f93d724ad"
+      }
+    },
+    {
+      "task": 11905,
+      "clicks": [
+        "opening-story-log",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log-next",
+        "opening-story-log"
+      ],
+      "times": [
+        {
+          "localDateTime": "20261223120000",
+          "pinned": true
+        }
+      ],
+      "saveBefore": "d40dd5d0ff5ee694244d70b112cd587f383f10456cdcea6c5a4442e3f51d97fb",
+      "saveAfter": "d40dd5d0ff5ee694244d70b112cd587f383f10456cdcea6c5a4442e3f51d97fb",
+      "achievements": "20a516ddf4c582c4659452c4e12ae5015b2b0ee5afb6cb9b96cd8e214bb78119",
+      "files": {
+        "log": "a54dda55fa8f69351f452e0e6296974274923cb1d4f7e6bdacad5fc9d26d8424",
+        "actions": "23c4e0b9346eaaf8eaf94867abed1fe9707cee7610a430d0dc7834f9e9d191de",
+        "validation": "a7514b0db49f26530a7fb96e2b64b8d1728c7bf64cff34f9245a1ac56b17b58f",
+        "runtime": "4842b7d6e4c60cd8b3fa70e1f9b54ef784c5a7ebd7d80a4653f12ae91ca626a0"
+      },
+      "frames": [
+        258,
+        381,
+        419,
+        429,
+        438
+      ],
+      "audioStarts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bodyClips": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "captures": {
+        "gaze02-start": "f5ef90c0d947b6d490493a5c9a24310dc4a9002b811cb5528d2b1ce9a8053b63",
+        "gaze02-day": "cf9ff7c599521fee794e244543c40c5688852bf0dce1aa5ff31ff6badda60870",
+        "gaze02-reviews": "0e068ffab7cad2ac7ac23f1f1a3ff4210fd8a5f4467560a80aeb692e9366a2cb",
+        "gaze02-finish": "22b0746fa9be2c9828878aaaf34a83c9f19fd2c5a381ecfad311fed5110b9812"
+      }
+    }
+  ],
+  "observed": [
+    {
+      "group": "smalltalk_03",
+      "task": 11901,
+      "trigger": "GameStart",
+      "achievement": "SMALL_TALK_CAT_HEADPHONE",
+      "commandRows": [
+        1213,
+        1214,
+        1215,
+        1216,
+        1217,
+        1218,
+        1219,
+        1220
+      ],
+      "voices": [
+        {
+          "row": 1215,
+          "guid": "56731c690b1cd6343aead58012cf08ea",
+          "sha256": "e073bb084bcec2bdab20f308681b83a7a58350ebd4ea27d8458ac03bf5558911"
+        },
+        {
+          "row": 1216,
+          "guid": "232050216fd5c044d91f32eacdaf44d7",
+          "sha256": "ccb72ae13f0a9add589a67990c8786a8602f995c3afffa896a9b0117062e7ad5"
+        },
+        {
+          "row": 1217,
+          "guid": "1a2dbf47a099b6e4f968f43598d162a1",
+          "sha256": "f7eda21b0acadd891409621ed15914dfb9d09e6c6e6ff2a288a73f94cae05171"
+        },
+        {
+          "row": 1218,
+          "guid": "7faad2bd5ad92a146a53729948d868e4",
+          "sha256": "3361ad0596c1ffe73257504a366374f7621462baf85b849f41ceac975d68f60b"
+        },
+        {
+          "row": 1219,
+          "guid": "90fb84f54336bc7448dfa8d6561f186e",
+          "sha256": "c2ae7a4285416cccc810c9652176710ce2ca49e55bd4180d970e1a8d547e8651"
+        },
+        {
+          "row": 1220,
+          "guid": "3578d682d772c474cb33e6d83a0cc99c",
+          "sha256": "d02e6bafbbfeea477017178399c3a0efcb09532a0ab8ee8034e11c3cab9f26c0"
+        }
+      ]
+    },
+    {
+      "group": "smalltalk_02",
+      "task": 11901,
+      "trigger": "Break",
+      "achievement": "SMALL_TALK_GALAXY_EXPRESS",
+      "commandRows": [
+        1207,
+        1208,
+        1209,
+        1210,
+        1211,
+        1212
+      ],
+      "voices": [
+        {
+          "row": 1207,
+          "guid": "3651424b3a3deb24687cd64fce0ca473",
+          "sha256": "cbff69d859e08b1617624a7064e70882e1e2e5cd5d8ef63b9442729d0f7cd85c"
+        },
+        {
+          "row": 1208,
+          "guid": "f0eb46ef861d906409fb97eb516a0451",
+          "sha256": "d43cf2518047bf55db5201eb0314127c14bb18cd76c40b5c8ec4541c0ecf8926"
+        },
+        {
+          "row": 1209,
+          "guid": "5725410a5afc8a546a67cf69d22e9762",
+          "sha256": "c1db6ca6d494291224b12bb8d7255213bc85d4aa3c1d6d50e4c55f94f79fd205"
+        },
+        {
+          "row": 1210,
+          "guid": "14b3cb0c54284bc43a1fbef8a7db2a73",
+          "sha256": "08a542759cef1bf502a3f517e72a37a241d3a1c5d9ef3daeed488ecab760b798"
+        },
+        {
+          "row": 1211,
+          "guid": "0d08d53b471c33c42bb3106d5a4252b6",
+          "sha256": "f1f00ecf4adc4aebc2ac281155f1e81afbc4c3b1d025ee3adb90aa59861b0a1b"
+        },
+        {
+          "row": 1212,
+          "guid": "08ce60ead985d2b40937d6645a8fd57a",
+          "sha256": "5dd2263db5d5c39d3c01d4b06bb3bdc8d7908e59fc68259cdd81479cb452fe21"
+        }
+      ]
+    }
+  ]
+}

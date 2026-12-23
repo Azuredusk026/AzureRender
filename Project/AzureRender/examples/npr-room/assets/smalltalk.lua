@@ -17,14 +17,18 @@ function new_break_smalltalk_selector(host, rules, intervalSeconds, random)
     end
     function selector:started() lastStart = now() end
     function selector:finished(group) lastGroup = group end
-    function selector:choose(played, catHeadphones)
+    function selector:choose(played, catHeadphones, timing)
+        timing = timing or "Break"
+        assert(timing == "Break" or timing == "GameStart")
         if lastStart and now() - lastStart < intervalSeconds then return nil end
         local unseen, seen, score = {}, {}, nil
         for _, rule in ipairs(rules) do
             local already = played[rule.group]
+            local headphones = rule.content == "SmallTalk_CatHeadphone" and
+                ((timing == "GameStart" and not already) or (timing == "Break" and already and catHeadphones))
             if rule.group ~= lastGroup and (rule.unlock == "None" or played[rule.unlock])
-                and (rule.timing == "Break" or rule.timing == "GameStartAndBreak")
-                and (rule.content == "None" or (rule.content == "SmallTalk_CatHeadphone" and already and catHeadphones)) then
+                and (rule.timing == timing or rule.timing == "GameStartAndBreak")
+                and (rule.content == "None" or headphones) then
                 score = score or random() * 100
                 if score <= (already and rule.seen or rule.unseen) then
                     local list = already and seen or unseen

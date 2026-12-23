@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 七组闲谈
+
+- [独立预览](docs/acceptance/npr-room/room-voice.md#跨日启动与休息交谈)装配七组闲谈、45 条原声、跨日抽取和已读进度。
+- [视线控制](examples/npr-room/assets/story-face.lua)支持正弦缓入，修复第三组在第 1218 行中断的问题。
+- [实机收据](docs/acceptance/npr-room/evidence/2026-12-23/conversation.json)记录第三组启动、第二组休息点击和同日重开。
+
 ## 2026-12-23 窗景附加剧情
 
 - [附加剧情](docs/acceptance/npr-room/room-quality-tiers.md#窗景购买与附加剧情)接入水母、城市和极光的首读与回看。

@@ -147,6 +147,35 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 
 [主线回放](evidence/2026-11-25/break-motion/main-verification.json)核对同一封存动作输入的 15 组原声、五条动作提示和两个 Player 的退出释放。
 
+## 跨日启动与休息交谈
+
+[闲谈装配](../../../tools/npr_room/room_smalltalk.py)使用 `--rest-voice --small-talk`。
+装配器核对 1201 至 1259 行的七组剧情，共 45 条原声、2,212,998 字节。
+七语[脚本回放](../../../tools/npr_room/test_room_smalltalk.lua)共计 49 次、315 句。
+抽取优先未读组，已读时排除刚结束的组，冷却为 600 秒。
+
+首次启动登记 `room-last-visit`，跨日重开可触发启动闲谈。
+生日、指定节日及主线第 30 或 31 章完成时按脚本让出启动入口。
+第二组要求第 16 章已读，第三组要求第 9 章已读。
+第三组的休息重播还要求已读及佩戴猫耳耳机。
+
+当前三套发型模型均带有猫耳耳机节点。独立购买和换装另验。
+第六组以 `later_03` 为前置，两个阈值均为零。
+该组只用固定随机输入验证边界，未计入实机覆盖。
+
+[实机收据](evidence/2026-12-23/conversation.json)使用平衡档、1280×720 和 2× MSAA。
+隔离档为等级 37，已读教学、全部主线及第一、第四、第五组闲谈。
+上次启动为 2026 年 12 月 22 日 18 时，自动独白关闭。
+
+任务 11890 未抽中，任务 11895 在第三组第 1218 行因视线缓动中断。
+按原作 DOTween 枚举核对后，[视线控制](../../../examples/npr-room/assets/story-face.lua)以正弦缓入处理值 2。
+[视线测试](../../../examples/npr-room/tests/story-gaze.lua)核对曲线中点、端点和拒绝值。
+
+任务 11901 将本地时间固定在次日 12 时。启动抽中第三组，12 时 15 分点击交谈抽中第二组。
+两组各六句原声顺序与源行一致，采样帧七个部件使用相同剪辑。
+完成后分别写入已读组及 `SMALL_TALK_CAT_HEADPHONE`、`SMALL_TALK_GALAXY_EXPRESS`。
+任务 11905 同日重开并进入回看第七页。无启动闲谈，进度和成就档的内容及修改时间保持一致。
+
 ## 避暑闲谈
 
 完成 `main_01` 并结束计时后，点击交谈按钮可抽中 `smalltalk_01`。

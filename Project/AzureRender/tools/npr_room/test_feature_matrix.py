@@ -77,6 +77,42 @@ class FeatureMatrixTests(unittest.TestCase):
         self.assertEqual(sum(len(v["evidence"][0]["voiceRows"]) for v in story.values()), 36)
         self.assertEqual(player_coverage({"story": story})["story"]["withPlayerEvidence"], 3)
 
+    def test_conversations_require_the_source_trigger_and_a_complete_reading(self):
+        from copy import deepcopy
+        from pathlib import Path
+        import json
+        from tools.npr_room.feature_matrix import CONVERSATION_RUN, attach_conversation_readings, player_coverage
+        raw = (Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room" / CONVERSATION_RUN).read_bytes()
+        proof = json.loads(raw)
+        sha = proof["sourceInventorySHA256"]
+        story, commands = {}, {}
+        for item in proof["observed"]:
+            cat = item["group"] == "smalltalk_03"
+            gate = {"UnlockStoryEpisode": "main_09" if cat else "main_16",
+                    "ContentType": "SmallTalk_CatHeadphone" if cat else "None",
+                    "PlayTiming": "GameStartAndBreak" if cat else "Break"}
+            rows = item["commandRows"]
+            story[item["group"]] = {"source": {"category": "SmallTalk", "commandRows": rows},
+                                    "preconditions": gate, "evidence": []}
+            voices = {v["row"] for v in item["voices"]}
+            commands.update({i: {"Command": "0" if i in voices else "1", "ScenarioGroupID": item["group"]}
+                             for i in rows})
+        invalid = deepcopy(story)
+        invalid["smalltalk_02"]["preconditions"]["PlayTiming"] = "GameStart"
+        altered = deepcopy(commands)
+        altered[1218]["Command"] = "5"
+        for data, body, identity, source in ((invalid, raw, sha, commands), (story, raw, sha, altered),
+                                              (story, raw, "bad", commands), (story, raw + b" ", sha, commands)):
+            before = deepcopy(data)
+            with self.assertRaises(ValueError):
+                attach_conversation_readings(data, body, identity, source)
+            self.assertEqual(data, before)
+        for body in (raw, raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")):
+            attach_conversation_readings(story, body, sha, commands)
+        self.assertEqual(sum(len(v["evidence"]) for v in story.values()), 2)
+        self.assertEqual(sum(len(v["evidence"][0]["voiceRows"]) for v in story.values()), 12)
+        self.assertEqual(player_coverage({"story": story})["story"]["withPlayerEvidence"], 2)
+
     def test_openings_require_original_rows_and_do_not_double_count_the_loop(self):
         from copy import deepcopy
         from pathlib import Path

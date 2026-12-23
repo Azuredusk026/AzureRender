@@ -32,3 +32,22 @@ for _ = 1, 60 do face:update(1/60) end
 assert(active:find('"humanoidRotations"', 1, true))
 for _ = 1, 30 do face:update(1/60) end
 assert(active == "")
+
+config.look.jointCurves[1][1] = {{0,1},{0,1},{1,1},{1,1},{}}
+face:begin({category=23, commands={}}, false)
+local function selectLook(scale, seconds, ease)
+    face:expression({look={scale=scale, seconds=seconds, ease=ease}})
+end
+local function checkLook(dt, expected)
+    face:update(dt)
+    local value = tonumber(active:match('"offset":%[([^,]+),'))
+    assert(math.abs(value - expected) < 1e-6)
+end
+selectLook(1, 1, 2)
+checkLook(.5, 1 - math.sqrt(.5))
+checkLook(.5, 1)
+selectLook(0, .5, 0)
+checkLook(.25, .25)
+selectLook(.1, 0, 2)
+checkLook(.1, .1)
+assert(not pcall(selectLook, .1, 0, 99))

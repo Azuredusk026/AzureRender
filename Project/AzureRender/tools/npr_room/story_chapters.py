@@ -74,6 +74,11 @@ def compile_extra_chapters(story, names, audio_catalog, native_audio, selected):
     return _compile_chapters(story, names, audio_catalog, native_audio, selected, {24})
 
 
+def compile_smalltalk_chapters(story, names, audio_catalog, native_audio, selected):
+    """The short conversations have no title or archive entry."""
+    return _compile_chapters(story, names, audio_catalog, native_audio, selected, {23})
+
+
 def compile_side_chapter(story, names, audio_catalog, native_audio, identity, category):
     """Compile a separately gated side story without changing the main progression."""
     if type(category) is not int or not 50 <= category <= 56 or not isinstance(identity, str) or not identity:
@@ -164,10 +169,14 @@ def _compile_chapters(story, names, audio_catalog, native_audio, selected, categ
         category, episode, level = (int(group[key]) for key in ("Scenario", "EpisodeNumber", "UnlockLevel"))
         if category not in categories or episode < 1 or level < 0:
             raise ValueError(f"Unexpected opening story progression: {identity}")
-        chapters.append({"group": identity, "category": category, "episode": episode, "unlockLevel": level,
-                         "musicLoop": identity != "main_32",
-                         "title": translations(localization[group["TitleLocalizationID"]]),
-                         "subtitle": translations(localization[group["SubtitleLocalizationID"]]), "commands": commands})
+        header = dict(group=identity, category=category, episode=episode, unlockLevel=level, musicLoop=identity != "main_32")
+        if category == 23:
+            if group["TitleLocalizationID"] != "0" or group["SubtitleLocalizationID"] != "0":
+                raise ValueError(f"Unexpected title for short conversation: {identity}")
+        else:
+            header["title"] = translations(localization[group["TitleLocalizationID"]])
+            header["subtitle"] = translations(localization[group["SubtitleLocalizationID"]])
+        chapters.append(dict(header, commands=commands))
     return chapters, list(media.values())
 
 

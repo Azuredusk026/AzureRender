@@ -121,6 +121,8 @@ def attach_chapter_entries(story, raw, inventory_digest):
 
 EXTRA_RUN = "evidence/2026-12-23/extra-stories.json"
 EXTRA_HASH = "6d9a9ce510e80362901b6e058845000ce7e174cf0be0c24c693715ed37647019"
+CONVERSATION_RUN = "evidence/2026-12-23/conversation.json"
+CONVERSATION_HASH = "eafe4b811f26fdee0ee9088c0b4c840f9cd99f9b11d4cb3c9fd16807042c2325"
 
 
 def checked_readings(story, raw, inventory_digest, commands, pin, category):
@@ -163,6 +165,30 @@ def attach_extra_readings(story, raw, inventory_digest, commands):
         evidence = {"record": EXTRA_RUN, "sha256": EXTRA_HASH, "level": "player-partial",
                     "task": line["task"], "voiceRows": rows, "replay": runs[-1]["task"],
                     "scope": "Confirmed purchase, all original voices in order, completion and log opening"}
+        if evidence not in item["evidence"]:
+            item["evidence"].append(evidence)
+
+
+def attach_conversation_readings(story, raw, inventory_digest, commands):
+    receipt, entries = checked_readings(story, raw, inventory_digest, commands, CONVERSATION_HASH, "SmallTalk")
+    rules = {"smalltalk_03": ("main_09", "SmallTalk_CatHeadphone", "GameStartAndBreak", "GameStart"),
+             "smalltalk_02": ("main_16", "None", "Break", "Break")}
+    first, reopened = receipt["runs"]
+    if (list(entries) != list(rules) or first["clicks"] != ["room-voice-talk"] or
+            first["saveBefore"] == first["saveAfter"] or
+            first["saveAfter"] != reopened["saveBefore"] or reopened["saveBefore"] != reopened["saveAfter"] or
+            first["achievements"] != reopened["achievements"] or first["times"][:1] != reopened["times"] or
+            len(first["times"]) != 2 or len(set(reopened["audioStarts"])) != 1):
+        raise ValueError("Unexpected conversation progress or same-day replay")
+    for group, (item, line, _) in entries.items():
+        gate = item["preconditions"]
+        if (line["task"] != first["task"] or
+                (gate["UnlockStoryEpisode"], gate["ContentType"], gate["PlayTiming"], line["trigger"]) != rules[group]):
+            raise ValueError("Unexpected conversation trigger: " + group)
+    for item, line, rows in entries.values():
+        evidence = {"record": CONVERSATION_RUN, "sha256": CONVERSATION_HASH, "level": "player-partial",
+                    "task": line["task"], "voiceRows": rows, "reopen": reopened["task"],
+                    "scope": line["trigger"] + ", original voices, read progress, award and same-day reopen"}
         if evidence not in item["evidence"]:
             item["evidence"].append(evidence)
 
@@ -418,6 +444,8 @@ def assemble(source, locks):
     attach_chapter_entries(story, (acceptance / CHAPTER_RUN).read_bytes(), identities["story-inventory"])
     attach_extra_readings(story, (acceptance / EXTRA_RUN).read_bytes(), identities["story-inventory"],
                           inventory["commands"])
+    attach_conversation_readings(story, (acceptance / CONVERSATION_RUN).read_bytes(), identities["story-inventory"],
+                                 inventory["commands"])
     for batch in ("working-click", "break-click", "break-motion"):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())

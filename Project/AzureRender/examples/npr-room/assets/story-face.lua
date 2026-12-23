@@ -65,19 +65,22 @@ local function story_gaze(faceConfig)
     local value, tween = 0, nil
     local gaze = {}
 
-    function gaze:select(target, seconds)
+    function gaze:select(target, seconds, ease)
+        ease = ease or 0
+        assert((ease == 0 or ease == 2) and target >= 0 and seconds >= 0)
         if seconds <= 0 or target == value then
             value, tween = target, nil
             return
         end
-        tween = {from = value, to = target, seconds = seconds, elapsed = 0}
+        tween = {from = value, to = target, seconds = seconds, elapsed = 0, ease = ease}
     end
 
     function gaze:update(dt)
         if tween then
             tween.elapsed = math.min(tween.seconds, tween.elapsed + dt)
             local t = tween.elapsed / tween.seconds
-            value = tween.to + (tween.from - tween.to) * (1 - t)^2
+            local remaining = tween.ease == 2 and math.cos(t * math.pi * .5) or (1 - t)^2
+            value = tween.to + (tween.from - tween.to) * remaining
             if tween.elapsed + 1e-7 >= tween.seconds then value, tween = tween.to, nil end
         end
         return value
@@ -193,8 +196,7 @@ function new_story_face(host, config)
             facial.wanted = assert(config.facial[tostring(row.faceMotion)])
         end
         if gaze and row.look then
-            assert(row.look.ease == 0 and row.look.scale >= 0 and row.look.seconds >= 0)
-            gaze:select(row.look.scale, row.look.seconds)
+            gaze:select(row.look.scale, row.look.seconds, row.look.ease)
         end
     end
 
