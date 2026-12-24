@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.azure.thesislocal">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/>
+    <application android:allowBackup="false" android:debuggable="true"
+        android:extractNativeLibs="true" android:label="Azure DRLR Study"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".Study" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+    </application>
+</manifest>
