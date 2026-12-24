@@ -258,29 +258,54 @@ def check_capture(shot: Shot, manifest: dict) -> None:
             raise ValueError(f"实拍机位不符 {shot.name}")
 
 
-def capture(shot: Shot, options) -> None:
-    reserve(options.run, 100 + (shot.frames + shot.warmup) * 9)
+def capture(shot: Shot, options, *, streaming: bool = False) -> None:
+    reserve(options.run, 640 if streaming else 100 + (shot.frames + shot.warmup) * 9)
     root = options.run / "showcase" / shot.name
+    if streaming and root.exists():
+        raise ValueError(f"流式拍摄需要新目录 {root}")
     project = prepare(shot, root / "project", options.coast)
     if shot in CYCLES or shot == CONTROL:
         check_cycle_input(project.parent, enabled=shot != CONTROL)
     command = [str(options.player), *arguments(shot, project, root)]
     if options.resources:
         command.extend(["--resource-root", str(options.resources)])
+    elif streaming:
+        command.extend(["--resource-root", str(root)])
     inputs = dict(player=digest(options.player), project=project_inputs(project.parent))
+    if streaming:
+        from stream_capture import PRODUCER_RATE, pipe_command, record, write
+        command.extend(["--set", f"runtime.maxFrameRate={PRODUCER_RATE}"])
+        shaders = (options.resources or options.player.parent) / "shaders"
+        if not (shaders / "ocean_surface.frag.spv").is_file():
+            raise ValueError("流式采集需要完整的海面着色器")
+        inputs["shaders"] = {p.name: digest(p) for p in sorted(shaders.glob("*.spv"))}
     (root / "inputs.json").write_text(json.dumps(inputs, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     (root / "command.json").write_text(json.dumps(command, ensure_ascii=False), encoding="utf8")
-    env = os.environ.copy()
-    env.setdefault("AZURERENDER_CAPTURE_WRITERS", "4")
-    env["PATH"] = str(options.player.parent) + os.pathsep + env["PATH"]
-    with (root / "player.log").open("wb") as stream:
-        subprocess.run(command, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
+    if streaming:
+        output = root / "clip.mp4"
+        pipe = pipe_command(ffmpeg(), output, shot.fps, encode_options(shot))
+        write(root / "encoding.json", dict(command=pipe, png="store", writers=4))
+        keys = record(root, shot, command, pipe, (shot.warmup, shot.warmup + shot.frames // 2))
+    else:
+        env = os.environ.copy()
+        env.setdefault("AZURERENDER_CAPTURE_WRITERS", "4")
+        env["PATH"] = str(options.player.parent) + os.pathsep + env["PATH"]
+        with (root / "player.log").open("wb") as stream:
+            subprocess.run(command, cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
     log = (root / "player.log").read_text(encoding="utf8", errors="replace")
     if "Allocator after unload: buffers=0 images=0" not in log or re.search(r"VUID-|SYNC-HAZARD|Validation Error", log):
         raise RuntimeError(f"资源或同步检查失败 {root}")
     check_inputs(root)
     check_capture(shot, json.loads((root / "frames/capture_manifest.json").read_bytes()))
     check_runtime(shot, json.loads((root / "runtime.json").read_bytes()))
+    if streaming:
+        if ("PNG sequence compression: store" not in log or digest(options.player) != inputs["player"]
+                or {p.name: digest(p) for p in sorted(shaders.glob("*.spv"))} != inputs["shaders"]):
+            raise ValueError("拍摄程序、着色器或 PNG 写入格式不符")
+        report = verify_movie(output, (replace(shot, first=0),))
+        report.update(keys=keys, pictures=digest(root / "png-sha256.json"), inputs=digest(root / "inputs.json"))
+        write(root / "clip.json", report)
+        print(output, report["frames"], report["sha256"])
 
 
 def cycle_scene(enabled: bool) -> dict:
@@ -314,10 +339,10 @@ def check_sequence(shot: Shot, source: Path) -> None:
         raise ValueError(f"帧序列缺失、为空或含额外帧 {source}")
 
 
-def encode_options(shot: Shot) -> list[str]:
+def encode_options(shot: Shot, *, bt709: bool = False) -> list[str]:
     options = ["-frames:v", str(shot.frames), "-an", "-c:v", "libx264", "-threads", "6",
                "-preset", "veryfast", "-movflags", "+faststart"]
-    if shot.end_pose or shot in CYCLES:
+    if bt709 or shot.end_pose or shot in CYCLES:
         return options + ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
                           "-crf", "14", "-g", str(2 * shot.fps), "-colorspace", "bt709",
                           "-color_primaries", "bt709", "-color_trc", "bt709"]
@@ -427,6 +452,7 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     sources = {shot.name: shot for shot in (*SHOTS, *TOUR, *CYCLES)}
     group.add_argument("--capture", choices=(*sources, CONTROL.name))
+    group.add_argument("--stream", choices=[s.name for s in SHOTS], help="边拍边编码海天分镜，仅留关键原图")
     group.add_argument("--encode", choices=sources)
     group.add_argument("--assemble", action="store_true")
     group.add_argument("--assemble-sea", action="store_true")
@@ -446,6 +472,8 @@ def main() -> None:
         assemble(options.run, COAST_CYCLE)
     elif options.capture:
         capture(CONTROL if options.capture == CONTROL.name else sources[options.capture], options)
+    elif options.stream:
+        capture(sources[options.stream], options, streaming=True)
     else:
         encode(sources[options.encode], options.run)
 

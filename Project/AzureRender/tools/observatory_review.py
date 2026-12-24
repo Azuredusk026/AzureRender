@@ -1,0 +1,248 @@
+"""把核验过的下潜影片、诊断图与标板整理成可离线使用的验片目录。"""
+import argparse
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+import shutil
+
+from PIL import Image, ImageDraw, ImageFont
+
+from observatory_film import DIVE, ENGINE, digest, project_inputs, read, require, reserve, trajectory, write
+
+STILLS = ((36, "buoy", "浮标近景"), (277, "line", "掠过水线"), (528, "chain", "沿锚链下潜"),
+          (876, "station", "玄武岩台"), (1014, "light", "立柱与灯光"), (1474, "surface", "仰望浮标"))
+GUIDES = (("boundary", 277), ("paths", 876), ("transmission", 876), ("shafts", 1014),
+          ("particles", 876), ("flux", 876), ("interface", 1474))
+LAMP = ("unlit", "surface", "clear", "shadow", "reference")
+DETAIL = ("caustics", "snow", "silt", "lens")
+AXIS = ("unlit", "surface", "snow", "shadow")
+
+
+def inventory(coast):
+    """模型内嵌图像归入模型，多个关卡引用同一资源按元数据标识计一次。"""
+    projects, ids = [], set()
+    for manifest in sorted((ENGINE / "projects").glob("*/project.azureproject")):
+        root, config = manifest.parent, read(manifest)
+        scenes, assets = [], []
+        for path in sorted((root / "assets").rglob("*.azurelevel")):
+            level = read(path)
+            settings = level.get("renderSettings", {})
+            features = settings.get("featureIds", [])
+            if not {"environment.fft-ocean", "environment.volumetric-clouds"}.intersection(features):
+                continue
+            ref = "assets:/" + path.relative_to(root / "assets").as_posix()
+            scenes.append(dict(path=ref, sceneId=level["id"], pipeline=settings.get("pipelineId"),
+                               features=features, startup=ref == config["startupScene"],
+                               nodes=[node["id"] for node in level["nodes"]],
+                               resources=level.get("resources", [])))
+        if not scenes:
+            continue
+        for meta in sorted((root / "assets").rglob("*.azmeta")):
+            key = read(meta)["id"]
+            require(key not in ids, f"资产标识重复 {key}")
+            ids.add(key)
+            path = meta.with_suffix("")
+            src = path
+            entry = dict(assetId=key, path=path.relative_to(ENGINE).as_posix(),
+                         metadata=meta.relative_to(ENGINE).as_posix(), sourceFile=path.is_file())
+            if root.name == "OceanCoast" and path.name == "shore.gltf":
+                src = coast / "assets/shore.gltf"
+                entry.update(generator="projects/OceanCoast/generate.py", options=["--weathered-rocks"])
+            entry["sha256"] = digest(src)
+            if src.suffix == ".gltf":
+                data = read(src)
+                primitives = [p for mesh in data["meshes"] for p in mesh["primitives"]]
+                accessors = data["accessors"]
+                entry["model"] = dict(
+                    vertices=sum(accessors[p["attributes"]["POSITION"]]["count"] for p in primitives),
+                    triangles=sum(accessors[p["indices"]]["count"] // 3 for p in primitives
+                                  if "indices" in p and p.get("mode", 4) == 4),
+                    materials=len(data.get("materials", [])), images=len(data.get("images", [])),
+                    normalMaps=sum("normalTexture" in mat for mat in data.get("materials", [])))
+            assets.append(entry)
+        projects.append(dict(project=root.name, title=config["name"], projectId=config["id"],
+                             startup=config["startupScene"], sha256=digest(manifest), scenes=scenes, assets=assets))
+    kinds = Counter(Path(a["path"]).suffix for p in projects for a in p["assets"])
+    count = sum(len(p["scenes"]) for p in projects)
+    require(len(projects) == 3 and count == 4 and kinds == {".azurelevel": 4, ".lua": 2, ".gltf": 4},
+            "工程和资产清单已变化，请复核验片说明")
+    return dict(projectCount=len(projects), levelCount=count, logicalAssetCount=len(ids), byType=kinds,
+                projects=projects)
+
+
+def copy(source, target, size=(1920, 1080)):
+    if source.suffix == ".png":
+        with Image.open(source) as image:
+            require(image.size == size and image.format == "PNG", f"原图尺寸错误 {source}")
+            image.verify()
+    shutil.copyfile(source, target)
+    require(digest(source) == digest(target), f"复制文件发生变化 {target.name}")
+
+
+def export_frames(folder, rows, samples):
+    require(len(rows) == len(samples) == DIVE.frames, "逐帧数据长度不符")
+    with (folder / "Film-frames.csv").open("w", newline="", encoding="utf-8-sig") as stream:
+        table = csv.writer(stream)
+        table.writerow(["正片帧", "模拟帧", "秒", "相机X", "相机Y", "相机Z", "目标X", "目标Y", "目标Z",
+                        "垂直视场角（弧度）", "缩图平均亮度", "高亮占比", "与上帧平均绝对差"])
+        for i, (row, values) in enumerate(zip(rows, samples)):
+            table.writerow([i, i + DIVE.warmup, round(i / DIVE.fps, 8), *row["camera"], *row["target"],
+                            row["viewFovRadians"], *values])
+
+
+def make_stills(dest, movie):
+    sheet = Image.new("RGB", (1920, 720), "#071526")
+    draw, font = ImageDraw.Draw(sheet, "RGBA"), ImageFont.load_default(size=22)
+    stills = []
+    for index, (number, key, label) in enumerate(STILLS):
+        name = "still-" + key
+        path = movie / "underwater/frames" / f"frame_{number:06d}.png"
+        frame = number - DIVE.warmup
+        stills.append(dict(name=name, label=label, frame=frame))
+        with Image.open(path) as raw:
+            rgb = raw.convert("RGB")
+            rgb.resize((480, 270), Image.Resampling.LANCZOS).save(dest / (name + ".jpg"), quality=93)
+            x, y = index % 3 * 640, index // 3 * 360
+            sheet.paste(rgb.resize((640, 360), Image.Resampling.LANCZOS), (x, y))
+            draw.rectangle((x+15, y+310, x+144, y+345), fill=(4, 15, 28, 204))
+            draw.rectangle((x+15, y+310, x+18, y+345), fill="#ff9d73")
+            draw.text((x+29, y+327), f"00:{frame//60:02d}:{frame%60:02d}", font=font, anchor="lm", fill="white")
+            if number == 876:
+                rgb.save(dest / "poster.jpg", quality=96, subsampling=0)
+        copy(path, dest / (name + ".png"))
+    sheet.save(dest / "Dive.jpg", quality=95, subsampling=0)
+    return stills
+
+
+def reel_chapters(shots):
+    from ocean_review import TITLES
+
+    # Jump past the dissolve so a paused selection shows only its own shot.
+    return [dict(frame=shots[i - 1].first + shots[i - 1].frames if i else shot.first, title=TITLES[shot.name])
+            for i, shot in enumerate(shots)]
+
+
+def sky_reels(run, dest, showcase):
+    """可选的两部海天影片共用各自的剪辑记录和章节起点。"""
+    if showcase is None:
+        return []
+    from ocean_review import MOVIES, frame_at, video
+    from ocean_showcase import checked_report
+
+    reels = []
+    films = {key: (title, shots) for key, title, shots in MOVIES}
+    for key in ("ocean-sky", "fft-sky"):
+        title, shots = films[key]
+        path = showcase / (key + ".mp4")
+        report = checked_report(path, shots)
+        reserve(run, 24 + (path.stat().st_size + 2**20 - 1) // 2**20)
+        copy(path, dest / path.name)
+        require(digest(dest / path.name) == report["sha256"], f"成片摘要变化 {key}")
+        cover = next((s for s in shots if s.name == "coast"), shots[0])
+        with video(dest / path.name, report["fps"], report["frames"]) as cap:
+            pixels = frame_at(cap, cover.first + cover.frames // 2)
+        poster = key + ".jpg"
+        Image.fromarray(pixels[:, :, ::-1]).resize((640, 360), Image.Resampling.LANCZOS).save(
+            dest / poster, quality=94)
+        reels.append(dict(title=title, movie=path.name, poster=poster, frames=report["frames"], fps=report["fps"],
+                          chapters=reel_chapters(shots)))
+    return reels
+
+
+def render_page(dest, samples, stills, reels, rows):
+    anchors = {"lamp-shadow": 1014, "still-station": 876, "still-line": 277, "still-surface": 1474}
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
+    for token, value in {"MEASUREMENTS": samples, "STILLS": stills, "REELS": reels,
+                         "HEIGHTS": [round(r["camera"][1], 4) for r in rows[DIVE.warmup:]],
+                         "FRAME_IDS": {k: n - DIVE.warmup for k, n in anchors.items()}}.items():
+        pattern = "__" + token + "__"
+        require(template.count(pattern) == 1, f"验片页模板缺少 {token}")
+        template = template.replace(pattern, json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+    (dest / "Observatory.html").write_text(template, encoding="utf8")
+
+
+def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
+    require(name and Path(name).name == name and name not in (".", ".."), "目标目录名无效")
+    reserve(run, 410)
+    proof = read(movie / "underwater.json")
+    review = read(movie / "verification.json")
+    source = movie / "underwater"
+    route = read(source / "runtime.json")
+    baseline = read(controls / "compare/shadow/inputs.json")
+    require(digest(movie / "underwater.mp4") == proof["sha256"] == review["source"]
+            and digest(source / "runtime.json") == proof["runtime"]
+            and digest(source / "png-sha256.json") == proof["pictures"]
+            and trajectory(route, DIVE) == proof["trajectory"], "影片、轨迹或原始帧记录不一致")
+    require(review["comparedFrames"] == baseline["frames"] and len(baseline["frames"]) == 11
+            and proof["inputs"]["source"] == project_inputs(ENGINE / "projects" / DIVE.project)
+            and all(proof["inputs"][k] == baseline[k] for k in ("source", "shaders")),
+            "工程、着色器或逐像素对照组不一致")
+    rows = route["routeFrames"]
+    pictures = read(source / "png-sha256.json")
+    for index, _, _ in STILLS:
+        require(digest(source / "frames" / f"frame_{index:06d}.png") == pictures[index], "关键帧发生变化")
+    dest = run / name
+    dest.mkdir()
+    axis_rows = read(controls / "axis/shadow/runtime.json")["routeFrames"]
+
+    def picture(mode, index, filename, axis=False):
+        root = paths if mode == "paths" else controls / ("axis" if axis else "compare") / mode
+        info = read(root / "inputs.json")
+        require(all(info[k] == baseline[k] for k in ("player", "source", "shaders")) and info["coaxial"] == axis,
+                f"对照输入不一致 {mode}")
+        frames = read(root / "runtime.json")["routeFrames"]
+        ref = axis_rows if axis else rows
+        require(len(ref) > index and len(frames) > index and frames[:len(ref)] == ref[:len(frames)],
+                f"对照路线不一致 {mode}")
+        file = f"view-{index:04d}.png"
+        path = root / "captures" / file
+        require(digest(path) == read(root / "checksums.json")[file], f"对照图已变化 {path}")
+        copy(path, dest / (filename + ".png"))
+
+    for mode, index in GUIDES:
+        picture(mode, index, "guide-" + mode)
+    for mode in LAMP:
+        picture(mode, 1014, "lamp-" + mode)
+    for mode in DETAIL:
+        picture(mode, 876, "detail-" + mode)
+    for mode in AXIS:
+        picture(mode, 88, "axis-" + mode, axis=True)
+    for mode in ("old", "flat", "new"):
+        filename = f"buoy-{mode}.png"
+        copy(buoys / filename, dest / filename)
+    for mode in ("clear", "shadow"):
+        copy(controls / "air-lab" / mode / "frames/frame_000003.png", dest / f"air-{mode}.png", (768, 512))
+    marker = controls / "water-markers"
+    samples = read(marker / "measurement.json")
+    require([s["metres"] for s in samples] == [2, 7, 15] and all(s["error"] < .01 for s in samples)
+            and samples[-1]["linear"][0] < .02, "标板实测不符")
+    copy(sorted((marker / "frames").glob("frame_*.png"))[-1], dest / "markers.png", (960, 540))
+    copy(movie / "underwater.mp4", dest / "underwater.mp4")
+    write(dest / "Ocean-inventory.json", inventory(coast))
+    export_frames(dest, rows[DIVE.warmup:], review["samples"])
+    stills = make_stills(dest, movie)
+    reels = sky_reels(run, dest, showcase)
+    render_page(dest, samples, stills, reels, rows)
+    hashes = {path.name: digest(path) for path in sorted(dest.iterdir())}
+    write(dest / "Observatory.json", dict(sha256=hashes, frames=DIVE.frames, fps=DIVE.fps, warmup=DIVE.warmup,
+          width=1920, height=1080, lamp=1014, detail=876, boundary=277, up=1474, axis=88, markers=samples,
+          stills=stills, route=proof["trajectory"], player=proof["inputs"]["player"], controlPlayer=baseline["player"],
+          sourceProject=baseline["source"], identicalShaders=len(baseline["shaders"]), pictures=proof["pictures"],
+          reels=reels, verification={k: v for k, v in review.items() if k != "samples"}))
+    print(dest, len(hashes), "verified files", proof["sha256"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("--name", default="observatory-review")
+    parser.add_argument("--movie", required=True, type=Path)
+    parser.add_argument("--controls", required=True, type=Path, help="包含 compare、axis、air-lab 和 water-markers 的目录")
+    parser.add_argument("--paths", required=True, type=Path, help="水程诊断组的 paths 目录")
+    parser.add_argument("--buoys", required=True, type=Path, help="包含 buoy-old、buoy-new 和 buoy-flat 原图的目录")
+    parser.add_argument("--coast", required=True, type=Path, help="风化礁石工程副本")
+    parser.add_argument("--showcase", type=Path, help="可选的海天五镜与远海成片及对应 JSON 所在目录")
+    args = parser.parse_args()
+    assemble(args.run.resolve(), args.name, args.movie, args.controls, args.paths, args.buoys, args.coast,
+             args.showcase)

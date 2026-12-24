@@ -44,6 +44,75 @@ python -B tools/ocean_showcase.py --run "$run" --assemble-coast
 | `reef.mp4` | 低机位整轮浪 | 60 | 540 | 9 秒 |
 | `channels.mp4` | 俯视整轮浪 | 60 | 540 | 9 秒 |
 | `reef-compare.mp4` | 同机位关闭和开启礁石阻流 | 60 | 540 | 9 秒 |
+| `underwater.mp4` | 浮标下的观测站 | 60 | 1440 | 24 秒 |
+
+## 流式采集
+
+五镜与独立远海可以在生成 PNG 的同时编码。每个镜头只执行一次 `--stream`。
+以下命令中的 `$shot` 依次取 `dawn`、`beams`、`buoy`、`coast` 和 `sunset`。
+全部镜头完成后，使用上文的 `--assemble` 和 `--assemble-sea` 拼接。
+
+```powershell
+$python = "build/reinstall-environment/venv/Scripts/python.exe"
+$player = "build/ninja-msvc-release/AzurePlayer.exe"
+& $python -B tools/ocean_showcase.py --run $run --stream $shot --player $player
+```
+
+[流式读取器](../../tools/stream_capture.py)只使用本次新建的帧目录。
+它设置四个写入线程和[零压缩 PNG](../../docs/reference.md#png-序列)，按序核对文件尾、尺寸、通道和 CRC。
+每个分镜保留首、中、末三张原图。其他原图写入管道后释放，逐帧摘要见 `png-sha256.json`。
+需要全部原图时使用 `--capture` 和 `--encode`。
+
+Player 的墙钟帧率上限为 18，固定步长与视频时间戳仍采用镜头帧率。
+每 0.2 秒抽查一次待编码原图占用，保留的关键帧单独计入任务预算。
+积压超过 128 MiB、连续 40 秒没有进展或编码失败时终止任务。
+排查 `player.log`、`encode.log` 和 `spool.json` 后在新目录复拍。
+
+## 连续下潜
+
+[观测站录制](../../tools/observatory_film.py)在独立副本中指定水下关卡。
+Player 与着色器目录应同级。请使用支持 `-enc_time_base demux` 的 FFmpeg。
+下例使用已就绪的受管任务目录。短试拍可给首条命令加 `--pilot --name pilot`。
+
+```powershell
+$python = "build/reinstall-environment/venv/Scripts/python.exe"
+$player = "build/ninja-msvc-release/AzurePlayer.exe"
+& $python -B tools/observatory_film.py $run --player $player
+& $python -B tests/ocean/check_film.py "$run/film"
+```
+
+单次运行预热 36 帧，再按每秒 60 步连续采集 1,440 帧。
+输出为 `film/underwater.mp4`，H.264、BT.709、YUV 4:2:0，无音轨。
+模拟帧和正片帧从零开始计数。运行报告中的 `frame` 字段从 1 开始。
+和正片第 241 帧对应的模拟帧为 277，运行报告帧号为 278。
+
+[验片程序](check_film.py)核对实际解码时间戳、轨迹、画面亮度和 22 张关键原图。
+缩图的平均灰度须在 8 至 245 之间。灰度达到 250 的像素占比须小于 15%。
+相邻缩图的 RGB 平均绝对差须小于 50。编码后与原图的同帧平均差须小于 7。
+独立采集的对照要求逐像素相同。
+
+制作[离线验片页](../../tools/observatory_review.py)时，按[实拍记录](../../docs/acceptance/ocean/2026-12-24-observatory.md)准备以下输入。
+对照组共用同一个 Player 和同一份工程。复用受管任务时登记输入引用。
+
+| 参数 | 内容 |
+| --- | --- |
+| `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙和镜头对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断 |
+| `$controls/axis` | 同轴第 88 帧的 `unlit`、`surface`、`snow` 和 `shadow` |
+| `$controls/air-lab` 和 `$controls/water-markers` | 独立雾室和标板测量 |
+| `$paths` | `paths` 诊断目录，含模拟第 876 帧 |
+| `$buoys` | 同机位浮标原图 `buoy-old.png`、`buoy-flat.png`、`buoy-new.png` |
+| `$coast` | 已生成风化礁石的近岸工程副本 |
+
+```powershell
+& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow"
+& $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --showcase "$run/showcase"
+```
+
+可省略 `--showcase` 单独制作下潜验片页。提供该目录时一并核对两部海天影片和同名 JSON。
+完整保留 `observatory-review` 目录，用浏览器打开 `Observatory.html`。
+左右键逐帧定位，M 键添加下潜验片标记，关闭前导出。切换对照后可拖动分界线或双击放大。
+海天影片的首镜从片头播放。其余分镜跳到叠化结束后的第一帧。
+关闭播放器后回到之前的下潜位置。
 
 ## 验片命令
 

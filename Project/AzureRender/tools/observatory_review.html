@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮标下的观测站 · 影片与渲染对照</title>
+<style>
+:root{color-scheme:dark;--sea:#0c1d32;--deep:#071526;--shelf:#192f48;--ink:#f1f6fe;--pale:#b6cbe2;--signal:#ff9d73;--line:#37536e;--blue:#89ccff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.6 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif}
+header,main,footer{width:min(96%,1820px);margin:auto}
+header{display:flex;align-items:center;gap:32px;padding:23px 0 20px}
+h1{font-size:clamp(20px,1.7vw,30px);line-height:1.2;display:flex;align-items:center;gap:12px;margin:0;white-space:nowrap;letter-spacing:.04em}
+h1 svg{height:44px;width:32px;flex:none}
+button,a,input{font:inherit;color:inherit;cursor:pointer}
+button{border:0;padding:0;background:transparent;text-align:left}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+#curve:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible,video:focus-visible{outline:2px solid var(--signal);outline-offset:4px}
+.download{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
+nav{display:flex;gap:clamp(14px,2.4vw,44px)}
+nav button{color:var(--pale);position:relative;padding:8px 1px 10px;white-space:nowrap}
+nav button:hover,.rail button:hover{color:var(--ink)}
+nav button[aria-pressed=true]{font-weight:700;color:var(--signal)}
+nav button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:currentColor}
+[hidden]{display:none!important}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,23vw,380px);gap:0;background:var(--deep)}
+.stage{align-self:center;min-width:0}
+#screen{position:relative;aspect-ratio:16/9;background:#030a13;isolation:isolate}
+video,.compare,.compare img{display:block;width:100%;height:100%;object-fit:contain}
+.compare{position:absolute;inset:0;overflow:hidden;--split:50%;--scale:1;--anchor:50% 50%}
+.compare img{position:absolute;inset:0;transform:scale(var(--scale));transform-origin:var(--anchor)}
+#veil{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#edge{position:absolute;top:0;bottom:0;left:var(--split);width:2px;transform:translateX(-1px);background:white;box-shadow:0 0 5px #08101c}
+#edge svg{position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:40px;background:#06172fd9;border:1px solid #fff;border-radius:50%;padding:9px}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare:focus-within{outline:3px solid var(--signal);outline-offset:3px}
+.tag{position:absolute;left:14px;top:14px;font-size:14px;background:#051832dc;padding:4px 11px;border-radius:4px;pointer-events:none;color:white}
+#rightLabel{right:14px;left:auto}
+#transport{display:flex;align-items:center;gap:15px;padding:11px 18px 12px;min-height:58px;color:var(--pale)}
+#transport output,.number,time{font-family:Bahnschrift,"DengXian",sans-serif;font-variant-numeric:tabular-nums}
+#clock{color:var(--ink);font-size:19px;min-width:85px;white-space:nowrap}
+.controls{display:flex;align-items:center;gap:9px}
+.controls button{padding:6px 9px;display:inline-flex;align-items:center;justify-content:center;background:var(--shelf);border-radius:5px;min-width:36px;min-height:35px}
+.controls button:hover,.controls button[aria-pressed=true]{color:var(--signal)}
+.specs{margin-left:auto;color:var(--pale);font-size:14px}
+.rail{background:var(--shelf);padding:clamp(18px,1.65vw,29px);display:flex;flex-direction:column;justify-content:center}
+h2{margin:0;font-size:21px;line-height:1.45}
+.height{display:flex;align-items:baseline;justify-content:space-between}
+.height output{font-size:25px;color:var(--signal)}
+#curve{width:100%;height:auto;display:block;margin:10px 0 18px;color:var(--blue);overflow:visible}
+#curve text{font-size:13px;fill:var(--pale);font-family:Bahnschrift,sans-serif}
+.rail button{display:flex;width:100%;gap:12px;align-items:center;position:relative;padding:12px 0;color:var(--pale);border-top:1px solid var(--line)}
+.rail button[aria-current=true]{color:var(--signal);font-weight:700}
+.rail button[aria-current=true]:after{content:"";margin-left:auto;width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+.rail time{min-width:52px;letter-spacing:.02em}
+.rail p{color:var(--pale);font-size:14px;line-height:1.85;margin:10px 0 18px}
+#rewind{font-size:14px;color:var(--blue);letter-spacing:.02em}
+#rewind:hover{text-decoration:underline}
+#explain{min-height:5.55em;margin-bottom:0;color:var(--ink)}
+#alert{position:absolute;inset:25% 16% auto;text-align:center;background:var(--sea);padding:24px;color:var(--ink)}
+footer{padding:22px 0 44px;color:var(--pale)}
+summary{width:fit-content;cursor:pointer;font-size:16px;font-weight:600}
+summary:hover{color:var(--ink)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8%;max-width:1110px;padding:0 4px}
+.info p{line-height:1.9;margin:10px 0;font-size:15px}
+.info strong{color:var(--ink)}
+details + details{margin-top:14px}
+#transChart{width:100%;display:block;margin:18px auto 10px;touch-action:pan-y;cursor:crosshair}
+.pathHead,.trans-row{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.pathHead{justify-content:space-between}
+#pathLength{width:100%;margin:12px 0 15px;accent-color:var(--signal)}
+.trans-row{margin:9px 0}
+.trans-row output{min-width:71px;text-align:right}
+.trans-row span{flex:1;height:8px;background:var(--line);overflow:hidden;border-radius:1px}
+.trans-row i{display:block;height:100%;background:currentColor}
+.compare-model{font-size:14px;margin:15px 0}
+.compare-model label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+#capFog{accent-color:var(--signal);margin:0}
+#pathButtons{display:flex;gap:10px}
+#pathButtons button{padding:3px 14px;border:1px solid var(--line);border-radius:5px}
+#pathButtons button[aria-current=true]{color:var(--signal);border-color:currentColor}
+#sampleNote{font-size:14px}
+#attenuation .info{align-items:center}
+@media(max-width:1170px){
+  header{gap:23px}nav{gap:18px}.rail button{padding:9px 0}.specs{font-size:13px}
+}
+@media(max-width:1000px){
+  header{flex-wrap:wrap;gap:14px;padding:16px 0 13px}nav{order:3;width:100%;justify-content:space-around}
+  main{display:block}.rail{padding:20px 22px}.height output{font-size:22px}
+  #route{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:center}
+  .height{align-self:end}#curve{grid-area:2/1;margin:5px auto 0;max-width:355px}
+  #chapters{grid-area:1/2/3/3}.rail button{padding:9px 0}
+  #choices{display:grid;grid-template-columns:1fr 1fr;column-gap:25px}#explain{min-height:auto}
+  .info{gap:6%}
+}
+@media(max-width:620px){
+  body{font-size:15px}header,footer{width:92%}main{width:100%}nav{gap:9px;justify-content:space-between}
+  nav{gap:3px}nav button{font-size:clamp(12px,3.45vw,14px)}header{gap:8px}h1{gap:7px;letter-spacing:0;font-size:19px}h1 svg{width:24px;height:36px}
+  .download{font-size:13px;gap:4px}.download svg{width:15px}#transport{gap:10px;padding:9px 12px;flex-wrap:wrap}
+  .specs{font-size:12px}.controls{gap:6px}.controls button{font-size:13px}
+  #route,.info{display:block}#curve{max-width:340px;margin:7px auto 16px}.rail button{padding:12px 0}
+  .rail time{min-width:55px}.rail p{margin:10px 0}.rail{padding:16px 20px}#choices{column-gap:14px}
+  h2{font-size:19px}.tag{top:8px;left:8px;font-size:12px}#rightLabel{right:8px}
+  #edge svg{width:32px;padding:7px}#alert{inset:9% 7% auto;font-size:13px}
+}
+@media(max-width:405px){body{font-size:14px}.specs{display:none}.download span{display:none}}
+.shelf{width:min(96%,1820px);margin:22px auto 0}
+.shelf-head{display:flex;gap:16px;align-items:baseline;justify-content:space-between;margin-bottom:13px}
+.shelf-head h2{font-size:17px;letter-spacing:.04em}
+.shelf-head p{margin:0;color:var(--pale);font-size:14px}
+#frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.tile{min-width:0}
+.tile img{display:block;aspect-ratio:16/9;width:100%;object-fit:cover}
+.tile button{position:relative;display:block;width:100%}
+.tile button:hover img,.tile button:focus-visible img{outline:2px solid var(--signal);outline-offset:-2px}
+.tile time{position:absolute;bottom:6px;left:7px;background:#041122d9;padding:1px 6px;font-size:14px;font-variant-numeric:tabular-nums}
+.tile>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:14px;gap:4px}
+.tile a{font-size:13px}
+#filmKeys{display:flex;gap:15px;flex-wrap:wrap;color:var(--pale);align-items:center;font-size:14px}
+#imageLinks{display:flex;gap:12px;margin-left:auto;font-size:13px}
+#markFrame{color:var(--blue);font-size:14px;white-space:nowrap}
+#markers{margin-top:16px}
+#markers li{display:flex;align-items:center;gap:14px;max-width:1060px;margin:10px 0}
+#markers ul{padding:0}
+#markers button{color:var(--blue);white-space:nowrap}
+#markers input{flex:1;min-width:0;cursor:text;background:var(--deep);border:1px solid var(--line);padding:6px 10px}
+#markers p{font-size:14px;color:var(--pale);margin:8px 0}
+#markers h2{font-size:17px}
+#markers li button:last-child{color:var(--pale)}
+#export{font-size:14px;color:var(--blue)}
+#plate{max-width:100%;margin:4px 0 0;display:block}
+#plateNote,.info a{font-size:14px}
+#reels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#reels button{display:flex;gap:clamp(14px,1.4vw,24px);align-items:center;padding-right:10px;background:var(--shelf)}
+#reels img{width:35%;aspect-ratio:16/9;object-fit:cover}
+#reels strong,#reels small{display:block}
+#reels small{color:var(--pale);margin:5px 0;font-size:14px}
+#reels button:hover strong,#skyChapters button[aria-current=true]{color:var(--signal)}
+#skyViewer{width:min(94vw,1440px,150vh);padding:0;border:0;background:var(--deep);color:var(--ink)}
+#skyViewer::backdrop{background:#020812d9}
+#skyHeader,#skyChapters{display:flex;align-items:center;gap:16px;padding:12px 20px;flex-wrap:wrap}
+#skyHeader h2{margin-right:auto;font-size:18px}
+#skyHeader a,#skyChapters{font-size:14px}
+#skyHeader button{padding:3px 10px;border:1px solid var(--line)}
+#skyMovie{height:auto;aspect-ratio:16/9;max-height:70vh;background:#000}
+#skyChapters button{color:var(--pale);padding:4px}
+#skyChapters button:hover{color:white}
+#skyMessage{color:var(--signal);margin:8px 20px}
+@media(max-width:840px){#reels{grid-template-columns:1fr}}
+@media(max-width:620px){
+ #reels strong{font-size:14px}#reels small{font-size:12px}#reels button{padding:6px;gap:12px}
+ #skyHeader,#skyChapters{gap:8px;padding:9px 12px}#skyHeader h2{font-size:15px}
+}
+#transport{flex-wrap:wrap}
+#tip{font-size:13px}
+@media(max-width:1380px){#tip{display:none}}
+@media(max-width:1160px){#frames{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .shelf{width:92%;margin-top:19px}.shelf-head{display:block}.shelf-head p{margin-top:6px;font-size:13px}
+ #frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .tile time,.tile>div,.tile a{font-size:12px}
+ #imageLinks{margin-left:0}#markers li{gap:8px;font-size:14px}
+ #markers li input{padding:6px}#transport{row-gap:5px}
+ #tip{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+<h1><svg viewBox="0 0 36 50" aria-hidden="true" fill="none">
+<path d="M14 8V4q4-5 8 0v4M11 9h14M10 38h16M18 38v5M14 43a4 4 0 1 0 8 0" stroke="#cde7ff" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M12 11H24L27 24 33 31H3L9 24Z" fill="#f87d62"/><path d="M11 16H25L26.3 21H9.7Z" fill="#fff"/><path d="M4 34H32" stroke="#cde7ff" stroke-width="4" stroke-linecap="round"/></svg>浮标下的观测站</h1>
+<nav aria-label="影片与对照">
+<button data-mode="film" aria-pressed="true">连续下潜</button>
+<button data-mode="spot" aria-pressed="false">探照灯</button>
+<button data-mode="water" aria-pressed="false">水下细节</button>
+<button data-mode="buoy" aria-pressed="false">浮标材质</button>
+<button data-mode="guides" aria-pressed="false">光路诊断</button>
+</nav>
+<a class="download" href="underwater.mp4" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>下载<span>原片</span></a>
+</header>
+<main>
+<div class="stage">
+<div id="screen">
+<video id="film" poster="poster.jpg" preload="metadata" controls playsinline muted aria-label="24 秒无声实拍，沿浮标锚链下潜到观测站，再抬头望向水面">
+<a href="underwater.mp4">打开影片</a>
+</video>
+<div id="comparison" class="compare" hidden>
+<img id="right" alt="">
+<div id="veil"><img id="left" alt=""></div>
+<span class="tag" id="leftLabel"></span><span class="tag" id="rightLabel"></span>
+<div id="edge"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="white" stroke-width="2"><path d="M7 4 1 10l6 6M13 4l6 6-6 6"/></svg></div>
+<input id="split" type="range" min="0" max="100" step="0.5" value="50" aria-label="左图占比">
+</div>
+<div id="alert" role="alert" hidden></div>
+</div>
+<div id="transport">
+<div class="controls" id="stepper">
+<button id="prev" aria-label="上一帧" title="上一帧"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1H3V15H1ZM15 1L4 8 15 15Z"/></svg></button>
+<button id="next" aria-label="下一帧" title="下一帧"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M13 1H15V15H13ZM1 1L12 8 1 15Z"/></svg></button>
+</div>
+<output id="clock" aria-label="正片分钟、秒和帧号">00:00:00</output>
+<div class="controls" id="zoom" hidden><button id="magnify" aria-pressed="false">放大 2 倍</button><button id="reset">居中对照</button></div>
+<button id="rewind" hidden>回到原片</button><span id="tip" hidden>拖动分界线比较</span>
+<div id="imageLinks" hidden><a id="openLeft" target="_blank" rel="noopener">左图原图</a><a id="openRight" target="_blank" rel="noopener">右图原图</a></div>
+<button id="markFrame" title="在当前帧暂停并添加一条本地批注">标记此帧</button>
+<div class="specs" id="specs">1920 × 1080　60 帧/秒　24 秒</div>
+</div>
+</div>
+<aside class="rail">
+<section id="route">
+<div class="height"><h2>相机高度</h2><output class="number" id="height"></output></div>
+<svg viewBox="0 0 290 146" id="curve" role="slider" tabindex="0" style="cursor:crosshair;touch-action:pan-y" aria-valuemin="0" aria-valuemax="1439" aria-label="选择正片帧，纵轴为相机海拔，单位为米">
+<path d="M35 8V126H285M35 76H285" stroke="#37536e" fill="none"/>
+<path d="M35 33H285" stroke="#9bbad3" stroke-dasharray="4 4"/>
+<path id="track" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" fill="none"/>
+<g text-anchor="end"><text x="27" y="13">+3</text><text x="27" y="37">0</text><text x="27" y="80">−5</text><text x="27" y="122">−10</text></g>
+<g text-anchor="middle"><text x="35" y="143">0 s</text><text x="118" y="143">8 s</text><text x="202" y="143">16 s</text><text x="281" y="143">24 s</text></g>
+<path id="now" stroke="#ff9d73" opacity=".75"/><circle id="dot" r="4.7" fill="#ff9d73" stroke="#192f48" stroke-width="2"/>
+</svg>
+<div id="chapters" aria-label="跳到指定镜头"></div>
+</section>
+<section id="variants" hidden>
+<h2 id="heading"></h2>
+<p id="caption"></p>
+<div id="choices" aria-label="切换左图"></div>
+<p id="explain" aria-live="polite"></p>
+</section>
+</aside>
+</main>
+<section class="shelf" aria-label="验片定位">
+<div id="markers" hidden>
+<h2>验片标记</h2>
+<p>点击时间码回看。标记仅在本页保留，关闭前可导出。</p>
+<ul id="notes"></ul>
+<a download="Observatory-notes.json" id="export">导出标记</a>
+</div>
+<div class="shelf-head">
+<h2>关键帧</h2>
+<p>点击缩略图定位，PNG 为原生截图。时间码为分、秒、帧。</p>
+</div>
+<div id="frames"></div>
+</section>
+<section class="shelf" id="skyShelf" aria-label="海天影片" hidden>
+<div class="shelf-head"><h2>海天影片</h2><p>可按分镜跳转，关闭后回到下潜原片。</p></div>
+<div id="reels"></div>
+</section>
+<dialog id="skyViewer" aria-labelledby="skyTitle">
+<div id="skyHeader"><h2 id="skyTitle"></h2><a id="skySave" download>下载影片</a><button id="skyClose" autofocus>关闭</button></div>
+<video id="skyMovie" controls playsinline muted></video>
+<p id="skyMessage" hidden>此浏览器无法播放影片。请下载 MP4 后在本机打开。</p>
+<div id="skyChapters" aria-label="跳到分镜"></div>
+</dialog>
+<footer>
+<details><summary>工程、资产与验片条件</summary>
+<p id="filmKeys">播放时用 ← → 逐帧查看，按 M 标记画面。双击对照图可放大局部。</p>
+<div class="info">
+<div><p><strong>三个工程，四个关卡。</strong>远海展示晨浪、云隙光和日落。潮汐岬展示浅水分流、浪花和退水。海洋浮标从水上关卡启动，观测站是同一工程中的第二个关卡。</p>
+<p>按资产元数据计算，共有十项逻辑资产，含四个关卡、四个模型和两个脚本。两关共用 07 号浮标，观测站另用一套站体模型、一个实例化 37 次的链环模型和下潜脚本。</p><a href="Ocean-inventory.json" download>下载工程与资产清单</a></div>
+<div><p><strong>一条连续航线。</strong>AzurePlayer 以每秒 60 个固定步运行，舍去开头 36 帧，保留 1,440 帧。高度曲线来自逐帧相机记录，零米为平均水面，穿水时刻随局部浪高变化。</p>
+<p>Player 直接渲染原生 1920 × 1080 图像。影片无声，未插帧或变速。11 张关键帧与独立拍摄的原图逐像素一致。每秒 60 帧为影片播放速度。</p>
+<a href="Film-frames.csv" download>逐帧相机与亮度记录</a>　<a href="Observatory.json" download>来源与校验值</a></div>
+</div></details>
+<details id="attenuation">
+<summary>水程与颜色</summary>
+<div class="info">
+<div>
+<p>拖动水程，查看同一束白光穿过均匀水体后剩下多少。实线是观测站的分通道透射率。圆点是三个距离的标板实测值。</p>
+<svg id="transChart" viewBox="0 0 490 215" role="img" aria-label="红光衰减最快，在十五米时透射率约为百分之一点五。蓝光在同一距离仍保留约百分之四十四。">
+<path d="M42 14H474M42 99H474M42 184H474M42 14V184M128.4 14V184M214.8 14V184M301.2 14V184M387.6 14V184M474 14V184" fill="none" stroke="#37536e"/>
+<g fill="currentColor" font-size="13"><g text-anchor="end"><text x="36" y="19">100%</text><text x="36" y="104">50%</text><text x="36" y="188">0%</text></g>
+<g text-anchor="middle"><text x="42" y="207">0</text><text x="128.4" y="207">5</text><text x="214.8" y="207">10</text><text x="301.2" y="207">15</text><text x="387.6" y="207">20</text><text x="471" y="207">25 m</text></g></g>
+<g id="transCurves" fill="none" stroke-width="2.6" stroke-linejoin="round"></g>
+<path id="transNeedle" stroke="#fafbff" stroke-width="1.2" opacity=".8"/>
+<g id="transSamples" stroke-width="2"></g>
+</svg>
+<label class="pathHead" for="pathLength">水程 <output id="pathValue">15.0 m</output></label>
+<input id="pathLength" type="range" min="0" max="25" step="0.1" value="15">
+</div>
+<div class="readings">
+<p>红、绿、蓝三通道的消光系数分别为每米 0.28、0.10 和 0.055。曲线只计算直接透射，影片还叠加了水中散射光和表面受光。</p>
+<div id="transRows"></div>
+<div class="compare-model"><label><input type="checkbox" id="capFog" checked> 线性雾量上限为 91%</label></div>
+<p>灰色虚线用 15 米作为线性雾的终点。雾量封顶后，背景至少保留 9%。关卡里的水体使用指数透射曲线。</p>
+<div id="pathButtons" aria-label="跳至标板水程"></div>
+<p id="sampleNote" aria-live="polite"></p>
+<a href="markers.png" target="_blank" rel="noopener"><img id="plate" src="markers.png" width="480" loading="lazy" alt="校准标板，左起水程分别为 2 米、7 米和 15 米"></a>
+<p id="plateNote">左起水程为 2、7、15 米。读数来自各块标板中心 4 × 4 像素，已转换为线性颜色。</p>
+</div></div>
+</details>
+</footer>
+<script>
+const heights=__HEIGHTS__;
+const originals=__STILLS__;
+const $=id=>document.getElementById(id);
+const film=$('film'),compare=$('comparison'),split=$('split'),clock=$('clock');
+const reels=__REELS__;
+const skyViewer=$('skyViewer'),skyMovie=$('skyMovie');
+function showReel(reel){
+  film.pause();
+  $('skyTitle').textContent=reel.title;
+  $('skySave').href=reel.movie;
+  $('skyMessage').hidden=true;
+  skyMovie.setAttribute('aria-label',reel.title);
+  skyMovie.poster=reel.poster;skyMovie.src=reel.movie;
+  const buttons=reel.chapters.map(chapter=>{
+    const b=document.createElement('button');
+    b.textContent=chapter.title;
+    b.onclick=()=>{skyMovie.currentTime=chapter.frame/reel.fps;skyMovie.play().catch(()=>{})};
+    return b;
+  });
+  $('skyChapters').replaceChildren(...buttons);
+  skyMovie.ontimeupdate=()=>{
+    const frame=Math.floor(skyMovie.currentTime*reel.fps+.0001);
+    buttons.forEach((b,i)=>b.setAttribute('aria-current',String(frame>=reel.chapters[i].frame &&
+      (i===buttons.length-1||frame<reel.chapters[i+1].frame))));
+  };
+  skyMovie.ontimeupdate();
+  skyViewer.showModal();skyMovie.play().catch(()=>{});
+}
+reels.forEach(reel=>{
+  const b=document.createElement('button'),poster=document.createElement('img');
+  const body=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');
+  poster.src=reel.poster;poster.alt='';
+  title.textContent=reel.title+'　▶';
+  meta.textContent=(reel.frames/reel.fps)+' 秒　'+reel.fps+' 帧/秒　'+reel.chapters.length+' 个镜头';
+  b.setAttribute('aria-label','播放'+reel.title);
+  body.append(title,meta);b.append(poster,body);b.onclick=()=>showReel(reel);$('reels').append(b);
+});
+$('skyShelf').hidden=!reels.length;
+$('skyClose').onclick=()=>skyViewer.close();
+skyMovie.onerror=()=>{$('skyMessage').hidden=false};
+skyViewer.onclose=()=>{skyMovie.pause();skyMovie.removeAttribute('src');skyMovie.load()};
+const chapters=[[0,'靠近 07 号浮标'],[4,'掠过吃水线'],[8,'沿锚链下潜'],[14,'探照灯扫过立柱'],[20,'回望水面']];
+const modes={
+  spot:{heading:'探照灯的光路',caption:'右图使用带投影的体积光。左图可以单独检查受光表面、散射光和遮挡。',right:['lamp-shadow','带投影'],anchor:'51% 50%',items:[
+    ['lamp-surface','仅表面受光','先看光束穿过的水，再看立柱。表面可以接住灯光，介质里的散射让整段光路可见。'],
+    ['lamp-unlit','关闭探照灯','太阳和环境光保持原设置。灯罩本身采用自发光材质，仍然可见。'],
+    ['lamp-clear','关闭体积投影','观察立柱背光侧。投影会截断柱后的光束，保留柱前亮区。'],
+    ['lamp-reference','全分辨率 64 步','左图是高采样参考。右图在半分辨率下采样，再按水程和界面方向重建。'],
+    ['axis-unlit','同轴机位 · 关灯','比较立柱上的漆面和锚链。探照灯在镜头后方 65 厘米，光束朝向镜头前方。','axis-shadow','同轴开灯','关灯'],
+    ['axis-surface','同轴机位 · 回散','相机沿出光轴朝前看。右图多出一层散回镜头的光，水里的亮雾会降低远处的对比度。','axis-shadow','散射与表面','仅表面受光'],
+    ['axis-snow','同轴机位 · 海雪','放大画面，比较水中悬粒和观测架之间的距离。两边的水体消光和光锥设置相同。','axis-shadow','有海雪','无海雪']
+  ]},
+  water:{heading:'波面到岩台',caption:'右图开启水下细节。左图每次关闭一项，查看它对同一帧的影响。',right:['still-station','完整画面'],anchor:'49% 69%',items:[
+    ['detail-caustics','关闭焦散','波峰与波谷改变折射方向。查看岩台的明暗纹路，以及它们上方水柱中的光照变化。'],
+    ['detail-snow','关闭海雪','放大后，观察锚链两侧随水流漂移的细小悬粒。它们在撞到遮挡边界前逐渐淡出。'],
+    ['detail-silt','关闭悬沙','低处的局部悬沙增加了光线穿过的介质密度，影响远处礁石的对比度。'],
+    ['detail-lens','关闭镜头效果','比较探照灯周围的宽辉光以及四角亮度。镜头效果只覆盖浸水部分。']
+  ]},
+  guides:{heading:'光路诊断',caption:'左侧显示单个渲染结果，右侧是同一时刻的正常画面。可切换入水、岩台、仰视水面和独立雾室。',right:['still-station','完整画面'],anchor:'50% 50%',items:[
+    ['guide-boundary','镜头穿水','橙色表示由空气看向水下，亮青色表示水中望向空气。未直接看到浪面的区域用深灰和深蓝区分。','still-line'],
+    ['guide-paths','水下光程','以灰度表示相机射线走过的水中距离。越亮表示水程越长，关卡积分上限为 120 米。'],
+    ['guide-transmission','三通道透射','越远的礁石越早失去红色，蓝光能传得更远。图中显示经屏幕调色的透射率，数值校准另用未调色标板。'],
+    ['guide-shafts','直接光入散射','只看太阳和灯光沿水程散向相机的部分。对照灯锥里的亮带，留意支柱挡住的光。','lamp-shadow'],
+    ['guide-flux','焦散分布','浅色表示较多折射光线在这里汇聚。只显示不透明接收面，黑色背景位于接收面以外。'],
+    ['guide-particles','海雪分布','只显示随缓流移动的海雪。放大锚链与光束附近，比较亮点的密度和遮挡。'],
+    ['guide-interface','反射与折射','从水下仰望，红色是全反射区，绿色是折射窗口。蓝色分量表示二次射线命中屏幕里的物体。','still-surface'],
+    ['air-clear','独立雾室','同一束聚光灯照进没有海面的雾室。竖直挡板使右图中间的光消失。亮区和遮挡区分别在同一位置测量，截图分辨率为 768 × 512。','air-shadow','有投影','无投影']
+  ]},
+  buoy:{heading:'浮标表面',caption:'右图为两关共用的 07 号浮标。红白漆、金属件和橡胶护圈共用一套 2048 像素图集。',right:['buoy-new','带法线贴图'],anchor:'51% 58%',items:[
+    ['buoy-flat','同网格平法线','只替换切线空间法线图。放大红漆高光，可以辨认漆面起伏和胶圈的细纹。'],
+    ['buoy-old','原浮标','同机位、同帧对比浮标轮廓、反光带、紧固件、灯罩与编号。']
+  ]}
+};
+const pad=x=>String(x).padStart(2,'0');
+const last=heights.length-1;
+const recorded=__FRAME_IDS__;
+function plot(i){return [35+250*i/last,33-8.5*heights[i]]}
+$('track').setAttribute('d',heights.map((h,i)=>(i?'L':'M')+plot(i).map(n=>n.toFixed(2)).join(' ')).join(''));
+const chapterButtons=chapters.map(([t,label])=>{
+  const button=document.createElement('button'),time=document.createElement('time');
+  time.textContent='00:'+pad(t);button.append(time,label);
+  button.onclick=()=>{film.currentTime=t;render(t);film.play().catch(()=>{})};
+  $('chapters').append(button);return button;
+});
+function render(t){
+  const i=Math.max(0,Math.min(last,Math.floor(t*60+.0001)));
+  const [x,y]=plot(i);
+  $('height').textContent=(heights[i]>0?'+':'')+heights[i].toFixed(2)+' m';
+  $('curve').setAttribute('aria-valuenow',i);
+  $('curve').setAttribute('aria-valuetext',clockText(i)+'，高度 '+$('height').textContent);
+  $('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y);
+  $('now').setAttribute('d','M'+x+' 8V126');
+  clock.textContent=clockText(i);
+  chapterButtons.forEach((b,j)=>b.setAttribute('aria-current',String(i>=chapters[j][0]*60&&(!chapters[j+1]||i<chapters[j+1][0]*60))));
+}
+const clockText=i=>'00:'+pad(Math.floor(i/60))+':'+pad(i%60);
+const curve=$('curve');
+function moveTo(i){
+  film.pause();
+  i=Math.max(0,Math.min(last,i));
+  film.currentTime=(i+.1)/60;render(i/60);
+}
+function scrub(e){
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(curve.getScreenCTM().inverse());
+  moveTo(Math.round((p.x-35)*last/250));
+}
+curve.onpointerdown=e=>{curve.setPointerCapture(e.pointerId);scrub(e)};
+curve.onpointermove=e=>{if(curve.hasPointerCapture(e.pointerId))scrub(e)};
+curve.onkeydown=e=>{
+  e.stopPropagation();
+  const i=Math.floor(film.currentTime*60+.0001);
+  const targets={Home:0,End:last,ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i-1,ArrowUp:i+1,PageDown:i-60,PageUp:i+60};
+  if(Object.hasOwn(targets,e.key)){e.preventDefault();moveTo(targets[e.key])}
+};
+function step(dir){
+  moveTo(Math.floor(film.currentTime*60+.0001)+dir);
+}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+if('requestVideoFrameCallback' in film){
+  const update=(_,meta)=>{render(meta.mediaTime);film.requestVideoFrameCallback(update)};
+  film.requestVideoFrameCallback(update);
+}else film.ontimeupdate=()=>render(film.currentTime);
+film.onseeked=()=>render(film.currentTime);
+function problem(message){$('alert').textContent=message;$('alert').hidden=false}
+film.onerror=()=>{if(!film.hidden)problem('找不到原片或浏览器无法解码。请将本页与 underwater.mp4 放在同一目录，用本地播放器打开影片。')};
+film.src='underwater.mp4';
+render(0);
+function setSplit(n){
+  split.value=n;compare.style.setProperty('--split',split.value+'%');
+  split.setAttribute('aria-valuetext','左图占 '+split.value+'%');
+}
+split.oninput=()=>setSplit(split.value);
+function zoom(flag){
+  compare.style.setProperty('--scale',flag?2:1);
+  $('magnify').setAttribute('aria-pressed',String(flag));
+  $('magnify').textContent=flag?'还原尺寸':'放大 2 倍';
+}
+$('magnify').onclick=()=>zoom($('magnify').getAttribute('aria-pressed')!=='true');
+$('reset').onclick=()=>{zoom(false);setSplit(50)};
+function showImage(id,[file,label]){
+  $(id+'Label').textContent=label;
+  $(id).alt=label;
+  $(id).onerror=()=>{if(!compare.hidden)problem('缺少对照图 '+file+'.png，请保留验片目录中的原始文件。')};
+  $(id).src=file+'.png';
+  $(id==='left'?'openLeft':'openRight').href=$(id).src;
+}
+function setMode(name){
+  const isFilm=name==='film';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===name)));
+  ['film','route','clock','stepper','specs','markFrame'].forEach(id=>$(id).hidden=!isFilm);
+  ['comparison','variants','zoom','tip','imageLinks'].forEach(id=>$(id).hidden=isFilm);
+  $('alert').hidden=true;
+  $('rewind').hidden=true;
+  if(isFilm){if(film.error)film.onerror();return}
+  film.pause();
+  zoom(false);setSplit(50);
+  const mode=modes[name];
+  compare.style.setProperty('--anchor',mode.anchor);
+  $('heading').textContent=mode.heading;
+  $('caption').textContent=mode.caption;
+  $('choices').replaceChildren();
+  let rightImage;
+  const choices=mode.items.map(item=>{
+    const button=document.createElement('button');button.textContent=item[1];
+    button.onclick=()=>{
+      $('alert').hidden=true;
+      const paired=item[3]||mode.right[0];
+      if(rightImage!==paired || $('right').alt!==(item[4]||mode.right[1])){rightImage=paired;showImage('right',[paired,item[4]||mode.right[1]])}
+      const frame=recorded[paired];
+      $('rewind').hidden=frame===undefined;
+      if(frame!==undefined){
+        $('rewind').textContent='回看原片 '+clockText(frame);
+        $('rewind').onclick=()=>{setMode('film');moveTo(frame);$('next').focus({preventScroll:true})};
+      }
+      $('caption').textContent=paired==='air-shadow'?'两侧都保留挡板，正交相机只记录入散射。开启体积投影后，挡板后方的灯光贡献为零。':paired==='axis-shadow'?'独立检查机位沿探照灯轴线向前看，光源、镜头和岩台保持固定。':mode.caption;
+      showImage('left',[item[0],item[5]||item[1]]);$('explain').textContent=item[2];
+      choices.forEach(b=>b.setAttribute('aria-current',String(b===button)));
+    };
+    $('choices').append(button);return button;
+  });
+  choices[0].click();
+}
+document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>setMode(button.dataset.mode));
+function jumpToFrame(frame){
+  setMode('film');moveTo(frame);$('next').focus({preventScroll:true});
+  if($('screen').getBoundingClientRect().top<0)document.querySelector('header').scrollIntoView();
+}
+originals.forEach(({frame,name,label})=>{
+  const tile=document.createElement('div'),btn=document.createElement('button'),t=document.createElement('time');
+  const photo=document.createElement('img'),link=document.createElement('a'),info=document.createElement('div');
+  photo.src=name+'.jpg';photo.alt=label;
+  btn.setAttribute('aria-label',label+'，回看 '+clockText(frame));
+  btn.onclick=()=>jumpToFrame(frame);
+  t.textContent=clockText(frame);btn.append(photo,t);
+  link.href=name+'.png';link.target='_blank';link.rel='noopener';link.textContent='PNG ↗';
+  link.setAttribute('aria-label',label+'原图');
+  info.append(label,link);tile.append(btn,info);tile.className='tile';$('frames').append(tile);
+});
+const notes=new Map();
+let download;
+function exportNotes(){
+  $('markers').hidden=notes.size===0;
+  if(download) URL.revokeObjectURL(download);
+  const list=Array.from(notes.entries()).sort((a,b)=>a[0]-b[0]).map(([frame,el])=>({
+    frame,timecode:clockText(frame),height:heights[frame],note:el.value
+  }));
+  download=URL.createObjectURL(new Blob([JSON.stringify({movie:'underwater.mp4',fps:60,notes:list},null,2)+'\n'],{type:'application/json'}));
+  $('export').href=download;
+}
+function annotate(){
+  film.pause();const i=Math.min(last,Math.floor(film.currentTime*60+.0001));moveTo(i);
+  if(notes.has(i)){notes.get(i).focus();return}
+  const li=document.createElement('li'),seek=document.createElement('button'),message=document.createElement('input'),remove=document.createElement('button');
+  seek.textContent=clockText(i);seek.onclick=()=>jumpToFrame(i);
+  message.type='text';message.maxLength=320;message.placeholder='记录画面细节';message.oninput=exportNotes;
+  message.setAttribute('aria-label',clockText(i)+' 的验片意见');
+  remove.textContent='移除';remove.onclick=()=>{notes.delete(i);li.remove();exportNotes();$('markFrame').focus()};
+  li.append(seek,message,remove);$('notes').append(li);
+  notes.set(i,message);exportNotes();message.focus();
+}
+$('markFrame').onclick=annotate;
+document.addEventListener('keydown',e=>{
+  if(skyViewer.open||film.hidden||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,textarea,video,[contenteditable]'))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+  if(e.key.toLowerCase()==='m'&&!e.repeat){e.preventDefault();annotate()}
+  if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,summary')){
+    e.preventDefault();if(film.paused)film.play().catch(()=>{});else film.pause()
+  }
+});
+compare.addEventListener('dblclick',e=>{
+  const box=compare.getBoundingClientRect();
+  compare.style.setProperty('--anchor',(100*(e.clientX-box.left)/box.width)+'% '+(100*(e.clientY-box.top)/box.height)+'%');
+  zoom($('magnify').getAttribute('aria-pressed')!=='true');
+});
+const samples=__MEASUREMENTS__;
+const distance=$('pathLength'),cap=$('capFog');
+const channelNames=['红光','绿光','蓝光','线性雾'];
+const colors=['#ff896e','#8ce5ac','#6dbaff','#bec9d3'];
+const transmission=(d,k)=>k===3?Math.max(cap.checked ? .09 : 0,1-d/15):Math.exp(-[.28,.1,.055][k]*d);
+const coords=(d,y)=>[42+d/25*432,184-170*y];
+const pct=n=>(n*100).toFixed(2)+'%';
+const graph=$('transChart');
+function svgItem(tag,attributes,parent){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  Object.entries(attributes).forEach(([k,v])=>el.setAttribute(k,v));parent.append(el);return el;
+}
+const transBars=channelNames.map((label,k)=>{
+  const row=document.createElement('div'),line=document.createElement('span'),bar=document.createElement('i'),amount=document.createElement('output');
+  row.className='trans-row';bar.style.color=colors[k];line.append(bar);row.append(label,line,amount);$('transRows').append(row);
+  const curve=svgItem('path',{stroke:colors[k],'stroke-dasharray':k===3?'6 4':'none'},$('transCurves'));
+  return {bar,amount,curve};
+});
+samples.forEach(item=>{
+  const b=document.createElement('button');b.textContent=item.metres+' 米';b.onclick=()=>{distance.value=item.metres;readWater()};
+  $('pathButtons').append(b);
+  item.linear.forEach((v,k)=>{
+    const [cx,cy]=coords(item.metres,v);
+    const point=svgItem('circle',{cx,cy,r:4,fill:'#10253e',stroke:colors[k]},$('transSamples'));
+    svgItem('title',{},point).textContent=item.metres+' 米 · '+channelNames[k]+'实测 '+pct(v);
+  });
+});
+function drawCurves(){
+  transBars.forEach(({curve},k)=>curve.setAttribute('d',Array.from({length:501},(_,i)=>(i?'L':'M')+coords(i*.05,transmission(i*.05,k)).map(v=>v.toFixed(2)).join(' ')).join('')));
+  readWater();
+}
+function readWater(){
+  const d=+distance.value;
+  $('transNeedle').setAttribute('d','M'+coords(d,0)[0]+' 14V184');
+  $('pathValue').textContent=d.toFixed(1)+' m';
+  transBars.forEach(({bar,amount},k)=>{const value=pct(transmission(d,k));bar.style.width=value;amount.textContent=value});
+  const i=samples.findIndex(r=>r.metres===d);
+  Array.from($('pathButtons').children).forEach((b,j)=>b.setAttribute('aria-current',i===j?'true':'false'));
+  $('sampleNote').textContent=i<0?'选择标板水程可查看未调色截图的实测值。':d+' 米标板实测，红、绿、蓝分别为 '+samples[i].linear.map(pct).join('、')+'。';
+}
+function selectPath(event){
+  const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(graph.getScreenCTM().inverse());
+  distance.value=String((p.x-42)*25/432);readWater();
+}
+graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);selectPath(e)};
+graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))selectPath(e)};
+distance.oninput=readWater;cap.onchange=drawCurves;drawCurves();
+</script>
+</body>
+</html>

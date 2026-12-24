@@ -114,9 +114,68 @@ AssetTransferReport planImageExport(const AssetTransferRequest& request,const As
     if(request.formatId!="tiff"&&request.formatId!="exr"&&request.formatId!="hdr"&&!(request.formatId=="png"&&image.precision==ImagePrecision::UInt16)){
         const auto losses=convertImageToRgba8(image).losses;report.losses.insert(report.losses.begin(),losses.begin(),losses.end());}return report;
 }
-void writeRgba8Png(const std::filesystem::path& target,unsigned width,unsigned height,const unsigned char* pixels){
+namespace {
+// Stream one zlib data stream across bounded IDAT chunks. This mode is
+// intended for short-lived capture spools with a simultaneous reader.
+void storedPng(std::ostream& output,unsigned width,unsigned height,const unsigned char* pixels) {
+    std::vector<unsigned char> bytes{137,80,78,71,13,10,26,10},header;
+    big(header,width);
+    big(header,height);
+    header.insert(header.end(),{8,6,0,0,0});
+    chunk(bytes,"IHDR",header);
+    auto flush = [&] {
+        output.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
+        if(!output) throw std::runtime_error("PNG sequence write failed");
+        bytes.clear();
+    };
+    flush();
+    z_stream stream{};
+    if(deflateInit(&stream,Z_NO_COMPRESSION)!=Z_OK) throw std::runtime_error("PNG stream unavailable");
+    struct EndStream {
+        z_stream& stream;
+        ~EndStream() { deflateEnd(&stream); }
+    } guard{stream};
+    constexpr unsigned capacity=128*1024;
+    std::vector<unsigned char> block(capacity),row(4*width+1);
+    stream.next_out=block.data();
+    stream.avail_out=capacity;
+    auto emit = [&](int mode) {
+        const int result=deflate(&stream,mode);
+        if(result!=Z_OK && result!=Z_STREAM_END) throw std::runtime_error("PNG deflate failed");
+        if(!stream.avail_out || result==Z_STREAM_END) {
+            if(stream.avail_out<capacity) {
+                block.resize(capacity-stream.avail_out);
+                chunk(bytes,"IDAT",block);
+                flush();
+                block.resize(capacity);
+            }
+            stream.next_out=block.data();
+            stream.avail_out=capacity;
+        }
+        return result;
+    };
+    for(unsigned y=0;y<height;++y) {
+        // Filter type zero followed by the exact RGBA bytes, including alpha.
+        std::copy_n(pixels+4*width*y,4*width,row.begin()+1);
+        stream.next_in=row.data();
+        stream.avail_in=static_cast<uInt>(row.size());
+        while(stream.avail_in) emit(Z_NO_FLUSH);
+    }
+    while(emit(Z_FINISH)!=Z_STREAM_END) {}
+    chunk(bytes,"IEND",{});
+    flush();
+}
+} // namespace
+void writeRgba8Png(const std::filesystem::path& target,unsigned width,unsigned height,const unsigned char* pixels,
+                   PngCompression compression){
     if(!pixels||!width||!height||width>8192||height>8192)throw std::invalid_argument("PNG output requires bounded RGBA dimensions");
     std::ofstream output(target,std::ios::binary);if(!output)throw std::runtime_error("PNG output is unavailable");
+    if(compression==PngCompression::Store) {
+        storedPng(output,width,height,pixels);
+        output.close();
+        if(!output) throw std::runtime_error("PNG sequence close failed");
+        return;
+    }
     const auto writer=[](void* context,void* bytes,int count){auto& stream=*static_cast<std::ofstream*>(context);if(count<0){stream.setstate(std::ios::failbit);return;}stream.write(static_cast<const char*>(bytes),count);};
     const auto result=stbi_write_png_to_func(writer,&output,static_cast<int>(width),static_cast<int>(height),4,pixels,static_cast<int>(width*4));output.close();if(!result||!output)throw std::runtime_error("PNG output write failed");
 }

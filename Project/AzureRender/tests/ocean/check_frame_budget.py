@@ -12,12 +12,13 @@ import sys
 
 FRAMES = 600
 WARMUP = 120
-GPU_LIMIT_MS = {"OceanClouds": 8, "OceanCloudsMesh": 8, "OceanCoast": 10}
-PASS_COUNTS = {"OceanClouds": 22, "OceanCloudsMesh": 26, "OceanCoast": 26}
+GPU_LIMIT_MS = {"OceanClouds": 8, "OceanCloudsMesh": 8, "OceanCoast": 10, "Observatory": 10}
+PASS_COUNTS = {"OceanClouds": 22, "OceanCloudsMesh": 26, "OceanCoast": 26, "Observatory": 33}
 SCENE_MODELS = {
     "OceanClouds": "test_model.gltf",
     "OceanCloudsMesh": "navigation-buoy.gltf",
     "OceanCoast": "shore.gltf",
+    "Observatory": "navigation-buoy.gltf",
 }
 
 
@@ -43,6 +44,11 @@ def profile_costs(lines, summary, scene, tail):
     required = {"ocean.projected-grid", "clouds.ray-march"}
     if scene == "OceanCoast":
         required.add("ocean.shore-transport")
+    elif scene == "Observatory":
+        required.remove("ocean.projected-grid")
+        required.update({"ocean.lens-side", "ocean.two-sided-interface", "water.path", "water.caustics",
+                         "water.single-scatter", "water.wide-glow", "water.resolve", "water.snow",
+                         "object-shadow-atlas"})
     for number, line in enumerate(lines, 1):
         frame = json.loads(line)
         require(frame["frame"] == number, f"通道帧号不连续，预期第 {number} 帧")
@@ -131,6 +137,26 @@ def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
     if orbit:
         require(scene == "OceanCoast", "环绕检查只适用于 OceanCoast")
         track = orbit_digest(json.loads(read(path.with_name("runtime.json"))), meta)
+    if scene == "Observatory":
+        runtime = json.loads(read(path.with_name("runtime.json")))
+        require(runtime["scene"] == "ocean-observatory" and runtime["activeScripts"] == 1
+                and not runtime["scriptErrors"] and not runtime["presentationErrors"]
+                and runtime["fixedSteps"] == FRAMES - 1 and len(runtime["routeFrames"]) == FRAMES,
+                "观测站场景、脚本或步数不符")
+        views = []
+        for i, row in enumerate(runtime["routeFrames"], 1):
+            eye, target, fov = row["camera"], row["target"], row["viewFovRadians"]
+            require(row["frame"] == i and row["levelReference"] == "assets:/underwater.azurelevel"
+                    and not row["loadError"] and not row["loading"] and not row["scriptErrors"]
+                    and not row["presentationErrors"] and len(eye) == len(target) == 3
+                    and all(math.isfinite(v) for v in (*eye, *target)) and 0 < fov < math.pi
+                    and math.dist(eye, target) > .01, f"观测站机位错误 {i}")
+            # The scene transform precedes the first interpolated script pose by two frames.
+            require(i <= 2 or eye[1] < -3, f"观测站水下机位离开测区 {i}")
+            views.append([i, eye, target, fov])
+        poses = {tuple(row[1]) for row in views[WARMUP:]}
+        require(len(poses) in (1, FRAMES - WARMUP), "观测站机位应固定或逐帧移动")
+        track = sha256(json.dumps(views, separators=(",", ":")).encode()).hexdigest()
     cpu_ms, gpu_ms = p95(cpu[WARMUP:]), p95(scored)
     return {"device": meta["gpu"], "scene": scene, "asset": meta.get("asset"),
             "profile": profile, "sha256": digests, "track": track,

@@ -82,6 +82,47 @@ class FrameBudgetTests(unittest.TestCase):
         self.frames[-25] += .01
         self.assertFalse(self.measure()["withinBudget"])
 
+    def test_observatory_requires_submerged_camera_and_complete_passes(self):
+        self.meta["asset"] = "assets/navigation-buoy.gltf"
+        self.frames = [9.] * 600
+        rows = [dict(frame=i, camera=[i * .01, 2.5 if i < 3 else -7., 3.],
+                     target=[0., -8., 0.], viewFovRadians=1., loadError="", loading=False,
+                     scriptErrors=[], presentationErrors=[], levelReference="assets:/underwater.azurelevel")
+                for i in range(1, 601)]
+        runtime = dict(scene="ocean-observatory", activeScripts=1, scriptErrors=[], presentationErrors=[],
+                       routeFrames=rows, fixedSteps=599)
+        names = ["clouds.ray-march", "ocean.lens-side", "ocean.two-sided-interface", "water.path",
+                 "water.caustics", "water.single-scatter", "water.wide-glow", "water.resolve",
+                 "water.snow", "object-shadow-atlas"] + [f"p{i}" for i in range(23)]
+
+        def measure():
+            self.meta["gpuPassTimings"] = [dict(name=n, samples=600) for n in names]
+            self.path.write_text(json.dumps(self.meta), encoding="utf8")
+            self.path.with_name("runtime.json").write_text(json.dumps(runtime), encoding="utf8")
+            self.path.with_suffix(".csv").write_text("frame,frameMs\n" +
+                "".join(f"{i},{v}\n" for i, v in enumerate(self.frames, 1)), encoding="utf8")
+            passes = [dict(name=n, milliseconds=.1, available=True) for n in names]
+            self.path.with_suffix(".passes.jsonl").write_text(
+                "\n".join(json.dumps(dict(frame=i, passes=passes)) for i in range(1, 601)), encoding="utf8")
+            return evaluate(self.path, "Observatory", profile=True)
+
+        first = measure()
+        self.assertTrue(first["withinBudget"])
+        self.assertEqual(len(first["passes"]), 33)
+        for obj, key, invalid in [(rows[2], "camera", [0., 1., 0.]), (runtime, "activeScripts", 0),
+                                  (rows[-1], "camera", rows[-2]["camera"]), (names, 3, "ocean.projected-grid")]:
+            previous = obj[key]
+            obj[key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                measure()
+            obj[key] = previous
+        for row in rows[2:]:
+            row["camera"] = [1., -8., 6.]
+        self.frames = [10.1] * 600
+        result = measure()
+        self.assertNotEqual(result["track"], first["track"])
+        self.assertFalse(result["withinBudget"])
+
     def test_invalid_input_cannot_be_discarded(self):
         for invalid in (float("nan"), float("inf"), -1, 0):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):

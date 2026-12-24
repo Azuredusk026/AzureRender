@@ -4,6 +4,7 @@
 #include "assets/GltfSceneImageCache.hpp"
 #include "assets/GltfImageBatch.hpp"
 #include "assets/image/ImageCodec.hpp"
+#include "assets/image/ImageEncoder.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include <stb_image_write.h>
 #include <tiffio.h>
@@ -155,6 +156,17 @@ int main(int argc,char** argv){const auto root=std::filesystem::temp_directory_p
         std::filesystem::remove_all(request.destination);
     }
     const auto png=decodeImageFile(root/"alpha.png");require(png.rgba8==std::vector<unsigned char>(pixels.begin(),pixels.end()),"PNG alpha and top-left order");
+    const auto stored=root/"stored.png";
+    writeRgba8Png(stored,2,2,pixels.data(),PngCompression::Store);
+    require(decodeImageFile(stored).rgba8==png.rgba8,"Stored PNG retains RGB below transparent pixels");
+    std::vector<unsigned char> rows(4*801*143);
+    for(std::size_t i=0;i<rows.size();++i)rows[i]=static_cast<unsigned char>((i*17+i/67)%256);
+    writeRgba8Png(stored,801,143,rows.data(),PngCompression::Store);
+    require(decodeImageFile(stored).rgba8==rows,"Odd-width capture rows must survive IDAT boundaries");
+    writeRgba8Png(root/"compressed.png",801,143,rows.data());
+    require(decodeImageFile(root/"compressed.png").rgba8==rows,"Default PNG pixels must match stored mode");
+    rejects([&]{writeRgba8Png(stored,0,143,rows.data(),PngCompression::Store);},"Reject empty capture rows");
+    rejects([&]{writeRgba8Png(root,1,1,rows.data(),PngCompression::Store);},"Report unavailable destination");
     require(decodeImageFile(root/"color.webp").rgba8==png.rgba8,"Lossless WebP alpha and row order");
     const auto png16=decodeImageFile(root/"gray16.png");require(png16.precision==ImagePrecision::UInt16&&png16.rgba16[0]==0x1234&&png16.rgba16[4]==0xabcd,"PNG preserves sixteen-bit grayscale values");
     const auto tiff=decodeImageFile(root/"gray16.tiff");require(tiff.precision==ImagePrecision::UInt16&&tiff.rgba16==std::vector<std::uint16_t>{32768,32768,32768,65535,0,0,0,65535},"TIFF sixteen-bit grayscale and orientation");

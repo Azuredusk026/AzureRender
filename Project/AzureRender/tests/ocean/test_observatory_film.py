@@ -1,0 +1,173 @@
+"""原生 PNG、编码时间基、镜头轨迹和逐帧验收的错误边界。"""
+from io import BytesIO
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
+from PIL import Image
+
+from check_film import scan, verify_times
+from observatory_film import DIVE, KEYS, LEVEL, command, trajectory
+from observatory_review import STILLS, reel_chapters, sky_reels
+from stream_capture import FRAME_TIMEOUT, PRODUCER_RATE, frame_bytes, pipe_command, record, watch_spool
+from ocean_showcase import OFFSHORE, SHOTS, Shot, encode_options
+
+
+class FilmTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def test_native_png_is_verified_without_reencoding(self):
+        memory = BytesIO()
+        Image.new("RGBA", (1920, 1080), (255, 20, 3, 0)).save(memory, "PNG")
+        path = self.folder / "frame_000036.png"
+        data = memory.getvalue()
+        path.write_bytes(data)
+        self.assertEqual(frame_bytes(path, Mock(), time.monotonic()), data)
+        for mode, size, fmt in [("RGBA", (1920, 1081), "PNG"), ("RGB", (1920, 1080), "PNG")]:
+            Image.new(mode, size).save(path, fmt)
+            with self.assertRaises(ValueError):
+                frame_bytes(path, Mock(), time.monotonic())
+        corrupted = bytearray(data)
+        corrupted[data.index(b"IDAT") + 8] ^= 1
+        path.write_bytes(corrupted)
+        with self.assertRaises((SyntaxError, OSError)):
+            frame_bytes(path, Mock(), time.monotonic())
+
+    def test_chapters_open_on_the_first_unmixed_frame(self):
+        self.assertEqual(sky_reels(self.folder, self.folder, None), [])
+        for shots, expected in ((SHOTS, [0, 249, 519, 759, 1119]), (OFFSHORE, [0, 249, 519, 759])):
+            chapters = reel_chapters(shots)
+            self.assertEqual([c["frame"] for c in chapters], expected)
+            for shot, frame in zip(shots, expected, strict=True):
+                self.assertLessEqual(shot.first, frame)
+                self.assertLess(frame, shot.first + shot.frames)
+            self.assertEqual(chapters[-1]["title"], "日落至暮光")
+
+    def test_incomplete_png_and_stopped_producer(self):
+        path = self.folder / "frame_000001.png"
+        producer = Mock()
+        producer.poll.return_value = 1
+        with self.assertRaisesRegex(RuntimeError, "退出码 1"):
+            frame_bytes(path, producer, time.monotonic() + 5)
+        path.write_bytes(b"not yet a complete PNG")
+        with self.assertRaises(RuntimeError):
+            frame_bytes(path, producer, time.monotonic())
+        with path.open("wb") as file:
+            file.truncate(9 * 2**20 + 1)
+        with self.assertRaises(ValueError):
+            frame_bytes(path, producer, time.monotonic())
+
+    def test_stream_will_not_consume_an_existing_directory(self):
+        frames = self.folder / "frames"
+        frames.mkdir()
+        path = frames / "frame_000001.png"
+        path.write_bytes(b"original")
+        with self.assertRaisesRegex(ValueError, "全新"):
+            record(self.folder, DIVE, [], [], KEYS)
+        self.assertEqual(path.read_bytes(), b"original")
+
+    def test_capture_steps_are_independent_of_producer_pacing(self):
+        args = command(self.folder / "AzurePlayer", self.folder, 1476)
+        self.assertEqual(args[args.index("--capture-frames") + 1], "1476")
+        self.assertEqual(args[args.index("--capture-fps") + 1], "60")
+        self.assertIn(f"runtime.maxFrameRate={PRODUCER_RATE}", args)
+        self.assertIn("--fixed-frame-step", args)
+        self.assertEqual(DIVE.warmup + DIVE.frames, 1476)
+        self.assertTrue(all(number in KEYS for number, _, _ in STILLS))
+        for fps in (30, 60):
+            shot = Shot("test", "sample", 0, 90, 36, fps=fps)
+            enc = pipe_command("ffmpeg", "movie.mp4", fps, encode_options(shot, bt709=fps == 60))
+            self.assertEqual(enc[enc.index("-framerate") + 1], str(fps))
+            self.assertEqual(enc[enc.index("-fps_mode") + 1], "passthrough")
+            self.assertEqual(enc[enc.index("-frames:v") + 1], "90")
+            self.assertIn("-an", enc)
+            self.assertNotIn("-r", enc)
+            self.assertIn("bt709" if fps == 60 else "yuv444p", enc)
+
+    def test_spool_releases_both_processes_on_stall_pressure_or_encoder_failure(self):
+        path = self.folder / "frame_000001.png"
+        path.write_bytes(b"native")
+        for case in ("停滞", "超过", "提前退出", "保留"):
+            with self.subTest(case=case):
+                producer, consumer, stop = Mock(), Mock(), Mock()
+                producer.poll.return_value = None
+                consumer.poll.return_value = 1 if case == "提前退出" else None
+                stop.wait.side_effect = [False, True]
+                stats = dict(peakBytes=0, samplingSeconds=.2, sentFrames=17)
+                errors = []
+                keep = set() if case == "超过" else {path.name}
+                elapsed = FRAME_TIMEOUT if case == "停滞" else 1
+                with patch("stream_capture.time.monotonic", side_effect=[0, elapsed]), \
+                        patch("stream_capture.SPOOL_LIMIT", 5):
+                    watch_spool(self.folder, keep, producer, consumer, stop, errors, stats)
+                if case == "保留":
+                    self.assertFalse(errors)
+                    self.assertEqual(stats["peakBytes"], 0)
+                    producer.terminate.assert_not_called()
+                    consumer.terminate.assert_not_called()
+                else:
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn(case, str(errors[0]))
+                    producer.terminate.assert_called_once()
+                    self.assertEqual(consumer.terminate.call_count, int(case != "提前退出"))
+                self.assertEqual(path.read_bytes(), b"native")
+
+    def test_timestamps_size_and_duplicates(self):
+        def row(pts, key, duration=256):
+            return f"0, {pts}, {pts}, {duration}, 3110400, {key * 64}\n"
+        header = "#tb 0: 1/15360\n"
+        first, second = row(0, "a"), row(256, "b")
+        result = verify_times(header + first + second, 2)
+        self.assertEqual((result["frames"], result["timeBase"]), (2, [1, 15360]))
+        for invalid in ["", row(256, "a"), row(255, "b"), row(512, "b"), row(256, "b", 0),
+                        row(256, "g"), second.replace("3110400", "12"), second.split(", b")[0],
+                        second + row(512, "c")]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                verify_times(header + first + invalid, 2)
+        for bad in ("", "#tb 0: 0/0\n", "#tb 0: 1/60\n"):
+            with self.assertRaises(ValueError):
+                verify_times(bad + first + second, 2)
+
+    def test_black_overexposed_and_broken_cuts(self):
+        frame = np.full((135, 240, 3), 100, np.uint8)
+        previous, values = scan(frame, None)
+        self.assertEqual(values, [100., 0., 0.])
+        for level in (0, 180, 255):
+            with self.assertRaises(ValueError):
+                scan(np.full_like(frame, level), previous)
+        frame[:28] = 253
+        with self.assertRaises(ValueError):
+            scan(frame, None)
+
+    def test_reject_script_failure_wrong_level_and_jumps(self):
+        shot = Shot("small", "sample", 0, 4, 2, fps=60)
+        rows = [dict(frame=i+1, levelReference=LEVEL, levelRevision=1, loading=False, loadError="",
+                     scriptErrors=[], presentationErrors=[], camera=[i*.01, 0., 1.], target=[0., 0., 0.],
+                     viewFovRadians=1.) for i in range(6)]
+        report = dict(fixedSteps=5, scene="ocean-observatory", routeFrames=rows, activeScripts=1,
+                      scriptErrors=[], presentationErrors=[], replayedActions=1, replayDelayedFrames=0,
+                      sceneUpscaling=dict(path="native", enabled=False, scalePercent=100,
+                                          renderWidth=1920, renderHeight=1080))
+        self.assertEqual(trajectory(report, shot)["samples"], 4)
+        for obj, field, value in ((report, "activeScripts", 0), (report, "replayDelayedFrames", 1),
+                                  (report["sceneUpscaling"], "renderWidth", 960),
+                                  (rows[0], "levelReference", "assets:/ocean.azurelevel"),
+                                  (rows[-1], "scriptErrors", ["error"]), (rows[1], "loading", True),
+                                  (rows[3], "levelRevision", 3), (rows[2], "frame", 0),
+                                  (rows[4], "target", [float("nan"), 0., 0.]),
+                                  (rows[3], "camera", [3., 1., 1.])):
+            before = obj[field]
+            obj[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                trajectory(report, shot)
+            obj[field] = before
+
+
+if __name__ == "__main__":
+    unittest.main()

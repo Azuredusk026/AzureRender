@@ -46,6 +46,18 @@
 
 `--capture-dir` 与 `--capture-frames` 必须一起使用。Technical Sequence 至少需要 5 帧，总帧数还要能被 5 整除。它不能与 `--qa-*` 组合。
 
+#### PNG 序列
+
+宿主配置采集会话时读取以下环境变量。单次截图沿用默认压缩。
+
+| 变量 | 有效值 | 默认和回退 |
+| --- | --- | --- |
+| `AZURERENDER_CAPTURE_WRITERS` | 单个数字 1 至 4，指定并发写入数 | 1 |
+| `AZURERENDER_CAPTURE_PNG` | `store`，使用零压缩级别的 DEFLATE 流 | 默认无损压缩 |
+
+两种编码均原样保存 RGBA8 像素。零压缩模式在 1920 × 1080 时每张约 8.3 MB。
+长序列可用[流式采集](../tests/ocean/sky-edit.md#流式采集)限制同时留在磁盘上的原图数量。
+
 ### Character QA
 
 | 参数 | 可选值 |

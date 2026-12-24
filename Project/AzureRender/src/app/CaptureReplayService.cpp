@@ -16,6 +16,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -60,6 +61,7 @@ struct CaptureReplayService::State {
     bool bgra = false;
     std::string label;
     CaptureWriteQueue writes{CaptureWriteQueue::writerCount(std::getenv("AZURERENDER_CAPTURE_WRITERS"))};
+    PngCompression compression = PngCompression::Default;
     std::optional<GameInputReplay> replay;
     nlohmann::json route = nlohmann::json::array();
     std::unique_ptr<HostValidationSession> probes;
@@ -87,6 +89,11 @@ void CaptureReplayService::configure(CaptureReplayConfig config) {
         }
     }
     auto next = std::make_unique<State>();
+    const char* mode = std::getenv("AZURERENDER_CAPTURE_PNG");
+    if (config.limit && mode && std::string_view(mode) == "store") {
+        next->compression = PngCompression::Store;
+        RuntimeDiagnostics::instance().print("capture", "PNG sequence compression: store");
+    }
     next->config = std::move(config);
     state_ = std::move(next);
     limit_ = state_->config.limit;
@@ -165,8 +172,8 @@ void CaptureReplayService::complete(const std::filesystem::path& directory) {
         std::ostringstream filename;
         filename << "frame_" << std::setfill('0') << std::setw(6) << captured_ << ".png";
         auto path = s.config.sequenceDirectory / filename.str();
-        s.writes.submit(bytes, [path, size, pixels = std::move(pixels)] {
-            writeRgba8Png(path, size.width, size.height, pixels.data());
+        s.writes.submit(bytes, [path, size, pixels = std::move(pixels), compression = s.compression] {
+            writeRgba8Png(path, size.width, size.height, pixels.data(), compression);
         });
         ++captured_;
         if (captured_ == 1 || done() || captured_ % s.config.fps == 0)

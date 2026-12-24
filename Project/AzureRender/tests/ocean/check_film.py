@@ -1,0 +1,150 @@
+"""核对观测站影片的输入摘要、原速时间戳、相机、逐帧亮度和原生关键帧。"""
+from hashlib import sha256
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "tools"))
+from observatory_film import DIVE, KEYS, LEVEL, check_capture, digest, ffmpeg, project_inputs, read, require, trajectory, write
+
+
+def verify_times(text, count):
+    # Use the demuxer's original time base. A rounded frame rate alone
+    # cannot distinguish a duplicated timestamp from a missing timestamp.
+    unit = re.search(r"(?m)^#tb 0:\s*(\d+)/(\d+)",text)
+    require(unit is not None, "视频缺少时间基")
+    num, den = map(int,unit.groups())
+    require(num>0 and den>0, "时间基无效")
+    hashes = []
+    for row in text.splitlines():
+        if not row.strip() or row.startswith("#"):
+            continue
+        fields = row.split(",")
+        require(len(fields)==6, "帧摘要列数不符")
+        track, dts, pts, duration, size = map(int,fields[:5])
+        i = len(hashes)
+        require(track==0 and pts==dts and pts*num*60==i*den and duration*num*60==den,
+                f"第 {i} 帧时间戳不连续")
+        require(size==1920*1080*3//2, f"第 {i} 帧不是原生 YUV 4:2:0")
+        key = fields[5].strip()
+        require(re.fullmatch("[a-f0-9]{64}",key), "解码帧摘要无效")
+        hashes.append(key)
+    require(len(hashes)==len(set(hashes))==count, "解码帧数不足、超长或存在重复帧")
+    return dict(timeBase=[num,den],frames=count,seconds=count/60,
+                decoded=sha256("".join(hashes).encode("ascii")).hexdigest())
+
+
+def scan(frame, previous):
+    thumb = cv2.resize(frame,(240,135),interpolation=cv2.INTER_AREA)
+    luma = cv2.cvtColor(thumb,cv2.COLOR_RGB2GRAY)
+    mean = float(luma.mean())
+    require(8.<mean<245., "发现黑帧或白帧")
+    clipped = float((luma>=250).mean())
+    change = float(cv2.absdiff(previous,thumb).mean()) if previous is not None else 0.
+    require(clipped<.15 and change<50., "相邻画面突变或出现大面积过曝")
+    return thumb, [mean,clipped,change]
+
+
+def decode(movie, source, count, originals):
+    with tempfile.TemporaryDirectory(dir=source) as temporary:
+        folder = Path(temporary)
+        checks = folder / "frames.txt"
+        # Two sinks consume the same decode. SHA-256 covers the unscaled YUV
+        # pictures. Explicit BT.709 conversion keeps RGB comparisons meaningful.
+        command = [ffmpeg(), "-nostdin","-v","info","-xerror","-copyts","-i",str(movie),
+                   "-map","0:v:0","-an","-fps_mode","passthrough","-enc_time_base","demux",
+                   "-pix_fmt","yuv420p","-f","framehash","-hash","sha256",str(checks),
+                   "-map","0:v:0","-an","-fps_mode","passthrough","-vf",
+                   "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
+                   "-f","rawvideo","pipe:1"]
+        previous, rows, errors = None, [], {}
+        logs = folder/"decode.log"
+        with logs.open("wb") as output, subprocess.Popen(command,stdout=subprocess.PIPE,stderr=output) as player:
+            try:
+                for i in range(count):
+                    raw = player.stdout.read(1920*1080*3)
+                    require(len(raw)==1920*1080*3, f"第 {i} 帧解码中断")
+                    frame = np.frombuffer(raw,dtype=np.uint8).reshape(1080,1920,3)
+                    previous, row = scan(frame,previous)
+                    rows.append(row)
+                    key = i+DIVE.warmup
+                    if key in originals:
+                        with Image.open(source/"frames"/f"frame_{key:06d}.png") as image:
+                            original = np.asarray(image.convert("RGB"))
+                        delta = cv2.absdiff(frame,original)
+                        errors[i] = float(delta.mean())
+                        require(errors[i]<7., f"正片第 {i} 帧与原生输入不符")
+                require(not player.stdout.read(1) and player.wait(timeout=12)==0,"存在额外画面或解码错误")
+            finally:
+                if player.poll() is None:
+                    player.terminate()
+        media = logs.read_text(encoding="utf8",errors="replace").split("Stream mapping:")[0]
+        require("Video: h264" in media and "yuv420p(tv, bt709" in media and "Audio:" not in media
+                and "1920x1080" in media and "60 fps" in media, "H.264 流、尺寸或颜色标记不符")
+        result = verify_times(checks.read_text(encoding="utf8"), count)
+        require(set(errors)=={i-DIVE.warmup for i in originals if i>=DIVE.warmup}, "漏检原图")
+        samples = np.array(rows)
+        return dict(result, lumaRange=[float(samples[:,0].min()),float(samples[:,0].max())],
+                    maxWhite=float(samples[:,1].max()), peakChange=float(samples[:,2].max()),
+                    peakIndex=int(samples[:,2].argmax()), meanErrors=errors, samples=rows)
+
+
+def inspect(folder, baseline=None):
+    source = folder / DIVE.name
+    movie = folder / "underwater.mp4"
+    proof = read(folder / "underwater.json")
+    require((proof["frames"],proof["warmup"],proof["fps"])==(1440,36,60), "成片参数错误")
+    require(digest(movie)==proof["sha256"] and digest(source / "runtime.json")==proof["runtime"]
+            and digest(source/"frames/capture_manifest.json")==proof["manifest"]
+            and digest(source/"png-sha256.json")==proof["pictures"],"实拍文件发生变化")
+    require(read(source/"inputs.json")==proof["inputs"], "工程快照变化")
+    project = source/"project"
+    require(project_inputs(project)==proof["inputs"]["project"] and
+            read(project/"project.azureproject")["startupScene"]==LEVEL, "关卡或模型有变化")
+    manifest = read(source/"frames/capture_manifest.json")
+    check_capture(DIVE,manifest)
+    require(manifest["qaLight"]=="scene" and manifest["objectShadowPages"]==1, "影片缺少场景灯光或投影")
+    report = read(source/"runtime.json")
+    require(trajectory(report,DIVE)==proof["trajectory"], "相机轨迹变化")
+    hashes = read(source/"png-sha256.json")
+    require(len(hashes)==DIVE.frames+DIVE.warmup and len(set(hashes[DIVE.warmup:]))==DIVE.frames
+            and all(re.fullmatch("[a-f0-9]{64}",v) for v in hashes), "原图序列不完整或重复")
+    require(proof["keys"]==[f"frame_{i:06d}.png" for i in KEYS], "关键帧目录不完整")
+    for i in KEYS:
+        path = source / "frames" / f"frame_{i:06d}.png"
+        require(digest(path)==hashes[i],f"原生关键帧发生变化 {i}")
+    if baseline:
+        control = read(baseline / "inputs.json")
+        references = read(baseline / "checksums.json")
+        require(not control["coaxial"] and control["width"]==1920 and len(control["frames"])>0
+                and control["frames"]==sorted(set(control["frames"])), "独立对照需要原生航线和递增的帧号")
+        require(all(proof["inputs"][k]==control[k] for k in ("source","shaders")), "对照的关卡或着色器不同")
+        require(read(baseline/"runtime.json")["routeFrames"][:1476]==report["routeFrames"], "对照的相机路线不同")
+        for i in control["frames"]:
+            require(i in KEYS, "缺少对照帧")
+            path = baseline/"captures"/f"view-{i:04d}.png"
+            require(digest(path)==references[path.name], "独立对照图已修改")
+            with Image.open(path) as a, \
+                    Image.open(source/"frames"/f"frame_{i:06d}.png") as b:
+                require(np.array_equal(np.asarray(a),np.asarray(b)), f"第 {i} 帧与独立采集有差异")
+    result = decode(movie,source,DIVE.frames,KEYS)
+    return dict(result,source=proof["sha256"],nativeFrames=len(KEYS),
+                comparedFrames=control["frames"] if baseline else [])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder",type=Path)
+    parser.add_argument("--baseline",type=Path,help="同机位正常投影的原生对照目录")
+    args = parser.parse_args()
+    result = inspect(args.folder.resolve(),args.baseline)
+    write(args.folder/"verification.json",result)
+    print(json.dumps({key:value for key,value in result.items() if key!="samples"},indent=2))

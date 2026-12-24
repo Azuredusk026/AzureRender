@@ -125,6 +125,7 @@ CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
 | `OceanClouds` 远海 | `test_model.gltf` | 8 ms | 22 |
 | `OceanCloudsMesh` 浮标 | `navigation-buoy.gltf` | 8 ms | 26 |
 | `OceanCoast` 近岸 | `shore.gltf` | 10 ms | 26 |
+| `Observatory` 观测站 | `navigation-buoy.gltf` | 10 ms，试验目标 | 33 |
 
 检查按所选场景核对 `asset` 中的模型文件名，允许各次运行使用独立安装目录。
 模型字段缺失或名称不符时拒绝计分。资源版本和关卡配置由运行清单单独核验。
@@ -137,3 +138,30 @@ CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
 正式预算采用关闭分通道诊断的记录。固定机位和连续运动分别采集、分别判定。
 测量时另存播放器与资源版本、轨迹、供电、温度、频率及逐像素对照。
 短测复算只检查计时数据，完整交付沿用[协作与验收](../development-workflow.md)。
+
+### 六个机位
+
+[采集工具](../../tests/ocean/capture_budget.py)为每个机位建立独立工程。
+`sea`、`buoy`、`coast` 分别使用远海、浮标和风化礁石近岸的固定相机。
+`orbit` 使用上述近岸环绕动作。`station` 固定在下潜脚本第 16.3 秒的机位。
+`dive` 从第 10 秒开始移动。两组水下采集的灯光和波面使用相同的起始时间。
+
+在受管调度中每次运行一个机位和一种模式。下例的 `$run` 指向新任务目录。
+组名和机位名共同组成输出目录。重测时选择新的组名。
+
+```powershell
+$player = "build/ninja-msvc-release/AzurePlayer.exe"
+$view = "dive"
+& $python -B tests/ocean/capture_budget.py $run whole $view whole --player $player
+& $python -B tests/ocean/capture_budget.py $run profile $view profile --player $player
+& $python -B tests/ocean/capture_budget.py $run sync $view sync --player $player
+& $python -B tests/ocean/check_frame_budget.py Observatory "$run/whole/$view/timing.json"
+```
+
+整帧与诊断分别生成 `environment.json`，记录启动窗口、供电和运行中的温度、频率与降频信号。
+`--headroom` 可提高启动所需的温度余量。运行中发生热降频时仅保留诊断读数。
+以整帧 `summary.json` 中的 `accepted` 判定。同步模式另跑 120 帧，核对验证层和卸载后资源计数。
+
+观测站前两帧记录关卡启动机位。自第 3 帧起相机低于平均水面 3 米以上。
+计分期间固定机位只有一个位姿，连续机位有 480 个不同位姿。
+诊断的 33 个通道包括无截图时的 `capture` 占位。
