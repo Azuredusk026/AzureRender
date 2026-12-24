@@ -89,9 +89,9 @@
             "enabled": true,
             "driveDirectionalLight": true,
             "sunDirection": [
-              0.0899,
-              0.291,
-              -0.9525
+              0.310606274,
+              0.781525463,
+              -0.541056090
             ],
             "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
@@ -153,13 +153,25 @@
             "boundedByOcean": true,
             "absorptionPerMeter": [0.242, 0.060, 0.016],
             "scatteringPerMeter": [0.038, 0.040, 0.039],
-            "ambientRadiance": [0.045, 0.195, 0.23],
-            "sunScatter": 1.75,
+            "ambientRadiance": [0.055, 0.245, 0.265],
+            "sunScatter": 1.55,
             "spotScatter": 1.58,
             "sunAnisotropy": 0.65,
             "spotAnisotropy": 0.42,
             "lightSteps": 16,
             "volumeShadows": true,
+            "causticStrength": 1.8,
+            "causticDepthMeters": 10.7,
+            "snowDensity": 1.9,
+            "snowBrightness": 2.1,
+            "driftMetersPerSecond": [0.085, -0.048, 0.032],
+            "volumeCenter": [0.6, -10.7, -0.6],
+            "volumeRadii": [8, 1.55, 5.4],
+            "volumeDensity": 1.25,
+            "wideGlow": 0.142,
+            "vignette": 0.23,
+            "defocusPixels": 1.35,
+            "focusDistanceMeters": 5.5,
             "refractiveIndex": 1.333,
             "maxDistanceMeters": 120
           }

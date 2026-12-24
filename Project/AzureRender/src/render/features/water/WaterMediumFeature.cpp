@@ -1,5 +1,6 @@
 #include "render/features/water/WaterMediumFeature.hpp"
 #include "render/features/water/WaterInterface.hpp"
+#include "render/features/water/BlueNoise.hpp"
 #include "render/features/EnvironmentSelection.hpp"
 #include "render/features/VolumeLighting.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
@@ -40,7 +41,8 @@ void WaterMediumFeature::declareStagePasses(RenderFeatureStage phase, RenderGrap
                                              RenderGraphBlackboard& board) {
     if (!active_ || !context.renderExtent.width || !context.renderExtent.height) return;
     if (phase == RenderFeatureStage::ComputePrepass) {
-        if (settings_.spotScatter>0.F || (settings_.sunScatter>0.F && settings_.volumeShadows))
+        if (settings_.spotScatter>0.F || settings_.snowDensity>0.F ||
+            ((settings_.sunScatter>0.F || settings_.causticStrength>0.F) && settings_.volumeShadows))
             board.publish(requestVolumeLighting,true);
     } else if (phase == RenderFeatureStage::OpaqueScene) {
         if (settings_.boundedByOcean) {
@@ -66,11 +68,18 @@ void WaterMediumFeature::ensureResources(const RenderContext& context) {
             {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,cs},
             {4,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,cs},
             {5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,cs}};
+        constexpr auto sampled = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         const std::vector<rhi::DescriptorBindingDesc> resolveFields{
-            {0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,fs},
-            {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,fs},
-            {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,fs}};
+            {0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,fs | VK_SHADER_STAGE_VERTEX_BIT},
+            {1,sampled,1,fs},{2,sampled,1,fs},{3,sampled,1,fs},{4,sampled,1,fs},
+            {5,sampled,1,fs},{6,sampled,1,fs},{7,sampled,1,fs},{8,sampled,1,fs},
+            {9,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,fs},{10,sampled,1,fs}};
+        const auto& mask = water::blueNoise();
+        noise_ = std::make_unique<FeatureBuffer>(*context.allocator,sizeof(mask),true);
+        std::memcpy(noise_->value().mapped,mask.data(),sizeof(mask));
+        context.allocator->flush(noise_->value(),0,sizeof(mask));
         point_ = std::make_unique<FeatureSampler>(gpu, VK_FILTER_NEAREST);
+        linear_ = std::make_unique<FeatureSampler>(gpu, VK_FILTER_LINEAR);
         repeat_ = std::make_unique<FeatureSampler>(gpu, VK_FILTER_LINEAR, true);
         pathSets_ = std::make_unique<FeatureBindings>(gpu, pathFields, count, rhi::PushConstantRangeDesc{});
         resolveSets_ = std::make_unique<FeatureBindings>(gpu, resolveFields, count,
@@ -80,6 +89,7 @@ void WaterMediumFeature::ensureResources(const RenderContext& context) {
             frames_[i] = std::make_unique<FeatureBuffer>(*context.allocator, sizeof(Parameters), true);
             pathSets_->buffer(i, 0, frames_[i]->value());
             resolveSets_->buffer(i, 0, frames_[i]->value());
+            resolveSets_->buffer(i, 9, noise_->value());
         }
         path_ = std::make_unique<FeatureComputeKernel>(gpu, context.shaderDirectory+"/water_path.comp.spv",
                                                       pathSets_->layout(), 1);
@@ -91,7 +101,7 @@ void WaterMediumFeature::ensureResources(const RenderContext& context) {
     FeatureTextureBatch batch(gpu);
     if (!endpoints_ || !endpoints_->matches(size))
         batch.add(endpoints_, VK_IMAGE_VIEW_TYPE_2D, size, VK_FORMAT_R16G16B16A16_SFLOAT, 1, 1,
-                  {computeWrite,fragmentRead});
+                  {computeWrite,fragmentRead | computeRead});
     batch.commit();
 }
 
@@ -107,6 +117,13 @@ void WaterMediumFeature::declarePasses(RenderGraph& graph, const SceneGraphResou
     const auto slot = context.currentFrame;
     const auto& matrices = featureViewMatrices(board, camera_, float(size.width)/size.height);
     const auto& s = settings_;
+    const auto lights = water::Lighting::read(board,camera_,s);
+    if (lights.missingShadow && !missingShadow_)
+        RuntimeDiagnostics::instance().print("render","Volumetric spot disabled: active light has no shadow page");
+    missingShadow_ = lights.missingShadow;
+    const bool showSnow = (s.diagnostic == 0 || s.diagnostic == 7) && s.snowDensity > 0 && s.snowBrightness > 0;
+    const bool focus = waves && lights.block.direction[1] > 0 && s.causticStrength > 0 &&
+                       (s.diagnostic == 0 || s.diagnostic >= 5);
     const Parameters parameters{
         matrices.inverseViewProjection, ocean::makeGerstnerWaves(ocean_),
         pack(camera_.position, ocean_.waterLevelMeters),
@@ -114,7 +131,10 @@ void WaterMediumFeature::declarePasses(RenderGraph& graph, const SceneGraphResou
          camera_.projection == CameraProjectionKind::Orthographic ? 1.F : 0.F},
         waves ? waves->lengths : Vec4{}, pack(s.absorptionPerMeter, s.maxDistanceMeters),
         pack(s.scatteringPerMeter, s.refractiveIndex), pack(s.ambientRadiance, float(s.diagnostic)),
-        {s.heightFalloff,s.referenceHeightMeters,0,0},pack(s.volumeCenter,s.volumeDensity),pack(s.volumeRadii,0)};
+        {s.heightFalloff,s.referenceHeightMeters,0,0},pack(s.volumeCenter,s.volumeDensity),pack(s.volumeRadii,0),
+        matrices.viewProjection,{focus ? s.causticStrength : 0.F,s.causticDepthMeters,s.spotScatter,s.snowBrightness},
+        pack(s.driftMetersPerSecond,s.snowDensity),{s.wideGlow,s.defocusPixels,s.focusDistanceMeters,s.vignette},
+        {float(size.width),float(size.height),0,0},lights.block};
     const auto& frame = *frames_.at(slot);
     std::memcpy(frame.value().mapped, &parameters, sizeof(parameters));
     context.allocator->flush(frame.value(),0,sizeof(parameters));
@@ -138,18 +158,46 @@ void WaterMediumFeature::declarePasses(RenderGraph& graph, const SceneGraphResou
     if (lens) graph.use(path,lens->resource,RenderGraphUsage::ComputeSampled,false);
     graph.use(path,endpoints.resource,RenderGraphUsage::Storage,true);
 
+    std::optional<FeatureImageBinding> caustics, glow;
+    if (focus) {
+        if (!flux_) flux_=std::make_unique<water::CausticMap>();
+        caustics=flux_->schedule(graph,context,*waves,frame,buffer);
+    }
+    const auto* map = caustics ? &*caustics : nullptr;
+    const auto ranks=noise_->import(graph,"water.noise",true);
     if (!scatter_) scatter_=std::make_unique<water::VolumeScatter>();
-    const auto inscatter=scatter_->schedule(graph,context,board,camera_,s,frame,buffer,endpoints);
-    resolveSets_->sampled(slot,1,endpoints,*point_);
-    resolveSets_->sampled(slot,2,inscatter ? *inscatter : endpoints,*point_);
+    const auto inscatter=scatter_->schedule(graph,context,lights,map,s,frame,buffer,endpoints,*noise_,ranks);
     const unsigned scale = inscatter ? (s.fullResolution ? 1u : 2u) : 0u;
+    if (s.wideGlow>0 && s.diagnostic==0) {
+        if (!glow_) glow_=std::make_unique<water::WideGlow>();
+        glow=glow_->schedule(graph,context,frame,buffer,endpoints,inscatter ? &*inscatter : nullptr,scale);
+    }
+    resolveSets_->sampled(slot,1,endpoints,*linear_);
+    resolveSets_->sampled(slot,2,inscatter ? *inscatter : endpoints,*point_);
+    lights.bind(*resolveSets_,slot,endpoints,map,*point_,*linear_);
+    resolveSets_->sampled(slot,8,glow ? *glow : endpoints,*linear_);
+    resolveSets_->screen(slot,10,graph,res.depth,*point_,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     const auto composite = resolve_->schedule(graph,res,size,"water.resolve",resolveSets_->set(slot),scale);
     graph.use(composite,buffer,RenderGraphUsage::FragmentStorage,false);
+    graph.use(composite,ranks,RenderGraphUsage::FragmentStorage,false);
     graph.use(composite,endpoints.resource,RenderGraphUsage::Sampled,false);
+    graph.use(composite,res.depth,RenderGraphUsage::Sampled,false);
     if (inscatter) graph.use(composite,inscatter->resource,RenderGraphUsage::Sampled,false);
+    if (glow) graph.use(composite,glow->resource,RenderGraphUsage::Sampled,false);
+    lights.use(graph,composite,map,RenderGraphUsage::Sampled);
+    if (showSnow) {
+        if (!snow_) snow_=std::make_unique<FeatureColorPass>(context,"water_snow.vert","water_snow.frag",
+                                                            resolveSets_->layout(),false);
+        constexpr unsigned vertices = 40*40*40*3;
+        const auto snow=snow_->schedule(graph,res,size,"water.snow",resolveSets_->set(slot),scale,vertices);
+        graph.use(snow,buffer,RenderGraphUsage::GraphicsStorage,false);
+        graph.use(snow,endpoints.resource,RenderGraphUsage::Sampled,false);
+        lights.use(graph,snow,map,RenderGraphUsage::Sampled);
+    }
 }
 
 void WaterMediumFeature::resize(const RenderContext&) {
+    snow_.reset();
     resolve_.reset();
     if (scatter_) scatter_->resize();
     if (resolveSets_) resolveSets_->invalidateTargets();
@@ -157,15 +205,20 @@ void WaterMediumFeature::resize(const RenderContext&) {
 }
 
 void WaterMediumFeature::detach(const RenderContext&) noexcept {
+    snow_.reset();
+    glow_.reset();
+    flux_.reset();
     resolve_.reset();
     scatter_.reset();
     path_.reset();
     resolveSets_.reset();
     pathSets_.reset();
     point_.reset();
+    noise_.reset();
+    linear_.reset();
     repeat_.reset();
     endpoints_.reset();
     frames_.clear();
-    active_ = missingReported_ = false;
+    active_ = missingReported_ = missingShadow_ = false;
 }
 } // namespace azurerender

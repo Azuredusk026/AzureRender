@@ -8,6 +8,8 @@ add_library(AzureRenderFeatures OBJECT
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/volumetric_clouds/VolumetricCloudsFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/WaterMediumFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/VolumeScatter.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/Lighting.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/WaterDetail.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/FftOceanFeature.cpp")
 
 target_include_directories(AzureRenderFeatures PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")

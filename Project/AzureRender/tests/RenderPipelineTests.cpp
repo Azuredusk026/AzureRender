@@ -572,7 +572,7 @@ void waterBoundary(const RenderContext& context) {
     RenderViewService views(context, [](const std::string& renderer) {
         return composeRenderPipeline([] { return std::make_unique<SampleSceneRenderer>(SampleSceneMode::ClearColor); },
             BuiltinRendererCatalog::createFeatureRegistry(),
-            {renderer,{"environment.fft-ocean","environment.water-medium"}});
+            {renderer,{"environment.atmosphere","environment.fft-ocean","environment.water-medium"}});
     }, [] {});
     RenderViewDescriptor descriptor;
     descriptor.rendererId="sample";
@@ -581,16 +581,25 @@ void waterBoundary(const RenderContext& context) {
     descriptor.useFrameScene=true;
     const auto handle=views.create(descriptor);
     std::uint64_t serial=0;
-    auto check = [&](bool enabled, bool bounded, bool sameNode, bool cancel) {
+    auto check = [&](bool enabled, bool bounded, bool sameNode, bool cancel,
+                     bool detail=true, int diagnostic=0, bool day=true) {
         WaterMediumComponent medium;
         medium.enabled=enabled;
         medium.boundedByOcean=bounded;
+        medium.causticStrength=detail ? 1.F : 0.F;
+        medium.snowDensity=detail ? 1.F : 0.F;
+        medium.wideGlow=detail ? .15F : 0.F;
+        medium.diagnostic=diagnostic;
         auto water=std::make_shared<scene::RenderComponentSet>();
         auto surface=sameNode ? water : std::make_shared<scene::RenderComponentSet>();
         water->values.emplace(WaterMediumComponent::kTypeId,medium);
         OceanSurfaceComponent ocean;
         ocean.enabled=bounded;
         surface->values.emplace(OceanSurfaceComponent::kTypeId,ocean);
+        AtmosphereComponent sky;
+        sky.enabled=true;
+        sky.sunDirection={0.F,day ? .8F : -.8F,-.6F};
+        surface->values.emplace(AtmosphereComponent::kTypeId,sky);
         auto snapshot=std::make_shared<scene::SceneDescription>();
         snapshot->nodes.emplace_back().renderComponents=surface;
         if (!sameNode) snapshot->nodes.emplace_back().renderComponents=water;
@@ -614,6 +623,22 @@ void waterBoundary(const RenderContext& context) {
                 "Disabled or misplaced medium must preserve the default ocean");
         require((index("water.path")!=names.end())==active && (index("water.resolve")!=names.end())==active,
                 "Path and resolve must be scoped to an active medium");
+        const bool flux=active && detail && day && bounded && (diagnostic==0 || diagnostic>=5);
+        const bool glow=active && detail && diagnostic==0;
+        const bool snow=active && detail && (diagnostic==0 || diagnostic==7);
+        const bool light=active && day && (diagnostic==0 || diagnostic==5);
+        require((index("water.caustics")!=names.end())==flux,"Caustics need waves and a visible sun");
+        require((index("water.wide-glow")!=names.end())==glow,"Unexpected wide glow pass");
+        require((index("water.snow")!=names.end())==snow,"Unexpected particle pass");
+        require((index("water.single-scatter")!=names.end())==light,"Unexpected light integration");
+        if (flux) require(index("water.caustics")<index("water.resolve") &&
+                          (!light || index("water.caustics")<index("water.single-scatter")),
+                          "Resolve and scatter must use the current refraction chart");
+        if (glow) require(index("water.path")<index("water.wide-glow") &&
+                          index("water.wide-glow")<index("water.resolve") &&
+                          (!light || index("water.single-scatter")<index("water.wide-glow")),
+                          "Wide glow must follow the active light and path passes");
+        if (snow) require(index("water.resolve")<index("water.snow"),"Particles must blend over resolved water");
         if (active) {
             require(index("water.path") < index("water.resolve"),"Resolve cannot precede water paths");
             if (bounded) require(index("ocean.lens-side") < index("ocean.two-sided-interface") &&
@@ -633,7 +658,14 @@ void waterBoundary(const RenderContext& context) {
     check(true,true,true,true);
     views.resize(handle,{77,49});
     check(true,true,true,false);
+    check(true,true,true,false,false);
+    check(true,true,true,false,true,2);
+    check(true,true,true,false,true,5);
+    check(true,true,true,false,true,6);
+    check(true,true,true,false,true,7);
+    check(true,true,true,false,true,0,false);
     check(true,false,false,false);
+    check(true,true,true,false);
     check(false,true,true,false);
     views.release(handle);
     views.complete(serial);

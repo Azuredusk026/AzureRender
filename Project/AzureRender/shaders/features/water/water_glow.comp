@@ -1,0 +1,33 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "medium.glsl"
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=1) uniform sampler2D endpoints;
+layout(binding=2) uniform sampler2D scattering;
+layout(binding=3,rgba16f) uniform writeonly image2D glow;
+layout(push_constant) uniform Settings { uint scale; } config;
+
+// Downsample all immersed radiance, with no bright threshold. Premultiply
+// by coverage to keep air-only pixels out of the blur and its normalization.
+void main() {
+    ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(cell,imageSize(glow)))) return;
+    ivec2 size = textureSize(endpoints,0);
+    vec4 sum = vec4(0.);
+    for (int y=0;y<8;y+=2)
+        for (int x=0;x<8;x+=2) {
+            ivec2 p = min(cell*8+ivec2(x,y+1),size-1);
+            vec4 pixel = texelFetch(endpoints,p,0);
+            if (pixel.a==0.) continue;
+            vec3 origin,dir;
+            viewRay((vec2(p)+.5)/vec2(size),origin,dir);
+            vec3 T = transmission(opticalLength(origin,dir,abs(pixel.a)));
+            vec3 color = transportSegment(pixel.rgb,T,indirectLight(origin,dir));
+            if (config.scale!=0u) {
+                vec4 beam = texelFetch(scattering,p/int(config.scale),0);
+                if (beam.a*pixel.a>0.) color += beam.rgb;
+            }
+            sum += vec4(clamp(color,vec3(0.),vec3(6.)),1.);
+        }
+    imageStore(glow,cell,sum/16.);
+}

@@ -18,7 +18,8 @@
 | [潮汐岬](../OceanCoast/project.azureproject) | `ocean-coast` | 由 [generate.py](../OceanCoast/generate.py) 生成的 `shore.gltf` | 5 |
 
 两关通过同一个 `assets:/navigation-buoy.gltf` 加载 07 号浮标。
-共用主风向 −16°、波高参数 1.75 米、参考水深 35 米和相同的天光与云层设置。
+两关共用主风向 −16°、波高参数 1.75 米、参考水深 35 米和同一套大气与云层参数。
+太阳高度角分别约为 17° 和 51°。观测站的高位日照可以照亮岩台和锚链。
 观测站所在的玄武岩台是水中局部高地。远海波谱的参考水深与岩台高度各自独立。
 观测站在海面节点上启用[水体介质](../../docs/runtime/environment-features.md#水体介质)，相机可以双向穿过变形的浪面。
 
@@ -26,7 +27,13 @@
 
 `searchlight` 节点定义实际灯位和聚光灯投影。[体积光](../../docs/architecture/water-medium.md#体积光)读取同一张阴影图。
 灯头的发光玻璃与投光强度可以分别调整。太阳经过海面折射，云影会使水中的光柱变暗。
-把介质的 `diagnostic` 设为 5 可单独观察水体入散射，设回 0 恢复正常画面。
+把介质的 `diagnostic` 设为 5、6、7，可分别观察水中入散射、岩台焦散和海雪。
+设回 0 恢复正常画面。焦散图以暖色表示聚光，蓝色表示散光。
+
+[波面聚光](../../docs/architecture/water-medium.md#波面聚光)参考深度为 10.7 米。
+海雪每立方米约 1.9 个，缓慢向右下方漂移。
+将 `volumeDensity` 设为 0 可去除岩台附近的悬沙，保留基础水体与海雪。
+宽辉光、暗角与离焦半径分别由 `wideGlow`、`vignette` 和 `defocusPixels` 控制。
 
 [同帧对照](../../tests/ocean/capture_variants.py)可逐项关闭聚光灯、体积散射与投影。
 加入 `--coaxial` 可把相机放在灯头正前方，检查回散和迎光视野。

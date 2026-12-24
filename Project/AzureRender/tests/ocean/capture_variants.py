@@ -18,8 +18,9 @@ from check_water import ensure
 
 SOURCE = ROOT / "projects/OceanCloudsMesh"
 LAMP = ("unlit", "surface", "clear", "shadow", "reference")
-GUIDES = dict(paths=1, boundary=2, transmission=3, interface=4, shafts=5)
-OPTIONS = LAMP + tuple(GUIDES)
+DETAIL = ("caustics", "snow", "silt", "lens")
+GUIDES = dict(paths=1, boundary=2, transmission=3, interface=4, shafts=5, flux=6, particles=7)
+OPTIONS = LAMP + DETAIL + tuple(GUIDES)
 LEVEL = "assets:/underwater.azurelevel"
 DEFAULT_FRAMES = (936, 1014, 1086, 1164)
 
@@ -46,6 +47,14 @@ def change(level, variant):
         medium["volumeShadows"] = False
     elif variant == "reference":
         medium.update(fullResolution=True, lightSteps=64)
+    elif variant == "caustics":
+        medium["causticStrength"] = 0.
+    elif variant == "snow":
+        medium["snowDensity"] = 0.
+    elif variant == "silt":
+        medium["volumeDensity"] = 0.
+    elif variant == "lens":
+        medium.update(wideGlow=0., vignette=0., defocusPixels=0.)
     elif variant in GUIDES:
         medium["diagnostic"] = GUIDES[variant]
     else:
@@ -86,10 +95,9 @@ def script(frames):
     return dict(schemaVersion=1, steps=steps)
 
 
-def capture(run, folder, player, variant, frames, width, coaxial=False):
-    checks = script(frames)
+def stage(run, current, frames):
+    validate_frames(frames)
     reserve(run, 120+9*len(frames))
-    current = folder / variant
     current.mkdir(parents=True)
     project = current / "project"
     source = project_inputs(SOURCE)
@@ -97,12 +105,30 @@ def capture(run, folder, player, variant, frames, width, coaxial=False):
     manifest = read(SOURCE / "project.azureproject")
     manifest["startupScene"] = LEVEL
     write(project / "project.azureproject", manifest)
+    return project, source
+
+
+def capture(run, folder, player, variant, frames, width, coaxial=False):
+    current = folder / variant
+    project, source = stage(run, current, frames)
     level_path = project / "assets/underwater.azurelevel"
     level = read(level_path)
     if coaxial:
         camera, direction = coaxial_view(level)
     change(level, variant)
     write(level_path, level)
+    route = replay(current, player, source, frames, width, script(frames), coaxial=coaxial)
+    ensure(route["activeScripts"] == int(not coaxial) and route["fixedSteps"] == frames[-1]+2,
+           "播放步数或脚本数异常")
+    if coaxial:
+        for frame in route["routeFrames"]:
+            ray = np.subtract(frame["target"], frame["camera"])
+            ensure(np.allclose(frame["camera"], camera, atol=1e-4) and
+                   np.allclose(ray/np.linalg.norm(ray), direction, atol=1e-4), "同轴机位偏移")
+
+
+def replay(current, player, source, frames, width, checks, *, coaxial=False):
+    project = current / "project"
     write(current / "steps.json", checks)
     write(current / "focus.json", dict(schemaVersion=1, actions=[dict(action="focus", focused=True, frame=0)]))
     count = frames[-1] + 3
@@ -132,14 +158,8 @@ def capture(run, folder, player, variant, frames, width, coaxial=False):
            "资源或同步异常")
     ensure(read(current / "validation.json")["passed"], "截图动作未完成")
     route = read(current / "runtime.json")
-    ensure(route["scene"] == "ocean-observatory" and route["activeScripts"] == int(not coaxial) and not route["scriptErrors"]
-           and not route["presentationErrors"] and route["fixedSteps"] == count-1
+    ensure(route["scene"] == "ocean-observatory" and not route["scriptErrors"] and not route["presentationErrors"]
            and len(route["routeFrames"]) == count, "播放或相机帧数异常")
-    if coaxial:
-        for frame in route["routeFrames"]:
-            ray = np.subtract(frame["target"], frame["camera"])
-            ensure(np.allclose(frame["camera"], camera, atol=1e-4) and
-                   np.allclose(ray/np.linalg.norm(ray), direction, atol=1e-4), "同轴机位偏移")
     ensure(all(snapshot[k] == v for k,v in inputs().items()) and source == project_inputs(SOURCE),
            "采集期间输入变化")
     files = sorted((current / "captures").glob("*.png"))
@@ -149,7 +169,8 @@ def capture(run, folder, player, variant, frames, width, coaxial=False):
             ensure(image.size == (width,width*9//16), "截图尺寸异常")
             image.verify()
     write(current / "checksums.json", {p.name: digest(p) for p in files})
-    print(variant, "frames", list(frames), flush=True)
+    print(current.name, "frames", list(frames), flush=True)
+    return route
 
 
 def structure_error(errors, frame):

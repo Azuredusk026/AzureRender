@@ -48,6 +48,15 @@ int main() {
         rejects([&] { registry.validateWrite(water, "lightSteps", 0); });
         rejects([&] { registry.validateWrite(water, "spotAnisotropy", 1.); });
         rejects([&] { registry.validateWrite(water, "sunScatter", -.01); });
+        rejects([&] { registry.validateWrite(water, "causticDepthMeters", 0.); });
+        rejects([&] { registry.validateWrite(water, "causticStrength", 3.01); });
+        rejects([&] { registry.validateWrite(water, "snowDensity", -1.); });
+        rejects([&] { registry.validateWrite(water, "driftMetersPerSecond", {0.,0.,6.}); });
+        rejects([&] { registry.validateWrite(water, "wideGlow", 1.1); });
+        rejects([&] { registry.validateWrite(water, "focusDistanceMeters", 0.); });
+        rejects([&] { registry.validateWrite(water, "defocusPixels", 7); });
+        rejects([&] { registry.validateWrite(water, "diagnostic", 8); });
+        registry.validateWrite(water, "diagnostic", 7);
         auto futureWater = registry.defaults(water);
         futureWater["version"] = 2;
         rejects([&] { registry.install(water, world, entity, futureWater); });

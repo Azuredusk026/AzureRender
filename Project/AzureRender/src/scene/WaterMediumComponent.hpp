@@ -30,6 +30,15 @@ struct WaterMediumComponent {
     std::uint32_t lightSteps = 16;
     bool fullResolution = false;
     bool volumeShadows = true;
+    float causticStrength = 0.F;
+    float causticDepthMeters = 10.F;
+    float snowDensity = 0.F;
+    float snowBrightness = 1.F;
+    std::array<float, 3> driftMetersPerSecond{.075F, -.035F, .025F};
+    float wideGlow = 0.F;
+    float defocusPixels = 0.F;
+    float focusDistanceMeters = 5.F;
+    float vignette = 0.F;
     std::uint32_t diagnostic = 0;
 };
 

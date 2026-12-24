@@ -30,7 +30,16 @@ class ObservatoryTests(unittest.TestCase):
             def component(scene):
                 node = next(n for n in scene["nodes"] if n["id"] == name)
                 return node["components"]["azure." + kind]
-            self.assertEqual(component(self.surface), component(self.dive))
+            above, below = component(self.surface), component(self.dive)
+            if name == "sky":
+                # Both levels use the same atmospheric model. The dive
+                # takes place earlier in the day, with the sun over the rig.
+                direction = below["data"]["sunDirection"]
+                self.assertAlmostEqual(math.hypot(*direction), 1.)
+                self.assertAlmostEqual(direction[1], .781525463)
+                self.assertTrue(below["data"]["driveDirectionalLight"])
+                below = dict(below, data=dict(below["data"], sunDirection=above["data"]["sunDirection"]))
+            self.assertEqual(above, below)
 
     def test_rig_and_assets_are_local_to_the_project(self):
         nodes = {n["id"]: n for n in self.dive["nodes"]}
@@ -88,3 +97,53 @@ class ObservatoryTests(unittest.TestCase):
             x, y = map(math.radians, angles[:2])
             forward = [-math.sin(y), -math.sin(x)*math.cos(y), -math.cos(x)*math.cos(y)]
             self.assertAlmostEqual(math.dist(forward, axis), 0)
+
+    def test_detail_controls_are_independent(self):
+        import copy
+        from capture_variants import change, GUIDES
+
+        def medium(level):
+            return next(n for n in level["nodes"] if n["id"] == "ocean")["components"]["azure.water-medium"]["data"]
+
+        original = medium(self.dive)
+        self.assertLess(original["driftMetersPerSecond"][1], 0.)
+        self.assertGreater(original["causticDepthMeters"], 1.)
+        for variant, keys in (("caustics", ("causticStrength",)), ("snow", ("snowDensity",)),
+                              ("silt", ("volumeDensity",)), ("lens", ("wideGlow", "vignette", "defocusPixels"))):
+            case = copy.deepcopy(self.dive)
+            change(case, variant)
+            for key in keys:
+                self.assertGreater(original[key], 0.)
+                self.assertEqual(medium(case)[key], 0.)
+                medium(case)[key] = original[key]
+            self.assertEqual(case, self.dive)
+        for name, number in GUIDES.items():
+            case = copy.deepcopy(self.dive)
+            change(case, name)
+            self.assertEqual(medium(case).pop("diagnostic"), number)
+            self.assertEqual(case, self.dive)
+
+    def test_pause_goes_through_game_ui(self):
+        from check_motion import FRAMES, STOP, RESUME, switch_script
+        steps = switch_script()["steps"]
+        buttons = [i for i,step in enumerate(steps) if step["op"]=="input"]
+        self.assertEqual(len(buttons),2)
+        for i,target in zip(buttons,(STOP,RESUME)):
+            self.assertEqual(steps[i-1]["name"],"engine.frameCount")
+            self.assertEqual(steps[i-1]["equals"],target-1)
+            self.assertEqual(steps[i],dict(op="input",domain="game-ui",event=dict(action="click",target="clock")))
+        self.assertEqual([s["label"] for s in steps if s["op"]=="screenshot"],
+                         [f"view-{i:04d}" for i in FRAMES])
+
+    def test_particle_motion_rejects_a_screen_overlay_and_single_plane(self):
+        import numpy as np
+        from check_motion import parallax
+        left = np.zeros((540,960,3),dtype=np.uint8)
+        right = np.zeros_like(left)
+        for i in range(32):
+            left[20+10*i,500] = 100
+            right[20+10*i,500-(11 if i<16 else 26)] = 100
+        self.assertEqual(parallax(left,right)["forward"],32)
+        for image in (left, np.roll(left,-12,axis=1), np.roll(left,18,axis=1)):
+            with self.assertRaises(ValueError):
+                parallax(left,image)

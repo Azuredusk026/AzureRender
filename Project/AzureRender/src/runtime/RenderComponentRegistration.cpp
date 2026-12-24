@@ -143,7 +143,16 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("lightSteps", "每束光采样数", &T::lightSteps, 4, 64, "", 0),
              field("fullResolution", "全分辨率散射", &T::fullResolution, 0, 1, "", 0),
              field("volumeShadows", "体积内投影", &T::volumeShadows, 0, 1, "", 0),
-             field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 5, "", 0)}));
+             field("causticStrength", "焦散强度", &T::causticStrength, 0, 3),
+             field("causticDepthMeters", "焦散参考深度", &T::causticDepthMeters, 1, 50, "m"),
+             field("snowDensity", "海雪数量密度", &T::snowDensity, 0, 8, "1/m³"),
+             field("snowBrightness", "海雪亮度", &T::snowBrightness, 0, 8),
+             field("driftMetersPerSecond", "颗粒漂移速度", &T::driftMetersPerSecond, -5, 5, "m/s"),
+             field("wideGlow", "水下宽辉光", &T::wideGlow, 0, 1),
+             field("defocusPixels", "水下弥散圈半径", &T::defocusPixels, 0, 6, "px"),
+             field("focusDistanceMeters", "水下对焦距离", &T::focusDistanceMeters, .1, 1000, "m"),
+             field("vignette", "水下暗角", &T::vignette, 0, 1),
+             field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 7, "", 0)}));
         registry.setPresentation(T::kTypeId, {"水体介质", "环境渲染"});
     }
     {

@@ -1,0 +1,83 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "medium.glsl"
+#include "caustic_chart.glsl"
+
+layout(local_size_x=8,local_size_y=8) in;
+layout(constant_id=0) const int stage = 0;
+layout(binding=1) uniform sampler2DArray displacement;
+layout(binding=2) uniform sampler2DArray normalsFoam;
+layout(std430,binding=3) buffer Deposits { uvec2 power[]; } chart;
+layout(binding=4,rgba16f) uniform writeonly image2D result;
+
+// Four bilinear deposits per landing. Fixed-point accumulation makes the
+// result independent of workgroup scheduling, including folded wave fronts.
+void splat(vec2 position, float energy, int layer, int side) {
+    vec2 scaled = (position/chartSpan+.5)*float(side)-.5;
+    ivec2 start = ivec2(floor(scaled));
+    vec2 f = fract(scaled);
+    for (int j=0;j<2;++j)
+        for (int i=0;i<2;++i) {
+            ivec2 p = start+ivec2(i,j);
+            if (any(lessThan(p,ivec2(0))) || any(greaterThanEqual(p,ivec2(side)))) continue;
+            float w = (i==0 ? 1.-f.x : f.x)*(j==0 ? 1.-f.y : f.y);
+            atomicAdd(chart.power[p.y*side+p.x][layer],uint(round(energy*w*1024.)));
+        }
+}
+
+void trace(vec2 local, int side) {
+    vec2 pos = chartCentre()+local;
+    WaveSurface swell = WaveSurface(0,0,0,1,0,0,0,0,1);
+    for (int i=0;i<6;++i) addGerstnerWave(medium.waves[i],pos.x,pos.y,medium.grid.y,swell);
+    vec3 area = cross(vec3(swell.dxz,swell.dyz,swell.dzz),vec3(swell.dxx,swell.dyx,swell.dzx));
+    vec2 slope = area.xz/max(.1,area.y);
+    vec3 shift = vec3(swell.x,swell.y,swell.z);
+    vec2 resolution = vec2(textureSize(displacement,0).xy);
+    // The footprint includes the apparent solar disc at receiver depth.
+    // Short capillary waves broaden a beam rather than moving its centre.
+    float footprint = max(.12,.021*medium.caustic.y);
+    float clear = 1.;
+    for (int i=0;i<int(medium.grid.x);++i) {
+        float size = medium.lengths[i];
+        vec3 coord = vec3(pos/size+.5/resolution,i);
+        vec4 wave = textureLod(displacement,coord,0.);
+        vec4 nf = textureLod(normalsFoam,coord,max(0.,log2(footprint*resolution.x/size)));
+        shift += wave.xyz;
+        slope += nf.xz/max(.12,nf.y);
+        clear *= 1.-.58*smoothstep(.15,1.,nf.a);
+    }
+    vec3 normal = normalize(vec3(slope.x,1.,slope.y));
+    vec3 sun = medium.light.direction.xyz;
+    float cosine = dot(normal,sun);
+    if (cosine<=0.) return;
+    vec3 ray = refract(-sun,normal,1./medium.scatter.w);
+    if (ray.y>=-.05) return;
+    float energy = (1.-dielectric(cosine,1./medium.scatter.w))*cosine*max(.1,area.y)/normal.y;
+    float flatPower = (1.-dielectric(sun.y,1./medium.scatter.w))*sun.y;
+    // The clamped upper bound also keeps the worst case deposit sum in uint32.
+    energy = min(4.,energy/max(.04,flatPower))*clear;
+    vec2 dir = ray.xz/-ray.y;
+    vec2 atWaterLevel = local+shift.xz+dir*shift.y;
+    vec2 advance = medium.caustic.y*(dir+meanSlope());
+    splat(atWaterLevel+shallowPlane*advance,energy,0,side);
+    splat(atWaterLevel+advance,energy,1,side);
+}
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    int n = imageSize(result).x;
+    if (stage==0) {
+        chart.power[p.y*n+p.x] = uvec2(0);
+    } else if (stage==1) {
+        trace(((vec2(p)+.5)/float(2*n)-.5)*chartSpan,n);
+    } else {
+        vec2 sum = vec2(0.);
+        for (int j=-1;j<=1;++j)
+            for (int i=-1;i<=1;++i) {
+                ivec2 q = clamp(p+ivec2(i,j),ivec2(0),ivec2(n-1));
+                float w = (i==0 ? 2. : 1.)*(j==0 ? 2. : 1.);
+                sum += w*vec2(chart.power[q.y*n+q.x]);
+            }
+        imageStore(result,p,vec4(sum/(16.*4.*1024.),0.,1.));
+    }
+}

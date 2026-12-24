@@ -22,7 +22,7 @@
 ## 实现归属
 
 [海洋浮标](../../projects/OceanCloudsMesh/project.azureproject)保留水上启动关卡。
-[水下关卡](../../projects/OceanCloudsMesh/assets/underwater.azurelevel)选用相同的天空、海浪与浮力。
+[水下关卡](../../projects/OceanCloudsMesh/assets/underwater.azurelevel)共用海浪、浮力和云层，单独配置太阳方向。
 观测站的布景与航标号属于工程内容。通用跟随系统只识别配置中的端点和链节。
 关卡脚本使用场景相机，调整轨迹、视场角与灯光节点。
 
@@ -52,5 +52,6 @@
 
 阶段 A 已在 `93dfadc91` 交付共享资产、锚链和镜头。
 阶段 B 在 `aee39bac0` 接入双向浪面、分段消光和诊断视图。透射率、浪头过镜和双向穿越均已复测。
-阶段 C 已完成独立雾室、观测站五组同帧对照和同轴灯光检查。
+阶段 C 在 `e82318265` 完成独立雾室、观测站五组同帧对照和同轴灯光检查。
+阶段 D 已通过焦散、海雪、悬沙、镜头开关、暂停恢复、视差和编辑器往返检查。
 [实拍和数值记录](../acceptance/ocean/2026-12-24-observatory.md)列出首次失败与最终复测。

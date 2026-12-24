@@ -1,94 +1,37 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "medium.glsl"
-#include "volume_lighting.glsl"
-#include "features/atmosphere/sampled_transmittance.glsl"
+#include "medium_light.glsl"
 layout(local_size_x=8,local_size_y=8) in;
 layout(binding=1) uniform sampler2D endpoints;
-layout(std430,binding=2) readonly buffer LightBlock {
-    vec4 direction;       // to sun in air, energy multiplier
-    vec4 irradiance;      // solar irradiance, cloud field span
-    vec4 planet;
-    vec4 forward;         // view depth axis, resolution divisor
-    vec4 splits;
-    mat4 cascades[4];
-    vec4 positionRadius, axis, energy, cone;
-    vec4 box[3], boxParameters;
-    mat4 worldToUnit;
-    vec4 tile;
-    vec4 filters;         // g for sun and spot, samples, light-space bias (m)
-} light;
-layout(std430,binding=3) readonly buffer Noise { uint rank[4096]; } blue;
-layout(binding=4) uniform sampler2D localDepth;
-layout(binding=5) uniform sampler2D sunDepth;
-layout(binding=6) uniform sampler2D cloudMap;
-layout(binding=7) uniform sampler2D air;
+layout(std430,binding=2) readonly buffer Noise { uint rank[4096]; } blue;
 layout(binding=8,rgba16f) uniform writeonly image2D scattering;
-
-float shadowTile(sampler2D depths,vec4 rect,vec3 p) {
-    if (any(lessThan(p,vec3(0.))) || any(greaterThanEqual(p,vec3(1.)))) return 1.;
-    ivec2 size = textureSize(depths,0);
-    vec2 uv = (rect.xy+rect.zw*p.xy)*vec2(size)-.5;
-    ivec2 low = ivec2(round(rect.xy*vec2(size)));
-    ivec2 high = low + ivec2(round(rect.zw*vec2(size)))-1;
-    ivec2 a = clamp(ivec2(floor(uv)),low,high);
-    ivec2 b = clamp(ivec2(floor(uv))+1,low,high);
-    vec4 q = step(vec4(p.z),vec4(texelFetch(depths,a,0).r,texelFetch(depths,ivec2(b.x,a.y),0).r,
-                                texelFetch(depths,ivec2(a.x,b.y),0).r,texelFetch(depths,b,0).r));
-    vec2 f = fract(uv);
-    return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);
-}
-float spotVisibility(vec3 p,vec3 toLight) {
-    if (light.tile.w<=0.) return 1.;
-    vec4 h = light.worldToUnit*vec4(p+toLight*light.filters.w,1.);
-    if (h.w<=0.) return 0.;
-    return shadowTile(localDepth,light.tile,h.xyz/h.w);
-}
-float solarVisibility(vec3 p) {
-    if (light.splits.x<=0.) return 1.;
-    float z = dot(p-medium.eye.xyz,light.forward.xyz);
-    int c = z<=light.splits.x ? 0 : z<=light.splits.y ? 1 : z<=light.splits.z ? 2 : 3;
-    if (z>light.splits[c]) return 1.;
-    vec4 h = light.cascades[c]*vec4(p+.007*light.direction.xyz,1.);
-    vec3 q = h.xyz/h.w;
-    q.xy = q.xy*.5+.5;
-    if (any(lessThan(q,vec3(0.))) || any(greaterThanEqual(q,vec3(1.)))) return 1.;
-    ivec2 size = textureSize(sunDepth,0)/2;
-    ivec2 coord = ivec2(c&1,c>>1)*size+ivec2(q.xy*vec2(size));
-    return step(q.z,texelFetch(sunDepth,coord,0).r);
-}
-float cloudVisibility(vec2 surface) {
-    float span = light.irradiance.a;
-    if (span<=0.) return 1.;
-    vec2 uv = (surface-floor(medium.eye.xz*(128./span))*(span/128.))/span;
-    float weight = 1.-smoothstep(.43,.50,max(abs(uv.x),abs(uv.y)));
-    return mix(1.,textureLod(cloudMap,clamp(uv+.5,0.,1.),0.).r,weight);
-}
 
 // Integrate source radiance at one stratified position per interval. The
 // scattering weight is an exact transmittance difference, even in long
 // intervals or when a stratum straddles the soft density volume.
 vec3 solarShaft(vec3 origin,vec3 ray,float limit,float jitter,int count) {
-    if (light.direction.a<=0.) return vec3(0.);
-    vec3 sun = light.direction.xyz;
-    vec3 energy = light.irradiance.rgb * light.direction.a;
-    if (light.planet.x>0.)
-        energy *= sampleSolarDisk(air,light.planet.xy,medium.eye.w,sun.y,.006);
+    if (medium.light.direction.a<=0.) return vec3(0.);
+    vec3 energy = incidentSun()*medium.light.direction.a;
     bool bounded = medium.grid.x>0.;
-    vec3 incoming = bounded ? -refract(-sun,vec3(0.,1.,0.),1./medium.scatter.w) : sun;
-    if (bounded) energy *= 1.-dielectric(sun.y,1./medium.scatter.w);
-    energy *= phaseHG(dot(ray,incoming),light.filters.x);
+    vec3 incoming = waterSun();
+    energy *= phaseHG(dot(ray,incoming),medium.light.filters.x);
     vec3 total = vec3(0.), prior = vec3(1.);
+    // Preserve the near-field sampling footprint on rays that extend
+    // past the chart. Keep integrating all the way to the path endpoint.
+    float stretch = bounded ? max(0.,limit/medium.caustic.y-1.) : 0.;
     float a = 0.;
     for (int i=0;i<count;++i) {
         float u = float(i+1)/float(count);
-        float b = limit*u*(.25+.75*u);
+        float s = u*(.25+.75*u);
+        float b = limit*s/(1.+.4*stretch*(1.-s));
         vec3 p = origin+ray*mix(a,b,jitter);
         float h = bounded ? max(0.,medium.eye.w-p.y)/max(.01,incoming.y) : 0.;
         float vis = solarVisibility(p)*cloudVisibility(p.xz+h*incoming.xz);
         vec3 current = transmission(opticalLength(origin,ray,b));
         vec3 beam = transmission(opticalLength(p,incoming,h));
-        total += (prior-current)*beam*vis;
+        float focus = clamp(1.+(focusedFlux(p)-1.)*medium.caustic.x,.18,4.);
+        total += (prior-current)*beam*(vis*focus);
         prior = current;
         a = b;
     }
@@ -96,10 +39,10 @@ vec3 solarShaft(vec3 origin,vec3 ray,float limit,float jitter,int count) {
 }
 
 vec3 lightShaft(vec3 origin,vec3 ray,float limit,float jitter,int count) {
-    if (light.energy.a<=0.) return vec3(0.);
-    vec3 source = light.positionRadius.xyz;
-    float radius = light.positionRadius.w;
-    vec2 span = coneSegment(origin-source,ray,limit,light.axis,radius);
+    if (medium.light.energy.a<=0. || medium.caustic.z<=0.) return vec3(0.);
+    vec3 source = medium.light.positionRadius.xyz;
+    float radius = medium.light.positionRadius.w;
+    vec2 span = coneSegment(origin-source,ray,limit,medium.light.axis,radius);
     if (span.y<=span.x) return vec3(0.);
     vec3 total = vec3(0.);
     float a = span.x;
@@ -110,24 +53,21 @@ vec3 lightShaft(vec3 origin,vec3 ray,float limit,float jitter,int count) {
         vec3 toLight = source-p;
         float d2 = max(1e-7,dot(toLight,toLight));
         toLight *= inversesqrt(d2);
-        float strength = localLightDistanceWeight(d2,radius,light.cone.z,light.cone.w);
-        strength *= coneFalloff(-toLight,light.axis,light.cone.x);
-        strength *= lightInfluenceBoxWeight(p,light.box[0],light.box[1],light.box[2],light.boxParameters);
-        strength *= phaseHG(dot(ray,toLight),light.filters.y) * spotVisibility(p,toLight);
+        float strength = spotPower(p,toLight,d2)*phaseHG(dot(ray,toLight),medium.light.filters.y);
         vec3 beam = transmission(opticalLength(p,toLight,sqrt(d2)));
         vec3 current = transmission(opticalLength(origin,ray,b));
         total += (prior-current)*beam*strength;
         prior = current;
         a = b;
     }
-    return total*light.energy.rgb*light.energy.a;
+    return total*medium.light.energy.rgb*(medium.light.energy.a*medium.caustic.z);
 }
 
 void main() {
     ivec2 id = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(id,imageSize(scattering)))) return;
     ivec2 size = textureSize(endpoints,0);
-    int scale = int(light.forward.w);
+    int scale = int(medium.light.forward.w);
     ivec2 pixel = min(id*scale+ivec2(0,scale-1),size-1);
     float guide = texelFetch(endpoints,pixel,0).a;
     if (guide==0.) {
@@ -137,7 +77,7 @@ void main() {
     vec3 origin,ray;
     viewRay((vec2(pixel)+.5)/vec2(size),origin,ray);
     float jitter = (float(blue.rank[(id.x&63)+64*(id.y&63)])+.5)/4096.;
-    int count = int(light.filters.z);
+    int count = int(medium.light.filters.z);
     vec3 sum = solarShaft(origin,ray,abs(guide),jitter,count)
              + lightShaft(origin,ray,abs(guide),1.-jitter,count);
     vec3 lightColor = sum*extinctionWeight(medium.absorption.rgb,medium.scatter.rgb);
