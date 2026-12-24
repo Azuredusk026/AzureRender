@@ -4,6 +4,8 @@
 #include "runtime/LevelSession.hpp"
 #include "runtime/GameInputReplay.hpp"
 #include "runtime/ScriptRuntime.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "scene/TransformEditing.hpp"
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
@@ -226,6 +228,192 @@ void oceanBuoyancy() {
     std::cout<<"Buoy heave "<<high-low<<" m, pitch "<<pitch<<", roll "<<roll
              <<" degrees, max heave step "<<maxHeaveStep<<" m, max wave offset "<<lag<<" m over 3600 fixed steps\n";
 }
+void tetherRope() {
+    using Json=nlohmann::json;
+    const Json line={{"start",{{"node","socket"},{"offset",{-.5,0,0}}}},{"end",{{"node","strand-tip"}}},
+                     {"lengthMeters",5.},{"links",{"a","b","c","d","e"}}};
+    const Json config={{"lines",Json::array({line})}};
+    auto registry=application::systems();
+    for(const auto& invalid:Json::array({
+            Json{{"lengthMeters",0}},Json{{"lengthMeters",true}},Json{{"takeUpMeters",6}},
+            Json{{"bend",{0,0,0}}},Json{{"bend",{0,1}}},Json{{"rollDegrees",361}},
+            Json{{"start",{{"node","socket"},{"offset",{1,2,3,4}}}}},Json{{"links",{"a","a"}}},
+            Json{{"links",{"socket"}}},Json{{"unexpected",42}}})) {
+        auto bad=config;
+        bad["lines"][0].update(invalid);
+        rejects([&]{registry.create("tether",bad);});
+    }
+    auto duplicate=config;
+    duplicate["lines"].push_back(line);
+    rejects([&]{registry.create("tether",duplicate);});
+    SceneDocument fixture;
+    for(const auto id:{"carrier","socket","strand-tip","a","b","c","d","e"}) {
+        SceneNode node;node.id=id;fixture.nodes.push_back(node);
+    }
+    fixture.nodes[0].translation={-2,0,-2};
+    fixture.nodes[0].rotation={0,90,0};
+    fixture.nodes[0].scale={2,1,1};
+    fixture.nodes[1].parentId="carrier";
+    fixture.nodes[1].translation={-.5F,0,0};
+    fixture.nodes[2].translation={2,0,0};
+    RuntimeLifecycle runtime;runtime.loadScene(fixture);runtime.start();
+    auto setup=Project::emptyRuntimeConfiguration();
+    setup["systems"].push_back({{"id","tether"},{"config",config}});
+    GameRuntime game(runtime,registry,setup);
+    auto pose=[&](const char* id)->ecs::TransformComponent& {
+        auto* transform=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity(id));
+        check(transform!=nullptr,"Rope fixture transform missing");return *transform;
+    };
+    game.advance(0);
+    // The 5 m chain spans 4 m. Arc distances 0.5, 1.5 and 2.5 from the left anchor.
+    check(std::abs(pose("a").translation[0]+1.699240F)<1e-4F &&
+          std::abs(pose("b").translation[1]+1.053633F)<1e-4F &&
+          std::abs(pose("c").translation[1]+1.327188F)<1e-4F &&
+          std::abs(pose("a").translation[0]+pose("e").translation[0])<1e-4F,
+          "Gravity catenary must include parent TRS and sample at equal arc distances");
+    pose("strand-tip").translation[0]=4;
+    game.advance(2./60.);
+    check(std::abs(pose("c").translation[0]-1.F)<1e-4F && std::abs(pose("c").translation[1])<1e-5F &&
+          std::abs(pose("c").scale[1]-1.2F)<1e-5F && pose("c").scale[0]==1,
+          "Taut line must stretch longitudinally without accumulating scale");
+    const auto held=pose("a").translation;
+    const auto lost=runtime.entity("strand-tip");
+    runtime.world().destroyEntity(lost);
+    const auto replacement=runtime.world().createEntity();
+    check(replacement==lost,"Stale binding test must reuse the entity slot");
+    runtime.world().addComponent(replacement,ecs::TransformComponent{});
+    pose("carrier").translation[1]=5;
+    game.advance(3./60.);
+    check(pose("a").translation==held,"Lost endpoint must halt the whole line before any writes");
+    RuntimeDiagnostics::instance().visitMessages([](const auto& log){
+        check(std::count_if(log.begin(),log.end(),[](const auto& message){
+            return message.find("[tether]")!=std::string::npos && message.find("strand-tip")!=std::string::npos;
+        })==1,"Missing endpoint needs one diagnostic carrying its node id");
+    });
+    runtime.replaceScene(fixture);
+    game.advance(1./60.);
+    check(std::abs(pose("c").translation[1]+1.327188F)<1e-4F && pose("c").scale[1]==1,
+          "Scene replacement must rebind both anchors and restore the original scale");
+
+    // A deep bend turns the last tangent nearly parallel to the world X axis.
+    // Projecting X independently on each section adds a spurious twist.
+    fixture.nodes[2].translation={-2,-4,0};
+    setup["systems"][0]["config"]["lines"][0].update(Json{
+        {"bend",{1.2,-1,.14}},{"rollDegrees",90},{"twistDegrees",90}});
+    RuntimeLifecycle vertical;vertical.loadScene(fixture);vertical.start();
+    GameRuntime cable(vertical,registry,setup);
+    cable.advance(1./60.);
+    internal::Vector3 previousNormal{};
+    for(const auto id:{"a","b","c","d","e"}) {
+        const auto* link=vertical.world().tryGet<ecs::TransformComponent>(vertical.entity(id));
+        check(link!=nullptr,"Missing bent rope section");
+        const auto world=scene::composeTrs(link->translation,link->rotation,link->scale);
+        const internal::Vector3 normal{world[8],world[9],world[10]};
+        check(std::abs(internal::dot(previousNormal,normal))<.05F,
+              "A near-horizontal tangent must not twist the transported section frame");
+        previousNormal=normal;
+    }
+}
+
+void oceanTether() {
+    auto project=Project::load(std::filesystem::path(AZURE_OCEAN_PROJECT)/"project.azureproject");
+    const auto original=project.startupScene;
+    check(original=="assets:/ocean.azurelevel","Default ocean startup must retain the surface camera");
+    project.startupScene="assets:/underwater.azurelevel";
+    RuntimeLifecycle runtime;LevelSession levels(project,runtime);runtime.start();
+    levels.setAutomaticRefresh(false);
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    ScriptRuntime scripts(runtime,game,levels.assets());
+    scripts.setLevelSession(levels);
+    game.setBeforeStep([&](double delta){scripts.update(delta);});
+    using Vec=internal::Vector3;
+    auto pose=[&](const std::string& id)->const ecs::TransformComponent& {
+        const auto* result=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity(id));
+        check(result!=nullptr,"Missing observatory transform");return *result;
+    };
+    auto matrix=[](const auto& p){return scene::composeTrs(p.translation,p.rotation,p.scale);};
+    auto distance=[](Vec a,Vec b){return internal::vectorLength(internal::subtract(a,b));};
+    // station.py::instruments places a 0.18 m square beam across the two pillars.
+    const Vec halfBeam{.9F,0,.7F};
+    const auto along=internal::normalize(halfBeam);
+    const auto across=internal::cross(along,{0,1,0});
+    auto beamDistance=[&](Vec p){
+        const auto d=internal::subtract(p,{1.7F,-7.31F,.2F});
+        return internal::vectorLength({
+            std::max(0.F,std::abs(internal::dot(d,along))-internal::vectorLength(halfBeam)),
+            std::max(0.F,std::abs(d[1])-.09F),
+            std::max(0.F,std::abs(internal::dot(d,across))-.09F)});
+    };
+    std::array<Vec,37> previous{};
+    std::array<std::string,37> ids;
+    for(std::size_t i=0;i<ids.size();++i)ids[i]="chain-"+std::to_string(101+i).substr(1);
+    float maxFit=0,maxPitch=0,maxStep=0,maxBend=0,maxStretch=0,maxDot=0,minBeam=100;
+    constexpr unsigned warmup=36;
+    for(unsigned frame=0;frame<warmup+1440;++frame) {
+        game.advance(1./60.);
+        if(frame<warmup)continue;
+        const auto buoy=matrix(pose("navigation-buoy"));
+        const auto upper=internal::transformPosition(buoy,{0,-1.26F,0});
+        const auto& mount=pose("station");
+        const auto station=matrix(mount);
+        const auto unit=std::min({std::abs(mount.scale[0]),std::abs(mount.scale[1]),std::abs(mount.scale[2])});
+        const auto toStation=scene::inverseAffine(station);
+        const auto lower=internal::transformPosition(station,{0,-10.17F,0});
+        Vec normal{};
+        for(std::size_t i=0;i<ids.size();++i) {
+            const auto& link=pose(ids[i]);
+            const auto transform=matrix(link);
+            const Vec current{transform[8],transform[9],transform[10]};
+            check(std::isfinite(internal::vectorLength(link.translation)) &&
+                  std::isfinite(internal::vectorLength(link.rotation)) &&
+                  link.scale[1]>=1 && link.scale[1]<1.2F,"Tether lost a finite, connected pose");
+            maxStretch=std::max({maxStretch,std::abs(link.scale[0]),link.scale[1],std::abs(link.scale[2])});
+            minBeam=std::min(minBeam,unit*beamDistance(internal::transformPosition(toStation,link.translation)));
+            if(i==0)maxFit=std::max(maxFit,distance(upper,internal::transformPosition(transform,{0,.12F,0})));
+            if(i+1==ids.size())maxFit=std::max(maxFit,distance(lower,internal::transformPosition(transform,{0,-.12F,0})));
+            if(i>0) {
+                maxPitch=std::max(maxPitch,std::abs(distance(previous[i-1],link.translation)-.24F*link.scale[1]));
+                const float alignment=std::abs(internal::dot(current,normal));
+                if(!(alignment<.1F))throw std::runtime_error("Adjacent link planes must alternate at step "+
+                    std::to_string(frame+1)+" ("+ids[i-1]+", "+ids[i]+") dot="+std::to_string(alignment));
+                maxDot=std::max(maxDot,alignment);
+            }
+            normal=current;
+            if(frame>warmup)maxStep=std::max(maxStep,distance(previous[i],link.translation));
+            maxBend=std::max(maxBend,link.translation[0]);
+            previous[i]=link.translation;
+        }
+        if(frame==warmup || frame==warmup+1080 || frame==warmup+1439) {
+            const auto view=game.renderCamera();
+            check(view.node=="camera" && view.view && (frame==warmup ? view.view->position[1]>1 : view.view->position[1]<-5),
+                  "An enabled scene camera must retain its scripted dive with orbit controls installed");
+        }
+    }
+    // A 0.32 m link fits a sphere of radius 0.16 m before stretching.
+    const float clearance=minBeam-.16F*maxStretch;
+    std::cout<<"Observatory tether over 1440 steps: attachment error "<<maxFit<<" m, pitch error "<<maxPitch
+             <<" m, peak step "<<maxStep<<" m, bend "<<maxBend<<" m, stretch "<<maxStretch
+             <<", peak adjacent normal dot "<<maxDot<<", beam clearance >= "<<clearance<<" m\n";
+    check(clearance>maxStep,"The stretched links must clear the upper beam throughout interpolation");
+    check(maxFit<.008F && maxPitch<.003F && maxStep<.2F && maxBend>.25F,
+          "Same-step buoy motion, smooth take-up and equal link spacing must hold for the full shot");
+    check(scripts.errors().empty(),"The observation camera and light script must remain active");
+    for(const auto& scene:{original,project.startupScene}) {
+        levels.request(scene);
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(60);
+        while(levels.loading() && std::chrono::steady_clock::now()<deadline) {
+            levels.poll();
+            if(levels.loading())std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        check(levels.currentReference()==scene && !levels.loading() && levels.lastError().empty(),"Ocean level transfer failed");
+        game.advance(1./60.);
+        check((runtime.entity("chain-01")!=ecs::kInvalidEntity)==(scene!=original),"Tether must be scoped to the station");
+    }
+    const auto upper=internal::transformPosition(matrix(pose("navigation-buoy")),{0,-1.26F,0});
+    check(distance(upper,internal::transformPosition(matrix(pose("chain-01")),{0,.12F,0}))<.008F &&
+          scripts.errors().empty(),"Returning from the surface must rebind the chain before drawing");
+}
+
 void inspectorProject() {
     const auto project=Project::load(std::filesystem::path(AZURE_INSPECTOR_PROJECT)/"project.azureproject");
     check(project.runtimeConfiguration.at("systems").size()==2,"Inspector must use two independent shared systems");
@@ -263,5 +451,6 @@ int main() { try {
     check(!interactions.select(runtime,physics,runtime.entity("actor")),"Application policy must filter generic targets");
     interactions.setPolicy({});check(interactions.select(runtime,physics,runtime.entity("actor")).has_value(),"Missing policy must allow a valid target");
     composition();projectSelection();configuration();transitionInput();dynamicInput();inspectorProject();oceanBuoyancy();
+    tetherRope();oceanTether();
     std::cout<<"Generic target selection passed\n";
 } catch(const std::exception& error) { std::cerr<<error.what()<<'\n'; return 1; } }

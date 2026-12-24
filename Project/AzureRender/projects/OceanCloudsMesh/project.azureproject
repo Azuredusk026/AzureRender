@@ -32,6 +32,80 @@
             "navigation-buoy"
           ]
         }
+      },
+      {
+        "id": "tether",
+        "config": {
+          "lines": [
+            {
+              "whenNode": "station",
+              "start": {
+                "node": "navigation-buoy",
+                "offset": [
+                  0,
+                  -1.26,
+                  0
+                ]
+              },
+              "end": {
+                "node": "station",
+                "offset": [
+                  0,
+                  -10.17,
+                  0
+                ]
+              },
+              "lengthMeters": 8.88,
+              "bend": [
+                1.2,
+                -1,
+                0.69
+              ],
+              "takeUpMeters": 0.55,
+              "rollDegrees": 90,
+              "twistDegrees": 90,
+              "links": [
+                "chain-01",
+                "chain-02",
+                "chain-03",
+                "chain-04",
+                "chain-05",
+                "chain-06",
+                "chain-07",
+                "chain-08",
+                "chain-09",
+                "chain-10",
+                "chain-11",
+                "chain-12",
+                "chain-13",
+                "chain-14",
+                "chain-15",
+                "chain-16",
+                "chain-17",
+                "chain-18",
+                "chain-19",
+                "chain-20",
+                "chain-21",
+                "chain-22",
+                "chain-23",
+                "chain-24",
+                "chain-25",
+                "chain-26",
+                "chain-27",
+                "chain-28",
+                "chain-29",
+                "chain-30",
+                "chain-31",
+                "chain-32",
+                "chain-33",
+                "chain-34",
+                "chain-35",
+                "chain-36",
+                "chain-37"
+              ]
+            }
+          ]
+        }
       }
     ]
   }

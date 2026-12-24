@@ -1,0 +1,56 @@
+# 海洋浮标与水下观测站
+
+从编辑器打开[海洋浮标工程](project.azureproject)。
+[水上关卡](assets/ocean.azurelevel)是默认入口，适合查看浮力、反射、接触白沫和吃水线。
+在项目资源中打开[观测站关卡](assets/underwater.azurelevel)，进入播放模式即可随相机下潜。
+相机与探照灯由[镜头脚本](assets/dive.lua)驱动。脚本播放一次，结尾停在仰视浮标的机位。
+
+## 工程与资产
+
+海天系列共三个工程、四个关卡。十项逻辑资产由四个关卡、四个模型和两个脚本组成。
+以各工程的 `.azmeta` 为计数单位。模型内嵌图像随模型分发，镜头配置和生成程序单列。
+
+| 工程 | 关卡标识 | 内容资产 | 节点数 |
+| --- | --- | --- | --- |
+| [远海](../OceanClouds/project.azureproject) | `ocean-clouds` | 拍摄时挂载 `solar-cycle.lua` | 4 |
+| [海洋浮标](project.azureproject) | `ocean-clouds-buoy` | `navigation-buoy.gltf` | 5 |
+| 海洋浮标 | `ocean-observatory` | 共享浮标、`station.gltf`、`chain-link.gltf`、`dive.lua` | 44 |
+| [潮汐岬](../OceanCoast/project.azureproject) | `ocean-coast` | 由 [generate.py](../OceanCoast/generate.py) 生成的 `shore.gltf` | 5 |
+
+两关通过同一个 `assets:/navigation-buoy.gltf` 加载 07 号浮标。
+共用主风向 −16°、波高参数 1.75 米、参考水深 35 米和相同的天光与云层设置。
+观测站所在的玄武岩台是水中局部高地。远海波谱的参考水深与岩台高度各自独立。
+
+## 下潜路线
+
+以平均水面为零，竖直向上为 Y 轴，长度单位为米。
+按每秒 60 步运行，预热 36 步。随后 24 秒使用连续模拟时间。
+
+| 秒 | 取景 |
+| --- | --- |
+| 0 至 4 | 接近航标号、护圈与吃水线 |
+| 4 至 8 | 穿过波面，回看水下吊环 |
+| 8 至 14 | 沿锚链下潜，看见玄武岩台 |
+| 14 至 20 | 横移看观测架和扫过立柱的探照灯 |
+| 20 至 24 | 沿链条仰望浮标 |
+
+水上关卡只运行浮力和相机。观测站另用[端点跟随系统](../../docs/runtime/system-composition.md)。
+浮力更新后，系统沿悬链线布置 37 个交替旋转的链环。两端分别绑定浮标底环和岩台锚点。
+链条拉紧后按端点距离调整节距。链节碰撞和链条对浮标的反作用力在模拟范围外。
+
+## 生成与核对
+
+使用带有 NumPy 和 Pillow 的 Python，在引擎根目录运行。
+将 `$out` 指向当前受管任务中的独立输出目录。
+
+```powershell
+python -B projects/OceanCloudsMesh/buoy.py --output "$out/navigation-buoy.gltf"
+python -B projects/OceanCloudsMesh/buoy.py --flat-normal --output "$out/flat.gltf"
+python -B projects/OceanCloudsMesh/station.py --output "$out/station"
+```
+
+[浮标生成器](buoy.py)为红白漆、反光条、橡胶、金属件和灯罩生成一套带切线的 UV 图集。
+基础色、切线空间法线、金属度与粗糙度三张图各为 2048 × 2048，灯罩另有 256 × 256 的自发光遮罩。
+平法线版本只替换法线图，适合同机位同帧对照。
+[观测站生成器](station.py)分别导出观测站和单个链环。观测站包含两个遮挡柱和距校准机位 2、7、15 米的红色标板。
+数值和实拍记录见[观测站验收](../../docs/acceptance/ocean/2026-12-24-observatory.md)。

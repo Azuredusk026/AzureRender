@@ -100,7 +100,10 @@
 
 [`foamStretch`](../../shaders/features/ocean/ocean_surface.frag) 用水面位置与纹理坐标对屏幕的偏导，计算纹理平面到三维水面的最大伸长率。伸长率在 1.25 至 1.90 之间时，采样结果平滑过渡到顺风、横风和高度构成的三个投影面。各投影按几何法线分量的平方加权，分别根据采样梯度选择纹理层级。坡面变化只影响采样权重。泡孔与细丝分别采样，局部增加六次纹理读取。接触带使用独立的平流采样。
 
-水线处的亮色可能来自实体外壳，也可能来自前景白沫。[浮标模型](../../projects/OceanCloudsMesh/assets/navigation-buoy.gltf)用连续曲面和顶点颜色控制橡胶下缘的明暗。[深度快照](../../shaders/features/ocean/ocean_depth.comp)用每像素八字节保存完整精度深度与压缩的受光颜色。[接触计算](../../shaders/features/ocean/ocean_waterline.glsl)依据可见实体表面估算局部拍浪，覆盖范围受当前视图遮挡限制。
+水线处的亮色可能来自实体外壳，也可能来自前景白沫。
+[浮标模型](../../projects/OceanCloudsMesh/README.md)通过曲面、切线空间法线和粗糙度区分橡胶下缘、漆面和金属包边。
+[深度快照](../../shaders/features/ocean/ocean_depth.comp)用每像素八字节保存完整精度深度与压缩的受光颜色。
+[接触计算](../../shaders/features/ocean/ocean_waterline.glsl)依据可见实体表面估算局部拍浪，覆盖范围受当前视图遮挡限制。
 
 ### 近景投影与连续画面检查
 

@@ -165,6 +165,7 @@ add_library(AzureGameplay STATIC
     src/gameplay/CharacterMovementSystem.cpp
     src/gameplay/CameraFollowSystem.cpp
     src/gameplay/LocomotionSystem.cpp
+    src/gameplay/TetherSystem.cpp
     src/gameplay/SharedSystems.cpp)
 target_link_libraries(AzureGameplay PUBLIC AzureRuntime)
 add_library(AzureValidation STATIC src/validation/ValidationService.cpp src/validation/ValidationTransport.cpp)

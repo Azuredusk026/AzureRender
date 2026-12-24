@@ -1,0 +1,1143 @@
+{
+  "schemaVersion": 1,
+  "id": "ocean-observatory",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "environment.atmosphere",
+      "environment.fft-ocean",
+      "environment.volumetric-clouds"
+    ],
+    "cameraFar": 5000,
+    "platform": false,
+    "stylized": false,
+    "sceneLighting": true,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "skyColor": [
+      0.16,
+      0.22,
+      0.3
+    ],
+    "skyIntensity": 1.3
+  },
+  "resources": [
+    {
+      "id": "buoy-mesh",
+      "asset": "assets:/navigation-buoy.gltf"
+    },
+    {
+      "id": "station-mesh",
+      "asset": "assets:/station.gltf"
+    },
+    {
+      "id": "link-mesh",
+      "asset": "assets:/chain-link.gltf"
+    }
+  ],
+  "lights": [
+    {
+      "id": "sun",
+      "nodeId": "sky",
+      "color": [
+        1.0,
+        0.81,
+        0.6
+      ],
+      "intensity": 2.8,
+      "shape": {
+        "type": "directional"
+      }
+    },
+    {
+      "id": "sweep",
+      "nodeId": "searchlight",
+      "color": [
+        1,
+        0.77,
+        0.47
+      ],
+      "intensity": 72.0,
+      "radius": 12.0,
+      "shape": {
+        "type": "spot",
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "innerCone": 0.169,
+        "outerCone": 0.31,
+        "falloff": "smooth-inverse-square"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sky",
+      "name": "大气",
+      "components": {
+        "azure.atmosphere": {
+          "type": "azure.atmosphere",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "driveDirectionalLight": true,
+            "sunDirection": [
+              0.0899,
+              0.291,
+              -0.9525
+            ],
+            "sunDiskRadiusDegrees": 0.55,
+            "solarIrradiance": [
+              4.3,
+              4.1,
+              3.9
+            ],
+            "planetRadiusMeters": 6378000
+          }
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "海面",
+      "components": {
+        "azure.ocean-surface": {
+          "type": "azure.ocean-surface",
+          "version": 1,
+          "data": {
+            "waveHeightMeters": 1.75,
+            "patchLengthMeters": 3.6,
+            "cascadeCount": 4,
+            "shortWaveFadeMeters": 0.014,
+            "windDirectionDegrees": -16,
+            "secondarySwellWeight": 0.48,
+            "secondaryDirectionDegrees": 58,
+            "choppiness": 1.05,
+            "swellStrength": 0.8,
+            "swellShortestMeters": 16,
+            "swellLongestMeters": 110,
+            "swellSteepness": 0.82,
+            "foamPersistence": 1.55,
+            "foamCoverage": 1.55,
+            "foamThreshold": 0.875,
+            "foamLaceScale": 1.25,
+            "contactFoamStrength": 1.9,
+            "surfaceRoughness": 0.3,
+            "skyReflectionStrength": 0.57,
+            "refractionColor": [
+              0.35,
+              0.71,
+              0.59
+            ],
+            "scatteringColor": [
+              0.012,
+              0.02,
+              0.017
+            ],
+            "heightScattering": 0.36,
+            "directLightTipScattering": 0.92
+          }
+        }
+      }
+    },
+    {
+      "id": "clouds",
+      "name": "云层",
+      "components": {
+        "azure.volumetric-cloud": {
+          "type": "azure.volumetric-cloud",
+          "version": 1,
+          "data": {
+            "coverage": 0.64,
+            "shapeScale": 0.33,
+            "baseAltitudeMeters": 820,
+            "layerThicknessMeters": 850,
+            "densityMultiplier": 0.7,
+            "maxSteps": 128,
+            "extinctionPerMeter": 0.0028,
+            "scatteringTint": [
+              0.94,
+              0.95,
+              0.98
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "下潜相机",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.92,
+              2.2,
+              4.22
+            ],
+            "rotation": [
+              13.073919,
+              27.75692,
+              -6.172735
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.075,
+            "farPlane": 5000,
+            "fieldOfView": 49
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "assets:/dive.lua"
+          }
+        }
+      }
+    },
+    {
+      "id": "navigation-buoy",
+      "name": "航道浮标",
+      "resourceId": "buoy-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0.333288,
+              0
+            ],
+            "rotation": [
+              3.227158,
+              0,
+              -3.580322
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "station",
+      "name": "海底观测站 07",
+      "resourceId": "station-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "searchlight",
+      "name": "扫掠探照灯",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -2.4,
+              -7.8,
+              -1.6
+            ],
+            "rotation": [
+              143.972627,
+              -61.451209,
+              0.0
+            ]
+          }
+        },
+        "azure.object-shadow": {
+          "type": "azure.object-shadow",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "normalBias": 0.004,
+            "lightBias": 0.003,
+            "filterRadiusX": 1,
+            "filterRadiusY": 1,
+            "atlasPage": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-01",
+      "name": "锚链 01",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.081075,
+              -1.047232,
+              0.07183
+            ],
+            "rotation": [
+              -89.78302,
+              91.074715,
+              90.246269
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-02",
+      "name": "锚链 02",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.08558,
+              -1.297184,
+              0.073745
+            ],
+            "rotation": [
+              0.414597,
+              179.996262,
+              0.990463
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-03",
+      "name": "锚链 03",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.089717,
+              -1.547144,
+              0.075448
+            ],
+            "rotation": [
+              90.179909,
+              -90.906006,
+              89.814041
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-04",
+      "name": "锚链 04",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.093486,
+              -1.797112,
+              0.076938
+            ],
+            "rotation": [
+              0.316963,
+              -0.002199,
+              -0.821328
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-05",
+      "name": "锚链 05",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.096884,
+              -2.047085,
+              0.078214
+            ],
+            "rotation": [
+              -89.851196,
+              90.73645,
+              90.119179
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-06",
+      "name": "锚链 06",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.099912,
+              -2.297065,
+              0.079276
+            ],
+            "rotation": [
+              0.218842,
+              179.999054,
+              0.651352
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-07",
+      "name": "锚链 07",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.102568,
+              -2.54705,
+              0.080123
+            ],
+            "rotation": [
+              90.127235,
+              -90.56601,
+              89.957657
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-08",
+      "name": "锚链 08",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.104851,
+              -2.797039,
+              0.080755
+            ],
+            "rotation": [
+              0.120194,
+              3.5e-05,
+              -0.480472
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-09",
+      "name": "锚链 09",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.10676,
+              -3.047031,
+              0.081172
+            ],
+            "rotation": [
+              -89.86908,
+              90.394722,
+              89.939774
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-10",
+      "name": "锚链 10",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.108295,
+              -3.297027,
+              0.081372
+            ],
+            "rotation": [
+              0.021072,
+              -179.999268,
+              0.308746
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-11",
+      "name": "锚链 11",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.109454,
+              -3.547024,
+              0.081355
+            ],
+            "rotation": [
+              90.214844,
+              -90.222534,
+              90.243553
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-12",
+      "name": "锚链 12",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.110237,
+              -3.797023,
+              0.081121
+            ],
+            "rotation": [
+              -0.078593,
+              0.001105,
+              -0.136132
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-13",
+      "name": "锚链 13",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.110642,
+              -4.047023,
+              0.080669
+            ],
+            "rotation": [
+              -88.755249,
+              90.049522,
+              88.626656
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-14",
+      "name": "锚链 14",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.110668,
+              -4.297022,
+              0.079999
+            ],
+            "rotation": [
+              -0.178772,
+              -179.99881,
+              -0.037354
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-15",
+      "name": "锚链 15",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.110315,
+              -4.54702,
+              0.079109
+            ],
+            "rotation": [
+              89.256729,
+              -89.875572,
+              89.485741
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-16",
+      "name": "锚链 16",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.109582,
+              -4.797017,
+              0.078
+            ],
+            "rotation": [
+              -0.279402,
+              0.000974,
+              0.211707
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-17",
+      "name": "锚链 17",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.108468,
+              -5.047011,
+              0.076671
+            ],
+            "rotation": [
+              -90.47345,
+              89.700783,
+              90.143532
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-18",
+      "name": "锚链 18",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.106971,
+              -5.297002,
+              0.075121
+            ],
+            "rotation": [
+              -0.380554,
+              -179.999542,
+              -0.386963
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-19",
+      "name": "锚链 19",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.105091,
+              -5.546989,
+              0.07335
+            ],
+            "rotation": [
+              89.561447,
+              -89.525101,
+              89.992783
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-20",
+      "name": "锚链 20",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.102826,
+              -5.796971,
+              0.071357
+            ],
+            "rotation": [
+              -0.482236,
+              -0.0004,
+              0.563059
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-21",
+      "name": "锚链 21",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.100177,
+              -6.046947,
+              0.069141
+            ],
+            "rotation": [
+              -90.450813,
+              89.348549,
+              89.917541
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-22",
+      "name": "锚链 22",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.097141,
+              -6.296917,
+              0.066703
+            ],
+            "rotation": [
+              -0.584412,
+              179.998428,
+              -0.740051
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-23",
+      "name": "锚链 23",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.093718,
+              -6.54688,
+              0.064042
+            ],
+            "rotation": [
+              89.52092,
+              -89.171104,
+              90.156624
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-24",
+      "name": "锚链 24",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.089908,
+              -6.796834,
+              0.061156
+            ],
+            "rotation": [
+              -0.687098,
+              -0.003046,
+              0.917939
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-25",
+      "name": "锚链 25",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.085708,
+              -7.04678,
+              0.058046
+            ],
+            "rotation": [
+              -90.516212,
+              88.992775,
+              89.777542
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-26",
+      "name": "锚链 26",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.081118,
+              -7.296716,
+              0.054711
+            ],
+            "rotation": [
+              -0.790283,
+              179.995148,
+              -1.09671
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-27",
+      "name": "锚链 27",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.076138,
+              -7.546641,
+              0.05115
+            ],
+            "rotation": [
+              89.442535,
+              -88.81356,
+              90.284676
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-28",
+      "name": "锚链 28",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.070765,
+              -7.796555,
+              0.047363
+            ],
+            "rotation": [
+              -0.893989,
+              -0.00701,
+              1.276358
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-29",
+      "name": "锚链 29",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.065,
+              -8.046456,
+              0.043349
+            ],
+            "rotation": [
+              -90.601944,
+              88.633453,
+              89.655807
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-30",
+      "name": "锚链 30",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.058841,
+              -8.296345,
+              0.039108
+            ],
+            "rotation": [
+              -0.99823,
+              179.990494,
+              -1.456909
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-31",
+      "name": "锚链 31",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.052287,
+              -8.546219,
+              0.034639
+            ],
+            "rotation": [
+              89.351746,
+              -88.452454,
+              90.402374
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-32",
+      "name": "锚链 32",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.045338,
+              -8.796079,
+              0.029942
+            ],
+            "rotation": [
+              -1.10291,
+              -0.012325,
+              1.638326
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-33",
+      "name": "锚链 33",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.037992,
+              -9.045922,
+              0.025016
+            ],
+            "rotation": [
+              -90.696175,
+              88.270569,
+              89.540512
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-34",
+      "name": "锚链 34",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.030248,
+              -9.295749,
+              0.01986
+            ],
+            "rotation": [
+              -1.20813,
+              179.984512,
+              -1.820679
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-35",
+      "name": "锚链 35",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.022106,
+              -9.545559,
+              0.014474
+            ],
+            "rotation": [
+              89.254913,
+              -88.087784,
+              90.516136
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-36",
+      "name": "锚链 36",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.013564,
+              -9.79535,
+              0.008858
+            ],
+            "rotation": [
+              -1.313859,
+              -0.019031,
+              2.003853
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-37",
+      "name": "锚链 37",
+      "resourceId": "link-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.004622,
+              -10.045121,
+              0.003011
+            ],
+            "rotation": [
+              -90.795052,
+              87.904099,
+              89.427757
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -13,6 +13,10 @@ target_link_libraries(AzureRenderFeatures PRIVATE AzureFoundation Vulkan::Vulkan
 target_sources(AzureRenderCore PRIVATE $<TARGET_OBJECTS:AzureRenderFeatures>)
 
 if(BUILD_TESTING)
+    add_executable(AzureBuoyMaterialTests tests/ocean/BuoyMaterialTests.cpp)
+    target_link_libraries(AzureBuoyMaterialTests PRIVATE AzureRenderCore)
+    add_test(NAME AzureAssets.BuoyMaterial COMMAND AzureBuoyMaterialTests
+             "${CMAKE_CURRENT_SOURCE_DIR}/projects/OceanCloudsMesh/assets/navigation-buoy.gltf")
     add_executable(AzureStaticSnapshotTests tests/ocean/StaticSnapshotTests.cpp)
     target_link_libraries(AzureStaticSnapshotTests PRIVATE AzureRenderCore)
     add_test(NAME AzureEngine.StaticSnapshot COMMAND AzureStaticSnapshotTests)
