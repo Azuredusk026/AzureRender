@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 房间装饰目录
+
+- [装饰模型和外观](docs/acceptance/npr-room/unlock-catalog.md#装饰模型和外观)核对 99 项外观的解锁条件、场景切换组件及 86 组缩略图，明确默认布置的剧情条件。
+
 ## 2026-12-23 七组闲谈
 
 - [独立预览](docs/acceptance/npr-room/room-voice.md#跨日启动与休息交谈)装配七组闲谈、45 条原声、跨日抽取和已读进度。
