@@ -207,6 +207,9 @@ float ggxSun(float nh,float nv,float nl,float vh,float roughness){
     float smith=.5/max(.0001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
     return distribution*smith*nl*(.0204+.9796*pow(1.-vh,5.));
 }
+#ifdef AZURE_OCEAN_INTERFACE
+#include "ocean_interface.glsl"
+#endif
 void main(){
     float distanceMeters=length(p.eye.xyz-position);
     vec3 V=normalize(p.eye.xyz-position);
@@ -272,7 +275,11 @@ void main(){
         vec4 prior=textureLod(priorClouds,clamp(uv,0.,1.),0.);
         if(clip.w>0.)sky=mix(sky,clearSky*prior.a+prior.rgb,.72*smoothstep(0.,.12,edge));
     }
+#ifdef AZURE_OCEAN_INTERFACE
+    float fresnel=dielectric(nv,1./water.extinctionAndIor.a);
+#else
     float fresnel=.0204+.9796*pow(1.-nv,5.);
+#endif
     float glint=.90*ggxSun(nh,nv,nl,vh,sharp)+.10*ggxSun(nh,nv,nl,vh,wide);
     float masking = inversesqrt(1. + 1.3 * totalVar / max(.015, nv * nv));
     fresnel *= mix(1., masking, nearWeight);
@@ -326,6 +333,16 @@ void main(){
     float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
     shadeShoreline(body,breaker,residual,contact,shore,V,N,sunlight,skylight,visibility,footprint);
     if (water.bed.w>0. && swash.x>0.) swashFoam(breaker,residual,contact);
+#ifdef AZURE_OCEAN_INTERFACE
+    bool underside = leavingWater();
+    if (underside) {
+        vec3 lower = lowerInterface(V,N,L,sunlight,visibility,distanceMeters);
+        color = vec4(shadeFoam(lower,N,L,sunlight*.48,skylight*.62,visibility,
+                              breaker,residual,heightNorm,trough,vec2(0.)),1.);
+        return;
+    }
+    body = upperTransmission(V,N,distanceMeters);
+#endif
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);
     if(p.sun.w>.5){

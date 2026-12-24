@@ -3,6 +3,7 @@
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
 #include "scene/ShorelineComponent.hpp"
+#include "scene/WaterMediumComponent.hpp"
 #include "ecs/LightControl.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "scene/IndirectLightComponents.hpp"
@@ -118,6 +119,25 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("cascadeCount", "级联数", &T::cascadeCount, 3, 4, "", 0),
              field("seed", "频谱种子", &T::seed, 0, 4294967295, "", 0)}));
         registry.setPresentation(T::kTypeId, {"海面", "环境渲染"});
+    }
+    {
+        using T = WaterMediumComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+            T::kTypeId, T::kVersion,
+            {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+             field("boundedByOcean", "以海面为界", &T::boundedByOcean, 0, 1, "", 0),
+             field("absorptionPerMeter", "吸收系数", &T::absorptionPerMeter, 0, 10, "m⁻¹", 5),
+             field("scatteringPerMeter", "散射系数", &T::scatteringPerMeter, 0, 10, "m⁻¹", 5),
+             field("ambientRadiance", "环境入射辐亮度", &T::ambientRadiance, 0, 20),
+             field("refractiveIndex", "折射率", &T::refractiveIndex, 1, 2, "", 4),
+             field("maxDistanceMeters", "最大积分距离", &T::maxDistanceMeters, .1, 10000, "m"),
+             field("heightFalloff", "高度衰减系数", &T::heightFalloff, 0, 5, "m⁻¹", 4),
+             field("referenceHeightMeters", "参考高度", &T::referenceHeightMeters, -10000, 10000, "m"),
+             field("volumeCenter", "局部体积中心", &T::volumeCenter, -100000, 100000, "m"),
+             field("volumeRadii", "局部体积半轴", &T::volumeRadii, .01, 10000, "m"),
+             field("volumeDensity", "附加密度倍率", &T::volumeDensity, 0, 100),
+             field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 4, "", 0)}));
+        registry.setPresentation(T::kTypeId, {"水体介质", "环境渲染"});
     }
     {
         using T = ShorelineComponent;

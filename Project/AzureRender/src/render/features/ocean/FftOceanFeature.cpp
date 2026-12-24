@@ -10,6 +10,7 @@
 #include <cmath>
 #include <limits>
 #include "render/features/EnvironmentLighting.hpp"
+#include "render/features/water/WaterInterface.hpp"
 
 namespace azurerender {
 namespace {
@@ -134,6 +135,10 @@ void FftOceanFeature::attach(const RenderContext& context) {
 
 void FftOceanFeature::resize(const RenderContext& context) {
     surface_.reset();
+    interfacePass_.reset();
+    crossing_.reset();
+    lensSide_.reset();
+    if (lensBindings_) lensBindings_->invalidateTargets();
     if (depthBindings_) depthBindings_->invalidateTargets();
     configureFoam(context);
 }
@@ -303,7 +308,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {10,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT}};
+            {10,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT},
+            {11,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
         auto bindings = std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -337,7 +343,25 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
                       {fragmentRead, fragmentRead});
         batch.commit();
     }
-    if(!surface_)surface_=std::make_unique<FeatureColorPass>(context,"ocean_surface.vert","ocean_surface.frag",drawBindings_->layout(),true);
+    const auto* medium = board.find(water::interfaceOptics);
+    std::optional<FeatureImageBinding> visibleCrossing;
+    if (medium) {
+        if (!crossing_ || !crossing_->matches(extent)) {
+            interfacePass_.reset();
+            FeatureTextureBatch batch(*context.rhi);
+            batch.add(crossing_, VK_IMAGE_VIEW_TYPE_2D, extent, water::interfaceFormat, 1, 1,
+                      {textureUse::colorWrite,textureUse::computeRead});
+            batch.commit();
+        }
+        if (!interfacePass_) interfacePass_ = std::make_unique<FeatureColorPass>(
+            context,"ocean_interface.vert","ocean_interface.frag",drawBindings_->layout(),true,
+            rhi::PrimaryColorBlend::Alpha,water::interfaceFormat);
+        visibleCrossing = crossing_->import(graph,"ocean.first-crossing");
+        board.publish(water::firstCrossing, *visibleCrossing);
+    } else if (!surface_) {
+        surface_ = std::make_unique<FeatureColorPass>(
+            context,"ocean_surface.vert","ocean_surface.frag",drawBindings_->layout(),true);
+    }
     const unsigned slot=context.currentFrame;
     const auto opaque=depthSnapshot_->import(graph,"ocean.opaque-depth");
     depthBindings_->screen(slot, 0, graph, res.depth, *nearest_, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
@@ -383,6 +407,20 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_,bed_,firstBend_,secondBend_,
         shoreField ? shoreField->grid : std::array<float,4>{}};
     if (shoreField) parameters.secondBend[3] = shoreField->width;
+    if (medium) {
+        for (unsigned i = 0; i < 3; ++i) {
+            const auto sigma = medium->absorptionPerMeter[i] + medium->scatteringPerMeter[i];
+            parameters.extinctionAndIor[i] = sigma;
+            parameters.indirectAndRange[i] = medium->ambientRadiance[i] * medium->scatteringPerMeter[i] /
+                                             std::max(sigma,1e-8F);
+            parameters.region[i] = medium->volumeCenter[i];
+            parameters.radii[i] = medium->volumeRadii[i];
+        }
+        parameters.layer = {medium->heightFalloff,medium->referenceHeightMeters,0,0};
+        parameters.region[3] = medium->volumeDensity;
+        parameters.extinctionAndIor[3] = medium->refractiveIndex;
+        parameters.indirectAndRange[3] = medium->maxDistanceMeters;
+    }
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->sampled(slot, 5, light ? light->aerialPerspective : fallbackVolume_->binding(), *clamp_,
@@ -398,9 +436,20 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     uploaded.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
     uploaded.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     const auto indices = graph.importBuffer("ocean.grid-indices", uploaded);
-    const auto pass = surface_->scheduleIndexed(graph, res, context.renderExtent, "ocean.projected-grid",
-                                               drawBindings_->set(slot), push, indices, gridIndexCount);
-    graph.use(pass,surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true),RenderGraphUsage::GraphicsStorage,false);
+    const auto surfaceData=surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true);
+    std::optional<FeatureImageBinding> lens;
+    if (medium) {
+        lens=classifyLens(graph,context,*waves,push,surfaceData);
+        board.publish(water::lensSide,*lens);
+    }
+    drawBindings_->sampled(slot,11,lens ? *lens : fallback,*clamp_,
+                           lens ? sampled : VK_IMAGE_LAYOUT_GENERAL);
+    auto& layer = medium ? interfacePass_ : surface_;
+    const auto pass = layer->scheduleIndexed(graph, res, context.renderExtent,
+        medium ? "ocean.two-sided-interface" : "ocean.projected-grid", drawBindings_->set(slot), push,
+        indices, gridIndexCount, visibleCrossing ? &*visibleCrossing : nullptr);
+    graph.use(pass,surfaceData,RenderGraphUsage::GraphicsStorage,false);
+    if (lens) graph.use(pass,lens->resource,RenderGraphUsage::Sampled,false);
     graph.use(pass,opaque.resource,RenderGraphUsage::GraphicsStorage,false);
     if(reflection)graph.use(pass,reflection->radiance.resource,RenderGraphUsage::Sampled,false);
     if(light)graph.use(pass,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
@@ -412,6 +461,43 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         graph.use(pass,light->skyView.resource,RenderGraphUsage::Sampled,false);
         graph.use(pass,light->transmittance.resource,RenderGraphUsage::Sampled,false);
     }
+}
+
+FeatureImageBinding FftOceanFeature::classifyLens(RenderGraph& graph,const RenderContext& context,
+        const OceanWaves& waves,const SurfacePush& push,RenderGraph::ResourceId surfaceData) {
+    auto& gpu=*context.rhi;
+    const auto slot=context.currentFrame;
+    if (!lensKernel_) {
+        constexpr auto cs=VK_SHADER_STAGE_COMPUTE_BIT;
+        const std::vector<rhi::DescriptorBindingDesc> layout{
+            {0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,cs},
+            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,cs},
+            {2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,cs}};
+        lensBindings_=std::make_unique<FeatureBindings>(gpu,layout,context.maxFramesInFlight,
+            rhi::PushConstantRangeDesc{cs,sizeof(SurfacePush)});
+        for (unsigned i=0;i<context.maxFramesInFlight;++i)
+            lensBindings_->buffer(i,2,surfaceParameters_.at(i)->value());
+        lensKernel_=std::make_unique<FeatureComputeKernel>(gpu,context.shaderDirectory+"/ocean_lens_side.comp.spv",
+                                                           lensBindings_->layout(),1);
+    }
+    const auto extent=context.renderExtent;
+    const VkExtent3D size{(extent.width+7)/8+1,(extent.height+7)/8+1,1};
+    if (!lensSide_ || !lensSide_->matches(size)) {
+        FeatureTextureBatch batch(gpu);
+        batch.add(lensSide_,VK_IMAGE_VIEW_TYPE_2D,size,VK_FORMAT_R16G16B16A16_SFLOAT,1,1,
+                  {textureUse::computeWrite,textureUse::fragmentRead|textureUse::computeRead});
+        batch.commit();
+    }
+    const auto result=lensSide_->import(graph,"ocean.lens-side");
+    lensBindings_->sampled(slot,0,waves.displacement,*repeat_);
+    lensBindings_->storage(slot,1,result);
+    const auto pass=graph.addCommandPass("ocean.lens-side",[this,slot,push,size](auto& cmd) {
+        lensKernel_->dispatch(cmd,0,lensBindings_->set(slot),push,(size.width+7)/8,(size.height+7)/8);
+    });
+    graph.use(pass,surfaceData,RenderGraphUsage::Storage,false);
+    graph.use(pass,waves.displacement.resource,RenderGraphUsage::ComputeSampled,false);
+    graph.use(pass,result.resource,RenderGraphUsage::Storage,true);
+    return result;
 }
 
 void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
@@ -443,6 +529,11 @@ void FftOceanFeature::detach(const RenderContext&) noexcept {
     nearest_.reset();
 
     surface_.reset();
+    interfacePass_.reset();
+    crossing_.reset();
+    lensKernel_.reset();
+    lensBindings_.reset();
+    lensSide_.reset();
     drawBindings_.reset();
     repeat_.reset();
     clamp_.reset();

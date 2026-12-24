@@ -12,6 +12,19 @@ void main(){
     int n = int(p.levels.z);
     int stride = n + 1;
     vec2 uv = vec2(ivec2(gl_VertexIndex % stride, gl_VertexIndex / stride)) / float(n);
+#ifdef AZURE_OCEAN_INTERFACE
+    // Projection onto a plane degenerates at zero eye height. A concentric
+    // world chart keeps triangles on both sides of the near plane, including
+    // when the eye is in a trough and the entire visible crest is above it.
+    vec2 q = 2. * uv - 1.;
+    float r = max(abs(q.x),abs(q.y));
+    float scale = 4.5 + 22.*r*r + 130.*pow(r,6.) + max(0.,p.levels.w-156.5)*pow(r,24.);
+    domain = p.eye.xz + q*scale;
+    vec3 relative = vec3(domain.x,p.eye.w,domain.y) - p.eye.xyz;
+    float d = length(relative);
+    vec3 ray = oceanOrthographicView() ? oceanParallelRay() : relative/max(.0001,d);
+    vec2 border = vec2(smoothstep(.92,1.,r));
+#else
     vec2 ndc=(uv*2.-1.)*vec2(1.22,1.38);
     // Keep a full wave outside the viewport before constraining the
     // boundary. Without overscan, displaced guard vertices can project
@@ -28,6 +41,7 @@ void main(){
     }
     float dy=p.eye.w-origin.y,d=ray.y*dy>0.?min(p.levels.w,dy/ray.y):p.levels.w;
     domain=origin.xz+ray.xz*d;
+#endif
     WaveSurface g=WaveSurface(0,0,0,1,0,0,0,0,1);
     for(int i=0;i<6;i++)addGerstnerWave(water.waves[i],domain.x,domain.y,water.optics.w,g);
     float J=max(.08,g.dxx*g.dzz-g.dxz*g.dzx);

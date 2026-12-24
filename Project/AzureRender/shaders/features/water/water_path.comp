@@ -1,0 +1,39 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "medium.glsl"
+layout(local_size_x=8, local_size_y=8) in;
+layout(binding=1) uniform sampler2D sceneDepth;
+layout(binding=2) uniform sampler2D sceneColor;
+layout(binding=3) uniform sampler2D crossing;
+layout(binding=4) uniform sampler2D lensSide;
+layout(binding=5,rgba16f) uniform writeonly image2D endpoints;
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(endpoints);
+    bool bounded = medium.grid.x > 0.;
+    if (any(greaterThanEqual(pixel,size))) return;
+    vec2 uv = (vec2(pixel)+.5) / vec2(size);
+    vec3 origin,dir;
+    viewRay(uv,origin,dir);
+    vec4 hit = bounded ? texelFetch(crossing,pixel,0) : vec4(0.);
+    vec2 lensUV = ((vec2(pixel)+.5)/8.+.5)/vec2(textureSize(lensSide,0));
+    bool inside = !bounded || textureLod(lensSide,lensUV,0.).x<0.;
+    if (hit.x!=0.) inside = hit.x>0.;
+    float depth = texelFetch(sceneDepth,pixel,0).r;
+    float distanceM = hit.x!=0. ? abs(hit.x) :
+        (depth<1. ? length(atDepth(uv,depth)-origin) : medium.absorption.a);
+    float path = inside ? min(medium.absorption.a, distanceM) : 0.;
+    int view = int(medium.ambient.w);
+    vec3 rgb = texelFetch(sceneColor,pixel,0).rgb;
+    if (inside && depth>=1. && bounded) rgb = vec3(0.);
+    // Negative length denotes a ray leaving the volume. A positive
+    // length ends on an opaque object or the integration limit.
+    float guide = hit.x>0. ? -path : path;
+    if (view==1) rgb = vec3((path+hit.y)/medium.absorption.a);
+    if (view==2) rgb = hit.x==0. ? (inside?vec3(.04,.14,.34):vec3(.025))
+                                : (inside?vec3(.04,.58,1.):vec3(1.,.45,.06));
+    if (view==3) rgb = transmission(opticalLength(origin,dir,path)+hit.y);
+    if (view==4) rgb = vec3(hit.z,hit.x>0. ? 1.-hit.z : 0.,hit.w);
+    imageStore(endpoints,pixel,vec4(rgb,guide));
+}

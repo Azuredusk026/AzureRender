@@ -38,6 +38,8 @@ private:
     void prepareFoam();
     struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid,lengths,transport; };
     struct SurfacePush { internal::Matrix4 viewProjection; std::array<float,4> eye,levels,sun,light; };
+    FeatureImageBinding classifyLens(RenderGraph&,const RenderContext&,const OceanWaves&,
+                                     const SurfacePush&,RenderGraph::ResourceId);
     struct SurfaceParameters {
         internal::Matrix4 inverseVP;
         ocean::WaveTrain waves;
@@ -46,6 +48,7 @@ private:
         std::array<float,2> planetRadiusAndHeight;
         std::array<float,2> std430Padding;
         std::array<float,4> shore,bed,firstBend,secondBend,shoreGrid;
+        std::array<float,4> extinctionAndIor{},indirectAndRange{},layer{},region{},radii{};
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     std::unique_ptr<FeatureBuffer> gridIndices_;
@@ -73,7 +76,11 @@ private:
     std::unique_ptr<FeatureComputeKernel> mipKernel_,depthKernel_;
     std::unique_ptr<FeatureSampler> nearest_;
     std::unique_ptr<FeatureComputeKernel> fft_;
-    std::unique_ptr<FeatureColorPass> surface_;
+    std::unique_ptr<FeatureTexture> crossing_;
+    std::unique_ptr<FeatureTexture> lensSide_;
+    std::unique_ptr<FeatureBindings> lensBindings_;
+    std::unique_ptr<FeatureComputeKernel> lensKernel_;
+    std::unique_ptr<FeatureColorPass> surface_, interfacePass_;
     std::unique_ptr<FeatureSampler> repeat_,clamp_;
 };
 } // namespace azurerender

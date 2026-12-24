@@ -7,9 +7,14 @@ compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_composite.fr
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_fft.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_shore.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_depth.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_lens_side.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_normal_mip.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.vert")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.frag")
+compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.vert" DEFINES AZURE_OCEAN_INTERFACE=1 OUTPUT_NAME ocean_interface.vert)
+compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.frag" DEFINES AZURE_OCEAN_INTERFACE=1 OUTPUT_NAME ocean_interface.frag)
+compile_shader("${SHADER_SOURCE_DIR}/features/water/water_path.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/water/water_resolve.frag")
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_noise.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_weather.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_temporal.comp")
@@ -314,6 +319,7 @@ foreach(probe IN ITEMS
     depth_prepass_test.frag
     depth_prepass_test.vert
     features/ocean/gerstner_probe.comp
+    features/water/water_transport_probe.comp
     irradiance_clipmap_test.comp
     irradiance_grid_test.comp
     irradiance_query_test.comp

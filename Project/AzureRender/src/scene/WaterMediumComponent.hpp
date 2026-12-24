@@ -1,0 +1,29 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+namespace azurerender {
+
+// Coefficients are in inverse metres. An unbounded medium can be used
+// independently, e.g. for a theatrical light in a participating air volume.
+struct WaterMediumComponent {
+    static constexpr const char* kTypeId = "azure.water-medium";
+    static constexpr std::uint32_t kVersion = 1;
+
+    bool enabled = true;
+    bool boundedByOcean = true;
+    std::array<float, 3> absorptionPerMeter{.242F, .060F, .016F};
+    std::array<float, 3> scatteringPerMeter{.038F, .040F, .039F};
+    std::array<float, 3> ambientRadiance{.11F, .36F, .45F};
+    float refractiveIndex = 1.333F;
+    float maxDistanceMeters = 120.F;
+    float heightFalloff = 0.F;
+    float referenceHeightMeters = 0.F;
+    std::array<float, 3> volumeCenter{};
+    std::array<float, 3> volumeRadii{1.F, 1.F, 1.F};
+    float volumeDensity = 0.F;
+    std::uint32_t diagnostic = 0;
+};
+
+} // namespace azurerender

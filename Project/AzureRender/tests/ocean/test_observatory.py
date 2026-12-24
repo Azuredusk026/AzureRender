@@ -54,3 +54,12 @@ class ObservatoryTests(unittest.TestCase):
         self.assertEqual(len(set(line["links"])), 37)
         for link in line["links"]:
             self.assertEqual(nodes[link]["resourceId"], "link-mesh")
+
+    def test_medium_shares_the_selected_surface(self):
+        self.assertIn("environment.water-medium", self.dive["renderSettings"]["featureIds"])
+        ocean = next(n for n in self.dive["nodes"] if n["id"] == "ocean")
+        medium = ocean["components"]["azure.water-medium"]["data"]
+        self.assertTrue(medium["enabled"] and medium["boundedByOcean"])
+        self.assertAlmostEqual(medium["refractiveIndex"], 1.333)
+        for i, sigma in enumerate((.28, .10, .055)):
+            self.assertAlmostEqual(medium["absorptionPerMeter"][i] + medium["scatteringPerMeter"][i], sigma)

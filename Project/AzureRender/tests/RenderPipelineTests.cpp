@@ -2,6 +2,7 @@
 #include "render/RenderViewService.hpp"
 #include "render/features/EnvironmentLighting.hpp"
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
+#include "scene/WaterMediumComponent.hpp"
 #include "rhi/NullRhi.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -298,9 +299,13 @@ void builtinIds() {
     atmosphere["data"]["sunDiskRadiusDegrees"] = 5.0;
     auto clouds = runtimeComponentRegistry().defaults(VolumetricCloudComponent::kTypeId);
     clouds["data"]["shapeScale"] = .42;
+    auto water = runtimeComponentRegistry().defaults(WaterMediumComponent::kTypeId);
+    water["data"]["absorptionPerMeter"] = {.2,.11,.02};
+    water["data"]["volumeRadii"] = {4.,6.,3.5};
+    water["data"]["refractiveIndex"] = 1.34;
     environment.renderComponents=runtimeComponentRegistry().projectRenderComponents({
         {OceanSurfaceComponent::kTypeId,ocean},{AtmosphereComponent::kTypeId,atmosphere},
-        {VolumetricCloudComponent::kTypeId,clouds}});
+        {VolumetricCloudComponent::kTypeId,clouds},{WaterMediumComponent::kTypeId,water}});
     scene.nodes.push_back(environment);
     SceneLight sun;sun.id="sun";sun.nodeId=environment.id;sun.shape.type=LightKind::Directional;
     scene.lights.push_back(sun);
@@ -319,6 +324,9 @@ void builtinIds() {
             "Authored water optics did not reach the reopened render scene");
     const auto authoredAtmosphere = projected->get<AtmosphereComponent>();
     const auto authoredClouds = projected->get<VolumetricCloudComponent>();
+    const auto medium = projected->get<WaterMediumComponent>();
+    require(medium && medium->refractiveIndex==1.34F && medium->volumeRadii[2]==3.5F
+            && medium->absorptionPerMeter[1]==.11F, "Water parameters were lost on reopening a scene");
     require(authoredAtmosphere && authoredAtmosphere->sunDiskRadiusDegrees == 5.F
                 && authoredClouds && authoredClouds->shapeScale == .42F,
             "Authored sky parameters did not reach the reopened render scene");
@@ -560,6 +568,79 @@ void cloudReflectionLighting(const RenderContext& context) {
     require(allocated.liveBuffers==0 && allocated.liveImages==0,"Cloud reflection fixture leaked resources");
 }
 
+void waterBoundary(const RenderContext& context) {
+    RenderViewService views(context, [](const std::string& renderer) {
+        return composeRenderPipeline([] { return std::make_unique<SampleSceneRenderer>(SampleSceneMode::ClearColor); },
+            BuiltinRendererCatalog::createFeatureRegistry(),
+            {renderer,{"environment.fft-ocean","environment.water-medium"}});
+    }, [] {});
+    RenderViewDescriptor descriptor;
+    descriptor.rendererId="sample";
+    descriptor.extent={64,48};
+    descriptor.settings.antiAliasing=0;
+    descriptor.useFrameScene=true;
+    const auto handle=views.create(descriptor);
+    std::uint64_t serial=0;
+    auto check = [&](bool enabled, bool bounded, bool sameNode, bool cancel) {
+        WaterMediumComponent medium;
+        medium.enabled=enabled;
+        medium.boundedByOcean=bounded;
+        auto water=std::make_shared<scene::RenderComponentSet>();
+        auto surface=sameNode ? water : std::make_shared<scene::RenderComponentSet>();
+        water->values.emplace(WaterMediumComponent::kTypeId,medium);
+        OceanSurfaceComponent ocean;
+        ocean.enabled=bounded;
+        surface->values.emplace(OceanSurfaceComponent::kTypeId,ocean);
+        auto snapshot=std::make_shared<scene::SceneDescription>();
+        snapshot->nodes.emplace_back().renderComponents=surface;
+        if (!sameNode) snapshot->nodes.emplace_back().renderComponents=water;
+        SceneFrameData frame;
+        frame.sceneSnapshot=snapshot;
+        frame.timeSeconds=double(++serial)/60.;
+        RenderGraph graph;
+        views.request(handle);
+        views.schedule(graph,frame,context,serial);
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        Events names;
+        for (const auto i : graph.executionOrder()) names.push_back(graph.passes().at(i).name);
+        const auto index = [&](const char* pass) { return std::find(names.begin(),names.end(),pass); };
+        const bool active=enabled && (sameNode || !bounded);
+        require((index("ocean.lens-side")!=names.end())==(active && bounded),
+                "Only bounded water should classify the near plane");
+        require((index("ocean.two-sided-interface")!=names.end())==(active && bounded),
+                "Unexpected two-sided water attachment");
+        require((index("ocean.projected-grid")!=names.end())==(!active && bounded),
+                "Disabled or misplaced medium must preserve the default ocean");
+        require((index("water.path")!=names.end())==active && (index("water.resolve")!=names.end())==active,
+                "Path and resolve must be scoped to an active medium");
+        if (active) {
+            require(index("water.path") < index("water.resolve"),"Resolve cannot precede water paths");
+            if (bounded) require(index("ocean.lens-side") < index("ocean.two-sided-interface") &&
+                                 index("ocean.two-sided-interface") < index("water.path"),
+                                 "The medium must consume this frame's displaced interface");
+        }
+        rhi::NullCommandRecorder recorder;
+        graph.execute(&recorder);
+        if (cancel) require(views.cancel(serial),"Water view could not abandon pending work");
+        else {
+            require(views.submitted(serial),"Water view submission failed");
+            views.complete(serial);
+        }
+    };
+    check(false,true,true,false);
+    check(true,true,false,false);
+    check(true,true,true,true);
+    views.resize(handle,{77,49});
+    check(true,true,true,false);
+    check(true,false,false,false);
+    check(false,true,true,false);
+    views.release(handle);
+    views.complete(serial);
+    require(!context.allocator->statistics().liveBuffers && !context.allocator->statistics().liveImages,
+            "Water view retained allocations after a resize and cancellation");
+}
+
 void existingSampleFeatures(const std::string& shaders) {
     rhi::NullRhi backend;
     RenderContext context;
@@ -573,6 +654,7 @@ void existingSampleFeatures(const std::string& shaders) {
     context.shadowMapSize = 32;
     context.maxFramesInFlight = 1;
     cloudReflectionLighting(context);
+    waterBoundary(context);
 
     const auto catalog = BuiltinRendererCatalog::createRegistry();
     const auto standard = [&catalog](const std::string& id) { return catalog.create(id); };

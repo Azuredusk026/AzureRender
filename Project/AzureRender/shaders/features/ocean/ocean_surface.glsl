@@ -1,5 +1,9 @@
 #include "gerstner_math.glsl"
+#ifdef AZURE_OCEAN_LENS_SIDE
+layout(std430,binding=2) readonly buffer SurfaceData {
+#else
 layout(std430,binding=4) readonly buffer SurfaceData {
+#endif
     mat4 invViewProjection;
     GerstnerWave waves[6];
     vec4 optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection,foam; // history flag + cloud XZ offset; foam controls
@@ -7,6 +11,9 @@ layout(std430,binding=4) readonly buffer SurfaceData {
     vec2 planetRadiusAndHeight;
     vec4 shore; // depth, foam strength, bottom visibility, swash period
     vec4 bed,firstBend,secondBend,shoreGrid;
+#ifdef AZURE_OCEAN_INTERFACE
+    vec4 extinctionAndIor,indirectAndRange,layer,region,radii;
+#endif
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 bool oceanOrthographicView(){

@@ -31,7 +31,7 @@ int main() {
         ecs::World world;
         auto entity = world.createEntity();
         for (const auto* type : {"azure.atmosphere", "azure.ocean-surface", "azure.volumetric-cloud",
-                                 "azure.shoreline", "azure.shore-obstacle"}) {
+                                 "azure.shoreline", "azure.shore-obstacle", "azure.water-medium"}) {
             const auto defaults = registry.defaults(type);
             registry.install(type, world, entity, defaults);
             require(registry.encode(type, world, entity) == defaults, "Environment component round trip failed");
@@ -40,6 +40,15 @@ int main() {
         }
         rejects([&] { registry.validateWrite("azure.volumetric-cloud", "coverage", 1.1); });
         rejects([&] { registry.validateWrite("azure.ocean-surface", "cascadeCount", 2); });
+        constexpr auto water = "azure.water-medium";
+        rejects([&] { registry.validateWrite(water, "absorptionPerMeter", {-.1,0.,.2}); });
+        rejects([&] { registry.validateWrite(water, "scatteringPerMeter", {1.,0.}); });
+        rejects([&] { registry.validateWrite(water, "volumeRadii", {1.,0.,3.}); });
+        rejects([&] { registry.validateWrite(water, "refractiveIndex", .99); });
+        auto futureWater = registry.defaults(water);
+        futureWater["version"] = 2;
+        rejects([&] { registry.install(water, world, entity, futureWater); });
+        require(!registry.contains(water,world,entity), "Unsupported water version was installed");
         constexpr auto obstacleType = "azure.shore-obstacle";
         auto obstacle = registry.defaults(obstacleType);
         require(obstacle["data"]["enabled"] == true, "Marked static geometry must obstruct water");

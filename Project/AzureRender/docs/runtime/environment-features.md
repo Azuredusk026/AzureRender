@@ -12,12 +12,38 @@
 | `environment.atmosphere` | `azure.atmosphere` | 大气停用 |
 | `environment.fft-ocean` | `azure.ocean-surface` | 使用默认海面 |
 | `environment.volumetric-clouds` | `azure.volumetric-cloud` | 使用默认云层 |
+| `environment.water-medium` | `azure.water-medium` | 介质停用 |
 
 大气组件的 `enabled` 默认为 `false`。
 关卡需挂载该组件并将 `data.enabled` 设为 `true`。
 启用后，大气特性在计算预处理阶段发布太阳光。
 天空阶段生成光照查找表，供海面和云层采样。
 移除组件后，下一帧停止发布太阳光和大气光照。
+
+## 水体介质
+
+[观测站关卡](../../projects/OceanCloudsMesh/assets/underwater.azurelevel)在海面所在节点挂载 `azure.water-medium`。
+将 `environment.water-medium` 加入关卡的 `featureIds`。
+组件版本为 1，`enabled` 默认开启。组件缺失或停用时保留普通海面通道。
+水上启动关卡使用普通海面。
+
+| 字段 | 单位和取值 |
+| --- | --- |
+| `boundedByOcean` | 默认开启。要求同节点的海面处于选中状态并提供当帧波场。关闭时介质充满视图，适合独立雾室 |
+| `absorptionPerMeter`、`scatteringPerMeter` | 红、绿、蓝三通道，单位为每米，范围 0 至 10。两者之和是灭光系数 |
+| `ambientRadiance` | 环境入射辐亮度，三通道分别为 0 至 20 |
+| `refractiveIndex` | 对空气的折射率，范围 1 至 2，默认 1.333 |
+| `maxDistanceMeters` | 沿视线积分的距离上限，0.1 至 10,000 米 |
+| `heightFalloff`、`referenceHeightMeters` | 前者为每米指数衰减率，范围 0 至 5。后者为相对密度等于 1 时的世界高度 |
+| `volumeCenter`、`volumeRadii`、`volumeDensity` | 悬沙椭球的世界坐标、三个正半轴及额外密度倍率。倍率为零时关闭 |
+| `diagnostic` | 0 为正常画面，1 为归一化水程，2 为界面方向，3 为线性 RGB 透射，4 为反射与折射分区 |
+
+界面方向图以橙色表示入水，以青色表示出水。深蓝为水中实体或积分终点，灰色为空气。
+反射分区图以红色表示全反射，以绿色表示折射窗口。蓝色叠加通道表示二次射线命中可见物体。
+读取透射数值时关闭色调映射、辉光与抗锯齿，并对截图执行逆 sRGB 转换。
+浮点核对使用 `AzureRender.WaterTransportGpu`。
+
+悬沙和高度层的积分方式、帧图读写与边界条件见[水程与界面](../architecture/water-medium.md)。
 
 ## 光照与岸线
 

@@ -8,8 +8,10 @@
     "featureIds": [
       "environment.atmosphere",
       "environment.fft-ocean",
-      "environment.volumetric-clouds"
+      "environment.volumetric-clouds",
+      "environment.water-medium"
     ],
+    "cameraNear": 0.26,
     "cameraFar": 5000,
     "platform": false,
     "stylized": false,
@@ -142,6 +144,19 @@
             "heightScattering": 0.36,
             "directLightTipScattering": 0.92
           }
+        },
+        "azure.water-medium": {
+          "type": "azure.water-medium",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "boundedByOcean": true,
+            "absorptionPerMeter": [0.242, 0.060, 0.016],
+            "scatteringPerMeter": [0.038, 0.040, 0.039],
+            "ambientRadiance": [0.11, 0.36, 0.45],
+            "refractiveIndex": 1.333,
+            "maxDistanceMeters": 120
+          }
         }
       }
     },
@@ -178,14 +193,14 @@
           "version": 1,
           "data": {
             "translation": [
-              1.92,
-              2.2,
-              4.22
+              2.28,
+              2.499995,
+              4.76
             ],
             "rotation": [
-              13.073919,
-              27.75692,
-              -6.172735
+              12.095101,
+              28.380387,
+              -5.815971
             ]
           }
         },
@@ -194,9 +209,9 @@
           "version": 2,
           "data": {
             "priority": 50,
-            "nearPlane": 0.075,
+            "nearPlane": 0.26,
             "farPlane": 5000,
-            "fieldOfView": 49
+            "fieldOfView": 50
           }
         },
         "azure.script": {

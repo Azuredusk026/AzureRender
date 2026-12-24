@@ -6,6 +6,7 @@ add_library(AzureRenderFeatures OBJECT
     "${CMAKE_CURRENT_LIST_DIR}/RenderPipeline.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/atmosphere/AtmosphereFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/volumetric_clouds/VolumetricCloudsFeature.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/WaterMediumFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/FftOceanFeature.cpp")
 
 target_include_directories(AzureRenderFeatures PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
@@ -44,6 +45,12 @@ if(BUILD_TESTING)
     add_dependencies(AzureGerstnerGpuTests AzureRenderShaders)
     add_test(NAME AzureRender.GerstnerGpu COMMAND AzureGerstnerGpuTests "${SHADER_BINARY_DIR}")
     set_tests_properties(AzureRender.GerstnerGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    add_executable(AzureWaterTransportGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/water/tests/WaterTransportGpuTests.cpp")
+    target_include_directories(AzureWaterTransportGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
+    target_link_libraries(AzureWaterTransportGpuTests PRIVATE AzureRenderCore)
+    add_dependencies(AzureWaterTransportGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.WaterTransportGpu COMMAND AzureWaterTransportGpuTests "${SHADER_BINARY_DIR}")
+    set_tests_properties(AzureRender.WaterTransportGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
     add_executable(AzureFftOceanGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/tests/OceanGpuTests.cpp")
     target_include_directories(AzureFftOceanGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
     target_link_libraries(AzureFftOceanGpuTests PRIVATE AzureRenderCore AzureOceanSpectrum)
