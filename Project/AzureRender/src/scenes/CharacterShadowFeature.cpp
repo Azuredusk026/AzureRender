@@ -2,6 +2,7 @@
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
+#include "render/features/VolumeLighting.hpp"
 #include "resources/BinaryFile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <cstring>
@@ -105,6 +106,45 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     }
     board.publish(characterShadow,
                   CharacterShadowOutputs{boundsResource, objectRecordsResource, objectAtlasResource, shadowReady});
+    if (board.find(requestVolumeLighting) && renderer_.renderSettings_->sceneLightingEnabled) {
+        VolumeLighting lighting;
+        const auto& lights = renderer_.frameLights_.lights();
+        for (std::size_t i = 0; i < lights.size(); ++i) {
+            const auto& source = lights[i];
+            if (source.shape.type == LightKind::Directional && source.rasterShadowCaster &&
+                context.shadowImageView && renderer_.activeShadowCascades_) {
+                lighting.sun = VolumeLighting::Sun{
+                    {resources.shadow, context.shadowImageView, {context.shadowMapSize, context.shadowMapSize, 1}},
+                    scaleVector(source.shape.direction, -1.F), renderer_.cascadeLightViewProjections_,
+                    renderer_.cascadeSplits_};
+            }
+            if (source.shape.type != LightKind::Spot || source.intensity <= 0.F ||
+                (lighting.spot && lighting.spot->atlas)) continue;
+            const auto& gpu = renderer_.packedLights_.at(i);
+            // The high bits index the submitted record array, independently
+            // of compact atlas allocation and the authored tile number.
+            const auto record = static_cast<unsigned>(gpu.boxParameters[3]) >> 2u;
+            if (!record && lighting.spot) continue;
+            auto& spot = lighting.spot.emplace();
+            std::copy_n(gpu.positionRadius,4,spot.positionRadius.begin());
+            std::copy_n(gpu.directionOuter,4,spot.directionOuter.begin());
+            std::copy_n(gpu.colorIntensity,4,spot.colorIntensity.begin());
+            std::copy_n(gpu.coneType,4,spot.cone.begin());
+            spot.box = gpu.boxRows;
+            spot.boxParameters = gpu.boxParameters;
+            if (objectAtlasResource && record && record <= frozenInstances->objectShadowPages.size()) {
+                const auto& page = frozenInstances->objectShadowPages[record-1];
+                if (!local_shadows::spot(page)) continue;
+                const auto& atlas = *renderer_.objectShadowAtlas_;
+                spot.atlas = FeatureImageBinding{*objectAtlasResource,atlas.view(),
+                                                 {atlas.image().width,atlas.image().height,1}};
+                spot.worldToUnit = page.gpu.worldToUnitShadow;
+                spot.tile = page.gpu.atlasRect;
+                spot.bias = page.gpu.biasAndFilter[1];
+            }
+        }
+        board.publish(volumeLighting, std::move(lighting));
+    }
 }
 
 void CharacterSceneRenderer::recordObjectShadows(const RenderContext &context,

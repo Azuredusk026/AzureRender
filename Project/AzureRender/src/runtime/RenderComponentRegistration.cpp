@@ -136,7 +136,14 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("volumeCenter", "局部体积中心", &T::volumeCenter, -100000, 100000, "m"),
              field("volumeRadii", "局部体积半轴", &T::volumeRadii, .01, 10000, "m"),
              field("volumeDensity", "附加密度倍率", &T::volumeDensity, 0, 100),
-             field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 4, "", 0)}));
+             field("sunScatter", "太阳体积光强度", &T::sunScatter, 0, 20),
+             field("spotScatter", "聚光灯体积光强度", &T::spotScatter, 0, 20),
+             field("sunAnisotropy", "太阳散射方向性", &T::sunAnisotropy, -.85, .85),
+             field("spotAnisotropy", "聚光灯散射方向性", &T::spotAnisotropy, -.85, .85),
+             field("lightSteps", "每束光采样数", &T::lightSteps, 4, 64, "", 0),
+             field("fullResolution", "全分辨率散射", &T::fullResolution, 0, 1, "", 0),
+             field("volumeShadows", "体积内投影", &T::volumeShadows, 0, 1, "", 0),
+             field("diagnostic", "介质诊断视图", &T::diagnostic, 0, 5, "", 0)}));
         registry.setPresentation(T::kTypeId, {"水体介质", "环境渲染"});
     }
     {

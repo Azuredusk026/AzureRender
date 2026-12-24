@@ -45,6 +45,9 @@ int main() {
         rejects([&] { registry.validateWrite(water, "scatteringPerMeter", {1.,0.}); });
         rejects([&] { registry.validateWrite(water, "volumeRadii", {1.,0.,3.}); });
         rejects([&] { registry.validateWrite(water, "refractiveIndex", .99); });
+        rejects([&] { registry.validateWrite(water, "lightSteps", 0); });
+        rejects([&] { registry.validateWrite(water, "spotAnisotropy", 1.); });
+        rejects([&] { registry.validateWrite(water, "sunScatter", -.01); });
         auto futureWater = registry.defaults(water);
         futureWater["version"] = 2;
         rejects([&] { registry.install(water, world, entity, futureWater); });

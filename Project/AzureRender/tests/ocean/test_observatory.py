@@ -1,5 +1,6 @@
 """共享工程中两关的资产和环境契约。"""
 import json
+import math
 from pathlib import Path
 import unittest
 
@@ -63,3 +64,27 @@ class ObservatoryTests(unittest.TestCase):
         self.assertAlmostEqual(medium["refractiveIndex"], 1.333)
         for i, sigma in enumerate((.28, .10, .055)):
             self.assertAlmostEqual(medium["absorptionPerMeter"][i] + medium["scatteringPerMeter"][i], sigma)
+
+    def test_beam_and_coaxial_view_share_the_emitter(self):
+        from capture_variants import coaxial_view
+
+        stations = {n["id"]: n["components"] for n in self.dive["nodes"]}
+        lamp, = [light for light in self.dive["lights"] if light["shape"]["type"] == "spot"]
+        self.assertEqual(lamp["nodeId"], "searchlight")
+        self.assertGreater(lamp["intensity"], 0)
+        self.assertLess(lamp["shape"]["innerCone"], lamp["shape"]["outerCone"])
+        self.assertTrue(stations["searchlight"]["azure.object-shadow"]["data"]["enabled"])
+        origin = stations["searchlight"]["azure.transform"]["data"]["translation"]
+        self.assertEqual(origin, [-2.4,-7.8,-1.6])
+        medium = stations["ocean"]["azure.water-medium"]["data"]
+        self.assertTrue(medium["volumeShadows"] and medium["spotScatter"] > 0 and medium["sunScatter"] > 0)
+        self.assertEqual(medium["lightSteps"], 16)
+        eye, axis = coaxial_view(self.dive)
+        self.assertAlmostEqual(math.dist(eye, origin), .65)
+        self.assertAlmostEqual(math.dist(eye-.65*axis, origin), 0)
+        self.assertNotIn("azure.script", stations["camera"])
+        for key in ("camera", "searchlight"):
+            angles = stations[key]["azure.transform"]["data"]["rotation"]
+            x, y = map(math.radians, angles[:2])
+            forward = [-math.sin(y), -math.sin(x)*math.cos(y), -math.cos(x)*math.cos(y)]
+            self.assertAlmostEqual(math.dist(forward, axis), 0)

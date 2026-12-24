@@ -4,6 +4,7 @@
 #include "render/features/FeatureColorPass.hpp"
 #include "render/features/ocean/GerstnerSurface.hpp"
 #include "scene/WaterMediumComponent.hpp"
+#include "render/features/water/VolumeScatter.hpp"
 
 namespace azurerender {
 
@@ -12,7 +13,8 @@ public:
     std::string_view name() const noexcept override { return "environment.water-medium"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::Transparent; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
-        return phase == stage() || phase == RenderFeatureStage::OpaqueScene;
+        return phase == stage() || phase == RenderFeatureStage::OpaqueScene ||
+               phase == RenderFeatureStage::ComputePrepass;
     }
     bool supportsMultisampleShading() const noexcept override { return false; }
     void attach(const RenderContext&) override {}
@@ -44,6 +46,7 @@ private:
     std::unique_ptr<FeatureBindings> pathSets_, resolveSets_;
     std::unique_ptr<FeatureComputeKernel> path_;
     std::unique_ptr<FeatureColorPass> resolve_;
+    std::unique_ptr<water::VolumeScatter> scatter_;
 };
 
 } // namespace azurerender

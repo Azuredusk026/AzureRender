@@ -1,4 +1,5 @@
 #include "render/features/FeatureGpuResources.hpp"
+#include "render/features/water/BlueNoise.hpp"
 #include "scene/WaterMediumComponent.hpp"
 #include "support/VulkanComputeFixture.hpp"
 
@@ -11,8 +12,70 @@
 namespace {
 using namespace azurerender;
 using Vec = std::array<float,4>;
-struct Ray { Vec start, end, region, radii, absorption, scatter; };
-struct Result { Vec transmission, optical; };
+struct Ray { Vec start, end, region, radii, absorption, scatter, lamp{}, axis{}; };
+struct Result { Vec transmission, optical, shaft; };
+
+constexpr double pi=3.14159265358979323846;
+void checkNoise() {
+    const auto& ranks=water::blueNoise();
+    auto sorted=ranks;
+    std::sort(sorted.begin(),sorted.end());
+    for (unsigned i=0;i<sorted.size();++i)
+        if (sorted[i]!=i) throw std::runtime_error("Missing blue-noise rank");
+    double low=0;
+    int bins=0;
+    for (int v=0;v<=8;++v) for (int u=-8;u<=8;++u) {
+        if (u*u+v*v==0 || u*u+v*v>64) continue;
+        double x=0,y=0;
+        for (int i=0;i<4096;++i) {
+            const double phi=(u*(i%64)+v*(i/64))*2.*pi/64.;
+            const double value=(double(ranks[i])-2047.5)/4096.;
+            x+=value*std::cos(phi);
+            y+=value*std::sin(phi);
+        }
+        low+=(x*x+y*y)*12./4096.;
+        ++bins;
+    }
+    if (low/bins>.03) throw std::runtime_error("Excess low-frequency jitter");
+    std::cout<<"Blue-noise low-frequency power / white = "<<low/bins<<'\n';
+}
+
+// Brute-force reference with no clipping or quadratic roots.
+bool checkShaft(const Ray& c,const Result& result,unsigned index) {
+    double length=0;
+    for (int k=0;k<3;++k) length+=std::pow(double(c.end[k])-c.start[k],2);
+    length=std::sqrt(length);
+    double cosine=0;
+    for (int k=0;k<3;++k)
+        cosine+=c.axis[k]*(length>1e-8 ? (double(c.end[k])-c.start[k])/length : double(k==0));
+    constexpr unsigned steps=16384;
+    unsigned hits=0;
+    double center=0;
+    for (unsigned j=0;j<steps;++j) {
+        double d2=0,axial=0;
+        for (int k=0;k<3;++k) {
+            const double p=double(c.start[k])-c.lamp[k]+(double(c.end[k])-c.start[k])*(j+.5)/steps;
+            d2+=p*p;
+            axial+=p*c.axis[k];
+        }
+        if (d2<c.lamp[3]*c.lamp[3] && axial>=std::sqrt(d2)*c.axis[3]) {
+            ++hits;
+            center+=length*(j+.5)/steps;
+        }
+    }
+    const double g=c.radii[3];
+    const double phase=(1.-g*g)/(4.*pi*std::pow(1.+g*g-2.*g*cosine,1.5));
+    const double falloff=std::pow(std::clamp((cosine-c.axis[3])/std::min(.08,1.-c.axis[3]),0.,1.),2);
+    const double tolerance=length*2./steps+.00005;
+    const auto& s=result.shaft;
+    if (!std::all_of(s.begin(),s.end(),[](float v){return std::isfinite(v);}) ||
+        std::abs(s[0]-length*hits/steps)>tolerance ||
+        (hits>1 && std::abs(s[1]-center/hits)>tolerance) ||
+        std::abs(s[2]-phase)>.00002*(1.+phase) || std::abs(s[3]-falloff)>.00002)
+        throw std::runtime_error("Spotlight mismatch on ray "+std::to_string(index)+
+                                 ", length "+std::to_string(s[0])+" vs "+std::to_string(length*hits/steps));
+    return hits>0;
+}
 
 // Integrate density independently by midpoint quadrature, including
 // truncated segments which start or end inside the ellipsoid.
@@ -47,6 +110,7 @@ double reflectance(double cosine,double ratio) {
 
 int main(int argc,char** argv) try {
     if (argc!=2) throw std::invalid_argument("Expected shader directory");
+    checkNoise();
     constexpr unsigned count=256;
     std::array<Ray,count> cases;
     WaterMediumComponent water;
@@ -70,9 +134,18 @@ int main(int argc,char** argv) try {
         if (i%3==0) for (int k=0;k<3;++k) std::swap(c.start[k],c.end[k]);
         c.absorption[3]=float(i%128)/127.F;
         c.scatter[3]=i<128 ? water.refractiveIndex : (i==255 ? 1.F : 1.F/water.refractiveIndex);
+        c.lamp={-1.8F,float(i%5)*.5F-1.F,.25F,1.1F+float(i%9)*.6F};
+        const float angle=float(int(i%17)-8)*.17F;
+        c.axis={std::cos(angle),std::sin(angle),0.F,.35F+.07F*float(i%9)};
+        c.radii[3]=float(int(i%7)-3)*.25F;
+        if (i<4) {
+            c.axis={1.F,0.F,0.F,.9F};
+            c.lamp={1.F,0.F,0.F,5.F};
+        }
     }
     test::VulkanComputeFixture host;
     double worst=0;
+    unsigned hits=0;
     {
         FeatureBuffer input(host.allocator,sizeof(cases),true),output(host.allocator,count*sizeof(Result),true);
         auto& gpu=*host.backend;
@@ -94,6 +167,7 @@ int main(int argc,char** argv) try {
         for (unsigned i=0;i<count;++i) {
             const auto& c=cases[i];
             const auto& result=image[i];
+            hits+=checkShaft(c,result,i);
             const auto compare=[&](double actual,double expected) {
                 if (!std::isfinite(actual) || std::abs(actual-expected)>1e-4)
                     throw std::runtime_error("Water ray "+std::to_string(i)+": "+std::to_string(actual)+
@@ -116,6 +190,8 @@ int main(int argc,char** argv) try {
         }
     }
     if (host.errors.load()) throw std::runtime_error("Vulkan validation errors");
+    if (hits<24 || hits>count-24) throw std::runtime_error("Insufficient spotlight coverage");
+    std::cout<<hits<<" clipped spotlight intervals"<<'\n';
     std::cout<<count<<" rays, maximum absolute error "<<worst<<'\n';
     return 0;
 } catch (const std::exception& e) {

@@ -1,6 +1,7 @@
 #include "render/features/water/WaterMediumFeature.hpp"
 #include "render/features/water/WaterInterface.hpp"
 #include "render/features/EnvironmentSelection.hpp"
+#include "render/features/VolumeLighting.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -38,7 +39,10 @@ void WaterMediumFeature::declareStagePasses(RenderFeatureStage phase, RenderGrap
                                              const SceneGraphResources& res, const RenderContext& context,
                                              RenderGraphBlackboard& board) {
     if (!active_ || !context.renderExtent.width || !context.renderExtent.height) return;
-    if (phase == RenderFeatureStage::OpaqueScene) {
+    if (phase == RenderFeatureStage::ComputePrepass) {
+        if (settings_.spotScatter>0.F || (settings_.sunScatter>0.F && settings_.volumeShadows))
+            board.publish(requestVolumeLighting,true);
+    } else if (phase == RenderFeatureStage::OpaqueScene) {
         if (settings_.boundedByOcean) {
             if (!board.find(oceanWaves)) return missingOcean();
             board.publish(water::interfaceOptics, settings_);
@@ -64,7 +68,8 @@ void WaterMediumFeature::ensureResources(const RenderContext& context) {
             {5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,cs}};
         const std::vector<rhi::DescriptorBindingDesc> resolveFields{
             {0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,fs},
-            {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,fs}};
+            {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,fs},
+            {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,fs}};
         point_ = std::make_unique<FeatureSampler>(gpu, VK_FILTER_NEAREST);
         repeat_ = std::make_unique<FeatureSampler>(gpu, VK_FILTER_LINEAR, true);
         pathSets_ = std::make_unique<FeatureBindings>(gpu, pathFields, count, rhi::PushConstantRangeDesc{});
@@ -133,19 +138,27 @@ void WaterMediumFeature::declarePasses(RenderGraph& graph, const SceneGraphResou
     if (lens) graph.use(path,lens->resource,RenderGraphUsage::ComputeSampled,false);
     graph.use(path,endpoints.resource,RenderGraphUsage::Storage,true);
 
+    if (!scatter_) scatter_=std::make_unique<water::VolumeScatter>();
+    const auto inscatter=scatter_->schedule(graph,context,board,camera_,s,frame,buffer,endpoints);
     resolveSets_->sampled(slot,1,endpoints,*point_);
-    const auto composite = resolve_->schedule(graph,res,size,"water.resolve",resolveSets_->set(slot),1u);
+    resolveSets_->sampled(slot,2,inscatter ? *inscatter : endpoints,*point_);
+    const unsigned scale = inscatter ? (s.fullResolution ? 1u : 2u) : 0u;
+    const auto composite = resolve_->schedule(graph,res,size,"water.resolve",resolveSets_->set(slot),scale);
     graph.use(composite,buffer,RenderGraphUsage::FragmentStorage,false);
     graph.use(composite,endpoints.resource,RenderGraphUsage::Sampled,false);
+    if (inscatter) graph.use(composite,inscatter->resource,RenderGraphUsage::Sampled,false);
 }
 
 void WaterMediumFeature::resize(const RenderContext&) {
     resolve_.reset();
+    if (scatter_) scatter_->resize();
+    if (resolveSets_) resolveSets_->invalidateTargets();
     if (pathSets_) pathSets_->invalidateTargets();
 }
 
 void WaterMediumFeature::detach(const RenderContext&) noexcept {
     resolve_.reset();
+    scatter_.reset();
     path_.reset();
     resolveSets_.reset();
     pathSets_.reset();

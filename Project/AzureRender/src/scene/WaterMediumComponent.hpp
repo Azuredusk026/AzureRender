@@ -23,6 +23,13 @@ struct WaterMediumComponent {
     std::array<float, 3> volumeCenter{};
     std::array<float, 3> volumeRadii{1.F, 1.F, 1.F};
     float volumeDensity = 0.F;
+    float sunScatter = 1.F;
+    float spotScatter = 1.F;
+    float sunAnisotropy = .6F;
+    float spotAnisotropy = .3F;
+    std::uint32_t lightSteps = 16;
+    bool fullResolution = false;
+    bool volumeShadows = true;
     std::uint32_t diagnostic = 0;
 };
 

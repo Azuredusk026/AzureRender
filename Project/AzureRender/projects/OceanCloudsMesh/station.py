@@ -804,8 +804,8 @@ def encode(model, name):
             material.update(doubleSided=True)
             pbr.update(baseColorTexture=texture(life_map()))
         if mat == "lens":
-            material.update(emissiveFactor=[1., .71, .40],
-                            extensions={"KHR_materials_emissive_strength": {"emissiveStrength": 3.6}})
+            material.update(emissiveFactor=[1., 0.112, 0.019],
+                            extensions={"KHR_materials_emissive_strength": {"emissiveStrength": 26.0}})
         parts.append(dict(attributes=attrs, material=len(materials), indices=buffer(faces.ravel(), "SCALAR")))
         materials.append(material)
     doc = dict(asset=dict(version="2.0", generator=VERSION, extras=dict(seed=SEED)),

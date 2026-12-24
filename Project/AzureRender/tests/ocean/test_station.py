@@ -123,6 +123,12 @@ class StationTests(unittest.TestCase):
 
     def test_light_clearance_and_blockers(self):
         light = np.array([-2.4, -7.8, -1.6])
+        glass, = [m for m in self.site["materials"] if m["name"] == "lens"]
+        red, green, blue = glass["emissiveFactor"]
+        self.assertTrue(red > green > blue > 0)
+        self.assertIn("KHR_materials_emissive_strength", self.site["extensionsUsed"])
+        strength = glass["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"]
+        self.assertGreater(strength, 1.)
         for x, z, r in ((.8, -.5, .14), (2.6, .9, .12)):
             direction = np.array([1., -.32, (z-light[2])/(x-light[0])])
             mat, point = self.first_hit(light, direction)

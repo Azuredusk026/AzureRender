@@ -59,10 +59,10 @@
       "nodeId": "searchlight",
       "color": [
         1,
-        0.77,
-        0.47
+        0.108,
+        0.02
       ],
-      "intensity": 72.0,
+      "intensity": 560.0,
       "radius": 12.0,
       "shape": {
         "type": "spot",
@@ -153,7 +153,13 @@
             "boundedByOcean": true,
             "absorptionPerMeter": [0.242, 0.060, 0.016],
             "scatteringPerMeter": [0.038, 0.040, 0.039],
-            "ambientRadiance": [0.11, 0.36, 0.45],
+            "ambientRadiance": [0.045, 0.195, 0.23],
+            "sunScatter": 1.75,
+            "spotScatter": 1.58,
+            "sunAnisotropy": 0.65,
+            "spotAnisotropy": 0.42,
+            "lightSteps": 16,
+            "volumeShadows": true,
             "refractiveIndex": 1.333,
             "maxDistanceMeters": 120
           }

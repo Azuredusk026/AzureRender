@@ -1,13 +1,14 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "transport.glsl"
+#include "volume_lighting.glsl"
 layout(local_size_x=64) in;
 struct Case {
     vec4 start, end, region, radii;
-    vec4 absorption, scatter;
+    vec4 absorption, scatter, lamp, axis;
 };
 layout(std430,binding=0) readonly buffer Inputs { Case cases[]; };
-struct Result { vec4 transmission; vec4 optical; };
+struct Result { vec4 transmission; vec4 optical; vec4 shaft; };
 layout(std430,binding=1) writeonly buffer Results { Result results[]; };
 
 void main() {
@@ -22,4 +23,9 @@ void main() {
     vec3 fill = transportSegment(vec3(0.),t,extinctionWeight(c.absorption.rgb,c.scatter.rgb));
     results[i].transmission = vec4(t,f);
     results[i].optical = vec4(a,b,fill.r,fill.b);
+    vec3 ray = d>1e-8 ? delta/d : vec3(1.,0.,0.);
+    vec2 span = coneSegment(c.start.xyz-c.lamp.xyz,ray,d,c.axis,c.lamp.w);
+    float cosTheta = dot(ray,c.axis.xyz);
+    results[i].shaft = vec4(max(0.,span.y-span.x),span.y>span.x ? (span.x+span.y)*.5 : 0.,
+                            phaseHG(cosTheta,c.radii.w),coneFalloff(ray,c.axis,min(1.,c.axis.w+.08)));
 }
