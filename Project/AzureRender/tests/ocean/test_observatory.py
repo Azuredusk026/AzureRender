@@ -45,6 +45,7 @@ class ObservatoryTests(unittest.TestCase):
         script = nodes["camera"]["components"]["azure.script"]["data"]["asset"]
         paths = [r["asset"] for r in self.dive["resources"]] + [script]
         paths += ["assets:/ocean.azurelevel", "assets:/underwater.azurelevel"]
+        paths += ["assets:/ocean-motion.json", "assets:/school.lua"]
         ids = set()
         for ref in paths:
             self.assertTrue(ref.startswith("assets:/"))
@@ -82,6 +83,40 @@ class ObservatoryTests(unittest.TestCase):
         length = math.dist([x, y, z], [tx, ty, tz])
         self.assertAlmostEqual(math.dist(forward, [(tx-x)/length, (ty-y)/length, (tz-z)/length]), 0.)
         self.assertAlmostEqual(roll, math.atan2(-math.sin(pitch)*math.sin(yaw), math.cos(pitch)))
+
+    def test_animated_models_and_staggered_phases(self):
+        models = {r["id"]: r["asset"] for r in self.dive["resources"]}
+        self.assertEqual(models["meadow"], "assets:/meadow.gltf")
+        graph = load("assets/ocean-motion.json")
+        self.assertEqual(graph["initial"], "cycle")
+        self.assertEqual(graph["states"], [dict(name="cycle", clip=0)])
+        self.assertEqual(graph["transitions"], [])
+        actors = {n["id"]: n for n in self.dive["nodes"] if "azure.animator" in n["components"]}
+        self.assertEqual(actors["meadow"]["resourceId"], "meadow")
+        self.assertEqual(len(actors), 19)
+        for node in actors.values():
+            animator = node["components"]["azure.animator"]["data"]
+            self.assertEqual(animator["asset"], "assets:/ocean-motion.json")
+            self.assertEqual(animator["state"], graph["initial"])
+            self.assertIn(node["resourceId"], models)
+        self.assertFalse(any("azure.animator" in n["components"] for n in self.surface["nodes"]))
+        self.assertEqual(models["yellowtail"], "assets:/yellowtail.gltf")
+        scripts = {n["id"]: n["components"]["azure.script"]["data"]["asset"]
+                   for n in self.dive["nodes"] if "azure.script" in n["components"]}
+        self.assertEqual(scripts, dict(camera="assets:/dive.lua", station="assets:/school.lua"))
+        phases, positions, sizes = set(), set(), set()
+        for i in range(1, 19):
+            fish = actors[f"fusilier-{i:02d}"]
+            self.assertEqual(fish["resourceId"], "yellowtail")
+            scale = fish["components"]["azure.transform"]["data"]["scale"]
+            self.assertEqual(scale, [scale[0]] * 3)
+            self.assertTrue(.7 < scale[0] < 1.2)
+            sizes.add(scale[0])
+            phase = fish["components"]["azure.animator"]["data"]["startTime"]
+            self.assertTrue(0. <= phase < .52)
+            phases.add(phase)
+            positions.add(tuple(fish["components"]["azure.transform"]["data"]["translation"]))
+        self.assertEqual((len(phases), len(positions), len(sizes)), (18, 18, 18))
 
     def test_medium_shares_the_selected_surface(self):
         self.assertIn("environment.water-medium", self.dive["renderSettings"]["featureIds"])
@@ -140,6 +175,30 @@ class ObservatoryTests(unittest.TestCase):
             change(case, name)
             self.assertEqual(medium(case).pop("diagnostic"), number)
             self.assertEqual(case, self.dive)
+
+    def test_habitat_controls_change_only_the_target(self):
+        import copy
+        from capture_variants import change
+
+        for mode, model, count in (("school", "yellowtail", 18), ("meadow", "meadow", 1)):
+            expected = copy.deepcopy(self.dive)
+            expected["nodes"] = [n for n in expected["nodes"] if n.get("resourceId") != model]
+            if mode == "school":
+                station = next(n for n in expected["nodes"] if n["id"] == "station")
+                del station["components"]["azure.script"]
+            case = copy.deepcopy(self.dive)
+            change(case, mode)
+            self.assertEqual(len(case["nodes"]), len(self.dive["nodes"])-count)
+            self.assertEqual(case, expected)
+        case = copy.deepcopy(self.dive)
+        change(case, "contact")
+        node = next(n for n in case["nodes"] if n["id"] == "ocean")
+        contact = node["components"]["azure.ocean-surface"]["data"]
+        self.assertEqual(contact["contactFoamStrength"], 0.)
+        source = next(n for n in self.dive["nodes"] if n["id"] == "ocean")
+        contact["contactFoamStrength"] = source["components"]["azure.ocean-surface"]["data"]["contactFoamStrength"]
+        self.assertGreater(contact["contactFoamStrength"], 0.)
+        self.assertEqual(case, self.dive)
 
     def test_pause_goes_through_game_ui(self):
         from check_motion import FRAMES, STOP, RESUME, switch_script

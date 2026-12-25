@@ -15,14 +15,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from ocean_showcase import digest, project_inputs, reserve
 from check_water import ensure
+from observatory_film import match_route
 
 SOURCE = ROOT / "projects/OceanCloudsMesh"
 LAMP = ("unlit", "surface", "clear", "shadow", "reference")
 DETAIL = ("caustics", "snow", "silt", "lens")
 GUIDES = dict(paths=1, boundary=2, transmission=3, interface=4, shafts=5, flux=6, particles=7)
-OPTIONS = LAMP + DETAIL + tuple(GUIDES)
+HABITAT = ("contact", "meadow", "school")
+OPTIONS = LAMP + DETAIL + HABITAT + tuple(GUIDES)
 LEVEL = "assets:/underwater.azurelevel"
-DEFAULT_FRAMES = (936, 1014, 1086, 1164)
+DEFAULT_FRAMES = (150, 936, 1014, 1086, 1164)
 
 
 def read(path):
@@ -55,6 +57,15 @@ def change(level, variant):
         medium["volumeDensity"] = 0.
     elif variant == "lens":
         medium.update(wideGlow=0., vignette=0., defocusPixels=0.)
+    elif variant == "contact":
+        nodes["ocean"]["azure.ocean-surface"]["data"]["contactFoamStrength"] = 0.
+    elif variant in ("meadow", "school"):
+        # Keep the imported models identical. Remove just the instances and
+        # their driving behaviour in the copy being photographed.
+        model = "meadow" if variant == "meadow" else "yellowtail"
+        if variant == "school":
+            nodes["station"].pop("azure.script")
+        level["nodes"] = [n for n in level["nodes"] if n.get("resourceId") != model]
     elif variant in GUIDES:
         medium["diagnostic"] = GUIDES[variant]
     else:
@@ -118,7 +129,8 @@ def capture(run, folder, player, variant, frames, width, coaxial=False):
     change(level, variant)
     write(level_path, level)
     route = replay(current, player, source, frames, width, script(frames), coaxial=coaxial)
-    ensure(route["activeScripts"] == int(not coaxial) and route["fixedSteps"] == frames[-1]+2,
+    scripts = int(not coaxial) + int(variant != "school")
+    ensure(route["activeScripts"] == scripts and route["fixedSteps"] == frames[-1]+2,
            "播放步数或脚本数异常")
     if coaxial:
         for frame in route["routeFrames"]:
@@ -221,7 +233,7 @@ def review(folder, variants):
         ensure(all(value == source["project"].get(key) for key, value in info["project"].items()
                    if key != "assets/underwater.azurelevel") and info["project"].keys() == source["project"].keys(),
                f"{name} 非关卡资产或入口有变化")
-        ensure(read(case / "runtime.json")["routeFrames"] == route, f"{name} 相机航线不一致")
+        match_route(route, read(case / "runtime.json")["routeFrames"], name)
         expected = read(baseline / "project/assets/underwater.azurelevel")
         change(expected, name)
         ensure(read(case / "project/assets/underwater.azurelevel") == expected, f"{name} 超出对照范围")

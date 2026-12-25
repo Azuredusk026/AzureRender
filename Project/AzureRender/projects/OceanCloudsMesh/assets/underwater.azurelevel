@@ -42,6 +42,10 @@
     {
       "id": "meadow",
       "asset": "assets:/meadow.gltf"
+    },
+    {
+      "id": "yellowtail",
+      "asset": "assets:/yellowtail.gltf"
     }
   ],
   "lights": [
@@ -287,6 +291,13 @@
               0,
               0
             ]
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "assets:/school.lua"
           }
         }
       }
@@ -1203,6 +1214,672 @@
           "data": {
             "asset": "assets:/ocean-motion.json",
             "state": "cycle"
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-01",
+      "name": "黄尾鱼 01",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -0.676095,
+              -8.009499,
+              1.698161
+            ],
+            "rotation": [
+              0,
+              -9.157991,
+              5.239826
+            ],
+            "scale": [
+              0.970526,
+              0.970526,
+              0.970526
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.321378
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-02",
+      "name": "黄尾鱼 02",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -0.669192,
+              -8.990346,
+              2.16581
+            ],
+            "rotation": [
+              0,
+              -6.769713,
+              3.882356
+            ],
+            "scale": [
+              0.781053,
+              0.781053,
+              0.781053
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.122755
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-03",
+      "name": "黄尾鱼 03",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -0.549506,
+              -8.045423,
+              2.398647
+            ],
+            "rotation": [
+              0,
+              -4.399482,
+              2.527127
+            ],
+            "scale": [
+              1.041579,
+              1.041579,
+              1.041579
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.444133
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-04",
+      "name": "黄尾鱼 04",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.075667,
+              -8.495797,
+              1.593599
+            ],
+            "rotation": [
+              0,
+              -2.040876,
+              1.173393
+            ],
+            "scale": [
+              0.852105,
+              0.852105,
+              0.852105
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.245511
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-05",
+      "name": "黄尾鱼 05",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.317613,
+              -8.72845,
+              2.663325
+            ],
+            "rotation": [
+              0,
+              6.145952,
+              -3.526367
+            ],
+            "scale": [
+              1.112632,
+              1.112632,
+              1.112632
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.046888
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-06",
+      "name": "黄尾鱼 06",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.86903,
+              -7.887307,
+              1.961624
+            ],
+            "rotation": [
+              0,
+              8.528857,
+              -4.88318
+            ],
+            "scale": [
+              0.923158,
+              0.923158,
+              0.923158
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.368266
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-07",
+      "name": "黄尾鱼 07",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.159894,
+              -8.874509,
+              1.777096
+            ],
+            "rotation": [
+              0,
+              10.934697,
+              -6.24274
+            ],
+            "scale": [
+              0.733684,
+              0.733684,
+              0.733684
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.169644
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-08",
+      "name": "黄尾鱼 08",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.05951,
+              -8.182522,
+              2.375107
+            ],
+            "rotation": [
+              0,
+              13.370375,
+              -7.605643
+            ],
+            "scale": [
+              0.994211,
+              0.994211,
+              0.994211
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.491021
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-09",
+      "name": "黄尾鱼 09",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.696575,
+              -8.078832,
+              1.450898
+            ],
+            "rotation": [
+              0,
+              15.843193,
+              -8.972343
+            ],
+            "scale": [
+              0.804737,
+              0.804737,
+              0.804737
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.292399
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-10",
+      "name": "黄尾鱼 10",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.526713,
+              -8.81963,
+              2.155024
+            ],
+            "rotation": [
+              0,
+              18.36093,
+              -10.343099
+            ],
+            "scale": [
+              1.065263,
+              1.065263,
+              1.065263
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.093777
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-11",
+      "name": "黄尾鱼 11",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              1.789642,
+              -7.760871,
+              1.956282
+            ],
+            "rotation": [
+              0,
+              20.931932,
+              -11.717909
+            ],
+            "scale": [
+              0.875789,
+              0.875789,
+              0.875789
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.415154
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-12",
+      "name": "黄尾鱼 12",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.298581,
+              -8.451905,
+              1.234765
+            ],
+            "rotation": [
+              0,
+              23.565175,
+              -13.09642
+            ],
+            "scale": [
+              1.136316,
+              1.136316,
+              1.136316
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.216532
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-13",
+      "name": "黄尾鱼 13",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.101171,
+              -8.172568,
+              1.933041
+            ],
+            "rotation": [
+              0,
+              26.27034,
+              -14.477825
+            ],
+            "scale": [
+              0.946842,
+              0.946842,
+              0.946842
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.01791
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-14",
+      "name": "黄尾鱼 14",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.566132,
+              -7.630289,
+              1.256864
+            ],
+            "rotation": [
+              0,
+              29.057853,
+              -15.860731
+            ],
+            "scale": [
+              0.757368,
+              0.757368,
+              0.757368
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.339287
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-15",
+      "name": "黄尾鱼 15",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.630057,
+              -8.605487,
+              1.375583
+            ],
+            "rotation": [
+              0,
+              31.938905,
+              -17.243003
+            ],
+            "scale": [
+              1.017895,
+              1.017895,
+              1.017895
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.140665
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-16",
+      "name": "黄尾鱼 16",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.591129,
+              -7.652546,
+              1.679885
+            ],
+            "rotation": [
+              0,
+              34.925432,
+              -18.621572
+            ],
+            "scale": [
+              0.828421,
+              0.828421,
+              0.828421
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.462043
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-17",
+      "name": "黄尾鱼 17",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              3.182563,
+              -7.842848,
+              0.672708
+            ],
+            "rotation": [
+              0,
+              38.030029,
+              -19.992225
+            ],
+            "scale": [
+              1.088947,
+              1.088947,
+              1.088947
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.26342
+          }
+        }
+      }
+    },
+    {
+      "id": "fusilier-18",
+      "name": "黄尾鱼 18",
+      "resourceId": "yellowtail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.827124,
+              -8.251042,
+              1.572285
+            ],
+            "rotation": [
+              0,
+              41.26579,
+              -21.349355
+            ],
+            "scale": [
+              0.899474,
+              0.899474,
+              0.899474
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/ocean-motion.json",
+            "state": "cycle",
+            "startTime": 0.064798
           }
         }
       }

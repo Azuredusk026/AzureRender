@@ -162,3 +162,20 @@ class MarineMotionTests(unittest.TestCase):
         for times in ([0., 0.], [0., np.nan], [1., 2.], [0.]):
             with self.assertRaises(ValueError):
                 Gltf("invalid", "test").rig("turn", joints, (-1, 0), times, (None, valid))
+
+    def test_yellowtail(self):
+        import reef_fish
+        self.assertEqual(json.loads(reef_fish.encode()), json.loads((PROJECT/"assets/yellowtail.gltf").read_bytes()))
+        attrs, frames, _ = self.rig("yellowtail", 7, .52)
+        x, y, z = attrs["POSITION"].T
+        self.assertAlmostEqual(np.ptp(x), .423, delta=.002)
+        # 鱼群避让采用整个游动周期共用的局部包围盒。
+        self.assertTrue((abs(frames + [.033, 0., 0.]) <= [.216, .101, .086]).all())
+        sway = np.ptp(frames[:, :, 2], axis=0)
+        self.assertGreater(sway[x < -.23].mean(), .08)
+        self.assertLess(sway[x > .09].max(), .012)
+        for side in (1, -1):
+            fin = side*z > .052
+            self.assertTrue(np.any(fin))
+            self.assertGreater(np.ptp(frames[:, fin, 1], axis=0).mean(), .008)
+        self.assertLess(np.max(np.linalg.norm(np.diff(frames, axis=0), axis=2)), .035)

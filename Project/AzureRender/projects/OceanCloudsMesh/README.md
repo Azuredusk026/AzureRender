@@ -7,14 +7,14 @@
 
 ## 工程与资产
 
-海天系列共三个工程、四个关卡。十二项逻辑资产包括四个关卡、五个模型、两个脚本和一份动画图。
+海天系列共三个工程、四个关卡。十四项逻辑资产包括四个关卡、六个模型、三个脚本和一份动画图。
 以各工程的 `.azmeta` 为计数单位。模型内嵌图像随模型分发，镜头配置和生成程序单列。
 
 | 工程 | 关卡标识 | 内容资产 | 节点数 |
 | --- | --- | --- | --- |
 | [远海](../OceanClouds/project.azureproject) | `ocean-clouds` | 拍摄时挂载 `solar-cycle.lua` | 4 |
 | [海洋浮标](project.azureproject) | `ocean-clouds-buoy` | `navigation-buoy.gltf` | 5 |
-| 海洋浮标 | `ocean-observatory` | 共享浮标、观测设备、锚链、海草、镜头脚本和动画图 | 45 |
+| 海洋浮标 | `ocean-observatory` | 共享浮标、观测设备、锚链、海草、鱼群、两条脚本和动画图 | 63 |
 | [潮汐岬](../OceanCoast/project.azureproject) | `ocean-coast` | 由 [generate.py](../OceanCoast/generate.py) 生成的 `shore.gltf` | 5 |
 
 两关通过同一个 `assets:/navigation-buoy.gltf` 加载 07 号浮标。
@@ -36,6 +36,17 @@
 
 水下相机有防护笼、观察窗、外接线和换能器。独立标杆保留十厘米主刻度。
 探照灯架在沙沟另一侧。相机、标杆和灯头各有压载座，中央留出系泊位置。
+
+## 黄尾鱼群
+
+[鱼群脚本](assets/school.lua)按固定步计算 18 条鱼的分离、对齐与凝聚。
+相邻个体在 1.7 米内互相影响。各条鱼读取同一步的邻鱼位置和速度，再统一移动。
+礁缘环流引导鱼群通过沙沟，靠近相机、设备和活动链环时提前转向。
+
+[黄尾鱼](reef_fish.py)局部朝向为正 X，原始体长约 42 厘米。
+各实例使用不同的尺寸和动画起点。摆尾周期为 0.52 秒，胸鳍与尾柄分别蒙皮。
+[脚本预演](../../tests/ocean/check_shoal.py)读取 Player 同目录的 Lua 库，检查避让和重播。
+[运行时测试](../../tests/SystemCompositionTests.cpp)另外检查真实链形和两关往返。
 
 ## 灯光与投影
 
@@ -62,7 +73,7 @@
 | 0 至 4 | 接近航标号、护圈与吃水线 |
 | 4 至 8 | 穿过波面，回看水下吊环 |
 | 8 至 14 | 沿锚链下潜，看见玄武岩台 |
-| 14 至 20 | 沿岩架横移，观察探照灯扫过相机和标杆 |
+| 14 至 20 | 沿岩架横移，观察黄尾鱼群穿过灯束和锚链前方 |
 | 20 至 24 | 沿链条仰望浮标 |
 
 水上关卡只运行浮力和相机。观测站另用[端点跟随系统](../../docs/runtime/system-composition.md)。
@@ -89,6 +100,8 @@
 python -B projects/OceanCloudsMesh/buoy.py --output "$out/navigation-buoy.gltf"
 python -B projects/OceanCloudsMesh/buoy.py --flat-normal --output "$out/flat.gltf"
 python -B projects/OceanCloudsMesh/station.py --output "$out/station"
+python -B projects/OceanCloudsMesh/reef_fish.py --output "$out/yellowtail.gltf"
+python -B tests/ocean/check_shoal.py build/ninja-msvc-release/lua.dll
 ```
 
 [浮标生成器](buoy.py)为红白漆、反光条、橡胶、金属件和灯罩生成一套带切线的 UV 图集。

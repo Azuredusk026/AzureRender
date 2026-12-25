@@ -65,7 +65,8 @@ def prepare(project, guide, *, offset=None, night=False):
 def verify_pause(folder):
     route = read(folder / "runtime.json")
     frames = route["routeFrames"]
-    ensure(route["fixedSteps"] == len(frames)-1-(RESUME-STOP), "暂停步数有误")
+    ensure(route["activeScripts"] == 2 and route["fixedSteps"] == len(frames)-1-(RESUME-STOP),
+           "下潜与鱼群脚本数量或暂停步数有误")
     def pose(index):
         v = frames[index]
         return (v["camera"], v["target"], v["viewFovRadians"])
@@ -117,7 +118,7 @@ def record(run, folder, player, case):
     prepare(project, guide, offset=offset, night=case.startswith("night-"))
     result = replay(target,player,source,frames,WIDTH,switch_script() if pause else script(frames))
     if not pause:
-        ensure(result["activeScripts"]==0 and result["fixedSteps"]==frames[-1]+2, "静态机位步数有误")
+        ensure(result["activeScripts"]==1 and result["fixedSteps"]==frames[-1]+2, "静态机位步数有误")
         for step in result["routeFrames"]:
             ensure(np.allclose(step["camera"], [offset,-7.,5.5]) and
                    np.allclose(np.subtract(step["target"],step["camera"]),[0.,0.,-1.]), "横移机位错误")

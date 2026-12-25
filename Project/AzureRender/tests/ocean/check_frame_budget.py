@@ -139,7 +139,7 @@ def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
         track = orbit_digest(json.loads(read(path.with_name("runtime.json"))), meta)
     if scene == "Observatory":
         runtime = json.loads(read(path.with_name("runtime.json")))
-        require(runtime["scene"] == "ocean-observatory" and runtime["activeScripts"] == 1
+        require(runtime["scene"] == "ocean-observatory" and runtime["activeScripts"] == 2
                 and not runtime["scriptErrors"] and not runtime["presentationErrors"]
                 and runtime["fixedSteps"] == FRAMES - 1 and len(runtime["routeFrames"]) == FRAMES,
                 "观测站场景、脚本或步数不符")

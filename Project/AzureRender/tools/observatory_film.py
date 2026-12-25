@@ -54,11 +54,50 @@ def encoder(movie, shot):
     return pipe_command(ffmpeg(), movie, shot.fps, encode_options(shot, bt709=True))
 
 
+FISH = frozenset(f"fusilier-{index:02d}" for index in range(1, 19))
+PLANTS = frozenset({"meadow"})
+ACTORS = FISH | PLANTS
+HIDDEN = {"school": FISH, "meadow": PLANTS}
+
+
+def animation_records(row, names):
+    records = row.get("animations", [])
+    by_node = {record["node"]: record for record in records}
+    require(len(records) == len(by_node) and by_node.keys() == names, "动画节点缺失、重复或多出")
+    return by_node
+
+
+def match_route(reference, observed, mode):
+    """对照只允许消去指定的动画节点。剩余采样按节点名逐项比较。"""
+    require(len(reference) == len(observed) > 0, f"{mode} 路线长度不一致")
+    if mode not in HIDDEN:
+        require(reference == observed, f"{mode} 帧记录不一致")
+        return
+    kept = ACTORS - HIDDEN[mode]
+    for index, (expected, actual) in enumerate(zip(reference, observed)):
+        source = animation_records(expected, ACTORS)
+        result = animation_records(actual, kept)
+        require(result == {key: source[key] for key in kept}
+                and expected == dict(actual, animations=expected["animations"]),
+                f"{mode} 第 {index} 帧超出对照范围")
+
+
+def check_clocks(rows, rate):
+    """下潜相机、海草和黄尾鱼共用一个模拟时钟。逐节点检验初始相位和推进量。"""
+    first = animation_records(rows[0], ACTORS)
+    require(len({first[key]["time"] for key in FISH}) == len(FISH), "鱼群初始相位同步")
+    for index, row in enumerate(rows):
+        for name, record in animation_records(row, ACTORS).items():
+            require(record["clip"] == 0 and math.isfinite(record["time"])
+                    and abs(record["time"] - first[name]["time"] - index / rate) < .0001,
+                    f"{name} 在第 {index} 帧的动画时钟不一致")
+
+
 def trajectory(report, shot):
     count = shot.frames+shot.warmup
     rows = report["routeFrames"]
     require(report["scene"]=="ocean-observatory" and report["fixedSteps"]==count-1
-            and report["activeScripts"]==1 and not report["scriptErrors"] and not report["presentationErrors"]
+            and report["activeScripts"]==2 and not report["scriptErrors"] and not report["presentationErrors"]
             and report["replayedActions"]==1 and not report["replayDelayedFrames"]
             and len(rows)==count, "运行时未完整执行下潜航线")
     scaling = report["sceneUpscaling"]
@@ -72,6 +111,7 @@ def trajectory(report, shot):
         eye, target = row["camera"], row["target"]
         require(len(eye)==len(target)==3 and all(math.isfinite(v) for v in (*eye,*target))
                 and 0<row["viewFovRadians"]<math.pi and math.dist(eye,target)>.01, f"镜头无效 {i}")
+    check_clocks(rows, shot.fps)
     views = rows[shot.warmup:]
     speed = [math.dist(a["camera"],b["camera"]) for a,b in zip(views,views[1:])]
     heights = [row["camera"][1] for row in views]

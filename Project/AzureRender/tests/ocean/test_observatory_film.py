@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image
 
 from check_film import check_seam, scan, verify_times
-from observatory_film import DIVE, KEYS, LEVEL, command, trajectory
-from observatory_review import STILLS, reel_chapters, sky_reels
+from observatory_film import ACTORS, DIVE, KEYS, LEVEL, check_clocks, command, match_route, trajectory
+from observatory_review import CONTROL_FRAMES, HABITAT, STILLS, reel_chapters, sky_reels
 from stream_capture import FRAME_TIMEOUT, PRODUCER_RATE, frame_bytes, pipe_command, record, watch_spool
 from ocean_showcase import OFFSHORE, SHOTS, Shot, encode_options
 
@@ -79,7 +79,11 @@ class FilmTests(unittest.TestCase):
         self.assertIn(f"runtime.maxFrameRate={PRODUCER_RATE}", args)
         self.assertIn("--fixed-frame-step", args)
         self.assertEqual(DIVE.warmup + DIVE.frames, 1476)
-        self.assertTrue(all(number in KEYS for number, _, _ in STILLS))
+        self.assertEqual(len(CONTROL_FRAMES), len(set(CONTROL_FRAMES)))
+        self.assertTrue(set(CONTROL_FRAMES) <= set(KEYS))
+        self.assertEqual(len(STILLS), len({key for _, key, _ in STILLS}))
+        self.assertTrue({number for number, _, _ in STILLS} <= set(CONTROL_FRAMES))
+        self.assertTrue({number for _, number in HABITAT} <= {n for n, _, _ in STILLS})
         for fps in (30, 60):
             shot = Shot("test", "sample", 0, 90, 36, fps=fps)
             enc = pipe_command("ffmpeg", "movie.mp4", fps, encode_options(shot, bt709=fps == 60))
@@ -134,6 +138,17 @@ class FilmTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_times(bad + first + second, 2)
 
+    def test_black_overexposed_and_broken_cuts(self):
+        frame = np.full((135, 240, 3), 100, np.uint8)
+        previous, values = scan(frame, None)
+        self.assertEqual(values, [100., 0., 0.])
+        for level in (0, 180, 255):
+            with self.assertRaises(ValueError):
+                scan(np.full_like(frame, level), previous)
+        frame[:28] = 253
+        with self.assertRaises(ValueError):
+            scan(frame, None)
+
     def test_daylight_waterline_detects_black_seams_only(self):
         image = np.full((270, 480, 3), (20, 85, 130), dtype=np.uint8)
         self.assertEqual(check_seam(image, 273), 0)
@@ -147,28 +162,44 @@ class FilmTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "273.*305"):
             check_seam(image, 273)
 
-    def test_black_overexposed_and_broken_cuts(self):
-        frame = np.full((135, 240, 3), 100, np.uint8)
-        previous, values = scan(frame, None)
-        self.assertEqual(values, [100., 0., 0.])
-        for level in (0, 180, 255):
+    @staticmethod
+    def poses(frame):
+        return [dict(node=name, clip=0, time=phase*.021+frame/60.)
+                for phase, name in enumerate(sorted(ACTORS))]
+
+    def test_only_selected_animators_can_disappear(self):
+        records = self.poses(0)
+        baseline = [dict(frame=1, animations=records)]
+        for mode, name in (("meadow", "fusilier-"), ("school", "meadow")):
+            subset = [r.copy() for r in records if r["node"].startswith(name)]
+            actual = [dict(frame=1, animations=subset)]
+            match_route(baseline, actual, mode)
             with self.assertRaises(ValueError):
-                scan(np.full_like(frame, level), previous)
-        frame[:28] = 253
+                match_route(baseline, actual, "shadow")
+            with self.assertRaises(ValueError):
+                match_route(baseline, [dict(frame=2, animations=subset)], mode)
+            subset[0]["time"] += .01
+            with self.assertRaises(ValueError):
+                match_route(baseline, actual, mode)
+        for invalid in (records[:-1], records+records[:1]):
+            with self.assertRaises(ValueError):
+                check_clocks([dict(animations=invalid)], 60)
+        records[0]["time"] = records[1]["time"]
         with self.assertRaises(ValueError):
-            scan(frame, None)
+            check_clocks(baseline, 60)
 
     def test_reject_script_failure_wrong_level_and_jumps(self):
         shot = Shot("small", "sample", 0, 4, 2, fps=60)
         rows = [dict(frame=i+1, levelReference=LEVEL, levelRevision=1, loading=False, loadError="",
                      scriptErrors=[], presentationErrors=[], camera=[i*.01, 0., 1.], target=[0., 0., 0.],
-                     viewFovRadians=1.) for i in range(6)]
-        report = dict(fixedSteps=5, scene="ocean-observatory", routeFrames=rows, activeScripts=1,
+                     viewFovRadians=1., animations=self.poses(i)) for i in range(6)]
+        report = dict(fixedSteps=5, scene="ocean-observatory", routeFrames=rows, activeScripts=2,
                       scriptErrors=[], presentationErrors=[], replayedActions=1, replayDelayedFrames=0,
                       sceneUpscaling=dict(path="native", enabled=False, scalePercent=100,
                                           renderWidth=1920, renderHeight=1080))
         self.assertEqual(trajectory(report, shot)["samples"], 4)
-        for obj, field, value in ((report, "activeScripts", 0), (report, "replayDelayedFrames", 1),
+        for obj, field, value in ((report, "activeScripts", 1), (report, "activeScripts", 0),
+                                   (report, "replayDelayedFrames", 1), (rows[2]["animations"][0], "time", .8),
                                   (report["sceneUpscaling"], "renderWidth", 960),
                                   (rows[0], "levelReference", "assets:/ocean.azurelevel"),
                                   (rows[-1], "scriptErrors", ["error"]), (rows[1], "loading", True),

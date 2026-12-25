@@ -89,7 +89,7 @@ class FrameBudgetTests(unittest.TestCase):
                      target=[0., -8., 0.], viewFovRadians=1., loadError="", loading=False,
                      scriptErrors=[], presentationErrors=[], levelReference="assets:/underwater.azurelevel")
                 for i in range(1, 601)]
-        runtime = dict(scene="ocean-observatory", activeScripts=1, scriptErrors=[], presentationErrors=[],
+        runtime = dict(scene="ocean-observatory", activeScripts=2, scriptErrors=[], presentationErrors=[],
                        routeFrames=rows, fixedSteps=599)
         names = ["clouds.ray-march", "ocean.lens-side", "ocean.two-sided-interface", "water.path",
                  "water.caustics", "water.single-scatter", "water.wide-glow", "water.resolve",
@@ -109,7 +109,8 @@ class FrameBudgetTests(unittest.TestCase):
         first = measure()
         self.assertTrue(first["withinBudget"])
         self.assertEqual(len(first["passes"]), 33)
-        for obj, key, invalid in [(rows[2], "camera", [0., 1., 0.]), (runtime, "activeScripts", 0),
+        for obj, key, invalid in [(rows[2], "camera", [0., 1., 0.]), (runtime, "activeScripts", 1),
+                                  (runtime, "activeScripts", 0),
                                   (rows[-1], "camera", rows[-2]["camera"]), (names, 3, "ocean.projected-grid")]:
             previous = obj[key]
             obj[key] = invalid

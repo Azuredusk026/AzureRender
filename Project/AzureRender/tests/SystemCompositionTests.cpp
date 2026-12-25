@@ -8,6 +8,8 @@
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "scene/TransformEditing.hpp"
 #include <iostream>
+#include <map>
+#include <set>
 #include <stdexcept>
 using namespace azurerender;
 void check(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
@@ -345,16 +347,31 @@ void oceanTether() {
                          housing(-2.79F,-1.76F,.96F,-7.21F)});
     };
     PresentationRuntime presentation(runtime,levels,false);
+    std::array<std::string,18> shoal;
+    for (std::size_t i=0;i<shoal.size();++i) shoal[i]="fusilier-"+std::to_string(101+i).substr(1);
+    std::map<std::string,double> initial;
     auto checkAnimation=[&](unsigned step) {
         presentation.update(1./60.);
         const auto& animations=presentation.animations();
         check(presentation.errors().empty(),"Observatory animation asset failed to load");
-        check(animations.size()==(step ? 1u : 0u),"Only the underwater level should animate the meadow");
+        check(animations.size()==(step ? shoal.size()+1 : 0),"Unexpected animation count after ocean level change");
         if (!step) return;
-        const auto& grass=animations.front();
-        check(grass.node=="meadow" && grass.clip==0 && grass.loop && std::abs(grass.time-step/60.)<1.e-6,
-              "Meadow animation must advance every step and restart after a level transfer");
+        if (initial.empty()) {
+            std::set<double> starts;
+            for(const auto& record:animations) {
+                if(record.node!="meadow") starts.insert(record.time);
+                initial.emplace(record.node,record.time);
+            }
+            check(starts.size()==shoal.size() && std::abs(initial.at("meadow")-1./60.)<1.e-6,
+                  "Fish must start at different phases and the meadow must start at the first step");
+            for(const auto& name:shoal) check(initial.count(name)==1,"Fish animator is missing");
+        }
+        for(const auto& record:animations)
+            check(record.clip==0 && record.loop && std::abs(record.time-initial.at(record.node)-(step-1)/60.)<1.e-6,
+                  "Each animal and meadow must retain its phase and restart on level transfer");
     };
+    std::array<Vec,18> priorFish{};
+    float minLinkDistance=100, minHousing=100;
     std::array<Vec,37> previous{};
     std::array<std::string,37> ids;
     for(std::size_t i=0;i<ids.size();++i)ids[i]="chain-"+std::to_string(101+i).substr(1);
@@ -395,6 +412,25 @@ void oceanTether() {
             maxBend=std::max(maxBend,link.translation[0]);
             previous[i]=link.translation;
         }
+        // The animated bounds include the tail and both pectoral fins at every key.
+        for(std::size_t i=0;i<shoal.size();++i) {
+            const auto& fish=pose(shoal[i]);
+            const auto transform=matrix(fish);
+            const auto centre=internal::transformPosition(transform,{-.033F,0,0});
+            const float radius=.254F*fish.scale[0];
+            for (const auto& link:previous)
+                minLinkDistance=std::min(minLinkDistance,distance(centre,link)-radius-.16F*maxStretch);
+            minHousing=std::min(minHousing,unit*equipmentDistance(internal::transformPosition(toStation,centre))-radius);
+            if(frame>warmup) {
+                const auto delta=internal::subtract(fish.translation,priorFish[i]);
+                const auto speed=60.F*internal::vectorLength(delta);
+                const Vec forward{transform[0],transform[1],transform[2]};
+                check(speed>.3F && speed<1.8F &&
+                      internal::dot(internal::normalize(delta),internal::normalize(forward))>.999F,
+                      "A fish stopped, teleported or failed to face its direction of travel");
+            }
+            priorFish[i]=fish.translation;
+        }
         if(frame==warmup || frame==warmup+1080 || frame==warmup+1439) {
             const auto view=game.renderCamera();
             check(view.node=="camera" && view.view && (frame==warmup ? view.view->position[1]>1 : view.view->position[1]<-5),
@@ -406,10 +442,13 @@ void oceanTether() {
     std::cout<<"Observatory tether over 1440 steps: attachment error "<<maxFit<<" m, pitch error "<<maxPitch
              <<" m, peak step "<<maxStep<<" m, bend "<<maxBend<<" m, stretch "<<maxStretch
              <<", peak adjacent normal dot "<<maxDot<<", equipment clearance >= "<<clearance<<" m\n";
+    std::cout<<"School clearance from moving links >= "<<minLinkDistance
+             <<" m and instruments >= "<<minHousing<<" m\n";
+    check(minLinkDistance>0 && minHousing>0,"Fish must swim clear of the tether and the equipment");
     check(clearance>maxStep,"The stretched links must clear the instrument housings throughout interpolation");
     check(maxFit<.008F && maxPitch<.003F && maxStep<.2F && maxBend>.25F,
           "Same-step buoy motion, smooth take-up and equal link spacing must hold for the full shot");
-    check(scripts.errors().empty(),"The observation camera and light script must remain active");
+    check(scripts.errors().empty(),"The observation camera, light and fish scripts must remain active");
     for(const auto& scene:{original,project.startupScene}) {
         levels.request(scene);
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(60);

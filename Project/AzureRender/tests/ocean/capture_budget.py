@@ -55,7 +55,7 @@ def check_view(runtime, view, count):
     require(runtime["replayedActions"] == (count if view == "orbit" else 1), "动作数量不符")
     scene = {"OceanClouds": "ocean-clouds", "OceanCloudsMesh": "ocean-clouds-buoy",
              "OceanCoast": "ocean-coast", "Observatory": "ocean-observatory"}[VIEWS[view]]
-    require(runtime["scene"] == scene and runtime["activeScripts"] == int(VIEWS[view] == "Observatory"),
+    require(runtime["scene"] == scene and runtime["activeScripts"] == (2 if VIEWS[view] == "Observatory" else 0),
             "场景或脚本不符")
     scale = runtime["sceneUpscaling"]
     require(scale["path"] == "native" and not scale["enabled"] and scale["scalePercent"] == 100

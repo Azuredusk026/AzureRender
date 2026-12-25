@@ -8,10 +8,14 @@ import shutil
 
 from PIL import Image, ImageDraw, ImageFont
 
-from observatory_film import DIVE, ENGINE, digest, project_inputs, read, require, reserve, trajectory, write
+from observatory_film import (DIVE, ENGINE, digest, match_route, project_inputs, read, require,
+                              reserve, trajectory, write)
 
-STILLS = ((36, "buoy", "浮标近景"), (277, "line", "掠过水线"), (528, "chain", "沿锚链下潜"),
-          (876, "station", "玄武岩台"), (1014, "light", "立柱与灯光"), (1474, "surface", "仰望浮标"))
+STILLS = ((36, "buoy", "海面与浮标"), (150, "foam", "吃水线与白沫"), (277, "line", "掠过水线"),
+          (528, "chain", "沿锚链下潜"), (876, "station", "礁间沙沟"), (1014, "light", "灯光与标尺"),
+          (1086, "school", "黄尾鱼群"), (1164, "garden", "海扇与海草"), (1474, "surface", "仰望浮标"))
+HABITAT = (("contact", 150), ("school", 1086), ("meadow", 1164))
+CONTROL_FRAMES = (36, 150, 277, 528, 800, 876, 934, 1014, 1086, 1140, 1164, 1390, 1474)
 GUIDES = (("boundary", 277), ("paths", 876), ("transmission", 876), ("shafts", 1014),
           ("particles", 876), ("flux", 876), ("interface", 1474))
 LAMP = ("unlit", "surface", "clear", "shadow", "reference")
@@ -59,13 +63,15 @@ def inventory(coast):
                     triangles=sum(accessors[p["indices"]]["count"] // 3 for p in primitives
                                   if "indices" in p and p.get("mode", 4) == 4),
                     materials=len(data.get("materials", [])), images=len(data.get("images", [])),
+                    joints=sum(len(skin["joints"]) for skin in data.get("skins", [])),
+                    clips=len(data.get("animations", [])),
                     normalMaps=sum("normalTexture" in mat for mat in data.get("materials", [])))
             assets.append(entry)
         projects.append(dict(project=root.name, title=config["name"], projectId=config["id"],
                              startup=config["startupScene"], sha256=digest(manifest), scenes=scenes, assets=assets))
     kinds = Counter(Path(a["path"]).suffix for p in projects for a in p["assets"])
     count = sum(len(p["scenes"]) for p in projects)
-    require(len(projects) == 3 and count == 4 and kinds == {".azurelevel": 4, ".lua": 2, ".gltf": 4},
+    require(len(projects) == 3 and count == 4 and kinds == {".azurelevel": 4, ".lua": 3, ".gltf": 6, ".json": 1},
             "工程和资产清单已变化，请复核验片说明")
     return dict(projectCount=len(projects), levelCount=count, logicalAssetCount=len(ids), byType=kinds,
                 projects=projects)
@@ -92,7 +98,7 @@ def export_frames(folder, rows, samples):
 
 
 def make_stills(dest, movie):
-    sheet = Image.new("RGB", (1920, 720), "#071526")
+    sheet = Image.new("RGB", (1920, 360 * ((len(STILLS) + 2) // 3)), "#071526")
     draw, font = ImageDraw.Draw(sheet, "RGBA"), ImageFont.load_default(size=22)
     stills = []
     for index, (number, key, label) in enumerate(STILLS):
@@ -151,7 +157,8 @@ def sky_reels(run, dest, showcase):
 
 
 def render_page(dest, samples, stills, reels, rows):
-    anchors = {"lamp-shadow": 1014, "still-station": 876, "still-line": 277, "still-surface": 1474}
+    anchors = {"still-" + key: number for number, key, _ in STILLS}
+    anchors["lamp-shadow"] = 1014
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
     for token, value in {"MEASUREMENTS": samples, "STILLS": stills, "REELS": reels,
                          "HEIGHTS": [round(r["camera"][1], 4) for r in rows[DIVE.warmup:]],
@@ -174,7 +181,7 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
             and digest(source / "runtime.json") == proof["runtime"]
             and digest(source / "png-sha256.json") == proof["pictures"]
             and trajectory(route, DIVE) == proof["trajectory"], "影片、轨迹或原始帧记录不一致")
-    require(review["comparedFrames"] == baseline["frames"] and len(baseline["frames"]) == 11
+    require(review["comparedFrames"] == baseline["frames"] and baseline["frames"] == list(CONTROL_FRAMES)
             and proof["inputs"]["source"] == project_inputs(ENGINE / "projects" / DIVE.project)
             and all(proof["inputs"][k] == baseline[k] for k in ("source", "shaders")),
             "工程、着色器或逐像素对照组不一致")
@@ -193,8 +200,8 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
                 f"对照输入不一致 {mode}")
         frames = read(root / "runtime.json")["routeFrames"]
         ref = axis_rows if axis else rows
-        require(len(ref) > index and len(frames) > index and frames[:len(ref)] == ref[:len(frames)],
-                f"对照路线不一致 {mode}")
+        require(len(ref) > index and len(frames) > index, f"对照路线过短 {mode}")
+        match_route(ref[:len(frames)], frames[:len(ref)], mode)
         file = f"view-{index:04d}.png"
         path = root / "captures" / file
         require(digest(path) == read(root / "checksums.json")[file], f"对照图已变化 {path}")
@@ -206,6 +213,8 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
         picture(mode, 1014, "lamp-" + mode)
     for mode in DETAIL:
         picture(mode, 876, "detail-" + mode)
+    for mode, index in HABITAT:
+        picture(mode, index, "detail-" + mode)
     for mode in AXIS:
         picture(mode, 88, "axis-" + mode, axis=True)
     for mode in ("old", "flat", "new"):

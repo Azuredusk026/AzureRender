@@ -89,14 +89,22 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 [验片程序](check_film.py)核对实际解码时间戳、轨迹、画面亮度和 22 张关键原图。
 缩图的平均灰度须在 8 至 245 之间。灰度达到 250 的像素占比须小于 15%。
 相邻缩图的 RGB 平均绝对差须小于 50。编码后与原图的同帧平均差须小于 7。
-独立采集的对照要求逐像素相同。
+独立采集的 13 帧正常画面要求与原图逐像素相同。
+[对照脚本](capture_variants.py)沿同一条航线从首帧启动。用 `CONTROL_FRAMES` 指定以下模拟帧。
 
-制作[离线验片页](../../tools/observatory_review.py)时，按[实拍记录](../../docs/acceptance/ocean/2026-12-24-observatory.md)准备以下输入。
+```text
+36 150 277 528 800 876 934 1014 1086 1140 1164 1390 1474
+```
+
+`contact` 只关闭接触白沫。`school` 在副本中去掉鱼群脚本与鱼体实例。
+`meadow` 只去掉海草。对照保留模型资源，并逐帧核对其余节点的动画时间。
+
+制作[离线验片页](../../tools/observatory_review.py)时，按[礁区验收](../../docs/acceptance/ocean/2026-12-25-reef-observatory.md)准备以下输入。
 对照组共用同一个 Player 和同一份工程。复用受管任务时登记输入引用。
 
 | 参数 | 内容 |
 | --- | --- |
-| `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙和镜头对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断 |
+| `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙、镜头、接触白沫、海草和鱼群对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断 |
 | `$controls/axis` | 同轴第 88 帧的 `unlit`、`surface`、`snow` 和 `shadow` |
 | `$controls/air-lab` 和 `$controls/water-markers` | 独立雾室和标板测量 |
 | `$paths` | `paths` 诊断目录，含模拟第 876 帧 |

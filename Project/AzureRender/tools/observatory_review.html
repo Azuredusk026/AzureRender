@@ -109,7 +109,7 @@ details + details{margin-top:14px}
 .shelf-head{display:flex;gap:16px;align-items:baseline;justify-content:space-between;margin-bottom:13px}
 .shelf-head h2{font-size:17px;letter-spacing:.04em}
 .shelf-head p{margin:0;color:var(--pale);font-size:14px}
-#frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+#frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tile{min-width:0}
 .tile img{display:block;aspect-ratio:16/9;width:100%;object-fit:cover}
 .tile button{position:relative;display:block;width:100%}
@@ -155,7 +155,6 @@ details + details{margin-top:14px}
 #transport{flex-wrap:wrap}
 #tip{font-size:13px}
 @media(max-width:1380px){#tip{display:none}}
-@media(max-width:1160px){#frames{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){
  .shelf{width:92%;margin-top:19px}.shelf-head{display:block}.shelf-head p{margin-top:6px;font-size:13px}
  #frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -175,7 +174,7 @@ details + details{margin-top:14px}
 <button data-mode="film" aria-pressed="true">连续下潜</button>
 <button data-mode="spot" aria-pressed="false">探照灯</button>
 <button data-mode="water" aria-pressed="false">水下细节</button>
-<button data-mode="buoy" aria-pressed="false">浮标材质</button>
+<button data-mode="buoy" aria-pressed="false">浮标与浪</button>
 <button data-mode="guides" aria-pressed="false">光路诊断</button>
 </nav>
 <a class="download" href="underwater.mp4" download><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>下载<span>原片</span></a>
@@ -257,9 +256,9 @@ details + details{margin-top:14px}
 <p id="filmKeys">播放时用 ← → 逐帧查看，按 M 标记画面。双击对照图可放大局部。</p>
 <div class="info">
 <div><p><strong>三个工程，四个关卡。</strong>远海展示晨浪、云隙光和日落。潮汐岬展示浅水分流、浪花和退水。海洋浮标从水上关卡启动，观测站是同一工程中的第二个关卡。</p>
-<p>按资产元数据计算，共有十项逻辑资产，含四个关卡、四个模型和两个脚本。两关共用 07 号浮标，观测站另用一套站体模型、一个实例化 37 次的链环模型和下潜脚本。</p><a href="Ocean-inventory.json" download>下载工程与资产清单</a></div>
+<p>按资产元数据计算，共有十四项逻辑资产，含四个关卡、六个模型、三个脚本和一张动画图。两关共用 07 号浮标。观测站使用 37 个链环和 18 条黄尾鱼。海草与鱼群共用动画图。</p><a href="Ocean-inventory.json" download>下载工程与资产清单</a></div>
 <div><p><strong>一条连续航线。</strong>AzurePlayer 以每秒 60 个固定步运行，舍去开头 36 帧，保留 1,440 帧。高度曲线来自逐帧相机记录，零米为平均水面，穿水时刻随局部浪高变化。</p>
-<p>Player 直接渲染原生 1920 × 1080 图像。影片无声，未插帧或变速。11 张关键帧与独立拍摄的原图逐像素一致。每秒 60 帧为影片播放速度。</p>
+<p>Player 直接渲染原生 1920 × 1080 图像。影片无声，未插帧或变速。13 张关键帧与独立拍摄的原图逐像素核对。每秒 60 帧为影片播放速度。</p>
 <a href="Film-frames.csv" download>逐帧相机与亮度记录</a>　<a href="Observatory.json" download>来源与校验值</a></div>
 </div></details>
 <details id="attenuation">
@@ -332,18 +331,20 @@ $('skyShelf').hidden=!reels.length;
 $('skyClose').onclick=()=>skyViewer.close();
 skyMovie.onerror=()=>{$('skyMessage').hidden=false};
 skyViewer.onclose=()=>{skyMovie.pause();skyMovie.removeAttribute('src');skyMovie.load()};
-const chapters=[[0,'靠近 07 号浮标'],[4,'掠过吃水线'],[8,'沿锚链下潜'],[14,'探照灯扫过立柱'],[20,'回望水面']];
+const chapters=[[0,'靠近 07 号浮标'],[4,'掠过吃水线'],[8,'沿锚链下潜'],[14,'灯光扫过珊瑚礁'],[17,'鱼群游过沙沟'],[20,'回望水面']];
 const modes={
   spot:{heading:'探照灯的光路',caption:'右图使用带投影的体积光。左图可以单独检查受光表面、散射光和遮挡。',right:['lamp-shadow','带投影'],anchor:'51% 50%',items:[
-    ['lamp-surface','仅表面受光','先看光束穿过的水，再看立柱。表面可以接住灯光，介质里的散射让整段光路可见。'],
+    ['lamp-surface','仅表面受光','先看光束穿过的水，再看标尺。表面可以接住灯光，介质里的散射让整段光路可见。'],
     ['lamp-unlit','关闭探照灯','太阳和环境光保持原设置。灯罩本身采用自发光材质，仍然可见。'],
-    ['lamp-clear','关闭体积投影','观察立柱背光侧。投影会截断柱后的光束，保留柱前亮区。'],
+    ['lamp-clear','关闭体积投影','观察标杆背光侧。投影会截断杆后的光束，保留杆前亮区。'],
     ['lamp-reference','全分辨率 64 步','左图是高采样参考。右图在半分辨率下采样，再按水程和界面方向重建。'],
-    ['axis-unlit','同轴机位 · 关灯','比较立柱上的漆面和锚链。探照灯在镜头后方 65 厘米，光束朝向镜头前方。','axis-shadow','同轴开灯','关灯'],
+    ['axis-unlit','同轴机位 · 关灯','比较标尺上的漆面和锚链。探照灯在镜头后方 65 厘米，光束朝向镜头前方。','axis-shadow','同轴开灯','关灯'],
     ['axis-surface','同轴机位 · 回散','相机沿出光轴朝前看。右图多出一层散回镜头的光，水里的亮雾会降低远处的对比度。','axis-shadow','散射与表面','仅表面受光'],
-    ['axis-snow','同轴机位 · 海雪','放大画面，比较水中悬粒和观测架之间的距离。两边的水体消光和光锥设置相同。','axis-shadow','有海雪','无海雪']
+    ['axis-snow','同轴机位 · 海雪','放大画面，比较水中悬粒和观测相机之间的距离。两边的水体消光和光锥设置相同。','axis-shadow','有海雪','无海雪']
   ]},
   water:{heading:'波面到岩台',caption:'右图开启水下细节。左图每次关闭一项，查看它对同一帧的影响。',right:['still-station','完整画面'],anchor:'49% 69%',items:[
+    ['detail-school','隐藏黄尾鱼群','看锚链两侧的鱼。鱼群转向时，前后排会留出不同间距，鱼尾和胸鳍也各自摆动。','still-school'],
+    ['detail-meadow','隐藏海草','查看前景海扇、沙地和石缝。两侧都保留珊瑚和石块，右侧的长叶从根部向叶尖逐渐弯曲。','still-garden'],
     ['detail-caustics','关闭焦散','波峰与波谷改变折射方向。查看岩台的明暗纹路，以及它们上方水柱中的光照变化。'],
     ['detail-snow','关闭海雪','放大后，观察锚链两侧随水流漂移的细小悬粒。它们在撞到遮挡边界前逐渐淡出。'],
     ['detail-silt','关闭悬沙','低处的局部悬沙增加了光线穿过的介质密度，影响远处礁石的对比度。'],
@@ -360,6 +361,7 @@ const modes={
     ['air-clear','独立雾室','同一束聚光灯照进没有海面的雾室。竖直挡板使右图中间的光消失。亮区和遮挡区分别在同一位置测量，截图分辨率为 768 × 512。','air-shadow','有投影','无投影']
   ]},
   buoy:{heading:'浮标表面',caption:'右图为两关共用的 07 号浮标。红白漆、金属件和橡胶护圈共用一套 2048 像素图集。',right:['buoy-new','带法线贴图'],anchor:'51% 58%',items:[
+    ['detail-contact','关闭接触白沫','两侧波浪和吃水高度相同。查看浪头靠近护圈时沿浮标边缘产生的碎沫。','still-foam','接触白沫','仅浪尖白沫'],
     ['buoy-flat','同网格平法线','只替换切线空间法线图。放大红漆高光，可以辨认漆面起伏和胶圈的细纹。'],
     ['buoy-old','原浮标','同机位、同帧对比浮标轮廓、反光带、紧固件、灯罩与编号。']
   ]}
@@ -448,7 +450,6 @@ function setMode(name){
   film.pause();
   zoom(false);setSplit(50);
   const mode=modes[name];
-  compare.style.setProperty('--anchor',mode.anchor);
   $('heading').textContent=mode.heading;
   $('caption').textContent=mode.caption;
   $('choices').replaceChildren();
@@ -458,6 +459,8 @@ function setMode(name){
     button.onclick=()=>{
       $('alert').hidden=true;
       const paired=item[3]||mode.right[0];
+      const anchors={'still-foam':'61% 66%','still-school':'48% 27%','still-garden':'24% 78%'};
+      compare.style.setProperty('--anchor',anchors[paired]||mode.anchor);
       if(rightImage!==paired || $('right').alt!==(item[4]||mode.right[1])){rightImage=paired;showImage('right',[paired,item[4]||mode.right[1]])}
       const frame=recorded[paired];
       $('rewind').hidden=frame===undefined;
