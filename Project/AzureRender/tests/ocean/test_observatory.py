@@ -212,6 +212,16 @@ class ObservatoryTests(unittest.TestCase):
         self.assertEqual([s["label"] for s in steps if s["op"]=="screenshot"],
                          [f"view-{i:04d}" for i in FRAMES])
 
+    def test_caustic_chart_remains_fixed_in_world_space(self):
+        import numpy as np
+        from check_motion import check_shift
+        sample = np.random.default_rng(170023).integers(0, 160, (540, 960, 3), dtype=np.uint8)
+        right = np.roll(sample, -90, axis=1)
+        self.assertEqual(check_shift(sample, right)["aligned"], 0.)
+        for invalid in (sample, np.roll(sample, -89, axis=1), np.roll(sample, 90, axis=1)):
+            with self.assertRaises(ValueError):
+                check_shift(sample, invalid)
+
     def test_particle_motion_rejects_a_screen_overlay_and_single_plane(self):
         import numpy as np
         from check_motion import parallax

@@ -64,18 +64,63 @@ vec3 defocus(vec4 centre) {
     return sum/weights;
 }
 
+// The resolve sees a surface normal, so it can compare each shadow
+// texel to the receiver plane. Volume and snow samples remain single taps.
+float receiverVisibility(vec3 point,vec3 normal) {
+    int c;
+    vec3 q;
+    if (!projectSun(point+.006*normal,c,q)) return 1.;
+    ivec2 extent = textureSize(sunDepth,0);
+    ivec2 tile = extent/2;
+    ivec2 origin = ivec2(c&1,c>>1)*tile;
+    vec2 centre = vec2(origin)+q.xy*vec2(tile)-.5;
+    ivec2 base = ivec2(floor(centre));
+    // Convert the three rows of the orthographic projection to metres.
+    mat3 axes = transpose(mat3(medium.light.cascades[c]));
+    vec3 axesScale = vec3(length(axes[0]),length(axes[1]),length(axes[2]));
+    vec3 n = normal*axes/max(axesScale,vec3(1e-7));
+    vec2 worldStep = 2./(vec2(tile)*max(axesScale.xy,vec2(1e-7)));
+    vec2 gradient = -n.xy*sign(n.z)/max(.2,abs(n.z))*worldStep*axesScale.z;
+    // A smooth disc of at most three texels limits the penumbra on distant
+    // cascades. Gather adjacent pairs without reading across an atlas seam.
+    float r = clamp(.048/worldStep.x,1.45,3.);
+    float sum = 0., mass = 0.;
+    for (int y=-2;y<=2;y+=2)
+        for (int x=-2;x<=2;x+=2) {
+            ivec2 ij = clamp(base+ivec2(x,y),origin,origin+tile-2);
+            vec2 offset = vec2(ij)-centre;
+            vec4 dx = offset.x+vec4(0.,1.,0.,1.);
+            vec4 dy = offset.y+vec4(0.,0.,1.,1.);
+            vec4 weights = max(vec4(0.),1.-(dx*dx+dy*dy)/(r*r));
+            vec4 comparison = q.z+dx*gradient.x+dy*gradient.y;
+            vec4 depths = textureGather(sunDepth,(vec2(ij)+1.)/vec2(extent)).wzxy;
+            sum += dot(weights,step(comparison,depths));
+            mass += dot(weights,vec4(1.));
+        }
+    return sum/max(mass,1e-6);
+}
+
 float receiverFlux(vec3 position,vec3 dir,vec4 pixel) {
     vec3 dx = dFdx(position);
     vec3 dy = dFdy(position);
     if (medium.caustic.x<=0. || pixel.a<=0. || pixel.a>=.999*medium.absorption.a) return 0.;
+    // Avoid inferring a lit receiver plane across two unrelated depths.
+    // Keep a continuous fade for foreshortened surfaces approaching a silhouette.
+    float footprint = max(length(dx),length(dy));
+    float pixelWidth = 2.*length(medium.invVP[1].xyz)/medium.viewport.y;
+    float expected = pixelWidth*(medium.grid.w>.5 ? 1. : abs(pixel.a));
+    float continuity = 1.-smoothstep(5.,15.,footprint/max(.0015,expected));
+    if (continuity<=0.) return 0.;
     vec3 n = cross(dx,dy);
     n *= inversesqrt(max(1e-18,dot(n,n)));
     if (dot(n,dir)>0.) n = -n;
     vec3 sun = waterSun();
     float h = max(0.,medium.eye.w-position.y)/max(.01,sun.y);
     float incidence = smoothstep(.0,.65,dot(n,sun));
-    float mask = solarVisibility(position+.025*n)*cloudVisibility(position.xz+h*sun.xz);
-    return (focusedFlux(position)-1.)*incidence*mask*medium.caustic.x;
+    float mask = receiverVisibility(position,n)*cloudVisibility(position.xz+h*sun.xz);
+    float texels = footprint*float(textureSize(fluxMap,0).x)/chartSpan;
+    float gain = focusedFlux(position,smoothstep(.28,1.25,texels));
+    return (gain-1.)*incidence*mask*continuity*medium.caustic.x;
 }
 
 void main() {
@@ -114,8 +159,11 @@ void main() {
         // Bound modulation by the available direct light. Exclude hot
         // emitters and keep contact shadows black.
         float hot = max(surface.r,max(surface.g,surface.b));
-        vec3 lit = min(surface,.37*energy)*min(vec3(1.),energy);
-        surface += lit*clamp(flux,-.52,3.6)*(1.-smoothstep(1.5,4.,hot));
+        vec3 lit = min(surface,.53*energy)*min(vec3(1.),sqrt(energy));
+        // Retain indirect fill in the gaps. Roll concentrated fold peaks
+        // into a continuous shoulder instead of clipping bright plateaus.
+        float gain = flux>0. ? flux/(1.+flux/4.8) : .31*flux/(1.-.53*flux);
+        surface += lit*gain*(1.-smoothstep(1.5,4.,hot));
     }
     vec3 color = transportSegment(surface,T,indirectLight(origin,dir))+light;
     float wet = smoothstep(.0,.9,d);

@@ -12,6 +12,9 @@ from capture_variants import change, digest, ensure, project_inputs, read, repla
 WIDTH = 960
 FRAMES = (12, 24, 36, 48, 60, 72, 84)
 STOP, RESUME = 28, 64
+CHART = {"west-flux": 0., "east-flux": .5}
+CHART_FRAMES = (12, 24, 36, 72)
+ORTHO_HEIGHT = 3.
 
 
 def switch_script():
@@ -32,9 +35,12 @@ def picture(folder, index):
         return np.asarray(im.convert("RGB"), dtype=np.int16)
 
 
-def prepare(project, guide, *, offset=None, night=False):
+def prepare(project, guide, *, offset=None, night=False, chart=False):
     path = project / "assets/underwater.azurelevel"
     level = read(path)
+    if chart:
+        # A moving school responds to the eye. Isolate the fixed receivers for this pair.
+        change(level, "school")
     change(level, guide)
     components = {n["id"]: n["components"] for n in level["nodes"]}
     eye = components["camera"]
@@ -56,6 +62,12 @@ def prepare(project, guide, *, offset=None, night=False):
         eye.pop("azure.script")
         eye["azure.transform"]["data"].update(translation=[offset,-7.,5.5], rotation=[0,0,0])
         eye["azure.camera"]["data"]["fieldOfView"] = 60.
+        if chart:
+            eye["azure.transform"]["data"].update(translation=[offset,-6.2,2.47], rotation=[76.,0.,0.])
+            eye["azure.camera"]["data"].update(orthographic=True, orthographicHeight=ORTHO_HEIGHT,
+                                             nearPlane=.1, farPlane=25.)
+            # Disable cascade-dependent shadow shifts. Keep both signs of the flux within the display range.
+            components["ocean"]["azure.water-medium"]["data"].update(volumeShadows=False, causticStrength=.34)
     # Diagnostics measure light output before any grading, anti-aliasing or bloom.
     level["renderSettings"].update(antiAliasing=0, bloomEnabled=False, toneMapping=False,
                                    exposure=0., contrast=1., saturation=1.)
@@ -72,6 +84,10 @@ def verify_pause(folder):
         return (v["camera"], v["target"], v["viewFovRadians"])
     ensure(all(pose(i) == pose(48) for i in range(STOP+2, RESUME-1)), "暂停时镜头漂移")
     ensure(pose(12) != pose(24) and pose(72) != pose(84) and pose(48) != pose(72), "相机没有继续播放")
+    ensure(all(frames[i]["animations"] == frames[48]["animations"] for i in range(STOP+2, RESUME-1)),
+           "暂停后海草或鱼群的动画仍在推进")
+    ensure(len(frames[48]["animations"]) == 19 and frames[72]["animations"] != frames[48]["animations"],
+           "恢复后鱼群或海草的动画时钟未推进")
     images = {i: picture(folder, i)[10:] for i in FRAMES}
     counts = [int(np.count_nonzero((images[i]!=images[j]).any(axis=2))) for i,j in zip(FRAMES,FRAMES[1:])]
     ensure(counts[2:4] == [0,0], f"暂停后画面仍在变化 {counts}")
@@ -108,23 +124,53 @@ def parallax(left, right):
     return dict(forward=len(shifts), reversed=reverse, p10=float(lo), p90=float(hi))
 
 
+def check_shift(left, right):
+    """正交镜头右移半米。世界坐标固定的光斑应在屏幕上向左移动相应的像素数。"""
+    ensure(left.shape == right.shape and left.ndim == 3, "横移对照尺寸有误")
+    step = (CHART["east-flux"]-CHART["west-flux"])*left.shape[0]/ORTHO_HEIGHT
+    shift = round(step)
+    ensure(shift >= 4 and math.isclose(shift, step) and shift+16 < left.shape[1], "需要整数像素的横移距离")
+    a, b = left.astype(np.int16), right.astype(np.int16)
+    diff = abs(a[6:-6,shift+6:-6]-b[6:-6,6:-shift-6]).max(axis=2)
+    aligned = float(diff.mean())
+    changed = float(abs(a-b).mean())
+    p99 = float(np.quantile(diff, .99))
+    ensure(changed > 2. and aligned < .5 and p99 <= 3.,
+           f"焦散与海床错位，校正前 {changed:.4f}，校正后 {aligned:.4f}，P99 {p99:.1f}")
+    return dict(shift=shift, aligned=aligned, unaligned=changed, p99=p99, maximum=int(diff.max()))
+
+
+def samples(case):
+    if case in CHART:
+        return CHART_FRAMES
+    return FRAMES if case.startswith("pause-") else (12,24)
+
+
 def record(run, folder, player, case):
     pause = case.startswith("pause-")
     guide = case.split("-")[-1]
-    frames = FRAMES if pause else (12,24)
+    frames = samples(case)
     target = folder / case
     project, source = stage(run,target,frames)
     offset = None if pause else .16 if case.startswith("right-") else 0.
-    prepare(project, guide, offset=offset, night=case.startswith("night-"))
+    offset = CHART.get(case, offset)
+    prepare(project, guide, offset=offset, night=case.startswith("night-"), chart=case in CHART)
     result = replay(target,player,source,frames,WIDTH,switch_script() if pause else script(frames))
-    if not pause:
+    if case in CHART:
+        ensure(result["activeScripts"]==0 and result["fixedSteps"]==frames[-1]+2, "俯视机位时钟异常")
+        pitch = math.radians(76.)
+        for step in result["routeFrames"]:
+            ensure(np.allclose(step["camera"], [offset,-6.2,2.47]) and
+                   np.allclose(np.subtract(step["target"], step["camera"]), [0.,-math.sin(pitch),-math.cos(pitch)]),
+                   "俯视投影机位错误")
+    elif not pause:
         ensure(result["activeScripts"]==1 and result["fixedSteps"]==frames[-1]+2, "静态机位步数有误")
         for step in result["routeFrames"]:
             ensure(np.allclose(step["camera"], [offset,-7.,5.5]) and
                    np.allclose(np.subtract(step["target"],step["camera"]),[0.,0.,-1.]), "横移机位错误")
 
 
-CASES = ("pause-flux","pause-particles","left-particles","right-particles","day-flux","night-flux","night-particles")
+CASES = ("pause-flux","pause-particles","left-particles","right-particles","day-flux","night-flux","night-particles", *CHART)
 
 
 def review(folder):
@@ -136,12 +182,14 @@ def review(folder):
         ensure(read(target / "validation.json")["passed"], "回放异常")
         ensure(data["project"] == project_inputs(target / "project"), "对照工程输入变化")
         hashes = read(target / "checksums.json")
-        indices = FRAMES if case.startswith("pause-") else (12,24)
+        indices = samples(case)
         ensure(hashes == {f"view-{i:04d}.png": digest(target / "captures" / f"view-{i:04d}.png")
                           for i in indices}, "实拍文件变化")
     result = {name:verify_pause(folder / name) for name in CASES[:2]}
     result["parallax"] = parallax(picture(folder / "left-particles",24), picture(folder / "right-particles",24))
     for name in CASES[4:]:
+        if name in CHART:
+            continue
         a, b = (picture(folder / name,i) for i in (12,24))
         count = int(np.count_nonzero((a!=b).any(axis=2)))
         result[name] = dict(maximum=int(b.max()), changed=count)
@@ -149,6 +197,8 @@ def review(folder):
             ensure(not a.any() and not b.any(), "日落后仍有太阳焦散")
         else:
             ensure(count > 100 and b.max()>10, "固定机位下波面或粒子没有移动")
+    west, east = (folder / case for case in CHART)
+    result["registration"] = {step: check_shift(picture(west,step), picture(east,step)) for step in CHART_FRAMES}
     return result
 
 

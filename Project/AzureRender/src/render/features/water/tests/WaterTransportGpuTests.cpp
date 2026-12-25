@@ -13,9 +13,28 @@ namespace {
 using namespace azurerender;
 using Vec = std::array<float,4>;
 struct Ray { Vec start, end, region, radii, absorption, scatter, lamp{}, axis{}; };
-struct Result { Vec transmission, optical, shaft; };
+struct Result { Vec transmission, optical, shaft, caustic; };
 
 constexpr double pi=3.14159265358979323846;
+void checkCaustics(const Result* results) {
+    constexpr double expected[]={1.,1.34*.82+.15*.12,.03,3.};
+    for(unsigned test=0;test<4;++test) {
+        double mass=0,wide=0;
+        float peak=0,broad=0;
+        for(unsigned i=0;i<64;++i) {
+            const auto& v=results[test*64+i].caustic;
+            if (!std::all_of(v.begin(),v.end(),[](float x){return std::isfinite(x) && x>=0;}) ||
+                std::abs(v[0]-expected[test])>1.e-5 || std::abs(v[2]-.67) > 1.e-5)
+                throw std::runtime_error("Projected surface area or uniform light field mismatch");
+            mass+=v[1];wide+=v[3];
+            peak=std::max(peak,v[1]);broad=std::max(broad,v[3]);
+        }
+        if (std::abs(mass-8.)>1.e-5 || std::abs(wide-8.)>1.e-5 || peak<=broad || peak>=8.F)
+            throw std::runtime_error("Filtering changed the energy of a folded caustic");
+    }
+    std::cout<<"Caustic area, fold, edge and constant-field checks passed on 256 samples\n";
+}
+
 void checkNoise() {
     const auto& ranks=water::blueNoise();
     auto sorted=ranks;
@@ -164,6 +183,7 @@ int main(int argc,char** argv) try {
         });
         host.allocator.invalidate(output.value(),0,output.value().size);
         const auto* image=static_cast<const Result*>(output.value().mapped);
+        checkCaustics(image);
         for (unsigned i=0;i<count;++i) {
             const auto& c=cases[i];
             const auto& result=image[i];

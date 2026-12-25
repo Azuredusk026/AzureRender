@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "medium.glsl"
 #include "caustic_chart.glsl"
+#include "caustic_filter.glsl"
 
 layout(local_size_x=8,local_size_y=8) in;
 layout(constant_id=0) const int stage = 0;
@@ -25,6 +26,25 @@ void splat(vec2 position, float energy, int layer, int side) {
         }
 }
 
+// Reconstruct a continuous slope on a coarse FFT grid. A bilinear normal
+// has discontinuous curvature on the texel edges, visible as a grid on the
+// receiver. Four bilinear taps evaluate one tensor-product cubic B-spline.
+vec4 smoothNormal(vec3 coord, float lod) {
+    int level = clamp(int(round(lod)),0,textureQueryLevels(normalsFoam)-1);
+    vec2 size = vec2(textureSize(normalsFoam,level).xy);
+    vec2 grid = coord.xy*size-.5;
+    vec2 t = fract(grid);
+    vec2 a = 1.-t;
+    vec2 w = 1./6.+t*(.5+t*(.5-t/3.));
+    vec2 lo = (floor(grid)+.5-a*a*a/(6.*(1.-w)))/size;
+    vec2 hi = (floor(grid)+1.5+t*t*t/(6.*w))/size;
+    vec4 p = textureLod(normalsFoam,vec3(lo,coord.z),level);
+    vec4 q = textureLod(normalsFoam,vec3(hi.x,lo.y,coord.z),level);
+    vec4 r = textureLod(normalsFoam,vec3(lo.x,hi.y,coord.z),level);
+    vec4 s = textureLod(normalsFoam,vec3(hi,coord.z),level);
+    return mix(mix(p,q,w.x),mix(r,s,w.x),w.y);
+}
+
 void trace(vec2 local, int side) {
     vec2 pos = chartCentre()+local;
     WaveSurface swell = WaveSurface(0,0,0,1,0,0,0,0,1);
@@ -35,24 +55,29 @@ void trace(vec2 local, int side) {
     vec2 resolution = vec2(textureSize(displacement,0).xy);
     // The footprint includes the apparent solar disc at receiver depth.
     // Short capillary waves broaden a beam rather than moving its centre.
-    float footprint = max(.12,.021*medium.caustic.y);
+    float footprint = max(.064,.012*medium.caustic.y);
     float clear = 1.;
     for (int i=0;i<int(medium.grid.x);++i) {
         float size = medium.lengths[i];
         vec3 coord = vec3(pos/size+.5/resolution,i);
         vec4 wave = textureLod(displacement,coord,0.);
-        vec4 nf = textureLod(normalsFoam,coord,max(0.,log2(footprint*resolution.x/size)));
-        shift += wave.xyz;
-        slope += nf.xz/max(.12,nf.y);
+        float lod = max(0.,log2(footprint*resolution.x/size));
+        // At depth, wavelengths much shorter than the water column lose
+        // coherence. Keep their foam opacity but suppress ray aliasing.
+        float coherence = min(1.,size/(2.24*medium.caustic.y));
+        vec4 nf = smoothNormal(coord,lod);
+        shift += min(1.,2.5*coherence)*wave.xyz;
+        slope += coherence*nf.xz/max(.12,nf.y);
         clear *= 1.-.58*smoothstep(.15,1.,nf.a);
     }
+    float jacobian = projectedArea(shift.xz,chartSpan/float(2*side));
     vec3 normal = normalize(vec3(slope.x,1.,slope.y));
     vec3 sun = medium.light.direction.xyz;
     float cosine = dot(normal,sun);
     if (cosine<=0.) return;
     vec3 ray = refract(-sun,normal,1./medium.scatter.w);
     if (ray.y>=-.05) return;
-    float energy = (1.-dielectric(cosine,1./medium.scatter.w))*cosine*max(.1,area.y)/normal.y;
+    float energy = (1.-dielectric(cosine,1./medium.scatter.w))*cosine*jacobian/normal.y;
     float flatPower = (1.-dielectric(sun.y,1./medium.scatter.w))*sun.y;
     // The clamped upper bound also keeps the worst case deposit sum in uint32.
     energy = min(4.,energy/max(.04,flatPower))*clear;
@@ -71,13 +96,18 @@ void main() {
     } else if (stage==1) {
         trace(((vec2(p)+.5)/float(2*n)-.5)*chartSpan,n);
     } else {
-        vec2 sum = vec2(0.);
+        // Four rays per texel, with ten fractional bits in each counter.
+        vec2 centre = vec2(chart.power[p.y*n+p.x])/(4.*1024.);
+        vec2 wide = vec2(0.);
+        vec2 detail = centre;
         for (int j=-1;j<=1;++j)
             for (int i=-1;i<=1;++i) {
                 ivec2 q = clamp(p+ivec2(i,j),ivec2(0),ivec2(n-1));
-                float w = (i==0 ? 2. : 1.)*(j==0 ? 2. : 1.);
-                sum += w*vec2(chart.power[q.y*n+q.x]);
+                vec2 neighbour = vec2(chart.power[q.y*n+q.x])/(4.*1024.);
+                float w = (i==0 ? 2. : 1.)*(j==0 ? 2. : 1.)/16.;
+                wide += w*neighbour;
+                detail += exchangeFlux(centre,neighbour,w);
             }
-        imageStore(result,p,vec4(sum/(16.*4.*1024.),0.,1.));
+        imageStore(result,p,vec4(detail,wide));
     }
 }

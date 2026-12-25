@@ -84,4 +84,5 @@
 阶段 F 已通过[浮标水线和近岸复测](../acceptance/ocean/2026-12-25-reef-observatory.md#海面与浮标接触)。
 阶段 G 已通过[岩架、海草与设备复核](../acceptance/ocean/2026-12-25-reef-observatory.md#海床与观测设备)。
 阶段 H 已通过[鱼群避让与相位复测](../acceptance/ocean/2026-12-25-reef-observatory.md#黄尾鱼群)。
-阶段 I 复核沙地投影、折射光聚焦和相机横移时的连续性。
+阶段 I 已通过[折射聚光与接收面复测](../acceptance/ocean/2026-12-25-reef-observatory.md#折射聚光与接收面)。
+阶段 J 核验连续下潜影片、同机位对照、三景回归与六机位性能。
