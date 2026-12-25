@@ -74,7 +74,7 @@ def scan(frame, previous):
     return thumb, [mean,clipped,change]
 
 
-def decode(movie, source, count, originals):
+def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WATERLINE):
     with tempfile.TemporaryDirectory(dir=source) as temporary:
         folder = Path(temporary)
         checks = folder / "frames.txt"
@@ -97,13 +97,13 @@ def decode(movie, source, count, originals):
                     frame = np.frombuffer(raw,dtype=np.uint8).reshape(1080,1920,3)
                     previous, row = scan(frame,previous)
                     rows.append(row)
-                    key = i+DIVE.warmup
-                    if key in WATERLINE:
+                    key = i+warmup
+                    if key in waterline:
                         edges[key] = check_seam(frame, key)
                     if key in originals:
                         with Image.open(source/"frames"/f"frame_{key:06d}.png") as image:
                             original = np.asarray(image.convert("RGB"))
-                        if key in WATERLINE:
+                        if key in waterline:
                             native_edges[key] = check_seam(original, key)
                         delta = cv2.absdiff(frame,original)
                         errors[i] = float(delta.mean())
@@ -116,7 +116,7 @@ def decode(movie, source, count, originals):
         require("Video: h264" in media and "yuv420p(tv, bt709" in media and "Audio:" not in media
                 and "1920x1080" in media and "60 fps" in media, "H.264 流、尺寸或颜色标记不符")
         result = verify_times(checks.read_text(encoding="utf8"), count)
-        require(set(errors)=={i-DIVE.warmup for i in originals if i>=DIVE.warmup}, "漏检原图")
+        require(set(errors)=={i-warmup for i in originals if i>=warmup}, "漏检原图")
         samples = np.array(rows)
         return dict(result, lumaRange=[float(samples[:,0].min()),float(samples[:,0].max())],
                     maxWhite=float(samples[:,1].max()), peakChange=float(samples[:,2].max()),
@@ -153,7 +153,7 @@ def inspect(folder, baseline=None):
         references = read(baseline / "checksums.json")
         require(not control["coaxial"] and control["width"]==1920 and len(control["frames"])>0
                 and control["frames"]==sorted(set(control["frames"])), "独立对照需要原生航线和递增的帧号")
-        require(all(proof["inputs"][k]==control[k] for k in ("source","shaders")), "对照的关卡或着色器不同")
+        require(all(proof["inputs"][k]==control[k] for k in ("source","shaders","player")), "对照的关卡、着色器或 Player 不同")
         require(read(baseline/"runtime.json")["routeFrames"][:1476]==report["routeFrames"], "对照的相机路线不同")
         for i in control["frames"]:
             require(i in KEYS, "缺少对照帧")

@@ -128,7 +128,7 @@ CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。
 | `OceanClouds` 远海 | `test_model.gltf` | 8 ms | 22 |
 | `OceanCloudsMesh` 浮标 | `navigation-buoy.gltf` | 8 ms | 26 |
 | `OceanCoast` 近岸 | `shore.gltf` | 10 ms | 26 |
-| `Observatory` 观测站 | `navigation-buoy.gltf` | 10 ms，试验目标 | 33 |
+| `Observatory` 观测站 | `navigation-buoy.gltf` | 10 ms，试验目标 | 固定 33，太阳圆盘进入画幅时另加 1 |
 
 检查按所选场景核对 `asset` 中的模型文件名，允许各次运行使用独立安装目录。
 模型字段缺失或名称不符时拒绝计分。资源版本和关卡配置由运行清单单独核验。
@@ -167,4 +167,12 @@ $view = "dive"
 
 观测站前两帧记录关卡启动机位。自第 3 帧起相机低于平均水面 3 米以上。
 计分期间固定机位只有一个位姿，连续机位有 480 个不同位姿。
-诊断的 33 个通道包括无截图时的 `capture` 占位。
+诊断的 33 个固定通道包括无截图时的 `capture` 占位。
+另按[太阳投影](../../src/render/features/atmosphere/SolarImage.hpp)逐帧核对衍射通道。
+
+复算时保留计时文件旁的 `project/assets/underwater.azurelevel` 与 `runtime.json`。
+
+这两条轨迹保持相机横滚角为零。检查程序读取关卡的太阳方向和圆盘角半径。
+在逐帧相机坐标中投影圆盘，核对它与 1920 × 1080 画幅的相交状态。
+画幅外的帧按零衍射成本计入对应整帧。计分窗口内的启用帧数见 `activeSamples`。
+完整结果见[礁区实拍](../acceptance/ocean/2026-12-25-reef-observatory.md#整帧预算与通道耗时)。

@@ -10,6 +10,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 from observatory_film import (DIVE, ENGINE, digest, match_route, project_inputs, read, require,
                               reserve, trajectory, write)
+from observatory_views import VIEWS, sequence
+
 
 STILLS = ((36, "buoy", "海面与浮标"), (150, "foam", "吃水线与白沫"), (277, "line", "掠过水线"),
           (528, "chain", "沿锚链下潜"), (876, "station", "礁间沙沟"), (1014, "light", "灯光与标尺"),
@@ -121,6 +123,68 @@ def make_stills(dest, movie):
     return stills
 
 
+def motion_file(folder, view):
+    return folder / (view.name + "-motion") / (view.name + ".mp4")
+
+
+def copy_motion(dest, folder, view, reference, still, report):
+    """检查近景静帧与视频来自同一机位，并把复验过的短片加入图册。"""
+    path = motion_file(folder, view)
+    root = path.parent
+    if not root.exists():
+        return {}
+    inputs = read(root / "inputs.json")
+    proof = read(root / "verification.json")
+    shot, keys = sequence(view)
+    expected = [str(i-shot.warmup) for i in keys]
+    require(all(reference[k] == inputs[k] for k in ("source", "project", "shaders", "player"))
+            and proof["shot"] == shot.record() and proof["frames"] == shot.frames
+            and proof["referenceFrame"] == view.frame and proof["reference"] == digest(still)
+            and proof["pictures"] == digest(root / "png-sha256.json")
+            and proof["runtime"] == digest(root / "runtime.json") and proof["sha256"] == digest(path)
+            and set(proof["meanErrors"]) == set(expected)
+            and all(0 <= v < 7 for v in proof["meanErrors"].values()), f"{view.name} 影片与近景记录不符")
+    motion = read(root / "runtime.json")
+    view.verify(motion, count=shot.warmup+shot.frames)
+    rows = report["routeFrames"]
+    match_route(rows, motion["routeFrames"][:len(rows)], view.name)
+    filename = "reef-" + path.name
+    copy(path, dest / filename)
+    return dict(movie=filename, seconds=shot.frames//shot.fps, stillFrame=view.frame-shot.warmup)
+
+
+def make_closeups(dest, folder, baseline, level):
+    """每张近景都由单独的固定相机拍摄，核对工程差异、脚本时钟和原图摘要。"""
+    if folder is None:
+        return []
+    pictures = []
+    for view in VIEWS:
+        root = folder / view.name
+        info = read(root / "inputs.json")
+        require(all(info[k] == baseline[k] for k in ("source", "shaders", "player"))
+                and info["frames"] == [view.frame] and info["width"] == 1920 and not info["coaxial"]
+                and read(root / "validation.json")["passed"], f"{view.name} 输入或截图记录不符")
+        expected = read(level)
+        view.configure(expected)
+        scene = "assets/underwater.azurelevel"
+        path = root / "project" / scene
+        require(read(path) == expected and
+                info["project"] == {**baseline["project"], scene: digest(path)},
+                f"{view.name} 除相机外的场景输入有变化")
+        report = read(root / "runtime.json")
+        view.verify(report)
+        original = root / "captures" / f"view-{view.frame:04d}.png"
+        require(read(root / "checksums.json") == {original.name: digest(original)}, f"{view.name} 原图变化")
+        name = "reef-" + view.name
+        copy(original, dest / (name + ".png"))
+        with Image.open(original) as raw:
+            raw.convert("RGB").resize((480, 270), Image.Resampling.LANCZOS).save(dest / (name + ".jpg"), quality=93)
+        clip = copy_motion(dest, folder, view, info, original, report)
+        pictures.append(dict(name=name, label=view.title, note=view.note, frame=view.frame,
+                             eye=view.eye, target=view.target, fov=view.fov, **clip))
+    return pictures
+
+
 def reel_chapters(shots):
     from ocean_review import TITLES
 
@@ -156,11 +220,11 @@ def sky_reels(run, dest, showcase):
     return reels
 
 
-def render_page(dest, samples, stills, reels, rows):
+def render_page(dest, samples, stills, reels, rows, closeups=()):
     anchors = {"still-" + key: number for number, key, _ in STILLS}
     anchors["lamp-shadow"] = 1014
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
-    for token, value in {"MEASUREMENTS": samples, "STILLS": stills, "REELS": reels,
+    for token, value in {"MEASUREMENTS": samples, "STILLS": stills, "REELS": reels, "CLOSEUPS": closeups,
                          "HEIGHTS": [round(r["camera"][1], 4) for r in rows[DIVE.warmup:]],
                          "FRAME_IDS": {k: n - DIVE.warmup for k, n in anchors.items()}}.items():
         pattern = "__" + token + "__"
@@ -169,9 +233,16 @@ def render_page(dest, samples, stills, reels, rows):
     (dest / "Observatory.html").write_text(template, encoding="utf8")
 
 
-def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
+def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None, closeups=None):
     require(name and Path(name).name == name and name not in (".", ".."), "目标目录名无效")
-    reserve(run, 410)
+    extra = 0
+    if closeups:
+        extra = 9 * len(VIEWS)
+        for view in VIEWS:
+            path = motion_file(closeups, view)
+            if path.is_file():
+                extra += 1 + path.stat().st_size // 2**20
+    reserve(run, 410 + extra)
     proof = read(movie / "underwater.json")
     review = read(movie / "verification.json")
     source = movie / "underwater"
@@ -183,7 +254,7 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
             and trajectory(route, DIVE) == proof["trajectory"], "影片、轨迹或原始帧记录不一致")
     require(review["comparedFrames"] == baseline["frames"] and baseline["frames"] == list(CONTROL_FRAMES)
             and proof["inputs"]["source"] == project_inputs(ENGINE / "projects" / DIVE.project)
-            and all(proof["inputs"][k] == baseline[k] for k in ("source", "shaders")),
+            and all(proof["inputs"][k] == baseline[k] for k in ("source", "shaders", "player")),
             "工程、着色器或逐像素对照组不一致")
     rows = route["routeFrames"]
     pictures = read(source / "png-sha256.json")
@@ -232,11 +303,12 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None):
     export_frames(dest, rows[DIVE.warmup:], review["samples"])
     stills = make_stills(dest, movie)
     reels = sky_reels(run, dest, showcase)
-    render_page(dest, samples, stills, reels, rows)
+    gallery = make_closeups(dest, closeups, baseline, controls / "compare/shadow/project/assets/underwater.azurelevel")
+    render_page(dest, samples, stills, reels, rows, gallery)
     hashes = {path.name: digest(path) for path in sorted(dest.iterdir())}
     write(dest / "Observatory.json", dict(sha256=hashes, frames=DIVE.frames, fps=DIVE.fps, warmup=DIVE.warmup,
           width=1920, height=1080, lamp=1014, detail=876, boundary=277, up=1474, axis=88, markers=samples,
-          stills=stills, route=proof["trajectory"], player=proof["inputs"]["player"], controlPlayer=baseline["player"],
+          stills=stills, closeups=gallery, route=proof["trajectory"], player=proof["inputs"]["player"], controlPlayer=baseline["player"],
           sourceProject=baseline["source"], identicalShaders=len(baseline["shaders"]), pictures=proof["pictures"],
           reels=reels, verification={k: v for k, v in review.items() if k != "samples"}))
     print(dest, len(hashes), "verified files", proof["sha256"])
@@ -252,6 +324,7 @@ if __name__ == "__main__":
     parser.add_argument("--buoys", required=True, type=Path, help="包含 buoy-old、buoy-new 和 buoy-flat 原图的目录")
     parser.add_argument("--coast", required=True, type=Path, help="风化礁石工程副本")
     parser.add_argument("--showcase", type=Path, help="可选的海天五镜与远海成片及对应 JSON 所在目录")
+    parser.add_argument("--closeups", type=Path, help="可选的独立礁区近景目录")
     args = parser.parse_args()
     assemble(args.run.resolve(), args.name, args.movie, args.controls, args.paths, args.buoys, args.coast,
-             args.showcase)
+             args.showcase, args.closeups)

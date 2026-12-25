@@ -85,7 +85,8 @@ FFT 取样以各级代表波长的八分之一为间距，沿主风向作中心�
 [管线组合测试](../../tests/RenderPipelineTests.cpp)覆盖关闭、跨节点、取消、奇数尺寸、独立介质与释放。
 [GPU 积分测试](../../src/render/features/water/tests/WaterTransportGpuTests.cpp)在设备上执行公共着色器函数。
 CPU 端沿每条射线独立取 8,192 个中点，检查透射、密度和界面反射。
-镜头与实拍记录见[观测站验收](../acceptance/ocean/2026-12-24-observatory.md)。
+[观测站验收](../acceptance/ocean/2026-12-24-observatory.md)记录体积传输标定。
+[礁区实拍](../acceptance/ocean/2026-12-25-reef-observatory.md)记录折射光斑、穿水、动画和分通道复算。
 
 ## 体积光
 

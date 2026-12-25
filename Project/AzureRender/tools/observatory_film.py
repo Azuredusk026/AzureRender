@@ -41,11 +41,13 @@ def inputs(player, project, source):
                 libraries={p.name:digest(p) for p in sorted(player.parent.glob("*.dll"))})
 
 
-def command(player, root, count):
+def command(player, root, count, *, producer_rate=PRODUCER_RATE):
+    require(type(producer_rate) is int and 1 <= producer_rate <= PRODUCER_RATE,
+            f"原图输出限速须为 1 到 {PRODUCER_RATE} 之间的整数")
     return list(map(str, [
         player, "--project", root / "project/project.azureproject", "--headless", "--resource-root", root,
         "--save-root", root / "save", "--runtime-report", root / "runtime.json",
-        "--width", 1920, "--height", 1080, "--set", f"runtime.maxFrameRate={PRODUCER_RATE}",
+        "--width", 1920, "--height", 1080, "--set", f"runtime.maxFrameRate={producer_rate}",
         "--qa-camera", "scene", "--qa-light", "scene", "--fixed-frame-step", "--capture-fps", 60,
         "--game-actions", root / "focus.json", "--capture-dir", root / "frames", "--capture-frames", count]))
 
@@ -124,6 +126,24 @@ def trajectory(report, shot):
                 minimumHeight=min(heights), digest=sha256(json.dumps(views,separators=(",",":")).encode()).hexdigest())
 
 
+def record_take(root, shot, player, movie, initial, samples, *, producer_rate=PRODUCER_RATE):
+    """在已核对的独立工程录制原生连续片段，保留抽查原图与完整逐帧摘要。"""
+    require(not movie.exists(), "影片输出已存在")
+    cmd = command(player, root, shot.frames+shot.warmup, producer_rate=producer_rate)
+    pipe = encoder(movie,shot)
+    write(root/"inputs.json", initial)
+    write(root/"commands.json",dict(player=cmd,encoder=pipe,writers=4,png="store"))
+    keys = record(root, shot, cmd, pipe, samples)
+    log = (root/"player.log").read_text(encoding="utf8",errors="replace")
+    require("PNG sequence compression: store" in log and "Allocator after unload: buffers=0 images=0" in log and
+            not any(s in log for s in ("VUID-","SYNC-HAZARD","Validation Error","VK_ERROR_DEVICE_LOST")),
+            "渲染或资源回收异常")
+    manifest = read(root/"frames/capture_manifest.json")
+    check_capture(shot, manifest)
+    require(manifest["qaLight"]=="scene" and manifest["objectShadowPages"]==1, "灯光或投影输入变化")
+    return keys
+
+
 def capture(run, name, player, pilot=False):
     require(name and name not in (".","..") and Path(name).name==name, "任务目录名无效")
     reserve(run, 780)
@@ -137,18 +157,7 @@ def capture(run, name, player, pilot=False):
     require(all(v==initial["project"].get(k) for k,v in initial["source"].items()
                 if k!="project.azureproject"), "隔离工程资产有变化")
     movie = output/(shot.name+".mp4")
-    cmd = command(player,root,shot.frames+shot.warmup)
-    pipe = encoder(movie,shot)
-    write(root/"inputs.json", initial)
-    write(root/"commands.json",dict(player=cmd,encoder=pipe,writers=4,png="store"))
-    keys = record(root, shot, cmd, pipe, KEYS)
-    log = (root/"player.log").read_text(encoding="utf8",errors="replace")
-    require("PNG sequence compression: store" in log and "Allocator after unload: buffers=0 images=0" in log and
-            not any(s in log for s in ("VUID-","SYNC-HAZARD","Validation Error","VK_ERROR_DEVICE_LOST")),
-            "渲染或资源回收异常")
-    manifest = read(root/"frames/capture_manifest.json")
-    check_capture(shot, manifest)
-    require(manifest["qaLight"]=="scene" and manifest["objectShadowPages"]==1, "灯光或投影输入变化")
+    keys = record_take(root, shot, player, movie, initial, KEYS)
     require(initial==inputs(player,project,source), "拍摄期间工程或程序发生变化")
     track = trajectory(read(root/"runtime.json"),shot)
     proof = dict(fps=60,warmup=shot.warmup,frames=shot.frames,keys=keys,inputs=initial,trajectory=track,

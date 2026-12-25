@@ -165,6 +165,60 @@ class StationTests(unittest.TestCase):
                         expected = np.clip(pixels, 0., 255.)
                         np.testing.assert_allclose(np.asarray(texture), expected, rtol=0., atol=.501)
 
+    def test_colonies_intersect_actual_bed_triangles(self):
+        """核对岩壁上的悬挑部分。每个群落的基部须与发布模型的岩面或沙面相交。"""
+        from unittest.mock import patch
+        import reef_life
+        # 只复用生成器的分组和三角形顺序。相交判断使用导入前的实际 glTF 坐标。
+        model = station.Model()
+        for name in ("basalt", "silt"):
+            attr, faces = self.parts[name]
+            model.add(name, attr["POSITION"], attr["NORMAL"], attr["TEXCOORD_0"], faces)
+        anchors = []
+        height = reef_life.reef_height(model)
+
+        def record(x, z):
+            index = len(model.parts.get("reef-life", ()))
+            anchors.append((index, x, z))
+            return height(x, z)
+
+        with patch.object(reef_life, "reef_height", return_value=record):
+            reef_life.colonize(model)
+        self.assertEqual(len(anchors), 57)
+        offsets = np.cumsum([0]+[len(f) for _, _, _, f in model.parts["reef-life"]])
+        life, faces = self.parts["reef-life"]
+        self.assertEqual(offsets[-1], len(faces))
+        ground = self.triangles[np.isin(self.materials, ("basalt", "silt"))]
+        lo, hi = ground.min(1), ground.max(1)
+
+        def crosses(a, b):
+            # 测试 a 每条边和 b 所在平面，交点须落在三角形内部。
+            p, q, r = b.transpose(1, 0, 2)
+            normal = np.cross(q-p, r-p)
+            for side in range(3):
+                x, y = a[:, side], a[:, (side+1)%3]
+                denominator = np.sum(normal*(y-x), axis=1)
+                t = np.divide(np.sum(normal*(p-x), axis=1), denominator,
+                              out=np.zeros(len(a)), where=abs(denominator)>1.e-13)
+                points = x+t[:, None]*(y-x)
+                hit = (t>0.) & (t<1.)
+                for start, end in ((p, q), (q, r), (r, p)):
+                    hit &= np.sum(normal*np.cross(end-start, points-start), axis=1) >= 0.
+                if hit.any():
+                    return True
+            return False
+
+        for i, x, z in anchors:
+            # 第一段为主干、海绵管或脑纹珊瑚的壳体。
+            stem = life["POSITION"][faces[offsets[i]:offsets[i+1]]].astype(float)
+            lower, upper = stem.min(1), stem.max(1)
+            nearby = (hi >= lower.min(0)).all(1) & (lo <= upper.max(0)).all(1)
+            rock = ground[nearby]
+            a, b = np.where((upper[:, None] >= lo[nearby]).all(2) &
+                            (lower[:, None] <= hi[nearby]).all(2))
+            with self.subTest(x=x, z=z):
+                self.assertTrue(crosses(stem[a], rock[b]) or crosses(rock[b], stem[a]))
+
     def test_seafloor_contacts(self):
         from reef_bed import STARS, fragments, sand_surface
         p, faces = self.parts["silt"]

@@ -99,6 +99,37 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 `contact` 只关闭接触白沫。`school` 在副本中去掉鱼群脚本与鱼体实例。
 `meadow` 只去掉海草。对照保留模型资源，并逐帧核对其余节点的动画时间。
 
+[六个近景](../../tools/observatory_views.py)使用独立的固定相机。
+[近景采集](capture_details.py)在副本中替换相机脚本与位姿，保留灯光、浮力与生物动画。
+每个机位独立运行，采集和组装使用同一 Player、工程与着色器。
+
+```powershell
+foreach ($view in 'garden','rock','shell','gully','camera','shoal') {
+    & $python -B tests/ocean/capture_details.py $run --player $player --view $view
+    if ($LASTEXITCODE) { throw "近景采集失败 $view" }
+}
+```
+
+指定 `--motion` 可按已拍摄的近景生成六秒视频。
+Player 从关卡起点运行。通常保留静帧前后三秒。前段不足三秒时从第零帧保留。
+
+工具按每秒 60 帧验证时间戳和原图，并核对参考帧的原生像素。
+例如鱼群影片位于 `closeups/shoal-motion/shoal.mp4`。
+
+按批次执行时，为同一个机位依次传入 `--motion prepare`、`--motion record` 和 `--motion verify`。
+每步独立调度。录制保存影片与输入摘要，验片时再次核对程序、工程和原图。
+
+`--producer-rate` 控制每秒输出的原图数量，取值为 1 至 18。模拟与编码保持每秒 60 帧。
+
+```powershell
+$view = "gully"
+$rate = 8
+foreach ($phase in 'prepare','record','verify') {
+    & $python -B tests/ocean/capture_details.py $run --player $player --view $view --motion $phase --producer-rate $rate
+    if ($LASTEXITCODE) { throw "近景拍摄失败 $view $phase" }
+}
+```
+
 制作[离线验片页](../../tools/observatory_review.py)时，按[礁区验收](../../docs/acceptance/ocean/2026-12-25-reef-observatory.md)准备以下输入。
 对照组共用同一个 Player 和同一份工程。复用受管任务时登记输入引用。
 
@@ -108,17 +139,24 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 | `$controls/axis` | 同轴第 88 帧的 `unlit`、`surface`、`snow` 和 `shadow` |
 | `$controls/air-lab` 和 `$controls/water-markers` | 独立雾室和标板测量 |
 | `$paths` | `paths` 诊断目录，含模拟第 876 帧 |
-| `$buoys` | 同机位浮标原图 `buoy-old.png`、`buoy-flat.png`、`buoy-new.png` |
+| `$buoys` | 独立机位的浮标材质参考图 `buoy-old.png`、`buoy-flat.png`、`buoy-new.png` |
 | `$coast` | 已生成风化礁石的近岸工程副本 |
+| `$run/closeups` | 可选的六个近景，含相机记录、工程副本与原图校验值 |
 
 ```powershell
 & $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow"
-& $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --showcase "$run/showcase"
+& $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --closeups "$run/closeups"
 ```
 
-可省略 `--showcase` 单独制作下潜验片页。提供该目录时一并核对两部海天影片和同名 JSON。
+加入 `--showcase "$run/showcase"` 可一并核对两部海天影片和同名 JSON。
+省略 `--closeups` 时隐藏近景栏。
 完整保留 `observatory-review` 目录，用浏览器打开 `Observatory.html`。
 左右键逐帧定位，M 键添加下潜验片标记，关闭前导出。切换对照后可拖动分界线或双击放大。
+
+组装工具自动核对近景目录中的视频。带有时长的缩略图可直接播放短片。
+点击“查看照片”可切换至同机位的原图。点击原图放大两倍，按 Esc 返回。
+左右键切换机位。视频控件获得焦点时，方向键用于浏览器播放控制。
+
 海天影片的首镜从片头播放。其余分镜跳到叠化结束后的第一帧。
 关闭播放器后回到之前的下潜位置。
 

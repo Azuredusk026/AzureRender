@@ -11,7 +11,9 @@ from PIL import Image
 
 from check_film import check_seam, scan, verify_times
 from observatory_film import ACTORS, DIVE, KEYS, LEVEL, check_clocks, command, match_route, trajectory
-from observatory_review import CONTROL_FRAMES, HABITAT, STILLS, reel_chapters, sky_reels
+from observatory_review import (CONTROL_FRAMES, HABITAT, STILLS, copy_motion, make_closeups, motion_file,
+                                reel_chapters, sky_reels)
+from observatory_views import VIEWS, sequence
 from stream_capture import FRAME_TIMEOUT, PRODUCER_RATE, frame_bytes, pipe_command, record, watch_spool
 from ocean_showcase import OFFSHORE, SHOTS, Shot, encode_options
 
@@ -94,6 +96,17 @@ class FilmTests(unittest.TestCase):
             self.assertNotIn("-r", enc)
             self.assertIn("bt709" if fps == 60 else "yuv444p", enc)
 
+    def test_producer_limit_does_not_change_time_or_frame_count(self):
+        base = command(self.folder / "AzurePlayer", self.folder, 1246)
+        for rate in (1, 8, 13, PRODUCER_RATE):
+            args = command(self.folder / "AzurePlayer", self.folder, 1246, producer_rate=rate)
+            self.assertIn(f"runtime.maxFrameRate={rate}", args)
+            args[args.index("--set")+1] = base[base.index("--set")+1]
+            self.assertEqual(args, base)
+        for rate in (0, True, 8.5, PRODUCER_RATE+1):
+            with self.subTest(rate=rate), self.assertRaises(ValueError):
+                command(self.folder / "AzurePlayer", self.folder, 1246, producer_rate=rate)
+
     def test_spool_releases_both_processes_on_stall_pressure_or_encoder_failure(self):
         path = self.folder / "frame_000001.png"
         path.write_bytes(b"native")
@@ -166,6 +179,84 @@ class FilmTests(unittest.TestCase):
     def poses(frame):
         return [dict(node=name, clip=0, time=phase*.021+frame/60.)
                 for phase, name in enumerate(sorted(ACTORS))]
+
+    def test_fixed_views_require_native_camera_and_continuous_animation(self):
+        self.assertEqual(make_closeups(self.folder, None, {}, None), [])
+        self.assertEqual(len(VIEWS), len({view.name for view in VIEWS}))
+        for view in VIEWS:
+            self.assertAlmostEqual(np.linalg.norm(view.forward), 1.)
+            self.assertTrue(0 < view.frame < DIVE.frames + DIVE.warmup)
+        view = VIEWS[0]
+        rows = [dict(frame=i+1, levelReference=LEVEL, levelRevision=1, loading=False, loadError="",
+                     camera=list(view.eye), target=np.add(view.eye, view.forward).tolist(),
+                     scriptErrors=[], presentationErrors=[], viewFovRadians=np.deg2rad(view.fov),
+                     animations=self.poses(i)) for i in range(view.frame + 3)]
+        report = dict(fixedSteps=len(rows)-1, scene="ocean-observatory", routeFrames=rows, activeScripts=1,
+                      scriptErrors=[], presentationErrors=[],
+                      sceneUpscaling=dict(path="native", enabled=False, scalePercent=100,
+                                          renderWidth=1920, renderHeight=1080))
+        view.verify(report)
+        for obj, field, bad in ((report, "activeScripts", 2), (report["sceneUpscaling"], "renderHeight", 720),
+                                (rows[1], "camera", [0., 0., 0.]), (rows[1], "target", list(view.eye)),
+                                (rows[1], "viewFovRadians", 1.), (rows[1], "levelReference", "assets:/ocean.azurelevel"),
+                                (rows[1]["animations"][0], "time", 12.), (rows[2], "presentationErrors", ["error"])):
+            saved = obj[field]
+            obj[field] = bad
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                view.verify(report)
+            obj[field] = saved
+
+    def test_motion_matches_the_still_frame(self):
+        for view in VIEWS:
+            shot, keys = sequence(view)
+            self.assertEqual((shot.fps, shot.frames), (60, 360))
+            self.assertEqual(keys, sorted(set(keys)))
+            self.assertIn(view.frame, keys)
+            self.assertEqual(keys[0], shot.warmup)
+            self.assertEqual(keys[-1], shot.warmup+shot.frames-1)
+            self.assertEqual(view.frame-shot.warmup, min(180, view.frame))
+            with self.assertRaises(ValueError):
+                view.verify({}, count=view.frame)
+
+    def test_optional_clip_binds_its_still_and_checksums(self):
+        from observatory_film import digest, write
+
+        view = VIEWS[-1]
+        shot, keys = sequence(view)
+        path = motion_file(self.folder, view)
+        still = self.folder / "photo.png"
+        inputs = dict(source="source", project="project", shaders="shaders", player="player")
+        report = {"routeFrames": [dict(frame=1)]}
+
+        def collect():
+            return copy_motion(self.folder, self.folder, view, inputs, still, report)
+
+        self.assertEqual(collect(), {})
+        path.parent.mkdir()
+        path.write_bytes(b"movie")
+        still.write_bytes(b"photo")
+        write(path.parent / "inputs.json", inputs)
+        write(path.parent / "png-sha256.json", [])
+        write(path.parent / "runtime.json", report)
+        proof = dict(shot=shot.record(), frames=shot.frames, referenceFrame=view.frame,
+                     reference=digest(still), pictures=digest(path.parent / "png-sha256.json"),
+                     runtime=digest(path.parent / "runtime.json"), sha256=digest(path),
+                     meanErrors={i-shot.warmup: 2. for i in keys})
+        write(path.parent / "verification.json", proof)
+        with patch("observatory_views.View.verify") as verify:
+            clip = collect()
+            verify.assert_called_once_with(report, count=shot.warmup+shot.frames)
+            self.assertEqual(clip, dict(movie="reef-shoal.mp4", seconds=6, stillFrame=180))
+            self.assertEqual((self.folder / clip["movie"]).read_bytes(), b"movie")
+            for entry in (path, still, path.parent / "png-sha256.json", path.parent / "runtime.json"):
+                data = entry.read_bytes()
+                entry.write_bytes(b"modified")
+                with self.subTest(entry=entry), self.assertRaises(ValueError):
+                    collect()
+                entry.write_bytes(data)
+            inputs["player"] = "other"
+            with self.assertRaises(ValueError):
+                collect()
 
     def test_only_selected_animators_can_disappear(self):
         records = self.poses(0)

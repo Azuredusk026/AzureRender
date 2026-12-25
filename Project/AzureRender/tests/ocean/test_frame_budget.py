@@ -2,11 +2,12 @@
 
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from check_frame_budget import evaluate
+from check_frame_budget import evaluate, solar_frames
 
 
 class FrameBudgetTests(unittest.TestCase):
@@ -82,6 +83,25 @@ class FrameBudgetTests(unittest.TestCase):
         self.frames[-25] += .01
         self.assertFalse(self.measure()["withinBudget"])
 
+    def test_diffraction_disk_tracks_view_edges(self):
+        sky = dict(sunDirection=[0., 0., -1.], sunDiskRadiusDegrees=.55)
+        level = {"nodes": [{"components": {"azure.atmosphere": {"data": sky}}}]}
+        eye = [1., -8., 9.]
+        # 90 度垂直视野。圆心越过顶边两像素时仍然可见，越过二十像素后完全消失。
+        rows = [dict(frame=i, camera=eye, target=[1., -8.-y/540., 8.], viewFovRadians=math.pi/2)
+                for i, y in enumerate((0, 538, 542, 560), 1)]
+        self.assertEqual(solar_frames(level, rows), {1, 2, 3})
+        for row, x in zip(rows, (-962., -980., 962., 980.)):
+            row["target"] = [1.+x/540., -8., 8.]
+        self.assertEqual(solar_frames(level, rows), {1, 3})
+        sky["sunDirection"] = [0., 0., 1.]
+        self.assertFalse(solar_frames(level, rows))
+        sky["sunDirection"] = [0., 0., 0.]
+        with self.assertRaises(ValueError):
+            solar_frames(level, rows)
+        with self.assertRaises(ValueError):
+            solar_frames({"nodes": []}, rows)
+
     def test_observatory_requires_submerged_camera_and_complete_passes(self):
         self.meta["asset"] = "assets/navigation-buoy.gltf"
         self.frames = [9.] * 600
@@ -95,15 +115,26 @@ class FrameBudgetTests(unittest.TestCase):
                  "water.caustics", "water.single-scatter", "water.wide-glow", "water.resolve",
                  "water.snow", "object-shadow-atlas"] + [f"p{i}" for i in range(23)]
 
-        def measure():
+        sky = dict(sunDirection=[0., 0., 1.], sunDiskRadiusDegrees=.55)
+        path = self.path.parent / "project/assets/underwater.azurelevel"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"nodes": [{"components": {"azure.atmosphere": {"data": sky}}}]}),
+                        encoding="utf8")
+        flare = "atmosphere.solar-diffraction"
+
+        def measure(sun=()):
             self.meta["gpuPassTimings"] = [dict(name=n, samples=600) for n in names]
+            if sun:
+                self.meta["gpuPassTimings"].append(dict(name=flare, samples=len(sun)))
             self.path.write_text(json.dumps(self.meta), encoding="utf8")
             self.path.with_name("runtime.json").write_text(json.dumps(runtime), encoding="utf8")
             self.path.with_suffix(".csv").write_text("frame,frameMs\n" +
                 "".join(f"{i},{v}\n" for i, v in enumerate(self.frames, 1)), encoding="utf8")
             passes = [dict(name=n, milliseconds=.1, available=True) for n in names]
+            lit = passes + [dict(name=flare, milliseconds=2., available=True)]
             self.path.with_suffix(".passes.jsonl").write_text(
-                "\n".join(json.dumps(dict(frame=i, passes=passes)) for i in range(1, 601)), encoding="utf8")
+                "\n".join(json.dumps(dict(frame=i, passes=lit if i in sun else passes))
+                          for i in range(1, 601)), encoding="utf8")
             return evaluate(self.path, "Observatory", profile=True)
 
         first = measure()
@@ -117,6 +148,22 @@ class FrameBudgetTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 measure()
             obj[key] = previous
+        # 相同样本数向前挪一帧也须拒绝。最后 12 帧占最慢 24 帧的一半。
+        self.frames[-12:] = [12.] * 12
+        targets = [row["target"] for row in rows[-12:]]
+        for row in rows[-12:]:
+            x, y, z = row["camera"]
+            row["target"] = [x, y, z+1.]
+        for wrong in ((), range(588, 600), range(588, 601)):
+            with self.subTest(sun=wrong), self.assertRaises(ValueError):
+                measure(wrong)
+        result = measure(range(589, 601))["passes"][flare]
+        self.assertEqual(result["activeSamples"], 12)
+        self.assertAlmostEqual(result["meanMs"], .05)
+        self.assertAlmostEqual(result["p95Ms"], 0.)
+        self.assertAlmostEqual(result["tailMeanMs"], 1.)
+        for row, target in zip(rows[-12:], targets):
+            row["target"] = target
         for row in rows[2:]:
             row["camera"] = [1., -8., 6.]
         self.frames = [10.1] * 600

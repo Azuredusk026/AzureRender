@@ -17,7 +17,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 检查海浪和沙滩的衔接 | [潮汐岬](projects/OceanCoast/shore-interface.md)配置静态礁石，[坡岸断面](tests/ocean/shore-propagation.md)检查长波传播、绕石分流、破浪与退水 |
 | 复拍海天与近岸影片 | [分镜验片](tests/ocean/sky-edit.md)提供五镜主片、独立远海片、近岸运镜、双机位整轮浪和同机位对照的制作步骤 |
 | 打开浮标与观测站 | [海洋浮标](projects/OceanCloudsMesh/README.md)列出两关入口、下潜镜头、灯光和模型生成办法。[水体诊断](docs/runtime/environment-features.md#水体介质)可分别查看浪面、焦散和海雪 |
-| 复拍《浮标下的观测站》 | [连续下潜](tests/ocean/sky-edit.md#连续下潜)说明 24 秒原速影片和离线验片页的制作步骤。[实拍记录](docs/acceptance/ocean/2026-12-24-observatory.md)给出同帧对照和六组性能测量条件 |
+| 复拍《浮标下的观测站》 | [连续下潜](tests/ocean/sky-edit.md#连续下潜)说明 24 秒原速影片、近景短片和验片页的制作步骤。[礁区实拍](docs/acceptance/ocean/2026-12-25-reef-observatory.md)记录同帧对照与六个机位的实测结果 |
 | 只审阅渲染引擎 | [导出源码包](docs/development/build-scopes.md#导出渲染源码)，按[独立工程说明](examples/render-only/README.md)编译 |
 | 接入自己的项目 | 阅读[项目入口](src/gameplay/ProjectModule.hpp)、[纯渲染模块](examples/render-only/RenderOnlyModule.cpp)与[探索项目](examples/exploration/README.md) |
 | 从编辑器制作游戏 | [项目中心](docs/tutorials/project-center.md)、[首个游戏](docs/tutorials/editor-first-game.md)与[发布指南](docs/runtime/game-publishing.md) |

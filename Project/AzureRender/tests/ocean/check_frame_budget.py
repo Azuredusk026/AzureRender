@@ -37,10 +37,42 @@ def p95(samples):
     return quantiles(samples, n=100, method="inclusive")[94]
 
 
-def profile_costs(lines, summary, scene, tail):
+def solar_frames(scene, rows):
+    """按 SolarImage.hpp 复算无横滚相机的太阳投影。只在圆盘与画幅相交时有衍射通道。"""
+    skies = [n["components"]["azure.atmosphere"]["data"] for n in scene["nodes"]
+             if "azure.atmosphere" in n.get("components", {})]
+    require(len(skies) == 1, "观测站须提供唯一的大气光源")
+    sun = skies[0]["sunDirection"]
+    radius = math.radians(skies[0]["sunDiskRadiusDegrees"])
+    require(len(sun) == 3 and math.isclose(math.hypot(*sun), 1., abs_tol=.0001)
+            and 0. < radius < math.pi*.5, "太阳方向或半径无效")
+    active = set()
+    for row in rows:
+        forward = [b-a for a, b in zip(row["camera"], row["target"])]
+        length = math.hypot(*forward)
+        x, y, z = (v/length for v in forward)
+        span = math.hypot(x, z)
+        require(span > .0001, "无法从竖直视线复算相机方向")
+        sx, sy, sz = sun
+        depth = x*sx + y*sy + z*sz
+        if depth <= .001 or sy < -radius:
+            continue
+        right = (x*sz-z*sx)/span
+        up = (sy-y*depth)/span
+        scale = 540./math.tan(.5*row["viewFovRadians"])/depth
+        edge = min(960.-abs(right)*scale, 540.-abs(up)*scale)
+        if edge + max(.75, math.tan(radius)*scale) > 0.:
+            active.add(row["frame"])
+    return active
+
+
+def profile_costs(lines, summary, scene, tail, solar=()):
     require(len(lines) == FRAMES, "分通道记录帧数不完整")
     samples = {}
     counts = {}
+    flare = "atmosphere.solar-diffraction"
+    # 每个位置对应一个计分帧，未启用的帧对整帧成本贡献为零。
+    diffraction = [0.] * (FRAMES-WARMUP)
     required = {"ocean.projected-grid", "clouds.ray-march"}
     if scene == "OceanCoast":
         required.add("ocean.shore-transport")
@@ -61,16 +93,28 @@ def profile_costs(lines, summary, scene, tail):
             counts[name] = counts.get(name, 0) + 1
             ms = duration(entry["milliseconds"], allow_zero=True)
             if number > WARMUP:
-                samples.setdefault(name, []).append(ms)
+                if scene == "Observatory" and name == flare:
+                    diffraction[number-WARMUP-1] = ms
+                else:
+                    samples.setdefault(name, []).append(ms)
+        if scene == "Observatory":
+            require((flare in seen) == (number in solar), f"第 {number} 帧的衍射通道与太阳投影不符")
+            seen.discard(flare)
         if number > WARMUP:
             require(len(seen) == PASS_COUNTS[scene] and seen == samples.keys()
                     and required <= seen,
                     f"第 {number} 帧的稳态通道集合不符")
     require(len(summary) == len(counts) and counts == {s["name"]: s["samples"] for s in summary},
             "分通道样本数与播放器汇总不一致")
-    return {name: {"p95Ms": p95(values), "meanMs": mean(values),
-                   "tailMeanMs": mean(values[i] for i in tail)}
-            for name, values in samples.items()}
+    active = sum(i > WARMUP for i in solar)
+    if active:
+        samples[flare] = diffraction
+    costs = {name: {"p95Ms": p95(values), "meanMs": mean(values),
+                    "tailMeanMs": mean(values[i] for i in tail)}
+             for name, values in samples.items()}
+    if active:
+        costs[flare]["activeSamples"] = active
+    return costs
 
 
 def orbit_digest(runtime, meta):
@@ -130,10 +174,8 @@ def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
     summary = meta["gpuPassTimings"]
     require(isinstance(summary, list) and bool(summary) == profile, "整帧和分通道诊断须分开复算")
     passes = {}
-    if profile:
-        lines = read(path.with_suffix(".passes.jsonl")).splitlines()
-        passes = profile_costs(lines, summary, scene, tail)
     track = None
+    solar = set()
     if orbit:
         require(scene == "OceanCoast", "环绕检查只适用于 OceanCoast")
         track = orbit_digest(json.loads(read(path.with_name("runtime.json"))), meta)
@@ -157,6 +199,12 @@ def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
         poses = {tuple(row[1]) for row in views[WARMUP:]}
         require(len(poses) in (1, FRAMES - WARMUP), "观测站机位应固定或逐帧移动")
         track = sha256(json.dumps(views, separators=(",", ":")).encode()).hexdigest()
+        if profile:
+            level = json.loads(read(path.parent / "project/assets/underwater.azurelevel"))
+            solar = solar_frames(level, runtime["routeFrames"])
+    if profile:
+        lines = read(path.with_suffix(".passes.jsonl")).splitlines()
+        passes = profile_costs(lines, summary, scene, tail, solar)
     cpu_ms, gpu_ms = p95(cpu[WARMUP:]), p95(scored)
     return {"device": meta["gpu"], "scene": scene, "asset": meta.get("asset"),
             "profile": profile, "sha256": digests, "track": track,
