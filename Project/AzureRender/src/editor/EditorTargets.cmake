@@ -1,5 +1,11 @@
 add_library(AzureUi STATIC src/ui/localization/Localization.cpp src/ui/Widgets.cpp src/ui/Feedback.cpp src/ui/Containers.cpp src/ui/BrandMark.cpp src/ui/AppChrome.cpp)
 target_link_libraries(AzureUi PUBLIC imgui::imgui)
+target_sources(AzureUi PRIVATE src/ui/NodeGraphCanvas.cpp src/ui/TelemetryPlots.cpp)
+if(BUILD_TESTING)
+    add_executable(AzureNodeGraphCanvasTests tests/NodeGraphCanvasTests.cpp)
+    target_link_libraries(AzureNodeGraphCanvasTests PRIVATE AzureUi)
+    add_test(NAME AzureUi.NodeGraphCanvas COMMAND AzureNodeGraphCanvasTests)
+endif()
 target_include_directories(AzureUi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_library(AzureEditor STATIC

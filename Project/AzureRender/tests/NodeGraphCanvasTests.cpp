@@ -1,0 +1,284 @@
+#include "ui/NodeGraphCanvas.hpp"
+#include "ui/TelemetryPlots.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace azurerender::ui;
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+void reject(const NodeGraphViewData& graph, const char* message) {
+    try {
+        (void)NodeGraphCanvas::layout(graph);
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    throw std::runtime_error(message);
+}
+
+bool separate(NodeGraphRect a, NodeGraphRect b) {
+    return a.max.x < b.min.x || b.max.x < a.min.x || a.max.y < b.min.y || b.max.y < a.min.y;
+}
+
+bool surrounds(NodeGraphRect outer, NodeGraphRect inner) {
+    return outer.min.x < inner.min.x && outer.min.y < inner.min.y &&
+           outer.max.x > inner.max.x && outer.max.y > inner.max.y;
+}
+
+bool same(ImVec2 a, ImVec2 b) { return a.x == b.x && a.y == b.y; }
+
+NodeGraphViewData material() {
+    return {{{0, "Texture", "Sampler", "0.14 ms", GraphTone::Violet, {}, {{0, "Base Color"}}},
+             {7, "Mix", "Function", "0.05 ms", GraphTone::Amber, {{0, "Base Color"}}, {{4, "Result"}}}},
+            {}, {{11, 0, 7, 0, GraphEdgeStyle::RAW}}};
+}
+
+NodeGraphViewData grouped() {
+    NodeGraphViewData data;
+    data.nodes = {{11, "Producer"}, {12, "Consumer B"}, {4, "Consumer A"}, {0, "Source"},
+                  {47, "Merge"}, {99, "Unused"}, {25, "Resolve"}};
+    data.nodes[0].outputs = {{3, "Depth"}, {7, "Color"}};
+    data.nodes[2].inputs = {{7, "Color"}};
+    data.nodes[3].inputs.resize(13);
+    data.groups = {{3, "Subpass", GraphTone::Violet, {11, 4}},
+                   {4, "Local read", GraphTone::Amber, {0, 12}},
+                   {5, "Output", GraphTone::Accent, {47}}};
+    data.edges = {{0, 11, 4, 7, GraphEdgeStyle::Subpass}, {1, 0, 12, 4, GraphEdgeStyle::LocalRead},
+                  {2, 12, 47, 4, GraphEdgeStyle::WAW}, {3, 4, 47, 7, GraphEdgeStyle::WAR},
+                  {4, 47, 25}, {5, 11, 47, 3, GraphEdgeStyle::RAW}};
+    return data;
+}
+
+void layoutContracts() {
+    const auto empty = NodeGraphCanvas::layout({});
+    require(empty.nodes.empty() && empty.groups.empty() && empty.edges.empty() && same(empty.size, {}),
+            "Empty graph has no extent");
+    const auto single = NodeGraphCanvas::layout({{{0, "Standalone"}}, {}, {}});
+    require(single.size.x > 0 && single.size.y > 0 && same(single.nodes[0].min, {}) &&
+            same(single.nodes[0].max, single.size), "One node fills its logical extent");
+
+    auto graph = grouped();
+    const auto a = NodeGraphCanvas::layout(graph);
+    std::reverse(graph.edges.begin(), graph.edges.end());
+    const auto b = NodeGraphCanvas::layout(graph);
+    require(same(a.size, b.size), "Ordering the connections cannot change the extent");
+    for (std::size_t n = 0; n < a.nodes.size(); ++n) {
+        const auto box = a.nodes[n];
+        require(same(box.min, b.nodes[n].min) && same(box.max, b.nodes[n].max), "Stable rank and lane");
+        require(box.min.x >= 0 && box.min.y >= 0 && box.max.x <= a.size.x && box.max.y <= a.size.y, "Finite extent");
+        for (std::size_t m = n + 1; m < a.nodes.size(); ++m)
+            require(separate(box, a.nodes[m]), "Cards never overlap");
+        for (std::size_t g = 0; g < a.groups.size(); ++g) {
+            const auto& members = graph.groups[g].members;
+            const bool member = std::find(members.begin(), members.end(), graph.nodes[n].id) != members.end();
+            require(member ? surrounds(a.groups[g], box) : separate(a.groups[g], box), "Exclusive group frame");
+        }
+    }
+    require(a.groups[0].min.x == a.groups[1].min.x && a.groups[0].max.y < a.groups[1].min.y,
+            "Variable heights in parallel groups");
+    require(a.groups[1].max.x < a.groups[2].min.x && a.groups[2].max.x < a.nodes[6].min.x,
+            "Join follows every incoming block");
+    require(a.nodes[3].max.x < a.nodes[1].min.x &&
+            a.nodes[1].min.x - a.nodes[3].max.x < a.groups[2].min.x - a.groups[1].max.x,
+            "Member order wins over declaration order and stays compact");
+    require(a.edges[0].from.x == a.nodes[0].max.x && a.edges[0].to.x == a.nodes[2].min.x &&
+            a.edges[0].from.y > a.edges[5].from.y, "Resource ID resolves the correct output port");
+
+    auto alias = material();
+    alias.nodes[0].inputs = {{1, "Previous"}};
+    alias.nodes[1].inputs.clear();
+    alias.nodes[1].outputs = {{0, "Base"}, {1, "Previous"}};
+    alias.edges[0].style = GraphEdgeStyle::WAW;
+    alias.edges.push_back({12, 0, 7, 1, GraphEdgeStyle::WAR});
+    const auto writes = NodeGraphCanvas::layout(alias);
+    require(writes.edges[0].from.y == writes.edges[1].from.y && writes.edges[0].to.y < writes.edges[1].to.y,
+            "Write hazards stay aligned with their distinct resource rows");
+
+    NodeGraphViewData chain;
+    for (NodeGraphId n = 0; n < 2048; ++n) {
+        chain.nodes.push_back({n, "Stage"});
+        if (n) chain.edges.push_back({n, n - 1, n});
+    }
+    const auto ranked = NodeGraphCanvas::layout(chain);
+    require(ranked.nodes.front().max.x < ranked.nodes.back().min.x, "Iterative ranking for long pipelines");
+}
+
+void invalidContracts() {
+    auto graph = material();
+    graph.nodes[1].id = 0;
+    reject(graph, "Duplicate node");
+    graph = material();
+    graph.edges[0].to = 2;
+    reject(graph, "Unresolved endpoint");
+    graph = material();
+    graph.edges.push_back({11, 0, 7});
+    reject(graph, "Duplicate connection");
+    graph = material();
+    graph.edges.push_back({12, 7, 0});
+    reject(graph, "Unmarked cycle");
+    graph.edges.back().feedback = true;
+    const auto loop = NodeGraphCanvas::layout(graph);
+    require(loop.edges.size() == 2 && loop.edges[1].from.y == loop.nodes[1].min.y &&
+            loop.edges[1].to.y == loop.nodes[0].min.y && loop.nodes[0].min.y > 0,
+            "Fit includes an upper margin for marked state-machine return arcs");
+    graph = material();
+    graph.groups = {{0, "Empty"}};
+    reject(graph, "Empty group");
+    graph.groups[0].members = {7, 0};
+    reject(graph, "Connection contradicts ordered members");
+    graph = grouped();
+    graph.groups[0].members.push_back(12);
+    reject(graph, "Multiple group ownership");
+    graph = grouped();
+    graph.edges.push_back({6, 47, 11});
+    reject(graph, "Cycle after group contraction");
+}
+
+// Drive the public ImGui input queue. Draw returns proposals, so the owner chooses when to apply them.
+struct Fixture {
+    ImGuiIO& io = ImGui::GetIO();
+    ImVec2 center;
+    NodeGraphViewData data = material();
+    NodeGraphCanvasState state;
+    NodeGraphEditHooks hooks;
+
+    Fixture() {
+        io.IniFilename = nullptr;
+        io.DisplaySize = {1280, 900};
+        io.DeltaTime = 1.F / 60;
+        io.ConfigInputTrickleEventQueue = false;
+        unsigned char* pixels = nullptr;
+        int width = 0, height = 0;
+        io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+        io.Fonts->SetTexID(1);
+    }
+
+    void frame() {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({5, 5});
+        ImGui::SetNextWindowSize({1150, 835});
+        ImGui::Begin("Graph fixture", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+        const auto original = state;
+        auto next = NodeGraphCanvas::draw("##canvas", data, state, {980, 380}, hooks);
+        require(original == state, "Drawing cannot mutate the caller's state");
+        const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        require(b.x - a.x == 980 && b.y - a.y == 380, "Canvas is observable as one item");
+        center = {(a.x + b.x) * .5F, (a.y + b.y) * .5F};
+        state = next;
+        telemetryPlot("Frame", std::vector<float>(180, 2.4F));
+        telemetryPlot("Local", {NAN, 1, 2, INFINITY, 3}, GraphTone::Violet);
+        telemetryPlot("Waiting", {}, GraphTone::Neutral);
+        telemetryBar("Long name with % formatting", 2.F, 1.F);
+        telemetryBar("Unavailable", NAN, 0);
+        ImGui::End();
+        ImGui::Render();
+        const auto& draw = *ImGui::GetDrawData();
+        require(draw.TotalVtxCount > 0, "Canvas produced draw data");
+        for (const auto* list : draw.CmdLists)
+            for (const auto& vertex : list->VtxBuffer)
+                require(std::isfinite(vertex.pos.x) && std::isfinite(vertex.pos.y), "Finite canvas and plot geometry");
+    }
+
+    ImVec2 project(ImVec2 p) const {
+        const float dpi = ImGui::GetStyle().FontScaleDpi;
+        return {center.x + (state.panX + p.x * state.zoom) * dpi, center.y + (state.panY + p.y * state.zoom) * dpi};
+    }
+    void move(ImVec2 p) { io.AddMousePosEvent(p.x, p.y); frame(); }
+    void button(int index, bool down) { io.AddMouseButtonEvent(index, down); frame(); }
+    void click(ImVec2 p) { move(p); button(0, true); button(0, false); }
+};
+
+void interactions() {
+    Fixture ui;
+    const auto graph = NodeGraphCanvas::layout(ui.data);
+    const auto& wire = graph.edges.front();
+    ui.frame();
+    require(ui.state.focus == GraphFocus::None && ui.state.zoom == 1, "Fit is consumed once");
+    const auto node = ui.project({80, 10});
+    ui.click(node);
+    require(ui.state.selectedNode == 0 && ui.state.selectedEdge == noGraphId, "ID zero is selectable");
+    ui.click(ui.project(wire.from));
+    require(ui.state.selectedResource == 0 && ui.state.selectedNode == noGraphId, "Port chooses resource");
+    const auto mid = ui.project({(wire.from.x + wire.to.x) / 2, (wire.from.y + wire.to.y) / 2});
+    ui.click(mid);
+    require(ui.state.selectedEdge == 11 && ui.state.selectedResource == noGraphId, "Curve chooses edge");
+    ui.click({ui.center.x, ui.center.y - 150});
+    require(ui.state.selectedEdge == noGraphId, "Background clears selection");
+
+    bool connected = false, moved = false, disconnected = false;
+    ui.hooks.connect = [&](auto a, auto out, auto b, auto in) { connected = a == 0 && b == 7 && out == 0 && in == 0; };
+    ui.hooks.move = [&](auto id, ImVec2 delta) { moved = id == 0 && delta.x == 30 && delta.y == 20; };
+    ui.hooks.disconnect = [&](auto id) { disconnected = id == 11; };
+    ui.move(ui.project(wire.from)); ui.button(0, true); ui.move(ui.project(wire.to)); ui.button(0, false);
+    ui.move(node); ui.button(0, true); ui.move({node.x + 30, node.y + 20}); ui.button(0, false);
+    ui.io.AddKeyEvent(ImGuiMod_Alt, true); ui.click(mid); ui.io.AddKeyEvent(ImGuiMod_Alt, false);
+    require(connected && moved && disconnected && ui.data.edges.size() == 1, "Editing hooks only propose operations");
+
+    ui.move(node);
+    ui.io.AddMouseWheelEvent(0, 1);
+    ui.frame();
+    const auto pivot = ui.project({80, 10});
+    require(ui.state.zoom > 1 && std::abs(pivot.x - node.x) < 1 && std::abs(pivot.y - node.y) < 1,
+            "Wheel zoom keeps the pointer anchored");
+    for (const int button : {ImGuiMouseButton_Middle, ImGuiMouseButton_Right}) {
+        const auto before = ui.state;
+        ui.move(ui.center); ui.button(button, true);
+        ui.move({ui.center.x + 35, ui.center.y - 15}); ui.button(button, false);
+        require(std::abs(ui.state.panX - before.panX - 35) < .01F &&
+                std::abs(ui.state.panY - before.panY + 15) < .01F, "Middle and right drag translate the canvas");
+    }
+
+    ui.state.search = "miX";
+    ui.state.focus = GraphFocus::Search;
+    ui.frame();
+    const auto& target = graph.nodes[1];
+    require(std::abs(ui.project({(target.min.x + target.max.x) / 2, 0}).x - ui.center.x) < .1F,
+            "Case insensitive title focus");
+    ui.state.search = "BASE COLOR";
+    ui.state.focus = GraphFocus::Search;
+    ui.frame();
+    const auto found = ui.state.panX;
+    ui.state.panX = 0;
+    ui.state.selectedNode = 0;
+    ui.state.focus = GraphFocus::Selected;
+    ui.frame();
+    require(ui.state.panX == found && found < 0, "Port name and selected node can locate the same card");
+    ui.state = {};
+    ui.data = {};
+    ui.frame();
+    require(ui.state.focus == GraphFocus::FitAll, "An empty graph retains the pending fit");
+    ui.data = grouped();
+    ui.data.nodes[0].title = "long-input-node-name-with-an-identifiable-suffix";
+    ui.data.nodes[2].title = "long-input-node-name-with-another-distinct-identifier";
+    for (float dpi : {.75F, 1.F, 1.5F, 2.F, 3.F}) {
+        ImGui::GetStyle().FontScaleDpi = dpi;
+        ui.state.focus = GraphFocus::FitAll;
+        ui.frame();
+        const auto end = ui.project(NodeGraphCanvas::layout(ui.data).size);
+        require(end.x <= ui.center.x + 490 && end.y <= ui.center.y + 190, "Fit respects DPI and viewport");
+    }
+}
+
+} // namespace
+
+int main() {
+    try {
+        layoutContracts();
+        invalidContracts();
+        ImGui::CreateContext();
+        interactions();
+        ImGui::DestroyContext();
+        std::cout << "Node graph layout, navigation, selection, edit hooks and telemetry passed\n";
+        return 0;
+    } catch (const std::exception& error) {
+        if (ImGui::GetCurrentContext()) ImGui::DestroyContext();
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}
