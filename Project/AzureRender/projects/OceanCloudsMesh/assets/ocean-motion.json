@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "initial": "cycle",
+  "states": [
+    {
+      "name": "cycle",
+      "clip": 0
+    }
+  ],
+  "transitions": []
+}

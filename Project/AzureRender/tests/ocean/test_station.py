@@ -1,4 +1,4 @@
-"""从随工程发布的 glTF 核对观测架、系泊环和标板的位置。"""
+"""从随工程发布的 glTF 核对观测相机、系泊环和标板的位置。"""
 import base64
 import io
 import json
@@ -18,8 +18,7 @@ def payload(uri):
     return base64.b64decode(uri.split(",", 1)[1], validate=True)
 
 
-def decode(name):
-    doc = json.loads((PROJECT/"assets"/(name+".gltf")).read_bytes())
+def mesh_data(doc):
     raw = payload(doc["buffers"][0]["uri"])
 
     def read(i):
@@ -30,6 +29,12 @@ def decode(name):
                              count=view["byteLength"]//np.dtype(dtype).itemsize)
         return data.reshape(item["count"], -1)
 
+    return read
+
+
+def decode(name):
+    doc = json.loads((PROJECT/"assets"/(name+".gltf")).read_bytes())
+    read = mesh_data(doc)
     parts = {}
     for part in doc["meshes"][0]["primitives"]:
         label = doc["materials"][part["material"]]["name"]
@@ -62,10 +67,58 @@ class StationTests(unittest.TestCase):
         first = np.argmin(np.where(inside, t, np.inf))
         return self.materials[first], point[first]
 
+    def test_sand_texture_follows_world_contacts(self):
+        from reef_bed import SAND_SPAN, SAND_TEXTURE, sand_centres, sand_grid, sand_uv
+        k, _ = sand_grid()
+        axis = np.abs(k) <= SAND_SPAN*.5
+        centres = sand_centres(SAND_TEXTURE)
+        for uv, positions, middle in zip(sand_uv(), centres, (.12, -1.9)):
+            self.assertTrue(np.all(np.diff(uv)>0.))
+            self.assertGreater(uv.min(), 0.)
+            self.assertLess(uv.max(), 1.)
+            self.assertTrue(np.all(np.diff(positions)>0.))
+            local = np.abs(positions-middle) < 1.25
+            self.assertLess(np.max(np.gradient(positions)[local]), .0035)
+            self.assertLess(np.max(np.gradient(positions)[np.abs(positions)<6.5]), .025)
+            # 纹素反算世界坐标后，按三角面的线性 UV 插值应回到纹素中心。
+            valid = np.abs(positions) <= SAND_SPAN*.5
+            expected = (np.arange(SAND_TEXTURE)+.5)/SAND_TEXTURE
+            np.testing.assert_allclose(np.interp(positions[valid], k[axis], uv[axis]), expected[valid], atol=1.e-7)
+
+    def test_outer_shelf_does_not_smear_at_chart_boundary(self):
+        from reef_bed import SAND_TEXTURE, sand_centres, sand_grid, sand_uv
+        k, _ = sand_grid()
+        centre = (k[1:]+k[:-1])*.5
+        for uv, positions in zip(sand_uv(), sand_centres(SAND_TEXTURE)):
+            pitch = np.diff(k)/(np.diff(uv)*SAND_TEXTURE)
+            # 外侧岩架仍在下潜和仰视镜头内，限制每个纹素覆盖的世界宽度。
+            self.assertLess(pitch[abs(centre)<10.].max(), .08)
+            ratio = pitch[1:]/pitch[:-1]
+            self.assertLess(max(ratio.max(), 1./ratio.min()), 1.65)
+            visible = abs(positions)<15.
+            self.assertGreater(np.max(abs(positions[visible])), 14.)
+            expected = (np.arange(SAND_TEXTURE)+.5)/SAND_TEXTURE
+            np.testing.assert_allclose(np.interp(positions[visible], k, uv), expected[visible], atol=1.e-7)
+
+    def test_buried_rock_faces(self):
+        from reef_bed import above_sand, sand_grid, sand_surface
+        # 角点都低于当地沙地，中间仍可能出露。跨沟的面须保留。
+        k, grid = sand_grid()
+        mid = len(k)//2
+        broad = grid[[mid-70, mid+52, mid+35], [mid-37, mid, mid+48]].copy()
+        broad[:, 1] -= .001
+        deep = broad.copy()
+        deep[:, 1] = grid[:, :, 1].min()-.005
+        self.assertEqual(above_sand(np.stack((broad, deep))).tolist(), [True, False])
+        attrs, faces = self.parts["basalt"]
+        tri = attrs["POSITION"][faces].astype(float)
+        self.assertTrue(above_sand(tri).all())
+        self.assertTrue(np.any(sand_surface(tri[..., 0], tri[..., 2]) > tri[..., 1]))
+
     def test_geometry(self):
-        for doc, parts, generated in ((self.site, self.parts, station.station()),
-                                      (self.link, self.steel, station.chain())):
-            self.assertEqual(doc["asset"]["generator"], station.VERSION)
+        for doc, parts, generated, version in ((self.site, self.parts, station.station(), station.VERSION),
+                                               (self.link, self.steel, station.chain(), station.CHAIN_VERSION)):
+            self.assertEqual(doc["asset"]["generator"], version)
             self.assertEqual(doc["asset"]["extras"]["seed"], station.SEED)
             self.assertEqual(len(doc["meshes"][0]["primitives"]), len(parts))
             self.assertEqual(set(parts), set(generated.parts))
@@ -88,6 +141,10 @@ class StationTests(unittest.TestCase):
                     self.assertTrue(np.allclose(np.linalg.norm(tangent[:, :3], axis=1), 1.))
                     self.assertTrue(np.allclose(np.sum(tangent[:, :3]*n, axis=1), 0., atol=1.e-6))
                     self.assertTrue((abs(tangent[:, 3]) == 1.).all())
+                    a, b, c = attrs["TEXCOORD_0"][faces].transpose(1, 0, 2)
+                    du, dv = b-a, c-a
+                    handed = np.sign(du[:, 0]*dv[:, 1]-du[:, 1]*dv[:, 0])
+                    self.assertTrue(np.all(tangent[faces, 3] == handed[:, None]), label)
 
     def test_embedded_maps(self):
         for doc in (self.site, self.link):
@@ -96,8 +153,7 @@ class StationTests(unittest.TestCase):
                 pbr = mat["pbrMetallicRoughness"]
                 if name == "reef-life":
                     self.assertTrue(mat["doubleSided"])
-                    maps, originals = (pbr["baseColorTexture"],), (station.life_map(),)
-                elif station.MATERIALS[name] is None:
+                if station.MATERIALS[name] is None:
                     maps = (pbr["baseColorTexture"], mat["normalTexture"], pbr["metallicRoughnessTexture"])
                     originals = station.finish(name)
                 else:
@@ -108,6 +164,28 @@ class StationTests(unittest.TestCase):
                     with Image.open(io.BytesIO(png)) as texture:
                         expected = np.clip(pixels, 0., 255.)
                         np.testing.assert_allclose(np.asarray(texture), expected, rtol=0., atol=.501)
+
+    def test_seafloor_contacts(self):
+        from reef_bed import STARS, fragments, sand_surface
+        p, faces = self.parts["silt"]
+        # 在两个半格内部及接缝核对高度，保证贴地物件使用实际的三角面。
+        samples = np.einsum("ijk,j->ik", p["POSITION"][faces], [.17, .39, .44])
+        np.testing.assert_allclose(sand_surface(samples[:, 0], samples[:, 2]), samples[:, 1], atol=4.e-6)
+        p = self.parts["nacre"][0]["POSITION"]
+        pieces = list(fragments())
+        fragments_on_sand = 0
+        for (x, z, size, _, _, _), cells in pieces:
+            if cells:
+                continue
+            local = p[np.hypot(p[:, 0]-x, p[:, 2]-z) < size*1.03]
+            self.assertGreater(len(local), 40)
+            gap = local[:, 1]-sand_surface(local[:, 0], local[:, 2])
+            self.assertLess(gap.min(), -.05*size)
+            self.assertGreater(gap.max(), .12*size)
+            fragments_on_sand += 1
+        self.assertGreater(fragments_on_sand, 60)
+        for x, z, radius, _ in STARS:
+            self.assertGreater(min(np.hypot(u-x, v-z)-radius-r for (u, v, r, *_), _ in pieces), .01)
 
     def test_load_points(self):
         # 拉直时，两节内弧的距离等于长轴外径减两倍钢棒直径。
@@ -129,14 +207,28 @@ class StationTests(unittest.TestCase):
         self.assertIn("KHR_materials_emissive_strength", self.site["extensionsUsed"])
         strength = glass["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"]
         self.assertGreater(strength, 1.)
-        for x, z, r in ((.8, -.5, .14), (2.6, .9, .12)):
-            direction = np.array([1., -.32, (z-light[2])/(x-light[0])])
+        # 探照灯的原两条遮挡射线不随设备位置变化。
+        for x, z, r, slope in ((1.312, -.324, .14, 1.1/3.2), (2.6, .9, .12, .5)):
+            direction = np.array([1., -.32, slope])
             mat, point = self.first_hit(light, direction)
             self.assertIn(mat, {"yellow", "ceramic", "oxide"})
             self.assertAlmostEqual(np.linalg.norm(point[[0, 2]]-[x, z]), r, delta=.008)
         for azimuth in (.05, .82):
             _, point = self.first_hit(light, np.array([1., -.32, azimuth]))
             self.assertTrue(point is None or point[0] > 2.6)
+
+    def test_equipment_clearance(self):
+        # 按模型实际顶点核对两座混凝土基座的表面净距。
+        base = self.parts["ballast"][0]["POSITION"][:, [0, 2]]
+        centers = np.array([[0., 0.], [1.312, -.324]])
+        radii = []
+        for origin, radius in zip(centers, (.59, .42)):
+            distance = np.linalg.norm(base-origin, axis=1)
+            local = distance[distance < radius+.04]
+            self.assertGreater(len(local), 24)
+            self.assertAlmostEqual(float(local.max()), radius, delta=.01)
+            radii.append(float(local.max()))
+        self.assertGreater(np.linalg.norm(centers[1]-centers[0])-sum(radii), .30)
 
     def test_red_marks(self):
         origin = np.array([12., -10., 5.])
@@ -148,7 +240,7 @@ class StationTests(unittest.TestCase):
             self.assertAlmostEqual(hit[1], -10., places=5)
 
     def test_markers_hidden_from_descent(self):
-        camera = np.array([-.55, -5.10, 4.60])
+        camera = np.array([-.42, -5.16, 4.57])
         for distance, angle in ((7., 0.), (15., 20.)):
             t = np.deg2rad(angle)
             target = np.array([12., -10., 5.])+distance*np.array([np.sin(t), 0., -np.cos(t)])

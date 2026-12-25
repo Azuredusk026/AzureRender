@@ -2,6 +2,7 @@
 #include "render/features/ocean/OceanSurfaceSampler.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/LevelSession.hpp"
+#include "runtime/PresentationRuntime.hpp"
 #include "runtime/GameInputReplay.hpp"
 #include "runtime/ScriptRuntime.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -333,24 +334,35 @@ void oceanTether() {
     };
     auto matrix=[](const auto& p){return scene::composeTrs(p.translation,p.rotation,p.scale);};
     auto distance=[](Vec a,Vec b){return internal::vectorLength(internal::subtract(a,b));};
-    // station.py::instruments places a 0.18 m square beam across the two pillars.
-    const Vec halfBeam{.9F,0,.7F};
-    const auto along=internal::normalize(halfBeam);
-    const auto across=internal::cross(along,{0,1,0});
-    auto beamDistance=[&](Vec p){
-        const auto d=internal::subtract(p,{1.7F,-7.31F,.2F});
-        return internal::vectorLength({
-            std::max(0.F,std::abs(internal::dot(d,along))-internal::vectorLength(halfBeam)),
-            std::max(0.F,std::abs(d[1])-.09F),
-            std::max(0.F,std::abs(internal::dot(d,across))-.09F)});
+    // Include the protective rings, instrument feet and the full tilt of the lamp housing.
+    auto equipmentDistance=[](Vec p){
+        auto housing=[p](float x,float z,float radius,float top){
+            const auto radial=std::max(0.F,std::hypot(p[0]-x,p[2]-z)-radius);
+            const auto vertical=std::max({0.F,p[1]-top,-11.50F-p[1]});
+            return std::hypot(radial,vertical);
+        };
+        return std::min({housing(1.312F,-.324F,.48F,-8.20F),housing(2.60F,.90F,.39F,-8.89F),
+                         housing(-2.79F,-1.76F,.96F,-7.21F)});
+    };
+    PresentationRuntime presentation(runtime,levels,false);
+    auto checkAnimation=[&](unsigned step) {
+        presentation.update(1./60.);
+        const auto& animations=presentation.animations();
+        check(presentation.errors().empty(),"Observatory animation asset failed to load");
+        check(animations.size()==(step ? 1u : 0u),"Only the underwater level should animate the meadow");
+        if (!step) return;
+        const auto& grass=animations.front();
+        check(grass.node=="meadow" && grass.clip==0 && grass.loop && std::abs(grass.time-step/60.)<1.e-6,
+              "Meadow animation must advance every step and restart after a level transfer");
     };
     std::array<Vec,37> previous{};
     std::array<std::string,37> ids;
     for(std::size_t i=0;i<ids.size();++i)ids[i]="chain-"+std::to_string(101+i).substr(1);
-    float maxFit=0,maxPitch=0,maxStep=0,maxBend=0,maxStretch=0,maxDot=0,minBeam=100;
+    float maxFit=0,maxPitch=0,maxStep=0,maxBend=0,maxStretch=0,maxDot=0,minEquipment=100;
     constexpr unsigned warmup=36;
     for(unsigned frame=0;frame<warmup+1440;++frame) {
         game.advance(1./60.);
+        checkAnimation(frame+1);
         if(frame<warmup)continue;
         const auto buoy=matrix(pose("navigation-buoy"));
         const auto upper=internal::transformPosition(buoy,{0,-1.26F,0});
@@ -368,7 +380,7 @@ void oceanTether() {
                   std::isfinite(internal::vectorLength(link.rotation)) &&
                   link.scale[1]>=1 && link.scale[1]<1.2F,"Tether lost a finite, connected pose");
             maxStretch=std::max({maxStretch,std::abs(link.scale[0]),link.scale[1],std::abs(link.scale[2])});
-            minBeam=std::min(minBeam,unit*beamDistance(internal::transformPosition(toStation,link.translation)));
+            minEquipment=std::min(minEquipment,unit*equipmentDistance(internal::transformPosition(toStation,link.translation)));
             if(i==0)maxFit=std::max(maxFit,distance(upper,internal::transformPosition(transform,{0,.12F,0})));
             if(i+1==ids.size())maxFit=std::max(maxFit,distance(lower,internal::transformPosition(transform,{0,-.12F,0})));
             if(i>0) {
@@ -390,11 +402,11 @@ void oceanTether() {
         }
     }
     // A 0.32 m link fits a sphere of radius 0.16 m before stretching.
-    const float clearance=minBeam-.16F*maxStretch;
+    const float clearance=minEquipment-.16F*maxStretch;
     std::cout<<"Observatory tether over 1440 steps: attachment error "<<maxFit<<" m, pitch error "<<maxPitch
              <<" m, peak step "<<maxStep<<" m, bend "<<maxBend<<" m, stretch "<<maxStretch
-             <<", peak adjacent normal dot "<<maxDot<<", beam clearance >= "<<clearance<<" m\n";
-    check(clearance>maxStep,"The stretched links must clear the upper beam throughout interpolation");
+             <<", peak adjacent normal dot "<<maxDot<<", equipment clearance >= "<<clearance<<" m\n";
+    check(clearance>maxStep,"The stretched links must clear the instrument housings throughout interpolation");
     check(maxFit<.008F && maxPitch<.003F && maxStep<.2F && maxBend>.25F,
           "Same-step buoy motion, smooth take-up and equal link spacing must hold for the full shot");
     check(scripts.errors().empty(),"The observation camera and light script must remain active");
@@ -407,6 +419,7 @@ void oceanTether() {
         }
         check(levels.currentReference()==scene && !levels.loading() && levels.lastError().empty(),"Ocean level transfer failed");
         game.advance(1./60.);
+        checkAnimation(scene==original ? 0u : 1u);
         check((runtime.entity("chain-01")!=ecs::kInvalidEntity)==(scene!=original),"Tether must be scoped to the station");
     }
     const auto upper=internal::transformPosition(matrix(pose("navigation-buoy")),{0,-1.26F,0});

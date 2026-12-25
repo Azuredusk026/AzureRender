@@ -174,7 +174,7 @@ def replay(current, player, source, frames, width, checks, *, coaxial=False):
 
 
 def structure_error(errors, frame):
-    """按实际相机投影，测量锚链和两根立柱附近的同帧 RGB 误差。"""
+    """按实际相机投影，测量锚链、水下相机和标杆附近的同帧 RGB 误差。"""
     height, width = errors.shape[:2]
     eye = np.asarray(frame["camera"])
     forward = np.subtract(frame["target"], eye)
@@ -184,8 +184,8 @@ def structure_error(errors, frame):
     up = np.cross(right, forward)
     focal = height*.5/math.tan(.5*frame["viewFovRadians"])
     results = {}
-    for name, x, z, radius in (("chain", .08, .04, .37), ("nearPost", .8, -.50, .32),
-                                ("farPost", 2.60, .90, .32)):
+    for name, x, z, radius in (("chain", .08, .04, .37), ("nearPost", 1.312, -.324, .48),
+                                ("farPost", 2.60, .90, .39)):
         # Use the column from 7.2 to 10.2 m below the surface. Include
         # a small surrounding band to cover silhouette and chain motion.
         q = np.asarray([[x,y,z] for y in (-7.2, -10.2)])-eye
