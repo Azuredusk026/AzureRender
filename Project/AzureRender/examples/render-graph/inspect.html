@@ -249,8 +249,9 @@ function node(tag, text, cls) {
 
 function check(g) {
   const lists = ["passes", "resources", "edges", "barriers", "executionOrder"];
-  if (g?.schemaVersion !== 1 || !lists.every(k => Array.isArray(g[k])))
-    throw Error("需要版本 1 的渲染图 JSON。请检查导出命令和文件。");
+  if (![1, 2].includes(g?.schemaVersion) || !lists.every(k => Array.isArray(g[k])) ||
+      (g.schemaVersion === 2 && !Array.isArray(g.groups)))
+    throw Error("需要版本 1 或 2 的渲染图 JSON。请检查导出命令和文件。");
   const index = (id, list) => Number.isInteger(id) && id >= 0 && id < list.length;
   const pass = id => index(id, g.passes);
   const resource = id => index(id, g.resources);

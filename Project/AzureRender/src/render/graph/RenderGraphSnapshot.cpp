@@ -33,10 +33,17 @@ RenderGraphSnapshot RenderGraph::snapshot() const {
     result.splitQueues = plan_.splitQueues;
     result.realized = !needsResourceRealization();
     result.executionOrder = plan_.order;
+    result.groups = plan_.groups;
     result.passes.reserve(passes_.size());
     for (const auto& pass : passes_) {
         result.passes.push_back({pass.name, std::nullopt, pass.queue, false, pass.graphicsPass,
-                                 pass.recordingChunks.size(), pass.reads, pass.writes, pass.uses});
+                                 pass.recordingChunks.size(), pass.reads, pass.writes, pass.uses, {}, {}});
+        if (pass.groupId != UINT32_MAX) {
+            auto& member = result.passes.back();
+            member.graphics = true;
+            member.groupId = pass.groupId;
+            member.subpassIndex = pass.subpassIndex;
+        }
     }
     for (std::size_t index = 0; index < plan_.order.size(); ++index)
         result.passes[plan_.order[index]].position = index;

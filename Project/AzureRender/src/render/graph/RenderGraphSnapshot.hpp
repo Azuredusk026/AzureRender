@@ -27,6 +27,7 @@ struct RenderGraphSnapshot {
         std::size_t chunks = 0;
         std::vector<Id> reads, writes;
         std::vector<RenderGraphUse> uses;
+        std::optional<Id> groupId, subpassIndex;
     };
     struct Resource {
         std::string name;
@@ -40,6 +41,7 @@ struct RenderGraphSnapshot {
         Id from, to;
         Dependency kind;
         std::optional<Id> resource;
+        rhi::LocalReadSync sync = rhi::LocalReadSync::ExternalBarrier;
     };
     struct Barrier {
         Point point;
@@ -53,6 +55,7 @@ struct RenderGraphSnapshot {
     bool splitQueues = false;
     bool realized = false;
     std::vector<Id> executionOrder;
+    std::vector<RenderGraphGroup> groups;
     std::vector<Pass> passes;
     std::vector<Resource> resources;
     std::vector<Edge> edges;

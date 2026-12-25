@@ -65,6 +65,10 @@ build\ninja-msvc-release\AzurePlayer.exe --project assets_public/gameplay/projec
 横线表示实际发生访问的区间。槽位只在本次图编译内有意义。
 结束检查后执行 `python -B tools/artifact_cleanup.py --finish $run`。
 
-页面接受版本 1 的报告，文件上限 16 MiB。
+页面接受版本 1 和 2 的报告，文件上限 16 MiB。
+版本 2 保留原有字段，并增加 `groups` 和每条边的 `sync`。
+通道的 `groupId` 和 `subpassIndex` 对独立通道均为 `null`。
+组内按成员顺序列出交接、输入映射和同步范围。
+读取版本 1 时按无分组信息处理。
 单份报告可显示 8,192 个通道和 32,768 个资源。
 通道与资源名可能包含项目内容，分享前应检查名称。

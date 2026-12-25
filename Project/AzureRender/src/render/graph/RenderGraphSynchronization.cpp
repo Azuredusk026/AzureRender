@@ -71,6 +71,7 @@ ResourceState stateFor(RenderGraphUsage usage, bool write) {
         state.access = VK_ACCESS_SHADER_READ_BIT;
         state.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         break;
+    case RenderGraphUsage::LocalReadInput: // Separate passes sample the previous color attachment.
     case RenderGraphUsage::Sampled:
         state.stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
         state.access = VK_ACCESS_SHADER_READ_BIT;
@@ -144,6 +145,9 @@ bool RenderGraph::buildSynchronization(ExecutionPlan& plan, std::string& error,
                      initial.dstAccessMask, initial.newLayout};
     }
     for (const PassId pass : plan.order) {
+        const auto& node = passes_[pass];
+        const auto* group = node.groupId == UINT32_MAX ? nullptr : &plan.groups[node.groupId];
+        const bool fused = group && group->mode != PassGroupMode::SeparatePasses;
         for (const RenderGraphUse& use : passes_[pass].uses) {
             ResourceState next = stateFor(use.usage, use.write);
             if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::ColorAttachment)
@@ -152,7 +156,26 @@ bool RenderGraph::buildSynchronization(ExecutionPlan& plan, std::string& error,
                 next.access |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
             const auto priorPass = plan.splitQueues ? lastUse[use.resource] : UINT32_MAX;
             const bool transfer = plan.splitQueues && family(priorPass) != family(pass);
-            if (plan.splitQueues) lastUse[use.resource] = pass;
+            // Ownership transfers cannot occur in a render pass instance.
+            if (plan.splitQueues) lastUse[use.resource] = fused ? group->members.back() : pass;
+            if (fused && node.subpassIndex && transfer) {
+                error = "Cannot acquire a queue resource inside a fused group: " + node.name;
+                return false;
+            }
+            if (fused && use.usage == RenderGraphUsage::LocalReadInput) {
+                // The backend performs the dependency and final layout transition
+                // within the scope. Keep producer writes visible to later users.
+                auto& state = states[use.resource];
+                state.stage |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                state.access |= VK_ACCESS_INPUT_ATTACHMENT_READ_BIT;
+                continue;
+            }
+            if (fused && group->mode == PassGroupMode::DynamicLocalReadGroup &&
+                use.usage == RenderGraphUsage::ColorAttachment && node.subpassIndex < group->handoffs.size()) {
+                const auto& inputs = group->handoffs[node.subpassIndex].inputs;
+                if (std::any_of(inputs.begin(), inputs.end(), [&](const auto& i) { return i.resource == use.resource; }))
+                    next.layout = VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
+            }
             if (passes_[pass].queue == RenderGraphQueue::AsyncCompute && use.usage != RenderGraphUsage::Storage &&
                 use.usage != RenderGraphUsage::ComputeSampled && use.usage != RenderGraphUsage::TransferSrc &&
                 use.usage != RenderGraphUsage::TransferDst && use.usage != RenderGraphUsage::IndirectBuffer) {

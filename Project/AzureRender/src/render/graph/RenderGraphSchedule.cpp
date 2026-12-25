@@ -34,6 +34,10 @@ bool visitDependencies(const RenderGraph& graph, std::vector<PassId>& writers,
             visit(prerequisite, pass, Dependency::Explicit, UINT32_MAX);
         }
         for (const auto& use : node.uses) {
+            if (use.usage == RenderGraphUsage::LocalReadInput && node.groupId == UINT32_MAX) {
+                error = "Local read requires a pass group: " + node.name;
+                return false;
+            }
             if (use.resource >= resources.size()) {
                 error = "Render graph resource ID out of range";
                 return false;
@@ -120,10 +124,32 @@ bool RenderGraph::buildSchedule(std::vector<PassId>& order, std::string& error) 
     const bool hasRoots = !outputs_.empty() || !sideEffects_.empty();
     Schedule schedule(passes_.size(), hasRoots);
     std::vector<PassId> writers;
-    const auto edge = [&](PassId from, PassId to, Dependency kind, ResourceId) {
-        schedule.depend(from, to, kind);
+    // Contract each ordered group into its head before sorting. An external
+    // prerequisite of any member precedes the whole scope. A dependency that
+    // would force an intervening pass becomes a cycle, even across two groups.
+    const auto head = [&](PassId id) {
+        const auto group = passes_[id].groupId;
+        return group == UINT32_MAX ? id : groups_[group].members.front();
     };
-    if (!visitDependencies(*this, writers, edge, error)) return false;
+    const auto edge = [&](PassId from, PassId to, Dependency kind, ResourceId resource) {
+        if (groups_.empty()) return schedule.depend(from, to, kind);
+        const auto first = head(from), second = head(to);
+        if (first != second) return schedule.depend(first, second, kind);
+        const auto& consumer = passes_[to];
+        const auto& producer = passes_[from];
+        if (producer.subpassIndex >= consumer.subpassIndex) {
+            error = "Pass group dependency cycle: " + consumer.name;
+            return;
+        }
+        if (kind == Dependency::Explicit || groups_[consumer.groupId].mode == PassGroupMode::SeparatePasses)
+            return;
+        if (kind != Dependency::ReadAfterWrite || producer.subpassIndex + 1 != consumer.subpassIndex ||
+            std::none_of(consumer.uses.begin(), consumer.uses.end(), [&](const auto& use) {
+                return use.resource == resource && use.usage == RenderGraphUsage::LocalReadInput;
+            }))
+            error = "Non-local hazard in fused group: " + consumer.name;
+    };
+    if (!visitDependencies(*this, writers, edge, error) || !error.empty()) return false;
     order.reserve(passes_.size());
     if (!schedule.sort(order)) {
         error = "render graph contains a dependency cycle";
@@ -138,7 +164,21 @@ bool RenderGraph::buildSchedule(std::vector<PassId>& order, std::string& error) 
                 return false;
             }
         }
+        if (!groups_.empty()) for (auto& root : roots) root = head(root);
         schedule.cull(std::move(roots), order);
+    }
+    if (!groups_.empty()) {
+        std::vector<PassId> expanded;
+        expanded.reserve(passes_.size());
+        for (const auto pass : order) {
+            const auto& node = passes_[pass];
+            if (node.groupId == UINT32_MAX) expanded.push_back(pass);
+            else if (node.subpassIndex == 0) {
+                const auto& members = groups_[node.groupId].members;
+                expanded.insert(expanded.end(), members.begin(), members.end());
+            }
+        }
+        order.swap(expanded);
     }
     return true;
 }
@@ -148,6 +188,9 @@ void RenderGraph::describeDependencies(RenderGraphSnapshot& snapshot) const {
     std::string error;
     const auto collect = [&](PassId from, PassId to, Dependency kind, ResourceId resource) {
         snapshot.edges.push_back({from, to, kind, resource == UINT32_MAX ? std::nullopt : std::optional{resource}});
+        const auto& dst = passes_[to];
+        if (dst.groupId != UINT32_MAX && passes_[from].groupId == dst.groupId)
+            snapshot.edges.back().sync = plan_.groups[dst.groupId].handoffs[dst.subpassIndex - 1].sync;
     };
     if (!visitDependencies(*this, writers, collect, error)) throw std::logic_error(error);
 }

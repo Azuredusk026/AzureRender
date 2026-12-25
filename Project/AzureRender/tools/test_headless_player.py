@@ -12,7 +12,9 @@ from PIL import Image, ImageChops
 
 def check_graph(path):
     graph = json.loads(path.read_text(encoding="utf-8"))
-    assert graph["schemaVersion"] == 1 and graph["submission"] == 1 and graph["realized"]
+    assert graph["schemaVersion"] == 2 and graph["submission"] == 1 and graph["realized"]
+    assert isinstance(graph["groups"], list)
+    assert all(e["sync"] in ("externalBarrier", "subpassDependency", "localReadByRegion") for e in graph["edges"])
     passes, resources = graph["passes"], graph["resources"]
     order = graph["executionOrder"]
     assert order and len(order) == len(set(order))

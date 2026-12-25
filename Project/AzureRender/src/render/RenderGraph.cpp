@@ -352,7 +352,7 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
             throw std::logic_error("Queue transfers and layout restoration require a command recorder");
         for (const auto pass : plan_.order) {
             if (!plan_.passBufferBarriers[pass].empty() || !plan_.passImageBarriers[pass].empty() ||
-                passes_[pass].recordCommands)
+                passes_[pass].recordCommands || passes_[pass].recordMember)
                 throw std::logic_error("Pass requires a command recorder: " + passes_[pass].name);
         }
         for (const auto pass : plan_.order) {
@@ -374,6 +374,7 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
         const auto& images = plan_.passImageBarriers[pass];
         if (!images.empty()) recorder->imageBarriers(images.data(), images.size());
         const auto& node = passes_[pass];
+        if (node.recordMember) node.recordMember(*recorder, plan_.groups[node.groupId], node.subpassIndex);
         if (node.record) node.record();
         if (node.recordCommands) {
             if (!(executeRecorded && executeRecorded(pass))) {
@@ -409,6 +410,7 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
     beginEdit();
     error.clear();
     ExecutionPlan candidate;
+    if (!compileGroups(candidate, error)) return false;
     if (!buildSchedule(candidate.order, error)) return false;
     if (!buildSynchronization(candidate, error, graphicsFamily, computeFamily)) return false;
 

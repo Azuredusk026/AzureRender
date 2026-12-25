@@ -54,6 +54,9 @@ Player 的 CPU 工作 P95 至多为八毫秒。
 
 ## 当前执行顺序
 
+[渲染管线工作台](../architecture/render-workbench.md)按图编译、实机录制、通用画布、编辑器和交付推进。
+图分组和报告已通过独立检查。进度见[专项验收](../acceptance/workbench/render-workbench.md)。
+
 房间游戏移植按专项计划的 P0 至 P7 实施。
 P0 已锁定 Recovery Windows 产物及静态目录。
 功能可达性、动态资源和画面对照继续核验。

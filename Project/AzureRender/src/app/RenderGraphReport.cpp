@@ -40,8 +40,27 @@ const char* name(RenderGraphUsage usage) {
     case Usage::IndirectBuffer: return "indirectBuffer";
     case Usage::DepthReadAttachment: return "depthReadAttachment";
     case Usage::FragmentUniform: return "fragmentUniform";
+    case Usage::LocalReadInput: return "localReadInput";
     }
     throw std::logic_error("Unknown graph usage");
+}
+
+const char* name(PassGroupMode mode) {
+    switch (mode) {
+    case PassGroupMode::SeparatePasses: return "separatePasses";
+    case PassGroupMode::SubpassGroup: return "subpassGroup";
+    case PassGroupMode::DynamicLocalReadGroup: return "dynamicLocalReadGroup";
+    }
+    throw std::logic_error("Unknown graph group");
+}
+
+const char* name(rhi::LocalReadSync sync) {
+    switch (sync) {
+    case rhi::LocalReadSync::ExternalBarrier: return "externalBarrier";
+    case rhi::LocalReadSync::SubpassDependency: return "subpassDependency";
+    case rhi::LocalReadSync::LocalReadByRegion: return "localReadByRegion";
+    }
+    throw std::logic_error("Unknown graph synchronization");
 }
 
 const char* name(Graph::Dependency kind) {
@@ -85,17 +104,35 @@ Json describePass(std::size_t id, const Graph::Pass& pass, bool splitQueues) {
     return {{"id", id}, {"name", pass.name}, {"position", nullable(pass.position)},
             {"requestedQueue", queue}, {"queue", pass.position ? Json(splitQueues ? queue : "graphics") : Json(nullptr)},
             {"sideEffect", pass.sideEffect}, {"graphics", pass.graphics}, {"chunks", pass.chunks},
+            {"groupId", nullable(pass.groupId)}, {"subpassIndex", nullable(pass.subpassIndex)},
             {"reads", pass.reads}, {"writes", pass.writes}, {"uses", std::move(uses)}};
 }
 
 Json describe(const Graph& graph, std::uint64_t submission) {
-    Json report{{"schemaVersion", 1}, {"submission", submission}, {"splitQueues", graph.splitQueues},
+    Json report{{"schemaVersion", 2}, {"submission", submission}, {"splitQueues", graph.splitQueues},
                 {"realized", graph.realized}, {"executionOrder", graph.executionOrder},
+                {"groups", Json::array()},
                 {"passes", Json::array()}, {"resources", Json::array()}, {"edges", Json::array()},
                 {"barriers", Json::array()}};
     auto& passes = report.at("passes");
     for (const auto& pass : graph.passes)
         passes.push_back(describePass(passes.size(), pass, graph.splitQueues));
+    for (const auto& group : graph.groups) {
+        auto handoffs = Json::array();
+        for (const auto& h : group.handoffs) {
+            auto inputs = Json::array();
+            for (const auto& input : h.inputs)
+                inputs.push_back({{"resource", input.resource}, {"location", input.location},
+                                  {"inputIndex", input.inputIndex}});
+            const auto& d = h.dependency;
+            handoffs.push_back({{"from", h.from}, {"to", h.to}, {"sync", name(h.sync)},
+                {"srcStages", d.srcStageMask}, {"dstStages", d.dstStageMask},
+                {"srcAccess", d.srcAccessMask}, {"dstAccess", d.dstAccessMask},
+                {"dependencyFlags", d.dependencyFlags}, {"inputs", std::move(inputs)}});
+        }
+        report.at("groups").push_back({{"id", group.id}, {"name", group.name}, {"mode", name(group.mode)},
+            {"members", group.members}, {"handoffs", std::move(handoffs)}});
+    }
 
     auto& resources = report.at("resources");
     for (const auto& r : graph.resources) {
@@ -106,7 +143,7 @@ Json describe(const Graph& graph, std::uint64_t submission) {
     }
     for (const auto& edge : graph.edges) {
         report.at("edges").push_back({{"from", edge.from}, {"to", edge.to}, {"kind", name(edge.kind)},
-                                      {"resource", nullable(edge.resource)}});
+                                      {"resource", nullable(edge.resource)}, {"sync", name(edge.sync)}});
     }
     for (const auto& b : graph.barriers) {
         report.at("barriers").push_back({

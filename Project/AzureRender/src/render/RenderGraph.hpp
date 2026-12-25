@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "rhi/Rhi.hpp"
+#include "rhi/LocalReadDependency.hpp"
 
 namespace azurerender {
 
@@ -23,7 +24,24 @@ struct RenderGraphResource {
     std::uint64_t previousDepthSubmission = 0;
 };
 
-enum class RenderGraphUsage { Sampled, VertexSampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, GraphicsStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
+enum class RenderGraphUsage { Sampled, VertexSampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, GraphicsStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform, LocalReadInput };
+
+using PassGroupId = std::uint32_t;
+enum class PassGroupMode { SeparatePasses, SubpassGroup, DynamicLocalReadGroup };
+
+struct RenderGraphGroup {
+    struct Handoff {
+        std::uint32_t from, to;
+        rhi::LocalReadSync sync;
+        VkSubpassDependency dependency;
+        std::vector<rhi::LocalReadInput> inputs;
+    };
+    PassGroupId id;
+    std::string name;
+    PassGroupMode mode;
+    std::vector<std::uint32_t> members;
+    std::vector<Handoff> handoffs;
+};
 
 struct RenderGraphUse {
     std::uint32_t resource = 0;
@@ -49,6 +67,10 @@ struct RenderGraphPass {
     RenderGraphQueue queue = RenderGraphQueue::Graphics;
     std::vector<std::function<void(rhi::ICommandRecorder&)>> recordingChunks;
     std::function<void(rhi::ICommandRecorder&)> afterRenderPass;
+    PassGroupId groupId = UINT32_MAX;
+    std::uint32_t subpassIndex = UINT32_MAX;
+    using GroupCommand = std::function<void(rhi::ICommandRecorder&, const RenderGraphGroup&, std::uint32_t)>;
+    GroupCommand recordMember;
 };
 
 struct RenderGraphBarrier {
@@ -119,6 +141,10 @@ public:
     PassId addCommandPass(std::string name,
         std::function<void(rhi::ICommandRecorder&)> record,
         bool parallelRecording = false);
+    // Group callbacks record inline on one primary. They open, advance and
+    // close the backend scope using the compiled handoffs supplied at execution.
+    PassGroupId addPassGroup(std::string name, PassGroupMode mode, bool dynamicLocalReadEnabled = false);
+    PassId addGroupPass(PassGroupId group, std::string name, RenderGraphPass::GroupCommand record);
     PassId addGraphicsPass(std::string name, rhi::RenderPassBeginDesc renderPass,
         std::function<void(rhi::ICommandRecorder&)> draws,
         std::function<void(rhi::ICommandRecorder&)> after = {});
@@ -191,6 +217,7 @@ private:
         Phase phase = Phase::Declaring;
         bool splitQueues = false;
         std::vector<PassId> order;
+        std::vector<RenderGraphGroup> groups;
         std::vector<ResourceId> liveTransient;
         std::vector<RenderGraphBarrier> imageBarriers;
         std::vector<RenderGraphBufferBarrier> bufferBarriers;
@@ -203,6 +230,7 @@ private:
     std::vector<Lifetime> measureLifetimes() const;
     TransientPlan planTransientSlots(const std::vector<Lifetime>& lifetimes) const;
     bool buildSchedule(std::vector<PassId>& order, std::string& error) const;
+    bool compileGroups(ExecutionPlan& plan, std::string& error) const;
     bool buildSynchronization(ExecutionPlan& plan, std::string& error,
                               std::uint32_t graphicsFamily, std::uint32_t computeFamily) const;
     void describeDependencies(RenderGraphSnapshot&) const;
@@ -213,6 +241,13 @@ private:
 
     std::vector<RenderGraphResource> resources_;
     std::vector<RenderGraphPass> passes_;
+    struct GroupDeclaration {
+        std::string name;
+        PassGroupMode mode;
+        bool dynamicLocalReadEnabled;
+        std::vector<PassId> members;
+    };
+    std::vector<GroupDeclaration> groups_;
     std::vector<TransientDescription> transient_;
     std::vector<ResourceId> outputs_;
     std::vector<PassId> sideEffects_;
