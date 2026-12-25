@@ -1,9 +1,11 @@
 #pragma once
 
 #include "rhi/LocalRead.hpp"
+#include "rhi/LocalReadDependency.hpp"
 #include "rhi/Rhi.hpp"
 
 #include <array>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -41,8 +43,17 @@ public:
     VulkanLocalReadPass& operator=(const VulkanLocalReadPass&) = delete;
     VkRenderPass materialPass() const noexcept;
     void releaseTargets();
-    void record(ICommandRecorder&, const Target&, LocalReadPath, const std::array<float, 4>& controls,
-                const Draw&, LocalReadReport*);
+    // One token belongs to one inline pair on the same primary. The image
+    // borrowed by the graph remains owned by the view until releaseTargets().
+    struct Recording {
+        Target target;
+        LocalReadReport* report = nullptr;
+        std::chrono::steady_clock::time_point start{};
+        VkCommandBuffer primary = VK_NULL_HANDLE;
+    };
+    VkImage radiance(const Target&);
+    void recordMaterial(ICommandRecorder&, Recording&, const LocalReadHandoff&, const Draw&);
+    void recordLighting(ICommandRecorder&, Recording&, const LocalReadHandoff&, const std::array<float, 4>&);
 
 private:
     friend class VulkanRhi;

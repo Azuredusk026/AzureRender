@@ -30,17 +30,11 @@ using PassGroupId = std::uint32_t;
 enum class PassGroupMode { SeparatePasses, SubpassGroup, DynamicLocalReadGroup };
 
 struct RenderGraphGroup {
-    struct Handoff {
-        std::uint32_t from, to;
-        rhi::LocalReadSync sync;
-        VkSubpassDependency dependency;
-        std::vector<rhi::LocalReadInput> inputs;
-    };
     PassGroupId id;
     std::string name;
     PassGroupMode mode;
     std::vector<std::uint32_t> members;
-    std::vector<Handoff> handoffs;
+    std::vector<rhi::LocalReadHandoff> handoffs;
 };
 
 struct RenderGraphUse {

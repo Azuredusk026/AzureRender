@@ -472,7 +472,8 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
 }
 
 RenderGraph::PassId
-CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const CharacterGeometryBindings& geometry,
+CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGraphResources& resources,
+                                             const CharacterGeometryBindings& geometry,
                                              const std::shared_ptr<MainCounters>& mainCounters) {
     const auto& frozenContext = geometry.context;
     const auto& frozenInstances = geometry.instances;
@@ -489,14 +490,7 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const Character
         finishMaterialDraws(*frozenContext, commands);
     };
 
-    if (localPass_) {
-        return graph.addCommandPass(
-            "character-material-lighting",
-            [this, frozenContext, materialDraws, afterMaterials](rhi::ICommandRecorder& commands) {
-                recordLocalLighting(*frozenContext, commands, materialDraws);
-                afterMaterials(commands);
-            });
-    }
+    if (localPass_) return declareLocalLighting(graph, resources, context, materialDraws, afterMaterials);
     const auto main =
         graph.addGraphicsPass("character-main", mainPassDescription(context), materialDraws, afterMaterials);
     // Ordered stencil draws must surround transparency in the same command buffer.
@@ -740,7 +734,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto& reflectionResource = board.require(characterReflection);
 
     const auto commands = declareDepthCommands(graph, resources, geometry, radianceResources[3], mainCounters);
-    const auto main = declareMaterialDraws(graph, geometry, mainCounters);
+    const auto main = declareMaterialDraws(graph, resources, geometry, mainCounters);
     useMaterialInputs(main);
     commands.use(graph, main);
     if (cachedOpaque) graph.dependsOn(main, prepass);
@@ -765,12 +759,14 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     if (outlineMaskResource) graph.use(main, *outlineMaskResource, RenderGraphUsage::Sampled, false);
     if (gpuTransparentResource) graph.use(main, *gpuTransparentResource, RenderGraphUsage::IndexBuffer, false);
     if (indirectResource) graph.use(main, *indirectResource, RenderGraphUsage::IndirectBuffer, false);
-    graph.attachment(main, resources.color, RenderGraphUsage::ColorAttachment,
-                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if (!localPass_) {
+        graph.attachment(main, resources.color, RenderGraphUsage::ColorAttachment,
+                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        graph.attachment(main, resources.normal, RenderGraphUsage::ColorAttachment,
+                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    }
     graph.attachment(main, resources.depth, RenderGraphUsage::DepthAttachment,
                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    graph.attachment(main, resources.normal, RenderGraphUsage::ColorAttachment,
-                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     if (context.displayMaskEnabled) {
         if (resources.displayMask == UINT32_MAX)
             throw std::invalid_argument("Display transform requires an imported view mask");

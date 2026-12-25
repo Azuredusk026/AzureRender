@@ -124,10 +124,11 @@ ViewRecordingMetrics recordView(
         }
     }
     const bool raw = inlineScene && std::any_of(graph.executionOrder().begin(), graph.executionOrder().end(),
-        [&](auto id) { return static_cast<bool>(graph.passes()[id].record); });
+        [&](auto id) { return graph.passes()[id].record || graph.passes()[id].recordMember; });
     if (raw || request.timestamps.passNames) {
         passTiming = [&](RenderGraph::PassId pass, bool begin) {
-            if (begin && raw && graph.passes()[pass].record) serialSceneRecorder.invalidatePipelineBindings();
+            if (begin && raw && (graph.passes()[pass].record || graph.passes()[pass].recordMember))
+                serialSceneRecorder.invalidatePipelineBindings();
             if (!request.timestamps.passNames) return;
             const int slot = passSlots[pass];
             if (slot < 0) return;

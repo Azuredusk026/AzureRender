@@ -358,8 +358,9 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     recordMainPass(context);
 }
 
-void CharacterSceneRenderer::recordLocalLighting(const RenderContext& context, rhi::ICommandRecorder& commands,
-                                                 const rhi::VulkanLocalReadPass::Draw& draw) {
+RenderGraph::PassId CharacterSceneRenderer::declareLocalLighting(
+    RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context,
+    rhi::VulkanLocalReadPass::Draw draw, rhi::VulkanLocalReadPass::Draw after) {
     const auto& settings = *context.renderSettings;
     rhi::VulkanLocalReadPass::Target target{
         context.renderExtent,    context.sceneColorImages,         context.sceneColorViews,
@@ -368,21 +369,63 @@ void CharacterSceneRenderer::recordLocalLighting(const RenderContext& context, r
     const auto clear = mainPassDescription(context).clearValues;
     if (clear.size() != target.clear.size()) throw std::logic_error("Missing material attachments");
     std::copy(clear.begin(), clear.end(), target.clear.begin());
-    const auto path = static_cast<rhi::LocalReadPath>(settings.renderPath);
-    localPass_->record(commands, target, path,
-                       {settings.localLightStrength, static_cast<float>(settings.localLightView),
-                        settings.diffuseBandThreshold, settings.sceneLightingEnabled ? 1.F : 0.F},
-                       draw, context.localReadReport);
-    if (context.submissionCounters) ++context.submissionCounters->drawCalls;
+    PassGroupMode mode;
+    switch (settings.renderPath) {
+    case RenderSettings::RenderPath::Traditional: mode = PassGroupMode::SeparatePasses; break;
+    case RenderSettings::RenderPath::Subpasses: mode = PassGroupMode::SubpassGroup; break;
+    case RenderSettings::RenderPath::DynamicRendering: mode = PassGroupMode::DynamicLocalReadGroup; break;
+    default: throw std::invalid_argument("Unknown material lighting path");
+    }
+    auto* owner = localPass_.get();
+    auto recording = std::make_shared<rhi::VulkanLocalReadPass::Recording>();
+    recording->target = target;
+    recording->report = context.localReadReport;
+    const std::array<float, 4> controls{settings.localLightStrength, static_cast<float>(settings.localLightView),
+        settings.diffuseBandThreshold, settings.sceneLightingEnabled ? 1.F : 0.F};
+    rhi::ImageBarrierDesc initial{};
+    initial.image = owner->radiance(target);
+    const auto radiance = graph.importImage("material-radiance", initial);
+    const auto group = graph.addPassGroup("Material lighting", mode, context.localReadEnabled);
+    const auto material = graph.addGroupPass(group, "character-material",
+        [owner, recording, draw = std::move(draw)](auto& commands, const auto& plan, auto) {
+            owner->recordMaterial(commands, *recording, plan.handoffs.front(), draw);
+        });
+    const auto lighting = graph.addGroupPass(group, "character-local-lighting",
+        [owner, recording, controls, counters = context.submissionCounters,
+         after = std::move(after)](auto& commands, const auto& plan, auto) {
+            owner->recordLighting(commands, *recording, plan.handoffs.front(), controls);
+            if (counters) ++counters->drawCalls;
+            if (after) after(commands);
+        });
+    const auto layout = mode == PassGroupMode::SeparatePasses ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+                                                              : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    for (const auto input : {radiance, resources.normal}) {
+        graph.attachment(material, input, RenderGraphUsage::ColorAttachment, layout);
+        graph.use(lighting, input, RenderGraphUsage::LocalReadInput, false);
+    }
+    graph.attachment(lighting, resources.color, RenderGraphUsage::ColorAttachment,
+                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    return material;
 }
 
 void CharacterSceneRenderer::recordMainPass(const RenderContext& context) {
     rhi::ICommandRecorder& commands = *context.commands;
     if (localPass_) {
-        recordLocalLighting(context, commands, [&](rhi::ICommandRecorder& recorder) {
+        // Legacy direct recording uses the same layout and handoff compiler.
+        RenderGraph graph;
+        SceneGraphResources targets{};
+        rhi::ImageBarrierDesc image{};
+        image.image = context.sceneColorImages[0];
+        targets.color = graph.importImage("scene-color", image);
+        image.image = context.sceneColorImages[1];
+        targets.normal = graph.importImage("scene-normal", image);
+        declareLocalLighting(graph, targets, context, [&](rhi::ICommandRecorder& recorder) {
             recordMainDraws(context, MainStage::All, instanceSnapshot_.get(), 0, static_cast<std::size_t>(-1),
                             &recorder);
-        });
+        }, {});
+        std::string error;
+        if (!graph.compile(error)) throw std::logic_error(error);
+        graph.execute(&commands);
     } else {
         commands.beginRenderPass(mainPassDescription(context));
         recordMainDraws(context, MainStage::All, instanceSnapshot_.get());

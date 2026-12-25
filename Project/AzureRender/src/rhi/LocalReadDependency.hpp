@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan.h>
 #include <cstdint>
+#include <vector>
 
 namespace azurerender::rhi {
 
@@ -11,6 +12,13 @@ enum class LocalReadSync { ExternalBarrier, SubpassDependency, LocalReadByRegion
 
 struct LocalReadInput {
     std::uint32_t resource, location, inputIndex;
+};
+
+struct LocalReadHandoff {
+    std::uint32_t from, to;
+    LocalReadSync sync;
+    VkSubpassDependency dependency;
+    std::vector<LocalReadInput> inputs;
 };
 
 inline VkSubpassDependency localReadDependency(LocalReadSync type, unsigned source, unsigned destination) {

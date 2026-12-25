@@ -126,7 +126,7 @@ private:
         RenderGraph&, const CharacterGeometryBindings&, std::optional<CharacterResource> objectAtlas);
     DepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
                                        CharacterResource radiance, const std::shared_ptr<MainCounters>&);
-    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const CharacterGeometryBindings&,
+    RenderGraph::PassId declareMaterialDraws(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
                                               const std::shared_ptr<MainCounters>&);
     void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
     friend class CharacterShadowFeature;
@@ -396,7 +396,8 @@ private:
     // Resource creation and recording backend borrowed for the lifetime.
     const bool localLighting_;
     std::unique_ptr<rhi::VulkanLocalReadPass> localPass_;
-    void recordLocalLighting(const RenderContext&, rhi::ICommandRecorder&, const rhi::VulkanLocalReadPass::Draw&);
+    RenderGraph::PassId declareLocalLighting(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                                            rhi::VulkanLocalReadPass::Draw, rhi::VulkanLocalReadPass::Draw);
     rhi::IRhi* rhi_ = nullptr;
     // Global texture array path, enabled when the device offers descriptor
     // indexing. False keeps the per-material fixed descriptor tables.

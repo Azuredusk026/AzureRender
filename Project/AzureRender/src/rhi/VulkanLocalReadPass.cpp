@@ -138,7 +138,8 @@ struct VulkanLocalReadPass::Impl {
     Frame& frame(const Target& target);
     VkPipeline pipeline(const VkGraphicsPipelineCreateInfo& info) const;
     void consumer(VkCommandBuffer,Frame&,unsigned,const std::array<float,4>&);
-    void recordDynamic(VulkanCommandRecorder&, const Target&,Frame&,const std::array<float,4>&,const Draw&);
+    void beginDynamic(VkCommandBuffer, const Target&, Frame&, const LocalReadHandoff&);
+    void endDynamic(VkCommandBuffer, const Target&, Frame&, const LocalReadHandoff&, const std::array<float,4>&);
 };
 
 void VulkanLocalReadPass::Impl::createPasses() {
@@ -174,9 +175,7 @@ void VulkanLocalReadPass::Impl::createPasses() {
             colorWrite|depthWrite|VK_ACCESS_COLOR_ATTACHMENT_READ_BIT|VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,0},
         {0,VK_SUBPASS_EXTERNAL,colorOut|depthTests,fragment|VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             colorWrite|depthWrite,VK_ACCESS_SHADER_READ_BIT,0},
-        // The final subpass also owns both store operations, including DONT_CARE.
-        {0,1,colorOut,fragment|colorOut,colorWrite,VK_ACCESS_INPUT_ATTACHMENT_READ_BIT|colorWrite,
-            VK_DEPENDENCY_BY_REGION_BIT},
+        localReadDependency(LocalReadSync::SubpassDependency, 0, 1),
         {1,VK_SUBPASS_EXTERNAL,colorOut|fragment,fragment|VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             colorWrite|VK_ACCESS_INPUT_ATTACHMENT_READ_BIT,VK_ACCESS_SHADER_READ_BIT,0}
     };
@@ -184,7 +183,11 @@ void VulkanLocalReadPass::Impl::createPasses() {
     pass.attachmentCount=4; pass.pAttachments=attachments.data();
     pass.subpassCount=1; pass.pSubpasses=sub;
     pass.dependencyCount=2; pass.pDependencies=dep;
+    // The graph publishes both colors to the second pass through explicit
+    // image barriers. The other outputs retain their implicit final layouts.
+    attachments[0].finalLayout=attachments[2].finalLayout=hdrLayout;
     vkCheck(vkCreateRenderPass(device,&pass,nullptr,&geometry),"create sampled material pass");
+    attachments[0].finalLayout=attachments[2].finalLayout=readable;
     pass.attachmentCount=1; pass.pAttachments=attachments.data()+4;
     pass.pSubpasses=&sub[1];
     vkCheck(vkCreateRenderPass(device,&pass,nullptr,&shade),"create sampled lighting pass");
@@ -428,21 +431,18 @@ void VulkanLocalReadPass::Impl::consumer(VkCommandBuffer cmd,Frame& frame,unsign
     vkCmdDraw(cmd,3,1,0,0);
 }
 
-void VulkanLocalReadPass::Impl::recordDynamic(VulkanCommandRecorder& recorder,const Target& target,Frame& f,
-                                               const std::array<float,4>& controls,const Draw& draw) {
-    auto cmd=recorder.commandBuffer_;
+void VulkanLocalReadPass::Impl::beginDynamic(VkCommandBuffer cmd,const Target& target,Frame& f,
+                                              const LocalReadHandoff& handoff) {
     const VkImage images[]={f.radiance.image,target.images[1],target.images[2],target.images[0]};
     const VkImageView views[]={f.view,target.views[1],target.views[2],target.views[0]};
     const VkImageAspectFlags aspects=VK_IMAGE_ASPECT_DEPTH_BIT|(stencil?VK_IMAGE_ASPECT_STENCIL_BIT:0);
     const VkAccessFlags prior=VK_ACCESS_MEMORY_READ_BIT|VK_ACCESS_MEMORY_WRITE_BIT;
-    VkImageMemoryBarrier before[5]{},after[4]{};
+    VkImageMemoryBarrier before[5]{};
     VkRenderingAttachmentInfo colors[4]{};
     for(unsigned i=0;i<4;++i) {
         const auto layout=i<2?local:hdrLayout;
         before[i]=changeLayout(images[i],VK_IMAGE_ASPECT_COLOR_BIT,VK_IMAGE_LAYOUT_UNDEFINED,layout,
             prior,colorWrite|VK_ACCESS_COLOR_ATTACHMENT_READ_BIT);
-        if(i) after[i-1]=changeLayout(images[i],VK_IMAGE_ASPECT_COLOR_BIT,layout,readable,
-            colorWrite|(i==1?VK_ACCESS_INPUT_ATTACHMENT_READ_BIT:0),VK_ACCESS_SHADER_READ_BIT);
         auto& color=colors[i];
         color.sType=VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         color.imageView=views[i];
@@ -453,7 +453,6 @@ void VulkanLocalReadPass::Impl::recordDynamic(VulkanCommandRecorder& recorder,co
     }
     before[4]=changeLayout(target.depth,aspects,VK_IMAGE_LAYOUT_UNDEFINED,zLayout,prior,
         depthWrite|VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT);
-    after[3]=changeLayout(target.depth,aspects,zLayout,readableZ,depthWrite,VK_ACCESS_SHADER_READ_BIT);
     vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,colorOut|depthTests,0,
         0,nullptr,0,nullptr,5,before);
     VkRenderingAttachmentInfo z{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
@@ -471,25 +470,61 @@ void VulkanLocalReadPass::Impl::recordDynamic(VulkanCommandRecorder& recorder,co
     rendering.pStencilAttachment=stencil?&stencilInfo:nullptr;
     rhi.dynamicRendering_.begin(cmd,&rendering);
     Mapping mapping(formats,depthFormat,stencil);
+    mapping.indices.fill(unused);
+    for (const auto& input : handoff.inputs) mapping.indices[input.location] = input.inputIndex;
     setLocations(cmd,&mapping.outputs);
     setIndices(cmd,&mapping.inputs);
-    draw(recorder);
+}
+
+void VulkanLocalReadPass::Impl::endDynamic(VkCommandBuffer cmd,const Target& target,Frame& f,
+                                            const LocalReadHandoff& handoff,const std::array<float,4>& controls) {
+    const auto& dep = handoff.dependency;
     VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
-    barrier.srcAccessMask=colorWrite;
-    barrier.dstAccessMask=VK_ACCESS_INPUT_ATTACHMENT_READ_BIT;
-    vkCmdPipelineBarrier(cmd,colorOut,fragment,VK_DEPENDENCY_BY_REGION_BIT,1,&barrier,0,nullptr,0,nullptr);
+    barrier.srcAccessMask=dep.srcAccessMask;
+    barrier.dstAccessMask=dep.dstAccessMask;
+    vkCmdPipelineBarrier(cmd,dep.srcStageMask,dep.dstStageMask,dep.dependencyFlags,1,&barrier,0,nullptr,0,nullptr);
     consumer(cmd,f,2,controls);
     rhi.dynamicRendering_.end(cmd);
+    const VkImageAspectFlags aspects=VK_IMAGE_ASPECT_DEPTH_BIT|(stencil?VK_IMAGE_ASPECT_STENCIL_BIT:0);
+    VkImageMemoryBarrier after[4]{};
+    for(unsigned i=0;i<3;++i)
+        after[i]=changeLayout(target.images[i],VK_IMAGE_ASPECT_COLOR_BIT,i==1?local:hdrLayout,readable,
+            colorWrite|(i==1?VK_ACCESS_INPUT_ATTACHMENT_READ_BIT:0),VK_ACCESS_SHADER_READ_BIT);
+    after[3]=changeLayout(target.depth,aspects,zLayout,readableZ,depthWrite,VK_ACCESS_SHADER_READ_BIT);
     vkCmdPipelineBarrier(cmd,colorOut|depthTests|fragment,fragment|VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
         0,0,nullptr,0,nullptr,4,after);
 }
 
-void VulkanLocalReadPass::record(ICommandRecorder& commands,const Target& target,LocalReadPath path,
-                                 const std::array<float,4>& controls,const Draw& draw,LocalReadReport* report) {
+VkImage VulkanLocalReadPass::radiance(const Target& target) {
+    return impl_->frame(target).radiance.image;
+}
+
+static LocalReadPath pathFor(LocalReadSync sync) {
+    switch (sync) {
+    case LocalReadSync::ExternalBarrier: return LocalReadPath::Sampled;
+    case LocalReadSync::SubpassDependency: return LocalReadPath::Subpass;
+    case LocalReadSync::LocalReadByRegion: return LocalReadPath::Dynamic;
+    }
+    throw std::invalid_argument("Unknown local-read synchronization type");
+}
+
+void VulkanLocalReadPass::recordMaterial(ICommandRecorder& commands,Recording& recording,
+                                         const LocalReadHandoff& handoff,const Draw& draw) {
+    const auto& target=recording.target;
+    auto* report=recording.report;
+    const auto path=pathFor(handoff.sync);
     auto& v=*impl_;
     const auto index=static_cast<unsigned>(path);
-    if(index>=3 || (path==LocalReadPath::Dynamic && !v.dynamic))
-        throw std::invalid_argument("Requested same-pixel read path is unavailable");
+    if(recording.primary || !draw || (path==LocalReadPath::Dynamic && !v.dynamic) ||
+        handoff.inputs.size()!=2 || handoff.inputs[0].location!=0 || handoff.inputs[1].location!=1 ||
+        handoff.inputs[0].inputIndex!=0 || handoff.inputs[1].inputIndex!=1)
+        throw std::invalid_argument("Incompatible local-read scope or input mapping");
+    const auto expected=localReadDependency(handoff.sync,0,1);
+    const auto& dep=handoff.dependency;
+    if(dep.srcSubpass!=0 || dep.dstSubpass!=1 || dep.srcStageMask!=expected.srcStageMask ||
+       dep.dstStageMask!=expected.dstStageMask || dep.srcAccessMask!=expected.srcAccessMask ||
+       dep.dstAccessMask!=expected.dstAccessMask || dep.dependencyFlags!=expected.dependencyFlags)
+        throw std::invalid_argument("Local dependency does not match the pipeline");
     auto& primary=dynamic_cast<VulkanCommandRecorder&>(commands);
     auto cmd=primary.commandBuffer_;
     auto& f=v.frame(target);
@@ -515,9 +550,10 @@ void VulkanLocalReadPass::record(ICommandRecorder& commands,const Target& target
         vkCmdResetQueryPool(cmd,v.queries,first,2);
         vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,v.queries,first);
     }
-    const auto start=std::chrono::steady_clock::now();
+    recording.primary=cmd;
+    recording.start=std::chrono::steady_clock::now();
     if(path==LocalReadPath::Dynamic) {
-        v.recordDynamic(inlineCommands,target,f,controls,draw);
+        v.beginDynamic(cmd,target,f,handoff);
     } else {
         VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
         pass.renderPass=index?v.combined:v.geometry;
@@ -525,11 +561,33 @@ void VulkanLocalReadPass::record(ICommandRecorder& commands,const Target& target
         pass.renderArea.extent=f.extent;
         pass.clearValueCount=4; pass.pClearValues=target.clear.data();
         vkCmdBeginRenderPass(cmd,&pass,VK_SUBPASS_CONTENTS_INLINE);
-        draw(inlineCommands);
+    }
+    draw(inlineCommands);
+    if(path==LocalReadPath::Sampled) vkCmdEndRenderPass(cmd);
+}
+
+void VulkanLocalReadPass::recordLighting(ICommandRecorder& commands,Recording& recording,
+                                         const LocalReadHandoff& handoff,const std::array<float,4>& controls) {
+    auto& primary=dynamic_cast<VulkanCommandRecorder&>(commands);
+    const auto cmd=primary.commandBuffer_;
+    if(!recording.primary || recording.primary!=cmd)
+        throw std::logic_error("Local lighting requires a matching material scope");
+    const auto& target=recording.target;
+    auto& v=*impl_;
+    auto& f=v.frame(target);
+    const auto path=pathFor(handoff.sync);
+    const auto index=static_cast<unsigned>(path);
+    auto* report=recording.report;
+    const auto first=target.slot*2;
+    auto& last=v.pending.at(target.slot);
+    if(path==LocalReadPath::Dynamic) {
+        v.endDynamic(cmd,target,f,handoff,controls);
+    } else {
         if(path==LocalReadPath::Subpass) {
             vkCmdNextSubpass(cmd,VK_SUBPASS_CONTENTS_INLINE);
         } else {
-            vkCmdEndRenderPass(cmd);
+            VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+            pass.renderArea.extent=f.extent;
             pass.renderPass=v.shade; pass.framebuffer=f.second;
             pass.clearValueCount=0; pass.pClearValues=nullptr;
             vkCmdBeginRenderPass(cmd,&pass,VK_SUBPASS_CONTENTS_INLINE);
@@ -538,6 +596,7 @@ void VulkanLocalReadPass::record(ICommandRecorder& commands,const Target& target
         vkCmdEndRenderPass(cmd);
     }
     const auto end=std::chrono::steady_clock::now();
+    recording.primary=VK_NULL_HANDLE;
     if(report && v.queries)
         vkCmdWriteTimestamp(cmd,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,v.queries,first+1);
     primary.invalidatePipelineBindings();
@@ -545,7 +604,7 @@ void VulkanLocalReadPass::record(ICommandRecorder& commands,const Target& target
         last.serial=++report->recorded;
         last.path=path;
         last.width=f.extent.width; last.height=f.extent.height;
-        last.cpuMs=std::chrono::duration<double,std::milli>(end-start).count();
+        last.cpuMs=std::chrono::duration<double,std::milli>(end-recording.start).count();
         ++report->draws[index];
         report->active=path;
         report->dynamicSupported=v.dynamic;
