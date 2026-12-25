@@ -42,11 +42,11 @@ def check(build, *, run=None, planned=DEFAULT_PLANNED_BYTES, quota=None, diagnos
     usage = shutil.disk_usage(build)
     result = evaluate(total=usage[0], free=usage[2], used=used, planned=planned,
                       quota=quota, diagnostic=diagnostic)
-    from artifact_pressure import observe, shared_build, HIGH
+    from artifact_pressure import observe, shared_build, WRITE_RESERVE
     from artifact_activity import coordination
     if coordination(shared_build(build)):
-        result['reserveBytes'] = HIGH
-        if usage[2] - planned < HIGH:
+        result['reserveBytes'] = WRITE_RESERVE
+        if usage[2] - planned < WRITE_RESERVE:
             result['allowed'] = False
             result['reasons'].append('shared-development-reserve')
     try:

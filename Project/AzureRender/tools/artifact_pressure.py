@@ -15,7 +15,8 @@ import uuid
 import artifact_maintenance as maintenance
 
 LOW = 150 * 2**30
-HIGH = 200 * 2**30
+HIGH = 250 * 2**30
+WRITE_RESERVE = 200 * 2**30
 
 
 @lru_cache(maxsize=32)
@@ -102,8 +103,7 @@ def observe(build, *, refresh=True, sampled_free=None):
     build = shared_build(Path(build).absolute())
     path = state_path(build)
     free = shutil.disk_usage(build)[2] if sampled_free is None else sampled_free
-    from artifact_activity import coordination
-    trigger = HIGH if coordination(build) else LOW
+    trigger = LOW
     state = {}
     if path.exists():
         # Windows can retain the extended drive prefix during concurrent file creation.

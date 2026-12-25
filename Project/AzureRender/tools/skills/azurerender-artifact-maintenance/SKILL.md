@@ -21,8 +21,8 @@ python D:/Projects/FYP/Project/AzureRender/tools/artifact_maintenance.py status
 正常状态直接继续开发。
 状态查询读取索引、卷余量及目录根标记。
 构建、测试、采集及发布按实盘可用字节和预计新增量准入。
-共享工作区实盘低于 200 GiB 时登记压力请求。
-请求持续到实盘严格高于 200 GiB。
+共享工作区实盘低于 150 GiB 时登记压力请求。
+请求持续到实盘严格高于 250 GiB。
 递归盘点只用于首次建立历史清单或明确的新范围。
 
 每日维护入口为：
@@ -47,7 +47,7 @@ python D:/Projects/FYP/Project/AzureRender/tools/artifact_maintenance.py daily -
 
 项目技能发现入口为仓库的 `.agents/skills/`。
 该目录与完整维护规则均保存在 D 卷。
-本机按每日十点的既有日程执行，异常时通知。
+本机每日十点的例行维护日程处于暂停状态。
 
 开发管线缓存共享 `build/cache/vulkan/`。
 程序名称及内容决定缓存代次，全部代次共享同一预算。
@@ -72,12 +72,16 @@ python tools/artifact_maintenance.py pressure --apply
 ```
 
 观察入口返回 JSON，并按本次实盘余量更新请求。
-共享工作区低于 200 GiB 时派单，同一请求复用 `requestId`。
+共享工作区低于 150 GiB 时派单，同一请求复用 `requestId`。
 独立工作区使用 150 GiB 触发值。恰达触发值时保持原状态。
-已触发的请求在 200 GiB 时仍然有效。
-严格高于 200 GiB 时解除请求。
+已触发的请求在 250 GiB 时仍然有效。
+严格高于 250 GiB 时解除请求。
 
-调度器按 `active` 和 `actionable` 派给空间维护对话。
+本机 Windows 计划任务 `AzureRender-VolumePressure` 在用户登录期间每五分钟运行一次。
+任务调用 `pressure --apply`，仅处理已触发且可执行的请求。
+候选耗尽时保留请求，待候选条件变化后重试。
+
+调度器也可按 `active` 和 `actionable` 派给空间维护对话。
 维护对话通过共享队列调用执行入口。
 每个受管批次后复测；恢复后提前收尾。
 活动进程退出或候选条件变化后，可接续原请求。

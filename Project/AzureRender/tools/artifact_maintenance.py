@@ -531,12 +531,12 @@ def orphan_evidence(build,records,now):
 
 
 def volume_status(build):
-    from artifact_pressure import LOW, HIGH
+    from artifact_pressure import LOW, HIGH, WRITE_RESERVE
     free = shutil.disk_usage(build)[2]
-    floor = HIGH if activity.coordination(build) else 0
+    floor = WRITE_RESERVE if activity.coordination(build) else 0
     return dict(volumeFreeBytes=free, volumeReserveBytes=floor, volumeTargetBytes=HIGH,
                 volumeBytesToReserve=max(0, floor-free), volumeBytesToTarget=max(0, HIGH+1-free),
-                pressureTriggerBelowBytes=floor or LOW, pressureReleaseAboveBytes=HIGH)
+                pressureTriggerBelowBytes=LOW, pressureReleaseAboveBytes=HIGH)
 
 
 def status(build):
@@ -1079,8 +1079,8 @@ def guarded_run(build, name, command, timeout=None):
                         raise
                     # A deleting worker holds the index writer until its unlink commits.
                     # Continue sampling the live child and enforce capacity and deadline.
-                    from artifact_pressure import HIGH, shared_build
-                    floor = HIGH if activity.coordination(shared_build(build)) else 1
+                    from artifact_pressure import WRITE_RESERVE, shared_build
+                    floor = WRITE_RESERVE if activity.coordination(shared_build(build)) else 1
                     result = dict(allowed=shutil.disk_usage(build).free >= floor, reasons=['insufficient-space'])
                 if not result['allowed']:raise ValueError(','.join(result['reasons']))
                 if errors:raise ValueError(errors[0])

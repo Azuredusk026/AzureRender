@@ -139,7 +139,8 @@ class ActivityTests(unittest.TestCase):
     @unittest.skipUnless(os.name == 'nt', 'Windows job objects')
     def test_recover_only_exact_interrupted_job(self):
         path, old = self.interrupted_run()
-        with patch.object(activity, 'coordination', return_value=self.home), patch(
+        with patch.object(budget.shutil, "disk_usage", return_value=(500*2**30, 100*2**30, 400*2**30)), \
+             patch.object(activity, 'coordination', return_value=self.home), patch(
                 'shared_resources.process_alive', return_value=False):
             result = maintenance.guarded_run(self.build, path.name, [sys.executable,'-c','print(72)'], 8)
         self.assertEqual(result['exitCode'], 0)
@@ -178,14 +179,14 @@ class ActivityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'limit'):
                 maintenance.create_run(self.build, self.build / 'runs' / 'test-room-tier-12', dict(plannedBytes=10))
 
-    def test_shared_pressure_request_at_floor(self):
+    def test_shared_pressure_request_boundaries(self):
         import artifact_pressure as pressure
         with patch.object(activity, 'coordination', return_value=self.home):
             def query(available):
                 return pressure.observe(self.build, refresh=False, sampled_free=available)
 
-            self.assertFalse(query(pressure.HIGH)['active'])
-            self.assertTrue(query(pressure.HIGH - 1)['active'])
+            self.assertFalse(query(pressure.LOW)['active'])
+            self.assertTrue(query(pressure.LOW - 1)['active'])
             self.assertTrue(query(pressure.HIGH)['active'])
             self.assertFalse(query(pressure.HIGH + 1)['active'])
 
