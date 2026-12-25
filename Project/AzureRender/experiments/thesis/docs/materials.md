@@ -17,7 +17,10 @@
 | `materials/fyp2/thesis/` | 历史研究方案、统计方法及写作准备 |
 | `materials/README.md` | 本地课程与研究材料索引 |
 | `materials/manifest.json`、`materials/originals.json` | 查阅版清单、原件清单及两者对应的摘要 |
-| `materials/decision-review/` | 当前 73 页研究问题与结果补正稿、配对差复算、两种词数统计和逐页核验 |
+| `materials/final-rewrite-v4/` | 小米 14 应用内 Turnip 与 RTX 4060 Laptop 复测稿、摘要与六章、八份 CSV、测量数据和核对记录 |
+| `materials/final-rewrite-v4/_local/` | 本地受限图像、原生抓帧、采集日志、源码快照与文档重建材料 |
+| `materials/final-rewrite-v3/` | 复测稿使用的来源文档与该版本的资料 |
+| `materials/decision-review/` | 12 月 22 日研究问题与结果补正稿、配对差复算、两种词数统计和逐页核验 |
 | `materials/decision-review/` 下的核对材料 | 报告九项评分对照、中英文填报底稿、本人核实清单和四段修订依据 |
 | `materials/decision-prep/` | 摘要与六章核对副本、17 页答辩文稿及投影 PDF、英文陈述、15 个主问题、9 个追问和双面排练表 |
 | `materials/evidence-review/` 与 `materials/submission-prep/` | 证据与推断补正稿、8 处修订依据和该版交件材料 |
@@ -32,6 +35,7 @@
 | `materials/week10-evidence/` | 第 10 周的 6 份原件、统计表与图像读回核验清单 |
 | `materials/defence-rehearsal/` | 前次 17 页答辩文稿、投影 PDF 及核验记录 |
 | `materials/defence-review/` | 前次答辩文稿及对应作者稿和排程补正稿的核验记录 |
+| `delivery/2026-12-25-remeasurement/` | 双设备复测交付与数据核对工具 |
 | `delivery/2026-12-21-revision/` | 73 页六章修订稿与公开数据复算工具 |
 | `delivery/2026-12-16-review/` | 最近基准审阅稿 |
 | `delivery/2026-12-13-manuscript/` | 原 62 页成稿 |
@@ -39,6 +43,8 @@
 | `delivery/2026-12-13/` | 原始实验输入证据包 |
 
 各版使用各自目录内的同名 Word 和 PDF 文件。
+[双设备复测稿核对步骤](../delivery/2026-12-25-remeasurement/README.md)使用当期本地材料。
+本期图像和记录仅在授权范围内核对。论文、测量数据、个人材料与原生抓帧由作者在本地保管。
 公开检出可直接核对[排程敏感性分析](../evidence/2026-12-22-schedule/README.md)的全部 32 项检验。
 完整复核使用各次已有的核验记录及原始实验输入。
 [远端开发快速上手](remote-quickstart.md)列出核验步骤。
