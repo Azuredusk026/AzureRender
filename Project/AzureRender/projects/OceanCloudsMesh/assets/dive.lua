@@ -5,8 +5,10 @@ local transform = "azure.transform"
 
 -- 秒、相机位置、注视点、垂直视场角。相邻段共享端点速度。
 local keys = {
-    { 0,    2.28,  2.46, 4.76,   -.35,  1.22,  0,    50 },
-    { 2.7,   .8,   1.48, 3.55,   -.10,   .94,  0,    50 },
+    { 0,    3.90,  2.56, 7.60,  -1.70,   .88,  0,    52 },
+    { 1.6,  2.78,  2.04, 6.04,  -1.02,  1.00,  0,    51 },
+    { 2.7,  1.46,  1.50, 4.98,   -.45,  1.03,  0,    50 },
+    { 3.4,   .63,  1.07, 3.99,   -.06,   .83,  0,    51 },
     { 4,     .1,    .71, 3.25,    .10,   .40,  0,    52 },
     { 6,    -.72, -1.28, 3.13,    .15,  -.75,  0,    58 },
     { 8,   -1.22, -2.43, 3.22,    .32, -1.74,  0,    61 },
@@ -52,7 +54,7 @@ local function publish()
         local q = math.max(0, math.min(1, (4.5-elapsed)/1.9))
         local heave = buoy:get(transform, "translation")[2] * (3-2*q)*q*q
         view[3] = view[3] + .12 * heave
-        view[6] = view[6] + .78 * heave
+        view[6] = view[6] + .52 * heave
     end
     self:set(transform, "translation", {view[2],view[3],view[4]})
     self:set(transform, "rotation", orientation(view[5]-view[2],view[6]-view[3],view[7]-view[4],true))

@@ -42,6 +42,27 @@ def verify_times(text, count):
                 decoded=sha256("".join(hashes).encode("ascii")).hexdigest())
 
 
+WATERLINE = range(268, 289)
+
+
+def seam_size(rgb):
+    """日间穿水画面里，明亮像素之间近黑细缝的最大跨度。"""
+    # Require light on both sides so the unlit rubber hull does not count.
+    stride = max(3, round(rgb.shape[0] / 70))
+    peak = np.max(rgb[:, :, :3], axis=2)
+    line = (peak[stride:-stride] <= 11) & (peak[:-2*stride] >= 40) & (peak[2*stride:] >= 40)
+    if not line.any():
+        return 0
+    _, _, stats, _ = cv2.connectedComponentsWithStats(line.astype(np.uint8), connectivity=8)
+    return int(stats[1:, cv2.CC_STAT_WIDTH].max(initial=0))
+
+
+def check_seam(rgb, key):
+    span = seam_size(rgb)
+    require(span < max(12, rgb.shape[1] // 100), f"第 {key} 帧穿水时出现连续近黑边缘，跨度 {span} 像素")
+    return span
+
+
 def scan(frame, previous):
     thumb = cv2.resize(frame,(240,135),interpolation=cv2.INTER_AREA)
     luma = cv2.cvtColor(thumb,cv2.COLOR_RGB2GRAY)
@@ -66,6 +87,7 @@ def decode(movie, source, count, originals):
                    "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
                    "-f","rawvideo","pipe:1"]
         previous, rows, errors = None, [], {}
+        edges, native_edges = {}, {}
         logs = folder/"decode.log"
         with logs.open("wb") as output, subprocess.Popen(command,stdout=subprocess.PIPE,stderr=output) as player:
             try:
@@ -76,9 +98,13 @@ def decode(movie, source, count, originals):
                     previous, row = scan(frame,previous)
                     rows.append(row)
                     key = i+DIVE.warmup
+                    if key in WATERLINE:
+                        edges[key] = check_seam(frame, key)
                     if key in originals:
                         with Image.open(source/"frames"/f"frame_{key:06d}.png") as image:
                             original = np.asarray(image.convert("RGB"))
+                        if key in WATERLINE:
+                            native_edges[key] = check_seam(original, key)
                         delta = cv2.absdiff(frame,original)
                         errors[i] = float(delta.mean())
                         require(errors[i]<7., f"正片第 {i} 帧与原生输入不符")
@@ -94,7 +120,8 @@ def decode(movie, source, count, originals):
         samples = np.array(rows)
         return dict(result, lumaRange=[float(samples[:,0].min()),float(samples[:,0].max())],
                     maxWhite=float(samples[:,1].max()), peakChange=float(samples[:,2].max()),
-                    peakIndex=int(samples[:,2].argmax()), meanErrors=errors, samples=rows)
+                    peakIndex=int(samples[:,2].argmax()), meanErrors=errors, samples=rows,
+                    seamPixels=edges, nativeSeamPixels=native_edges)
 
 
 def inspect(folder, baseline=None):

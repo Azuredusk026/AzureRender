@@ -25,7 +25,27 @@ float lensDistance(vec2 uv) {
     float delta = nearPoint.y-p.eye.w;
     if (abs(delta) > .2 + 2.*water.optics.z) return delta;
     vec2 pos = nearPoint.xz;
-    for (int i=0; i<4; ++i) pos = nearPoint.xz - shiftAt(pos).xz;
+    // Damped inverse secant update. Limit extrapolation where the
+    // horizontal map folds, or the last two slopes are nearly equal.
+    vec2 previous = vec2(0.);
+    vec2 lastStep = vec2(0.);
+    for (int i=0; i<6; ++i) {
+        vec3 offset = shiftAt(pos);
+        vec2 residual = (nearPoint.xz-pos)-offset.xz;
+        float error = dot(residual,residual);
+        if (error < 2.25e-8 || (i==5 && abs(delta-offset.y)>.08)) return delta-offset.y;
+        vec2 step = residual;
+        if (i>0) {
+            vec2 d = previous-residual;
+            float projection = clamp(dot(residual,d)/(dot(d,d)+1.e-12),-.5,1.4);
+            vec2 correction = .88*projection*(lastStep-d);
+            float scale = .83*sqrt(error/max(1.e-12,dot(correction,correction)));
+            step += correction*min(1.,scale);
+        }
+        pos += step;
+        previous = residual;
+        lastStep = step;
+    }
     return delta-shiftAt(pos).y;
 }
 

@@ -18,11 +18,24 @@ void main() {
     viewRay(uv,origin,dir);
     vec4 hit = bounded ? texelFetch(crossing,pixel,0) : vec4(0.);
     vec2 lensUV = ((vec2(pixel)+.5)/8.+.5)/vec2(textureSize(lensSide,0));
-    bool inside = !bounded || textureLod(lensSide,lensUV,0.).x<0.;
-    if (hit.x!=0.) inside = hit.x>0.;
     float depth = texelFetch(sceneDepth,pixel,0).r;
-    float distanceM = hit.x!=0. ? abs(hit.x) :
-        (depth<1. ? length(atDepth(uv,depth)-origin) : medium.absorption.a);
+    float distanceM = abs(hit.x);
+    bool inside = hit.x>0.;
+    if (hit.x==0.) {
+        vec3 endPoint = atDepth(uv,depth);
+        distanceM = depth<1. ? length(endPoint-origin) : medium.absorption.a;
+        inside = true;
+        if (bounded) {
+            float side = textureLod(lensSide,lensUV,0.).x;
+            // The continuous lens solve and clipped triangles differ by
+            // millimetres. A ray with no surface crossing stays on the
+            // same side all the way to its visible endpoint or far plane.
+            float endHeight = endPoint.y-medium.eye.w;
+            float envelope = .2+2.*medium.grid.z;
+            if (abs(side)<.035 && abs(endHeight)>envelope) side = endHeight;
+            inside = side<0.;
+        }
+    }
     float path = inside ? min(medium.absorption.a, distanceM) : 0.;
     int view = int(medium.ambient.w);
     vec3 rgb = texelFetch(sceneColor,pixel,0).rgb;

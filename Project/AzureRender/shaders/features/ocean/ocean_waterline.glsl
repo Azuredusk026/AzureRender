@@ -1,5 +1,6 @@
 // Shared contact field. X is the submerged distance weight and Y the
-// incident pressure. Z fades the displacement near grazing silhouettes.
+// approach speed offshore or run-up weight on the shore. Z fades the
+// shoreline displacement near grazing silhouettes.
 layout(rg32f, binding=6) uniform readonly image2D opaqueDepth;
 
 vec3 opaqueHit(ivec2 pixel, float depth) {
@@ -14,6 +15,7 @@ struct ShoreSample {
     float depth;
     float bed;
     float packedColor;
+    float opaqueGap;
 };
 #endif
 
@@ -22,12 +24,12 @@ struct ShoreSample {
 vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
                vec2 domain, float heightNorm, float compression
 #ifdef OCEAN_SHORE_SAMPLE
-               , out ShoreSample shore
+               , vec2 orbitalVelocity, out ShoreSample shore
 #endif
 ) {
 #ifdef OCEAN_SHORE_SAMPLE
     vec2 center = imageLoad(opaqueDepth, pixel).rg;
-    shore = ShoreSample(0., 0., center.g);
+    shore = ShoreSample(0., 0., center.g, 1.);
     float depth = center.r;
 #else
     float depth = imageLoad(opaqueDepth, pixel).r;
@@ -37,6 +39,7 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     vec3 delta = position - hit;
     float gap = length(delta);
 #ifdef OCEAN_SHORE_SAMPLE
+    shore.opaqueGap = gap;
     // A grazing ray can miss contact and still see a shallow bed.
     float probeDepth = water.shore.x * (water.bed.w > 0. ? 2.6 : 1.);
     bool shallow = water.shore.x > 0. && delta.y < probeDepth;
@@ -72,6 +75,18 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
 #else
     face *= sign(dot(face, V)) * inversesqrt(max(dot(face, face), 1e-20));
 #endif
+    float stable = smoothstep(.12, .57, dot(face, V));
+    stable *= 1. - smoothstep(.0025, .0225, max(dot(a, a), dot(b, b)));
+#ifdef OCEAN_SHORE_SAMPLE
+    if (water.shore.x<=0.) {
+        // Fade discontinuous silhouettes and use normal separation so the
+        // contact footprint does not inflate at oblique viewing angles.
+        float separation = max(.35*gap,abs(dot(face,delta)));
+        float footprint = (1.-smoothstep(.015,.195,separation))*(1.-smoothstep(.24,.35,gap));
+        float approach = -dot(face.xz,orbitalVelocity);
+        return vec3(footprint*stable,approach,0.);
+    }
+#endif
     float facing = smoothstep(-.76, .46, -dot(face.xz, water.wind.xy));
     // Deep-water dispersion for the local incident wave packet.
     float k = 2. * 3.14159265 / clamp(water.optics.z, .65, 2.6);
@@ -79,7 +94,5 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     float runup = smoothstep(-.58, .72, sin(phase) + .55 * heightNorm + .34 * compression);
     if (water.bed.w > 0.)
         runup = smoothstep(-.02, .38, heightNorm + .58 * compression);
-    float stable = smoothstep(.12, .57, dot(face, V));
-    stable *= 1. - smoothstep(.0025, .0225, max(dot(a, a), dot(b, b)));
     return vec3(edge, facing * (.28 + .72 * runup), stable);
 }

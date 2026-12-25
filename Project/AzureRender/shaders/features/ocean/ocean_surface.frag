@@ -8,6 +8,7 @@ layout(location=2) in vec2 domain;
 layout(location=3) in vec4 swash;
 layout(location=4) in vec4 shoreFoam;
 layout(location=5) in vec2 shoreSlope;
+layout(location=6) in vec2 orbitalVelocity;
 layout(location=0) out vec4 color;
 layout(binding=1) uniform sampler2DArray normalsFoam;
 layout(binding=2) uniform sampler2D skyView;
@@ -70,6 +71,10 @@ vec4 slopeFoam(vec3 q, vec3 dx, vec3 dy, vec3 weight) {
 
 vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, float visibility,
                float breaker, float history, float heightNorm, float trough, vec2 contact) {
+    // Keep deep-water foam on its original moving chart all the way to
+    // the hull. The beach alone transitions to the bed-relative chart.
+    vec2 hullContact = water.shore.x<=0. ? contact : vec2(0.);
+    if (water.shore.x<=0.) contact = vec2(0.);
     vec2 along = water.wind.xy;
     mat2 windFrame = mat2(along, vec2(-along.y, along.x));
     vec2 displacement = position.xz - domain;
@@ -95,7 +100,7 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     uv.x -= mix(driftSpeed, .082, contactWeight) * time * scale;
     vec2 slope = mix(N.xz, swellSlope.xy, .50) * windFrame;
     vec2 velocity = (.039 * slope + vec2(.088, .007) * contactWeight) * scale;
-    if (max(max(breaker, history), contact.x) < .018) return radiance;
+    if (max(max(breaker, history), max(contact.x,hullContact.x)) < .018) return radiance;
 
     vec4 detail = advectedFoam(uv + .010 * slope, velocity, dx * 1.45, dy * 1.45, time);
     vec2 drift = vec2(contact.x > 0. ? .27 : .58, .68);
@@ -183,6 +188,20 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
         wash = mix(wash, foamLight, .36 * wisps * min(1., water.foam.w));
         wash += foamLight * (.12 * contact.x * retreat * (.25 + .75 * filament));
         radiance = mix(wash * (1. - occlusion), hull, wet * (.96 - .84 * impact));
+    }
+    if (hullContact.x > 0.) {
+        // An advancing crest entrains bubbles. Let receding facets reveal
+        // the original colour instead of stamping opaque depth on the water.
+        float gap = hullContact.x;
+        float approach = hullContact.y;
+        float entrained = breaker+.31*history+.24*swellSlope.z+.39*max(0.,approach);
+        float pressure = smoothstep(-.12,.69,approach)*smoothstep(.045,.54,entrained);
+        float lace = smoothstep(.28,.67,.55*detail.r+.45*thread);
+        float broken = smoothstep(.1,.91,gap + .42*(ribbon.r-.55));
+        float density = water.foam.w*pressure*broken*lace;
+        float froth = density/(1.+density)*(.46+.54*bubbles);
+        float shadow = .23*smoothstep(.04,.97,gap)*(1.-.72*crest);
+        radiance = mix(radiance*(1.-shadow),foamLight,froth);
     }
     return radiance;
 }
@@ -293,7 +312,7 @@ void main(){
     float heightNorm=swellSlope.w/max(2.,water.optics.z);
     ShoreSample shore;
     vec2 contact = waterline(ivec2(gl_FragCoord.xy), gl_FragCoord.z, position, V,
-                             domain, heightNorm, swellSlope.z, shore).xy;
+                             domain, heightNorm, swellSlope.z, orbitalVelocity, shore).xy;
     float crestPinch=smoothstep(.08,.55,swellSlope.z);
     float ridge=smoothstep(.28,.90,heightNorm)*(.35+.65*crestPinch);
     float crest=ridge*water.subsurface.y;
@@ -307,7 +326,7 @@ void main(){
     float shelter = nearWeight * (1. - .42 * ridge) * (1. - .39 * nl) * (1. - .78 * swash.x);
     float focused = smoothstep(.15, 2.65, glint);
     fresnel *= 1. - .73 * shelter;
-    if (contact.x <= .0) fresnel *= 1. - .18 * nearWeight * (1. - focused);
+    if (contact.x <= .0 || water.shore.x<=0.) fresnel *= 1. - .18 * nearWeight * (1. - focused);
     glint *= 1. - .83 * shelter * (1. - focused);
     if (water.bed.w > 0.) {
         float film = swash.x * (1. - smoothstep(.025, .28, swash.y));
@@ -320,7 +339,7 @@ void main(){
     vec3 fill = water.scattering.rgb * vec3(.27, 1.32, 2.14);
     fill *= (1. - transmittance) * water.subsurface.w;
     float shade = (1. - smoothstep(.0, .55, nl * visibility)) * (1. - ridge);
-    fill *= 1. - .12 * shade * (1. - focused) * (1. - step(1e-6, contact.x));
+    fill *= 1. - .12 * shade * (1. - focused) * (water.shore.x<=0. ? 1. : 1.-step(1e-6,contact.x));
     body += fill * nearWeight * (.54 + .45 * visibility + .48 * back) * (.85 + .30 * N.y);
     float coverage=max(0.,water.foam.x);
     float windFacing=smoothstep(-.08,.55,-dot(N.xz,water.wind.xy));
@@ -341,7 +360,7 @@ void main(){
                               breaker,residual,heightNorm,trough,vec2(0.)),1.);
         return;
     }
-    body = upperTransmission(V,N,distanceMeters);
+    body = upperTransmission(V,N,distanceMeters,body,shore.opaqueGap,wide);
 #endif
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);

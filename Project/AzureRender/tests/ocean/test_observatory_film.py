@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 from PIL import Image
 
-from check_film import scan, verify_times
+from check_film import check_seam, scan, verify_times
 from observatory_film import DIVE, KEYS, LEVEL, command, trajectory
 from observatory_review import STILLS, reel_chapters, sky_reels
 from stream_capture import FRAME_TIMEOUT, PRODUCER_RATE, frame_bytes, pipe_command, record, watch_spool
@@ -133,6 +133,19 @@ class FilmTests(unittest.TestCase):
         for bad in ("", "#tb 0: 0/0\n", "#tb 0: 1/60\n"):
             with self.assertRaises(ValueError):
                 verify_times(bad + first + second, 2)
+
+    def test_daylight_waterline_detects_black_seams_only(self):
+        image = np.full((270, 480, 3), (20, 85, 130), dtype=np.uint8)
+        self.assertEqual(check_seam(image, 273), 0)
+        image[60:92, 100:340] = 4
+        self.assertEqual(check_seam(image, 273), 0)  # 深色浮标护壳
+        image[165, 245:250] = 0
+        self.assertEqual(check_seam(image, 273), 5)
+        for x in range(75, 380):
+            y = 200 - x // 9
+            image[y:y+2, x] = 7
+        with self.assertRaisesRegex(ValueError, "273.*305"):
+            check_seam(image, 273)
 
     def test_black_overexposed_and_broken_cuts(self):
         frame = np.full((135, 240, 3), 100, np.uint8)

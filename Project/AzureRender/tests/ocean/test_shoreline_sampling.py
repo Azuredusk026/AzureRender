@@ -15,10 +15,11 @@ def tool(name):
     return Path(os.environ["VULKAN_SDK"]) / "Bin" / name
 
 
-def assembly(stage):
+def assembly(stage, interface=False):
     shaders = Path(__file__).resolve().parents[2] / "shaders"
     source = shaders / "features/ocean" / f"ocean_surface.{stage}"
-    module = subprocess.check_output([tool("glslc"), f"-I{shaders}", source, "-o", "-"])
+    flags = ["-DAZURE_OCEAN_INTERFACE=1"] if interface else []
+    module = subprocess.check_output([tool("glslc"), f"-I{shaders}", *flags, source, "-o", "-"])
     subprocess.run([tool("spirv-val"), "--target-env", "vulkan1.3",
                     "--relax-block-layout", "-"], input=module, check=True)
     return subprocess.check_output([tool("spirv-dis"), "-"], input=module).decode()
@@ -45,6 +46,15 @@ class ShorelineSampling(unittest.TestCase):
         self.assertNotIn("%opaqueHit_", bed)
         self.assertNotIn(" Cross ", bed)
         self.assertEqual(function(code, "shallowTransmission").count("OpImageRead "), 1)
+
+    def test_interface_uses_the_same_contact_snapshot(self):
+        code = assembly("frag", interface=True)
+        self.assertEqual(function(code, "waterline").count("OpImageRead "), 3)
+        query = function(code, "interfaceHit")
+        self.assertEqual(query.count("OpImageRead "), 1)
+        self.assertEqual(query.count("OpLoopMerge "), 1)
+        self.assertEqual(function(code, "upperTransmission").count("OpFunctionCall %v4float %interfaceHit_"), 1)
+        self.assertEqual(function(code, "lowerInterface").count("OpFunctionCall %v4float %interfaceHit_"), 2)
 
     def test_vertex_uses_projected_contact(self):
         code = assembly("vert")

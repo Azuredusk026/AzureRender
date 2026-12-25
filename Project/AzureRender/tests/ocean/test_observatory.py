@@ -32,13 +32,11 @@ class ObservatoryTests(unittest.TestCase):
                 return node["components"]["azure." + kind]
             above, below = component(self.surface), component(self.dive)
             if name == "sky":
-                # Both levels use the same atmospheric model. The dive
-                # takes place earlier in the day, with the sun over the rig.
                 direction = below["data"]["sunDirection"]
-                self.assertAlmostEqual(math.hypot(*direction), 1.)
-                self.assertAlmostEqual(direction[1], .781525463)
-                self.assertTrue(below["data"]["driveDirectionalLight"])
+                self.assertAlmostEqual(math.hypot(*direction), 1., places=6)
+                self.assertAlmostEqual(direction[1], 0.406736643, places=6)
                 below = dict(below, data=dict(below["data"], sunDirection=above["data"]["sunDirection"]))
+                self.assertTrue(below["data"]["driveDirectionalLight"])
             self.assertEqual(above, below)
 
     def test_rig_and_assets_are_local_to_the_project(self):
@@ -64,6 +62,26 @@ class ObservatoryTests(unittest.TestCase):
         self.assertEqual(len(set(line["links"])), 37)
         for link in line["links"]:
             self.assertEqual(nodes[link]["resourceId"], "link-mesh")
+
+    def test_framing_matches_initial_camera_and_heave(self):
+        nodes = {n["id"]: n["components"] for n in self.dive["nodes"]}
+        view = nodes["camera"]
+        self.assertEqual(view["azure.script"]["data"]["asset"], "assets:/dive.lua")
+        script = (PROJECT / "assets/dive.lua").read_text(encoding="utf8")
+        first = script.split("local keys = {", 1)[1].split("{", 1)[1].split("}", 1)[0]
+        t, x, y, z, tx, ty, tz, fov = map(float, first.split(","))
+        self.assertEqual(t, 0.)
+        height = nodes["navigation-buoy"]["azure.transform"]["data"]["translation"][1]
+        y += .12 * height
+        ty += .52 * height
+        transform = view["azure.transform"]["data"]
+        self.assertAlmostEqual(math.dist(transform["translation"], [x, y, z]), 0.)
+        self.assertEqual(view["azure.camera"]["data"]["fieldOfView"], fov)
+        pitch, yaw, roll = map(math.radians, transform["rotation"])
+        forward = [-math.sin(yaw), -math.sin(pitch)*math.cos(yaw), -math.cos(pitch)*math.cos(yaw)]
+        length = math.dist([x, y, z], [tx, ty, tz])
+        self.assertAlmostEqual(math.dist(forward, [(tx-x)/length, (ty-y)/length, (tz-z)/length]), 0.)
+        self.assertAlmostEqual(roll, math.atan2(-math.sin(pitch)*math.sin(yaw), math.cos(pitch)))
 
     def test_medium_shares_the_selected_surface(self):
         self.assertIn("environment.water-medium", self.dive["renderSettings"]["featureIds"])

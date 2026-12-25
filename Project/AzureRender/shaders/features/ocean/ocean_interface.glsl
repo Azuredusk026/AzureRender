@@ -17,9 +17,14 @@ bool leavingWater() {
 }
 
 // Query the first visible opaque layer without sampling the water target.
-// Reject a silhouette when the recovered point is too far from this ray.
-vec4 interfaceHit(vec3 dir, float limit) {
-    float t = .055;
+// The error bound starts at the projected pixel footprint. Keep a soft
+// candidate while refining its distance instead of widening thin silhouettes.
+vec4 interfaceHit(vec3 dir, float limit, float start, out float confidence) {
+    float t = start;
+    float pixelSize = 2.*length(water.invViewProjection[1].xyz)/water.wind.w;
+    float path = 0.;
+    uint packed = 0u;
+    confidence = 0.;
     for (int i=0; i<11 && t<limit; ++i) {
         vec4 clip = p.vp * vec4(position+t*dir,1.);
         if (clip.w<=0.) break;
@@ -30,19 +35,28 @@ vec4 interfaceHit(vec3 dir, float limit) {
         if (data.x<1.) {
             vec3 diff = opaqueHit(pixel,data.x)-position;
             float along = dot(diff,dir);
-            float gap = length(diff-dir*along);
-            if (along>.005 && along<limit && gap < .018+.10*along) {
-                vec3 encoded = unpackUnorm4x8(floatBitsToUint(data.y)).rgb;
-                return vec4(encoded/max(1.-encoded,vec3(.004)),along);
-            }
-            if (data.x<ndc.z && along>.02 && along<t) {
-                t = mix(t,along,.85);
-                continue;
+            if (along>.00005 && along<limit) {
+                float gap = length(diff-dir*along);
+                float tolerance = .003 + 1.48*min(.018,clip.w*pixelSize)
+                                + along*(.016+.077*smoothstep(1.65,6.,along));
+                float weight = 1.-smoothstep(.5,1.7,gap/tolerance);
+                bool refine = weight>confidence;
+                if (refine) {
+                    confidence = weight;
+                    packed = floatBitsToUint(data.y);
+                    path = along;
+                    if (weight>=.96) break;
+                }
+                if (refine || (data.x<ndc.z && along<t)) {
+                    t = mix(t,along,.86);
+                    continue;
+                }
             }
         }
         t = t*1.72+.045;
     }
-    return vec4(0.);
+    vec3 encoded = unpackUnorm4x8(packed).rgb;
+    return vec4(encoded/max(1.-encoded,vec3(.004)),path);
 }
 
 vec3 throughWindow(vec3 dir,vec3 sunlight,float visibility,vec3 sun) {
@@ -72,16 +86,36 @@ float interfaceMass(vec3 ray,float path) {
 vec3 interfaceAmbient(vec3 ray) {
     return waterAmbient(water.indirectAndRange.rgb,p.eye.w-position.y,ray.y,water.extinctionAndIor.rgb);
 }
-vec3 upperTransmission(vec3 V,vec3 N,float d) {
+vec3 upperTransmission(vec3 V,vec3 N,float d,vec3 openWater,float opaqueGap,float slopeWidth) {
     float range = water.indirectAndRange.a;
     float eta = 1./water.extinctionAndIor.a;
     vec3 ray = refract(-V,N,eta);
-    vec4 hit = d<38. ? interfaceHit(ray,min(32.,range)) : vec4(0.);
+    // Start inside the visible gap even at a subpixel waterline.
+    float confidence = 0.;
+    vec4 hit = vec4(0.);
+    if (d<38.) hit = interfaceHit(ray,min(32.,range),min(.055,.30*opaqueGap),confidence);
     float path = hit.w>0. ? hit.w : min(range,max(.0,water.optics.y+position.y-p.eye.w)/max(.1,-ray.y));
     float mass = interfaceMass(ray,path);
-    firstCrossing = vec4(-min(d,65000.),min(mass,65000.),0.,step(.001,hit.w));
+    firstCrossing = vec4(-min(d,65000.),min(mass,65000.),0.,confidence);
+    // The open-water solution already includes the sky, crest and body
+    // scattering for this view. A missing screen sample is not a black bed.
+    if (hit.w<=0.) return openWater;
     vec3 T = directTransmission(water.extinctionAndIor.rgb,mass);
-    return transportSegment(hit.rgb,T,interfaceAmbient(ray)) * eta*eta;
+    vec3 solid = transportSegment(hit.rgb,T,interfaceAmbient(ray)) * eta*eta;
+    // Match the offshore return when the bottom falls outside the screen
+    // trace or when the water column has extinguished the object.
+    float visibility = (1.-smoothstep(26.,38.,d))*(1.-smoothstep(.66,1.,path/min(32.,range)));
+    // For a rough facet a change of normal rotates the transmitted ray
+    // by (1 - eta*cosI/cosT) times that angle in the plane of incidence.
+    // A single depth tap cannot resolve a broad footprint. Keep the
+    // contact line sharp and blend back to the integrated water colour.
+    float cosI = max(0.,dot(V,N));
+    float cosT = max(.01,-dot(ray,N));
+    float radius = path*slopeWidth*abs(1.-eta*cosI/cosT);
+    const float resolvedRadius = .015;
+    float coherence = inversesqrt(1.+radius*radius/(resolvedRadius*resolvedRadius));
+    visibility *= coherence*smoothstep(0.,.12,cosI);
+    return mix(openWater,solid,confidence*visibility*smoothstep(.07,.78,max(T.b,max(T.r,T.g))));
 }
 
 vec3 lowerInterface(vec3 V,vec3 N,vec3 sun,vec3 sunlight,float visibility,float d) {
@@ -94,19 +128,23 @@ vec3 lowerInterface(vec3 V,vec3 N,vec3 sun,vec3 sunlight,float visibility,float 
     vec3 through = refract(-V,towardEye,ior);
     vec3 reflected = reflect(-V,towardEye);
     vec3 bottom = interfaceAmbient(reflected);
-    vec4 bounce = f>.1 && d<30. ? interfaceHit(reflected,18.) : vec4(0.);
-    if (bounce.w>0.) bottom = transportSegment(bounce.rgb,
-        directTransmission(water.extinctionAndIor.rgb,interfaceMass(reflected,bounce.w)),bottom);
+    float bounceWeight = 0.;
+    vec4 bounce = vec4(0.);
+    if (f>.1 && d<30.) bounce = interfaceHit(reflected,18.,.055,bounceWeight);
+    if (bounce.w>0.) bottom = mix(bottom,transportSegment(bounce.rgb,
+        directTransmission(water.extinctionAndIor.rgb,interfaceMass(reflected,bounce.w)),bottom),bounceWeight);
     bool tir = dot(through,through)<.5;
     vec3 window = vec3(0.);
-    vec4 air = vec4(0.);
+    float airWeight = 0.;
     if (!tir) {
         window = throughWindow(through,sunlight,visibility,sun);
-        if (d<24.) air = interfaceHit(through,12.);
-        if (air.w>0.) window = air.rgb;
+        if (d<24.) {
+            vec4 air = interfaceHit(through,12.,.055,airWeight);
+            window = mix(window,air.rgb,airWeight);
+        }
         // L/n^2 is invariant across a lossless refractive boundary.
         window *= ior*ior;
     }
-    firstCrossing = vec4(min(d,65000.),0.,float(tir),step(.001,max(air.w,bounce.w)));
+    firstCrossing = vec4(min(d,65000.),0.,float(tir),max(airWeight,bounceWeight));
     return mix(window,bottom,f);
 }

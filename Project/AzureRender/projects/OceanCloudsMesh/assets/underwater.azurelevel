@@ -89,9 +89,9 @@
             "enabled": true,
             "driveDirectionalLight": true,
             "sunDirection": [
-              0.310606274,
-              0.781525463,
-              -0.541056090
+              0.085845232,
+              0.406736643,
+              -0.909503106
             ],
             "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
@@ -211,14 +211,14 @@
           "version": 1,
           "data": {
             "translation": [
-              2.28,
-              2.499995,
-              4.76
+              3.9,
+              2.59999456,
+              7.6
             ],
             "rotation": [
-              12.095101,
-              28.380387,
-              -5.815971
+              11.503238262,
+              35.830846496,
+              -6.79386935
             ]
           }
         },
@@ -229,7 +229,7 @@
             "priority": 50,
             "nearPlane": 0.26,
             "farPlane": 5000,
-            "fieldOfView": 50
+            "fieldOfView": 52
           }
         },
         "azure.script": {
