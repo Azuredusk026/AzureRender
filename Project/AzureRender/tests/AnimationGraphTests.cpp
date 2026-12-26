@@ -324,6 +324,28 @@ void maskAndTimeline() {
     auto expanded = AnimationStateMachine::parse(doc);
     expanded.bindSkeleton(paths);
     check(expanded.clipLayers()[0].layer->bones.size() == 2, "Descendant auto-expansion");
+
+    doc["clipLayers"] = Json::array();
+    Json times = Json::object();
+    for (int i = 0; i < 8; ++i) {
+        const auto key = "channel" + std::to_string(i);
+        doc["clipLayers"].push_back({{"id",key}, {"clip",1}, {"bones",{"rig/mount"}},
+                                     {"loop",false}, {"timeParameter",key}});
+        times[key] = (i + 1) * .125;
+    }
+    auto full = AnimationStateMachine::parse(doc);
+    full.bindSkeleton(paths);
+    validateMaskedAnimationLayers(asset, full.clipLayers());
+    const auto sampled = full.presentationClipLayers(&times);
+    check(sampled.size() == 8, "All eight keyed layers reach presentation");
+    for (std::size_t i = 0; i < sampled.size(); ++i) {
+        near(sampled[i].time, (i + 1) * .125, "Each layer samples its own parameter");
+        near(full.clipLayers()[i].time, 0, "Sampling preserves graph time");
+    }
+    times["extra"] = 0;
+    rejects([&]{ full.presentationClipLayers(&times); });
+    doc["clipLayers"].push_back({{"id","extra"}, {"clip",1}, {"bones",{"rig/mount"}}});
+    rejects([&]{ AnimationStateMachine::parse(doc); });
 }
 
 void inertialInterruptions() {

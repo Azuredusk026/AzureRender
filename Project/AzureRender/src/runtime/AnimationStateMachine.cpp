@@ -5,6 +5,8 @@
 #include <stdexcept>
 namespace azurerender {
 namespace {
+constexpr std::size_t maxClipLayers = 8;
+
 struct StateMachineClipLayer : AnimationClipLayer {
     std::set<std::string> restartOn;
     std::string timeParameter;
@@ -40,8 +42,8 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         throw std::invalid_argument("Clip layers require animation graph version five or later");
     if (version == 5 || document.contains("clipLayers")) {
         const auto& rows = document.at("clipLayers");
-        if (!rows.is_array() || rows.empty() || rows.size() > 4)
-            throw std::invalid_argument("Expected one to four named clip layers");
+        if (!rows.is_array() || rows.empty() || rows.size() > maxClipLayers)
+            throw std::invalid_argument("Expected one to eight named clip layers");
         std::set<std::string> ids;
         for (const auto& row : rows) {
             auto layer = std::make_shared<StateMachineClipLayer>();
@@ -246,8 +248,8 @@ void AnimationStateMachine::select(const std::string& state, double blendSeconds
     selectState(state, blendSeconds);
 }
 void validateAnimationClipLayerTimes(const nlohmann::json& layerTimes) {
-    if (!layerTimes.is_object() || layerTimes.size() > 4)
-        throw std::invalid_argument("Expected up to four named clip layer times");
+    if (!layerTimes.is_object() || layerTimes.size() > maxClipLayers)
+        throw std::invalid_argument("Expected up to eight named clip layer times");
     for (const auto& [name, time] : layerTimes.items()) {
         if (!time.is_number() || !std::isfinite(time.get<double>()) ||
             time.get<double>() < 0 || time.get<double>() > 600)
