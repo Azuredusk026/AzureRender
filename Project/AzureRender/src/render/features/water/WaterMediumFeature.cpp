@@ -1,6 +1,7 @@
 #include "render/features/water/WaterMediumFeature.hpp"
 #include "render/features/water/WaterInterface.hpp"
 #include "render/features/water/BlueNoise.hpp"
+#include "render/features/EnvironmentLighting.hpp"
 #include "render/features/EnvironmentSelection.hpp"
 #include "render/features/VolumeLighting.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
@@ -41,6 +42,7 @@ void WaterMediumFeature::declareStagePasses(RenderFeatureStage phase, RenderGrap
                                              RenderGraphBlackboard& board) {
     if (!active_ || !context.renderExtent.width || !context.renderExtent.height) return;
     if (phase == RenderFeatureStage::ComputePrepass) {
+        if (settings_.boundedByOcean) board.publish(requestCloudBackground, true);
         if (settings_.spotScatter>0.F || settings_.snowDensity>0.F ||
             ((settings_.sunScatter>0.F || settings_.causticStrength>0.F) && settings_.volumeShadows))
             board.publish(requestVolumeLighting,true);

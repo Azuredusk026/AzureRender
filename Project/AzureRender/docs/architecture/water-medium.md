@@ -73,6 +73,15 @@
 水下未命中时使用天空、云层或水中漫射场。
 单个像素显式保存最近一次穿界，多次折返采用近似。
 
+海面限定的水体在计算预处理阶段发布 `requestCloudBackground`。
+[云层积分](../../shaders/features/volumetric_clouds/cloud_march.comp)为折射方向保留近景后方的云色。
+视线须朝上，起点海拔与遮挡距离之和须低于云底。
+该条件使折射方向上的天空不含主视图的近景剪影。
+
+稀疏采样和逐像素历史重建使用同一个积分上限。
+[主视图合成](../../shaders/features/volumetric_clouds/cloud_composite.frag)按场景深度筛选相容样本。
+主视图中的链环和其他前景依旧遮挡云层。
+
 [接触区](../../shaders/features/ocean/ocean_waterline.glsl)由同像素水面与实体的深度差确定。
 深水区用实体法向间距限制泡沫宽度。邻域深度不连续时，接触权重衰减。
 接触区按涌浪的解析速度和各级 FFT 位移差估算水平流速。

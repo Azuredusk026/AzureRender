@@ -110,6 +110,14 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 亮度按八位 RGB 的 0.2126、0.7152、0.0722 权重计算。
 诊断图用绿通道与红通道的差值划分区域。大于 70 表示透射，小于 −70 表示全反射。
 
+复拍 `interface` 和 `no-links` 时，使用相同的第 1390 和 1474 帧。
+`no-links` 只去掉链环网格绑定，保留系泊、脚本和动画。
+向验片程序同时传入 `--interface` 与 `--no-links`，检查窗内有无错位的链环轮廓。
+
+透射区内蓝色通道低于 48 的区域向内收缩 12 像素，避开前景和窗沿。
+任一通道相差超过 24 级的像素记为变化。真实前景须有 100 个以上变化像素。
+窗内变化像素少于 0.02%，最大连通区少于 45 像素。
+
 `contact` 只关闭接触白沫。`school` 在副本中去掉鱼群脚本与鱼体实例。
 `meadow` 只去掉海草。对照保留模型资源，并逐帧核对其余节点的动画时间。
 
@@ -160,7 +168,7 @@ foreach ($phase in 'prepare','record','verify') {
 
 | 参数 | 内容 |
 | --- | --- |
-| `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙、镜头、接触白沫、海草和鱼群对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断 |
+| `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙、镜头、接触白沫、海草和鱼群对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断及 `no-links` 对照 |
 | `$controls/axis` | 同轴第 88 帧的 `unlit`、`surface`、`snow` 和 `shadow` |
 | `$controls/air-lab`、`$controls/water-markers` | 独立雾室和默认介质标板 |
 | `$controls/water-lagoon` | 可选的浅海标板，含 2、7、15 米的读数及校验记录 |
@@ -170,7 +178,7 @@ foreach ($phase in 'prepare','record','verify') {
 | `$run/closeups` | 可选的六个近景，含相机记录、工程副本与原图校验值 |
 
 ```powershell
-& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow" --interface "$controls/compare/interface"
+& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow" --interface "$controls/compare/interface" --no-links "$controls/compare/no-links"
 & $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --closeups "$run/closeups"
 ```
 

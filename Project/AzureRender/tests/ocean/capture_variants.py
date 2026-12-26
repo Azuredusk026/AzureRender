@@ -22,7 +22,7 @@ LAMP = ("unlit", "surface", "clear", "shadow", "reference")
 DETAIL = ("caustics", "snow", "silt", "lens")
 GUIDES = dict(paths=1, boundary=2, transmission=3, interface=4, shafts=5, flux=6, particles=7)
 HABITAT = ("contact", "meadow", "school")
-OPTIONS = LAMP + DETAIL + HABITAT + tuple(GUIDES)
+OPTIONS = LAMP + DETAIL + HABITAT + tuple(GUIDES) + ("no-links",)
 LEVEL = "assets:/underwater.azurelevel"
 DEFAULT_FRAMES = (150, 936, 1014, 1086, 1164)
 
@@ -59,6 +59,12 @@ def change(level, variant):
         medium.update(wideGlow=0., vignette=0., defocusPixels=0.)
     elif variant == "contact":
         nodes["ocean"]["azure.ocean-surface"]["data"]["contactFoamStrength"] = 0.
+    elif variant == "no-links":
+        # Retain the transforms and the tether so the school sees the same links.
+        links = [n for n in level["nodes"] if n.get("resourceId") == "link-mesh"]
+        ensure(links, "关卡中缺少可见链环")
+        for node in links:
+            node.pop("resourceId")
     elif variant in ("meadow", "school"):
         # Keep the imported models identical. Remove just the instances and
         # their driving behaviour in the copy being photographed.

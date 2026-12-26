@@ -75,12 +75,24 @@ ivec2 phase(){
     return ivec2(index&1,index>>1);
 }
 ivec2 anchorRay(ivec2 q,ivec2 size){return min(2*q+phase(),size-1);}
+CloudViewRay integrationRay(vec2 uv,out float limit){
+    float depth=textureLod(sceneDepth,uv,0.).r;
+    CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+    // Refraction samples this layer from another direction. Keep sky behind
+    // solids entirely below cloud base. The main composite tests real depth.
+    if(cloud.shadow.y>.5 && depth<.999999 && ray.direction.y>0. &&
+       altitude(ray.origin)+max(0.,ray.surfaceDistance)<cloud.layer.x){
+        depth=1.;
+        ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+    }
+    limit=cloudSceneLimit(ray,depth);
+    return ray;
+}
 RaySample fullTrace(ivec2 id,ivec2 size){
     vec2 uv=(vec2(id)+.5)/vec2(size);
-    float depth=textureLod(sceneDepth,uv,0.).r;
-    CloudViewRay viewRay=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+    float limit;
+    CloudViewRay viewRay=integrationRay(uv,limit);
     vec3 ray=viewRay.direction;
-    float limit=cloudSceneLimit(viewRay,depth);
     vec2 hit=slab(viewRay.origin,ray,min(limit,27500.));
     float T=1.,weightedDistance=0.;vec3 radiance=vec3(0);
     vec3 ambient=cloud.temporal.w>.5?textureLod(skyView,vec2(.5,.85),0.).rgb:vec3(.28,.35,.46);
@@ -246,9 +258,9 @@ void renderRay(){
         result=RaySample(texelFetch(anchors,id/2,0),guide);
     }else{
         vec2 uv=(vec2(id)+.5)/vec2(size);
-        float depth=textureLod(sceneDepth,uv,0.).r;
-        CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
-        vec2 depths=vec2(cloudSceneLimit(ray,depth),guide.y);
+        float limit;
+        CloudViewRay ray=integrationRay(uv,limit);
+        vec2 depths=vec2(limit,guide.y);
         vec2 old;
         bool valid=cloud.temporal.x>0. && historyPixel(ray,guide.y,size,old)
             && compatibleHistory(old,depths,guide.z,size)

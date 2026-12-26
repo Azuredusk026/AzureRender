@@ -304,6 +304,8 @@ void VolumetricCloudsFeature::declareStagePasses(RenderFeatureStage phase, Rende
         }
         if (auto fields = board.find(medium)) {
             const auto* light = board.find(atmosphereLighting);
+            const auto* background = board.find(requestCloudBackground);
+            frame_.shadow[1] = background && *background ? 1.F : 0.F;
             const auto layer = integrate(graph, res, context, *fields, light);
 
             // Water samples the cloud lighting before it writes the final depth.

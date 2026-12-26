@@ -570,11 +570,33 @@ void cloudReflectionLighting(const RenderContext& context) {
     require(allocated.liveBuffers==0 && allocated.liveImages==0,"Cloud reflection fixture leaked resources");
 }
 
+class WaterBackgroundProbe final : public IExecutableRenderFeature {
+public:
+    std::optional<bool> requested;
+    std::string_view name() const noexcept override { return "test.water-background"; }
+    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::OpaqueScene; }
+    void attach(const RenderContext&) override {}
+    void prepare(const SceneFrameData&) override { requested.reset(); }
+    void detach(const RenderContext&) noexcept override {}
+    void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                       RenderGraphBlackboard& board) override {
+        const auto* sky = board.find(requestCloudBackground);
+        requested = sky && *sky;
+    }
+};
+
 void waterBoundary(const RenderContext& context) {
-    RenderViewService views(context, [](const std::string& renderer) {
+    WaterBackgroundProbe* probe = nullptr;
+    RenderViewService views(context, [&](const std::string& renderer) {
+        auto features = BuiltinRendererCatalog::createFeatureRegistry();
+        features.registerFactory({"test.water-background",1,{},{}}, [&] {
+            auto feature = std::make_unique<WaterBackgroundProbe>();
+            probe = feature.get();
+            return feature;
+        });
         return composeRenderPipeline([] { return std::make_unique<SampleSceneRenderer>(SampleSceneMode::ClearColor); },
-            BuiltinRendererCatalog::createFeatureRegistry(),
-            {renderer,{"environment.atmosphere","environment.fft-ocean","environment.water-medium"}});
+            features, {renderer,{"environment.atmosphere","environment.fft-ocean","environment.water-medium",
+                                 "test.water-background"}});
     }, [] {});
     RenderViewDescriptor descriptor;
     descriptor.rendererId="sample";
@@ -617,6 +639,8 @@ void waterBoundary(const RenderContext& context) {
         for (const auto i : graph.executionOrder()) names.push_back(graph.passes().at(i).name);
         const auto index = [&](const char* pass) { return std::find(names.begin(),names.end(),pass); };
         const bool active=enabled && (sameNode || !bounded);
+        require(probe && probe->requested == (active && bounded),
+                "Only an active ocean boundary may request clouds behind opaque geometry");
         require((index("ocean.lens-side")!=names.end())==(active && bounded),
                 "Only bounded water should classify the near plane");
         require((index("ocean.two-sided-interface")!=names.end())==(active && bounded),

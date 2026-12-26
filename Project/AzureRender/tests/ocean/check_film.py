@@ -88,6 +88,43 @@ def check_window(diagnostic, beauty):
                 transmissionAtBorders=borders, skyLuma=sky, reflectionLuma=water, lumaDifference=sky-water)
 
 
+def check_sky_residual(diagnostic, beauty, empty):
+    """剔除前景和折射边界，在透射窗内部查找错位的链环轮廓。"""
+    require(diagnostic.shape == beauty.shape == empty.shape, "隐藏链环对照的画幅不符")
+    delta = np.max(np.abs(beauty.astype(np.int16) - empty), axis=2)
+    through = (diagnostic[:, :, 1].astype(np.int16) - diagnostic[:, :, 0] > 70) & (diagnostic[:, :, 2] < 48)
+    interior = cv2.erode(through.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+    changed = delta > 24
+    foreground = int(np.count_nonzero(changed & (np.max(diagnostic, axis=2) < 32)))
+    require(foreground > 100 and interior.mean() > .08, "缺少真实前景差异或窗内可比较区域")
+    patches = (interior & changed).astype(np.uint8)
+    _, _, stats, _ = cv2.connectedComponentsWithStats(patches, connectivity=8)
+    largest = int(stats[1:, cv2.CC_STAT_AREA].max(initial=0))
+    ratio = float(patches.sum()/interior.sum())
+    require(largest < 45 and ratio < .0002, "透射窗内出现错位的链环投影")
+    return dict(foregroundPixels=foreground, skyPixels=int(interior.sum()), changedFraction=ratio,
+                largestPatch=largest)
+
+
+def hidden_links(folder, proof, report, project):
+    from capture_variants import change
+
+    info = read(folder/"inputs.json")
+    require(not info["coaxial"] and info["width"] == 1920 and {1390, 1474}.issubset(info["frames"])
+            and all(proof["inputs"][k] == info[k] for k in ("source", "shaders", "player")),
+            "隐藏链环对照的工程、着色器、Player 或画幅不符")
+    views = report["routeFrames"]
+    require(read(folder/"runtime.json")["routeFrames"][:len(views)] == views, "隐藏链环对照的航线或动画不同")
+    variant = folder/"project"
+    asset = "assets/underwater.azurelevel"
+    expected = read(project/asset)
+    change(expected, "no-links")
+    inputs = project_inputs(variant)
+    require(inputs == info["project"] and read(variant/asset) == expected and
+            inputs == {**proof["inputs"]["project"], asset: inputs[asset]}, "对照应仅隐藏链环网格")
+    return read(folder/"checksums.json")
+
+
 def seam_size(rgb):
     """日间穿水画面里，明亮像素之间近黑细缝的最大跨度。"""
     # Require light on both sides so the unlit rubber hull does not count.
@@ -167,7 +204,7 @@ def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WAT
                     seamPixels=edges, nativeSeamPixels=native_edges)
 
 
-def inspect(folder, baseline=None, interface=None):
+def inspect(folder, baseline=None, interface=None, no_links=None):
     source = folder / DIVE.name
     movie = folder / "underwater.mp4"
     proof = read(folder / "underwater.json")
@@ -209,6 +246,7 @@ def inspect(folder, baseline=None, interface=None):
             with Image.open(path) as a, \
                     Image.open(source/"frames"/f"frame_{i:06d}.png") as b:
                 require(np.array_equal(np.asarray(a),np.asarray(b)), f"第 {i} 帧与独立采集有差异")
+    require(not no_links or interface, "隐藏链环的对照还需要折射诊断")
     if interface:
         info = read(interface/"inputs.json")
         require(not info["coaxial"] and info["width"] == 1920 and 1474 in info["frames"]
@@ -216,6 +254,9 @@ def inspect(folder, baseline=None, interface=None):
                 "折射诊断的工程、着色器、Player 或画幅不符")
         views = read(interface/"runtime.json")["routeFrames"]
         checksums = read(interface/"checksums.json")
+        if no_links:
+            require(1390 in info["frames"], "链环对照需要两个仰拍时刻的折射诊断")
+            blank = hidden_links(no_links, proof, report, project)
         windows = {}
         for index in (1390, 1474):
             if index not in info["frames"]:
@@ -224,7 +265,14 @@ def inspect(folder, baseline=None, interface=None):
             image = interface/"captures"/f"view-{index:04d}.png"
             require(digest(image) == checksums[image.name], "折射诊断已修改")
             with Image.open(image) as mask, Image.open(source/"frames"/f"frame_{index:06d}.png") as frame:
-                windows[index] = check_window(np.asarray(mask.convert("RGB")), np.asarray(frame.convert("RGB")))
+                diagnostic, beauty = np.asarray(mask.convert("RGB")), np.asarray(frame.convert("RGB"))
+                windows[index] = check_window(diagnostic, beauty)
+                if no_links:
+                    path = no_links/"captures"/image.name
+                    require(digest(path) == blank[path.name], "隐藏链环对照已修改")
+                    with Image.open(path) as empty:
+                        windows[index]["skyResidual"] = check_sky_residual(
+                            diagnostic, beauty, np.asarray(empty.convert("RGB")))
         framing["windows"] = windows
     result = decode(movie,source,DIVE.frames,KEYS)
     return dict(result,source=proof["sha256"],nativeFrames=len(KEYS), framing=framing,
@@ -236,7 +284,8 @@ if __name__ == "__main__":
     parser.add_argument("folder",type=Path)
     parser.add_argument("--baseline",type=Path,help="同机位正常投影的原生对照目录")
     parser.add_argument("--interface",type=Path,help="同机位折射与全反射诊断图目录")
+    parser.add_argument("--no-links",type=Path,help="同机位仅隐藏链环网格的原生对照目录")
     args = parser.parse_args()
-    result = inspect(args.folder.resolve(),args.baseline,args.interface)
+    result = inspect(args.folder.resolve(),args.baseline,args.interface,args.no_links)
     write(args.folder/"verification.json",result)
     print(json.dumps({key:value for key,value in result.items() if key!="samples"},indent=2))

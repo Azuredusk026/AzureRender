@@ -4,6 +4,7 @@
 #include "rhi/NullRhi.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <deque>
 #include <set>
 #include <stdexcept>
@@ -37,6 +38,7 @@ inline void checkCloudQueueTransfers(RenderGraph& graph, bool usesHistory) {
 class CloudUploadProbe final : public rhi::IGpuAllocator {
 public:
     std::vector<VkBuffer> uploads;
+    std::vector<float> backgroundFlags;
 
     rhi::GpuBuffer createBuffer(VkDeviceSize bytes, VkBufferUsageFlags usage, bool host) override {
         return storage_.createBuffer(bytes, usage, host);
@@ -52,6 +54,13 @@ public:
     void destroyImage(rhi::GpuImage& image) noexcept override { storage_.destroyImage(image); }
     void flush(const rhi::GpuBuffer& buffer, VkDeviceSize offset, VkDeviceSize size) override {
         uploads.push_back(buffer.buffer);
+        // CloudFrame std430 layout: three matrices and nine vec4s precede shadow.
+        constexpr auto flagOffset = (3 * 16 + 9 * 4 + 1) * sizeof(float);
+        if (!buffer.mapped || offset || size < flagOffset + sizeof(float))
+            throw std::runtime_error("Truncated cloud parameter upload");
+        float flag{};
+        std::memcpy(&flag, static_cast<const char*>(buffer.mapped) + flagOffset, sizeof(float));
+        backgroundFlags.push_back(flag);
         storage_.flush(buffer, offset, size);
     }
     void invalidate(const rhi::GpuBuffer& buffer, VkDeviceSize offset, VkDeviceSize size) override {
@@ -109,6 +118,7 @@ inline void checkCloudFrames(const char* shaders, unsigned slots) {
         frame.timeSeconds = i / 60.;
         feature.prepare(frame);
         allocator.uploads.clear();
+        allocator.backgroundFlags.clear();
         backend.calls.clear();
         RenderGraph graph;
         RenderGraphBlackboard board;
@@ -116,8 +126,13 @@ inline void checkCloudFrames(const char* shaders, unsigned slots) {
         scene.color = color->import(graph, "color").resource;
         scene.depth = depth->import(graph, "depth").resource;
         for (auto stage : {RenderFeatureStage::ComputePrepass, RenderFeatureStage::OpaqueScene,
-                           RenderFeatureStage::Volumetric})
+                           RenderFeatureStage::Volumetric}) {
             feature.declareStagePasses(stage, graph, scene, context, board);
+            if (stage == RenderFeatureStage::ComputePrepass && i % 3 != 0)
+                board.publish(requestCloudBackground, i % 3 == 1);
+        }
+        if (allocator.backgroundFlags != std::vector<float>{0.F, i % 3 == 1 ? 1.F : 0.F})
+            throw std::runtime_error("Cloud integration lost or retained a secondary sky request");
         if (bufferBindings()) throw std::runtime_error("Cloud parameter descriptor rewritten during frame");
         graph.markOutput(scene.color);
         checkCloudQueueTransfers(graph, submitted != VK_NULL_HANDLE);

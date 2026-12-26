@@ -197,6 +197,19 @@ class ObservatoryTests(unittest.TestCase):
             self.assertEqual(medium(case).pop("diagnostic"), number)
             self.assertEqual(case, self.dive)
 
+    def test_hidden_links_preserve_the_simulation(self):
+        from capture_variants import change
+
+        expected = load("assets/underwater.azurelevel")
+        links = [n for n in expected["nodes"] if n.get("resourceId") == "link-mesh"]
+        self.assertEqual(len(links), 45)
+        for node in links:
+            node.pop("resourceId")
+        change(self.dive, "no-links")
+        self.assertEqual(self.dive, expected)
+        with self.assertRaises(ValueError):
+            change(self.dive, "no-links")
+
     def test_habitat_controls_change_only_the_target(self):
         import copy
         from capture_variants import change

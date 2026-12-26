@@ -322,6 +322,24 @@ class FilmTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_framing(bad, 1.333, 60)
 
+    def test_sky_comparison_ignores_actual_links_but_detects_displaced_copies(self):
+        from check_film import check_sky_residual
+
+        mask = np.zeros((240, 400, 3), dtype=np.uint8)
+        mask[16:224, 70:330, 1] = 255
+        mask[92:211, 180:188] = 0
+        sky = np.full_like(mask, 165)
+        view = sky.copy()
+        view[92:211, 180:188] = 35
+        view[92:211, 188:192] = 90
+        view[45:104, 20:26] = 55
+        self.assertEqual(check_sky_residual(mask, view, sky)["largestPatch"], 0)
+        with self.assertRaises(ValueError):
+            check_sky_residual(mask, sky, sky)
+        view[88:202, 145:150] = 69
+        with self.assertRaises(ValueError):
+            check_sky_residual(mask, view, sky)
+
     def test_window_needs_a_visible_light_difference_and_reflection_on_all_edges(self):
         y, x = np.ogrid[-45:45, -80:80]
         inside = x*x+y*y < 34*34

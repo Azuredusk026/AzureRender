@@ -19,6 +19,7 @@ struct CloudReflection {
     bool usedAtmosphere{};
 };
 inline constexpr RenderGraphKey<CloudReflection> cloudReflection{"environment.cloud-reflection"};
+inline constexpr RenderGraphKey<bool> requestCloudBackground{"environment.request-cloud-background"};
 struct CloudShadowBinding : FeatureImageBinding {
     float spanMeters,heightMeters;
     internal::Vector3 sunDirection;
