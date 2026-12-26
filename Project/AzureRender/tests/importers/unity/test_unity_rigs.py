@@ -130,6 +130,49 @@ class UnityRigTests(unittest.TestCase):
                         np.testing.assert_equal(values(model, sampler["output"]), [[-2, 0, -3], [-2, 0, -3]])
                         np.testing.assert_allclose(model["nodes"][node]["weights"], [.15])
 
+    def test_float32_time_buckets_keep_last_authored_key(self):
+        curve = self.rig.hold["m_FloatCurves"][0]["curve"]["m_Curve"]
+        curve[-1].update(time=.50000001, value=25)
+        curve.append({"time": .50000002, "value": 75, "inSlope": 0, "outSlope": 0})
+        output, _ = self.rig.compile()
+        model = read(output / "mesh-71.gltf")
+        animation = model["animations"][0]
+        channel = next(item for item in animation["channels"] if item["target"]["path"] == "weights")
+        sampler = animation["samplers"][channel["sampler"]]
+        times = values(model, sampler["input"]).ravel()
+        self.assertEqual(np.count_nonzero(times == np.float32(.5)), 1)
+        rows = values(model, sampler["output"]).reshape(-1, 3, 1)
+        index = int(np.flatnonzero(times == np.float32(.5))[0])
+        np.testing.assert_allclose(rows[index, 1, 0], .75)
+
+    def test_humanoid_root_motion_and_muscle_tracks_are_retained(self):
+        curve = {"m_Curve": [{"time": 0, "value": 0, "inSlope": 0, "outSlope": 0},
+                              {"time": 1, "value": 0.25, "inSlope": 0, "outSlope": 0}]}
+        self.rig.hold["m_FloatCurves"].extend([
+            {"path": "", "attribute": "RootT.x", "classID": 95, "curve": curve},
+            {"path": "", "attribute": "Chest Left-Right", "classID": 95, "curve": curve},
+        ])
+        output, report = self.rig.compile()
+        self.assertFalse(report["diagnostics"])
+        model = read(output / "mesh-71.gltf")
+        animation = model["animations"][0]
+        self.assertIn({"node": 0, "path": "translation"}, [row["target"] for row in animation["channels"]])
+        tracks = animation["extras"]["azureHumanoid"]["tracks"]
+        self.assertEqual([(row["attribute"], row["keyCount"]) for row in tracks], [("Chest Left-Right", 2)])
+
+    def test_humanoid_track_summary_retimes_with_state_speed(self):
+        curve = {"m_Curve": [{"time": 0, "value": 0, "inSlope": 0, "outSlope": 0},
+                              {"time": 1, "value": 0.25, "inSlope": 0, "outSlope": 0}]}
+        self.rig.hold["m_FloatCurves"].append(
+            {"path": "", "attribute": "Chest Left-Right", "classID": 95, "curve": curve})
+        control = self.rig.assets / "Indicator.controller"
+        control.write_text(control.read_text(encoding="utf-8").replace(
+            "m_Name: hold\n  m_Speed: 1", "m_Name: hold\n  m_Speed: 2"), encoding="utf-8")
+        output, _ = self.rig.compile()
+        animation = read(output / "mesh-71.gltf")["animations"][0]
+        track = animation["extras"]["azureHumanoid"]["tracks"][0]
+        self.assertEqual((track["start"], track["end"]), (0, .5))
+
     def test_only_authorized_renderer_paths_and_properties_can_extend_a_clip(self):
         self.rig.scene.extend(part(90, "Nested", 51, 95, "Animator", {"m_Controller": {"fileID": 0}}))
         self.rig.scene.extend(skinned(100, "Right", 91, self.rig.mesh))

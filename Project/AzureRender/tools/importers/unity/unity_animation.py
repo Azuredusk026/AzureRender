@@ -1,5 +1,5 @@
 """Compile controller states and the authored keys of bound Unity animation clips."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from bisect import bisect_left
 import math
 import numpy as np
@@ -7,6 +7,32 @@ import numpy as np
 from unity_clip_bindings import Channel, idle_binding, renderer_bindings
 from unity_mesh import position, rotation, vector
 from unity_source import component, external, local, write_json
+
+
+def quantize_authored_times(rows):
+    """Quantize curve times to native float32 and keep the last authored key.
+
+    Unity stores animation times as single-precision values at runtime.  Text
+    assets can contain distinct decimal values that land in the same native
+    bucket.  Preserve the source order and let the last authored key define
+    that bucket, matching Unity's overwrite semantics.
+    """
+    result = []
+    previous = None
+    for time, incoming, value, outgoing in rows:
+        native = np.float32(time)
+        if not np.isfinite(native) or native < 0:
+            raise ValueError("Invalid clip time")
+        native = float(native)
+        if previous is not None and native < previous:
+            raise ValueError("Curve keys require nondecreasing float32 times")
+        row = (native, incoming, value, outgoing)
+        if result and native == previous:
+            result[-1] = row
+        else:
+            result.append(row)
+            previous = native
+    return result
 
 
 def keys(curve, width):
@@ -19,17 +45,16 @@ def keys(curve, width):
             fields = [v] if width == 1 else [v.get(axis,0) for axis in "xyzw"[:width]]
             return np.array([float(str(number).lower().replace(".inf","inf")) for number in fields])
         result.append((float(key["time"]), value("inSlope"), value("value"), value("outSlope")))
-    if not result or any(b[0] <= a[0] for a, b in zip(result, result[1:])):
-        raise ValueError("Curve keys require strictly increasing times")
-    return result
+    if not result or any(b[0] < a[0] for a, b in zip(result, result[1:])):
+        raise ValueError("Curve keys require nondecreasing authored times")
+    return quantize_authored_times(result)
 
 
 def channel(node, target, rows):
+    rows = quantize_authored_times(rows)
     times = [k[0] for k in rows]
     if not all(math.isfinite(t) and t >= 0 for t in times):
         raise ValueError("Invalid clip time")
-    if len(set(np.float32(times))) != len(times):
-        raise ValueError("Clip key times collapse at native float precision")
     modes = [np.isinf(a[3]) | np.isinf(b[1]) for a,b in zip(rows,rows[1:])]
     step = bool(modes) and np.all(modes)
     if modes and np.any(modes) and not step:
@@ -171,17 +196,23 @@ class CompiledClip:
     pad_weights: bool
     events: list
     speed: float = 1.
+    humanoid: list = field(default_factory=list)
 
     def retime(self, speed):
         self.speed = speed
         self.duration /= speed
         for track in self.transforms:
             track.retime(speed)
+        for track in self.humanoid:
+            track["start"] /= speed
+            track["end"] /= speed
         for event in self.events:
             event["seconds"] = event["sourceSeconds"] / speed
 
     def write(self, model, mesh_node, idle):
         animation = {"name": self.name, "channels": [], "samplers": []}
+        if self.humanoid:
+            animation["extras"] = {"azureHumanoid": {"schemaVersion": 1, "tracks": self.humanoid}}
         for track in self.transforms:
             track.write(model, animation)
         if mesh_node in self.morphs:
@@ -249,6 +280,7 @@ def clip(model, obj, paths, bindings, index, project):
         explicit.add(target)
         tracks.append(euler_channel(paths[path], row["curve"]))
     curves = {}
+    humanoid = []
     duration = 0.
     transforms = {}
     properties = {"m_LocalPosition": ("translation", [1,1,-1]), "m_LocalScale": ("scale", [1,1,1]),
@@ -268,6 +300,38 @@ def clip(model, obj, paths, bindings, index, project):
                 raise ValueError(f"Empty animation curve {path}/{attr}")
             duration = max(duration, float(points[-1]["time"]))
             local_curves[slot] = row["curve"]
+            continue
+        if str(row.get("classID", "")) == "95":
+            # Unity Humanoid clips store root motion and muscle channels as
+            # classID 95 float curves. Root motion has a stable transform
+            # contract and is bound to the imported root. Muscle channels are
+            # preserved as a compact, typed extension for the runtime retarget
+            # layer instead of being discarded as an unbound property.
+            root_properties = {"RootT": ("translation", [1, 1, -1]),
+                               "RootQ": ("rotation", [-1, -1, 1, 1])}
+            prefix, _, axis = attr.rpartition(".")
+            if prefix in root_properties and len(axis) == 1 and axis in "xyzw" and path in paths:
+                target, signs = root_properties[prefix]
+                component = "xyzw".index(axis)
+                if component >= len(signs):
+                    raise ValueError(f"Invalid Humanoid root channel {attr}")
+                node = paths[path]
+                if node is not None:
+                    axes = transforms.setdefault((node, target), {})
+                    if component in axes or (node, target) in explicit:
+                        raise ValueError(f"Duplicate animation property {path}/{attr}")
+                    sign = signs[component]
+                    axes[component] = [(t, i*sign, v*sign, o*sign) for t,i,v,o in keys(row["curve"], 1)]
+                    continue
+            source_rows = keys(row.get("curve", {}), 1)
+            values = [float(value[2][0]) for value in source_rows]
+            humanoid.append({"attribute": str(attr), "path": path or "", "keyCount": len(source_rows),
+                             "start": source_rows[0][0] if source_rows else 0.,
+                             "end": source_rows[-1][0] if source_rows else 0.,
+                             "minimum": min(values) if values else 0.,
+                             "maximum": max(values) if values else 0.})
+            if source_rows:
+                duration = max(duration, source_rows[-1][0])
             continue
         prefix, _, axis = attr.rpartition(".")
         if prefix in properties and path in paths and row.get("classID", "4") in ("4", "224"):
@@ -316,7 +380,7 @@ def clip(model, obj, paths, bindings, index, project):
             last.cover_clock(duration, include_start=all(track.times[0] > 0 for track in tracks))
     loop = settings.get("m_LoopTime", "0") == "1"
     return CompiledClip(index, data.get("m_Name", obj.path.stem), duration, loop, tracks, curves,
-                        shared and not tracks, clip_events(obj, duration, project))
+                        shared and not tracks, clip_events(obj, duration, project), humanoid=humanoid)
 
 
 def prepare_controller(compiler, animator, model, paths, bindings):
