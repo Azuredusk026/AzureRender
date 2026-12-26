@@ -1,0 +1,381 @@
+"""Package and check the private, local-only Windows Render Pipeline Workbench."""
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import stat
+import subprocess
+import tempfile
+
+import artifact_budget
+from artifact_cleanup import inspect_tree
+from artifact_maintenance import database, digest, managed_environment, real_path, rows, write_json
+from build_game import read_json, verify_notices
+from workbench_host import check_pass_timings
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build"
+RELEASE = BUILD / "ninja-msvc-release"
+STUDY = ROOT / "projects/npr-study"
+DIST = ROOT / "dist/npr-workbench"
+SHARE = Path("share/AzureRender")
+MANIFEST = "workbench-manifest.json"
+SMOKE_FRAMES = 32
+RESOURCE_PATHS = {"Shader directory": "shaders", "Public demo": "assets_public/test_model.gltf",
+                  "Ramp profile": "assets_public/toon_ramp_profiles.json",
+                  "Ramp atlas": "assets_public/toon_ramp_atlas.ppm",
+                  "Showcase looks": "assets_public/showcase_looks.json"}
+PUBLIC = ("fonts/NotoSansCJKsc-Regular.otf", "fonts/LatoLatin-Regular.ttf", "test_model.gltf",
+          "toon_ramp_profiles.json", "toon_ramp_atlas.ppm", "showcase_looks.json", "face_sdf_v1.png")
+LAUNCHER = r"""@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
+set "AZURERENDER_RESOURCE_ROOT=%~dp0share\AzureRender"
+set "AZURERENDER_EDITOR_CONFIG=%~dp0project\.azure\workbench-editor"
+set "AZURERENDER_EDITOR_WORKSPACE=workbench"
+set "AZURERENDER_EDITOR_UI_ACTIONS="
+set "AZURERENDER_EDITOR_DPI="
+set "VK_LOADER_LAYERS_DISABLE=~implicit~"
+"%~dp0bin\AzureRender.exe" --editor-project "%~dp0project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 %*
+exit /b %errorlevel%
+""".replace("\n", "\r\n").encode("ascii")
+USAGE = """渲染管线工作台
+
+双击 OpenWorkbench.cmd，在本机打开独立的研究工程副本。
+首次启动选择 Workbench 布局。编辑器偏好与缓存保存在 project/.azure/。
+在 NPR Study 选择 Material detail，勾选 Portrait Balance 可查看调整后的姿态。
+再次点击即可恢复原姿态。每个镜头的预览选择单独保存在当前会话中。
+工作台预览和草稿的操作说明见原仓库 docs/runtime/workbench-presets.md。
+
+本目录含私有模型、纹理、动作和材质。仅供项目持有人在本机非商用研究与答辩使用。
+请勿上传、公开发布或随论文分发本目录。素材来源及摘要见 project/inputs.json。
+程序与资源摘要见 workbench-manifest.json。第三方许可位于 share/AzureRender/licenses/。
+Microsoft VC143 运行库来自本机构建工具，使用受相应 Microsoft 许可约束。
+"""
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(str(message))
+
+
+def relative(name):
+    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_+./-]+", name)
+            and all(part and not part.endswith(".") and not Path(part).is_reserved()
+                    for part in name.split("/")), f"Invalid package path: {name!r}")
+    return Path(name)
+
+
+def regular_file(path):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and
+            not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT,
+            f"Expected regular file: {path}")
+    return info
+
+
+def active_run(path):
+    run = real_path(path)
+    require(run.parent == BUILD / "runs" and run.is_dir(), "Expected a direct build/runs task")
+    with database(BUILD) as db:
+        require(rows(db).get(run.name, {}).get("status") == "active", "Expected an active task")
+    return run
+
+
+def budget(run, planned):
+    result = artifact_budget.check(BUILD, run=run, planned=planned)
+    require(result["allowed"], result["reasons"])
+
+
+def project_files(project, verified=None):
+    """Keep the study's own scene contract and input lock as the authority."""
+    verify = runpy.run_path(str(real_path(STUDY / "verify.py")))["verify"]
+    verify(real_path(project))
+    settings = read_json(project / "project.azureproject")
+    require(settings["mounts"] == [{"name": "assets", "path": "assets"}], "Unexpected study mount")
+    files = ["project.azureproject", "inputs.json", "npr-study.json", "config/engine-settings.json",
+             "assets/idle.json"]
+    study = read_json(project / "npr-study.json")
+    if "posePreset" in study:
+        files.append("config/expression-" + study["posePreset"]["name"] + ".json")
+    for scene in study["scenes"]:
+        files.append("assets/" + scene["file"].removeprefix("assets:/"))
+    lock = read_json(project / "inputs.json")
+    require(lock["schemaVersion"] == 1, "Unsupported input lock")
+    for item in lock["files"]:
+        relative(item["source"])
+        name = "assets/local/" + item["target"]
+        target = relative(name)
+        if verified is None:
+            source = real_path(project / target)
+            actual = (source.stat().st_size, digest(source))
+        else:
+            # Every package file has just been hashed. Match the verified bytes to the study lock too.
+            actual = verified.get(target)
+        require(actual == (item["bytes"], item["sha256"]), f"Local study input mismatch: {name}")
+        files.append(name)
+    require(len(files) == len({name.casefold() for name in files}), "Duplicate study path")
+    return [relative(name) for name in files]
+
+
+def release_files():
+    cache = (RELEASE / "CMakeCache.txt").read_text(encoding="utf-8")
+    config = dict(re.findall(r"^(\w+):\w+=(.*)$", cache, re.MULTILINE))
+    require(config["CMAKE_BUILD_TYPE"] == "Release" and real_path(config["CMAKE_HOME_DIRECTORY"]) == ROOT,
+            "Expected the current Release configuration")
+    crt = real_path(Path(config["AZURE_MSVC_REDIST_ROOT"]) / "x64/Microsoft.VC143.CRT")
+    ports = real_path(Path(config["VCPKG_INSTALLED_DIR"]) / config["VCPKG_TARGET_TRIPLET"] / "bin")
+    files = {Path("bin/AzureRender.exe"): (RELEASE / "AzureRender.exe", "msvc-release")}
+    for dll in RELEASE.glob("*.dll"):
+        require(digest(real_path(ports / dll.name)) == digest(real_path(dll)), f"Unverified DLL: {dll.name}")
+        files[Path("bin") / dll.name] = (dll, "vcpkg/" + config["VCPKG_TARGET_TRIPLET"])
+    for dll in crt.glob("*.dll"):
+        files[Path("bin") / dll.name] = (dll, "Microsoft.VC143.CRT")
+    for name in PUBLIC:
+        files[SHARE / "assets_public" / name] = (ROOT / "assets_public" / name, "assets_public")
+    for name in project_files(STUDY):
+        files[Path("project") / name] = (STUDY / name, "projects/npr-study")
+    return real_path(config["CMAKE_COMMAND"]), files
+
+
+def install_components(cmake, stage):
+    env = managed_environment(stage.parent)
+    env.pop("DESTDIR", None)
+    for component in ("AzureNotices", "RuntimeShaders"):
+        subprocess.run([cmake, "--install", RELEASE, "--config", "Release", "--component", component,
+                        "--prefix", stage], cwd=stage.parent, env=env, check=True,
+                       stdout=subprocess.DEVNULL, timeout=180)
+    share = stage / SHARE
+    require(digest(share / "runtime-build.json") == digest(RELEASE / "runtime-build-Release.json"),
+            "Installed metadata differs from Release")
+    sources = {SHARE / "runtime-build.json": "AzureNotices"}
+    for name in read_json(share / "runtime-build.json")["noticeDigests"]:
+        sources[SHARE / "licenses" / relative(name)] = "AzureNotices"
+    source_shaders = real_path(RELEASE / "shaders")
+    for shader in real_path(share / "shaders").glob("*.spv"):
+        source = source_shaders / shader.name
+        regular_file(shader)
+        regular_file(source)
+        require(digest(shader) == digest(source), f"Shader changed during install: {shader.name}")
+        sources[shader.relative_to(stage)] = "RuntimeShaders"
+    return sources
+
+
+def verify_package(directory):
+    root = real_path(directory)
+    require("npr-study-live" not in root.as_posix().casefold().split("/"), "Frozen directory")
+    manifest = read_json(real_path(root / MANIFEST))
+    require(manifest["schemaVersion"] == 1 and manifest["usage"] == "local-noncommercial"
+            and manifest["entry"] == "OpenWorkbench.cmd", "Unsupported workbench manifest")
+    inspect_tree(root)  # Include generated editor preferences and cache directories in the link check.
+    paths = set()
+    checked_parents = set()
+    project_digests = {}
+    for entry in manifest["files"]:
+        path = relative(entry["path"])
+        require(path not in paths and entry["source"], f"Duplicate or incomplete entry: {path}")
+        paths.add(path)
+        # The inventory contains hundreds of shaders in one folder. The full tree
+        # has just been scanned, so check each parent chain once and every leaf.
+        file = root / path
+        if file.parent not in checked_parents:
+            require(real_path(file.parent) == file.parent, f"Unexpected package folder: {path}")
+            checked_parents.add(file.parent)
+        info = regular_file(file)
+        require(info.st_nlink == 1 and info.st_size == entry["size"], f"File changed: {path}")
+        actual = digest(file)
+        require(actual == entry["sha256"], f"File changed: {path}")
+        if path.parts[0] == "project":
+            project_digests[path.relative_to("project")] = info.st_size, actual
+    required = {Path("OpenWorkbench.cmd"), Path("LOCAL-USE.txt"), Path("bin/AzureRender.exe"),
+                Path("bin/msvcp140.dll"), Path("bin/vcruntime140.dll"), Path("bin/glfw3.dll"),
+                SHARE / "runtime-build.json", SHARE / "shaders/editor_ui.frag.spv"}
+    required.update(SHARE / "assets_public" / name for name in PUBLIC)
+    required.update(Path("project") / path for path in project_files(root / "project", project_digests))
+    share = root / SHARE
+    metadata = read_json(share / "runtime-build.json")
+    require(metadata["schemaVersion"] == 1 and metadata["platform"] == "Windows" and
+            metadata["architecture"] == "x64" and metadata["configuration"] == "Release",
+            "Expected a Windows x64 Release installation")
+    required.update(SHARE / "licenses" / relative(name) for name in metadata["noticeDigests"])
+    require(required <= paths, f"Missing entries: {required - paths}")
+    verify_notices(share, metadata)
+    require((root / "OpenWorkbench.cmd").read_bytes() == LAUNCHER, "Unexpected launcher")
+    require((root / "LOCAL-USE.txt").read_text(encoding="utf-8-sig") == USAGE, "Invalid local-use notice")
+    for folder in ("bin", "share"):
+        actual = {p.relative_to(root) for p in (root / folder).rglob("*") if p.is_file()}
+        expected = {p for p in paths if p.parts[0] == folder}
+        # The editor may save viewport captures beneath the resource root.
+        require({p for p in actual if not p.is_relative_to(SHARE / "captures")} == expected,
+                f"Unexpected files in {folder}")
+    return dict(files=len(paths), editorSha256=digest(root / "bin/AzureRender.exe"),
+                manifestSha256=digest(root / MANIFEST), notices=len(metadata["noticeDigests"]),
+                shaders=sum(p.suffix == ".spv" for p in paths))
+
+
+def pack(task):
+    run = active_run(task)
+    require(not real_path(DIST).exists(), f"Refusing to overwrite {DIST}")
+    cmake, files = release_files()
+    planned = sum(real_path(file).stat().st_size for file, _ in files.values())
+    planned += sum(p.stat().st_size for p in (RELEASE / "shaders").glob("*.spv"))
+    budget(run, planned + 32 * 2**20)
+    temporary = real_path(run / "tmp")
+    temporary.mkdir(exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix="workbench-", dir=temporary))
+    sources = install_components(cmake, stage)
+    budget(run, sum(file.stat().st_size for file, _ in files.values()) + 4 * 2**20)
+    for path, (source, label) in sorted(files.items()):
+        target = stage / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with real_path(source).open("rb") as reader, target.open("xb") as writer:
+            shutil.copyfileobj(reader, writer)
+        require(digest(source) == digest(target), f"Input changed during copy: {path}")
+        sources[path] = label
+    (stage / "OpenWorkbench.cmd").write_bytes(LAUNCHER)
+    (stage / "LOCAL-USE.txt").write_text(USAGE, encoding="utf-8-sig")
+    for name in ("OpenWorkbench.cmd", "LOCAL-USE.txt"):
+        sources[Path(name)] = "tools/package_render_workbench.py"
+    records = [dict(path=path.as_posix(), source=source, size=(stage / path).stat().st_size,
+                    sha256=digest(stage / path)) for path, source in sorted(sources.items())]
+    write_json(stage / MANIFEST, dict(schemaVersion=1, usage="local-noncommercial", entry="OpenWorkbench.cmd",
+                                     toolSha256=digest(__file__), files=records))
+    report = verify_package(stage)
+    real_path(DIST.parent).mkdir(exist_ok=True)
+    # A failed candidate stays in the managed task. Windows rename refuses an existing destination.
+    require(not real_path(DIST).exists(), "Output appeared during packaging")
+    stage.rename(DIST)
+    return dict(output=DIST.relative_to(ROOT).as_posix(), **report)
+
+
+def launch(directory, output):
+    require(os.environ.get("AZURE_DISPATCH_SERIAL") == "1", "Run the GPU check through dispatch.py")
+    root, out = real_path(directory), real_path(output)
+    before = verify_package(root)
+    require(not out.exists() and not out.is_relative_to(root), "Choose a fresh, separate output folder")
+    run = next((p for p in out.parents if p.parent == BUILD / "runs"), None)
+    require(run and not re.search(r'[&|<>^%!"()]', str(out)), "Expected a command-safe build/runs path")
+    budget(active_run(run), 256 * 2**20)
+    out.mkdir(parents=True)
+    env = managed_environment(run / "tmp", {k: v for k, v in os.environ.items()
+                                            if not k.startswith(("AZURERENDER_", "AZURE_RENDER_", "VK_"))})
+    windows = Path(os.environ["SystemRoot"])
+    env.update(PATH=os.pathsep.join(map(str, [windows / "System32", windows])))
+    command = [windows / "System32/cmd.exe", "/d", "/c", "OpenWorkbench.cmd", "--smoke-frames", str(SMOKE_FRAMES),
+               "--editor-close-policy", "discard", "--runtime-report", out / "runtime.json"]
+    with (out / "editor.log").open("xb") as log:
+        process = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                   creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            require(process.wait(timeout=180) == 0, f"Launcher failed. See {out / 'editor.log'}")
+        except subprocess.TimeoutExpired:
+            subprocess.run([windows / "System32/taskkill.exe", "/T", "/F", "/PID", str(process.pid)],
+                           timeout=10, stdout=log, stderr=subprocess.STDOUT)
+            process.wait(timeout=10)
+            raise
+    # The installed executable must find its assets by itself, even without the launcher's overrides.
+    with (out / "resources.log").open("xb") as log:
+        subprocess.run([root / "bin/AzureRender.exe", "--check-resources"], cwd=out,
+                       env=dict(env, AZURERENDER_EDITOR_CONFIG=str(out / "resource-config")),
+                       stdout=log, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW,
+                       timeout=15, check=True)
+    receipt = dict(schemaVersion=1, package=str(root), before=before, exitCode=process.returncode,
+                   resourcesSha256=digest(out / "resources.log"),
+                   runtimeSha256=digest(out / "runtime.json"), logSha256=digest(out / "editor.log"))
+    write_json(out / "launch.json", receipt)
+    return receipt
+
+
+def check_launch(directory, output):
+    """Verify the completed process and its files without another GPU session."""
+    root, out = real_path(directory), real_path(output)
+    run = next((p for p in out.parents if p.parent == BUILD / "runs"), None)
+    require(run and not out.is_relative_to(root), "Expected separate build/runs launch evidence")
+    receipt = read_json(real_path(out / "launch.json"))
+    require(receipt["schemaVersion"] == 1 and receipt["exitCode"] == 0
+            and Path(receipt["package"]).samefile(root), "Wrong package or unsuccessful launch")
+    before = receipt["before"]
+    require(digest(real_path(out / "runtime.json")) == receipt["runtimeSha256"] and
+            digest(real_path(out / "resources.log")) == receipt["resourcesSha256"] and
+            digest(real_path(out / "editor.log")) == receipt["logSha256"], "Launch evidence changed")
+    log = (out / "editor.log").read_text(encoding="utf-8", errors="replace")
+    require("Allocator after unload: buffers=0 images=0" in log, "Missing clean shutdown")
+    for marker in ("Validation Error", "Validation Warning", "VUID-", "[imgui-error]", "Lit surface fallback:"):
+        require(marker not in log, f"{marker} in editor log")
+    lines = (out / "resources.log").read_text(encoding="utf-8").splitlines()
+    for label, relative_path in RESOURCE_PATHS.items():
+        prefix = label + ": "
+        reported = [Path(line[len(prefix):]) for line in lines if line.startswith(prefix)]
+        require(len(reported) == 1 and reported[0].is_absolute() and
+                reported[0].resolve() == root / SHARE / relative_path, f"Unexpected resource location: {label}")
+    report = read_json(out / "runtime.json")
+    ws, data = report["editorWorkspace"], report["renderTelemetry"]
+    project = root / "project/project.azureproject"
+    require(Path(ws["project"]["path"]).samefile(project), "The launcher opened a different project")
+    require(ws["version"] == 4 and ws["preset"] == "workbench" and not ws["uiErrors"] and not ws["dirty"],
+            "Invalid workspace, UI errors or dirty level")
+    for name in ("viewport", "render-graph", "environment", "inspector", "animation", "workbench-presets", "npr-study"):
+        panel = ws["panels"][name]
+        require(panel["open"] and panel["docked"], f"Missing docked panel: {name}")
+    require("graph.canvas" in ws["widgets"] and "viewport.image" in ws["widgets"], "Missing canvas or viewport")
+    settings = ws["settings"]
+    require(settings["editor.language"]["value"] == 1 and
+            math.isclose(settings["editor.scale"]["value"], .82, abs_tol=1e-6),
+            "The launcher did not apply the English catalog and interface scale")
+    rendered = re.search(r"Rendered frames: (\d+)", log)
+    require(rendered and int(rendered.group(1)) == data["submission"] == SMOKE_FRAMES,
+            "The editor did not publish every smoke frame before shutdown")
+    graph = data["graph"]
+    timed = check_pass_timings(data)
+    require(any(len(g["members"]) == 2 and all(i in timed for i in g["members"]) for g in graph["groups"]),
+            "Missing active, measured two-pass group")
+    scene = read_json(project)["startupScene"]
+    require(report["nprStudy"]["active"] and report["nprStudy"]["scene"] == scene, "Unexpected study scene")
+    require(verify_package(root) == before, "Packaged inputs changed during launch")
+    result = dict(**before, preset=ws["preset"], scene=scene, submission=data["submission"],
+                   project=ws["project"]["path"], language=settings["editor.language"]["value"],
+                   passes=len(graph["executionOrder"]), measuredPasses=len(timed), groups=len(graph["groups"]),
+                   resourcesSha256=receipt["resourcesSha256"], runtimeSha256=digest(out / "runtime.json"))
+    checked = real_path(out / "check.json")
+    if checked.exists():
+        require(read_json(checked) == result, "Existing verification result differs")
+    else:
+        write_json(checked, result)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("pack").add_argument("--run", type=Path, required=True)
+    for command in ("verify", "launch", "check-launch", "smoke"):
+        sub = commands.add_parser(command)
+        sub.add_argument("--package", type=Path, default=DIST)
+        if command != "verify":
+            sub.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        require(os.name == "nt", "This package targets Windows")
+        if args.command == "pack":
+            result = pack(args.run)
+        elif args.command == "verify":
+            result = verify_package(args.package)
+        else:
+            if args.command in ("launch", "smoke"):
+                result = launch(args.package, args.output)
+            if args.command != "launch":
+                result = check_launch(args.package, args.output)
+        status = "pending-verification" if args.command == "launch" else "passed"
+        print(json.dumps(dict(status=status, **result), ensure_ascii=False))
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

@@ -74,11 +74,11 @@ int main(const int argumentCount, char** argumentValues) {
             const azurerender::ResourceLocator locator(std::filesystem::u8path(options.resourceRoot));
             azurerender::RuntimeDiagnostics::instance().print(
                 "cli",
-                "Shader directory: " + locator.shaderDirectory().string() + '\n'
-                + "Public demo: " + locator.publicAsset("test_model.gltf").string() + '\n'
-                + "Ramp profile: " + locator.rampProfile().string() + '\n'
-                + "Ramp atlas: " + locator.rampAtlas().string() + '\n'
-                + "Showcase looks: " + locator.showcaseLooks().string());
+                "Shader directory: " + locator.shaderDirectory().u8string() + '\n'
+                + "Public demo: " + locator.publicAsset("test_model.gltf").u8string() + '\n'
+                + "Ramp profile: " + locator.rampProfile().u8string() + '\n'
+                + "Ramp atlas: " + locator.rampAtlas().u8string() + '\n'
+                + "Showcase looks: " + locator.showcaseLooks().u8string());
             return EXIT_SUCCESS;
         }
         if (!commandLine.createGamePath.empty()) {

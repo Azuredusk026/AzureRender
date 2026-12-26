@@ -250,6 +250,10 @@ add_test(NAME AzureEngine.AnimationReplayChecks COMMAND "${Python3_EXECUTABLE}" 
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_animation_replay_checks.py")
 add_test(NAME AzureEngine.SourceSkinRestore COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_skin_restore.py")
 add_test(NAME AzureEngine.GamePackageRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_game_package_rules.py")
+if(WIN32)
+    add_test(NAME AzureEditor.WorkbenchPackageRules COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_workbench_package.py")
+endif()
 add_test(NAME AzureEngine.PlayableDeliveryRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_playable_delivery_rules.py")
 include("${CMAKE_CURRENT_SOURCE_DIR}/tools/register_game_package.cmake")
 azure_register_game_package()

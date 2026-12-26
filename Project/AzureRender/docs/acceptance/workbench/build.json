@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "configuration": "msvc",
+  "platform": "Windows x64",
+  "graph": {
+    "owner": "src/render/graph/CMakeLists.txt",
+    "link": "PUBLIC AzureRhiContracts"
+  },
+  "ui": {
+    "owner": "src/editor/EditorTargets.cmake",
+    "link": "PUBLIC imgui::imgui"
+  },
+  "player": {
+    "owner": "src/app/cmake/ApplicationTargets.cmake",
+    "link": "PRIVATE AzurePlayerHost"
+  },
+  "release": {
+    "dispatch": 12916,
+    "task": "WB-wide-release-1",
+    "seconds": 115.219,
+    "logSha256": "1022c87b56f11b1427783f9796f7e2c2b0d7c60de071b485ebf8107467c3fdfd",
+    "buildType": "Release",
+    "binaries": {
+      "AzureRender": "8842b345223c0880f8bbc267ff1f862d9b007fb48521314b68ef1a7fc37d0d23",
+      "AzurePlayer": "70bb855ca30aa9b4b9f8c4f9292f0220885a3107cf0f0b6fd4b6d8d132221de0",
+      "AzureGameLauncher": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842"
+    },
+    "playerDependencies": [
+      "AzureAssetFormats",
+      "AzureAssets",
+      "AzureAudioCodec",
+      "AzureExploration",
+      "AzureFoundation",
+      "AzureGameplay",
+      "AzureGraph",
+      "AzureHostOptions",
+      "AzureHostValidation",
+      "AzureHostView",
+      "AzureImageCodec",
+      "AzureLuaScripting",
+      "AzureManagedArtifacts",
+      "AzureManagedScripting",
+      "AzureMetaGen",
+      "AzureNativeArguments",
+      "AzurePlatform",
+      "AzurePlayer",
+      "AzurePlayerHost",
+      "AzureProjectRuntime",
+      "AzureReflection",
+      "AzureRenderCore",
+      "AzureRenderEngine",
+      "AzureRenderFeatures",
+      "AzureRhi",
+      "AzureRuntime",
+      "AzureRuntimeShaders",
+      "AzureSceneRenderers",
+      "AzureSceneSettings",
+      "AzureScriptBindingCheck",
+      "AzureScriptingHost",
+      "AzureStbImageWriter",
+      "AzureValidation"
+    ],
+    "playerLinkSha256": "07e2a4ab2c26443bfdb34643332dd108e03a9d21fff2ccd1ab3def6a635ffb3f"
+  },
+  "debug": {
+    "dispatch": 12920,
+    "task": "WB-all-debug-11",
+    "seconds": 73.656,
+    "logSha256": "ad11f99675ab85b7e0f44ce58ef20d7c706951f22510a4bf3d6e26ed31042716",
+    "buildType": "Debug",
+    "binaries": {
+      "AzureRender": "26a707a97b069f9d4162e89de00231740ac02ad95bd3ec50af1ac97a6ce26106",
+      "AzurePlayer": "0d30e166dd11a37d1b23898b1eb5e8a102023881595b8574c45d79b40ea84dd2",
+      "AzureGameLauncher": "3666254f6a99d32d5140079937ed51c579d81934fab2bd15e405bbeb44ae1578"
+    },
+    "playerDependencies": [
+      "AzureAssetFormats",
+      "AzureAssets",
+      "AzureAudioCodec",
+      "AzureExploration",
+      "AzureFoundation",
+      "AzureGameplay",
+      "AzureGraph",
+      "AzureHostOptions",
+      "AzureHostValidation",
+      "AzureHostView",
+      "AzureImageCodec",
+      "AzureLuaScripting",
+      "AzureManagedArtifacts",
+      "AzureManagedScripting",
+      "AzureMetaGen",
+      "AzureNativeArguments",
+      "AzurePlatform",
+      "AzurePlayer",
+      "AzurePlayerHost",
+      "AzureProjectRuntime",
+      "AzureReflection",
+      "AzureRenderCore",
+      "AzureRenderEngine",
+      "AzureRenderFeatures",
+      "AzureRhi",
+      "AzureRuntime",
+      "AzureRuntimeShaders",
+      "AzureSceneRenderers",
+      "AzureSceneSettings",
+      "AzureScriptBindingCheck",
+      "AzureScriptingHost",
+      "AzureStbImageWriter",
+      "AzureValidation"
+    ],
+    "playerLinkSha256": "bdee2f9bc0316b7d29863aad910064295447d037d7b7a683280e716e29440bfa"
+  },
+  "partialBuildSlices": [
+    {
+      "dispatch": 12804,
+      "task": "WB-all-release-1",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12844
+    },
+    {
+      "dispatch": 12809,
+      "task": "WB-all-debug-1",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12812,
+      "task": "WB-all-release-2",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12844
+    },
+    {
+      "dispatch": 12816,
+      "task": "WB-all-debug-2",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12819,
+      "task": "WB-all-release-3",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12844
+    },
+    {
+      "dispatch": 12822,
+      "task": "WB-all-debug-3",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12827,
+      "task": "WB-all-release-4",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12844
+    },
+    {
+      "dispatch": 12829,
+      "task": "WB-all-debug-4",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12835,
+      "task": "WB-all-release-5",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12844
+    },
+    {
+      "dispatch": 12837,
+      "task": "WB-all-debug-5",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12846,
+      "task": "WB-all-debug-6",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12856,
+      "task": "WB-all-debug-7",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12865,
+      "task": "WB-all-debug-8",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12882,
+      "task": "WB-all-debug-9",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    },
+    {
+      "dispatch": 12900,
+      "task": "WB-all-debug-10",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 12920
+    }
+  ]
+}

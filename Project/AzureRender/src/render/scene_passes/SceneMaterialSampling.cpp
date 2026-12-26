@@ -633,18 +633,18 @@ void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext
                     try {
                         entries.back().second = rhi_->createGraphicsPipeline(fixed);
                         const bool snapshotPass = desc.colorAttachmentCount == 2;
-                        const auto file = std::filesystem::path(shader->path).filename();
+                        const auto file = std::filesystem::u8path(shader->path).filename();
                         if (cloth && opaqueRadiance_ && vertexPath == shaderDirectory_ + "/mesh_object_compute.vert.spv"
                             && fixed.depthTest && fixed.depthWrite && fixed.depthCompare == VK_COMPARE_OP_LESS
                             && !fixed.alphaBlend && (snapshotPass || desc.colorAttachmentCount == 3)
                             && file == (snapshotPass ? "character_snapshot_object_bindless_clipmap_field_early.frag.spv"
                                                      : "mesh_object_bindless_clipmap_field_early.frag.spv")) {
-                            const auto directory = std::filesystem::path(shaderDirectory_);
-                            const auto fragment = directory / (snapshotPass ? "opaque_lit_snapshot.frag.spv" : "opaque_lit.frag.spv");
+                            const auto fragment = shaderDirectory_ +
+                                (snapshotPass ? "/opaque_lit_snapshot.frag.spv" : "/opaque_lit.frag.spv");
                             auto vertex = rhi_->createShaderModule(readBinaryFile(shaderDirectory_ + "/opaque_radiance.vert.spv"));
                             VkShaderModule pixel{};
                             try {
-                                pixel = rhi_->createShaderModule(readBinaryFile(fragment.string()));
+                                pixel = rhi_->createShaderModule(readBinaryFile(fragment));
                                 fixed.vertexShader = vertex;
                                 fixed.fragmentShader = pixel;
                                 entries.back().reuse = rhi_->createGraphicsPipeline(fixed);
