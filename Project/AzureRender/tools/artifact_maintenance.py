@@ -784,7 +784,7 @@ def save_batch_receipt(db, report, item=None):
 
 
 def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=None, tracked=None, git=None,
-             deadline=None, capture_copies=None):
+             deadline=None, capture_copies=None, skip_runs=()):
     capture_copies = capture_copies or {}
     if capture_copies and (accepted is None or not set(capture_copies).issubset(accepted)):
         raise ValueError(CAPTURE_REVIEW)
@@ -798,6 +798,8 @@ def maintain(build, *, accepted=None, apply=False, cold=None, now=None, busy=Non
     direct_reclaim = {}
     references = protected_names(records, build=build, now=now) | activity.protected(build, records, now=now)
     for name, record in records.items():
+        if name in skip_runs:
+            continue
         if accepted is not None and name not in accepted:
             continue
         if record.get('externalConsumer') or name in references:
@@ -1324,6 +1326,9 @@ def daily_managed(build, apply, busy, stop=None, queue_head=None):
     if not apply:
         return dict(maintain(build), batches=[], stopReason='preview')
     result = dict(status='idle', applied=True, items=[], batches=[])
+    # A stale active tree can stay eligible after a failed ownership check.
+    # Skip it only in this drain, allowing smaller tasks to reach the next batch.
+    skipped = set()
     while True:
         if stop is not None and stop():
             result.update(status='target-reached',stopReason='target-reached')
@@ -1331,7 +1336,7 @@ def daily_managed(build, apply, busy, stop=None, queue_head=None):
         if activity.occupied(busy):
             result.update(status='deferred-active-work', activeProcesses=busy, stopReason='active-work')
             break
-        batch = maintain(build, apply=True, busy=busy)
+        batch = maintain(build, apply=True, busy=busy, skip_runs=skipped)
         if batch['status'] == 'deferred-active-work':
             result.update(status=batch['status'], activeProcesses=batch['activeProcesses'], stopReason='active-work')
             break
@@ -1347,6 +1352,7 @@ def daily_managed(build, apply, busy, stop=None, queue_head=None):
             break
         result['batches'].append(batch)
         result['items'].extend(batch['items'])
+        skipped.update(Path(item['path']).name for item in batch['items'] if 'blocked' in item and 'path' in item)
         result['status'] = 'completed'
         if stop is not None and stop():
             result.update(status='target-reached',stopReason='target-reached')

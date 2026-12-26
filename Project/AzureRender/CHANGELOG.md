@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 产物维护
+
+- [维护批次](docs/development/artifact-retention.md)在同一轮回收中只核验一次受阻目录，继续处理其余合格产物，并在下一轮重新核验。
+
 ## 2026-12-26 渲染管线工作台
 
 - [通道分组](docs/architecture/render-workbench.md)支持独立通道、子通道和动态局部读取。

@@ -233,6 +233,25 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result['managed']['stopReason'], 'drained')
         self.assertTrue(all(not path.exists() for path in paths))
 
+    def test_daily_does_not_rescan_a_blocked_active_tree_in_the_same_drain(self):
+        locked = self.create('nested-checkout', recovery=False)
+        (locked / 'nested' / '.git').mkdir()
+        stale = time.time() - 8 * 86400
+        os.utime(locked, (stale, stale))
+        with maintenance.database(self.build, True) as db:
+            row = maintenance.rows(db)[locked.name]
+            row['created'] = stale
+            maintenance.save(db, locked.name, row)
+        releasable = self.expired_generated_tasks(2)
+        with self.daily_fixture(), patch.dict(maintenance.POLICY, maximumBatch=1), patch.object(
+                maintenance, 'active_processes', side_effect=[[], [], [], [], ['stop-retry']]):
+            result = maintenance.daily(self.build, apply=True)['managed']
+        self.assertEqual(result['stopReason'], 'drained')
+        self.assertEqual(sum('blocked' in item for item in result['items']), 1)
+        self.assertTrue((locked / 'nested' / '.git').is_dir())
+        self.assertTrue(all(not path.exists() for path in releasable))
+        self.assertIn(str(locked), maintenance.maintain(self.build)['candidates'])
+
     def test_daily_rechecks_activity_between_batches(self):
         paths=self.expired_generated_tasks(5)
         with self.daily_fixture(),patch.object(maintenance,'active_processes',side_effect=[[],['active-player']]):
