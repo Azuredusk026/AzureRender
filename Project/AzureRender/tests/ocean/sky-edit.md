@@ -113,6 +113,17 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 `contact` 只关闭接触白沫。`school` 在副本中去掉鱼群脚本与鱼体实例。
 `meadow` 只去掉海草。对照保留模型资源，并逐帧核对其余节点的动画时间。
 
+在正式录制前检查标板透射和穿水。每组都在工程副本中操作。
+
+```powershell
+& $python -B tests/ocean/capture_water.py $run markers lagoon --player $player --resources $run
+& $python -B tests/ocean/capture_water.py $run down rise wave --player $player --resources $run
+```
+
+`markers` 采用默认介质，`lagoon` 采用观测站基础吸收和散射系数。
+两个副本仅保留均匀介质，关闭调色、抗锯齿和辉光。三组标板均测量中心四乘四像素的中位数。
+15 米处的红光透射率在默认介质中低于 2%，在浅海中高于 15%。
+
 [六个近景](../../tools/observatory_views.py)使用独立的固定相机。
 [近景采集](capture_details.py)在副本中替换相机脚本与位姿，保留灯光、浮力与生物动画。
 每个机位独立运行，采集和组装使用同一 Player、工程与着色器。
@@ -151,7 +162,8 @@ foreach ($phase in 'prepare','record','verify') {
 | --- | --- |
 | `$controls/compare` | 正常投影、关灯、仅表面、无投影、全分辨率、焦散、海雪、悬沙、镜头、接触白沫、海草和鱼群对照。另含 `boundary`、`transmission`、`shafts`、`particles`、`flux`、`interface` 诊断 |
 | `$controls/axis` | 同轴第 88 帧的 `unlit`、`surface`、`snow` 和 `shadow` |
-| `$controls/air-lab` 和 `$controls/water-markers` | 独立雾室和标板测量 |
+| `$controls/air-lab`、`$controls/water-markers` | 独立雾室和默认介质标板 |
+| `$controls/water-lagoon` | 可选的浅海标板，含 2、7、15 米的读数及校验记录 |
 | `$paths` | `paths` 诊断目录，含模拟第 876 帧 |
 | `$buoys` | 独立机位的浮标材质参考图 `buoy-old.png`、`buoy-flat.png`、`buoy-new.png` |
 | `$coast` | 已生成风化礁石的近岸工程副本 |

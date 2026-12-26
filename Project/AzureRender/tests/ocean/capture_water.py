@@ -12,9 +12,10 @@ from check_water import crossing, ensure, markers
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from ocean_showcase import digest, project_inputs, reserve
+from ocean_showcase import reserve
+from observatory_film import inputs
 
-CASES = {"markers": (960, 8), "down": (320, 528), "rise": (320, 498), "wave": (320, 488)}
+CASES = {"markers": (960, 8), "lagoon": (960, 8), "down": (320, 528), "rise": (320, 498), "wave": (320, 488)}
 
 
 def write(path, data):
@@ -35,8 +36,11 @@ def prepare(folder, case):
     medium = nodes["ocean"]["azure.water-medium"]
     medium["data"].update(enabled=True, diagnostic=2)
     pose = ()
-    if case == "markers":
-        medium["data"] = dict(enabled=True, diagnostic=3)
+    if case in ("markers", "lagoon"):
+        # 在同一组标板上独立测量介质默认值和当前工程的均匀水体。
+        profile = {} if case == "markers" else {
+            k: medium["data"][k] for k in ("absorptionPerMeter", "scatteringPerMeter")}
+        medium["data"] = dict(enabled=True, diagnostic=3, **profile)
         scene["renderSettings"].update(toneMapping=False, saturation=1, contrast=1, exposure=0,
                                        bloomEnabled=False, antiAliasing=0)
         pose = (12,-10,5,12,-10,-1,48)
@@ -83,15 +87,16 @@ def run_case(run, folder, case, player, resources):
     env = os.environ.copy()
     env["PATH"] = str(player.parent)+os.pathsep+env["PATH"]
     env.setdefault("AZURERENDER_CAPTURE_WRITERS", "4")
-    frozen = dict(player=digest(player), project=project_inputs(project))
+    source = ROOT / "projects/OceanCloudsMesh"
+    frozen = inputs(player, project, source)
     write(folder / "inputs.json", dict(command=cmd, **frozen))
     with (folder / "player.log").open("wb") as stream:
         subprocess.run(cmd, env=env, cwd=folder, stdout=stream, stderr=subprocess.STDOUT, timeout=110, check=True)
     log = (folder / "player.log").read_text(encoding="utf8", errors="replace")
     ensure("Allocator after unload: buffers=0 images=0" in log and
            not any(word in log for word in ("VUID-", "SYNC-HAZARD", "Validation Error")), "资源或同步检查失败")
-    ensure(dict(player=digest(player), project=project_inputs(project)) == frozen, "实拍期间输入变化")
-    result = markers(folder) if case == "markers" else crossing(folder, case)
+    ensure(inputs(player, project, source) == frozen, "实拍期间输入变化")
+    result = markers(folder, case) if case in ("markers", "lagoon") else crossing(folder, case)
     write(folder / "measurement.json", result)
     print(json.dumps(result, ensure_ascii=False), flush=True)
 

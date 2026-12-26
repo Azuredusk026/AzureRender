@@ -13,8 +13,8 @@ from reef_bed import (CAMERA_BASE, basalt_maps, bed, benthic_maps, boulders, rub
 from reef_life import colonize, life_maps, meadow
 
 
-VERSION = "OceanCloudsMesh station 2"
-CHAIN_VERSION = "OceanCloudsMesh station 1"
+VERSION = "OceanCloudsMesh station 3"
+CHAIN_VERSION = "OceanCloudsMesh mooring 2"
 LAMP = np.array([-2.4, -7.8, -1.6])
 PILLARS = ((*CAMERA_BASE, .14), (2.6, .9, .12))
 EYE = np.array([0., -10.25, 0.])
@@ -317,8 +317,8 @@ def finish(mat):
         coarse, grain, fine = [value_noise(rng, 256, k) for k in (5, 49, 256)]
         pore = smooth(1.2, 2.45, grain+.46*fine)
         algae = smooth(.55, 1.45, coarse-.3*grain)
-        color = [126, 119, 97]+(13.*grain+9.*fine-38.*pore)[..., None]
-        color += algae[..., None]*[-43., -14., -39.]
+        color = [134, 151, 178]+(13.*grain+9.*fine-38.*pore)[..., None]
+        color += algae[..., None]*[-67., -22., -58.]
         height = .064*grain+.045*fine-.21*pore
         return benthic_maps(color, height, .87-.12*algae, 1.-.53*pore, 1.23)
     order = ("yellow", "alloy", "mooring")
@@ -334,15 +334,15 @@ def finish(mat):
     if mat == "yellow":
         scratch = abs(np.sin(np.pi*(x*31.+y*5.)+.25*b+.17*d))
         wear = np.maximum(wear, (1.-smooth(.05, .19, scratch))*smooth(.65, 1.7, b+.42*grit))
-        rgb = [241, 173, 33]+(5*a+4*c+4*grit)[..., None]
+        rgb = [255, 162, 9]+(5*a+4*c+4*grit)[..., None]
         rgb = rgb*(1.-wear[..., None])+[138., 75., 41.]*wear[..., None]
         roughness = .38+.052*d+.26*wear
         metal = .08+.51*pit
     else:
-        base = [95, 87, 80] if mat == "mooring" else [172, 181, 183]
+        base = [151, 102, 69] if mat == "mooring" else [182, 202, 227]
         rgb = base+(9*a+10*b+6*c+4*grit)[..., None]
         rgb += wear[..., None]*[18., -24., -37.]
-        roughness = (.51 if mat == "mooring" else .31)+.27*wear+.074*c
+        roughness = (.39 if mat == "mooring" else .31)+.27*wear+.074*c
         metal = .83-.51*wear
     height = .015*b+.009*c+.006*grit-.055*pit
     du = np.roll(height, 1, 1)-np.roll(height, -1, 1)
@@ -359,9 +359,9 @@ MATERIALS = {
     "reef-life": None,
     "nacre": ((.86, .63, .41), .52, .08),
     "glass": ((.007, .051, .084), .11, .22),
-    "graphite": ((.016, .023, .032), .44, .23),
-    "ceramic": ((.73, .78, .76), .32, .09),
-    "oxide": ((.74, .062, .013), .58, .07),
+    "graphite": ((.009, .029, .073), .44, .23),
+    "ceramic": ((.91, .89, .79), .32, .09),
+    "oxide": ((.99, .045, .012), .58, .07),
     "calibration": ((.84, .01, .005), .89, 0.),
     "lens": ((.78, .57, .29), .18, 0.),
 }

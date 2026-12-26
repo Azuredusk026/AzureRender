@@ -77,9 +77,9 @@ details + details{margin-top:14px}
 .compare-model{font-size:14px;margin:15px 0}
 .compare-model label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
 #capFog{accent-color:var(--signal);margin:0}
-#pathButtons{display:flex;gap:10px}
-#pathButtons button{padding:3px 14px;border:1px solid var(--line);border-radius:5px}
-#pathButtons button[aria-current=true]{color:var(--signal);border-color:currentColor}
+#waterTypes,#pathButtons{display:flex;flex-wrap:wrap;gap:10px}
+#waterTypes button,#pathButtons button{padding:3px 14px;border:1px solid var(--line);border-radius:5px}
+#waterTypes button[aria-pressed=true],#pathButtons button[aria-current=true]{color:var(--signal);border-color:currentColor}
 #sampleNote{font-size:14px}
 #attenuation .info{align-items:center}
 @media(max-width:1170px){
@@ -308,8 +308,9 @@ details + details{margin-top:14px}
 <summary>水程与颜色</summary>
 <div class="info">
 <div>
-<p>拖动水程，查看同一束白光穿过均匀水体后剩下多少。实线是观测站的分通道透射率。圆点是三个距离的标板实测值。</p>
-<svg id="transChart" viewBox="0 0 490 215" role="img" aria-label="红光衰减最快，在十五米时透射率约为百分之一点五。蓝光在同一距离仍保留约百分之四十四。">
+<p>拖动水程，查看同一束白光穿过均匀水体后剩下多少。实线是各通道的透射率，圆点是标板实测值。</p>
+<div id="waterTypes" role="group" aria-label="标板用水"></div>
+<svg id="transChart" viewBox="0 0 490 215" role="img" aria-label="水程与各通道的直接透射率">
 <path d="M42 14H474M42 99H474M42 184H474M42 14V184M128.4 14V184M214.8 14V184M301.2 14V184M387.6 14V184M474 14V184" fill="none" stroke="#37536e"/>
 <g fill="currentColor" font-size="13"><g text-anchor="end"><text x="36" y="19">100%</text><text x="36" y="104">50%</text><text x="36" y="188">0%</text></g>
 <g text-anchor="middle"><text x="42" y="207">0</text><text x="128.4" y="207">5</text><text x="214.8" y="207">10</text><text x="301.2" y="207">15</text><text x="387.6" y="207">20</text><text x="471" y="207">25 m</text></g></g>
@@ -321,7 +322,7 @@ details + details{margin-top:14px}
 <input id="pathLength" type="range" min="0" max="25" step="0.1" value="15">
 </div>
 <div class="readings">
-<p>红、绿、蓝三通道的消光系数分别为每米 0.28、0.10 和 0.055。曲线只计算直接透射，影片还叠加了水中散射光和表面受光。</p>
+<p><span id="extinction"></span>曲线只计算直接透射。影片还叠加了水中散射光、局部悬沙和表面受光。</p>
 <div id="transRows"></div>
 <div class="compare-model"><label><input type="checkbox" id="capFog" checked> 线性雾量上限为 91%</label></div>
 <p>灰色虚线用 15 米作为线性雾的终点。雾量封顶后，背景至少保留 9%。关卡里的水体使用指数透射曲线。</p>
@@ -403,7 +404,7 @@ const modes={
     ['guide-interface','反射与折射','从水下仰望，红色是全反射区，绿色是折射窗口。蓝色分量表示二次射线命中屏幕里的物体。','still-surface'],
     ['air-clear','独立雾室','同一束聚光灯照进没有海面的雾室。竖直挡板使右图中间的光消失。亮区和遮挡区分别在同一位置测量，截图分辨率为 768 × 512。','air-shadow','有投影','无投影']
   ]},
-  buoy:{heading:'浮标与浪',caption:'两关共用 07 号浮标。对照取自下潜正片的吃水线镜头。',right:['buoy-new','带法线贴图'],anchor:'51% 58%',items:[
+  buoy:{heading:'浮标与浪',caption:'白沫对照取自下潜影片。另两组使用独立机位和灯光，专看浮标外形与漆面。',right:['buoy-new','带法线贴图'],anchor:'51% 58%',items:[
     ['detail-contact','关闭接触白沫','两侧波浪和吃水高度相同。查看浪头靠近护圈时沿浮标边缘产生的碎沫。','still-foam','接触白沫','仅浪尖白沫'],
     ['buoy-flat','同网格平法线','只替换切线空间法线图。放大红漆高光，可以辨认漆面起伏和胶圈的细纹。'],
     ['buoy-old','原浮标','同机位、同帧对比浮标轮廓、反光带、紧固件、灯罩与编号。']
@@ -648,11 +649,12 @@ compare.addEventListener('dblclick',e=>{
   compare.style.setProperty('--anchor',(100*(e.clientX-box.left)/box.width)+'% '+(100*(e.clientY-box.top)/box.height)+'%');
   zoom($('magnify').getAttribute('aria-pressed')!=='true');
 });
-const samples=__MEASUREMENTS__;
+const profiles=__MEASUREMENTS__;
+let samples,extinction;
 const distance=$('pathLength'),cap=$('capFog');
 const channelNames=['红光','绿光','蓝光','线性雾'];
 const colors=['#ff896e','#8ce5ac','#6dbaff','#bec9d3'];
-const transmission=(d,k)=>k===3?Math.max(cap.checked ? .09 : 0,1-d/15):Math.exp(-[.28,.1,.055][k]*d);
+const transmission=(d,k)=>k===3?Math.max(cap.checked ? .09 : 0,1-d/15):Math.exp(-extinction[k]*d);
 const coords=(d,y)=>[42+d/25*432,184-170*y];
 const pct=n=>(n*100).toFixed(2)+'%';
 const graph=$('transChart');
@@ -666,15 +668,36 @@ const transBars=channelNames.map((label,k)=>{
   const curve=svgItem('path',{stroke:colors[k],'stroke-dasharray':k===3?'6 4':'none'},$('transCurves'));
   return {bar,amount,curve};
 });
-samples.forEach(item=>{
-  const b=document.createElement('button');b.textContent=item.metres+' 米';b.onclick=()=>{distance.value=item.metres;readWater()};
-  $('pathButtons').append(b);
-  item.linear.forEach((v,k)=>{
-    const [cx,cy]=coords(item.metres,v);
-    const point=svgItem('circle',{cx,cy,r:4,fill:'#10253e',stroke:colors[k]},$('transSamples'));
-    svgItem('title',{},point).textContent=item.metres+' 米 · '+channelNames[k]+'实测 '+pct(v);
+const profileNames={markers:'默认水体',lagoon:'观测站浅海'};
+function selectWater(profile){
+  samples=profile.samples;
+  extinction=profile.extinction;
+  const name=profileNames[profile.profile];
+  $('extinction').textContent=name+'的红、绿、蓝光消光系数分别为每米 '+extinction.map(k=>k.toFixed(3)).join('、')+'。';
+  $('plate').src=profile.image;
+  $('plate').parentElement.href=profile.image;
+  graph.setAttribute('aria-label',name+'的直接透射率。十五米处红、绿、蓝分别为 '+samples[2].linear.map(pct).join('、')+'。');
+  Array.from($('waterTypes').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(profiles[i]===profile)));
+  $('pathButtons').replaceChildren();
+  $('transSamples').replaceChildren();
+  samples.forEach(item=>{
+    const b=document.createElement('button');b.textContent=item.metres+' 米';b.onclick=()=>{distance.value=item.metres;readWater()};
+    $('pathButtons').append(b);
+    item.linear.forEach((v,k)=>{
+      const [cx,cy]=coords(item.metres,v);
+      const point=svgItem('circle',{cx,cy,r:4,fill:'#10253e',stroke:colors[k]},$('transSamples'));
+      svgItem('title',{},point).textContent=item.metres+' 米 · '+channelNames[k]+'实测 '+pct(v);
+    });
   });
+  drawCurves();
+}
+profiles.forEach(profile=>{
+  const b=document.createElement('button');
+  b.textContent=profileNames[profile.profile];
+  b.onclick=()=>selectWater(profile);
+  $('waterTypes').append(b);
 });
+$('waterTypes').hidden=profiles.length===1;
 function drawCurves(){
   transBars.forEach(({curve},k)=>curve.setAttribute('d',Array.from({length:501},(_,i)=>(i?'L':'M')+coords(i*.05,transmission(i*.05,k)).map(v=>v.toFixed(2)).join(' ')).join('')));
   readWater();
@@ -694,7 +717,7 @@ function selectPath(event){
 }
 graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);selectPath(e)};
 graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))selectPath(e)};
-distance.oninput=readWater;cap.onchange=drawCurves;drawCurves();
+distance.oninput=readWater;cap.onchange=drawCurves;selectWater(profiles[0]);
 </script>
 </body>
 </html>

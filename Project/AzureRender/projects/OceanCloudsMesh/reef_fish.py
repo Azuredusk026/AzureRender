@@ -9,7 +9,7 @@ from marine_geometry import Model, SEED, X, Y, Z, angles, patch, smooth, unit
 from marine_gltf import Gltf
 
 
-VERSION = "OceanCloudsMesh fusilier 1"
+VERSION = "OceanCloudsMesh fusilier 2"
 PERIOD = .52
 # 脊柱从鳃盖延伸到尾柄。两根胸鳍骨挂在第一节上。
 BONES = ((.078, 0., 0.), (.011, 0., 0.), (-.055, 0., 0.),
@@ -27,12 +27,12 @@ def atlas():
     # 银白色腹侧过渡到钴蓝背部，中间留一条有深色衬边的金色侧线。
     belly = smooth(-.85, .22, y)
     back = smooth(.15, .98, y)
-    body = [246, 232, 202]+belly[..., None]*[-129, -46, 11]+back[..., None]*[-99, -108, -83]
+    body = [255, 242, 205]+belly[..., None]*[-160, -34, 44]+back[..., None]*[-78, -145, -61]
     distance = abs(y-.21-.097*np.sin(t*3.2))
-    line = 1.-smooth(.086, .16, distance)
-    border = 1.-smooth(.155, .23, distance)
+    line = 1.-smooth(.115, .18, distance)
+    border = 1.-smooth(.185, .27, distance)
     body *= (1.-.33*border[..., None])
-    gold = np.array([254, 196, 39])
+    gold = np.array([255, 184, 2])
     body += (gold-body)*(line*smooth(-.02, .07, t)*(1.-smooth(.80, .91, t)))[..., None]
     body += (gold-body)*(1.-smooth(.045, .24, t-.062*y))[..., None]
     row = (v-.024)*91.
@@ -50,9 +50,9 @@ def atlas():
     # 淡色的鳍膜向外缘逐渐变成金色，末端包深边。
     rib = .5+.5*np.cos(2*np.pi*(u*42.+v*.17))
     warp = smooth(.708, .94, v)
-    fins = [185, 133, 36]+rib[..., None]*[33.,37.,13.]+warp[..., None]*[45.,40.,8.]
+    fins = [240, 147, 6]+rib[..., None]*[24.,37.,9.]+warp[..., None]*[45.,40.,8.]
     tint = smooth(.34, .40, u)
-    silver = [31., 74., 105.]+rib[..., None]*[32.,42.,32.]+warp[...,None]*[54., 84., 66.]
+    silver = [15., 69., 165.]+rib[..., None]*[32.,42.,32.]+warp[...,None]*[54., 84., 66.]
     fins += (silver-fins)*(tint*(1.-.79*smooth(.85,.98,v)))[...,None]
     fins *= (1.-.62*smooth(.931, .96, v))[...,None]
     fin = v>.68

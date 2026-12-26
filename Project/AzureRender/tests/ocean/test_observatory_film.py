@@ -280,6 +280,35 @@ class FilmTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_clocks(baseline, 60)
 
+    def test_plates_follow_the_measured_profile_at_all_distances(self):
+        from observatory_review import verify_plates
+        for extinction in ([.28, .1, .055], [.11, .064, .043]):
+            samples = [dict(metres=d, error=0., linear=[math.exp(-d*k) for k in extinction])
+                       for d in (2, 7, 15)]
+            verify_plates(samples, extinction)
+            for broken in (samples[1:], list(reversed(samples)),
+                           [dict(samples[0], error=.02), *samples[1:]],
+                           [dict(samples[0], linear=[0., 0., 1.]), *samples[1:]]):
+                with self.assertRaises(ValueError):
+                    verify_plates(broken, extinction)
+            with self.assertRaises(ValueError):
+                verify_plates(samples, [.22, .13, .08])
+
+    def test_plates_reject_an_unrelated_picture(self):
+        from observatory_review import verify_plate_image
+
+        rgb = (214, 105, 235)
+        image = Image.new("RGB", (32, 16), rgb)
+        sample = dict(pixel=[6, 8], raw=list(rgb), linear=[((v/255.+.055)/1.055)**2.4 for v in rgb])
+        verify_plate_image(image, [sample])
+        for bad in (dict(sample, pixel=[0, 8]), dict(sample, pixel=[31, 5]),
+                    dict(sample, raw=[0, 0, 0]), dict(sample, linear=[0., 0., 0.])):
+            with self.assertRaises(ValueError):
+                verify_plate_image(image, [bad])
+        image.paste((50, 70, 110), (4, 6, 8, 10))
+        with self.assertRaises(ValueError):
+            verify_plate_image(image, [sample])
+
     def test_crossing_and_sustained_view_of_the_cone(self):
         rows = [dict(camera=[0., y, 0.], target=[0., y+1., 0.], viewFovRadians=math.radians(112))
                 for y in np.linspace(2., -9., 260)]

@@ -20,11 +20,14 @@
     "innerOutline": false,
     "silhouetteOutline": false,
     "skyColor": [
-      0.16,
-      0.22,
-      0.3
+      0.26,
+      0.255,
+      0.355
     ],
-    "skyIntensity": 1.68
+    "skyIntensity": 1.72,
+    "saturation": 1.083,
+    "exposure": 0.129,
+    "contrast": 1.024
   },
   "resources": [
     {
@@ -67,10 +70,10 @@
       "nodeId": "searchlight",
       "color": [
         1,
-        0.108,
-        0.02
+        0.209,
+        0.042
       ],
-      "intensity": 560.0,
+      "intensity": 534,
       "radius": 12.0,
       "shape": {
         "type": "spot",
@@ -97,15 +100,15 @@
             "enabled": true,
             "driveDirectionalLight": true,
             "sunDirection": [
-              0.085845232,
-              0.406736643,
-              -0.909503106
+              0.3712,
+              0.615661475,
+              -0.6951053935920972
             ],
             "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
-              4.3,
-              4.1,
-              3.9
+              4.88,
+              4.68,
+              4.5
             ],
             "planetRadiusMeters": 6378000
           }
@@ -133,25 +136,25 @@
             "swellShortestMeters": 16,
             "swellLongestMeters": 110,
             "swellSteepness": 0.82,
-            "foamPersistence": 1.55,
-            "foamCoverage": 1.55,
-            "foamThreshold": 0.875,
-            "foamLaceScale": 1.25,
+            "foamPersistence": 1.24,
+            "foamCoverage": 1.93,
+            "foamThreshold": 0.872,
+            "foamLaceScale": 1.11,
             "contactFoamStrength": 1.9,
-            "surfaceRoughness": 0.3,
-            "skyReflectionStrength": 0.57,
+            "surfaceRoughness": 0.225,
+            "skyReflectionStrength": 0.97,
             "refractionColor": [
-              0.35,
-              0.71,
-              0.59
+              0.112,
+              0.775,
+              0.785
             ],
             "scatteringColor": [
-              0.012,
-              0.02,
-              0.017
+              0.004,
+              0.057,
+              0.062
             ],
-            "heightScattering": 0.36,
-            "directLightTipScattering": 0.92
+            "heightScattering": 0.77,
+            "directLightTipScattering": 1.4
           }
         },
         "azure.water-medium": {
@@ -160,26 +163,26 @@
           "data": {
             "enabled": true,
             "boundedByOcean": true,
-            "absorptionPerMeter": [0.242, 0.060, 0.016],
-            "scatteringPerMeter": [0.038, 0.040, 0.039],
-            "ambientRadiance": [0.055, 0.245, 0.265],
-            "sunScatter": 1.55,
-            "spotScatter": 1.58,
-            "sunAnisotropy": 0.65,
+            "absorptionPerMeter": [0.092, 0.034, 0.012],
+            "scatteringPerMeter": [0.018, 0.03, 0.031],
+            "ambientRadiance": [0.027, 0.207, 0.364],
+            "sunScatter": 1.05,
+            "spotScatter": 1.23,
+            "sunAnisotropy": 0.684,
             "spotAnisotropy": 0.42,
             "lightSteps": 16,
             "volumeShadows": true,
-            "causticStrength": 1.8,
+            "causticStrength": 1.52,
             "causticDepthMeters": 10.7,
             "snowDensity": 1.9,
             "snowBrightness": 2.1,
             "driftMetersPerSecond": [0.085, -0.048, 0.032],
             "volumeCenter": [0.6, -10.7, -0.6],
             "volumeRadii": [8, 1.55, 5.4],
-            "volumeDensity": 1.25,
-            "wideGlow": 0.142,
-            "vignette": 0.23,
-            "defocusPixels": 1.35,
+            "volumeDensity": 0.48,
+            "wideGlow": 0.062,
+            "vignette": 0.14,
+            "defocusPixels": 0.65,
             "focusDistanceMeters": 5.5,
             "refractiveIndex": 1.333,
             "maxDistanceMeters": 120,
@@ -196,17 +199,17 @@
           "type": "azure.volumetric-cloud",
           "version": 1,
           "data": {
-            "coverage": 0.64,
+            "coverage": 0.46,
             "shapeScale": 0.33,
             "baseAltitudeMeters": 820,
             "layerThicknessMeters": 850,
-            "densityMultiplier": 0.7,
+            "densityMultiplier": 0.57,
             "maxSteps": 128,
             "extinctionPerMeter": 0.0028,
             "scatteringTint": [
-              0.94,
-              0.95,
-              0.98
+              1,
+              0.966,
+              0.995
             ]
           }
         }

@@ -3,8 +3,10 @@ import argparse
 from collections import Counter
 import csv
 import json
+import math
 from pathlib import Path
 import shutil
+from statistics import median
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -220,11 +222,51 @@ def sky_reels(run, dest, showcase):
     return reels
 
 
-def render_page(dest, samples, stills, reels, rows, closeups=()):
+def verify_plates(samples, extinction):
+    """从标板读数重新计算偏差，避免套用另一种水体的测量记录。"""
+    require([s["metres"] for s in samples] == [2, 7, 15] and len(extinction) == 3
+            and all(math.isfinite(k) and k >= 0 for k in extinction), "标板距离或消光系数不符")
+    for sample in samples:
+        expected = [math.exp(-sample["metres"]*k) for k in extinction]
+        values = sample["linear"]
+        require(len(values) == 3 and all(0 <= v <= 1 for v in values), "标板通道值无效")
+        error = max(abs(v-t) for v, t in zip(values, expected))
+        require(error <= .01 and math.isclose(error, sample["error"], abs_tol=1.e-7),
+                "标板读数与介质参数不符")
+
+
+def verify_plate_image(image, samples):
+    """直接复算交付原图上同一位置的四乘四像素中位数。"""
+    pixels = image.convert("RGB")
+    for sample in samples:
+        x, y = sample["pixel"]
+        require(2 <= x <= pixels.width - 2 and 2 <= y <= pixels.height - 2, "透射标板采样越界")
+        patch = [pixels.getpixel((i, j)) for i in range(x-2, x+2) for j in range(y-2, y+2)]
+        raw = [median(channel) for channel in zip(*patch)]
+        require(raw == sample["raw"], "透射标板原图与测量读数不一致")
+        rgb = [v/255. for v in raw]
+        values = [v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in rgb]
+        require(all(math.isclose(s, v, abs_tol=1.e-7) for s, v in zip(values, sample["linear"])),
+                "透射标板原图与线性值不一致")
+
+
+def plates(folder, dest, profile, extinction):
+    samples = read(folder / "measurement.json")
+    verify_plates(samples, extinction)
+    if profile == "markers":
+        require(samples[-1]["linear"][0] < .02, "默认介质红光衰减不足")
+    image = profile + ".png"
+    copy(sorted((folder / "frames").glob("frame_*.png"))[-1], dest / image, (960, 540))
+    with Image.open(dest / image) as picture:
+        verify_plate_image(picture, samples)
+    return dict(profile=profile, image=image, extinction=extinction, samples=samples)
+
+
+def render_page(dest, profiles, stills, reels, rows, closeups=()):
     anchors = {"still-" + key: number for number, key, _ in STILLS}
     anchors["lamp-shadow"] = 1014
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
-    for token, value in {"MEASUREMENTS": samples, "STILLS": stills, "REELS": reels, "CLOSEUPS": closeups,
+    for token, value in {"MEASUREMENTS": profiles, "STILLS": stills, "REELS": reels, "CLOSEUPS": closeups,
                          "HEIGHTS": [round(r["camera"][1], 4) for r in rows[DIVE.warmup:]],
                          "FRAME_IDS": {k: n - DIVE.warmup for k, n in anchors.items()}}.items():
         pattern = "__" + token + "__"
@@ -293,21 +335,29 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None, clo
         copy(buoys / filename, dest / filename)
     for mode in ("clear", "shadow"):
         copy(controls / "air-lab" / mode / "frames/frame_000003.png", dest / f"air-{mode}.png", (768, 512))
-    marker = controls / "water-markers"
-    samples = read(marker / "measurement.json")
-    require([s["metres"] for s in samples] == [2, 7, 15] and all(s["error"] < .01 for s in samples)
-            and samples[-1]["linear"][0] < .02, "标板实测不符")
-    copy(sorted((marker / "frames").glob("frame_*.png"))[-1], dest / "markers.png", (960, 540))
+    neutral = plates(controls / "water-markers", dest, "markers", [.28, .10, .055])
+    profiles = [neutral]
+    lagoon = controls / "water-lagoon"
+    if lagoon.exists():
+        scene = read(source / "project/assets/underwater.azurelevel")
+        ocean = next(n for n in scene["nodes"] if n["id"] == "ocean")
+        medium = ocean["components"]["azure.water-medium"]["data"]
+        extinction = [a + s for a, s in zip(medium["absorptionPerMeter"], medium["scatteringPerMeter"])]
+        for group in (lagoon, controls / "water-markers"):
+            snapshot = read(group / "inputs.json")
+            require(all(snapshot[k] == proof["inputs"][k] for k in ("player", "shaders", "libraries", "source"))
+                    and snapshot["project"] == project_inputs(group / "project"), "标板与影片的输入不一致")
+        profiles.insert(0, plates(lagoon, dest, "lagoon", extinction))
     copy(movie / "underwater.mp4", dest / "underwater.mp4")
     write(dest / "Ocean-inventory.json", inventory(coast))
     export_frames(dest, rows[DIVE.warmup:], review["samples"])
     stills = make_stills(dest, movie)
     reels = sky_reels(run, dest, showcase)
     gallery = make_closeups(dest, closeups, baseline, controls / "compare/shadow/project/assets/underwater.azurelevel")
-    render_page(dest, samples, stills, reels, rows, gallery)
+    render_page(dest, profiles, stills, reels, rows, gallery)
     hashes = {path.name: digest(path) for path in sorted(dest.iterdir())}
     write(dest / "Observatory.json", dict(sha256=hashes, frames=DIVE.frames, fps=DIVE.fps, warmup=DIVE.warmup,
-          width=1920, height=1080, lamp=1014, detail=876, boundary=277, up=1474, axis=88, markers=samples,
+          width=1920, height=1080, lamp=1014, detail=876, boundary=277, up=1474, axis=88, markers=neutral["samples"], profiles=profiles,
           stills=stills, closeups=gallery, route=proof["trajectory"], player=proof["inputs"]["player"], controlPlayer=baseline["player"],
           sourceProject=baseline["source"], identicalShaders=len(baseline["shaders"]), pictures=proof["pictures"],
           reels=reels, verification={k: v for k, v in review.items() if k != "samples"}))

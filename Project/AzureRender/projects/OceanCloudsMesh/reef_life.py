@@ -8,18 +8,18 @@ from reef_bed import STARS, benthic_maps, meadow_sites, reef_height, sand_surfac
 
 # 每个图带沿生长方向排列根部、主体和生长缘的颜色。
 TINTS = (
-    ((32, 47, 21), (112, 136, 30), (226, 210, 61)),     # 橄榄色带藻
-    ((17, 48, 37), (43, 142, 75), (167, 208, 91)),      # 鳗草
-    ((119, 32, 29), (247, 83, 39), (255, 203, 114)),    # 橙红叶片珊瑚
-    ((71, 26, 68), (194, 67, 118), (255, 185, 169)),    # 紫红叶片珊瑚
-    ((108, 46, 22), (243, 141, 25), (255, 222, 124)),   # 管海绵
-    ((135, 52, 32), (231, 111, 73), (255, 235, 188)),   # 鹿角珊瑚
-    ((55, 35, 77), (140, 99, 177), (255, 216, 249)),
-    ((97, 28, 24), (239, 63, 33), (247, 145, 58)),      # 柳珊瑚
-    ((43, 62, 60), (62, 152, 151), (181, 235, 184)),    # 枝状珊瑚
-    ((92, 47, 16), (214, 117, 36), (255, 193, 76)),     # 金色海扇
-    ((95, 26, 22), (199, 66, 41), (250, 165, 96)),     # 锈红管海绵
-    ((125, 32, 17), (241, 71, 28), (253, 111, 45)),    # 海星
+    ((25, 56, 47), (115, 186, 38), (245, 241, 88)),    # 黄绿色带藻
+    ((13, 62, 77), (31, 171, 112), (153, 247, 152)),    # 鳗草
+    ((178, 35, 54), (255, 92, 49), (255, 222, 97)),     # 橙红叶片珊瑚
+    ((119, 29, 92), (251, 74, 135), (255, 203, 204)),  # 品红叶片珊瑚
+    ((166, 63, 21), (255, 163, 9), (255, 244, 129)),    # 金色管海绵
+    ((190, 44, 67), (255, 116, 92), (255, 230, 172)),   # 鹿角珊瑚
+    ((73, 43, 131), (179, 126, 236), (255, 210, 244)),
+    ((122, 31, 49), (247, 64, 68), (255, 160, 86)),     # 柳珊瑚
+    ((22, 74, 143), (28, 201, 209), (175, 255, 227)),   # 枝状珊瑚
+    ((157, 39, 15), (255, 121, 16), (255, 224, 72)),    # 金色海扇
+    ((144, 24, 64), (244, 58, 98), (255, 176, 115)),    # 桃红管海绵
+    ((171, 38, 31), (255, 79, 20), (255, 141, 62)),     # 海星
 )
 
 
@@ -51,7 +51,7 @@ def brain_pattern(size=512):
     rim = np.exp(-18.*(value+.06)**2)
     spot = smooth(.58, .95, -value)*(.46+.54*np.cos(57.*x+1.4*np.sin(21.*y))**2)
     mark = 16.*rim+31.*ribs-26.*spot+6.8*grain
-    color = [142., 100., 47.]+ridge[..., None]*[65., 71., 51.]
+    color = [170., 85., 29.]+ridge[..., None]*[83., 114., 48.]
     color += mark[..., None]+camo[..., None]*[-19., 7., 12.]
     height = .343*value+.136*ridge+.095*ribs+.046*grain-.109*spot
     return color, height, .74+.05*grain, .72+.27*ridge-.06*spot
@@ -66,7 +66,7 @@ def life_maps():
     for tint, (base, body, tip) in enumerate(TINTS):
         grain = rng.normal(size=x.shape)
         mix = smooth(.04, .51, v)[..., None]
-        rim = smooth(.78, .94, v)[..., None]
+        rim = smooth(.72, .94, v)[..., None]
         color = ((1.-mix)*base+mix*body)*(1.-rim)+rim*tip
         if tint < 2:
             a = .5+.5*np.cos(2*np.pi*(u*17.+.2*np.sin(v*3.)))
@@ -93,7 +93,7 @@ def life_maps():
                 ridges = np.cos(105.*u+.3*np.sin(23.*v))
             h = .083*cups-.14*pores+.027*grain+.058*ridges
             mark = 12*cups-36*pores+8*ridges
-        colors.append(color+(mark+grain*7.)[..., None])
+        colors.append(color+(mark*.75+grain*3.)[..., None])
         relief.append(h)
         occlusion.append(.62+.38*smooth(.04, .62, v)+np.minimum(.0, .62*h))
         roughness.append(.69+.066*grain)
@@ -448,7 +448,7 @@ def meadow(m):
         tracks.append(np.column_stack((np.sin(.5*a)[:,None]*axis, np.cos(.5*a))))
         positions.append(origin.tolist())
         parents.append(0)
-    mesh = Gltf("meadow", "OceanCloudsMesh seagrass 1")
+    mesh = Gltf("meadow", "OceanCloudsMesh seagrass 2")
     mesh.rig("current", positions, parents, times, tracks)
     p,n,uv,f,joints,weights = [np.concatenate(seq) for seq in zip(*batches)]
     mat = dict(name="seagrass", doubleSided=True, pbrMetallicRoughness={},

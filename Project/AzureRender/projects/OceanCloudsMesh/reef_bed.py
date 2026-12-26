@@ -433,9 +433,9 @@ def sand_maps():
     ash = smooth(1.31, 2.25, c+.61*d+.72*trough+.18*b)
     shell = smooth(1.95, 3.2, grain+.62*d)
     drift = smooth(-1.5, 1.4, .7*a+.33*b+far)
-    tone = 8.*a+6.*b+5.*c+8.*d+10.*grain+10.*crest-6.*trough+52.*shell-46.*ash-25.*far-37.*contact
+    tone = 6.*a+4.*b+4.*c+5.*d+5.*grain+14.*crest-9.*trough+44.*shell-39.*ash-25.*far-37.*contact
     tone -= 36.*smooth(5., 10., reach)
-    rgb = [207, 187, 141]+tone[..., None]+drift[..., None]*[-27., -16., 4.]+grit
+    rgb = [247, 212, 154]+tone[..., None]+drift[..., None]*[-17., -20., -13.]+grit
     height = .31*crest+.036*grain+.056*c+.027*d-.071*ash+.081*shell+relief
     rough = .78+.064*d+.044*trough-.15*shell
     occlusion = 1.-.56*near-.34*far-.08*trough-.17*ash-.55*contact-.55*pore
@@ -464,8 +464,8 @@ def basalt_maps():
     # 珊瑚藻集中在孔隙和潮湿斜面，沉积边缘有窄的浅色钙化带。
     fleck = smooth(.76, 1.82, d+.49*c+.33*e+.16*grain)
     rim = (1.-smooth(.018, .13, abs(lichen-.54)))*smooth(-.22, .87, e)
-    rgb = [103, 94, 87]+tone[..., None]+(lichen*(.73+.33*fleck))[..., None]*[66., 5., 23.]
-    rgb += algae[..., None]*[6., 29., -12.]+rim[..., None]*[49., 22., 28.]+fleck[..., None]*[16., 14., 11.]
+    rgb = [77, 97, 131]+.73*tone[..., None]+(lichen*(.73+.33*fleck))[..., None]*[75., 24., 25.]
+    rgb += algae[..., None]*[-23., 48., -19.]+rim[..., None]*[54., 29., 21.]+fleck[..., None]*[16., 14., 11.]
     height = .29*b+.21*c+.16*d+.055*e+.032*grain-.088*pores-.16*seam+.034*vein
     rough = .77+.09*d+.073*pores-.1*algae
     return benthic_maps(rgb, height, rough, 1.-.54*seam-.31*pores, 1.29)

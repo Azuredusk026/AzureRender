@@ -29,7 +29,7 @@ def sequence(folder, diagnostic):
     ensure(all(p.name == f"frame_{i:06d}.png" for i, p in enumerate(images)), "帧号中断")
     ensure(data["qaCamera"] == "scene" and data["qaLight"] == "scene" and not data["hudEnabled"],
            "复拍需要场景相机、场景光照和隐藏界面")
-    return data, runtime["routeFrames"], images
+    return data, runtime["routeFrames"], images, water
 
 
 def linear(value):
@@ -37,8 +37,22 @@ def linear(value):
     return np.where(value <= .04045, value/12.92, ((value+.055)/1.055)**2.4)
 
 
-def markers(folder):
-    data, route, images = sequence(folder, 3)
+def marker_extinction(water, profile):
+    """标板只包含均匀介质，默认介质与观测站独立校准。"""
+    keys = ("absorptionPerMeter", "scatteringPerMeter")
+    if profile == "markers":
+        ensure(all(k not in water for k in keys), "默认标板中混入了工程参数")
+        return np.array([.28, .10, .055])
+    ensure(profile == "lagoon" and all(k in water for k in keys), "浅海标板缺少工程光学参数")
+    layers = np.asarray([water[k] for k in keys], dtype=float)
+    ensure(layers.shape == (2, 3) and np.isfinite(layers).all() and np.all(layers >= 0),
+           "消光系数需要非负的有限 RGB 分量")
+    return layers.sum(axis=0)
+
+
+def markers(folder, profile="markers"):
+    data, route, images, water = sequence(folder, 3)
+    extinction = marker_extinction(water, profile)
     grade = data["gradeSettings"]
     ensure(not grade["toneMappingEnabled"] and not grade["lut"]["asset"] and grade["exposureEv"] == 0
            and grade["saturation"] == grade["contrast"] == 1 and grade["tint"] == [1]*3
@@ -59,17 +73,20 @@ def markers(folder):
         y = h//2
         raw = np.median(rgb[y-2:y+2, x-2:x+2], axis=(0, 1))
         measured = linear(raw)
-        expected = np.exp(-np.array([.28, .10, .055])*distance)
+        expected = np.exp(-extinction*distance)
         error = float(np.max(np.abs(measured-expected)))
         ensure(error <= .01, f"{distance} 米标板误差 {error} 超限，读数为 {measured}")
-        ensure(distance < 15 or measured[0] < .02, "15 米处红通道超过 2%")
+        if profile == "markers":
+            ensure(distance < 15 or measured[0] < .02, "默认介质 15 米处红通道超过 2%")
+        else:
+            ensure(distance < 15 or measured[0] > .15, "浅海 15 米处未保留足够的红光")
         result.append(dict(metres=distance, pixel=[x, y], raw=raw.tolist(), linear=measured.tolist(),
-                           expected=expected.tolist(), error=error))
+                           expected=expected.tolist(), error=error, extinction=extinction.tolist()))
     return result
 
 
 def crossing(folder, mode):
-    data, route, images = sequence(folder, 2)
+    data, route, images, _ = sequence(folder, 2)
     ensure(data["fps"] == 60 and len(images) >= 480, "需要至少八秒的 60 Hz 回放")
     cover, changed, speckles = [], [], []
     prior = None
@@ -116,8 +133,8 @@ def crossing(folder, mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["markers", "down", "rise", "wave"])
+    parser.add_argument("mode", choices=["markers", "lagoon", "down", "rise", "wave"])
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
-    report = markers(args.folder) if args.mode == "markers" else crossing(args.folder, args.mode)
+    report = markers(args.folder, args.mode) if args.mode in ("markers", "lagoon") else crossing(args.folder, args.mode)
     print(json.dumps(report, indent=2, ensure_ascii=False))

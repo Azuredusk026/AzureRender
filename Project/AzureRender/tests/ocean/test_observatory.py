@@ -34,8 +34,7 @@ class ObservatoryTests(unittest.TestCase):
             if name == "sky":
                 direction = below["data"]["sunDirection"]
                 self.assertAlmostEqual(math.hypot(*direction), 1., places=6)
-                self.assertAlmostEqual(direction[1], 0.406736643, places=6)
-                below = dict(below, data=dict(below["data"], sunDirection=above["data"]["sunDirection"]))
+                self.assertAlmostEqual(direction[1], math.sin(math.radians(38)), places=6)
                 self.assertTrue(below["data"]["driveDirectionalLight"])
             self.assertEqual(above, below)
 
@@ -121,6 +120,24 @@ class ObservatoryTests(unittest.TestCase):
             positions.add(tuple(fish["components"]["azure.transform"]["data"]["translation"]))
         self.assertEqual((len(phases), len(positions), len(sizes)), (18, 18, 18))
 
+    def test_marker_calibration_keeps_default_and_shallow_water_separate(self):
+        import numpy as np
+        from check_water import marker_extinction
+        water = next(n for n in self.dive["nodes"] if n["id"] == "ocean")
+        data = water["components"]["azure.water-medium"]["data"]
+        neutral = marker_extinction({}, "markers")
+        shallow = marker_extinction(data, "lagoon")
+        np.testing.assert_allclose(neutral, [.28, .10, .055])
+        np.testing.assert_allclose(shallow, [.110, .064, .043])
+        self.assertGreater(math.exp(-15.*shallow[0]), .15)
+        with self.assertRaises(ValueError):
+            marker_extinction(data, "markers")
+        with self.assertRaises(ValueError):
+            marker_extinction({}, "lagoon")
+        for invalid in ([.05, .03], [.09, -.1, .05], [.05, .05, float("nan")]):
+            with self.assertRaises(ValueError):
+                marker_extinction(dict(data, absorptionPerMeter=invalid), "lagoon")
+
     def test_medium_shares_the_selected_surface(self):
         self.assertIn("environment.water-medium", self.dive["renderSettings"]["featureIds"])
         ocean = next(n for n in self.dive["nodes"] if n["id"] == "ocean")
@@ -128,7 +145,7 @@ class ObservatoryTests(unittest.TestCase):
         self.assertTrue(medium["enabled"] and medium["boundedByOcean"])
         self.assertAlmostEqual(medium["refractiveIndex"], 1.333)
         self.assertAlmostEqual(medium["windowSlopeScale"], .2)
-        for i, sigma in enumerate((.28, .10, .055)):
+        for i, sigma in enumerate((.110, .064, .043)):
             self.assertAlmostEqual(medium["absorptionPerMeter"][i] + medium["scatteringPerMeter"][i], sigma)
 
     def test_beam_and_coaxial_view_share_the_emitter(self):
