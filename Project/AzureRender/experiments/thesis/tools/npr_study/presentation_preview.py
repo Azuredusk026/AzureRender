@@ -145,6 +145,7 @@ def run_preview(run: Path) -> dict[str, object]:
         env.pop(key, None)
     command = [str(exe), "--editor-project", str(project / "project.azureproject"),
                "--editor-close-policy", "discard", "--width", "1920", "--height", "1080",
+               "--set", "editor.language=1",
                "--runtime-report", str(root / "runtime.json"), "--capture-dir", str(captures),
                "--capture-frames", "36", "--fixed-frame-step", "--editor-actions", str(root / "actions.json")]
     with (root / "editor.log").open("w", encoding="utf-8") as log:
