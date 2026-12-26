@@ -1,0 +1,41 @@
+#pragma once
+
+#include "assets/Layered2DState.hpp"
+#include <map>
+#include <nlohmann/json.hpp>
+#include <string>
+#include <vector>
+
+namespace azurerender::story {
+
+// Immutable, validated document. The JSON stays in authored form. Derived
+// indices are per-document and never written into the project data table.
+class StoryDocument final {
+public:
+    using Json = nlohmann::json;
+    struct Node {
+        std::string id;
+        double duration = 0; // Scrubbing extent, including text and the last key.
+        std::string chapter, fragment;
+    };
+
+    StoryDocument(Json value, const Layered2DScene& scene);
+    const Json& value() const noexcept { return value_; }
+    const std::vector<Node>& nodes() const noexcept { return nodes_; }
+    const Json& node(const std::string& id) const;
+    std::size_t index(const std::string& id) const;
+    bool contains(const std::string& id) const { return index_.count(id) != 0; }
+    std::string speaker(const Json& line) const;
+    Json sample(const std::string& id, double seconds) const;
+    std::string encode() const;
+
+private:
+    Json value_;
+    std::vector<Node> nodes_;
+    std::map<std::string, std::size_t> index_;
+    std::vector<std::string> castLayers_;
+    void validateCast(const Layered2DScene& scene);
+    void validateNode(const Layered2DScene& scene, const Json& node) const;
+};
+
+} // namespace azurerender::story

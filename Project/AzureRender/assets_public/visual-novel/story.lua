@@ -1,0 +1,209 @@
+-- Story Document v2. Loaded through the project's librarySet in each script sandbox.
+Story = {}
+
+local function key(k)
+    return type(k) == "string" and #k <= 64 and k:match("^[%w_-]+$")
+end
+
+local function bounds(x, low, high)
+    return type(x) == "number" and x >= low and x <= high
+end
+
+local function level(path)
+    return type(path) == "string" and path:match("^[%w_-]+:/[^:\\]+%.azurelevel$")
+           and not path:find("..", 1, true)
+end
+
+local function cycle(actor, name)
+    local v = actor[name]
+    if not v then return end
+    assert(actor.expressions[v.expression] and bounds(v.period, .001, 86400), "Invalid cast cycle")
+    if name == "blink" then assert(bounds(v.closedFor, 0, v.period), "Invalid cast blink") end
+end
+
+-- Expand a semantic cast placement to a pose per layer. Input arrays never get mutated.
+local function prepareCast(s)
+    local claimed, layers = {}, {}
+    for id, actor in pairs(s.cast) do
+        assert(key(id) and type(actor.name) == "string" and #actor.name > 0 and s.skin.colors[actor.color],
+               "Invalid cast definition")
+        assert(#actor.layers > 0 and next(actor.expressions), "Empty cast group")
+        for _, item in ipairs(actor.layers) do
+            assert(key(item) and not claimed[item], "A layer must have exactly one actor")
+            claimed[item] = id
+            layers[#layers+1] = item
+        end
+        for name, expression in pairs(actor.expressions) do
+            assert(key(name) and next(expression), "Empty expression")
+            for item, variant in pairs(expression) do
+                assert(claimed[item] == id and bounds(variant, 0, 32) and math.floor(variant) == variant,
+                       "Invalid expression layer or variant")
+            end
+        end
+        cycle(actor, "blink")
+        cycle(actor, "mouth")
+    end
+    table.sort(layers)
+    return layers
+end
+
+local function prepareLine(s, node, layers, themes)
+    if node.speakerActor then
+        assert(not node.speaker and s.cast[node.speakerActor], "Unknown or ambiguous speaker")
+        local speaker = s.cast[node.speakerActor]
+        node.speaker, node.speakerColor = speaker.name, speaker.color
+    end
+    assert(themes[node.theme or s.skin.theme], "Unknown story theme")
+    local poses = {}
+    node.cycles = {}
+    for _, placement in ipairs(node.actors or {}) do
+        local actor = assert(s.cast[placement.actor], "Unknown actor")
+        local expression = assert(actor.expressions[placement.expression], "Unknown expression")
+        local at = placement.offset or {0, 0}
+        assert(#at == 2 and bounds(at[1], -100000, 100000) and bounds(at[2], -100000, 100000)
+               and bounds(placement.opacity or 1, 0, 1) and bounds(placement.scale or 1, .01, 100),
+               "Invalid actor placement")
+        for _, item in ipairs(actor.layers) do
+            assert(not poses[item], "Duplicate actor placement")
+            poses[item] = {"pose", item, at[1], at[2], placement.opacity or 1, placement.scale or 1, expression[item] or 0}
+        end
+        if actor.blink or (actor.mouth and node.speakerActor == placement.actor) then
+            node.cycles[#node.cycles+1] = {actor, node.speakerActor == placement.actor}
+        end
+    end
+    node.poses = {}
+    for i, item in ipairs(layers) do
+        node.poses[i] = poses[item] or {"pose", item, 0, 0, 0, 1, 0}
+    end
+end
+
+function Story.prepare(s)
+    local skin, themes = s.skin, {}
+    assert(key(skin.root) and type(skin.ui) == "string" and skin.ui:match("%.rml$"), "Invalid story skin")
+    for _, name in ipairs(skin.themes) do
+        assert(key(name) and not themes[name], "Invalid or repeated theme")
+        themes[name] = true
+    end
+    assert(themes[skin.theme], "Missing default theme")
+    for id, color in pairs(skin.colors) do
+        assert(key(id) and type(color) == "string" and color:match("^#%x%x%x%x%x%x$"), "Invalid nameplate color")
+    end
+    local chapters, fragments, membership = {}, {}, {}
+    for _, chapter in ipairs(s.chapters) do
+        assert(key(chapter.id) and not chapters[chapter.id] and #chapter.scenes > 0 and #chapter.title > 0, "Invalid chapter")
+        chapters[chapter.id] = true
+        for _, fragment in ipairs(chapter.scenes) do
+            assert(key(fragment.id) and not fragments[fragment.id] and #fragment.nodes > 0 and #fragment.title > 0, "Invalid fragment")
+            fragments[fragment.id] = true
+            for _, id in ipairs(fragment.nodes) do
+                assert(not membership[id], "Node occurs in multiple fragments")
+                membership[id] = true
+            end
+        end
+    end
+    local layers = prepareCast(s)
+    local function target(v)
+        if v.link then assert(not v.next and s.links and s.links[v.link], "Unknown or ambiguous story link") end
+    end
+    for _, node in ipairs(s.nodes) do
+        assert(membership[node.id], "Missing or repeated node in story outline")
+        membership[node.id] = nil
+        target(node)
+        for _, choice in ipairs(node.choices or {}) do target(choice) end
+        prepareLine(s, node, layers, themes)
+    end
+    assert(not next(membership), "Unknown outline node")
+end
+
+function Story.face(node, rows, indices, seconds, speaking)
+    local function apply(actor, action)
+        for item, variant in pairs(actor.expressions[action.expression]) do
+            rows[indices["pose:" .. item]][7] = variant
+        end
+    end
+    for _, entry in ipairs(node.cycles) do
+        local actor = entry[1]
+        local m, b = actor.mouth, actor.blink
+        if speaking and entry[2] and m and seconds % m.period >= .5 * m.period then apply(actor, m) end
+        if b and seconds % b.period >= b.period - b.closedFor then apply(actor, b) end
+    end
+end
+
+function Story.style(s, node, shown)
+    local function change(id, prefix, token)
+        local previous = shown[prefix]
+        if previous == token then return end
+        if previous then self:ui_class(id, prefix .. previous, false) end
+        if token then self:ui_class(id, prefix .. token, true) end
+        shown[prefix] = token
+    end
+    change(s.skin.root, "vn-theme-", node.theme or s.skin.theme)
+    change("vn-speaker", "vn-color-", node.speakerColor)
+end
+
+-- Only the manifest supplies level paths. Saves can select a declared link but cannot supply a path.
+local function slot(s)
+    local id = (s.saveSlot or "visual-novel") .. "-link"
+    assert(#id <= 64, "Story link slot is too long")
+    return id
+end
+
+function Story.validateLinks(s, nodes)
+    for id, route in pairs(s.links or {}) do
+        assert(key(id) and level(route.level) and level(route.returnLevel) and nodes[route.resume], "Invalid story link")
+        slot(s)
+    end
+end
+
+local function pack(s, vars)
+    local names, pairsArray = {}, {}
+    for k in pairs(s.variables or {}) do names[#names+1] = k end
+    table.sort(names)
+    for i, k in ipairs(names) do
+        if type(vars[k]) ~= type(s.variables[k]) then return nil end
+        pairsArray[i] = {k, vars[k]}
+    end
+    return pairsArray
+end
+
+local function transfer(s, id, phase, vars)
+    local link = s.links[id]
+    local entries = pack(s, vars)
+    if not entries or not self:try_write_save(slot(s), {1, s.id, s.revision, phase, id, entries}) then return false end
+    self:load_level(phase == "out" and link.level or link.returnLevel)
+    return true
+end
+
+local function receive(s, phase)
+    if not s.links or not next(s.links) then return end
+    local value = self:read_save(slot(s))
+    if type(value) ~= "table" or #value ~= 6 or value[1] ~= 1 or value[2] ~= s.id or value[3] ~= s.revision
+       or value[4] ~= phase or not s.links[value[5]] or type(value[6]) ~= "table" then return end
+    local vars = {}
+    for _, pair in ipairs(value[6]) do
+        if type(pair) ~= "table" or #pair ~= 2 or vars[pair[1]] ~= nil or not s.variables
+           or type(s.variables[pair[1]]) ~= type(pair[2]) then return end
+        vars[pair[1]] = pair[2]
+    end
+    if not pack(s, vars) then return end
+    return value[5], vars
+end
+
+function Story.leave(s, id, vars)
+    return transfer(s, id, "out", vars)
+end
+
+function Story.arrive(s)
+    return receive(s, "out")
+end
+
+function Story.finish(s, id, vars)
+    local active = receive(s, "out")
+    if not active or id ~= active then return false end
+    return transfer(s, id, "return", vars)
+end
+
+function Story.resume(s)
+    local id, vars = receive(s, "return")
+    if id and self:try_write_save(slot(s), {1, s.id, s.revision, "idle"}) then return s.links[id].resume, vars end
+end

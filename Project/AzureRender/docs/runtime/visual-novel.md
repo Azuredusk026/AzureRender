@@ -32,7 +32,7 @@
 ```json
 {
   "schemaVersion": 2,
-  "libraries": [],
+  "libraries": ["engine:/assets_public/visual-novel/story.lua"],
   "tables": [{"name": "story", "asset": "assets:/story.azluadata"}]
 }
 ```
@@ -41,6 +41,19 @@
 [小型仪表夹具](../../examples/visual-novel/tests/panel.azluadata)包含完整剧本。
 项目可将同一演出脚本复制到包内挂载，再引用该文件。
 正式安装目录随公共资源安装脚本。
+
+## Story Document v2
+
+[Story Document v2 Schema](../../assets_public/visual-novel/story.schema.json) 保持外层 `schemaVersion` 为 1。
+内层 `value.storyVersion` 为 2 时，文档必须同时提供 `chapters`、`cast` 和 `skin`。
+`chapters[].scenes[].nodes` 维护写作顺序，`cast` 为角色图层组，`actors` 选择节点中的表情与布局。
+
+`story.lua` 提供角色展开、周期表情、主题样式和跨关卡链接校验。
+编辑器使用 `StoryDocument` 复用同一套节点、角色和分层命令校验。
+`StoryDocument::sample` 从完整预设重算指定时刻，确保拖动预览与运行时采样一致。
+
+Story v2 仍使用现有 `director.lua` 的 B1/B2 输入、音频、存档和后期命令契约。
+候选脚本不会替换已验收的导演脚本，新增库通过 `librarySet` 单独挂载。
 
 ## 剧本结构
 
