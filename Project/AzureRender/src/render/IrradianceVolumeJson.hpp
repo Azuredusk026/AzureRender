@@ -19,7 +19,7 @@ inline void to_json(nlohmann::json& j,const IrradianceVolumeBinding& binding){
     }
 }
 inline void from_json(const nlohmann::json& j,IrradianceVolumeBinding& binding){
-    const auto version=j.value("version",0);
+    const auto version=j.value("version",2);
     if(version<1||version>4)throw std::invalid_argument("Unsupported irradiance volume binding version");
     if(version<4&&j.contains("variants"))throw std::invalid_argument("Irradiance variants require version 4");
     if(version==1&&j.contains("sampling"))throw std::invalid_argument("Irradiance sampling requires binding version 2");

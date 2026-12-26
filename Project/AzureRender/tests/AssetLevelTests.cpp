@@ -222,6 +222,11 @@ int main() {
   check(parsed.scene.reflectionProbe.texture==db.resolve(id).u8string());
   check(parsed.scene.reflectionProbe.halfExtents==probe.halfExtents);
   check(parsed.scene.irradianceVolume.asset==db.resolve(giId).u8string());
+  auto defaultVersionLevel=level;
+  defaultVersionLevel["irradianceVolume"].erase("version");
+  const auto defaultVersionParsed=Level::parse(defaultVersionLevel,db);
+  check(defaultVersionParsed.scene.irradianceVolume.asset==db.resolve(giId).u8string());
+  check(defaultVersionParsed.scene.irradianceVolume.sampling.normalOffset==.25F);
   auto selectable=level;
   selectable["nodes"].push_back({{"id","selector"},{"resourceId","mesh"}});
   selectable["irradianceVolume"]={{"version",4},{"enabled",true},
