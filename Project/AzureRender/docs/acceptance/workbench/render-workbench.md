@@ -277,3 +277,11 @@ MSVC 全量构建使用已有的 `msvc-release` 和 `msvc-debug`。
 [托管绑定](../../../managed/EngineBindings/AzureEngineBindings.csproj)指定 9.0.22。
 复测先核对本机 NuGet 包的 SHA-512，再逐个核对 186 个运行库文件。
 调度 12914 为测试进程指定隔离的运行库，两项检查均通过。
+
+## 候选打包
+
+[打包测试](../../../tools/test_workbench_package.py)使用本机临时工程模拟已有交付目录。
+首次调用因缺少候选打包参数而失败。
+加入 `--stage-only` 后，九项离线检查均通过。
+候选包通过独立清单核对，已有工作台的全部文件仍与原清单匹配。
+测试还检查了正式目录和候选目录已存在时的拒绝行为。

@@ -9,6 +9,7 @@
 - [动画面板](docs/runtime/animation-workbench.md)在宽底栏并排显示片段、逐帧和播放设置。
 - [研究工程](docs/acceptance/workbench/portrait-balance.md)新增可撤销的姿态预览，保留原始的待机与特写机位。
 - [独立包](docs/runtime/workbench-launch.md)支持在含中文和空格的目录启动。核验覆盖资源来源、材质回退与通道计时。
+- [候选打包](docs/runtime/workbench-launch.md#生成独立包)可在活动任务目录中单独验证新包，保留现有入口和工程。
 
 ## 2026-12-24 房间装饰目录
 

@@ -61,7 +61,7 @@
 按[产物管理](../development/artifact-retention.md)取得活动任务名，赋给 `$name`。
 将 `$owner` 设为本次调度的负责人标识。
 打包前确认研究工程的本机输入已就绪。
-目标固定为 `dist/npr-workbench/`。已有目录会使打包停止。
+默认目标为 `dist/npr-workbench/`。目标目录已存在时停止打包。
 
 ```powershell
 $run = (Resolve-Path -LiteralPath "build/runs/$name").Path
@@ -81,6 +81,11 @@ python -B tools/package_render_workbench.py verify
 工具拒绝链接、越界路径和不匹配的输入。
 失败候选保留在受管任务中，供核对错误后处理。
 冻结目录 `dist/npr-study-live/` 始终独立。
+
+已有工作台仍在使用时，在打包命令末尾追加 `--stage-only`。
+候选包生成在当前任务的 `npr-workbench/` 下。生成前确认该目录尚未创建。
+该选项保留现有工作台及其工程。移动与自检使用新的候选包。
+发布前关闭现有工作台，核对并保留用户文件，确认正式目标空缺。
 
 ## 移动与自检
 

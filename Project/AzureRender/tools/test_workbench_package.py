@@ -64,6 +64,28 @@ class WorkbenchPackageRules(unittest.TestCase):
                            dict(schemaVersion=1, entry="OpenWorkbench.cmd",
                                 usage="local-noncommercial", files=self.files))
 
+    def test_stage_beside_live_package_and_refuse_either_existing_destination(self):
+        run = self.output.parent
+        live = package.verify_package(self.root)
+        self.enterContext(patch.object(package, "ROOT", self.root.parent))
+        self.enterContext(patch.object(package, "DIST", self.root))
+        self.enterContext(patch.object(package, "active_run", return_value=run))
+        self.enterContext(patch.object(package, "budget"))
+        self.enterContext(patch.object(package, "install_components", return_value={}))
+        files = {Path(row["path"]): (self.root / row["path"], "fixture")
+                 for row in self.files if row["path"] not in ("OpenWorkbench.cmd", "LOCAL-USE.txt")}
+        self.enterContext(patch.object(package, "release_files", return_value=(None, files)))
+        with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
+            package.pack(run)
+        candidate = package.pack(run, stage_only=True)
+        stage = run / "npr-workbench"
+        self.assertEqual(self.root.parent / candidate.pop("output"), stage)
+        self.assertEqual(package.verify_package(stage), candidate)
+        self.assertEqual(candidate["editorSha256"], live["editorSha256"])
+        with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
+            package.pack(run, stage_only=True)
+        self.assertEqual(package.verify_package(self.root), live)
+
     def test_generated_preferences_survive_but_extra_binaries_are_rejected(self):
         before = package.verify_package(self.root)
         self.write("project/.azure/workbench-editor/workspace.json", b"{}")

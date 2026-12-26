@@ -219,9 +219,10 @@ def verify_package(directory):
                 shaders=sum(p.suffix == ".spv" for p in paths))
 
 
-def pack(task):
+def pack(task, *, stage_only=False):
     run = active_run(task)
-    require(not real_path(DIST).exists(), f"Refusing to overwrite {DIST}")
+    destination = run / "npr-workbench" if stage_only else DIST
+    require(not real_path(destination).exists(), f"Refusing to overwrite {destination}")
     cmake, files = release_files()
     planned = sum(real_path(file).stat().st_size for file, _ in files.values())
     planned += sum(p.stat().st_size for p in (RELEASE / "shaders").glob("*.spv"))
@@ -247,11 +248,11 @@ def pack(task):
     write_json(stage / MANIFEST, dict(schemaVersion=1, usage="local-noncommercial", entry="OpenWorkbench.cmd",
                                      toolSha256=digest(__file__), files=records))
     report = verify_package(stage)
-    real_path(DIST.parent).mkdir(exist_ok=True)
+    real_path(destination.parent).mkdir(exist_ok=True)
     # A failed candidate stays in the managed task. Windows rename refuses an existing destination.
-    require(not real_path(DIST).exists(), "Output appeared during packaging")
-    stage.rename(DIST)
-    return dict(output=DIST.relative_to(ROOT).as_posix(), **report)
+    require(not real_path(destination).exists(), "Output appeared during packaging")
+    stage.rename(destination)
+    return dict(output=destination.relative_to(ROOT).as_posix(), **report)
 
 
 def launch(directory, output):
@@ -353,7 +354,10 @@ def check_launch(directory, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("pack").add_argument("--run", type=Path, required=True)
+    packaging = commands.add_parser("pack")
+    packaging.add_argument("--run", type=Path, required=True)
+    packaging.add_argument("--stage-only", action="store_true",
+                           help="Keep the verified candidate under the active task for a separate launch check")
     for command in ("verify", "launch", "check-launch", "smoke"):
         sub = commands.add_parser(command)
         sub.add_argument("--package", type=Path, default=DIST)
@@ -363,7 +367,7 @@ def main():
     try:
         require(os.name == "nt", "This package targets Windows")
         if args.command == "pack":
-            result = pack(args.run)
+            result = pack(args.run, stage_only=args.stage_only)
         elif args.command == "verify":
             result = verify_package(args.package)
         else:
