@@ -94,6 +94,8 @@ def vertex_arrays(data, warn):
         if index not in CHANNELS:
             warn(f"m_Channels[{index}]", "unsupported-mesh-channel")
             continue
+        if starts[stream] + (count-1)*streams[stream] + offset + dtype.itemsize*dim > len(raw):
+            raise ValueError("Unity vertex stream is truncated: " + CHANNELS[index])
         values = np.ndarray((count, dim), dtype, raw, starts[stream]+offset,
                             (streams[stream], dtype.itemsize)).astype("float64")
         if fmt in NORMALIZERS:
@@ -101,6 +103,10 @@ def vertex_arrays(data, warn):
         key = CHANNELS[index]
         if not np.isfinite(values).all():
             raise ValueError("Non-finite mesh vertex attribute " + key)
+        # The storage stride includes the padding of a SIMD-aligned normal.
+        if key == "NORMAL" and dim == 4:
+            values = values[:, :3]
+            dim = 3
         if key in ("POSITION", "NORMAL") and dim != 3 or key.startswith("TEXCOORD") and dim < 2:
             raise ValueError("Invalid component count for " + key)
         if key == "JOINTS_0" and (values.min() < 0 or values.max() > 65535 or np.any(values != np.floor(values))):
@@ -119,28 +125,47 @@ def vertex_arrays(data, warn):
         arrays[key] = values
     if "POSITION" not in arrays:
         raise ValueError("Mesh requires positions")
+    joints, weights = arrays.get("JOINTS_0"), arrays.get("WEIGHTS_0")
+    if joints is not None and joints.shape[1] == 1 and weights is None:
+        arrays["WEIGHTS_0"] = np.ones_like(joints)
+    elif (joints is None) != (weights is None) or joints is not None and joints.shape != weights.shape:
+        raise ValueError("Inconsistent joint and weight channels")
     return arrays
 
 
-def mesh(model, obj, materials, warn):
+def builtin_mesh(file_id):
+    """Canonical unit quad and cube in the engine basis, split vertices at UV seams."""
+    axes = {"10210": [(2, 1)], "10202": [(axis, sign) for axis in range(3) for sign in (1, -1)]}
+    if file_id not in axes:
+        raise ValueError("Unsupported Unity built-in Mesh fileID " + file_id)
+    vertices, normals, texcoords, triangles = [], [], [], []
+    for axis, sign in axes[file_id]:
+        normal = np.eye(3)[axis] * sign
+        up = np.eye(3)[1 if axis != 1 else 2]
+        right = np.cross(up, normal)
+        center = normal * (.5 if file_id == "10202" else 0.)
+        offset = len(vertices)
+        for u, v in ((0, 0), (1, 0), (1, 1), (0, 1)):
+            vertices.append(center + (u-.5)*right + (v-.5)*up)
+            normals.append(normal)
+            texcoords.append((u, 1-v))
+        triangles.extend(np.array([[0, 1, 2], [0, 2, 3]]) + offset)
+    return ({"POSITION": np.array(vertices), "NORMAL": np.array(normals),
+             "TEXCOORD_0": np.array(texcoords)}, [np.array(triangles)])
+
+
+def decode_mesh(obj, warn):
     data = obj.data
+    if obj.kind == "BuiltinMesh":
+        return builtin_mesh(obj.source_id)
     if int(data.get("serializedVersion", 9)) < 9:
         raise ValueError("Legacy Mesh serialization requires a format adapter")
     arrays = vertex_arrays(data, warn)
-    if len(materials) != len(data["m_SubMeshes"]):
-        warn("m_SubMeshes", "material-slot-count-differs-from-submesh-count")
-    attrs = {}
-    for key, values in arrays.items():
-        width = values.shape[1]
-        if key in ("JOINTS_0", "WEIGHTS_0") and width < 4:
-            values = np.pad(values, ((0, 0), (0, 4-width)))
-            width = 4
-        attrs[key] = model.accessor(values, "VEC" + str(width), 5123 if key == "JOINTS_0" else 5126)
     count = len(arrays["POSITION"])
     index_size = 4 if int(data.get("m_IndexFormat", 0)) == 1 else 2
     indices = np.frombuffer(bytes.fromhex(data["m_IndexBuffer"]), dtype=f"<u{index_size}")
-    primitives = []
-    for slot, sub in enumerate(data["m_SubMeshes"]):
+    triangles = []
+    for sub in data["m_SubMeshes"]:
         if int(sub.get("topology", 0)) or int(sub["firstByte"]) % index_size:
             raise ValueError("Expected aligned triangle submesh")
         start = int(sub["firstByte"])//index_size
@@ -150,7 +175,58 @@ def mesh(model, obj, materials, warn):
         tri = indices[start:start+size].astype("int64").reshape((-1, 3)) + int(sub.get("baseVertex", 0))
         if tri.min() < 0 or tri.max() >= count:
             raise ValueError("Invalid vertex index")
-        prim = {"attributes": attrs, "indices": model.accessor(tri[:, [0, 2, 1]].ravel(), "SCALAR", 5125)}
+        triangles.append(tri[:, [0, 2, 1]])
+    return arrays, triangles
+
+
+def unbatch(arrays, triangles, first, count, to_local):
+    """Recover only the vertices owned by the renderer, in its local basis."""
+    if first < 0 or count <= 0 or first + count > len(triangles):
+        raise ValueError("Static batch submesh range exceeds source mesh")
+    subset = triangles[first:first+count]
+    used, remap = np.unique(np.concatenate(subset).ravel(), return_inverse=True)
+    result = {key: values[used] for key, values in arrays.items()}
+    linear = to_local[:3, :3]
+    result["POSITION"] = result["POSITION"] @ linear.T + to_local[:3, 3]
+    for attr in ("NORMAL", "TANGENT"):
+        if attr not in result:
+            continue
+        matrix = np.linalg.inv(linear) if attr == "NORMAL" else linear.T
+        directions = result[attr][:, :3] @ matrix
+        lengths = np.linalg.norm(directions, axis=1, keepdims=True)
+        result[attr][:, :3] = directions / np.where(lengths > 0, lengths, 1.)
+    remap = remap.reshape(-1, 3)
+    if np.linalg.det(linear) < 0:
+        remap = remap[:, [0, 2, 1]]
+        if "TANGENT" in result:
+            result["TANGENT"][:, 3] *= -1
+    return result, np.split(remap, np.cumsum([len(t) for t in subset[:-1]]))
+
+
+def mesh(model, obj, materials, warn, *, batch=None, cache=None):
+    data = obj.data
+    identity = obj.path, obj.source_id
+    if batch:
+        if data.get("m_Shapes", {}).get("channels") or data.get("m_BindPose"):
+            raise ValueError("Static batch cannot carry morph or skin bindings")
+        if identity not in cache:
+            cache[identity] = decode_mesh(obj, warn)
+        arrays, triangles = unbatch(*cache[identity], *batch)
+    else:
+        arrays, triangles = decode_mesh(obj, warn)
+    if len(materials) != len(triangles):
+        warn("m_SubMeshes", "material-slot-count-differs-from-submesh-count")
+    attrs = {}
+    for key, values in arrays.items():
+        width = values.shape[1]
+        if key in ("JOINTS_0", "WEIGHTS_0") and width < 4:
+            values = np.pad(values, ((0, 0), (0, 4-width)))
+            width = 4
+        attrs[key] = model.accessor(values, "VEC" + str(width), 5123 if key == "JOINTS_0" else 5126)
+    count = len(arrays["POSITION"])
+    primitives = []
+    for slot, tri in enumerate(triangles):
+        prim = {"attributes": dict(attrs), "indices": model.accessor(tri.ravel(), "SCALAR", 5125)}
         if slot < len(materials) and materials[slot] is not None:
             prim["material"] = materials[slot]
         primitives.append(prim)

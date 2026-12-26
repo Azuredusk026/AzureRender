@@ -3,11 +3,10 @@ import argparse
 from collections import Counter, defaultdict
 from itertools import chain
 import json
-import os
 from pathlib import Path
 import re
 
-from unity_source import GUID, project_root
+from unity_source import GUID, asset_directories, project_root
 from unity_volume_types import IDENTIFIERS, assembly_type
 
 TEXT_TYPES = {".unity", ".prefab", ".mat", ".controller", ".anim", ".asset", ".mask", ".overridecontroller", ".mixer", ".lighting"}
@@ -161,21 +160,9 @@ def audit(root):
     guid_paths=defaultdict(list)
     input_issues=Counter()
     importer_meta = {}
-    directories = [assets]
-    while directories:
-        directory = directories.pop()
-        with os.scandir(directory) as stream:
-            entries = list(stream)
-        regular = set()
-        subdirectories = set()
-        for entry in entries:
-            if entry.is_symlink():
-                input_issues["symlinkSkipped"] += 1
-            elif entry.is_dir(follow_symlinks=False):
-                subdirectories.add(entry.name)
-                directories.append(Path(entry.path))
-            elif entry.is_file(follow_symlinks=False):
-                regular.add(entry.name)
+    for directory, regular, subdirectories, skipped in asset_directories(assets):
+        if skipped:
+            input_issues["symlinkSkipped"] += skipped
         for name in regular:
             path = directory / name
             ext = path.suffix.lower()

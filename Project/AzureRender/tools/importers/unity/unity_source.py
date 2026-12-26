@@ -1,12 +1,17 @@
 """Identity, dependency tracking, and prefab expansion for Unity text serialization."""
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 import re
 import json
+import os
+import stat
 
 import yaml
+from yaml.events import (DocumentEndEvent, DocumentStartEvent, MappingEndEvent, MappingStartEvent,
+                         ScalarEvent, SequenceEndEvent, SequenceStartEvent, StreamEndEvent)
 
 
 HEADER = re.compile(r"^--- !u!(\d+) &(-?\d+)( stripped)?\s*$", re.MULTILINE)
@@ -17,6 +22,44 @@ DEFAULT_ASSET_BYTES = 128 * 1024 * 1024
 
 def local(reference):
     return str(reference.get("fileID", "0")) if reference else "0"
+
+
+def load_document(text):
+    """Read the Unity YAML subset as strings, without a second tree of YAML Nodes."""
+    if "&" in text and "*" in text:
+        return yaml.load(text, Loader=LOADER)  # Preserve aliases with the existing string-only loader.
+    loader = LOADER(text)
+    get = loader.get_event
+
+    def value(event, depth=0):
+        if depth > 128:
+            raise ValueError("Excessive Unity YAML nesting")
+        if type(event) is ScalarEvent:
+            return event.value
+        if type(event) is MappingStartEvent:
+            result = {}
+            while type(key := get()) is not MappingEndEvent:
+                if type(key) is not ScalarEvent:
+                    raise ValueError("Expected a scalar Unity mapping key")
+                result[key.value] = value(get(), depth+1)
+            return result
+        if type(event) is SequenceStartEvent:
+            rows = []
+            while type(child := get()) is not SequenceEndEvent:
+                rows.append(value(child, depth+1))
+            return rows
+        raise ValueError("Unsupported Unity YAML reference or event")
+
+    try:
+        get()  # StreamStart
+        if type(get()) is not DocumentStartEvent:
+            raise ValueError("Missing Unity YAML body")
+        row = value(get())
+        if type(get()) is not DocumentEndEvent or type(get()) is not StreamEndEvent:
+            raise ValueError("Unexpected document in Unity YAML body")
+        return row
+    finally:
+        loader.dispose()
 
 
 @dataclass
@@ -41,37 +84,72 @@ def project_root(path):
     raise ValueError("Unity project requires Assets/")
 
 
+def asset_directories(assets):
+    """Enumerate direct, regular entries. Never follow a junction out of Assets."""
+    pending = [assets]
+    while pending:
+        directory = pending.pop()
+        files, folders, skipped = set(), set(), 0
+        with os.scandir(directory) as stream:
+            for entry in stream:
+                if entry.is_symlink() or (os.name == "nt" and
+                        entry.stat(follow_symlinks=False).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                    skipped += 1
+                elif entry.is_dir(follow_symlinks=False):
+                    folders.add(entry.name)
+                elif entry.is_file(follow_symlinks=False):
+                    files.add(entry.name)
+        yield directory, files, folders, skipped
+        pending.extend(directory / name for name in sorted(folders, reverse=True))
+
+
+def _guid_header(meta):
+    with meta.open(encoding="utf-8-sig") as stream:
+        match = GUID.search(stream.read(768))
+    return match[1].lower() if match else None
+
+
 class Project:
     def __init__(self, root, max_asset_bytes=DEFAULT_ASSET_BYTES):
         if max_asset_bytes < 1:
             raise ValueError("Asset byte limit must be positive")
         self.max_asset_bytes = max_asset_bytes
+        self.strict = False
         self.root = project_root(root)
         self.assets = (self.root / "Assets").resolve()
         self.paths = {}
         self.dependencies = {}
         self.warnings = []
         self.cache = {}
-        for meta in sorted(self.assets.rglob("*.meta")):
-            self.relative(meta)
-            with meta.open(encoding="utf-8-sig") as stream:
-                guid = GUID.search(stream.read(768))
-            path = meta.with_suffix("")
-            if guid and path.is_file():
-                key = guid[1].lower()
-                if key in self.paths:
-                    raise ValueError(f"Duplicate GUID {key}")
-                self.relative(path)
-                self.paths[key] = path
+        self._names = {}
+        self._resolved = set()
+        metas = [folder / name for folder, files, _, _ in asset_directories(self.assets)
+                 for name in sorted(files) if name.endswith(".meta") and name[:-5] in files]
+        # Reading only the headers is I/O-bound. Ordered reduction keeps duplicate
+        # identity errors deterministic, including on a cold file-system cache.
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            keys = workers.map(_guid_header, metas) if len(metas) > 64 else map(_guid_header, metas)
+            for meta, key in zip(metas, keys):
+                if key:
+                    if key in self.paths:
+                        raise ValueError(f"Duplicate GUID {key}")
+                    self.paths[key] = meta.with_suffix("")
 
     def relative(self, path):
+        if path in self._names:
+            return self._names[path]
+        return self._checked_name(path)
+
+    def _checked_name(self, path):
         resolved = path.resolve()
         if not resolved.is_relative_to(self.assets):
             raise ValueError("Input escapes Unity Assets/")
-        return resolved.relative_to(self.root).as_posix()
+        name = resolved.relative_to(self.root).as_posix()
+        self._names[path] = name
+        return name
 
     def read(self, path):
-        name = self.relative(path)
+        name = self._checked_name(path)
         expected = path.stat().st_size
         if expected > self.max_asset_bytes:
             raise ValueError("Source asset exceeds byte limit: " + name)
@@ -89,10 +167,13 @@ class Project:
         if guid not in self.paths:
             raise ValueError(f"Unresolved Unity GUID {guid}, fileID {local(ref)}")
         path = self.paths[guid]
+        if guid in self._resolved:
+            return path
         meta = self.read(path.with_suffix(path.suffix + ".meta"))
         verified = GUID.search(meta.decode("utf-8-sig"))
         if not verified or verified[1].lower() != guid:
             raise ValueError(f"Source GUID changed while importing: {self.relative(path)}")
+        self._resolved.add(guid)
         return path
 
     def reference(self, obj):
@@ -111,7 +192,10 @@ class Project:
             result = {}
             for i, mark in enumerate(marks):
                 end = marks[i + 1].start() if i + 1 < len(marks) else len(source)
-                row = yaml.load(source[mark.end():end], Loader=LOADER)
+                try:
+                    row = load_document(source[mark.end():end])
+                except (ValueError, yaml.YAMLError) as error:
+                    raise ValueError(f"Invalid YAML in {self.relative(path)}#{mark[2]}: {error}") from error
                 if not isinstance(row, dict) or len(row) != 1 or mark[2] in result:
                     raise ValueError(f"Invalid document in {self.relative(path)} at {mark[2]}")
                 kind, data = next(iter(row.items()))
@@ -150,7 +234,12 @@ def scope_refs(value, identities):
 def expand(project, path, prefix="", stack=()):
     if path in stack:
         raise ValueError(f"Cyclic prefab dependency {project.relative(path)}")
-    docs = deepcopy(project.objects(path))
+    # Plain scenes have one owner per compile. Prefab instances must stay independent.
+    docs = project.objects(path)
+    if stack or path.suffix == ".prefab" or any(o.kind == "PrefabInstance" for o in docs.values()):
+        docs = deepcopy(docs)
+    else:
+        return docs
     ids = {key: prefix + key for key in docs}
     # Resolve stripped aliases before resolving instance parents and override references.
     for key, obj in docs.items():

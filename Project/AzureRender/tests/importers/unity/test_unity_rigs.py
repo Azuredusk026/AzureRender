@@ -314,3 +314,18 @@ class UnityRigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"Lift\.anim.*Right\.blendShape\.Missing.*unbound-float-curve"):
             self.rig.compile()
         self.assertFalse((self.rig.root / "out").exists())
+
+    def test_unresolved_transform_preserves_clock_only_in_diagnostic_mode(self):
+        self.rig.lift = {"m_Name": "Lift", "m_PositionCurves": [
+            {"path": "Absent", "curve": {"m_Curve": [
+                {"time": 0, "value": {"x": 2}, "inSlope": {}, "outSlope": {}},
+                {"time": 2, "value": {"y": 4}, "inSlope": {}, "outSlope": {}}]}}],
+            "m_AnimationClipSettings": {"m_StopTime": 3}}
+        with self.assertRaisesRegex(ValueError, "unresolved-animation-node"):
+            self.rig.compile()
+        output, report = self.rig.compile(strict=False)
+        self.assertIn("clock-only-clip", {d["reason"] for d in report["diagnostics"]})
+        gltf = read(output / "mesh-71.gltf")
+        sampler, = gltf["animations"][1]["samplers"]
+        np.testing.assert_equal(values(gltf, sampler["input"]).ravel(), [0, 3])
+        self.assertEqual(np.ptp(values(gltf, sampler["output"]), axis=0).max(), 0)

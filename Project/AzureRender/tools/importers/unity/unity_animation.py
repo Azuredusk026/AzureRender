@@ -170,6 +170,15 @@ class CompiledClip:
     morphs: dict[int, dict[int, dict]]  # glTF node -> target slot -> source curve
     pad_weights: bool
     events: list
+    speed: float = 1.
+
+    def retime(self, speed):
+        self.speed = speed
+        self.duration /= speed
+        for track in self.transforms:
+            track.retime(speed)
+        for event in self.events:
+            event["seconds"] = event["sourceSeconds"] / speed
 
     def write(self, model, mesh_node, idle):
         animation = {"name": self.name, "channels": [], "samplers": []}
@@ -181,7 +190,7 @@ class CompiledClip:
             defaults = model.data["nodes"][mesh_node].get("weights") or model.data["meshes"][0]["weights"]
             merged = merge_scalars(curves, [v*100 for v in defaults])
             values = [(t, i*.01, v*.01, o*.01) for t,i,v,o in merged]
-            weights = channel(mesh_node, "weights", values)
+            weights = channel(mesh_node, "weights", values).retime(self.speed)
             if self.pad_weights:
                 weights.cover_clock(self.duration)
             weights.write(model, animation)
@@ -281,11 +290,16 @@ def clip(model, obj, paths, bindings, index, project):
     for field in ("m_PPtrCurves","m_CompressedRotationCurves"):
         if data.get(field):
             project.warning(obj, field, "unsupported-animation-track")
-    if not tracks and not curves:
-        problems = [f"{item['field']} ({item['reason']})" for item in project.warnings[warning_start:]]
-        detail = ": " + ", ".join(problems) if problems else ""
-        raise ValueError(f"No bound authored curves for {project.relative(obj.path)}{detail}")
     settings = data.get("m_AnimationClipSettings", {})
+    if not tracks and not curves:
+        duration = float(settings.get("m_StopTime", 0))
+        if project.strict or not 0 < duration < math.inf or float(settings.get("m_StartTime", 0)) != 0:
+            problems = [f"{item['field']} ({item['reason']})" for item in project.warnings[warning_start:]]
+            detail = ": " + ", ".join(problems) if problems else ""
+            raise ValueError(f"No bound authored curves for {project.relative(obj.path)}{detail}")
+        # A missing path cannot be guessed from another rig. Preserve the authored
+        # time range and events, explicitly excluding this clip from bound coverage.
+        project.warning(obj, "m_AnimationClipSettings", "clock-only-clip")
     duration = max(duration, max((track.times[-1] for track in tracks), default=0.))
     shared = len(bindings) > 1
     if shared:
@@ -305,163 +319,44 @@ def clip(model, obj, paths, bindings, index, project):
                         shared and not tracks, clip_events(obj, duration, project))
 
 
-def hierarchy(docs, root, project):
-    rows, names, any_state, entries = [], {}, {}, {}
-    visiting = set()
-
-    def visit(machine, prefix, inherited):
-        if machine.source_id in visiting or machine.source_id in entries:
-            raise ValueError("Duplicate or cyclic nested state machine")
-        visiting.add(machine.source_id)
-        choices = inherited + machine.data.get("m_AnyStateTransitions", [])
-        for ref in machine.data.get("m_ChildStates", []):
-            state = docs[local(ref["m_State"])]
-            name = prefix + state.data["m_Name"]
-            if state.source_id in names or name in names.values():
-                raise ValueError("Duplicate compiled state identity: " + name)
-            rows.append(state)
-            names[state.source_id] = name
-            any_state[state.source_id] = choices
-        for ref in machine.data.get("m_ChildStateMachines", []):
-            child = docs[local(ref["m_StateMachine"])]
-            visit(child, prefix + child.data["m_Name"] + "/", choices)
-        entry = local(machine.data.get("m_DefaultState"))
-        for ref in machine.data.get("m_EntryTransitions", []):
-            transition = docs[local(ref)]
-            if transition.data.get("m_Conditions"):
-                project.warning(transition, "m_EntryTransitions", "conditional-machine-entry-recorded-only")
-                continue
-            destination = local(transition.data.get("m_DstState"))
-            entry = destination if destination != "0" else entries.get(local(transition.data.get("m_DstStateMachine")), "0")
-            break
-        if machine.data.get("m_StateMachineTransitions"):
-            project.warning(machine, "m_StateMachineTransitions", "machine-exit-map-recorded-only")
-        entries[machine.source_id] = entry
-        visiting.remove(machine.source_id)
-
-    visit(root, "", [])
-    return rows, names, any_state, entries
-
-
 def prepare_controller(compiler, animator, model, paths, bindings):
+    from unity_controller import compile_layers
     project = compiler.project
     obj = external(project, compiler.resource_ref(animator.data["m_Controller"]), "AnimatorController")
     docs = project.objects(obj.path)
-    params, graphs, clips = [], [], {}
-    kinds = {"1":("float","m_DefaultFloat",float),"3":("int","m_DefaultInt",int),
-             "4":("bool","m_DefaultBool",lambda v: bool(int(v))),"9":("trigger","m_DefaultBool",lambda v: False)}
-    types = {}
-    for row in obj.data.get("m_AnimatorParameters", []):
-        kind, field, convert = kinds[row["m_Type"]]
-        name = row["m_Name"]
-        params.append({"name":name, "type":kind, "default":convert(row.get(field,0))})
-        types[name] = kind
-    for layer in obj.data["m_AnimatorLayers"]:
-        machine = docs[local(layer["m_StateMachine"])]
-        states, transitions, lengths, loops, timed, used = [], [], {}, {}, {}, {}
-        rows, names, any_state, entries = hierarchy(docs, machine, project)
-        for state in rows:
-            motion = state.data["m_Motion"]
-            if not motion.get("guid") and local(motion) in docs:
-                motion = project.reference(docs[local(motion)])
-            key = (motion.get("guid"),local(motion))
-            if key not in clips:
-                source = external(project, motion, "AnimationClip")
-                clips[key] = clip(model, source, paths, bindings, len(clips), project)
-            imported = clips[key]
-            index, duration, loop = imported.index, imported.duration, imported.loop
-            used[index] = imported
-            name = names[state.source_id]
-            states.append({"name":name,"clip":index,"loop":loop})
-            lengths[name], loops[name] = duration, loop
-            if float(state.data.get("m_Speed",1)) != 1:
-                project.warning(state,"m_Speed","unsupported-state-speed")
-        state_records = {record["name"]: record for record in states}
-        for state in rows:
-            name = names[state.source_id]
-            refs = any_state[state.source_id] + state.data.get("m_Transitions", [])
-            for ref in refs:
-                tr = docs[local(ref)]
-                if tr.data.get("m_Mute","0") == "1":
-                    continue
-                destination = local(tr.data.get("m_DstState"))
-                if destination == "0":
-                    destination = entries.get(local(tr.data.get("m_DstStateMachine")), "0")
-                if destination == "0":
-                    project.warning(tr, "m_DstState", "state-machine-exit-not-compiled")
-                    continue
-                has_exit = tr.data.get("m_HasExitTime","0") == "1"
-                target = names.get(destination)
-                if target not in lengths:
-                    project.warning(tr, "m_DstState", "cross-machine-transition-not-compiled")
-                    continue
-                seconds = float(tr.data.get("m_TransitionDuration", 0))
-                if tr.data.get("m_HasFixedDuration", "0") != "1":
-                    seconds *= lengths[name]
-                start_seconds = float(tr.data.get("m_TransitionOffset", 0))*lengths[target]
-                exit_time = float(tr.data.get("m_ExitTime", 1))
-                after = exit_time*lengths[name] if has_exit else 0
-                if not 0 <= seconds <= 10 or not 0 <= start_seconds <= 600 or not 0 <= after <= 600:
-                    project.warning(tr, "m_TransitionDuration", "transition-outside-runtime-clock-range")
-                    continue
-                if has_exit and not tr.data.get("m_Conditions"):
-                    edge = {"from": name, "to": target, "afterSeconds": after, "blendSeconds": seconds,
-                            "startSeconds": start_seconds}
-                    if name not in timed or after < timed[name]["afterSeconds"]:
-                        timed[name] = edge
-                    continue
-                if not tr.data.get("m_Conditions"):
-                    project.warning(tr, "m_Conditions", "unconditional-edge-without-exit-time")
-                    continue
-                if target == name:
-                    if tr.data.get("m_CanTransitionToSelf","0") == "1":
-                        project.warning(tr,"m_CanTransitionToSelf","self-transition-not-compiled")
-                    continue
-                conditions = []
-                for cond in tr.data["m_Conditions"]:
-                    parameter, mode = cond["m_ConditionEvent"], cond["m_ConditionMode"]
-                    op = {"1":"==","2":"==","3":">","4":"<","6":"==","7":"!="}[mode]
-                    threshold = float(cond.get("m_EventTreshold",0))
-                    value = mode == "1" if mode in ("1","2") else int(threshold) if types[parameter]=="int" else threshold
-                    conditions.append({"parameter":parameter,"op":op,"value":value})
-                edge = {"from":name, "to":target, "blendSeconds":seconds, "conditions":conditions}
-                if has_exit:
-                    edge["afterSeconds"] = after
-                    if loops[name] and exit_time < 1:
-                        if not .01 <= lengths[name] <= 600:
-                            project.warning(tr, "m_ExitTime", "loop-duration-outside-runtime-clock-range")
-                            continue
-                        state_records[name]["duration"] = lengths[name]
-                        edge["repeatExit"] = True
-                if start_seconds:
-                    edge["startSeconds"] = start_seconds
-                transitions.append(edge)
-        initial = names.get(entries[machine.source_id])
-        if initial is None:
-            raise ValueError("State machine has no resolvable default state")
-        graph = {"schemaVersion":6,"parameters":params,"initial":initial,"states":states,"transitions":transitions}
-        if timed:
-            complete = set()
-            for start in timed:
-                state = start
-                chain = set()
-                while state in timed and state not in complete:
-                    if state in chain:
-                        raise ValueError("Cyclic timed transitions require a runtime loop policy")
-                    chain.add(state)
-                    state = timed[state]["to"]
-                complete.update(chain)
-            graph["timeline"] = list(timed.values())
-        event_tracks = [{"clip": c.index, "duration": c.duration, "events": c.events} for c in used.values() if c.events]
-        mask = []
-        if local(layer.get("m_Mask")) != "0":
-            avatar = external(project,layer["m_Mask"],"AvatarMask")
-            mask = [{"path":v["m_Path"],"weight":float(v["m_Weight"])} for v in avatar.data.get("m_Elements",[])]
-        graphs.append({"name":layer["m_Name"],"weight":float(layer.get("m_DefaultWeight",1)),
-                       "mode":"additive" if layer.get("m_BlendingMode","0")=="1" else "override","mask":mask,"graph":graph,
-                       "eventTracks":event_tracks})
-    if not graphs:
-        raise ValueError("AnimatorController has no layers")
+    clips, records = {}, []
+
+    def motion(state):
+        ref = state.data.get("m_Motion", {})
+        if not ref.get("guid") and local(ref) in docs:
+            ref = project.reference(docs[local(ref)])
+        speed = float(state.data.get("m_Speed", 1.))
+        if not math.isfinite(speed) or speed <= 0:
+            raise ValueError("Expected a positive, finite state speed at " + state.source_id)
+        key = ref.get("guid"), local(ref), speed
+        if key not in clips:
+            if local(ref) == "0":
+                clips[key] = CompiledClip(len(clips), "Empty Motion", 1./speed, False, [], {}, False, [])
+            else:
+                source = external(project, ref, "AnimationClip")
+                try:
+                    result = clip(model, source, paths, bindings, len(clips), project)
+                except ValueError as error:
+                    raise ValueError(f"{project.relative(source.path)}#{source.source_id}: {error}") from error
+                result.retime(speed)
+                clips[key] = result
+                records.append({"source": project.relative(source.path), "fileID": source.source_id,
+                                "index": result.index, "duration": result.duration, "loop": result.loop, "speed": speed,
+                                "bound": bool(result.transforms or result.morphs)})
+                if source.path.suffix == ".anim":
+                    project.cache.pop(source.path, None)
+        return clips[key]
+
+    graphs, report = compile_layers(project, obj, motion)
+    unique = {(row["source"], row["fileID"]): row["bound"] for row in records}
+    report.update(animator=animator.source_id, motions=records,
+                  clips={"total": len(unique), "bound": sum(unique.values())})
+    compiler.controller_coverage.append(report)
     return obj, graphs, list(clips.values())
 
 
@@ -530,8 +425,11 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
         idx = len(model.data["nodes"])
         indices[key] = idx
         if path in paths:
-            raise ValueError("Ambiguous animation transform path " + path)
-        paths[path] = idx
+            # Duplicate sibling names are legal. Never silently bind a track
+            # to the first or last match. Keep both nodes for fileID skins.
+            paths[path] = None
+        else:
+            paths[path] = idx
         node = {"name":name}
         if key != parent:
             node.update(translation=position(tr["m_LocalPosition"]),rotation=rotation(tr["m_LocalRotation"]),
@@ -545,6 +443,8 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
                 node.setdefault("children",[]).append(idx2)
         return idx
     add(parent,"")
+    for ambiguous in [path for path, index in paths.items() if index is None]:
+        del paths[ambiguous]
     mesh_node = indices[renderer_key]
     node = model.data["nodes"][mesh_node]
     node["mesh"] = 0

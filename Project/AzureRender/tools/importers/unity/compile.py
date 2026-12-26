@@ -6,12 +6,16 @@ import json
 import math
 from pathlib import Path
 import tempfile
+import time
 import uuid
+
+import numpy as np
 
 from unity_material import material_slot
 from unity_mesh import Model, euler, mesh, position, rotation, vector
 from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, external, local, write_json
-from unity_environment import environment
+from unity_environment import environment, transform_matrix
+from unity_source import Object
 
 
 class Compiler:
@@ -22,7 +26,9 @@ class Compiler:
         self.objects, self.transforms, self.owners = {}, {}, {}
         self.nodes, self.resources, self.lights = [], [], []
         self.materials, self.bindings, self.environment, self.controllers = [], [], [], []
+        self.controller_coverage = []
         self.lightmaps = {}
+        self.batches = {}
         self.volume_colliders = set()
         self.settings = {"sceneLighting": True, "platform": False, "stylized": False}
         for key, obj in self.docs.items():
@@ -83,11 +89,30 @@ class Compiler:
         if "m_Mesh" not in obj.data or local(obj.data["m_Mesh"]) == "0":
             sources.warning(obj, "m_Mesh", "unassigned-mesh")
             return
-        mesh_obj = external(sources, self.resource_ref(obj.data["m_Mesh"]), "Mesh")
+        ref = self.resource_ref(obj.data["m_Mesh"])
+        if ref.get("guid") == "0000000000000000e000000000000000":
+            mesh_obj = Object("BuiltinMesh", {"m_Name": "Primitive " + local(ref)}, obj.path, local(ref))
+        else:
+            mesh_obj = external(sources, ref, "Mesh")
         slots = [material_slot(self, model, self.resource_ref(ref), slot) for slot, ref in enumerate(renderer.data.get("m_Materials", []))]
         materials = [index for index, _ in slots]
         overrides = dict(binding for _, binding in slots if binding is not None)
-        shape_names = mesh(model, mesh_obj, materials, lambda field, why: sources.warning(mesh_obj, field, why))
+        batch = None
+        info = renderer.data.get("m_StaticBatchInfo", {})
+        count = int(info.get("subMeshCount", 0))
+        if count:
+            root = local(renderer.data.get("m_StaticBatchRoot"))
+            world = transform_matrix(self, root)
+            try:
+                to_local = np.linalg.solve(transform_matrix(self, key), world)
+            except np.linalg.LinAlgError as error:
+                raise ValueError("Singular static batch transform " + key) from error
+            batch = int(info["firstSubMesh"]), count, to_local
+        try:
+            shape_names = mesh(model, mesh_obj, materials, lambda field, why: sources.warning(mesh_obj, field, why),
+                               batch=batch, cache=self.batches)
+        except ValueError as error:
+            raise ValueError(f"{sources.relative(mesh_obj.path)}#{mesh_obj.source_id} renderer {key}: {error}") from error
         from unity_material import lightmap
         baked = lightmap(self, model, renderer)
         from unity_animation import bind
@@ -106,6 +131,10 @@ class Compiler:
         self.bindings.append({"node": resource, "source": sources.relative(mesh_obj.path), "fileID": mesh_obj.source_id,
                               "mesh": filename, "materialSlots": len(materials), "morphs": shape_names,
                               "skin": bool(data.get("skins")), "clips": len(data.get("animations", []))})
+        if batch:
+            self.bindings[-1]["staticBatch"] = {"first": batch[0], "count": count}
+        if mesh_obj.kind == "BuiltinMesh":
+            self.bindings[-1]["builtin"] = ref["guid"]
         if baked:
             self.environment.append({"node": resource, "lightmap": baked})
 
@@ -161,6 +190,7 @@ class Compiler:
 
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *, material_profiles=None):
     project = Project(source, max_asset_bytes)
+    project.strict = strict
     if material_profiles is not None:
         from unity_material_profiles import load_profiles
         profile_path = Path(material_profiles).resolve(strict=True)
@@ -201,6 +231,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         report = {"schemaVersion": 1, "generatorVersion": 1, "scene": project.relative(path),
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,
                   "materials": compiler.materials, "environment": compiler.environment, "controllers": compiler.controllers,
+                  "controllerCoverage": compiler.controller_coverage,
                   "diagnostics": project.warnings, "outputs": {p.relative_to(candidate).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                                                for p in sorted(candidate.rglob("*")) if p.is_file()}}
         if material_profiles is not None:
@@ -208,7 +239,16 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         if strict and project.warnings:
             raise ValueError("Strict import rejected diagnostics: " + json.dumps(project.warnings, ensure_ascii=False))
         write_json(candidate / "unity-import.json", report)
-        candidate.rename(output)
+        # Windows indexers may briefly hold the files just closed by this process.
+        for delay in (0., .02, .08, .25, .5):
+            if delay:
+                time.sleep(delay)
+            try:
+                candidate.rename(output)
+                break
+            except PermissionError as error:
+                if output.exists() or getattr(error, "winerror", None) not in (5, 32) or delay == .5:
+                    raise
     return report
 
 

@@ -51,6 +51,15 @@ class Channel:
     values: np.ndarray
     interpolation: str
 
+    def retime(self, rate):
+        if rate != 1:
+            self.times = [t / rate for t in self.times]
+            if self.interpolation == "CUBICSPLINE":
+                # Hermite slopes are derivatives with respect to the new seconds.
+                self.values[0::3] *= rate
+                self.values[2::3] *= rate
+        return self
+
     def cover_clock(self, duration, *, include_start=True):
         # Extend only a missing boundary. The interior tangents remain authored.
         before = include_start and np.float32(self.times[0]) > 0
