@@ -45,6 +45,11 @@ int main() {
         rejects([&] { registry.validateWrite(water, "scatteringPerMeter", {1.,0.}); });
         rejects([&] { registry.validateWrite(water, "volumeRadii", {1.,0.,3.}); });
         rejects([&] { registry.validateWrite(water, "refractiveIndex", .99); });
+        require(registry.defaults(water).at("data").at("windowSlopeScale") == 1.,
+                "Existing underwater views must keep the full wave slope");
+        registry.validateWrite(water, "windowSlopeScale", 0.);
+        rejects([&] { registry.validateWrite(water, "windowSlopeScale", -.01); });
+        rejects([&] { registry.validateWrite(water, "windowSlopeScale", 1.01); });
         rejects([&] { registry.validateWrite(water, "lightSteps", 0); });
         rejects([&] { registry.validateWrite(water, "spotAnisotropy", 1.); });
         rejects([&] { registry.validateWrite(water, "sunScatter", -.01); });

@@ -130,6 +130,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("scatteringPerMeter", "散射系数", &T::scatteringPerMeter, 0, 10, "m⁻¹", 5),
              field("ambientRadiance", "环境入射辐亮度", &T::ambientRadiance, 0, 20),
              field("refractiveIndex", "折射率", &T::refractiveIndex, 1, 2, "", 4),
+             field("windowSlopeScale", "水下折射窗波面斜率倍率", &T::windowSlopeScale, 0, 1, "", 3),
              field("maxDistanceMeters", "最大积分距离", &T::maxDistanceMeters, .1, 10000, "m"),
              field("heightFalloff", "高度衰减系数", &T::heightFalloff, 0, 5, "m⁻¹", 4),
              field("referenceHeightMeters", "参考高度", &T::referenceHeightMeters, -10000, 10000, "m"),

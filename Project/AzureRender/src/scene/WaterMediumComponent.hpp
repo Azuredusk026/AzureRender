@@ -17,6 +17,7 @@ struct WaterMediumComponent {
     std::array<float, 3> scatteringPerMeter{.038F, .040F, .039F};
     std::array<float, 3> ambientRadiance{.11F, .36F, .45F};
     float refractiveIndex = 1.333F;
+    float windowSlopeScale = 1.F;
     float maxDistanceMeters = 120.F;
     float heightFalloff = 0.F;
     float referenceHeightMeters = 0.F;

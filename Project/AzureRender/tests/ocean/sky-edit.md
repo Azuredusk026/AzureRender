@@ -96,6 +96,20 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 36 150 277 528 800 876 934 1014 1086 1140 1164 1390 1474
 ```
 
+相机通过平均水面上下各半米的时间不超过半秒。进入这一范围后，须在 1.3 秒内潜至两米。
+[穿水检查](check_water.py)另按变形波面统计浸没像素。
+下潜时只穿过一次。浸没比例在 2% 至 98% 之间的时长不超过 0.3 秒。
+
+片尾至少连续 1.5 秒容纳完整的平面折射锥。
+用 `--interface` 指定界面诊断目录，检查第 1474 帧的斯涅尔窗。
+若目录还含第 1390 帧，一并检查仰头初期的窗口。
+折射区面积占画幅的 14% 至 45%，最大连通区域占折射区的 95% 以上。
+四条画边的透射像素占比各低于 3%。
+
+全反射区覆盖半幅以上。原图在折射区的亮度中位数须超出全反射区 30 个灰阶。
+亮度按八位 RGB 的 0.2126、0.7152、0.0722 权重计算。
+诊断图用绿通道与红通道的差值划分区域。大于 70 表示透射，小于 −70 表示全反射。
+
 `contact` 只关闭接触白沫。`school` 在副本中去掉鱼群脚本与鱼体实例。
 `meadow` 只去掉海草。对照保留模型资源，并逐帧核对其余节点的动画时间。
 
@@ -144,7 +158,7 @@ foreach ($phase in 'prepare','record','verify') {
 | `$run/closeups` | 可选的六个近景，含相机记录、工程副本与原图校验值 |
 
 ```powershell
-& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow"
+& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow" --interface "$controls/compare/interface"
 & $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --closeups "$run/closeups"
 ```
 

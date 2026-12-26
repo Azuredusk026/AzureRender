@@ -106,6 +106,9 @@ def crossing(folder, mode):
         if mixed:
             ids = list(rows)
             intervals.append([ids[0], ids[-1]])
+    if mode == "down":
+        ensure(len(transitions) == 1 and len(intervals) == 1 and intervals[0][1]-intervals[0][0] < 18,
+               f"下潜在浪面往返或水线停留超过 0.3 秒，过镜帧 {intervals}")
     return dict(mode=mode, frames=len(cover), crossings=transitions, mixedFrames=intervals,
                 maximumChanged=max(changed), worstFrame=int(np.argmax(changed))+1,
                 firstTwoSecondsIsolated=sum(speckles[:120]), lastTwoSecondsIsolated=sum(speckles[-120:]))

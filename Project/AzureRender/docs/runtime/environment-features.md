@@ -33,6 +33,7 @@
 | `absorptionPerMeter`、`scatteringPerMeter` | 红、绿、蓝三通道，单位为每米，范围 0 至 10。两者之和是灭光系数 |
 | `ambientRadiance` | 环境入射辐亮度，三通道分别为 0 至 20 |
 | `refractiveIndex` | 对空气的折射率，范围 1 至 2，默认 1.333 |
+| `windowSlopeScale` | 水下折射窗的波面斜率倍率，范围 0 至 1，默认 1。较小值便于在仰视镜头中辨认窗口边界，水线附近保留局部波面起伏 |
 | `maxDistanceMeters` | 沿视线积分的距离上限，0.1 至 10,000 米 |
 | `heightFalloff`、`referenceHeightMeters` | 前者为每米指数衰减率，范围 0 至 5。后者为相对密度等于 1 时的世界高度 |
 | `volumeCenter`、`volumeRadii`、`volumeDensity` | 悬沙椭球的世界坐标、三个正半轴及额外密度倍率。倍率为零时关闭 |

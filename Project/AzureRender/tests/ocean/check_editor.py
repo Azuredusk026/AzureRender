@@ -30,17 +30,20 @@ def run(root, folder, executable):
     original = settings(project)
     sample = dict(causticStrength=.75, causticDepthMeters=6.5, snowDensity=3., snowBrightness=2.,
                   driftMetersPerSecond=[.04,-.03,.08], wideGlow=.25, vignette=.15,
-                  focusDistanceMeters=3., defocusPixels=2., diagnostic=7)
-    old = {key:original.get(key,0) for key in sample}
+                  focusDistanceMeters=3., defocusPixels=2., windowSlopeScale=.48, diagnostic=7)
+    defaults = dict(diagnostic=0, windowSlopeScale=1.)
+    original = {**defaults, **original}
+    old = {key:original[key] for key in sample}
     binary = digest(executable)
     with EditorHost(executable, project / "project.azureproject", folder / "author") as host:
         host.edit("node.select", id="ocean")
         host.edit("component.fields", type=TYPE, values=sample)
         host.edit("component.field", passed=False, type=TYPE, field="snowDensity", value=9.)
+        host.edit("component.field", passed=False, type=TYPE, field="windowSlopeScale", value=1.5)
         host.edit("history.undo")
         host.edit("document.save")
         restored = settings(project)
-        same({**dict(diagnostic=0),**restored}, old)
+        same({**defaults, **restored}, old)
         host.edit("history.redo")
         host.edit("document.save")
         same(settings(project),sample)

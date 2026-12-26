@@ -2,6 +2,7 @@
 from hashlib import sha256
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -43,6 +44,48 @@ def verify_times(text, count):
 
 
 WATERLINE = range(268, 289)
+
+
+def check_framing(views, ior, fps):
+    """按平均水面计时，按相机与临界角检查平静水面折射锥的取景余量。"""
+    require(len(views) >= fps and 1. < ior <= 2., "镜头记录或介质折射率无效")
+    heights = [v["camera"][1] for v in views]
+    band = [i for i, h in enumerate(heights) if abs(h) <= .5]
+    require(band and band[-1]-band[0]+1 <= fps*.5 and
+            all(heights[i] < heights[i-1] for i in band if i), "相机在平均水线附近停留过久或回升")
+    deep = next((i for i, h in enumerate(heights) if h <= -2.), len(heights))
+    require(band[-1] < deep < len(heights) and deep-band[0] <= fps*1.3,
+            "穿过水线后未及时潜到两米")
+    radius = math.asin(1./ior)
+    full = 0
+    for row in reversed(views):
+        p, q = row["camera"], row["target"]
+        vertical = (q[1]-p[1])/math.dist(p, q)
+        tilt = math.acos(min(1., max(-1., vertical)))
+        if tilt + radius > .5*row["viewFovRadians"]:
+            break
+        full += 1
+    require(full >= fps*1.5, "片尾未持续容纳斯涅尔窗")
+    return dict(meanLevelBand=[band[0], band[-1]], firstTwoMetres=deep,
+                criticalAngleDegrees=math.degrees(radius), completeConeFrames=full)
+
+
+def check_window(diagnostic, beauty):
+    """在同帧诊断图中分离透射与全反射，比较成片原图的中位亮度。"""
+    require(diagnostic.shape == beauty.shape, "折射诊断与原图尺寸不符")
+    difference = diagnostic[:, :, 1].astype(np.int16) - diagnostic[:, :, 0]
+    through, mirror = difference > 70, difference < -70
+    borders = [float(edge.mean()) for edge in (through[0], through[-1], through[:, 0], through[:, -1])]
+    require(.14 < through.mean() < .45 and mirror.mean() > .5 and max(borders) < .03,
+            "折射窗口缺失或延伸到画幅边缘")
+    _, _, stats, _ = cv2.connectedComponentsWithStats(through.astype(np.uint8), connectivity=8)
+    main = float(stats[1:, cv2.CC_STAT_AREA].max()/through.sum())
+    require(main > .95, "短浪打散了折射窗口")
+    luma = .2126*beauty[:, :, 0] + .7152*beauty[:, :, 1] + .0722*beauty[:, :, 2]
+    sky, water = float(np.median(luma[through])), float(np.median(luma[mirror]))
+    require(sky-water > 30., "折射窗口与全反射区亮度接近")
+    return dict(transmission=float(through.mean()), reflection=float(mirror.mean()), connectedFraction=main,
+                transmissionAtBorders=borders, skyLuma=sky, reflectionLuma=water, lumaDifference=sky-water)
 
 
 def seam_size(rgb):
@@ -124,7 +167,7 @@ def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WAT
                     seamPixels=edges, nativeSeamPixels=native_edges)
 
 
-def inspect(folder, baseline=None):
+def inspect(folder, baseline=None, interface=None):
     source = folder / DIVE.name
     movie = folder / "underwater.mp4"
     proof = read(folder / "underwater.json")
@@ -141,6 +184,10 @@ def inspect(folder, baseline=None):
     require(manifest["qaLight"]=="scene" and manifest["objectShadowPages"]==1, "影片缺少场景灯光或投影")
     report = read(source/"runtime.json")
     require(trajectory(report,DIVE)==proof["trajectory"], "相机轨迹变化")
+    level = read(project/"assets/underwater.azurelevel")
+    sea = next(n for n in level["nodes"] if n["id"] == "ocean")["components"]
+    ior = sea["azure.water-medium"]["data"]["refractiveIndex"]
+    framing = check_framing(report["routeFrames"][DIVE.warmup:], ior, DIVE.fps)
     hashes = read(source/"png-sha256.json")
     require(len(hashes)==DIVE.frames+DIVE.warmup and len(set(hashes[DIVE.warmup:]))==DIVE.frames
             and all(re.fullmatch("[a-f0-9]{64}",v) for v in hashes), "原图序列不完整或重复")
@@ -162,8 +209,25 @@ def inspect(folder, baseline=None):
             with Image.open(path) as a, \
                     Image.open(source/"frames"/f"frame_{i:06d}.png") as b:
                 require(np.array_equal(np.asarray(a),np.asarray(b)), f"第 {i} 帧与独立采集有差异")
+    if interface:
+        info = read(interface/"inputs.json")
+        require(not info["coaxial"] and info["width"] == 1920 and 1474 in info["frames"]
+                and all(proof["inputs"][k] == info[k] for k in ("source", "shaders", "player")),
+                "折射诊断的工程、着色器、Player 或画幅不符")
+        views = read(interface/"runtime.json")["routeFrames"]
+        checksums = read(interface/"checksums.json")
+        windows = {}
+        for index in (1390, 1474):
+            if index not in info["frames"]:
+                continue
+            require(views[index] == report["routeFrames"][index], "折射诊断的机位不符")
+            image = interface/"captures"/f"view-{index:04d}.png"
+            require(digest(image) == checksums[image.name], "折射诊断已修改")
+            with Image.open(image) as mask, Image.open(source/"frames"/f"frame_{index:06d}.png") as frame:
+                windows[index] = check_window(np.asarray(mask.convert("RGB")), np.asarray(frame.convert("RGB")))
+        framing["windows"] = windows
     result = decode(movie,source,DIVE.frames,KEYS)
-    return dict(result,source=proof["sha256"],nativeFrames=len(KEYS),
+    return dict(result,source=proof["sha256"],nativeFrames=len(KEYS), framing=framing,
                 comparedFrames=control["frames"] if baseline else [])
 
 
@@ -171,7 +235,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder",type=Path)
     parser.add_argument("--baseline",type=Path,help="同机位正常投影的原生对照目录")
+    parser.add_argument("--interface",type=Path,help="同机位折射与全反射诊断图目录")
     args = parser.parse_args()
-    result = inspect(args.folder.resolve(),args.baseline)
+    result = inspect(args.folder.resolve(),args.baseline,args.interface)
     write(args.folder/"verification.json",result)
     print(json.dumps({key:value for key,value in result.items() if key!="samples"},indent=2))

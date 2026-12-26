@@ -33,9 +33,10 @@ def prepare(folder, case):
     scene = json.loads(path.read_bytes())
     nodes = {n["id"]: n["components"] for n in scene["nodes"]}
     medium = nodes["ocean"]["azure.water-medium"]
-    medium["data"] = dict(enabled=True, diagnostic=3 if case == "markers" else 2)
+    medium["data"].update(enabled=True, diagnostic=2)
     pose = ()
     if case == "markers":
+        medium["data"] = dict(enabled=True, diagnostic=3)
         scene["renderSettings"].update(toneMapping=False, saturation=1, contrast=1, exposure=0,
                                        bloomEnabled=False, antiAliasing=0)
         pose = (12,-10,5,12,-10,-1,48)
@@ -45,15 +46,20 @@ def prepare(folder, case):
         lua = assets / "dive.lua"
         script = lua.read_text(encoding="utf8")
         ensure("local elapsed = -0.6" in script and "elapsed = elapsed + dt" in script, "脚本时钟契约变化")
-        script = script.replace("local elapsed = -0.6", "local elapsed = 8")
+        # Start on the last authored key within the first eight seconds.
+        # Use its actual pose for the frame before the first Lua update.
+        keys = script.split("local keys = {", 1)[1].split("\n}", 1)[0]
+        rows = [tuple(map(float, row.split("{")[1].split("}")[0].split(",")))
+                for row in keys.splitlines() if row.lstrip().startswith("{")]
+        t, px, py, pz, tx, ty, tz, fov = max(row for row in rows if 6.5 <= row[0] <= 8.)
+        script = script.replace("local elapsed = -0.6", f"local elapsed = {t}")
         lua.write_text(script.replace("elapsed = elapsed + dt", "elapsed = elapsed - dt"), encoding="utf8")
-        # Start the level with the same pose as the first published key.
-        x, y, z = 1.54, .69, -3.22
+        x, y, z = tx-px, ty-py, tz-pz
         pitch, yaw = math.atan2(-y,-z), math.asin(-x/math.hypot(x,y,z))
         roll = math.atan2(-math.sin(pitch)*math.sin(yaw), math.cos(pitch))
         camera = nodes["camera"]
-        camera["azure.camera"]["data"]["fieldOfView"] = 61
-        camera["azure.transform"]["data"].update(translation=[-1.22,-2.43,3.22],
+        camera["azure.camera"]["data"]["fieldOfView"] = fov
+        camera["azure.transform"]["data"].update(translation=[px,py,pz],
                                                    rotation=[math.degrees(v) for v in (pitch,yaw,roll)])
     write(path, scene)
     write(folder / "actions.json", dict(schemaVersion=1, actions=[dict(frame=0, action="focus", focused=True)]))

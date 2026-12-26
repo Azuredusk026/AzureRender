@@ -416,7 +416,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             parameters.region[i] = medium->volumeCenter[i];
             parameters.radii[i] = medium->volumeRadii[i];
         }
-        parameters.layer = {medium->heightFalloff,medium->referenceHeightMeters,0,0};
+        parameters.layer = {medium->heightFalloff,medium->referenceHeightMeters,medium->windowSlopeScale,0};
         parameters.region[3] = medium->volumeDensity;
         parameters.extinctionAndIor[3] = medium->refractiveIndex;
         parameters.indirectAndRange[3] = medium->maxDistanceMeters;

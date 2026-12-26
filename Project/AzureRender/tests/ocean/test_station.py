@@ -294,7 +294,7 @@ class StationTests(unittest.TestCase):
             self.assertAlmostEqual(hit[1], -10., places=5)
 
     def test_markers_hidden_from_descent(self):
-        camera = np.array([-.42, -5.16, 4.57])
+        camera = np.array([-.21, -6.54, 5.01])
         for distance, angle in ((7., 0.), (15., 20.)):
             t = np.deg2rad(angle)
             target = np.array([12., -10., 5.])+distance*np.array([np.sin(t), 0., -np.cos(t)])

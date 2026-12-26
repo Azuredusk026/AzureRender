@@ -1,5 +1,6 @@
 """原生 PNG、编码时间基、镜头轨迹和逐帧验收的错误边界。"""
 from io import BytesIO
+import math
 from pathlib import Path
 import tempfile
 import time
@@ -9,7 +10,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 from PIL import Image
 
-from check_film import check_seam, scan, verify_times
+from check_film import check_framing, check_seam, check_window, scan, verify_times
 from observatory_film import ACTORS, DIVE, KEYS, LEVEL, check_clocks, command, match_route, trajectory
 from observatory_review import (CONTROL_FRAMES, HABITAT, STILLS, copy_motion, make_closeups, motion_file,
                                 reel_chapters, sky_reels)
@@ -278,6 +279,35 @@ class FilmTests(unittest.TestCase):
         records[0]["time"] = records[1]["time"]
         with self.assertRaises(ValueError):
             check_clocks(baseline, 60)
+
+    def test_crossing_and_sustained_view_of_the_cone(self):
+        rows = [dict(camera=[0., y, 0.], target=[0., y+1., 0.], viewFovRadians=math.radians(112))
+                for y in np.linspace(2., -9., 260)]
+        timing = check_framing(rows, 1.333, 60)
+        self.assertLessEqual(len(range(*timing["meanLevelBand"]))+1, 30)
+        self.assertAlmostEqual(timing["criticalAngleDegrees"], 48.607, places=3)
+        for bad in (rows[:49]+[rows[48]]*25+rows[49:],
+                    rows[:80]+[rows[79]]*100+rows[80:],
+                    rows[:-90]+[dict(rows[-90], target=[0., 0., -6.])]+rows[-89:],
+                    [dict(row, viewFovRadians=math.radians(85)) for row in rows]):
+            with self.assertRaises(ValueError):
+                check_framing(bad, 1.333, 60)
+
+    def test_window_needs_a_visible_light_difference_and_reflection_on_all_edges(self):
+        y, x = np.ogrid[-45:45, -80:80]
+        inside = x*x+y*y < 34*34
+        mask = np.where(inside[:, :, None], [0, 230, 0], [230, 0, 0]).astype(np.uint8)
+        image = np.where(inside[:, :, None], [155, 190, 215], [14, 48, 120]).astype(np.uint8)
+        self.assertGreater(check_window(mask, image)["lumaDifference"], 60)
+        with self.assertRaises(ValueError):
+            check_window(mask, np.full_like(image, 180))
+        fragmented = mask.copy()
+        fragmented[:, 80] = [230, 0, 0]
+        with self.assertRaises(ValueError):
+            check_window(fragmented, image)
+        mask[0, :] = [0, 230, 0]
+        with self.assertRaises(ValueError):
+            check_window(mask, image)
 
     def test_reject_script_failure_wrong_level_and_jumps(self):
         shot = Shot("small", "sample", 0, 4, 2, fps=60)

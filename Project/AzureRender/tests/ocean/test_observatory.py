@@ -127,6 +127,7 @@ class ObservatoryTests(unittest.TestCase):
         medium = ocean["components"]["azure.water-medium"]["data"]
         self.assertTrue(medium["enabled"] and medium["boundedByOcean"])
         self.assertAlmostEqual(medium["refractiveIndex"], 1.333)
+        self.assertAlmostEqual(medium["windowSlopeScale"], .2)
         for i, sigma in enumerate((.28, .10, .055)):
             self.assertAlmostEqual(medium["absorptionPerMeter"][i] + medium["scatteringPerMeter"][i], sigma)
 

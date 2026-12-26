@@ -303,6 +303,7 @@ void builtinIds() {
     water["data"]["absorptionPerMeter"] = {.2,.11,.02};
     water["data"]["volumeRadii"] = {4.,6.,3.5};
     water["data"]["refractiveIndex"] = 1.34;
+    water["data"]["windowSlopeScale"] = .25;
     environment.renderComponents=runtimeComponentRegistry().projectRenderComponents({
         {OceanSurfaceComponent::kTypeId,ocean},{AtmosphereComponent::kTypeId,atmosphere},
         {VolumetricCloudComponent::kTypeId,clouds},{WaterMediumComponent::kTypeId,water}});
@@ -325,7 +326,8 @@ void builtinIds() {
     const auto authoredAtmosphere = projected->get<AtmosphereComponent>();
     const auto authoredClouds = projected->get<VolumetricCloudComponent>();
     const auto medium = projected->get<WaterMediumComponent>();
-    require(medium && medium->refractiveIndex==1.34F && medium->volumeRadii[2]==3.5F
+    require(medium && medium->refractiveIndex==1.34F && medium->windowSlopeScale==.25F
+            && medium->volumeRadii[2]==3.5F
             && medium->absorptionPerMeter[1]==.11F, "Water parameters were lost on reopening a scene");
     require(authoredAtmosphere && authoredAtmosphere->sunDiskRadiusDegrees == 5.F
                 && authoredClouds && authoredClouds->shapeScale == .42F,

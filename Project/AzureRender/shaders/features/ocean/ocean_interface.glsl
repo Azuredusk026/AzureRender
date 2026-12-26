@@ -119,6 +119,13 @@ vec3 upperTransmission(vec3 V,vec3 N,float d,vec3 openWater,float opaqueGap,floa
 }
 
 vec3 lowerInterface(vec3 V,vec3 N,vec3 sun,vec3 sunlight,float visibility,float d) {
+    // Preserve individual facets at the waterline. Deeper views can use a
+    // calmer optical normal for both rays without moving the first crossing.
+    if (water.layer.z < 1.) {
+        float depth = position.y - p.eye.y;
+        N.xz *= mix(1.,water.layer.z,smoothstep(.55,4.,depth));
+        N = normalize(N);
+    }
     // Refraction from the optically denser side. Only a transmitted ray
     // sees the sky. The reflected ray always stays inside this medium.
     vec3 towardEye = -N;

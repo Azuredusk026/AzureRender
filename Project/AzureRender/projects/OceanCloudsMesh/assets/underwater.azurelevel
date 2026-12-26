@@ -182,7 +182,8 @@
             "defocusPixels": 1.35,
             "focusDistanceMeters": 5.5,
             "refractiveIndex": 1.333,
-            "maxDistanceMeters": 120
+            "maxDistanceMeters": 120,
+            "windowSlopeScale": 0.2
           }
         }
       }
