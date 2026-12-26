@@ -2,7 +2,7 @@
 
 > 文档类型：规范
 > 状态：生效
-> 更新日期：2026-09-26
+> 更新日期：2026-12-26
 > 适用范围：Azure Engine 新增及维护中的 Markdown 文档
 
 ## 目录与唯一来源
@@ -10,6 +10,19 @@
 产品总计划位于 `docs/plans/azure-engine-plan.md`。实现说明保存在主题文档中，后续运行时模块文档使用 `docs/runtime/<module>.md`。阶段证据使用 `docs/acceptance/<phase>/<date>.md`。架构决策使用 `docs/decisions/<number>-<topic>.md`。
 
 每项行为只有一个维护入口，其他页面通过链接引用。计划陈述目标，运行时文档陈述已验证行为，验收记录陈述测试事实。中文完整句子为主，代码、路径与约定术语保留原名。
+
+## 文档分层与防膨胀规范
+
+仓库文档分为四层，每层承担唯一职责。
+
+| 层级 | 范围与位置 | 维护要求 |
+| --- | --- | --- |
+| 第一层 | `AGENT.md`、两处 `README.md`、`docs/index.md`、`docs/plans/azure-engine-plan.md`、`docs/project-status.md` | 建议每篇不超过 150 行，确保单次读取完整不截断 |
+| 第二层 | `docs/architecture/`、`docs/runtime/`、`docs/development/`、`docs/tutorials/` | 描述现行设计与用法，保持单一维护入口 |
+| 第三层 | `docs/plans/<专项>.md`、`docs/acceptance/<专题>/` | 存放专项计划与验收证据，保留稳定路径 |
+| 第四层 | `docs/history/` | 存放总计划、现状页与索引的历史快照 |
+
+禁止向第一层文档追加逐次调度的微步流水账。阶段更新只维护简明状态行与对应验收页链接。历史快照迁入 `docs/history/` 时需同步修正内部相对链接。
 
 ## 文档头
 

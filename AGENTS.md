@@ -11,4 +11,11 @@
 单项缺少有效验证路径时，登记阻塞并推进独立任务。
 收尾前逐项核对剩余工作，确认完成或记录全部待解除的硬依赖。
 
-调研入口为 [gkNextEngine 架构借鉴评估](Project/AzureRender/docs/research/2026-10-06-gknextengine.md)。正式任务见[引擎实施计划](Project/AzureRender/docs/plans/2026-10-06-engine-evolution.md)。执行顺序和状态见[开发总计划](Project/AzureRender/docs/plans/azure-engine-plan.md)。
+## 文档阅读顺序
+
+1. 开发规则与架构底线：[AGENT.md](AGENT.md)
+2. 文档总入口：[docs/index.md](Project/AzureRender/docs/index.md)
+3. 现行总计划：[开发总计划](Project/AzureRender/docs/plans/azure-engine-plan.md)
+4. 现行能力与限制：[项目现状](Project/AzureRender/docs/project-status.md)
+5. 源码导航：[源码导航与检索](Project/AzureRender/docs/development/source-navigation.md)
+6. 历史借鉴依据：[gkNextEngine 评估](Project/AzureRender/docs/research/2026-10-06-gknextengine.md)与[引擎实施计划](Project/AzureRender/docs/plans/2026-10-06-engine-evolution.md)
