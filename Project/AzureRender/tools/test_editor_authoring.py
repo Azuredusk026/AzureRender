@@ -13,14 +13,23 @@ def retained_workflows(executable,root):
         original=host.query('document.contentHash')
         host.edit('node.select',id='hero');host.click('focus');host.click('tool.animation')
         host.edit('animation.seek',node='hero',state='walk',time=.25);host.frames()
+        def visible_controls(*names):
+            widgets=host.workspace()['widgets']
+            left,top,width,height=widgets['panelrect.animation']
+            for name in names:
+                x,y,w,h=widgets['animation.'+name]
+                assert w>0 and h>0 and left<=x and x+w<=left+width, (name,x,w,left,width)
+                assert top<y and y+h<=top+height, (name,y,h,top,height)
+        visible_controls('play-pause','seek','clear','state','fps','reset','step-back','step-forward',
+                         'time','speed','crossfade','loop','skeleton')
         host.click('animation.speed',offset=[30,0]);assert host.workspace()['animationTimelines']['hero']['speed']>1
-        # Scroll the actual bottom panel before clicking controls below its fold.
-        host.call('input',event=dict(action='mouse',target='panelrect.animation',down=False));host.frames()
-        host.call('input',event=dict(action='wheel',y=-4));host.frames()
         host.click('animation.loop');assert not host.workspace()['animationTimelines']['hero']['loop']
         host.click('animation.skeleton')
         assert host.workspace()['viewportOverlayPolicies']['skeleton']=='selected'
         host.screenshot('u13-skeleton-preview')
+        host.call('input',event=dict(action='mouse',target='panelrect.animation',down=False));host.frames()
+        host.call('input',event=dict(action='wheel',y=-4));host.frames()
+        visible_controls('morph.0','expression.save','initial-state')
         assert host.query('document.contentHash')==original and not host.workspace()['dirty']
     source=Path(__file__).resolve().parents[1]/'assets_public/scene_inspector'
     shutil.copytree(source,root/'retained-project',ignore=shutil.ignore_patterns('.azure'))
