@@ -1,4 +1,5 @@
 #include "animation/PoseInertializer.hpp"
+#include "render/RenderContext.hpp"
 #include <ozz/base/maths/quaternion.h>
 #include <cmath>
 #include <stdexcept>
@@ -58,9 +59,11 @@ void PoseInertializer::interrupt(InertializationRequest request) {
     }
 }
 
-void PoseInertializer::apply(const LoadedAsset& asset, AssetPose& pose, InertializationRequest request, double delta) {
+void PoseInertializer::apply(const LoadedAsset& asset, AssetPose& pose, InertializationRequest request, double delta,
+                            const std::vector<LayerTransformTracks>* tracks) {
     if (!std::isfinite(delta) || delta < 0 || !std::isfinite(request.duration) ||
-        request.duration < 0 || request.duration > 10 || pose.local.size() != asset.nodes.size())
+        request.duration < 0 || request.duration > 10 || pose.local.size() != asset.nodes.size() ||
+        (tracks && tracks->size() != pose.local.size()))
         throw std::invalid_argument("Invalid inertial pose input");
     if (!request.enabled) { reset(); return; }
     if (asset_ != &asset || (!last_.empty() && last_.size() != pose.local.size())) {
@@ -80,19 +83,37 @@ void PoseInertializer::apply(const LoadedAsset& asset, AssetPose& pose, Inertial
             if (asset.nodes[i].usesMatrix) continue;
             auto& dst = pose.local[i];
             auto& r = residuals_[i];
-            r.previousArc = difference(dst.rotation,r.start.rotation,r.previousArc);
-            dst.rotation = rotate(rotate(r.start.rotation,r.previousArc,w), r.angular,v);
+            if (!tracks || (*tracks)[i].rotation) {
+                r.previousArc = difference(dst.rotation,r.start.rotation,r.previousArc);
+                dst.rotation = rotate(rotate(r.start.rotation,r.previousArc,w), r.angular,v);
+            }
             for (unsigned j = 0; j < 3; ++j) {
-                dst.translation[j] = (1-w)*r.start.translation[j] + w*dst.translation[j] + v*r.linear[j];
-                dst.scale[j] = (1-w)*r.start.scale[j] + w*dst.scale[j] + v*r.scaleRate[j];
+                if (!tracks || (*tracks)[i].translation)
+                    dst.translation[j] = (1-w)*r.start.translation[j] + w*dst.translation[j] + v*r.linear[j];
+                if (!tracks || (*tracks)[i].scale)
+                    dst.scale[j] = (1-w)*r.start.scale[j] + w*dst.scale[j] + v*r.scaleRate[j];
             }
         }
-        resolveAssetPose(asset,pose);
+        if (!tracks) resolveAssetPose(asset,pose);
     }
     if (delta > 0) {
         older_.swap(last_);
         lastDelta_ = delta;
     }
     last_ = pose.local;
+}
+
+AssetPose GraphLayerHistory::sample(const LoadedAsset& asset, const NodeAnimationFrame& frame,
+                                    const PreparedAssetAnimations* prepared, InertializationRequest inertia, double delta) {
+    auto pose = sampleAnimationBlend(asset, frame.samples, prepared);
+    layers_.resize(1 + frame.clipLayers.size());
+    layers_.front().apply(asset, pose, inertia, delta);
+    for (std::size_t i = 0; i < frame.clipLayers.size(); ++i) {
+        const auto& layer = frame.clipLayers[i];
+        applyAnimationGraphLayer(asset, pose, layer, prepared, &tracks_);
+        layers_[i + 1].apply(asset, pose, {inertia.enabled, layer.generation, layer.interruptionSeconds}, delta, &tracks_);
+    }
+    resolveAssetPose(asset, pose);
+    return pose;
 }
 } // namespace azurerender

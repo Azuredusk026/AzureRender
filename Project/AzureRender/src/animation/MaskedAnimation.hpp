@@ -1,6 +1,8 @@
 #pragma once
 
+#include "animation/AnimationClipSample.hpp"
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -22,12 +24,29 @@ struct AnimationClipLayer {
     bool loop = true;
     AnimationClipLayerBlend blendMode = AnimationClipLayerBlend::Override;
     float referenceSeconds = 0;
+    // v7 only. Keep authored paths separate from the bound, dense node mask.
+    std::vector<float> boneWeights, nodeWeights;
+    std::vector<AnimationClipSample> graphClips;
+    // glTF stores all shape weights together; imported clips may key a subset.
+    std::map<std::pair<std::uint32_t, std::uint32_t>, std::uint64_t> morphChannels;
 };
 
 struct AnimationClipLayerFrame {
     std::shared_ptr<const AnimationClipLayer> layer;
     double time = 0;
+    std::string state;
+    std::vector<AnimationClipSample> samples;
+    std::uint64_t generation = 0;
+    double interruptionSeconds = 0;
 };
+
+struct LayerTransformTracks {
+    bool translation = false, rotation = false, scale = false;
+};
+
+// Accumulate local channels, then resolve world transforms once after the stack.
+void applyAnimationGraphLayer(const LoadedAsset&, AssetPose&, const AnimationClipLayerFrame&,
+                              const PreparedAssetAnimations*, std::vector<LayerTransformTracks>* = nullptr);
 
 [[nodiscard]] std::vector<std::string> animationSkeletonPaths(const LoadedAsset&);
 void validateMaskedAnimationLayers(const LoadedAsset&, const std::vector<AnimationClipLayerFrame>&);

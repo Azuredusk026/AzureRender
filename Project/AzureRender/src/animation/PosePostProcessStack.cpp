@@ -14,9 +14,12 @@ PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::opt
         if (!flag.is_boolean()) throw std::invalid_argument("reuseSampledPose must be boolean");
         reuseSampledPose_ = flag.get<bool>();
     }
-    if (graph.contains("inertialization")) history_ = std::make_unique<PoseInertializer>();
+    if (graph.contains("inertialization")) {
+        if (graph.contains("graphLayers")) layerHistory_ = std::make_unique<GraphLayerHistory>();
+        else history_ = std::make_unique<PoseInertializer>();
+    }
     if (graph.contains("footPlant")) {
-        if (!idle_ && graph.at("schemaVersion") != 6)
+        if (!idle_ && graph.at("schemaVersion") != 6 && graph.at("schemaVersion") != 7)
             throw std::invalid_argument("footPlant requires a locomotion graph");
         feet_ = readFootPlant(graph.at("footPlant"));
     }
@@ -26,7 +29,7 @@ PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::opt
 
 PosePostProcessStack::~PosePostProcessStack() = default;
 
-bool PosePostProcessStack::active() const { return feet_ || lookAt_ || springs_ || history_; }
+bool PosePostProcessStack::active() const { return feet_ || lookAt_ || springs_ || history_ || layerHistory_; }
 
 std::string PosePostProcessStack::targetNode() const {
     return lookAt_ ? lookAt_->targetNode() : std::string{};
@@ -37,6 +40,7 @@ void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const L
     if (!mesh || !animations) throw std::invalid_argument("Pose stack requires prepared animations and a mesh");
     if (mesh == mesh_) return;
     if (history_) history_->reset();
+    if (layerHistory_) *layerHistory_ = {};
     if (feet_) feet_->bind(mesh);
     if (lookAt_) lookAt_->bind(*mesh);
     if (springs_) springs_->bind(path,mesh,animations);
@@ -57,7 +61,7 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
         feet_->observation = {};
         if (frame.samples.empty()) feet_->reset();
     }
-    if (frame.samples.empty() && !lookAt_ && !springs_ && !history_) {
+    if (frame.samples.empty() && !lookAt_ && !springs_ && !history_ && !layerHistory_) {
         if (reuseSampledPose_) frame.inertialPose.reset();
         return;
     }
@@ -65,9 +69,10 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
     frame.inertialPose.reset();
     if (reuseSampledPose_ && !layerPaths_ && !frame.clipLayers.empty())
         layerPaths_=std::make_unique<LayerPathCache>();
-    auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get(),layerPaths_.get());
-    if (history_) {
-        history_->apply(*mesh_,pose,inertia,delta);
+    auto pose = layerHistory_ ? layerHistory_->sample(*mesh_, frame, samples_.get(), inertia, delta)
+                              : samplePresentedAnimationPose(*mesh_,frame,samples_.get(),layerPaths_.get());
+    if (history_ || layerHistory_) {
+        if (history_) history_->apply(*mesh_,pose,inertia,delta);
         if (!feet_ && !lookAt_ && !springs_) {
             frame.inertialPose = std::make_shared<const AssetPose>(std::move(pose));
             return;
@@ -76,7 +81,7 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
     // A post-process stack and its renderer consume the same sampled clip
     // layers. Keep the unmodified sample local to this frame so that later
     // expressions, foot contacts and springs are each applied exactly once.
-    if (history_ || reuseSampledPose_)
+    if (history_ || layerHistory_ || reuseSampledPose_)
         frame.inertialPose = std::make_shared<const AssetPose>(pose);
     if (frame.expression) pose = applyExpressionPose(*mesh_,pose,*frame.expression,frame.expressionWeight);
     auto layer = std::make_shared<RuntimeBoneLayer>();

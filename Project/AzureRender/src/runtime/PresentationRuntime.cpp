@@ -116,7 +116,7 @@ void PresentationRuntime::setAnimationParameters(ecs::Entity entity, const nlohm
         it = animations_.find(entity);
     }
     if (it == animations_.end() || !it->second.machine.usesGraph())
-        throw std::invalid_argument("Animation parameters require an enabled v6 animator");
+        throw std::invalid_argument("Animation parameters require an enabled v6 or v7 animator");
     if (!expectedType.empty()) {
         for (const auto& [name, value] : parameters.items())
             if (!it->second.machine.parameterMatches(name,expectedType))
@@ -203,21 +203,35 @@ nlohmann::json PresentationRuntime::springBoneObservation(const std::string& nod
 void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& scene, const PhysicsWorld& physics,
                                                double delta, bool observe) {
     for (auto& [entity, animation] : animations_) {
-        if (!animation.post) continue;
+        const auto& layers = animation.machine.clipLayers();
+        const bool layered = !layers.empty() && !layers.front().layer->graphClips.empty();
+        if (!animation.post && !layered) continue;
+        const auto frame = std::find_if(frames_.begin(),frames_.end(),
+            [&](const auto& value){return value.node == animation.node;});
+        if (frame == frames_.end()) continue;
         try {
-            const auto frame = std::find_if(frames_.begin(),frames_.end(),
-                [&](const auto& value){return value.node == animation.node;});
             const auto node = std::find_if(scene.nodes.begin(),scene.nodes.end(),
                 [&](const auto& value){return value.id == animation.node;});
-            if (frame == frames_.end() || node == scene.nodes.end()) continue;
+            if (node == scene.nodes.end()) continue;
             const auto resource = std::find_if(scene.resources.begin(),scene.resources.end(),
                 [&](const auto& value){return value.id == node->resourceId;});
             if (resource == scene.resources.end()) throw std::invalid_argument("Pose stack requires a bound mesh");
             const auto& path = resource->path;
             if (animation.meshPath != path || !animation.mesh) {
-                animation.mesh = resolveAnimationMesh(level_,std::filesystem::u8path(path));
+                auto mesh = resolveAnimationMesh(level_,std::filesystem::u8path(path));
+                if (layered) {
+                    // Do not publish old node indices against the replacement rig.
+                    auto candidate = animation.machine;
+                    candidate.bindSkeleton(animationSkeletonPaths(*mesh));
+                    validateMaskedAnimationLayers(*mesh, candidate.clipLayers());
+                    static_cast<void>(sampleAnimationBlend(*mesh, candidate.samples()));
+                    frame->clipLayers = candidate.clipLayers();
+                    animation.machine = std::move(candidate);
+                }
+                animation.mesh = std::move(mesh);
                 animation.meshPath = path;
             }
+            if (!animation.post) continue;
             if (!animation.post->boundTo(animation.mesh))
                 animation.post->bind(path,animation.mesh,std::make_shared<const PreparedAssetAnimations>(*animation.mesh));
             const auto model = resolveSingleNodeWorldTransform(scene,static_cast<std::size_t>(node-scene.nodes.begin()));
@@ -233,7 +247,9 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
             animation.post->evaluate(*frame,model,runtime_,physics,entity,delta,observe,target,
                                      animation.machine.inertialization());
         } catch (const std::exception& error) {
-            animation.post.reset();
+            // A rejected replacement can recover on the next valid model.
+            if (layered) frames_.erase(frame);
+            else animation.post.reset();
             reportFailure("pose:"+animation.node+animation.asset,error);
         }
     }

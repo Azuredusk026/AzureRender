@@ -60,6 +60,10 @@ private:
     std::vector<nlohmann::json> eventQueue_;
     bool eventEntry_ = true;
     void selectState(const std::string& state, double blendSeconds);
+    void readGraphLayers(const nlohmann::json&);
+    void refreshLayerFrame(std::size_t index);
+    bool layered_ = false;
+    std::vector<AnimationStateMachine> graphLayers_;
     std::vector<AnimationClipLayerFrame> clipLayers_;
     std::string state_;
     double time_ = 0;

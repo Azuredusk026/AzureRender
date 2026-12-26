@@ -597,6 +597,245 @@ void randomInertialInterruptions() {
           "Full-curve angular speed peak must stay bounded and converge");
 }
 
+void conditionalExitTimes() {
+    const auto graph = Json::parse(R"({
+      "schemaVersion":6,"initial":"rest","parameters":[{"name":"go","type":"trigger"}],
+      "states":[{"name":"rest","clip":0},{"name":"push","clip":1},{"name":"late","clip":2}],
+      "transitions":[
+        {"from":"rest","to":"late","afterSeconds":0.5,"conditions":[{"parameter":"go"}]},
+        {"from":"rest","to":"push","afterSeconds":0.25,"startSeconds":0.125,"blendSeconds":0.5,
+         "conditions":[{"parameter":"go"}]},
+        {"from":"push","to":"rest","conditions":[{"parameter":"go"}]}
+      ]})");
+    auto single = AnimationStateMachine::parse(graph);
+    single.trigger("go");
+    check(!single.advance(.5,0), "A paused clock cannot cross a gate");
+    auto split = single;
+    check(single.advance(.375,2) && single.state()=="push","Earliest simultaneous conditional exit");
+    near(single.time(),.625,"Target offset and residual clip time");
+    near(single.previousTime(),.75,"Source keeps advancing during a delayed fade");
+    near(single.blend(),.5,"Delayed fade uses remaining wall time");
+    check(!split.advance(.0625,2) && split.advance(.0625,2),"Latched trigger fires at exact exit time");
+    near(split.time(),.125,"Target starts at authored offset");
+    check(!split.advance(.25,2),"Consumed trigger does not fire again");
+    near(find(split,1).weight,find(single,1).weight,"Frame partition invariant");
+    near(find(split,1).time,find(single,1).time,"Target sample clock is partition invariant");
+    split.trigger("go");
+    check(split.advance(0) && split.time()==0 && split.state()=="rest","Return edge resets offset");
+    auto timed = graph;
+    timed["timeline"] = Json::parse(R"([{"from":"rest","to":"late","afterSeconds":0.125}])");
+    timed["transitions"].push_back(Json::parse(R"({"from":"late","to":"push","conditions":[{"parameter":"go"}]})"));
+    auto preempted = AnimationStateMachine::parse(timed);
+    preempted.trigger("go");
+    preempted.advance(.5);
+    check(preempted.state()=="late","Earlier timeline preempts delayed rule");
+    check(preempted.advance(0) && preempted.state()=="push","Preempted rule leaves the trigger latched");
+    for (auto field : {"afterSeconds","startSeconds"}) {
+        auto invalid = graph;
+        invalid["transitions"][1][field] = -1;
+        rejects([&]{ AnimationStateMachine::parse(invalid); });
+    }
+}
+
+void parallelGraphs() {
+    using Path = AssetAnimationPath;
+    LoadedAsset asset;
+    asset.nodes = {{"rig"}, {"head",0}, {"hand",0}};
+    asset.defaultMorphWeights.resize(3);
+    asset.defaultMorphWeights[1] = {.1F,.3F};
+    const auto clip = [&](unsigned node, Path path, AnimationCurve curve) {
+        auto& result = asset.animations.emplace_back();
+        result.endTime = 1;
+        result.samplers.emplace_back().curve = std::move(curve);
+        result.channels.push_back({0,node,path});
+    };
+    clip(0, Path::Translation, {{0,1},{0,0,0, 2,0,0},3});
+    clip(1, Path::Translation, {{0,1},{1,0,0, 1,0,0},3});
+    asset.animations.back().channels.push_back({0,2,Path::Translation});
+    clip(1, Path::Translation, {{0,1},{5,0,0, 5,0,0},3});
+    clip(1, Path::Weights, {{0,1},{.2F,.6F,.2F,.6F},2});
+    clip(1, Path::Weights, {{0,1},{1,.8F,1,.8F},2});
+    clip(2, Path::Translation, {{0,1},{0,0,0, 8,0,0},3});
+    clip(1, Path::Translation, {{0,1},{0,0,0, 4,0,0},3});
+    clip(1, Path::Weights, {{0,1},{.1F,.25F,.1F,.75F},2});
+    const auto prepared = PreparedAssetAnimations(asset);
+    auto graph = Json::parse(R"({
+        "schemaVersion":7,"initial":"move","states":[{"name":"move","clip":0}],"transitions":[],
+        "parameters":[{"name":"pulse","type":"trigger"},{"name":"allow","type":"bool","default":true}],
+        "inertialization":{"schemaVersion":1},
+        "graphLayers":[
+            {"id":"look","mask":[{"path":"rig/head","weight":0.5}],"graph":{
+                "schemaVersion":6,"initial":"a","states":[{"name":"a","clip":1},{"name":"b","clip":2}],
+                "transitions":[{"from":"a","to":"b","blendSeconds":0.5,
+                    "conditions":[{"parameter":"pulse"},{"parameter":"allow","value":true}]},
+                    {"from":"b","to":"a","blendSeconds":0.25,"conditions":[{"parameter":"pulse"}]}]}},
+            {"id":"mouth","mask":[{"path":"rig/head"}],"graph":{
+                "schemaVersion":6,"initial":"a","states":[{"name":"a","clip":3},{"name":"b","clip":4}],
+                "transitions":[{"from":"a","to":"b","blendSeconds":0.25,"conditions":[{"parameter":"pulse"}]}]}},
+            {"id":"hold","weight":0.75,"mask":[{"path":"rig/hand"}],"graph":{
+                "schemaVersion":6,"initial":"a","states":[{"name":"a","clip":5}],"transitions":[]}},
+            {"id":"breath","blendMode":"additive","weight":0.5,"referenceSeconds":0.125,
+             "mask":[{"path":"rig/head","weight":0.25}],"graph":{
+                "schemaVersion":6,"initial":"a","states":[{"name":"a","clip":6}],"transitions":[]}}
+        ]})");
+    const auto bind = [&](const Json& doc) {
+        auto machine = AnimationStateMachine::parse(Json::parse(doc.dump()));
+        machine.bindSkeleton(animationSkeletonPaths(asset));
+        validateMaskedAnimationLayers(asset, machine.clipLayers());
+        return machine;
+    };
+    auto machine = bind(graph);
+    const auto independent = machine;
+    GraphLayerHistory history;
+    const auto tick = [&](double delta) {
+        check(!machine.advance(delta), "Overlay transitions stay private");
+        NodeAnimationFrame frame;
+        frame.samples = machine.samples();
+        frame.clipLayers = machine.presentationClipLayers(nullptr);
+        return history.sample(asset, frame, &prepared, machine.inertialization(), delta);
+    };
+    const auto first = tick(.125);
+    near(first.local[1].translation[0], .5, "Morph-only track leaves the head translation intact");
+    near(first.local[2].translation[0], .75, "Head mask excludes the authored hand track");
+    machine.trigger("pulse");
+    const auto mid = tick(.125);
+    near(mid.local[0].translation[0], .5, "Base clock keeps running");
+    near(mid.local[1].translation[0], 1.0625, "Distinct weights on overlapping override and additive masks");
+    near(mid.morphWeights.at(1).at(0), .6, "Same trigger reaches two independent crossfades");
+    near(mid.morphWeights.at(1).at(1), .7, "An undeclared mask keeps the whole weight track");
+    near(mid.local[2].translation[0], 1.5, "Unrelated layer keeps playing");
+    check(independent.clipLayers()[0].state == "a" && machine.clipLayers()[0].state == "b",
+          "Copied players own independent state");
+    const auto before = tick(.03125);
+    check(machine.clipLayers()[0].state == "b", "Trigger consumed across all layers");
+    machine.trigger("pulse");
+    const auto interrupted = tick(0);
+    near(interrupted.local[1].translation[0], before.local[1].translation[0], "Interrupt starts at displayed pose");
+    near(machine.clipLayers()[0].interruptionSeconds, .25, "Interrupt requests per-layer history");
+    const auto after = tick(.03125);
+    near(after.local[2].translation[0], 1.875, "Interrupted mask does not inertialize other layers");
+    near(after.morphWeights.at(1).at(0), .8, "Mouth clock independent of head interruption");
+    near(tick(.25).local[1].translation[0], .71875, "Interrupted layer converges to live target");
+
+    auto gated = graph;
+    for (int i : {0,1}) {
+        auto& rule = gated["graphLayers"][i]["graph"]["transitions"][0];
+        rule["afterSeconds"] = i == 0 ? .25 : .375;
+        rule["startSeconds"] = i == 0 ? .125 : .5;
+        rule["conditions"] = Json::parse(R"([{"parameter":"allow","value":true}])");
+    }
+    auto staggered = bind(gated);
+    staggered.advance(.3125);
+    check(staggered.clipLayers()[0].state=="b" && staggered.clipLayers()[1].state=="a","Per-layer exit gates");
+    near(staggered.clipLayers()[0].time,.1875,"Early layer offset");
+    staggered.advance(.125);
+    near(staggered.clipLayers()[1].time,.5625,"Independent later offset");
+    near(staggered.clipLayers()[2].time,.4375,"Continuous hand layer ignores sibling exits");
+
+    auto timed = graph;
+    timed["graphLayers"][0]["graph"]["timeline"] = Json::parse(R"([
+        {"from":"b","to":"a","afterSeconds":0.125,"blendSeconds":0.25}])");
+    auto returning = bind(timed);
+    returning.trigger("pulse");
+    returning.advance(.125);
+    check(returning.clipLayers()[0].state == "a", "Layer timeline preempts a fade");
+    near(returning.clipLayers()[0].interruptionSeconds,.25,"Timed exit preserves interruption history");
+
+    auto events = graph;
+    events["graphLayers"][2]["graph"]["states"][0]["clip"] = 0;
+    events["eventTracks"] = Json::parse(R"([{"clip":0,"duration":1,"events":[{
+        "name":"beat","seconds":0.25,"ordinal":0,"sourceSeconds":0.25,"source":"Move.anim",
+        "intParameter":2,"floatParameter":0.75,"data":"pulse","objectReferenceParameter":{},"messageOptions":0
+    }]}])");
+    auto reporter = bind(events);
+    reporter.advance(.25);
+    const auto dispatched = reporter.takeEvents();
+    check(dispatched.size()==1 && dispatched[0][0]=="beat" && dispatched[0][6]=="pulse" &&
+          dispatched[0][10]=="move", "Shared clips publish a single root event with payload");
+    reporter.advance(0);
+    check(reporter.takeEvents().empty(), "A stationary boundary never duplicates an event");
+    reporter.advance(1);
+    check(reporter.takeEvents().size()==1, "One root event per subsequent loop");
+    events["graphLayers"][2]["graph"]["eventTracks"] = events["eventTracks"];
+    rejects([&]{ bind(events); });
+
+    auto sparse = graph;
+    sparse["graphLayers"][1]["morphChannels"] = Json::parse(R"([
+        {"clip":3,"node":1,"targets":[0]}, {"clip":4,"node":1,"targets":[0]}])");
+    sparse["graphLayers"].push_back(Json::parse(R"({"id":"blink",
+        "morphChannels":[{"clip":7,"node":1,"targets":[1]}],
+        "graph":{"schemaVersion":6,"initial":"eye","states":[{"name":"eye","clip":7}],"transitions":[]}})"));
+    for (const bool additive : {false,true}) {
+        sparse["graphLayers"].back()["blendMode"] = additive ? "additive" : "override";
+        auto face = bind(sparse);
+        face.trigger("pulse");
+        face.advance(.125);
+        NodeAnimationFrame sample;
+        sample.samples = face.samples();
+        sample.clipLayers = face.presentationClipLayers(nullptr);
+        const auto output = samplePresentedAnimationPose(asset,sample,&prepared);
+        near(output.morphWeights[1][0],.6,"Blink must not reset the mouth");
+        near(output.morphWeights[1][1],additive ? .3625 : .3125,"Distinct shape channel on a shared mesh");
+    }
+    for (const auto& bad : {Json::array({1,1}), Json::array({2}), Json::array({64}), Json::array()}) {
+        auto invalid = sparse;
+        invalid["graphLayers"].back()["morphChannels"][0]["targets"] = bad;
+        rejects([&]{ bind(invalid); });
+    }
+
+    for (const auto& [pointer, value] : std::vector<std::pair<std::string,Json>>{
+        {"/schemaVersion",6}, {"/clipLayers",Json::array()}, {"/graphLayers",Json::array()},
+        {"/graphLayers/1/id","look"}, {"/graphLayers/0/mask/0/weight",1.01}, {"/graphLayers/0/mask/0/path","head"},
+        {"/graphLayers/0/graph/parameters",Json::array()}, {"/graphLayers/0/graph/schemaVersion",7},
+        {"/graphLayers/0/graph/states/1/clip",100}, {"/graphLayers/3/referenceSeconds",1.1},
+        {"/graphLayers/2/blendMode","multiply"}, {"/graphLayers/2/weight",-1}}) {
+        auto invalid = graph;
+        invalid[Json::json_pointer(pointer)] = value;
+        rejects([&]{ bind(invalid); });
+    }
+    // A separate unmasked turntable preview uses a local timeline and an
+    // additive rotor. It has no runtime history, triggers or character rig.
+    LoadedAsset tool;
+    tool.nodes = {{"base"},{"dial",0}};
+    tool.defaultMorphWeights.resize(2);
+    tool.animations = {asset.animations[0], asset.animations[2]};
+    auto& rotor = tool.animations.emplace_back();
+    rotor.endTime = 1;
+    rotor.samplers.emplace_back().curve = {{0,1},{0,0,0,1, 0,0,1,0},4,CurveInterpolation::Linear,true};
+    rotor.channels.push_back({0,1,Path::Rotation});
+    auto opposite = rotor;
+    opposite.samplers.front().curve.values[6] = -1;
+    tool.animations.push_back(std::move(opposite));
+    auto preview = AnimationStateMachine::parse(Json::parse(R"({
+        "schemaVersion":7,"initial":"on","states":[{"name":"on","clip":0}],"transitions":[],"parameters":[],
+        "graphLayers":[
+            {"id":"offset","graph":{"schemaVersion":6,"initial":"rest","transitions":[],
+             "states":[{"name":"rest","clip":0},{"name":"go","clip":1}],
+             "timeline":[{"from":"rest","to":"go","afterSeconds":0.25}]}},
+            {"id":"rotor","blendMode":"additive","graph":{"schemaVersion":6,"initial":"spin",
+             "states":[{"name":"spin","clip":2,"loop":false},{"name":"stop","clip":3,"loop":false}],
+             "transitions":[],"timeline":[{"from":"spin","to":"stop","afterSeconds":0.75,
+             "startSeconds":0.75,"blendSeconds":0.5}]}},
+            {"id":"mount","weight":0.5,"graph":{"schemaVersion":6,"initial":"run","states":[{"name":"run","clip":0}],"transitions":[]}},
+            {"id":"brake","weight":0,"graph":{"schemaVersion":6,"initial":"stop","states":[{"name":"stop","clip":1}],"transitions":[]}}
+        ]})"));
+    preview.bindSkeleton(animationSkeletonPaths(tool));
+    validateMaskedAnimationLayers(tool,preview.clipLayers());
+    preview.advance(.5);
+    NodeAnimationFrame frame;
+    frame.samples = preview.samples();
+    frame.clipLayers = preview.presentationClipLayers(nullptr);
+    const auto pose = samplePresentedAnimationPose(tool,frame);
+    near(frame.clipLayers.front().time,.25,"Timeline local boundary");
+    near(frame.clipLayers.back().time,.5,"Muted graph retains its clock");
+    near(pose.local[1].translation[0],5,"Rotation-only overlay preserves the dial offset");
+    near(pose.local[1].rotation[2],std::sqrt(.5),"Additive local rotation");
+    preview.advance(.5);
+    frame.clipLayers = preview.presentationClipLayers(nullptr);
+    const auto halfway = samplePresentedAnimationPose(tool,frame);
+    near(std::abs(halfway.local[1].rotation[2]),1,"Antipodal half-turn samples must not cancel");
+}
+
 void invalidGraphs() {
     const auto bad = [](const std::string& path, const Json& value) {
         auto doc = gait();
@@ -639,6 +878,8 @@ int main() {
         geometry();
         interruptions();
         maskAndTimeline();
+        conditionalExitTimes();
+        parallelGraphs();
         inertialInterruptions();
         randomInertialInterruptions();
         invalidGraphs();

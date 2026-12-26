@@ -29,7 +29,7 @@ AnimationGraph::Value AnimationGraph::readValue(const std::string& name, Type ty
 
 AnimationGraph::AnimationGraph(const nlohmann::json& document) {
     const auto version = document.at("schemaVersion").get<int>();
-    typedInputs_ = version == 6;
+    typedInputs_ = version == 6 || version == 7;
     if (!typedInputs_ && document.contains("parameters"))
         throw std::invalid_argument("Typed parameters require animation graph version six");
     if (version == 2 || (version >= 3 && document.contains("locomotion")))
@@ -149,6 +149,20 @@ void AnimationGraph::trigger(const std::string& name) {
     parameters_.at(name).value = true;
 }
 
+void AnimationGraph::snapshotInputs(const AnimationGraph& root) {
+    auto input = root.parameters_.begin();
+    for (auto& item : parameters_) item.second.value = (input++)->second.value;
+}
+
+void AnimationGraph::mergeConsumedTriggers(const AnimationGraph& child) {
+    auto input = child.parameters_.begin();
+    for (auto& item : parameters_) {
+        if (item.second.type == Type::Trigger && !std::get<bool>(input->second.value))
+            item.second.value = false;
+        ++input;
+    }
+}
+
 void AnimationGraph::readRule(const nlohmann::json& row) {
     const auto from = row.at("from").get<std::string>();
     // Import implicit boolean inputs directly into the compiled rule table.
@@ -163,9 +177,15 @@ void AnimationGraph::readRule(const nlohmann::json& row) {
         return;
     }
     const auto match = row.value("match", std::string("all"));
-    Rule rule{{row.at("to").get<std::string>(), row.value("blendSeconds", 0.)}, match == "any", {}};
+    Rule rule{{row.at("to").get<std::string>(), row.value("blendSeconds", 0.),
+               row.value("afterSeconds", 0.), row.value("startSeconds", 0.)}, match == "any", {}};
     const auto& conditions = row.at("conditions");
     if (!motions_.count(from) || !motions_.count(rule.edge.to) || from == rule.edge.to ||
+        (row.contains("afterSeconds") && !row.at("afterSeconds").is_number()) ||
+        (row.contains("startSeconds") && !row.at("startSeconds").is_number()) ||
+        !(rule.edge.afterSeconds >= 0 && rule.edge.afterSeconds <= 600) ||
+        !(rule.edge.startSeconds >= 0 && rule.edge.startSeconds <= 600) ||
+        (rule.edge.startSeconds > 0 && !motions_.at(rule.edge.to).group.empty()) ||
         !(rule.edge.blendSeconds >= 0 && rule.edge.blendSeconds <= 10) || (!rule.any && match != "all") ||
         !conditions.is_array() || conditions.empty() || conditions.size() > 32)
         throw std::invalid_argument("Invalid animation transition from: " + from);
@@ -191,7 +211,7 @@ void AnimationGraph::readRule(const nlohmann::json& row) {
     rules_[from].push_back(std::move(rule));
 }
 
-std::optional<AnimationGraph::Edge> AnimationGraph::transition(const std::string& from) {
+std::optional<AnimationGraph::Edge> AnimationGraph::transition(const std::string& from, double now, double until) {
     const auto found = rules_.find(from);
     if (found == rules_.end()) return std::nullopt;
     const auto passes = [&](const Condition& condition) {
@@ -206,24 +226,27 @@ std::optional<AnimationGraph::Edge> AnimationGraph::transition(const std::string
         }
         return false;
     };
+    // Pick the first reachable boundary. Equal times preserve document order.
+    // A losing rule must not consume a trigger needed by another rule.
+    const Rule* selected = nullptr;
     for (const auto& rule : found->second) {
+        const double ready = std::max(now, rule.edge.afterSeconds);
+        if (ready > until || (selected && ready >= selected->edge.afterSeconds)) continue;
         const auto& tests = rule.conditions;
-        auto end = tests.end();
-        if (rule.any) {
-            const auto winner = std::find_if(tests.begin(), end, passes);
-            if (winner == end) continue;
-            auto& input = parameters_.at(winner->parameter);
-            if (input.type == Type::Trigger) input.value = false;
-        } else {
-            if (!std::all_of(tests.begin(), end, passes)) continue;
-            for (const auto& condition : tests) {
-                auto& input = parameters_.at(condition.parameter);
-                if (input.type == Type::Trigger) input.value = false;
-            }
-        }
-        return rule.edge;
+        const bool matches = rule.any ? std::any_of(tests.begin(), tests.end(), passes)
+                                      : std::all_of(tests.begin(), tests.end(), passes);
+        if (!matches) continue;
+        selected = &rule;
+        if (ready == now) break;
     }
-    return std::nullopt;
+    if (!selected) return std::nullopt;
+    for (const auto& condition : selected->conditions) {
+        if (selected->any && !passes(condition)) continue;
+        auto& input = parameters_.at(condition.parameter);
+        if (input.type == Type::Trigger) input.value = false;
+        if (selected->any) break;
+    }
+    return selected->edge;
 }
 
 void AnimationGraph::enter(const std::string& state, double duration) {

@@ -16,6 +16,7 @@ public:
     struct Edge {
         std::string to;
         double blendSeconds;
+        double afterSeconds = 0, startSeconds = 0;
     };
 
     AnimationGraph() = default;
@@ -33,12 +34,16 @@ public:
     void setParameters(const nlohmann::json& values);
     void set(const std::string& name, const nlohmann::json& value);
     void trigger(const std::string& name);
-    std::optional<Edge> transition(const std::string& from);
+    std::optional<Edge> transition(const std::string& from, double now = 0, double until = 0);
     void enter(const std::string& state, double duration);
     void advance(double clipDelta, double time, double blend, double wallDelta = 0);
     std::vector<AnimationClipSample> samples() const;
 
 private:
+    friend class AnimationStateMachine;
+    // All sibling evaluators inherit the same immutable declaration table.
+    void snapshotInputs(const AnimationGraph& root);
+    void mergeConsumedTriggers(const AnimationGraph& child);
     enum class Type { Float, Int, Bool, Trigger };
     enum class Op { Equal, NotEqual, Greater, GreaterEqual, Less, LessEqual };
     using Value = std::variant<float, int, bool>;

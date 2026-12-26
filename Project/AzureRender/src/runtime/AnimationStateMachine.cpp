@@ -1,8 +1,10 @@
 #include "runtime/AnimationStateMachine.hpp"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 namespace azurerender {
 namespace {
 constexpr std::size_t maxClipLayers = 8;
@@ -17,20 +19,65 @@ struct StateMachineClipLayer : AnimationClipLayer {
 const std::set<std::string>& restartStates(const AnimationClipLayerFrame& frame) {
     return static_cast<const StateMachineClipLayer&>(*frame.layer).restartOn;
 }
+
+void requireFields(const nlohmann::json& object, std::initializer_list<std::string_view> allowed) {
+    if (!object.is_object()) throw std::invalid_argument("Expected an animation layer object");
+    for (const auto& item : object.items())
+        if (std::find(allowed.begin(), allowed.end(), item.key()) == allowed.end())
+            throw std::invalid_argument("Unsupported animation layer field: " + item.key());
+}
+
+float layerWeight(const nlohmann::json& object) {
+    if (object.contains("weight") && !object.at("weight").is_number())
+        throw std::invalid_argument("Expected a numeric animation weight");
+    const double weight = object.value("weight", 1.);
+    if (!(weight >= 0 && weight <= 1)) throw std::invalid_argument("Expected animation weight in [0,1]");
+    return static_cast<float>(weight);
+}
+
+void readMorphChannels(const nlohmann::json& rows, AnimationClipLayer& layer) {
+    if (!rows.is_array() || rows.empty() || rows.size() > 4096)
+        throw std::invalid_argument("Expected one to 4096 animation morph masks: " + layer.id);
+    const auto index = [&](const nlohmann::json& value, std::uint32_t maximum) {
+        if (!value.is_number_integer() || value.get<std::int64_t>() < 0 || value.get<std::uint64_t>() > maximum)
+            throw std::invalid_argument("Invalid animation morph mask index: " + layer.id);
+        return value.get<std::uint32_t>();
+    };
+    std::set<std::uint32_t> clips;
+    for (const auto& binding : layer.graphClips) clips.insert(binding.clip);
+    for (const auto& row : rows) {
+        requireFields(row, {"clip", "node", "targets"});
+        const auto clip = index(row.at("clip"), UINT32_MAX), node = index(row.at("node"), UINT32_MAX);
+        const auto& targets = row.at("targets");
+        if (!clips.count(clip) || !targets.is_array() || targets.empty() || targets.size() > 64)
+            throw std::invalid_argument("Invalid animation morph clip or target list: " + layer.id);
+        std::uint64_t mask = 0;
+        for (const auto& target : targets) {
+            const auto bit = std::uint64_t{1} << index(target, 63);
+            if (mask & bit) throw std::invalid_argument("Duplicate animation morph target: " + layer.id);
+            mask |= bit;
+        }
+        if (!layer.morphChannels.emplace(std::make_pair(clip,node),mask).second)
+            throw std::invalid_argument("Duplicate animation morph mask: " + layer.id);
+    }
+}
 }
 
 AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& document) {
     const auto version=document.at("schemaVersion");
-    if (!version.is_number_integer() || version < 1 || version > 6)
+    if (!version.is_number_integer() || version < 1 || version > 7)
         throw std::invalid_argument("Unsupported animation graph version");
+    if ((version == 7) != document.contains("graphLayers") || (version == 7 && document.contains("clipLayers")))
+        throw std::invalid_argument("Animation graph version seven requires graphLayers and excludes clipLayers");
     const bool hasTimeline = version >= 3;
     AnimationStateMachine machine;
+    machine.layered_ = version == 7;
     if (document.contains("inertialization")) {
         const auto& settings = document.at("inertialization");
-        if (version != 6 || !settings.is_object() || settings.size() != 1 ||
+        if (version < 6 || !settings.is_object() || settings.size() != 1 ||
             !settings.contains("schemaVersion") || !settings.at("schemaVersion").is_number_integer() ||
             settings.at("schemaVersion") != 1)
-            throw std::invalid_argument("Expected inertialization version 1 on animation graph version six");
+            throw std::invalid_argument("Expected inertialization version 1 on animation graph version six or later");
         machine.inertia_.enabled = true;
     }
     machine.graph_ = AnimationGraph(document);
@@ -206,7 +253,77 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             }
         }
     }
+    if (machine.layered_) machine.readGraphLayers(document);
     return machine;
+}
+
+void AnimationStateMachine::readGraphLayers(const nlohmann::json& document) {
+    const auto& rows = document.at("graphLayers");
+    if (!rows.is_array() || rows.empty() || rows.size() >= maxClipLayers)
+        throw std::invalid_argument("Expected one to seven graphs above the base graph");
+    std::set<std::string> ids;
+    for (const auto& row : rows) {
+        requireFields(row, {"id", "weight", "blendMode", "referenceSeconds", "mask", "morphChannels", "graph"});
+        auto layer = std::make_shared<StateMachineClipLayer>();
+        layer->id = row.at("id").get<std::string>();
+        if (layer->id.empty() || layer->id.size() > 128 || !ids.insert(layer->id).second)
+            throw std::invalid_argument("Invalid or duplicate animation graph layer: " + layer->id);
+        layer->weight = layerWeight(row);
+        const auto mode = row.value("blendMode", std::string("override"));
+        if (mode == "additive") {
+            layer->blendMode = AnimationClipLayerBlend::Additive;
+            if (row.contains("referenceSeconds") && !row.at("referenceSeconds").is_number())
+                throw std::invalid_argument("Expected a numeric additive reference: " + layer->id);
+            layer->referenceSeconds = row.value("referenceSeconds", 0.F);
+            if (!std::isfinite(layer->referenceSeconds) || layer->referenceSeconds < 0)
+                throw std::invalid_argument("Invalid additive reference: " + layer->id);
+        } else if (mode != "override" || row.contains("referenceSeconds"))
+            throw std::invalid_argument("Invalid blend mode or reference: " + layer->id);
+        if (row.contains("mask")) {
+            const auto& mask = row.at("mask");
+            if (!mask.is_array() || mask.empty() || mask.size() > 4096)
+                throw std::invalid_argument("Expected one to 4096 weighted paths: " + layer->id);
+            std::set<std::string> seen;
+            for (const auto& entry : mask) {
+                requireFields(entry, {"path", "weight"});
+                const auto path = entry.at("path").get<std::string>();
+                if (path.empty() || !seen.insert(path).second)
+                    throw std::invalid_argument("Invalid or duplicate weighted path: " + path);
+                layer->bones.push_back(path);
+                layer->boneWeights.push_back(layerWeight(entry));
+            }
+        }
+        auto child = row.at("graph");
+        requireFields(child, {"schemaVersion", "initial", "states", "transitions", "timeline"});
+        if (child.at("schemaVersion") != 6)
+            throw std::invalid_argument("Expected a version six subgraph: " + layer->id);
+        child["parameters"] = document.at("parameters");
+        auto& machine = graphLayers_.emplace_back(parse(child));
+        machine.layered_ = true;
+        machine.inertia_.enabled = inertia_.enabled;
+        // Validate dormant states too, before a late transition can reach the renderer.
+        for (const auto& state : child.at("states")) {
+            layer->graphClips.push_back({state.at("clip").get<std::uint32_t>(), 0, 1, true, state.value("duration", 0.)});
+            if (state.contains("blendSpace"))
+                for (const auto& point : state.at("blendSpace").at("samples"))
+                    layer->graphClips.push_back({point.at("clip").get<std::uint32_t>(), 0, 1, true,
+                                                 point.at("duration").get<double>()});
+        }
+        if (row.contains("morphChannels")) readMorphChannels(row.at("morphChannels"), *layer);
+        layer->clip = machine.clip();
+        clipLayers_.push_back({std::move(layer)});
+        refreshLayerFrame(clipLayers_.size() - 1);
+    }
+}
+
+void AnimationStateMachine::refreshLayerFrame(std::size_t index) {
+    auto& frame = clipLayers_[index];
+    const auto& child = graphLayers_[index];
+    frame.time = child.time();
+    frame.state = child.state();
+    frame.samples = child.samples();
+    frame.generation = child.inertia_.generation;
+    frame.interruptionSeconds = child.inertia_.duration;
 }
 
 void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) {
@@ -217,6 +334,17 @@ void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) 
     auto layers = clipLayers_;
     for (auto& frame : layers) {
         const auto& source = static_cast<const StateMachineClipLayer&>(*frame.layer);
+        if (!source.graphClips.empty()) {
+            auto layer = std::make_shared<StateMachineClipLayer>(source);
+            layer->nodeWeights.assign(paths.size(), source.bones.empty() ? 1.F : 0.F);
+            for (std::size_t i = 0; i < source.bones.size(); ++i) {
+                const auto found = std::find(paths.begin(), paths.end(), source.bones[i]);
+                if (found == paths.end()) throw std::invalid_argument("Unknown animation mask bone: " + source.bones[i]);
+                layer->nodeWeights[found - paths.begin()] = source.boneWeights[i];
+            }
+            frame.layer = std::move(layer);
+            continue;
+        }
         const auto& roots = source.subtreeRoots.empty() ? source.bones : source.subtreeRoots;
         for (const auto& root : roots)
             if (!skeleton.count(root)) throw std::invalid_argument("Unknown animation mask bone: " + root);
@@ -277,8 +405,10 @@ void AnimationStateMachine::selectState(const std::string& state, double blendSe
     }
     if (inertia_.enabled) {
         ++inertia_.generation;
-        inertia_.duration = blendSeconds;
-        blendSeconds = 0;
+        // Layered graphs keep their live crossfade samples, including morphs.
+        // Only an interrupted fade needs the displayed velocity correction.
+        inertia_.duration = !layered_ || blend() < 1 ? blendSeconds : 0;
+        if (!layered_) blendSeconds = 0;
     }
     graph_.enter(state, blendSeconds);
     previous_ = state_;
@@ -326,13 +456,14 @@ bool AnimationStateMachine::advance(double delta, double playbackRate, std::opti
     if (time_ + delta * playbackRate > std::numeric_limits<float>::max())
         throw std::invalid_argument("Animation graph clock is out of range");
     for (const auto& frame : clipLayers_)
-        if (frame.time + layerDelta * frame.layer->rate > std::numeric_limits<float>::max())
+        if (frame.time + layerDelta * (layered_ ? playbackRate : frame.layer->rate) > std::numeric_limits<float>::max())
             throw std::invalid_argument("Animation clip layer clock is out of range");
+    for (auto& child : graphLayers_) child.graph_.snapshotInputs(graph_);
     graph_.bindSpeed(speed);
     bool publishState = false;
-    if (const auto edge = graph_.transition(state_)) {
-        selectState(edge->to, edge->blendSeconds);
-        publishState = graph_.typedInputs();
+    if (!graph_.typedInputs()) {
+        if (const auto edge = graph_.transition(state_))
+            selectState(edge->to, edge->blendSeconds);
     }
     const auto tick = [&](double step) {
         const auto nextTime = time_ + step * playbackRate;
@@ -356,6 +487,7 @@ bool AnimationStateMachine::advance(double delta, double playbackRate, std::opti
     // Traverse the authored boundaries within this frame. Blend durations use wall time;
     // thresholds and start offsets use the source clip clock.
     std::size_t traversed = 0;
+    bool checkInputs = graph_.typedInputs();
     while (pending_.empty()) {
         const TimedTransition* transition = nullptr;
         double wait = std::numeric_limits<double>::infinity();
@@ -381,13 +513,33 @@ bool AnimationStateMachine::advance(double delta, double playbackRate, std::opti
                     consider(edge->second.transition, edge->second.once);
             }
         }
+        // Evaluate typed parameters once on the entry state. Never consume a
+        // deferred trigger past an earlier unconditional timeline/branch exit.
+        if (checkInputs) {
+            checkInputs = false;
+            double until = time_ + delta * playbackRate;
+            if (transition) until = std::min(until, std::max(time_, transition->afterSeconds));
+            if (const auto edge = graph_.transition(state_, time_, until)) {
+                if (edge->afterSeconds > time_) {
+                    const auto step = std::min(delta, (edge->afterSeconds - time_) / playbackRate);
+                    tick(step);
+                    delta -= step;
+                }
+                selectState(edge->to, edge->blendSeconds);
+                time_ = edge->startSeconds;
+                publishState = true;
+                continue;
+            }
+        }
         const auto tolerance = transition && transition->publishState ? 1e-9 : 0.0;
         if (!transition || wait > delta + tolerance) break;
         if (++traversed > 2 * graph_.size())
             throw std::runtime_error("Animation branch limit exceeded in one frame");
         const auto step = std::min(wait, delta);
         tick(step);
-        elapsed_ = std::max(elapsed_, duration_);
+        // A timed exit can interrupt an active layered crossfade. Preserve its
+        // actual progress for the per-layer inertialization request.
+        if (!layered_) elapsed_ = std::max(elapsed_, duration_);
         if (consume) freshSignal_ = false;
         selectState(transition->to, transition->blendSeconds);
         time_ = transition->startSeconds;
@@ -396,8 +548,17 @@ bool AnimationStateMachine::advance(double delta, double playbackRate, std::opti
     }
     tick(delta);
     // Continuous layers use the full wall step regardless of any base-state boundaries.
-    for (auto& frame : clipLayers_)
-        if (restartStates(frame).empty()) frame.time += layerDelta * frame.layer->rate;
+    if (graphLayers_.empty()) {
+        for (auto& frame : clipLayers_)
+            if (restartStates(frame).empty()) frame.time += layerDelta * frame.layer->rate;
+    } else {
+        for (std::size_t i = 0; i < graphLayers_.size(); ++i) {
+            auto& child = graphLayers_[i];
+            child.advance(layerDelta, playbackRate);
+            graph_.mergeConsumedTriggers(child.graph_);
+            refreshLayerFrame(i);
+        }
+    }
     return publishState;
 }
 }

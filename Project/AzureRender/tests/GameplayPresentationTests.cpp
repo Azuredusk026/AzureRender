@@ -1,7 +1,9 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/AudioRuntime.hpp"
 #include "runtime/PresentationRuntime.hpp"
+#include "runtime/PhysicsWorld.hpp"
 #include "runtime/Level.hpp"
+#include "scene/SceneDescription.hpp"
 #include "animation/PresentedPose.hpp"
 #include <algorithm>
 #include <cmath>
@@ -206,6 +208,69 @@ void checkLayerRestart() {
     std::cout << "Named layer restart uses actual state entry and preserves the independent clock\n";
 }
 
+// A generated project supplies its own rig, clips and controller. The fixture
+// must share one boolean or trigger edge across five layers with a 200 ms fade.
+void checkLayeredProject(const char* projectFile, const std::string& actor, const std::string& input) {
+    const auto project = Project::load(std::filesystem::u8path(projectFile));
+    AssetDatabase assets(project);
+    assets.refresh();
+    const auto level = Level::load(assets.resolveReference(project.startupScene), assets);
+    auto scene = level.scene.renderDescription();
+    RuntimeLifecycle runtime;
+    runtime.replaceScene(level.scene, [&](auto& candidate) {
+        for (const auto& [node, components] : level.components)
+            installComponents(candidate.world(),candidate.entity(node),components);
+    });
+    runtime.start();
+    PhysicsWorld physics;
+    PresentationRuntime presentation(runtime, assets, false);
+    const auto update = [&](double seconds) {
+        presentation.update(seconds);
+        presentation.updateCharacterPose(scene,physics,seconds);
+        for (const auto& frame : presentation.animations())
+            if (frame.node == actor) return frame;
+        if (!presentation.errors().empty()) throw std::runtime_error(presentation.errors().back());
+        throw std::runtime_error("Expected a layered animator");
+    };
+    const auto rest = update(0);
+    check(rest.inertialPose && rest.clipLayers.size() >= 4, "Expected at least five active graph layers");
+    presentation.setAnimationParameters(runtime.entity(actor), {{input,true}});
+    const auto mid = update(.1);
+    const auto half = [](const auto& samples) {
+        return samples.size() == 2 && std::abs(samples[0].weight - .5F) < 1e-5F &&
+               std::abs(samples[1].weight - .5F) < 1e-5F;
+    };
+    check(half(mid.samples), "Base parameter edge did not crossfade");
+    for (std::size_t i = 0; i < mid.clipLayers.size(); ++i)
+        check(mid.clipLayers[i].state != rest.clipLayers.at(i).state && half(mid.clipLayers[i].samples),
+              "Shared parameter did not drive every subgraph");
+    const auto node = std::find_if(scene.nodes.begin(),scene.nodes.end(),[&](const auto& n){ return n.id == actor; });
+    check(node != scene.nodes.end(),"Missing model node");
+    const auto model = std::find_if(scene.resources.begin(),scene.resources.end(),
+        [&](const auto& resource){ return resource.id == node->resourceId; });
+    check(model != scene.resources.end(),"Missing model binding");
+    const auto path = std::filesystem::u8path(model->path);
+    model->path = (path.parent_path() / "." / path.filename()).u8string();
+    const auto end = update(.4);
+    check(presentation.errors().empty() && end.inertialPose && end.samples.size() == 1 &&
+          end.clipLayers[0].layer != mid.clipLayers[0].layer, "Mesh rebind failed to refresh the sampled mask");
+    const auto& before = *rest.inertialPose;
+    const auto& after = *end.inertialPose;
+    check(before.morphWeights != after.morphWeights && before.nodeWorldMatrices != after.nodeWorldMatrices,
+          "Expected concurrent transform and morph motion");
+    const auto id = node->resourceId;
+    node->resourceId.clear();
+    presentation.update(0);
+    presentation.updateCharacterPose(scene,physics,0);
+    check(!presentation.errors().empty() && std::none_of(presentation.animations().begin(),presentation.animations().end(),
+          [&](const auto& frame){return frame.node == actor;}),"A stale pose survived a broken model binding");
+    node->resourceId = id;
+    const auto restored = update(0);
+    check(restored.inertialPose && restored.inertialPose->morphWeights == after.morphWeights,
+          "Restored binding must preserve playback");
+    std::cout << "Graph layers=" << end.clipLayers.size()+1 << " half-fade=0.5, transform, morph, rebind and recovery passed\n";
+}
+
 void checkRoomLayer(const char* projectFile) {
     const auto project = Project::load(projectFile);
     AssetDatabase assets(project);
@@ -321,6 +386,10 @@ void checkReversibleClock() {
 }
 int main(int argc,char** argv){
  try{
+  if (argc == 5 && std::string(argv[1]) == "--layered-project") {
+      checkLayeredProject(argv[2],argv[3],argv[4]);
+      return 0;
+  }
   if (argc == 3 && std::string(argv[1]) == "--room-layer") {
       checkRoomLayer(argv[2]);
       return 0;

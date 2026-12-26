@@ -136,7 +136,22 @@ std::uint64_t sceneFingerprint(const scene::SceneDescription& scene,const std::v
             bytes(layer.blendMode); bytes(layer.referenceSeconds);
             for (const auto& bone : layer.bones) text(bone);
             bytes(layer.bones.size());
+            if (!frame.samples.empty()) {
+                text(frame.state);
+                for (float weight : layer.boneWeights) bytes(weight);
+                for (const auto& [key, targets] : layer.morphChannels) {
+                    bytes(key.first); bytes(key.second); bytes(targets);
+                }
+                for (const auto& sample : frame.samples) {
+                    bytes(sample.clip); bytes(sample.time); bytes(sample.weight); bytes(sample.loop); bytes(sample.duration);
+                }
+                bytes(frame.samples.size());
+            }
         }
+        if (a.inertialPose && !a.clipLayers.empty() && !a.clipLayers.front().samples.empty())
+            for (const auto& node : a.inertialPose->local) {
+                bytes(node.translation); bytes(node.rotation); bytes(node.scale);
+            }
         if (!a.clipLayers.empty()) bytes(a.clipLayers.size());
         for(float w:a.morphOverrides)bytes(w);
         bytes(a.morphOverrides.size());

@@ -43,6 +43,17 @@ public:
                 for (const auto& frame : animation->clipLayers) {
                     const auto& layer = *frame.layer;
                     layers.push_back({{"id",layer.id},{"clip",layer.clip},{"seconds",frame.time},{"weight",layer.weight}});
+                    if (!frame.samples.empty()) {
+                        auto& record = layers.back();
+                        record["state"] = frame.state;
+                        record["blendMode"] = layer.blendMode == AnimationClipLayerBlend::Additive ? "additive" : "override";
+                        const auto* dominant = &frame.samples.front();
+                        for (const auto& sample : frame.samples) {
+                            record["samples"].push_back({{"clip",sample.clip},{"seconds",sample.time},{"weight",sample.weight}});
+                            if (sample.weight > dominant->weight) dominant = &sample;
+                        }
+                        record["clip"] = dominant->clip;
+                    }
                 }
             }
         }

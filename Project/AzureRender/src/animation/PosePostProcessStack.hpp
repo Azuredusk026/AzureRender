@@ -19,6 +19,7 @@ class LookAt;
 class LayerPathCache;
 class RuntimeSpringBones;
 class PoseInertializer;
+class GraphLayerHistory;
 
 class PosePostProcessStack {
 public:
@@ -44,6 +45,7 @@ private:
     std::unique_ptr<LayerPathCache> layerPaths_;
     std::unique_ptr<RuntimeSpringBones> springs_;
     std::unique_ptr<PoseInertializer> history_;
+    std::unique_ptr<GraphLayerHistory> layerHistory_;
     std::shared_ptr<const LoadedAsset> mesh_;
     std::shared_ptr<const PreparedAssetAnimations> samples_;
     std::optional<std::uint32_t> idle_;

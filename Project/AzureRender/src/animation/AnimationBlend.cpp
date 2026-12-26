@@ -1,4 +1,5 @@
 #include "animation/LayerPathCache.hpp"
+#include "animation/QuaternionMath.hpp"
 #include "assets/GltfLoader.hpp"
 
 #include <ozz/animation/runtime/blending_job.h>
@@ -191,6 +192,19 @@ std::size_t maskedBone(const LoadedAsset& asset, const std::vector<std::string>&
         throw std::invalid_argument("Animation clip layer targets a matrix-authored bone: " + name);
     return index;
 }
+
+void checkLayerClip(const LoadedAsset& asset, const AnimationClipLayer& layer, const AnimationClipSample& sample) {
+    if (sample.clip >= asset.animations.size())
+        throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
+    const auto& clip = asset.animations[sample.clip];
+    const double duration = clip.endTime - clip.startTime;
+    if (!std::isfinite(sample.duration) || sample.duration < 0 ||
+        (sample.duration > 0 && std::abs(sample.duration - duration) > 1e-4 * std::max(1., sample.duration)))
+        throw std::invalid_argument("Animation layer duration does not match bound clip: " + layer.id);
+    if (layer.blendMode == AnimationClipLayerBlend::Additive &&
+        !(layer.referenceSeconds >= 0 && layer.referenceSeconds <= duration))
+        throw std::invalid_argument("Additive animation reference is outside the clip: " + layer.id);
+}
 }
 
 void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<AnimationClipLayerFrame>& frames) {
@@ -198,15 +212,110 @@ void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<A
     const auto paths = animationSkeletonPaths(asset);
     for (const auto& frame : frames) {
         const auto& layer = *frame.layer;
-        if (layer.clip >= asset.animations.size())
-            throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
-        if (layer.blendMode == AnimationClipLayerBlend::Additive) {
-            const auto& clip = asset.animations[layer.clip];
-            if (!std::isfinite(layer.referenceSeconds) || layer.referenceSeconds < 0 ||
-                layer.referenceSeconds > clip.endTime - clip.startTime)
-                throw std::invalid_argument("Additive animation reference is outside the clip: " + layer.id);
+        if (layer.graphClips.empty()) checkLayerClip(asset, layer, {layer.clip});
+        else {
+            if (layer.nodeWeights.size() != asset.nodes.size())
+                throw std::invalid_argument("Unbound animation graph mask: " + layer.id);
+            for (const auto& sample : layer.graphClips) checkLayerClip(asset, layer, sample);
+            for (const auto& [key, bits] : layer.morphChannels) {
+                const auto& channels = asset.animations.at(key.first).channels;
+                if (key.second >= asset.defaultMorphWeights.size() || std::none_of(channels.begin(),channels.end(),
+                    [&](const auto& c){ return c.nodeIndex == key.second && c.path == AssetAnimationPath::Weights; }))
+                    throw std::invalid_argument("Morph mask requires an authored weight channel: " + layer.id);
+                const auto width = asset.defaultMorphWeights[key.second].size();
+                if (width > 64 || (width < 64 && (bits >> width)))
+                    throw std::invalid_argument("Morph mask exceeds the bound target count: " + layer.id);
+            }
         }
         for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
+    }
+}
+
+void applyAnimationGraphLayer(const LoadedAsset& asset, AssetPose& pose, const AnimationClipLayerFrame& frame,
+                              const PreparedAssetAnimations* prepared, std::vector<LayerTransformTracks>* tracks) {
+    const auto& layer = *frame.layer;
+    if (layer.nodeWeights.size() != asset.nodes.size() || pose.local.size() != asset.nodes.size() ||
+        frame.samples.empty() || frame.samples.size() > 32)
+        throw std::invalid_argument("Unbound mask or invalid graph samples: " + layer.id);
+    if (tracks) tracks->assign(asset.nodes.size(), {});
+    if (layer.weight == 0) return;
+    double total = 0;
+    for (const auto& sample : frame.samples) {
+        checkLayerClip(asset, layer, sample);
+        if (!std::isfinite(sample.time) || sample.time < 0 || !std::isfinite(sample.weight) || sample.weight < 0)
+            throw std::invalid_argument("Invalid animation graph layer sample: " + layer.id);
+        total += sample.weight;
+    }
+    if (std::abs(total - 1) > 1e-5) throw std::invalid_argument("Unnormalized graph samples: " + layer.id);
+
+    // Each sample contributes a delta from the SAME incoming pose. A missing
+    // channel therefore fades to the lower layer, never to the bind pose.
+    const auto incoming = pose.local;
+    const auto incomingMorphs = pose.morphWeights;
+    const bool additive = layer.blendMode == AnimationClipLayerBlend::Additive;
+    std::vector<bool> rotations(incoming.size());
+    for (const auto& sample : frame.samples) {
+        if (sample.weight == 0) continue;
+        const auto source = sampleLocalAnimationPose(asset, sample.clip, static_cast<float>(sample.time), sample.loop, prepared);
+        std::optional<AssetPose> reference;
+        if (additive) reference = sampleLocalAnimationPose(asset, sample.clip, layer.referenceSeconds, false, prepared);
+        for (const auto& channel : asset.animations.at(sample.clip).channels) {
+            const auto index = channel.nodeIndex;
+            const float weight = layer.weight * layer.nodeWeights.at(index) * static_cast<float>(sample.weight / total);
+            if (weight == 0) continue;
+            const auto& src = source.local[index];
+            const auto& origin = reference ? reference->local[index] : incoming[index];
+            auto& dst = pose.local[index];
+            switch (channel.path) {
+            case AssetAnimationPath::Translation:
+                for (int i = 0; i < 3; ++i) dst.translation[i] += (src.translation[i] - origin.translation[i]) * weight;
+                if (tracks) (*tracks)[index].translation = true;
+                break;
+            case AssetAnimationPath::Scale:
+                for (int i = 0; i < 3; ++i) dst.scale[i] += (src.scale[i] - origin.scale[i]) * weight;
+                if (tracks) (*tracks)[index].scale = true;
+                break;
+            case AssetAnimationPath::Rotation: {
+                const auto& base = incoming[index].rotation;
+                auto next = src.rotation;
+                if (reference)
+                    next = quaternionProduct(base, quaternionProduct(quaternionConjugate(origin.rotation), next));
+                float dot = 0;
+                // Follow the already accumulated rotation, so antipodal
+                // keys at a half-turn cannot cancel to the identity.
+                for (int i = 0; i < 4; ++i) dot += dst.rotation[i] * next[i];
+                for (int i = 0; i < 4; ++i) dst.rotation[i] += ((dot < 0 ? -next[i] : next[i]) - base[i]) * weight;
+                rotations[index] = true;
+                if (tracks) (*tracks)[index].rotation = true;
+                break;
+            }
+            case AssetAnimationPath::Opacity:
+                dst.opacity += (src.opacity - origin.opacity) * weight;
+                break;
+            case AssetAnimationPath::Weights: {
+                const auto& before = reference ? reference->morphWeights.at(index) : incomingMorphs.at(index);
+                const auto& next = source.morphWeights.at(index);
+                auto& values = pose.morphWeights.at(index);
+                if (next.size() != values.size() || before.size() != values.size())
+                    throw std::invalid_argument("Animation layer morph width mismatch: " + layer.id);
+                const auto mask = layer.morphChannels.find({sample.clip,index});
+                for (std::size_t i = 0; i < values.size(); ++i) {
+                    if (mask != layer.morphChannels.end() && (i >= 64 || !(mask->second & (std::uint64_t{1} << i))))
+                        continue;
+                    values[i] += (next[i] - before[i]) * weight;
+                }
+                break;
+            }
+            }
+        }
+    }
+    for (std::size_t n = 0; n < incoming.size(); ++n) {
+        auto& dst = pose.local[n];
+        dst.opacity = std::clamp(dst.opacity, 0.F, 1.F);
+        if (!rotations[n]) continue;
+        using namespace ozz::math;
+        auto& q = dst.rotation;
+        StorePtrU(NormalizeSafe4(simd_float4::LoadPtrU(q.data()), simd_float4::LoadPtrU(incoming[n].rotation.data())), q.data());
     }
 }
 
@@ -233,10 +342,14 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
     const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
     if (std::none_of(frames.begin(), frames.end(), active)) return;
     LayerPathCache local;
-    const auto& paths = (cache ? *cache : local).paths(asset);
     for (const auto& frame : frames) {
         if (!active(frame)) continue;
         const auto& layer = *frame.layer;
+        if (!layer.graphClips.empty()) {
+            applyAnimationGraphLayer(asset, pose, frame, prepared);
+            continue;
+        }
+        const auto& paths = (cache ? *cache : local).paths(asset);
         const auto& clip = asset.animations.at(layer.clip);
         const auto source = sampleLocalAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
         const bool additive=layer.blendMode==AnimationClipLayerBlend::Additive;
