@@ -82,6 +82,7 @@
           "from": {"$ref": "#/$defs/name"}, "to": {"$ref": "#/$defs/name"},
           "blendSeconds": {"$ref": "#/$defs/blendSeconds"},
           "afterSeconds": {"type": "number", "minimum": 0, "maximum": 600, "default": 0},
+          "repeatExit": {"type": "boolean", "default": false},
           "startSeconds": {"type": "number", "minimum": 0, "maximum": 600, "default": 0},
           "match": {"enum": ["all", "any"], "default": "all"},
           "conditions": {

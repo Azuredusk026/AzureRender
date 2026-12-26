@@ -630,6 +630,25 @@ void conditionalExitTimes() {
     preempted.advance(.5);
     check(preempted.state()=="late","Earlier timeline preempts delayed rule");
     check(preempted.advance(0) && preempted.state()=="push","Preempted rule leaves the trigger latched");
+    auto looping = graph;
+    looping["states"][0]["duration"] = 1.;
+    looping["transitions"].erase(0);
+    looping["transitions"][0]["repeatExit"] = true;
+    auto repeat = AnimationStateMachine::parse(looping);
+    check(!repeat.advance(.25), "The first exit passes before a trigger arrives");
+    repeat.trigger("go");
+    check(!repeat.advance(0) && !repeat.advance(.5), "A missed exit stays closed until the next loop");
+    auto partition = repeat;
+    check(repeat.advance(.375,2) && repeat.state()=="push", "Recurring exit did not consume a latched trigger");
+    near(repeat.time(), .375, "Next loop preserves target offset and residual time");
+    check(partition.advance(.25,2) && !partition.advance(.125,2), "Split exit repeats a consumed trigger");
+    near(partition.time(), repeat.time(), "Loop timing depends on frame partition");
+    near(partition.blend(), repeat.blend(), "Loop transition blend depends on frame partition");
+    looping["states"][0]["loop"] = false;
+    rejects([&]{ AnimationStateMachine::parse(looping); });
+    looping["states"][0]["loop"] = true;
+    looping["transitions"][0]["afterSeconds"] = 1.;
+    rejects([&]{ AnimationStateMachine::parse(looping); });
     for (auto field : {"afterSeconds","startSeconds"}) {
         auto invalid = graph;
         invalid["transitions"][1][field] = -1;

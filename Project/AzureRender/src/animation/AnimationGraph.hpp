@@ -60,6 +60,7 @@ private:
         Edge edge;
         bool any;
         std::vector<Condition> conditions;
+        bool repeatExit = false;
     };
     struct Motion {
         std::uint32_t clip;

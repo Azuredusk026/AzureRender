@@ -180,7 +180,14 @@ void AnimationGraph::readRule(const nlohmann::json& row) {
     Rule rule{{row.at("to").get<std::string>(), row.value("blendSeconds", 0.),
                row.value("afterSeconds", 0.), row.value("startSeconds", 0.)}, match == "any", {}};
     const auto& conditions = row.at("conditions");
+    if (row.contains("repeatExit")) {
+        if (!row.at("repeatExit").is_boolean())
+            throw std::invalid_argument("Expected a boolean animation exit policy");
+        rule.repeatExit = row.at("repeatExit").get<bool>();
+    }
     if (!motions_.count(from) || !motions_.count(rule.edge.to) || from == rule.edge.to ||
+        (rule.repeatExit && (!motions_.at(from).loop || !motions_.at(from).group.empty() ||
+                            !(rule.edge.afterSeconds < motions_.at(from).duration))) ||
         (row.contains("afterSeconds") && !row.at("afterSeconds").is_number()) ||
         (row.contains("startSeconds") && !row.at("startSeconds").is_number()) ||
         !(rule.edge.afterSeconds >= 0 && rule.edge.afterSeconds <= 600) ||
@@ -229,14 +236,29 @@ std::optional<AnimationGraph::Edge> AnimationGraph::transition(const std::string
     // Pick the first reachable boundary. Equal times preserve document order.
     // A losing rule must not consume a trigger needed by another rule.
     const Rule* selected = nullptr;
+    double selectedTime = 0;
     for (const auto& rule : found->second) {
-        const double ready = std::max(now, rule.edge.afterSeconds);
-        if (ready > until || (selected && ready >= selected->edge.afterSeconds)) continue;
+        double ready = rule.edge.afterSeconds;
+        if (rule.repeatExit) {
+            // A missed gate opens only on the next crossing, even when a single
+            // update spans many loops. Entry at zero is the one inclusive start.
+            const double period = motions_.at(from).duration;
+            if (now > 0 && now >= ready) {
+                const double next = std::floor((now - ready) / period) + 1;
+                ready = std::fma(next, period, ready);
+                if (ready <= now) ready += period;
+                if (ready <= now) continue;
+            }
+            if (ready > until && until > now && ready - until <= 1e-12 * std::max(1., ready))
+                ready = until;
+        } else ready = std::max(now, ready);
+        if (ready > until || (selected && ready >= selectedTime)) continue;
         const auto& tests = rule.conditions;
         const bool matches = rule.any ? std::any_of(tests.begin(), tests.end(), passes)
                                       : std::all_of(tests.begin(), tests.end(), passes);
         if (!matches) continue;
         selected = &rule;
+        selectedTime = ready;
         if (ready == now) break;
     }
     if (!selected) return std::nullopt;
@@ -246,7 +268,9 @@ std::optional<AnimationGraph::Edge> AnimationGraph::transition(const std::string
         if (input.type == Type::Trigger) input.value = false;
         if (selected->any) break;
     }
-    return selected->edge;
+    auto edge = selected->edge;
+    if (selected->repeatExit) edge.afterSeconds = selectedTime;
+    return edge;
 }
 
 void AnimationGraph::enter(const std::string& state, double duration) {
