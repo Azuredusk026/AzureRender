@@ -66,6 +66,7 @@ private:
         std::uint32_t clip;
         bool loop;
         double duration, phaseOffset;
+        std::string timeParameter;
         std::string group;
         std::optional<BlendSpace> space;
     };

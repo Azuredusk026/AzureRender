@@ -66,9 +66,15 @@ AnimationGraph::AnimationGraph(const nlohmann::json& document) {
             clip.get<std::uint64_t>() > UINT32_MAX)
             throw std::invalid_argument("Invalid animation state: " + name);
         Motion motion{clip.get<std::uint32_t>(), row.value("loop", true), typedInputs_ ? row.value("duration", 0.) : 0.,
-                      typedInputs_ ? row.value("phaseOffset", 0.) : 0., row.value("syncGroup", std::string()), std::nullopt};
+                      typedInputs_ ? row.value("phaseOffset", 0.) : 0., row.value("timeParameter", std::string()),
+                      row.value("syncGroup", std::string()), std::nullopt};
         if (row.contains("syncGroup") && (motion.group.empty() || motion.group.size() > 64))
             throw std::invalid_argument("Invalid animation sync group: " + name);
+        if (!motion.timeParameter.empty() &&
+            (!typedInputs_ || motion.timeParameter.size() > 64 || motion.loop ||
+             !parameterMatches(motion.timeParameter, "float") || row.contains("syncGroup") ||
+             row.contains("blendSpace")))
+            throw std::invalid_argument("A keyed animation state needs a nonlooping float time parameter: " + name);
         if (row.contains("blendSpace")) {
             motion.space.emplace(row.at("blendSpace"));
             const auto& space = *motion.space;
@@ -81,7 +87,7 @@ AnimationGraph::AnimationGraph(const nlohmann::json& document) {
             motion.group = motion.group.empty() ? "local/" + name : "shared/" + motion.group;
         } else {
             if (!motion.group.empty()) motion.group = "shared/" + motion.group;
-            if (typedInputs_ && (row.contains("duration") || !motion.group.empty()) &&
+            if (typedInputs_ && (row.contains("duration") || !motion.group.empty() || !motion.timeParameter.empty()) &&
                 !(motion.duration >= .01 && motion.duration <= 600))
                 throw std::invalid_argument("Invalid state clip duration: " + name);
             if (!(motion.phaseOffset >= 0 && motion.phaseOffset < 1) ||
@@ -315,7 +321,12 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
         }
         clocks_.at(motion.group).frequency = frequency;
     } else {
-        output_.push_back({{motion.clip, time, 1, motion.loop, motion.duration}, motion.group, motion.phaseOffset});
+        double sampleTime = time;
+        if (!motion.timeParameter.empty()) {
+            const auto lookScale = static_cast<double>(std::get<float>(parameter(motion.timeParameter).value));
+            sampleTime = std::clamp(lookScale, 0.0, 1.0) * motion.duration;
+        }
+        output_.push_back({{motion.clip, sampleTime, 1, motion.loop, motion.duration}, motion.group, motion.phaseOffset});
         if (!motion.group.empty()) clocks_.at(motion.group).frequency = 1. / motion.duration;
     }
 

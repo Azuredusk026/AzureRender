@@ -68,10 +68,21 @@
           "clip": {"type": "integer", "minimum": 0, "maximum": 4294967295},
           "loop": {"type": "boolean", "default": true},
           "duration": {"type": "number", "minimum": 0.01, "maximum": 600},
+          "timeParameter": {"$ref": "#/$defs/inputName"},
           "phaseOffset": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
           "syncGroup": {"$ref": "#/$defs/inputName"},
           "blendSpace": {"type": "object", "required": ["x", "samples"]}
-        }
+        },
+        "allOf": [
+          {
+            "if": {"required": ["timeParameter"]},
+            "then": {
+              "required": ["duration"],
+              "properties": {"loop": {"const": false}},
+              "not": {"anyOf": [{"required": ["syncGroup"]}, {"required": ["blendSpace"]}]}
+            }
+          }
+        ]
       }
     },
     "transitions": {

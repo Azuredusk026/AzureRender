@@ -188,6 +188,45 @@ void parametersAndSync() {
     near(find(independent, 0).time, 0, "Independent clock");
 }
 
+void keyedStateSampling() {
+    auto document = Json::parse(R"({
+        "schemaVersion":6, "initial":"look",
+        "parameters":[{"name":"LookScale","type":"float","default":0}],
+        "states":[{"name":"look","clip":7,"loop":false,"duration":2,"timeParameter":"LookScale"}],
+        "transitions":[]
+    })");
+    auto machine = AnimationStateMachine::parse(document);
+    near(find(machine, 7).time, 0, "Keyed state starts at the clamped parameter time");
+    machine.set("LookScale", -.5F);
+    machine.advance(0);
+    near(find(machine, 7).time, 0, "Keyed state clamps negative LookScale");
+    machine.set("LookScale", .25F);
+    machine.advance(0);
+    near(find(machine, 7).time, .5, "Keyed state updates at zero delta");
+    machine.set("LookScale", 1.5F);
+    machine.advance(0);
+    near(find(machine, 7).time, 2, "Keyed state clamps high LookScale");
+
+    auto invalid = document;
+    invalid["states"][0]["loop"] = true;
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
+    invalid["states"][0]["timeParameter"] = "missing";
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
+    invalid["parameters"][0]["type"] = "int";
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
+    invalid["states"][0]["duration"] = 0;
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
+    invalid["states"][0]["syncGroup"] = "shared";
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
+    invalid["states"][0]["blendSpace"] = Json{{"x", "LookScale"}, {"samples", Json::array({Json{{"x", 0}, {"clip", 7}, {"duration", 2}}})}};
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+}
+
 void geometry() {
     auto data = gait()["states"][1]["blendSpace"];
     for (const auto& point : std::vector<std::pair<int,int>>{{0,2},{1,1},{2,2},{4,4},{2,4}})
@@ -893,6 +932,7 @@ int main() {
         importedPlans();
         movementBinding();
         parametersAndSync();
+        keyedStateSampling();
         transitionsAndSignals();
         geometry();
         interruptions();
