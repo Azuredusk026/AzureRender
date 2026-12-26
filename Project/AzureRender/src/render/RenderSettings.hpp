@@ -5,6 +5,7 @@
 #include "extensions/SceneSettings.hpp"
 #include "render/EnvironmentSpecular.hpp"
 #include "render/ScreenSpaceReflection.hpp"
+#include "render/ScreenLensSettings.hpp"
 #include "render/NprLighting.hpp"
 #include "assets/UnlitTextureLayers.hpp"
 #include "render/CameraViewDescriptor.hpp"
@@ -41,6 +42,9 @@ struct BloomSettings {
     bool enabled = true;
     float threshold = 1.05F;
     float strength = 0.16F;
+    float softKnee = 0.0F;
+    // An absent override inherits the render host's pyramid spread.
+    std::optional<float> scatter;
 };
 
 struct OutlineSettings {
@@ -62,6 +66,8 @@ struct ColorGradingLutSettings {
     std::string resourceFingerprint;
 };
 
+enum class ToneCurve : std::uint8_t { Aces, Neutral };
+
 struct GradeSettings {
     static constexpr std::uint32_t kSchemaVersion = 2;
 
@@ -80,6 +86,9 @@ struct GradeSettings {
     std::array<float, 2> lensDispersion{};
     // Known displacement of a captured sample in HDR input pixels (+right, +down).
     std::array<float, 2> sourceJitterPixels{};
+    ToneCurve toneCurve = ToneCurve::Aces;
+    std::array<float, 2> whiteBalance{}; // Temperature and tint in [-100, 100].
+    float lutContribution = 1.0F;
 };
 
 struct ShadowSettings {
@@ -130,6 +139,10 @@ struct RenderSettings {
     RenderPath renderPath = RenderPath::Traditional;
     // View-only controls for the optional same-pixel lighting pass.
     float localLightStrength = 1.0F;
+    struct Layered {
+        unsigned view = 0;
+        float light = 1.F, weather = 1.F, blur = 1.F;
+    } layered;
     unsigned localLightView = 0;
     bool stylizedLightingEnabled = true;
     // Explicit local lights and authored environment, without showcase fill/rim.
@@ -147,6 +160,7 @@ struct RenderSettings {
     std::array<float, 2> morphWeights{{0.0F, 0.0F}};
     FaceSdfSettings faceSdf;
     BloomSettings bloom;
+    ScreenLensSettings lens;
     OutlineSettings outline;
     ShadowSettings shadow;
     GradeSettings grade;

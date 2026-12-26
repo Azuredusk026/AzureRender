@@ -6,6 +6,7 @@
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "ecs/PostProcessVolume.hpp"
+#include "runtime/ComponentRegistry.hpp"
 #include <chrono>
 #include "foundation/FramePacing.hpp"
 #include <cmath>
@@ -385,6 +386,128 @@ int main(){try{
         RenderSettings untouched;untouched.grade.exposureEv=0.75F;
         check(!ecs::applyActivePostProcessVolume(world,untouched)&&untouched.grade.exposureEv==0.75F,
             "Disabled post-process volumes leave RenderSettings untouched");
+        using Volume = ecs::PostProcessVolumeComponent;
+        const auto& registry = runtimeComponentRegistry();
+        const auto envelope = [](const nlohmann::json& data) {
+            return nlohmann::json{{"type",Volume::kTypeId},{"version",1},{"data",data}};
+        };
+        auto& a = *world.tryGet<Volume>(low);
+        auto& b = *world.tryGet<Volume>(high);
+        a.enabled = b.enabled = true;
+        a.priority = b.priority = 4;
+        RenderSettings tie;
+        check(ecs::applyActivePostProcessVolume(world, tie) && tie.grade.exposureEv == a.exposureEv,
+              "Equal priorities preserve the lower entity ID");
+        a.exposureEv = -1;
+        b.exposureEv = 1;
+        b.priority = 10;
+        b.weight = .5F;
+        b.bloomEnabled = false;
+        RenderSettings mixed;
+        check(ecs::applyActivePostProcessVolume(world, mixed) && mixed.grade.exposureEv == 0 &&
+              mixed.bloom.enabled && std::abs(mixed.bloom.strength - .275F) < 1e-6F,
+              "Higher weighted grade fades bloom energy over the base");
+        check(!mixed.bloom.scatter, "A legacy volume inherits the device bloom spread");
+        b.overrideWhiteBalance = b.overrideBloomShape = b.overrideLutContribution = true;
+        b.whiteBalanceTemperature = -20;
+        b.whiteBalanceTint = 10;
+        b.bloomSoftKnee = .75F;
+        b.bloomScatter = .75F;
+        b.lutContribution = .25F;
+        RenderSettings shaped;
+        check(ecs::applyActivePostProcessVolume(world,shaped,0,.25F) &&
+              shaped.grade.whiteBalance == std::array<float,2>{-10,5} && shaped.grade.lutContribution == .625F &&
+              shaped.bloom.softKnee == .375F && shaped.bloom.scatter == .5F,
+              "Optional grading and bloom controls interpolate from the active view");
+        b.weight = 1;
+        b.startSeconds = 20;
+        b.periodSeconds = 24;
+        b.durationSeconds = 8;
+        b.fadeInSeconds = b.fadeOutSeconds = 2;
+        check(ecs::postProcessWeight(b,20) == 0 && ecs::postProcessWeight(b,20.5) == .15625F &&
+              ecs::postProcessWeight(b,21) == .5F && ecs::postProcessWeight(b,0) == 1 &&
+              ecs::postProcessWeight(b,3) == .5F && ecs::postProcessWeight(b,4) == 0,
+              "Cyclic fade crosses the clock boundary and uses smoothstep");
+        RenderSettings day;
+        check(ecs::applyActivePostProcessVolume(world,day,44.5) && day.grade.exposureEv == -.6875F,
+              "Time seeking is independent of prior frames");
+        const auto nan = std::numeric_limits<float>::quiet_NaN();
+        b.weight = nan;
+        check(ecs::postProcessWeight(b,0) == 0, "Non-finite weights cannot contaminate the frame");
+        for (const auto& invalid : {envelope({{"weight",1.01}}), envelope({{"durationSeconds",2},{"fadeInSeconds",3}}),
+                                    envelope({{"periodSeconds",4},{"startSeconds",4}}), envelope({{"fadeOutSeconds",2}}),
+                                    envelope({{"shape",3}}), envelope({{"shape",1.5}}), envelope({{"center",{0,nan,0}}}),
+                                    envelope({{"halfExtents",{1,0,1}}}), envelope({{"radius",0}}),
+                                    envelope({{"blendDistance",-.1}})}) {
+            bool rejected = false;
+            try { registry.validate(Volume::kTypeId,invalid); } catch (const std::exception&) { rejected = true; }
+            check(rejected, "Invalid volume timing, weight or geometry must fail reflection");
+        }
+        ecs::World reopened;
+        const auto legacy = reopened.createEntity();
+        registry.install(Volume::kTypeId,reopened,legacy,envelope({{"enabled",true},{"exposureEv",2}}));
+        const auto saved = registry.encode(Volume::kTypeId,reopened,legacy);
+        check(saved.at("data").at("weight") == 1 && saved.at("data").at("periodSeconds") == 0 &&
+              saved.at("data").at("shape") == 0, "Existing v1 volumes stay global at full weight without a period");
+        const auto overlay = reopened.createEntity();
+        registry.install(Volume::kTypeId,reopened,overlay,envelope({{"enabled",true},{"weight",.25},
+            {"priority",2},{"exposureEv",-2},{"durationSeconds",4},{"fadeOutSeconds",1}}));
+        const auto persisted = registry.encode(Volume::kTypeId,reopened,overlay);
+        registry.install(Volume::kTypeId,reopened,overlay,persisted);
+        RenderSettings replay;
+        check(ecs::applyActivePostProcessVolume(reopened,replay,3.5) && replay.grade.exposureEv == 1.5F,
+              "Reflected timing survives encode and reopen");
+
+        using Point = std::array<float,3>;
+        ecs::World local;
+        const auto boxId = local.createEntity();
+        registry.install(Volume::kTypeId,local,boxId,envelope({{"enabled",true},{"priority",6},{"exposureEv",3},
+            {"shape",1},{"center",{10,-2,3}},{"halfExtents",{8,9,7}},{"blendDistance",10}}));
+        auto& box = *local.tryGet<Volume>(boxId);
+        RenderSettings absent;
+        absent.grade.exposureEv = 2;
+        check(!ecs::applyActivePostProcessVolume(local,absent) &&
+              !ecs::applyActivePostProcessVolume(local,absent,0,.6F,Point{10,nan,3}) && absent.grade.exposureEv == 2,
+              "Missing and non-finite observers leave local-only views untouched");
+        check(ecs::postProcessWeight(box,0,Point{18,7,10}) == 1 &&
+              ecs::postProcessWeight(box,0,Point{21,11,10}) == .5F &&
+              ecs::postProcessWeight(box,0,Point{10,-2,-11.5F}) == .15625F &&
+              ecs::postProcessWeight(box,0,Point{10,-2,20}) == 0,
+              "Box falloff uses smooth Euclidean distance outside faces and edges");
+        // Reuse the animated grade above. At 21 s both fades are halfway at (13, 2, 3).
+        registry.install(Volume::kTypeId,world,high,envelope({{"shape",2},{"center",box.center},
+            {"radius",3},{"blendDistance",4},{"weight",.5}}));
+        const auto& sphere = *world.tryGet<Volume>(high);
+        check(ecs::postProcessWeight(sphere,0,box.center) == .5F &&
+              ecs::postProcessWeight(sphere,0,Point{10,-5,3}) == .5F &&
+              ecs::postProcessWeight(sphere,0,Point{10,-2,-4}) == 0,
+              "Sphere keeps the authored weight through its surface and fades to zero outside");
+        registry.install(Volume::kTypeId,world,world.createEntity(),registry.encode(Volume::kTypeId,local,boxId));
+        RenderSettings nested;
+        check(ecs::applyActivePostProcessVolume(world,nested) && nested.grade.exposureEv == -1 &&
+              ecs::applyActivePostProcessVolume(world,nested,21,.25F,Point{13,2,3}) &&
+              nested.grade.exposureEv == 2.75F && nested.grade.whiteBalance[0] == -2.5F &&
+              nested.grade.lutContribution == .90625F && nested.bloom.scatter == .3125F,
+              "Nested sphere multiplies distance, cyclic fade and weight over the reopened box");
+        box.blendDistance = 0;
+        check(ecs::postProcessWeight(box,0,Point{18,-2,3}) == 1 &&
+              ecs::postProcessWeight(box,0,Point{18.01F,-2,3}) == 0, "Zero blend distance includes the boundary");
+        box.halfExtents[0] = 0;
+        check(ecs::postProcessWeight(box,0,box.center) == 0, "Invalid runtime bounds cannot become global");
+        ecs::World sparse;
+        const auto lower = sparse.createEntity(), upper = sparse.createEntity();
+        registry.install(Volume::kTypeId, sparse, lower, envelope({{"enabled", true}, {"priority", -1}, {"saturation", .625},
+            {"bloomStrength", .25}, {"overrideWhiteBalance", true}, {"whiteBalanceTint", -5}}));
+        registry.install(Volume::kTypeId, sparse, upper, envelope({
+            {"enabled", true}, {"channelMask", Volume::Exposure | Volume::Temperature | Volume::Curve | Volume::Dispersion},
+            {"exposureEv", 2}, {"whiteBalanceTemperature", 30}, {"toneMode", 1},
+            {"fringeGreen", .01}, {"fringeBlue", -.01}}));
+        RenderSettings isolated;
+        check(ecs::applyActivePostProcessVolume(sparse, isolated) && isolated.grade.exposureEv == 2 &&
+              isolated.grade.whiteBalance == std::array<float, 2>{30, -5} &&
+              isolated.grade.toneCurve == ToneCurve::Neutral && isolated.grade.lensDispersion[1] == -.01F &&
+              isolated.grade.saturation == .625F && isolated.bloom.strength == .25F,
+              "A full-weight sparse overlay keeps lower unselected channels");
     }
     std::cout<<"Rendering overlay, source and reset passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

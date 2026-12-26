@@ -42,7 +42,7 @@ public:
     [[nodiscard]] VkImageView view(unsigned slot) const { return slots_.at(slot).all; }
     [[nodiscard]] VkSampler sampler() const { return linear_; }
     [[nodiscard]] Inputs schedule(RenderGraph& graph, unsigned slot,
-                                  RenderGraph::ResourceId source, float threshold) const;
+                                  RenderGraph::ResourceId source, float threshold, float softKnee = 0.F) const;
 private:
     struct Level {
         VkImageView view{};

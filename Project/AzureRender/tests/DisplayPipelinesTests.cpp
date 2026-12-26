@@ -310,6 +310,18 @@ static void verifyDrawing(const DisplayPipelines& display) {
     draw = {};
     display.recordGrade(recorder, scene, settings, options);
     AZURE_TEST_CHECK(draw.valid && draw.step == 4 && !draw.word(5) && draw.grade[6] == 0);
+    settings.grade.whiteBalance = {-40.F, 17.F};
+    settings.grade.toneCurve = ToneCurve::Neutral;
+    settings.grade.toneMappingEnabled = true;
+    settings.grade.lutContribution = .25F;
+    settings.bloom.scatter = .5F;
+    settings.bloom.softKnee = .25F;
+    settings.antiAliasing = 3;
+    options.bloomLevels = 0;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.word(5) == 0x11D88061U);
+    AZURE_TEST_CHECK(static_cast<unsigned>(draw.grade[20]) == 0xBF4003U);
 }
 
 int main(int argc, char** argv) try {

@@ -2,6 +2,8 @@
 #extension GL_GOOGLE_include_directive : require
 #include "color_grading_lut.glsl"
 #include "lens_dispersion.glsl"
+#include "display_transform.glsl"
+#include "bloom_extract.glsl"
 
 layout(binding = 0) uniform sampler2D normalTexture;
 layout(binding = 1) uniform sampler2D depthTexture;
@@ -59,7 +61,11 @@ float linearDepth(float z) {
 // The screen attachment has a nearest, clamp-to-edge sampler. Cover every
 // texel within a three-step diamond so thin emitters have no detached lobes.
 vec3 filterBloom(vec2 uv, vec3 center, float threshold) {
-    vec3 sum = 8.0 * max(center - threshold, vec3(0.0));
+    float knee = float((uint(outline.sampling.x) >> 8u) & 255u) / 255.0;
+    vec3 sum = 8.0 * extractBloom(center, threshold, knee);
+    float spread = (outline.gradeFlags & 64u) == 0u ? 0.6 :
+                   float((outline.gradeFlags >> 8u) & 255u) / 255.0;
+    float total = 8.0;
     const ivec2 taps[6] = ivec2[](
         ivec2(1, 0), ivec2(1, 1), ivec2(2, 0),
         ivec2(2, 1), ivec2(1, 2), ivec2(3, 0));
@@ -68,13 +74,16 @@ vec3 filterBloom(vec2 uv, vec3 center, float threshold) {
     for (int i = 0; i < 6; ++i) {
         vec2 p = vec2(taps[i]);
         vec2 q = vec2(-p.y, p.x);
-        vec3 ring = max(texture(sceneColorTexture, uv + p * texel).rgb - threshold, vec3(0.0))
-                  + max(texture(sceneColorTexture, uv - p * texel).rgb - threshold, vec3(0.0))
-                  + max(texture(sceneColorTexture, uv + q * texel).rgb - threshold, vec3(0.0))
-                  + max(texture(sceneColorTexture, uv - q * texel).rgb - threshold, vec3(0.0));
-        sum += ring * weights[i];
+        vec3 ring = extractBloom(texture(sceneColorTexture, uv + p * texel).rgb, threshold, knee)
+                  + extractBloom(texture(sceneColorTexture, uv - p * texel).rgb, threshold, knee)
+                  + extractBloom(texture(sceneColorTexture, uv + q * texel).rgb, threshold, knee)
+                  + extractBloom(texture(sceneColorTexture, uv - q * texel).rgb, threshold, knee);
+        // Vary the falloff, not nearest-sampler offsets. Thin highlights stay connected.
+        float weight = weights[i] * max(0.0, 1.0 + (spread - 0.6) * (dot(p, p) - 2.0) * 0.45);
+        sum += ring * weight;
+        total += 4.0 * weight;
     }
-    return sum / 84.0;
+    return sum / total;
 }
 vec3 pyramidBloom(vec2 screenUv, uint levels) {
     vec2 source = vec2(textureSize(sceneColorTexture, 0));
@@ -178,8 +187,8 @@ vec4 shadePixel(vec2 screenUv) {
         vec3 bloom = vec3(0.0);
         if (outline.bloomStrength > 0.0 || bloomIsolation) {
             uint levels = (outline.gradeFlags >> 2u) & 7u;
-        bloom = (extendedBloom && levels > 0u ? pyramidBloom(screenUv, levels)
-                 : filterBloom(screenUv, hdrColor, outline.gradeParameters.z)) * outline.bloomStrength;
+            bloom = (extendedBloom && levels > 0u ? pyramidBloom(screenUv, levels)
+                     : filterBloom(screenUv, hdrColor, outline.gradeParameters.z)) * outline.bloomStrength;
         }
         if (bloomIsolation) {
             vec3 bloomDisplay = clamp(bloom * 4.0, vec3(0.0), vec3(1.0));
@@ -194,13 +203,11 @@ vec4 shadePixel(vec2 screenUv) {
             ?texture(historyDisplayMask0,screenUv).g:texture(historyDisplayMask1,screenUv).g,0,1);
         vec3 linearDisplay=clamp(hdrColor,0,1);
         if(sceneWeight<=0)return vec4(linearDisplay,1);
-        if(outline.colorGradingLut.x>1.5){
-            vec3 graded=sampleColorGradingLut(colorGradingLutTexture,hdrColor,outline.colorGradingLut.x,
-                outline.colorGradingLut.y,outline.colorGradingLut.z);
-            return vec4(sceneWeight>=1?graded:mix(linearDisplay,graded,sceneWeight),1);
-        }
+        vec2 balance = vec2(bitfieldExtract(int(outline.gradeFlags), 16, 8),
+                            bitfieldExtract(int(outline.gradeFlags), 24, 8));
+        hdrColor = balanceDisplayWhite(hdrColor, balance);
         vec3 displayLinear = (outline.gradeFlags & 1u) != 0u
-            ? acesFitted(hdrColor)
+            ? ((outline.gradeFlags & 32u) != 0u ? neutralDisplay(hdrColor) : acesFitted(hdrColor))
             : clamp(hdrColor, 0.0, 1.0);
         displayLinear *= outline.gradeTint.rgb;
         vec2 lgR = unpackHalf2x16(outline.liftGammaVignette.x);
@@ -231,6 +238,13 @@ vec4 shadePixel(vec2 screenUv) {
             float dist = length((screenUv - vec2(0.5)) * 2.0);
             float vig = smoothstep(vignetteInner, max(vignetteOuter, vignetteInner + 1e-4), dist);
             displayLinear *= (1.0 - vig * vignetteStrength);
+        }
+        // A baked display LUT already contains its own tone curve and grade.
+        float blend = 1.0 - float((uint(outline.sampling.x) >> 16u) & 255u) / 255.0;
+        if (outline.colorGradingLut.x > 1.5 && blend > 0.0) {
+            vec3 graded = sampleColorGradingLut(colorGradingLutTexture, hdrColor, outline.colorGradingLut.x,
+                outline.colorGradingLut.y, outline.colorGradingLut.z);
+            displayLinear = mix(displayLinear, graded, blend);
         }
         if(sceneWeight<1)displayLinear=mix(linearDisplay,displayLinear,sceneWeight);
         return vec4(displayLinear, 1.0);
@@ -271,12 +285,13 @@ vec4 composeGroundGrid(vec4 scene,vec2 uv){
 float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
 vec4 resolveShowcaseDisplay(){
     vec2 texel=1.0/vec2(textureSize(sceneColorTexture,0));
-    if(outline.sampling.x>1.5){
+    uint samplingMode = uint(outline.sampling.x) & 255u;
+    if(samplingMode > 1u){
         vec4 sum=vec4(0);
         for(int y=0;y<2;++y)for(int x=0;x<2;++x)
             sum+=shadePixel(screenUv+(vec2(x,y)-vec2(.5))*texel);
         return sum*.25;
-    }else if(outline.sampling.x>.5 && outline.diagnosticView<.5){
+    }else if(samplingMode > 0u && outline.diagnosticView<.5){
         vec4 center=shadePixel(screenUv);
         vec3 nw=shadePixel(screenUv+vec2(-1,-1)*texel).rgb;
         vec3 ne=shadePixel(screenUv+vec2(1,-1)*texel).rgb;

@@ -133,6 +133,10 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
         output << "renderPath " << static_cast<unsigned>(document.renderSettings.renderPath) << '\n';
     if (document.renderSettings.localLightStrength != 1.F)
         output << "localLightStrength " << nlohmann::json(document.renderSettings.localLightStrength).dump() << '\n';
+    const auto post = encodePostControls(document.renderSettings, true);
+    if (!post.empty()) output << "postProcessing " << post.dump() << '\n';
+    const auto layered = encodeLayered2DSettings(document.renderSettings.layered);
+    for (const auto& field : layered.items()) output << field.key() << ' ' << field.value().dump() << '\n';
     for (const auto& node : document.nodes)
         if (node.renderComponents)
             output << "renderComponents " << std::quoted(node.id) << ' ' << node.renderComponents->envelopes.dump() << '\n';
@@ -439,10 +443,25 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
                 "Unsupported .azscene sceneRenderer: " + sceneTypeValue);
         }
     }
-    bool havePath = false, haveStrength = false;
+    bool havePath = false, haveStrength = false, havePost = false;
+    auto layeredKeys = nlohmann::json::object();
     while (input >> key) {
         std::string json;
-        if (key == "renderPath" || key == "localLightStrength") {
+        if (key == "layeredView" || key == "layeredLight" || key == "layeredWeather" || key == "layeredBlur") {
+            if (layeredKeys.contains(key)) throw std::runtime_error("Duplicate .azscene " + key);
+            layeredKeys[key] = true;
+            std::getline(input, json);
+            decodeLevelRenderSettings(document.renderSettings, {{key, nlohmann::json::parse(json)}});
+        } else if (key == "postProcessing") {
+            if (havePost) throw std::runtime_error("Duplicate .azscene postProcessing");
+            havePost = true;
+            std::getline(input, json);
+            const auto fields = nlohmann::json::parse(json);
+            if (!fields.is_object()) throw std::runtime_error("Expected .azscene postProcessing object");
+            for (const auto& field : fields.items())
+                if (!isPostControl(field.key())) throw std::runtime_error("Unknown postProcessing " + field.key());
+            decodeLevelRenderSettings(document.renderSettings, fields);
+        } else if (key == "renderPath" || key == "localLightStrength") {
             auto& seen = key == "renderPath" ? havePath : haveStrength;
             if (seen) throw std::runtime_error("Duplicate .azscene " + key);
             seen = true;

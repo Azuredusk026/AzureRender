@@ -1,5 +1,6 @@
 #pragma once
 #include "render/RenderSettings.hpp"
+#include "runtime/PostProcessControls.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
@@ -135,6 +136,14 @@ inline ShadowCascadeFractions decodeShadowCascadeFractions(const nlohmann::json&
     return result;
 }
 
+inline nlohmann::json encodeLayered2DSettings(const RenderSettings::Layered& value) {
+    nlohmann::json result = nlohmann::json::object();
+    if (value.view) result["layeredView"] = value.view;
+    if (value.light != 1.F) result["layeredLight"] = value.light;
+    if (value.weather != 1.F) result["layeredWeather"] = value.weather;
+    if (value.blur != 1.F) result["layeredBlur"] = value.blur;
+    return result;
+}
 inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     nlohmann::json result = {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
         {"showcasePreset",settings.showcasePreset},{"background",settings.characterPresentation.backgroundEnabled},{"platform",settings.characterPresentation.platformEnabled},
@@ -149,10 +158,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
     if (!settings.shadow.cascadeFractions.empty())
         result["shadowCascadeFractions"] = encodeShadowCascadeFractions(settings.shadow.cascadeFractions);
-    if (settings.grade.lift != std::array<float, 3>{0.0F, 0.0F, 0.0F}) result["gradeLift"] = settings.grade.lift;
-    if (settings.grade.gamma != std::array<float, 3>{1.0F, 1.0F, 1.0F}) result["gradeGamma"] = settings.grade.gamma;
-    if (settings.grade.lensDispersion != std::array<float, 2>{})
-        result["lensDispersion"] = settings.grade.lensDispersion;
+    result.update(encodePostControls(settings, true));
     if (settings.grade.sourceJitterPixels != std::array<float, 2>{})
         result["sourceJitterPixels"] = settings.grade.sourceJitterPixels;
     if (settings.grade.vignetteStrength != 0.0F) {
@@ -164,6 +170,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     if (settings.renderPath != RenderSettings::RenderPath::Traditional)
         result["renderPath"] = static_cast<unsigned>(settings.renderPath);
     if (settings.localLightStrength != 1.F) result["localLightStrength"] = settings.localLightStrength;
+    result.update(encodeLayered2DSettings(settings.layered));
     result.update(encodeRenderEnvironment(settings));
     return result;
 }
@@ -195,6 +202,21 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
             throw std::invalid_argument("Local light strength must be between 0 and 1");
         settings.localLightStrength = strength.get<float>();
     }
+    if (data.contains("layeredView")) {
+        const auto& view = data.at("layeredView");
+        if (!view.is_number_integer() || view < 0 || view > 6) throw std::invalid_argument("Invalid 2D view");
+        settings.layered.view = view.get<unsigned>();
+    }
+    const auto layered = [&](const char* name, float& targetValue) {
+        if (!data.contains(name)) return;
+        const auto& value = data.at(name);
+        if (!value.is_number() || !std::isfinite(value.get<double>()) || value < 0 || value > 2)
+            throw std::invalid_argument(std::string("Invalid 2D scale: ") + name);
+        targetValue = value.get<float>();
+    };
+    layered("layeredLight", settings.layered.light);
+    layered("layeredWeather", settings.layered.weather);
+    layered("layeredBlur", settings.layered.blur);
     if(data.contains("unlitEffects")) {
         if(version<20)throw std::invalid_argument("unlit effects require render settings version 20");
         decodeUnlitEffectFrame(settings.unlitEffects,data.at("unlitEffects"));
@@ -224,24 +246,13 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.characterPresentation.platformEnabled=data.value("platform",settings.characterPresentation.platformEnabled);
     settings.faceSdf.enabled=data.value("faceSdf",settings.faceSdf.enabled);settings.faceSdf.threshold=data.value("faceThreshold",settings.faceSdf.threshold);settings.faceSdf.softness=data.value("faceSoftness",settings.faceSdf.softness);
     settings.outline.strength=data.value("outline",settings.outline.strength);settings.shadow.maximumFilterRadiusTexels=data.value("shadowRadius",settings.shadow.maximumFilterRadiusTexels);
-    settings.grade.saturation=data.value("saturation",settings.grade.saturation);settings.grade.contrast=data.value("contrast",settings.grade.contrast);settings.grade.tint=data.value("tint",settings.grade.tint);settings.grade.toneMappingEnabled=data.value("toneMapping",settings.grade.toneMappingEnabled);
-    if(data.contains("gradeLift"))settings.grade.lift=data.at("gradeLift").get<std::array<float,3>>();
-    if(data.contains("gradeGamma"))settings.grade.gamma=data.at("gradeGamma").get<std::array<float,3>>();
-    if (data.contains("lensDispersion")) {
-        const auto& lens = data.at("lensDispersion");
-        if (!lens.is_array() || lens.size() != 2 || !lens[0].is_number() || !lens[1].is_number())
-            throw std::invalid_argument("lensDispersion must contain two numeric coefficients");
-        settings.grade.lensDispersion = lens.get<std::array<float, 2>>();
-    }
+    decodePostControls(settings, data);
     if (data.contains("sourceJitterPixels")) {
         const auto& jitter = data.at("sourceJitterPixels");
         if (!jitter.is_array() || jitter.size() != 2 || !jitter[0].is_number() || !jitter[1].is_number())
             throw std::invalid_argument("sourceJitterPixels must contain two numeric offsets");
         settings.grade.sourceJitterPixels = jitter.get<std::array<float, 2>>();
     }
-    settings.grade.vignetteStrength=data.value("vignetteStrength",settings.grade.vignetteStrength);
-    settings.grade.vignetteInner=data.value("vignetteInner",settings.grade.vignetteInner);
-    settings.grade.vignetteOuter=data.value("vignetteOuter",settings.grade.vignetteOuter);
     if(data.contains("gradeLut")){
         const auto& lut=data.at("gradeLut");
         if(!lut.is_object()||!lut.contains("schemaVersion")||!lut.at("schemaVersion").is_number_integer()||lut.at("schemaVersion")!=1)
@@ -252,7 +263,6 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
         settings.grade.lut.exposureMultiplier=lut.at("exposureMultiplier").get<float>();
         settings.grade.lut.resolvedAsset.clear();settings.grade.lut.resourceFingerprint.clear();
     }
-    settings.bloom.enabled=data.value("bloomEnabled",settings.bloom.enabled);settings.bloom.threshold=data.value("bloomThreshold",settings.bloom.threshold);settings.bloom.strength=data.value("bloomStrength",settings.bloom.strength);
     settings.outline.depthThreshold=data.value("outlineDepth",settings.outline.depthThreshold);settings.outline.normalThreshold=data.value("outlineNormal",settings.outline.normalThreshold);settings.outline.color=data.value("outlineColor",settings.outline.color);
     settings.stylizedLightingEnabled=data.value("stylized",settings.stylizedLightingEnabled);settings.innerOutlineEnabled=data.value("innerOutline",settings.innerOutlineEnabled);settings.silhouetteOutlineEnabled=data.value("silhouetteOutline",settings.silhouetteOutlineEnabled);
     settings.styleMaskStrength=data.value("styleMaskStrength",settings.styleMaskStrength);

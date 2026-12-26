@@ -164,6 +164,15 @@ void validateRenderSettings(const RenderSettings& settings) {
     if (settings.antiAliasing > 4) throw std::invalid_argument("Unknown anti-aliasing quality");
     if (static_cast<unsigned>(settings.renderPath) > 2) throw std::invalid_argument("Unknown render path");
     requireRange(settings.localLightStrength, 0.F, 1.F, "localLightStrength");
+    if (settings.layered.view > 6) throw std::invalid_argument("Unknown 2D layer view");
+    requireRange(settings.layered.light, 0.F, 2.F, "layeredLight");
+    requireRange(settings.layered.weather, 0.F, 2.F, "layeredWeather");
+    requireRange(settings.layered.blur, 0.F, 2.F, "layeredBlur");
+    requireRange(settings.lens.rain, 0.F, 1.F, "lensRain");
+    requireRange(settings.lens.ripple, 0.F, 1.F, "lensRipple");
+    requireRange(settings.lens.radius, 0.F, 12.F, "lensRadius");
+    requireRange(settings.lens.focus, .01F, 100000.F, "lensFocus");
+    requireRange(settings.lens.range, .01F, 100000.F, "lensRange");
     requireRange(settings.styleMaskStrength, 0.0F, 2.0F, "styleMaskStrength");
     requireRange(settings.cameraNear,.01F,10,"cameraNear");
     requireRange(settings.cameraFar,.01F,5000,"cameraFar");
@@ -201,6 +210,8 @@ void validateRenderSettings(const RenderSettings& settings) {
     requireRange(settings.bloom.threshold, 0.0F, 8.0F, "bloom.threshold");
     validateUnlitEffectFrame(settings.unlitEffects);
     requireRange(settings.bloom.strength, 0.0F, 2.0F, "bloom.strength");
+    requireRange(settings.bloom.softKnee, 0.0F, 1.0F, "bloom.softKnee");
+    if (settings.bloom.scatter) requireRange(*settings.bloom.scatter, 0.0F, 1.0F, "bloom.scatter");
     requireRange(settings.outline.strength, 0.0F, 2.0F, "outline.strength");
     requireRange(
         settings.shadow.maximumFilterRadiusTexels,
@@ -221,6 +232,11 @@ void validateRenderSettings(const RenderSettings& settings) {
         requireRange(channel, 0.0F, 8.0F, "outline.color channel");
     }
     requireRange(settings.grade.exposureEv, -8.0F, 8.0F, "grade.exposureEv");
+    if (settings.grade.toneCurve != ToneCurve::Aces && settings.grade.toneCurve != ToneCurve::Neutral)
+        throw std::invalid_argument("Unknown grade.toneCurve");
+    for (const float value : settings.grade.whiteBalance)
+        requireRange(value, -100.0F, 100.0F, "grade.whiteBalance");
+    requireRange(settings.grade.lutContribution, 0.0F, 1.0F, "grade.lutContribution");
     requireRange(settings.grade.saturation, 0.0F, 2.0F, "grade.saturation");
     requireRange(settings.grade.contrast, 0.0F, 2.0F, "grade.contrast");
     if(!std::isfinite(settings.grade.lut.exposureMultiplier)||settings.grade.lut.exposureMultiplier<=0

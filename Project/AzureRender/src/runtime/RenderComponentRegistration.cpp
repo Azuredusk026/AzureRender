@@ -28,10 +28,35 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
     registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
     {
         using PostProcess = ecs::PostProcessVolumeComponent;
+        constexpr float maxDistance = (std::numeric_limits<float>::max)();
+        constexpr float minExtent = std::numeric_limits<float>::denorm_min();
         registry.registerComponent<PostProcess>(reflection::reflectedType<PostProcess>(
             PostProcess::kTypeId, PostProcess::kVersion,
             {field("enabled", "启用", &PostProcess::enabled, 0, 1, "", 0),
              field("priority", "优先级", &PostProcess::priority, -1000, 1000, "", 0),
+             field("weight", "混合权重", &PostProcess::weight, 0, 1),
+             field("channelMask", "Override Channels", &PostProcess::channelMask, -1, PostProcess::kAllChannels, "", 0),
+             field("toneMode", "Tone (0 Off, 1 Neutral, 2 ACES)", &PostProcess::toneMode, 0, 2, "", 0),
+             field("fringeGreen", "Green Dispersion", &PostProcess::fringeGreen, -.05, .05, "", 4),
+             field("fringeBlue", "Blue Dispersion", &PostProcess::fringeBlue, -.05, .05, "", 4),
+             field("shape", "Shape (0 Global, 1 Box, 2 Sphere)", &PostProcess::shape, 0, 2, "", 0),
+             field("center", "World Center", &PostProcess::center, -maxDistance, maxDistance, "m"),
+             field("halfExtents", "Box Half Extents", &PostProcess::halfExtents, minExtent, maxDistance, "m"),
+             field("radius", "Sphere Radius", &PostProcess::radius, minExtent, maxDistance, "m"),
+             field("blendDistance", "Blend Distance", &PostProcess::blendDistance, 0, maxDistance, "m"),
+             field("startSeconds", "开始时间", &PostProcess::startSeconds, 0, 604800, "s"),
+             field("durationSeconds", "持续时间", &PostProcess::durationSeconds, 0, 604800, "s"),
+             field("fadeInSeconds", "淡入时间", &PostProcess::fadeInSeconds, 0, 604800, "s"),
+             field("fadeOutSeconds", "淡出时间", &PostProcess::fadeOutSeconds, 0, 604800, "s"),
+             field("periodSeconds", "重复周期", &PostProcess::periodSeconds, 0, 604800, "s"),
+             field("overrideWhiteBalance", "覆盖白平衡", &PostProcess::overrideWhiteBalance, 0, 1, "", 0),
+             field("whiteBalanceTemperature", "色温偏移", &PostProcess::whiteBalanceTemperature, -100, 100),
+             field("whiteBalanceTint", "色调偏移", &PostProcess::whiteBalanceTint, -100, 100),
+             field("overrideLutContribution", "覆盖查找表权重", &PostProcess::overrideLutContribution, 0, 1, "", 0),
+             field("lutContribution", "查找表权重", &PostProcess::lutContribution, 0, 1),
+             field("overrideBloomShape", "覆盖泛光形状", &PostProcess::overrideBloomShape, 0, 1, "", 0),
+             field("bloomSoftKnee", "泛光软膝", &PostProcess::bloomSoftKnee, 0, 1),
+             field("bloomScatter", "泛光散射", &PostProcess::bloomScatter, 0, 1),
              field("exposureEv", "曝光偏移", &PostProcess::exposureEv, -8, 8, "EV", 3),
              field("saturation", "饱和度", &PostProcess::saturation, 0, 2, "", 3),
              field("contrast", "对比度", &PostProcess::contrast, 0, 2, "", 3),
@@ -45,6 +70,16 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("vignetteInner", "暗角内径", &PostProcess::vignetteInner, 0, 2, "", 3),
              field("vignetteOuter", "暗角外径", &PostProcess::vignetteOuter, 0.05, 3, "", 3)}));
         registry.setPresentation(PostProcess::kTypeId, {"后处理分级", "环境渲染"});
+        registry.addValidation(PostProcess::kTypeId, [](const Json& data) {
+            PostProcess window;
+            window.startSeconds = data.at("startSeconds").get<float>();
+            window.durationSeconds = data.at("durationSeconds").get<float>();
+            window.fadeInSeconds = data.at("fadeInSeconds").get<float>();
+            window.fadeOutSeconds = data.at("fadeOutSeconds").get<float>();
+            window.periodSeconds = data.at("periodSeconds").get<float>();
+            if (!ecs::validVolumeWindow(window))
+                throw std::invalid_argument("Post-process fades must fit the active interval and repeat period");
+        });
     }
     {
         using T = AtmosphereComponent;

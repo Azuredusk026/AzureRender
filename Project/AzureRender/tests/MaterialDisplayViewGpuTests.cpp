@@ -37,9 +37,9 @@ int main(int argc,char** argv)try{
     nlohmann::json receipt;receipt["checks"]=nlohmann::json::array();std::uint64_t serial=0;
     {
         RenderViewService service(base,[](const std::string&){return std::make_unique<CharacterSceneRenderer>();},[&]{vkDeviceWaitIdle(host.device);});
-        for(unsigned quality:{0U,3U,4U}){
+        for(unsigned quality:{0U,3U,4U}) for(float lutMix:{1.F,.375F}){
             std::array<RenderViewHandle,3> views{};VkExtent2D extent{48,48};
-            for(unsigned kind=0;kind<3;++kind){
+            for(unsigned kind=0;kind<views.size();++kind){
                 RenderViewDescriptor descriptor;descriptor.rendererId="character";descriptor.extent=extent;
                 descriptor.settings.antiAliasing=quality;descriptor.settings.faceSdfFeature=descriptor.settings.showcasePlatformFeature=false;
                 descriptor.settings.stylizedLightingEnabled=false;descriptor.settings.innerOutlineEnabled=descriptor.settings.silhouetteOutlineEnabled=false;
@@ -48,6 +48,11 @@ int main(int argc,char** argv)try{
                 descriptor.scene.resources.push_back({"surface",(output/(kind==1?"linear.gltf":"scene.gltf")).string()});
                 scene::SceneNodeDesc node;node.id="surface";node.resourceId="surface";descriptor.scene.nodes.push_back(node);
                 if(kind){descriptor.settings.grade.lut.asset="constant.azlut";descriptor.settings.grade.lut.resolvedAsset=output/"constant.azlut";}
+                if(kind==2 && lutMix==1.F) {
+                    descriptor.settings.grade.lift={.3F, .2F, .1F};
+                    descriptor.settings.grade.vignetteStrength=.5F;
+                }
+                if(kind==2) descriptor.settings.grade.lutContribution=lutMix;
                 views[kind]=service.create(descriptor);
             }
             for(unsigned phase=0;phase<10;++phase){
@@ -59,7 +64,7 @@ int main(int argc,char** argv)try{
                 require(service.submitted(serial),"Display views commit actual graphics submissions");service.complete(serial);
                 if(phase!=7&&phase!=9)continue;
                 std::array<std::vector<unsigned char>,3> pixels;
-                for(unsigned kind=0;kind<3;++kind){pixels[kind]=service.readPixels(views[kind]);
+                for(unsigned kind=0;kind<views.size();++kind){pixels[kind]=service.readPixels(views[kind]);
                     require(pixels[kind].size()==extent.width*extent.height*4,"Display readback follows resize");
                     const auto description=service.describe(views[kind]);
                     require(description.at("displayMaskFormat")==VK_FORMAT_R8_UNORM&&description.at("displayMaskBytes")==extent.width*extent.height,
@@ -73,15 +78,16 @@ int main(int argc,char** argv)try{
                     const auto p=(y*extent.width+x)*4;bool inside=true;
                     for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx)inside&=foreground(x+dx,y+dy);
                     for(unsigned c=0;c<3;++c){
-                        require(std::abs(int(pixels[2][p+c])-int(std::lround(constant[c]*255)))<=1,"Scene display consumes the authored LUT");
+                        const auto expected = std::lround((1.F-lutMix)*pixels[0][p+c]+lutMix*constant[c]*255);
+                        require(std::abs(int(pixels[2][p+c])-expected)<=1, "Display-linear LUT interpolation exceeds one byte");
                         if(inside)maximum=std::max(maximum,unsigned(std::abs(int(pixels[0][p+c])-int(pixels[1][p+c]))));
-                        if(!foreground(x,y))require(pixels[1][p+c]==pixels[2][p+c],"Linear material retains scene display on clear background");
+                        if(lutMix==1.F&&!foreground(x,y))require(pixels[1][p+c]==pixels[2][p+c],"Linear material retains scene display on clear background");
                     }
                     interiors+=inside;background+=!foreground(x,y);
                 }
                 require(interiors>16&&background>16,"View comparison has independent interior and background controls");
                 require(maximum<=1,"Linear view interiors retain the independent ungraded reference within one byte");
-                receipt["checks"].push_back({{"quality",quality},{"phase",phase},{"interiorPixels",interiors},{"backgroundPixels",background},{"maximumByteError",maximum}});
+                receipt["checks"].push_back({{"quality",quality},{"phase",phase},{"lutMix",lutMix},{"interiorPixels",interiors},{"backgroundPixels",background},{"maximumByteError",maximum}});
             }
             for(auto view:views)service.release(view);service.complete(serial);
         }

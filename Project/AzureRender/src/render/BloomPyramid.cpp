@@ -115,11 +115,13 @@ void BloomPyramid::release() noexcept {
 }
 
 BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index,
-                                            RenderGraph::ResourceId source, float threshold) const {
+                                            RenderGraph::ResourceId source, float threshold, float softKnee) const {
     const auto& slot = slots_.at(index);
-    if (!std::isfinite(threshold) || threshold < 0.F || graph.imageView(source) != slot.source ||
+    if (!std::isfinite(softKnee) || softKnee < 0.F || softKnee > 1.F ||
+        !std::isfinite(threshold) || threshold < 0.F || graph.imageView(source) != slot.source ||
         graph.image(source) == slot.image.image)
-        throw std::invalid_argument("Invalid bloom threshold or source image");
+        throw std::invalid_argument("Invalid bloom extraction parameters or source image");
+    const auto extraction = 1U | (static_cast<unsigned>(softKnee * 255.F + .5F) << 8U);
     Inputs inputs;
     auto previous = source;
     for (unsigned level = 0; level < layout_.levels; ++level) {
@@ -130,9 +132,9 @@ BloomPyramid::Inputs BloomPyramid::schedule(RenderGraph& graph, unsigned index,
         const auto name = "bloom-level-" + std::to_string(level);
         const auto output = graph.importImage(name, image, target.view);
         const auto size = layout_.extent(level);
-        const auto pass = graph.addCommandPass(name, [this, size, level, threshold, set = target.set](
+        const auto pass = graph.addCommandPass(name, [this, size, level, threshold, extraction, set = target.set](
             rhi::ICommandRecorder& commands) {
-            const Parameters values{threshold, level ? 0U : 1U};
+            const Parameters values{threshold, level ? 0U : extraction};
             commands.pushConstants(layoutHandle_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &values, sizeof(values));
             ComputePass({size.width, size.height, 8, 8, 1, true}).record(commands, pipeline_, layoutHandle_, set);
         });
