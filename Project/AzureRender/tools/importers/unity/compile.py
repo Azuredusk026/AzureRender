@@ -28,9 +28,12 @@ class Compiler:
         self.materials, self.bindings, self.environment, self.controllers = [], [], [], []
         self.controller_coverage = []
         self.lightmaps = {}
+        self.lightmap_scenarios = []
+        self.external_prefabs = []
         self.batches = {}
         self.volume_colliders = set()
         self.settings = {"sceneLighting": True, "platform": False, "stylized": False}
+        self._collect_external_prefabs()
         for key, obj in self.docs.items():
             if obj.kind == "GameObject":
                 self.objects[key] = obj
@@ -43,6 +46,42 @@ class Compiler:
             elif "m_GameObject" in obj.data:
                 owner = local(obj.data["m_GameObject"])
                 self.components[owner].setdefault(obj.kind, []).append(obj)
+
+    def _collect_external_prefabs(self):
+        """Index prefab GUID references that are authored outside the scene tree.
+
+        Prefab instances are expanded into nodes by ``expand``. Direct references
+        held by content components still need a relocatable source entry so an
+        exported project can inspect or load the referenced asset later. The
+        scan is deliberately limited to GUIDs whose indexed source path is a
+        prefab, avoiding a second full asset import pass.
+        """
+        entries = {}
+
+        def visit(value):
+            if isinstance(value, list):
+                for item in value:
+                    visit(item)
+            elif isinstance(value, dict):
+                guid = value.get("guid")
+                if guid:
+                    path = self.project.paths.get(str(guid).lower())
+                    if path is not None and path.suffix.lower() == ".prefab":
+                        key = (path, local(value))
+                        entries.setdefault(key, path)
+                for item in value.values():
+                    visit(item)
+
+        for obj in self.docs.values():
+            visit(obj.data)
+        for path, file_id in sorted(entries, key=lambda item: (str(item[0]), item[1])):
+            raw = self.project.read(path)
+            name = "prefab-" + hashlib.sha256(raw).hexdigest()[:20] + ".unityprefab"
+            destination = self.output / name
+            if not destination.exists():
+                destination.write_bytes(raw)
+            self.external_prefabs.append({"source": self.project.relative(path),
+                                          "fileID": file_id, "asset": "assets:/" + name})
 
     def hierarchy(self):
         stack = [(key, "", True) for key in reversed(self.children["0"])]
@@ -156,7 +195,11 @@ class Compiler:
                 self.project.warning(obj, "m_AnchorMin", "canvas-layout-requires-UI-adapter")
             elif obj.kind in env or (obj.kind == "MonoBehaviour" and ("sharedProfile" in obj.data or "m_SharedProfile" in obj.data)):
                 continue
-            elif obj.kind not in supported and id(obj) not in self.volume_colliders:
+            elif (obj.kind not in supported
+                  and not (obj.kind == "MonoBehaviour" and
+                           ("blendableLightmaps" in obj.data or "m_BlendableLightmaps" in obj.data
+                            or "lightingScenario" in obj.data))
+                  and id(obj) not in self.volume_colliders):
                 self.project.warning(obj, obj.kind, "unsupported-component")
         for key, parent, go in order:
             tr = self.transforms[key].data
@@ -185,7 +228,8 @@ class Compiler:
             for renderer in parts.get("SkinnedMeshRenderer", []):
                 self.render_model(key, renderer, renderer, active[key])
         return {"schemaVersion": 1, "id": scene.stem, "sceneType": "sample", "resources": self.resources,
-                "renderSettings": self.settings, "nodes": self.nodes, "lights": self.lights, **bindings}
+                "renderSettings": self.settings, "nodes": self.nodes, "lights": self.lights,
+                "externalPrefabs": self.external_prefabs, **bindings}
 
 
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *, material_profiles=None):
@@ -232,6 +276,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,
                   "materials": compiler.materials, "environment": compiler.environment, "controllers": compiler.controllers,
                   "controllerCoverage": compiler.controller_coverage,
+                  "lightmapScenarios": compiler.lightmap_scenarios,
+                  "externalPrefabs": compiler.external_prefabs,
                   "diagnostics": project.warnings, "outputs": {p.relative_to(candidate).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                                                for p in sorted(candidate.rglob("*")) if p.is_file()}}
         if material_profiles is not None:

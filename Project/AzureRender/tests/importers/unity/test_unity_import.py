@@ -170,6 +170,69 @@ class UnityImportTests(unittest.TestCase):
         _,_,diagnostics = self.compile("Gallery","missing-atlas",root,strict=False)
         self.assertIn("renderer-table-atlas-missing",[d["reason"] for d in diagnostics["diagnostics"]])
 
+    def test_lightmap_scenario_variants_and_direct_prefab_index(self):
+        root = self.path / "scenario"
+        shutil.copytree(HERE / "fixture", root)
+        scenario_guid, texture_guid = "a" * 32, "b" * 32
+        prefab_guid = next(line.split(":", 1)[1].strip() for line in
+                           (root / "Assets/Signal.prefab.meta").read_text().splitlines()
+                           if line.startswith("guid:"))
+        shutil.copyfile(root / "Assets/Baked.png", root / "Assets/LightmapLight_day_0.png")
+        (root / "Assets/LightmapLight_day_0.png.meta").write_text("guid: " + texture_guid + "\n")
+        (root / "Assets/DayScenario.asset").write_text(
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+            "--- !u!114 &11400000\nMonoBehaviour:\n"
+            "  m_Name: DayScenario\n  dataName: day\n"
+            "  sceneLightingData:\n    lightmapName: day\n    rendererDatas:\n"
+            "    - objectId: renderer-1\n      lightmapIndex: 0\n"
+            "      lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}\n")
+        (root / "Assets/DayScenario.asset.meta").write_text("guid: " + scenario_guid + "\n")
+        scene = root / "Assets/Gallery.unity"
+        scene.write_text(scene.read_text() +
+            "--- !u!157 &35\nLightmapSettings:\n"
+            f"  m_ExternalPrefab: {{fileID: 100100000, guid: {prefab_guid}, type: 2}}\n"
+            f"  sceneLightmapDatas:\n  - {{fileID: 11400000, guid: {scenario_guid}, type: 2}}\n")
+        output, level, report = self.compile("Gallery", source=root)
+        self.assertEqual(report["diagnostics"], [])
+        self.assertEqual(len(report["lightmapScenarios"]), 1)
+        variant = report["lightmapScenarios"][0]["variants"][0]
+        self.assertEqual(variant["name"], "day")
+        self.assertEqual(len(variant["textures"]), 1)
+        self.assertTrue((output / "assets" / variant["textures"][0]["asset"].removeprefix("assets:/")).is_file())
+        self.assertEqual(len(report["externalPrefabs"]), 1)
+        self.assertEqual(report["externalPrefabs"][0]["source"], "Assets/Signal.prefab")
+        self.assertEqual(level["lightmapScenarios"], report["lightmapScenarios"])
+
+    def test_mono_behaviour_lightmap_scenario_collects_blendable_variants(self):
+        root = self.path / "scenario-component"
+        shutil.copytree(HERE / "fixture", root)
+        day_guid, scenario_guid = "a" * 32, "c" * 32
+        (root / "Assets/DayScenario.asset").write_text(
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+            "--- !u!114 &11400000\nMonoBehaviour:\n"
+            "  m_Name: RoomScene_day\n  dataName: day\n"
+            "  sceneLightingData:\n    lightmapName: day\n    rendererDatas: []\n")
+        (root / "Assets/DayScenario.asset.meta").write_text("guid: " + day_guid + "\n")
+        (root / "Assets/Scenario.asset").write_text(
+            "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+            "--- !u!114 &11400000\nMonoBehaviour:\n"
+            "  m_Name: RoomScene_New Lightmap Scenario_1\n"
+            "  scenarioName: RoomScene_New Lightmap Scenario_1\n"
+            "  blendableLightmaps:\n"
+            "  - blendingIndex: 0\n    startValue: 0\n"
+            f"    lightingData: {{fileID: 11400000, guid: {day_guid}, type: 2}}\n")
+        (root / "Assets/Scenario.asset.meta").write_text("guid: " + scenario_guid + "\n")
+        scene = root / "Assets/Gallery.unity"
+        scene.write_text(scene.read_text() +
+            "--- !u!114 &35\nMonoBehaviour:\n"
+            "  m_Name: ScenarioHost\n"
+            f"  lightingScenario: {{fileID: 11400000, guid: {scenario_guid}, type: 2}}\n")
+        _, level, report = self.compile("Gallery", source=root)
+        self.assertEqual(report["diagnostics"], [])
+        self.assertEqual(len(report["lightmapScenarios"]), 1)
+        self.assertEqual(report["lightmapScenarios"][0]["variants"][0]["name"], "day")
+        self.assertEqual(level["lightmapScenarios"], report["lightmapScenarios"])
+
     def test_spatial_stack_preserves_priority_channels_and_handedness(self):
         source = self.path/"spatial"
         shutil.copytree(HERE/"fixture", source)

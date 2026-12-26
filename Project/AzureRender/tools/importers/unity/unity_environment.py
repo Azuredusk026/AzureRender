@@ -24,9 +24,15 @@ def setting(data, key):
 
 def resource(compiler, ref):
     path = compiler.project.resolve(ref)
+    return resource_path(compiler, path)
+
+
+def resource_path(compiler, path):
     raw = compiler.project.read(path)
     name = "environment-" + sha256(raw).hexdigest()[:20] + path.suffix.lower()
-    (compiler.output/name).write_bytes(raw)
+    destination = compiler.output/name
+    if not destination.exists():
+        destination.write_bytes(raw)
     return "assets:/" + name, raw
 
 
@@ -237,6 +243,97 @@ def environment(compiler, active):
     volumes = []
     probes, probe_tables = {}, []
     visited = set()
+    scenario_seen = set()
+    lightmap_files = None
+
+    def scenario_textures(lightmap_name):
+        nonlocal lightmap_files
+        if not lightmap_name:
+            return []
+        if lightmap_files is None:
+            lightmap_files = [path for path in project.assets.rglob("*")
+                              if path.is_file() and not path.name.endswith(".meta")]
+        prefix = "lightmaplight_" + str(lightmap_name).lower() + "_"
+        rows = []
+        for path in lightmap_files:
+            stem = path.stem.lower()
+            if stem.startswith(prefix):
+                uri, _ = resource_path(compiler, path)
+                rows.append((stem, uri))
+        return [{"name": name, "asset": uri} for name, uri in sorted(rows)]
+
+    def scenario_variant(obj):
+        data = obj.data
+        lighting = data.get("sceneLightingData", data.get("m_SceneLightingData", {}))
+        if not isinstance(lighting, dict):
+            return None
+        name = lighting.get("lightmapName", data.get("dataName", data.get("m_Name", obj.source_id)))
+        rows = []
+        for row in lighting.get("rendererDatas", lighting.get("m_RendererDatas", [])):
+            if not isinstance(row, dict):
+                continue
+            rows.append({key: row[key] for key in ("objectId", "lightmapIndex", "lightmapScaleOffset") if key in row})
+        return {"name": str(name), "source": project.relative(obj.path), "fileID": obj.source_id,
+                "textures": scenario_textures(name), "rendererDatas": rows}
+
+    def collect_scenario(obj):
+        identity = (obj.path, obj.source_id)
+        if identity in scenario_seen:
+            return None
+        scenario_seen.add(identity)
+        data = obj.data
+        variants = []
+        blendable = data.get("blendableLightmaps", data.get("m_BlendableLightmaps", []))
+        for row in blendable:
+            if not isinstance(row, dict):
+                continue
+            ref = row.get("lightingData", row.get("m_LightingData", {}))
+            if not isinstance(ref, dict) or local(ref) == "0":
+                continue
+            path = project.resolve(ref) if ref.get("guid") else obj.path
+            child = project.objects(path).get(local(ref))
+            if child is None:
+                project.warning(obj, "blendableLightmaps", "unresolved-lightmap-scenario-variant")
+                continue
+            variant = scenario_variant(child)
+            if variant is not None:
+                variant.update(blendingIndex=row.get("blendingIndex"), startValue=row.get("startValue"),
+                               lightmapBlendingRange=row.get("lightmapBlendingRange"))
+                variants.append(variant)
+        direct = scenario_variant(obj)
+        if direct is not None and not variants:
+            variants.append(direct)
+        if not variants:
+            project.warning(obj, "blendableLightmaps", "empty-lightmap-scenario")
+            return None
+        result = {"type": "LightmapScenario", "source": project.relative(obj.path), "fileID": obj.source_id,
+                  "name": data.get("scenarioName", data.get("m_Name", obj.source_id)), "variants": variants}
+        compiler.lightmap_scenarios.append(result)
+        return result
+
+    def collect_lightmap_scenario_refs(obj, record):
+        refs = []
+        for field in ("sceneLightmapScenarios", "sceneLightmapDatas", "availableScenarios"):
+            rows = obj.data.get(field, [])
+            if isinstance(rows, dict):
+                rows = [rows]
+            refs.extend(row for row in rows if isinstance(row, dict))
+        scenario_names = []
+        for ref in refs:
+            if local(ref) == "0":
+                continue
+            path = project.resolve(ref) if ref.get("guid") else obj.path
+            child = project.objects(path).get(local(ref))
+            if child is None:
+                project.warning(obj, "sceneLightmapScenarios", "unresolved-lightmap-scenario")
+                continue
+            result = collect_scenario(child)
+            if result is not None:
+                scenario_names.append(result["name"])
+        if scenario_names:
+            record["scenarios"] = scenario_names
+            level["lightmapScenarios"] = compiler.lightmap_scenarios
+
     def inspect(obj):
         identity=(obj.path,obj.source_id)
         if identity in visited:
@@ -249,6 +346,8 @@ def environment(compiler, active):
             if entry: level["irradianceVolume"]=entry
         else:
             record["settings"]={key:value for key,value in data.items() if key not in ("m_Lightmaps","m_LightProbes")}
+            if obj.kind == "LightmapSettings" or "sceneLightmapScenarios" in data or "sceneLightmapDatas" in data:
+                collect_lightmap_scenario_refs(obj, record)
             for key in ("m_LightingSettings","m_LightingDataAsset","m_LightProbes"):
                 ref=data.get(key,{})
                 if isinstance(ref,dict) and local(ref)!="0":
@@ -280,8 +379,29 @@ def environment(compiler, active):
             probes[key] = {"type": obj.kind, "source": project.relative(obj.path),
                            "fileID": obj.source_id, "probeID": key}
             compiler.environment.append(probes[key])
-        elif obj.kind in types:
+        elif obj.kind in types or (obj.kind == "MonoBehaviour" and
+                                   ("sceneLightmapScenarios" in obj.data or "sceneLightmapDatas" in obj.data)):
             inspect(obj)
+        elif obj.kind == "MonoBehaviour" and (
+                "blendableLightmaps" in obj.data or "m_BlendableLightmaps" in obj.data):
+            scenario = collect_scenario(obj)
+            if scenario is not None:
+                level["lightmapScenarios"] = compiler.lightmap_scenarios
+                compiler.environment.append({"type": obj.kind, "source": project.relative(obj.path),
+                                             "fileID": obj.source_id, "lightmapScenario": scenario})
+        elif obj.kind == "MonoBehaviour" and "lightingScenario" in obj.data:
+            ref = obj.data.get("lightingScenario", {})
+            if isinstance(ref, dict) and local(ref) != "0":
+                path = project.resolve(ref) if ref.get("guid") else obj.path
+                child = project.objects(path).get(local(ref))
+                if child is None:
+                    project.warning(obj, "lightingScenario", "unresolved-lightmap-scenario")
+                else:
+                    scenario = collect_scenario(child)
+                    if scenario is not None:
+                        level["lightmapScenarios"] = compiler.lightmap_scenarios
+                        compiler.environment.append({"type": obj.kind, "source": project.relative(obj.path),
+                                                     "fileID": obj.source_id, "lightmapScenario": scenario})
         elif obj.kind=="MonoBehaviour" and ("sharedProfile" in obj.data or "m_SharedProfile" in obj.data):
             tr=compiler.owners.get(local(obj.data.get("m_GameObject")))
             if tr in active and active[tr] and obj.data.get("m_Enabled","1")!="0":
