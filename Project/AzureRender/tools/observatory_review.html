@@ -103,12 +103,17 @@ details + details{margin-top:14px}
   h2{font-size:19px}.tag{top:8px;left:8px;font-size:12px}#rightLabel{right:8px}
   #edge svg{width:32px;padding:7px}#alert{inset:9% 7% auto;font-size:13px}
 }
+@media(max-width:410px){
+  nav.paired{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 6px}
+  nav.paired button{padding:6px 0 7px;text-align:center;font-size:14px}
+}
 @media(max-width:405px){body{font-size:14px}.specs{display:none}.download span{display:none}}
 .shelf{width:min(96%,1820px);margin:22px auto 0}
 .shelf-head{display:flex;gap:16px;align-items:baseline;justify-content:space-between;margin-bottom:13px}
 .shelf-head h2{font-size:17px;letter-spacing:.04em}
 .shelf-head p{margin:0;color:var(--pale);font-size:14px}
 #frames,#reefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(min-width:1024px){#reefs:has(> :nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tile{min-width:0}
 .tile img{display:block;aspect-ratio:16/9;width:100%;object-fit:cover}
 .tile button{position:relative;display:block;width:100%}
@@ -131,6 +136,9 @@ details + details{margin-top:14px}
 #plate{max-width:100%;margin:4px 0 0;display:block}
 #plateNote,.info a{font-size:14px}
 #reels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#playPair{margin:0 0 14px;padding:7px 12px;border:1px solid var(--signal);color:var(--signal);font-weight:600;border-radius:5px}
+#playPair:focus-visible,#playPair:hover{background:var(--signal);color:var(--deep)}
+#reels.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
 #reels button{display:flex;gap:clamp(14px,1.4vw,24px);align-items:center;padding-right:10px;background:var(--shelf)}
 #reels img{width:35%;aspect-ratio:16/9;object-fit:cover}
 #reels strong,#reels small{display:block}
@@ -146,7 +154,7 @@ details + details{margin-top:14px}
 #skyChapters button{color:var(--pale);padding:4px}
 #skyChapters button:hover{color:white}
 #skyMessage{color:var(--signal);margin:8px 20px}
-@media(max-width:840px){#reels{grid-template-columns:1fr}}
+@media(max-width:840px){#reels,#reels.trio{grid-template-columns:1fr}}
 @media(max-width:620px){
  #reels strong{font-size:14px}#reels small{font-size:12px}#reels button{padding:6px;gap:12px}
  #skyHeader,#skyChapters{gap:8px;padding:9px 12px}#skyHeader h2{font-size:15px}
@@ -198,6 +206,7 @@ details + details{margin-top:14px}
 <path d="M12 11H24L27 24 33 31H3L9 24Z" fill="#f87d62"/><path d="M11 16H25L26.3 21H9.7Z" fill="#fff"/><path d="M4 34H32" stroke="#cde7ff" stroke-width="4" stroke-linecap="round"/></svg>浮标下的观测站</h1>
 <nav aria-label="影片与对照">
 <button data-mode="film" aria-pressed="true">连续下潜</button>
+<button data-mode="history" aria-pressed="false" hidden>前后对照</button>
 <button data-mode="spot" aria-pressed="false">探照灯</button>
 <button data-mode="water" aria-pressed="false">水下细节</button>
 <button data-mode="buoy" aria-pressed="false">浮标与浪</button>
@@ -249,6 +258,7 @@ details + details{margin-top:14px}
 <section id="variants" hidden>
 <h2 id="heading"></h2>
 <p id="caption"></p>
+<button id="playPair" hidden></button>
 <div id="choices" aria-label="切换左图"></div>
 <p id="explain" aria-live="polite"></p>
 </section>
@@ -267,8 +277,8 @@ details + details{margin-top:14px}
 </div>
 <div id="frames"></div>
 </section>
-<section class="shelf" id="reefShelf" aria-label="礁区近景" hidden>
-<div class="shelf-head"><h2>礁区近景</h2><p>独立固定机位实拍。点击照片查看细节，左右键切换机位。</p></div>
+<section class="shelf" id="reefShelf" aria-label="固定机位实拍" hidden>
+<div class="shelf-head"><h2>固定机位</h2><p>点击缩略图查看原图或播放短片，左右键切换机位。</p></div>
 <div id="reefs"></div>
 </section>
 <dialog id="reefViewer" aria-labelledby="reefTitle" aria-describedby="reefCaption">
@@ -340,17 +350,22 @@ const $=id=>document.getElementById(id);
 const film=$('film'),compare=$('comparison'),split=$('split'),clock=$('clock');
 const reels=__REELS__;
 const skyViewer=$('skyViewer'),skyMovie=$('skyMovie');
-function showReel(reel){
+function showReel(reel,startFrame=0){
   film.pause();
   $('skyTitle').textContent=reel.title;
   $('skySave').href=reel.movie;
   $('skyMessage').hidden=true;
   skyMovie.setAttribute('aria-label',reel.title);
+  skyMovie.style.aspectRatio=reel.width&&reel.height?reel.width+'/'+reel.height:'16/9';
+  skyMovie.onloadedmetadata=startFrame?()=>{
+    skyMovie.onloadedmetadata=null;
+    skyMovie.currentTime=startFrame/reel.fps;
+  }:null;
   skyMovie.poster=reel.poster;skyMovie.src=reel.movie;
   const buttons=reel.chapters.map(chapter=>{
     const b=document.createElement('button');
     b.textContent=chapter.title;
-    b.onclick=()=>{skyMovie.currentTime=chapter.frame/reel.fps;skyMovie.play().catch(()=>{})};
+    b.onclick=()=>{skyMovie.onloadedmetadata=null;skyMovie.currentTime=chapter.frame/reel.fps;skyMovie.play().catch(()=>{})};
     return b;
   });
   $('skyChapters').replaceChildren(...buttons);
@@ -367,16 +382,43 @@ reels.forEach(reel=>{
   const body=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');
   poster.src=reel.poster;poster.alt='';
   title.textContent=reel.title+'　▶';
-  meta.textContent=(reel.frames/reel.fps)+' 秒　'+reel.fps+' 帧/秒　'+reel.chapters.length+' 个镜头';
+  meta.textContent=(reel.frames/reel.fps)+' 秒　'+reel.fps+' 帧/秒　'+(reel.comparisonLabel||reel.chapters.length+' 个镜头');
   b.setAttribute('aria-label','播放'+reel.title);
   body.append(title,meta);b.append(poster,body);b.onclick=()=>showReel(reel);$('reels').append(b);
 });
 $('skyShelf').hidden=!reels.length;
+if(reels.length&&reels.every(r=>r.comparison)){
+  $('skyShelf').setAttribute('aria-label','两版同步播放');
+  $('skyShelf').querySelector('h2').textContent='两版同步播放';
+  $('skyShelf').querySelector('p').textContent='左侧为原版，右侧为复拍版。沿各自航线同步下潜，固定机位可直接比较。';
+  $('reels').classList.toggle('trio',reels.length===3);
+}else if(reels.some(r=>r.comparison)){
+  $('skyShelf').setAttribute('aria-label','海天影片和两版对照');
+  $('skyShelf').querySelector('h2').textContent='海天影片和两版对照';
+  $('skyShelf').querySelector('p').textContent='打开影片后可按镜头定位。对照片左侧为原版，右侧为复拍版。';
+}
 $('skyClose').onclick=()=>skyViewer.close();
 skyMovie.onerror=()=>{$('skyMessage').hidden=false};
-skyViewer.onclose=()=>{skyMovie.pause();skyMovie.removeAttribute('src');skyMovie.load()};
-const chapters=[[0,'靠近 07 号浮标'],[4,'掠过吃水线'],[8,'沿锚链下潜'],[14,'灯光扫过珊瑚礁'],[17,'鱼群游过沙沟'],[20,'回望水面']];
+skyViewer.onclose=()=>{skyMovie.onloadedmetadata=null;skyMovie.pause();skyMovie.removeAttribute('src');skyMovie.load()};
+const chapters=[[0,'靠近 07 号浮标'],[4,'穿过浪面'],[6,'沿锚链下潜'],[14,'灯光扫过珊瑚礁'],[17,'鱼群游过沙沟'],[20,'回望浮标'],[22,'斯涅尔窗']];
+const hasPrevious=__PREVIOUS__;
+if(hasPrevious){
+  const button=document.querySelector('[data-mode="history"]');
+  button.hidden=false;
+  button.parentElement.classList.add('paired');
+}
 const modes={
+  history:{heading:'两次下潜',caption:'左边是原版，右边是本次拍摄。两侧时间码相同，镜头高度和视场角会随航线变化。',right:['still-station','复拍'],anchor:'50% 50%',items:[
+    ['prior-station','珊瑚与暖沙','先看灯架下的沙地，再看两侧盘状珊瑚、海绵和相机护笼的颜色。','still-station','复拍','原版'],
+    ['prior-surface','斯涅尔窗','沿锚链仰望，观察短浪怎样把天空和水面的倒影分成断续的弧线。','still-surface','复拍','原版'],
+    ['prior-buoy','远近海色','观察暗色浪谷和透光的浪峰。细浪把远处的银白反光分成一片片亮斑。','still-buoy','复拍','原版'],
+    ['prior-foam','漆面与浪花','观察浮标在风浪里的倾斜和护圈旁的白沫。','still-foam','复拍','原版'],
+    ['prior-line','镜头穿水','在正片里逐帧查看第 4 秒。浪面只在很短的时间内划过画面。','still-line','复拍','原版'],
+    ['prior-chain','锚链弧线','观察锚链中段和鱼群的位置。固定机位对照中，上端先动，中段随后回摆。','still-chain','复拍','原版'],
+    ['prior-light','设备与探照灯','比较标杆上的刻度、光束穿过的水体和金属受光面。','still-light','复拍','原版'],
+    ['prior-school','鱼群过境','在鱼群转向时观察深蓝的背部、亮蓝的侧线和金色尾鳍。','still-school','复拍','原版'],
+    ['prior-garden','海扇与海草','看前景的红色海扇、黄色脑纹珊瑚和远处的岩架。','still-garden','复拍','原版']
+  ]},
   spot:{heading:'探照灯的光路',caption:'右图使用带投影的体积光。左图可以单独检查受光表面、散射光和遮挡。',right:['lamp-shadow','带投影'],anchor:'51% 50%',items:[
     ['lamp-surface','仅表面受光','先看光束穿过的水，再看标尺。表面可以接住灯光，介质里的散射让整段光路可见。'],
     ['lamp-unlit','关闭探照灯','太阳和环境光保持原设置。灯罩本身采用自发光材质，仍然可见。'],
@@ -401,7 +443,7 @@ const modes={
     ['guide-shafts','直接光入散射','只看太阳和灯光沿水程散向相机的部分。对照灯锥里的亮带，留意支柱挡住的光。','lamp-shadow'],
     ['guide-flux','焦散分布','浅色表示较多折射光线在这里汇聚。只显示不透明接收面，黑色背景位于接收面以外。'],
     ['guide-particles','海雪分布','只显示随缓流移动的海雪。放大锚链与光束附近，比较亮点的密度和遮挡。'],
-    ['guide-interface','反射与折射','从水下仰望，红色是全反射区，绿色是折射窗口。蓝色分量表示二次射线命中屏幕里的物体。','still-surface'],
+    ['guide-interface','斯涅尔窗','沿锚链仰望，绿色是能看见天空的斯涅尔窗，红色是窗外的全反射区。蓝色表示二次射线命中画面中物体的权重。','still-surface'],
     ['air-clear','独立雾室','同一束聚光灯照进没有海面的雾室。竖直挡板使右图中间的光消失。亮区和遮挡区分别在同一位置测量，截图分辨率为 768 × 512。','air-shadow','有投影','无投影']
   ]},
   buoy:{heading:'浮标与浪',caption:'白沫对照取自下潜影片。另两组使用独立机位和灯光，专看浮标外形与漆面。',right:['buoy-new','带法线贴图'],anchor:'51% 58%',items:[
@@ -507,6 +549,15 @@ function setMode(name){
       compare.style.setProperty('--anchor',anchors[paired]||mode.anchor);
       if(rightImage!==paired || $('right').alt!==(item[4]||mode.right[1])){rightImage=paired;showImage('right',[paired,item[4]||mode.right[1]])}
       const frame=recorded[paired];
+      const clip=({'still-chain':'mooring','still-surface':'window'})[paired]||'film';
+      const pair=name==='history'&&reels.find(r=>r.comparison===clip);
+      $('playPair').hidden=!pair;
+      if(pair){
+        const cue=clip==='film'&&frame!==undefined?Math.max(0,frame-pair.fps):0;
+        const label=cue?'从 '+clockText(cue)+' 看':pair.title+' '+pair.frames/pair.fps+' 秒';
+        $('playPair').textContent='▶  两版同播 · '+label;
+        $('playPair').onclick=()=>showReel(pair,cue);
+      }
       $('rewind').hidden=frame===undefined;
       if(frame!==undefined){
         $('rewind').textContent='回看原片 '+clockText(frame);

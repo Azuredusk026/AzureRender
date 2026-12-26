@@ -20,14 +20,14 @@
     "innerOutline": false,
     "silhouetteOutline": false,
     "skyColor": [
-      0.26,
-      0.255,
-      0.355
+      0.19,
+      0.232,
+      0.31
     ],
-    "skyIntensity": 1.72,
-    "saturation": 1.083,
-    "exposure": 0.129,
-    "contrast": 1.024
+    "skyIntensity": 1.65,
+    "saturation": 1.0,
+    "exposure": 0.028,
+    "contrast": 1.007
   },
   "resources": [
     {
@@ -70,10 +70,10 @@
       "nodeId": "searchlight",
       "color": [
         1,
-        0.209,
-        0.042
+        0.164,
+        0.035
       ],
-      "intensity": 534,
+      "intensity": 548,
       "radius": 12.0,
       "shape": {
         "type": "spot",
@@ -100,15 +100,15 @@
             "enabled": true,
             "driveDirectionalLight": true,
             "sunDirection": [
-              0.3712,
-              0.615661475,
-              -0.6951053935920972
+              0.136,
+              0.438371147,
+              -0.888445123607997
             ],
             "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
-              4.88,
-              4.68,
-              4.5
+              4.5,
+              4.26,
+              4.05
             ],
             "planetRadiusMeters": 6378000
           }
@@ -126,7 +126,7 @@
             "waveHeightMeters": 1.75,
             "patchLengthMeters": 3.6,
             "cascadeCount": 4,
-            "shortWaveFadeMeters": 0.045,
+            "shortWaveFadeMeters": 0.018,
             "windSpeedMetersPerSecond": 7,
             "windDirectionDegrees": -16,
             "secondarySwellWeight": 0.48,
@@ -136,25 +136,25 @@
             "swellShortestMeters": 16,
             "swellLongestMeters": 110,
             "swellSteepness": 0.82,
-            "foamPersistence": 1.24,
-            "foamCoverage": 1.93,
-            "foamThreshold": 0.872,
-            "foamLaceScale": 1.11,
+            "foamPersistence": 1.5,
+            "foamCoverage": 1.64,
+            "foamThreshold": 0.875,
+            "foamLaceScale": 1.22,
             "contactFoamStrength": 1.9,
-            "surfaceRoughness": 0.225,
-            "skyReflectionStrength": 0.97,
+            "surfaceRoughness": 0.28,
+            "skyReflectionStrength": 0.715,
             "refractionColor": [
-              0.112,
-              0.775,
-              0.785
+              0.315,
+              0.708,
+              0.587
             ],
             "scatteringColor": [
-              0.004,
-              0.057,
-              0.062
+              0.012,
+              0.026,
+              0.02
             ],
-            "heightScattering": 0.77,
-            "directLightTipScattering": 1.4
+            "heightScattering": 0.425,
+            "directLightTipScattering": 0.95
           }
         },
         "azure.water-medium": {
@@ -163,12 +163,12 @@
           "data": {
             "enabled": true,
             "boundedByOcean": true,
-            "absorptionPerMeter": [0.092, 0.034, 0.012],
-            "scatteringPerMeter": [0.018, 0.03, 0.031],
-            "ambientRadiance": [0.027, 0.207, 0.364],
-            "sunScatter": 1.05,
-            "spotScatter": 1.23,
-            "sunAnisotropy": 0.684,
+            "absorptionPerMeter": [0.14, 0.046, 0.014],
+            "scatteringPerMeter": [0.027, 0.035, 0.037],
+            "ambientRadiance": [0.045, 0.232, 0.291],
+            "sunScatter": 1.4,
+            "spotScatter": 1.43,
+            "sunAnisotropy": 0.656,
             "spotAnisotropy": 0.42,
             "lightSteps": 16,
             "volumeShadows": true,
@@ -179,14 +179,14 @@
             "driftMetersPerSecond": [0.085, -0.048, 0.032],
             "volumeCenter": [0.6, -10.7, -0.6],
             "volumeRadii": [8, 1.55, 5.4],
-            "volumeDensity": 0.48,
-            "wideGlow": 0.062,
-            "vignette": 0.14,
-            "defocusPixels": 0.65,
+            "volumeDensity": 0.93,
+            "wideGlow": 0.111,
+            "vignette": 0.2,
+            "defocusPixels": 1.0,
             "focusDistanceMeters": 5.5,
             "refractiveIndex": 1.333,
             "maxDistanceMeters": 120,
-            "windowSlopeScale": 0.2
+            "windowSlopeScale": 0.795
           }
         }
       }
@@ -199,17 +199,17 @@
           "type": "azure.volumetric-cloud",
           "version": 1,
           "data": {
-            "coverage": 0.46,
+            "coverage": 0.586,
             "shapeScale": 0.33,
             "baseAltitudeMeters": 820,
             "layerThicknessMeters": 850,
-            "densityMultiplier": 0.57,
+            "densityMultiplier": 0.665,
             "maxSteps": 128,
             "extinctionPerMeter": 0.0028,
             "scatteringTint": [
-              1,
+              0.972,
               0.966,
-              0.995
+              0.985
             ]
           }
         }

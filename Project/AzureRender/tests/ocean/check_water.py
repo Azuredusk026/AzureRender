@@ -79,7 +79,7 @@ def markers(folder, profile="markers"):
         if profile == "markers":
             ensure(distance < 15 or measured[0] < .02, "默认介质 15 米处红通道超过 2%")
         else:
-            ensure(distance < 15 or measured[0] > .15, "浅海 15 米处未保留足够的红光")
+            ensure(distance < 15 or .07 < measured[0] < .09, "浅海 15 米处红通道应在 7% 至 9% 之间")
         result.append(dict(metres=distance, pixel=[x, y], raw=raw.tolist(), linear=measured.tolist(),
                            expected=expected.tolist(), error=error, extinction=extinction.tolist()))
     return result

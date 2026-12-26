@@ -17,11 +17,11 @@
     "environmentSpecularModel": "ggx-multiscatter-fit",
     "innerOutline": false,
     "silhouetteOutline": false,
-    "skyColor": [0.26, 0.255, 0.355],
-    "skyIntensity": 1.72,
-    "saturation": 1.083,
-    "exposure": 0.129,
-    "contrast": 1.024
+    "skyColor": [0.19, 0.232, 0.31],
+    "skyIntensity": 1.65,
+    "saturation": 1.0,
+    "exposure": 0.028,
+    "contrast": 1.007
   },
   "resources": [
     {
@@ -50,15 +50,15 @@
             "enabled": true,
             "driveDirectionalLight": true,
             "sunDirection": [
-              0.3712,
-              0.615661475,
-              -0.6951053935920972
+              0.136,
+              0.438371147,
+              -0.888445123607997
             ],
             "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
-              4.88,
-              4.68,
-              4.5
+              4.5,
+              4.26,
+              4.05
             ],
             "planetRadiusMeters": 6378000
           }
@@ -76,7 +76,7 @@
             "waveHeightMeters": 1.75,
             "patchLengthMeters": 3.6,
             "cascadeCount": 4,
-            "shortWaveFadeMeters": 0.045,
+            "shortWaveFadeMeters": 0.018,
             "windSpeedMetersPerSecond": 7,
             "windDirectionDegrees": -16,
             "secondarySwellWeight": 0.48,
@@ -86,17 +86,17 @@
             "swellShortestMeters": 16,
             "swellLongestMeters": 110,
             "swellSteepness": 0.82,
-            "foamPersistence": 1.24,
-            "foamCoverage": 1.93,
-            "foamThreshold": 0.872,
-            "foamLaceScale": 1.11,
+            "foamPersistence": 1.5,
+            "foamCoverage": 1.64,
+            "foamThreshold": 0.875,
+            "foamLaceScale": 1.22,
             "contactFoamStrength": 1.9,
-            "surfaceRoughness": 0.225,
-            "skyReflectionStrength": 0.97,
-            "refractionColor": [0.112, 0.775, 0.785],
-            "scatteringColor": [0.004, 0.057, 0.062],
-            "heightScattering": 0.77,
-            "directLightTipScattering": 1.4
+            "surfaceRoughness": 0.28,
+            "skyReflectionStrength": 0.715,
+            "refractionColor": [0.315, 0.708, 0.587],
+            "scatteringColor": [0.012, 0.026, 0.02],
+            "heightScattering": 0.425,
+            "directLightTipScattering": 0.95
           }
         }
       }
@@ -109,14 +109,14 @@
           "type": "azure.volumetric-cloud",
           "version": 1,
           "data": {
-            "coverage": 0.46,
+            "coverage": 0.586,
             "shapeScale": 0.33,
             "baseAltitudeMeters": 820,
             "layerThicknessMeters": 850,
-            "densityMultiplier": 0.57,
+            "densityMultiplier": 0.665,
             "maxSteps": 128,
             "extinctionPerMeter": 0.0028,
-            "scatteringTint": [1, 0.966, 0.995]
+            "scatteringTint": [0.972, 0.966, 0.985]
           }
         }
       }

@@ -176,6 +176,92 @@ class FilmTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "273.*305"):
             check_seam(image, 273)
 
+    def test_only_the_identified_dry_hull_can_explain_a_black_band(self):
+        from check_film import dry_hull, seam_size
+
+        water = np.full((270, 480, 3), (237, 205, 26), np.uint8)
+        marker = np.zeros_like(water)
+        dark = np.full_like(water, (30, 88, 152))
+        dark[78:81, 147:327] = 6
+        self.assertEqual(seam_size(dark), 180)
+        # 材质即使被水面反射，水面上的黑缝也必须报告。
+        marker[70:90, 137:337] = (232, 10, 220)
+        with self.assertRaisesRegex(ValueError, "180"):
+            check_seam(dark, 270, dry_hull(water, marker))
+        air = water.copy()
+        air[70:90, 137:337] = 17
+        with self.assertRaisesRegex(ValueError, "180"):
+            check_seam(dark, 270, dry_hull(air, np.zeros_like(marker)))
+        hull = dry_hull(air, marker)
+        self.assertEqual(check_seam(dark, 270, hull), 0)
+        # 护圈与浪面相接时，每条视线只按本像素的界面类别判定。
+        air[81:] = water[81:]
+        contact = dry_hull(air, marker)
+        self.assertTrue(contact[80, 153])
+        self.assertFalse(contact[81, 153])
+        self.assertFalse(contact[80, 137])  # 标记边缘的泛光
+        self.assertEqual(check_seam(dark, 270, contact), 0)
+        dark[81, 147:327] = 0
+        with self.assertRaisesRegex(ValueError, "180"):
+            check_seam(dark, 270, contact)
+        dark[81, 147:327] = (30, 88, 152)
+        dark[124:126, 117:254] = 0
+        with self.assertRaisesRegex(ValueError, "137"):
+            check_seam(dark, 270, hull)
+        with self.assertRaises(ValueError):
+            dry_hull(air, marker[1:])
+        with self.assertRaises(ValueError):
+            check_seam(dark, 270, hull[:-1])
+
+    def test_decoded_frame_bytes_are_separate_from_the_seam_measurements(self):
+        from contextlib import nullcontext
+        import json
+        from check_film import decode
+
+        frame = np.full((1080, 1920, 3), (22, 68, 155), np.uint8)
+        frame[365:369, 777:971] = 6
+        (self.folder / "frames").mkdir()
+        Image.fromarray(frame).save(self.folder / "frames/frame_000000.png")
+        air, buoy = self.folder / "boundary.png", self.folder / "buoy.png"
+        Image.new("RGB", (1920, 1080), (17, 17, 17)).save(air)
+        Image.new("RGB", (1920, 1080), (220, 4, 230)).save(buoy)
+        controls = {0: dict(boundary=air, buoy=buoy)}
+
+        def playback(command, *, stdout, stderr):
+            path = Path(command[command.index("sha256") + 1])
+            path.write_text("#tb 0: 1/60\n0, 0, 0, 1, 3110400, " + "a"*64, encoding="utf8")
+            stderr.write(b"Video: h264, yuv420p(tv, bt709), 1920x1080, 60 fps")
+            player = Mock(stdout=BytesIO(frame.tobytes()))
+            player.wait.return_value = player.poll.return_value = 0
+            return nullcontext(player)
+
+        with patch("check_film.ffmpeg", return_value="test"), patch("check_film.subprocess.Popen", playback):
+            def review(**kwargs):
+                result = decode(self.folder / "dive.mp4", self.folder, 1, [0], warmup=0, **kwargs)
+                return json.loads(json.dumps(result))
+
+            self.assertEqual(review(waterline=())["rawSeamSpans"], {})
+            with self.assertRaisesRegex(ValueError, "194"):
+                review(waterline=[0])
+            result = review(waterline=[0], controls=controls)
+            self.assertEqual(result["seamPixels"], {"0": 0})
+            self.assertEqual(result["nativeSeamPixels"], {"0": 0})
+            spans = result["rawSeamSpans"]["0"]
+            self.assertEqual((spans["decoded"], spans["native"]), (194, 194))
+
+    def test_buoy_signal_changes_only_emission(self):
+        from capture_waterline import signal
+
+        material = {"emissiveFactor": [.38]*3, "emissiveTexture": {"index": 3}, "name": "float"}
+        model = {"materials": [material], "meshes": [7]}
+        signal(model)
+        self.assertEqual(model, {"materials": [{"name": "float", "emissiveFactor": [1., 0., 1.]}],
+                                 "meshes": [7]})
+        with self.assertRaises(ValueError):
+            signal(model)
+        with self.assertRaises(ValueError):
+            signal({"materials": [material, material]})
+
     @staticmethod
     def poses(frame):
         return [dict(node=name, clip=0, time=phase*.021+frame/60.)
@@ -280,6 +366,200 @@ class FilmTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_clocks(baseline, 60)
 
+    def test_staged_dive_binds_the_recording_to_the_prepared_inputs(self):
+        import observatory_film as film
+
+        player = self.folder / "AzurePlayer.exe"
+        expected = {"source": {"model": "same"}, "project": {"model": "same"}, "player": "frozen"}
+        root = self.folder / "test" / "pilot"
+
+        def prepare(path, source):
+            self.assertEqual(path, root)
+            (path / "project").mkdir()
+            return path / "project"
+
+        def shoot(path, shot, executable, movie, initial, keys, *, producer_rate):
+            self.assertEqual((shot.frames, shot.warmup, producer_rate), (120, 36, 13))
+            self.assertEqual(initial, expected)
+            (path / "frames").mkdir()
+            movie.write_bytes(b"recording")
+            film.write(path / "inputs.json", initial)
+            film.write(path / "runtime.json", {"scene": "pilot"})
+            film.write(path / "commands.json", {})
+            film.write(path / "png-sha256.json", ["mock"]*156)
+            film.write(path / "frames/capture_manifest.json", {})
+            return ["frame_000036.png", "frame_000155.png"]
+
+        def step(phase):
+            film.capture(self.folder, "test", player, True, phase=phase, producer_rate=13)
+
+        with patch.object(film, "reserve"), patch.object(film, "prepare", side_effect=prepare) as copies, \
+                patch.object(film, "inputs", return_value=expected) as read_inputs, \
+                patch.object(film, "record_take", side_effect=shoot) as records, \
+                patch.object(film, "trajectory", return_value={"maxStep": .01}):
+            with self.assertRaisesRegex(ValueError, "prepare"):
+                step("record")
+            step("prepare")
+            with self.assertRaisesRegex(ValueError, "录制未完成"):
+                step("verify")
+            read_inputs.return_value = dict(expected, player="different")
+            with self.assertRaises(ValueError):
+                step("record")
+            records.assert_not_called()
+            read_inputs.return_value = expected
+            step("record")
+            step("verify")
+            copies.assert_called_once()
+            records.assert_called_once()
+            proof = film.read(root.parent / "pilot.json")
+            self.assertEqual(proof["inputs"], expected)
+            self.assertEqual(proof["frames"], 120)
+            movie = root.parent / "pilot.mp4"
+            movie.write_bytes(b"swapped")
+            with self.assertRaises(ValueError):
+                step("verify")
+
+    def test_optional_anchor_and_window_views_are_independent(self):
+        from observatory_views import gallery_views
+
+        primary = {view.name for view in gallery_views(self.folder)}
+        self.assertEqual(primary, {"garden", "rock", "shell", "gully", "camera", "shoal"})
+        (self.folder / "mooring-motion").mkdir()
+        with self.assertRaises(ValueError):
+            gallery_views(self.folder)
+        (self.folder / "mooring").mkdir()
+        self.assertEqual({v.name for v in gallery_views(self.folder)}, primary | {"mooring"})
+        (self.folder / "window").mkdir()
+        entries = {v.name: v for v in gallery_views(self.folder)}
+        self.assertEqual(entries.keys(), primary | {"mooring", "window"})
+        (self.folder / "links").mkdir()
+        entries = {v.name: v for v in gallery_views(self.folder)}
+        self.assertEqual(entries.keys(), primary | {"mooring", "links", "window"})
+        self.assertLess(entries["links"].fov, entries["mooring"].fov)
+        top = entries["window"]
+        self.assertLess(math.acos(top.forward[1]) + math.asin(1/1.333), math.radians(top.fov)/2)
+        self.assertGreater(top.forward[1], .99)
+        for name in ("window", "mooring", "links"):
+            shot, keys = sequence(entries[name])
+            self.assertEqual((shot.frames, shot.fps), (360, 60))
+            self.assertIn(entries[name].frame, keys)
+
+    def test_previous_plate_must_match_frame_and_digest(self):
+        from observatory_film import digest, write
+        from observatory_review import copy_previous
+        output = self.folder / "out"
+        output.mkdir()
+        self.assertFalse(copy_previous(output, None))
+        report = dict(frames=1440, fps=60, warmup=36, width=1920, height=1080, stills=[], sha256={})
+        for number, key, label in STILLS:
+            stem = "still-" + key
+            report["stills"].append(dict(name=stem, label=label, frame=number-DIVE.warmup))
+            image = self.folder / (stem + ".png")
+            Image.new("RGB", (1920, 1080), (number % 255, 96, 144)).save(image)
+            report["sha256"][image.name] = digest(image)
+        path = self.folder / "Observatory.json"
+        write(path, report)
+        copies = copy_previous(output, self.folder)
+        self.assertTrue(copies and (output / "prior-surface.png").exists())
+        surface = next(s for s in report["stills"] if s["name"] == "still-surface")
+        surface["frame"] += 1
+        write(path, report)
+        with self.assertRaises(ValueError):
+            copy_previous(output, self.folder)
+        surface["frame"] -= 1
+        report["sha256"]["still-surface.png"] = "0"*64
+        write(path, report)
+        with self.assertRaises(ValueError):
+            copy_previous(output, self.folder)
+
+    def test_comparison_movies_are_bound_to_both_sources(self):
+        from observatory_film import digest, write
+        from observatory_review import comparison_reels
+
+        folder, prior, latest = (self.folder / p for p in ("pairs", "prior", "latest"))
+        for path in (folder, prior, latest):
+            path.mkdir()
+        self.assertEqual(comparison_reels(self.folder, latest, None, None, {}), [])
+        with self.assertRaises(ValueError):
+            comparison_reels(self.folder, latest, None, folder, {})
+        for path in (prior, latest):
+            (path / "underwater.mp4").write_bytes(path.name.encode("ascii"))
+        hashes = [digest(path / "underwater.mp4") for path in (prior, latest)]
+        write(prior / "Observatory.json", {"sha256": {"underwater.mp4": hashes[0]}})
+        movie = folder / "paired.mp4"
+        movie.write_bytes(b"verified two-shot")
+        proof = dict(inputs=hashes, frames=1440, rate=60, width=1920, height=656, sha256=digest(movie))
+        report = folder / "paired.json"
+        write(report, proof)
+        with patch("observatory_review.reserve"):
+            def attach():
+                return comparison_reels(self.folder, latest, prior, folder, {})
+
+            reels = attach()
+            self.assertEqual([movie["comparison"] for movie in reels], ["film"])
+            self.assertEqual(reels[0]["sources"], hashes)
+            self.assertEqual(digest(latest / "paired.mp4"), proof["sha256"])
+            for key, invalid in (("frames", 1439), ("inputs", hashes[::-1]), ("sha256", "0"*64), ("height", 1080)):
+                write(report, {**proof, key: invalid})
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    attach()
+            write(report, proof)
+            (prior / "underwater.mp4").write_bytes(b"replaced")
+            with self.assertRaises(ValueError):
+                attach()
+
+    def test_comparison_clock_checks_the_full_split_frame(self):
+        from compare_dives import check_pair
+
+        def row(i, size=1920*656*3//2):
+            return f"0, {i}, {i}, 1, {size}, {i:064x}"
+        head = "#tb 0: 1/60\n#dimensions 0: 1920x656\n"
+        log = "\n".join(row(i) for i in range(3))
+        self.assertEqual(check_pair(head + log, 3)["frames"], 3)
+        for error in (head + log + "\n" + row(3), head + log.replace(row(2), row(1)),
+                      head.replace("1920x656", "960x1312") + log, head + log.replace(row(2), row(2, 1280)),
+                      head.replace("1/60", "1/30") + log):
+            with self.assertRaises(ValueError):
+                check_pair(error, 3)
+
+    def test_comparison_duration_includes_the_final_frame(self):
+        from compare_dives import check_container
+
+        media = ("Duration: 00:00:24.00, start: 0.000000, bitrate: 765 kb/s\n"
+                 "  Stream #0:0: Video: h264 (High), yuv420p(tv, bt709), 1920x656, 60 fps, 60 tbr\n")
+        check_container(media, 1440)
+        check_container(media.replace("24.00", "06.00"), 360)
+        for changed in (media.replace("24.00", "23.98"), media.replace("60 fps", "60.04 fps"),
+                        media.replace("1920x656", "1920x650"), media.replace("bt709", "bt601"),
+                        "Stream mapping:\n" + media):
+            with self.assertRaises(ValueError):
+                check_container(changed, 1440)
+
+    def test_previous_project_matches_the_reference_and_is_copied(self):
+        from capture_details import reference_source
+        from capture_variants import stage
+        from observatory_film import digest, project_inputs, read, write
+
+        project = self.folder / "previous"
+        (project / "assets").mkdir(parents=True)
+        path = project / "assets" / "school.lua"
+        path.write_text("-- early", encoding="utf8")
+        write(project / "project.azureproject", dict(startupScene="assets:/ocean.azurelevel"))
+        original = project_inputs(project)
+        write(self.folder / "Observatory.json", {"sourceProject": original})
+        root = reference_source(project, self.folder)
+        with patch("capture_variants.reserve"):
+            copy, verified = stage(self.folder, self.folder / "fresh", [1474], source_root=root)
+        self.assertEqual(verified, original)
+        self.assertEqual(project_inputs(project), original)
+        self.assertEqual(read(copy / "project.azureproject")["startupScene"], LEVEL)
+        self.assertEqual(digest(copy / "assets" / "school.lua"), digest(path))
+        path.write_text("-- edited", encoding="utf8")
+        with self.assertRaises(ValueError):
+            reference_source(project, self.folder)
+        with self.assertRaises(ValueError):
+            reference_source(project, None)
+
     def test_plates_follow_the_measured_profile_at_all_distances(self):
         from observatory_review import verify_plates
         for extinction in ([.28, .1, .055], [.11, .064, .043]):
@@ -318,8 +598,8 @@ class FilmTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             camera_acceleration(views, 60)
 
-    def test_crossing_and_sustained_view_of_the_cone(self):
-        rows = [dict(camera=[0., y, 0.], target=[0., y+1., 0.], viewFovRadians=math.radians(112))
+    def test_crossing_and_sustained_view_of_the_arc(self):
+        rows = [dict(camera=[0., y, 0.], target=[0., y+1., -.32], viewFovRadians=math.radians(91))
                 for y in np.linspace(2., -9., 260)]
         timing = check_framing(rows, 1.333, 60)
         self.assertLessEqual(len(range(*timing["meanLevelBand"]))+1, 30)
@@ -327,7 +607,7 @@ class FilmTests(unittest.TestCase):
         for bad in (rows[:49]+[rows[48]]*25+rows[49:],
                     rows[:80]+[rows[79]]*100+rows[80:],
                     rows[:-90]+[dict(rows[-90], target=[0., 0., -6.])]+rows[-89:],
-                    [dict(row, viewFovRadians=math.radians(85)) for row in rows]):
+                    [dict(row, viewFovRadians=math.radians(48)) for row in rows]):
             with self.assertRaises(ValueError):
                 check_framing(bad, 1.333, 60)
 

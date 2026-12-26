@@ -14,10 +14,11 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "tools"))
+from capture_waterline import WATERLINE, controls as waterline_controls
 from observatory_film import DIVE, KEYS, LEVEL, check_capture, digest, ffmpeg, project_inputs, read, require, trajectory, write
 
 
-def verify_times(text, count):
+def verify_times(text, count, *, frame_size=(1920, 1080)):
     # Use the demuxer's original time base. A rounded frame rate alone
     # cannot distinguish a duplicated timestamp from a missing timestamp.
     unit = re.search(r"(?m)^#tb 0:\s*(\d+)/(\d+)",text)
@@ -34,16 +35,13 @@ def verify_times(text, count):
         i = len(hashes)
         require(track==0 and pts==dts and pts*num*60==i*den and duration*num*60==den,
                 f"第 {i} 帧时间戳不连续")
-        require(size==1920*1080*3//2, f"第 {i} 帧不是原生 YUV 4:2:0")
+        require(size==frame_size[0]*frame_size[1]*3//2, f"第 {i} 帧的 YUV 4:2:0 字节数不符")
         key = fields[5].strip()
         require(re.fullmatch("[a-f0-9]{64}",key), "解码帧摘要无效")
         hashes.append(key)
     require(len(hashes)==len(set(hashes))==count, "解码帧数不足、超长或存在重复帧")
     return dict(timeBase=[num,den],frames=count,seconds=count/60,
                 decoded=sha256("".join(hashes).encode("ascii")).hexdigest())
-
-
-WATERLINE = range(268, 289)
 
 
 def camera_acceleration(views, fps):
@@ -66,17 +64,20 @@ def check_framing(views, ior, fps):
     require(band[-1] < deep < len(heights) and deep-band[0] <= fps*1.3,
             "穿过水线后未及时潜到两米")
     radius = math.asin(1./ior)
-    full = 0
+    arc = 0
+    margin = math.radians(5.)
     for row in reversed(views):
         p, q = row["camera"], row["target"]
         vertical = (q[1]-p[1])/math.dist(p, q)
         tilt = math.acos(min(1., max(-1., vertical)))
-        if tilt + radius > .5*row["viewFovRadians"]:
+        half = .5*row["viewFovRadians"]
+        # 斜仰拍时，画面上边中心落在折射锥内，下边中心越过临界角。
+        if not (margin < tilt < radius-margin and abs(half-tilt) < radius-margin and tilt+half > radius+margin):
             break
-        full += 1
-    require(full >= fps*1.5, "片尾未持续容纳斯涅尔窗")
+        arc += 1
+    require(arc >= fps*1.5, "片尾未持续斜仰拍斯涅尔窗")
     return dict(meanLevelBand=[band[0], band[-1]], firstTwoMetres=deep,
-                criticalAngleDegrees=math.degrees(radius), completeConeFrames=full)
+                criticalAngleDegrees=math.degrees(radius), obliqueFrames=arc)
 
 
 def check_window(diagnostic, beauty):
@@ -85,14 +86,21 @@ def check_window(diagnostic, beauty):
     difference = diagnostic[:, :, 1].astype(np.int16) - diagnostic[:, :, 0]
     through, mirror = difference > 70, difference < -70
     borders = [float(edge.mean()) for edge in (through[0], through[-1], through[:, 0], through[:, -1])]
-    require(.14 < through.mean() < .45 and mirror.mean() > .5 and max(borders) < .03,
-            "折射窗口缺失或延伸到画幅边缘")
+    full = max(borders) < .03
+    if full:
+        require(.14 < through.mean() < .45 and mirror.mean() > .5, "完整折射窗口缺失")
+    else:
+        require(.2 < through.mean() < .75 and mirror.mean() > .2 and .08 < borders[0] < .95
+                and max(borders[1:]) < .45, "斜仰拍的窗沿或周围反射缺失")
+        # 平滑圆弧在同一行至多穿过两次。只统计相邻的透射和全反射像素。
+        changes = (through[:, 1:] & mirror[:, :-1]) | (mirror[:, 1:] & through[:, :-1])
+        require(np.count_nonzero(changes, axis=1).mean() > 2., "窗沿缺少短浪形成的交错反射")
     _, _, stats, _ = cv2.connectedComponentsWithStats(through.astype(np.uint8), connectivity=8)
     main = float(stats[1:, cv2.CC_STAT_AREA].max()/through.sum())
-    require(main > .95, "短浪打散了折射窗口")
+    require(main > (.95 if full else .6), "短浪打散了折射窗口")
     luma = .2126*beauty[:, :, 0] + .7152*beauty[:, :, 1] + .0722*beauty[:, :, 2]
     sky, water = float(np.median(luma[through])), float(np.median(luma[mirror]))
-    require(sky-water > 30., "折射窗口与全反射区亮度接近")
+    require(sky-water > (30. if full else 0.), "透射天空与全反射区缺少明暗层次")
     return dict(transmission=float(through.mean()), reflection=float(mirror.mean()), connectedFraction=main,
                 transmissionAtBorders=borders, skyLuma=sky, reflectionLuma=water, lumaDifference=sky-water)
 
@@ -134,20 +142,35 @@ def hidden_links(folder, proof, report, project):
     return read(folder/"checksums.json")
 
 
-def seam_size(rgb):
+def dry_hull(boundary, marker):
+    """逐像素判定是否穿水。浮标标记向内收缩一圈，避开自发光边缘。"""
+    require(marker.shape == boundary.shape and boundary.ndim == 3 and boundary.shape[2] == 3,
+            "穿水分类和材质标记尺寸不符")
+    # 诊断 2 将水上未穿水的视线编码为中性灰。水上、水下的界面均为彩色。
+    neutral = (np.ptp(boundary, axis=2) <= 2) & (boundary[:, :, 0] >= 12) & (boundary[:, :, 0] <= 32)
+    pink = np.minimum(marker[:, :, 0], marker[:, :, 2]).astype(np.int16)
+    signal = (pink >= 130) & (pink - marker[:, :, 1] > 65)
+    interior = cv2.erode(signal.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    return neutral & interior
+
+
+def seam_size(rgb, hull=None):
     """日间穿水画面里，明亮像素之间近黑细缝的最大跨度。"""
-    # Require light on both sides so the unlit rubber hull does not count.
+    # 宽暗面由上下两侧的亮度判别。护圈凹槽另核对实拍的界面和材质标记。
     stride = max(3, round(rgb.shape[0] / 70))
     peak = np.max(rgb[:, :, :3], axis=2)
     line = (peak[stride:-stride] <= 11) & (peak[:-2*stride] >= 40) & (peak[2*stride:] >= 40)
+    if hull is not None:
+        require(hull.shape == peak.shape and hull.dtype == np.bool_, "浮标标记与实拍画幅不符")
+        line &= ~hull[stride:-stride]
     if not line.any():
         return 0
     _, _, stats, _ = cv2.connectedComponentsWithStats(line.astype(np.uint8), connectivity=8)
     return int(stats[1:, cv2.CC_STAT_WIDTH].max(initial=0))
 
 
-def check_seam(rgb, key):
-    span = seam_size(rgb)
+def check_seam(rgb, key, hull=None):
+    span = seam_size(rgb, hull)
     require(span < max(12, rgb.shape[1] // 100), f"第 {key} 帧穿水时出现连续近黑边缘，跨度 {span} 像素")
     return span
 
@@ -163,7 +186,7 @@ def scan(frame, previous):
     return thumb, [mean,clipped,change]
 
 
-def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WATERLINE):
+def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WATERLINE, controls=None):
     with tempfile.TemporaryDirectory(dir=source) as temporary:
         folder = Path(temporary)
         checks = folder / "frames.txt"
@@ -176,7 +199,7 @@ def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WAT
                    "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
                    "-f","rawvideo","pipe:1"]
         previous, rows, errors = None, [], {}
-        edges, native_edges = {}, {}
+        edges, native_edges, raw_spans = {}, {}, {}
         logs = folder/"decode.log"
         with logs.open("wb") as output, subprocess.Popen(command,stdout=subprocess.PIPE,stderr=output) as player:
             try:
@@ -188,12 +211,20 @@ def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WAT
                     rows.append(row)
                     key = i+warmup
                     if key in waterline:
-                        edges[key] = check_seam(frame, key)
+                        hull = None
+                        if controls is not None:
+                            pair = controls[key]
+                            with Image.open(pair["boundary"]) as air, Image.open(pair["buoy"]) as marker:
+                                hull = dry_hull(np.asarray(air.convert("RGB")), np.asarray(marker.convert("RGB")))
+                            raw_spans[key] = dict(decoded=seam_size(frame), dryBuoyPixels=int(hull.sum()))
+                        edges[key] = check_seam(frame, key, hull)
                     if key in originals:
                         with Image.open(source/"frames"/f"frame_{key:06d}.png") as image:
                             original = np.asarray(image.convert("RGB"))
                         if key in waterline:
-                            native_edges[key] = check_seam(original, key)
+                            if controls is not None:
+                                raw_spans[key]["native"] = seam_size(original)
+                            native_edges[key] = check_seam(original, key, hull)
                         delta = cv2.absdiff(frame,original)
                         errors[i] = float(delta.mean())
                         require(errors[i]<7., f"正片第 {i} 帧与原生输入不符")
@@ -210,10 +241,10 @@ def decode(movie, source, count, originals, *, warmup=DIVE.warmup, waterline=WAT
         return dict(result, lumaRange=[float(samples[:,0].min()),float(samples[:,0].max())],
                     maxWhite=float(samples[:,1].max()), peakChange=float(samples[:,2].max()),
                     peakIndex=int(samples[:,2].argmax()), meanErrors=errors, samples=rows,
-                    seamPixels=edges, nativeSeamPixels=native_edges)
+                    seamPixels=edges, nativeSeamPixels=native_edges, rawSeamSpans=raw_spans)
 
 
-def inspect(folder, baseline=None, interface=None, no_links=None):
+def inspect(folder, baseline=None, interface=None, no_links=None, waterline=None):
     source = folder / DIVE.name
     movie = folder / "underwater.mp4"
     proof = read(folder / "underwater.json")
@@ -284,7 +315,8 @@ def inspect(folder, baseline=None, interface=None, no_links=None):
                         windows[index]["skyResidual"] = check_sky_residual(
                             diagnostic, beauty, np.asarray(empty.convert("RGB")))
         framing["windows"] = windows
-    result = decode(movie,source,DIVE.frames,KEYS)
+    controls = waterline_controls(waterline, proof, report, project) if waterline else None
+    result = decode(movie,source,DIVE.frames,KEYS,controls=controls)
     return dict(result,source=proof["sha256"],nativeFrames=len(KEYS), framing=framing,
                 comparedFrames=control["frames"] if baseline else [])
 
@@ -295,7 +327,8 @@ if __name__ == "__main__":
     parser.add_argument("--baseline",type=Path,help="同机位正常投影的原生对照目录")
     parser.add_argument("--interface",type=Path,help="同机位折射与全反射诊断图目录")
     parser.add_argument("--no-links",type=Path,help="同机位仅隐藏链环网格的原生对照目录")
+    parser.add_argument("--waterline",type=Path,help="穿水段的界面分类与浮标自发光对照目录")
     args = parser.parse_args()
-    result = inspect(args.folder.resolve(),args.baseline,args.interface,args.no_links)
+    result = inspect(args.folder.resolve(),args.baseline,args.interface,args.no_links,args.waterline)
     write(args.folder/"verification.json",result)
     print(json.dumps({key:value for key,value in result.items() if key!="samples"},indent=2))

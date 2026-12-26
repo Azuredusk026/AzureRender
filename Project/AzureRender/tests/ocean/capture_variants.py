@@ -112,14 +112,15 @@ def script(frames):
     return dict(schemaVersion=1, steps=steps)
 
 
-def stage(run, current, frames):
+def stage(run, current, frames, *, source_root=None):
     validate_frames(frames)
     reserve(run, 120+9*len(frames))
     current.mkdir(parents=True)
     project = current / "project"
-    source = project_inputs(SOURCE)
-    shutil.copytree(SOURCE / "assets", project / "assets")
-    manifest = read(SOURCE / "project.azureproject")
+    origin = source_root or SOURCE
+    source = project_inputs(origin)
+    shutil.copytree(origin / "assets", project / "assets")
+    manifest = read(origin / "project.azureproject")
     manifest["startupScene"] = LEVEL
     write(project / "project.azureproject", manifest)
     return project, source
@@ -145,7 +146,8 @@ def capture(run, folder, player, variant, frames, width, coaxial=False):
                    np.allclose(ray/np.linalg.norm(ray), direction, atol=1e-4), "同轴机位偏移")
 
 
-def replay(current, player, source, frames, width, checks, *, coaxial=False):
+def replay(current, player, source, frames, width, checks, *, coaxial=False, source_root=None,
+           expected_scene="ocean-observatory"):
     project = current / "project"
     write(current / "steps.json", checks)
     write(current / "focus.json", dict(schemaVersion=1, actions=[dict(action="focus", focused=True, frame=0)]))
@@ -176,9 +178,9 @@ def replay(current, player, source, frames, width, checks, *, coaxial=False):
            "资源或同步异常")
     ensure(read(current / "validation.json")["passed"], "截图动作未完成")
     route = read(current / "runtime.json")
-    ensure(route["scene"] == "ocean-observatory" and not route["scriptErrors"] and not route["presentationErrors"]
+    ensure(route["scene"] == expected_scene and not route["scriptErrors"] and not route["presentationErrors"]
            and len(route["routeFrames"]) == count, "播放或相机帧数异常")
-    ensure(all(snapshot[k] == v for k,v in inputs().items()) and source == project_inputs(SOURCE),
+    ensure(all(snapshot[k] == v for k,v in inputs().items()) and source == project_inputs(source_root or SOURCE),
            "采集期间输入变化")
     files = sorted((current / "captures").glob("*.png"))
     ensure([p.name for p in files] == [f"view-{i:04d}.png" for i in frames], "截图缺帧")

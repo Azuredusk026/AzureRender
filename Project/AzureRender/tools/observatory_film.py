@@ -144,21 +144,51 @@ def record_take(root, shot, player, movie, initial, samples, *, producer_rate=PR
     return keys
 
 
-def capture(run, name, player, pilot=False):
+def capture(run, name, player, pilot=False, *, phase="all", producer_rate=PRODUCER_RATE):
+    """允许分开准备、录制与检查。录制始终使用一次完整的 Player 会话。"""
     require(name and name not in (".","..") and Path(name).name==name, "任务目录名无效")
-    reserve(run, 780)
+    require(phase in ("all", "prepare", "record", "verify"), "无效的采集步骤")
+    reserve(run, 8 if phase=="verify" else 780)
     shot = Shot("pilot", DIVE.project,0,120,36,fps=60) if pilot else DIVE
     source = ENGINE / "projects" / shot.project
     output = run / name
     root = output / shot.name
-    root.mkdir(parents=True)
-    project = prepare(root,source)
+    project = root / "project"
+    movie = output/(shot.name+".mp4")
+    prepared = root/"prepared.json"
+    take = root/"take.json"
+    if phase in ("all", "prepare"):
+        root.mkdir(parents=True)
+        prepare(root,source)
+    else:
+        require(prepared.is_file(), "缺少准备记录，先执行 --phase prepare")
+        if phase == "verify":
+            require(take.is_file(), "录制未完成，请核对录制日志。中断后用新的 --name 重新准备和录制。")
     initial = inputs(player,project,source)
     require(all(v==initial["project"].get(k) for k,v in initial["source"].items()
                 if k!="project.azureproject"), "隔离工程资产有变化")
-    movie = output/(shot.name+".mp4")
-    keys = record_take(root, shot, player, movie, initial, KEYS)
-    require(initial==inputs(player,project,source), "拍摄期间工程或程序发生变化")
+    if phase in ("all", "prepare"):
+        write(prepared, initial)
+    else:
+        require(initial==read(prepared), "工程、Player 或着色器与准备记录不同")
+    if phase=="prepare":
+        return
+
+    def evidence():
+        files = (movie, root/"inputs.json", root/"commands.json", root/"runtime.json",
+                 root/"png-sha256.json", root/"frames/capture_manifest.json")
+        return {p.relative_to(output).as_posix():digest(p) for p in files}
+
+    if phase in ("all", "record"):
+        keys = record_take(root, shot, player, movie, initial, KEYS, producer_rate=producer_rate)
+        write(take, dict(keys=keys, files=evidence()))
+        if phase=="record":
+            return
+        require(initial==inputs(player,project,source), "拍摄期间工程或程序发生变化")
+    else:
+        saved = read(take)
+        require(read(root/"inputs.json")==initial and saved["files"]==evidence(), "录像或采集记录已变化")
+        keys = saved["keys"]
     track = trajectory(read(root/"runtime.json"),shot)
     proof = dict(fps=60,warmup=shot.warmup,frames=shot.frames,keys=keys,inputs=initial,trajectory=track,
                  pictures=digest(root/"png-sha256.json"),runtime=digest(root/"runtime.json"),
@@ -173,5 +203,10 @@ if __name__ == "__main__":
     parser.add_argument("--name",default="film")
     parser.add_argument("--player", required=True,type=Path)
     parser.add_argument("--pilot",action="store_true",help="仅取 120 帧测试编码吞吐")
+    parser.add_argument("--phase", choices=("all","prepare","record","verify"), default="all",
+                        help="连续执行，或分开准备工程、录制和核对输入")
+    parser.add_argument("--producer-rate", type=int, default=PRODUCER_RATE, choices=range(1, PRODUCER_RATE+1),
+                        help="原图输出速率上限，模拟步长和编码帧率均保持每秒 60 帧")
     args = parser.parse_args()
-    capture(args.run.resolve(),args.name,args.player.resolve(),args.pilot)
+    capture(args.run.resolve(),args.name,args.player.resolve(),args.pilot,
+            phase=args.phase, producer_rate=args.producer_rate)

@@ -4,6 +4,9 @@ from math import asin, atan2, cos, degrees, dist, isclose, radians, sin
 
 from observatory_film import DIVE, LEVEL, check_clocks, require
 
+DIVE_CHAPTERS = ((0, "靠近浮标"), (228, "穿过浪面"), (330, "沿链下潜"), (660, "珊瑚礁"),
+                 (1002, "黄尾鱼群"), (1200, "仰望浮标"), (1320, "斯涅尔窗"))
+
 
 @dataclass(frozen=True)
 class View:
@@ -63,7 +66,15 @@ def sequence(view):
     return shot, keys
 
 
-VIEWS = (
+WATER_VIEWS = (
+    View("mooring", "锚链回摆", "固定机位侧看锚链。浮标随波浪升降，靠近锚座的链环转动，中段稍后回摆。",
+         (-4.65, -6.72, 5.95), (.8, -5.75, .76), 80, 229),
+    View("links", "锚座与链环", "近看锚座上方的链环。对照仪器和标尺，观察链条在绷紧和松弛时的角度。",
+         (.53, -9.55, 3.08), (.83, -9.7, .75), 52, 202),
+    View("window", "斯涅尔窗", "从水下仰望天空。窗内可见云层与浮标，窗外是水面的全反射。观察沿窗缘掠过的波纹。",
+         (.2, -8.8, 2.65), (.2, .01, 2.19), 113, 240),
+)
+REEF_VIEWS = (
     View("garden", "盘珊瑚与管海绵", "背光的薄缘勾出盘珊瑚的层次。右侧岩面上有脑纹珊瑚和成簇的管海绵。",
          (1.16, -9.63, 3.23), (3.28, -10.07, 1.85), 61, 9),
     View("rock", "玄武岩与海扇", "沿玄武岩的裂隙看过去，长叶、海扇和枝状珊瑚分别占据了不同高度。",
@@ -77,3 +88,15 @@ VIEWS = (
     View("shoal", "黄尾鱼群", "从沙沟上方看鱼群游过锚链。放大可见鱼身的蓝色侧线和分叉的尾鳍。",
          (.42, -8., 3.47), (-.1, -8.24, 1.97), 52, 1066),
 )
+VIEWS = WATER_VIEWS + REEF_VIEWS
+
+
+def gallery_views(folder):
+    """保留礁区六个机位。水体机位可独立加入，每段短片都须有同机位照片。"""
+    selected = []
+    for view in WATER_VIEWS:
+        if (folder / view.name).is_dir():
+            selected.append(view)
+        else:
+            require(not (folder / (view.name + "-motion")).exists(), f"{view.name} 缺少参考照片")
+    return (*selected, *REEF_VIEWS)

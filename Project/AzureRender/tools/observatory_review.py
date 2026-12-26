@@ -12,12 +12,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 from observatory_film import (DIVE, ENGINE, digest, match_route, project_inputs, read, require,
                               reserve, trajectory, write)
-from observatory_views import VIEWS, sequence
+from observatory_views import DIVE_CHAPTERS, WATER_VIEWS, gallery_views, sequence
 
 
-STILLS = ((36, "buoy", "海面与浮标"), (150, "foam", "吃水线与白沫"), (277, "line", "掠过水线"),
+STILLS = ((36, "buoy", "海面与浮标"), (150, "foam", "吃水线与白沫"), (277, "line", "穿过浪面"),
           (528, "chain", "沿锚链下潜"), (876, "station", "礁间沙沟"), (1014, "light", "灯光与标尺"),
-          (1086, "school", "黄尾鱼群"), (1164, "garden", "海扇与海草"), (1474, "surface", "仰望浮标"))
+          (1086, "school", "黄尾鱼群"), (1164, "garden", "海扇与海草"), (1474, "surface", "斯涅尔窗"))
 HABITAT = (("contact", 150), ("school", 1086), ("meadow", 1164))
 CONTROL_FRAMES = (36, 150, 277, 528, 800, 876, 934, 1014, 1086, 1140, 1164, 1390, 1474)
 GUIDES = (("boundary", 277), ("paths", 876), ("transmission", 876), ("shafts", 1014),
@@ -160,7 +160,7 @@ def make_closeups(dest, folder, baseline, level):
     if folder is None:
         return []
     pictures = []
-    for view in VIEWS:
+    for view in gallery_views(folder):
         root = folder / view.name
         info = read(root / "inputs.json")
         require(all(info[k] == baseline[k] for k in ("source", "shaders", "player"))
@@ -222,6 +222,70 @@ def sky_reels(run, dest, showcase):
     return reels
 
 
+def copy_previous(dest, previous):
+    """仅配对两次验片中帧号和画幅均相同的实拍原图。"""
+    if not previous:
+        return {}
+    proof = read(previous / "Observatory.json")
+    require((proof["frames"], proof["fps"], proof["warmup"], proof["width"], proof["height"]) ==
+            (DIVE.frames, DIVE.fps, DIVE.warmup, 1920, 1080), "参照影片时基或尺寸不同")
+    frames = {s["name"]: s["frame"] for s in proof["stills"]}
+    hashes = {}
+    for index, key, _ in STILLS:
+        name = "still-" + key
+        image = previous / (name + ".png")
+        require(frames.get(name) == index - DIVE.warmup and digest(image) == proof["sha256"][image.name],
+                f"参照图时间或摘要不符 {name}")
+        target = dest / ("prior-" + key + ".png")
+        copy(image, target)
+        hashes[target.name] = proof["sha256"][image.name]
+    return hashes
+
+
+def comparison_reels(run, dest, previous, folder, inputs):
+    """配对两次下潜。固定相机另查旧工程副本、镜头参数和录制时钟。"""
+    if not folder:
+        return []
+    require(previous is not None, "同步影片需要上一版验片目录")
+    prior = read(previous / "Observatory.json")
+    original = previous / "underwater.mp4"
+    require(digest(original) == prior["sha256"][original.name], "上一版影片摘要不符")
+    reels = []
+
+    def add(key, name, title, reference, current, poster, count, chapters):
+        movie = folder / (name + ".mp4")
+        proof = read(folder / (name + ".json"))
+        require(proof["inputs"] == [digest(reference), digest(current)] and proof["sha256"] == digest(movie)
+                and (proof["frames"], proof["rate"], proof["width"], proof["height"]) == (count, DIVE.fps, 1920, 656),
+                f"{title}对照片来源或规格不符")
+        reserve(run, math.ceil(movie.stat().st_size / 2**20) + 1)
+        copy(movie, dest / movie.name)
+        reels.append(dict(comparison=key, title=title, movie=movie.name, poster=poster, frames=count,
+                          fps=DIVE.fps, sources=proof["inputs"], width=1920, height=656,
+                          comparisonLabel="同一时间码" if key == "film" else "同一机位",
+                          chapters=[dict(frame=f, title=t) for f, t in chapters]))
+
+    add("film", "paired", "完整下潜", original, dest / "underwater.mp4", "still-station.jpg", DIVE.frames,
+        DIVE_CHAPTERS)
+    for view in WATER_VIEWS:
+        name = "paired-" + view.name
+        if not any((folder / (name + ext)).exists() for ext in (".mp4", ".json")):
+            continue
+        reference = motion_file(folder / "previous-closeups", view)
+        old = read(reference.parent / "inputs.json")
+        meta = read(reference.parent / "verification.json")
+        report = reference.parent / "runtime.json"
+        shot, _ = sequence(view)
+        require(old["source"] == prior["sourceProject"] and meta["shot"] == shot.record()
+                and all(old[k] == inputs[k] for k in ("player", "shaders", "libraries"))
+                and meta["runtime"] == digest(report) and meta["sha256"] == digest(reference),
+                f"{view.title}的复拍输入或机位记录有变化")
+        view.verify(read(report), count=shot.warmup + shot.frames)
+        add(view.name, name, view.title, reference, dest / ("reef-" + reference.name),
+            "reef-" + view.name + ".jpg", shot.frames, [(0, view.title)])
+    return reels
+
+
 def verify_plates(samples, extinction):
     """从标板读数重新计算偏差，避免套用另一种水体的测量记录。"""
     require([s["metres"] for s in samples] == [2, 7, 15] and len(extinction) == 3
@@ -262,11 +326,11 @@ def plates(folder, dest, profile, extinction):
     return dict(profile=profile, image=image, extinction=extinction, samples=samples)
 
 
-def render_page(dest, profiles, stills, reels, rows, closeups=()):
+def render_page(dest, profiles, stills, reels, rows, closeups=(), previous=False):
     anchors = {"still-" + key: number for number, key, _ in STILLS}
     anchors["lamp-shadow"] = 1014
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
-    for token, value in {"MEASUREMENTS": profiles, "STILLS": stills, "REELS": reels, "CLOSEUPS": closeups,
+    for token, value in {"MEASUREMENTS": profiles, "STILLS": stills, "REELS": reels, "CLOSEUPS": closeups, "PREVIOUS": previous,
                          "HEIGHTS": [round(r["camera"][1], 4) for r in rows[DIVE.warmup:]],
                          "FRAME_IDS": {k: n - DIVE.warmup for k, n in anchors.items()}}.items():
         pattern = "__" + token + "__"
@@ -275,12 +339,14 @@ def render_page(dest, profiles, stills, reels, rows, closeups=()):
     (dest / "Observatory.html").write_text(template, encoding="utf8")
 
 
-def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None, closeups=None):
+def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None, closeups=None, previous=None,
+             paired=None):
     require(name and Path(name).name == name and name not in (".", ".."), "目标目录名无效")
-    extra = 0
+    extra = 9 * len(STILLS) if previous else 0
     if closeups:
-        extra = 9 * len(VIEWS)
-        for view in VIEWS:
+        views = gallery_views(closeups)
+        extra += 9 * len(views)
+        for view in views:
             path = motion_file(closeups, view)
             if path.is_file():
                 extra += 1 + path.stat().st_size // 2**20
@@ -354,13 +420,15 @@ def assemble(run, name, movie, controls, paths, buoys, coast, showcase=None, clo
     stills = make_stills(dest, movie)
     reels = sky_reels(run, dest, showcase)
     gallery = make_closeups(dest, closeups, baseline, controls / "compare/shadow/project/assets/underwater.azurelevel")
-    render_page(dest, profiles, stills, reels, rows, gallery)
+    prior = copy_previous(dest, previous)
+    reels.extend(comparison_reels(run, dest, previous, paired, proof["inputs"]))
+    render_page(dest, profiles, stills, reels, rows, gallery, bool(prior))
     hashes = {path.name: digest(path) for path in sorted(dest.iterdir())}
     write(dest / "Observatory.json", dict(sha256=hashes, frames=DIVE.frames, fps=DIVE.fps, warmup=DIVE.warmup,
           width=1920, height=1080, lamp=1014, detail=876, boundary=277, up=1474, axis=88, markers=neutral["samples"], profiles=profiles,
           stills=stills, closeups=gallery, route=proof["trajectory"], player=proof["inputs"]["player"], controlPlayer=baseline["player"],
           sourceProject=baseline["source"], identicalShaders=len(baseline["shaders"]), pictures=proof["pictures"],
-          reels=reels, verification={k: v for k, v in review.items() if k != "samples"}))
+          reels=reels, previous=prior, verification={k: v for k, v in review.items() if k != "samples"}))
     print(dest, len(hashes), "verified files", proof["sha256"])
 
 
@@ -375,6 +443,8 @@ if __name__ == "__main__":
     parser.add_argument("--coast", required=True, type=Path, help="风化礁石工程副本")
     parser.add_argument("--showcase", type=Path, help="可选的海天五镜与远海成片及对应 JSON 所在目录")
     parser.add_argument("--closeups", type=Path, help="可选的独立礁区近景目录")
+    parser.add_argument("--previous", type=Path, help="可选的上一轮验片目录，用于同一时间码的原图对比")
+    parser.add_argument("--paired", type=Path, help="可选的并排影片及其来源与时基记录")
     args = parser.parse_args()
     assemble(args.run.resolve(), args.name, args.movie, args.controls, args.paths, args.buoys, args.coast,
-             args.showcase, args.closeups)
+             args.showcase, args.closeups, args.previous, args.paired)

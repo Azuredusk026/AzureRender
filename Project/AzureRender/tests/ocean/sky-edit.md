@@ -77,9 +77,19 @@ Player 与着色器目录应同级。请使用支持 `-enc_time_base demux` 的 
 ```powershell
 $python = "build/reinstall-environment/venv/Scripts/python.exe"
 $player = "build/ninja-msvc-release/AzurePlayer.exe"
-& $python -B tools/observatory_film.py $run --player $player
-& $python -B tests/ocean/check_film.py "$run/film"
+& $python -B tools/observatory_film.py $run --player $player --producer-rate 16
+if ($LASTEXITCODE) { throw "影片采集失败" }
+foreach ($parity in 0,1) {
+    & $python -B tests/ocean/capture_waterline.py $run --player $player --parity $parity
+    if ($LASTEXITCODE) { throw "穿水复拍失败 $parity" }
+}
+& $python -B tests/ocean/check_film.py "$run/film" --waterline "$run/waterline"
 ```
+
+需要分开处理时，向同一命令依次传入 `--phase prepare`、`--phase record` 和 `--phase verify`。
+准备时保存工程、运行库、Player 和着色器摘要。验片前再次逐项核对输入和录制记录。
+单次录制完成时写出 `take.json`。录制中断后换一个 `--name`，重新准备工程并从头录制。
+`--producer-rate` 指定每秒输出的原图数量上限，范围为 1 至 18。
 
 单次运行预热 36 帧，再按每秒 60 步连续采集 1,440 帧。
 输出为 `film/underwater.mp4`，H.264、BT.709、YUV 4:2:0，无音轨。
@@ -101,15 +111,23 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 [穿水检查](check_water.py)另按变形波面统计浸没像素。
 下潜时只穿过一次。浸没比例在 2% 至 98% 之间的时长不超过 0.3 秒。
 
-片尾至少连续 1.5 秒容纳完整的平面折射锥。
-用 `--interface` 指定界面诊断目录，检查第 1474 帧的斯涅尔窗。
-若目录还含第 1390 帧，一并检查仰头初期的窗口。
-折射区面积占画幅的 14% 至 45%，最大连通区域占折射区的 95% 以上。
-四条画边的透射像素占比各低于 3%。
+[穿水复拍](capture_waterline.py)按奇偶帧分组，记录水面分类和浮标的自发光标记。
+第 268 至 288 帧使用原生画幅，机位与正片相同。
+传入 `--waterline` 可区分[护圈暗槽与水面黑缝](shoreline-sampling.md#开放海面)。
+省略此项时，验片程序检查整幅画面，护圈内的暗槽也计入跨度。
 
-全反射区覆盖半幅以上。原图在折射区的亮度中位数须超出全反射区 30 个灰阶。
-亮度按八位 RGB 的 0.2126、0.7152、0.0722 权重计算。
+片尾斜仰拍至少持续 1.5 秒。视轴偏离天顶 5° 以上。
+上边中心位于平面折射锥内，下边中心位于锥外，两处距临界角均超过 5°。
+用 `--interface` 检查第 1474 帧的原图与界面诊断。若目录还含第 1390 帧，一并检查。
+
 诊断图用绿通道与红通道的差值划分区域。大于 70 表示透射，小于 −70 表示全反射。
+斜仰拍时，透射区占画幅的 20% 至 75%，全反射区占比超过 20%。
+上边透射占 8% 至 95%，其余三边各低于 45%。透射区最大连通分量占比超过 60%。
+每行直接相邻的透射和全反射平均交替两次以上。透射区的亮度中位数高于反射区。
+
+亮度按八位 RGB 的 0.2126、0.7152、0.0722 权重计算。
+复核完整窗口的单帧时，四边透射占比均小于 3%。折射区占画幅的 14% 至 45%，全反射区覆盖半幅以上。
+最大透射连通区占透射区的 95% 以上。透射区亮度中位数须超出全反射区 30 个灰阶。
 
 复拍 `interface` 和 `no-links` 时，使用相同的第 1390 和 1474 帧。
 `no-links` 只去掉链环网格绑定，保留系泊、脚本和动画。
@@ -131,14 +149,15 @@ $player = "build/ninja-msvc-release/AzurePlayer.exe"
 
 `markers` 采用默认介质，`lagoon` 采用观测站基础吸收和散射系数。
 两个副本仅保留均匀介质，关闭调色、抗锯齿和辉光。三组标板均测量中心四乘四像素的中位数。
-15 米处的红光透射率在默认介质中低于 2%，在浅海中高于 15%。
+15 米处的红光透射率在默认介质中低于 2%，在浅海中为 7% 至 9%。
 
-[六个近景](../../tools/observatory_views.py)使用独立的固定相机。
+[固定机位](../../tools/observatory_views.py)包括六个礁区近景和三个可选的水下视角。
+`mooring` 侧看锚链，`links` 近看锚座，`window` 仰拍斯涅尔窗。
 [近景采集](capture_details.py)在副本中替换相机脚本与位姿，保留灯光、浮力与生物动画。
 每个机位独立运行，采集和组装使用同一 Player、工程与着色器。
 
 ```powershell
-foreach ($view in 'garden','rock','shell','gully','camera','shoal') {
+foreach ($view in 'mooring','links','window','garden','rock','shell','gully','camera','shoal') {
     & $python -B tests/ocean/capture_details.py $run --player $player --view $view
     if ($LASTEXITCODE) { throw "近景采集失败 $view" }
 }
@@ -176,12 +195,44 @@ foreach ($phase in 'prepare','record','verify') {
 | `$paths` | `paths` 诊断目录，含模拟第 876 帧 |
 | `$buoys` | 独立机位的浮标材质参考图 `buoy-old.png`、`buoy-flat.png`、`buoy-new.png` |
 | `$coast` | 已生成风化礁石的近岸工程副本 |
-| `$run/closeups` | 可选的六个近景，含相机记录、工程副本与原图校验值 |
+| `$run/closeups` | 可选的六个礁区机位，可附加锚链、锚座或斯涅尔窗。每个机位含相机记录、工程副本与原图校验值 |
 
 ```powershell
-& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow" --interface "$controls/compare/interface" --no-links "$controls/compare/no-links"
+& $python -B tests/ocean/check_film.py "$run/film" --baseline "$controls/compare/shadow" --interface "$controls/compare/interface" --no-links "$controls/compare/no-links" --waterline "$run/waterline"
 & $python -B tools/observatory_review.py $run --movie "$run/film" --controls $controls --paths $paths --buoys $buoys --coast $coast --closeups "$run/closeups"
 ```
+
+加入 `--previous $previous` 可将上一轮验片页的九张关键原图与本次下潜配对。
+工具检查画幅、时基、帧号和每张原图的 SHA-256，验片页的“前后对照”按正片时间码切换画面。
+两版相机沿各自的航线运行。
+从关键画面打开下潜对照时，提前一秒播放。锚链与斯涅尔窗对照从固定机位的片头播放。
+
+加入 `--paired $run` 可附带并排影片。下潜对照按同一时间码配对。
+锚链和斯涅尔窗的对照使用相同的固定机位、运行库和着色器。
+[并排输出](compare_dives.py)保留两张完整画面各自的宽高比，输出 1920 × 656、每秒 60 帧的影片。
+编码按每秒 60 帧写入时间码，核对容器总时长、平均帧率及每一帧的解码时间。
+每段对照在同名 JSON 中记录两个来源的摘要、画幅、帧数和解码校验值。
+
+`$previous` 指向上一轮验片目录，`$reference` 指向该版工程副本。
+工具核对 `Observatory.json` 中的 `sourceProject` 后，在拍摄目录内准备独立副本。
+先在当前工程完成同名近景和六秒短片。分批拍摄时沿用相同的机位和输出目录。
+
+```powershell
+& $python -B tests/ocean/compare_dives.py $run --previous $previous --movie "$run/film"
+foreach ($view in 'mooring','window') {
+    $options = @('--name','previous-closeups','--view',$view,'--player',$player,
+                 '--previous',$previous,'--reference-project',$reference)
+    & $python -B tests/ocean/capture_details.py $run @options
+    if ($LASTEXITCODE) { throw "参照近景采集失败 $view" }
+    & $python -B tests/ocean/capture_details.py $run @options --motion --producer-rate 12
+    if ($LASTEXITCODE) { throw "参照短片录制失败 $view" }
+    & $python -B tests/ocean/compare_dives.py $run --previous $previous --view $view
+    if ($LASTEXITCODE) { throw "对照短片输出失败 $view" }
+}
+```
+
+默认字体为 Windows 的 `msyhbd.ttc`。使用其他中文字体时通过 `--font` 指定字体文件。
+主片使用 `paired.mp4`，固定机位使用 `paired-mooring.mp4` 与 `paired-window.mp4`。
 
 加入 `--showcase "$run/showcase"` 可一并核对两部海天影片和同名 JSON。
 省略 `--closeups` 时隐藏近景栏。

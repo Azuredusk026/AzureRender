@@ -34,7 +34,7 @@ class ObservatoryTests(unittest.TestCase):
             if name == "sky":
                 direction = below["data"]["sunDirection"]
                 self.assertAlmostEqual(math.hypot(*direction), 1., places=6)
-                self.assertAlmostEqual(direction[1], math.sin(math.radians(38)), places=6)
+                self.assertAlmostEqual(direction[1], math.sin(math.radians(26)), places=6)
                 self.assertTrue(below["data"]["driveDirectionalLight"])
             self.assertEqual(above, below)
 
@@ -128,8 +128,8 @@ class ObservatoryTests(unittest.TestCase):
         neutral = marker_extinction({}, "markers")
         shallow = marker_extinction(data, "lagoon")
         np.testing.assert_allclose(neutral, [.28, .10, .055])
-        np.testing.assert_allclose(shallow, [.110, .064, .043])
-        self.assertGreater(math.exp(-15.*shallow[0]), .15)
+        np.testing.assert_allclose(shallow, [.167, .081, .051])
+        self.assertTrue(.07 < math.exp(-15.*shallow[0]) < .09)
         with self.assertRaises(ValueError):
             marker_extinction(data, "markers")
         with self.assertRaises(ValueError):
@@ -144,8 +144,8 @@ class ObservatoryTests(unittest.TestCase):
         medium = ocean["components"]["azure.water-medium"]["data"]
         self.assertTrue(medium["enabled"] and medium["boundedByOcean"])
         self.assertAlmostEqual(medium["refractiveIndex"], 1.333)
-        self.assertAlmostEqual(medium["windowSlopeScale"], .2)
-        for i, sigma in enumerate((.110, .064, .043)):
+        self.assertAlmostEqual(medium["windowSlopeScale"], .795)
+        for i, sigma in enumerate((.167, .081, .051)):
             self.assertAlmostEqual(medium["absorptionPerMeter"][i] + medium["scatteringPerMeter"][i], sigma)
 
     def test_beam_and_coaxial_view_share_the_emitter(self):
