@@ -47,6 +47,8 @@ struct DocumentDirectoryScope {
 unsigned users=0,contextCounter=0;
 }
 struct GameUi::Impl: Rml::EventListener {
+    std::shared_ptr<const Layered2DScene> layers;
+    Layered2DState layeredState;
     Rml::Context* context=nullptr;
     Rml::ElementDocument* document=nullptr;
     std::function<void(std::string)> action;
@@ -58,6 +60,7 @@ struct GameUi::Impl: Rml::EventListener {
     }
 
     Rml::Element* pointerOwner(int x, int y) const {
+        if (!context) return nullptr;
         const Rml::Vector2f position{static_cast<float>(x),static_cast<float>(y)};
         for (auto* hit=context->GetElementAtPoint(position); hit; hit=hit->GetParentNode()) {
             const auto& tag=hit->GetTagName();
@@ -94,7 +97,17 @@ struct GameUi::Impl: Rml::EventListener {
     }
     bool down=false,registered=false;
     Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer){
-        if(!std::filesystem::is_regular_file(path)||!std::filesystem::is_regular_file(font))throw std::runtime_error("Game UI document or font missing");
+        if (!std::filesystem::is_regular_file(path)) throw std::runtime_error("Game UI document missing");
+        std::optional<Scene2D> scene;
+        auto uiPath = path;
+        if (path.extension() == ".azure2d") {
+            scene = Scene2D::load(path);
+            layers = scene->layers();
+            // A native scene without a UI must leave navigation and input with the game.
+            if (layers && layers->ui.empty()) return;
+            if (layers) uiPath = path.parent_path() / std::filesystem::u8path(layers->ui);
+        }
+        if (!std::filesystem::is_regular_file(font)) throw std::runtime_error("Game UI font missing");
         if(users==0){Rml::SetSystemInterface(&systemInterface);Rml::SetRenderInterface(&renderer);Rml::SetFileInterface(&fileInterface);if(!Rml::Initialise())throw std::runtime_error("RmlUi initialization failed");}
         ++users;registered=true;
         try{
@@ -106,8 +119,11 @@ struct GameUi::Impl: Rml::EventListener {
             if(std::filesystem::is_regular_file(cjk)&&!Rml::LoadFontFace(cjk.generic_u8string(),true))throw std::runtime_error("Chinese fallback font failed to load");
             context=Rml::CreateContext("azure-ui-"+std::to_string(++contextCounter),{640,360},&renderer);
             if(!context)throw std::runtime_error("Game UI context failed to initialize");
-            const DocumentDirectoryScope documentDirectory(path.parent_path());
-            document=path.extension()==".azure2d"?context->LoadDocumentFromMemory(Scene2D::load(path).toRml(),Rml::StringUtilities::Replace(path.generic_u8string(), ':', '|')):context->LoadDocument(path.generic_u8string());if(!document)throw std::runtime_error("Game UI document failed to load");
+            const DocumentDirectoryScope documentDirectory(uiPath.parent_path());
+            document = scene && uiPath == path
+                ? context->LoadDocumentFromMemory(scene->toRml(), Rml::StringUtilities::Replace(path.generic_u8string(), ':', '|'))
+                : context->LoadDocument(uiPath.generic_u8string());
+            if (!document) throw std::runtime_error("Game UI document failed to load: " + uiPath.generic_u8string());
             document->AddEventListener("click",this);
             document->AddEventListener("blur",this,true);
             document->Show();
@@ -136,10 +152,16 @@ struct GameUi::Impl: Rml::EventListener {
             break;
         }
     }
-    Rml::Element* element(const std::string& id)const{auto* value=document->GetElementById(id);if(!value)throw std::invalid_argument("Unknown game UI element: "+id);return value;}
+    Rml::Element* element(const std::string& id) const {
+        auto* value = document ? document->GetElementById(id) : nullptr;
+        if (!value) throw std::invalid_argument("Unknown game UI element: " + id);
+        return value;
+    }
 };
 GameUi::GameUi(const std::filesystem::path& document,const std::filesystem::path& font,Rml::RenderInterface& renderer):impl_(std::make_unique<Impl>(document,font,renderer)){}
 GameUi::~GameUi()=default;
+std::shared_ptr<const Layered2DScene> GameUi::layers() const { return impl_->layers; }
+Layered2DState& GameUi::layeredState() { return impl_->layeredState; }
 void GameUi::setImage(const std::string& id,const std::filesystem::path& image){
     auto* element=impl_->element(id);
     if(element->GetTagName()!="img")throw std::invalid_argument("Expected a game UI image: "+id);
@@ -154,7 +176,12 @@ void GameUi::setImage(const std::string& id,const std::filesystem::path& image){
 #endif
     if(element->GetAttribute<Rml::String>("src","")!=source)element->SetAttribute("src",source);
 }
-void GameUi::resize(int width,int height,float density){if(width<=0||height<=0||!std::isfinite(density)||density<=0)throw std::invalid_argument("Invalid game UI dimensions");impl_->context->SetDimensions({width,height});impl_->context->SetDensityIndependentPixelRatio(density);}
+void GameUi::resize(int width,int height,float density){
+    if(width<=0||height<=0||!std::isfinite(density)||density<=0)throw std::invalid_argument("Invalid game UI dimensions");
+    if (!impl_->context) return;
+    impl_->context->SetDimensions({width,height});
+    impl_->context->SetDensityIndependentPixelRatio(density);
+}
 void GameUi::setText(const std::string& id,const std::string& text){auto* element=impl_->element(id);const auto encoded=Rml::StringUtilities::EncodeRml(text);if(element->GetInnerRML()!=encoded)element->SetInnerRML(encoded);}
 std::string GameUi::text(const std::string& id)const{return impl_->element(id)->GetInnerRML();}
 std::string GameUi::formValue(const std::string& id) const {
@@ -179,7 +206,7 @@ void GameUi::resetScroll(const std::string& id) {
     impl_->element(id)->ScrollTo({0, 0});
 }
 bool GameUi::scrollIntoView(const std::string& id) {
-    if (impl_->down) return false;
+    if (!impl_->context || impl_->down) return false;
     impl_->context->Update();
     auto* target=impl_->element(id);
     if (!target->IsVisible(true)) return false;
@@ -207,6 +234,7 @@ bool GameUi::clickTarget(const std::string& id, int x, int y) {
     return true;
 }
 bool GameUi::pointer(int x, int y, bool down) {
+    if (!impl_->context) return false;
     impl_->context->ProcessMouseMove(x, y, 0);
     if (down != impl_->down) {
         impl_->down = down;
@@ -221,6 +249,7 @@ bool GameUi::pointer(int x, int y, bool down) {
     return wantsPointer(x, y);
 }
 bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
+    if (!impl_->context) return false;
     if (!std::isfinite(horizontal) || !std::isfinite(vertical) || (horizontal == 0 && vertical == 0))
         return false;
 
@@ -228,10 +257,19 @@ bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
     // Window input uses up for a positive vertical delta; RmlUi uses down.
     return !impl_->context->ProcessMouseWheel({horizontal, -vertical}, 0);
 }
-void GameUi::update(double delta){if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");systemInterface.time+=delta;impl_->context->Update();}
-void GameUi::render(){impl_->context->Render();}
-bool GameUi::wantsKeyboard()const{auto* element=impl_->context->GetFocusElement();return element&&(element->GetTagName()=="input"||element->GetTagName()=="textarea"||element->GetTagName()=="select");}
+void GameUi::update(double delta){
+    if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");
+    if (!impl_->context) return;
+    systemInterface.time+=delta;
+    impl_->context->Update();
+}
+void GameUi::render(){if (impl_->context) impl_->context->Render();}
+bool GameUi::wantsKeyboard() const {
+    auto* element = impl_->context ? impl_->context->GetFocusElement() : nullptr;
+    return element&&(element->GetTagName()=="input"||element->GetTagName()=="textarea"||element->GetTagName()=="select");
+}
 bool GameUi::wantsNavigationKey(int key) const {
+    if (!impl_->context) return false;
     Rml::PropertyId direction;
     switch (key) {
     case 256:
@@ -257,6 +295,7 @@ bool GameUi::wantsNavigationKey(int key) const {
         || navigation->Get<Rml::Style::Nav>() != Rml::Style::Nav::None);
 }
 bool GameUi::key(int key, bool down, bool repeated) {
+    if (!impl_->context) return false;
     using namespace Rml::Input;
     if (key == 256) {
         const auto command = impl_->document->GetAttribute<Rml::String>("data-action-on-escape", "");
@@ -296,5 +335,5 @@ bool GameUi::key(int key, bool down, bool repeated) {
     }
     return !impl_->context->ProcessKeyUp(code, 0);
 }
-void GameUi::character(char32_t value){impl_->context->ProcessTextInput(static_cast<Rml::Character>(value));}
+void GameUi::character(char32_t value){if (impl_->context) impl_->context->ProcessTextInput(static_cast<Rml::Character>(value));}
 } // namespace azurerender

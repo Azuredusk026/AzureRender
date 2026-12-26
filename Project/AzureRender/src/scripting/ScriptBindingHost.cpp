@@ -1,6 +1,7 @@
 #include "scripting/ScriptBindingHost.hpp"
 #include "runtime/ComponentCodec.hpp"
 #include "runtime/GameUi.hpp"
+#include "runtime/Layered2DCommands.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/ProjectSaveStore.hpp"
@@ -289,6 +290,22 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
             else if(method=="audio_stop")transport->stop(entity);
             else transport->pause(entity,paused);
         });
+    } else if(method=="ui_layers") {
+        auto* document = uiDocument_ ? uiDocument_() : nullptr;
+        const auto scene = document ? document->layers() : nullptr;
+        if (!scene) throw std::runtime_error("ui_layers requires an active .azure2d v2 document");
+        if (staging_) {
+            // Invalid init commands must fail the protected callback, not the
+            // deferred queue on the following frame. Replay only on this mount.
+            Layered2DState scratch;
+            applyLayered2DCommands(*scene, scratch, args[0]);
+            effect([provider=uiDocument_, scene, commands=args[0]] {
+                if (auto* current = provider(); current && current->layers() == scene)
+                    applyLayered2DCommands(*scene, current->layeredState(), commands);
+            });
+        } else {
+            applyLayered2DCommands(*scene, document->layeredState(), args[0]);
+        }
     } else if(method=="ui_image") {
         if(!levels_ || !uiDocument_)throw std::runtime_error("Image UI services unavailable");
         const auto id=args[0].get<std::string>(),reference=args[1].get<std::string>();

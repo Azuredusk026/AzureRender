@@ -227,6 +227,85 @@ class RoomUiRenderer final : public Rml::RenderInterface {
     void EnableScissorRegion(bool) override {}
     void SetScissorRegion(Rml::Rectanglei) override {}
 };
+void checkLayeredCommands(Project project) {
+    const auto& assets = project.mounts.at("assets");
+    const auto path = assets / "layers.azure2d";
+    write(assets / "dialog.rml", R"(<rml><head><style>body{font-family:AzureGame;}</style></head>
+        <body><div id="dialog">Start</div></body></rml>)");
+    write(path, R"({"schemaVersion":2,"size":[640,360],"ui":"dialog.rml",
+        "lights":[{"kind":"point","vector":[60,70,300],"range":600,"color":[1,1,1]}],
+        "items":[{"kind":"rectangle","id":"paper","rect":[90,20,480,320],"depth":0.4}]})");
+    write(assets / "layers.lua", R"(
+        local tick = 0
+        function update(dt)
+            tick = tick + 1
+            if tick == 1 then
+                self:ui_layers({{"camera",5,-2},{"zoom",1.2},{"pose","paper",2,3,0.8,1.1,0},
+                    {"rain",0.75},{"light",0,40,80,600},{"whiteBalance",20,-15},{"bloomSoftKnee",0.6},
+                    {"gradeLift",0.125,-0.25,0},{"gradeGamma",1,1.25,0.75},{"lensRain",0},{"lensRadius",3},
+                    {"bloomScatter",0.3},{"bloomStrength",0.4},{"exposure",-0.2}})
+                self:ui_text("dialog","Ready")
+            elseif tick == 2 then
+                self:ui_layers({{"rain",0.25}})
+            else
+                self:ui_layers({{"reset"},{"rain",1},{"pose","paper",5,5,1,1,9}})
+            end
+        end)");
+    AssetDatabase database(project);
+    database.refresh();
+    RoomUiRenderer renderer;
+    const auto plainPath = assets / "plain-layers.azure2d";
+    write(plainPath, R"({"schemaVersion":2,"size":[32,16],"items":[
+        {"kind":"rectangle","id":"plain","rect":[0,0,32,16]}]})");
+    {
+        GameUi plain(plainPath, {}, renderer);
+        check(plain.layers() && plain.layers()->ui.empty());
+        plain.layeredState().zoom = 2.F;
+        plain.resize(160,90,1);
+        plain.character(U'A');
+        check(!plain.wantsNavigationKey(32) && !plain.key(257,true) && !plain.wantsKeyboard() &&
+              !plain.wantsPointer(8,8) && !plain.pointer(8,8,true) && !plain.wheel(8,8,0,1));
+        plain.update(0);
+        plain.render();
+    }
+    GameUi ui(path, ResourceLocator{}.publicAsset("fonts/LatoLatin-Regular.ttf"), renderer);
+    check(ui.layeredState().zoom == 1.F && ui.layeredState().poses.empty());
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    SceneNode node;
+    node.id = "controller";
+    scene.nodes.push_back(node);
+    runtime.loadScene(scene);
+    runtime.start();
+    GameRuntime game(runtime, application::systems(), application::legacyConfiguration());
+    runtime.world().addComponent(runtime.entity(node.id), game::Script{"assets:/layers.lua",true});
+    ScriptRuntime scripts(runtime,game,database);
+    scripts.setUiProvider([&]{return &ui;});
+    scripts.setUiHandler([&](std::string id, std::string value){ ui.setText(id,value); });
+    scripts.update(1.0/60.0);
+    ui.update(1.0/60.0);
+    ui.render();
+    if (!scripts.errors().empty()) throw std::runtime_error(scripts.errors().front());
+    const auto& state = ui.layeredState();
+    check(ui.text("dialog") == "Ready" && state.camera[0] == 5 && state.poses.at("paper").opacity == .8F &&
+          state.rain == .75F && state.lightVectors.at(0)[2] == 600 && state.post.exposure == -.2F &&
+          state.post.whiteBalance.value()[1] == -15.F && state.post.bloomSoftKnee == .6F &&
+          state.post.lift.value()[1] == -.25F && state.post.gamma.value()[2] == .75F &&
+          state.post.lensRain == 0.F && state.post.lensRadius == 3.F);
+    scripts.update(1.0/60.0);
+    check(scripts.errors().empty() && state.rain == .25F && state.camera[0] == 5);
+    write(assets / "layers.lua", R"(
+        function init()
+            self:ui_layers({{"rain",1}})
+            self:ui_layers({{"pose","unknown",0,0,1,1,0}})
+        end)");
+    scripts.reloadChanged();
+    runtime.beginFrame(0);
+    check(!scripts.errors().empty() && scripts.activeCount() == 1 && state.rain == .25F);
+    const auto errors = scripts.errors().size();
+    scripts.update(1.0/60.0);
+    check(scripts.errors().size() > errors && state.rain == .25F && state.poses.at("paper").offset[0] == 2);
+}
 void enterRoom(LevelSession& levels) {
     levels.request("assets:/room.azurelevel");
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
@@ -425,6 +504,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
   Project::create(root,"Scripts");auto project=Project::load(root/"project.azureproject");
   checkScriptLevelControl(project);
   checkPlayerExit(project);
+  checkLayeredCommands(project);
   checkScriptLibraries(project);
   checkDataLibraries(project);
   if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");

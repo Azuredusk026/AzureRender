@@ -1,4 +1,5 @@
 #pragma once
+#include "assets/Layered2DState.hpp"
 #include <filesystem>
 #include <array>
 #include <functional>
@@ -10,6 +11,8 @@ class GameUi {
 public:
     GameUi(const std::filesystem::path& document, const std::filesystem::path& font, Rml::RenderInterface& renderer);
     ~GameUi();
+    std::shared_ptr<const Layered2DScene> layers() const;
+    Layered2DState& layeredState();
     void resize(int width, int height, float density);
     void setText(const std::string& id, const std::string& text);
     void setImage(const std::string& id, const std::filesystem::path& image);

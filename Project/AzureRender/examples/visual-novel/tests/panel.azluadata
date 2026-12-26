@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "id": "signal-test", "revision": 1, "start": "panel",
+    "variables": {"answered": false}, "charactersPerSecond": 2,
+    "presets": {
+      "dim": [["pose","display",0,0,1,1,2],["camera",0,0],["exposure",-1]],
+      "lit": [["pose","display",0,0,1,1,2],["camera",4,0],["exposure",1]]
+    },
+    "nodes": [
+      {
+        "id":"panel","preset":"dim","speaker":"仪表","text":"信号🙂A","duration":4,"next":"switch",
+        "tracks":[{"from":["camera",0,0],"to":["camera",8,0],"start":0,"end":4,"ease":"linear"}],
+        "blink":{"item":"display","period":1,"closedFor":0.25,"variant":1},
+        "mouth":{"item":"display","period":0.5,"variant":3},
+        "audio":[{"entity":"tone","volume":0.4,"fadeSeconds":0.75}]
+      },
+      {
+        "id":"switch","preset":"lit","transition":1,"speaker":"仪表","text":"?","duration":4,
+        "choices":[
+          {"text":"确定","next":"done","set":{"answered":true}},
+          {"text":"返回","next":"panel","when":{"answered":false}}
+        ]
+      },
+      {"id":"done","preset":"lit","speaker":"","text":"好","duration":4}
+    ]
+  }
+}
