@@ -48,6 +48,7 @@
     {"name":"ui_image","managed":"UiImage","parameters":[{"name":"id","type":"string"},{"name":"reference","type":"string"}],"result":"void","mutating":true},
     {"name":"try_media_entries","managed":"TryMediaEntries","parameters":[{"name":"kind","type":"string"}],"result":"value","mutating":false},
     {"name":"try_ui_image","managed":"TryUiImage","parameters":[{"name":"id","type":"string"},{"name":"reference","type":"string"}],"result":"boolean","mutating":true},
-    {"name":"local_datetime","managed":"LocalDateTime","parameters":[],"result":"string","mutating":false}
+    {"name":"local_datetime","managed":"LocalDateTime","parameters":[],"result":"string","mutating":false},
+    {"name":"request_player_exit","managed":"RequestPlayerExit","parameters":[],"result":"void","mutating":true}
   ]
 }

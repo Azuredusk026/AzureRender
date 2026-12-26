@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
@@ -25,13 +26,13 @@ def project(path,assembly,sources,properties=None,reference=None):
         item=ET.SubElement(items,'Reference',Include='Azure.Engine');ET.SubElement(item,'HintPath').text=str(reference)
     path.parent.mkdir(parents=True,exist_ok=True);ET.ElementTree(root).write(path,encoding='utf-8',xml_declaration=True)
 
-def build(output):
+def build(output, dotnet=None):
     output=output.resolve();output.mkdir(parents=True,exist_ok=True)
-    dotnet=shutil.which('dotnet')
+    if dotnet is None:dotnet=shutil.which('dotnet')
     if not dotnet:raise RuntimeError('.NET 9 SDK required for managed prototypes')
     sdk=subprocess.check_output([dotnet,'--version'],text=True).strip()
     if not sdk.startswith('9.'):raise RuntimeError('Managed prototypes require .NET 9 SDK')
-    subprocess.run([shutil.which('python') or 'python',str(ROOT/'tools/generate_script_bindings.py'),'--check'],check=True)
+    subprocess.run([sys.executable,str(ROOT/'tools/generate_script_bindings.py'),'--check'],check=True)
     description=json.loads((ROOT/'schemas/script_bindings.json').read_text())
     digest=hashlib.sha256(json.dumps(description,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     generated=output/'generated';generated.mkdir(exist_ok=True)
@@ -77,4 +78,6 @@ def build(output):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True)
-    build(parser.parse_args().output)
+    parser.add_argument('--dotnet',type=Path,help='Use the SDK host selected during CMake configuration')
+    args=parser.parse_args()
+    build(args.output,args.dotnet)

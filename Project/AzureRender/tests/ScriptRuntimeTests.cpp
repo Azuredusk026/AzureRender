@@ -65,6 +65,24 @@ end)");
   if(!scripts.errors().empty())throw std::runtime_error(scripts.errors().front());
   check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
 }
+void checkPlayerExit(Project project) {
+    const auto script=project.mounts.at("assets")/"exit-request.lua";
+    write(script,"function update(dt) self:request_player_exit();error('rollback') end");
+    AssetDatabase assets(project);assets.refresh();
+    RuntimeLifecycle runtime;SceneDocument scene;SceneNode node;node.id="exit-request";scene.nodes.push_back(node);
+    runtime.loadScene(scene);runtime.start();GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
+    runtime.world().addComponent(runtime.entity(node.id),game::Script{"assets:/exit-request.lua",true});
+    ScriptRuntime scripts(runtime,game,assets);
+    scripts.update(1.0/60.0);
+    check(!game.takePlayerExitRequest() && !scripts.errors().empty());
+    write(script,"function update(dt) self:request_player_exit() end");
+    scripts.reloadChanged();scripts.update(1.0/60.0);
+    check(game.takePlayerExitRequest() && !game.takePlayerExitRequest());
+    write(script,"function update(dt) end;function shutdown() self:request_player_exit() end");
+    scripts.reloadChanged();scripts.update(1.0/60.0);
+    check(!game.takePlayerExitRequest());
+    scripts.shutdown();check(!game.takePlayerExitRequest());
+}
 void checkScriptLibraries(Project project) {
     const auto& assets=project.mounts.at("assets");
     const auto level=assets/"library-fixture.azurelevel";
@@ -406,6 +424,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
  try {
   Project::create(root,"Scripts");auto project=Project::load(root/"project.azureproject");
   checkScriptLevelControl(project);
+  checkPlayerExit(project);
   checkScriptLibraries(project);
   checkDataLibraries(project);
   if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");

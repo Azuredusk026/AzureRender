@@ -186,6 +186,8 @@ void AzureRenderApp::synchronizeGameUi(){
     if (!captureReplay_.sequence()) {
         constexpr auto menuAction = "display-topmost-menu";
         auto* game = activeGame();
+        if (game && game->takePlayerExitRequest() && !applicationFrontend_->supportsEditorUi())
+            frontend_->requestClose();
         bool menuEnabled = false;
         bool keepDisplayAwake = false;
         std::string_view menuCaption;

@@ -78,7 +78,8 @@ struct ManagedScriptRuntime::Impl {
     }
     void callback(Entry& entry,const std::string& name,Json parameters=Json::object()) {
         if(!entry.active)return;
-        host->beginCallback();
+        if(name=="update")host->beginUpdate();
+        else host->beginCallback();
         try {
             parameters["operation"]="callback";parameters["id"]=entry.object.node;parameters["callback"]=name;
             command(parameters);host->endCallback(true);

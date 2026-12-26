@@ -15,7 +15,15 @@ public sealed class BrokenInit:ScriptBehaviour {
     public override void Init() {Self.Set("azure.transform","translation",new JsonArray(900,0,0));throw new InvalidOperationException("候选初始化失败");}
 }
 public sealed class BrokenUpdate:ScriptBehaviour {
-    public override void Update(double delta) {throw new InvalidOperationException("运行回调失败");}
+    public override void Update(double delta) {
+        Self.RequestPlayerExit();
+        throw new InvalidOperationException("运行回调失败");
+    }
+}
+public sealed class ExitOnConfirmation:ScriptBehaviour {
+    public override void Update(double delta) {
+        if(Self.Pressed("exit-confirmed"))Self.RequestPlayerExit();
+    }
 }
 public sealed class SceneAnnotator:ScriptBehaviour {
     public override void Init() {Self.UiText("annotation",Self.Id+"：场景标注");}

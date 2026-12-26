@@ -9,6 +9,7 @@
 #include "runtime/PreviousTransformSnapshot.hpp"
 #include <functional>
 #include <string>
+#include <utility>
 namespace azurerender {
 class RuntimeSceneSnapshotCache;
 class GameRuntime {
@@ -24,6 +25,8 @@ public:
     bool localDateTimePinned() const noexcept { return !localStamp_.empty(); }
     void pinLocalDateTime(std::string stamp);
     void useSystemDateTime() noexcept { localStamp_.clear(); }
+    void requestPlayerExit() noexcept { playerExitRequested_ = true; }
+    bool takePlayerExitRequest() noexcept { return std::exchange(playerExitRequested_, false); }
     const std::vector<double>& lastStepSamples() const noexcept { return lastStepSamples_; }
     double presentationSeconds() const { return steps_ ? (double(steps_-1)+renderAlpha())/60. : 0.; }
     std::uint64_t steps() const noexcept { return steps_; }
@@ -65,6 +68,7 @@ private:
     PhysicsWorld physics_;
     double simulationMilliseconds_ = 0;
     std::string localStamp_;
+    bool playerExitRequested_ = false;
     std::vector<double> lastStepSamples_;
     double accumulator_ = 0;
     std::uint64_t steps_ = 0;

@@ -30,7 +30,9 @@ int main(int argc,char** argv) try {
 function update(dt) self.counter=self.counter+1;self:set('azure.transform','translation',{self.counter,0,0});self:ui_text('status','脚本状态：'..self.counter) end
 function trigger(other,entered) if entered then self:ui_text('event','触发：'..other) end end)";
         else if(type=="Azure.Samples.BrokenInit")output<<"function init() self:set('azure.transform','translation',{900,0,0});error('候选初始化失败') end";
-        else if(type=="Azure.Samples.BrokenUpdate")output<<"function update(dt) error('运行回调失败') end";
+        else if(type=="Azure.Samples.BrokenUpdate")output<<"function update(dt) self:request_player_exit();error('运行回调失败') end";
+        else if(type=="Azure.Samples.ExitOnConfirmation")
+            output<<"function update(dt) if self:pressed('exit-confirmed') then self:request_player_exit() end end";
         else output<<"function update(dt) self:set('azure.transform','translation',{4,5,6}) end";
     };
     script(manifest);
@@ -73,9 +75,17 @@ function trigger(other,entered) if entered then self:ui_text('event','触发：'
     scripts->fixedStep(0.016);
     require(scripts->activeCount()==1 && scripts->errors().size()>beforeErrors,"Callback failure must isolate the faulty object and retain diagnostics");
     require(scripts->errors().back().find("运行回调失败")!=std::string::npos,"Real callback exception must cross the language boundary");
+    require(!game.takePlayerExitRequest(),"A failed update must not publish a request");
     runtime.world().tryGet<ecs::TransformComponent>(entity)->translation[2]=0;
     scripts->fixedStep(0.016);
     require(scripts->activeCount()==1 && runtime.world().tryGet<ecs::TransformComponent>(entity)->translation[2]==6,"Healthy objects must continue after another object's callback failure");
+    manifest["type"]="Azure.Samples.ExitOnConfirmation";script(manifest);
+    runtime.replaceScene(scene);entity=runtime.entity("hero");runtime.world().addComponent(entity,game::Script{reference,true});
+    game.input().configure({{"exit-confirmed",Json::array()}});
+    scripts->fixedStep(0.016);
+    require(!game.takePlayerExitRequest() && game.input().activate("exit-confirmed"),"A confirmation action is required");
+    scripts->fixedStep(0.016);
+    require(game.takePlayerExitRequest() && !game.takePlayerExitRequest(),"A confirmed request must reach the session once");
     scripts->shutdown();scripts->shutdown();require(scripts->activeCount()==0,"Managed shutdown must be idempotent");
     bool closed=false;try{scripts->fixedStep(0);}catch(const std::exception&){closed=true;}require(closed,"Closed service must reject scheduling");
     std::filesystem::remove_all(root);

@@ -285,7 +285,8 @@ struct ScriptRuntime::Impl {
         if(function.get_type()!=sol::type::nil && function.get_type()!=sol::type::function) {
             error(entry.asset+": callback is not a function: "+name,entry.object.node,entry.asset);entry.active=false;return false;
         }
-        host.beginCallback(name=="init");
+        if(name=="update")host.beginUpdate();
+        else host.beginCallback(name=="init");
         if(function.get_type()==sol::type::nil){host.endCallback(true);return true;}
         sol::protected_function callback=function;
         lua_sethook(lua.lua_state(),instructionLimit,LUA_MASKCOUNT,100000);

@@ -50,6 +50,31 @@ void sessionCalendar() {
     game.useSystemDateTime();
     check(!game.localDateTimePinned() && read().size()==14,"Cannot restore the system clock source");
 }
+void playerExit() {
+    RuntimeLifecycle runtime;
+    SceneDocument scene;SceneNode node;node.id="menu";scene.nodes.push_back(node);
+    runtime.loadScene(scene);runtime.start();
+    GameRuntime game(runtime),other(runtime);
+    ScriptBindingHost host(runtime,game);
+    const auto menu=host.object("menu");
+    auto request=[&]{host.invoke(menu,"request_player_exit",Json::array());};
+    rejects(request,"A request needs an active callback");
+    for(bool initialization:{true,false}) {
+        host.beginCallback(initialization);
+        rejects(request,"Initialization and non-update callbacks cannot end the session");
+        host.endCallback(false);
+    }
+    host.beginUpdate();request();
+    check(!game.takePlayerExitRequest(),"An incomplete update may not close a window");
+    host.endCallback(false);
+    host.beginUpdate();host.endCallback(true);
+    check(!game.takePlayerExitRequest(),"A failed update must discard its pending request");
+    host.beginUpdate();request();request();host.endCallback(true);
+    check(!other.takePlayerExitRequest() && game.takePlayerExitRequest() && !game.takePlayerExitRequest(),
+          "Exit requests must be coalesced and scoped to the session");
+    host.beginUpdate();request();host.close();
+    check(!game.takePlayerExitRequest(),"Destroying the host must discard an incomplete update");
+}
 void bindings() {
     RuntimeLifecycle runtime;SceneDocument scene;
     for(const auto* id:{"hero","target"}){SceneNode node;node.id=id;scene.nodes.push_back(node);}
@@ -130,7 +155,7 @@ void bindings() {
 }
 }
 int main() try {
-    entityLifetimes();sessionCalendar();bindings();
+    entityLifetimes();sessionCalendar();playerExit();bindings();
     std::cout<<"Script entity identities, binding permissions and shared initialization transactions passed\n";
     return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

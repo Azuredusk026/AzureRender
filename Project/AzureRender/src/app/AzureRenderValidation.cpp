@@ -10,6 +10,11 @@ void AzureRenderApp::initializeValidation() {
     using namespace azurerender;
     auto observations = std::make_unique<ObservationRegistry>();
     observations->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
+    observations->add("game.levelRevision",[this]{
+        const auto* runtime=activeRuntime();
+        if(!runtime || !activeGame())throw std::logic_error("Level observation requires an active project");
+        return ObservationValue(static_cast<std::int64_t>(runtime->sceneRevision()));
+    });
     observations->add("game.calendar",[this]{
         const auto* game=activeGame();
         if(!game)throw std::logic_error("Calendar observation requires an active project");

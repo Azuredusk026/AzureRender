@@ -26,6 +26,7 @@ public:
     bool valid(const ScriptObject& object);
     nlohmann::json invoke(const ScriptObject&,const std::string&,const nlohmann::json&);
     void beginCallback(bool initialization=false);
+    void beginUpdate();
     void endCallback(bool success);
     void commitInitialization(const std::function<void()>& retirement={});
     void cancelInitialization() noexcept;
@@ -48,6 +49,7 @@ private:
     GameRuntime& game_;
     const std::thread::id owner_=std::this_thread::get_id();
     bool closed_=false,callback_=false,staging_=false,pending_=false;
+    bool updating_=false,exitRequested_=false;
     using Key=std::pair<ecs::Entity,std::string>;
     std::map<Key,std::pair<ScriptObject,nlohmann::json>> stagedComponents_;
     std::vector<std::function<void()>> stagedEffects_;

@@ -35,8 +35,14 @@ void ScriptBindingHost::beginCallback(bool initialization) {
     callback_=true;staging_=initialization;
     if(initialization){cancelInitialization();callback_=true;staging_=true;pending_=true;}
 }
+void ScriptBindingHost::beginUpdate() {
+    beginCallback();
+    updating_=true;
+}
 void ScriptBindingHost::endCallback(bool success) {
     checkThread();if(!callback_)throw std::logic_error("Script callback is not active");
+    if(success && updating_ && exitRequested_)game_.requestPlayerExit();
+    updating_=false;exitRequested_=false;
     const bool initialization=staging_;callback_=false;staging_=false;
     if(initialization && !success)cancelInitialization();
 }
@@ -87,6 +93,7 @@ void ScriptBindingHost::commitInitialization(const std::function<void()>& retire
 }
 void ScriptBindingHost::close() noexcept {
     media_.reset();
+    updating_=false;exitRequested_=false;
     cancelInitialization();callback_=false;closed_=true;levels_=nullptr;level_={};audio_={};transport_=nullptr;ui_={};uiDocument_={};saveStore_.reset();
 }
 void ScriptBindingHost::effect(std::function<void()> action,bool structural) {
@@ -200,6 +207,11 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         } catch(const std::exception&) { return false; }
     }
     if(method=="local_datetime")return game_.localDateTime();
+    if(method=="request_player_exit") {
+        if(!updating_)throw std::logic_error("Player exit requires an update callback");
+        exitRequested_=true;
+        return nullptr;
+    }
     if(method=="read_save")
         return saveStore_ ? saveStore_->read(args[0].get<std::string>()) : Json(nullptr);
     if(method=="try_write_save") {

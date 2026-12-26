@@ -171,6 +171,12 @@ Lua 的 `local_datetime()` 和托管的 `LocalDateTime()` 返回[会话日历](s
 默认读取系统时间，格式为 `yyyyMMddHHmmss`。任务完成时刻和按日分组使用此接口。
 固定步的持续时间由脚本回调的时间参数提供。
 
+## Player 退出
+
+Lua 的 `request_player_exit()` 与托管的 `RequestPlayerExit()` 共用[退出请求](scripts-gameplay.md#退出请求)。
+脚本宿主按更新回调记录待提交请求，游戏会话合并成功提交的请求。初始化事务、热重载的退役回调及异常更新均无法提交退出请求。
+绑定清单、托管包装和 Player 需成套构建。托管构建沿用 CMake 配置的 `AZURE_DOTNET_EXECUTABLE`。
+
 
 ## 可恢复的音频播放
 
