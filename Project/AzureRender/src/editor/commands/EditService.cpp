@@ -13,6 +13,9 @@ struct EditService::ContinuousEdit {
     EditRegistry::Restore restoreSession;
     std::string sessionTarget;
     std::optional<std::uint64_t> assetVersion;
+    // Window edits retain their document version. Only their latest
+    // history entry can be merged or cancelled.
+    std::shared_ptr<const EditorContext::SessionAction> sessionAction;
 };
 EditService::EditService(EditorContext& context,EditRegistry registry,Enabled enabled)
     :context_(context),registry_(std::move(registry)),enabled_(std::move(enabled)) {}
@@ -36,13 +39,16 @@ void EditService::deactivate() {
 void EditService::cancelContinuousEdit() {
     if(!continuous_)return;
     if(context_.documentVersion()!=continuous_->expected ||
+       (continuous_->sessionAction && (context_.undoStack_.empty() ||
+            context_.undoStack_.back().session != continuous_->sessionAction)) ||
        (continuous_->assetVersion && *continuous_->assetVersion != context_.assetBindingVersion())) {
         continuous_.reset();throw EditRejection("Continuous edit became stale");
     }
     if (continuous_->restoreSession) continuous_->restoreSession();
     else context_.restore(continuous_->initial);
     context_.undoStack_=std::move(continuous_->undo);context_.redoStack_=std::move(continuous_->redo);
-    ++context_.revision_;endContinuousEdit();
+    if (!continuous_->sessionAction || !continuous_->sessionAction->activeTabOnly) ++context_.revision_;
+    endContinuousEdit();
 }
 DocumentVersion EditService::version() const { return context_.documentVersion(); }
 void EditService::recordSession(const EditRequest& request, const EditRegistry::Entry& entry,
@@ -57,7 +63,8 @@ void EditService::recordSession(const EditRequest& request, const EditRegistry::
     const bool merge = continuous && continuous_ && continuous_->restoreSession &&
         continuous_->sessionCommand == entry.descriptor.id && continuous_->mergeKey == key &&
         continuous_->sessionTarget == target && continuous_->assetVersion == assetVersion &&
-        continuous_->expected == version && !context_.undoStack_.empty() && context_.undoStack_.back().session;
+        continuous_->expected == version && !context_.undoStack_.empty() &&
+        context_.undoStack_.back().session == continuous_->sessionAction;
     std::unique_ptr<ContinuousEdit> checkpoint;
     if (continuous && !merge) {
         checkpoint = std::make_unique<ContinuousEdit>();
@@ -81,9 +88,14 @@ void EditService::recordSession(const EditRequest& request, const EditRegistry::
         context_.pushHistory(std::move(marker));
         continuous_ = std::move(checkpoint);
     }
-    ++context_.revision_;
+    // Window history participates in undo ordering without invalidating
+    // requests based on the unchanged document.
+    if (!entry.history.activeTabOnly) ++context_.revision_;
     context_.closeEditMerge();
-    if (continuous_) continuous_->expected.revision = context_.revision_;
+    if (continuous_) {
+        continuous_->sessionAction = context_.undoStack_.back().session;
+        continuous_->expected.revision = context_.revision_;
+    }
 }
 EditResult EditService::current(const std::string& command,nlohmann::json parameters,std::string mergeKey) {
     return run({{"frontend-"+std::to_string(++sequence_),command,std::move(parameters),{},std::move(mergeKey)}},false,true);

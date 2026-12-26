@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "configuration": "msvc",
+  "platform": "Windows x64",
+  "graph": {
+    "owner": "src/render/graph/CMakeLists.txt",
+    "link": "PUBLIC AzureRhiContracts"
+  },
+  "ui": {
+    "owner": "src/editor/EditorTargets.cmake",
+    "link": "PUBLIC imgui::imgui"
+  },
+  "player": {
+    "owner": "src/app/cmake/ApplicationTargets.cmake",
+    "link": "PRIVATE AzurePlayerHost"
+  },
+  "partialBuildSlices": [
+    {
+      "dispatch": 13074,
+      "task": "WB-view-debug-1",
+      "reason": "Owned command time budget exceeded",
+      "completedOn": 13091
+    }
+  ],
+  "debug": {
+    "buildType": "Debug",
+    "binaries": {
+      "AzureRender": "bf1090a296f87e6c689ad4ec0c7dc32c4430be2e47d70ba7eb94bcfe1cbcec05",
+      "AzurePlayer": "9f72b755a0b2043bff840c0419f27a749ab640c0bb3a984488b72fb545ad287a",
+      "AzureGameLauncher": "3666254f6a99d32d5140079937ed51c579d81934fab2bd15e405bbeb44ae1578"
+    },
+    "playerDependencies": [
+      "AzureAssetFormats",
+      "AzureAssets",
+      "AzureAudioCodec",
+      "AzureExploration",
+      "AzureFoundation",
+      "AzureGameplay",
+      "AzureGraph",
+      "AzureHostOptions",
+      "AzureHostValidation",
+      "AzureHostView",
+      "AzureImageCodec",
+      "AzureLuaScripting",
+      "AzureManagedArtifacts",
+      "AzureManagedScripting",
+      "AzureMetaGen",
+      "AzureNativeArguments",
+      "AzurePlatform",
+      "AzurePlayer",
+      "AzurePlayerHost",
+      "AzureProjectRuntime",
+      "AzureReflection",
+      "AzureRenderCore",
+      "AzureRenderEngine",
+      "AzureRenderFeatures",
+      "AzureRhi",
+      "AzureRuntime",
+      "AzureRuntimeShaders",
+      "AzureSceneRenderers",
+      "AzureSceneSettings",
+      "AzureScriptBindingCheck",
+      "AzureScriptingHost",
+      "AzureStbImageWriter",
+      "AzureValidation"
+    ],
+    "playerLinkSha256": "bdee2f9bc0316b7d29863aad910064295447d037d7b7a683280e716e29440bfa",
+    "graphSha256": "d2eb40e6586abcf44c15c15794b2ac542d521132c3c01e39232cd2356b9d9b3b",
+    "dispatch": 13091,
+    "task": "WB-view-debug-2",
+    "seconds": 138.531,
+    "logSha256": "58f649e4edcca3d2880ad6f016f6b6dbe12f248fa3e256461b7768d5afaefa3a",
+    "contracts": {
+      "dispatch": 13095,
+      "task": "WB-view-checks-debug",
+      "seconds": 32.109,
+      "logSha256": "e2bbc7d2dae75edddc254d8397699fcd79c0373ef6e6de22412febdb358eca16",
+      "passed": [
+        "AzureEditor.AnimationAuthoring",
+        "AzureEditor.AnimationPreviewService",
+        "AzureEditor.DocumentManager",
+        "AzureEditor.EditService",
+        "AzureEditor.NprStudy",
+        "AzureEditor.ProjectFlow",
+        "AzureEditor.RenderGraphView",
+        "AzureEditor.RenderTelemetry",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.Workspace",
+        "AzureRender.EditorSession",
+        "AzureRender.Pipeline",
+        "AzureRender.RenderGraphGroups",
+        "AzureUi.NodeGraphCanvas"
+      ]
+    }
+  },
+  "release": {
+    "buildType": "Release",
+    "binaries": {
+      "AzureRender": "747394e30cceb627ac0c51a42d28cc2f0a4c52acf8570b4358a0af4938cb4a07",
+      "AzurePlayer": "6f4aaa075a47e6cf128fa8b2bbb31bc326a315abc71604c2743393cf723a63f3",
+      "AzureGameLauncher": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842"
+    },
+    "playerDependencies": [
+      "AzureAssetFormats",
+      "AzureAssets",
+      "AzureAudioCodec",
+      "AzureExploration",
+      "AzureFoundation",
+      "AzureGameplay",
+      "AzureGraph",
+      "AzureHostOptions",
+      "AzureHostValidation",
+      "AzureHostView",
+      "AzureImageCodec",
+      "AzureLuaScripting",
+      "AzureManagedArtifacts",
+      "AzureManagedScripting",
+      "AzureMetaGen",
+      "AzureNativeArguments",
+      "AzurePlatform",
+      "AzurePlayer",
+      "AzurePlayerHost",
+      "AzureProjectRuntime",
+      "AzureReflection",
+      "AzureRenderCore",
+      "AzureRenderEngine",
+      "AzureRenderFeatures",
+      "AzureRhi",
+      "AzureRuntime",
+      "AzureRuntimeShaders",
+      "AzureSceneRenderers",
+      "AzureSceneSettings",
+      "AzureScriptBindingCheck",
+      "AzureScriptingHost",
+      "AzureStbImageWriter",
+      "AzureValidation"
+    ],
+    "playerLinkSha256": "07e2a4ab2c26443bfdb34643332dd108e03a9d21fff2ccd1ab3def6a635ffb3f",
+    "graphSha256": "d2eb40e6586abcf44c15c15794b2ac542d521132c3c01e39232cd2356b9d9b3b",
+    "dispatch": 13073,
+    "task": "WB-view-release-1",
+    "seconds": 128.75,
+    "logSha256": "3afd75c8feabe43b868ef0e39a82057e5eba5e66548db08940665a49c036035b",
+    "contracts": {
+      "dispatch": 13090,
+      "task": "WB-view-checks-release",
+      "seconds": 10.922,
+      "logSha256": "e2b76440ac3c1c1bf4ae758a06108d0101865c255817793f05314fd4968922bb",
+      "passed": [
+        "AzureEditor.AnimationAuthoring",
+        "AzureEditor.AnimationPreviewService",
+        "AzureEditor.DocumentManager",
+        "AzureEditor.EditService",
+        "AzureEditor.NprStudy",
+        "AzureEditor.ProjectFlow",
+        "AzureEditor.RenderGraphView",
+        "AzureEditor.RenderTelemetry",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.Workspace",
+        "AzureRender.EditorSession",
+        "AzureRender.Pipeline",
+        "AzureRender.RenderGraphGroups",
+        "AzureUi.NodeGraphCanvas"
+      ]
+    }
+  }
+}

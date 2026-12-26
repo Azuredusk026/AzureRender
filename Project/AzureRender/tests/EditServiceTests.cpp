@@ -66,6 +66,16 @@ int main() {
         require(first->documentContent()==second->documentContent(),"Automation must discover and execute the same registered extension");
         const auto stable=first->documentContent();const auto stableVersion=menu.edits().version();
         const auto undo=first->undoCount(),redo=first->redoCount();const auto dirty=first->dirty();
+        int scroll = 0;
+        menu.edits().registry().addSession({"extension.scroll",1,descriptor.parameters,false,false,false},
+            [&scroll](EditorContext&,const nlohmann::json&) -> nlohmann::json { return ++scroll; },
+            [&scroll] { return [&scroll, saved = scroll] { scroll = saved; }; }, {false,true,{},true});
+        const auto move = [&] { return menu.edit("extension.scroll", nlohmann::json::object(), "scroll"); };
+        require(move() && move() && scroll == 2 && menu.edit("history.cancel-edit") && scroll == 0 &&
+                menu.edits().version() == stableVersion, "Cancel window drag without changing document version");
+        require(move() && move() && menu.edit("history.undo") && scroll == 0 &&
+                !menu.edit("history.cancel-edit") && menu.edit("history.redo") && scroll == 2 &&
+                menu.edits().version() == stableVersion, "A stale drag cannot discard a window redo entry");
         menu.edits().registry().add({"extension.failure",1,descriptor.parameters,true,false,true},
             [](EditorContext& c,const nlohmann::json&)->nlohmann::json {
                 c.setSelectedNodeName("Partial failure");throw std::runtime_error("Failure after mutation");

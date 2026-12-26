@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "initial": {
+    "dispatch": 13036,
+    "test": "AzureEditor.SettingsHost",
+    "passed": false,
+    "junitSha256": "b2d6d42159a39eebaa2e01f6745ce46209ef9e1100e5582daa25b4d703693bd8"
+  },
+  "trace": {
+    "dispatch": 13055,
+    "editorSha256": "ec7832a9876ad9145cf9eeb62afbd22dec5da50b9ae4fa245ea6c0dc01ce8131",
+    "workflows": {
+      "exploration": {
+        "revisions": [
+          2,
+          3
+        ],
+        "contentHash": "fnv1a64:3d20479db26ebb24",
+        "dirty": false,
+        "settingsOpen": [
+          false,
+          true
+        ],
+        "samples": 26,
+        "traceDigest": "2b805120480ee758941d939802efbe5112e3e9c9c427234d7d2f0a0ec0e0f354"
+      },
+      "inspector": {
+        "revisions": [
+          1,
+          2
+        ],
+        "contentHash": "fnv1a64:f1e13ab185b2f2f6",
+        "dirty": false,
+        "settingsOpen": [
+          false,
+          true
+        ],
+        "samples": 26,
+        "traceDigest": "45dc07e26168b0beef89921dcedbcce5a50f3669dd420c1e8be3f598be626598"
+      }
+    }
+  },
+  "settings": {
+    "dispatch": 13092,
+    "test": "AzureEditor.SettingsHost",
+    "passed": true,
+    "junitSha256": "12d42f263b5ffc428b12908b645d328c5e2844c58a43eeab644ed8c35aedec59",
+    "workflows": [
+      {
+        "workflow": "exploration",
+        "operations": 54,
+        "realCheckbox": true,
+        "sources": true,
+        "projectTier": 1,
+        "reset": true,
+        "invalidRejected": true,
+        "documentPreserved": true,
+        "persistence": true,
+        "reopen": true
+      },
+      {
+        "workflow": "inspector",
+        "operations": 54,
+        "realCheckbox": true,
+        "sources": true,
+        "projectTier": 0,
+        "reset": true,
+        "invalidRejected": true,
+        "documentPreserved": true,
+        "persistence": true,
+        "reopen": true
+      }
+    ]
+  }
+}

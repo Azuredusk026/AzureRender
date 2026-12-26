@@ -452,7 +452,7 @@ bool EditorContext::restoreSession(bool forward) {
     (forward ? action->redo : action->undo)();
     target.push_back(std::move(source.back()));
     source.pop_back();
-    ++revision_;
+    if (!action->activeTabOnly) ++revision_;
     closeEditMerge();
     return true;
 }

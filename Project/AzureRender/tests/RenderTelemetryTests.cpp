@@ -163,6 +163,7 @@ int main() {
               scopes["live"]["cpuRecord"]["median"] == 25.5 && scopes["pins"][0]["cpuRecord"]["samples"] == 180,
               "A change in recording scope resets live timing and preserves each pinned scope");
         check(service.canPreview(0) && !service.canPreview(1) && !service.canPreview(2), "Use only registered images");
+        const auto beforeDiagnostic = context->documentVersion();
         check(edit(editor, "graph.preview", {{"resource", 0}}) == 1 && editor.viewportDiagnosticMode() == 1,
               "Preview is resolved through this renderer's catalog");
         edit(editor, "history.undo");
@@ -171,7 +172,8 @@ int main() {
         edit(editor, "viewport.diagnostic-cycle");
         check(editor.viewportDiagnosticMode() == 2, "Shared diagnostic cycling");
         edit(editor, "history.undo");
-        check(editor.viewportDiagnosticMode() == 1, "Undo diagnostic cycle");
+        check(editor.viewportDiagnosticMode() == 1 && context->documentVersion() == beforeDiagnostic,
+              "Window diagnostics support undo and redo without invalidating document requests");
         service.setProbe(std::make_shared<Probe>());
         check(service.diagnostic(1) == 2 && !service.canPreview(2), "A probe extends the catalog for an intermediate image");
         editor.setViewportDiagnosticModes({"Beauty"});

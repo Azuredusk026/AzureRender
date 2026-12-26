@@ -338,12 +338,15 @@ def inside(rect, bounds):
 
 
 def check_workspace(client, args, study):
+    version = client.query("document.version")
     if args.mode == "layout":
         client.click("menu.View")
         client.click("layout.workbench")
     else:
         client.edit("workspace.preset", id="workbench")
     client.frames(10)
+    require(client.query("document.version") == version, "Workspace change invalidated the document version")
+    client.receipt["workspaceVersionPreserved"] = True
     ws = client.workspace()
     write_json(client.out / "layout.json", ws)
     require(ws["version"] == 4 and ws["preset"] == "workbench" and math.isclose(ws["dpi"], args.dpi),
@@ -380,7 +383,9 @@ def resource_preview(client, frame, study):
     require(client.edit("graph.describe")["state"]["canvas"]["selectedResource"] == resource,
             "Resource navigation did not resolve")
     before = client.capture("resource")
+    version = client.query("document.version")
     client.click("graph.preview")
+    require(client.query("document.version") == version, "Viewport diagnostic changed the document version")
     require(client.query("render.diagnosticView") == preview["mode"], "Preview did not change the viewport mode")
     after = client.capture("resource-preview")
     bounds = ImageChops.difference(before, after).getbbox()
@@ -394,8 +399,10 @@ def resource_preview(client, frame, study):
     client.frames()
     require(client.query("render.diagnosticView") == preview["mode"], "Redo did not restore the preview")
     client.edit("history.undo")
+    require(client.query("document.version") == version, "Viewport history changed the document version")
     client.click("graph.overview")
-    client.receipt["preview"] = dict(name=name, original=original, **preview, changedBounds=bounds)
+    client.receipt["preview"] = dict(name=name, original=original, **preview, changedBounds=bounds,
+                                     versionPreserved=True)
 
 
 def layout_input(client, study):
@@ -478,9 +485,11 @@ def layout_input(client, study):
     client.click("graph.unpin.0")
     require(not client.edit("graph.describe")["pins"], "Remove pin button missed")
     client.click("graph.telemetry")
+    version = client.query("document.version")
     for visible in (False, True):
         client.edit("workspace.panel", id="render-graph", visible=visible)
         client.frames()
+        require(client.query("document.version") == version, "Panel visibility changed the document version")
         ws = client.workspace()
         require(ws["panels"]["render-graph"]["open"] == visible, "Panel visibility did not change")
         require(("graph.canvas" in ws["widgets"]) == visible, "Canvas visibility mismatch")
@@ -492,6 +501,7 @@ def layout_input(client, study):
     reopened = validated_frame(client, "reopened")
     require(reopened["submission"] > closed["submission"], "Reopening did not resume graph capture")
     client.receipt["closeReopen"] = [closed["submission"], reopened["submission"]]
+    client.receipt["panelVersionPreserved"] = True
 
 
 def host_checks(client):

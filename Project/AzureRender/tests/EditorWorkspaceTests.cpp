@@ -66,6 +66,14 @@ int main(){try{
  check(!restored.load(path), "Version 4 requires both standard workbench panels");
  auto context = std::make_shared<EditorContext>(SceneDocument::fromAsset("tool.gltf"), path/"view.azscene");
  EditorSession session(context);
+ const auto original = context->documentVersion();
+ const auto openSettings = session.edit("workspace.panel", {{"id","settings"},{"visible",true}});
+ check(openSettings && openSettings.version == original && session.workspace().visible("settings"),
+       "Opening settings keeps the document version");
+ check(bool(session.edit("history.undo")) && !session.workspace().visible("settings") &&
+       context->documentVersion() == original, "Undoing a panel toggle keeps the document version");
+ check(bool(session.edit("history.redo")) && session.workspace().visible("settings") &&
+       context->documentVersion() == original, "Redoing a panel toggle keeps the document version");
  check(bool(session.edit("workspace.preset", {{"id","workbench"}})) && session.consumeWorkspaceChange() &&
        session.workspace().visible("render-graph"), "Workspace operation reaches the same state as the menu");
  check(!session.edit("workspace.preset", {{"id","unknown"}}) && !session.edit("workspace.panel", {{"id","unknown"},{"visible",false}}),
@@ -77,7 +85,14 @@ int main(){try{
  check(bool(session.edit("history.redo")) && bool(session.edit("workspace.reset")) &&
        !session.workspace().visible("render-graph"), "Reset closes graph capture");
  check(bool(session.edit("history.undo")) && session.workspace().visible("render-graph") &&
-       !context->dirty() && !context->undoCount(), "Layout history must not dirty scene content");
+       !context->dirty() && !context->undoCount() && context->documentVersion() == original,
+       "Layout history must preserve scene content and version");
+ const EditRequest addNode{"add", "node.create", {{"id","lamp"}}, original, {}};
+ check(bool(session.edits().execute(addNode)) && context->dirty() && context->documentVersion() != original,
+       "A pending scene edit stays valid across window changes");
+ check(bool(session.edit("history.undo")) && context->documentVersion().contentHash == original.contentHash &&
+       session.edits().execute(addNode).status == EditStatus::Stale,
+       "Undoing a scene edit invalidates its old base version even after restoring the same content");
  workspace.reset();
  std::ofstream(path/"layout.ini")<<"[Docking][Data]\nDockSpace ID=0x1234\n";
  workspace.save(path);check(restored.load(path),"Saved docking data loads");
