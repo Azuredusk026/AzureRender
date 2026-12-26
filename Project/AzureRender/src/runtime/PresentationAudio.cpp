@@ -1,5 +1,6 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
+#include "ecs/AudioMix.hpp"
 
 namespace azurerender {
 namespace {
@@ -19,21 +20,24 @@ void PresentationRuntime::synchronizeAudio() {
             audio_.release(sound.handle);
             it=sounds_.erase(it);
         }else{
-            if(value->volume!=sound.volume) {
-                audio_.setVolume(sound.handle,value->volume,value->gainFadeMs);
-                sound.volume=value->volume;
+            const auto volume = game::outputVolume(value->volume, runtime_.world().tryGet<game::AudioMix>(it->first));
+            if(volume!=sound.volume) {
+                audio_.setVolume(sound.handle,volume,value->gainFadeMs);
+                sound.volume=volume;
             }
             ++it;
         }
     }
     runtime_.world().each<game::AudioSource>([&](auto entity,const auto& value){
+        if(!value.enabled||value.asset.empty()||sounds_.count(entity))return;
         const auto key=audioFailureKey(value);
-        if(!value.enabled||value.asset.empty()||sounds_.count(entity)||failed_.count(key))return;
+        if(failed_.count(key))return;
         AudioRuntime::Handle handle = 0;
         try {
-            handle = audio_.load(assets_.resolveReference(value.asset), value.loop, value.volume);
+            const auto volume = game::outputVolume(value.volume, runtime_.world().tryGet<game::AudioMix>(entity));
+            handle = audio_.load(assets_.resolveReference(value.asset), value.loop, volume);
             if (value.autoplay) audio_.play(handle, value.startOffsetSeconds);
-            sounds_.emplace(entity, Sound{value.asset, runtime_.nodeId(entity), handle, value.volume, value.loop});
+            sounds_.emplace(entity, Sound{value.asset, runtime_.nodeId(entity), handle, volume, value.loop});
             if (value.autoplay) ++starts_;
         } catch (const std::exception& error) {
             if (handle) audio_.release(handle);

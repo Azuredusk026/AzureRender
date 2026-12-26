@@ -75,6 +75,9 @@
 
 `game.levelRevision` 返回活动运行时的场景修订号，与 `game.state` 的 `levelRevision` 相同。
 加载相同关卡时，路径和节点数可能保持不变。回放可先查询当前修订号，发出一次加载请求，随后用 `wait-until` 等待下一修订号。提交后再核对 `game.state` 中的路径和错误字段。
+
+`game.audioMix` 返回以音源节点标识为键的 JSON 字符串。每项包含基础音量 `volume`、主音量 `master`、分组音量 `gain`、静音 `muted`、启用状态 `enabled`、目标增益 `target`、播放状态 `playing` 和秒级位置 `position`。缺省混音倍率为 1。
+渐变期间 `target` 表示结束时的目标值。测量混音器实际输出时使用音频样本。查询结果省略资产路径。
 预加载阶段沿用当前修订号。修订号只在本次运行内比较。
 
 | 字段 | 语义 |

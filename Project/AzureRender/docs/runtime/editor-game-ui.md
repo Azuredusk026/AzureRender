@@ -57,6 +57,7 @@ Console 显示脚本、关卡和表现资源的错误。修改 Lua 文件后进�
 | `azure.animator` | 状态图、实体时钟、淡化、配置驱动与 Morph，使用版本 3 |
 | `azure.third-person-camera` | 跟随目标、距离、俯仰、肩偏移与遮挡参数，使用版本 1 |
 | `azure.audio-source` | `asset`、`loop`、`autoplay`、`volume` 和 `enabled` 控制声音 |
+| `azure.audio-mix` | `master`、`gain` 和 `muted` 控制同一实体的[输出增益](audio-format-import.md#编辑与生命周期) |
 | `azure.game-ui` | `asset` 指向 RML 文档，`enabled` 控制界面 |
 
 动画图版本为 1，包含 `initial`、`states` 和 `transitions`。状态指定 glTF 动画索引。条件转换读取布尔参数，切换状态重置播放时间。公共示例的 idle 与 run 使用两种动画节奏。

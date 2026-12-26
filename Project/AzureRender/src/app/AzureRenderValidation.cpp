@@ -3,6 +3,9 @@
 #include "runtime/LevelRenderSettings.hpp"
 #include <cstdlib>
 #include "runtime/GameplayKeys.hpp"
+#include "runtime/PresentationRuntime.hpp"
+#include "ecs/AudioMix.hpp"
+#include "ecs/GameComponents.hpp"
 #include "validation/ValidationTransport.hpp"
 void AzureRenderApp::initializeValidation() {
     const bool editorQueries=applicationFrontend_->needsObservations();
@@ -10,6 +13,27 @@ void AzureRenderApp::initializeValidation() {
     using namespace azurerender;
     auto observations = std::make_unique<ObservationRegistry>();
     observations->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
+    observations->add("game.audioMix",[this]{
+        auto* runtime = activeRuntime();
+        const auto* presentation = activePresentation();
+        if (!runtime || !activeGame() || !presentation)
+            throw std::logic_error("Audio observation requires an active project");
+        nlohmann::json result = nlohmann::json::object();
+        const auto& world = runtime->world();
+        const auto* sources = world.findComponentArray<game::AudioSource>();
+        if (sources) {
+            for (const auto entity : sources->entities()) {
+                const auto& source = *sources->tryGet(entity);
+                const auto* mix = world.tryGet<game::AudioMix>(entity);
+                result[runtime->nodeId(entity)] = {{"volume",source.volume},
+                    {"master",mix ? mix->master : 1.0F},{"gain",mix ? mix->gain : 1.0F},
+                    {"muted",mix && mix->muted},{"enabled",source.enabled},
+                    {"target",game::outputVolume(source.volume,mix)},{"playing",presentation->playing(entity)},
+                    {"position",presentation->audioPosition(entity)}};
+            }
+        }
+        return ObservationValue(result.dump());
+    });
     observations->add("game.levelRevision",[this]{
         const auto* runtime=activeRuntime();
         if(!runtime || !activeGame())throw std::logic_error("Level observation requires an active project");

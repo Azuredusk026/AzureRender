@@ -1,5 +1,6 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/LevelSession.hpp"
+#include "ecs/AudioMix.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -116,6 +117,44 @@ void checkAudioGainFade(AssetDatabase& assets) {
     reference.play(referenceHandle);
     check(std::abs(measure() - .75) < .01, "Replacement must start at the configured target gain");
     check(presentation.audioStarts() == 2 && presentation.soundCount() == 1, "Replacement must release the old source");
+    constexpr auto mixType = "azure.audio-mix";
+    for (const auto* field : {"master", "gain"}) {
+        for (const auto& invalid : {Json(-.1), Json(1.01), Json("0.5")}) {
+            bool rejected = false;
+            try { registry.validateWrite(mixType, field, invalid); }
+            catch (const std::exception&) { rejected = true; }
+            check(rejected, "Mix controls must be normalised gains");
+        }
+    }
+    registry.install(mixType, runtime.world(), entity, Json{{"type", mixType}, {"version", 1U},
+        {"data", {{"master", .5}, {"gain", .4}}}});
+    auto& mix = *runtime.world().tryGet<game::AudioMix>(entity);
+    check(!mix.muted, "Omitting mute must leave the source audible");
+    const auto fading = measure();
+    check(fading > .57 && fading < .75, "Bus changes must use the source fade time");
+    for (int i = 0; i < 3; ++i) measure();
+    check(std::abs(measure() - .15) < .01 && source.volume == .75F, "Independent gains must multiply");
+    source.gainFadeMs = 0;
+    const auto position = presentation.audioPosition(entity);
+    mix.muted = true;
+    check(measure() == 0 && presentation.audioPosition(entity) > position, "Muting must not pause playback");
+    source.volume = .5F;
+    check(measure() == 0 && presentation.playing(entity), "Source changes must respect mute");
+    const auto savedMix = registry.encode(mixType, runtime.world(), entity);
+    registry.remove(mixType, runtime.world(), entity);
+    check(std::abs(measure() - .5) < .01, "Removing a mix must restore the source gain");
+    registry.install(mixType, runtime.world(), entity, Json::parse(savedMix.dump()));
+    check(measure() == 0, "Reopening must preserve mute");
+    runtime.world().tryGet<game::AudioMix>(entity)->muted = false;
+    check(std::abs(measure() - .1) < .01 && presentation.audioStarts() == 2,
+        "Unmute must pick up the current gain without a second play");
+    source.asset = first;
+    presentation.play(entity);
+    reference.release(referenceHandle);
+    referenceHandle = reference.load(assets.resolveReference(first), true, 1);
+    reference.play(referenceHandle);
+    check(std::abs(measure() - .1) < .01 && presentation.audioStarts() == 3,
+        "Asset replacement must start at the current mix gain");
     const auto duration = reference.description(referenceHandle).duration;
     for (double elapsed = .05; elapsed <= duration + .25; elapsed += .25) presentation.update(.25);
     check(presentation.playing(entity) && presentation.audioPosition(entity) < 1, "The original loop must wrap");

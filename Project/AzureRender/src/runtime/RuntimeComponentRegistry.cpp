@@ -44,6 +44,7 @@ ComponentRegistry makeRuntimeComponentRegistry() {
         if (times == document.end() || document.size() != 1) static_cast<void>(expressionPoseFromJson(document));
     });
     result.setPresentation("azure.audio-source", {"音频源", "呈现"});
+    result.setPresentation("azure.audio-mix", {"音源混音", "呈现"});
     result.setPresentation("azure.game-ui", {"游戏界面文档", "呈现"});
     result.setPresentation("azure.screen-noise", {"单色屏幕噪声", "呈现"});
     result.setPresentation("azure.screen-frame-hold", {"场景帧保持", "呈现"});
