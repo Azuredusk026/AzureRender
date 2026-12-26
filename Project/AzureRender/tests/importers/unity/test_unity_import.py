@@ -18,7 +18,7 @@ ENGINE = HERE.parents[2]
 WORK = None
 sys.path.insert(0, str(ENGINE / "tools/importers/unity"))
 from audit import audit
-from compile import compile_project
+from compile import compile_project, normalize_sky_settings
 from unity_mesh import euler
 
 
@@ -45,6 +45,11 @@ class UnityImportTests(unittest.TestCase):
         output = self.path/name
         report = compile_project(source, "Assets/"+scene+".unity", output, strict)
         return output, read(output/"assets/scene.azurelevel"), report
+
+    def test_hdr_ambient_sky_moves_peak_to_bounded_intensity(self):
+        color, intensity = normalize_sky_settings([1.0, 2.0, 0.5], 0.75)
+        self.assertEqual(color, [0.5, 1.0, 0.25])
+        self.assertAlmostEqual(intensity, 1.5)
 
     def test_renderable_prefab_and_environment(self):
         output, level, report = self.compile("Gallery")
@@ -197,6 +202,8 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(len(report["lightmapScenarios"]), 1)
         variant = report["lightmapScenarios"][0]["variants"][0]
         self.assertEqual(variant["name"], "day")
+        self.assertEqual(variant["rendererDatas"][0]["lightmapIndex"], 0)
+        self.assertIsInstance(variant["rendererDatas"][0]["lightmapScaleOffset"]["x"], (int, float))
         self.assertEqual(len(variant["textures"]), 1)
         self.assertTrue((output / "assets" / variant["textures"][0]["asset"].removeprefix("assets:/")).is_file())
         self.assertEqual(len(report["externalPrefabs"]), 1)
@@ -211,7 +218,9 @@ class UnityImportTests(unittest.TestCase):
             "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
             "--- !u!114 &11400000\nMonoBehaviour:\n"
             "  m_Name: RoomScene_day\n  dataName: day\n"
-            "  sceneLightingData:\n    lightmapName: day\n    rendererDatas: []\n")
+            "  sceneLightingData:\n    lightmapName: day\n    rendererDatas:\n"
+            "    - objectId: renderer-1\n      lightmapIndex: 0\n"
+            "      lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}\n")
         (root / "Assets/DayScenario.asset.meta").write_text("guid: " + day_guid + "\n")
         (root / "Assets/Scenario.asset").write_text(
             "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
@@ -231,6 +240,10 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(report["diagnostics"], [])
         self.assertEqual(len(report["lightmapScenarios"]), 1)
         self.assertEqual(report["lightmapScenarios"][0]["variants"][0]["name"], "day")
+        self.assertIsInstance(report["lightmapScenarios"][0]["variants"][0]["rendererDatas"], list)
+        renderer_row = report["lightmapScenarios"][0]["variants"][0]["rendererDatas"][0]
+        self.assertIsInstance(renderer_row["lightmapIndex"], int)
+        self.assertIsInstance(renderer_row["lightmapScaleOffset"]["x"], int)
         self.assertEqual(level["lightmapScenarios"], report["lightmapScenarios"])
 
     def test_spatial_stack_preserves_priority_channels_and_handedness(self):

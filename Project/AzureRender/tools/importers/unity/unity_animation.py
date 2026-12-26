@@ -15,13 +15,12 @@ def append_humanoid_summary(summary, track):
         summary.append(track)
         if len(summary) <= 32:
             return summary
-        compact = {"trackCount": 0, "keyCount": 0, "attributes": {},
+        compact = {"trackCount": 0, "keyCount": 0,
                    "start": track["start"], "end": track["end"],
                    "minimum": track["minimum"], "maximum": track["maximum"]}
         for item in summary:
             compact["trackCount"] += 1
             compact["keyCount"] += item["keyCount"]
-            compact["attributes"][item["attribute"]] = compact["attributes"].get(item["attribute"], 0) + 1
             compact["start"] = min(compact["start"], item["start"])
             compact["end"] = max(compact["end"], item["end"])
             compact["minimum"] = min(compact["minimum"], item["minimum"])
@@ -29,7 +28,6 @@ def append_humanoid_summary(summary, track):
         return compact
     summary["trackCount"] += 1
     summary["keyCount"] += track["keyCount"]
-    summary["attributes"][track["attribute"]] = summary["attributes"].get(track["attribute"], 0) + 1
     summary["start"] = min(summary["start"], track["start"])
     summary["end"] = max(summary["end"], track["end"])
     summary["minimum"] = min(summary["minimum"], track["minimum"])

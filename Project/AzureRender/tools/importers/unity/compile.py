@@ -18,6 +18,17 @@ from unity_environment import environment, transform_matrix
 from unity_source import Object
 
 
+def normalize_sky_settings(color, intensity):
+    """Fit Unity HDR ambient sky values into bounded engine settings."""
+    channels = [max(0.0, float(value)) for value in color]
+    peak = max(channels, default=0.0)
+    scale = max(0.0, float(intensity))
+    if peak > 1.0:
+        channels = [value / peak for value in channels]
+        scale *= peak
+    return channels, min(scale, 32.0)
+
+
 class Compiler:
     def __init__(self, project, path, output):
         self.project, self.output = project, output
@@ -187,8 +198,12 @@ class Compiler:
         for obj in self.docs.values():
             if obj.kind == "RenderSettings":
                 if "m_AmbientSkyColor" in obj.data:
-                    self.settings.update(skyMode=2, skyColor=vector(obj.data["m_AmbientSkyColor"], "rgb"),
-                                         skyIntensity=float(obj.data.get("m_AmbientIntensity", 1)))
+                    sky_color, sky_intensity = normalize_sky_settings(
+                        vector(obj.data["m_AmbientSkyColor"], "rgb"),
+                        obj.data.get("m_AmbientIntensity", 1),
+                    )
+                    self.settings.update(skyMode=2, skyColor=sky_color,
+                                         skyIntensity=sky_intensity)
                 self.environment.append({"type": obj.kind, "source": self.project.relative(obj.path),
                                          "fileID": obj.source_id, "settings": obj.data})
             elif obj.kind == "RectTransform" and ("m_AnchorMin" in obj.data or "m_AnchoredPosition" in obj.data):

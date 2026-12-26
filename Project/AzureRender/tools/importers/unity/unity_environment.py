@@ -15,6 +15,19 @@ from unity_volume_types import volume_type
 from unity_spatial import attach, bounds
 
 
+def native_number(value):
+    """Convert Unity's scalar YAML strings to runtime numeric values."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    try:
+        if text and all(character not in text.lower() for character in ('.', 'e')):
+            return int(text)
+        return float(text)
+    except ValueError:
+        return value
+
+
 def setting(data, key):
     field = data.get(key)
     if isinstance(field, dict) and field.get("m_OverrideState", "1") != "0":
@@ -272,7 +285,17 @@ def environment(compiler, active):
         for row in lighting.get("rendererDatas", lighting.get("m_RendererDatas", [])):
             if not isinstance(row, dict):
                 continue
-            rows.append({key: row[key] for key in ("objectId", "lightmapIndex", "lightmapScaleOffset") if key in row})
+            record = {"objectId": row["objectId"]} if "objectId" in row else {}
+            if "lightmapIndex" in row:
+                record["lightmapIndex"] = native_number(row["lightmapIndex"])
+            if "lightmapScaleOffset" in row:
+                offset = row["lightmapScaleOffset"]
+                if isinstance(offset, dict):
+                    record["lightmapScaleOffset"] = {
+                        axis: native_number(offset[axis]) for axis in ("x", "y", "z", "w") if axis in offset}
+                else:
+                    record["lightmapScaleOffset"] = offset
+            rows.append(record)
         return {"name": str(name), "source": project.relative(obj.path), "fileID": obj.source_id,
                 "textures": scenario_textures(name), "rendererDatas": rows}
 
@@ -297,8 +320,13 @@ def environment(compiler, active):
                 continue
             variant = scenario_variant(child)
             if variant is not None:
-                variant.update(blendingIndex=row.get("blendingIndex"), startValue=row.get("startValue"),
-                               lightmapBlendingRange=row.get("lightmapBlendingRange"))
+                blending_range = row.get("lightmapBlendingRange")
+                if isinstance(blending_range, dict):
+                    blending_range = {axis: native_number(blending_range[axis])
+                                      for axis in ("x", "y") if axis in blending_range}
+                variant.update(blendingIndex=native_number(row.get("blendingIndex")),
+                               startValue=native_number(row.get("startValue")),
+                               lightmapBlendingRange=blending_range)
                 variants.append(variant)
         direct = scenario_variant(obj)
         if direct is not None and not variants:
@@ -423,6 +451,20 @@ def environment(compiler, active):
                 source.table["applied"] += 1
             if active[tr] and obj.data.get("m_Enabled", "1") != "0":
                 enabled.append((obj, record))
+    if compiler.lightmap_scenarios:
+        # A scene can list both the scenario controller and its four direct
+        # blendable assets. Keep the controller record when it already covers
+        # the complete variant set.
+        records = list(compiler.lightmap_scenarios)
+        keep = []
+        for candidate in records:
+            names = {variant["name"] for variant in candidate["variants"]}
+            covered = any(candidate is not other and names < {variant["name"] for variant in other["variants"]}
+                          for other in records)
+            if not covered:
+                keep.append(candidate)
+        compiler.lightmap_scenarios[:] = keep
+        level["lightmapScenarios"] = compiler.lightmap_scenarios
     if len(enabled) == 1:
         level["reflectionProbe"] = enabled[0][1]["binding"]
     elif enabled:
