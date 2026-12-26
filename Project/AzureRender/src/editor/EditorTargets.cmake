@@ -15,6 +15,7 @@ add_library(AzureEditor STATIC
     src/editor/animation/AnimationOperations.cpp
     src/editor/workbench/WorkbenchPresetService.cpp
     src/editor/workbench/WorkbenchPresetOperations.cpp
+    src/editor/workbench/LayeredSequencePreview.cpp
     src/editor/workbench/WorkbenchPresetFiles.cpp
     src/editor/workbench/RenderTelemetry.cpp
     src/editor/workbench/RenderGraphOperations.cpp

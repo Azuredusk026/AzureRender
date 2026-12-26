@@ -77,11 +77,22 @@ const Json look = {
     {"pipelineId", "inspection"}, {"featureIds", {"lighting", "fog"}},
     {"renderPath", 2}, {"localLightStrength", .25}, {"outline", 1.5}, {"shadowRadius", 5.5},
     {"exposure", -1.25}, {"skyMode", 2}, {"skyColor", {.25, .5, .75}}, {"skyIntensity", 3.5},
-    {"skyRotation", -90}, {"antiAliasing", 4}
+    {"skyRotation", -90}, {"antiAliasing", 4},
+    {"layeredView", 3}, {"layeredLight", 1.25}, {"layeredWeather", 0}, {"layeredBlur", .625},
+    {"bloomSoftKnee", .375}, {"bloomScatter", .75}, {"bloomThreshold", 1.5},
+    {"whiteBalance", {-20, 6}}, {"toneCurve", "neutral"}, {"lutContribution", .625},
+    {"gradeLift", {-.125, 0, .125}}, {"gradeGamma", {1., 1.25, .75}}, {"tint", {.875, 1, 1.125}},
+    {"saturation", 1.125}, {"toneMapping", false}, {"lensDispersion", {.01, -.02}},
+    {"lensRain", .625}, {"lensRipple", .375}, {"lensRadius", 7.5},
+    {"lensFocus", 6.25}, {"lensRange", .75}, {"lensWeatherFirst", true},
+    {"vignetteInner", .25}, {"vignetteStrength", .5}
 };
 const Json draft = {{"name", "Evening"}};
 
 void requireLook(const RenderSettings& s) {
+    require(s.lens.rain == .625F && s.lens.ripple == .375F && s.lens.radius == 7.5F &&
+            s.lens.focus == 6.25F && s.lens.range == .75F && s.lens.weatherFirst,
+            "Lens settings or pass order changed");
     require(s.pipeline && s.pipeline->pipelineId == "inspection" &&
             s.pipeline->featureIds == std::vector<std::string>{"lighting", "fog"} &&
             s.renderPath == RenderSettings::RenderPath::DynamicRendering && s.localLightStrength == .25F &&
@@ -90,6 +101,77 @@ void requireLook(const RenderSettings& s) {
             s.sky.color == std::array<float, 3>{.25F, .5F, .75F} &&
             s.sky.intensity == 3.5F && s.sky.rotationDegrees == -90.F && s.antiAliasing == 4,
             "Pipeline, lighting, sky or sampling did not round trip");
+    require(s.layered.view == 3 && s.layered.light == 1.25F && s.layered.weather == 0.F &&
+            s.layered.blur == .625F, "2D view, lighting, weather or blur changed across the draft transaction");
+    require(s.bloom.softKnee == .375F && s.bloom.scatter == .75F && s.bloom.threshold == 1.5F &&
+            s.grade.whiteBalance == std::array<float, 2>{-20, 6} && s.grade.toneCurve == ToneCurve::Neutral &&
+            s.grade.lift == std::array<float, 3>{-.125F, 0.F, .125F} &&
+            s.grade.gamma == std::array<float, 3>{1.F, 1.25F, .75F} &&
+            s.grade.tint == std::array<float, 3>{.875F, 1.F, 1.125F} &&
+            s.grade.lutContribution == .625F && s.grade.saturation == 1.125F && !s.grade.toneMappingEnabled &&
+            s.grade.lensDispersion == std::array<float, 2>{.01F, -.02F} &&
+            s.grade.vignetteInner == .25F && s.grade.vignetteStrength == .5F,
+            "The post-process draft did not survive apply, undo, reload or scene serialization");
+}
+
+void inspectSequence(const ProjectFixture& fixture) {
+    auto context = EditorContext::openProject(fixture.project);
+    EditorSession editor(context);
+    auto scene = std::make_shared<Layered2DScene>();
+    auto& chip = scene->items.emplace_back();
+    chip.id = "chip";
+    chip.variants = {"blink", "talk"};
+    scene->lights.emplace_back().range = 100;
+    auto& service = editor.workbenchPresets();
+    auto& preview = service.sequence();
+    preview.load(scene, Json::parse(R"({
+        "charactersPerSecond": 2,
+        "presets": {"tile":[["camera",0,0],["light",0,10,20,30],["pose","chip",0,0,1,1,0]],
+                    "wet":[["rain",0.8],["exposure",1.25],["lensRipple",0],["gradeGamma",1,1,1]]},
+        "nodes":[{"id":"pan","duration":2,"preset":"tile","text":"灯光",
+            "tracks":[{"from":["camera",0,0],"to":["camera",64,0],"start":0,"end":2,"ease":"linear"},
+                      {"from":["light",0,10,20,30],"to":["light",0,50,60,70],"start":0,"end":2,"ease":"smooth"}],
+            "blink":{"item":"chip","period":1,"closedFor":0.25,"variant":1},
+            "mouth":{"item":"chip","period":0.5,"variant":2}},
+            {"id":"rain","duration":2,"text":"","preset":"wet","tracks":[
+                {"from":["lensRipple",0],"to":["lensRipple",1],"start":0,"end":2,"ease":"smooth"},
+                {"from":["gradeGamma",1,1,1],"to":["gradeGamma",0.5,1,1.5],"start":0,"end":2,"ease":"linear"}]}]})"));
+    require(edit(editor, "workbench.sequence").at("nodes").size() == 2, "Sequence inspection lost a node");
+    const auto seek = [&](const std::string& id, double t) {
+        edit(editor, "workbench.sequence.seek", {{"node", id}, {"seconds", t}});
+    };
+    seek("pan", .375);
+    require(preview.frame()->poses.at("chip").variant == 2, "Mouth did not follow the text clock");
+    seek("pan", .75);
+    require(preview.frame()->poses.at("chip").variant == 1 && preview.frame()->camera[0] == 24.F &&
+            preview.frame()->lightVectors.at(0)[0] == 22.65625F, "A seek lost a track or the blink override");
+    seek("rain", 1);
+    require(preview.frame()->post.lensRipple == .5F && preview.frame()->post.gamma.value()[2] == 1.25F,
+            "Lens and grading tracks must share the preview clock");
+    require(preview.frame()->rain == .8F && preview.frame()->poses.empty() && preview.frame()->post.exposure == 1.25F,
+            "A direct seek depends on the previous pose");
+    reject(editor, "workbench.sequence.seek", {{"node", "absent"}});
+    require(preview.cursor().id == "rain", "Failed seek moved the cursor");
+    edit(editor, "history.undo");
+    require(preview.cursor().id == "pan" && preview.frame()->camera[0] == 24.F, "Seek undo drifted");
+    seek("", 0);
+    require(!preview.frame() && !context->dirty(), "Sequence preview leaked into the level");
+    edit(editor, "workbench.post.view", {{"view", "scene"}});
+    auto frame = context->renderSettings();
+    frame.lens.rain = .5F;
+    service.previewFrame(frame, .8125F);
+    require(!frame.lens.active() && service.controls(*context).lens.rain == .5F,
+            "The scene view must bypass the lens without changing its parameters");
+    reject(editor, "workbench.preview", {{"values", {{"lensRadius", 12.01}}}});
+    reject(editor, "workbench.preview", {{"values", {{"lensFocus", 0}}}});
+    reject(editor, "workbench.preview", {{"values", {{"lensWeatherFirst", 1}}}});
+    require(service.controls(*context).bloom.scatter == .8125F && !frame.bloom.scatter,
+            "The live scatter default must be visible without overriding scene inheritance");
+    require(!frame.bloom.enabled && !frame.grade.toneMappingEnabled && service.controls(*context).bloom.enabled,
+            "Inspecting the ungraded input changed the authored state");
+    reject(editor, "workbench.post.view", {{"view", "invalid"}});
+    edit(editor, "history.undo");
+    require(service.postView() == "output" && !context->dirty(), "Post-process view undo failed");
 }
 
 void previewAndDrafts(const ProjectFixture& fixture) {
@@ -116,6 +198,8 @@ void previewAndDrafts(const ProjectFixture& fixture) {
     catalog(editor);
     auto before = host;
     before.localLightStrength = .5F;
+    before.grade.whiteBalance = {11.F, -9.F};
+    before.bloom.scatter = .375F;
     before.renderPath = RenderSettings::RenderPath::Subpasses;
     service.previewFrame(before);
     const auto values = edit(editor, "workbench.preview", {{"values", {{"exposure", 2.0}}}});
@@ -123,7 +207,8 @@ void previewAndDrafts(const ProjectFixture& fixture) {
             "Sparse preview must preserve other live inputs");
     auto sparse = before;
     service.apply(sparse);
-    require(sparse.grade.exposureEv == 2.F && sparse.renderPath == before.renderPath &&
+    require(sparse.grade.whiteBalance == before.grade.whiteBalance && sparse.bloom.scatter == .375F &&
+            sparse.grade.exposureEv == 2.F && sparse.renderPath == before.renderPath &&
             sparse.localLightStrength == before.localLightStrength, "Sparse overlay changed unrelated fields");
     edit(editor, "history.undo");
     require(!service.active(), "Undo must remove the first preview edit");
@@ -146,6 +231,16 @@ void previewAndDrafts(const ProjectFixture& fixture) {
             allocation.grade.exposureEv == host.grade.exposureEv, "Allocation must use only structural settings");
     service.previewFrame(allocation);
     requireLook(allocation);
+    edit(editor, "workbench.preview", {{"values", {{"layeredView", 6}}}});
+    require(service.layeredView() == 6 && service.controls(*context).layered.view == 6,
+            "The graph toggle failed to bypass layered rendering");
+    edit(editor, "workbench.preview", {{"values", {{"layeredView", 0}}}});
+    require(service.layeredView() == 0 && service.controls(*context).layered.light == 1.25F,
+            "Composite must clear the debug view while preserving authored lighting");
+    edit(editor, "history.undo");
+    require(service.layeredView() == 6, "Undo did not restore 2D bypass");
+    edit(editor, "history.undo");
+    requireLook(service.controls(*context));
     require(!host.pipeline && host.grade.exposureEv == 0.F, "Bound level settings received preview data");
     const std::vector<Json> invalid = {
         Json::object(), {{"outline", 2.001}}, {{"outline", std::numeric_limits<double>::quiet_NaN()}},
@@ -154,6 +249,12 @@ void previewAndDrafts(const ProjectFixture& fixture) {
         {{"skyMode", 3}}, {{"skyIntensity", std::numeric_limits<double>::infinity()}},
         {{"skyColor", {0, 1}}}, {{"skyColor", {.1, -.1, .3}}}, {{"skyRotation", 361}},
         {{"antiAliasing", 5}}, {{"antiAliasing", -1}}, {{"unknown", true}},
+        {{"layeredView", 7}}, {{"layeredView", 1.5}}, {{"layeredWeather", -1}},
+        {{"layeredLight", 2.1}}, {{"layeredBlur", -0.01}},
+        {{"toneCurve", "unknown"}}, {{"toneMapping", 1}}, {{"whiteBalance", {42}}},
+        {{"gradeLift", {0, 0}}}, {{"gradeGamma", {.125, 1, 1}}}, {{"tint", {1, 2, 3}}},
+        {{"whiteBalance", {0, 105}}}, {{"bloomScatter", -1}}, {{"bloomSoftKnee", 1.2}},
+        {{"lutContribution", 2}}, {{"lensDispersion", {0, .08}}},
         {{"pipelineId", "inspection"}}, {{"featureIds", Json::array()}},
         {{"pipelineId", "other"}, {"featureIds", Json::array()}},
         {{"pipelineId", "inspection"}, {"featureIds", {"fog", "fog"}}},
@@ -175,6 +276,8 @@ void previewAndDrafts(const ProjectFixture& fixture) {
     reject(editor, "workbench.draft.save", draft);
     edit(editor, "workbench.reset");
     require(!service.active() && !service.controls(*context).pipeline, "Reset did not release the preview");
+    require(!service.layeredView() && service.controls(*context).layered.view == host.layered.view,
+            "The 2D debug view survived a draft reset");
     edit(editor, "workbench.draft.save", {{"name", "Evening"}, {"replace", true}});
     require(read(fixture.drafts) != bytes, "Explicit update did not replace the selected draft");
     edit(editor, "history.undo");
@@ -323,14 +426,15 @@ void standalone(const ProjectFixture& fixture) {
     edit(editor, "document.save");
     requireLook(SceneDocument::load(path).renderSettings);
     const auto saved = read(path);
-    for (const auto& token : {"renderPath 1", "localLightStrength 0.7"}) {
+    for (const auto& token : {"renderPath 1", "localLightStrength 0.7", "layeredView 0", "layeredWeather 1"}) {
         write(path, saved + "\n" + token + "\n");
         bool rejected = false;
         try { static_cast<void>(SceneDocument::load(path)); } catch (const std::exception&) { rejected = true; }
         require(rejected, "Duplicate standalone render setting accepted");
     }
     for (const auto& token : {"renderPath 3", "renderPath -1", "renderPath 1.0", "localLightStrength -0.1",
-                              "localLightStrength 1.1", "localLightStrength true"}) {
+                              "localLightStrength 1.1", "localLightStrength true", "layeredView 7",
+                              "layeredBlur 2.1", "layeredWeather false"}) {
         write(path, original + "\n" + token + "\n");
         bool rejected = false;
         try { static_cast<void>(SceneDocument::load(path)); } catch (const std::exception&) { rejected = true; }
@@ -338,7 +442,9 @@ void standalone(const ProjectFixture& fixture) {
     }
     write(path, saved);
     auto defaults = encodeLevelRenderSettings(RenderSettings{});
-    require(!defaults.contains("renderPath") && !defaults.contains("localLightStrength"),
+    require(!defaults.contains("renderPath") && !defaults.contains("localLightStrength") &&
+            !defaults.contains("layeredView") && !defaults.contains("layeredLight") &&
+            !defaults.contains("layeredWeather") && !defaults.contains("layeredBlur"),
             "Default settings must not add fields to old levels");
     for (const Json& value : std::vector<Json>{{{"renderPath", 3}}, {{"renderPath", 1.0}},
               {{"localLightStrength", -0.1}}, {{"localLightStrength", 1.1}},
@@ -367,7 +473,7 @@ void retainedDocuments(const ProjectFixture& fixture) {
     second.save(folder / "secondary.azscene");
     EditorSession editor(std::make_shared<EditorContext>(first, folder / "primary.azscene"));
     const auto primary = editor.context().documentId();
-    edit(editor, "workbench.preview", {{"values", {{"exposure", 2.0}}}});
+    edit(editor, "workbench.preview", {{"values", {{"exposure", 2.0}, {"layeredView", 4}}}});
     edit(editor, "document.open", {{"path", (folder / "secondary.azscene").u8string()}});
     editor.pollTasks();
     const auto secondary = editor.context().documentId();
@@ -377,19 +483,19 @@ void retainedDocuments(const ProjectFixture& fixture) {
     edit(editor, "document.activate", {{"id", primary}});
     editor.pollTasks();
     const auto controls = [&] { return editor.workbenchPresets().controls(editor.context()); };
-    require(controls().grade.exposureEv == 2.F && controls().sky.intensity == 1.F,
+    require(controls().grade.exposureEv == 2.F && controls().sky.intensity == 1.F && controls().layered.view == 4,
             "Returning to the primary tab lost its sparse preview");
     edit(editor, "preview.simulate");
     reject(editor, "workbench.reset");
     reject(editor, "workbench.draft.save", draft);
     reject(editor, "workbench.apply-to-level");
     edit(editor, "preview.stop");
-    require(controls().grade.exposureEv == 2.F, "Stop discarded the edit preview");
+    require(controls().grade.exposureEv == 2.F && controls().layered.view == 4, "Stop discarded the edit preview");
     edit(editor, "history.undo");
     require(!editor.workbenchPresets().active(), "Undo changed the wrong document");
     edit(editor, "document.activate", {{"id", secondary}});
     editor.pollTasks();
-    require(controls().grade.exposureEv == -1.F && controls().sky.intensity == 12.F,
+    require(controls().grade.exposureEv == -1.F && controls().sky.intensity == 12.F && controls().layered.view == 0,
             "The secondary document must keep its own preview");
 }
 }  // namespace
@@ -397,6 +503,7 @@ void retainedDocuments(const ProjectFixture& fixture) {
 int main() {
     try {
         ProjectFixture fixture;
+        inspectSequence(fixture);
         previewAndDrafts(fixture);
         externalChanges(fixture);
         rejectDamagedFiles(fixture);

@@ -32,8 +32,11 @@ void validateName(const std::string& name, bool editing = false) {
 
 Json snapshot(const RenderSettings& settings) {
     auto values = encodeRenderEnvironment(settings);
+    values.update(encodePostControls(settings, false));
     values.update({{"renderPath", static_cast<unsigned>(settings.renderPath)},
                    {"localLightStrength", settings.localLightStrength},
+                   {"layeredView", settings.layered.view}, {"layeredLight", settings.layered.light},
+                   {"layeredWeather", settings.layered.weather}, {"layeredBlur", settings.layered.blur},
                    {"antiAliasing", settings.antiAliasing},
                    {"outline", settings.outline.strength},
                    {"shadowRadius", settings.shadow.maximumFilterRadiusTexels}});
@@ -77,6 +80,9 @@ struct WorkbenchPresetService::Overlay {
     std::optional<RenderSettings::RenderPath> path;
     std::optional<std::uint32_t> sampling;
     std::optional<float> localLight, outline, shadowRadius, exposure, intensity, rotation;
+    std::optional<unsigned> layeredView;
+    std::optional<float> layeredLight, layeredWeather, layeredBlur;
+    std::vector<std::function<void(RenderSettings&)>> post;
     std::optional<SkyMode> sky;
     std::optional<std::array<float, 3>> color;
 };
@@ -98,12 +104,14 @@ const nlohmann::json& WorkbenchPresetService::valueSchema() {
             return number(field.minimum, field.maximum, type);
         };
         const Json id = {{"type", "string"}, {"maxLength", 128}};
-        const Json properties = {
+        Json properties = {
             {"pipelineId", id},
             {"featureIds", {{"type", "array"}, {"items", id}, {"maxItems", 128}}},
             {"renderPath", number(static_cast<unsigned>(RenderSettings::RenderPath::Traditional),
                                   static_cast<unsigned>(RenderSettings::RenderPath::DynamicRendering), "integer")},
             {"localLightStrength", number(0, 1)},
+            {"layeredView", number(0, 6, "integer")}, {"layeredLight", number(0, 2)},
+            {"layeredWeather", number(0, 2)}, {"layeredBlur", number(0, 2)},
             {"antiAliasing", number(0, 4, "integer")},
             {"outline", number(0, 2)},
             {"shadowRadius", number(1, 16)},
@@ -114,6 +122,16 @@ const nlohmann::json& WorkbenchPresetService::valueSchema() {
             {"skyIntensity", environment("skyIntensity")},
             {"skyRotation", environment("skyRotation")}
         };
+        visitPostControls([&](const char* key, auto field, double lo, double hi) {
+            using T = std::decay_t<decltype(postControl(std::declval<RenderSettings&>(), field))>;
+            if constexpr (std::is_same_v<T, bool>) properties[key] = {{"type", "boolean"}};
+            else if constexpr (std::is_same_v<T, ToneCurve>)
+                properties[key] = {{"type", "string"}, {"enum", {"aces", "neutral"}}};
+            else if constexpr (std::is_same_v<T, float> || std::is_same_v<T, std::optional<float>>)
+                properties[key] = number(lo, hi);
+            else properties[key] = {{"type", "array"}, {"items", number(lo, hi)},
+                                    {"minItems", T{}.size()}, {"maxItems", T{}.size()}};
+        });
         return Json{{"type", "object"}, {"properties", properties}};
     }();
     return schema;
@@ -156,6 +174,12 @@ WorkbenchPresetService::compile(const Json& values, bool checkDevice) const {
     }
     auto result = std::make_shared<Overlay>();
     result->values = values;
+    visitPostControls([&](const char* key, auto field, double, double) {
+        if (values.contains(key))
+            result->post.emplace_back([field, value = postControl(settings, field)](RenderSettings& target) {
+                postControl(target, field) = value;
+            });
+    });
     if (settings.pipeline) {
         const auto& selection = *settings.pipeline;
         if (checkDevice && std::none_of(pipelines_.begin(), pipelines_.end(),
@@ -177,6 +201,10 @@ WorkbenchPresetService::compile(const Json& values, bool checkDevice) const {
             throw EditRejection("Local Read (DRLR) is unavailable on this device");
     }
     if (values.contains("localLightStrength")) result->localLight = values.at("localLightStrength").get<float>();
+    if (values.contains("layeredView")) result->layeredView = settings.layered.view;
+    if (values.contains("layeredLight")) result->layeredLight = settings.layered.light;
+    if (values.contains("layeredWeather")) result->layeredWeather = settings.layered.weather;
+    if (values.contains("layeredBlur")) result->layeredBlur = settings.layered.blur;
     if (values.contains("antiAliasing")) result->sampling = settings.antiAliasing;
     if (values.contains("outline")) result->outline = settings.outline.strength;
     if (values.contains("shadowRadius")) result->shadowRadius = settings.shadow.maximumFilterRadiusTexels;
@@ -205,6 +233,10 @@ std::optional<float> WorkbenchPresetService::localLightStrength() const noexcept
     return overlay_ ? overlay_->localLight : std::nullopt;
 }
 
+std::optional<unsigned> WorkbenchPresetService::layeredView() const noexcept {
+    return overlay_ ? overlay_->layeredView : std::nullopt;
+}
+
 void WorkbenchPresetService::applyAllocation(RenderSettings& settings) const {
     if (!overlay_) return;
     if (overlay_->pipeline) settings.pipeline = overlay_->pipeline;
@@ -217,22 +249,48 @@ void WorkbenchPresetService::apply(RenderSettings& settings) const {
     const auto& o = *overlay_;
     if (o.path) settings.renderPath = *o.path;
     if (o.localLight) settings.localLightStrength = *o.localLight;
+    if (o.layeredView) settings.layered.view = *o.layeredView;
+    if (o.layeredLight) settings.layered.light = *o.layeredLight;
+    if (o.layeredWeather) settings.layered.weather = *o.layeredWeather;
+    if (o.layeredBlur) settings.layered.blur = *o.layeredBlur;
     if (o.outline) settings.outline.strength = *o.outline;
     if (o.shadowRadius) settings.shadow.maximumFilterRadiusTexels = *o.shadowRadius;
     if (o.exposure) settings.grade.exposureEv = *o.exposure;
+    for (const auto& applyField : o.post) applyField(settings);
     if (o.sky) settings.sky.mode = *o.sky;
     if (o.color) settings.sky.color = *o.color;
     if (o.intensity) settings.sky.intensity = *o.intensity;
     if (o.rotation) settings.sky.rotationDegrees = *o.rotation;
 }
 
-void WorkbenchPresetService::previewFrame(RenderSettings& settings) {
-    if (observeNextFrame_ || active()) {
+void WorkbenchPresetService::previewFrame(RenderSettings& settings, float inheritedScatter) {
+    if (observeNextFrame_ || active() || postView_ != "output") {
         observeNextFrame_ = false;
         beforeOverlay_ = FrameControls{settings.renderPath, settings.localLightStrength,
-            settings.grade.exposureEv, settings.outline.strength, settings.shadow.maximumFilterRadiusTexels,
-            settings.sky, overlay_ && overlay_->sampling ? std::nullopt : std::optional(settings.antiAliasing)};
+            settings.outline.strength, settings.shadow.maximumFilterRadiusTexels, settings.bloom, settings.grade,
+            settings.lens, settings.sky, settings.layered,
+            overlay_ && overlay_->sampling ? std::nullopt : std::optional(settings.antiAliasing)};
+        if (!beforeOverlay_->bloom.scatter) beforeOverlay_->bloom.scatter = inheritedScatter;
         apply(settings);
+        // Inspect a cut of the fused display transform without changing either
+        // level data or draft parameters. Bloom isolation uses the host's HDR probe.
+        if (postView_ == "scene") {
+            const auto jitter = settings.grade.sourceJitterPixels;
+            settings.bloom.enabled = false;
+            settings.lens = {};
+            settings.grade = {};
+            settings.grade.toneMappingEnabled = false;
+            settings.grade.sourceJitterPixels = jitter;
+        } else if (postView_ == "tone") {
+            auto& g = settings.grade;
+            g.lutContribution = 0.F;
+            g.lift = {};
+            g.tint = g.gamma = {1.F, 1.F, 1.F};
+            g.saturation = g.contrast = 1.F;
+            g.vignetteStrength = 0.F;
+        } else if (postView_ == "preLut") {
+            settings.grade.lutContribution = 0.F;
+        }
     } else if (beforeOverlay_) {
         beforeOverlay_.reset();
     }
@@ -245,7 +303,10 @@ RenderSettings WorkbenchPresetService::controls(const EditorContext& context) {
         const auto& base = *beforeOverlay_;
         settings.renderPath = base.path;
         settings.localLightStrength = base.localLight;
-        settings.grade.exposureEv = base.exposure;
+        settings.bloom = base.bloom;
+        settings.grade = base.grade;
+        settings.lens = base.lens;
+        settings.layered = base.layered;
         settings.outline.strength = base.outline;
         settings.shadow.maximumFilterRadiusTexels = base.shadowRadius;
         settings.sky = base.sky;
@@ -350,7 +411,7 @@ void WorkbenchPresetService::applyDraft(const EditorContext& context, const std:
 }
 
 nlohmann::json WorkbenchPresetService::describe(const EditorContext& context, bool includeDrafts) {
-    Json result = {{"schemaVersion", schemaVersion}, {"active", active()}, {"name", name_},
+    Json result = {{"schemaVersion", schemaVersion}, {"active", active()}, {"name", name_}, {"postView", postView_},
                    {"dynamicSupported", dynamicSupported_}, {"values", snapshot(controls(context))},
                    {"overrides", overlay_ ? overlay_->values : Json::object()}};
     if (includeDrafts) {
@@ -365,9 +426,10 @@ nlohmann::json WorkbenchPresetService::describe(const EditorContext& context, bo
 }
 
 std::function<void()> WorkbenchPresetService::checkpoint() {
-    return [this, previous = overlay_, name = name_] {
+    return [this, previous = overlay_, name = name_, view = postView_] {
         overlay_ = previous;
         name_ = name;
+        postView_ = view;
     };
 }
 

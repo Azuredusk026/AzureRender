@@ -3,6 +3,7 @@
 #ifdef AZURERENDER_HAS_IMGUI
 #include "editor/workbench/RenderGraphView.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include "ui/Containers.hpp"
 #include "ui/TelemetryPlots.hpp"
 #include "ui/UiScopes.hpp"
@@ -74,6 +75,13 @@ void clearSelection(Canvas& canvas) {
     canvas.focus = Focus::None;
 }
 
+struct PostEdits {
+    std::optional<std::string> view;
+    nlohmann::json values = nlohmann::json::object();
+    std::string mergeKey;
+    bool endDrag = false;
+};
+
 // The inspector emits a selection into the same candidate state as the canvas.
 // The panel commits it only after focus and navigation have been resolved.
 struct Inspector {
@@ -82,7 +90,9 @@ struct Inspector {
     graphview::Filters filters;
     const Observe& observe;
     Canvas& canvas;
+    PostEdits& post;
     std::optional<Id> preview;
+    std::optional<unsigned> layeredView;
     int row = 0;
 
     bool link(const std::string& key, const std::string& label) {
@@ -223,9 +233,107 @@ struct Inspector {
         if (!any) ImGui::TextDisabled("None");
     }
 
+    void effectSlider(const char* key, const char* label, float value, ImGuiSliderFlags flags = 0) {
+        const auto& property = WorkbenchPresetService::valueSchema().at("properties").at(key);
+        const auto widget = std::string("graph.post.") + key;
+        ui::ScopedId scope(key);
+        ImGui::TextUnformatted(label);
+        ImGui::SetNextItemWidth(-1.F);
+        if (ImGui::SliderFloat("##value", &value, property.at("minimum").get<float>(),
+                               property.at("maximum").get<float>(), "%.2f", ImGuiSliderFlags_AlwaysClamp | flags)) {
+            post.values[key] = value;
+            post.mergeKey = widget;
+        }
+        observe(widget);
+        if (ImGui::IsItemDeactivatedAfterEdit()) post.endDrag = true;
+    }
+
+    void effectToggle(const char* key, const char* label, bool value) {
+        if (ImGui::Checkbox(label, &value)) post.values[key] = value;
+        observe(std::string("graph.post.") + key);
+    }
+
+    void lensControls() {
+        ui::ScopedDisabled lock(session.playing() || session.building());
+        const auto lens = session.workbenchPresets().controls(session.context()).lens;
+        ImGui::SeparatorText("Screen Lens");
+        const auto order = [&](bool first, const char* label) {
+            const bool selected = lens.weatherFirst == first;
+            if (ui::button(label, {ui::ButtonVariant::Toolbar, selected}) && !selected)
+                post.values["lensWeatherFirst"] = first;
+            observe(first ? "graph.post.weatherFirst" : "graph.post.defocusFirst");
+        };
+        order(false, "Defocus > Weather");
+        ui::nextToolbarItem(ui::buttonWidth("Weather > Defocus"));
+        order(true, "Weather > Defocus");
+        effectSlider("lensRain", "Raindrops", lens.rain);
+        effectSlider("lensRipple", "Ripple", lens.ripple);
+        effectSlider("lensRadius", "Defocus (px)", lens.radius);
+        effectSlider("lensFocus", "Focus (m)", lens.focus, ImGuiSliderFlags_Logarithmic);
+        effectSlider("lensRange", "Range (m)", lens.range, ImGuiSliderFlags_Logarithmic);
+    }
+
+    void postControls(bool grade) {
+        ui::ScopedDisabled lock(session.playing() || session.building());
+        auto& service = session.workbenchPresets();
+        const auto settings = service.controls(session.context());
+        ImGui::SeparatorText("Viewport Output");
+        const auto view = [&](const char* key, const char* label, bool first = false) {
+            if (!first) ui::nextToolbarItem(ui::buttonWidth(label));
+            const bool selected = service.postView() == key;
+            if (ui::button(label, {ui::ButtonVariant::Toolbar, selected}) && !selected) post.view = key;
+            observe(std::string("graph.post.view.") + key);
+        };
+        view("output", "Final", true);
+        view("scene", "Scene");
+        view("bloom", "Bloom");
+        if (grade) {
+            view("tone", "Tone");
+            view("preLut", "Before LUT");
+        }
+        ImGui::SeparatorText("Effects");
+        effectToggle("bloomEnabled", "Enable Bloom", settings.bloom.enabled);
+        {
+            ui::ScopedDisabled disabled(!settings.bloom.enabled);
+            effectSlider("bloomSoftKnee", "Soft Knee", settings.bloom.softKnee);
+            effectSlider("bloomScatter", "Scatter", settings.bloom.scatter.value_or(.6F));
+        }
+        if (grade) {
+            effectToggle("toneMapping", "Tone Mapping", settings.grade.toneMappingEnabled);
+            effectSlider("lutContribution", "LUT Mix", settings.grade.lutContribution);
+        }
+    }
+
     void pass(Id id) {
         const auto& p = graph.passes.at(id);
         ImGui::TextWrapped("%s", p.name.c_str());
+        const bool grade = p.name == "post-process-grade" || (p.name == "post-process-hud" &&
+            std::none_of(graph.executionOrder.begin(), graph.executionOrder.end(),
+                         [&](Id passId) { return graph.passes.at(passId).name == "post-process-grade"; }));
+        if (grade || p.name.rfind("bloom-level-", 0) == 0) postControls(grade);
+        if (grade || p.name.rfind("lens-", 0) == 0) lensControls();
+        if (p.name == "layered-2d-lighting" || p.name == "layered-2d-composite") {
+            ImGui::BeginDisabled(session.playing() || session.building());
+            const auto channel = [&](const char* name, const char* key, unsigned view) {
+                if (view) ui::nextToolbarItem(ui::buttonWidth(name));
+                if (ui::button(name)) layeredView = view;
+                observe(key);
+            };
+            channel("Composite", "graph.layered.composite", 0);
+            channel("Before Weather", "graph.layered.beforeWeather", 1);
+            channel("Albedo", "graph.layered.albedo", 2);
+            channel("Normals", "graph.layered.normals", 3);
+            channel("Mask", "graph.layered.mask", 4);
+            channel("Depth", "graph.layered.depth", 5);
+            const auto settings = session.workbenchPresets().controls(session.context());
+            if (p.name == "layered-2d-lighting") {
+                effectSlider("layeredLight", "2D Lighting", settings.layered.light);
+                effectSlider("layeredBlur", "Defocus", settings.layered.blur);
+            } else {
+                effectSlider("layeredWeather", "Weather", settings.layered.weather);
+            }
+            ImGui::EndDisabled();
+        }
         field("Type", graphview::passType(p));
         const bool compute = p.requestedQueue == RenderGraphQueue::AsyncCompute;
         field("Queue", !compute ? "Graphics" : graph.splitQueues ? "AsyncCompute" : "Graphics (fallback)");
@@ -268,6 +376,12 @@ struct Inspector {
     void resource(Id id) {
         const auto& r = graph.resources.at(id);
         ImGui::TextWrapped("%s", r.name.c_str());
+        if (r.name == "layered-2d-radiance") {
+            ImGui::BeginDisabled(session.playing() || session.building());
+            if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) layeredView = 1;
+            observe("graph.layered.preview");
+            ImGui::EndDisabled();
+        }
         if (session.renderTelemetry().canPreview(id)) {
             if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) preview = id;
             observe("graph.preview");
@@ -567,6 +681,8 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     std::string mergeKey;
     std::optional<unsigned> remove;
     std::optional<Id> preview;
+    std::optional<unsigned> layeredView;
+    PostEdits post;
     bool pin = false, autoFit = true, first = true;
     const auto action = [&](const char* key, const char* label, const char* hint,
                             bool selected = false, bool disabled = false) {
@@ -592,6 +708,20 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     if (action("graph.freeze", current.frozen ? "Resume" : "Freeze",
                current.frozen ? "Resume graph capture and timing histories" : "Pause graph capture and timing histories",
                current.frozen, !frame && !current.frozen)) changes["frozen"] = !current.frozen;
+    const auto mode = session_->workbenchPresets().layeredView().value_or(session_->context().renderSettings().layered.view);
+    const bool inspectingLayer = mode > 0 && mode < 6;
+    if (session_->workbenchPresets().postView() != "output" || inspectingLayer) {
+        if (action("graph.post.restore", "Final Output", "Show the final viewport composition", false,
+                   session_->playing() || session_->building())) {
+            post.view = "output";
+            if (inspectingLayer) layeredView = 0;
+        }
+    }
+    if (frame && !current.telemetry && (mode == 6 || std::any_of(frame->graph.passes.begin(),
+            frame->graph.passes.end(), [](const auto& pass) { return pass.name == "layered-2d-lighting"; }))) {
+        if (action("graph.layered.toggle", "2D Layers", "Toggle 2D lighting and composition", mode != 6,
+                   session_->playing() || session_->building())) layeredView = mode == 6 ? 0u : 6u;
+    }
     if (!current.telemetry) {
         if (action("graph.fit", "Fit All", "Fit all active passes", false, !frame)) {
             canvas.focus = Focus::FitAll;
@@ -650,9 +780,13 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     } else if (current.telemetry) {
         remove = telemetry(*session_, *frame, observe, dpi);
     } else {
-        Inspector inspector{*session_, frame->graph, filters, observe, canvas};
+        Inspector inspector{*session_, frame->graph, filters, observe, canvas, post};
         graphArea(*frame, inspector, dpi, autoFit, mergeKey);
         preview = inspector.preview;
+        if (inspector.layeredView) {
+            layeredView = inspector.layeredView;
+            if (session_->workbenchPresets().postView() != "output") post.view = "output";
+        }
     }
 
     // No edit can invalidate a borrowed capture, comparison column or lookup during traversal.
@@ -665,6 +799,14 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
     }
     if (!changes.empty()) session_->edit("graph.view", std::move(changes), std::move(mergeKey));
     if (preview) session_->edit("graph.preview", {{"resource", *preview}});
+    if (post.view) session_->edit("workbench.post.view", {{"view", *post.view}});
+    if (!post.values.empty()) session_->edit("workbench.preview", {{"values", std::move(post.values)}}, post.mergeKey);
+    if (post.endDrag) session_->edit("history.end-edit");
+    if (layeredView) {
+        if (*layeredView != 6 && session_->viewportDiagnosticMode().value_or(0))
+            session_->edit("viewport.diagnostic-mode", {{"value", -1}});
+        session_->edit("workbench.preview", {{"values", {{"layeredView", *layeredView}}}});
+    }
     if (remove) session_->edit("graph.unpin", {{"index", *remove}});
     if (pin) session_->edit("graph.pin");
 }

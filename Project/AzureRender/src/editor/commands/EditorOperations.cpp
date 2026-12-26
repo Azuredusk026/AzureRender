@@ -281,7 +281,7 @@ EditRegistry editorOperations(EditorSession& session) {
         if(!fields.is_object())throw std::invalid_argument("Render settings require an object");
         for (const auto& field : fields.items()) {
             const auto& key = field.key();
-            if (!known.contains(key) && key != "pipelineId" && key != "featureIds" && key != "shadowCascadeFractions")
+            if (!known.contains(key) && !isPostControl(key) && key != "pipelineId" && key != "featureIds" && key != "shadowCascadeFractions")
                 throw std::invalid_argument("Unknown render setting: " + key);
         }
         decodeLevelRenderSettings(settings,fields);

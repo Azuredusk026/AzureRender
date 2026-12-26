@@ -4,6 +4,9 @@
 
 在编辑器的 `Draft Presets` 面板中选择管线、功能和读取路径。
 拖动滑块可以调整描边、局部光照、阴影、曝光与天空。
+`Post Processing` 展开泛光、色调、白平衡、调色轮、LUT、暗角和色散。
+`2D Layers` 调整[分层渲染](../architecture/layered-2d.md)的检查通道、实时灯光、天气和景深。
+`Sequence Preview` 提供节点和节点内时间选择。`Level pose` 恢复关卡初始姿态。
 每个打开的文档单独维护预览值。
 切换标签时，其他文档保留各自的预览。
 
@@ -64,6 +67,20 @@
 | `shadowRadius` | 阴影滤波半径为 1 至 16 个纹素。 |
 | `localLightStrength` | 局部光照强度为 0 至 1。 |
 | `exposure` | 曝光补偿为 −8 至 8 EV。 |
+| `bloomEnabled`、`bloomThreshold`、`bloomStrength` | 泛光开关、阈值 0 至 8、强度 0 至 2。 |
+| `bloomSoftKnee`、`bloomScatter` | 软膝和散射均为 0 至 1。关卡省略散射时显示当前渲染器的默认值。 |
+| `toneMapping`、`toneCurve` | 色调映射开关和曲线。曲线取 `aces` 或 `neutral`。 |
+| `whiteBalance`、`lutContribution` | 色温与色调各为 −100 至 100。[查找表](color-grading-lut.md)权重为 0 至 1。 |
+| `gradeLift`、`gradeGamma`、`tint` | 三组 RGB 分量各为 −1 至 1、0.2 至 4、0 至 2。 |
+| `saturation`、`contrast` | 饱和度和对比度各为 0 至 2。 |
+| `vignetteStrength`、`vignetteInner`、`vignetteOuter` | 强度 0 至 1，内径 0 至 2，外径 0.05 至 3。 |
+| `lensDispersion` | 绿色与蓝色色散各为 −0.05 至 0.05。 |
+| `lensRain`、`lensRipple` | 全屏雨滴和波纹折射强度，各为 0 至 1。 |
+| `lensRadius` | 离焦模糊半径为 0 至 12 个像素。0 关闭全屏景深。 |
+| `lensFocus`、`lensRange` | 三维焦平面距离和对焦范围，均为 0.01 至 100000 米。 |
+| `lensWeatherFirst` | 布尔值。开启时先计算天气折射，再计算景深。 |
+| `layeredView` | 0 至 6 对应合成、天气前、底色、法线、遮罩、深度和关闭图层。 |
+| `layeredLight`、`layeredWeather`、`layeredBlur` | 打光、天气与景深强度倍率，各为 0 至 2。 |
 | `skyMode` | 整数 0、1、2 对应程序天空、环境贴图和纯色。 |
 | `skyColor` | 线性 RGB 数组包含三个分量，各分量为 0 至 1。 |
 | `skyIntensity` | 天空亮度为 0 至 32。 |
@@ -89,7 +106,10 @@
 | --- | --- |
 | `workbench.describe` | 返回当前值、覆写、设备支持、草稿名、存储状态、管线和功能目录。 |
 | `workbench.preview` | 将 `values` 中的字段合入当前覆写。 |
-| `workbench.reset` | 清空当前文档的覆写。 |
+| `workbench.reset` | 清空当前文档的覆写并恢复最终输出。 |
+| `workbench.post.view` | `view` 选择 `output`、`scene`、`bloom`、`tone` 或 `preLut`，仅用于会话检查。 |
+| `workbench.sequence` | 返回节点、时长、当前位置与数据诊断。 |
+| `workbench.sequence.seek` | 指定 `node` 与 `seconds`，空节点恢复关卡初始姿态。 |
 | `workbench.draft.name` | 用 `name` 设置当前名称。 |
 | `workbench.draft.save` | 指定 `name`，更新同名草稿时另传 `replace: true`。 |
 | `workbench.draft.apply`、`workbench.draft.delete` | 按 `name` 应用或删除草稿。 |

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "render/RenderSettings.hpp"
+#include "editor/workbench/LayeredSequencePreview.hpp"
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -34,13 +35,17 @@ public:
     std::optional<std::uint32_t> sampling() const noexcept;
     std::optional<RenderSettings::RenderPath> renderPath() const noexcept;
     std::optional<float> localLightStrength() const noexcept;
+    std::optional<unsigned> layeredView() const noexcept;
     // Use before selecting a renderer or allocating sampling-dependent targets.
     void applyAllocation(RenderSettings&) const;
     void apply(RenderSettings&) const;
     // Called once after other preview sources. The inactive path performs no copies.
-    void previewFrame(RenderSettings&);
+    void previewFrame(RenderSettings&, float inheritedScatter = .6F);
 
     RenderSettings controls(const EditorContext&);
+    LayeredSequencePreview& sequence() { return sequence_; }
+    const LayeredSequencePreview& sequence() const { return sequence_; }
+    const std::string& postView() const { return postView_; }
     static bool hasStorage(const EditorContext&);
     const std::string& draftName() const noexcept { return name_; }
     std::vector<std::string> draftNames(const EditorContext&);
@@ -51,6 +56,8 @@ private:
     struct Overlay;
     struct Library;
     std::shared_ptr<const Overlay> overlay_;
+    LayeredSequencePreview sequence_;
+    std::string postView_ = "output";
     std::shared_ptr<const Library> library_;
     std::vector<RenderPipelineSelection> pipelines_;
     std::vector<std::string> features_;
@@ -61,8 +68,12 @@ private:
 
     struct FrameControls {
         RenderSettings::RenderPath path;
-        float localLight, exposure, outline, shadowRadius;
+        float localLight, outline, shadowRadius;
+        BloomSettings bloom;
+        GradeSettings grade;
+        ScreenLensSettings lens;
         SkySettings sky;
+        RenderSettings::Layered layered;
         std::optional<std::uint32_t> sampling;
     };
     bool observeNextFrame_ = false;

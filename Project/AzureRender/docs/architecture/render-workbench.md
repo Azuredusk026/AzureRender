@@ -17,6 +17,20 @@
 扩展负责复制与同步，编辑器只接收模式标识。
 按需打开视口 HUD，或通过 `Clean Viewport` 隐藏叠加信息。
 
+## 编排镜头效果
+
+选中调色通道，在 `Screen Lens` 设置雨滴、波纹和离焦半径。
+分别选择 `Defocus > Weather` 和 `Weather > Defocus` 可调整实际执行顺序。
+两项均开启时，图中可选中 `lens-defocus`、`lens-weather` 检查读写和耗时。
+两个通道用 `lens-intermediate` 交接颜色，结果在泛光提取前回写场景。
+仅启用一项时，`lens-resolve` 负责回写。全部关闭时跳过这一组通道。
+
+三维视图从场景深度恢复相机距离。透视和正交投影均使用米作为距离单位。
+[二维分层](layered-2d.md)先在各图层计算景深，全屏离焦再对合成画面应用统一半径。
+二维时间定位同时锁定图层与镜头的时间。图层检查视图跳过全屏镜头。
+在调色节点的 `Viewport Output` 中选 `Scene` 可查看镜头和显示变换前的颜色。
+`Bloom`、`Tone`、`Before LUT` 用于检查相应阶段，`Final` 恢复最终输出。
+
 ## 对比实测耗时
 
 打开 `Live Telemetry`，待当前条件积累稳定样本后选 `Pin Snapshot`。

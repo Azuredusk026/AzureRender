@@ -30,13 +30,14 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
     const auto endDrag = [&] {
         if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
     };
-    const auto slider = [&](const char* key, const char* label, float value, const char* format) {
+    const auto slider = [&](const char* key, const char* label, float value, const char* format,
+                            ImGuiSliderFlags flags = 0) {
         const auto& property = WorkbenchPresetService::valueSchema().at("properties").at(key);
         row(label);
         const auto id = std::string("workbench.field.") + key;
         ImGui::PushID(key);
         if (ImGui::SliderFloat("##value", &value, property.at("minimum").get<float>(),
-                               property.at("maximum").get<float>(), format, ImGuiSliderFlags_AlwaysClamp))
+                               property.at("maximum").get<float>(), format, ImGuiSliderFlags_AlwaysClamp | flags))
             change({{key, value}}, id);
         observeWidget(id);
         endDrag();
@@ -126,6 +127,114 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
     slider("skyIntensity", "Sky Intensity", settings.sky.intensity, "%.2f");
     if (settings.sky.mode != SkyMode::Solid)
         slider("skyRotation", "Sky Rotation", settings.sky.rotationDegrees, "%.1f deg");
+    const bool showPost = ImGui::CollapsingHeader("Post Processing");
+    observeWidget("workbench.post");
+    if (showPost) {
+        const auto toggle = [&](const char* key, const char* label, bool value) {
+            if (ImGui::Checkbox(label, &value)) change({{key, value}});
+            observeWidget(std::string("workbench.field.") + key);
+        };
+        const auto channels = [&](const char* key, const char* label, auto value, const char* format) {
+            const auto& limits = WorkbenchPresetService::valueSchema().at("properties").at(key).at("items");
+            const auto low = limits.at("minimum").get<float>(), high = limits.at("maximum").get<float>();
+            const auto id = std::string("workbench.field.") + key;
+            row(label);
+            ImGui::PushID(key);
+            if (ImGui::SliderScalarN("##channels", ImGuiDataType_Float, value.data(), static_cast<int>(value.size()),
+                                     &low, &high, format, ImGuiSliderFlags_AlwaysClamp))
+                change({{key, value}}, id);
+            observeWidget(id);
+            endDrag();
+            ImGui::PopID();
+        };
+        toggle("bloomEnabled", "Bloom", settings.bloom.enabled);
+        ImGui::BeginDisabled(!settings.bloom.enabled);
+        slider("bloomThreshold", "Threshold", settings.bloom.threshold, "%.2f");
+        slider("bloomSoftKnee", "Soft Knee", settings.bloom.softKnee, "%.2f");
+        slider("bloomScatter", "Scatter", settings.bloom.scatter.value_or(.6F), "%.2f");
+        slider("bloomStrength", "Strength", settings.bloom.strength, "%.2f");
+        ImGui::EndDisabled();
+        toggle("toneMapping", "Tone Mapping", settings.grade.toneMappingEnabled);
+        ImGui::BeginDisabled(!settings.grade.toneMappingEnabled);
+        row("Curve");
+        const bool neutral = settings.grade.toneCurve == ToneCurve::Neutral;
+        if (ImGui::BeginCombo("##toneCurve", neutral ? "Neutral" : "ACES")) {
+            if (ImGui::Selectable("ACES", !neutral) && neutral) change({{"toneCurve", "aces"}});
+            observeWidget("workbench.toneCurve.aces");
+            if (ImGui::Selectable("Neutral", neutral) && !neutral) change({{"toneCurve", "neutral"}});
+            observeWidget("workbench.toneCurve.neutral");
+            ImGui::EndCombo();
+        }
+        observeWidget("workbench.field.toneCurve");
+        ImGui::EndDisabled();
+        channels("whiteBalance", "Temp / Tint", settings.grade.whiteBalance, "%+.0f");
+        channels("gradeLift", "Lift RGB", settings.grade.lift, "%+.2f");
+        channels("gradeGamma", "Gamma RGB", settings.grade.gamma, "%.2f");
+        channels("tint", "Gain RGB", settings.grade.tint, "%.2f");
+        slider("saturation", "Saturation", settings.grade.saturation, "%.2f");
+        slider("contrast", "Contrast", settings.grade.contrast, "%.2f");
+        slider("lutContribution", "LUT Mix", settings.grade.lutContribution, "%.2f");
+        if (settings.grade.lut.asset.empty()) ImGui::TextDisabled("No LUT assigned in this level");
+        slider("vignetteStrength", "Vignette", settings.grade.vignetteStrength, "%.2f");
+        slider("vignetteInner", "Inner Radius", settings.grade.vignetteInner, "%.2f");
+        slider("vignetteOuter", "Outer Radius", settings.grade.vignetteOuter, "%.2f");
+        channels("lensDispersion", "Fringe G / B", settings.grade.lensDispersion, "%+.3f");
+        ImGui::SeparatorText("Screen Lens");
+        toggle("lensWeatherFirst", "Weather First", settings.lens.weatherFirst);
+        slider("lensRain", "Raindrops", settings.lens.rain, "%.2f");
+        slider("lensRipple", "Ripple", settings.lens.ripple, "%.2f");
+        slider("lensRadius", "Defocus (px)", settings.lens.radius, "%.2f");
+        slider("lensFocus", "Focus (m)", settings.lens.focus, "%.2f", ImGuiSliderFlags_Logarithmic);
+        slider("lensRange", "Range (m)", settings.lens.range, "%.2f", ImGuiSliderFlags_Logarithmic);
+    }
+    const bool showLayers = ImGui::CollapsingHeader("2D Layers");
+    observeWidget("workbench.layers");
+    if (showLayers) {
+        constexpr std::array<const char*, 7> views{
+            "Composite", "Before Weather", "Albedo", "Normals", "Mask", "Depth", "Off"};
+        choice("layeredView", "Layer View", settings.layered.view, views);
+        slider("layeredLight", "2D Lighting", settings.layered.light, "%.2fx");
+        slider("layeredWeather", "Weather", settings.layered.weather, "%.2fx");
+        slider("layeredBlur", "Defocus", settings.layered.blur, "%.2fx");
+    }
+    const auto& sequence = service.sequence();
+    if (!sequence.error().empty()) ImGui::TextWrapped("Sequence: %s", sequence.error().c_str());
+    if (!sequence.nodes().empty()) {
+        const bool showSequence = ImGui::CollapsingHeader("Sequence Preview", ImGuiTreeNodeFlags_DefaultOpen);
+        observeWidget("workbench.sequence");
+        if (showSequence) {
+            const auto& selected = sequence.cursor();
+            const auto seek = [&](const std::string& id, double seconds, const std::string& merge = {}) {
+                session_->edit("workbench.sequence.seek", {{"node", id}, {"seconds", seconds}}, merge);
+            };
+            row("Node");
+            if (ImGui::BeginCombo("##sequenceNode", selected.id.empty() ? "Level pose" : selected.id.c_str())) {
+                if (ImGui::Selectable("Level pose", selected.id.empty()) && !selected.id.empty()) seek("", 0);
+                observeWidget("workbench.sequence.clear");
+                unsigned index = 0;
+                for (const auto& node : sequence.nodes()) {
+                    ImGui::PushID(static_cast<int>(index));
+                    if (ImGui::Selectable(node.id.c_str(), node.id == selected.id)) seek(node.id, 0);
+                    observeWidget("workbench.sequence.node." + std::to_string(index++));
+                    if (node.id == selected.id) ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+            observeWidget("workbench.sequence.node");
+            const auto& nodes = sequence.nodes();
+            const auto it = std::find_if(nodes.begin(), nodes.end(), [&](const auto& n) { return n.id == selected.id; });
+            if (it != nodes.end()) {
+                float seconds = static_cast<float>(selected.seconds);
+                row("Time");
+                if (ImGui::SliderFloat("##sequenceTime", &seconds, 0.F, static_cast<float>(std::max(.1, it->duration)),
+                                       "%.2f s", ImGuiSliderFlags_AlwaysClamp))
+                    seek(it->id, seconds, "workbench.sequence.time");
+                observeWidget("workbench.sequence.time");
+                endDrag();
+            }
+        }
+    }
     const auto button = [&](const char* label, const char* id, float size, bool disabled,
                             ui::ButtonVariant variant = ui::ButtonVariant::Default, const char* hint = "") {
         const bool clicked = ui::button(label, {variant, false, disabled, hint, {size, 0}});
@@ -137,7 +246,7 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
         return half >= std::max(ui::buttonWidth(left), ui::buttonWidth(right)) ? half : -1.F;
     };
     const float levelWidth = pairedWidth("Reset to Level Defaults", "Apply to Level");
-    if (button("Reset to Level Defaults", "reset", levelWidth, !service.active()))
+    if (button("Reset to Level Defaults", "reset", levelWidth, !service.active() && service.postView() == "output"))
         session_->edit("workbench.reset");
     if (levelWidth > 0) ImGui::SameLine();
     if (button("Apply to Level", "apply-to-level", levelWidth, !service.active(), ui::ButtonVariant::Default,

@@ -21,6 +21,30 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
         [&session](EditorContext& context, const Json&) {
             return session.workbenchPresets().describe(context, true);
         });
+    registry.add({"workbench.sequence", 1, object(), false, false, false},
+        [&session](EditorContext&, const Json&) { return session.workbenchPresets().sequence().describe(); });
+    registry.addSession({"workbench.post.view", 1,
+            object({{"view", {{"type", "string"}, {"maxLength", 16}}}}, {"view"}), false, false, true},
+        [&session](EditorContext&, const Json& args) {
+            const auto view = args.at("view").get<std::string>();
+            if (view != "output" && view != "scene" && view != "bloom" && view != "tone" && view != "preLut")
+                throw EditRejection("Unknown post-process view");
+            session.workbenchPresets().postView_ = view;
+            return args;
+        }, checkpoint);
+    registry.addSession({"workbench.sequence.seek", 1, object({
+            {"node", {{"type", "string"}, {"maxLength", 256}}},
+            {"seconds", {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}}}}, {"node"}),
+            false, false, true},
+        [&session](EditorContext&, const Json& args) -> Json {
+            auto& sequence = session.workbenchPresets().sequence();
+            try { sequence.seek({args.at("node").get<std::string>(), args.value("seconds", 0.)}); }
+            catch (const std::exception& e) { throw EditRejection(e.what()); }
+            return {{"node", sequence.cursor().id}, {"seconds", sequence.cursor().seconds}};
+        }, [&session] {
+            auto& sequence = session.workbenchPresets().sequence();
+            return [&sequence, before = sequence.cursor()] { sequence.seek(before); };
+        }, {true, true, "node"});
     registry.addSession({"workbench.preview", 1,
                          object({{"values", WorkbenchPresetService::valueSchema()}}, {"values"}), false, false, true},
         [&session](EditorContext& context, const Json& args) {
@@ -32,6 +56,7 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
         [&session](EditorContext& context, const Json&) {
             auto& service = session.workbenchPresets();
             service.overlay_.reset();
+            service.postView_ = "output";
             return service.describe(context, false);
         }, checkpoint);
     registry.addSession({"workbench.draft.name", 1, named, false, false, true},
