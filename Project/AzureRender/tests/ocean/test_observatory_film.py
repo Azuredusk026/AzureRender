@@ -309,6 +309,15 @@ class FilmTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_plate_image(image, [sample])
 
+    def test_camera_eases_into_the_first_shot(self):
+        from check_film import camera_acceleration
+
+        views = [{"camera": [i/60., 2., 0.]} for i in range(120)]
+        self.assertLess(camera_acceleration(views, 60), .0001)
+        views[0] = views[1]
+        with self.assertRaises(ValueError):
+            camera_acceleration(views, 60)
+
     def test_crossing_and_sustained_view_of_the_cone(self):
         rows = [dict(camera=[0., y, 0.], target=[0., y+1., 0.], viewFovRadians=math.radians(112))
                 for y in np.linspace(2., -9., 260)]

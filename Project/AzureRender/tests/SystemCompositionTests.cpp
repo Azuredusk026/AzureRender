@@ -7,6 +7,8 @@
 #include "runtime/ScriptRuntime.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "scene/TransformEditing.hpp"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <map>
 #include <set>
@@ -460,6 +462,7 @@ void oceanTether() {
     float minLinkDistance=100, minHousing=100;
     constexpr std::size_t linkCount=45;
     std::array<Vec,linkCount> previous{}, velocity{}, acceleration{};
+    std::array<internal::Matrix4,linkCount> priorPose{};
     std::array<std::string,linkCount> ids;
     for(std::size_t i=0;i<ids.size();++i)ids[i]="chain-"+std::to_string(101+i).substr(1);
     for(std::size_t i=0;i<ids.size();++i)previous[i]=pose(ids[i]).translation;
@@ -467,12 +470,12 @@ void oceanTether() {
     for(std::size_t i=0;i<ids.size();++i)
         check(distance(previous[i],pose(ids[i]).translation)<.0001F,"Authored link jumped on entering play");
     float maxFit=0,maxPitch=0,maxStep=0,maxBend=0,maxStretch=0,maxDot=0,minEquipment=100;
-    float maxAcceleration=0, maxJerk=0, midSpeed=0;
+    float maxAcceleration=0, maxJerk=0, midSpeed=0, maxTurn=0;
     constexpr unsigned warmup=36;
     for(unsigned frame=0;frame<warmup+1440;++frame) {
         game.advance(1./60.);
         checkAnimation(frame+1);
-        if(frame<warmup)continue;
+        // Real-time play exposes the preroll. Check geometry from the first step.
         const auto buoy=matrix(pose("navigation-buoy"));
         const auto upper=internal::transformPosition(buoy,{0,-1.26F,0});
         const auto& mount=pose("station");
@@ -487,7 +490,14 @@ void oceanTether() {
             const Vec current{transform[8],transform[9],transform[10]};
             check(std::isfinite(internal::vectorLength(link.translation)) &&
                   std::isfinite(internal::vectorLength(link.rotation)) &&
-                  link.scale[1]==1.F,"An observatory link stretched or lost its pose");
+                  link.scale==Vec{1,1,1},"An observatory link stretched or lost its pose");
+            if(frame>0) {
+                // Relative rotation remains continuous across wrapped Euler angles.
+                float trace=0;
+                for (int j : {0,1,2,4,5,6,8,9,10}) trace+=priorPose[i][j]*transform[j];
+                maxTurn=std::max(maxTurn,std::acos(std::clamp(.5F*(trace-1.F),-1.F,1.F)));
+            }
+            priorPose[i]=transform;
             maxStretch=std::max({maxStretch,std::abs(link.scale[0]),link.scale[1],std::abs(link.scale[2])});
             minEquipment=std::min(minEquipment,unit*equipmentDistance(internal::transformPosition(toStation,link.translation)));
             maxFit=std::max(maxFit,distance(pin,internal::transformPosition(transform,{0,.12F,0})));
@@ -541,14 +551,15 @@ void oceanTether() {
     }
     // Bound each link by the sphere enclosing its 0.32 m model.
     const float clearance=minEquipment-.16F*maxStretch;
-    std::cout<<"Observatory tether over 1440 steps: attachment error "<<maxFit<<" m, pitch error "<<maxPitch
+    std::cout<<"Observatory tether (36 preroll + 1440 film steps): attachment error "<<maxFit<<" m, pitch error "<<maxPitch
              <<" m, peak step "<<maxStep<<" m, bend "<<maxBend<<" m, stretch "<<maxStretch
              <<", peak adjacent normal dot "<<maxDot<<", equipment clearance >= "<<clearance<<" m\n";
     std::cout<<"Middle link speed <= "<<midSpeed<<" m/s, peak acceleration "<<maxAcceleration
-             <<" m/s^2, peak jerk "<<maxJerk<<" m/s^3\n";
+             <<" m/s^2, peak jerk "<<maxJerk<<" m/s^3, peak link turn "<<maxTurn<<" rad\n";
     std::cout<<"School clearance from moving links >= "<<minLinkDistance
              <<" m and instruments >= "<<minHousing<<" m\n";
     check(minLinkDistance>0 && minHousing>0,"Fish must swim clear of the tether and the equipment");
+    check(maxTurn<.035F,"No link should turn more than two degrees in a fixed step");
     check(clearance>maxStep,"Links must clear the instrument housings throughout interpolation");
     check(maxFit<.0001F && maxPitch<.001F && maxStep<.05F && maxBend>.25F,
           "Pins, spacing and continuous buoy motion must hold for the full shot");

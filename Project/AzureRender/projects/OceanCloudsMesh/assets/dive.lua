@@ -37,6 +37,7 @@ local function spline(t)
     for k=2,8 do
         local u = (b[k]-previous[k])*span/(b[1]-previous[1])
         local v = (following[k]-a[k])*span/(following[1]-a[1])
+        if j == 2 then u = 0 end
         if j == #keys then v = 0 end
         value[k] = a[k] + (b[k]-a[k])*x*x*(3-2*x)
                     + x*(1-x)*((1-x)*u - x*v)

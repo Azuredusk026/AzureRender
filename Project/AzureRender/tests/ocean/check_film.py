@@ -46,6 +46,15 @@ def verify_times(text, count):
 WATERLINE = range(268, 289)
 
 
+def camera_acceleration(views, fps):
+    """检查连续下潜的速度变化，包含从预热进入正片时的第一对步长。"""
+    eyes = np.asarray([sample["camera"] for sample in views], dtype=float)
+    require(len(eyes) >= 3 and fps > 0, "相机记录或采样频率不符")
+    peak = float(np.max(np.linalg.norm(np.diff(eyes, n=2, axis=0), axis=1)) * fps**2)
+    require(peak < 12., "正片相机起步或转向过急")
+    return peak
+
+
 def check_framing(views, ior, fps):
     """按平均水面计时，按相机与临界角检查平静水面折射锥的取景余量。"""
     require(len(views) >= fps and 1. < ior <= 2., "镜头记录或介质折射率无效")
@@ -225,6 +234,7 @@ def inspect(folder, baseline=None, interface=None, no_links=None):
     sea = next(n for n in level["nodes"] if n["id"] == "ocean")["components"]
     ior = sea["azure.water-medium"]["data"]["refractiveIndex"]
     framing = check_framing(report["routeFrames"][DIVE.warmup:], ior, DIVE.fps)
+    framing["peakCameraAcceleration"] = camera_acceleration(report["routeFrames"][DIVE.warmup:], DIVE.fps)
     hashes = read(source/"png-sha256.json")
     require(len(hashes)==DIVE.frames+DIVE.warmup and len(set(hashes[DIVE.warmup:]))==DIVE.frames
             and all(re.fullmatch("[a-f0-9]{64}",v) for v in hashes), "原图序列不完整或重复")
