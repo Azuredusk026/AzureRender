@@ -12,6 +12,7 @@
 - [候选打包](docs/runtime/workbench-launch.md#生成独立包)可在活动任务目录中单独验证新包，保留现有入口和工程。
 - [窗口操作](docs/runtime/edit-operations.md#文档版本)支持有序撤销。切换布局、面板与视口诊断时保持文档版本。
 - [光照回归](docs/acceptance/workbench/render-workbench.md#串行光照与描边检查)在共享调度下逐项采集，保持原有的检查顺序。
+- [交付包复核](docs/acceptance/workbench/render-workbench.md#新版独立包)覆盖正式路径、中文迁移路径和三个机位的姿态撤销。
 
 ## 2026-12-24 房间装饰目录
 

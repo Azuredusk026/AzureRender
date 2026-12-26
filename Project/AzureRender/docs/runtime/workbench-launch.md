@@ -125,4 +125,4 @@ python -B tools/package_render_workbench.py check-launch --package $package --ou
 运行 `python -B tools/test_workbench_package.py` 可检查打包和启动核验规则。
 [规则测试](../../tools/test_workbench_package.py)使用临时样本，无需私有素材。
 Windows 的 CTest 项为 `AzureEditor.WorkbenchPackageRules`。
-实机验收另行使用完整研究工程。
+[独立包实机验收](../acceptance/workbench/render-workbench.md#新版独立包)使用完整研究工程。

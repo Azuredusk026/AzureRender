@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "checks": [
+    {
+      "group": "npr",
+      "tests": 78,
+      "digestChain": "81a986d09bffd6745cb54c04a2b845e239ca0b0b3ce29a6d42cebe007d6635f6",
+      "outputSha256": "1d81a716a57ace7a0c69cf765c15ad24fba097fd59a4ee12ffb6272127d39512",
+      "passed": true
+    },
+    {
+      "group": "window",
+      "tests": 4,
+      "digestChain": "2364a9544214a497c50b99f453e7bca08e798aeb07476863b1fa23799a83b814",
+      "outputSha256": "7c9e00584563119bb8b933ab67f7720ca200fe6733c3c4fb2d6f49aac09754f0",
+      "passed": true
+    },
+    {
+      "group": "pack",
+      "tests": 9,
+      "digestChain": "3158102cd9558d73793e5ad5f5999e93b543459c92d5421c3929436228ceae00",
+      "outputSha256": "5ed0b4e3220d1515984e758682ffc4c177cd313dee0a500a50edd3f11850048c",
+      "passed": true
+    },
+    {
+      "group": "captures",
+      "tests": 5,
+      "digestChain": "3406d3665c8ea94fe9cb879bdd45f68deff60d5fd4a8cf6727eb304435bae5cc",
+      "outputSha256": "44a980aa79a9d8a2c1fa9ae7c6513f7e86a6faaf9683278f74e53a82fd380133",
+      "passed": true
+    },
+    {
+      "group": "project",
+      "tests": 0,
+      "digestChain": "f6b9c1fb5018c6236835fdf8033a6d546661ead11d4fd51b1e5548d26511e28a",
+      "outputSha256": "c354316a18e04c36154d2fa2ffa587536df64efa86f1345000d79334115aeb97",
+      "passed": true
+    },
+    {
+      "group": "pose",
+      "tests": 0,
+      "digestChain": "d9d73539ee230a61b295d35d18fc07cf42ab3ef5e0be7ac2a2faaa26865ca20b",
+      "outputSha256": "6a686c2243599d5232fcc667afb5e5a9bd97efd745a8b092ee58fd056ba80896",
+      "passed": true
+    }
+  ],
+  "tests": 96,
+  "inputs": 138
+}
