@@ -1,0 +1,181 @@
+"""Build and verify an isolated upright-idle presentation preview.
+
+The source project and the frozen timing editor remain read-only.  The preview
+copies the project and editor into a managed run, switches only the copied
+animation manifest to clip 0, and replaces the copied background shader with a
+white-line presentation variant.  The resulting editor capture is therefore
+usable for the demo without changing the fixed-shot timing identity.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+ENGINE = Path(__file__).resolve().parents[4]
+PROJECT = ENGINE / "projects" / "npr-study"
+FROZEN_EDITOR = ENGINE / "dist" / "npr-study-editor"
+SHADER_SOURCE = ENGINE / "shaders" / "background.frag"
+GLSLC = Path(os.environ.get("VULKAN_SDK", "D:/Tools/VulkanSDK/1.4.350.0")) / "Bin" / "glslc.exe"
+
+
+def sha(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def source_identity() -> dict[str, str]:
+    names = ["project.azureproject", "npr-study.json", "assets/idle.json"]
+    names.extend(f"assets/{path.name}" for path in sorted((PROJECT / "assets").glob("*.azurelevel")))
+    return {name: sha(PROJECT / name) for name in names}
+
+
+def shader_variant(source: str) -> str:
+    marker = "        outputColor = vec4(color * tint, 1.0);\n        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);\n        return;"
+    replacement = """        // Demo-only presentation guides. They are compiled into the copied editor,
+        // leaving the production shader and the timing editor untouched.
+        vec2 lineUv = (screenUv - vec2(0.5, 0.5)) * vec2(1.55, 1.0);
+        float diagonalA = abs(fract((lineUv.x + lineUv.y * 0.70) * 8.0) - 0.5);
+        float diagonalB = abs(fract((lineUv.x - lineUv.y * 0.70) * 8.0) - 0.5);
+        float lineMask = 1.0 - smoothstep(0.0, 0.018, min(diagonalA, diagonalB));
+        float horizonMask = 1.0 - smoothstep(0.0, 0.012, abs(screenUv.y - 0.62));
+        float edgeFade = smoothstep(0.18, 0.92, length(lineUv));
+        float whiteLines = clamp(max(lineMask, horizonMask * 0.72) * (1.0 - 0.35 * edgeFade), 0.0, 1.0);
+        color = mix(color * tint, vec3(0.98, 0.99, 1.0), whiteLines * 0.55);
+        outputColor = vec4(color, 1.0);
+        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
+        return;"""
+    if marker not in source:
+        raise RuntimeError("background shader marker not found")
+    return source.replace(marker, replacement, 1)
+
+
+def compile_shaders(editor: Path, output: Path) -> dict[str, str]:
+    source = shader_variant(SHADER_SOURCE.read_text(encoding="utf-8"))
+    source_path = output / "background.presentation.frag"
+    source_path.write_text(source, encoding="utf-8")
+    variants = {
+        "background.frag.spv": [],
+        "background_bindless.frag.spv": ["-DAZURE_BINDLESS=1"],
+        "background_samples.frag.spv": ["-DAZURE_GEOMETRY_SAMPLES=1"],
+        "background_bindless_samples.frag.spv": ["-DAZURE_GEOMETRY_SAMPLES=1", "-DAZURE_BINDLESS=1"],
+    }
+    if not GLSLC.is_file():
+        raise RuntimeError(f"glslc not found: {GLSLC}")
+    shader_dir = editor / "shaders"
+    hashes: dict[str, str] = {}
+    for name, defines in variants.items():
+        target = shader_dir / name
+        command = [str(GLSLC), "-I", str(SHADER_SOURCE.parent), *defines, str(source_path), "-o", str(target)]
+        subprocess.run(command, check=True, capture_output=True, text=True)
+        hashes[name] = sha(target)
+    return hashes
+
+
+def copy_project(destination: Path) -> None:
+    shutil.copytree(PROJECT, destination, ignore=shutil.ignore_patterns(".azure", "__pycache__"))
+    study_path = destination / "npr-study.json"
+    study = json.loads(study_path.read_text(encoding="utf-8"))
+    for scene in study["scenes"]:
+        scene["clip"] = 0
+        if scene["label"] != "Portrait":
+            scene["initialTime"] = 0.7
+    write_json(study_path, study)
+    idle_path = destination / "assets" / "idle.json"
+    idle = json.loads(idle_path.read_text(encoding="utf-8"))
+    idle["initial"] = "idle"
+    idle["states"][0]["clip"] = 0
+    write_json(idle_path, idle)
+    for level_path in sorted((destination / "assets").glob("*.azurelevel")):
+        level = json.loads(level_path.read_text(encoding="utf-8"))
+        settings = level["renderSettings"]
+        settings.update({
+            "background": True,
+            "skyMode": 2,
+            "skyColor": [0.92, 0.95, 0.99],
+            "skyIntensity": 0.78,
+            "vignetteStrength": 0.04,
+        })
+        write_json(level_path, level)
+
+
+def run_preview(run: Path) -> dict[str, object]:
+    baseline = source_identity()
+    root = run / "presentation-preview"
+    project = root / "project"
+    editor = root / "editor"
+    captures = root / "captures"
+    root.mkdir(parents=True, exist_ok=False)
+    copy_project(project)
+    shutil.copytree(FROZEN_EDITOR, editor)
+    shader_hashes = compile_shaders(editor, root / "shader-source")
+    actions = [{"frame": 3, "command": "edit", "operation": "document.open",
+                "parameters": {"path": "assets:/01-portrait.azurelevel"}}]
+    write_json(root / "actions.json", actions)
+    captures.mkdir()
+    exe = editor / "AzureRender.exe"
+    env = dict(os.environ)
+    env.update(AZURERENDER_RESOURCE_ROOT=str(editor), AZURERENDER_EDITOR_CONFIG=str(root / "config"),
+               VK_LOADER_LAYERS_DISABLE="~implicit~")
+    for key in ("AZURERENDER_EDITOR_UI_ACTIONS", "VK_INSTANCE_LAYERS", "VK_LAYER_SETTINGS_PATH"):
+        env.pop(key, None)
+    command = [str(exe), "--editor-project", str(project / "project.azureproject"),
+               "--editor-close-policy", "discard", "--width", "1920", "--height", "1080",
+               "--runtime-report", str(root / "runtime.json"), "--capture-dir", str(captures),
+               "--capture-frames", "36", "--fixed-frame-step", "--editor-actions", str(root / "actions.json")]
+    with (root / "editor.log").open("w", encoding="utf-8") as log:
+        process = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=145)
+    if process.returncode:
+        raise RuntimeError(f"editor exited with {process.returncode}")
+    report = json.loads((root / "runtime.json").read_text(encoding="utf-8"))
+    if report["editorWorkspace"]["uiErrors"] or not report["nprStudy"]["active"]:
+        raise RuntimeError("editor rejected the presentation preview")
+    after = source_identity()
+    if after != baseline:
+        raise RuntimeError("timing source changed while building presentation preview")
+    manifest = {
+        "schemaVersion": 1,
+        "status": "passed",
+        "createdUtc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "animationClip": 0,
+        "animationSource": "projects/npr-study/assets/idle.json",
+        "backgroundVariant": "white-line-space",
+        "shaderVariants": shader_hashes,
+        "captureFrames": len(list(captures.glob("*.png"))),
+        "runtime": {"scene": report["nprStudy"]["scene"], "uiErrors": report["editorWorkspace"]["uiErrors"],
+                    "recordedFrames": report["nprStudy"]["recordedFrames"]},
+        "timingBaseline": {"sourceSha256": baseline, "sourceUnchanged": after == baseline,
+                           "timingEditor": str(FROZEN_EDITOR.relative_to(ENGINE)).replace("\\", "/")},
+    }
+    write_json(root / "presentation-preview-manifest.json", manifest)
+    write_json(root / "timing-baseline-source-sha256.json", baseline)
+    return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    manifest = run_preview(args.output.resolve())
+    print(json.dumps(manifest, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
