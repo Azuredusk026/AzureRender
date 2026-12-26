@@ -9,11 +9,13 @@
 `$r` 是已通过预算检查的新任务目录。每项测试使用独立的空路径。
 本机正式复核副本与共享编译输出分开。复测新编译时请显式指定可执行文件。
 图像、计时和重放应在同一套程序与着色器下完成。
+原生对照副本随工程清单复制可选表情文件。复核采集默认使用原待机姿态。
 
 ```powershell
 $t = 'experiments/thesis/tools/npr_study'
 $exe = 'dist/npr-study-editor/AzureRender.exe'
 python -B projects/npr-study/verify.py --local
+python -B "$t/test_portrait.py"
 python -B "$t/evidence.py" experiments/thesis/evidence/2026-12-20-npr-editor
 python -B "$t/test_review.py"
 ```

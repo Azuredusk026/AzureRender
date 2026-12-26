@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -16,6 +17,28 @@ def require(value, message):
         raise ValueError(message)
 
 
+def verify_pose(root, choice):
+    require(choice == {"name": "PortraitBalance", "label": "Portrait Balance"}, "Portrait preview choice")
+    pose = read(root/"config"/("expression-" + choice["name"] + ".json"))
+    require(pose["schemaVersion"] == 1 and pose["id"] == choice["name"]
+            and pose["skeletonFingerprint"] == "expression-v1-fnv64:7eda1f0a08fb407e"
+            and len(pose["bones"]) == 19 and len(pose["morphs"]) == 2, "Portrait preview binding")
+    bones = {entry["path"].split("/")[-1]: entry for entry in pose["bones"]}
+    require(len(bones) == 19 and "Bip001_Head" in bones, "Unique head and lip controls")
+    head = bones.pop("Bip001_Head")
+    half = math.radians(-8.8) / 2
+    expected = (0, math.sin(half), 0, math.cos(half))
+    require(len(head["rotation"]) == 4 and all(math.isclose(a, b, abs_tol=1e-7)
+            for a, b in zip(head["rotation"], expected)), "Head preview offset")
+    for name, bone in bones.items():
+        require(name.startswith("lip") and bone["path"] == head["path"] + "/Face_Head/" + name
+                and len(bone["translation"]) == 3 and math.hypot(*bone["translation"]) < .006,
+                "Lip preview offset")
+    require({m["targetId"] for m in pose["morphs"]} ==
+            {"S_actor_laevat_eyebrow_01_" + side + "_close" for side in ("L", "R")}
+            and all(m["weight"] == 0 for m in pose["morphs"]), "Eye preview weights")
+
+
 def verify(root=ROOT):
     project = read(root/"project.azureproject")
     manifest = read(root/"npr-study.json")
@@ -26,6 +49,7 @@ def verify(root=ROOT):
     require([s["animate"] for s in scenes] == [True, False, False], "Idle and frozen shots")
     require({(s["clip"], s["seconds"]) for s in scenes} == {(9, 2.5)}, "Animation contract")
     require(scenes[1]["initialTime"] == scenes[2]["initialTime"] == .7, "Reference pose")
+    verify_pose(root, manifest["posePreset"])
     require(read(root/"assets/idle.json")["states"] == [{"name": "idle", "clip": 9}], "Idle state")
     reference = None
     cameras = set()

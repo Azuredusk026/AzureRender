@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "PortraitBalance",
+  "skeletonFingerprint": "expression-v1-fnv64:7eda1f0a08fb407e",
+  "bones": [
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head", "rotation": [0, -0.076719028, 0, 0.997052752]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRup1Joint", "translation": [0.0006473, -0.0011493, -0.0050331]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRup2Joint", "translation": [0.0003474, -0.0009335, -0.0050984]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRup3Joint", "translation": [0.000101, -0.0006885, -0.005185]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRup4Joint", "translation": [-0.0000523, -0.0003889, -0.0052772]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipMupJoint", "translation": [0, 0, -0.0053142]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLup4Joint", "translation": [0.0000523, 0.0003889, -0.0052772]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLup3Joint", "translation": [-0.000101, 0.0006885, -0.005185]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLup2Joint", "translation": [-0.0003474, 0.0009335, -0.0050984]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLup1Joint", "translation": [-0.0006473, 0.0011493, -0.0050331]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRdn1Joint", "translation": [0.0006471, -0.0011492, -0.0050331]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRdn2Joint", "translation": [0.0004144, -0.000941, -0.0050643]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRdn3Joint", "translation": [0.0001886, -0.0006964, -0.005096]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipRdn4Joint", "translation": [-0.0000052, -0.0003873, -0.0051047]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipMdnJoint", "translation": [0, 0, -0.0050263]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLdn4Joint", "translation": [0.0000052, 0.0003873, -0.0051047]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLdn3Joint", "translation": [-0.0001886, 0.0006964, -0.005096]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLdn2Joint", "translation": [-0.0004144, 0.000941, -0.0050643]},
+    {"path": "chr_0016_laevat_postmodel/chr_0016_laevat_postmodel/Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_Neck/Bip001_Head/Face_Head/lipLdn1Joint", "translation": [-0.0006471, 0.0011492, -0.0050331]}
+  ],
+  "morphs": [
+    {
+      "nodePath": "chr_0016_laevat_postmodel/S_actor_laevat_eyebrow_01_lod0",
+      "targetId": "S_actor_laevat_eyebrow_01_L_close",
+      "weight": 0
+    },
+    {
+      "nodePath": "chr_0016_laevat_postmodel/S_actor_laevat_eyebrow_01_lod0",
+      "targetId": "S_actor_laevat_eyebrow_01_R_close",
+      "weight": 0
+    }
+  ]
+}

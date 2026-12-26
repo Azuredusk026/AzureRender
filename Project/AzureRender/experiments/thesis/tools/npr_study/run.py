@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
@@ -119,7 +120,14 @@ def native_reference(out, local):
         target = assets / "local" / source.relative_to(inputs)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    for name in ("project.azureproject", "npr-study.json", "config/engine-settings.json", "assets/idle.json"):
+    files = ["project.azureproject", "npr-study.json", "config/engine-settings.json", "assets/idle.json"]
+    study = read(PROJECT / "npr-study.json")
+    if "posePreset" in study:
+        name = study["posePreset"]["name"]
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name):
+            raise ValueError("Invalid expression preset name")
+        files.append(f"config/expression-{name}.json")
+    for name in files:
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PROJECT / name, target)

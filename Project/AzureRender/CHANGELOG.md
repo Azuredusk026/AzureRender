@@ -6,6 +6,7 @@
 - [节点画布](docs/architecture/node-graph-canvas.md)提供通用分层布局、选择、搜索和耗时绘制。
 - [工作台](docs/acceptance/workbench/render-workbench.md)按需采集实时图和逐通道时间，支持资源预览与四组对比。
 - [逐帧预览](docs/runtime/animation-workbench.md)支持形态键与表情。[外观草稿](docs/runtime/workbench-presets.md)按文档独立保存。
+- [研究工程](docs/acceptance/workbench/portrait-balance.md)新增可撤销的姿态预览，保留原始的待机与特写机位。
 
 ## 2026-12-24 房间装饰目录
 

@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "assetPose": {
+    "modelSha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "presetSha256": "9174e56163c79df116578a4f7809b7c9cf4d13ede3b302d1de527b32caa2d88c",
+    "samples": 151,
+    "firstKey": 0.01666666753590107,
+    "clips": [
+      "a_actor_laevat_uiteam_idle_01",
+      "a_actor_laevat_idle_loop_closed"
+    ],
+    "differences": {
+      "head": {
+        "maxMm": 0.3300083228324337,
+        "atDetailMm": 1.3101735763021134e-06
+      },
+      "iris": {
+        "maxMm": 0.38292374781259353,
+        "atDetailMm": 2.4164994735605166e-06
+      },
+      "mouth": {
+        "maxMm": 0.34803326656687034,
+        "atDetailMm": 2.7513535937480175e-06
+      },
+      "face": {
+        "maxMm": 0.4125576483747693,
+        "atDetailMm": 3.123275507161857e-06
+      }
+    },
+    "irisTiltDegrees": {
+      "source": {
+        "min": 10.902536981509526,
+        "max": 12.885658138655424,
+        "atDetail": 11.237374374872857
+      },
+      "loop": {
+        "min": 10.902538251711997,
+        "max": 12.885658010771499,
+        "atDetail": 11.237374329698277
+      },
+      "adjusted": {
+        "min": 2.1025646599916117,
+        "max": 4.089159358190683,
+        "atDetail": 2.438768448316082
+      }
+    },
+    "lipCornerHeightDifferenceMm": {
+      "source": 1.541133038699627,
+      "adjusted": 0.246533038699627
+    }
+  },
+  "threeViews": {
+    "dispatch": 12791,
+    "editor": "471cd5d588ff7bb832d00f300f286faada7b3f87e9b354636a4e27879ff7f6b1",
+    "rendered": 890,
+    "published": 890,
+    "initialAndFinal": {
+      "assets/01-portrait.azurelevel": "658f374414e2480812f3f1c7866e0dfb2e05b48318591f9b3fe7a19f2e33039a",
+      "assets/02-details.azurelevel": "13f2794e5ffe49fb7c4ed58498773718ef44ad88d920cbf22fee4062f45bc5e2",
+      "assets/03-paths.azurelevel": "061316b232c5f2f1e12624a7f4010f3dff0a40c3e69d13b4e7481f54ca301b64",
+      "project.azureproject": "a6695572d4a4855415baee520ae6de4bf54f8f0c2ffaa8b5f32a6e7b94568bc2"
+    },
+    "views": [
+      {
+        "index": 1,
+        "cropXYWH": [
+          8,
+          136,
+          1556,
+          875
+        ],
+        "changedPixels": 108207,
+        "viewportRgb8Sha256": {
+          "source": "68b6951017d911191b0e06382d7b33d9f3ce362087de7fcfbaf6d87ec71626f0",
+          "preview": "59522a7d85a9fb0f3324d60920693ebe123615ddab1531ca6b0fe3c9eed26ad4",
+          "undo": "68b6951017d911191b0e06382d7b33d9f3ce362087de7fcfbaf6d87ec71626f0",
+          "redo": "59522a7d85a9fb0f3324d60920693ebe123615ddab1531ca6b0fe3c9eed26ad4"
+        }
+      },
+      {
+        "index": 2,
+        "cropXYWH": [
+          8,
+          136,
+          1556,
+          875
+        ],
+        "changedPixels": 273504,
+        "viewportRgb8Sha256": {
+          "source": "a963b1ee86655fe4dec906d8602518861e56b6be5aad33c4ac0a246c3c164003",
+          "preview": "ea75622d3ef151e9992e7c60abe2b7a677de31a53013adee75c08dd8387ef43d",
+          "undo": "a963b1ee86655fe4dec906d8602518861e56b6be5aad33c4ac0a246c3c164003",
+          "redo": "ea75622d3ef151e9992e7c60abe2b7a677de31a53013adee75c08dd8387ef43d"
+        }
+      },
+      {
+        "index": 3,
+        "cropXYWH": [
+          8,
+          136,
+          1556,
+          875
+        ],
+        "changedPixels": 100932,
+        "viewportRgb8Sha256": {
+          "source": "234eb1e1be12bc83a878eeddba2a46d24b1298cafa2a6f23620b49028d122a3f",
+          "preview": "f6d03e59f6d1e93eae20e490844839ad65fdee1c716b1e606b3f2255d93c153b",
+          "undo": "234eb1e1be12bc83a878eeddba2a46d24b1298cafa2a6f23620b49028d122a3f",
+          "redo": "f6d03e59f6d1e93eae20e490844839ad65fdee1c716b1e606b3f2255d93c153b"
+        }
+      }
+    ]
+  },
+  "raster": {
+    "dispatch": 12810,
+    "editor": "471cd5d588ff7bb832d00f300f286faada7b3f87e9b354636a4e27879ff7f6b1",
+    "total": 176,
+    "countBefore": 112,
+    "countAfter": 36,
+    "before": {
+      "angleDeg": 11.237474992961005,
+      "lipOffsetMm": 1.5412074034378687,
+      "morphs": {
+        "S_actor_laevat_eyebrow_01_L_close": 1.0,
+        "S_actor_laevat_eyebrow_01_R_close": 1.0
+      }
+    },
+    "after": {
+      "angleDeg": 2.4388386672717104,
+      "lipOffsetMm": 0.2464760726872781,
+      "morphs": {
+        "S_actor_laevat_eyebrow_01_L_close": 0.0,
+        "S_actor_laevat_eyebrow_01_R_close": 0.0
+      }
+    },
+    "unchanged": [
+      "Bip001_Neck",
+      "Bip001_L_Finger1",
+      "Bip001_L_Hand",
+      "Bip001_L_Clavicle",
+      "Bip001_R_Finger1",
+      "Bip001_R_Hand",
+      "Bip001_R_Clavicle",
+      "Bip001_Spine2",
+      "Bip001_Spine",
+      "Bip001_R_Foot",
+      "Bip001_L_Foot",
+      "Bip001_Pelvis"
+    ],
+    "time": 0.7,
+    "adjustedCaptureSha256": "01f5f52fc26c4b9647a7afdf79e9850a3277d8115b4ad6cf8415c5b818aa6b91",
+    "originalCaptureSha256": "e1b9e4ef2cb217d4453ff9415a2a14b9efb3e84a9eab79232fd7993c885ff938"
+  }
+}

@@ -5,6 +5,18 @@
 [答辩演示](答辩演示.md)按 15 分钟陈述、10 分钟实机操作与 15 分钟问答组织。
 进入工程后角色自动待机。保持编辑模式即可操作右侧的 NPR Study 面板。
 
+## 预览姿态
+
+`OpenStudy.cmd` 优先启动冻结的答辩版本。
+使用渲染工作台时，双击独立包的 `dist/npr-workbench/OpenWorkbench.cmd`。
+也可用当前源码构建的编辑器打开本工程。
+在 `NPR Study` 面板选 `Material detail`，勾选 `Portrait Balance`。
+
+开关默认关闭，每个镜头单独保存本次会话的选择。
+校正保留原待机时间，减小歪头与左右嘴角的高低差，并展开上眼睑轮廓。
+取消勾选或撤销即可恢复。原模型、动作和关卡保存原始姿态。
+测量范围与三机位实测见[待机与表情预览](../../docs/acceptance/workbench/portrait-balance.md)。
+
 ## 三个镜头
 
 | Scene | 文件 | 现场操作 |
@@ -20,6 +32,7 @@
 
 Reset shot 恢复该场景的机位、播放状态和起始时间。
 拖动 Pose 可以检查定格姿势。关闭 Clean viewport 后可用场景工具。
+
 通过窗口菜单可找回 NPR Study 或打开 Inspector。
 面板的临时观察选项不会写入关卡。普通编辑与保存仍走引擎文档流程。
 
