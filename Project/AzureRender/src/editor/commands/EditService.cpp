@@ -1,5 +1,6 @@
 #include "editor/commands/EditService.hpp"
 #include "editor/commands/EditTransaction.hpp"
+#include <algorithm>
 #include <set>
 namespace azurerender {
 struct EditService::ContinuousEdit {
@@ -7,21 +8,61 @@ struct EditService::ContinuousEdit {
     std::vector<EditorContext::Snapshot> undo,redo;
     DocumentVersion expected;
     std::string mergeKey;
+    std::string sessionCommand;
+    EditRegistry::Restore restoreSession;
 };
 EditService::EditService(EditorContext& context,EditRegistry registry,Enabled enabled)
     :context_(context),registry_(std::move(registry)),enabled_(std::move(enabled)) {}
-EditService::~EditService()=default;
+EditService::~EditService() {
+    // An externally shared document may outlive its views and services.
+    for (auto* stack : {&context_.undoStack_, &context_.redoStack_})
+        stack->erase(std::remove_if(stack->begin(), stack->end(), [&](const auto& s) {
+            return s.session && s.session->owner == this;
+        }), stack->end());
+}
 void EditService::endContinuousEdit() { continuous_.reset();context_.closeEditMerge(); }
 void EditService::cancelContinuousEdit() {
     if(!continuous_)return;
     if(context_.documentVersion()!=continuous_->expected) {
         continuous_.reset();throw EditRejection("Continuous edit became stale");
     }
-    context_.restore(continuous_->initial);
+    if (continuous_->restoreSession) continuous_->restoreSession();
+    else context_.restore(continuous_->initial);
     context_.undoStack_=std::move(continuous_->undo);context_.redoStack_=std::move(continuous_->redo);
     ++context_.revision_;endContinuousEdit();
 }
 DocumentVersion EditService::version() const { return context_.documentVersion(); }
+void EditService::recordSession(const EditRequest& request, const EditRegistry::Entry& entry,
+                                const DocumentVersion& version, EditRegistry::Restore before,
+                                EditRegistry::Restore after) {
+    const auto& key = request.mergeKey;
+    const bool merge = !key.empty() && continuous_ && continuous_->restoreSession &&
+        continuous_->sessionCommand == entry.descriptor.id && continuous_->mergeKey == key &&
+        continuous_->expected == version && !context_.undoStack_.empty() && context_.undoStack_.back().session;
+    std::unique_ptr<ContinuousEdit> checkpoint;
+    if (!key.empty() && !merge) {
+        checkpoint = std::make_unique<ContinuousEdit>();
+        checkpoint->undo = context_.undoStack_;
+        checkpoint->redo = context_.redoStack_;
+        checkpoint->mergeKey = key;
+        checkpoint->sessionCommand = entry.descriptor.id;
+        checkpoint->restoreSession = before;
+        checkpoint->expected = version;
+    }
+    auto action = std::make_shared<EditorContext::SessionAction>(EditorContext::SessionAction{
+        this, merge ? continuous_->restoreSession : std::move(before), std::move(after)});
+    if (merge) {
+        context_.undoStack_.back().session = std::move(action);
+    } else {
+        EditorContext::Snapshot marker;
+        marker.session = std::move(action);
+        context_.pushHistory(std::move(marker));
+        continuous_ = std::move(checkpoint);
+    }
+    ++context_.revision_;
+    context_.closeEditMerge();
+    if (continuous_) continuous_->expected.revision = context_.revision_;
+}
 EditResult EditService::current(const std::string& command,nlohmann::json parameters,std::string mergeKey) {
     return run({{"frontend-"+std::to_string(++sequence_),command,std::move(parameters),{},std::move(mergeKey)}},false,true);
 }
@@ -54,7 +95,7 @@ EditResult EditService::run(const std::vector<EditRequest>& requests,bool batch,
                     throw EditRejection("Read-only operation modified the document");
             }
             const auto mergeKey=batch?std::string():requests.front().mergeKey;
-            const bool continuing=continuous_&&continuous_->mergeKey==mergeKey&&continuous_->expected==result.version
+            const bool continuing=continuous_&&!continuous_->restoreSession&&continuous_->mergeKey==mergeKey&&continuous_->expected==result.version
                 &&context_.mergeKey_==mergeKey&&context_.mergeRevision_==context_.revision_
                 &&context_.mergeSelection_==context_.selectedNodes_;
             std::unique_ptr<ContinuousEdit> checkpoint;
@@ -64,25 +105,40 @@ EditResult EditService::run(const std::vector<EditRequest>& requests,bool batch,
             result.value=batch?values:values.front();
             after=context_.documentContent();
             if(checkpoint&&after!=before)continuous_=std::move(checkpoint);
-            if(continuous_&&!mergeKey.empty()&&continuous_->mergeKey==mergeKey&&after!=before)
+            if(continuous_&&!continuous_->restoreSession&&!mergeKey.empty()&&continuous_->mergeKey==mergeKey&&after!=before)
                 continuous_->expected=context_.documentVersion();
         }else {
+            const auto& entry = *entries.front();
+            const auto& request = requests.front();
             auto state=context_.snapshot();auto undo=context_.undoStack_,redo=context_.redoStack_;
             const auto dirty=context_.dirty_;const auto revision=context_.revision_;
             const auto preview=context_.animationPreview_;const auto writes=context_.resourceWriteTimes_;
             const auto mergeKey=context_.mergeKey_;const auto mergeRevision=context_.mergeRevision_;
             const auto mergeSelection=context_.mergeSelection_;const auto importSummary=context_.importSummary_;
+            const auto capture = [&]() -> EditRegistry::Restore {
+                if (!entry.checkpoint) return {};
+                auto restore = entry.checkpoint(request.parameters);
+                if (!restore) throw EditRejection("Missing session restoration");
+                return [this, restore = std::move(restore), pose = context_.animationPreview_] {
+                    restore();
+                    context_.animationPreview_ = pose;
+                };
+            };
+            const auto restore = capture();
             try {
                 if(entries.front()->descriptor.modifiesDocument||entries.front()->descriptor.requiresIdle)context_.closeEditMerge();
                 result.value=entries.front()->handler(context_,requests.front().parameters);
                 after=context_.documentContent();
                 if(!entries.front()->descriptor.modifiesDocument&&after!=before)
                     throw EditRejection("Read-only operation modified the document");
+                if (restore) recordSession(request, entry, result.version, restore, capture());
             }catch(...) {
                 context_.restore(std::move(state));context_.undoStack_=std::move(undo);context_.redoStack_=std::move(redo);
                 context_.dirty_=dirty;context_.revision_=revision;context_.animationPreview_=preview;context_.resourceWriteTimes_=writes;
                 context_.mergeKey_=mergeKey;context_.mergeRevision_=mergeRevision;context_.mergeSelection_=mergeSelection;
-                context_.importSummary_=importSummary;throw;
+                context_.importSummary_=importSummary;
+                if (restore) restore();
+                throw;
             }
         }
         result.status=EditStatus::Applied;

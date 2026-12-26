@@ -378,11 +378,9 @@ bool EditorSession::executeInternal(const EditorCommand command) noexcept {
         context_->log("Default editor layout requested");
         return true;
     }
-    if (command == EditorCommand::Undo) {
-        return context_->undo();
-    }
-    if (command == EditorCommand::Redo) {
-        return context_->redo();
+    if (command == EditorCommand::Undo || command == EditorCommand::Redo) {
+        try { return command == EditorCommand::Undo ? context_->undo() : context_->redo(); }
+        catch (const std::exception& error) { lastError_ = error.what(); return false; }
     }
     if (command == EditorCommand::ReloadAssets) {
         const std::size_t changed = context_->reloadChangedAssets();

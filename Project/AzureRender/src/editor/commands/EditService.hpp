@@ -24,6 +24,8 @@ private:
     EditRegistry registry_;
     Enabled enabled_;
     std::uint64_t sequence_=0;
+    void recordSession(const EditRequest&, const EditRegistry::Entry&, const DocumentVersion&,
+                       EditRegistry::Restore before, EditRegistry::Restore after);
     EditResult run(const std::vector<EditRequest>& requests,bool batch,bool useCurrentVersion=false);
 };
 }

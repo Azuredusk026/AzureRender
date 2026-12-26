@@ -592,7 +592,7 @@ void AzureRenderApp::createSceneRenderer() {
     if(context.sceneWorldCoordinates)
         rendererId=azurerender::BuiltinRendererCatalog::documentRendererId(
             renderSettings_.sceneType,!context.scene.resources.empty());
-    sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(renderSettings_, rendererId);
+    sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(*context.renderSettings, rendererId);
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
     prepareSceneSamples(context, *sceneRenderer_);
@@ -719,6 +719,7 @@ void AzureRenderApp::buildRenderContext(
     else {
         effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
             engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
+        applicationFrontend_->applyAllocationPreview(effectiveRenderSettings_);
         context.renderSettings=&effectiveRenderSettings_;
     }
     context.motionOutput=sharedMotion_.get();

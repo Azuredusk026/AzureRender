@@ -14,6 +14,7 @@ struct SceneRendererCapabilities;
 struct RendererSceneState;
 struct CameraPickRay;
 struct RenderContext;
+struct RenderSettings;
 struct SceneFrameData;
 class RenderGraph;
 struct GroundGridUniform {
@@ -37,6 +38,7 @@ class ApplicationFrontend {
     virtual void bindViewportTextures() {}
     virtual void retireFrameViews() {}
     virtual void synchronizeViewportCamera() {}
+    virtual void applyAllocationPreview(RenderSettings&) const {}
     virtual void refreshSceneAssets() {}
     virtual void drawPanels(unsigned) {}
     virtual void applyViewportDiagnostic() {}

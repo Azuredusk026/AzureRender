@@ -7,6 +7,7 @@
 struct MorphTargetData {
     std::string name;
     std::vector<std::array<float,3>> positions, normals, tangents;
+    bool generatedName = false;
 };
 struct MorphTargetRange {
     std::uint32_t node=0, firstVertex=0, vertexCount=0;

@@ -20,6 +20,7 @@ struct EditorHostState {
     std::unique_ptr<ImGuiEditorLayer> editorLayer;
     std::array<float,3> savedEditorCamera{},savedEditorTarget{};
     bool editorWasPlaying=false;
+    std::optional<std::uint32_t> frameSamplingPreview;
     float editorCameraNear=0,editorCameraFar=0;
     std::unique_ptr<EditorAutomation> editorAutomation;
     EditorRenderResourceState editorRenderResources;

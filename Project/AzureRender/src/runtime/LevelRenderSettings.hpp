@@ -161,6 +161,9 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         result["vignetteOuter"] = settings.grade.vignetteOuter;
     }
     if (settings.pipeline) result.update(encodeRenderPipeline(*settings.pipeline));
+    if (settings.renderPath != RenderSettings::RenderPath::Traditional)
+        result["renderPath"] = static_cast<unsigned>(settings.renderPath);
+    if (settings.localLightStrength != 1.F) result["localLightStrength"] = settings.localLightStrength;
     result.update(encodeRenderEnvironment(settings));
     return result;
 }
@@ -180,6 +183,18 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
         if(value>4||(version<19&&value>3)||(version<18&&value>2))throw std::invalid_argument("Anti-aliasing mode requires its render settings version: temporal 18, multisample 19");
     }
     auto settings=target;
+    if (data.contains("renderPath")) {
+        const auto& path = data.at("renderPath");
+        if (!path.is_number_integer() || path < 0 || path > 2)
+            throw std::invalid_argument("Render path must be an integer from 0 to 2");
+        settings.renderPath = static_cast<RenderSettings::RenderPath>(path.get<unsigned>());
+    }
+    if (data.contains("localLightStrength")) {
+        const auto& strength = data.at("localLightStrength");
+        if (!strength.is_number() || !std::isfinite(strength.get<double>()) || strength < 0 || strength > 1)
+            throw std::invalid_argument("Local light strength must be between 0 and 1");
+        settings.localLightStrength = strength.get<float>();
+    }
     if(data.contains("unlitEffects")) {
         if(version<20)throw std::invalid_argument("unlit effects require render settings version 20");
         decodeUnlitEffectFrame(settings.unlitEffects,data.at("unlitEffects"));

@@ -90,7 +90,7 @@ void EditTransaction::commit(const std::string& mergeKey) {
         }
         candidate_->rebuildEntities();candidate_->refreshSelectedTransform();
         const bool merge=!mergeKey.empty()&&target.mergeKey_==mergeKey&&target.mergeRevision_==target.revision_
-            &&target.mergeSelection_==target.selectedNodes_&&!target.undoStack_.empty();
+            &&target.mergeSelection_==target.selectedNodes_&&!target.undoStack_.empty()&&!target.undoStack_.back().session;
         if(!merge)target.beginEdit();else ++target.revision_;
         // Creation may register an immutable project asset in the candidate.
         // Publish its database together with the document that refers to it.
@@ -103,8 +103,9 @@ void EditTransaction::commit(const std::string& mergeKey) {
         target.selectedNodeIndex_=candidate_->selectedNodeIndex_;target.selectedNodes_=std::move(candidate_->selectedNodes_);
         target.ecsWorld_.swap(candidate_->ecsWorld_);target.nodeEntities_=std::move(candidate_->nodeEntities_);
         target.gizmoTranslation_=candidate_->gizmoTranslation_;target.gizmoRotation_=candidate_->gizmoRotation_;target.gizmoScale_=candidate_->gizmoScale_;
-        target.clearAnimationPreview();target.refreshDirty();
+        target.clearAnimationPreview();
         if(target.attachedRenderSettings_)*target.attachedRenderSettings_=target.scene_.renderSettings;
+        target.refreshDirty();
         target.mergeKey_=mergeKey;target.mergeRevision_=target.revision_;target.mergeSelection_=target.selectedNodes_;
     }else {
         target.selectedNodeIndex_=candidate_->selectedNodeIndex_;target.selectedNodes_=candidate_->selectedNodes_;

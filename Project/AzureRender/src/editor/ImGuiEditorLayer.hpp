@@ -139,6 +139,7 @@ private:
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);
     void drawAnimationPanel(PanelContext& context);
+    void drawWorkbenchPresetsPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);
     void injectUiEvents();

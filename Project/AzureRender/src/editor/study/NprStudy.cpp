@@ -119,8 +119,8 @@ void NprStudy::pose(std::vector<NodeAnimationFrame>& frames) const {
     frame.node=scene.subject;
     frame.time=time_; frame.clip=scene.clip; frame.loop=true;
     auto old=std::find_if(frames.begin(),frames.end(),[&](const auto& value){return value.node==scene.subject;});
-    if(old!=frames.end()) *old=std::move(frame);
-    else frames.push_back(std::move(frame));
+    // A document's explicit timeline and expression take precedence over an idle pose.
+    if(old==frames.end()) frames.push_back(std::move(frame));
 }
 
 void NprStudy::resetSamples() {

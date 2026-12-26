@@ -67,7 +67,8 @@ bool EditorFrontend::loadSceneRenderer(const SceneRendererCapabilities &capabili
         state_.rejectedEditorResources = {};
         state_.preservingEditorScene = false;
         state_.editorDisplayedScene.reset();
-        state_.editorRenderResources.load(loadedScene, [&] { app_.sceneRenderer_->onLoad(context); });
+        state_.editorRenderResources.load(loadedScene, context.renderSettings->pipeline,
+                                          [&] { app_.sceneRenderer_->onLoad(context); });
         return true;
     }
     return false;

@@ -270,8 +270,9 @@ void AzureRenderApp::framebufferResizeCallback(GLFWwindow* window, int, int) {
 
 void AzureRenderApp::updateSceneRenderExtent() {
     const auto* samplingRuntime = activeRuntime();
-    const auto settings = azurerender::resolveSceneSamplingSettings(
+    auto settings = azurerender::resolveSceneSamplingSettings(
         engineSettings_, renderSettings_, samplingRuntime ? &samplingRuntime->world() : nullptr);
+    applicationFrontend_->applyAllocationPreview(settings);
     VkPhysicalDeviceProperties properties{};
     vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
     const auto physical = azurerender::resolveSceneRenderExtent(

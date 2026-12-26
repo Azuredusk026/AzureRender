@@ -129,6 +129,10 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
         output << "shadowCascadeFractions " << encodeShadowCascadeFractions(fractions).dump() << '\n';
     if (document.renderSettings.pipeline)
         output << "renderPipeline " << encodeRenderPipeline(*document.renderSettings.pipeline).dump() << '\n';
+    if (document.renderSettings.renderPath != RenderSettings::RenderPath::Traditional)
+        output << "renderPath " << static_cast<unsigned>(document.renderSettings.renderPath) << '\n';
+    if (document.renderSettings.localLightStrength != 1.F)
+        output << "localLightStrength " << nlohmann::json(document.renderSettings.localLightStrength).dump() << '\n';
     for (const auto& node : document.nodes)
         if (node.renderComponents)
             output << "renderComponents " << std::quoted(node.id) << ' ' << node.renderComponents->envelopes.dump() << '\n';
@@ -435,9 +439,16 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
                 "Unsupported .azscene sceneRenderer: " + sceneTypeValue);
         }
     }
+    bool havePath = false, haveStrength = false;
     while (input >> key) {
         std::string json;
-        if (key == "renderPipeline" && !document.renderSettings.pipeline) {
+        if (key == "renderPath" || key == "localLightStrength") {
+            auto& seen = key == "renderPath" ? havePath : haveStrength;
+            if (seen) throw std::runtime_error("Duplicate .azscene " + key);
+            seen = true;
+            std::getline(input, json);
+            decodeLevelRenderSettings(document.renderSettings, {{key, nlohmann::json::parse(json)}});
+        } else if (key == "renderPipeline" && !document.renderSettings.pipeline) {
             std::getline(input, json);
             document.renderSettings.pipeline = decodeRenderPipeline(nlohmann::json::parse(json));
         } else if (key == "shadowCascadeFractions") {

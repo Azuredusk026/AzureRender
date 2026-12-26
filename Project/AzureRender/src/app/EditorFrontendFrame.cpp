@@ -17,9 +17,19 @@ void EditorFrontend::retireFrameViews() {
     app_.pollDevtools();
     if(state_.editorLayer)state_.editorLayer->completePreviewTextures(app_.frameExecution_.completed());
 }
+void EditorFrontend::applyAllocationPreview(RenderSettings& settings) const {
+    if (auto* session = app_.runOptions_.editorSession.get(); session && !session->playing())
+        session->workbenchPresets().applyAllocation(settings);
+}
 void EditorFrontend::synchronizeViewportCamera() {
+    state_.frameSamplingPreview.reset();
     if(app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
         auto& session=*app_.runOptions_.editorSession;session.synchronizeViewportCamera(app_.cameraPosition_,app_.cameraTarget_);
+        if (!session.playing()) {
+            auto& preview = session.workbenchPresets();
+            preview.applyAllocation(app_.effectiveRenderSettings_);
+            state_.frameSamplingPreview = preview.sampling();
+        }
         if(session.consumeViewportViewChange()){app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;app_.autoRotate_=false;}
         if(state_.editorCameraFar>0){session.viewportView().nearPlane=state_.editorCameraNear;session.viewportView().farPlane=state_.editorCameraFar;}
         app_.effectiveRenderSettings_.cameraView=session.viewportView();app_.effectiveRenderSettings_.cameraNear=session.viewportView().nearPlane;app_.effectiveRenderSettings_.cameraFar=session.viewportView().farPlane;
@@ -110,10 +120,20 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
 }
 void EditorFrontend::applyViewportDiagnostic() {
     if(auto* session=app_.runOptions_.editorSession.get();session && !session->playing()){
+        auto& settings = app_.effectiveRenderSettings_;
+        auto& preview = session->workbenchPresets();
+        const auto sampling = state_.frameSamplingPreview.value_or(settings.antiAliasing);
+        // Commands issued during UI drawing take structural effect at the next
+        // allocation boundary. Only publish a pipeline after its load succeeds.
+        const auto& loaded = state_.editorRenderResources.pipeline();
+        if (settings.pipeline != loaded) settings.pipeline = loaded;
+        session->study().apply(settings, app_.localReadReport_);
+        preview.previewFrame(settings);
+        if (settings.pipeline != loaded) settings.pipeline = loaded;
+        settings.antiAliasing = sampling;
         if(const auto mode=session->viewportDiagnosticMode()){
             app_.effectiveRenderSettings_.diagnosticView=*mode;
         }
-        session->study().apply(app_.effectiveRenderSettings_,app_.localReadReport_);
     }
 }
 void EditorFrontend::cancelFrameViews() {

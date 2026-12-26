@@ -29,6 +29,7 @@ class EditorFrontend final : public ApplicationFrontend {
     void bindViewportTextures() override;
     void retireFrameViews() override;
     void synchronizeViewportCamera() override;
+    void applyAllocationPreview(RenderSettings&) const override;
     void refreshSceneAssets() override;
     void drawPanels(unsigned imageIndex) override;
     void applyViewportDiagnostic() override;

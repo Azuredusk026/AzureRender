@@ -33,18 +33,31 @@ public:
     }
 
     [[nodiscard]] bool needsReload(const SceneDocument& document) const {
-        return !loaded_ || *loaded_ != signature(document);
+        return needsReload(document, document.renderSettings.pipeline);
     }
+
+    using Pipeline = std::optional<RenderPipelineSelection>;
+    [[nodiscard]] bool needsReload(const SceneDocument& document, const Pipeline& pipeline) const {
+        return !loaded_ || pipeline_ != pipeline || *loaded_ != signature(document);
+    }
+    const Pipeline& pipeline() const noexcept { return pipeline_; }
 
     template<class Loader>
     void load(const SceneDocument& document, Loader&& loader) {
+        load(document, document.renderSettings.pipeline, std::forward<Loader>(loader));
+    }
+
+    template<class Loader>
+    void load(const SceneDocument& document, Pipeline pipeline, Loader&& loader) {
         auto submitted = signature(document);
         std::forward<Loader>(loader)();
         loaded_ = std::move(submitted);
+        pipeline_ = std::move(pipeline);
     }
 
 private:
     std::optional<std::string> loaded_;
+    Pipeline pipeline_;
 
     static std::string signature(const SceneDocument& document) {
         std::string result;
@@ -52,12 +65,6 @@ private:
             result += std::to_string(field.size()) + ":" + field;
         };
         append(sceneTypeName(document.renderSettings.sceneType));
-        if (const auto& pipeline = document.renderSettings.pipeline) {
-            append("pipeline");
-            append(pipeline->pipelineId);
-            append(std::to_string(pipeline->featureIds.size()));
-            for (const auto& feature : pipeline->featureIds) append(feature);
-        }
         const auto referenced = referencedResources(document.nodes);
         const auto isReferenced = [&](const SceneResource& resource) { return referenced.count(resource.id) != 0; };
         append(std::to_string(std::count_if(document.resources.begin(), document.resources.end(), isReferenced)));

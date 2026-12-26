@@ -108,6 +108,8 @@ public:
     EditorDocumentManager& documents(){return documents_;}
     const EditorDocumentManager& documents() const{return documents_;}
     AnimationPreviewService& animations(){return documents_.at(context_->documentId()).animations;}
+    WorkbenchPresetService& workbenchPresets(){return documents_.at(context_->documentId()).workbench;}
+    const WorkbenchPresetService& workbenchPresets() const {return documents_.at(context_->documentId()).workbench;}
     ScriptAuthoringRegistry& scriptAuthoring(){return scriptAuthoring_;}
     DiagnosticStore& diagnostics(){return diagnostics_;}
     const DiagnosticStore& diagnostics() const{return diagnostics_;}

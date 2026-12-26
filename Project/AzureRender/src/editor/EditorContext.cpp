@@ -394,14 +394,19 @@ EditorContext::Snapshot EditorContext::snapshot() const {
     return result;
 }
 
-void EditorContext::beginEdit() {
-    auto checkpoint=snapshot();
-    constexpr std::size_t kHistoryCapacity = 100;
-    if (undoStack_.size() == kHistoryCapacity) {
-        undoStack_.erase(undoStack_.begin());
-    }
-    undoStack_.push_back(std::move(checkpoint));
+std::size_t EditorContext::undoCount() const noexcept {
+    return std::count_if(undoStack_.begin(), undoStack_.end(), [](const auto& s) { return !s.session; });
+}
+std::size_t EditorContext::redoCount() const noexcept {
+    return std::count_if(redoStack_.begin(), redoStack_.end(), [](const auto& s) { return !s.session; });
+}
+void EditorContext::pushHistory(Snapshot entry) {
+    undoStack_.push_back(std::move(entry));
+    if (undoStack_.size() > 100) undoStack_.erase(undoStack_.begin());
     redoStack_.clear();
+}
+void EditorContext::beginEdit() {
+    pushHistory(snapshot());
     dirty_ = true;
     ++revision_;closeEditMerge();
 }
@@ -424,8 +429,24 @@ void EditorContext::restore(Snapshot restored) {
     refreshDirty();
 }
 
+bool EditorContext::restoreSession(bool forward) {
+    auto& source = forward ? redoStack_ : undoStack_;
+    auto& target = forward ? undoStack_ : redoStack_;
+    if (source.empty() || !source.back().session) return false;
+    const auto action = source.back().session;
+    // Keep the original entry in place until guarded disk operations succeed.
+    target.reserve(target.size() + 1);
+    (forward ? action->redo : action->undo)();
+    target.push_back(std::move(source.back()));
+    source.pop_back();
+    ++revision_;
+    closeEditMerge();
+    return true;
+}
+
 bool EditorContext::undo() {
     if (undoStack_.empty()) return false;
+    if (restoreSession(false)) return true;
     auto restored=undoStack_.back();if(assets_)resolveSceneMaterials(restored.scene,*assets_);
     ++revision_;closeEditMerge();
     redoStack_.push_back(snapshot());
@@ -437,6 +458,7 @@ bool EditorContext::undo() {
 
 bool EditorContext::redo() {
     if (redoStack_.empty()) return false;
+    if (restoreSession(true)) return true;
     auto restored=redoStack_.back();if(assets_)resolveSceneMaterials(restored.scene,*assets_);
     ++revision_;closeEditMerge();
     undoStack_.push_back(snapshot());

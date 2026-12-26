@@ -16,6 +16,14 @@ inline void checkEditorRenderResourceState() {
     require(state.needsReload(scene),"An unloaded renderer needs scene resources");
     state.load(scene,[]{});
     require(!state.needsReload(scene),"First synchronization after a successful load must be idle");
+    EditorRenderResourceState::Pipeline requested = RenderPipelineSelection{"preview", {"fog"}};
+    require(state.needsReload(scene, requested), "A preview pipeline must request preparation");
+    state.load(scene, requested, []{});
+    require(!state.needsReload(scene, requested) && state.needsReload(scene) && !scene.renderSettings.pipeline,
+            "A loaded preview is independent of the authored pipeline");
+    requested->featureIds.clear();
+    require(state.needsReload(scene, requested), "Feature-only changes must invalidate the renderer");
+    state.load(scene, []{});
     auto organization=scene;
     SceneNode parent;
     parent.id="group";

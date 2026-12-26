@@ -162,6 +162,8 @@ void validateRenderSettings(const RenderSettings& settings) {
         settings.scalePercent > RenderSettings::kMaxScalePercent)
         throw std::invalid_argument("Scene scale must be within 35..100 percent");
     if (settings.antiAliasing > 4) throw std::invalid_argument("Unknown anti-aliasing quality");
+    if (static_cast<unsigned>(settings.renderPath) > 2) throw std::invalid_argument("Unknown render path");
+    requireRange(settings.localLightStrength, 0.F, 1.F, "localLightStrength");
     requireRange(settings.styleMaskStrength, 0.0F, 2.0F, "styleMaskStrength");
     requireRange(settings.cameraNear,.01F,10,"cameraNear");
     requireRange(settings.cameraFar,.01F,5000,"cameraFar");

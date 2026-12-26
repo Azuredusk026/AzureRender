@@ -14,6 +14,7 @@
 #include <array>
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -21,6 +22,7 @@
 
 namespace azurerender {
 class AssetImportJob;
+class EditService;
 class AnimationStateMachine;
 
 class EditorContext final {
@@ -126,10 +128,12 @@ public:
     nlohmann::json documentContent() const;
     DocumentVersion documentVersion() const;
     const std::string& documentId() const noexcept{return documentId_;}
-    std::size_t undoCount() const noexcept { return undoStack_.size(); }
-    std::size_t redoCount() const noexcept { return redoStack_.size(); }
+    // Document counters exclude reversible session-only preview actions.
+    std::size_t undoCount() const noexcept;
+    std::size_t redoCount() const noexcept;
     void closeEditMerge() noexcept { mergeKey_.clear(); }
-    void notifyAssetVersionChanged() { ++revision_;closeEditMerge();clearAnimationPreview(); }
+    void notifyAssetVersionChanged() { ++assetRevision_;++revision_;closeEditMerge();clearAnimationPreview(); }
+    std::uint64_t assetRevision() const noexcept { return assetRevision_; }
     std::string publishPreparedImport(AssetImportJob& job);
     void refreshMaterialBindings(){resolveSceneMaterials(scene_,assets());}
     [[nodiscard]] std::vector<ResourceStatus> resourceStatuses() const;
@@ -197,9 +201,13 @@ private:
     friend class SceneImportService;
     friend class DocumentBatchTransaction;
     std::string documentId_=newDocumentIdentity();
-    std::uint64_t revision_=1,mergeRevision_=0;
+    std::uint64_t revision_=1,mergeRevision_=0,assetRevision_=0;
     std::string mergeKey_;
     std::vector<std::size_t> mergeSelection_;
+    struct SessionAction {
+        const EditService* owner;
+        std::function<void()> undo, redo;
+    };
     struct Snapshot {
         SceneDocument scene;
         std::size_t selectedNodeIndex = 0;
@@ -208,7 +216,10 @@ private:
         nlohmann::json sourceLevel;
         std::map<std::filesystem::path,std::string> resourceReferences;
         nlohmann::json prefabBaselines,prefabFingerprints;
+        std::shared_ptr<const SessionAction> session;
     };
+    bool restoreSession(bool forward);
+    void pushHistory(Snapshot entry);
     [[nodiscard]] Snapshot snapshot() const;
     void restore(Snapshot snapshot);
     void rebuildEntities();

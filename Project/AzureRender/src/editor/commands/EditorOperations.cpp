@@ -1,4 +1,6 @@
 #include "editor/commands/EditRegistry.hpp"
+#include "editor/animation/AnimationOperations.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -21,6 +23,8 @@ namespace azurerender {
 EditRegistry editorOperations(EditorSession& session) {
     using Json=nlohmann::json;
     EditRegistry registry;
+    registerAnimationOperations(registry,session);
+    registerWorkbenchPresetOperations(registry,session);
     registerNprStudyOperations(registry,session);
     registerSceneImportOperations(registry,session);
     registerPrefabAuthoringOperations(registry,session);
@@ -362,12 +366,6 @@ EditRegistry editorOperations(EditorSession& session) {
     registry.add({"feedback.dismiss",1,schema({{"id",text}}),false,false,false},[&session](EditorContext&,const Json& a)->Json{session.feedback_.dismiss(a.value("id",std::string()));session.lastError_.clear();return nullptr;});
     registry.add({"animation.preview",1,schema({{"state",text},{"time",number},{"previous",text},{"crossfade",number}},{"state"}),false,false,true},
         [](EditorContext& c,const Json& a)->Json { c.previewAnimation(a.at("state").get<std::string>(),a.value("time",0.0),a.value("previous",std::string()),a.value("crossfade",0.0));return nullptr; });
-    registry.add({"animation.describe",1,schema(),false,false,false},[&session](EditorContext&,const Json&)->Json{return session.animations().describe();});
-    registry.add({"animation.configure",1,schema({{"node",text},{"speed",number},{"loop",boolean}},{"node","speed","loop"}),false,false,true},[&session](EditorContext& c,const Json& a)->Json{session.animations().configure(c,a.at("node"),a.at("speed"),a.at("loop"));return session.animations().describe();});
-    registry.add({"animation.seek",1,schema({{"node",text},{"state",text},{"time",number},{"previous",text},{"crossfade",number}},{"node","time"}),false,false,true},[&session](EditorContext& c,const Json& a)->Json{session.animations().seek(c,a.at("node"),a.value("state",std::string()),a.at("time"),a.value("previous",std::string()),a.value("crossfade",0.0));return session.animations().describe();});
-    registry.add({"animation.play",1,schema({{"node",text}},{"node"}),false,false,true},[&session](EditorContext& c,const Json& a)->Json{session.animations().play(c,a.at("node"));return nullptr;});
-    registry.add({"animation.pause",1,schema({{"node",text}},{"node"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{session.animations().pause(a.at("node"));return nullptr;});
-    registry.add({"animation.clear",1,schema({{"node",text}}),false,false,true},[&session](EditorContext& c,const Json& a)->Json{session.animations().clear(a.value("node",std::string()));c.clearAnimationPreview();return nullptr;});
     registry.add({"animation.clear-preview",1,schema(),false,false,true},[](EditorContext& c,const Json&)->Json { c.clearAnimationPreview();return nullptr; });
     registry.add({"viewport.gizmo-mode",1,schema({{"value",integer}},{"value"}),false,false,true},
         [](EditorContext& c,const Json& a)->Json {

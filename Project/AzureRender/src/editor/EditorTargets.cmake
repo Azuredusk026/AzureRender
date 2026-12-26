@@ -12,6 +12,11 @@ add_library(AzureEditor STATIC
     src/editor/scene/SceneImportService.cpp
     src/editor/documents/EditorDocumentManager.cpp
     src/editor/animation/AnimationPreviewService.cpp
+    src/editor/animation/AnimationOperations.cpp
+    src/editor/workbench/WorkbenchPresetService.cpp
+    src/editor/workbench/WorkbenchPresetOperations.cpp
+    src/editor/workbench/WorkbenchPresetFiles.cpp
+    src/editor/panels/WorkbenchPresetsPanel.cpp
     src/editor/scripts/ScriptAuthoringRegistry.cpp
     src/editor/scripts/ScriptAuthoringOperations.cpp
     src/editor/documents/EditorDocumentSession.cpp

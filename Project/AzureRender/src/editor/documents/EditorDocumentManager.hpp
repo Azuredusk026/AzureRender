@@ -5,6 +5,7 @@
 #include "editor/viewport/GizmoController.hpp"
 #include "editor/viewport/EditorViewDescriptor.hpp"
 #include "editor/animation/AnimationPreviewService.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include <map>
 namespace azurerender {
 class EditorDocumentManager {
@@ -16,6 +17,7 @@ public:
         std::shared_ptr<GizmoController> gizmo;
         EditorViewDescriptor view;
         AnimationPreviewService animations;
+        WorkbenchPresetService workbench;
     };
     std::string add(Document document);
     Document& at(const std::string& id);

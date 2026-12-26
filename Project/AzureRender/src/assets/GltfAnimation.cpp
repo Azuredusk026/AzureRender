@@ -594,11 +594,15 @@ void appendMorphRange(const tinygltf::Model& model, const tinygltf::Primitive& p
     MorphTargetRange range;range.node=nodeIndex;range.firstVertex=baseVertex;range.vertexCount=static_cast<std::uint32_t>(vertexCount);
     const auto& mesh=model.meshes.at(model.nodes.at(nodeIndex).mesh);
     for(std::size_t t=0;t<primitive.targets.size();++t){
-        MorphTargetData target;target.name="target-"+std::to_string(t);
+        MorphTargetData target;
         if(mesh.extras.IsObject()&&mesh.extras.Has("targetNames")){
             const auto& names=mesh.extras.Get("targetNames");
             if(!names.IsArray()||names.ArrayLen()!=primitive.targets.size()||!names.Get(static_cast<int>(t)).IsString())throw std::invalid_argument("Invalid morph target names");
             target.name=names.Get(static_cast<int>(t)).Get<std::string>();
+        }
+        if (target.name.empty()) {
+            target.generatedName = true;
+            target.name = "target-" + std::to_string(t);
         }
         const char* semantics[]={"POSITION","NORMAL","TANGENT"};
         std::vector<std::array<float,3>>* outputs[]={&target.positions,&target.normals,&target.tangents};

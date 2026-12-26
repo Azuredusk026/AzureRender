@@ -32,10 +32,9 @@ def run(engine, source, output):
 
     def preview(host, step, state, index):
         frame = 38 if state == "lift" else 12
-        result = host.edit("animation.seek", node="pencil", time=frame/60)["pencil"]
+        result = host.edit("animation.sample", node="pencil", time=frame/60)["pencil"]
         assert result["state"] == state and result["clip"] == index and abs(result["time"]-frame/60) < 1e-5
         history.append(dict(step=step, state=state, clip=clips[index], index=index, frame=frame))
-        host.edit("animation.clear-preview")
 
     with EditorHost(editor, project, output / "choose") as host:
         open_actor(host)

@@ -54,7 +54,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         next->settings=effectiveRenderSettings_;
         const auto document=session.viewScene();
         // Explicit asset refreshes can change an on-disk target for the same reference.
-        next->resources.load(document,[]{});
+        next->resources.load(document, next->settings.pipeline, []{});
         try {
             sceneResourcePaths_.reset();
             buildRenderContext(next->context,&next->settings);
@@ -78,7 +78,8 @@ void AzureRenderApp::advanceEditorSceneReload() {
     auto& pending=*editorState_->editorSceneReload;
     try {
         if (!pending.renderer->prepareLoad(pending.context,3.0))return;
-        if (editorState_->editorReloadQueued || pending.resources.needsReload(session.viewScene())) {
+        if (editorState_->editorReloadQueued || pending.resources.needsReload(
+                session.context().scene(), session.workbenchPresets().pipeline(session.context().renderSettings()))) {
             discardEditorSceneReload(true);
             return;
         }
@@ -98,7 +99,8 @@ void AzureRenderApp::advanceEditorSceneReload() {
         editorState_->preservingEditorScene=false;
     } catch (const std::exception& error) {
         editorState_->rejectedEditorResources=std::move(pending.resources);
-        const bool restart=editorState_->editorReloadQueued || editorState_->rejectedEditorResources.needsReload(session.viewScene());
+        const bool restart=editorState_->editorReloadQueued || editorState_->rejectedEditorResources.needsReload(
+            session.context().scene(), session.workbenchPresets().pipeline(session.context().renderSettings()));
         discardEditorSceneReload(restart);
         const std::string reason=error.what();
         session.context().log("Renderer resource preparation failed: "+reason);
@@ -112,21 +114,37 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     if(!runOptions_.editorSession)return;
     auto& session=*runOptions_.editorSession;
     session.pollTasks();
+    auto& preview = session.workbenchPresets();
+    if (preview.pipelines().empty()) {
+        std::vector<std::string> features;
+        for (const auto& descriptor : azurerender::BuiltinRendererCatalog::createFeatureRegistry().descriptors())
+            features.push_back(descriptor.id);
+        preview.setCatalog(azurerender::BuiltinRendererCatalog::pipelineDefaults(), features,
+            gpu_.info().localReadEnabled, [](const azurerender::RenderPipelineSelection& selection) {
+                const auto candidate = azurerender::BuiltinRendererCatalog::createPipeline(selection);
+                azurerender::validateSceneRendererCapabilities(candidate->capabilities());
+            });
+    }
     if(editorState_->editorAutomation) {
         session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
         editorState_->editorAutomation->advance(gameplayFrame_,session);
     }
     if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
         const auto& document=session.context().scene();
-        if (editorState_->editorRenderResources.needsReload(document) && editorState_->rejectedEditorResources.needsReload(document))
-            static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
+        const auto& pipeline = preview.pipeline(session.context().renderSettings());
+        if (editorState_->editorRenderResources.needsReload(document, pipeline) &&
+            editorState_->rejectedEditorResources.needsReload(document, pipeline)) {
+            if (pipeline != editorState_->editorRenderResources.pipeline()) requestEditorSceneReload(false);
+            else static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
+        }
     }
     session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
     const bool activation=session.consumeDocumentActivation();
     const bool reset=session.consumeRuntimeReset();
     if(reset && activation && !session.playing() && !editorState_->editorWasPlaying &&
             !editorState_->editorSceneReload && !editorState_->editorReloadQueued && sceneRenderer_ &&
-            session.study().active() && !editorState_->editorRenderResources.needsReload(session.context().scene()) &&
+            session.study().active() && !preview.active() &&
+            !editorState_->editorRenderResources.needsReload(session.context().scene()) &&
             renderSettings_.pipeline==session.context().scene().renderSettings.pipeline &&
             renderSettings_.antiAliasing==session.context().scene().renderSettings.antiAliasing) {
         auto settings=session.context().scene().renderSettings;
