@@ -9,6 +9,34 @@ from unity_mesh import position, rotation, vector
 from unity_source import component, external, local, write_json
 
 
+def append_humanoid_summary(summary, track):
+    """Keep detailed tracks for small clips and compact large clips."""
+    if isinstance(summary, list):
+        summary.append(track)
+        if len(summary) <= 32:
+            return summary
+        compact = {"trackCount": 0, "keyCount": 0, "attributes": {},
+                   "start": track["start"], "end": track["end"],
+                   "minimum": track["minimum"], "maximum": track["maximum"]}
+        for item in summary:
+            compact["trackCount"] += 1
+            compact["keyCount"] += item["keyCount"]
+            compact["attributes"][item["attribute"]] = compact["attributes"].get(item["attribute"], 0) + 1
+            compact["start"] = min(compact["start"], item["start"])
+            compact["end"] = max(compact["end"], item["end"])
+            compact["minimum"] = min(compact["minimum"], item["minimum"])
+            compact["maximum"] = max(compact["maximum"], item["maximum"])
+        return compact
+    summary["trackCount"] += 1
+    summary["keyCount"] += track["keyCount"]
+    summary["attributes"][track["attribute"]] = summary["attributes"].get(track["attribute"], 0) + 1
+    summary["start"] = min(summary["start"], track["start"])
+    summary["end"] = max(summary["end"], track["end"])
+    summary["minimum"] = min(summary["minimum"], track["minimum"])
+    summary["maximum"] = max(summary["maximum"], track["maximum"])
+    return summary
+
+
 def quantize_authored_times(rows):
     """Quantize curve times to native float32 and keep the last authored key.
 
@@ -203,16 +231,25 @@ class CompiledClip:
         self.duration /= speed
         for track in self.transforms:
             track.retime(speed)
-        for track in self.humanoid:
-            track["start"] /= speed
-            track["end"] /= speed
+        if isinstance(self.humanoid, list):
+            for track in self.humanoid:
+                track["start"] /= speed
+                track["end"] /= speed
+        elif self.humanoid:
+            self.humanoid["start"] /= speed
+            self.humanoid["end"] /= speed
         for event in self.events:
             event["seconds"] = event["sourceSeconds"] / speed
 
     def write(self, model, mesh_node, idle):
         animation = {"name": self.name, "channels": [], "samplers": []}
         if self.humanoid:
-            animation["extras"] = {"azureHumanoid": {"schemaVersion": 1, "tracks": self.humanoid}}
+            extension = {"schemaVersion": 1}
+            if isinstance(self.humanoid, list):
+                extension["tracks"] = self.humanoid
+            else:
+                extension["summary"] = self.humanoid
+            animation["extras"] = {"azureHumanoid": extension}
         for track in self.transforms:
             track.write(model, animation)
         if mesh_node in self.morphs:
@@ -325,11 +362,12 @@ def clip(model, obj, paths, bindings, index, project):
                     continue
             source_rows = keys(row.get("curve", {}), 1)
             values = [float(value[2][0]) for value in source_rows]
-            humanoid.append({"attribute": str(attr), "path": path or "", "keyCount": len(source_rows),
-                             "start": source_rows[0][0] if source_rows else 0.,
-                             "end": source_rows[-1][0] if source_rows else 0.,
-                             "minimum": min(values) if values else 0.,
-                             "maximum": max(values) if values else 0.})
+            humanoid = append_humanoid_summary(humanoid, {
+                "attribute": str(attr), "path": path or "", "keyCount": len(source_rows),
+                "start": source_rows[0][0] if source_rows else 0.,
+                "end": source_rows[-1][0] if source_rows else 0.,
+                "minimum": min(values) if values else 0.,
+                "maximum": max(values) if values else 0.})
             if source_rows:
                 duration = max(duration, source_rows[-1][0])
             continue
