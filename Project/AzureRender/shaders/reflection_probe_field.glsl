@@ -38,6 +38,10 @@ vec4 reflectionProbeFieldRadiance(sampler2DArray source,vec3 position,vec3 direc
             for(int axis=0;axis<3;++axis)if(ray[axis]!=0)
                 distances[axis]=((ray[axis]>0?extent[axis]:-extent[axis])-local[axis])/ray[axis];
             sampleDirection=fma(ray,vec3(min(distances.x,min(distances.y,distances.z))),local);
+            if(flags.z>0){
+                sampleDirection-=probeFieldRows[uint(flags.z)].xyz;
+                if(all(equal(sampleDirection,vec3(0))))sampleDirection=ray;
+            }
         }
         vec2 uv=octahedralEnvironmentUv(sampleDirection,probeFieldRows[2],probeFieldRows[3].x>.5);
         vec3 radiance=textureLod(source,vec3(uv,extent.w),lod).rgb*blend.w;

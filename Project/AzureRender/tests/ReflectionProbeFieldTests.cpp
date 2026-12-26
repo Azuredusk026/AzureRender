@@ -12,6 +12,17 @@ int main()try{
     q=field.query({1.5F,0,0},{1,0,0},{0,1,0},1);
     check(q.size()==2&&q[0].weight==.5F&&q[1].weight==.5F,"Boundary leaves fallback");
     check(q[0].direction==std::array<float,3>{2,0,0},"Projection uses local boundary");
+    {
+        auto offCenter=field;
+        offCenter.probes[0].captureOffset={.5F,-1.F,0.F};
+        auto reopened=nlohmann::json(offCenter).get<ReflectionProbeField>();
+        const auto hit=reopened.query({1.5F,0,0},{1,0,0},{0,1,0},1);
+        check(hit[0].direction==std::array<float,3>{1.5F,1.F,0} && hit[0].weight==.5F,
+              "Probe capture offset changes the reflected ray without moving the influence box");
+        const auto rows=reopened.gpuRows({1,1,0,0},true);
+        check(rows.size()==15 && rows[13][2]==14 && rows[14]==ReflectionProbeField::Row{.5F,-1,0,0},
+              "Displaced capture rows follow the fixed probe table");
+    }
     field.probes[0].fade=.25F;q=field.query({0,0,0},{0,0,1},{0,1,0},1);
     check(q.size()==2&&q[0].weight==.25F&&q[1].weight==.75F,"Fade multiplies coverage");
     field.probes.push_back(p);q=field.query({0,0,0},{0,0,1},{0,1,0},1);

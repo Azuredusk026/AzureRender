@@ -36,7 +36,7 @@ def check(project, build, work_dir):
             output = subprocess.check_output(
                 [build / exe, build / "shaders/probes/reflection_probe_field_test.comp.spv", texture,
                  metadata, samples], text=True, timeout=60)
-            result = [list(map(float, row)) for row in output.splitlines() if len(row.split()) == 4
+            result = [list(map(float, row.split())) for row in output.splitlines() if len(row.split()) == 4
                       and row[0] in "-+.0123456789"]
             np.testing.assert_allclose(result, expected, atol=.015)
             print(f"captureOffset={shifted} field samples={result}")

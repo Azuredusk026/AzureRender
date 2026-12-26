@@ -20,9 +20,11 @@ struct ReflectionProbeVolume {
     float intensity=1,fade=1;
     Shape shape=Shape::Box;
     bool projection=true;
+    std::array<float,3> captureOffset{};
     void validate(unsigned layers) const {
         const auto finite=[](float f){if(!std::isfinite(f))throw std::invalid_argument("Nonfinite reflection volume parameter");};
         for(float f:luminanceSH)finite(f);
+        for(float f:captureOffset)finite(f);
         for(auto row:worldToLocal)for(float f:row)finite(f);
         for(unsigned i=0;i<3;++i){finite(halfExtents[i]);finite(inverseBlendWidths[i]);
             if(halfExtents[i]<=0||inverseBlendWidths[i]<0)throw std::invalid_argument("Invalid reflection volume extent or blend width");
@@ -50,8 +52,9 @@ struct ReflectionProbeVolume {
         if(!projection)return direction;
         const auto ray=local(direction,false);float distance=std::numeric_limits<float>::max();
         for(unsigned i=0;i<3;++i)if(ray[i]!=0)distance=std::min(distance,((ray[i]>0?halfExtents[i]:-halfExtents[i])-point[i])/ray[i]);
-        std::array<float,3> out{};for(unsigned i=0;i<3;++i)out[i]=std::fma(ray[i],distance,point[i]);
-        return out;
+        std::array<float,3> out{};
+        for(unsigned i=0;i<3;++i)out[i]=std::fma(ray[i],distance,point[i])-captureOffset[i];
+        return out==std::array<float,3>{} ? ray : out;
     }
 };
 struct ReflectionProbeContribution {
@@ -86,6 +89,14 @@ struct ReflectionProbeField {
             for(const auto& row:p.worldToLocal)rows.push_back(row);
             rows.push_back({p.inverseBlendWidths[0],p.inverseBlendWidths[1],p.inverseBlendWidths[2],p.intensity});
             rows.push_back({p.projection?1.F:0.F,p.shape==ReflectionProbeVolume::Shape::Box?1.F:0.F,0,p.fade});}
+        // Preserve the seven-row stride for existing fields. Only displaced
+        // captures need a trailing row, indexed by the spare Z lane in flags.
+        for (std::size_t i=0;i<probes.size();++i) {
+            const auto& offset=probes[i].captureOffset;
+            if (offset==std::array<float,3>{} || !probes[i].projection) continue;
+            rows[7+7*i+6][2]=static_cast<float>(rows.size());
+            rows.push_back({offset[0],offset[1],offset[2],0});
+        }
         return rows;
     }
     [[nodiscard]] float adapt(const std::array<float,4>& sh,const std::array<float,3>& normal,float target) const {

@@ -14,9 +14,10 @@ inline void to_json(nlohmann::json& json,const ReflectionProbeVolume& p){
     p.validate(256);json={{"luminanceSH",p.luminanceSH},{"halfExtents",p.halfExtents},{"worldToLocal",p.worldToLocal},
         {"inverseBlendWidths",p.inverseBlendWidths},{"arrayLayer",p.arrayLayer},{"intensity",p.intensity},
         {"fade",p.fade},{"shape",p.shape==ReflectionProbeVolume::Shape::Box?"box":"sphere"},{"projection",p.projection}};
+    if(p.captureOffset!=std::array<float,3>{})json["captureOffset"]=p.captureOffset;
 }
 inline void from_json(const nlohmann::json& json,ReflectionProbeVolume& p){
-    if(!json.is_object()||json.size()!=9||!json.at("arrayLayer").is_number_integer()||json.at("arrayLayer").get<std::int64_t>()<0
+    if(!json.is_object()||json.size()!=(json.contains("captureOffset")?10U:9U)||!json.at("arrayLayer").is_number_integer()||json.at("arrayLayer").get<std::int64_t>()<0
         ||json.at("arrayLayer").get<std::int64_t>()>=256||!json.at("projection").is_boolean())
         throw std::invalid_argument("Invalid reflection volume fields");
     validateProbeFieldNumbers(json.at("luminanceSH"),4);validateProbeFieldNumbers(json.at("halfExtents"),3);
@@ -25,6 +26,10 @@ inline void from_json(const nlohmann::json& json,ReflectionProbeVolume& p){
     result.halfExtents=json.at("halfExtents").get<std::array<float,3>>();
     result.worldToLocal=json.at("worldToLocal").get<std::array<std::array<float,4>,3>>();
     result.inverseBlendWidths=json.at("inverseBlendWidths").get<std::array<float,3>>();
+    if(json.contains("captureOffset")){
+        validateProbeFieldNumbers(json.at("captureOffset"),3);
+        result.captureOffset=json.at("captureOffset").get<std::array<float,3>>();
+    }
     result.arrayLayer=json.at("arrayLayer").get<unsigned>();
     for(const auto* key:{"intensity","fade"})if(!json.at(key).is_number())throw std::invalid_argument("Reflection volume weights must be numeric");
     result.intensity=json.at("intensity").get<float>();result.fade=json.at("fade").get<float>();
