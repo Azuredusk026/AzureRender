@@ -65,6 +65,10 @@ struct NodeGraphRect {
 
 struct NodeGraphWire {
     ImVec2 from, to;
+    ImVec2 fromControl, toControl;
+
+    ImVec2 at(float t) const;
+    NodeGraphRect bounds() const; // Conservative extent of the cubic and its control points.
 };
 
 // Coordinates in logical pixels. Arrays preserve the corresponding input indices.
@@ -83,7 +87,7 @@ struct NodeGraphEditHooks {
 
 class NodeGraphCanvas final {
 public:
-    static constexpr float minZoom = .01F, maxZoom = 2.5F, maxPan = 1.e7F;
+    static constexpr float minZoom = 1.e-6F, maxZoom = 2.5F, maxPan = 1.e7F;
 
     // Pure DAG layout. Invalid IDs, conflicting groups and cycles throw invalid_argument.
     static NodeGraphLayout layout(const NodeGraphViewData& data);

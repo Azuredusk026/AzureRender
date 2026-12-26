@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 namespace {
 using namespace azurerender;
@@ -93,6 +94,67 @@ void verify(Mode mode, Sync sync, const char* modeName, const char* syncName) {
           data["resources"][b]["firstUse"] == 1 && data["resources"][b]["slot"].is_null(), "JSON v2 fields");
 }
 
+void transientColors(Mode mode) {
+    const bool dynamic = mode == Mode::DynamicLocalReadGroup;
+    const auto inputLayout = dynamic ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR
+                                     : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    VkImageCreateInfo colorOnly{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+    colorOnly.imageType = VK_IMAGE_TYPE_2D;
+    colorOnly.format = VK_FORMAT_R8G8B8A8_UNORM;
+    colorOnly.extent = {64, 64, 1};
+    colorOnly.mipLevels = colorOnly.arrayLayers = 1;
+    colorOnly.samples = VK_SAMPLE_COUNT_1_BIT;
+    colorOnly.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    auto input = colorOnly;
+    input.usage |= VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
+
+    const auto verify = [&](const VkImageCreateInfo& source, const VkImageCreateInfo& output,
+                            const char* invalidResource, bool firstMember = false) {
+        RenderGraph graph;
+        const auto noop = [](auto&, const auto&, auto) {};
+        const auto group = graph.addPassGroup("Combine", mode, true);
+        const auto produce = graph.addGroupPass(group, "Produce", noop);
+        const auto consume = graph.addGroupPass(group, "Consume", noop);
+        const auto a = graph.createTransientImage("Source", source);
+        const auto b = graph.createTransientImage("Output", output);
+        graph.attachment(produce, a, Usage::ColorAttachment, inputLayout);
+        graph.use(consume, a, Usage::LocalReadInput, false);
+        graph.attachment(firstMember ? produce : consume, b, Usage::ColorAttachment,
+                         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        const auto reuse = graph.addPass("Overwrite");
+        graph.use(reuse, a, Usage::ColorAttachment, true);
+        std::string error;
+        const bool compiled = graph.compile(error);
+        if (invalidResource) {
+            check(!compiled && error.find(invalidResource) != std::string::npos &&
+                  graph.executionOrder().empty() && graph.barriers().empty(), "Incompatible fused attachment");
+            return;
+        }
+        if (!compiled) throw std::runtime_error(error);
+        const auto snapshot = graph.snapshot();
+        check(snapshot.barriers.size() == 1 && snapshot.barriers[0].pass == reuse &&
+              snapshot.barriers[0].resource == a && snapshot.barriers[0].oldLayout == inputLayout &&
+              snapshot.barriers[0].newLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL &&
+              (snapshot.barriers[0].srcAccess & VK_ACCESS_INPUT_ATTACHMENT_READ_BIT),
+              "Reusing a local input must honor its scope exit layout and last read");
+    };
+    verify(input, colorOnly, nullptr);
+    verify(colorOnly, colorOnly, "Source");
+    auto invalid = colorOnly;
+    invalid.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
+    verify(input, invalid, "Output");
+    verify(input, invalid, "Output", true);
+    invalid = colorOnly;
+    invalid.samples = VK_SAMPLE_COUNT_4_BIT;
+    verify(input, invalid, "Output");
+    invalid = colorOnly;
+    invalid.mipLevels = 2;
+    verify(input, invalid, "Output");
+    invalid = colorOnly;
+    invalid.arrayLayers = 2;
+    verify(input, invalid, "Output");
+}
+
 void invalid() {
     const auto noop = [](auto&, const auto&, auto) {};
     for (unsigned issue = 0; issue < 9; ++issue) {
@@ -136,6 +198,8 @@ int main() try {
     verify(Mode::SeparatePasses, Sync::ExternalBarrier, "separatePasses", "externalBarrier");
     verify(Mode::SubpassGroup, Sync::SubpassDependency, "subpassGroup", "subpassDependency");
     verify(Mode::DynamicLocalReadGroup, Sync::LocalReadByRegion, "dynamicLocalReadGroup", "localReadByRegion");
+    transientColors(Mode::SubpassGroup);
+    transientColors(Mode::DynamicLocalReadGroup);
     invalid();
     return 0;
 } catch (const std::exception& e) {

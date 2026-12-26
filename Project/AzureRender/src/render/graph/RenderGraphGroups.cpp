@@ -63,29 +63,29 @@ bool RenderGraph::compileGroups(ExecutionPlan& plan, std::string& error) const {
             if (index) group.handoffs.push_back({source.members[index-1], pass, sync,
                 rhi::localReadDependency(sync, index-1, index), {}});
             for (const auto& use : member.uses) {
-                if (use.usage != Usage::LocalReadInput) {
+                const bool input = use.usage == Usage::LocalReadInput;
+                if (!input) {
                     // A fused scope cannot issue arbitrary pipeline barriers between
                     // members. Fresh outputs transition at the backend's scope boundary.
                     if (index && fused && (use.usage != Usage::ColorAttachment || !use.write ||
-                        use.transitionBeforeLoad || use.attachmentFinalLayout == VK_IMAGE_LAYOUT_UNDEFINED ||
-                        isBuffer(use.resource) || resources_[use.resource].initial.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT ||
-                        (!image(use.resource) && resources_[use.resource].transient == UINT32_MAX)))
+                        use.transitionBeforeLoad || use.attachmentFinalLayout == VK_IMAGE_LAYOUT_UNDEFINED))
                         return reject("fused members require local inputs or color attachments with a final layout");
-                    continue;
-                }
-                if (!index || use.write || isBuffer(use.resource)) return reject("invalid local input in " + member.name);
+                    if (!fused || use.usage != Usage::ColorAttachment) continue;
+                } else if (!index || use.write) return reject("invalid local input in " + member.name);
+
                 const auto& resource = resources_[use.resource];
-                if ((!resource.initial.image && resource.transient == UINT32_MAX) ||
+                if (isBuffer(use.resource) || (!resource.initial.image && resource.transient == UINT32_MAX) ||
                     resource.initial.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT ||
                     resource.initial.mipLevels != 1 || resource.initial.layerCount != 1)
-                    return reject("local input must be a single color subresource: " + resource.name);
+                    return reject("group attachment must be a single color subresource: " + resource.name);
                 if (resource.transient != UINT32_MAX) {
                     const auto& desc = transient_[resource.transient].image;
-                    const auto required = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                        (fused ? VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT : VK_IMAGE_USAGE_SAMPLED_BIT);
+                    VkImageUsageFlags required = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+                    if (input) required |= fused ? VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT : VK_IMAGE_USAGE_SAMPLED_BIT;
                     if ((desc.usage & required) != required || desc.samples != VK_SAMPLE_COUNT_1_BIT)
-                        return reject("incompatible transient local input: " + resource.name);
+                        return reject("incompatible transient group attachment: " + resource.name);
                 }
+                if (!input) continue;
                 auto& handoff = group.handoffs.back();
                 const auto& producer = passes_[handoff.from];
                 auto location = colorBase;

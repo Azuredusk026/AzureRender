@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 #include <stdexcept>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -27,6 +29,18 @@ bool NodeGraphCanvasState::operator==(const NodeGraphCanvasState& other) const {
     return panX == other.panX && panY == other.panY && zoom == other.zoom &&
            selectedNode == other.selectedNode && selectedEdge == other.selectedEdge &&
            selectedResource == other.selectedResource && search == other.search && focus == other.focus;
+}
+
+ImVec2 NodeGraphWire::at(float t) const {
+    const float s = 1.F - t, p = s * s * s, q = 3 * s * s * t, r = 3 * s * t * t, u = t * t * t;
+    return {from.x * p + fromControl.x * q + toControl.x * r + to.x * u,
+            from.y * p + fromControl.y * q + toControl.y * r + to.y * u};
+}
+
+NodeGraphRect NodeGraphWire::bounds() const {
+    const auto x = std::minmax({from.x, fromControl.x, toControl.x, to.x});
+    const auto y = std::minmax({from.y, fromControl.y, toControl.y, to.y});
+    return {{x.first, y.first}, {x.second, y.second}};
 }
 
 namespace {
@@ -61,6 +75,60 @@ struct Block {
     std::vector<std::size_t> members, successors;
     float width = 0, height = 0;
 };
+
+void routeWires(NodeGraphLayout& graph, const std::vector<NodeGraphEdge>& edges) {
+    // Read and write ports can share rows at both ends. Assign their lanes by
+    // stable edge ID without reordering the caller's array.
+    const auto anchors = [&](std::size_t i) {
+        const auto& wire = graph.edges[i];
+        return std::tie(wire.from.x, wire.from.y, wire.to.x, wire.to.y, edges[i].feedback);
+    };
+    std::vector<std::size_t> order(edges.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::sort(order.begin(), order.end(), [&](auto left, auto right) {
+        const auto a = anchors(left), b = anchors(right);
+        return a == b ? edges[left].id < edges[right].id : a < b;
+    });
+    float top = 0, bottom = graph.size.y;
+    for (std::size_t first = 0; first < order.size();) {
+        auto end = first + 1;
+        while (end < order.size() && anchors(order[first]) == anchors(order[end])) ++end;
+        constexpr float spacing = 20; // 15 logical pixels between cubic midpoints.
+        const float middle = .5F * static_cast<float>(end - first - 1);
+        for (auto i = first; i < end; ++i) {
+            auto& wire = graph.edges[order[i]];
+            const float lane = static_cast<float>(i - first);
+            wire.fromControl = wire.from;
+            wire.toControl = wire.to;
+            if (edges[order[i]].feedback) {
+                wire.fromControl.y = wire.toControl.y = std::min(wire.from.y, wire.to.y) - feedbackLift - lane * spacing;
+            } else {
+                const float tangent = std::max(18.F, (wire.to.x - wire.from.x) * .45F);
+                wire.fromControl.x += tangent;
+                wire.toControl.x -= tangent;
+                wire.fromControl.y += (lane - middle) * spacing;
+                wire.toControl.y += (lane - middle) * spacing;
+            }
+            const auto box = wire.bounds();
+            top = std::min(top, box.min.y);
+            bottom = std::max(bottom, box.max.y);
+        }
+        first = end;
+    }
+    graph.size.y = bottom - top;
+    if (top >= 0) return;
+    for (auto* boxes : {&graph.nodes, &graph.groups})
+        for (auto& box : *boxes) {
+            box.min.y -= top;
+            box.max.y -= top;
+        }
+    for (auto& wire : graph.edges) {
+        wire.from.y -= top;
+        wire.to.y -= top;
+        wire.fromControl.y -= top;
+        wire.toControl.y -= top;
+    }
+}
 
 } // namespace
 
@@ -190,6 +258,7 @@ NodeGraphLayout NodeGraphCanvas::layout(const NodeGraphViewData& data) {
                                     {dst.min.x, anchor(dst, to.inputs, to.outputs, edge.resource)}});
         }
     }
+    routeWires(result, data.edges);
     return result;
 }
 
@@ -209,6 +278,9 @@ struct Camera {
 
     ImVec2 point(ImVec2 p) const { return {origin.x + p.x * scale, origin.y + p.y * scale}; }
     NodeGraphRect rect(NodeGraphRect r) const { return {point(r.min), point(r.max)}; }
+    NodeGraphWire project(const NodeGraphWire& wire) const {
+        return {point(wire.from), point(wire.to), point(wire.fromControl), point(wire.toControl)};
+    }
     bool visible(NodeGraphRect r) const {
         return r.min.x <= viewport.max.x && r.max.x >= viewport.min.x &&
                r.min.y <= viewport.max.y && r.max.y >= viewport.min.y;
@@ -259,36 +331,12 @@ void focus(NodeGraphCanvasState& state, const NodeGraphViewData& data, const Nod
     } else {
         for (std::size_t i = 0; i < data.edges.size(); ++i) {
             if (data.edges[i].id != state.selectedEdge) continue;
-            const auto& wire = layout.edges[i];
-            return frame({{std::min(wire.from.x, wire.to.x) - cardWidth, std::min(wire.from.y, wire.to.y) - header},
-                          {std::max(wire.from.x, wire.to.x) + cardWidth, std::max(wire.from.y, wire.to.y) + header}}, 1.F);
+            const auto box = layout.edges[i].bounds();
+            return frame({{box.min.x - cardWidth, box.min.y - header},
+                          {box.max.x + cardWidth, box.max.y + header}}, 1.F);
         }
     }
 }
-
-struct Curve {
-    ImVec2 a, b, c, d;
-    Curve(const Camera& camera, const NodeGraphWire& wire, bool feedback)
-        : a(camera.point(wire.from)), b(a), c(camera.point(wire.to)), d(c) {
-        if (feedback) {
-            b.y = c.y = std::min(a.y, d.y) - feedbackLift * camera.scale;
-            return;
-        }
-        const float tangent = std::max(18.F * camera.scale, std::abs(d.x - a.x) * .45F);
-        b.x += tangent;
-        c.x -= tangent;
-    }
-
-    ImVec2 at(float t) const {
-        const float s = 1.F - t, p = s * s * s, q = 3 * s * s * t, r = 3 * s * t * t, u = t * t * t;
-        return {a.x * p + b.x * q + c.x * r + d.x * u, a.y * p + b.y * q + c.y * r + d.y * u};
-    }
-
-    NodeGraphRect bounds() const {
-        return {{std::min(a.x, c.x), std::min({a.y, b.y, d.y})},
-                {std::max(b.x, d.x), std::max(a.y, d.y)}};
-    }
-};
 
 bool contains(NodeGraphRect r, ImVec2 p, float margin) {
     return p.x >= r.min.x - margin && p.y >= r.min.y - margin &&
@@ -324,9 +372,9 @@ Hit pick(ImVec2 mouse, const Camera& camera, const NodeGraphViewData& data, cons
     }
     float nearest = 25.F * camera.dpi * camera.dpi;
     for (std::size_t i = 0; i < layout.edges.size(); ++i) {
-        const Curve curve(camera, layout.edges[i], data.edges[i].feedback);
+        const auto curve = camera.project(layout.edges[i]);
         if (!contains(curve.bounds(), mouse, 5 * camera.dpi)) continue;
-        auto a = curve.a;
+        auto a = curve.from;
         for (int segment = 1; segment <= 24; ++segment) {
             const auto b = curve.at(static_cast<float>(segment) / 24.F);
             const float distance = distanceSquared(mouse, a, b);
@@ -449,17 +497,21 @@ struct Painter {
     }
 
     void edge(const NodeGraphEdge& edge, const NodeGraphWire& wire, std::size_t index) const {
-        const Curve curve(camera, wire, edge.feedback);
-        if (!camera.visible(curve.bounds())) return;
+        const auto curve = camera.project(wire);
+        const auto box = curve.bounds();
+        if (!camera.visible(box)) return;
         const bool active = hit.edge == index || state.selectedEdge == edge.id || edge.from == state.selectedNode ||
             edge.to == state.selectedNode || (edge.resource != noGraphId && state.selectedResource == edge.resource);
+        if (!active && box.max.x - box.min.x < dpi && box.max.y - box.min.y < dpi) return;
         const bool local = edge.style == GraphEdgeStyle::LocalRead, subpass = edge.style == GraphEdgeStyle::Subpass;
         const auto tone = graphColor(wireStyle(edge.style).tone);
         const auto color = ink(tone, active || local || subpass ? 1.F : .72F);
         const float width = (active ? 2.9F : local || subpass ? 2.1F : 1.5F) * dpi;
-        if (active || local || subpass)
-            draw.AddBezierCubic(curve.a, curve.b, curve.c, curve.d, ink(tone, .21F), width + 3 * dpi);
-        draw.AddBezierCubic(curve.a, curve.b, curve.c, curve.d, color, width);
+        const auto stroke = [&](ImU32 paint, float thickness) {
+            draw.AddBezierCubic(curve.from, curve.fromControl, curve.toControl, curve.to, paint, thickness);
+        };
+        if (active || local || subpass) stroke(ink(tone, .21F), width + 3 * dpi);
+        stroke(color, width);
         const auto p = curve.at(.5F), before = curve.at(.45F);
         const float dx = p.x - before.x, dy = p.y - before.y;
         const float length = std::hypot(dx, dy);
@@ -504,6 +556,12 @@ struct Painter {
         const bool matched = matches(node.title, state.search) || hasPort(node, noGraphId, state.search);
         const bool related = state.selectedResource != noGraphId && hasPort(node, state.selectedResource, {});
         const auto outline = matched ? theme.warning : selected ? theme.accent : hovered || related ? tone : theme.border;
+        if (r.max.x - r.min.x < 8 * dpi) {
+            // An overview may put thousands of subpixel cards into a single draw list.
+            const ImVec2 end{std::max(r.max.x, r.min.x + dpi), std::max(r.max.y, r.min.y + dpi)};
+            draw.AddRectFilled(r.min, end, ink(matched || selected ? outline : tone));
+            return;
+        }
         const float radius = 8 * k;
         draw.AddRectFilled(r.min, r.max, ink(theme.surface), radius);
         const float bottom = r.min.y + header * k;

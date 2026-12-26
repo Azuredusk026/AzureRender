@@ -39,6 +39,21 @@ NodeGraphViewData material() {
             {}, {{11, 0, 7, 0, GraphEdgeStyle::RAW}}};
 }
 
+NodeGraphViewData sharedRows() {
+    return {{{0, "A", "Pass", {}, GraphTone::Accent, {{1, "X"}}, {{2, "Y"}}},
+             {1, "B", "Pass", {}, GraphTone::Accent, {{2, "Y"}}, {{1, "X"}}}},
+            {}, {{36, 0, 1, 2, GraphEdgeStyle::RAW}, {17, 0, 1, 1, GraphEdgeStyle::WAR}}};
+}
+
+NodeGraphViewData longPipeline() {
+    NodeGraphViewData chain;
+    for (NodeGraphId n = 0; n < 2048; ++n) {
+        chain.nodes.push_back({n, "Stage"});
+        if (n) chain.edges.push_back({n, n - 1, n});
+    }
+    return chain;
+}
+
 NodeGraphViewData grouped() {
     NodeGraphViewData data;
     data.nodes = {{11, "Producer"}, {12, "Consumer B"}, {4, "Consumer A"}, {0, "Source"},
@@ -100,13 +115,31 @@ void layoutContracts() {
     require(writes.edges[0].from.y == writes.edges[1].from.y && writes.edges[0].to.y < writes.edges[1].to.y,
             "Write hazards stay aligned with their distinct resource rows");
 
-    NodeGraphViewData chain;
-    for (NodeGraphId n = 0; n < 2048; ++n) {
-        chain.nodes.push_back({n, "Stage"});
-        if (n) chain.edges.push_back({n, n - 1, n});
-    }
-    const auto ranked = NodeGraphCanvas::layout(chain);
+    const auto ranked = NodeGraphCanvas::layout(longPipeline());
     require(ranked.nodes.front().max.x < ranked.nodes.back().min.x, "Iterative ranking for long pipelines");
+}
+
+void wireContracts() {
+    auto graph = sharedRows();
+    const auto a = NodeGraphCanvas::layout(graph);
+    require(same(a.edges[0].from, a.edges[1].from) && same(a.edges[0].to, a.edges[1].to),
+            "RAW and WAR keep their shared row anchors");
+    require(a.edges[0].at(.5F).y - a.edges[1].at(.5F).y > 10, "Distinct targets in edge ID order");
+    std::reverse(graph.edges.begin(), graph.edges.end());
+    const auto b = NodeGraphCanvas::layout(graph);
+    for (std::size_t i = 0; i < a.edges.size(); ++i)
+        require(same(a.edges[i].at(.5F), b.edges[1 - i].at(.5F)), "Wire routing is stable under reordering");
+
+    for (NodeGraphId i = 0; i < 8; ++i) {
+        graph.edges.push_back({100 + i, 0, 1});
+        graph.edges.push_back({200 + i, 1, 0, noGraphId, GraphEdgeStyle::Explicit, true});
+    }
+    const auto busy = NodeGraphCanvas::layout(graph);
+    for (const auto& wire : busy.edges) {
+        const auto box = wire.bounds();
+        require(box.min.y >= 0 && box.max.y <= busy.size.y, "Fit includes offset curves and return arcs");
+    }
+    require(!same(busy.edges[3].at(.5F), busy.edges[5].at(.5F)), "Return arcs have distinct control points");
 }
 
 void invalidContracts() {
@@ -189,6 +222,15 @@ struct Fixture {
         const float dpi = ImGui::GetStyle().FontScaleDpi;
         return {center.x + (state.panX + p.x * state.zoom) * dpi, center.y + (state.panY + p.y * state.zoom) * dpi};
     }
+    bool markerAt(ImVec2 logical) const {
+        const auto point = project(logical);
+        const auto color = ImGui::GetColorU32(graphColor(GraphTone::Accent));
+        for (const auto* list : ImGui::GetDrawData()->CmdLists)
+            for (const auto& v : list->VtxBuffer)
+                if (v.col == color && std::abs(v.pos.x - point.x) < .1F && std::abs(v.pos.y - point.y) < .1F)
+                    return true;
+        return false;
+    }
     void move(ImVec2 p) { io.AddMousePosEvent(p.x, p.y); frame(); }
     void button(int index, bool down) { io.AddMouseButtonEvent(index, down); frame(); }
     void click(ImVec2 p) { move(p); button(0, true); button(0, false); }
@@ -253,6 +295,15 @@ void interactions() {
     ui.data = {};
     ui.frame();
     require(ui.state.focus == GraphFocus::FitAll, "An empty graph retains the pending fit");
+    ui.hooks = {};
+    ui.data = sharedRows();
+    ui.frame();
+    const auto routes = NodeGraphCanvas::layout(ui.data);
+    for (std::size_t i = 0; i < ui.data.edges.size(); ++i) {
+        ui.click(ui.project(routes.edges[i].at(.5F)));
+        require(ui.state.selectedEdge == ui.data.edges[i].id, "Each shared-row curve is individually selectable");
+    }
+    ui.state = {};
     ui.data = grouped();
     ui.data.nodes[0].title = "long-input-node-name-with-an-identifiable-suffix";
     ui.data.nodes[2].title = "long-input-node-name-with-another-distinct-identifier";
@@ -263,6 +314,22 @@ void interactions() {
         const auto end = ui.project(NodeGraphCanvas::layout(ui.data).size);
         require(end.x <= ui.center.x + 490 && end.y <= ui.center.y + 190, "Fit respects DPI and viewport");
     }
+    ui.data = longPipeline();
+    const auto chain = NodeGraphCanvas::layout(ui.data);
+    for (float dpi : {1.F, 3.F}) {
+        ImGui::GetStyle().FontScaleDpi = dpi;
+        ui.state = {};
+        ui.frame();
+        const auto start = ui.project(chain.nodes.front().min);
+        const auto end = ui.project(chain.nodes.back().max);
+        require(start.x > ui.center.x - 490 && end.x < ui.center.x + 490 && end.x - start.x > 890 &&
+                start.y > ui.center.y - 190 && end.y < ui.center.y + 190, "Fit shows both ends of a 2048-node chain");
+        require(ui.markerAt(chain.nodes.front().min) && ui.markerAt(chain.nodes.back().min),
+                "Both endpoint markers appear in the draw list");
+        const auto fitted = ui.state;
+        ui.frame();
+        require(ui.state == fitted, "The next frame keeps the long-chain zoom");
+    }
 }
 
 } // namespace
@@ -270,6 +337,7 @@ void interactions() {
 int main() {
     try {
         layoutContracts();
+        wireContracts();
         invalidContracts();
         ImGui::CreateContext();
         interactions();

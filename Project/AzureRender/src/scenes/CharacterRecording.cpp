@@ -400,7 +400,10 @@ RenderGraph::PassId CharacterSceneRenderer::declareLocalLighting(
     const auto layout = mode == PassGroupMode::SeparatePasses ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
                                                               : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     for (const auto input : {radiance, resources.normal}) {
-        graph.attachment(material, input, RenderGraphUsage::ColorAttachment, layout);
+        // Dynamic rendering discards the private radiance attachment in its local-read layout.
+        const bool staysLocal = input == radiance && mode == PassGroupMode::DynamicLocalReadGroup;
+        graph.attachment(material, input, RenderGraphUsage::ColorAttachment,
+                         staysLocal ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR : layout);
         graph.use(lighting, input, RenderGraphUsage::LocalReadInput, false);
     }
     graph.attachment(lighting, resources.color, RenderGraphUsage::ColorAttachment,
