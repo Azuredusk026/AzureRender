@@ -77,7 +77,7 @@
           {
             "if": {"required": ["timeParameter"]},
             "then": {
-              "required": ["duration"],
+              "required": ["duration", "loop"],
               "properties": {"loop": {"const": false}},
               "not": {"anyOf": [{"required": ["syncGroup"]}, {"required": ["blendSpace"]}]}
             }

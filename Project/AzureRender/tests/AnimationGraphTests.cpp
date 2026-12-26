@@ -211,6 +211,9 @@ void keyedStateSampling() {
     invalid["states"][0]["loop"] = true;
     rejects([&] { AnimationStateMachine::parse(invalid); });
     invalid = document;
+    invalid["states"][0].erase("loop");
+    rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid = document;
     invalid["states"][0]["timeParameter"] = "missing";
     rejects([&] { AnimationStateMachine::parse(invalid); });
     invalid = document;
