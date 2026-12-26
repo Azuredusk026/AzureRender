@@ -217,11 +217,16 @@ void AzureRenderApp::synchronizeGameUi(){
     }
     auto* presentation=activePresentation();auto* assets=activeAssets();const auto reference=presentation?presentation->uiDocument():std::string();
     const auto path=assets&&!reference.empty()?assets->resolveReference(reference).generic_u8string():std::string();
-    if(path!=gameUiPath_){
+    const auto* active = activeRuntime();
+    const auto revision = active ? active->sceneRevision() : 0;
+    // A different level may mount the same path. Rebind its UI once so the
+    // previous level's poses, post overrides and DOM do not cross the boundary.
+    if (path != gameUiPath_ || (gameUi_ && gameUi_->layers() && layeredUiRevision_ != revision)) {
         gameUi_.reset();gameUiPath_.clear();
         if(!path.empty()){
             if(!gameUiRenderer_)gameUiRenderer_=std::make_unique<azurerender::GameUiRenderer>(*rhi_,postProcessRenderPass_,resourceLocator_.shaderDirectory());
             gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_);gameUiPath_=path;
+            layeredUiRevision_ = revision;
             gameUi_->setActionHandler([this](std::string action){
                 auto* runtime=activeRuntime();if(!runtime)return;
                 if(action=="pause"){
@@ -251,8 +256,9 @@ void AzureRenderApp::updateGameUi(double delta){
         animationFrames_+=presentation->animations().size();audioStarts_=std::max(audioStarts_,presentation->audioStarts());
         for(const auto& error:presentation->errors())if(std::find(presentationErrors_.begin(),presentationErrors_.end(),error)==presentationErrors_.end())presentationErrors_.push_back(error);
     }
+    // Continue the retirement window when a level unmounts its final UI.
+    if (gameUiRenderer_) gameUiRenderer_->beginFrame(++uiSerial_,renderExtent_);
     if(!gameUi_)return;
-    gameUiRenderer_->beginFrame(++uiSerial_,renderExtent_);
     gameUi_->resize(static_cast<int>(renderExtent_.width), static_cast<int>(renderExtent_.height),
                     runOptions_.gameUiScale.value_or(frontend_->contentScale()));
     if(!applicationFrontend_->hasDocumentSession())

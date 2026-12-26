@@ -452,7 +452,10 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
             {"requestedLevels", engineSettings_->get("render.bloomPyramidLevels")},
             {"availableLevels", bloomPyramid_ ? bloomPyramid_->layout().levels : 0U},
             {"appliedLevels", bloomAppliedLevels_}, {"fallback", bloomFallback_},
-            {"spread", bloomSpread_ / 255.0}, {"budgetMiB", engineSettings_->get("render.bloomBudgetMiB")},
+            {"spread", effectiveRenderSettings_.bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F)},
+            {"softKnee", effectiveRenderSettings_.bloom.softKnee},
+            {"threshold", effectiveRenderSettings_.bloom.threshold},
+            {"budgetMiB", engineSettings_->get("render.bloomBudgetMiB")},
             {"baseWidth", bloomPyramid_ ? bloomPyramid_->layout().base.width : 0U},
             {"baseHeight", bloomPyramid_ ? bloomPyramid_->layout().base.height : 0U},
             {"storageBytes", bloomPyramid_ ? bloomPyramid_->layout().bytes : 0},
@@ -853,8 +856,7 @@ void AzureRenderApp::buildSceneFrameData(
     frame.simulationPresentationSeconds=game?std::optional<double>(game->presentationSeconds()):std::nullopt;
     effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
         engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
-    azurerender::ecs::applyActivePostProcessVolume(kernel_.runtime.world(), effectiveRenderSettings_);
-    qa_.applyFrame(effectiveRenderSettings_);
+    postProcessSeconds_ = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
     applicationFrontend_->applyViewportCamera();
     azurerender::CameraViewDescriptor fallback;
     fallback.position=cameraPosition_;fallback.target=cameraTarget_;
@@ -867,6 +869,10 @@ void AzureRenderApp::buildSceneFrameData(
     }
     const auto editingView=sceneViewActive?effectiveRenderSettings_.cameraView:std::optional<azurerender::CameraViewDescriptor>{};
     frame.camera=azurerender::selectRenderCamera(editingView,gameView,fallback);
+    if (const auto* runtime = activeRuntime())
+        azurerender::ecs::applyActivePostProcessVolume(runtime->world(), effectiveRenderSettings_, postProcessSeconds_,
+            bloomPyramid_ ? bloomSpread_ / 255.F : .6F, frame.camera.view.position);
+    qa_.applyFrame(effectiveRenderSettings_);
     if(sceneRenderer_&&(frame.camera.view.projectionOffsetX!=0||frame.camera.view.projectionOffsetY!=0||frame.camera.view.referenceCalibration))
         azurerender::validateSceneRendererCamera(sceneRenderer_->capabilities(),frame.camera.view);
     effectiveRenderSettings_.cameraView=frame.camera.view;
@@ -1010,6 +1016,8 @@ void AzureRenderApp::cleanup() {
         if (rhi_) rhi_->retireOneShotBeforePoolDestroy(idle);
         clearRoomGlitch();
         applicationFrontend_->releaseDeveloperViews();
+        screenLens_.reset();
+        layered2D_.reset();
         gameUi_.reset();gameUiRenderer_.reset();
         frameExecution_.retireAll();
         applicationFrontend_->shutdownInterface();

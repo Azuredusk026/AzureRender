@@ -174,6 +174,19 @@ if(BUILD_TESTING)
     add_test(NAME AzureRender.BloomPyramidGpu COMMAND AzureBloomPyramidGpuTests
         "${SHADER_BINARY_DIR}/bloom_downsample.comp.spv" "${SHADER_PROBE_DIR}/bloom_pyramid_test.comp.spv")
     set_tests_properties(AzureRender.BloomPyramidGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    add_executable(AzureLayered2DGpuTests tests/Layered2DGpuTests.cpp)
+    target_link_libraries(AzureLayered2DGpuTests PRIVATE AzureRenderCore)
+    add_dependencies(AzureLayered2DGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.Layered2DGpu COMMAND AzureLayered2DGpuTests
+        "${SHADER_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/platformer/assets/environment"
+        "${SHADER_PROBE_DIR}/bloom_pyramid_test.comp.spv")
+    set_tests_properties(AzureRender.Layered2DGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    add_executable(AzureScreenLensGpuTests tests/ScreenLensGpuTests.cpp)
+    target_link_libraries(AzureScreenLensGpuTests PRIVATE AzureRenderCore)
+    add_dependencies(AzureScreenLensGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.ScreenLensGpu COMMAND AzureScreenLensGpuTests
+        "${SHADER_BINARY_DIR}" "${SHADER_PROBE_DIR}/bloom_pyramid_test.comp.spv")
+    set_tests_properties(AzureRender.ScreenLensGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
     add_executable(AzureReflectionSurfaceGpuTests tests/ReflectionSurfaceGpuTests.cpp)
     target_link_libraries(AzureReflectionSurfaceGpuTests PRIVATE AzureRenderCore)
     add_dependencies(AzureReflectionSurfaceGpuTests AzureRenderShaders)

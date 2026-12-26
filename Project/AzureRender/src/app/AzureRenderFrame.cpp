@@ -1,4 +1,5 @@
 #include "render/DepthBarrierAspects.hpp"
+#include "render/features/layered2d/Layered2DPost.hpp"
 #include "app/SceneSamplingSettings.hpp"
 #include "render/SceneRenderExtent.hpp"
 #include "assets/AssetDeformation.hpp"
@@ -127,6 +128,7 @@ void AzureRenderApp::drawFrame() {
     const auto sceneEnd = sampleTime();
     // UI commands and Play/Stop may replace settings while building this frame.
     // Bind the LUT only after the final settings are available for recording.
+    if (gameUi_ && gameUi_->layers()) azurerender::applyLayered2DPost(gameUi_->layeredState(), effectiveRenderSettings_);
     applicationFrontend_->applyViewportDiagnostic();
     const auto localBeforeRecording=localReadReport_.recorded;
     synchronizeColorGradingLut(effectiveRenderSettings_);
@@ -592,12 +594,38 @@ void AzureRenderApp::recordCommandBuffer(
         }
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
+    const auto layers = gameUi_ ? gameUi_->layers() : layeredPreview_;
+    const bool flat = layers && effectiveRenderSettings_.layered.view != 6;
+    const auto presentationTime = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
+    const float effectTime = static_cast<float>(flat && !gameUi_
+        ? layeredPreviewSeconds_.value_or(presentationTime) : presentationTime);
+    if (layered2D_ && !layered2D_->matches(layers)) {
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace 2D layers)");
+        layered2D_.reset();
+    }
+    if (flat && !effectiveRenderSettings_.diagnosticView) {
+        if (!layered2D_) {
+            const auto path = gameUi_ ? std::filesystem::u8path(gameUiPath_) : layeredPreviewPath_;
+            layered2D_ = std::make_unique<azurerender::Layered2D>(sceneContext, layers, path.parent_path());
+        }
+        static const azurerender::Layered2DState defaults;
+        const auto& state = gameUi_ ? gameUi_->layeredState() : (layeredPreviewSample_ ? *layeredPreviewSample_ : defaults);
+        layered2D_->schedule(graph, resources, sceneContext, effectiveRenderSettings_, state, effectTime);
+    }
+    const auto& lens = effectiveRenderSettings_.lens;
+    if (lens.active() && !effectiveRenderSettings_.diagnosticView && (!flat || !effectiveRenderSettings_.layered.view)) {
+        if (!screenLens_) screenLens_ = std::make_unique<azurerender::ScreenLens>(sceneContext);
+        const auto& camera = frame.camera.view;
+        screenLens_->schedule(graph, resources, sceneContext, lens, effectTime, camera.nearPlane, camera.farPlane,
+                              camera.projection == azurerender::CameraProjectionKind::Orthographic, flat);
+    }
     const auto scenePassCount = graph.passes().size();
     const float bloomStrength = effectiveRenderSettings_.bloom.enabled &&
         !(qa_.effect.name == "bloom" && !qa_.effectEnabled()) ? effectiveRenderSettings_.bloom.strength : 0.F;
     azurerender::BloomPyramid::Inputs bloom;
     if (bloomPyramid_ && bloomStrength > 0.F)
-        bloom = bloomPyramid_->schedule(graph, imageIndex, resources.color, effectiveRenderSettings_.bloom.threshold);
+        bloom = bloomPyramid_->schedule(graph, imageIndex, resources.color, effectiveRenderSettings_.bloom.threshold,
+                                        effectiveRenderSettings_.bloom.softKnee);
     bloomAppliedLevels_ = bloom.count;
     const auto gradeIndex = imageIndex + (bloom.count ? sceneColorImageViews_.size() : 0);
     const bool showcaseDisplay = qa_.showcase;
@@ -607,6 +635,7 @@ void AzureRenderApp::recordCommandBuffer(
     const auto drawGrade = [&] {
         Display::Grade grade{colorGradingLut_->dimension(), colorGradingLut_->inputDomain(),
                              showcaseDisplay ? 0.F : displayMaskSelector, encodeSrgb};
+        if (previewBloomOnly_) grade.bloom = Display::Bloom::Isolated;
         if (qa_.effect.name == "bloom") {
             if (qa_.state == "isolation") grade.bloom = Display::Bloom::Isolated;
             else if (!qa_.effectEnabled()) grade.bloom = Display::Bloom::Disabled;

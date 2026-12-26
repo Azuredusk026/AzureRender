@@ -22,6 +22,8 @@
 #include "runtime/LevelSession.hpp"
 #include "runtime/GameUi.hpp"
 #include "render/GameUiRenderer.hpp"
+#include "render/features/layered2d/Layered2D.hpp"
+#include "render/features/lens/ScreenLens.hpp"
 #include "assets/GltfLoader.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/BloomPyramid.hpp"
@@ -180,6 +182,13 @@ private:
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
     std::string gameUiPath_;
+    std::uint64_t layeredUiRevision_ = 0;
+    std::unique_ptr<azurerender::Layered2D> layered2D_;
+    std::unique_ptr<azurerender::ScreenLens> screenLens_;
+    std::shared_ptr<const azurerender::Layered2DScene> layeredPreview_;
+    std::filesystem::path layeredPreviewPath_;
+    std::shared_ptr<const azurerender::Layered2DState> layeredPreviewSample_;
+    std::optional<double> layeredPreviewSeconds_;
     void requestEditorSceneReload(bool retainCompatiblePreviews);
     void rebuildEditorSceneRenderer();
     void advanceEditorSceneReload();
@@ -188,6 +197,7 @@ private:
     std::uint64_t editorPreviewFrames_=0;
     std::vector<std::string> presentationErrors_;
     double pausedTimeOffset_ = 0.0;
+    double postProcessSeconds_ = 0.0;
     bool framebufferResized_ = false;
 
     azurerender::DeviceSwapchainHost gpu_;
@@ -279,6 +289,7 @@ private:
     std::unique_ptr<azurerender::BloomPyramid> bloomPyramid_;
     std::string bloomFallback_;
     std::uint32_t bloomSpread_ = 0;
+    bool previewBloomOnly_ = false;
     unsigned bloomAppliedLevels_ = 0;
     void createBloomPyramid();
     std::unique_ptr<azurerender::ColorGradingLutGpu> colorGradingLut_;

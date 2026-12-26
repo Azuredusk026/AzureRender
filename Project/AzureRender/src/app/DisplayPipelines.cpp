@@ -7,7 +7,9 @@
 #include "rhi/ScopedShaderModule.hpp"
 
 #include <Imath/half.h>
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
 
@@ -90,22 +92,32 @@ void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptor
     if (options.bloomLevels > 6U || options.bloomSpread > 255U ||
         (options.bloomLevels && !bloomPyramid_))
         throw std::invalid_argument("Invalid display bloom inputs");
-    // Bits 2..4 select the mip count and 8..15 hold the spread fraction.
-    const auto pyramid = bloom.enabled && options.bloom != Bloom::Disabled && options.bloomLevels
-        ? (options.bloomLevels << 2U) | (options.bloomSpread << 8U) : 0U;
+    // Retain the 128-byte Vulkan minimum. Flags 0..1 = tone/isolation,
+    // 2..4 = levels, 5 = Neutral, 6 = scatter override, 8..15 = spread,
+    // 16..23 and 24..31 = signed temperature and tint.
+    const auto scale = [](float v) { return static_cast<unsigned>(std::clamp(v, 0.F, 1.F) * 255.F + .5F); };
+    const auto signedByte = [](float v) { return static_cast<unsigned>(std::lround(v)) & 255U; };
+    const auto levels = bloom.enabled && options.bloom != Bloom::Disabled ? options.bloomLevels : 0U;
+    const auto spread = bloom.scatter ? scale(*bloom.scatter) : (levels ? options.bloomSpread : 0U);
+    const auto flags = (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U) |
+        (levels << 2U) | (grade.toneCurve == ToneCurve::Neutral ? 32U : 0U) | (bloom.scatter ? 64U : 0U) |
+        (spread << 8U) | (signedByte(grade.whiteBalance[0]) << 16U) | (signedByte(grade.whiteBalance[1]) << 24U);
+    // A float represents this 24-bit integer exactly. Defaults encode the AA mode alone.
+    const auto sampling = settings.antiAliasing | (scale(bloom.softKnee) << 8U) |
+                          (scale(1.F - grade.lutContribution) << 16U);
     const PostProcessPushConstants values{
         outlineOnly ? 1.F : (settings.innerOutlineEnabled ? outline.strength : 0.F),
         outline.depthThreshold,
         outline.normalThreshold,
         static_cast<float>(settings.diagnosticView),
         grade.exposureEv,
-        (grade.toneMappingEnabled ? 1U : 0U) | (options.bloom == Bloom::Isolated ? 2U : 0U) | pyramid,
+        flags,
         bloom.enabled && options.bloom != Bloom::Disabled ? bloom.strength : 0.F,
         packHalf2(grade.sourceJitterPixels[0], grade.sourceJitterPixels[1]),
         {outline.color[0], outline.color[1], outline.color[2], grade.vignetteStrength},
         {grade.saturation, grade.contrast, bloom.threshold, options.displayMask},
         {grade.tint[0], grade.tint[1], grade.tint[2], grade.vignetteInner},
-        {static_cast<float>(settings.antiAliasing), settings.cameraNear, settings.cameraFar},
+        {static_cast<float>(sampling), settings.cameraNear, settings.cameraFar},
         packHalf2(grade.lensDispersion[0], grade.lensDispersion[1]),
         {grade.lut.asset.empty() ? 0.F : static_cast<float>(options.lutDimension), grade.lut.exposureMultiplier,
          static_cast<float>(options.lutDomain), options.encodeSrgb ? 1.F : 0.F},

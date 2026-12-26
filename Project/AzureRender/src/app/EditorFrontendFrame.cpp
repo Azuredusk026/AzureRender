@@ -2,6 +2,10 @@
 #include "app/AzureRenderApp.hpp"
 #include "app/AzureRenderInternal.hpp"
 #include "assets/AssetDeformation.hpp"
+#include "assets/Scene2D.hpp"
+#include "ecs/PostProcessVolume.hpp"
+#include "runtime/ComponentRegistry.hpp"
+#include "render/features/layered2d/Layered2DPost.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorCameraController.hpp"
@@ -120,6 +124,44 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
 }
 void EditorFrontend::applyViewportDiagnostic() {
     updateGraphCapture();
+    app_.previewBloomOnly_ = false;
+    auto* document = app_.runOptions_.editorSession.get();
+    if (!document || document->playing() || !document->context().isProject()) {
+        app_.layeredPreview_.reset();
+        app_.layeredPreviewSample_.reset();
+        app_.layeredPreviewSeconds_.reset();
+        if (!layeredDocument_.empty()) previewVolumes_.clear();
+        layeredDocument_.clear();
+    } else {
+        const auto& editor = document->context();
+        if (layeredDocument_ != editor.documentId() || layeredRevision_ != editor.revision() ||
+            layeredAssets_ != editor.assetBindingVersion()) {
+            std::filesystem::path path;
+            ecs::World volumes;
+            for (const auto& node : editor.scene().nodes) {
+                using Volume = ecs::PostProcessVolumeComponent;
+                const auto data = editor.componentData(node.id, Volume::kTypeId);
+                if (data.is_object())
+                    runtimeComponentRegistry().install(Volume::kTypeId, volumes, volumes.createEntity(),
+                        {{"type", Volume::kTypeId}, {"version", Volume::kVersion}, {"data", data}});
+                if (!path.empty()) continue;
+                const auto ui = editor.componentData(node.id, "azure.game-ui");
+                if (!ui.is_object() || !ui.value("enabled", true) || ui.value("asset", "").empty()) continue;
+                path = editor.assets().resolveReference(ui.at("asset").get<std::string>());
+            }
+            previewVolumes_.swap(volumes);
+            if (path != app_.layeredPreviewPath_ || layeredDocument_ != editor.documentId() ||
+                layeredAssets_ != editor.assetBindingVersion()) {
+                app_.layeredPreview_ = path.extension() == ".azure2d" ? Scene2D::load(path).layers() : nullptr;
+                app_.layeredPreviewPath_ = path;
+                app_.layeredPreviewSample_.reset();
+            }
+            document->workbenchPresets().sequence().bind(editor, app_.layeredPreview_);
+            layeredDocument_ = editor.documentId();
+            layeredRevision_ = editor.revision();
+            layeredAssets_ = editor.assetBindingVersion();
+        }
+    }
     if(auto* session=app_.runOptions_.editorSession.get();session && !session->playing()){
         auto& settings = app_.effectiveRenderSettings_;
         auto& preview = session->workbenchPresets();
@@ -128,8 +170,19 @@ void EditorFrontend::applyViewportDiagnostic() {
         // allocation boundary. Only publish a pipeline after its load succeeds.
         const auto& loaded = state_.editorRenderResources.pipeline();
         if (settings.pipeline != loaded) settings.pipeline = loaded;
+        const auto& sequence = preview.sequence();
+        app_.layeredPreviewSample_ = app_.layeredPreview_ ? sequence.frame() : nullptr;
+        app_.layeredPreviewSeconds_.reset();
+        if (app_.layeredPreviewSample_) app_.layeredPreviewSeconds_ = sequence.cursor().seconds;
+        const float scatter = app_.bloomPyramid_ ? app_.bloomSpread_ / 255.F : .6F;
+        ecs::applyActivePostProcessVolume(previewVolumes_, settings,
+            app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,
+            settings.cameraView ? settings.cameraView->position : app_.cameraPosition_);
         session->study().apply(settings, app_.localReadReport_, preview.renderPath());
-        preview.previewFrame(settings);
+        if (app_.layeredPreviewSample_)
+            applyLayered2DPost(*app_.layeredPreviewSample_, settings);
+        preview.previewFrame(settings, scatter);
+        app_.previewBloomOnly_ = preview.postView() == "bloom";
         if (settings.pipeline != loaded) settings.pipeline = loaded;
         settings.antiAliasing = sampling;
         if(const auto mode=session->viewportDiagnosticMode()){

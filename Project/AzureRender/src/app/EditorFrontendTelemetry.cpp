@@ -32,6 +32,22 @@ std::string conditionLabel(const FrameRenderTelemetry& f, const RenderSettings& 
           << "  /  Sky " << static_cast<unsigned>(s.sky.mode) << ' ' << s.sky.intensity << ' ' << s.sky.rotationDegrees
           << "  /  View " << s.diagnosticView << '.' << s.localLightView;
     if (s.sky.mode == SkyMode::Solid) for (float value : s.sky.color) label << ' ' << value;
+    label << "  /  Bloom " << (s.bloom.enabled ? s.bloom.strength : 0.F)
+          << ' ' << s.bloom.threshold << ' ' << s.bloom.softKnee << ' ' << s.bloom.scatter.value_or(-1.F)
+          << "  /  Tone " << (!s.grade.toneMappingEnabled ? "off" :
+                              (s.grade.toneCurve == ToneCurve::Neutral ? "neutral" : "aces"))
+          << "  /  LUT " << s.grade.lutContribution << "  /  WB "
+          << s.grade.whiteBalance[0] << ' ' << s.grade.whiteBalance[1];
+    const auto& lens = s.lens;
+    if (lens.active())
+        label << "  /  Lens " << (lens.weatherFirst ? "wet first " : "defocus first ")
+              << lens.rain << ' ' << lens.ripple << ' ' << lens.radius << ' ' << lens.focus << ' ' << lens.range;
+    for (const auto& pass : f.graph.passes) {
+        if (pass.name != "layered-2d-lighting") continue;
+        label << "  /  2D " << s.layered.view << " L " << s.layered.light
+              << " Weather " << s.layered.weather << " Defocus " << s.layered.blur;
+        break;
+    }
     return label.str();
 }
 } // namespace

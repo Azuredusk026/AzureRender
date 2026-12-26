@@ -140,6 +140,23 @@ void AzureRenderApp::writeCaptureManifest(
         << '|' << effectiveRenderSettings_.bloom.enabled
         << '|' << effectiveRenderSettings_.bloom.threshold
         << '|' << effectiveRenderSettings_.bloom.strength;
+    const auto& bloom = effectiveRenderSettings_.bloom;
+    const auto& grade = effectiveRenderSettings_.grade;
+    const auto& lens = effectiveRenderSettings_.lens;
+    if (lens.active())
+        qaState << "|screenLens|" << lens.rain << '|' << lens.ripple << '|' << lens.radius << '|'
+                << lens.focus << '|' << lens.range << '|' << lens.weatherFirst;
+    if (grade.lift != std::array<float, 3>{} || grade.gamma != std::array<float, 3>{1.F, 1.F, 1.F}) {
+        qaState << "|liftGamma";
+        for (const float channel : grade.lift) qaState << '|' << channel;
+        for (const float channel : grade.gamma) qaState << '|' << channel;
+    }
+    if (bloom.softKnee != 0.F || bloom.scatter)
+        qaState << "|bloomShape|" << bloom.softKnee << '|' << bloom.scatter.value_or(-1.F);
+    if (grade.toneCurve != azurerender::ToneCurve::Aces || grade.lutContribution != 1.F ||
+        grade.whiteBalance != std::array<float, 2>{})
+        qaState << "|displayTransform|" << static_cast<unsigned>(grade.toneCurve) << '|'
+                << grade.whiteBalance[0] << '|' << grade.whiteBalance[1] << '|' << grade.lutContribution;
     qaState
         << '|' << azurerender::OutlineSettings::kSchemaVersion
         << '|' << renderSettings_.outline.strength
@@ -267,7 +284,9 @@ void AzureRenderApp::writeCaptureManifest(
         << "    \"enabled\": "
         << (effectiveRenderSettings_.bloom.enabled ? "true" : "false") << ",\n"
         << "    \"threshold\": " << effectiveRenderSettings_.bloom.threshold << ",\n"
-        << "    \"strength\": " << effectiveRenderSettings_.bloom.strength << "\n"
+        << "    \"strength\": " << effectiveRenderSettings_.bloom.strength << ",\n"
+        << "    \"softKnee\": " << bloom.softKnee << ",\n"
+        << "    \"scatter\": " << bloom.scatter.value_or(bloomPyramid_ ? bloomSpread_ / 255.F : .6F) << "\n"
         << "  },\n"
         << "  \"outlineSettings\": {\n"
         << "    \"schemaVersion\": "
@@ -282,12 +301,22 @@ void AzureRenderApp::writeCaptureManifest(
         << renderSettings_.outline.color[1] << ", "
         << renderSettings_.outline.color[2] << "]\n"
         << "  },\n"
+        << "  \"screenLens\": {\n"
+        << "    \"rain\": " << lens.rain << ", \"ripple\": " << lens.ripple << ",\n"
+        << "    \"radius\": " << lens.radius << ", \"focus\": " << lens.focus << ", \"range\": " << lens.range << ",\n"
+        << "    \"weatherFirst\": " << (lens.weatherFirst ? "true" : "false") << "\n"
+        << "  },\n"
         << "  \"gradeSettings\": {\n"
         << "    \"schemaVersion\": "
         << azurerender::GradeSettings::kSchemaVersion << ",\n"
         << "    \"exposureEv\": " << effectiveRenderSettings_.grade.exposureEv << ",\n"
         << "    \"saturation\": " << effectiveRenderSettings_.grade.saturation << ",\n"
         << "    \"contrast\": " << effectiveRenderSettings_.grade.contrast << ",\n"
+        << "    \"toneCurve\": \"" << (grade.toneCurve == azurerender::ToneCurve::Neutral ? "neutral" : "aces") << "\",\n"
+        << "    \"whiteBalance\": [" << grade.whiteBalance[0] << ", " << grade.whiteBalance[1] << "],\n"
+        << "    \"lutContribution\": " << grade.lutContribution << ",\n"
+        << "    \"lift\": [" << grade.lift[0] << ", " << grade.lift[1] << ", " << grade.lift[2] << "],\n"
+        << "    \"gamma\": [" << grade.gamma[0] << ", " << grade.gamma[1] << ", " << grade.gamma[2] << "],\n"
         << "    \"tint\": ["
         << effectiveRenderSettings_.grade.tint[0] << ", "
         << effectiveRenderSettings_.grade.tint[1] << ", "

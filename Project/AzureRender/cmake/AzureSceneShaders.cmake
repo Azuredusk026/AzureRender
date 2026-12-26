@@ -1,4 +1,8 @@
 compile_shader("${SHADER_SOURCE_DIR}/features/fullscreen_triangle.vert")
+compile_shader("${SHADER_SOURCE_DIR}/layered_2d.vert")
+compile_shader("${SHADER_SOURCE_DIR}/layered_2d.frag")
+compile_shader("${SHADER_SOURCE_DIR}/layered_weather.frag")
+compile_shader("${SHADER_SOURCE_DIR}/screen_lens.frag")
 compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag")
 compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag" DEFINES AZURE_INPUT_ATTACHMENT=1 OUTPUT_NAME npr_subpass.frag)
 compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag" DEFINES AZURE_INPUT_ATTACHMENT=1 AZURE_LOCAL_DYNAMIC=1 OUTPUT_NAME npr_dynamic.frag)

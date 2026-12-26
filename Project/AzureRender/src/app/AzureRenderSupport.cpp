@@ -152,6 +152,8 @@ void AzureRenderApp::clearRoomGlitch() {
 
 void AzureRenderApp::cleanupEditorViewportResources(
     const bool destroySampler) {
+    screenLens_.reset();
+    layered2D_.reset();
     screenFrameHold_.reset();
     heldScreen_.reset();
     heldScreenReady_ = false;

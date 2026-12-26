@@ -1,6 +1,7 @@
 #pragma once
 #include "app/ApplicationFrontend.hpp"
 #include "app/EditorHostState.hpp"
+#include "ecs/World.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 
 namespace azurerender {
@@ -89,6 +90,9 @@ class EditorFrontend final : public ApplicationFrontend {
         std::uint64_t localSerial = 0;
     };
     std::map<std::size_t, PendingCapture> pendingCaptures_;
+    std::string layeredDocument_;
+    std::uint64_t layeredRevision_ = 0, layeredAssets_ = 0;
+    ecs::World previewVolumes_;
     void updateGraphCapture();
     EditorHostState state_;
     AzureRenderApp &app_;
