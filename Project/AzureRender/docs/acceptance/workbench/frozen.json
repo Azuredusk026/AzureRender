@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "files": 1056,
+  "bytes": 376508923.0,
+  "levels": 3,
+  "inventoryMatch": true,
+  "sizeMatch": true,
+  "modifiedUtcMatch": true,
+  "sha256Match": true,
+  "initialSha256": "B11A14A620A83AC5B248CF640AA1C6BAF81678484173C2AA022A269722E1594F",
+  "checkedUtc": "2026-12-26T11:06:00.0790694Z"
+}

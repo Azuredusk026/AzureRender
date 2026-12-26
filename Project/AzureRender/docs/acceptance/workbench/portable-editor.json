@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "dispatch": 12937,
+  "package": "dist/npr-workbench",
+  "entry": "OpenWorkbench.cmd",
+  "usage": "local-noncommercial",
+  "status": "passed",
+  "files": 1229,
+  "editorSha256": "8842b345223c0880f8bbc267ff1f862d9b007fb48521314b68ef1a7fc37d0d23",
+  "manifestSha256": "d086e74399e9aa06912b200c233344773e2d03cdd90a349f48d1f2bc90efb183",
+  "notices": 87,
+  "shaders": 939,
+  "toolSha256": "4699f9caf0287f4d7812b19e0863f78a20703cc220fda1cfbf661dc14e4444eb",
+  "lockedInputs": 138,
+  "projectFiles": 147,
+  "bySource": {
+    "AzureNotices": 88,
+    "Microsoft.VC143.CRT": 10,
+    "RuntimeShaders": 939,
+    "assets_public": 7,
+    "msvc-release": 1,
+    "projects/npr-study": 147,
+    "tools/package_render_workbench.py": 2,
+    "vcpkg/x64-windows": 35
+  },
+  "contentBytes": 631928763,
+  "packageBytes": 632225489,
+  "installedRelativePaths": true,
+  "launches": [
+    {
+      "preset": "workbench",
+      "scene": "assets:/01-portrait.azurelevel",
+      "submission": 32,
+      "language": 1,
+      "passes": 12,
+      "measuredPasses": 12,
+      "groups": 1,
+      "resourcesSha256": "fa454a1b9a5eb76b0fa4fc2b5eb81935fd00c28e8d70e7b11185a9b409727d99",
+      "runtimeSha256": "5fe6a38993925cd603864e07a683a2b8b4df0b871513edbbdeddfe6e562df1b5",
+      "dispatch": 12961,
+      "location": "TestLocation",
+      "logSha256": "9693dc1d8172f7bb392764a296a9ccc4fb56abbf8478d74741fa445a576e65e7",
+      "shaderFallbacks": 0,
+      "resourcesVerified": 5
+    },
+    {
+      "preset": "workbench",
+      "scene": "assets:/01-portrait.azurelevel",
+      "submission": 32,
+      "language": 1,
+      "passes": 12,
+      "measuredPasses": 12,
+      "groups": 1,
+      "resourcesSha256": "369537e476e09a5f840fbc7c63c39f5024e1b78dffcea143cfbefa8e6ff1d032",
+      "runtimeSha256": "f3feb7d1c19fe897b44a1b3ad11205ebc71111d8446bf2b4fc13731e9b502200",
+      "dispatch": 13045,
+      "location": "Delivery",
+      "logSha256": "8eb1b783d4a8edbae0dc9a951b5b58e30a099e057d4d2241308c6e3426b02117",
+      "shaderFallbacks": 0,
+      "resourcesVerified": 5
+    }
+  ],
+  "pose": {
+    "editorSha256": "8842b345223c0880f8bbc267ff1f862d9b007fb48521314b68ef1a7fc37d0d23",
+    "presetSha256": "9174e56163c79df116578a4f7809b7c9cf4d13ede3b302d1de527b32caa2d88c",
+    "dispatch": 13015,
+    "runSha256": "ef0dc8790a021131a90f5ac9123f5b53d652afdf2b9b576967aafa72930d86ac",
+    "shutdown": {
+      "rendered": 1033,
+      "published": 1033,
+      "samples": 153
+    },
+    "filesUnchanged": true,
+    "matches": [
+      "shot-1-source",
+      "shot-1-preview",
+      "shot-1-undo",
+      "shot-1-redo",
+      "shot-2-source",
+      "shot-2-preview",
+      "shot-2-undo",
+      "shot-2-redo",
+      "shot-3-source",
+      "shot-3-preview",
+      "shot-3-undo",
+      "shot-3-redo"
+    ]
+  },
+  "rejectedCandidate": {
+    "dispatch": 12854,
+    "shaderFallbacks": 20,
+    "resourcesUtf8": false,
+    "editorSha256": "f8a83975be7657a9720ae3b22eb3445dbee0f5aea026776dfe06e92c4f05f094",
+    "logSha256": "ccbd9996380d436b8fb526e4e4230db2f45a218ef4db1c746629397b9d23ba30"
+  }
+}

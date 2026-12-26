@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "reference": 12875,
+  "pixelFormat": "RGB8",
+  "compared": [
+    "separatePasses",
+    "subpassGroup",
+    "dynamicLocalReadGroup",
+    "comparison",
+    "outline-initial",
+    "outline-toggled",
+    "outline-restored",
+    "frame-zero",
+    "frame-one",
+    "frame-back",
+    "frame-reset",
+    "zero-weights",
+    "morph-0",
+    "morph-1",
+    "reset-weights"
+  ],
+  "coordinates": [
+    "x",
+    "y",
+    "dR",
+    "dG",
+    "dB"
+  ],
+  "observations": {
+    "mobile-full": {
+      "dispatch": 13016,
+      "profile": false,
+      "samples": {
+        "rendered": 1306,
+        "published": 1306,
+        "samples": 41
+      },
+      "changed": {
+        "outline-toggled": {
+          "count": 7,
+          "maxDelta": 1,
+          "delta": [
+            [
+              385,
+              53,
+              0,
+              1,
+              0
+            ],
+            [
+              951,
+              111,
+              0,
+              0,
+              -1
+            ],
+            [
+              14,
+              122,
+              -1,
+              0,
+              0
+            ],
+            [
+              960,
+              282,
+              -1,
+              0,
+              0
+            ],
+            [
+              943,
+              286,
+              0,
+              1,
+              0
+            ],
+            [
+              74,
+              316,
+              0,
+              0,
+              1
+            ],
+            [
+              557,
+              485,
+              0,
+              0,
+              1
+            ]
+          ]
+        },
+        "morph-1": {
+          "count": 7,
+          "maxDelta": 1,
+          "delta": [
+            [
+              385,
+              53,
+              0,
+              1,
+              0
+            ],
+            [
+              951,
+              111,
+              0,
+              0,
+              -1
+            ],
+            [
+              14,
+              122,
+              -1,
+              0,
+              0
+            ],
+            [
+              960,
+              282,
+              -1,
+              0,
+              0
+            ],
+            [
+              943,
+              286,
+              0,
+              1,
+              0
+            ],
+            [
+              74,
+              316,
+              0,
+              0,
+              1
+            ],
+            [
+              557,
+              485,
+              0,
+              0,
+              1
+            ]
+          ]
+        }
+      },
+      "strictMatch": false
+    },
+    "mobile-profile": {
+      "dispatch": 13030,
+      "profile": true,
+      "samples": {
+        "rendered": 1175,
+        "published": 1175,
+        "samples": 30,
+        "cliSamples": 1175,
+        "local": {
+          "recorded": 1175,
+          "retained": 1175,
+          "firstSerial": 1,
+          "lastSerial": 1175
+        }
+      },
+      "changed": {},
+      "strictMatch": true
+    }
+  }
+}

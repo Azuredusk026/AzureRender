@@ -58,7 +58,8 @@ Player 的 CPU 工作 P95 至多为八毫秒。
 实时图、通道计时、动画和草稿服务已在研究与探索工程核验。
 [可选姿态预览](../acceptance/workbench/portrait-balance.md)通过三机位还原与绘制阶段骨骼核对。
 [双配置构建](../acceptance/workbench/build.json)通过，Player 的链接依赖保持独立。
-[独立包](../runtime/workbench-launch.md)通过中文路径启动检查。回归进度见[专项验收](../acceptance/workbench/render-workbench.md)。
+[独立包](../runtime/workbench-launch.md)通过中文路径和正式目录启动检查。
+[交付程序](../acceptance/workbench/render-workbench.md#交付程序)完成 79 帧原始基线对照与三机位回放。
 
 房间游戏移植按专项计划的 P0 至 P7 实施。
 P0 已锁定 Recovery Windows 产物及静态目录。
