@@ -159,6 +159,58 @@ void checkMaskedMorphPose() {
           "A layer must preserve morph weights on nodes without an authored weight track");
 }
 
+void checkMaskedOpacityPose() {
+    using namespace azurerender;
+    auto asset = loadEmbeddedGltfAsset(rigidFixture(), true);
+    asset.nodes[0].name = "root";
+    asset.nodes[1].name = "arm";
+    asset.nodes[2].name = "sibling";
+    auto& clip = asset.animations.front();
+    AssetAnimationSampler fade;
+    fade.curve = {{0, 2}, {1.F, 0.F}, 1};
+    const auto sampler = static_cast<std::uint32_t>(clip.samplers.size());
+    clip.samplers.push_back(std::move(fade));
+    for (auto node : {0U, 2U}) clip.channels.push_back({sampler, node, AssetAnimationPath::Opacity});
+    const PreparedAssetAnimations prepared(asset);
+    auto layer = std::make_shared<AnimationClipLayer>();
+    layer->id = "visibility";
+    layer->bones = {"root", "root/arm"};
+    layer->loop = false;
+    auto pose = bindAnimationPose(asset);
+    pose.local[0].opacity = .75F;
+    pose.local[1].opacity = .5F;
+    pose.local[2].opacity = .25F;
+    layer->weight = .5F;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 2}}, &prepared);
+    check(pose.local[0].opacity == .375F && pose.nodeWorldOpacities[1] == .1875F,
+          "Override opacity must blend from the current local value before hierarchy resolution");
+    check(pose.local[1].opacity == .5F && pose.nodeWorldOpacities[2] == .25F,
+          "Masks preserve unauthored opacity and ignore unselected authored tracks");
+    layer->weight = 1;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 2}}, nullptr);
+    check(pose.local[0].opacity == 0 && pose.nodeWorldOpacities[1] == 0,
+          "A full override must hide descendants exactly, including without a prepared cache");
+    layer->blendMode = AnimationClipLayerBlend::Additive;
+    layer->referenceSeconds = 2;
+    layer->weight = .5F;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 1}}, &prepared);
+    check(pose.local[0].opacity == .25F && pose.nodeWorldOpacities[1] == .125F,
+          "Additive opacity uses a weighted delta from the reference time");
+    layer->weight = 1;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 0}}, &prepared);
+    check(pose.nodeWorldOpacities[0] == 1, "Positive opacity deltas must saturate at one");
+    pose.local[0].opacity = .25F;
+    layer->referenceSeconds = 0;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 2}}, &prepared);
+    check(pose.nodeWorldOpacities[0] == 0, "Negative opacity deltas must saturate at zero");
+    layer->bones = {"sibling"};
+    layer->blendMode = AnimationClipLayerBlend::Override;
+    pose.local[2].translation[0] = 7.F;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 2}}, &prepared);
+    check(pose.nodeWorldOpacities[2] == 0 && pose.nodeWorldMatrices[2][12] == 7.F,
+          "An opacity-only channel must preserve an animated attachment transform");
+}
+
 void checkAdditiveClipPose() {
     using namespace azurerender;
     auto model = loadEmbeddedGltfAsset(rigidFixture(), true);
@@ -605,6 +657,7 @@ int main(int argc, char** argv) {
         checkSpringBoneGroupsAndScale();
         checkMaskedClipPose();
         checkMaskedMorphPose();
+        checkMaskedOpacityPose();
         checkAdditiveClipPose();
         checkFootPlantReach();
         checkSaturatedPlanarSupport();

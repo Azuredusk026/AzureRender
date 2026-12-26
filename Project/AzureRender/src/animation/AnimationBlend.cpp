@@ -256,14 +256,29 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
             }
         }
         std::vector<SimdFloat4> mask(base.size(),simd_float4::zero());
+        // A visibility-only layer must leave the animated attachment transform intact.
+        enum Track : unsigned char { Transform = 1, Opacity = 2, Weights = 4 };
+        std::vector<unsigned char> tracks(asset.nodes.size(), 0);
+        for (const auto& channel : clip.channels) {
+            const auto track = channel.path == AssetAnimationPath::Opacity ? Opacity :
+                               channel.path == AssetAnimationPath::Weights ? Weights : Transform;
+            tracks.at(channel.nodeIndex) |= track;
+        }
         for(const auto& path:layer.bones){
             const auto index=maskedBone(asset,paths,path);
-            auto& group=mask.at(index/4);
-            group=SetI(group,simd_float4::one(),static_cast<int>(index%4));
+            if (tracks[index] & Opacity) {
+                auto& value = pose.local[index].opacity;
+                const float next = source.local[index].opacity;
+                value = reference
+                    ? std::clamp(value + (next - reference->local[index].opacity) * layer.weight, 0.F, 1.F)
+                    : value * (1.F - layer.weight) + next * layer.weight;
+            }
+            if (!(tracks[index] & Opacity) || (tracks[index] & Transform)) {
+                auto& group=mask.at(index/4);
+                group=SetI(group,simd_float4::one(),static_cast<int>(index%4));
+            }
             auto& weights = pose.morphWeights.at(index);
-            if (!weights.empty() && std::any_of(clip.channels.begin(), clip.channels.end(), [index](const auto& channel) {
-                    return channel.nodeIndex == index && channel.path == AssetAnimationPath::Weights;
-                })) {
+            if (!weights.empty() && (tracks[index] & Weights)) {
                 const auto& next = source.morphWeights.at(index);
                 const auto& baseline = reference ? reference->morphWeights.at(index) : weights;
                 for (std::size_t target = 0; target < weights.size(); ++target)
