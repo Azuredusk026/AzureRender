@@ -14,7 +14,8 @@ namespace azurerender {
 void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
     const auto& view = panelContext.view();
     ImGui::SetNextWindowSize({360 * dpi_, 480 * dpi_}, ImGuiCond_FirstUseEver);
-    ui::WindowScope window("Animation Preview###animation", workspace_.open("animation"));
+    const auto* title = workspace_.presetId() == "workbench" ? "Animation###animation" : "Animation Preview###animation";
+    ui::WindowScope window(title, workspace_.open("animation"));
     if (!window) return;
     if (!view.selectedNode() || view.selectedNode()->resourceId.empty()) {
         ui::emptyState("Select a model", "Choose a model in the hierarchy to inspect its clips and morph targets.");
@@ -149,6 +150,10 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                 if (list) sliders();
             }
 
+        }
+        {
+            const auto& form = session_->animations().form();
+            const auto pose = session_->animations().previewPose(node);
             ImGui::SeparatorText("Expression Pose");
             std::array<char, 41> name{};
             std::snprintf(name.data(), name.size(), "%s", form.name.c_str());
@@ -157,8 +162,17 @@ void ImGuiEditorLayer::drawAnimationPanel(PanelContext& panelContext) {
                 session_->edit("animation.expression.name", {{"name", name.data()}}, "animation.expression.name");
             observeWidget("animation.expression.name");
             endEdit();
-            if (button("Save Expression Pose", "animation.expression.save",
-                       "Create a new ExpressionPose JSON file in the project config folder"))
+            if (button("Preview Expression", "animation.expression.preview",
+                       "Read a saved pose from config without changing the level"))
+                session_->edit("animation.expression.preview", {{"node", node}, {"name", name.data()}});
+            if (pose) {
+                ui::nextToolbarItem(ui::buttonWidth("Stop Preview"));
+                if (button("Stop Preview", "animation.expression.stop"))
+                    session_->edit("animation.expression.preview", {{"node", node}});
+                ui::statusText(("Previewing " + pose->id).c_str(), ui::StatusKind::Info);
+            }
+            if (!preview.targets.empty() && button("Save Expression Pose", "animation.expression.save",
+                                                   "Create a new ExpressionPose JSON file in the project config folder"))
                 session_->edit("animation.expression.save", {{"node", node}, {"name", name.data()}});
             if (!form.exported.empty()) ui::statusText(("Saved " + form.exported).c_str(), ui::StatusKind::Info);
         }

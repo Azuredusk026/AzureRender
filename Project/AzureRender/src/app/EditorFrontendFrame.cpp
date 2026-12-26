@@ -119,6 +119,7 @@ void EditorFrontend::drawPanels(unsigned imageIndex) {
     }
 }
 void EditorFrontend::applyViewportDiagnostic() {
+    updateGraphCapture();
     if(auto* session=app_.runOptions_.editorSession.get();session && !session->playing()){
         auto& settings = app_.effectiveRenderSettings_;
         auto& preview = session->workbenchPresets();
@@ -127,7 +128,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         // allocation boundary. Only publish a pipeline after its load succeeds.
         const auto& loaded = state_.editorRenderResources.pipeline();
         if (settings.pipeline != loaded) settings.pipeline = loaded;
-        session->study().apply(settings, app_.localReadReport_);
+        session->study().apply(settings, app_.localReadReport_, preview.renderPath());
         preview.previewFrame(settings);
         if (settings.pipeline != loaded) settings.pipeline = loaded;
         settings.antiAliasing = sampling;

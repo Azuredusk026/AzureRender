@@ -1,4 +1,5 @@
 add_library(AzureRenderCore STATIC
+    src/render/RenderGraphJson.cpp
     src/render/DynamicIrradiance.cpp
     src/render/PlanarReflectionGpu.cpp
     src/render/GpuStableKeySort.cpp

@@ -35,6 +35,7 @@ bool AzureRenderApp::recreateSwapchain() {
     applicationFrontend_->beforeSurfaceWait();
     vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(swapchain recreate)");
     frameExecution_.retireAll(true);
+    drainGpuTimings();
     releasePreparedRenderer();
     applicationFrontend_->releaseSurfaceViews();
     const auto previousFormat = gpu_.output().format;
@@ -103,6 +104,7 @@ void AzureRenderApp::rebuildViewportTargets(VkExtent2D view, bool scaleOnly) {
     const auto start = std::chrono::steady_clock::now();
     gpu_.sync().waitAll();
     frameExecution_.retireAll();
+    drainGpuTimings();
     releasePreparedRenderer();
     const bool wasMultisampled = sceneMultisampling_ != nullptr;
     const auto previous = scaleOnly && sceneMultisampling_ ? sceneMultisampling_->sourcePassLease() : nullptr;
@@ -317,14 +319,16 @@ void AzureRenderApp::createSwapchain() {
 }
 
 void AzureRenderApp::createTimestampQueryPools() {
-    if (!runOptions_.gpuTimingEnabled) {
+    if ((!runOptions_.gpuTimingEnabled && !graphCapture_) || !timestampQueryPools_.empty() ||
+        !gpu_.info().timestampValidBits) {
         return;
     }
     timestampQueryPools_.resize(kMaxFramesInFlight);
     VkQueryPoolCreateInfo createInfo{
         VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
     createInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-    createInfo.queryCount = kTimestampQueryCount+(runOptions_.gpuPassTimingEnabled?2*kMaximumTimedPasses:0);
+    const bool passes = runOptions_.gpuPassTimingEnabled || applicationFrontend_->hasDocumentSession();
+    createInfo.queryCount = kTimestampQueryCount + (passes ? 2 * kMaximumTimedPasses : 0);
     for (VkQueryPool& pool : timestampQueryPools_) {
         vkCheck(
             vkCreateQueryPool(gpu_.info().device, &createInfo, nullptr, &pool),

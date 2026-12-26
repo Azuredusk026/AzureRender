@@ -1,4 +1,6 @@
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
+#include "foundation/Environment.hpp"
 #include "ui/Widgets.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
@@ -8,12 +10,6 @@
 #include <fstream>
 
 namespace azurerender {
-namespace {
-void defaultStudyPanels(EditorWorkspace& workspace) {
-    for(auto& panel:workspace.panels()) panel.visible=panel.id=="viewport" || panel.id=="npr-study";
-}
-}  // namespace
-
 void ImGuiEditorLayer::updateStudyWorkspace(bool initial) {
     const bool enabled=session_->study().enabled();
     if(!initial && studyWorkspace_==enabled) return;
@@ -24,10 +20,11 @@ void ImGuiEditorLayer::updateStudyWorkspace(bool initial) {
         dockingLayoutInitialized_=false;
     }
     studyWorkspace_=enabled;
+    workspace_.setProjectDetail("npr-study", enabled);
     layoutDirectory_=enabled?configDirectory_/"npr-study":configDirectory_;
     std::filesystem::create_directories(layoutDirectory_);
     const bool restored=workspace_.load(layoutDirectory_);
-    if(!restored && enabled) defaultStudyPanels(workspace_);
+    if(!restored) workspace_.resetForProject();
     for(const auto& [category,policy]:workspace_.overlayPolicies)
         if(session_->viewportOverlays().contains(category)) session_->viewportOverlayPolicies()[category]=policy;
     iniPath_=(layoutDirectory_/"layout.ini").u8string();
@@ -38,10 +35,12 @@ void ImGuiEditorLayer::updateStudyWorkspace(bool initial) {
             ImGui::LoadIniSettingsFromMemory(contents.c_str());
         else {
             workspace_.diagnostic="Invalid docking data. Default layout loaded.";
-            workspace_.reset();
-            if(enabled) defaultStudyPanels(workspace_);
+            workspace_.resetForProject();
         }
     } else if(!initial) workspaceRebuildRequested_=true;
+    if (!restored && initial)
+        if (const auto preset = environmentPath("AZURERENDER_EDITOR_WORKSPACE"))
+            session_->edit("workspace.preset", {{"id", preset->u8string()}});
     if(!workspace_.diagnostic.empty()) session_->log(workspace_.diagnostic);
 }
 
@@ -106,13 +105,30 @@ void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
             preview({{"time",seconds}});
         observeWidget("npr.time");
     }
+    if (!study.posePreset().empty()) {
+        const auto& subject = study.current().subject;
+        const auto pose = session_->animations().previewPose(subject);
+        bool active = pose && pose->id == study.posePreset();
+        if (ImGui::Checkbox(study.poseLabel().c_str(), &active)) {
+            nlohmann::json args = {{"node", subject}};
+            if (active) args["name"] = study.posePreset();
+            session_->edit("animation.expression.preview", args);
+        }
+        observeWidget("npr.pose-preset");
+    }
 
     ImGui::Spacing();
     ImGui::SeparatorText("Vulkan path");
+    const auto& overrides = session_->workbenchPresets();
+    const auto path = overrides.renderPath();
+    if (path) ImGui::TextDisabled("Path controlled by Draft Presets");
     constexpr const char* paths[]={"Traditional multi-pass","Subpasses","Dynamic Rendering Local Read"};
     for(unsigned i=0;i<3;++i) {
         ImGui::BeginDisabled(i==2 && !study.dynamicSupported());
-        if(ImGui::RadioButton(paths[i],study.path()==i)) preview({{"path",i}});
+        if (ImGui::RadioButton(paths[i], (path ? static_cast<unsigned>(*path) : study.path()) == i)) {
+            if (path) session_->edit("workbench.preview", {{"values", {{"renderPath", i}}}});
+            else preview({{"path",i}});
+        }
         observeWidget("npr.path."+std::to_string(i));
         ImGui::EndDisabled();
     }
@@ -160,10 +176,15 @@ void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
         }
         if(study.switchMs()>0) ImGui::Text("Switch to retired frame  %.1f ms",study.switchMs());
         ImGui::TextWrapped("GPU frame includes shadows, opaque shading, outlines and UI. GPU local and CPU rec. cover main draws and light bands. Editor tracks loop intervals.");
-        float strength=study.strength();
+        const auto light = overrides.localLightStrength();
+        float strength = light.value_or(study.strength());
         ImGui::SetNextItemWidth(-1);
-        if(ImGui::SliderFloat("##fill",&strength,0,1,"Band strength  %.2f",ImGuiSliderFlags_AlwaysClamp))
-            preview({{"strength",strength}});
+        if(ImGui::SliderFloat("##fill",&strength,0,1,"Band strength  %.2f",ImGuiSliderFlags_AlwaysClamp)) {
+            if (light) session_->edit("workbench.preview", {{"values", {{"localLightStrength", strength}}}},
+                                      "workbench.field.localLightStrength");
+            else preview({{"strength",strength}});
+        }
+        if (light && ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
         observeWidget("npr.strength");
     }
     if(compact) ImGui::PopStyleVar(2);

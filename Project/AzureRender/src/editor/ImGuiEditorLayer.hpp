@@ -140,8 +140,10 @@ private:
     void drawBuildPanel(PanelContext& context);
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
+    void drawRenderGraphPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);
+    void observeWidget(const std::string& id, const std::array<float, 4>& rect) { widgets_[id] = rect; }
     void injectUiEvents();
     void drawWorkspace();
 
@@ -188,7 +190,8 @@ private:
     std::uint64_t debugLineCount_ = 0;
     bool dockingLayoutInitialized_ = false;
     bool workspaceRebuildRequested_ = false;
-    EditorWorkspace workspace_;
+    bool focusDrafts_ = false;
+    EditorWorkspace& workspace_;
     std::filesystem::path configDirectory_;
     std::string iniPath_;
     std::vector<std::uint32_t> uiFragmentCode_;

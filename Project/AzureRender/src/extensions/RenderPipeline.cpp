@@ -66,6 +66,10 @@ public:
         for (auto& feature : features_) feature->prepare(frame);
     }
 
+    void retireLocalRead(unsigned slot, rhi::LocalReadReport& report) override {
+        renderer_->retireLocalRead(slot, report);
+    }
+
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override {
         requireFeatureReadiness();

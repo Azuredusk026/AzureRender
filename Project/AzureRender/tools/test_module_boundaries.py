@@ -123,13 +123,20 @@ class BoundaryTests(unittest.TestCase):
         self.assertIn('AzurePlayerHost',result.stdout)
 
     def test_graph_uses_rhi_contracts_without_a_concrete_backend(self):
-        headers = {'rhi/Rhi.hpp': '', 'rhi/VulkanRhi.hpp': '', 'rhi/NullRhi.hpp': ''}
-        for name, allowed in [('Rhi', True), ('VulkanRhi', False), ('NullRhi', False)]:
+        contracts = ('Rhi', 'LocalReadDependency')
+        backends = ('VulkanRhi', 'NullRhi', 'VulkanLocalReadPass')
+        headers = {f'rhi/{name}.hpp': '' for name in contracts + backends}
+        for name in contracts + backends:
             with self.subTest(header=name):
                 result = self.run_case(extra_files={
                     **headers, 'render/graph/Plan.cpp': f'#include "rhi/{name}.hpp"',
                 }, extra_targets=[('AzureGraph', 'render/graph/Plan.cpp', [])])
-                self.assertEqual(result.returncode == 0, allowed, result.stdout)
+                self.assertEqual(result.returncode == 0, name in contracts, result.stdout)
+        result = self.run_case(extra_files={
+            **headers, 'render/graph/Plan.cpp': '#include "rhi/LocalReadDependency.hpp"',
+            'rhi/LocalReadDependency.hpp': '#include "rhi/VulkanLocalReadPass.hpp"',
+        }, extra_targets=[('AzureGraph', 'render/graph/Plan.cpp', [])])
+        self.assertNotEqual(result.returncode, 0, result.stdout)
         result = self.run_case(extra_targets=[
             ('AzureGraph', 'render/graph/Plan.cpp', ['AzureRhi']),
             ('AzureRhi', 'rhi/NullRhi.cpp', []),

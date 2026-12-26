@@ -27,6 +27,7 @@ void AzureRenderApp::discardEditorSceneReload(bool restart) {
 void AzureRenderApp::rebuildEditorSceneRenderer() {
     vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(asset reload)");
     frameExecution_.retireAll();
+    drainGpuTimings();
     releasePreparedRenderer();
     if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
     screenBlackout_.reset();
@@ -87,6 +88,7 @@ void AzureRenderApp::advanceEditorSceneReload() {
         session.setViewportDiagnosticModes(capabilities.diagnosticViewNames);
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(editor resource publication)");
         frameExecution_.retireAll();
+        drainGpuTimings();
         releasePreparedRenderer();
         if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
         clearRoomGlitch();
@@ -116,6 +118,13 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     session.pollTasks();
     auto& preview = session.workbenchPresets();
     if (preview.pipelines().empty()) {
+        auto& telemetry = session.renderTelemetry();
+        // Bind the primary-view attachment contract to diagnostics by name.
+        // A renderer which does not advertise a mode gets no preview action.
+        telemetry.registerDiagnostic("scene-color", "Beauty");
+        telemetry.registerDiagnostic("scene-normal", "World Normal");
+        telemetry.registerDiagnostic("shadow-map", "Shadow Map");
+        telemetry.registerDiagnostic("scene-depth", "Depth");
         std::vector<std::string> features;
         for (const auto& descriptor : azurerender::BuiltinRendererCatalog::createFeatureRegistry().descriptors())
             features.push_back(descriptor.id);
@@ -171,6 +180,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         frontend_->setCursorCaptured(false);
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
         invalidatePreviews();frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
+        drainGpuTimings();
         releasePreparedRenderer();
         screenBlackout_.reset();
         azurerender::RenderContext context;buildRenderContext(context);if(sceneRenderer_){sceneRenderer_->onUnload(context);sceneRenderer_.reset();}

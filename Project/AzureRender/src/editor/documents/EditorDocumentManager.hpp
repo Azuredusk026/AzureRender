@@ -8,6 +8,7 @@
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <map>
 namespace azurerender {
+class RenderTelemetry;
 class EditorDocumentManager {
 public:
     struct Document {
@@ -18,6 +19,7 @@ public:
         EditorViewDescriptor view;
         AnimationPreviewService animations;
         WorkbenchPresetService workbench;
+        std::shared_ptr<RenderTelemetry> telemetry;
     };
     std::string add(Document document);
     Document& at(const std::string& id);

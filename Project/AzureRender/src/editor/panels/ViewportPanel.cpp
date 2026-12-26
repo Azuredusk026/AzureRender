@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/workbench/RenderTelemetry.hpp"
 #include "platform/HostFrontend.hpp"
 #include "ui/Widgets.hpp"
 #include "editor/ui/ObjectCreationMenu.hpp"
@@ -16,6 +17,42 @@
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 namespace azurerender {
+namespace {
+std::array<float, 4> renderStatus(const FrameRenderTelemetry& frame, bool frozen,
+                                  ImVec2 origin, ImVec2 size, float scale) {
+    const auto timing = [](float value) {
+        if (value < 0) return std::string("--");
+        char text[32];
+        std::snprintf(text, sizeof(text), "%.2f", value);
+        return std::string(text);
+    };
+    char scene[512], timingText[160];
+    std::snprintf(scene, sizeof(scene), "%s%u x %u  |  Vulkan  |  %s / %s",
+        frozen ? "Frozen  |  " : "", frame.width, frame.height, frame.pipeline.c_str(), frame.path.c_str());
+    std::snprintf(timingText, sizeof(timingText), "FOV %.1f°  |  GPU %s ms  |  Local %s ms",
+        frame.fovDegrees, timing(frame.frameMs).c_str(), timing(frame.localMs).c_str());
+    std::string text = std::string(scene) + "  |  " + timingText;
+    const auto margin = 9.F * scale, pad = 7.F * scale;
+    const float available = size.x - 2 * (margin + pad) - 85.F * scale;
+    if (ImGui::CalcTextSize(text.c_str()).x > available) text = std::string(scene) + "\n" + timingText;
+    const auto measured = ImGui::CalcTextSize(text.c_str());
+    const ImVec2 top{origin.x + margin, origin.y + margin};
+    const ImVec2 end{top.x + std::min(measured.x, std::max(1.F, available)) + 2 * pad,
+                     top.y + measured.y + 1.5F * pad};
+    if (available < 80.F * scale || end.y > origin.y + size.y) return {};
+    const auto theme = ui::ThemeTokens::dark();
+    auto backdrop = theme.recessed;
+    backdrop.w = .9F;
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->PushClipRect(top, end, true);
+    draw->AddRectFilled(top, end, ImGui::ColorConvertFloat4ToU32(backdrop), 4 * scale);
+    draw->AddRectFilled(top, {top.x + 2 * scale, end.y},
+                        ImGui::ColorConvertFloat4ToU32(frozen ? theme.warning : theme.accent));
+    draw->AddText({top.x + pad, top.y + .75F * pad}, ImGui::ColorConvertFloat4ToU32(theme.text), text.c_str());
+    draw->PopClipRect();
+    return {top.x, top.y, end.x - top.x, end.y - top.y};
+}
+} // namespace
 #ifndef IMGUI_HAS_DOCK
 namespace {
 void setFallbackPanelRect(float x,float y,float width,float height){
@@ -35,7 +72,8 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     if(!ImGui::Begin(session_->editCameraActive()?ui::tr("场景###viewport"):ui::tr("游戏###viewport"),workspace_.open("viewport"))){cancelViewportGizmo();navigationButton_=-1;setNavigationCapture(false);ImGui::End();if(compact)ImGui::PopStyleVar(2);return;}
     // Dock titles use the shared padding; compact controls only affect panel contents.
     if(compact)ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{metrics.padding,0});
-    const bool presentation=session_->study().cleanView() && !session_->playing();
+    const auto* graph = workspace_.visible("render-graph") ? &session_->renderTelemetry() : nullptr;
+    const bool presentation=session_->projectCleanViewport() || (graph && graph->state().clean);
     if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
     viewportFocused_ = ImGui::IsWindowFocused(
         ImGuiFocusedFlags_RootAndChildWindows);
@@ -100,7 +138,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 ImGui::EndDisabled();ImGui::EndPopup();
             }
             const auto& modes=session_->viewportDiagnosticModes();
-            if(modes.size()>1 && !session_->study().active()){
+            if(modes.size()>1 && (!session_->study().active() || graph || session_->viewportDiagnosticMode())){
                 const auto mode=session_->viewportDiagnosticMode();
                 const auto* current=mode?ui::tr(modes.at(*mode).c_str()):ui::tr("场景显示");
                 const std::string label=std::string(current)+"###viewport-diagnostics";
@@ -243,9 +281,13 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                 draw->AddText({itemMin.x+12,itemMin.y+12},IM_COL32(255,205,105,255),ui::tr("未找到启用的游戏相机，正在使用默认视角"));
             }
         }
-        if(session_->editCameraActive())drawViewportOverlays(itemMin,imageSize);
-        const bool orientationOver=!session_->study().cleanView()&&session_->editCameraActive()&&drawViewportOrientation(itemMin,imageSize);
-        const bool gizmoOver=orientationOver||(!session_->study().cleanView()&&session_->editCameraActive()&&drawViewportGizmo(itemMin,imageSize));
+        if(!presentation && session_->editCameraActive())drawViewportOverlays(itemMin,imageSize);
+        const bool orientationOver=!presentation&&session_->editCameraActive()&&drawViewportOrientation(itemMin,imageSize);
+        const bool gizmoOver=orientationOver||(!presentation&&session_->editCameraActive()&&drawViewportGizmo(itemMin,imageSize));
+        if (!presentation && graph && graph->state().hud && graph->latest() && !sceneResourcesPending_) {
+            const auto rect = renderStatus(*graph->latest(), graph->state().frozen, itemMin, imageSize, dpi_);
+            if (rect[2] > 0) observeWidget("viewport.hud", rect);
+        }
         const auto& navIo=ImGui::GetIO();
         const bool navigationAllowed=session_->editCameraActive() && !session_->building() && !navIo.WantTextInput
             && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel)
@@ -321,7 +363,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
 
         }
     }
-    if(!viewportTextures_.empty() && session_->editCameraActive() && !session_->study().cleanView()){
+    if(!viewportTextures_.empty() && session_->editCameraActive() && !presentation){
         auto* draw=ImGui::GetWindowDrawList();const bool flying=navigationButton_==ImGuiMouseButton_Right;
         const float speed=session_->settings().get("editor.camera.flySpeed").get<float>()*(flying&&ImGui::GetIO().KeyShift?session_->settings().get("editor.camera.boost").get<float>():1.F);
         char status[160];if(flying)std::snprintf(status,sizeof(status),ui::tr("Fly | %.2f m/s\nWASD  E/Q  Shift  Wheel speed  Esc release"),static_cast<double>(speed));

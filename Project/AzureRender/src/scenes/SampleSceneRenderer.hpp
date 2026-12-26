@@ -22,6 +22,8 @@ public:
     void updateFrame(const SceneFrameData& frame) override;
     void recordScene(const RenderContext& context) override;
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context) override;
+    void registerStagePasses(RenderFeatureStage stage, RenderGraph& graph, const SceneGraphResources& resources,
+                             const RenderContext& context, RenderGraphBlackboard& board) override;
     void onUnload(const RenderContext& context) override;
 
 private:

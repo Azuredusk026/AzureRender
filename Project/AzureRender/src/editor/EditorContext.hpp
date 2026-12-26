@@ -121,8 +121,8 @@ public:
     void setSelectedNodeInstance(std::string instanceOf);
 
     void beginEdit();
-    [[nodiscard]] bool canUndo() const noexcept { return !undoStack_.empty(); }
-    [[nodiscard]] bool canRedo() const noexcept { return !redoStack_.empty(); }
+    [[nodiscard]] bool canUndo() const noexcept { return hasHistory(undoStack_); }
+    [[nodiscard]] bool canRedo() const noexcept { return hasHistory(redoStack_); }
     bool undo();
     bool redo();
     nlohmann::json documentContent() const;
@@ -134,6 +134,7 @@ public:
     void closeEditMerge() noexcept { mergeKey_.clear(); }
     void notifyAssetVersionChanged() { ++assetRevision_;++revision_;closeEditMerge();clearAnimationPreview(); }
     std::uint64_t assetRevision() const noexcept { return assetRevision_; }
+    std::uint64_t assetBindingVersion() const noexcept { return assets_ ? assets_->version() : assetRevision_; }
     std::string publishPreparedImport(AssetImportJob& job);
     void refreshMaterialBindings(){resolveSceneMaterials(scene_,assets());}
     [[nodiscard]] std::vector<ResourceStatus> resourceStatuses() const;
@@ -207,6 +208,8 @@ private:
     struct SessionAction {
         const EditService* owner;
         std::function<void()> undo, redo;
+        std::optional<std::uint64_t> assetVersion;
+        bool activeTabOnly = false;
     };
     struct Snapshot {
         SceneDocument scene;
@@ -217,7 +220,12 @@ private:
         std::map<std::filesystem::path,std::string> resourceReferences;
         nlohmann::json prefabBaselines,prefabFingerprints;
         std::shared_ptr<const SessionAction> session;
+        bool expired(std::uint64_t version) const noexcept {
+            return session && session->assetVersion && *session->assetVersion != version;
+        }
     };
+    bool hasHistory(const std::vector<Snapshot>& stack) const noexcept;
+    void discardExpiredHistory();
     bool restoreSession(bool forward);
     void pushHistory(Snapshot entry);
     [[nodiscard]] Snapshot snapshot() const;

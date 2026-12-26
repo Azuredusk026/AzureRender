@@ -421,13 +421,8 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     if (gpu_.info().device != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(gpu_.info().device);
     }
+    drainGpuTimings();
     if (runOptions_.gpuTimingEnabled) {
-        for (std::size_t frame = 0;
-             frame < kMaxFramesInFlight;
-             ++frame) {
-            // The next in-flight slot is the oldest pending submission.
-            collectGpuTiming((gpu_.sync().slot()+frame)%kMaxFramesInFlight);
-        }
         if (gpuTimingCsv_) {
             gpuTimingCsv_->finish();
             if (gpuTimingCsv_->failed()) {

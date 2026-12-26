@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 渲染管线工作台
+
+- [通道分组](docs/architecture/render-workbench.md)支持独立通道、子通道和动态局部读取。
+- [节点画布](docs/architecture/node-graph-canvas.md)提供通用分层布局、选择、搜索和耗时绘制。
+- [工作台](docs/acceptance/workbench/render-workbench.md)按需采集实时图和逐通道时间，支持资源预览与四组对比。
+- [逐帧预览](docs/runtime/animation-workbench.md)支持形态键与表情。[外观草稿](docs/runtime/workbench-presets.md)按文档独立保存。
+
 ## 2026-12-24 房间装饰目录
 
 - [装饰模型和外观](docs/acceptance/npr-room/unlock-catalog.md#装饰模型和外观)核对 99 项外观的解锁条件、场景切换组件及 86 组缩略图，明确默认布置的剧情条件。

@@ -400,7 +400,20 @@ std::size_t EditorContext::undoCount() const noexcept {
 std::size_t EditorContext::redoCount() const noexcept {
     return std::count_if(redoStack_.begin(), redoStack_.end(), [](const auto& s) { return !s.session; });
 }
+bool EditorContext::hasHistory(const std::vector<Snapshot>& stack) const noexcept {
+    const auto version = assetBindingVersion();
+    return std::any_of(stack.rbegin(), stack.rend(), [version](const auto& s) { return !s.expired(version); });
+}
+void EditorContext::discardExpiredHistory() {
+    // Only a replaced binding invalidates these previews. File conflicts must
+    // leave their receipts in place for a guarded retry.
+    const auto version = assetBindingVersion();
+    for (auto* stack : {&undoStack_, &redoStack_})
+        stack->erase(std::remove_if(stack->begin(), stack->end(),
+            [version](const auto& s) { return s.expired(version); }), stack->end());
+}
 void EditorContext::pushHistory(Snapshot entry) {
+    discardExpiredHistory();
     undoStack_.push_back(std::move(entry));
     if (undoStack_.size() > 100) undoStack_.erase(undoStack_.begin());
     redoStack_.clear();
@@ -445,6 +458,7 @@ bool EditorContext::restoreSession(bool forward) {
 }
 
 bool EditorContext::undo() {
+    discardExpiredHistory();
     if (undoStack_.empty()) return false;
     if (restoreSession(false)) return true;
     auto restored=undoStack_.back();if(assets_)resolveSceneMaterials(restored.scene,*assets_);
@@ -457,6 +471,7 @@ bool EditorContext::undo() {
 }
 
 bool EditorContext::redo() {
+    discardExpiredHistory();
     if (redoStack_.empty()) return false;
     if (restoreSession(true)) return true;
     auto restored=redoStack_.back();if(assets_)resolveSceneMaterials(restored.scene,*assets_);

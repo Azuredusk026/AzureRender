@@ -60,7 +60,7 @@ void EditorSession::activateDocument(const std::string& id){
     std::unique_ptr<ProposalController> proposal;if(model_)proposal=std::make_unique<ProposalController>(*next.context,*next.edits,generators_,*model_);
     documents_.at(context_->documentId()).view=viewportView_;
     references_.cancel();content_.reset();contentDatabase_=nullptr;contentDatabaseVersion_=0;contentDirectories_.reset();materials_.clear();
-    context_->closeEditMerge();context_->detachRenderSettings();proposals_.reset();
+    edits_->deactivate();context_->detachRenderSettings();proposals_.reset();
     context_=next.context;edits_=next.edits;selection_=next.selection;gizmo_=next.gizmo;proposals_=std::move(proposal);
     viewportView_=next.view;viewportViewChanged_=true;runtimeReset_=true;
     activatedDocument_=study_.active();

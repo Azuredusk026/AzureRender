@@ -499,6 +499,23 @@ VkImage VulkanLocalReadPass::radiance(const Target& target) {
     return impl_->frame(target).radiance.image;
 }
 
+void VulkanLocalReadPass::retire(unsigned slot, LocalReadReport& report) {
+    auto& v = *impl_;
+    auto& last = v.pending.at(slot);
+    if (!last.serial) return;
+    if (v.queries) {
+        std::uint64_t ticks[2]{};
+        const auto result = vkGetQueryPoolResults(v.device, v.queries, slot * 2, 2, sizeof(ticks), ticks,
+                                                   sizeof(ticks[0]), VK_QUERY_RESULT_64_BIT);
+        if (result == VK_SUCCESS) {
+            last.gpuMs = ((ticks[1] - ticks[0]) & v.tickMask) * v.tickMs;
+            last.hasTimestamp = true;
+        } else if (result != VK_NOT_READY) vkCheck(result, "read retired local timestamps");
+    }
+    report.complete = last;
+    last = {};
+}
+
 static LocalReadPath pathFor(LocalReadSync sync) {
     switch (sync) {
     case LocalReadSync::ExternalBarrier: return LocalReadPath::Sampled;
@@ -528,21 +545,9 @@ void VulkanLocalReadPass::recordMaterial(ICommandRecorder& commands,Recording& r
     auto& primary=dynamic_cast<VulkanCommandRecorder&>(commands);
     auto cmd=primary.commandBuffer_;
     auto& f=v.frame(target);
-    auto& last=v.pending.at(target.slot);
     const auto first=target.slot*2;
-    if(report && last.serial) {
-        if(v.queries) {
-            std::uint64_t ticks[2]{};
-            const auto result=vkGetQueryPoolResults(v.device,v.queries,first,2,sizeof(ticks),ticks,
-                                                     sizeof(ticks[0]),VK_QUERY_RESULT_64_BIT);
-            if(result==VK_SUCCESS) {
-                last.gpuMs=((ticks[1]-ticks[0])&v.tickMask)*v.tickMs;
-                last.hasTimestamp=true;
-            } else if(result!=VK_NOT_READY) vkCheck(result,"read retired local timestamps");
-        }
-        report->complete=last;
-    }
-    last={};
+    if (report) retire(target.slot, *report);
+    else v.pending.at(target.slot) = {};
     VulkanCommandRecorder inlineCommands(cmd,false,v.rhi.dynamicRendering_);
     if(path==LocalReadPath::Subpass) inlineCommands.localPipelines_=&v.subpassVariants;
     if(path==LocalReadPath::Dynamic) inlineCommands.localPipelines_=&v.dynamicVariants;

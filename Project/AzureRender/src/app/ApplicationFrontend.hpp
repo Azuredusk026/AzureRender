@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <vector>
 #include <iosfwd>
 #include <vulkan/vulkan.h>
 #include <nlohmann/json_fwd.hpp>
@@ -17,6 +18,7 @@ struct RenderContext;
 struct RenderSettings;
 struct SceneFrameData;
 class RenderGraph;
+struct RenderGraphSnapshot;
 struct GroundGridUniform {
     std::array<float, 16> viewProjection{};
     std::array<float, 4> minor{}, major{}, xAxis{}, zAxis{}, options{};
@@ -42,6 +44,9 @@ class ApplicationFrontend {
     virtual void refreshSceneAssets() {}
     virtual void drawPanels(unsigned) {}
     virtual void applyViewportDiagnostic() {}
+    // Host-owned callbacks are invoked only for explicitly requested graph inspection.
+    virtual void captureGraph(std::size_t, RenderGraphSnapshot&&, double, std::uint64_t) {}
+    virtual void retireTimings(std::size_t, double, const std::vector<float>&) {}
     virtual void cancelFrameViews() {}
     virtual void submitFrameViews() {}
     virtual VkExtent2D fixedViewportExtent() const { return {}; }

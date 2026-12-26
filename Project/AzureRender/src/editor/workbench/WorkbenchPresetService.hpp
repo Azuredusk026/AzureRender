@@ -32,6 +32,8 @@ public:
     bool active() const noexcept { return static_cast<bool>(overlay_); }
     const std::optional<RenderPipelineSelection>& pipeline(const RenderSettings& level) const noexcept;
     std::optional<std::uint32_t> sampling() const noexcept;
+    std::optional<RenderSettings::RenderPath> renderPath() const noexcept;
+    std::optional<float> localLightStrength() const noexcept;
     // Use before selecting a renderer or allocating sampling-dependent targets.
     void applyAllocation(RenderSettings&) const;
     void apply(RenderSettings&) const;

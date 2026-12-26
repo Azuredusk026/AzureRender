@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EditorContext.hpp"
+#include "EditorWorkspace.hpp"
 #include "study/NprStudy.hpp"
 #include "content/ContentOperationService.hpp"
 #include "content/ContentDirectoryModel.hpp"
@@ -108,6 +109,7 @@ public:
     EditorDocumentManager& documents(){return documents_;}
     const EditorDocumentManager& documents() const{return documents_;}
     AnimationPreviewService& animations(){return documents_.at(context_->documentId()).animations;}
+    RenderTelemetry& renderTelemetry();
     WorkbenchPresetService& workbenchPresets(){return documents_.at(context_->documentId()).workbench;}
     const WorkbenchPresetService& workbenchPresets() const {return documents_.at(context_->documentId()).workbench;}
     ScriptAuthoringRegistry& scriptAuthoring(){return scriptAuthoring_;}
@@ -119,7 +121,13 @@ public:
     std::string openDocument(const std::string& path);
     void requestDocumentActivation(const std::string& id);
     void requestDocumentClose(const std::string& id,const std::string& decision);
-    std::string consumeWorkspacePreset() {auto result=workspacePreset_;workspacePreset_.clear();return result;}
+    EditorWorkspace& workspace() noexcept { return workspace_; }
+    const EditorWorkspace& workspace() const noexcept { return workspace_; }
+    bool consumeWorkspaceChange() noexcept {
+        const bool changed = workspaceChanged_;
+        workspaceChanged_ = false;
+        return changed;
+    }
 
     void startImportTask(const std::filesystem::path& path);
     std::string startDropImport(const nlohmann::json& request);
@@ -139,6 +147,7 @@ public:
 
     NprStudy& study() noexcept {return study_;}
     const NprStudy& study() const noexcept {return study_;}
+    bool projectCleanViewport() const noexcept { return !playing() && study_.cleanView(); }
     bool consumeDocumentActivation() noexcept {
         const bool changed=activatedDocument_;
         activatedDocument_=false;
@@ -225,7 +234,8 @@ private:
     AssetEditorRegistry assetEditors_=AssetEditorRegistry::builtins();
     AssetExportService exports_;
     NodePresetRegistry nodePresets_=NodePresetRegistry::builtins();
-    std::string workspacePreset_;
+    EditorWorkspace workspace_;
+    bool workspaceChanged_ = false;
     bool creatingProject_=false;
 
     GeneratorRegistry generators_=GeneratorRegistry::builtins();

@@ -1,6 +1,7 @@
 #pragma once
 #include "app/ApplicationFrontend.hpp"
 #include "app/EditorHostState.hpp"
+#include "editor/workbench/RenderTelemetry.hpp"
 
 namespace azurerender {
 class EditorFrontend final : public ApplicationFrontend {
@@ -33,6 +34,8 @@ class EditorFrontend final : public ApplicationFrontend {
     void refreshSceneAssets() override;
     void drawPanels(unsigned imageIndex) override;
     void applyViewportDiagnostic() override;
+    void captureGraph(std::size_t, RenderGraphSnapshot&&, double, std::uint64_t) override;
+    void retireTimings(std::size_t, double, const std::vector<float>&) override;
     void cancelFrameViews() override;
     void submitFrameViews() override;
     VkExtent2D fixedViewportExtent() const override;
@@ -80,6 +83,13 @@ class EditorFrontend final : public ApplicationFrontend {
     void initializeDeveloperViews() override;
 
   private:
+    struct PendingCapture {
+        FrameRenderTelemetry frame;
+        std::string document;
+        std::uint64_t localSerial = 0;
+    };
+    std::map<std::size_t, PendingCapture> pendingCaptures_;
+    void updateGraphCapture();
     EditorHostState state_;
     AzureRenderApp &app_;
 };

@@ -673,6 +673,41 @@ void waterBoundary(const RenderContext& context) {
             "Water view retained allocations after a resize and cancellation");
 }
 
+void sampleColorTimestamps(RenderContext context) {
+    context.sceneRenderPass = reinterpret_cast<VkRenderPass>(2);
+    context.sceneFramebuffer = reinterpret_cast<VkFramebuffer>(3);
+    context.renderExtent = {64, 48};
+    context.timestampQueryPool = reinterpret_cast<VkQueryPool>(4);
+    const auto verify = [&](std::unique_ptr<ISceneRenderer> renderer, const Events& timed) {
+        renderer->onLoad(context);
+        for (const bool enabled : {true, false}) {
+            context.gpuTimingEnabled = enabled;
+            renderer->updateFrame({});
+            RenderGraph graph;
+            SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                          graph.addResource("normal"), graph.addResource("shadow")};
+            renderer->registerPasses(graph, resources, context);
+            std::string error;
+            if (!graph.compile(error)) throw std::runtime_error(error);
+            rhi::NullCommandRecorder recorder;
+            graph.execute(&recorder);
+            Events events;
+            for (const auto& call : recorder.calls) {
+                if (call.name == "draw") events.push_back("draw");
+                if (call.name == "writeTimestamp") events.push_back(call.detail.substr(0, call.detail.find(' ')));
+            }
+            require(events == (enabled ? timed : Events{"draw"}),
+                    "Only the primary scene color producer may write the view's timestamp pair");
+        }
+        renderer->onUnload(context);
+    };
+    verify(BuiltinRendererCatalog::createPipeline({kSampleFeaturePipeline, {kSampleWorldSky}}),
+           {"query=1", "draw", "query=2"});
+    verify(composeRenderPipeline([] { return std::make_unique<SampleSceneRenderer>(SampleSceneMode::ClearColor); },
+                                 BuiltinRendererCatalog::createFeatureRegistry(), {"test.clear", {kSampleWorldSky}}),
+           {"draw", "query=1", "query=2"});
+}
+
 void existingSampleFeatures(const std::string& shaders) {
     rhi::NullRhi backend;
     RenderContext context;
@@ -685,6 +720,7 @@ void existingSampleFeatures(const std::string& shaders) {
     context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
     context.shadowMapSize = 32;
     context.maxFramesInFlight = 1;
+    sampleColorTimestamps(context);
     cloudReflectionLighting(context);
     waterBoundary(context);
 

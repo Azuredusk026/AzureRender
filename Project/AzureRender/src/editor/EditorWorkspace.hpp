@@ -2,6 +2,7 @@
 #include <array>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
@@ -15,10 +16,15 @@ struct EditorWorkspaceLayout {
 };
 class EditorWorkspace {
 public:
-    static constexpr int version = 3;
+    static constexpr int version = 4;
     EditorWorkspace() { reset(); }
     void reset();
     void preset(const std::string& id);
+    const std::string& presetId() const noexcept { return preset_; }
+    void setProjectDetail(const std::string& id, bool enabled);
+    bool projectDetail(const std::string& id) const { return projectDetails_.count(id) != 0; }
+    bool hasProjectDetails() const noexcept { return !projectDetails_.empty(); }
+    void resetForProject();
     std::vector<EditorPanelState>& panels() { return panels_; }
     const std::vector<EditorPanelState>& panels() const { return panels_; }
     bool visible(const std::string& id) const;
@@ -38,5 +44,6 @@ private:
     std::string preset_="custom";
     std::vector<EditorPanelState> panels_;
     std::vector<EditorPanelState> extraPanels_;
+    std::set<std::string> projectDetails_;
 };
 }

@@ -40,6 +40,8 @@ public:
     unsigned path() const noexcept {return path_;}
     unsigned layer() const noexcept {return layer_;}
     bool preload() const noexcept {return preload_;}
+    const std::string& posePreset() const noexcept {return posePreset_;}
+    const std::string& poseLabel() const noexcept {return poseLabel_;}
     unsigned renderWidth() const noexcept {return renderWidth_;}
     unsigned renderHeight() const noexcept {return renderHeight_;}
     bool frozen() const noexcept {return frozen_;}
@@ -52,7 +54,8 @@ public:
     void synchronize(EditorSession&,bool dynamic,unsigned initialPath);
     void advance(double delta);
     void pose(std::vector<NodeAnimationFrame>&) const;
-    void apply(RenderSettings&,const rhi::LocalReadReport&);
+    void apply(RenderSettings&,const rhi::LocalReadReport&,
+               std::optional<RenderSettings::RenderPath> previewPath = {});
     void preview(const nlohmann::json&);
     nlohmann::json describe() const;
     Metrics gpu() const;
@@ -63,11 +66,13 @@ public:
 private:
     using Clock=std::chrono::steady_clock;
     std::vector<Scene> scenes_;
+    std::string posePreset_, poseLabel_;
     unsigned renderWidth_=1920, renderHeight_=1080;
     unsigned index_=~0u;
     bool cameraPending_=false, initialized_=false, preload_=false;
     bool frozen_=true,outline_=true,clean_=true,dynamicSupported_=false;
     unsigned path_=0,layer_=0;
+    std::optional<unsigned> pathOverride_;
     float strength_=1;
     double time_=0,switchMs_=0;
     std::uint64_t observed_=0,observedFrame_=0,boundary_=0;

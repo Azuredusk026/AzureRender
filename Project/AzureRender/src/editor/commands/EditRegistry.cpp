@@ -5,20 +5,24 @@ void EditRegistry::add(EditDescriptor descriptor,Handler handler) {
     if(descriptor.id.empty()||descriptor.version!=1||!handler||!descriptor.parameters.is_object())
         throw std::invalid_argument("Invalid edit registration");
     const auto id=descriptor.id;
-    if(!entries_.emplace(id,Entry{std::move(descriptor),std::move(handler),{}}).second)
+    if(!entries_.emplace(id,Entry{std::move(descriptor),std::move(handler),{},{}}).second)
         throw std::invalid_argument("Duplicate edit operation: "+id);
 }
-void EditRegistry::addSession(EditDescriptor descriptor, Handler handler, Checkpoint checkpoint) {
+void EditRegistry::addSession(EditDescriptor descriptor, Handler handler, Checkpoint checkpoint,
+                              SessionHistoryPolicy history) {
     if (!checkpoint) throw std::invalid_argument("Missing session checkpoint");
     addSession(std::move(descriptor), std::move(handler),
-        [capture = std::move(checkpoint)](const nlohmann::json&) { return capture(); });
+        [capture = std::move(checkpoint)](const nlohmann::json&) { return capture(); }, std::move(history));
 }
-void EditRegistry::addSession(EditDescriptor descriptor, Handler handler, ParameterCheckpoint checkpoint) {
+void EditRegistry::addSession(EditDescriptor descriptor, Handler handler, ParameterCheckpoint checkpoint,
+                              SessionHistoryPolicy history) {
     if (!checkpoint || descriptor.transactional || descriptor.modifiesDocument)
         throw std::invalid_argument("Session edits require isolated checkpoints");
     const auto id = descriptor.id;
     add(std::move(descriptor), std::move(handler));
-    entries_.at(id).checkpoint = std::move(checkpoint);
+    auto& entry = entries_.at(id);
+    entry.checkpoint = std::move(checkpoint);
+    entry.history = std::move(history);
 }
 const EditRegistry::Entry* EditRegistry::find(const std::string& id) const {
     const auto entry=entries_.find(id);return entry==entries_.end()?nullptr:&entry->second;

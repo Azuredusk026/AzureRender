@@ -52,6 +52,7 @@ public:
         VkCommandBuffer primary = VK_NULL_HANDLE;
     };
     VkImage radiance(const Target&);
+    void retire(unsigned slot, LocalReadReport&);
     void recordMaterial(ICommandRecorder&, Recording&, const LocalReadHandoff&, const Draw&);
     void recordLighting(ICommandRecorder&, Recording&, const LocalReadHandoff&, const std::array<float, 4>&);
 

@@ -1,4 +1,5 @@
 #include "editor/EditorWorkspace.hpp"
+#include "editor/EditorSession.hpp"
 #include "ui/AppChrome.hpp"
 #include <iostream>
 #include <cmath>
@@ -23,7 +24,9 @@ int main(){try{
  check(ui::toolbarGroupStart(1280,100,400,200)>=100,"Run controls preserve left action space");
  check(ui::toolbarGroupStart(800,180,400,220)==180,"Narrow toolbar reserves publish space before centering");
  EditorWorkspace workspace;
- check(workspace.panels().size()==12,"Standard panels, settings, projects and environment registered");
+ check(workspace.panels().size()==14,"Standard panels and workbench tools registered");
+ check(!workspace.visible("render-graph") && !workspace.visible("workbench-presets"),
+       "Default layout must leave graph capture inactive");
  check(!workspace.visible("settings"),"Settings extension is closed by default");
  check(!workspace.visible("capture")&&!workspace.visible("build")&&!workspace.visible("animation"),"Authoring workspace keeps specialist tools closed until requested");
  workspace.setVisible("settings",true);
@@ -37,6 +40,45 @@ int main(){try{
  workspace.setVisible("console",false);workspace.save(path);
  EditorWorkspace restored;check(restored.load(path),"Valid workspace loads");check(!restored.visible("console"),"Panel closure persists");check(restored.visible("settings"),"Extension panel persists");
  restored.setVisible("console",true);check(restored.visible("console"),"Window menu restoration");
+ auto legacy = workspace.snapshot();
+ legacy["version"] = 3;
+ legacy["panels"].erase("render-graph");
+ legacy["panels"].erase("workbench-presets");
+ std::ofstream(path/"workspace.json") << legacy.dump();
+ check(restored.load(path) && restored.visible("settings") && !restored.visible("render-graph"),
+       "Version 3 keeps saved panel choices with workbench panels closed");
+ legacy["preset"] = "workbench";
+ std::ofstream(path/"workspace.json") << legacy.dump();
+ check(!restored.load(path), "Version 3 cannot declare a newer preset");
+ workspace.registerPanel("lighting-tool", "Lighting Tool", false);
+ workspace.setProjectDetail("lighting-tool", true);
+ workspace.preset("workbench");
+ for (const auto* id : {"viewport","outliner","render-graph","workbench-presets","environment",
+                        "animation","inspector","lighting-tool"})
+     check(workspace.visible(id), "Workbench standard and project tool visibility");
+ check(!workspace.visible("assets") && !workspace.visible("console"), "Leave bottom dock for the graph");
+ workspace.save(path);
+ restored.registerPanel("lighting-tool", "Lighting Tool", false);
+ check(restored.load(path) && restored.snapshot() == workspace.snapshot(), "Workbench version 4 round trip");
+ auto missing = workspace.snapshot();
+ missing["panels"].erase("render-graph");
+ std::ofstream(path/"workspace.json") << missing.dump();
+ check(!restored.load(path), "Version 4 requires both standard workbench panels");
+ auto context = std::make_shared<EditorContext>(SceneDocument::fromAsset("tool.gltf"), path/"view.azscene");
+ EditorSession session(context);
+ check(bool(session.edit("workspace.preset", {{"id","workbench"}})) && session.consumeWorkspaceChange() &&
+       session.workspace().visible("render-graph"), "Workspace operation reaches the same state as the menu");
+ check(!session.edit("workspace.preset", {{"id","unknown"}}) && !session.edit("workspace.panel", {{"id","unknown"},{"visible",false}}),
+       "Reject unknown preset and panel IDs");
+ check(bool(session.edit("workspace.panel", {{"id","render-graph"},{"visible",false}})) &&
+       !session.workspace().visible("render-graph"), "Close the graph through the service");
+ check(bool(session.edit("history.undo")) && session.workspace().visible("render-graph"), "Undo the close");
+ check(bool(session.edit("history.undo")) && session.workspace().presetId()=="custom", "Undo preset");
+ check(bool(session.edit("history.redo")) && bool(session.edit("workspace.reset")) &&
+       !session.workspace().visible("render-graph"), "Reset closes graph capture");
+ check(bool(session.edit("history.undo")) && session.workspace().visible("render-graph") &&
+       !context->dirty() && !context->undoCount(), "Layout history must not dirty scene content");
+ workspace.reset();
  std::ofstream(path/"layout.ini")<<"[Docking][Data]\nDockSpace ID=0x1234\n";
  workspace.save(path);check(restored.load(path),"Saved docking data loads");
  std::ofstream(path/"layout.ini")<<"[Docking][Data]\ncorrupt docking data\n";

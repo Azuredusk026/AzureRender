@@ -48,10 +48,12 @@ public:
     void detach(const RenderContext&) noexcept override { sky_.release(); }
 
     void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
-                       const RenderContext& context, RenderGraphBlackboard&) override {
-        const auto pass = graph.addCommandPass(kSampleWorldSky, [this, context](rhi::ICommandRecorder& commands) {
-            recordSampleColor(context, commands, &sky_);
-        });
+                       const RenderContext& context, RenderGraphBlackboard& board) override {
+        const auto* timing = context.gpuTimingEnabled ? board.find(kSampleSkyTiming) : nullptr;
+        const auto pass = graph.addCommandPass(kSampleWorldSky,
+            [this, context, pool = timing ? *timing : VK_NULL_HANDLE](rhi::ICommandRecorder& commands) {
+                recordSampleColor(context, commands, &sky_, pool);
+            });
         declareSceneAttachments(graph, pass, resources);
     }
 
@@ -100,9 +102,9 @@ void recordSampleShadow(const RenderContext& context, rhi::ICommandRecorder& rec
     recorder.endRenderPass();
 }
 
-void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& recorder, SkyPass* sky) {
-    const bool timing = context.gpuTimingEnabled && context.timestampQueryPool != VK_NULL_HANDLE;
-    if (timing) recorder.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& recorder, SkyPass* sky,
+                       VkQueryPool timestamps) {
+    if (timestamps != VK_NULL_HANDLE) recorder.writeTimestamp(timestamps, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
     VkClearValue color{};
     color.color = {{0.025F, 0.045F, 0.065F, 1.0F}};
     VkClearValue depth{};
@@ -115,7 +117,7 @@ void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& reco
     recorder.beginFullExtentPass(pass);
     if (sky) sky->draw(recorder);
     recorder.endRenderPass();
-    if (timing) recorder.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+    if (timestamps != VK_NULL_HANDLE) recorder.writeTimestamp(timestamps, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
 }
 
 void registerSampleRenderFeatures(ExecutableRenderFeatureRegistry& features) {

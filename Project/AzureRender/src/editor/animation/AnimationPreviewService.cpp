@@ -196,7 +196,7 @@ unsigned AnimationPreviewService::Track::currentFrame(double time, double second
     return std::min(totalFrames(seconds), static_cast<unsigned>(std::round(std::clamp(time, 0., seconds) * fps)));
 }
 
-NodeAnimationFrame AnimationPreviewService::Track::frame(const std::string& node) const {
+NodeAnimationFrame AnimationPreviewService::Track::frame(const std::string& node, PreviewPose preview) const {
     NodeAnimationFrame result;
     result.node = node;
     if (!binding->clips.empty()) {
@@ -214,8 +214,8 @@ NodeAnimationFrame AnimationPreviewService::Track::frame(const std::string& node
         result.clipLayers = machine.presentationClipLayers(binding->layerTimes ? &*binding->layerTimes : nullptr);
     }
     result.morph = binding->morph;
-    result.expression = binding->expression;
-    result.expressionWeight = binding->expressionWeight;
+    result.expressionWeight = preview ? 1.F : binding->expressionWeight;
+    result.expression = preview ? std::move(preview) : binding->expression;
     const auto& targets = binding->targets;
     if (morphOverrides.empty()) return result;
     if (targets.front().owner == targets.back().owner) {
@@ -251,11 +251,12 @@ std::vector<float> AnimationPreviewService::Track::weights(const NodeAnimationFr
 }
 
 void AnimationPreviewService::synchronize(EditorContext& context) {
-    const auto version = context.isProject() ? context.assets().version() : context.assetRevision();
+    const auto version = context.assetBindingVersion();
     if (!fingerprint_.empty() && revision_ == context.revision() && assetVersion_ == version) return;
     const auto fingerprint = context.documentVersion().contentHash;
     if (fingerprint_ != fingerprint || assetVersion_ != version) {
         tracks_.clear();
+        poses_.clear();
         cachedNode_.clear();
         cachedFailure_.clear();
         cached_ = {};
@@ -332,7 +333,7 @@ AnimationPreviewService::View AnimationPreviewService::inspect(EditorContext& co
     view.total = track.totalFrames(view.duration);
     view.targets = track.binding->targets;
     if (!view.targets.empty()) {
-        const auto weights = track.morphOverrides.empty() ? track.weights(external ? *source : track.frame(node))
+        const auto weights = track.morphOverrides.empty() ? track.weights(external ? *source : track.frame(node, previewPose(node)))
                                                           : track.morphOverrides;
         for (std::size_t i = 0; i < view.targets.size(); ++i) view.targets[i].weight = weights[i];
     }
@@ -369,13 +370,18 @@ void AnimationPreviewService::pause(const std::string& node) {
 }
 
 void AnimationPreviewService::clear(const std::string& node) {
-    if (node.empty()) tracks_.clear();
-    else tracks_.erase(node);
+    if (node.empty()) {
+        tracks_.clear();
+        poses_.clear();
+    } else {
+        tracks_.erase(node);
+        poses_.erase(node);
+    }
 }
 
 void AnimationPreviewService::advance(EditorContext& context, double delta) {
     requireTimeline(std::isfinite(delta) && delta >= 0, "Preview delta must be finite and nonnegative");
-    if (tracks_.empty() && cachedNode_.empty()) return;
+    if (tracks_.empty() && poses_.empty() && cachedNode_.empty()) return;
     synchronize(context);
     for (auto& [node, track] : tracks_) {
         if (!track.playing) continue;
@@ -430,7 +436,7 @@ void AnimationPreviewService::setMorph(EditorContext& context, const std::string
     const auto& binding = *lookup(context, node).binding;
     requireTimeline(index < kMorphTargetBudget && index < binding.targets.size(), "Morph index is out of range");
     auto& track = activate(context, node);
-    if (track.morphOverrides.empty()) track.morphOverrides = track.weights(track.frame(node));
+    if (track.morphOverrides.empty()) track.morphOverrides = track.weights(track.frame(node, previewPose(node)));
     track.morphOverrides.at(index) = static_cast<float>(weight);
 }
 
@@ -438,6 +444,25 @@ void AnimationPreviewService::resetMorphs(EditorContext& context, const std::str
     const auto count = lookup(context, node).binding->targets.size();
     requireTimeline(count > 0, "The selected model has no morph targets");
     activate(context, node).morphOverrides.assign(count, 0.F);
+}
+
+AnimationPreviewService::PreviewPose AnimationPreviewService::previewPose(const std::string& node) const {
+    const auto it = poses_.find(node);
+    return it == poses_.end() ? nullptr : it->second;
+}
+
+void AnimationPreviewService::setPreviewPose(EditorContext& context, const std::string& node,
+                                          PreviewPose pose, const NodeAnimationFrame* source) {
+    synchronize(context);
+    if (!pose) {
+        requireTimeline(poses_.erase(node) != 0, "No expression preview to clear");
+        return;
+    }
+    requireTimeline(poses_.count(node) || poses_.size() < kTrackBudget, "Expression preview capacity is 32 objects");
+    const auto& asset = lookup(context, node).binding->asset;
+    static_cast<void>(applyExpressionPose(asset, bindAnimationPose(asset), *pose));
+    if (!source || source->node != node) activate(context, node);
+    poses_.insert_or_assign(node, std::move(pose));
 }
 
 nlohmann::json AnimationPreviewService::expression(EditorContext& context, const std::string& node,
@@ -462,7 +487,10 @@ AnimationPreviewService::Restore AnimationPreviewService::checkpoint(EditorConte
     std::map<std::string, Track> saved;
     if (node.empty()) saved = tracks_;
     else if (const auto found = tracks_.find(node); found != tracks_.end()) saved.insert(*found);
-    return [node, saved = std::move(saved), version = assetVersion_, content = fingerprint_](
+    std::map<std::string, PreviewPose> poses;
+    if (node.empty()) poses = poses_;
+    else if (auto pose = previewPose(node)) poses.emplace(node, std::move(pose));
+    return [node, saved = std::move(saved), poses = std::move(poses), version = assetVersion_, content = fingerprint_](
                AnimationPreviewService& service, EditorContext& current) {
         service.synchronize(current);
         requireTimeline(version == service.assetVersion_ && content == service.fingerprint_,
@@ -470,6 +498,9 @@ AnimationPreviewService::Restore AnimationPreviewService::checkpoint(EditorConte
         if (node.empty()) service.tracks_ = saved;
         else if (saved.empty()) service.tracks_.erase(node);
         else service.tracks_.insert_or_assign(node, saved.at(node));
+        if (node.empty()) service.poses_ = poses;
+        else if (poses.empty()) service.poses_.erase(node);
+        else service.poses_.insert_or_assign(node, poses.at(node));
     };
 }
 
@@ -482,7 +513,7 @@ std::vector<ViewportOverlayLine> AnimationPreviewService::skeletonLines(EditorCo
         const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(), [&](const auto& value) { return value.id == id; });
         if (node == scene.nodes.end()) continue;
         const auto& asset = track.binding->asset;
-        const auto pose = posed(asset, track.frame(id));
+        const auto pose = posed(asset, track.frame(id, previewPose(id)));
         const auto& transform = world.at(static_cast<std::size_t>(node - scene.nodes.begin()));
         for (const auto joint : asset.jointNodes) {
             const auto parent = asset.nodes.at(joint).parent;
@@ -517,7 +548,7 @@ nlohmann::json AnimationPreviewService::describe() const {
 std::vector<NodeAnimationFrame> AnimationPreviewService::frames() const {
     std::vector<NodeAnimationFrame> result;
     result.reserve(tracks_.size());
-    for (const auto& [node, track] : tracks_) result.push_back(track.frame(node));
+    for (const auto& [node, track] : tracks_) result.push_back(track.frame(node, previewPose(node)));
     return result;
 }
 

@@ -97,6 +97,10 @@ public:
     virtual void onFrameSubmitted(std::uint64_t submission) noexcept {(void)submission;}
     virtual void onFrameAbandoned() noexcept {}
 
+    // Once the owner has waited for a slot fence, an inspector can consume
+    // local timestamps even when that slot will never be recorded again.
+    virtual void retireLocalRead(unsigned, rhi::LocalReadReport&) {}
+
     // Records the scene passes into context.commandBuffer, writing the engine
     // Scene Color / depth / normal attachments through context.sceneFramebuffer.
     virtual void recordScene(const RenderContext& context) = 0;

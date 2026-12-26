@@ -35,6 +35,8 @@ void EditorFrontend::extendRuntimeReport(nlohmann::json &data) const {
     if (state_.editorLayer)
         data["editorWorkspace"] = state_.editorLayer->workspaceSnapshot();
     if (app_.runOptions_.editorSession) {
+        if (app_.runOptions_.editorSession->workspace().visible("render-graph"))
+            data["renderTelemetry"] = app_.runOptions_.editorSession->renderTelemetry().describe();
         if(app_.runOptions_.editorSession->study().enabled()) {
             auto study=app_.runOptions_.editorSession->study().describe();
             study["lightingDraws"]=app_.localReadReport_.draws;

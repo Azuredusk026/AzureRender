@@ -18,9 +18,10 @@ Json morphReport(EditorSession& session, const std::string& node) {
         targets.push_back({{"index", targets.size()}, {"name", target.name}, {"owner", target.owner},
                            {"slot", target.slot}, {"weight", target.weight}});
     const auto& form = session.animations().form();
+    const auto preview = session.animations().previewPose(node);
     return {{"node", node}, {"active", view.active}, {"time", view.time}, {"fps", view.fps},
             {"frame", view.frame}, {"total", view.total}, {"search", form.search}, {"name", form.name},
-            {"exported", form.exported}, {"targets", std::move(targets)}};
+            {"exported", form.exported}, {"preview", preview ? preview->id : ""}, {"targets", std::move(targets)}};
 }
 
 std::string expressionFile(const Json& args) {
@@ -51,6 +52,9 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
     const auto seekSchema = schema({{"node", text}, {"state", text}, {"time", number},
                                     {"previous", text}, {"crossfade", number}}, {"node", "time"});
 
+    SessionHistoryPolicy trackHistory;
+    trackHistory.assetBound = true;
+    trackHistory.targetField = "node";
     const auto checkpoint = [&session](const Json& args) {
         const auto id = session.context().documentId();
         auto restore = session.animations().checkpoint(session.context(), args.value("node", std::string()));
@@ -88,7 +92,7 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
                 }
                 apply(service, context, node, a);
                 return service.describe();
-            }, checkpoint);
+            }, checkpoint, trackHistory);
     };
     timeline("animation.seek", seekSchema,
         [](auto& service, auto& c, const auto& node, const Json& a) {
@@ -103,12 +107,16 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
         [](auto& service, auto& c, const auto& node, const Json&) { service.play(c, node); });
     timeline("animation.pause", nodeOnly,
         [](auto& service, auto&, const auto& node, const Json&) { service.pause(node); }, false);
+    auto clearHistory = trackHistory;
+    clearHistory.mergeable = false;
     registry.addSession({"animation.clear", 1, schema({{"node", text}}), false, false, true},
         [&session](EditorContext& c, const Json& a) -> Json {
-            session.animations().clear(a.value("node", std::string()));
-            c.clearAnimationPreview();
+            const auto node = a.value("node", std::string());
+            session.animations().clear(node);
+            if (node.empty() || (c.animationPreview() && c.animationPreview()->node == node))
+                c.clearAnimationPreview();
             return nullptr;
-        }, checkpoint);
+        }, checkpoint, clearHistory);
 
     timeline("animation.fps", schema({{"node", text}, {"fps", fps}}, {"node", "fps"}),
         [](auto& service, auto& c, const auto& node, const Json& a) { service.setFps(c, node, a.at("fps")); });
@@ -124,6 +132,22 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
     timeline("animation.morph.reset", nodeOnly,
         [](auto& service, auto& c, const auto& node, const Json&) { service.resetMorphs(c, node); });
 
+    registry.addSession({"animation.expression.preview", 1,
+                         schema({{"node", text}, {"name", poseName}}, {"node"}), false, false, true},
+        [&session](EditorContext& context, const Json& a) -> Json {
+            const auto node = a.at("node").get<std::string>();
+            AnimationPreviewService::PreviewPose pose;
+            if (a.contains("name")) {
+                const auto bytes = Files::read(context, expressionFile(a));
+                if (!bytes) throw EditRejection("Expression preset not found");
+                pose = std::make_shared<const ExpressionPose>(expressionPoseFromJson(Json::parse(*bytes)));
+                if (pose->id != a.at("name").get<std::string>()) throw EditRejection("Expression preset name mismatch");
+            }
+            const auto source = animationPreviewSource(session, node);
+            session.animations().setPreviewPose(context, node, pose, source ? &*source : nullptr);
+            return pose ? pose->id : "";
+        }, checkpoint, trackHistory);
+
     registry.addSession({"animation.morph.search", 1,
                          schema({{"query", {{"type", "string"}, {"maxLength", 255}}}}, {"query"}), false, false, true},
         [&session](EditorContext&, const Json& a) -> Json {
@@ -138,6 +162,8 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
 
     // Undo may only remove the bytes created by this operation. Redo must never
     // replace edits made by another tool after the export was undone.
+    SessionHistoryPolicy exportHistory;
+    exportHistory.mergeable = false;
     registry.addSession({"animation.expression.save", 1,
                          schema({{"node", text}, {"name", poseName}}, {"node", "name"}), false, false, true},
         [&session](EditorContext& context, const Json& a) -> Json {
@@ -168,7 +194,7 @@ void registerAnimationOperations(EditRegistry& registry, EditorSession& session)
                 else throw EditRejection("Expression export history no longer matches this file");
                 current = std::move(restored);
             };
-        });
+        }, exportHistory);
 }
 
 }  // namespace azurerender

@@ -16,6 +16,7 @@ public:
     EditResult undo() { return current("history.undo"); }
     EditResult redo() { return current("history.redo"); }
     void endContinuousEdit();
+    void deactivate();
     void cancelContinuousEdit();
 private:
     struct ContinuousEdit;

@@ -235,6 +235,7 @@ void AzureRenderApp::pollDevtools(){
             [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
         if(runOptions_.editorSession)nextThumbnails=std::make_unique<AssetThumbnailService>(*nextViews);
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(shader candidate)");frameExecution_.retireAll();
+        drainGpuTimings();
         invalidatePreviews();if(editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
         if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(frameExecution_.completed());
         releasePreparedRenderer();

@@ -22,14 +22,33 @@ void EditorWorkspace::reset() {
     panels_={{"viewport","场景###viewport"},{"outliner","场景层级###outliner"},
         {"inspector","属性###inspector"},{"assets","资源###assets"},
         {"capture","捕获###capture",false},{"console","日志###console"},
-        {"build","发布项目###build",false},{"animation","动画预览###animation",false},
+        {"build","发布项目###build",false},{"animation","Animation Preview###animation",false},
+        {"render-graph","Render Graph###render-graph",false},
+        {"workbench-presets","Draft Presets###workbench-presets",false},
         {"gameplay-debug","运行诊断###gameplay-debug",false},{"settings","设置###settings",false},{"projects","项目中心###projects",false},{"environment","环境###environment",false}};
     panels_.insert(panels_.end(),extraPanels_.begin(),extraPanels_.end());
 }
+void EditorWorkspace::setProjectDetail(const std::string& id, bool enabled) {
+    if (std::none_of(extraPanels_.begin(), extraPanels_.end(), [&](const auto& p) { return p.id == id; }))
+        throw std::invalid_argument("Unknown project panel: " + id);
+    if (enabled) projectDetails_.insert(id);
+    else projectDetails_.erase(id);
+}
+void EditorWorkspace::resetForProject() {
+    reset();
+    if (hasProjectDetails())
+        for (auto& panel : panels_) panel.visible = panel.id == "viewport" || projectDetail(panel.id);
+}
 void EditorWorkspace::preset(const std::string& id) {
-    if(id!="authoring"&&id!="debugging")throw std::invalid_argument("Unknown workspace preset");
+    if(id!="authoring"&&id!="debugging"&&id!="workbench")throw std::invalid_argument("Unknown workspace preset");
     reset();preset_=id;
     for(auto& panel:panels_) {
+        if (id == "workbench") {
+            panel.visible = panel.id == "viewport" || panel.id == "outliner" || panel.id == "inspector" ||
+                panel.id == "animation" || panel.id == "environment" || panel.id == "render-graph" ||
+                panel.id == "workbench-presets" || projectDetail(panel.id);
+            continue;
+        }
         if(std::any_of(extraPanels_.begin(),extraPanels_.end(),[&](const auto& p){return p.id==panel.id;}))continue;
         panel.visible=panel.id=="viewport"||panel.id=="outliner"||panel.id=="inspector"||panel.id=="assets"||
             (id=="debugging"&&(panel.id=="console"||panel.id=="gameplay-debug"||panel.id=="capture"));
@@ -62,19 +81,23 @@ bool EditorWorkspace::load(const std::filesystem::path& directory) noexcept {
     if(!std::filesystem::exists(directory/"workspace.json"))return false;
     try {
         std::ifstream file(directory/"workspace.json");nlohmann::json state;file>>state;
-        if(state.at("version")==2)return false;
-        if(state.at("version")!=version)throw std::runtime_error("layout version");
+        const auto& format = state.at("version");
+        if (!format.is_number_integer()) throw std::runtime_error("layout version");
+        if(format==2)return false;
+        if(format!=3 && format!=version)throw std::runtime_error("layout version");
         if(std::filesystem::exists(directory/"layout.ini") &&
             state.at("layoutHash").get<std::uint64_t>()!=layoutHash(directory/"layout.ini"))
             throw std::runtime_error("docking data integrity");
         auto candidate=panels_;
         for(auto& panel:candidate) {
+            if (format == 3 && (panel.id == "render-graph" || panel.id == "workbench-presets")) continue;
             const bool extension=(panel.id=="settings"||panel.id=="projects"||panel.id=="environment")||std::any_of(extraPanels_.begin(),extraPanels_.end(),[&](const auto& extra){return extra.id==panel.id;});
             if(extension&&!state.at("panels").contains(panel.id))continue;
             panel.visible=state.at("panels").at(panel.id).get<bool>();
         }
         const auto preset=state.value("preset",std::string("custom"));
-        if(preset!="custom"&&preset!="authoring"&&preset!="debugging")throw std::runtime_error("Invalid workspace preset");
+        if(preset!="custom"&&preset!="authoring"&&preset!="debugging"&&!(format==version&&preset=="workbench"))
+            throw std::runtime_error("Invalid workspace preset");
         auto policies=overlayPolicies;
         if(state.contains("overlayPolicies"))for(const auto& field:state.at("overlayPolicies").items()){const auto policy=field.value().get<std::string>();if(policy!="hidden"&&policy!="selected"&&policy!="all")throw std::invalid_argument("Invalid helper policy");policies[field.key()]=policy;}
         panels_=std::move(candidate);preset_=preset;overlayPolicies=std::move(policies);return true;

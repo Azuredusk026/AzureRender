@@ -124,7 +124,8 @@ def owner(path):
         return None
     area = tail[0]
     if area == 'rhi':
-        if path.name in {'Rhi.hpp', 'QueueOwnership.hpp', 'IGpuAllocator.hpp'}:
+        if len(tail) == 2 and path.name in {
+                'Rhi.hpp', 'QueueOwnership.hpp', 'IGpuAllocator.hpp', 'LocalReadDependency.hpp'}:
             return 'AzureRhiContracts'
         return None if path.name == 'SamplerDesc.hpp' else 'AzureRhi'
     if area == 'render' and (path.stem in {'RenderGraph', 'TransientResourcePool'} or tail[1:2] == ('graph',)):

@@ -49,10 +49,17 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
         if(ImGui::BeginMenu(ui::tr("窗口"))){
             for(auto& panel:workspace.panels()) {
                 std::string title=panel.title.substr(0,panel.title.find("###"));
-                ImGui::MenuItem(ui::tr(title.c_str()),nullptr,&panel.visible);observe("panel."+panel.id);observe("tool."+panel.id);
+                if (ImGui::MenuItem(ui::tr(title.c_str()), nullptr, panel.visible))
+                    s.edit("workspace.panel", {{"id", panel.id}, {"visible", !panel.visible}});
+                observe("panel."+panel.id);observe("tool."+panel.id);
             }
             ImGui::Separator();
-            for(const auto* preset:{"authoring","debugging"}){if(ImGui::MenuItem(ui::tr(preset)))s.edit("workspace.preset",{{"id",preset}});observe(std::string("layout.")+preset);}
+            for (const auto* preset : {"authoring", "debugging", "workbench"}) {
+                const auto label = std::string_view(preset) == "workbench" ? "Render Pipeline Workbench" : ui::tr(preset);
+                if (ImGui::MenuItem(label, nullptr, workspace.presetId() == preset))
+                    s.edit("workspace.preset", {{"id", preset}});
+                observe(std::string("layout.") + preset);
+            }
             item("Reset Layout",nullptr,EditorCommand::ResetLayout);ImGui::EndMenu();
         }observe("menu.View");
         if(ImGui::BeginMenu(ui::tr("物体"))) {

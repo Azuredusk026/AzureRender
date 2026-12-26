@@ -87,6 +87,47 @@ void createFixture(const fs::path& source, const fs::path& root) {
     })");
 }
 
+void checkExpressionPreview(const fs::path& root) {
+    auto context = EditorContext::openProject(root / "project.azureproject");
+    EditorSession session(context);
+    const auto before = context->documentContent();
+    const Json node = {{"node", "hero"}}, args = {{"node", "hero"}, {"name", "Both"}};
+    const auto file = root / "config/expression-Both.json";
+    const auto original = read(file);
+    require(!session.edit("animation.expression.preview", {{"node", "hero"}, {"name", "../Both"}}) &&
+            !session.edit("animation.expression.preview", {{"node", "hero"}, {"name", "Missing"}}) &&
+            !session.edit("animation.expression.preview", {{"node", "ground"}, {"name", "Both"}}),
+            "Reject escaping, missing and incompatible preview presets");
+    apply(session, "animation.expression.preview", args);
+    const auto posed = presented(session, "hero");
+    require(posed.expression && posed.expression->id == "Both" && posed.time == .25 && posed.clip == 1 &&
+            apply(session, "animation.describe").empty(), "Preview keeps the host sample and its clock");
+    require(apply(session, "animation.morph.describe", node).at("preview") == "Both",
+            "Preview preset name is observable");
+    apply(session, "history.undo");
+    require(!presented(session, "hero").expression, "Undo removes the overlay");
+    write(file, "external change");
+    apply(session, "history.redo");
+    require(presented(session, "hero").expression && read(file) == "external change",
+            "Redo keeps the approved expression without replacing or re-reading the file");
+    write(file, original);
+    apply(session, "animation.step", {{"node", "hero"}, {"frames", 1}});
+    require(presented(session, "hero").expression && presented(session, "hero").time > .25,
+            "A timeline keeps the expression while stepping");
+    apply(session, "animation.morph.preview", {{"node", "hero"}, {"index", 0}, {"weight", .125}});
+    const auto edited = presented(session, "hero");
+    require(edited.morphOverrides.front() == .125F && edited.morphOverrides.back() == .75F,
+            "Editing one target starts from the displayed expression");
+    apply(session, "animation.expression.preview", node);
+    require(!presented(session, "hero").expression && presented(session, "hero").morphOverrides == edited.morphOverrides,
+            "Removing the preset leaves explicit overrides intact");
+    apply(session, "history.undo");
+    context->assets().refresh();
+    session.advance(0);
+    require(!presented(session, "hero").expression && !context->dirty() && context->documentContent() == before,
+            "Rebinding drops the preview without editing the document");
+}
+
 void checkStepping(EditorSession& session) {
     const Json node = {{"node", "hero"}};
     auto source = presented(session, "hero");
@@ -243,6 +284,106 @@ void checkStandalone(const fs::path& root) {
     context->notifyAssetVersionChanged();
     editor.advance(0);
     require(editor.animations().frames().empty(), "Standalone asset reload must drop stale poses");
+    require(!context->canUndo() && !context->canRedo(), "Expired previews are not available history");
+}
+
+void checkHistoryAfterSave(const fs::path& root) {
+    auto context = EditorContext::openProject(root / "project.azureproject");
+    EditorSession editor(context);
+    apply(editor, "node.select", {{"id", "hero"}});
+    const auto name = context->selectedNode()->name;
+    const Json step = {{"node", "hero"}, {"frames", 1}};
+    apply(editor, "node.rename", {{"value", "Saved edit"}});
+    apply(editor, "animation.step", step);
+    apply(editor, "document.save");
+    editor.advance(0);
+    require(context->canUndo() && !context->dirty(), "Save retains the document edit");
+    apply(editor, "history.undo");
+    require(context->selectedNode()->name == name && !context->canUndo() && context->dirty(),
+            "Invalidated preview must not block the preceding document undo");
+    apply(editor, "history.redo");
+    require(context->selectedNode()->name == "Saved edit" && !context->canRedo() && !context->dirty(),
+            "Redo restores the saved document without obsolete poses");
+
+    apply(editor, "animation.step", step);
+    apply(editor, "node.rename", {{"value", "Pending edit"}});
+    apply(editor, "history.undo");
+    apply(editor, "history.undo");
+    context->assets().refresh();
+    apply(editor, "history.redo");
+    require(context->selectedNode()->name == "Pending edit" && !context->canRedo(),
+            "A model refresh must also unblock redo");
+}
+
+void checkIndependentHistory(const fs::path& root) {
+    auto context = EditorContext::openProject(root / "project.azureproject");
+    EditorSession editor(context);
+    for (const auto* id : {"hero", "guide"})
+        apply(editor, "animation.step", {{"node", id}, {"frames", 1}}, "drag");
+    apply(editor, "history.undo");
+    require(editor.animations().active("hero") && !editor.animations().active("guide"),
+            "A shared merge key must not merge different targets");
+    apply(editor, "history.undo");
+    require(editor.animations().frames().empty(), "Both targets must undo independently");
+
+    const auto first = root / "config/expression-First.json";
+    const auto second = root / "config/expression-Second.json";
+    for (const auto* name : {"First", "Second"})
+        apply(editor, "animation.expression.save", {{"node", "hero"}, {"name", name}}, "export");
+    const auto firstBytes = read(first), secondBytes = read(second);
+    context->assets().refresh();
+    apply(editor, "history.undo");
+    require(fs::exists(first) && !fs::exists(second), "Each export owns one file across asset refreshes");
+    apply(editor, "history.undo");
+    require(!fs::exists(first) && !context->canUndo(), "Separate receipts must both remain undoable");
+    apply(editor, "history.redo");
+    apply(editor, "history.redo");
+    require(read(first) == firstBytes && read(second) == secondBytes, "Each export replays its original bytes");
+}
+
+void checkPoseIsolation(const fs::path& root) {
+    auto context = EditorContext::openProject(root / "project.azureproject");
+    EditorSession editor(context);
+    const Json step = {{"node", "guide"}, {"frames", 1}};
+    const auto preview = [&](double time) {
+        apply(editor, "animation.preview", {{"state", "idle"}, {"time", time}});
+    };
+    const auto retained = [&](double time) {
+        const auto& pose = context->animationPreview();
+        return pose && pose->node == "hero" && pose->time == time && presented(editor, "hero").time == time;
+    };
+    apply(editor, "node.select", {{"id", "hero"}});
+    apply(editor, "animation.step", step);
+    preview(.125);
+    apply(editor, "history.undo");
+    require(!editor.animations().active("guide") && retained(.125), "Undo must preserve another node's pose");
+    apply(editor, "history.redo");
+    require(editor.animations().active("guide") && retained(.125), "Redo must preserve another node's pose");
+    apply(editor, "animation.step", step, "drag");
+    preview(.375);
+    apply(editor, "history.cancel-edit");
+    require(retained(.375) && presented(editor, "guide").time == 1. / 30,
+            "Cancel restores only the timeline being dragged");
+    apply(editor, "animation.clear", {{"node", "guide"}});
+    require(!editor.animations().active("guide") && retained(.375), "Targeted clear only affects the named node");
+    apply(editor, "animation.clear", {{"node", "hero"}});
+    require(!context->animationPreview(), "Clearing the selected pose releases it");
+    apply(editor, "history.undo");
+    require(retained(.375), "Undo a targeted pose clear");
+    apply(editor, "history.redo");
+    require(!context->animationPreview(), "Redo a targeted pose clear");
+    preview(.25);
+    apply(editor, "animation.step", step);
+    apply(editor, "animation.clear");
+    require(!context->animationPreview() && editor.animations().frames().empty(), "Clear all pose sources");
+    apply(editor, "history.undo");
+    require(retained(.25) && editor.animations().active("guide"), "Undo restores all cleared sources");
+    preview(.5);
+    apply(editor, "history.redo");
+    require(retained(.5) && !editor.animations().active("guide"), "Redo must preserve a newer selected pose");
+    apply(editor, "history.undo");
+    require(retained(.5) && editor.animations().active("guide"), "Undo must not replace a newer selected pose");
+    require(!context->dirty() && !context->undoCount(), "Pose edits must leave the level clean");
 }
 
 void checkCombinedBudget(const fs::path& root) {
@@ -287,7 +428,11 @@ int main(int argc, char** argv) {
             session.advance(0);
             require(apply(session, "animation.describe").empty(), "Reload releases stale tracks");
         }
+        checkExpressionPreview(root);
         checkStandalone(root);
+        checkIndependentHistory(root);
+        checkPoseIsolation(root);
+        checkHistoryAfterSave(root);
         checkCombinedBudget(root);
         fs::remove_all(root);
         std::cout << "Frame stepping, morph preview, export and session history passed\n";

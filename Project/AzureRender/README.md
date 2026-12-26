@@ -13,7 +13,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | --- | --- |
 | 不启动引擎，先看一张图如何编译 | 用浏览器打开[渲染图查看器](examples/render-graph/inspect.html)，比较单队列与跨队列的资源槽位 |
 | 独立编译渲染图 | [无设备示例](examples/render-graph/README.md)只需要 C++17、CMake 和 Vulkan 头文件 |
-| 检查同像素读取路径 | [渲染管线工作台](docs/architecture/render-workbench.md)说明通道分组、资源交接和首帧报告 |
+| 检查实时渲染图与同像素路径 | [渲染管线工作台](docs/architecture/render-workbench.md)说明通道分组、资源交接、逐帧计时和对比操作 |
 | 预览外观与动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md)说明会话历史、形态键和侧车文件 |
 | 验证真实的场景、相机和灯光 | [星轨仪](examples/render-only/create_demo.py)用 Python 标准库生成五种材质和三盏灯 |
 | 检查海浪和沙滩的衔接 | [潮汐岬](projects/OceanCoast/shore-interface.md)配置静态礁石，[坡岸断面](tests/ocean/shore-propagation.md)检查长波传播、绕石分流、破浪与退水 |

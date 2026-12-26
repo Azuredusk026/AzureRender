@@ -48,12 +48,24 @@ void SampleSceneRenderer::recordScene(const RenderContext& context) {
     }
     const bool legacy = mode_ == SampleSceneMode::Legacy;
     if (legacy) recordSampleShadow(context, *context.commands);
-    recordSampleColor(context, *context.commands, legacy ? &sky_ : nullptr);
+    recordSampleColor(context, *context.commands, legacy ? &sky_ : nullptr,
+                      context.gpuTimingEnabled ? context.timestampQueryPool : VK_NULL_HANDLE);
 }
 
 void SampleSceneRenderer::registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                                          const RenderContext& context) {
     if (mode_ != SampleSceneMode::FeatureColor) ISceneRenderer::registerPasses(graph, resources, context);
+}
+
+void SampleSceneRenderer::registerStagePasses(RenderFeatureStage stage, RenderGraph& graph,
+                                              const SceneGraphResources& resources, const RenderContext& context,
+                                              RenderGraphBlackboard& board) {
+    // Only delegate the view's scene timestamps when the sky replaces the base color pass.
+    if (stage == RenderFeatureStage::SkyAtmosphere && mode_ == SampleSceneMode::FeatureColor &&
+        context.gpuTimingEnabled && context.timestampQueryPool != VK_NULL_HANDLE) {
+        board.publish(kSampleSkyTiming, context.timestampQueryPool);
+    }
+    ISceneRenderer::registerStagePasses(stage, graph, resources, context, board);
 }
 
 void SampleSceneRenderer::onUnload(const RenderContext&) {

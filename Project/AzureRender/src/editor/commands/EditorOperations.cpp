@@ -1,6 +1,7 @@
 #include "editor/commands/EditRegistry.hpp"
 #include "editor/animation/AnimationOperations.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
+#include "editor/workbench/RenderTelemetry.hpp"
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -25,6 +26,7 @@ EditRegistry editorOperations(EditorSession& session) {
     EditRegistry registry;
     registerAnimationOperations(registry,session);
     registerWorkbenchPresetOperations(registry,session);
+    registerGraphOperations(registry,session);
     registerNprStudyOperations(registry,session);
     registerSceneImportOperations(registry,session);
     registerPrefabAuthoringOperations(registry,session);
@@ -52,11 +54,40 @@ EditRegistry editorOperations(EditorSession& session) {
         const auto destination=std::filesystem::u8path(a.at("destination").get<std::string>());
         return {{"task",session.startProjectCreation(a.at("templateId").get<std::string>(),destination,a.value("name",destination.filename().u8string()))}};
     });
-    registry.add({"workspace.preset",1,schema({{"id",text}},{"id"}),false,false,false},[&session](EditorContext&,const Json& a)->Json {
-        const auto id=a.at("id").get<std::string>();
-        if(id!="authoring"&&id!="debugging")throw EditRejection("Unknown workspace preset");
-        session.workspacePreset_=id;return {{"id",id}};
-    });
+    const SessionHistoryPolicy windowHistory{false, false, {}, true};
+    const auto layoutCheckpoint = [&session] {
+        return [&session, saved = session.workspace_] {
+            session.workspace_ = saved;
+            session.workspaceChanged_ = true;
+        };
+    };
+    registry.add({"workspace.describe", 1, schema(), false, false, false},
+        [&session](EditorContext&, const Json&) { return session.workspace_.snapshot(); });
+    registry.addSession({"workspace.preset", 1, schema({{"id",text}}, {"id"}), false, false, false},
+        [&session](EditorContext&, const Json& a) -> Json {
+            const auto id = a.at("id").get<std::string>();
+            try { session.workspace_.preset(id); }
+            catch (const std::invalid_argument& e) { throw EditRejection(e.what()); }
+            session.workspaceChanged_ = true;
+            return {{"id",id}};
+        }, layoutCheckpoint, windowHistory);
+    registry.addSession({"workspace.reset", 1, schema(), false, false, false},
+        [&session](EditorContext&, const Json&) -> Json {
+            if (!session.executeInternal(EditorCommand::ResetLayout)) throw EditRejection("Cannot reset workspace");
+            return nullptr;
+        }, layoutCheckpoint, windowHistory);
+    registry.addSession({"workspace.panel", 1, schema({{"id",text},{"visible",boolean}}, {"id","visible"}), false, false, false},
+        [&session](EditorContext&, const Json& a) -> Json {
+            session.workspace_.setVisible(a.at("id"), a.at("visible"));
+            return a;
+        }, [&session](const Json& a) {
+            const auto id = a.at("id").get<std::string>();
+            try {
+                return [&session, id, visible = session.workspace_.visible(id)] {
+                    session.workspace_.setVisible(id, visible);
+                };
+            } catch (const std::invalid_argument& e) { throw EditRejection(e.what()); }
+        }, windowHistory);
     auto document=[&](const std::string& id,Json parameters,auto handler) {
         registry.add({id,1,std::move(parameters),true,true,true},[handler](EditorContext& context,const Json& args)->Json {
             handler(context,args);return nullptr;
@@ -324,7 +355,7 @@ EditRegistry editorOperations(EditorSession& session) {
             {"document.reload",EditorCommand::Reload},
             {"history.undo",EditorCommand::Undo},{"history.redo",EditorCommand::Redo},
             {"preview.play",EditorCommand::Play},{"preview.simulate",EditorCommand::Simulate},{"preview.pause",EditorCommand::Pause},{"preview.resume",EditorCommand::Resume},
-            {"preview.step",EditorCommand::Step},{"preview.stop",EditorCommand::Stop},{"workspace.reset",EditorCommand::ResetLayout},
+            {"preview.step",EditorCommand::Step},{"preview.stop",EditorCommand::Stop},
             {"assets.reload",EditorCommand::ReloadAssets},{"viewport.capture",EditorCommand::Capture}}) {
         const bool idle=item.second==EditorCommand::Save||item.second==EditorCommand::Reload||item.second==EditorCommand::Undo||item.second==EditorCommand::Redo;
         registry.add({item.first,1,schema(),idle,false,idle},[&session,command=item.second](EditorContext&,const Json&)->Json {
@@ -379,28 +410,46 @@ EditRegistry editorOperations(EditorSession& session) {
     registry.add({"viewport.describe",1,schema(),false,false,false},[&session](EditorContext&,const Json&)->Json {
         const auto& view=session.viewportView_;return {{"projection",view.projection==CameraProjectionKind::Orthographic?"orthographic":"perspective"},{"position",view.position},{"target",view.target},{"up",view.up},{"fov",view.fov},{"orthoHeight",view.orthoHeight},{"near",view.nearPlane},{"far",view.farPlane},{"projectionOffsetX",view.projectionOffsetX},{"projectionOffsetY",view.projectionOffsetY}};
     });
-    registry.add({"viewport.diagnostic-mode",1,schema({{"value",integer}},{"value"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{
-        const auto mode=a.at("value").get<int>();
-        if(mode==-1)session.viewportDiagnosticMode_.reset();
-        else if(mode>=0 && static_cast<std::size_t>(mode)<session.viewportDiagnosticModes_.size()){
-            session.viewportDiagnosticMode_=static_cast<unsigned>(mode);
-        }else throw EditRejection("Diagnostic mode unavailable in the active renderer");
-        return nullptr;
-    });
-    registry.add({"viewport.diagnostic-cycle",1,schema(),false,false,true},[&session](EditorContext& c,const Json&)->Json{
+    const auto diagnosticCheckpoint = [&session] {
+        return [&session, saved = session.viewportDiagnosticMode_, modes = session.viewportDiagnosticModes_] {
+            session.viewportDiagnosticMode_ = modes == session.viewportDiagnosticModes_ ? saved : std::nullopt;
+        };
+    };
+    const auto diagnostic = [&session](std::optional<unsigned> mode) -> Json {
+        if (mode && *mode >= session.viewportDiagnosticModes_.size())
+            throw EditRejection("Diagnostic mode unavailable in the active renderer");
+        session.viewportDiagnosticMode_ = mode;
+        return mode ? Json(*mode) : Json(nullptr);
+    };
+    const Json diagnosticId = {{"type","integer"},{"minimum",-1},{"maximum",UINT32_MAX}};
+    registry.addSession({"viewport.diagnostic-mode",1,schema({{"value",diagnosticId}},{"value"}),false,false,true},
+        [diagnostic](EditorContext&,const Json& a)->Json {
+            if (a.at("value") == -1) return diagnostic(std::nullopt);
+            return diagnostic(a.at("value").get<unsigned>());
+        }, diagnosticCheckpoint, windowHistory);
+    const Json resourceId = {{"type","integer"},{"minimum",0},{"maximum",UINT32_MAX}};
+    registry.addSession({"graph.preview",1,schema({{"resource",resourceId}},{"resource"}),false,false,true},
+        [&session,diagnostic](EditorContext&,const Json& a)->Json {
+            const auto mode = session.renderTelemetry().diagnostic(a.at("resource").get<unsigned>());
+            if (!mode) throw EditRejection("No viewport diagnostic is registered for this resource");
+            return diagnostic(mode);
+        }, diagnosticCheckpoint, windowHistory);
+    registry.addSession({"viewport.diagnostic-cycle",1,schema(),false,false,true},[&session,diagnostic](EditorContext& c,const Json&)->Json{
         const auto modes=session.viewportDiagnosticModes_.size();
         if(modes>1){
             const auto current=session.viewportDiagnosticMode_.value_or(c.renderSettings().diagnosticView);
-            session.viewportDiagnosticMode_=static_cast<unsigned>((current+1)%modes);
+            return diagnostic(static_cast<unsigned>((current+1)%modes));
         }
         return nullptr;
-    });
+    }, diagnosticCheckpoint, windowHistory);
     registry.add({"viewport.overlays",1,schema(),false,false,false},[&session](EditorContext&,const Json&)->Json{return session.viewportOverlays().describe();});
-    registry.add({"viewport.overlay-policy",1,schema({{"category",text},{"policy",text}},{"category","policy"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{
+    registry.addSession({"viewport.overlay-policy",1,schema({{"category",text},{"policy",text}},{"category","policy"}),false,false,true},[&session](EditorContext&,const Json& a)->Json{
         const auto category=a.at("category").get<std::string>(),policy=a.at("policy").get<std::string>();
         if(!session.viewportOverlays().contains(category)||(policy!="hidden"&&policy!="selected"&&policy!="all"))throw EditRejection("Invalid viewport helper category or visibility policy");
         session.viewportOverlayPolicies()[category]=policy;return nullptr;
-    });
+    }, [&session] {
+        return [&session, saved = session.viewportOverlayPolicies()] { session.viewportOverlayPolicies() = saved; };
+    }, windowHistory);
     registry.add({"viewport.camera-preview",1,schema({{"node",text}},{"node"}),false,false,true},[&session](EditorContext& c,const Json& a)->Json{
         const auto node=a.at("node").get<std::string>();const auto data=c.componentData(node,"azure.camera");
         if(data.is_null())throw EditRejection("Selected object has no GameCamera");

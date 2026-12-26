@@ -96,6 +96,17 @@ int main() {
             report.frame={3,rhi::LocalReadPath::Subpass,12.0};
             study.apply(settings,report);
             expect(!study.frameGpu().frames && !study.cleanView(),"Discard timestamps from before a layer change");
+            study.apply(settings, report, RenderSettings::RenderPath::Traditional);
+            report.complete.serial = report.recorded = 4;
+            report.complete.path = rhi::LocalReadPath::Sampled;
+            report.frame = {4, rhi::LocalReadPath::Sampled, 7.25};
+            study.apply(settings, report, RenderSettings::RenderPath::Traditional);
+            expect(study.frameGpu().median == 7.25 && study.cpu().frames == 1 &&
+                   study.describe()["path"] == 0 && study.describe()["basePath"] == 1,
+                   "Count the effective preview path without replacing the project selection");
+            study.apply(settings, report);
+            expect(study.describe()["path"] == 1 && !study.cpu().frames && !study.frameGpu().frames,
+                   "Restoring project values starts a separate measurement window");
             expect(bool(session.edit("document.open",{{"path",detail["file"]}})),"Open detail scene");
             session.pollTasks();
             expect(study.index()==1 && study.frozen() && study.path()==0,"New shot restores declared defaults");

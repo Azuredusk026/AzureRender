@@ -1,11 +1,49 @@
 # 渲染管线工作台
 
+在窗口菜单选择 `Render Pipeline Workbench`。
+上方显示层级与视口，底部为 `Render Graph`。
+右侧停靠 `Draft Presets`、`Environment`、`Inspector`、`Animation` 和已启用的项目面板。
+先用[外观草稿](../runtime/workbench-presets.md)预览配置。关卡写入由显式操作触发。
+
+## 检查当前帧
+
+用滚轮缩放画布，中键或右键拖动平移。用搜索框定位通道或资源。
+`Fit All` 显示全图。选中通道后检查队列、执行位置、分组、耗时及读写列表。
+点击连线或资源可追踪首尾使用、别名槽位、交接点和屏障。
+筛选仅改变显示范围。切换拓扑时，选择与撤销记录都要核对对象身份。
+
+`Preview in Viewport` 仅用于当前渲染器公布的诊断视图。
+扩展可通过 `ITransientResourceProbe` 返回诊断模式。
+扩展负责复制与同步，编辑器只接收模式标识。
+按需打开视口 HUD，或通过 `Clean Viewport` 隐藏叠加信息。
+
+## 对比实测耗时
+
+打开 `Live Telemetry`，待当前条件积累稳定样本后选 `Pin Snapshot`。
+每次修改一个路径、特性或画质选项，重新积累样本再固定。
+最多保存四组。第一组是基准，移除后由下一组接替。
+比较时检查中位数、P95、逐通道耗时与录制范围。
+
+[编辑器前端](../../src/app/EditorFrontendTelemetry.cpp)按在途帧槽和文档标识配对快照。
+宿主在栅栏完成后按执行顺序回填 GPU 时间，最多计量 64 个通道。
+局部录制时间与整帧录制时间分开统计。缺失数据保留为空缺。
+窗口大小为最近 180 帧，耗时范围或配置变化时重新累计。
+
+冻结或关闭图面板后，前端停止收集新快照并清空待发布数据。
+显式命令行报告独立运行。Player 使用独立的前端与链接目标。
+工作区文件格式为第 4 版，读取第 3 版时保留既有面板并关闭新增面板。
+
 ## 通道分组
 
 [图编译器](../../src/render/graph/RenderGraphGroups.cpp)按声明顺序编译同像素交接。
 `addPassGroup` 指定名称、模式与设备启用的局部读取能力。
 `addGroupPass` 注册主命令缓冲区上的同步录制回调。
 回调读取本次编译的组计划和成员序号。
+
+[局部读取依赖](../../src/rhi/LocalReadDependency.hpp)是 `AzureRhiContracts` 的值类型契约。
+`AzureGraph` 与 `AzureRhi` 共享附件位置、输入编号和同步参数。
+设备对象、渲染范围和查询池由后端持有。
+[模块测试](../../tools/test_module_boundaries.py)同时检查直接包含和间接包含。
 
 一个组至少含两个图形队列成员。每个后继从相邻前驱读取颜色输出。
 `LocalReadInput` 的声明顺序是输入附件编号。颜色输出顺序决定位置。

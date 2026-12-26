@@ -29,6 +29,9 @@
 | 开发工具 | [着色器快照](../../src/devtools/ShaderCompileJob.cpp)、[几何生成](../../src/devtools/GeometryProcessCompiler.cpp) | `AzureDevtools`、`AzureGeometryProcess` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
+| 通道分组与快照 | [组编译](../../src/render/graph/RenderGraphGroups.cpp)、[同步契约](../../src/rhi/LocalReadDependency.hpp)、[序列化](../../src/render/RenderGraphJson.cpp) | `AzureGraph`、`AzureRhiContracts`、`AzureRenderCore` |
+| 渲染管线工作台 | [帧采集](../../src/app/EditorFrontendTelemetry.cpp)、[图面板](../../src/editor/panels/RenderGraphPanel.cpp)、[节点画布](../../src/ui/NodeGraphCanvas.hpp) | `AzureRenderHost`、`AzureEditor`、`AzureUi` |
+| 文档级预览 | [逐帧动画](../../src/editor/animation/AnimationPreviewService.cpp)、[外观草稿](../../src/editor/workbench/WorkbenchPresetService.cpp)、[编辑历史](../../src/editor/commands/EditService.cpp) | `AzureEditor` |
 | 帧录制输入 | [屏幕效果](../../src/runtime/ScreenEffects.cpp)、[演示时间表](../../src/app/TechnicalSequence.hpp)、[调试文字](../../src/app/HudGeometry.cpp) | `AzureRuntime`、`AzureHostOptions`、`AzureHostView` |
 | 场景渲染与注册 | `src/scenes/` | `AzureSceneRenderers` |
 | 角色生命周期 | [入口](../../src/scenes/CharacterSceneRenderer.cpp)、[加载](../../src/scenes/CharacterLoad.cpp)、[回收](../../src/scenes/CharacterResources.cpp) | `AzureSceneRenderers` |

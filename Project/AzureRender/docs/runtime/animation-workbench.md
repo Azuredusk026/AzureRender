@@ -1,6 +1,7 @@
 # 动画逐帧预览与表情导出
 
 在项目或独立场景的层级树选择模型，打开 `Animation Preview` 面板。
+渲染工作台的停靠标签简写为 `Animation`。
 面板使用[动画图](animation-graph.md)的状态、片段和骨骼绑定。
 模型缺少动画组件时，面板直接列出模型片段。
 静态模型也可以单独预览形态键。
@@ -40,6 +41,14 @@
 名称可用一至四十个英文字母、数字、连字符和下划线。
 同名文件受到保护。
 
+输入已有预设名，点击 `Preview Expression` 在当前动作上预览。
+预览要求文件名与内部标识一致，骨骼指纹与模型匹配。
+场景提供的待机动作继续播放。已有时间轴沿用其片段和时间。
+点击 `Stop Preview` 恢复原表情，显式设置的滑块权重仍然生效。
+
+预览只读取文件。撤销和重做使用操作时已校验的预设内容。
+资源重新绑定后预览失效。不同文档各自保存当前选择。
+
 导出使用第一版 `ExpressionPose`，记录骨骼指纹、节点路径、目标标识和权重。
 保存前先解析并绑定到当前骨骼。
 文件大小上限为 256 KiB。
@@ -68,6 +77,7 @@
 | `animation.morph.preview` | `node`、`index`、`weight` | 修改一个从零计数的目标 |
 | `animation.morph.reset` | `node` | 清零所有权重 |
 | `animation.expression.name` | `name` | 设置导出名称 |
+| `animation.expression.preview` | `node`，可选 `name` | 预览已保存的表情，省略名称时解除预览 |
 | `animation.expression.save` | `node`、`name` | 创建表情文件并返回路径和预设 |
 
 [预览服务](../../src/editor/animation/AnimationPreviewService.cpp)在编辑线程持有轨道。

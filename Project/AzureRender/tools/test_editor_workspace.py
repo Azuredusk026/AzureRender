@@ -38,10 +38,11 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     assert '[imgui-error]' not in result.stdout + result.stderr, result.stdout + result.stderr
     assert 'Allocator after unload: buffers=0 images=0' in result.stdout
     data=json.loads(report.read_text(encoding='utf-8'))['editorWorkspace']
-    required={'viewport','outliner','inspector','assets','capture','console','build','animation','gameplay-debug','settings','projects','environment'}
+    required={'viewport','outliner','inspector','assets','capture','console','build','animation',
+              'gameplay-debug','settings','projects','environment','render-graph','workbench-presets'}
     extensions={'scripts','problems','assistance','prefabs','ui-catalog','npr-study'}
     panels=set(data['panels'])
-    assert data['version']==3, data['version']
+    assert data['version']==4, data['version']
     assert required <= panels, ('missing panels', required - panels)
     assert panels <= required | extensions, ('unknown panels', panels - required - extensions)
     assert data['image']['width']>=480 and data['image']['height']>=270,data['image']
@@ -144,7 +145,9 @@ def main(executable,root):
     assert dynamic['dpi']==1.5 and all(p['docked'] for key,p in dynamic['panels'].items() if p['open'])
     reset=launch(executable,root,'reset',(1920,1080),1,[dict(frame=25,action='click',target='menu.View'),dict(frame=29,action='click',target='menu.Reset Layout')],capture=False,config=config)
     assert all(reset['panels'][key]['open'] and reset['panels'][key]['docked'] for key in {'viewport','outliner','inspector','assets','console'})
-    assert all(not reset['panels'][key]['open'] for key in {'scripts','problems','assistance','prefabs','capture','build','animation','gameplay-debug'} & set(reset['panels']))
+    hidden={'scripts','problems','assistance','prefabs','capture','build','animation','gameplay-debug',
+            'render-graph','workbench-presets'}
+    assert all(not reset['panels'][key]['open'] for key in hidden & set(reset['panels']))
     for mode,field,baseline in (('Move','gizmoTranslation',0),('Rotate','gizmoRotation',0),('Scale','gizmoScale',1)):
         events=[dict(frame=25,action='click',target='node.hero:body'),dict(frame=28,action='click',target='focus'),dict(frame=30,action='click',target='mode.'+mode),
             dict(frame=35,action='mouse',target='gizmo.0',down=True),dict(frame=38,action='mouse',target='gizmo.0',down=True,offset=[30,0]),dict(frame=41,action='mouse',target='gizmo.0',down=False,offset=[30,0])]

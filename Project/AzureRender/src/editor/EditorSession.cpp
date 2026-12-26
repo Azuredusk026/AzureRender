@@ -1,4 +1,5 @@
 #include "EditorSession.hpp"
+#include "editor/workbench/RenderTelemetry.hpp"
 #include "EditorWorkspace.hpp"
 #include "AssetImportJob.hpp"
 #include "assets/AssetExportJob.hpp"
@@ -171,7 +172,17 @@ void EditorSession::pollBuild() {
 }
 bool EditorSession::playing() const noexcept{return play_!=nullptr;}
 bool EditorSession::simulating() const noexcept{return play_&&play_->simulation;}
+RenderTelemetry& EditorSession::renderTelemetry() {
+    auto& value = documents_.at(context_->documentId()).telemetry;
+    if (!value) {
+        value = std::make_shared<RenderTelemetry>();
+        value->setDiagnostics(viewportDiagnosticModes_);
+    }
+    return *value;
+}
 void EditorSession::setViewportDiagnosticModes(std::vector<std::string> modes){
+    if (auto& telemetry = documents_.at(context_->documentId()).telemetry)
+        telemetry->setDiagnostics(modes);
     if(modes==viewportDiagnosticModes_)return;
     viewportDiagnosticModes_=std::move(modes);
     viewportDiagnosticMode_.reset();
@@ -195,9 +206,19 @@ double EditorSession::advance(double delta, const std::function<void()>& onLevel
     return elapsed;
 }
 std::vector<NodeAnimationFrame> EditorSession::animationFrames() const{
-    auto result=documents_.at(context_->documentId()).animations.frames();
+    const auto& animations = documents_.at(context_->documentId()).animations;
+    auto result = animations.frames();
+    const auto trackCount = result.size();
     if(const auto& pose=context_->animationPreview();pose&&std::none_of(result.begin(),result.end(),[&](const auto& frame){return frame.node==pose->node;}))result.push_back(*pose);
     study_.pose(result);
+    // External samples (including a project-supplied idle) retain their clock.
+    // Timeline samples already applied their expression before morph overrides.
+    for (auto i = trackCount; i < result.size(); ++i) {
+        if (auto pose = animations.previewPose(result[i].node)) {
+            result[i].expression = std::move(pose);
+            result[i].expressionWeight = 1.F;
+        }
+    }
     return result;
 }
 SceneDocument EditorSession::viewScene(){return play_?play_->runtime.snapshotScene():context_->scene();}
@@ -240,7 +261,13 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context)
     if(context_->isProject()){const auto result=loadProjectSettings(settings_,context_->project());if(!result.passed)throw std::invalid_argument(result.diagnostic);settings_.applyPending();}
 }
 bool EditorSession::editEnabled(const EditDescriptor& descriptor) const {
-    if(descriptor.id.rfind("document.",0)==0&&descriptor.id!="document.decision"&&descriptor.id!="document.close"&&(context_->importing()||creatingProject_||pendingProject_||!pendingDocument_.empty()||!closingDocument_.empty()))return false;
+    // File-backed session operations require an idle document even when they
+    // leave its contents clean. Keep close decisions and queries available.
+    const bool switching = pendingProject_ || !pendingDocument_.empty() || !closingDocument_.empty();
+    if (switching && (descriptor.modifiesDocument || descriptor.requiresIdle ||
+                      descriptor.id == "preview.play" || descriptor.id == "preview.simulate"))
+        return false;
+    if(descriptor.id.rfind("document.",0)==0&&descriptor.id!="document.decision"&&descriptor.id!="document.close"&&(context_->importing()||creatingProject_))return false;
     if(reimporting_&&(descriptor.requiresIdle||descriptor.modifiesDocument))return false;
     if(gizmo_&&gizmo_->active()&&(descriptor.requiresIdle||descriptor.modifiesDocument||descriptor.id=="node.select"||descriptor.id=="selection.click"||descriptor.id=="document.save"||descriptor.id.rfind("preview.",0)==0))
         if(descriptor.id!="viewport.gizmo-update"&&descriptor.id!="viewport.gizmo-cancel"&&descriptor.id!="viewport.gizmo-commit")return false;
@@ -374,6 +401,7 @@ bool EditorSession::executeInternal(const EditorCommand command) noexcept {
     }
     if(play_ && (command==EditorCommand::Save || command==EditorCommand::Reload || command==EditorCommand::Undo || command==EditorCommand::Redo))return false;
     if (command == EditorCommand::ResetLayout) {
+        workspace_.resetForProject();
         layoutResetRequested_ = true;
         context_->log("Default editor layout requested");
         return true;

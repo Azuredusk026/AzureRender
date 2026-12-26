@@ -25,6 +25,7 @@
 
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
+#include "ui/Containers.hpp"
 #include "ImGuizmo.h"
 #ifdef IMGUI_HAS_DOCK
 #include <imgui_internal.h>
@@ -90,10 +91,8 @@ private:
 }  // namespace
 
 ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
-    : session_(std::move(session)) {
-    if (session_ == nullptr) {
-        throw std::invalid_argument("ImGui editor requires an editor session");
-    }
+    : session_(std::move(session)),
+      workspace_(session_ ? session_->workspace() : throw std::invalid_argument("ImGui editor requires an editor session")) {
     context_ = &session_->context();
     installPath_=ResourceLocator{}.installationRoot().u8string();
     if(!context_->isProject())workspace_.setVisible("projects",true);
@@ -114,6 +113,16 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("console", "Console", [this](PanelContext& context) { drawConsolePanel(context); });
     addPanel("build", "Build Game", [this](PanelContext& context) { drawBuildPanel(context); });
     addPanel("animation", "Animation Preview", [this](PanelContext& context) { drawAnimationPanel(context); });
+    addPanel("render-graph", "Render Graph", [this](PanelContext&) {
+        ImGui::SetNextWindowSize({860 * dpi_, 380 * dpi_}, ImGuiCond_FirstUseEver);
+        ui::WindowScope window("Render Graph###render-graph", workspace_.open("render-graph"));
+        if (window) drawRenderGraphPanel();
+    });
+    addPanel("workbench-presets", "Draft Presets", [this](PanelContext&) {
+        ImGui::SetNextWindowSize({360 * dpi_, 650 * dpi_}, ImGuiCond_FirstUseEver);
+        ui::WindowScope window("Draft Presets###workbench-presets", workspace_.open("workbench-presets"));
+        if (window) drawWorkbenchPresetsPanel();
+    });
     addPanel("gameplay-debug", "Gameplay Debug", [this](PanelContext& context) { drawGameplayDebugPanel(context); });
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
     addPanel("projects", "Projects", [this](PanelContext& context) { drawProjectBrowserPanel(context); });
@@ -334,8 +343,20 @@ void ImGuiEditorLayer::drawPanels() {
     for (const std::unique_ptr<IEditorPanel>& panel : panels_) {
         if(!workspace_.visible(std::string(panel->id())))continue;
         if(focusHierarchy && panel->id()=="outliner")ImGui::SetNextWindowFocus();
-        const bool editable=std::string(panel->id())=="viewport" || std::string(panel->id())=="console" || std::string(panel->id())=="capture";
+        const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" || panel->id()=="render-graph";
         ImGui::BeginDisabled((session_->playing() || session_->building()) && !editable && panel->id()!="build" && panel->id()!="settings");auto panelContext=session_->panelContext();panel->draw(panelContext);ImGui::EndDisabled();
+        const std::string id(panel->id());
+        if (!workspace_.visible(id)) {
+            // ImGui writes the close request into the window's open flag.
+            workspace_.setVisible(id, true);
+            session_->edit("workspace.panel", {{"id", id}, {"visible", false}});
+        }
+    }
+    // A later docked tab can take focus on its first Begin. Select the preview
+    // controls only once, after every tab in the new dock has appeared.
+    if (focusDrafts_) {
+        if (workspace_.visible("workbench-presets")) ImGui::SetWindowFocus("Draft Presets###workbench-presets");
+        focusDrafts_ = false;
     }
     drawAssetTransferPanel();
     drawMaterialAssetPanel();
@@ -397,7 +418,7 @@ void ImGuiEditorLayer::drawPanels() {
             const auto* bar=window->DockNode->TabBar;
             for(const auto& tab:bar->Tabs)if(tab.Window==window)
                 {
-                widgets_["tab."+panel.id]={bar->BarRect.Min.x+tab.Offset,bar->BarRect.Min.y,tab.Width,bar->BarRect.GetHeight()};
+                widgets_["tab."+panel.id]={bar->BarRect.Min.x+tab.Offset-bar->ScrollingAnim,bar->BarRect.Min.y,tab.Width,bar->BarRect.GetHeight()};
                 widgets_["tool."+panel.id]=widgets_["tab."+panel.id];
                 }
         }
@@ -514,7 +535,8 @@ void ImGuiEditorLayer::setNavigationCapture(bool captured){
 #else
 
 ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
-    : session_(std::move(session)) {
+    : session_(std::move(session)),
+      workspace_(session_ ? session_->workspace() : throw std::invalid_argument("ImGui editor requires an editor session")) {
     if (session_ != nullptr) {
         context_ = &session_->context();
     }

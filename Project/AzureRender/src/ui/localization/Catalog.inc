@@ -306,6 +306,7 @@
 {"复制标识","Copy ID"},
 {"缺失引用","Missing reference"},
 {"当前渲染器不支持此模式","This mode is unavailable in the active renderer"},
+{"渲染管线","Render pipeline"},
 {"清除本层设置","Clear this override"},
 {"当前来源：%s","Active source: %s"},
 {"默认设置","default"},

@@ -108,6 +108,9 @@ public:
                         const RenderContext& context) override;
     void registerStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void onUnload(const RenderContext& context) override;
+    void retireLocalRead(unsigned slot, rhi::LocalReadReport& report) override {
+        if (localPass_) localPass_->retire(slot, report);
+    }
     void appendHudText(std::ostringstream& text) const override;
     [[nodiscard]] const RendererSceneState* sceneState() const noexcept override;
     void onAnimationKey(int key, int action) override;

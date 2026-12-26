@@ -130,6 +130,7 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
         (screenBlackout_ && frameExecution_.submitted()>frameExecution_.completed())){
         vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer reuse)");
         frameExecution_.retireAll();
+        drainGpuTimings();
     }
     publishGlitch();
     screenBlackout_.reset();
@@ -150,6 +151,7 @@ void AzureRenderApp::releasePreparedRenderer(){
         if(preparedRendererLastSubmission_>frameExecution_.completed()){
             vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer eviction)");
             frameExecution_.retireAll();
+            drainGpuTimings();
         }
         azurerender::RenderContext context;buildRenderContext(context);
         preparedRenderer_->onUnload(context);preparedRenderer_.reset();

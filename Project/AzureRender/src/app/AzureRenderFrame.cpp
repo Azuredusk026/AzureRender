@@ -47,6 +47,8 @@ void AzureRenderApp::drawFrame() {
     const auto fenceEnd = std::chrono::steady_clock::now();
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.frameSlotWaitMilliseconds += std::chrono::duration<double, std::milli>(fenceEnd - frameStart).count();
+    // Retire before a document change or a viewport resize releases targets.
+    collectGpuTiming(frameSlot);
     applicationFrontend_->synchronizeRuntime();
     synchronizeGameUi();
     engineSettings_->applyPending();
@@ -73,7 +75,6 @@ void AzureRenderApp::drawFrame() {
     } else if ((resizeRaster || changeSampling) && !recreateSwapchain()) {
         return;
     }
-    collectGpuTiming(frameSlot);
     frameExecution_.resetWorkers(frameSlot, sync.fence());
 
     applicationFrontend_->refreshSceneAssets();
@@ -185,16 +186,12 @@ void AzureRenderApp::drawFrame() {
     applicationFrontend_->submitFrameViews();
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();
-    if (runOptions_.gpuTimingEnabled) {
-        timestampQuerySubmitted_[frameSlot] = true;
+    if (timestampActive() || graphCapture_) {
+        timestampQuerySubmitted_[frameSlot] = timestampActive();
         // The UI can change path before this query slot retires.
         timedSubmissions_[frameSlot]={gameplayFrame_,effectiveRenderSettings_.renderPath,
-            localReadReport_.recorded>localBeforeRecording ? localReadReport_.recorded : 0};
-        const auto& local=localReadReport_.complete;
-        if(local.serial && (localReadSamples_.empty() || localReadSamples_.back().serial!=local.serial)) {
-            if(localReadSamples_.size()==8192) localReadSamples_.pop_front();
-            localReadSamples_.push_back(local);
-        }
+            localReadReport_.recorded>localBeforeRecording ? localReadReport_.recorded : 0, graphCapture_,
+            sceneRenderer_.get()};
     }
 
     if (readback) {
@@ -467,11 +464,11 @@ void AzureRenderApp::recordCommandBuffer(
         sceneContext.sceneColorViews={sceneColorImageViews_[imageIndex],normalImageViews_[imageIndex],displayMaskImageViews_[imageIndex]};
         sceneContext.sceneDepthAttachmentView=materialStencil_ ? depthStencilViews_[imageIndex] : depthImageViews_[imageIndex];
     }
-    if (runOptions_.gpuTimingEnabled && !timestampQueryPools_.empty()) {
+    if (timestampActive()) {
         sceneContext.timestampQueryPool =
             timestampQueryPools_[gpu_.sync().slot()];
     }
-    sceneContext.gpuTimingEnabled = runOptions_.gpuTimingEnabled;
+    sceneContext.gpuTimingEnabled = timestampActive();
     // Submission counters ride along with GPU timing so a performance baseline
     // run also reports CPU-side submission cost without a separate flag.
     azurerender::SceneSubmissionCounters frameCounters;
@@ -865,7 +862,7 @@ void AzureRenderApp::recordCommandBuffer(
         graph.use(editor, displayTarget, azurerender::RenderGraphUsage::Sampled, false);
     graph.write(editor, output);
     const auto capture = graph.addPass("capture", [&] {
-        if (runOptions_.gpuTimingEnabled)
+        if (sceneContext.gpuTimingEnabled)
             commandRecorder.writeTimestamp(timestampQueryPools_[gpu_.sync().slot()], 3, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         if (screenshotBuffer != VK_NULL_HANDLE)
             commandRecorder.copyImageToBuffer(gpu_.output().images[imageIndex], screenshotBuffer, gpu_.output().extent);
@@ -891,20 +888,30 @@ void AzureRenderApp::recordCommandBuffer(
     }
     request.scenePassCount = scenePassCount;
     request.recordingStart = recordingStart;
-    if (runOptions_.gpuTimingEnabled) {
+    if (sceneContext.gpuTimingEnabled) {
         request.timestamps.pool = timestampQueryPools_[gpu_.sync().slot()];
         request.timestamps.frameQueryCount = kTimestampQueryCount;
     }
-    if (runOptions_.gpuPassTimingEnabled) {
+    if (runOptions_.gpuPassTimingEnabled || (graphCapture_ && sceneContext.gpuTimingEnabled)) {
         request.timestamps.maximumTimedPasses = kMaximumTimedPasses;
         request.timestamps.passNames = &timestampPassNames_[gpu_.sync().slot()];
     }
+    const auto previousLocal = graphCapture_ ? localReadReport_.recorded : 0;
     const auto metrics = frameExecution_.record(
         graph, commandRecorder, serialSceneRecorder, std::move(request));
-    if (!runOptions_.renderGraphOutput.empty()) {
-        azurerender::writeRenderGraphReport(std::filesystem::u8path(runOptions_.renderGraphOutput),
-                                           graph.snapshot(), frameExecution_.nextSubmission());
-        runOptions_.renderGraphOutput.clear();
+    if (graphCapture_ || !runOptions_.renderGraphOutput.empty()) {
+        const auto cpuMs = sceneContext.gpuTimingEnabled || !graphCapture_ ? metrics.recordingMilliseconds :
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - recordingStart).count();
+        auto snapshot = graph.snapshot();
+        if (!runOptions_.renderGraphOutput.empty()) {
+            azurerender::writeRenderGraphReport(std::filesystem::u8path(runOptions_.renderGraphOutput),
+                                               snapshot, frameExecution_.nextSubmission());
+            runOptions_.renderGraphOutput.clear();
+        }
+        if (graphCapture_) {
+            applicationFrontend_->captureGraph(gpu_.sync().slot(), std::move(snapshot), cpuMs,
+                localReadReport_.recorded > previousLocal ? localReadReport_.recorded : 0);
+        }
     }
     if (runOptions_.gpuTimingEnabled) {
         submissionCounters_.graphPreparationMilliseconds += metrics.preparationMilliseconds;

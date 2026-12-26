@@ -32,6 +32,7 @@ target_link_libraries(AzureRenderEngine PUBLIC
 target_include_directories(AzureRenderEngine PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 
 add_library(AzureRenderHost STATIC src/app/EditorFrontend.cpp
+    src/app/EditorFrontendTelemetry.cpp
     src/app/EditorFrontendRuntime.cpp src/app/EditorFrontendFrame.cpp src/app/EditorFrontendSession.cpp src/app/AzureRenderDevtools.cpp)
 target_link_libraries(AzureRenderHost PUBLIC AzureEditor AzureDevtools AzureGeometryProcess)
 if(TARGET imgui::imgui)

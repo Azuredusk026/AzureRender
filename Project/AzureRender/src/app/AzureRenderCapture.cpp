@@ -514,9 +514,38 @@ void AzureRenderApp::writeCaptureManifest(
 }
 
 
+void AzureRenderApp::drainGpuTimings() {
+    // Called after all frame fences or the device have completed. A resize
+    // can occur either before or after submission, before the slot advances.
+    std::array<std::size_t, kMaxFramesInFlight> pending{};
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < kMaxFramesInFlight; ++i)
+        if (timestampQuerySubmitted_[i] || timedSubmissions_[i].inspected) pending[count++] = i;
+    std::sort(pending.begin(), pending.begin() + count, [&](auto a, auto b) {
+        return timedSubmissions_[a].frame < timedSubmissions_[b].frame;
+    });
+    for (std::size_t i = 0; i < count; ++i) collectGpuTiming(pending[i]);
+}
+
 void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
-    if (!runOptions_.gpuTimingEnabled
-        || !timestampQuerySubmitted_[frameIndex]) {
+    auto& submitted = timedSubmissions_[frameIndex];
+    const bool inspect = submitted.inspected;
+    if (!inspect && !timestampQuerySubmitted_[frameIndex]) return;
+    submitted.inspected = false;
+    if (submitted.localSerial) {
+        auto* owner = submitted.localOwner == sceneRenderer_.get() ? sceneRenderer_.get() :
+            submitted.localOwner == preparedRenderer_.get() ? preparedRenderer_.get() : nullptr;
+        if (owner) owner->retireLocalRead(static_cast<unsigned>(frameIndex), localReadReport_);
+        const auto& local = localReadReport_.complete;
+        if (runOptions_.gpuTimingEnabled && local.serial == submitted.localSerial &&
+            (localReadSamples_.empty() || localReadSamples_.back().serial < local.serial)) {
+            if (localReadSamples_.size() == 8192) localReadSamples_.pop_front();
+            localReadSamples_.push_back(local);
+        }
+    }
+    submitted.localOwner = nullptr;
+    if (!timestampQuerySubmitted_[frameIndex]) {
+        if (inspect) applicationFrontend_->retireTimings(frameIndex, -1., {});
         return;
     }
     std::array<std::uint64_t, kTimestampQueryCount * 2> queryResults{};
@@ -530,17 +559,13 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
         sizeof(std::uint64_t) * 2,
         VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     timestampQuerySubmitted_[frameIndex] = false;
-    if (queryResult == VK_NOT_READY) {
-        return;
-    }
-    vkCheck(queryResult, "vkGetQueryPoolResults(timestamp)");
+    if (queryResult != VK_NOT_READY) vkCheck(queryResult, "vkGetQueryPoolResults(timestamp)");
 
     std::array<std::uint64_t, kTimestampQueryCount> timestamps{};
+    bool allAvailable = queryResult == VK_SUCCESS;
     for (std::size_t index = 0; index < kTimestampQueryCount; ++index) {
         const std::size_t resultIndex = index * 2;
-        if (queryResults[resultIndex + 1] == 0) {
-            return;
-        }
+        if (queryResults[resultIndex + 1] == 0) allAvailable = false;
         timestamps[index] = queryResults[resultIndex];
     }
 
@@ -562,6 +587,23 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
     const double frameMs =
         elapsedMilliseconds(timestamps[0], timestamps[3]);
 
+    const auto readPasses = [&](bool includeCli) {
+        if (!inspect) {
+            if (includeCli) collectGpuPassTiming(frameIndex, true, nullptr);
+            return;
+        }
+        std::vector<float> times;
+        collectGpuPassTiming(frameIndex, includeCli, &times);
+        const bool complete = queryResults[1] && queryResults[7];
+        applicationFrontend_->retireTimings(frameIndex, complete ? frameMs : -1., times);
+        if (submitted.localSerial && complete && !includeCli)
+            localReadReport_.frame = {submitted.localSerial,
+                static_cast<azurerender::rhi::LocalReadPath>(submitted.path), frameMs};
+    };
+    if (!runOptions_.gpuTimingEnabled || !allAvailable) {
+        readPasses(false);
+        return;
+    }
     ++gpuTiming_.samples;
     gpuTiming_.shadowTotalMs += shadowMs;
     gpuTiming_.sceneTotalMs += sceneMs;
@@ -578,32 +620,41 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
         gpuTiming_.frameMaxMs =
             std::max(gpuTiming_.frameMaxMs, frameMs);
     }
-    collectGpuPassTiming(frameIndex);
+    readPasses(true);
     appendFrameTimingCsv(frameIndex,shadowMs, sceneMs, postProcessMs, frameMs);
 }
 
-void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex) {
-    if(!runOptions_.gpuPassTimingEnabled)return;
+void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex, bool includeCli, std::vector<float>* inspection) {
+    const bool aggregate = includeCli && runOptions_.gpuPassTimingEnabled;
+    if (!aggregate && !inspection) return;
     const auto& names=timestampPassNames_[frameIndex];if(names.empty())return;
+    if (inspection) inspection->assign(names.size(), -1.F);
     std::array<std::uint64_t,kMaximumTimedPasses*4> values{};
     const auto count=static_cast<std::uint32_t>(names.size()*2);
     const auto result=vkGetQueryPoolResults(gpu_.info().device,timestampQueryPools_[frameIndex],kTimestampQueryCount,count,
         count*2*sizeof(std::uint64_t),values.data(),2*sizeof(std::uint64_t),VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     if(result!=VK_SUCCESS&&result!=VK_NOT_READY)vkCheck(result,"vkGetQueryPoolResults(pass timestamps)");
     const auto mask=gpu_.info().timestampValidBits>=64?std::numeric_limits<std::uint64_t>::max():(std::uint64_t{1}<<gpu_.info().timestampValidBits)-1;
-    nlohmann::json entries=nlohmann::json::array();
+    const bool writeTrace = aggregate && !runOptions_.gpuTimingOutput.empty();
+    nlohmann::json entries;
+    if (writeTrace) entries = nlohmann::json::array();
     for(std::size_t i=0;i<names.size();++i){
-        if(!values[4*i+1]||!values[4*i+3]){entries.push_back({{"name",names[i]},{"available",false}});continue;}
+        if(!values[4*i+1]||!values[4*i+3]){
+            if (writeTrace) entries.push_back({{"name",names[i]},{"available",false}});
+            continue;
+        }
         const auto ticks=(values[4*i+2]-values[4*i])&mask;
         const double ms=static_cast<double>(ticks)*gpu_.info().timestampPeriodNanoseconds*1.e-6;
-        entries.push_back({{"name",names[i]},{"available",true},{"milliseconds",ms}});
+        if (inspection) (*inspection)[i] = static_cast<float>(ms);
+        if (!aggregate) continue;
+        if (writeTrace) entries.push_back({{"name",names[i]},{"available",true},{"milliseconds",ms}});
         auto found=std::find_if(gpuPassTiming_.begin(),gpuPassTiming_.end(),[&](const auto& item){return item.name==names[i];});
         if(found==gpuPassTiming_.end()){
             if(gpuPassTiming_.size()==128)continue;
             gpuPassTiming_.push_back({names[i],1,ms,ms,ms});
         }else{++found->samples;found->totalMs+=ms;found->minMs=std::min(found->minMs,ms);found->maxMs=std::max(found->maxMs,ms);}
     }
-    if(runOptions_.gpuTimingOutput.empty())return;
+    if(!writeTrace)return;
     auto path=std::filesystem::u8path(runOptions_.gpuTimingOutput);path.replace_extension(".passes.jsonl");
     std::ofstream output(path,std::ios::binary|(gpuTiming_.samples==1?std::ios::trunc:std::ios::app));
     if(output)output<<nlohmann::json{{"frame",gpuTiming_.samples},{"passes",std::move(entries)}}.dump()<<'\n';

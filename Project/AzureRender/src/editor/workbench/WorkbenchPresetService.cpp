@@ -197,6 +197,14 @@ std::optional<std::uint32_t> WorkbenchPresetService::sampling() const noexcept {
     return overlay_ ? overlay_->sampling : std::nullopt;
 }
 
+std::optional<RenderSettings::RenderPath> WorkbenchPresetService::renderPath() const noexcept {
+    return overlay_ ? overlay_->path : std::nullopt;
+}
+
+std::optional<float> WorkbenchPresetService::localLightStrength() const noexcept {
+    return overlay_ ? overlay_->localLight : std::nullopt;
+}
+
 void WorkbenchPresetService::applyAllocation(RenderSettings& settings) const {
     if (!overlay_) return;
     if (overlay_->pipeline) settings.pipeline = overlay_->pipeline;

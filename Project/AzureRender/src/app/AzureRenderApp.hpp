@@ -195,12 +195,20 @@ private:
     std::array<std::vector<std::string>, kMaxFramesInFlight> timestampPassNames_;
     struct GpuPassTimingSummary {std::string name;std::uint64_t samples=0;double totalMs=0,minMs=0,maxMs=0;};
     std::vector<GpuPassTimingSummary> gpuPassTiming_;
-    void collectGpuPassTiming(std::size_t frameIndex);
+    void collectGpuPassTiming(std::size_t frameIndex, bool includeCli, std::vector<float>* inspection);
+    bool graphCapture_ = false;
+    bool timestampActive() const noexcept {
+        return runOptions_.gpuTimingEnabled || (graphCapture_ && !timestampQueryPools_.empty());
+    }
     std::array<bool, kMaxFramesInFlight> timestampQuerySubmitted_{};
     struct TimedSubmission {
         std::uint64_t frame=0;
         azurerender::RenderSettings::RenderPath path{};
         std::uint64_t localSerial=0;
+        bool inspected=false;
+        // An in-flight level may move from the active to the prepared slot.
+        // Only a matching live owner may read its local query pool.
+        const azurerender::ISceneRenderer* localOwner=nullptr;
     };
     std::array<TimedSubmission,kMaxFramesInFlight> timedSubmissions_{};
     std::optional<azurerender::RenderSettings::RenderPath> measuredPath_;
@@ -331,6 +339,7 @@ private:
     void updateTechnicalSequenceState(std::uint64_t frameIndex);
     void writeCaptureManifest(std::uint64_t renderedFrames) const;
     void createTimestampQueryPools();
+    void drainGpuTimings();
     void collectGpuTiming(std::size_t frameIndex);
     void appendFrameTimingCsv(
         std::size_t frameIndex,

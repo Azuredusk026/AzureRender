@@ -16,6 +16,10 @@ add_library(AzureEditor STATIC
     src/editor/workbench/WorkbenchPresetService.cpp
     src/editor/workbench/WorkbenchPresetOperations.cpp
     src/editor/workbench/WorkbenchPresetFiles.cpp
+    src/editor/workbench/RenderTelemetry.cpp
+    src/editor/workbench/RenderGraphOperations.cpp
+    src/editor/workbench/RenderGraphView.cpp
+    src/editor/panels/RenderGraphPanel.cpp
     src/editor/panels/WorkbenchPresetsPanel.cpp
     src/editor/scripts/ScriptAuthoringRegistry.cpp
     src/editor/scripts/ScriptAuthoringOperations.cpp

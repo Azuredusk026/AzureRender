@@ -55,6 +55,9 @@ public:
     void reset(EditorContext&, const std::string& node);
     void setMorph(EditorContext&, const std::string& node, std::size_t index, double weight);
     void resetMorphs(EditorContext&, const std::string& node);
+    using PreviewPose = std::shared_ptr<const ExpressionPose>;
+    PreviewPose previewPose(const std::string& node) const;
+    void setPreviewPose(EditorContext&, const std::string& node, PreviewPose pose, const NodeAnimationFrame* source);
     nlohmann::json expression(EditorContext&, const std::string& node, const std::string& name,
                               const NodeAnimationFrame* source = nullptr);
     Form& form() noexcept { return form_; }
@@ -78,12 +81,14 @@ private:
         double position() const;
         unsigned totalFrames(double seconds) const;
         unsigned currentFrame(double time, double seconds) const;
-        NodeAnimationFrame frame(const std::string& node) const;
+        NodeAnimationFrame frame(const std::string& node, PreviewPose preview = {}) const;
         nlohmann::json describe() const;
         std::vector<float> weights(const NodeAnimationFrame& source) const;
         void seek(const std::string& state, double time, const std::string& previous, double fade);
     };
     std::map<std::string, Track> tracks_;
+    // A host can supply its own looping clip without creating a timeline.
+    std::map<std::string, PreviewPose> poses_;
     Form form_;
     std::uint64_t revision_ = 0, assetVersion_ = 0;
     std::string fingerprint_;

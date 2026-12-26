@@ -38,6 +38,16 @@ NprStudy NprStudy::load(const EditorContext& context) {
     if(data.at("schemaVersion")!=1 || !scenes.is_array() || scenes.empty() || scenes.size()>16)
         throw EditRejection("Expected 1 to 16 scenes in a version 1 NPR study");
     result.preload_=data.value("preload",false);
+    if (data.contains("posePreset")) {
+        const auto& preset = data.at("posePreset");
+        result.posePreset_ = preset.at("name").get<std::string>();
+        result.poseLabel_ = preset.at("label").get<std::string>();
+        if (result.posePreset_.empty() || result.posePreset_.size() > 40 ||
+            result.posePreset_.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos ||
+            result.poseLabel_.empty() || result.poseLabel_.size() > 64 ||
+            result.poseLabel_.find("##") != std::string::npos || result.poseLabel_.find_first_of("\r\n\0", 0, 3) != std::string::npos)
+            throw EditRejection("Invalid study pose preset name or label");
+    }
     if(data.contains("resolution")) {
         const auto& size=data.at("resolution");
         if(!size.is_array() || size.size()!=2 || !size[0].is_number_unsigned() ||
@@ -75,6 +85,7 @@ bool NprStudy::selectDocument(const EditorContext& context) {
         clean_=true;
         layer_=0;
         path_=0;
+        pathOverride_.reset();
         frozen_=!current().animate;
         time_=current().initialTime;
         strength_=1;
@@ -129,9 +140,17 @@ void NprStudy::resetSamples() {
     previous_={};
 }
 
-void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report) {
+void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report,
+                     std::optional<RenderSettings::RenderPath> previewPath) {
     if(!active() || !settings.pipeline || settings.pipeline->pipelineId!="character.npr") return;
     const auto now=Clock::now();
+    const auto measuredPath = previewPath ? static_cast<unsigned>(*previewPath) : path_;
+    if (measuredPath != pathOverride_.value_or(path_)) {
+        switchStart_ = now;
+        switchMs_ = 0;
+        resetSamples();
+    }
+    pathOverride_ = previewPath ? std::optional<unsigned>(measuredPath) : std::nullopt;
     if(reset_) {
         boundary_=report.recorded;
         observed_=observedFrame_=boundary_;
@@ -141,7 +160,7 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
         append(intervals_,std::chrono::duration<double,std::milli>(now-previous_).count());
     previous_=now;
     const auto& sample=report.complete;
-    if(sample.serial>observed_ && sample.serial>boundary_ && unsigned(sample.path)==path_) {
+    if(sample.serial>observed_ && sample.serial>boundary_ && unsigned(sample.path)==measuredPath) {
         observed_=sample.serial;
         if(sample.width!=width_ || sample.height!=height_) {
             gpu_.clear(); frameGpu_.clear(); cpu_.clear(); intervals_.clear();
@@ -155,7 +174,7 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
         }
     }
     const auto& frame=report.frame;
-    if(frame.serial>observedFrame_ && frame.serial<=report.recorded && unsigned(frame.path)==path_) {
+    if(frame.serial>observedFrame_ && frame.serial<=report.recorded && unsigned(frame.path)==measuredPath) {
         observedFrame_=frame.serial;
         append(frameGpu_,frame.gpuMs);
     }
@@ -198,7 +217,8 @@ NprStudy::Metrics NprStudy::intervals() const {return summarize(intervals_);}
 
 nlohmann::json NprStudy::describe() const {
     if(!active()) return {{"active",false}};
-    return {{"active",true},{"scene",current().file},{"path",path_},{"layer",layer_},
+    return {{"active",true},{"scene",current().file},{"path",pathOverride_.value_or(path_)},{"layer",layer_},
+        {"basePath",path_},{"pathOverridden",pathOverride_.has_value()},
         {"outline",outline_},{"frozen",frozen_},{"seconds",time_},{"strength",strength_},{"clean",clean_},
         {"width",width_},{"height",height_},{"dynamicSupported",dynamicSupported_},
         {"gpuFrame",metrics(frameGpu())},{"gpu",metrics(gpu())},{"recording",metrics(cpu())},{"editor",metrics(intervals())},

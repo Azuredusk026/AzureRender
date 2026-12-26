@@ -1,6 +1,7 @@
 #include "editor/commands/EditService.hpp"
 #include "editor/commands/EditTransaction.hpp"
 #include <algorithm>
+#include <optional>
 #include <set>
 namespace azurerender {
 struct EditService::ContinuousEdit {
@@ -10,6 +11,8 @@ struct EditService::ContinuousEdit {
     std::string mergeKey;
     std::string sessionCommand;
     EditRegistry::Restore restoreSession;
+    std::string sessionTarget;
+    std::optional<std::uint64_t> assetVersion;
 };
 EditService::EditService(EditorContext& context,EditRegistry registry,Enabled enabled)
     :context_(context),registry_(std::move(registry)),enabled_(std::move(enabled)) {}
@@ -21,9 +24,19 @@ EditService::~EditService() {
         }), stack->end());
 }
 void EditService::endContinuousEdit() { continuous_.reset();context_.closeEditMerge(); }
+void EditService::deactivate() {
+    endContinuousEdit();
+    // Retain this document's undo/redo and previews. An inactive tab must
+    // never replay a layout or diagnostic over changes made in another tab.
+    for (auto* stack : {&context_.undoStack_, &context_.redoStack_})
+        stack->erase(std::remove_if(stack->begin(), stack->end(), [this](const auto& s) {
+            return s.session && s.session->owner == this && s.session->activeTabOnly;
+        }), stack->end());
+}
 void EditService::cancelContinuousEdit() {
     if(!continuous_)return;
-    if(context_.documentVersion()!=continuous_->expected) {
+    if(context_.documentVersion()!=continuous_->expected ||
+       (continuous_->assetVersion && *continuous_->assetVersion != context_.assetBindingVersion())) {
         continuous_.reset();throw EditRejection("Continuous edit became stale");
     }
     if (continuous_->restoreSession) continuous_->restoreSession();
@@ -36,21 +49,30 @@ void EditService::recordSession(const EditRequest& request, const EditRegistry::
                                 const DocumentVersion& version, EditRegistry::Restore before,
                                 EditRegistry::Restore after) {
     const auto& key = request.mergeKey;
-    const bool merge = !key.empty() && continuous_ && continuous_->restoreSession &&
+    const bool continuous = !key.empty() && entry.history.mergeable;
+    const auto target = continuous && !entry.history.targetField.empty()
+        ? request.parameters.value(entry.history.targetField, std::string{}) : std::string{};
+    std::optional<std::uint64_t> assetVersion;
+    if (entry.history.assetBound) assetVersion = context_.assetBindingVersion();
+    const bool merge = continuous && continuous_ && continuous_->restoreSession &&
         continuous_->sessionCommand == entry.descriptor.id && continuous_->mergeKey == key &&
+        continuous_->sessionTarget == target && continuous_->assetVersion == assetVersion &&
         continuous_->expected == version && !context_.undoStack_.empty() && context_.undoStack_.back().session;
     std::unique_ptr<ContinuousEdit> checkpoint;
-    if (!key.empty() && !merge) {
+    if (continuous && !merge) {
         checkpoint = std::make_unique<ContinuousEdit>();
         checkpoint->undo = context_.undoStack_;
         checkpoint->redo = context_.redoStack_;
         checkpoint->mergeKey = key;
         checkpoint->sessionCommand = entry.descriptor.id;
+        checkpoint->sessionTarget = target;
+        checkpoint->assetVersion = assetVersion;
         checkpoint->restoreSession = before;
         checkpoint->expected = version;
     }
     auto action = std::make_shared<EditorContext::SessionAction>(EditorContext::SessionAction{
-        this, merge ? continuous_->restoreSession : std::move(before), std::move(after)});
+        this, merge ? continuous_->restoreSession : std::move(before), std::move(after), assetVersion,
+        entry.history.activeTabOnly});
     if (merge) {
         context_.undoStack_.back().session = std::move(action);
     } else {
@@ -119,10 +141,7 @@ EditResult EditService::run(const std::vector<EditRequest>& requests,bool batch,
                 if (!entry.checkpoint) return {};
                 auto restore = entry.checkpoint(request.parameters);
                 if (!restore) throw EditRejection("Missing session restoration");
-                return [this, restore = std::move(restore), pose = context_.animationPreview_] {
-                    restore();
-                    context_.animationPreview_ = pose;
-                };
+                return restore;
             };
             const auto restore = capture();
             try {
@@ -131,7 +150,30 @@ EditResult EditService::run(const std::vector<EditRequest>& requests,bool batch,
                 after=context_.documentContent();
                 if(!entries.front()->descriptor.modifiesDocument&&after!=before)
                     throw EditRejection("Read-only operation modified the document");
-                if (restore) recordSession(request, entry, result.version, restore, capture());
+                if (restore) {
+                    auto previous = restore;
+                    auto next = capture();
+                    // The selection pose is independent of per-node timelines.
+                    // Only an operation that actually released it owns its history.
+                    if (entry.history.assetBound && preview && !context_.animationPreview_) {
+                        const auto pose = std::make_shared<const NodeAnimationFrame>(*preview);
+                        previous = [this, pose, action = std::move(previous)] {
+                            action();
+                            const auto* selected = context_.selectedNode();
+                            if (!context_.animationPreview_ && selected && selected->id == pose->node)
+                                context_.animationPreview_ = *pose;
+                        };
+                        next = [this, pose, action = std::move(next)] {
+                            action();
+                            const auto& current = context_.animationPreview_;
+                            if (current && current->node == pose->node && current->clip == pose->clip &&
+                                current->time == pose->time && current->previousClip == pose->previousClip &&
+                                current->previousTime == pose->previousTime && current->blend == pose->blend)
+                                context_.clearAnimationPreview();
+                        };
+                    }
+                    recordSession(request, entry, result.version, std::move(previous), std::move(next));
+                }
             }catch(...) {
                 context_.restore(std::move(state));context_.undoStack_=std::move(undo);context_.redoStack_=std::move(redo);
                 context_.dirty_=dirty;context_.revision_=revision;context_.animationPreview_=preview;context_.resourceWriteTimes_=writes;
