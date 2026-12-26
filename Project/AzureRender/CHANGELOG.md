@@ -11,6 +11,7 @@
 - [独立包](docs/runtime/workbench-launch.md)支持在含中文和空格的目录启动。核验覆盖资源来源、材质回退与通道计时。
 - [候选打包](docs/runtime/workbench-launch.md#生成独立包)可在活动任务目录中单独验证新包，保留现有入口和工程。
 - [窗口操作](docs/runtime/edit-operations.md#文档版本)支持有序撤销。切换布局、面板与视口诊断时保持文档版本。
+- [光照回归](docs/acceptance/workbench/render-workbench.md#串行光照与描边检查)在共享调度下逐项采集，保持原有的检查顺序。
 
 ## 2026-12-24 房间装饰目录
 

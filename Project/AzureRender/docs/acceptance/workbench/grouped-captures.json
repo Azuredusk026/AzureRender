@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "playerSha256": "6f4aaa075a47e6cf128fa8b2bbb31bc326a315abc71604c2743393cf723a63f3",
+  "validation": "disabled",
+  "selection": "--case",
+  "serial": true,
+  "outline": {
+    "script": "test_outline_projection_gpu.py",
+    "sourceSha256": "19ccf453cb6cfc2ab9aec943276f77e466d1bcac75a27a980b273b0008bb8766",
+    "cases": 40,
+    "trials": [
+      {
+        "dispatch": 13094,
+        "cases": [
+          "wide",
+          "textured",
+          "textured-fixed",
+          "textured-gray",
+          "textured-coverage",
+          "textured-coverage-fixed",
+          "minimum-supersample",
+          "minimum-supersample-fixed",
+          "minimum-reference",
+          "minimum-temporal",
+          "minimum-temporal-far",
+          "minimum-reference-far"
+        ],
+        "seconds": 63.47,
+        "summarySha256": "14bdf6368c98b6248c693bbc31fe34fb597ac0fe0d8d7ffbd982032a4853af97"
+      },
+      {
+        "dispatch": 13163,
+        "cases": [
+          "wide",
+          "zero",
+          "depth-tested",
+          "depth-tested-only",
+          "mask-zero",
+          "mask-half",
+          "fixed",
+          "document",
+          "uv1-zero",
+          "uv1-tilt",
+          "depth-only",
+          "masked-clear",
+          "hidden",
+          "near",
+          "far",
+          "narrow-fov",
+          "resize",
+          "depth-positive",
+          "depth-negative",
+          "two-assets",
+          "two-assets-fixed",
+          "uv1-mirror",
+          "fading",
+          "near-plane",
+          "morph",
+          "translated",
+          "octahedral-forward",
+          "octahedral-back",
+          "color-only"
+        ],
+        "seconds": 107.86,
+        "summarySha256": "4ccf171bcb412a2c56fadfae06a9e3008e13b89de51178cc81ba2f1a3d8ac1ea"
+      }
+    ],
+    "relatedSetsChecked": [
+      "wide depth-tested fixed document uv1-zero octahedral-forward color-only uv1-tilt mask-half fading",
+      "zero depth-tested-only mask-zero depth-only",
+      "masked-clear hidden",
+      "two-assets two-assets-fixed",
+      "uv1-tilt uv1-mirror",
+      "morph translated",
+      "wide textured textured-fixed textured-gray textured-coverage textured-coverage-fixed",
+      "minimum-reference minimum-supersample minimum-supersample-fixed minimum-temporal minimum-reference-far minimum-temporal-far"
+    ],
+    "mirroredPixelsOverOneByte": 0,
+    "morphMaximumByteError": 0,
+    "massSamples": 18,
+    "maxAbsMassDeviation": 0.0141308730890225,
+    "maxBoundaryErrorPixels": 0.7529470877146878,
+    "imageDigestChain": "c030713680891378404c85721a75e5d6a778f0328a944c86040cc57e2cce0d65"
+  },
+  "illumination": {
+    "script": "test_npr_illumination_gpu.py",
+    "sourceSha256": "7001cf2f1dbe4f3ba9655725aad90301d3b16f4db8acb60ee2e9f1ffcb79633f",
+    "cases": 54,
+    "trials": [
+      {
+        "dispatch": 13141,
+        "cases": [
+          "composed",
+          "fixed",
+          "direct",
+          "ambient",
+          "disabled",
+          "direction-positive",
+          "direction-negative",
+          "scene-volume",
+          "zero-radiance",
+          "point-only",
+          "surface-only",
+          "additional-directional",
+          "main-shadow",
+          "main-shadow-floor",
+          "indoor-shadow",
+          "ambient-weight-quarter",
+          "ambient-weight-zero",
+          "ambient-weight-direct",
+          "ambient-weight-shadow",
+          "offset-main-shadow",
+          "offset-main-lit"
+        ],
+        "seconds": 116.97,
+        "summarySha256": "6ec40cae6b57b90826fbd3abfb90d8b5fadaf8f2075eee9834f0223136c65785"
+      },
+      {
+        "dispatch": 13109,
+        "cases": [
+          "material-colors",
+          "material-colors-fixed",
+          "material-colors-no-main",
+          "material-colors-volume",
+          "material-colors-disabled",
+          "material-colors-direct",
+          "material-colors-ambient",
+          "material-colors-zero",
+          "material-colors-fabric",
+          "material-colors-document",
+          "material-colors-view-tint",
+          "material-colors-view-tint-document",
+          "material-colors-main-ramp-front",
+          "material-colors-main-ramp-side",
+          "material-colors-main-ramp-back",
+          "material-colors-main-ramp-biased",
+          "material-colors-main-ramp-low",
+          "material-colors-main-ramp-high",
+          "material-colors-main-ramp-document",
+          "material-colors-main-ramp-fixed"
+        ],
+        "seconds": 71.2,
+        "summarySha256": "e152ba83bd24783e1100cb88d4146deced66d3514598d4f92846faa62b2c0d02"
+      },
+      {
+        "dispatch": 13121,
+        "cases": [
+          "material-colors-character-main-shadow",
+          "material-colors-character-scene-shadow",
+          "material-colors-character-main-shadow-document",
+          "material-colors-character-main-shadow-fixed",
+          "material-colors-character-main-lit",
+          "material-colors-character-mask-none",
+          "receiver-main",
+          "receiver-main-fixed",
+          "receiver-main-ramp-side",
+          "receiver-main-shadow",
+          "receiver-main-strong-shadow",
+          "receiver-main-strong-shadow-fixed",
+          "receiver-main-ramp-disabled"
+        ],
+        "seconds": 110.16,
+        "summarySha256": "71da16cf6b18a87d507efae3a13b8dc2d626df403f9b2fbe215a60135537bf7a"
+      }
+    ],
+    "relatedSetsChecked": [
+      "composed fixed disabled",
+      "direct ambient-weight-direct",
+      "main-shadow main-shadow-floor",
+      "receiver-main receiver-main-fixed",
+      "receiver-main-strong-shadow receiver-main-strong-shadow-fixed",
+      "material-colors material-colors-fixed material-colors-fabric material-colors-document",
+      "material-colors-view-tint material-colors-view-tint-document",
+      "material-colors-main-ramp-side material-colors-main-ramp-document material-colors-main-ramp-fixed",
+      "material-colors-character-main-shadow material-colors-character-main-shadow-document material-colors-character-main-shadow-fixed material-colors-character-scene-shadow"
+    ],
+    "maxLinearError": 0.0012720575529274192,
+    "maxAllowedError": 0.008,
+    "imageDigestChain": "ce59ed11ab5e95f0db3d246d6db5615084d1a2a14af170418b626b8d26936210"
+  },
+  "catalogPrograms": 1060,
+  "catalogSha256": "6d6da80d4b0c01b45a6e8aee97f097389b3cd1675cbcc894b1c7964483ae918e",
+  "unloadChecks": 95,
+  "bindings": {
+    "indexed": 84,
+    "fixed": 11
+  },
+  "capturedFrames": 196,
+  "tracesSha256": "af35ab32ebbe0fa226070c5fb6a357ab407b4bdfff96407c1e20e7f8a6463772",
+  "repeatedControl": "wide"
+}

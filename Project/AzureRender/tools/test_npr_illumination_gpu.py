@@ -1,7 +1,6 @@
 """Measure scene-owned NPR illumination independently of material color."""
 import argparse
 import base64
-from concurrent.futures import ThreadPoolExecutor
 import copy
 import os
 import hashlib
@@ -14,6 +13,7 @@ import tempfile
 import uuid
 import numpy as np
 from PIL import Image
+from gpu_capture_batch import ordered_captures
 from native_render.light_lab import generate
 from create_visibility_fixture import surface,component,pad_material_profile_index
 from test_npr_diffuse_gpu import reference,linear
@@ -212,9 +212,8 @@ def run(player,output,require_validation=False,selected=None,expected_validation
             if error is not None:assert error<=.008,(name,error,measured,expected)
             return name,pixels,manifest['qaStateHash'],result
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            for name,pixels,state_hash,result in pool.map(capture,names):
-                frames[name]=pixels;state_hashes[name]=state_hash;summary['captures'].append(result)
+        for name,pixels,state_hash,result in ordered_captures(names,capture,workers=4):
+            frames[name]=pixels;state_hashes[name]=state_hash;summary['captures'].append(result)
         if 'composed' in frames and 'fixed' in frames:assert np.array_equal(frames['composed'],frames['fixed'])
         if 'receiver-main' in frames and 'receiver-main-fixed' in frames:assert np.array_equal(frames['receiver-main'],frames['receiver-main-fixed'])
         if 'receiver-main-strong-shadow' in frames and 'receiver-main-strong-shadow-fixed' in frames:assert np.array_equal(frames['receiver-main-strong-shadow'],frames['receiver-main-strong-shadow-fixed'])
