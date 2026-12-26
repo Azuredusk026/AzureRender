@@ -18,7 +18,7 @@ ENGINE = HERE.parents[2]
 WORK = None
 sys.path.insert(0, str(ENGINE / "tools/importers/unity"))
 from audit import audit
-from compile import compile_project, normalize_sky_settings
+from compile import compile_project, normalize_sky_settings, normalize_transform_scale
 from unity_mesh import euler
 
 
@@ -51,6 +51,9 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(color, [0.5, 1.0, 0.25])
         self.assertAlmostEqual(intensity, 1.5)
 
+    def test_zero_transform_scale_is_clamped_for_engine_contract(self):
+        self.assertEqual(normalize_transform_scale([0, -0.0001, 2]), [.001, -.001, 2.0])
+
     def test_renderable_prefab_and_environment(self):
         output, level, report = self.compile("Gallery")
         self.assertFalse(report["diagnostics"])
@@ -63,6 +66,7 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(camera["azure.camera"]["data"]["fieldOfView"], 48)
         self.assertEqual(level["lights"][0]["radius"], 7)
         settings = level["renderSettings"]
+        self.assertEqual(level["irradianceVolume"]["version"], 2)
         self.assertAlmostEqual(settings["bloomStrength"], .3)
         self.assertEqual(settings["whiteBalance"], [8,-2])
         self.assertEqual(settings["toneCurve"], "aces")

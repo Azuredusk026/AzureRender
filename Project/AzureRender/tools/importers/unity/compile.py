@@ -29,6 +29,19 @@ def normalize_sky_settings(color, intensity):
     return channels, min(scale, 32.0)
 
 
+def normalize_transform_scale(scale):
+    """Keep Unity zero-scale placeholders within the engine transform contract."""
+    result = []
+    for value in scale:
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("Transform scale must be finite")
+        if abs(number) < .001:
+            number = .001 if number >= 0 else -.001
+        result.append(number)
+    return result
+
+
 class Compiler:
     def __init__(self, project, path, output):
         self.project, self.output = project, output
@@ -220,7 +233,7 @@ class Compiler:
             tr = self.transforms[key].data
             local_data = {"translation": position(tr.get("m_LocalPosition", {})),
                           "rotation": euler(rotation(tr.get("m_LocalRotation", {}))),
-                          "scale": vector(tr.get("m_LocalScale", {}), "xyz", [1]*3)}
+                          "scale": normalize_transform_scale(vector(tr.get("m_LocalScale", {}), "xyz", [1]*3))}
             components = {"azure.transform": component("azure.transform", local_data)}
             node = {"id": "node-"+key, "name": go.data.get("m_Name", key), "components": components}
             if parent:

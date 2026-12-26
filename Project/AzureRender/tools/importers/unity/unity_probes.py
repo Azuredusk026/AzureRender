@@ -98,4 +98,4 @@ def irradiance(compiler, obj):
     payload = b"AZIV0002" + struct.pack("<4f3I", *origin, spacing, *dims) + packed.tobytes()
     name = "irradiance-" + sha256(payload).hexdigest()[:20] + ".aziv"
     (compiler.output/name).write_bytes(payload)
-    return {"asset":"assets:/"+name,"enabled":True,"intensity":1}, metadata
+    return {"version": 2, "asset":"assets:/"+name,"enabled":True,"intensity":1}, metadata
