@@ -2,6 +2,118 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://azurerender.local/schema/unlit_texture_layers.schema.json",
   "title": "无光照纹理图层",
+  "$defs": {
+    "baseImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "texture",
+        "sampleMode",
+        "uv"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "base"
+          ]
+        },
+        "texture": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "sampleMode": {
+          "enum": [
+            "rgba",
+            "red-as-alpha"
+          ]
+        },
+        "uv": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set",
+            "scaleOffset",
+            "rotation",
+            "speed"
+          ],
+          "properties": {
+            "set": {
+              "type": "integer",
+              "const": 0
+            },
+            "scaleOffset": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number",
+                "minimum": -3.4028234663852886e+38,
+                "maximum": 3.4028234663852886e+38
+              }
+            },
+            "rotation": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number",
+                "minimum": -3.4028234663852886e+38,
+                "maximum": 3.4028234663852886e+38
+              }
+            },
+            "speed": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": -3.4028234663852886e+38,
+                "maximum": 3.4028234663852886e+38
+              }
+            }
+          }
+        }
+      }
+    },
+    "bandColor": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "number", "minimum": 0, "maximum": 64}
+    },
+    "bandSpeed": {"type": "number", "minimum": -1024, "maximum": 1024},
+    "bandRange": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+    "bandScale": {"type": "number", "minimum": 0.0001, "maximum": 1024},
+    "noiseBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role", "sampleMode", "heights", "lowerColor", "upperColor", "phaseSpeeds",
+        "peak", "contrast", "frequency", "cellDensity", "displacement", "reflectZ"
+      ],
+      "properties": {
+        "role": {"const": "base"},
+        "sampleMode": {"const": "noise-band"},
+        "heights": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {"$ref": "#/$defs/bandRange"},
+          "description": "世界空间下沿和上沿。加载时检查严格递增及单精度峰值。"
+        },
+        "lowerColor": {"$ref": "#/$defs/bandColor"},
+        "upperColor": {"$ref": "#/$defs/bandColor"},
+        "phaseSpeeds": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {"$ref": "#/$defs/bandSpeed"}
+        },
+        "peak": {"type": "number", "minimum": 0.001, "maximum": 0.999},
+        "contrast": {"type": "number", "minimum": 0, "maximum": 1},
+        "frequency": {"$ref": "#/$defs/bandScale"},
+        "cellDensity": {"$ref": "#/$defs/bandScale"},
+        "displacement": {"type": "number", "minimum": 0, "maximum": 1024},
+        "reflectZ": {"type": "boolean"}
+      }
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,78 +150,10 @@
       "maxItems": 2,
       "prefixItems": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "role",
-            "texture",
-            "sampleMode",
-            "uv"
-          ],
-          "properties": {
-            "role": {
-              "enum": [
-                "base"
-              ]
-            },
-            "texture": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647
-            },
-            "sampleMode": {
-              "enum": [
-                "rgba",
-                "red-as-alpha"
-              ]
-            },
-            "uv": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "set",
-                "scaleOffset",
-                "rotation",
-                "speed"
-              ],
-              "properties": {
-                "set": {
-                  "type": "integer",
-                  "const": 0
-                },
-                "scaleOffset": {
-                  "type": "array",
-                  "minItems": 4,
-                  "maxItems": 4,
-                  "items": {
-                    "type": "number",
-                    "minimum": -3.4028234663852886e+38,
-                    "maximum": 3.4028234663852886e+38
-                  }
-                },
-                "rotation": {
-                  "type": "array",
-                  "minItems": 4,
-                  "maxItems": 4,
-                  "items": {
-                    "type": "number",
-                    "minimum": -3.4028234663852886e+38,
-                    "maximum": 3.4028234663852886e+38
-                  }
-                },
-                "speed": {
-                  "type": "array",
-                  "minItems": 2,
-                  "maxItems": 2,
-                  "items": {
-                    "type": "number",
-                    "minimum": -3.4028234663852886e+38,
-                    "maximum": 3.4028234663852886e+38
-                  }
-                }
-              }
-            }
-          }
+          "oneOf": [
+            {"$ref": "#/$defs/baseImage"},
+            {"$ref": "#/$defs/noiseBand"}
+          ]
         },
         {
           "type": "object",
@@ -600,6 +644,25 @@
   },
   "description": "公共材质解释器另行验证能力组合、纹理资源及采样器所有权。",
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "layers": {"prefixItems": [{"$ref": "#/$defs/noiseBand"}]}
+        }
+      },
+      "then": {
+        "not": {"required": ["baseUvDistortion"]},
+        "properties": {
+          "submission": {"const": "transparent"},
+          "clock": {
+            "properties": {
+              "rate": {"$ref": "#/$defs/bandSpeed"},
+              "offsetSeconds": {"$ref": "#/$defs/bandRange"}
+            }
+          }
+        }
+      }
+    },
     {
       "if": {
         "required": ["submission"],

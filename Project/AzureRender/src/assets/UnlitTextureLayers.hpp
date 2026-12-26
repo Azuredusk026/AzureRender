@@ -27,6 +27,15 @@ struct UnlitTextureLayers {
     bool present=false;
     unsigned layerCount=0;
     std::array<UnlitTextureLayer,2> layers{};
+    // Analytic source for layer zero. Heights and displacement are in world
+    // units. A reflected domain also reflects the returned Z displacement.
+    struct NoiseBand {
+        std::array<float,2> heights{};
+        std::array<float,3> lowerColor{}, upperColor{}, phaseSpeeds{};
+        float peak=0.5F, contrast=1, frequency=1, cellDensity=1, displacement=0;
+        bool reflectZ=false;
+    };
+    std::optional<NoiseBand> noiseBand;
     std::array<float,4> tint{1,1,1,1},blendTint{};
     float clockRate=1,clockOffsetSeconds=0;
     float softDistance=1,softBias=0;

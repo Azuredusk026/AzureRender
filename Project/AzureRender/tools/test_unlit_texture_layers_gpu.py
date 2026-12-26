@@ -44,6 +44,74 @@ def profile():
         postExposureWeight=1,globalColorWeight=1)
 
 
+def noise_band_pixels(surface, time, second):
+    """Solve ray/quad intersections in world space and blend with the linear receiver."""
+    band=surface['layers'][0]
+    phase=[math.sin(time*v) for v in band['phaseSpeeds']]
+    sign=-1 if band['reflectZ'] else 1
+
+    def random_pair(x,y):
+        row=(y^0x41c64e6d)&0xffffffff
+        bits=(row*(row+x))&0xffffffff
+        col=((bits^(bits>>5))*0x27d4eb2d)&0xffffffff
+        return (((row^(col<<3))&0xffffffff)>>8)/2**24,(col>>8)/2**24
+
+    def nearest(x,z,trig):
+        a,b=x*band['cellDensity'],z*band['cellDensity']
+        distances=[]
+        for i in range(math.floor(a)-1,math.floor(a)+2):
+            for j in range(math.floor(b)-1,math.floor(b)+2):
+                if trig:
+                    u=math.sin(i*47.63+j*89.98)%1
+                    v=math.sin(i*15.27+j*99.41)%1
+                else:
+                    u,v=random_pair(i,j)
+                angle=phase[1]+10
+                distances.append(math.hypot(i-a+.5*(1+math.sin(u*angle)),j-b+.5*(1+math.cos(v*angle))))
+        return band['displacement']*(2*min(distances)-1)
+
+    def smooth(a):
+        k=min(1,max(0,a))
+        return k*k*(3-2*k)
+
+    def field(x,z):
+        def octave(f):
+            u,v=x*f,z*f
+            a,b=math.floor(u),math.floor(v)
+            wx,wz=smooth(u-a),smooth(v-b)
+            return sum(random_pair(a+i,b+j)[1]*dx*dz for i,dx in enumerate([1-wx,wx])
+                       for j,dz in enumerate([1-wz,wz]))
+        return sum(octave(f)*w for f,w in [(1,.5),(2,.25),(4,.125)])
+
+    # The fixture is vertical. Both vertices of a side have equal X and Z displacement.
+    edge=[]
+    for x in (-.5,.5):
+        side=nearest(x+phase[0],0,True)
+        vertical=nearest(x,phase[2],False)
+        edge.append(np.array([x+side,vertical,sign*vertical]))
+    start=edge[0]
+    span=edge[1]-start
+    low,high=band['heights']
+    peak=low+band['peak']*(high-low)
+    for column,row in ((53,60),(64,64),(70,72),(73,53)):
+        ray=np.array([column-63.5,63.5-row])*math.tan(math.radians(27.5))/64
+        t=((3-start[2])*ray[0]-start[0])/(span[0]+span[2]*ray[0])
+        x,mid,z=start+span*t
+        y=(3-z)*ray[1]
+        assert 0<t<1 and abs(y-mid)<.5
+        u=(x+phase[0])*band['frequency']
+        v=(sign*z+phase[2])*band['frequency']
+        density=field(u/4,v/4)*field(u/10,v/10)
+        fall=smooth((high-y)/(high-peak))**2
+        weight=fall*smooth((y-low)/(peak-low))**2
+        color=np.array(band['lowerColor'])*fall+np.array(band['upperColor'])*(1-fall)
+        alpha=(1-band['contrast'])*max(0,weight+density-1)+band['contrast']*weight*density
+        if len(surface['layers'])>1:
+            color*=linear(second[:3])
+            alpha*=second[3]/255
+        yield row,column,color*alpha+np.array([.07,.09,.11])*(1-alpha)
+
+
 def run(player,root,expected_validation='any',selected=None):
     root.mkdir(parents=True,exist_ok=False);assets=root/'assets';assets.mkdir()
     inputs=[player.resolve(),Path(__file__).resolve(),Path(__file__).with_name('create_visibility_fixture.py'),
@@ -71,7 +139,8 @@ def run(player,root,expected_validation='any',selected=None):
     def capture(job):
         fixed,kind=job
         name=('fixed-' if fixed else 'indexed-')+kind
-        frames=3 if kind in ('scroll','clock-frozen','clock-reverse') else 1
+        band=kind.startswith('noise-band')
+        frames=3 if band or kind in ('scroll','clock-frozen','clock-reverse') else 1
         workspace=root if workers==1 else root/'projects'/name
         assets=workspace/'assets'
         project=workspace/'project.azureproject'
@@ -126,6 +195,18 @@ def run(player,root,expected_validation='any',selected=None):
         model['images']=[dict(uri=png_uri(pixels)),dict(uri=png_uri(second))]
         model['textures']=[dict(source=0,sampler=0),dict(source=0 if kind=='independent-samplers' else 1,sampler=1)]
         model['samplers']=samplers
+        if band:
+            p['layers']=[dict(role='base',sampleMode='noise-band',heights=[-.43,.52],
+                lowerColor=[.15,1.3,.72],upperColor=[1.4,.11,.3],phaseSpeeds=[2.19,1.5,1.73],
+                peak=.39,contrast=.72,frequency=8.1,cellDensity=1.7,displacement=.14,
+                reflectZ=kind=='noise-band')]
+            p['softIntersection']['enabled']=False
+            if kind=='noise-band-mask':
+                p['layers'].append(layer('mask',1))
+                p['clock']=dict(rate=0,offsetSeconds=.25)
+            else:
+                for key in ('images','textures','samplers'):del model[key]
+                del model['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_0']
         model['materials'][0]=dict(name='PublicTextureLayers',alphaMode='BLEND',doubleSided=True,extras=dict(azureSlotId='surface',azureRenderMaterial=
             dict(schemaVersion=2,**{'class':'generic'},features=['unlit-surface','unlit-texture-layers'],surface=p)))
         document_id=None
@@ -185,6 +266,13 @@ def run(player,root,expected_validation='any',selected=None):
                 if kind=='clear-only':
                     assert np.all(image==image[64,64]),(name,'empty display control must be uniform')
                     clear_background=linear(image[64,64]);expected=clear_background
+                elif band:
+                    tau=p['clock']['rate']*i/4+p['clock']['offsetSeconds']
+                    for row,column,value in noise_band_pixels(p,tau,second_pixel):
+                        error=float(np.max(np.abs(linear(image[row,column])-value)))
+                        metrics[f'{name}-{i}-{row}-{column}']=error
+                        assert error<=tolerance,(name,i,row,column,error,value.tolist(),image[row,column].tolist())
+                    continue
                 elif kind in ('scroll','clock-frozen','clock-reverse'):
                     time=i/4;tau=p['clock']['rate']*time+p['clock']['offsetSeconds']
                     u=.5+(2*(64.5/128)-1)*3*math.tan(math.radians(27.5))+.125*tau
@@ -222,7 +310,7 @@ def run(player,root,expected_validation='any',selected=None):
                 metrics[f'{name}-{i}']=error
                 assert error<=tolerance,(name,i,'independent linear pixel',error,expected.tolist(),image[64,64].tolist())
             if frames>1:
-                if kind=='clock-frozen':assert all(np.array_equal(images[0],x) for x in images[1:]),name
+                if kind in ('clock-frozen','noise-band-mask'):assert all(np.array_equal(images[0],x) for x in images[1:]),name
                 else:assert max(int(np.abs(images[0].astype(int)-x.astype(int)).max()) for x in images[1:])>2,name
             equivalence='mask' if kind=='document-mask' else kind
             if equivalence in baseline:assert all(np.array_equal(a,b) for a,b in zip(baseline[equivalence],images)),(name,'descriptor or document paths differ')
@@ -237,7 +325,8 @@ def run(player,root,expected_validation='any',selected=None):
         'empty-background','diagonal','orthographic','frame-color','repeat','clamp','independent-samplers','scroll','clock-frozen','clock-reverse',
         'coverage-uv','rectangle-inside','rectangle-outside','rectangle-behind','rectangle-far','rectangle-orthographic',
         'coverage-clamp','coverage-soft','coverage-negative','view-near','view-far','view-zero','view-soft','view-diagonal','view-orthographic','view-mask',
-        'coplanar-default','coplanar-less','coplanar-equal','coplanar-additive','coplanar-occluded','coplanar-separated','coplanar-mixed-strict']
+        'coplanar-default','coplanar-less','coplanar-equal','coplanar-additive','coplanar-occluded','coplanar-separated','coplanar-mixed-strict',
+        'noise-band','noise-band-mask']
     if selected:
         assert set(selected)<=set(kinds),'Unknown layer case';kinds=[kind for kind in kinds if kind in selected]
         if 'clear-only' not in kinds:kinds.insert(0,'clear-only')

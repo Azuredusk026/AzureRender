@@ -29,6 +29,34 @@ void reject(const Json& json,std::size_t textures=2) {
 void parsing() {
  const auto base=fixture();const auto p=parseUnlitTextureLayers(base,2);
  require(p.present&&p.layerCount==1&&p.layers[0].texture==0,"Base layer binding");
+ require(!p.noiseBand,"Ordinary textures have no analytic displacement");
+ auto bank=base;
+ bank["layers"][0]={{"role","base"},{"sampleMode","noise-band"},{"heights",{-4,3}},
+    {"lowerColor",{.01,.25,2}},{"upperColor",{.4,.7,1}},{"phaseSpeeds",{1,0,-1}},
+    {"peak",.25},{"contrast",.75},{"frequency",.5},{"cellDensity",1.5},{"displacement",.125},{"reflectZ",false}};
+ const auto field=parseUnlitTextureLayers(bank,0);
+ require(field.noiseBand&&field.noiseBand->heights[0]==-4&&field.noiseBand->phaseSpeeds[2]==-1
+     &&!field.noiseBand->reflectZ&&field.layers[0].texture==-1,"Procedural base needs no placeholder image");
+ for(const Json& invalid:Json::array({Json{{"role","mask"}},Json{{"texture",0}},Json{{"uv",Json::object()}},
+      Json{{"heights",{2,2}}},Json{{"heights",{4,-3}}},Json{{"heights",{0}}},Json{{"peak",0}},Json{{"peak",1}},
+      Json{{"lowerColor",{-1,0,0}}},Json{{"upperColor",{1,1,65}}},Json{{"phaseSpeeds",{1,2}}},
+      Json{{"contrast",1.01}},Json{{"frequency",0}},Json{{"cellDensity",0}},Json{{"displacement",-1}},
+      Json{{"reflectZ",1}},Json{{"sampleMode","noise"}}})) {
+    auto bad=bank;bad["layers"][0].update(invalid);reject(bad);
+ }
+ auto invalidBand=bank;invalidBand["submission"]="projected-reflection";reject(invalidBand);
+ invalidBand=bank;invalidBand["layers"][0]["heights"]={999999.9375,1000000};reject(invalidBand);
+ invalidBand=bank;invalidBand["clock"]["rate"]=1025;reject(invalidBand);
+ invalidBand=bank;invalidBand["clock"]["offsetSeconds"]=-1000001;reject(invalidBand);
+ invalidBand=bank;invalidBand["baseUvDistortion"]={{"texture",0},{"uv",base["layers"][0]["uv"]},
+     {"channels","rg"},{"scale",{1,1}},{"bias",{0,0}}};reject(invalidBand);
+ invalidBand=bank;invalidBand["layers"].push_back(bank["layers"][0]);reject(invalidBand);
+ invalidBand=bank;invalidBand["layers"][0].erase("peak");reject(invalidBand);
+ auto invalidNative=field;
+ invalidNative.noiseBand->contrast=std::numeric_limits<float>::quiet_NaN();
+ bool rejected=false;
+ try{validateUnlitSubmission(invalidNative);}catch(const std::invalid_argument&){rejected=true;}
+ require(rejected,"Native non-finite band parameters must fail before upload");
  auto coplanar=base;coplanar["depthCompare"]="less-or-equal";
  require(parseUnlitTextureLayers(coplanar,2).present,"Coplanar transparent overlays parse");
  require(parseUnlitTextureLayers(coplanar,2).depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual,"Inclusive surface depth is owned by the parsed material");

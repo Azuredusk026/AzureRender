@@ -80,6 +80,15 @@ inline scene::AxisAlignedBounds expandBounds(scene::AxisAlignedBounds bounds, fl
     }
     return bounds;
 }
+inline float materialWorldDisplacementMargin(const LoadedAsset& asset) {
+    // The nearest point is at most sqrt(2) cells away. Remapping the
+    // distance with 2*d-1 keeps each world offset within two amplitudes.
+    float margin = 0.0F;
+    for (const auto& material : asset.materials)
+        if (const auto& band = material.unlitTextureLayers.noiseBand)
+            margin = std::max(margin, 2.F * band->displacement);
+    return margin;
+}
 inline float materialDisplacementMargin(const LoadedAsset& asset) {
     float margin = 0.0F;
     for (const auto& material : asset.materials) {

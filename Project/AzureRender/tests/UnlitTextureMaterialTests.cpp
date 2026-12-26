@@ -1,6 +1,8 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialData.hpp"
+#include "render/scene_passes/SceneMaterialFrame.hpp"
+#include "render/DeformedBounds.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <nlohmann/json.hpp>
@@ -50,6 +52,46 @@ int main(int argc,char** argv){try{
  const auto load=[&](const Json& doc){std::ofstream(path)<<doc.dump();return loadGltfAsset(path.string());};
  const auto reject=[&](const Json& doc){bool failed=false;try{(void)load(doc);}catch(const std::exception& e){failed=std::string(e.what()).find("unlit")!=std::string::npos;}require(failed,"Invalid graph must identify unlit ownership");};
  const auto asset=load(source);const auto& m=asset.materials.at(0);
+ LoadedAsset analytic;
+ {
+  auto band=source;
+  auto& layers=band["materials"][0]["extras"]["azureRenderMaterial"]["surface"]["layers"];
+  layers[0]={{"role","base"},{"sampleMode","noise-band"},{"heights",{5,12}},{"lowerColor",{1,2,3}},
+    {"upperColor",{.5,.75,1}},{"phaseSpeeds",{1.5,2.25,3}},{"peak",.4},{"contrast",.3},{"frequency",2},
+    {"cellDensity",.5},{"displacement",.75},{"reflectZ",true}};
+  const auto masked=load(band);
+  const auto& material=masked.materials.at(0);
+  const auto constants=MaterialPushConstants(material,2);
+  const auto packed=packMaterialSurfaceProfile(material);
+  require(material.unlitTextureLayers.noiseBand&&material.unlitTextureLayers.layerCount==2
+      &&packed.rows[9][2]==1.F&&packed.rows[16][2]==2.F,"Analytic base composes with the original image mask");
+  require(packed.rows[17][0]==5.F&&packed.rows[17][1]==12.F&&packed.rows[18][2]==3.F
+      &&packed.rows[18][3]==2.F&&packed.rows[19][0]==.5F&&packed.rows[19][3]==1.F
+      &&packed.rows[20][3]==-1.F&&constants.styleParameters[0]==.75F
+      &&constants.featureParameters==packed.rows[20],"Displacement and fragment fields share orientation and speed");
+  require(materialWorldDisplacementMargin(masked)==1.5F&&materialWorldDisplacementMargin(asset)==0.F,
+      "Culling bounds include world-space displacement independent of object scale");
+  layers.erase(layers.begin()+1);
+  band.erase("images");band.erase("textures");band.erase("samplers");
+  analytic=load(band);
+  require(analytic.materials.at(0).unlitTextureLayers.noiseBand.has_value(),"Image-free procedural surface import");
+  auto saved=MaterialData::defaults("azure.profile");
+  saved.surface={{"asset",{{"version","2.0"}}},{"materials",band["materials"]},{"textures",Json::array()}};
+  const auto savedPath=folder/"procedural.azurematerial";
+  std::ofstream(savedPath)<<saved.encode().dump();
+  const auto reopened=MaterialData::load(savedPath);
+  const auto standalone=reopened.interpret([](const std::string&)->std::filesystem::path {
+      throw std::runtime_error("An analytic source must not request a texture");
+  });
+  require(reopened.encode()==saved.encode()&&reopened.textures.empty()
+      &&packMaterialSurfaceProfile(standalone).rows==packMaterialSurfaceProfile(analytic.materials.at(0)).rows
+      &&MaterialPushConstants(standalone,2).styleParameters==constants.styleParameters,
+      "An image-free material round-trips its shape, displacement and clock");
+  auto conflict=source;
+  conflict["materials"][0]=band["materials"][0];
+  conflict["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]={{"index",0}};
+  reject(conflict);
+ }
  auto litSource=source;
  auto& litProfile=litSource["materials"][0]["extras"]["azureRenderMaterial"];
  litProfile={{"schemaVersion",2},{"class","fabric"},{"features",Json::array()},
@@ -213,6 +255,14 @@ int main(int argc,char** argv){try{
  MaterialBinding binding;binding.path=materialPath.string();binding.textures={{baseId,(folder/"base.png").string()},{maskId,(folder/"mask.png").string()}};
  applyMaterialBindings(bound,{{slot,binding}});
  require(packMaterialSurfaceProfile(bound.materials[0]).rows==packed.rows&&bound.materials[0].name==boundName,"Public slot binding preserves complete layers and source identity");
+ applyMaterialBindings(analytic,{{materialSlotIds(analytic).at(0),binding}});
+ RuntimeDiagnostics::instance().visitMessages([&](const auto& messages) {
+     require(!messages.empty()&&messages.back().find("surface.layers[0].noise-band")!=std::string::npos,
+         "Image replacement reports the discarded procedural source");
+ });
+ require(materialWorldDisplacementMargin(analytic)==0.F
+     &&MaterialPushConstants(analytic.materials.at(0),2).styleParameters[0]==0.F,
+     "A normal image replacement clears displacement and its culling margin");
  auto reduced=document;auto& reducedProfile=reduced.surface["materials"][0]["extras"]["azureRenderMaterial"];
  reducedProfile["features"]={"unlit-surface"};reducedProfile["surface"]={{"schemaVersion",1},{"lighting","unlit"}};
  std::ofstream(materialPath)<<reduced.encode().dump();

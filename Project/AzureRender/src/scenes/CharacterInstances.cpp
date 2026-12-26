@@ -183,7 +183,8 @@ void CharacterSceneRenderer::prepareInstancePoses() {
             if (gizmoActive_) {
                 bounds = includeTransformedBounds(bounds, gizmoMatrix);
             }
-            instance.worldBounds = scene::transformBounds(bounds, instance.model);
+            instance.worldBounds = expandBounds(scene::transformBounds(bounds, instance.model),
+                                                meshInfo.worldDisplacementMargin);
         }
         if (recordPose) {
             poseTrace.record(instance.nodeId, mesh, pose, instance.model, instance.worldBounds.minimum,
@@ -302,6 +303,7 @@ void CharacterSceneRenderer::ensureCachedMeshFrameInfo(const std::array<float, 2
         const auto& mesh = sceneMeshes_.at(meshKey);
         auto& info = cachedMeshFrameInfo_[meshKey];
         info.displacementMargin = materialDisplacementMargin(mesh);
+        info.worldDisplacementMargin = materialWorldDisplacementMargin(mesh);
         const auto* bindPose = meshKey < loadedBindPoses_.size() ? loadedBindPoses_[meshKey].get() : nullptr;
         const auto& joints = bindPose ? bindPose->jointMatrices : mesh.jointMatrices;
         info.staticBounds = expandBounds(jointBounds_.at(meshKey).evaluate(mesh, morphWeights, joints, bindPose),
@@ -345,7 +347,8 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
             const float offsetZ = static_cast<float>(index / gridSide) * kGridSpacing;
             scene::SceneInstance instance{};
             instance.model = multiply(translation(offsetX, 0.0F, offsetZ), currentModel_);
-            instance.worldBounds = scene::transformBounds(meshBounds.front(), instance.model);
+            instance.worldBounds = expandBounds(scene::transformBounds(meshBounds.front(), instance.model),
+                                                cachedMeshFrameInfo_.front().worldDisplacementMargin);
             instance.sourceIndex = index;
             instance.nodeId = scene_.nodes.front().id;
             instance.meshKey = 0;
@@ -384,7 +387,8 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
                                               : scene::composeTrs(node.translation, node.rotation, node.scale);
             scene::SceneInstance instance{};
             instance.model = meshKey == 0 ? multiply(nodeTransform, currentModel_) : nodeTransform;
-            instance.worldBounds = scene::transformBounds(localBounds, instance.model);
+            instance.worldBounds = expandBounds(scene::transformBounds(localBounds, instance.model),
+                                                cachedMeshFrameInfo_.at(meshKey).worldDisplacementMargin);
             instance.sourceIndex = static_cast<std::uint32_t>(sceneInstances_.size());
             instance.meshKey = static_cast<std::uint32_t>(meshKey);
             instance.nodeId = node.id;

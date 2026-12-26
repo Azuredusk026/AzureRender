@@ -80,6 +80,43 @@ void layerSample(const Json& input,UnlitTextureLayer& layer,std::size_t textureC
     if(input.at("sampleMode")=="red-as-alpha")layer.sampleMode=UnlitTextureLayer::SampleMode::RedAsAlpha;
     else if(input.at("sampleMode")!="rgba")invalid("layer.sampleMode");
 }
+UnlitTextureLayers::NoiseBand parseNoiseBand(const Json& input) {
+    fields(input,{"role","sampleMode","heights","lowerColor","upperColor","phaseSpeeds","peak",
+                  "contrast","frequency","cellDensity","displacement","reflectZ"},"noiseBand");
+    if(input.at("role")!="base"||!input.at("reflectZ").is_boolean())invalid("noiseBand role or axis");
+    UnlitTextureLayers::NoiseBand band;
+    band.heights=vector<2>(input.at("heights"),"noiseBand.heights");
+    band.lowerColor=vector<3>(input.at("lowerColor"),"noiseBand.lowerColor");
+    band.upperColor=vector<3>(input.at("upperColor"),"noiseBand.upperColor");
+    band.phaseSpeeds=vector<3>(input.at("phaseSpeeds"),"noiseBand.phaseSpeeds");
+    band.peak=scalar(input.at("peak"),"noiseBand.peak");
+    band.contrast=scalar(input.at("contrast"),"noiseBand.contrast");
+    band.frequency=scalar(input.at("frequency"),"noiseBand.frequency");
+    band.cellDensity=scalar(input.at("cellDensity"),"noiseBand.cellDensity");
+    band.displacement=scalar(input.at("displacement"),"noiseBand.displacement");
+    band.reflectZ=input.at("reflectZ").get<bool>();
+    return band;
+}
+void validateNoiseBand(const UnlitTextureLayers& profile) {
+    const auto& band=*profile.noiseBand;
+    const auto inside=[](float value,float lo,float hi){return value>=lo&&value<=hi;};
+    if(!profile.present||profile.layerCount<1||profile.layerCount>2
+        ||profile.submission!=UnlitTextureLayers::Submission::Transparent
+        ||profile.baseUvDistortion.present||profile.layers[0].texture!=-1
+        ||profile.layers[0].role!=UnlitTextureLayer::Role::Base
+        ||profile.layers[0].sampleMode!=UnlitTextureLayer::SampleMode::Rgba)
+        invalid("noiseBand requires a transparent base without a texture or UV distortion");
+    if(!inside(band.peak,0.001F,0.999F)||!inside(band.contrast,0,1)
+        ||!inside(band.frequency,0.0001F,1024)||!inside(band.cellDensity,0.0001F,1024)
+        ||!inside(band.displacement,0,1024)||!inside(profile.clockRate,-1024,1024)
+        ||!inside(profile.clockOffsetSeconds,-1e6F,1e6F))invalid("noiseBand range");
+    const float peak=band.heights[0]+band.peak*(band.heights[1]-band.heights[0]);
+    if(!(band.heights[0]>=-1e6F&&band.heights[0]<peak&&peak<band.heights[1]&&band.heights[1]<=1e6F))
+        invalid("noiseBand requires two ordered heights and a representable peak");
+    for(unsigned axis=0;axis<3;++axis)
+        if(!inside(band.lowerColor[axis],0,64)||!inside(band.upperColor[axis],0,64)
+            ||!inside(band.phaseSpeeds[axis],-1024,1024))invalid("noiseBand color or speed");
+}
 }
 UnlitTextureLayers parseUnlitTextureLayers(const Json& source,std::size_t textureCount) {
     fields(source,{"schemaVersion","lighting","layers","tint","blendTint","clock","softIntersection","highlightExpansion","postExposureWeight","globalColorWeight"},"surface",{"viewDepthFade","vertexColor","viewCoverage","composite","coverageLayer","baseUvDistortion","fogMode","depthCompare","submission","colorBlendResponse"});
@@ -111,6 +148,10 @@ UnlitTextureLayers parseUnlitTextureLayers(const Json& source,std::size_t textur
     }
     for(unsigned i=0;i<result.layerCount;++i) {
         const auto& input=layers[i];auto& layer=result.layers[i];
+        if(i==0&&input.contains("sampleMode")&&input.at("sampleMode")=="noise-band") {
+            result.noiseBand=parseNoiseBand(input);
+            continue;
+        }
         fields(input,{"role","texture","sampleMode","uv"},"layer");
         if(i==0) {if(input.at("role")!="base")invalid("first layer role");}
         else if(input.at("role")=="mask")layer.role=UnlitTextureLayer::Role::Mask;
@@ -175,6 +216,7 @@ UnlitTextureLayers parseUnlitTextureLayers(const Json& source,std::size_t textur
     result.present=true;validateUnlitSubmission(result);return result;
 }
 void validateUnlitSubmission(const UnlitTextureLayers& profile) {
+    if(profile.noiseBand)validateNoiseBand(profile);
     if(profile.attenuateColorBlend&&profile.submission!=UnlitTextureLayers::Submission::OpaqueOverlay)
         invalid("colorBlendResponse requires opaque overlay submission");
     if(profile.submission==UnlitTextureLayers::Submission::Transparent)return;

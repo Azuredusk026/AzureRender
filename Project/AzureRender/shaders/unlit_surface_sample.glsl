@@ -1,13 +1,16 @@
 #ifndef AZURE_UNLIT_SURFACE_SAMPLE_GLSL
 #define AZURE_UNLIT_SURFACE_SAMPLE_GLSL
+#include "noise_band.glsl"
 vec4 azureSampleUnlitSurface(PackedMaterialSurfaceProfile p,out vec4 baseColor){
     float tau=p.rows[5].x*camera.unlitTimeExposure.x+p.rows[5].y;
     vec2 baseUv=azureUnlitLayerUv(textureCoordinate,p.rows[0],p.rows[1],p.rows[2].xy,tau);
-    if(p.rows[16].z>.5) {
+    bool band = p.rows[16].z > 1.5;
+    if(!band && p.rows[16].z>.5) {
         vec4 noise=texture(AZ_TEX_SPECULAR_EMISSIVE,azureUnlitLayerUv(textureCoordinate,p.rows[17],p.rows[18],p.rows[19].xy,tau));
         baseUv+=azureUnlitBaseUvDistortion(noise,p.rows[19].z,p.rows[20]);
     }
-    vec4 layerBase=texture(AZ_TEX_BASE_COLOR,baseUv);
+    vec4 layerBase=band ? azureSampleNoiseBand(worldPosition,tau,p.rows[17],p.rows[18],p.rows[19].xyz,p.rows[20])
+                        : texture(AZ_TEX_BASE_COLOR,baseUv);
     vec4 second=vec4(1);
     if(p.rows[9].z>.5)second=texture(AZ_TEX_STYLE_MASK,azureUnlitLayerUv(textureCoordinate,p.rows[3],p.rows[4],p.rows[2].zw,tau));
     float soft=1.0;

@@ -2,11 +2,17 @@
 #extension GL_GOOGLE_include_directive : require
 #include "morph_data.glsl"
 #include "skin_position.glsl"
+#if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
+#include "noise_band.glsl"
+#endif
 
 layout(binding = 0) uniform CameraData {
 #include "scene_camera_fields.glsl"
     vec4 mainLightDirection;
     vec4 cascadeDepthRanges;
+#if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
+    layout(offset=656) vec4 unlitTimeExposure;
+#endif
 #if defined(AZURE_REFERENCE_CAMERA)
 #include "reference_camera_fields.glsl"
 #endif
@@ -182,6 +188,15 @@ void main() {
     vec3 skinnedTangent = normalize(mat3(skinMatrix) * morphedTangent);
 #endif
     vec4 gizmoPosition = morphWeights.gizmoTransform * skinnedPosition;
+#if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
+    const uint unlitLayers = 1u << 24u;
+    if ((morphWeights.materialFeatures & unlitLayers) != 0u && morphWeights.styleParameters.x > 0.0) {
+        mat4 model = instanceData.instances[gl_InstanceIndex].model;
+        vec3 delta = azureBandDisplacement((model * gizmoPosition).xyz, morphWeights.styleParameters,
+                                           morphWeights.featureParameters, camera.unlitTimeExposure.x);
+        if (abs(determinant(mat3(model))) > 1e-12) gizmoPosition.xyz += inverse(mat3(model)) * delta;
+    }
+#endif
     if (browOverlay && browMask > 0.5) {
         vec3 initialWorldPosition = (instanceData.instances[gl_InstanceIndex].model * gizmoPosition).xyz;
         vec3 worldViewDirection = normalize(

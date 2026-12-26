@@ -33,7 +33,19 @@ struct MaterialPushConstants {
           matcapColor(m.materialClass == AssetMaterialClass::Hair ? m.hairViewParameters : m.matcapColor),
           hairParameters(m.hairParameters), styleParameters(m.styleParameters), featureParameters(m.featureParameters),
           materialClass(static_cast<std::uint32_t>(m.materialClass)), materialFeatures(m.materialFeatures),
-          materialProfileVersion(m.materialProfileVersion), indexAndSelection(static_cast<std::uint32_t>(index << 1U)) {}
+          materialProfileVersion(m.materialProfileVersion), indexAndSelection(static_cast<std::uint32_t>(index << 1U)) {
+        if (m.unlitTextureLayers.present) {
+            // Layered surfaces own these two otherwise unused push vectors.
+            const auto& layers = m.unlitTextureLayers;
+            styleParameters = {};
+            if (layers.noiseBand) {
+                const auto& band = *layers.noiseBand;
+                styleParameters = {band.displacement, band.cellDensity, layers.clockRate, layers.clockOffsetSeconds};
+                featureParameters = {band.phaseSpeeds[0], band.phaseSpeeds[1], band.phaseSpeeds[2],
+                                     band.reflectZ ? -1.F : 1.F};
+            }
+        }
+    }
 
     void select() noexcept { indexAndSelection |= 1U; }
 };

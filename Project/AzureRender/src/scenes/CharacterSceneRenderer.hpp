@@ -488,6 +488,7 @@ private:
     struct CachedMeshFrameInfo {
         scene::AxisAlignedBounds staticBounds{};
         float displacementMargin = 0.0F;
+        float worldDisplacementMargin = 0.0F;
         bool hasFaceSdf = false;
         bool hasFaceFrame = false;
     };

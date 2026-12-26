@@ -313,6 +313,8 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
         lost(source.eyeSurface.present&&!replacement.eyeSurface.present,"eyeSurface");
         lost(source.eyeSurface.mainRampFrame.present&&!replacement.eyeSurface.mainRampFrame.present,"eyeSurface.lightingInputs.mainRampFrame");
         lost(source.unlitTextureLayers.present&&!replacement.unlitTextureLayers.present,"surface.layers");
+        lost(source.unlitTextureLayers.noiseBand&&!replacement.unlitTextureLayers.noiseBand,
+            "surface.layers[0].noise-band");
         lost(source.unlitTextureLayers.submission==UnlitTextureLayers::Submission::OpaqueOverlay
             &&replacement.unlitTextureLayers.submission!=UnlitTextureLayers::Submission::OpaqueOverlay,"surface.submission");
         lost(source.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedHistory

@@ -49,7 +49,8 @@ void loadUnlitTextureSurface(const tinygltf::Material& source,const tinygltf::Mo
         if(image.width<=0||image.height<=0||image.image.empty())fail("texture image data");
         sampler(texture.sampler,result.textureSettings[slot]);imageIndex=texture.source;
     };
-    for(unsigned i=0;i<layers.layerCount;++i)bind(layers.layers[i],i==0?0:4,i==0?baseImage:secondImage);
+    for(unsigned i=layers.noiseBand?1U:0U;i<layers.layerCount;++i)
+        bind(layers.layers[i],i==0?0:4,i==0?baseImage:secondImage);
     if(layers.coverageLayer.present)bind(layers.coverageLayer.sample,8,coverageImage);
     if(layers.baseUvDistortion.present)bind(layers.baseUvDistortion.sample,3,distortionImage);
     result.unlitTextureLayers=std::move(layers);

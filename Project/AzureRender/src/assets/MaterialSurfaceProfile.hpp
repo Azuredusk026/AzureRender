@@ -12,7 +12,7 @@
 namespace azurerender {
 // Binding 27 is a versioned union, indexed by the stable material order.
 struct alignas(16) PackedMaterialSurfaceProfile {
-    static constexpr unsigned kLayoutVersion=26;
+    static constexpr unsigned kLayoutVersion=27;
     using Row=std::array<float,4>;
     std::array<Row,23> rows=[] {
         std::array<Row,23> value{};value[19][3]=1;return value;
@@ -162,6 +162,15 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
             r[17]=layer.scaleOffset;r[18]=layer.rotation;
             r[19]={layer.speed[0],layer.speed[1],d.channels==UnlitTextureLayers::BaseUvDistortion::Channels::Rg?1.F:0.F,0};
             r[20]={d.scale[0],d.scale[1],d.bias[0],d.bias[1]};
+        }
+        if(p.noiseBand) {
+            // Rows 17..20 are a union. Analytic samples have no base UV.
+            const auto& band=*p.noiseBand;
+            r[16][2]=2.F;
+            r[17]={band.heights[0],band.heights[1],band.peak,band.contrast};
+            r[18]={band.lowerColor[0],band.lowerColor[1],band.lowerColor[2],band.frequency};
+            r[19]={band.upperColor[0],band.upperColor[1],band.upperColor[2],0};
+            r[20]={band.phaseSpeeds[0],band.phaseSpeeds[1],band.phaseSpeeds[2],band.reflectZ?-1.F:1.F};
         }
         r[16][3]=p.fogMode==UnlitTextureLayers::FogMode::Scene?1.F:0.F;
         r[15][3]=p.composite==UnlitTextureLayers::Composite::Additive?1.F:0.F;
