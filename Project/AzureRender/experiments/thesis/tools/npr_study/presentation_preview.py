@@ -70,6 +70,7 @@ def shader_variant(source: str) -> str:
 
 def compile_shaders(editor: Path, output: Path) -> dict[str, str]:
     source = shader_variant(SHADER_SOURCE.read_text(encoding="utf-8"))
+    output.mkdir(parents=True, exist_ok=True)
     source_path = output / "background.presentation.frag"
     source_path.write_text(source, encoding="utf-8")
     variants = {
