@@ -264,8 +264,7 @@ std::vector<std::string> discoverAssetReferences(const Json& document,const std:
         static_cast<void>(project.resolve(reference));references.push_back(reference);
     };
     if(extension==".azure2d") {
-        for(const auto& item:document.at("items"))if(item.contains("image"))
-            relativeReference(item.at("image").get<std::string>());
+        for (const auto& file : Scene2D::parse(document).dependencies()) relativeReference(file);
     }
     if(extension==".azscript") {
         if(!document.is_object() || !document.at("schemaVersion").is_number_integer() || document.at("schemaVersion")!=1
@@ -420,7 +419,6 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
                 throw std::runtime_error("Cannot parse asset " + virtualPath + ": " + error.what());
             }
         }
-        if(extension==".azure2d")document=Scene2D::parse(document).encode();
         if(extension==".azscene") {
             document={{"resources",Json::array()}};
             const auto scene=SceneDocument::load(path);

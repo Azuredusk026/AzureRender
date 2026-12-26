@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "id": "layer-check", "revision": 1, "start": "pan", "saveSlot": "layer-check",
+    "variables": {"wet": false}, "charactersPerSecond": 60,
+    "presets": {
+      "base": [["camera",0,0],["pose","chip",0,0,1,1,0],["light",0,100,90,500],["focus",0.4],["rain",0],
+               ["gradeGamma",1,1,1],["lensRipple",0]],
+      "wet": [["camera",64,0],["pose","chip",12,-8,1,1,1],["light",0,500,140,500],["focus",0.8],["rain",0.8],
+              ["gradeGamma",0.875,1,1.125],["lensRipple",0.25]]
+    },
+    "nodes": [
+      {"id":"pan","preset":"base","speaker":"Pan","text":"Camera and light sweep","duration":2,"next":"pick",
+       "tracks":[{"from":["camera",0,0],"to":["camera",64,0],"start":0,"end":2,"ease":"linear"},
+                 {"from":["light",0,100,90,500],"to":["light",0,500,140,500],"start":0,"end":2,"ease":"smooth"}],
+       "blink":{"item":"chip","period":1,"closedFor":0.25,"variant":1}},
+      {"id":"pick","preset":"base","speaker":"Branch","text":"Select a preset","duration":1,
+       "choices":[{"text":"Wet","next":"rain","set":{"wet":true}},{"text":"Dry","next":"dry","set":{"wet":false}}]},
+      {"id":"rain","preset":"wet","transition":1,"speaker":"Wet","text":"Rain and near focus","duration":2,
+       "choices":[{"text":"Reset","next":"pan","when":{"wet":true},"set":{"wet":false}}]},
+      {"id":"dry","preset":"base","speaker":"Dry","text":"Base tile and mid focus","duration":2,"next":"pan"}
+    ]
+  }
+}

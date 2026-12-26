@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "cc9faa79-6f9e-40c7-94fd-b60066581663",
+  "name": "Layered Pipeline",
+  "startupScene": "assets:/layers.azurelevel",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "vn-next": [
+        32
+      ],
+      "vn-auto": [
+        65
+      ],
+      "vn-save": [
+        83
+      ],
+      "vn-load": [
+        76
+      ],
+      "vn-choice-1": [
+        49
+      ],
+      "vn-choice-2": [
+        50
+      ]
+    },
+    "systems": []
+  }
+}

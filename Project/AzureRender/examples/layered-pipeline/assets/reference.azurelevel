@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "reference",
+  "sceneType": "sample",
+  "nodes": [
+    {
+      "id": "panel",
+      "components": {
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {
+            "asset": "assets:/layers.azure2d"
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "engine:/assets_public/visual-novel/director.lua",
+            "librarySet": "assets:/nodes.azlualibs"
+          }
+        }
+      }
+    }
+  ],
+  "resources": [],
+  "renderSettings": {
+    "layeredWeather": 0,
+    "layeredBlur": 0
+  }
+}

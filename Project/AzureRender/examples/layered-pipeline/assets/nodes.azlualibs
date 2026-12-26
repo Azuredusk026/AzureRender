@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "libraries": [],
+  "tables": [
+    {
+      "name": "story",
+      "asset": "assets:/nodes.azluadata"
+    }
+  ]
+}

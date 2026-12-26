@@ -1,0 +1,13 @@
+<rml>
+<head><title>Layered Pipeline</title><style>
+body { width: 100%; height: 100%; margin: 0; font-family: AzureGame; font-size: 16dp; color: #f3f4ff; }
+#panel { position: absolute; bottom: 0; left: 0; width: 100%; padding: 6dp; background-color: #202439ed; }
+button { padding: 4dp 8dp; margin-right: 4dp; background-color: #434967; }
+button:hover, .active { background-color: #705374; }
+</style></head>
+<body><div id="panel">
+<div><span id="vn-speaker"></span> / <span id="vn-text"></span> <span id="vn-status"></span></div>
+<button data-action="vn-next">Next</button><button id="vn-auto" data-action="vn-auto">Auto</button>
+<button id="vn-choice-1" data-action="vn-choice-1">1</button><button id="vn-choice-2" data-action="vn-choice-2">2</button>
+<button data-action="vn-save">Save</button><button data-action="vn-load">Load</button>
+</div></body></rml>

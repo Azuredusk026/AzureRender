@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "5f415327-996b-49b7-81d9-69ff36e73027",
+  "name": "Layered Pipeline Reference",
+  "startupScene": "assets:/reference.azurelevel",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "vn-next": [
+        32
+      ],
+      "vn-auto": [
+        65
+      ],
+      "vn-save": [
+        83
+      ],
+      "vn-load": [
+        76
+      ],
+      "vn-choice-1": [
+        49
+      ],
+      "vn-choice-2": [
+        50
+      ]
+    },
+    "systems": []
+  }
+}

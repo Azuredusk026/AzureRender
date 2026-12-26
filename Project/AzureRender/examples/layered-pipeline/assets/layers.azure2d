@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2, "size": [640, 360], "ui": "panel.rml",
+  "ambient": [0.32, 0.34, 0.40],
+  "lights": [{"kind": "point", "vector": [100, 90, 500], "range": 680, "color": [1, 0.86, 0.68], "intensity": 1.8}],
+  "effects": {"focus": 0.4, "aperture": 9, "rain": 0, "ripple": 0},
+  "items": [
+    {"id": "back", "kind": "rectangle", "rect": [-64, -32, 768, 424], "color": "#273452", "depth": 0, "parallax": 0},
+    {"id": "grid", "kind": "sprite", "rect": [88, 42, 274, 208], "image": "tile.png", "normal": "normal.png", "mask": "mask.png", "depth": 0.4, "parallax": 0.4, "rim": 0.3},
+    {"id": "chip", "kind": "sprite", "rect": [302, 100, 195, 132], "image": "tile.png", "variants": ["swap.png"], "normal": "normal.png", "mask": "mask.png", "depth": 0.8, "parallax": 1, "emission": 0.12}
+  ]
+}
