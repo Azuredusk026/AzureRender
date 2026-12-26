@@ -1,0 +1,172 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &10
+GameObject:
+  m_Name: Camera
+  m_IsActive: 1
+  m_Component:
+  - component:
+      fileID: 11
+  - component:
+      fileID: 12
+--- !u!4 &11
+Transform:
+  m_GameObject:
+    fileID: 10
+  m_Father:
+    fileID: 0
+  m_Children: []
+  m_LocalPosition:
+    x: 0
+    y: 0
+    z: -4
+  m_LocalRotation:
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+  m_LocalScale:
+    x: 1
+    y: 1
+    z: 1
+--- !u!20 &12
+Camera:
+  m_GameObject:
+    fileID: 10
+  m_Enabled: 1
+  field of view: 48
+  near clip plane: 0.05
+  far clip plane: 80
+--- !u!1 &20
+GameObject:
+  m_Name: Lamp
+  m_IsActive: 1
+  m_Component:
+  - component:
+      fileID: 21
+  - component:
+      fileID: 22
+--- !u!4 &21
+Transform:
+  m_GameObject:
+    fileID: 20
+  m_Father:
+    fileID: 0
+  m_Children: []
+  m_LocalPosition:
+    x: -1
+    y: 1
+    z: -2
+  m_LocalRotation:
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+  m_LocalScale:
+    x: 1
+    y: 1
+    z: 1
+--- !u!108 &22
+Light:
+  m_GameObject:
+    fileID: 20
+  m_Enabled: 1
+  m_Type: 2
+  m_Intensity: 8
+  m_Range: 7
+  m_Color:
+    r: 1
+    g: 0.91
+    b: 0.8
+    a: 1
+--- !u!104 &100
+RenderSettings:
+  m_AmbientSkyColor:
+    r: 0.26
+    g: 0.32
+    b: 0.45
+    a: 1
+  m_AmbientIntensity: 0.6
+--- !u!1001 &40
+PrefabInstance:
+  m_SourcePrefab:
+    fileID: 100100000
+    guid: 89e0e640706e566894586c35d33e83d2
+    type: 2
+  m_Modification:
+    m_TransformParent:
+      fileID: 0
+    m_Modifications:
+    - target:
+        fileID: 2
+        guid: 89e0e640706e566894586c35d33e83d2
+        type: 2
+      propertyPath: m_LocalPosition.x
+      value: '0.25'
+      objectReference:
+        fileID: 0
+--- !u!1 &30
+GameObject:
+  m_Name: Lighting
+  m_IsActive: 1
+  m_Component:
+  - component:
+      fileID: 31
+  - component:
+      fileID: 32
+  - component:
+      fileID: 33
+--- !u!4 &31
+Transform:
+  m_GameObject:
+    fileID: 30
+  m_Father:
+    fileID: 0
+  m_LocalPosition:
+    x: 0
+    y: 0
+    z: 0
+  m_LocalRotation:
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+  m_LocalScale:
+    x: 1
+    y: 1
+    z: 1
+--- !u!114 &32
+MonoBehaviour:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_GameObject:
+    fileID: 30
+  m_Enabled: 1
+  isGlobal: 1
+  priority: 0
+  weight: 1
+  sharedProfile:
+    fileID: 11400000
+    guid: 18c793a3fdf85ccc9634b86433c31ebf
+    type: 2
+--- !u!215 &33
+ReflectionProbe:
+  m_GameObject:
+    fileID: 30
+  m_Enabled: 1
+  m_BoxSize:
+    x: 4
+    y: 4
+    z: 4
+  m_CustomBakedTexture:
+    fileID: 2800000
+    guid: c7fb71f1cf4e5bf8b848627a99dbbaf7
+    type: 2
+  m_IntensityMultiplier: 0.6
+--- !u!157 &34
+LightmapSettings:
+  m_LightProbes:
+    fileID: 25800000
+    guid: f79999c92f4f5e49a7e862075037e573
+    type: 2
+  m_Lightmaps:
+  - m_Lightmap: {fileID: 2800000, guid: 8c1840eb7c42591eaeba5719540c7027, type: 3}
