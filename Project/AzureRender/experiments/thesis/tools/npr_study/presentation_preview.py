@@ -148,7 +148,7 @@ def run_preview(run: Path) -> dict[str, object]:
                "--runtime-report", str(root / "runtime.json"), "--capture-dir", str(captures),
                "--capture-frames", "36", "--fixed-frame-step", "--editor-actions", str(root / "actions.json")]
     with (root / "editor.log").open("w", encoding="utf-8") as log:
-        process = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=145)
+        process = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=240)
     if process.returncode:
         raise RuntimeError(f"editor exited with {process.returncode}")
     report = json.loads((root / "runtime.json").read_text(encoding="utf-8"))
