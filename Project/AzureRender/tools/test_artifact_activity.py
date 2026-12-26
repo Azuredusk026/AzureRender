@@ -79,12 +79,15 @@ class ActivityTests(unittest.TestCase):
             db.executemany('INSERT INTO jobs VALUES(?,?)', [(five, 'pending'), (one, 'failed')])
         self.assertEqual(activity.runtime_names(self.build, self.home), {two, three, four, five})
 
-    def test_marker_frozen_experiment_and_lease_survive(self):
-        a, b, frozen = [self.closed(k) for k in [*self.names[:2], '20261220-123000-pixel7-aabbcc']]
+    def test_marker_pinned_and_lease_survive(self):
+        a, b, pinned = [self.closed(k) for k in [*self.names[:2], '20261220-123000-pinned-aabbcc']]
         (a / '.keep').touch()
+        (self.build / 'maintenance').mkdir(parents=True, exist_ok=True)
+        (self.build / 'maintenance' / 'pinned-runs.json').write_text(json.dumps(dict(
+            schemaVersion=1, pinned={pinned.name: dict(reason='unit test', expiresAt=None)})))
         maintenance.create_run(self.build, self.build / 'runs' / 'consumer', dict(plannedBytes=10), [b.name])
-        self.assertEqual(self.apply({a.name, b.name, frozen.name}, [])['items'], [])
-        self.assertTrue(a.exists() and b.exists() and frozen.exists())
+        self.assertEqual(self.apply({a.name, b.name, pinned.name}, [])['items'], [])
+        self.assertTrue(a.exists() and b.exists() and pinned.exists())
 
     def test_nested_launch_links_keep_only_runtime_targets(self):
         nested = self.launch / 'samples' / 'rollback'
@@ -94,16 +97,142 @@ class ActivityTests(unittest.TestCase):
         (nested / 'readme.md').write_text(b)
         self.assertEqual(activity.runtime_names(self.build, self.home), {a})
 
-    def test_frozen_rehearsal_and_pixel_inputs_are_retained(self):
-        roles = ('npr-study-final-review', 'npr-study-material-parity',
-                 'npr-study-launch-validation', 'npr-study-vendor-diagnostics',
-                 'npr-live-dpi', 'npr-window-acceptance', 'fyp22', 'pixel6', 'pixel7')
-        runs = {f'20261220-113010-{role}-abc123': {} for role in roles}
-        runs[next(iter(runs))]['inputs'] = [self.names[0]]
-        with patch.object(activity, 'runtime_names', return_value=set()):
-            self.assertEqual(activity.protected(self.build, {**runs, self.names[1]: {}}),
-                             set(runs) | {self.names[0]})
-        self.assertIsNone(activity.FROZEN.search('20261220-113010-npr-ramp-composition-abc123'))
+    def test_pinned_whitelist_and_no_transitive_runtime_lock(self):
+        ancestor = self.names[0]
+        direct_rt = self.names[1]
+        legacy_name = '20261220-113010-thesis-old-abc123'
+        pinned_keep = '20261220-113010-pinned-keep-def456'
+        pinned_expired = '20261220-113010-pinned-exp-111222'
+        runs = {
+            ancestor: dict(status='closed'),
+            direct_rt: dict(status='closed', inputs=[ancestor]),
+            legacy_name: dict(status='closed'),
+            pinned_keep: dict(status='closed', inputs=[ancestor]),
+            pinned_expired: dict(status='closed'),
+        }
+        (self.build / 'maintenance').mkdir(parents=True, exist_ok=True)
+        (self.build / 'maintenance' / 'pinned-runs.json').write_text(json.dumps(dict(
+            schemaVersion=1,
+            pinned={
+                pinned_keep: dict(reason='keep forever', expiresAt=None),
+                pinned_expired: dict(reason='expired', expiresAt='2020-01-01'),
+            })))
+        with patch.object(activity, 'runtime_names', return_value={direct_rt}):
+            protected = activity.protected(self.build, runs)
+        self.assertEqual(protected, {direct_rt, pinned_keep})
+        self.assertNotIn(ancestor, protected)
+        self.assertNotIn(legacy_name, protected)
+        self.assertNotIn(pinned_expired, protected)
+
+    def test_reconcile_index_cleans_dead_leases_and_ghost_active(self):
+        import time
+        alive_consumer = self.build / 'ext-alive'
+        alive_consumer.mkdir()
+        dead_consumer = self.build / 'ext-dead'
+        a = self.closed(self.names[0])
+        b = self.closed(self.names[1])
+        ghost = self.names[2]
+        with maintenance.database(self.build, True) as db:
+            maintenance.save(db, 'external-input-alive', dict(
+                status='active', reservedBytes=0, inputs=[a.name],
+                externalConsumer=str(alive_consumer), owner='t', created=time.time(),
+                processPid=None, generation=1, blocked=None))
+            maintenance.save(db, 'external-input-dead', dict(
+                status='active', reservedBytes=0, inputs=[b.name],
+                externalConsumer=str(dead_consumer), owner='t', created=time.time(),
+                processPid=None, generation=1, blocked=None))
+            maintenance.save(db, ghost, dict(
+                status='active', reservedBytes=1024, inputs=[b.name],
+                created=time.time(), processPid=None, generation=1, blocked=None))
+        preview = maintenance.reconcile_index(self.build, apply=False)
+        self.assertEqual(preview['deadExternalLeases'], ['external-input-dead'])
+        self.assertEqual(preview['ghostActiveRuns'], [ghost])
+        applied = maintenance.reconcile_index(self.build, apply=True)
+        self.assertTrue(applied['applied'])
+        with maintenance.database(self.build) as db:
+            records = maintenance.rows(db)
+        self.assertIn('external-input-alive', records)
+        self.assertNotIn('external-input-dead', records)
+        self.assertEqual(records[ghost]['status'], 'released')
+        self.assertEqual(records[ghost]['reservedBytes'], 0)
+        self.assertTrue(records[ghost]['reconciledMissing'])
+        self.assertIn(a.name, maintenance.protected_names(records, build=self.build))
+        self.assertNotIn(b.name, maintenance.protected_names(records, build=self.build))
+
+    def test_stale_active_drift_blocked_keep_ttl_and_historical_cleanup(self):
+        import time
+        old = time.time() - 20 * 86400
+        stale = self.build / 'runs' / self.names[0]
+        maintenance.create_run(self.build, stale, dict(plannedBytes=1024))
+        (stale / 'scratch.bin').write_bytes(b'x' * 10)
+        for child in stale.iterdir():
+            os.utime(child, (old, old))
+        os.utime(stale, (old, old))
+        with maintenance.database(self.build, True) as db:
+            rec = maintenance.rows(db)[stale.name]
+            rec['created'] = old
+            maintenance.save(db, stale.name, rec)
+
+        drift = self.closed(self.names[1])
+        (drift / 'objects.obj').write_bytes(b'mutated')
+        os.utime(drift, (old, old))
+        with maintenance.database(self.build, True) as db:
+            rec = maintenance.rows(db)[drift.name]
+            rec.update(retainRecovery=False, closed=old,
+                       blocked='Task changed after recovery verification')
+            maintenance.save(db, drift.name, rec)
+
+        old_keep = self.closed(self.names[2])
+        keep_file = old_keep / '.keep'
+        keep_file.touch()
+        os.utime(keep_file, (old, old))
+        os.utime(old_keep / '.finished', (old, old))
+        os.utime(old_keep, (old, old))
+        with maintenance.database(self.build, True) as db:
+            rec = maintenance.rows(db)[old_keep.name]
+            rec['closed'] = old
+            maintenance.save(db, old_keep.name, rec)
+
+        hist = self.build / 'runs' / '20261101-010101-legacy-abc123'
+        hist.mkdir()
+        (hist / 'old.bin').write_bytes(b'old')
+        os.utime(hist / 'old.bin', (old, old))
+        os.utime(hist, (old, old))
+
+        report = maintenance.maintain(self.build, apply=True, busy=[], tracked=set(), git=lambda: 'same')
+        self.assertEqual(report['status'], 'completed')
+        self.assertFalse(stale.exists())
+        self.assertFalse(drift.exists())
+        self.assertFalse(old_keep.exists())
+
+        hres = maintenance.clean_historical_runs(self.build, True, [], tracked=set())
+        self.assertEqual(hres['status'], 'completed')
+        self.assertFalse(hist.exists())
+
+    def test_retained_and_recent_input_survive_old_root(self):
+        import time
+        old = time.time() - 20 * 86400
+        recent, retained, queued = [self.build / 'runs' / n for n in self.names[:3]]
+        for path in (recent, retained, queued):
+            maintenance.create_run(self.build, path, dict(plannedBytes=1024), retain_recovery=path == retained)
+            os.utime(path / 'budget.json', (old, old))
+            os.utime(path, (old, old))
+            with maintenance.database(self.build, True) as db:
+                rec = maintenance.rows(db)[path.name]
+                rec['created'] = old
+                maintenance.save(db, path.name, rec)
+        (recent / 'budget.json').touch()
+        with closing(sqlite3.connect(self.queue / 'dispatch.sqlite3')) as db, db:
+            db.execute('CREATE TABLE jobs(output, state)')
+            db.execute('INSERT INTO jobs VALUES(?,?)', (self.names[3], 'pending'))
+        with patch.object(activity, 'coordination', return_value=self.home):
+            records = {self.names[3]: dict(inputs=[queued.name])}
+            self.assertIn(queued.name, activity.protected(self.build, records))
+        maintenance.maintain(self.build, apply=True, busy=[], tracked=set(), git=lambda: 'same')
+        self.assertTrue(recent.exists() and retained.exists())
+        activity.pinned_path(self.build).write_text('[]')
+        with self.assertRaises(ValueError):
+            activity.pinned_names(self.build)
 
     def test_live_lease_requires_dispatch_record(self):
         run = self.build / 'runs' / self.names[1]
@@ -193,11 +322,11 @@ class ActivityTests(unittest.TestCase):
     def test_shared_floor_allows_exact_boundary(self):
         gib = 2**30
         with patch.object(activity, 'coordination', return_value=self.home), patch.object(
-                budget.shutil, 'disk_usage', return_value=(500*gib, 299*gib, 201*gib)):
+                budget.shutil, 'disk_usage', return_value=(500*gib, 419*gib, 81*gib)):
             self.assertTrue(budget.check(self.build, planned=gib)['allowed'])
             result = budget.check(self.build, planned=gib+1)
             self.assertFalse(result['allowed'])
-            self.assertEqual(result['reserveBytes'], 200*gib)
+            self.assertEqual(result['reserveBytes'], 80*gib)
 
     def test_sealed_intermediate_keeps_its_inputs(self):
         a, b, c = self.names[:3]
@@ -220,10 +349,17 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(result['status'], 'blocked')
         self.assertTrue(run.exists())
 
-    def test_native_capture_requires_review(self):
+    def test_native_capture_reclaims_unless_pinned(self):
         path = self.build / 'runs' / self.names[0]
-        maintenance.create_run(self.build, path, dict(plannedBytes=1024))
-        (path / 'capture.rdc').write_bytes(b'fixture')
-        maintenance.finish_task(self.build, path)
-        self.assertEqual(self.apply({path.name}, [])['status'], 'blocked')
-        self.assertTrue(path.exists())
+        pinned = self.build / 'runs' / self.names[1]
+        for target in (path, pinned):
+            maintenance.create_run(self.build, target, dict(plannedBytes=1024))
+            (target / 'capture.rdc').write_bytes(b'fixture')
+            maintenance.finish_task(self.build, target)
+        (self.build / 'maintenance').mkdir(parents=True, exist_ok=True)
+        (self.build / 'maintenance' / 'pinned-runs.json').write_text(json.dumps(dict(
+            schemaVersion=1, pinned={pinned.name: dict(reason='keep capture', expiresAt=None)})))
+        result = self.apply({path.name, pinned.name}, [])
+        self.assertEqual(result['status'], 'completed')
+        self.assertFalse(path.exists())
+        self.assertTrue(pinned.exists())

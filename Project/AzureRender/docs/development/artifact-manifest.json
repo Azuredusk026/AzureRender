@@ -3,6 +3,10 @@
   "managedTaskPolicy": {
     "root": "build/runs",
     "retentionDays": 1,
+    "staleActiveDays": 3,
+    "keepTtlDays": 14,
+    "historicalRetentionDays": 7,
+    "pinnedRegistry": "build/maintenance/pinned-runs.json",
     "diagnosticRetentionDays": [
       3,
       7
@@ -12,6 +16,7 @@
     "explicitRecoveryRetentionDays": 7,
     "externalProjectStorage": false,
     "maintenance": "tools/artifact_maintenance.py daily --apply",
+    "reconcile": "tools/artifact_maintenance.py reconcile --apply",
     "externalInputAcquire": "tools/shared_resources.py inputs",
     "externalInputRelease": "tools/shared_resources.py release-inputs",
     "externalInputLifetime": "before-queue-submission-through-last-use",
@@ -33,8 +38,9 @@
     "deletionApproval": "current-session-authorization",
     "automaticCleanupMode": "DefaultPreviewThenReviewedRunListsApply",
     "admission": "available-bytes-cover-planned-write",
-    "pressureTriggerBelowBytes": 161061273600,
-    "pressureReleaseAboveBytes": 214748364800,
+    "writeReserveBytes": 85899345920,
+    "pressureTriggerBelowBytes": 107374182400,
+    "pressureReleaseAboveBytes": 161061273600,
     "pressureObserve": "tools/artifact_maintenance.py pressure",
     "pressureApply": "tools/artifact_maintenance.py pressure --apply"
   },

@@ -1,17 +1,14 @@
 """Scope lifecycle checks to registered runs and live operational inputs."""
+from contextlib import closing
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
-from contextlib import closing
+import time
 
 RUN = re.compile(r'(?<![\w-])(\d{8}-\d{6}-[a-z0-9-]+-[a-f0-9]{6})(?![\w-])', re.I)
-FROZEN = re.compile(
-    r'(^|-)(thesis|pixel6|pixel7|fyp22|npr-live|npr-window-acceptance|'
-    r'npr-study-(?:final-review|vendor-diagnostics|launch-validation|material-parity)|'
-    r'native-capture|capture-baseline|native-render-evidence|room354-source|npr-original|recovery)(-|$)',
-    re.I)
 
 
 def names(text):
@@ -55,7 +52,12 @@ def runtime_names(build, home=None):
             result.update(names(file.read_bytes().replace(b'\x00', b'').decode('latin1')))
         elif file.suffix == '.json':
             raise ValueError(f'Missing runtime protection inventory: {file}')
-    queue = home / 'resources'
+    return result | queued_names(home)
+
+
+def queued_names(home):
+    result = set()
+    queue = Path(home) / 'resources'
     lease = queue / 'current.json'
     if lease.is_file():
         item = json.loads(lease.read_bytes())
@@ -81,12 +83,56 @@ def input_chain(records, roots):
     return seen
 
 
-def protected(build, records):
-    pinned = runtime_names(build)
-    for name, record in records.items():
-        if record.get('processPid') or FROZEN.search(name):
-            pinned.add(name)
-    return input_chain(records, pinned)
+def pinned_path(build):
+    return Path(build) / 'maintenance' / 'pinned-runs.json'
+
+
+def _parse_expiry(value):
+    if value is None or value == '':
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if len(text) == 10 and text[4] == '-' and text[7] == '-':
+            dt = datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+            return dt.timestamp() + 86400
+        dt = datetime.fromisoformat(text.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    raise ValueError(f'Invalid pinned expiresAt value: {value!r}')
+
+
+def pinned_names(build, *, now=None):
+    path = pinned_path(build)
+    if not path.is_file():
+        return set()
+    data = json.loads(path.read_text(encoding='utf-8'))
+    entries = data.get('pinned') if isinstance(data, dict) else None
+    if not isinstance(entries, dict):
+        raise ValueError(f'Invalid pinned runs registry: {path}')
+    current = time.time() if now is None else now
+    result = set()
+    for name, meta in entries.items():
+        if not isinstance(name, str) or not name or not isinstance(meta, dict):
+            raise ValueError(f'Invalid pinned run in registry: {path}')
+        expires = _parse_expiry(meta.get('expiresAt'))
+        if expires is None or expires > current:
+            result.add(name)
+    return result
+
+
+def protected(build, records, *, now=None):
+    pinned = runtime_names(build) | pinned_names(build, now=now)
+    live = {name for name, record in records.items() if record.get('processPid')}
+    # Waiting jobs hold their dependencies even before a process claims a run.
+    home = coordination(build)
+    if home:
+        live |= queued_names(home)
+    if live:
+        pinned |= input_chain(records, live)
+    return pinned
 
 
 def occupied(processes, target=None):

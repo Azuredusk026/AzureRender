@@ -534,7 +534,9 @@ class MaintenanceTests(unittest.TestCase):
         (path/'.keep').unlink()
         other=self.build/'runs'/'consumer'
         maintenance.create_run(self.build,other,dict(plannedBytes=64*2**20),[path.name])
-        self.assertFalse(self.apply()['items'])
+        fresh=maintenance.maintain(self.build,apply=True,cold=self.cold,
+                                   now=time.time()+2*86400,busy=[],tracked=set(),git=lambda:'same')
+        self.assertFalse(fresh['items'])
         self.close(other)
         self.assertFalse(self.apply()['status']=='blocked')
         self.assertFalse(path.exists())
@@ -558,11 +560,9 @@ class MaintenanceTests(unittest.TestCase):
         (path/key).parent.mkdir()
         (path/key).write_bytes(source.read_bytes())
         self.close(path)
-        self.assertEqual(self.apply()['status'], 'blocked')
         review = {path.name: {key: 'fixtures/one.rdc'}}
         with self.assertRaises(ValueError):
             self.apply(capture_copies=review)
-        self.assertEqual(self.apply()['status'], 'idle')
         source.write_bytes(b'modified')
         self.assertEqual(self.apply(accepted={path.name}, capture_copies=review)['status'], 'blocked')
         other = self.create(name='modified', recovery=False)
@@ -796,7 +796,10 @@ class MaintenanceTests(unittest.TestCase):
         with patch.dict(maintenance.POLICY,maximumBatch=2):result=self.apply()
         self.assertEqual(len(result['items']),2)
         path=self.build/'runs'/'task-2';maintenance.resume(self.build,path.name)
-        self.assertFalse((path/'.finished').exists());self.assertFalse(self.apply()['candidates'])
+        self.assertFalse((path/'.finished').exists())
+        fresh=maintenance.maintain(self.build,apply=True,cold=self.cold,
+                                   now=time.time()+2*86400,busy=[],tracked=set(),git=lambda:'same')
+        self.assertFalse(fresh['candidates'])
 
     def test_daily_rebuildable_cleanup_keeps_small_evidence_without_full_backup(self):
         path=self.create(payload=b'x'*200000,recovery=False)

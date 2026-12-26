@@ -14,9 +14,9 @@ import uuid
 
 import artifact_maintenance as maintenance
 
-LOW = 150 * 2**30
-HIGH = 250 * 2**30
-WRITE_RESERVE = 200 * 2**30
+LOW = 100 * 2**30
+HIGH = 150 * 2**30
+WRITE_RESERVE = 80 * 2**30
 
 
 @lru_cache(maxsize=32)
@@ -59,30 +59,52 @@ def update_state(path, change):
 
 def work_signature(build):
     """Check index rows, retention markers and catalog identities without walking outputs."""
+    import artifact_activity as activity
     with maintenance.database(build) as db:
         records = maintenance.rows(db)
-    protected = maintenance.protected_names(records)
-    candidates = []
     now = time.time()
+    protected = maintenance.protected_names(records, build=build, now=now)
+    pinned = activity.pinned_names(build, now=now)
+    excluded = protected | activity.protected(build, records, now=now)
+    candidates = []
     for name, record in records.items():
-        if name in protected or maintenance.verification_blocked(record):
+        if name in excluded:
             continue
+        root = build/'runs'/name
         if record['status'] == 'closed':
-            root = build/'runs'/name
             marker = root/'.finished'
+            if maintenance.keep_active(root, now=now):
+                continue
+            if not maintenance.verification_blocked(record):
+                try:
+                    timestamp = marker.stat().st_mtime
+                except FileNotFoundError:
+                    continue
+                if now - max(record['closed'], timestamp) >= record.get('retentionDays',1)*86400:
+                    candidates.append((name,record.get('generation')))
+            elif (not record.get('retainRecovery') and record.get('blocked') in maintenance.DRIFT_ERRORS
+                  and root.is_dir()):
+                try:
+                    timestamp = root.stat().st_mtime
+                except FileNotFoundError:
+                    continue
+                if now - max(record.get('closed', 0), timestamp) >= record.get('retentionDays',1)*86400:
+                    candidates.append((name,'drift-blocked'))
+        elif (record['status'] == 'active' and not record.get('externalConsumer')
+              and not record.get('processPid') and not record.get('retainRecovery') and root.is_dir()):
+            if maintenance.keep_active(root, now=now):
+                continue
             try:
-                timestamp = marker.stat().st_mtime
+                timestamp = root.stat().st_mtime
             except FileNotFoundError:
                 continue
-            if (root/'.keep').exists():
-                continue
-            if now - max(record['closed'], timestamp) >= record.get('retentionDays',1)*86400:
-                candidates.append((name,record.get('generation')))
+            if now - max(record.get('created', 0), timestamp) >= maintenance.POLICY['staleActiveDays']*86400:
+                candidates.append((name,'stale-active'))
         if record['status'] == 'released':
             for key, days in [('archive',record.get('recoveryDays',7)), ('evidence',30)]:
                 if days is not None and record.get(key) and now-record['released'] >= days*86400:
                     candidates.append((name,key))
-    inputs = [build/'cache/vulkan']
+    inputs = [build/'cache/vulkan', activity.pinned_path(build)]
     for filename in ('asset-copy-cleanup-policy.json','cache-cleanup-policy.json'):
         config = maintenance.metadata(build)/filename
         inputs.append(config)
@@ -95,7 +117,7 @@ def work_signature(build):
             identities.append((str(path), path.stat().st_mtime_ns))
         except FileNotFoundError:
             continue
-    key = [sorted(candidates,key=repr),sorted(protected),identities]
+    key = [sorted(candidates,key=repr),sorted(protected),sorted(pinned),identities]
     return hashlib.sha256(json.dumps(key).encode()).hexdigest()
 
 
@@ -195,7 +217,7 @@ def recover(build):
             with maintenance.database(shared) as db:
                 records = maintenance.rows(db)
             report['excluded'] = dict(
-                activeInputs=len(maintenance.protected_names(records)),
+                activeInputs=len(maintenance.protected_names(records, build=shared)),
                 verificationBlocked=sum(maintenance.verification_blocked(row) for row in records.values()),
                 protectedCatalogs=[key for key in ('caches','assetCopies')
                                    if (report.get(key) or {}).get('status') == 'protected-input'])

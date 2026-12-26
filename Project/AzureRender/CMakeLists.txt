@@ -10,6 +10,16 @@ project(
     LANGUAGES C CXX
 )
 
+if(MSVC)
+    foreach(_azure_linker_var CMAKE_EXE_LINKER_FLAGS_DEBUG CMAKE_SHARED_LINKER_FLAGS_DEBUG CMAKE_MODULE_LINKER_FLAGS_DEBUG)
+        string(REGEX REPLACE "(^| )/[Ii][Nn][Cc][Rr][Ee][Mm][Ee][Nn][Tt][Aa][Ll](:[Yy][Ee][Ss])?( |$)" " " ${_azure_linker_var} "${${_azure_linker_var}}")
+        string(STRIP "${${_azure_linker_var}}" ${_azure_linker_var})
+        if(NOT "${${_azure_linker_var}}" MATCHES "/[Ii][Nn][Cc][Rr][Ee][Mm][Ee][Nn][Tt][Aa][Ll]:[Nn][Oo]")
+            set(${_azure_linker_var} "${${_azure_linker_var}} /INCREMENTAL:NO")
+        endif()
+    endforeach()
+endif()
+
 include(CTest)
 include(cmake/AzureDependencies.cmake)
 

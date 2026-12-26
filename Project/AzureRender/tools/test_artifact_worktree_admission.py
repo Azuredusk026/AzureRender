@@ -43,7 +43,7 @@ class WorktreeAdmissionTests(unittest.TestCase):
             source = local / 'runs/input'
             maintenance.create_run(local, source, dict(plannedBytes=1))
             gib = 2**30
-            usage = type(shutil.disk_usage(local))(1000*gib, 851*gib, 149*gib)
+            usage = type(shutil.disk_usage(local))(1000*gib, 901*gib, 99*gib)
             with patch('shutil.disk_usage', return_value=usage):
                 args = ['cleanup', '--new-run', 'consumer', '--input-run', source.name,
                         '--planned-bytes', str(3*gib)]
@@ -62,7 +62,7 @@ class WorktreeAdmissionTests(unittest.TestCase):
                                                  [sys.executable, '-B', '-c', 'print(1)'], timeout=10)
                 self.assertEqual(report['exitCode'], 0)
                 self.assertEqual(report['status'], 'exited')
-                self.assertEqual(budget.check(local, planned=150*gib)['reasons'], ['insufficient-space'])
+                self.assertEqual(budget.check(local, planned=100*gib)['reasons'], ['insufficient-space'])
                 with maintenance.database(local) as db:
                     records = maintenance.rows(db)
                 self.assertEqual(records[run.name]['inputs'], [source.name])

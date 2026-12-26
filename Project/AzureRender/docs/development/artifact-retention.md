@@ -25,10 +25,23 @@ python tools/artifact_maintenance.py daily --apply
 ```
 
 正常状态直接继续开发，清理记录写入 `build/maintenance/`。
-按受管目录核对进程参数、持有者、排队任务和传递输入。仅延后相关目录，进程清单不完整时停止本批。
-保护 `FINAL_LAUNCH/` 启动目标、交付锁、`ACTIVE_RELEASE.json`、回退目录、冻结实验与原生抓帧。
+按受管目录核对进程参数、持有者、排队任务与白名单。
+仅延后相关目录，进程清单不完整时停止本批。
+保护 `FINAL_LAUNCH/` 启动目标直接目录、活跃进程及白名单。
+长期保留统一登记至 `build/maintenance/pinned-runs.json`。
+维护启动时运行 `reconcile_index`，核销失效外部租约与缺失目录记录。
+无进程的活动目录连续三天无写入后，可按陈旧任务回收。
+排队任务继续保护其输入链。显式要求恢复包的任务先完成封存。
+回收前复核子目录中的最近写入时间和活动进程。
+`.keep` 标记默认十四天过期，到期后不再阻止回收。
+未加 `retainRecovery` 且过期的封存漂移目录自动回收。
+未入库历史目录保留七天后由每日维护自动清理。
+禁止在 `build/runs/` 下新建整套 CMake 构建目录。
+主 Debug 构建对 MSVC 目标启用 `/INCREMENTAL:NO`。
 
-日常维护遇到原生抓帧时保留整个任务。源码快照中的独立副本由维护方逐项复核。专项调用 `artifact_maintenance.maintain` 时，`accepted` 限定已验收任务，`capture_copies` 按任务名列出每个副本相对路径及对应的引擎源码相对路径。
+正式定稿证据保存于 `docs/acceptance/`、`experiments/thesis/` 与 `FINAL_LAUNCH/`。
+`build/runs/` 中的历史过程目录与未加白名单的抓帧按期回收。
+专项调用 `artifact_maintenance.maintain` 时仍支持显式 `capture_copies` 核验。
 
 清单须覆盖全部抓帧，副本位于独立子目录并保留原路径层级。工具核对单链接、封存摘要、构建树外原件和 Git 提交内容，逐项记录来源、SHA-256 与 Git 对象。缺少原件、存在差异或仍有租约时保留任务。原件始终只读。
 Markdown 中的历史路径用于定位证据。需要持续使用的输入通过 `--input-run` 或交付锁登记。
@@ -79,7 +92,10 @@ Git 跟踪集合在批次开始时建立不可变前缀索引。
 | --- | --- |
 | 普通生成任务 | 完成后保留一天 |
 | 必要短期诊断 | 显式选择三天或七天 |
-| 当前基准与唯一输入 | 登记用途、活动引用或保留标记 |
+| 陈旧未关闭活动任务 | 无进程超过三天自动回收 |
+| `.keep` 保留标记 | 默认十四天过期，长期保留进白名单 |
+| 未入库历史任务目录 | 保留七天后自动回收 |
+| 当前基准与唯一输入 | 登记至 `build/maintenance/pinned-runs.json` |
 | 精简证据 | 源码完整保留，附加日志及截图按需摘录，保留三十天 |
 | 显式完整恢复包 | 按实际容量创建，释放后保留七天 |
 | 开发产物 | 按 D 卷余量及预计新增量判定写入 |
@@ -116,10 +132,10 @@ python tools/artifact_cleanup.py --new-run capture-task --planned-bytes 10737418
 python tools/artifact_budget.py --run build/runs/task-directory-name --planned-bytes 1048576
 ```
 
-共享工作区和同卷工作树按预计写入后的可用字节准入，D 盘至少保留 200 GiB。
+共享工作区和同卷工作树预计写入后 D 盘至少保留 80 GiB。
 预留额度、按文件标识去重的实际分配和卷余量分列统计。
-共享工作区实盘低于 150 GiB 时登记压力请求。
-请求持续到实盘严格高于 250 GiB。
+共享工作区实盘低于 100 GiB 时登记压力请求。
+请求持续到实盘严格高于 150 GiB。
 单个任务核验失败时保留该目录。后续批次继续核验其他任务。
 目录链接及联接按路径门禁拒绝。
 
@@ -167,10 +183,10 @@ python tools/artifact_maintenance.py pressure --apply
 ```
 
 观察入口返回 JSON，并按本次实盘余量更新请求。
-共享工作区低于 150 GiB 时派单，同一请求复用 `requestId`。
-独立工作区使用 150 GiB 触发值。恰达触发值时保持原状态。
-已触发的请求在 250 GiB 时仍然有效。
-严格高于 250 GiB 时解除请求。
+共享工作区低于 100 GiB 时派单，同一请求复用 `requestId`。
+独立工作区使用 100 GiB 触发值。恰达触发值时保持原状态。
+已触发的请求在 150 GiB 时仍然有效。
+严格高于 150 GiB 时解除请求。
 
 本机 Windows 计划任务 `AzureRender-VolumePressure` 在用户登录期间每五分钟运行一次。
 任务调用 `pressure --apply`，仅处理已触发且可执行的请求。
@@ -202,7 +218,10 @@ python tools/artifact_cleanup.py --finish build/runs/task-directory-name --relea
 ```
 
 回收范围限这一项。已有封存发生变化时保留原记录，核对新增文件后单独处理。
-保护清单覆盖正式交付目录及其样例和回退目录的快捷方式、交付锁、活动发布记录与输入租约。论文、Pixel 6、Pixel 7、FYP22 及已冻结的答辩复核目录连同上游输入一并保留。Markdown 里的历史路径仅用于追溯。
+保护范围限 `FINAL_LAUNCH/` 直接启动目录、交付锁直接目标、活跃进程与白名单。
+交付与白名单不再向上递归锁定全部历史上游祖先。
+长期保留统一登记至 `build/maintenance/pinned-runs.json`，可选 `expiresAt` 字段。
+Markdown 里的历史路径仅用于追溯。
 交付目录和同一项目的开发安装各复用一处。审阅不同配置时优先共享只读资源。
 房间收口期间复用 `room-tier-publication` 安装，受管索引在已有 12 个未回收的 `room-tier-*` 时拒绝新增。
 继续写入先执行 `resume`。
