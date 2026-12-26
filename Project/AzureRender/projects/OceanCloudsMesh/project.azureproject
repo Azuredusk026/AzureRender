@@ -55,13 +55,13 @@
                   0
                 ]
               },
-              "lengthMeters": 8.88,
+              "lengthMeters": 10.8,
               "bend": [
-                1.2,
+                1.4,
                 -1,
-                0.69
+                1.14
               ],
-              "takeUpMeters": 0.55,
+              "takeUpMeters": 0.14,
               "rollDegrees": 90,
               "twistDegrees": 90,
               "links": [
@@ -101,8 +101,20 @@
                 "chain-34",
                 "chain-35",
                 "chain-36",
-                "chain-37"
-              ]
+                "chain-37",
+                "chain-38",
+                "chain-39",
+                "chain-40",
+                "chain-41",
+                "chain-42",
+                "chain-43",
+                "chain-44",
+                "chain-45"
+              ],
+              "dynamics": {
+                "acceleration": 14.0,
+                "dampingPerSecond": 5.0
+              }
             }
           ]
         }

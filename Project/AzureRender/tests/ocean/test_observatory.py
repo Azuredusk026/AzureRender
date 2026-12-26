@@ -59,8 +59,11 @@ class ObservatoryTests(unittest.TestCase):
         self.assertIn(line["start"]["node"], systems["ocean-buoyancy"]["bodies"])
         self.assertEqual(line["end"]["node"], line["whenNode"])
         self.assertNotIn(line["whenNode"], {n["id"] for n in self.surface["nodes"]})
-        self.assertEqual(len(line["links"]), 37)
-        self.assertEqual(len(set(line["links"])), 37)
+        self.assertEqual(line["links"], [f"chain-{i:02d}" for i in range(1, 46)])
+        self.assertEqual(set(line["links"]), {n for n in nodes if n.startswith("chain-")})
+        self.assertAlmostEqual(line["lengthMeters"]/len(line["links"]), .24)
+        self.assertGreater(line["dynamics"]["acceleration"], 0.)
+        self.assertGreater(line["dynamics"]["dampingPerSecond"], 0.)
         for link in line["links"]:
             self.assertEqual(nodes[link]["resourceId"], "link-mesh")
 

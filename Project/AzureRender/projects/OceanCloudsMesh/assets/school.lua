@@ -27,7 +27,7 @@ end
 function init()
     camera = assert(self:find("camera"))
     chain = {}
-    for j=9,37,4 do chain[#chain+1] = assert(self:find(string.format("chain-%02d",j))) end
+    for j=9,45,4 do chain[#chain+1] = assert(self:find(string.format("chain-%02d",j))) end
     for i=1,count do
         local node = assert(self:find(string.format("fusilier-%02d",i)))
         local p = node:get(transform, "translation")
@@ -53,7 +53,13 @@ local function steer(i, eye, links)
                 neighbors = neighbors+weight
                 ax,ay,az = ax+weight*g.vx, ay+weight*g.vy, az+weight*g.vz
                 cx,cy,cz = cx-weight*dx, cy-weight*dy, cz-weight*dz
-                if d2 < .98 then
+                if d2 < 1.36 then
+                    -- 相向游动时按 0.12 秒后的间距提前分离。游离时仍按当前间距转向。
+                    local px, py, pz = dx+.12*(f.vx-g.vx), dy+.12*(f.vy-g.vy), dz+.12*(f.vz-g.vz)
+                    local predicted = px*px+py*py+pz*pz
+                    if predicted < d2 then
+                        dx,dy,dz,d2 = px,py,pz,predicted
+                    end
                     -- 顺游向预留身长，侧向保留尾鳍摆幅。
                     local along = dx*f.vx+dy*f.vy+dz*f.vz
                     local limit = .66+.31*min(1.,along*along/max(.002,d2))
@@ -73,7 +79,7 @@ local function steer(i, eye, links)
         c = c+2.15*sz+.63*(az/neighbors-f.vz)+.49*cz/neighbors
     end
     -- 短时预测使鱼群在进入设备范围前逐渐转向。
-    local u,v,w = x+.36*f.vx,y+.36*f.vy,z+.36*f.vz
+    local u,v,w = x+.48*f.vx,y+.48*f.vy,z+.48*f.vz
     for j=1,#obstacles do
         local o = obstacles[j]
         if v < o[4]+.32 then
@@ -87,7 +93,7 @@ local function steer(i, eye, links)
         end
     end
     -- 沿实测链形求预测点到每段的最近位置。跨段时保留连续的避让方向。
-    local best, nx, nz = .8, 0, 0
+    local best, nx, nz = 1.21, 0, 0
     for j=2,#links do
         local p,q = links[j-1],links[j]
         local ex,ey,ez = q[1]-p[1], q[2]-p[2], q[3]-p[3]
@@ -97,16 +103,17 @@ local function steer(i, eye, links)
         local d2 = dx*dx+dy*dy+dz*dz
         if d2 < best then best,nx,nz = d2,dx,dz end
     end
-    if best < .8 then
-        local force = 2.1*(.8-best)/max(.03,best)
+    if best < 1.21 then
+        local force = 2.1*(1.21-best)/max(.03,best)
         a,c = a+force*nx,c+force*nz
     end
     -- 锚链沿水流方向展开，转向前先给侧摆留出空间。
-    local s = max(0,min(1,(2.13*u+1.24*w)/(2.13^2+1.24^2)))
-    local rx, rz = u-2.13*s, w-1.24*s
+    local reachX, reachZ = 2.45, 1.995
+    local s = max(0,min(1,(reachX*u+reachZ*w)/(reachX*reachX+reachZ*reachZ)))
+    local rx, rz = u-reachX*s, w-reachZ*s
     local span = max(.04, rx*rx+rz*rz)
-    if span < .92 then
-        local push = 1.92*(.92-span)/span
+    if span < 1.28 then
+        local push = 1.92*(1.28-span)/span
         a,c = a+push*rx,c+push*rz
     end
     local ex,ey,ez = u-eye[1], v-eye[2], w-eye[3]
@@ -131,7 +138,9 @@ function update(dt)
     for i=1,count do
         local f = school[i]
         local vx,vy,vz = f.vx+dt*f.ax, f.vy+dt*f.ay, f.vz+dt*f.az
-        local k = min(1.,1.79/sqrt(max(.00001,vx*vx+vy*vy+vz*vz)))
+        -- 转向时维持巡游速度，保留转弯半径。
+        local speed = sqrt(max(.00001,vx*vx+vy*vy+vz*vz))
+        local k = max(.45,min(1.79,speed))/speed
         f.vx,f.vy,f.vz = k*vx,k*vy,k*vz
         f.x,f.y,f.z = f.x+dt*f.vx,f.y+dt*f.vy,f.z+dt*f.vz
         write(f)

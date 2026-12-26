@@ -241,6 +241,10 @@ void tetherRope() {
             Json{{"lengthMeters",0}},Json{{"lengthMeters",true}},Json{{"takeUpMeters",6}},
             Json{{"bend",{0,0,0}}},Json{{"bend",{0,1}}},Json{{"rollDegrees",361}},
             Json{{"start",{{"node","socket"},{"offset",{1,2,3,4}}}}},Json{{"links",{"a","a"}}},
+            Json{{"dynamics",{{"acceleration",0},{"dampingPerSecond",2}}}},
+            Json{{"dynamics",{{"acceleration",10},{"dampingPerSecond",-1}}}},
+            Json{{"dynamics",{{"acceleration",10},{"dampingPerSecond",2},{"extra",1}}}},
+            Json{{"dynamics",{{"acceleration",10},{"dampingPerSecond",2}}},{"links",{"a"}}},
             Json{{"links",{"socket"}}},Json{{"unexpected",42}}})) {
         auto bad=config;
         bad["lines"][0].update(invalid);
@@ -318,6 +322,88 @@ void tetherRope() {
     }
 }
 
+// A suspended cord is pulled sideways. The driven end moves immediately,
+// but the middle should follow later and come to rest under its own weight.
+void suspendedCord() {
+    using Vec = internal::Vector3;
+    using Json = nlohmann::json;
+    SceneDocument fixture;
+    for (const auto* id : {"start","end","a","b","c","d","e","f","g","h","i"}) {
+        SceneNode node;
+        node.id=id;
+        fixture.nodes.push_back(node);
+    }
+    fixture.nodes[1].translation={3,0,0};
+    const Json line={{"start",{{"node","start"}}},{"end",{{"node","end"}}},
+                     {"lengthMeters",3.6},{"links",{"a","b","c","d","e","f","g","h","i"}},
+                     {"dynamics",{{"acceleration",9.81},{"dampingPerSecond",3.5}}}};
+    auto setup=Project::emptyRuntimeConfiguration();
+    setup["systems"].push_back({{"id","tether"},{"config",{{"lines",Json::array({line})}}}});
+    RuntimeLifecycle runtime;
+    runtime.loadScene(fixture);
+    runtime.start();
+    GameRuntime game(runtime,application::systems(),setup);
+    auto pose=[&](const char* id)->ecs::TransformComponent& {
+        auto* value=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity(id));
+        check(value!=nullptr,"Missing cord transform");
+        return *value;
+    };
+    auto tip=[&](const char* id,float side) {
+        const auto& p=pose(id);
+        return internal::transformPosition(scene::composeTrs(p.translation,p.rotation,p.scale),{0,side*.2F,0});
+    };
+    auto distance=[](Vec a,Vec b){return internal::vectorLength(internal::subtract(a,b));};
+    game.advance(0.);
+    const auto startShape=pose("e").translation;
+    auto checkJoints=[&] {
+        Vec pin=pose("start").translation;
+        for(const auto* id : {"a","b","c","d","e","f","g","h","i"}) {
+            check(distance(pin,tip(id,1))<.0001F,"Slack cord lost a pin or opened a gap");
+            check(pose(id).scale[1]==1,"Slack cord must keep the model length");
+            pin=tip(id,-1);
+        }
+        check(distance(pin,pose("end").translation)<.0001F,"Cord lost the moving pin");
+    };
+    checkJoints();
+    for (int step=1;step<=6;++step) {
+        pose("end").translation[2]=.02F*static_cast<float>(step);
+        game.advance(1./60.);
+        checkJoints();
+    }
+    const auto mid=pose("e").translation;
+    check(std::abs(mid[2])<.025F && pose("i").translation[2]>.055F,
+          "Motion must travel from the moving pin to the middle");
+    runtime.pause();
+    game.advance(.1);
+    check(pose("e").translation==mid,"Pause must hold the cable");
+    runtime.resume();
+    for(int i=0;i<360;++i) {
+        game.advance(1./60.);
+        checkJoints();
+    }
+    const auto rest=pose("e").translation;
+    check(std::abs(rest[2]-.06F)<.001F && rest[1]<-.5F,"Dragged cord failed to settle symmetrically");
+    // A large displacement restarts the solve from the new endpoints.
+    pose("end").translation={4.5F,0,0};
+    game.advance(1./60.);
+    check(std::abs(pose("e").scale[1]-1.25F)<.00001F && std::abs(pose("e").translation[0]-2.25F)<.00001F,
+          "A taut cord must respect both pins and use uniform scale");
+    pose("end").translation={3,0,0};
+    game.advance(1./60.);
+    checkJoints();
+    check(distance(startShape,pose("e").translation)<.0001F,"Releasing a taut line must clear its tension");
+    pose("end").translation={0,0,0};
+    game.advance(1./60.);
+    check(distance(startShape,pose("e").translation)<.0001F,"Coincident pins must hold the last pose");
+    pose("end").translation={0,0,3};
+    game.advance(1./60.);
+    checkJoints();
+    runtime.replaceScene(fixture);
+    game.advance(0.);
+    check(distance(startShape,pose("e").translation)<.0001F,"Rebinding must clear old cable velocities");
+    checkJoints();
+}
+
 void oceanTether() {
     auto project=Project::load(std::filesystem::path(AZURE_OCEAN_PROJECT)/"project.azureproject");
     const auto original=project.startupScene;
@@ -372,10 +458,16 @@ void oceanTether() {
     };
     std::array<Vec,18> priorFish{};
     float minLinkDistance=100, minHousing=100;
-    std::array<Vec,37> previous{};
-    std::array<std::string,37> ids;
+    constexpr std::size_t linkCount=45;
+    std::array<Vec,linkCount> previous{}, velocity{}, acceleration{};
+    std::array<std::string,linkCount> ids;
     for(std::size_t i=0;i<ids.size();++i)ids[i]="chain-"+std::to_string(101+i).substr(1);
+    for(std::size_t i=0;i<ids.size();++i)previous[i]=pose(ids[i]).translation;
+    game.advance(0.);
+    for(std::size_t i=0;i<ids.size();++i)
+        check(distance(previous[i],pose(ids[i]).translation)<.0001F,"Authored link jumped on entering play");
     float maxFit=0,maxPitch=0,maxStep=0,maxBend=0,maxStretch=0,maxDot=0,minEquipment=100;
+    float maxAcceleration=0, maxJerk=0, midSpeed=0;
     constexpr unsigned warmup=36;
     for(unsigned frame=0;frame<warmup+1440;++frame) {
         game.advance(1./60.);
@@ -388,18 +480,18 @@ void oceanTether() {
         const auto unit=std::min({std::abs(mount.scale[0]),std::abs(mount.scale[1]),std::abs(mount.scale[2])});
         const auto toStation=scene::inverseAffine(station);
         const auto lower=internal::transformPosition(station,{0,-10.17F,0});
-        Vec normal{};
+        Vec normal{}, pin=upper;
         for(std::size_t i=0;i<ids.size();++i) {
             const auto& link=pose(ids[i]);
             const auto transform=matrix(link);
             const Vec current{transform[8],transform[9],transform[10]};
             check(std::isfinite(internal::vectorLength(link.translation)) &&
                   std::isfinite(internal::vectorLength(link.rotation)) &&
-                  link.scale[1]>=1 && link.scale[1]<1.2F,"Tether lost a finite, connected pose");
+                  link.scale[1]==1.F,"An observatory link stretched or lost its pose");
             maxStretch=std::max({maxStretch,std::abs(link.scale[0]),link.scale[1],std::abs(link.scale[2])});
             minEquipment=std::min(minEquipment,unit*equipmentDistance(internal::transformPosition(toStation,link.translation)));
-            if(i==0)maxFit=std::max(maxFit,distance(upper,internal::transformPosition(transform,{0,.12F,0})));
-            if(i+1==ids.size())maxFit=std::max(maxFit,distance(lower,internal::transformPosition(transform,{0,-.12F,0})));
+            maxFit=std::max(maxFit,distance(pin,internal::transformPosition(transform,{0,.12F,0})));
+            pin=internal::transformPosition(transform,{0,-.12F,0});
             if(i>0) {
                 maxPitch=std::max(maxPitch,std::abs(distance(previous[i-1],link.translation)-.24F*link.scale[1]));
                 const float alignment=std::abs(internal::dot(current,normal));
@@ -408,10 +500,20 @@ void oceanTether() {
                 maxDot=std::max(maxDot,alignment);
             }
             normal=current;
-            if(frame>warmup)maxStep=std::max(maxStep,distance(previous[i],link.translation));
-            maxBend=std::max(maxBend,link.translation[0]);
+            if(frame>warmup) {
+                const Vec v=internal::scaleVector(internal::subtract(link.translation,previous[i]),60.F);
+                const Vec a=internal::scaleVector(internal::subtract(v,velocity[i]),60.F);
+                maxStep=std::max(maxStep,distance(previous[i],link.translation));
+                if(i==linkCount/2)midSpeed=std::max(midSpeed,internal::vectorLength(v));
+                if(frame>warmup+1)maxAcceleration=std::max(maxAcceleration,internal::vectorLength(a));
+                if(frame>warmup+2)maxJerk=std::max(maxJerk,60.F*distance(a,acceleration[i]));
+                velocity[i]=v;
+                acceleration[i]=a;
+            }
+            maxBend=std::max(maxBend,std::hypot(link.translation[0],link.translation[2]));
             previous[i]=link.translation;
         }
+        maxFit=std::max(maxFit,distance(pin,lower));
         // The animated bounds include the tail and both pectoral fins at every key.
         for(std::size_t i=0;i<shoal.size();++i) {
             const auto& fish=pose(shoal[i]);
@@ -437,17 +539,21 @@ void oceanTether() {
                   "An enabled scene camera must retain its scripted dive with orbit controls installed");
         }
     }
-    // A 0.32 m link fits a sphere of radius 0.16 m before stretching.
+    // Bound each link by the sphere enclosing its 0.32 m model.
     const float clearance=minEquipment-.16F*maxStretch;
     std::cout<<"Observatory tether over 1440 steps: attachment error "<<maxFit<<" m, pitch error "<<maxPitch
              <<" m, peak step "<<maxStep<<" m, bend "<<maxBend<<" m, stretch "<<maxStretch
              <<", peak adjacent normal dot "<<maxDot<<", equipment clearance >= "<<clearance<<" m\n";
+    std::cout<<"Middle link speed <= "<<midSpeed<<" m/s, peak acceleration "<<maxAcceleration
+             <<" m/s^2, peak jerk "<<maxJerk<<" m/s^3\n";
     std::cout<<"School clearance from moving links >= "<<minLinkDistance
              <<" m and instruments >= "<<minHousing<<" m\n";
     check(minLinkDistance>0 && minHousing>0,"Fish must swim clear of the tether and the equipment");
-    check(clearance>maxStep,"The stretched links must clear the instrument housings throughout interpolation");
-    check(maxFit<.008F && maxPitch<.003F && maxStep<.2F && maxBend>.25F,
-          "Same-step buoy motion, smooth take-up and equal link spacing must hold for the full shot");
+    check(clearance>maxStep,"Links must clear the instrument housings throughout interpolation");
+    check(maxFit<.0001F && maxPitch<.001F && maxStep<.05F && maxBend>.25F,
+          "Pins, spacing and continuous buoy motion must hold for the full shot");
+    check(midSpeed>.1F && midSpeed<2.5F && maxAcceleration<15.F && maxJerk<160.F,
+          "The chain must respond to the buoy without alternating impulses at the pins");
     check(scripts.errors().empty(),"The observation camera, light and fish scripts must remain active");
     for(const auto& scene:{original,project.startupScene}) {
         levels.request(scene);
@@ -503,6 +609,6 @@ int main() { try {
     check(!interactions.select(runtime,physics,runtime.entity("actor")),"Application policy must filter generic targets");
     interactions.setPolicy({});check(interactions.select(runtime,physics,runtime.entity("actor")).has_value(),"Missing policy must allow a valid target");
     composition();projectSelection();configuration();transitionInput();dynamicInput();inspectorProject();oceanBuoyancy();
-    tetherRope();oceanTether();
+    tetherRope();suspendedCord();oceanTether();
     std::cout<<"Generic target selection passed\n";
 } catch(const std::exception& error) { std::cerr<<error.what()<<'\n'; return 1; } }

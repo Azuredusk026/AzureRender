@@ -140,6 +140,11 @@ struct Catenary {
     }
 };
 
+Vec referenceNormal(Vec back) {
+    const Vec reference = std::abs(back[0]) < .95F ? Vec{1,0,0} : Vec{0,1,0};
+    return internal::normalize(internal::cross(reference, back));
+}
+
 // Parallel transport on a planar catenary preserves the angle to its
 // binormal. Establish the reference frame once, even for very steep bends.
 struct LinkFrame {
@@ -148,8 +153,7 @@ struct LinkFrame {
 
     explicit LinkFrame(const Catenary& curve) {
         const Vec back = internal::scaleVector(curve.chord, -1);
-        const Vec reference = std::abs(back[0]) < .95F ? Vec{1,0,0} : Vec{0,1,0};
-        const Vec transverse = internal::normalize(internal::cross(reference, back));
+        const Vec transverse = referenceNormal(back);
         binormal = curve.a == 0 ? transverse : internal::normalize(internal::cross(curve.across, curve.up));
         cosine = internal::dot(transverse, binormal);
         sine = internal::dot(internal::cross(back, transverse), binormal);
@@ -178,6 +182,140 @@ struct LinkFrame {
     }
 };
 
+// Parallel transport a unit normal by the shortest rotation of the tangent.
+// A half turn is ambiguous. Retain the old normal in that case.
+Vec transportNormal(Vec n, Vec from, Vec to) {
+    const float d = 1.F + internal::dot(from, to);
+    if (d > 1.e-5F)
+        n = internal::subtract(n, internal::scaleVector(internal::addVectors(from, to),
+                                                       internal::dot(n, to) / d));
+    return internal::normalize(internal::subtract(n, internal::scaleVector(to, internal::dot(n, to))));
+}
+
+struct ChainMotion {
+    // Positions relative to the moving first anchor, velocities in world space.
+    struct Joint { Vec position{}, velocity{}, next{}; };
+    struct Constraint {
+        Vec direction{};
+        double lower = 0, inverse = 0, weight = 0;
+    };
+    std::vector<Joint> joints;
+    std::vector<Constraint> rows;
+    Vec acceleration{}, previousOrigin{}, back{}, transverse{};
+    float drag = 0;
+    bool ready = false, slack = false;
+
+    void configure(const Json& data, std::size_t count, Vec load) {
+        fields(data, {"acceleration", "dampingPerSecond"});
+        if (count < 2) throw std::invalid_argument("Dynamic tether requires at least two links");
+        acceleration = internal::scaleVector(load, number(data.at("acceleration"), .01F, 100.F, "acceleration"));
+        drag = number(data.at("dampingPerSecond"), 0.F, 100.F, "dampingPerSecond");
+        joints.resize(count + 1);
+        rows.resize(count);
+    }
+
+    // Project all segment lengths together. With fixed ends and equal internal
+    // masses, J J^T is tridiagonal. Solving it propagates tension across the
+    // whole line without the directional bias of sequential pair corrections.
+    bool project(float pitch) {
+        const auto count = rows.size();
+        const float tolerance = pitch * std::max(1.e-5F, 2.e-7F * static_cast<float>(count));
+        for (int iteration = 0; iteration < 8; ++iteration) {
+            float error = 0;
+            for (std::size_t i = 0; i < count; ++i) {
+                auto& row = rows[i];
+                const Vec edge = internal::subtract(joints[i+1].next, joints[i].next);
+                const float length = internal::vectorLength(edge);
+                if (!(length > 1.e-6F * pitch) || !std::isfinite(length)) return false;
+                row.direction = internal::scaleVector(edge, 1.F / length);
+                error = std::max(error, std::abs(pitch-length));
+                double diagonal = (i == 0 || i+1 == count) ? 1. : 2.;
+                row.weight = pitch - length;
+                if (i > 0) {
+                    const auto& last = rows[i-1];
+                    row.lower = -internal::dot(row.direction, last.direction);
+                    diagonal -= row.lower * row.lower * last.inverse;
+                    row.weight -= row.lower * last.weight;
+                }
+                if (diagonal < 1.e-7) return false;
+                row.inverse = 1. / diagonal;
+                row.weight *= row.inverse;
+            }
+            if (error <= tolerance) return true;
+            for (auto i = count-1; i > 0; --i) {
+                auto& prior = rows[i-1];
+                prior.weight -= prior.inverse * rows[i].lower * rows[i].weight;
+                auto& point = joints[i].next;
+                for (unsigned k = 0; k < 3; ++k)
+                    point[k] += static_cast<float>(prior.weight * prior.direction[k]
+                                                  - rows[i].weight * rows[i].direction[k]);
+            }
+        }
+        return false;
+    }
+
+    bool integrate(Vec motion, Vec delta, float pitch, float dt) {
+        // Subdivide both the motion of the pins and the force step. A single
+        // projection per frame can excite alternating bends at a moving pin.
+        constexpr int steps = 3;
+        const float h = dt / steps;
+        const Vec shift = internal::scaleVector(motion, 1.F/steps);
+        const Vec start = joints.back().position;
+        const Vec travel = internal::subtract(delta, start);
+        const Vec impulse = internal::scaleVector(acceleration, h);
+        for (int step = 1; step <= steps; ++step) {
+            joints.back().next = step == steps ? delta :
+                internal::addVectors(start, internal::scaleVector(travel, static_cast<float>(step)/steps));
+            for (std::size_t i = 1; i < rows.size(); ++i) {
+                auto& p = joints[i];
+                const Vec v = internal::addVectors(p.velocity, impulse);
+                p.next = internal::addVectors(internal::subtract(p.position, shift),
+                                              internal::scaleVector(v, h/(1.F+drag*h)));
+            }
+            if (!project(pitch)) return false;
+            for (auto& p : joints) {
+                const Vec move = internal::addVectors(internal::subtract(p.next, p.position), shift);
+                p.velocity = internal::scaleVector(move, 1.F/h);
+                p.position = p.next;
+            }
+        }
+        return true;
+    }
+
+    bool advance(Vec origin, Vec delta, const Catenary& curve, float pitch, float dt) {
+        if (rows.empty()) return false;
+        const Vec motion = internal::subtract(origin, previousOrigin);
+        const Vec tipMotion = internal::addVectors(motion, internal::subtract(delta, joints.back().position));
+        const bool continuous = ready && dt > 0 && internal::vectorLength(motion) < pitch &&
+                                internal::vectorLength(tipMotion) < pitch;
+        // A taut line has no lateral motion. Keep its orientation across
+        // take-up, and seed a fresh bend on the first slack step.
+        if (!continuous || !slack || curve.a == 0 || !integrate(motion, delta, pitch, dt)) {
+            joints.front().next = {};
+            joints.back().next = delta;
+            for (std::size_t i = 1; i < rows.size(); ++i) {
+                Vec axis;
+                curve.sample(static_cast<double>(i)*pitch, joints[i].next, axis);
+            }
+            if (curve.a != 0 && !project(pitch)) {
+                ready = false;
+                return false;
+            }
+            for (auto& p : joints) {
+                p.velocity = {};
+                p.position = p.next;
+            }
+        }
+        const auto direction = internal::scaleVector(curve.chord, -1.F);
+        transverse = continuous ? transportNormal(transverse, back, direction) : referenceNormal(direction);
+        back = direction;
+        previousOrigin = origin;
+        ready = true;
+        slack = curve.a != 0;
+        return true;
+    }
+};
+
 struct Link {
     Binding binding;
     float roll;
@@ -190,13 +328,14 @@ struct Line {
     Vec load;
     float rest, takeUp = 0;
     std::vector<Link> links;
+    ChainMotion dynamics;
     bool active = false;
     bool collapsed = false;
 
     Line(const Json& entry, std::set<std::string>& driven)
         : start(entry.at("start")), end(entry.at("end")) {
         fields(entry, {"whenNode", "start", "end", "lengthMeters", "takeUpMeters",
-                       "bend", "rollDegrees", "twistDegrees", "links"});
+                       "bend", "rollDegrees", "twistDegrees", "links", "dynamics"});
         if (entry.contains("whenNode")) whenNode = text(entry, "whenNode");
         rest = number(entry.at("lengthMeters"), .001F, 100000, "lengthMeters");
         if (entry.contains("takeUpMeters")) takeUp = number(entry.at("takeUpMeters"), 0, rest, "takeUpMeters");
@@ -208,6 +347,7 @@ struct Line {
         const auto& names = entry.at("links");
         if (!names.is_array() || names.empty() || names.size() > maxLinks)
             throw std::invalid_argument("Tether requires 1 to 512 links");
+        if (entry.contains("dynamics")) dynamics.configure(entry.at("dynamics"), names.size(), load);
         for (const auto& name : names) {
             const auto id = name.get<std::string>();
             if (id.empty() || !driven.insert(id).second) throw std::invalid_argument("Empty or repeated tether link: " + id);
@@ -228,15 +368,17 @@ struct Line {
             link.scaleY = link.binding.get(runtime.world())->scale[1];
         }
         collapsed = false;
+        dynamics.ready = false;
         active = true;
     }
-    void update(ecs::World& world) {
+    void update(ecs::World& world, float dt) {
         const auto origin = start.position(world);
         const auto delta = internal::subtract(end.position(world), origin);
         const float span = internal::vectorLength(delta);
         if (!std::isfinite(span)) throw std::invalid_argument("Non-finite tether span");
         if (span < .00001F) {
             if (!collapsed) warn("Coincident endpoints, holding last pose");
+            dynamics.ready = false;
             collapsed = true;
             return;
         }
@@ -248,11 +390,27 @@ struct Line {
             if (!poses[i]) throw std::invalid_argument("Lost link: " + binding.node);
         }
         const Catenary curve(delta, load, rest, takeUp);
-        const LinkFrame frame(curve);
+        LinkFrame frame(curve);
         const double pitch = curve.length / static_cast<double>(links.size());
+        const bool moving = dynamics.advance(origin, delta, curve, static_cast<float>(pitch), dt);
+        Vec priorAxis = dynamics.back;
+        if (moving) {
+            frame.binormal = dynamics.transverse;
+            frame.cosine = 1;
+            frame.sine = 0;
+        }
         for (std::size_t i = 0; i < links.size(); ++i) {
             Vec offset, axis;
-            curve.sample((static_cast<double>(i) + .5)*pitch, offset, axis);
+            if (moving) {
+                const auto& a = dynamics.joints[i].position;
+                const auto& b = dynamics.joints[i+1].position;
+                offset = internal::scaleVector(internal::addVectors(a,b), .5F);
+                axis = internal::normalize(internal::subtract(a,b));
+                frame.binormal = transportNormal(frame.binormal, priorAxis, axis);
+                priorAxis = axis;
+            } else {
+                curve.sample((static_cast<double>(i) + .5)*pitch, offset, axis);
+            }
             poses[i]->translation = internal::addVectors(origin, offset);
             poses[i]->rotation = frame.rotation(axis, links[i].roll, poses[i]->rotation);
             poses[i]->scale[1] = links[i].scaleY * static_cast<float>(curve.length / rest);
@@ -295,7 +453,7 @@ public:
         for (auto& line : lines_) {
             if (!line.active) continue;
             try {
-                line.update(c.runtime.world());
+                line.update(c.runtime.world(), static_cast<float>(c.fixedStep));
             } catch (const std::invalid_argument& error) {
                 line.active = false;
                 line.warn(error.what());
