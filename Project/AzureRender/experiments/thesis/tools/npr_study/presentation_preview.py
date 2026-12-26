@@ -25,6 +25,8 @@ PROJECT = ENGINE / "projects" / "npr-study"
 FROZEN_EDITOR = ENGINE / "dist" / "npr-study-editor"
 SHADER_SOURCE = ENGINE / "shaders" / "background.frag"
 GLSLC = Path(os.environ.get("VULKAN_SDK", "D:/Tools/VulkanSDK/1.4.350.0")) / "Bin" / "glslc.exe"
+RDC_REFERENCE = ENGINE / "experiments" / "thesis" / "materials" / "final-rewrite-v8" / "evidence" / "rdc-upright-line-space.json"
+UE_REFERENCE = Path("D:/UE/UE Projects/UE_A2/UE_A2")
 
 
 def sha(path: Path) -> str:
@@ -48,8 +50,8 @@ def source_identity() -> dict[str, str]:
 
 def shader_variant(source: str) -> str:
     marker = "        outputColor = vec4(color * tint, 1.0);\n        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);\n        return;"
-    replacement = """        // Demo-only presentation guides. They are compiled into the copied editor,
-        // leaving the production shader and the timing editor untouched.
+    replacement = """        // Presentation variant for the upright character demo. Thin diagonal
+        // guides create the white-line space without affecting scene geometry.
         vec2 lineUv = (screenUv - vec2(0.5, 0.5)) * vec2(1.55, 1.0);
         float diagonalA = abs(fract((lineUv.x + lineUv.y * 0.70) * 8.0) - 0.5);
         float diagonalB = abs(fract((lineUv.x - lineUv.y * 0.70) * 8.0) - 0.5);
@@ -117,6 +119,11 @@ def copy_project(destination: Path) -> None:
 
 def run_preview(run: Path) -> dict[str, object]:
     baseline = source_identity()
+    reference = json.loads(RDC_REFERENCE.read_text(encoding="utf-8"))
+    if reference.get("status") != "passed" or reference.get("idleClip") != 0:
+        raise RuntimeError("RDC reference does not describe the approved clip-0 presentation")
+    if "procedural white diagonal guides" not in reference.get("lineSpace", ""):
+        raise RuntimeError("RDC reference does not describe the approved white-line background")
     root = run / "presentation-preview"
     project = root / "project"
     editor = root / "editor"
@@ -156,6 +163,21 @@ def run_preview(run: Path) -> dict[str, object]:
         "animationClip": 0,
         "animationSource": "projects/npr-study/assets/idle.json",
         "backgroundVariant": "white-line-space",
+        "backgroundReference": "experiments/thesis/materials/final-rewrite-v8/evidence/rdc-upright-line-space.json",
+        "sourceRdc": "rdc-upright-line-space-2",
+        "referenceFrames": reference["frames"],
+        "referenceCaptureStatus": reference["captureStatus"],
+        "sourceComparison": {
+            "ueProject": str(UE_REFERENCE).replace("\\", "/"),
+            "ueProjectPresent": UE_REFERENCE.is_dir(),
+            "ueCharacter": "SKM_Manny_Simple",
+            "ueIdle": "MM_Idle",
+            "ueAssetFormat": "Unreal .uasset/.umap",
+            "ueSelection": "not-used",
+            "ueReason": "UE Manny assets are engine-specific binaries and use a different character/scene. No stable AzureRender import path was available for this isolated preview.",
+            "selectedSource": "rdc-upright-line-space-2",
+            "selectedReason": "The RDC capture is an AzureRender-native package with approved clip 0 and the captured procedural white diagonal background.",
+        },
         "shaderVariants": shader_hashes,
         "captureFrames": len(list(captures.glob("*.png"))),
         "runtime": {"scene": report["nprStudy"]["scene"], "uiErrors": report["editorWorkspace"]["uiErrors"],
