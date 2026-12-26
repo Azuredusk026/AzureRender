@@ -43,6 +43,10 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 
 ## 4. 专题与交付参考
 
+| 研究 | 入口 |
+| --- | --- |
+| 类边境检察官剧情游戏 | [市场调研与 AzureRender 设计草案](research/2026-12-26-border-inspector-games.md) |
+
 | 专题 | 入口 |
 | --- | --- |
 | 海天与浅水观测站 | [观测站计划](plans/2026-12-24-ocean-observatory.md)、[浅海复拍](acceptance/ocean/2026-12-26-lagoon.md) |
@@ -56,3 +60,4 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 - [2026-12-26 规划归档](history/2026-12-26-planning/index.md)保存重构前的总计划与现状快照。
 - [2026-12-20 索引快照](history/2026-12-20-engine-index.md)保存原工程首页的专题与验收链接。
 - [2026-10-12 规划快照](history/2026-10-12-planning/index.md)保存更早期总计划与路线快照。
+
