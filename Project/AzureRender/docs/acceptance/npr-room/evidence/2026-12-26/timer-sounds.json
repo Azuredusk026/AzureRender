@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "sourceSHA256": "b1eb6de749848fab7b1cf512dcefbcf8d806a860ad3577976f091cb613d9e002",
+  "media": "ae5327a8eb0b492f1b79261cf13de4f2379e69ea86adeb8f127746509b7d6e48",
+  "setting": [
+    1,
+    [
+      2,
+      50,
+      0,
+      3,
+      50,
+      0
+    ],
+    [
+      3,
+      50,
+      0,
+      2,
+      50,
+      0
+    ]
+  ],
+  "initial": {
+    "task": 12866,
+    "images": {
+      "ytimer01-room": "b361be55b8fcdda9fd5e57e6cb3c26046bca7a93fce32e52caa73703eb203bb8",
+      "ytimer01-rounds": "1112fd6f82727d023eb4c3fc9ec54a4950b34ca4f9c9c233d6f18ed95391a7c6",
+      "ytimer01-quiet": "cdee6bc45286c12418264cf416a001e692505ccc96eddbc7e0a1234718860320",
+      "ytimer01-panel": "9a0e27366b5dfb9b5fc31cad45d6840e3b13027ff451296bffc7953cf8143953",
+      "ytimer01-pomodorostart": "413f62af0ee6fb55440267b8ea6729891c470bb92176e223c18ac50a52aa1367",
+      "ytimer01-pomodorofinish": "205d8fba6aabc3f6877125185b3aa46cd61460318d1555bd22812bc422cf14cb",
+      "ytimer01-countupstart": "bc27667f1d126b9cdbd0cc679f96b8b2973b740b53474493244b7336e0398bcc",
+      "ytimer01-countupfinish": "5a891033545371ec0d91e78c32b1e7003067f677a326c800f797fc1c667c8346",
+      "ytimer01-muted": "8121997dafef037e3d42250f53160bc47c29e7a60ce393724683cba8eb1ab8b0",
+      "ytimer01-work": "9df2430eaf05ea58d7f0c05d323588a15d02ab2957b2d57c4ec99325a2f6df28",
+      "ytimer01-pause": "cbda29c3023020016bf069e109903384384f7783f97b38d257832d910fd7981d",
+      "ytimer01-stop": "91a595785e8d77cb270ce01d8c09345f91d26147ace05da68eee5af8d282b03b",
+      "ytimer01-counting": "ff8f445a06381d979751944188710685bd5b3b6670696e4180de1e8a23ba11ba",
+      "ytimer01-rest": "a37ed30c62d8776a87735d723d4a79ef2098f383b214e36126a675b962096174",
+      "ytimer01-done": "3dabc6d60a7888dfde2ea94f3b19930e315010f24b4ca4ec1f019b3662fa2820"
+    },
+    "clicks": [
+      "room-dial-rounds-up",
+      "room-dial-rounds-down",
+      "music-quick-mute",
+      "music-quick-mute",
+      "timer-sound-toggle",
+      "timer-sound-pomodoro",
+      "timer-sound-start-2",
+      "timer-sound-finish-3",
+      "timer-sound-countup",
+      "timer-sound-start-3",
+      "timer-sound-finish-2",
+      "timer-sound-finish-mute",
+      "timer-sound-finish-mute",
+      "timer-sound-toggle",
+      "timer-toggle-button",
+      "timer-toggle-button",
+      "timer-end-button",
+      "timer-mode-button",
+      "timer-toggle-button",
+      "timer-toggle-button",
+      "timer-end-button"
+    ],
+    "cues": {
+      "pomodorostart": {
+        "node": "timer-start-b",
+        "position": 0.11,
+        "target": 0.125
+      },
+      "pomodorofinish": {
+        "node": "timer-finish-c",
+        "position": 0.09,
+        "target": 0.125
+      },
+      "countupstart": {
+        "node": "timer-start-c",
+        "position": 0.11,
+        "target": 0.125
+      },
+      "countupfinish": {
+        "node": "timer-finish-b",
+        "position": 0.11,
+        "target": 0.125
+      },
+      "work": {
+        "node": "timer-start-b",
+        "position": 0.19,
+        "target": 0.125
+      },
+      "pause": {
+        "node": "timer-pause",
+        "position": 0.15,
+        "target": 0.25
+      },
+      "stop": {
+        "node": "timer-finish-c",
+        "position": 0.11,
+        "target": 0.125
+      },
+      "counting": {
+        "node": "timer-start-c",
+        "position": 0.12,
+        "target": 0.125
+      },
+      "rest": {
+        "node": "timer-finish-b",
+        "position": 0.12,
+        "target": 0.125
+      }
+    },
+    "slot": "12316299d420c041602b86a6d05b9a7eb7aa6c19445fd75540a13f2b0f3aa408",
+    "sync": false,
+    "proofs": {
+      "player.log": "f6b31d0a5bb1846b5945db33ff2dd40876092e928c79fc30271f9a2caa5ca297",
+      "validation.json": "469e6a3ced42cd57f57cfda57d25a06f59790550ba7b19dbe4e244ec5dea6a00",
+      "runtime.json": "a52401d78ec31c8ca0badf0b283912a60d80ae379255b2f5773c47a8c22be938",
+      "steps.json": "180f7dd955242e9eb3368935517cd8403d5ea7a8a9eb0551cda7bc1dc601f8f5",
+      "before.json": "87f86f79ca8f7c78ff2de9242d5692ff91a9668d83daaa462c40a67dd655db53"
+    },
+    "preview": "559f4b2a51766567b0d1ffbfc8048829ee0a30c1c2db9198ac439674416bc1cf",
+    "player": "1ef9a60cb40df8a6263041ca27a9814c01a3098ee26156b9d8e82ef7f64bd065",
+    "seconds": 67.437
+  },
+  "reopen": {
+    "task": 12883,
+    "images": {
+      "ytimer02-room": "8d6b833912c525df43478f12a19e19a5e47d4617ecfa915c9ceb13192f438de6",
+      "ytimer02-panel": "009fcb6fbcebbdf957257ff9fb9f7d39e207476e70e1fc01df8069ec704a8ea2",
+      "ytimer02-counting": "aabdef059270c9d9f1027d03551346a2f954d8dce37f0982159c46297fc1606d",
+      "ytimer02-rest": "fa285df04fba5c7158475b960dea1de7207bf0d7ddcb87b807178da1ef74c7b0",
+      "ytimer02-done": "1dc709d3ba3cd7a4ef5bd90d8642090e2076bdd8075b108d4f5083dee561b9bd"
+    },
+    "clicks": [
+      "timer-sound-toggle",
+      "timer-sound-toggle",
+      "timer-toggle-button",
+      "timer-toggle-button",
+      "timer-end-button"
+    ],
+    "cues": {
+      "counting": {
+        "node": "timer-start-c",
+        "position": 0.15,
+        "target": 0.125
+      },
+      "rest": {
+        "node": "timer-finish-b",
+        "position": 0.13,
+        "target": 0.125
+      }
+    },
+    "slot": "12316299d420c041602b86a6d05b9a7eb7aa6c19445fd75540a13f2b0f3aa408",
+    "sync": true,
+    "proofs": {
+      "player.log": "3eb76b15b92912984a41fb50d9bdbcd355a03535a2df03e72f5a164067078e95",
+      "validation.json": "3a4006838e8263cc67efe9358aa27a094c035ea7cc9fa995bd10b427ea73cb28",
+      "runtime.json": "2d7e76f1ccf8cacd6d75ac5a3c5c3069838f96c6f1005c8d2b6e31af83dc883c",
+      "steps.json": "be5c6cb0721852afbe93d6cd4a8d859267724429fd1157745830cb64dc4c5990",
+      "before.json": "004472a82ba90835bb5b04c319a7160e88a764bc43e0790e93e7431b1256b27f"
+    },
+    "preview": "559f4b2a51766567b0d1ffbfc8048829ee0a30c1c2db9198ac439674416bc1cf",
+    "player": "1ef9a60cb40df8a6263041ca27a9814c01a3098ee26156b9d8e82ef7f64bd065",
+    "seconds": 111.531
+  }
+}

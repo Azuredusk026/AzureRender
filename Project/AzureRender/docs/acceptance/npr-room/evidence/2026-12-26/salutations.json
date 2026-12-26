@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "storySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "trials": [
+    {
+      "task": 12790,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "06d88caa9ca720122b20acb73545d0f39c75d9725855628597ce13aebaa0cf17",
+      "validationSHA256": "3a40f7943eec4d17a62bb23f0e5887a20d23429f4f0bb34995eddc5c24ba6c6a",
+      "drawsSHA256": "5789a98f8bf86acb924f571501b4b3a4c503957ac946a1f252f15ff0eee5a916",
+      "arrival": {
+        "pool": 3,
+        "episode": 9,
+        "group": "game_start_02_009",
+        "row": 1940,
+        "voiceSHA256": "5919035feb61420a6732ae0c54cda01ec67f2213ea75962abbba38e9754cf48f"
+      }
+    },
+    {
+      "task": 12792,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "ec3f98da9a216e74d5090bfed2c3adbc734750bed06e8963df531ec0352dfe35",
+      "validationSHA256": "9fac4d5f7107309c6a42f250f33057b2806f43ff636b293e3665ffd197b79737",
+      "drawsSHA256": "8471deafe0f4b2846fab4065d4f399a1facd03b4efce9fdf4e351b1c21c6176d",
+      "arrival": {
+        "pool": 3,
+        "episode": 3,
+        "group": "game_start_02_003",
+        "row": 1934,
+        "voiceSHA256": "b890f18277c227080964305327f162cd3111c70914e3dd1612f0e3b34f30a392"
+      },
+      "farewell": {
+        "operation": "normal",
+        "pool": "normal",
+        "row": 1975,
+        "group": "game_end_01_011",
+        "voiceSHA256": "bb05ec240500a69d8c885bd4b75a7c792468e6332a8e516792abd285ea6fb773",
+        "calendar": [
+          "20261223120000",
+          "20261223143156"
+        ],
+        "length": 1.8492291666666667,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 110,
+        "first": 552,
+        "last": 661,
+        "closed": 661,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12793,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "0529bbdabe0078cd2b012f8ca40301f9026f8ed7e99b0db3833921dcefd6edbf",
+      "validationSHA256": "66b100b1ef20cb11bf77751047e780f3904bc61881471a3794e582aa962ad871",
+      "drawsSHA256": "2b7e28102e604c536369104e38b5f9e250f52d654acaf59fafda70b1f41c4552",
+      "arrival": {
+        "pool": 3,
+        "episode": 14,
+        "group": "game_start_02_015",
+        "row": 1946,
+        "voiceSHA256": "598c97962f7cdee67c890b84acb588040f1c28c90125b3d98b086c2d82e1d5cc"
+      }
+    },
+    {
+      "task": 12796,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "e981470696bf52d796151e0e91a4be43f87846dd482ab0a46d95fb2e19c3d331",
+      "validationSHA256": "5d015e4254b700cbaa92f4153ab1ff68043c788056f2e6e0f6d5ea309121905d",
+      "drawsSHA256": "a6ba0e1bd492b939f8e337fb32e92b37df11993cda3aa8fdcc4912cd52e71532",
+      "arrival": {
+        "pool": 3,
+        "episode": 9,
+        "group": "game_start_02_009",
+        "row": 1940,
+        "voiceSHA256": "5919035feb61420a6732ae0c54cda01ec67f2213ea75962abbba38e9754cf48f"
+      },
+      "farewell": {
+        "operation": "again",
+        "pool": "normal",
+        "row": 1970,
+        "group": "game_end_01_006",
+        "voiceSHA256": "5685275a047c3fe5c4a6631ecb40cfdb18d62f5d5524bc25c12c850045284cab",
+        "calendar": [
+          "20261223120000",
+          "20261223161314"
+        ],
+        "length": 1.5168333333333333,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 105,
+        "first": 555,
+        "last": 659,
+        "closed": 659,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": true,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12801,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "257a423e84b4e2cea199c124514dac1e76a03f112b8d3fb07b983153131244ab",
+      "validationSHA256": "49c71cb6c8ac8b1900dbbd60db3d7ae75ad25f3bb8b6962e66e5e6813cf4ab7b",
+      "drawsSHA256": "5c48a1efc229c0336c771bef549fc129d0ee9ccc841d999e4bd1ea739917dfb8",
+      "arrival": {
+        "pool": 3,
+        "episode": 14,
+        "group": "game_start_02_015",
+        "row": 1946,
+        "voiceSHA256": "598c97962f7cdee67c890b84acb588040f1c28c90125b3d98b086c2d82e1d5cc"
+      },
+      "farewell": {
+        "operation": "short",
+        "pool": "normal",
+        "row": 1969,
+        "group": "game_end_01_005",
+        "voiceSHA256": "140fe30f5a8a8f2c857c103c0c4405e6d66f4fe09164157706c52655d6126bc2",
+        "calendar": [
+          "20261223120000",
+          "20261223120954"
+        ],
+        "length": 1.6393333333333333,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 107,
+        "first": 595,
+        "last": 701,
+        "closed": 701,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12802,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "a34248f8c1fdfb8766504e9f5f8cad2259a3dce72f620dbd61db3a65e9b58e2e",
+      "validationSHA256": "b76af744c6681d4be78be3c7d9371cf0d52cf40827170d3715ceb3be05bbfd9e",
+      "drawsSHA256": "febe0d1ab83306e7547e6a99ee81293280aff311cc5b9c1e62d52123c0e9cc96",
+      "arrival": {
+        "pool": 3,
+        "episode": 3,
+        "group": "game_start_02_003",
+        "row": 1934,
+        "voiceSHA256": "b890f18277c227080964305327f162cd3111c70914e3dd1612f0e3b34f30a392"
+      }
+    },
+    {
+      "task": 12806,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "78cc74408dd20259d9a741d47c7c84e6589f83f4505c76c0f295b6045c72895b",
+      "validationSHA256": "e811b720294ce6f43fc5cefb19fc70dccd2b51efa1a2a6329b678b35ec1a27e6",
+      "drawsSHA256": "3fe4a24b6505a9136a7ae998a8ba2469aeb1f0942324a1b4072c1a5a6c89dbbd",
+      "arrival": {
+        "pool": 3,
+        "episode": 14,
+        "group": "game_start_02_015",
+        "row": 1946,
+        "voiceSHA256": "598c97962f7cdee67c890b84acb588040f1c28c90125b3d98b086c2d82e1d5cc"
+      },
+      "farewell": {
+        "operation": "long",
+        "pool": "long",
+        "row": 1980,
+        "group": "game_end_playlongtime_01_005",
+        "voiceSHA256": "a398744e1693f664596a55dca0a0009335ee777cb569c2b02405baaa428f84fc",
+        "calendar": [
+          "20261223120000",
+          "20261223161504"
+        ],
+        "length": 3.0001041666666666,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 124,
+        "first": 571,
+        "last": 694,
+        "closed": 694,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12807,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "bea483ad7e6bde092403575c40617a521807e26619e93b6154b58c6c3564e283",
+      "validationSHA256": "aa5d9210803de8f1b5fa61fd9bf8e336448179c8cdf21550f493e5bceb8887ff",
+      "drawsSHA256": "dd037064e5afd85ea9c2b86effabcf8e78f17bf1193191c29638f6ac559b575a",
+      "arrival": {
+        "pool": 3,
+        "episode": 3,
+        "group": "game_start_02_003",
+        "row": 1934,
+        "voiceSHA256": "b890f18277c227080964305327f162cd3111c70914e3dd1612f0e3b34f30a392"
+      }
+    },
+    {
+      "task": 12814,
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "logSHA256": "15599ca7f19b7a97a662900ea2456e21d08dac3b3b96f3b4a122f9728a2e2eab",
+      "validationSHA256": "ef3d83a8020444121df976cdfc35b9059aa0568b191cbd00127a8bd86c4d51f5",
+      "drawsSHA256": "100d1437bd256608bc4312950b8b12faf2f16072219598cdf3845c428c55f198",
+      "arrival": {
+        "pool": 3,
+        "episode": 3,
+        "group": "game_start_02_003",
+        "row": 1934,
+        "voiceSHA256": "b890f18277c227080964305327f162cd3111c70914e3dd1612f0e3b34f30a392"
+      }
+    },
+    {
+      "task": 12818,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "a7de72d27d1ab72ab2e072e4ec46eb49dc93945b158f90218901daaebf3f9323",
+      "validationSHA256": "0f29d1cc1dfbcf2182525fcff39c493583b29811dc407f115143bfd9168915ba",
+      "drawsSHA256": "bc74a8b82c0d255d05137c9f62c79a1522b02718145d2022d8d0a9ea06ca306b",
+      "arrival": {
+        "pool": 3,
+        "episode": 6,
+        "group": "game_start_02_006",
+        "row": 1937,
+        "voiceSHA256": "8e6ded7682e59eb2c70b8c812b3308709285bc9aeb4ebea8061d3009549f22fb"
+      }
+    },
+    {
+      "task": 12824,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "361fac94f24879535715ab39e3f4aadc7ec73db7d55e8c101d7876ef5ea544dc",
+      "validationSHA256": "b27f4e2cf1a2abe46e683007614fdd4fa798849427842d8ee4f47a86f8bc2a46",
+      "drawsSHA256": "9e259b8955e66124e8b68b3f86f8e838bc2f8af3f12e446f8ca99e51d3b3c16a",
+      "arrival": {
+        "pool": 3,
+        "episode": 1,
+        "group": "game_start_02_001",
+        "row": 1932,
+        "voiceSHA256": "55382269c0d5306cea123e7856bed0aa35f134a308a1d2a8237b6694a48e1f75"
+      }
+    },
+    {
+      "task": 12826,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "bef824d4cc390ecc7a56bc882c67f6ca1d87063a40ff55213987f0b0114f3a34",
+      "validationSHA256": "7cbe2044e6eef0f237868fa07054f688049c8a30bbfcdf0dfa4bffeafb4e4326",
+      "drawsSHA256": "b6e013dd6951457f52560257494a41c50275fca6cbb61851f1a56f63e496ce4c",
+      "arrival": {
+        "pool": 3,
+        "episode": 13,
+        "group": "game_start_02_014",
+        "row": 1945,
+        "voiceSHA256": "80faa4145c92fbe363f69c0e06a64aac7109bc8362dc29bb233b0d977089fdd3"
+      }
+    },
+    {
+      "task": 12831,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "fdc114fa704995c6898013e33c589379077ab8aa018b57971b53a5126a9a9e31",
+      "validationSHA256": "0560b2eda5975f8b51960ecca39be0ba7a783aa766d074d7465d9e347f5c345a",
+      "drawsSHA256": "381cac261ba53f376944d37504a690c857c6b9d98cd63cac89f902cd7472263d",
+      "arrival": {
+        "pool": 3,
+        "episode": 6,
+        "group": "game_start_02_006",
+        "row": 1937,
+        "voiceSHA256": "8e6ded7682e59eb2c70b8c812b3308709285bc9aeb4ebea8061d3009549f22fb"
+      }
+    },
+    {
+      "task": 12833,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "cde4a90b8619dae9592b18db8d9389835ad9e21f390fae907c1a46b00285fbf8",
+      "validationSHA256": "aa47b9719a0f99accc9e404c34eb55ae937b5536917d1f619951d2c1f914665c",
+      "drawsSHA256": "4d06ef8840859dc636d4943467c98580cbf7d47d500d91f2c1e442820f3f1f66",
+      "arrival": {
+        "pool": 3,
+        "episode": 1,
+        "group": "game_start_02_001",
+        "row": 1932,
+        "voiceSHA256": "55382269c0d5306cea123e7856bed0aa35f134a308a1d2a8237b6694a48e1f75"
+      },
+      "farewell": {
+        "operation": "short",
+        "pool": "normal",
+        "row": 1966,
+        "group": "game_end_01_002",
+        "voiceSHA256": "55de3f25d66f92d1f93075c3b8f5714edbe9f667c967bc91584beef049734d99",
+        "calendar": [
+          "20261223120000",
+          "20261223120954"
+        ],
+        "length": 0.763,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 95,
+        "first": 596,
+        "last": 690,
+        "closed": 690,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12841,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "96d9893d4580332f701521017dbf5f6226996e8f79f4769be2c0f6e186fd9da0",
+      "validationSHA256": "4af270e63d8b7d397934608854a330d1faea8afcae337ce166d4b60149383453",
+      "drawsSHA256": "affce1e0725ac0cb9823ce29e2b130c46694d179ae28e9da96ae14bfd2655482",
+      "arrival": {
+        "pool": 3,
+        "episode": 6,
+        "group": "game_start_02_006",
+        "row": 1937,
+        "voiceSHA256": "8e6ded7682e59eb2c70b8c812b3308709285bc9aeb4ebea8061d3009549f22fb"
+      }
+    },
+    {
+      "task": 12843,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "dfa7aaef3a987c05c69a0406170f31cf2bf14c2f3612e33c55095cf036695e7c",
+      "validationSHA256": "0aa161957374b3542016abb60601b50a614ae6e97e2522779be67a7932f8cb4a",
+      "drawsSHA256": "c7f50bc1c11bf409bd5cab032d8176fcb28fbacad3644fe47208e44e639ceed2",
+      "arrival": {
+        "pool": 3,
+        "episode": 17,
+        "group": "game_start_02_018",
+        "row": 1949,
+        "voiceSHA256": "04896a88259f959f038d6dd876fc63f735145f0e1bbb059271a8ce94e4ddae2f"
+      },
+      "farewell": {
+        "operation": "short",
+        "pool": "normal",
+        "row": 1974,
+        "group": "game_end_01_010",
+        "voiceSHA256": "cf36153604c29e75da5c032caee665ba58b5499ab9906bfc7644878202b6d865",
+        "calendar": [
+          "20261223120000",
+          "20261223120954"
+        ],
+        "length": 2.6289166666666666,
+        "motion": [
+          0,
+          102
+        ],
+        "matchedFrames": 122,
+        "first": 659,
+        "last": 780,
+        "closed": 780,
+        "safetyLimit": 980,
+        "starts": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12860,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "07648dc88f9b95fd8e7fec7175ece389f0aa3439ffd6715d7116400dd2ef35a1",
+      "validationSHA256": "4a0095a9a29cf40929fcb039f2af57efd43f66e11629a477e88ee103bc899fde",
+      "drawsSHA256": "84678ee92b9e66b4de3644353f3ea654fd4e80d61cfe01cf382b6e80c99187e4",
+      "arrival": {
+        "pool": 6,
+        "episode": 1,
+        "group": "game_start_05_CameraTouch_001",
+        "row": 1961,
+        "voiceSHA256": "3f13c50fa6c205f2aa3976c6c91f6dd1d1d31ce446ad2b52b01fc92dff597156"
+      },
+      "farewell": {
+        "operation": "short",
+        "pool": "normal",
+        "row": 1970,
+        "group": "game_end_01_006",
+        "voiceSHA256": "5685275a047c3fe5c4a6631ecb40cfdb18d62f5d5524bc25c12c850045284cab",
+        "calendar": [
+          "20261223120000",
+          "20261223120954"
+        ],
+        "length": 1.5168333333333333,
+        "motion": [
+          35,
+          34,
+          18,
+          0,
+          102
+        ],
+        "matchedFrames": 105,
+        "first": 686,
+        "last": 790,
+        "closed": 790,
+        "safetyLimit": 1230,
+        "starts": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    },
+    {
+      "task": 12876,
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "logSHA256": "35409d1698daab35baf0190bd153743ab52b9bfdc787622d51e3bc39c35b94f8",
+      "validationSHA256": "9a9093ffb55adbf272f4c4ce54cc6a7cb759bdf096335d56a96d6fd339399702",
+      "drawsSHA256": "86fb340188a62b75ead2c6e1f1e00405f959b86e7026f196f77488646e3138b8",
+      "arrival": {
+        "pool": 5,
+        "episode": 2,
+        "group": "game_start_04_CameraTouch_002",
+        "row": 1960,
+        "voiceSHA256": "ea3b01aa0e8097e13d2e97abf4b34719828f964808e074bfbfa2a1ee1171c1e7"
+      },
+      "farewell": {
+        "operation": "short",
+        "pool": "short",
+        "row": 1981,
+        "group": "game_end_playshorttime_01_001",
+        "voiceSHA256": "a28c9f5d877870ee8b274d8518132d988577adb3e3a148ee2e761578d7a5e2a6",
+        "calendar": [
+          "20261223120000",
+          "20261223120954"
+        ],
+        "length": 2.8638333333333335,
+        "motion": [
+          35,
+          34,
+          18,
+          0,
+          102
+        ],
+        "matchedFrames": 126,
+        "first": 671,
+        "last": 796,
+        "closed": 796,
+        "safetyLimit": 1230,
+        "starts": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "repeated": false,
+        "achievement": "ea5aaac9e419b4355bc862a375661b1e558694600d5ebd7aea778cd0ee19dd47"
+      }
+    }
+  ]
+}

@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 1,
+  "sourceSHA256": "b1eb6de749848fab7b1cf512dcefbcf8d806a860ad3577976f091cb613d9e002",
+  "channels": [
+    0,
+    44,
+    6,
+    24,
+    38,
+    38,
+    3
+  ],
+  "trials": [
+    {
+      "task": 12849,
+      "images": {
+        "xpref01-clock": "89a2c74f54ed681eb91f46f161f347e17e31c3d3c0de16aa63c7f5233902de08",
+        "xpref01-afternoon": "092d4518ba48321ce02b707c3557c89efd3827d478a87e3f58b4f9ba3641f19e",
+        "xpref01-general": "1bea3f64ba3a0e7dba1e848dba05c6a6173be2c166c46ab47048a5d93844b649",
+        "xpref01-format": "f329d2da6ee8891056f516c1ba6ad6e48fce902d7dd26bf1fb7bbcc2bc7cb5ba",
+        "xpref01-audio": "4a25cfdd3840b3ed550caadb294cee3f571b0781af0b23728f6d49127d5e676f",
+        "xpref01-changed": "f1a23d1af47f947bda4484cc42f99d2681bd6cb1bb02b1faf74d8855497749ce",
+        "xpref01-silence": "07f90f4bdc3f318251f1cabc726105c0dcbb2d7562ed6eb7b03041b76e01487b",
+        "xpref01-restore": "87a02e319e24ba7a9b96f7828d961a3c3a93f679db69d2e37237b9a2cbc58178",
+        "xpref01-playlist": "3bfaaed57f4d24183714ca1726fef93f774712a598695802bd4f0df311554473",
+        "xpref01-linked": "66f837bf0e7f1e64facf0034dbc8af2546d9cb30646162be3223a56586fe1d0b",
+        "xpref01-room": "990aa368da51a030267e4eef44db1af0c934a121a16d72b929914f11845d3112"
+      },
+      "clicks": [
+        "display-toggle",
+        "settings-tab-general",
+        "settings-format",
+        "settings-tab-audio",
+        "mix-master-up",
+        "mix-bgm-up",
+        "mix-system-se-down",
+        "mix-voice-up",
+        "mix-ambient-bgm-down",
+        "mix-ambient-se-up",
+        "mix-timer-se-down",
+        "mix-voice-toggle",
+        "mix-timer-se-toggle",
+        "mix-master-toggle",
+        "mix-master-toggle",
+        "display-toggle",
+        "music-toggle",
+        "music-quiet",
+        "music-toggle",
+        "display-toggle",
+        "display-toggle"
+      ],
+      "slot": "f424c3040cf317fbf96cc33ff4f14a0b02834d54141c935e0bbbe7f163cca20e",
+      "mixQueries": 8,
+      "sync": false,
+      "sources": 153,
+      "proofs": {
+        "runtime.json": "a736cc6c0029c8f5f31f94dd5c52204d54e38d7986923047ba256900a6f6cbb6",
+        "validation.json": "042dc4ec4d85c3bf97d02b53ed1810d9d9ff9f6f4d5c47e675b71cb65a2659df",
+        "player.log": "01049a284a4412a7fd159f4b28e12b47bf8f555358a19b868dedd4e4dd91c346",
+        "steps.json": "72f842206fd184b24c1e6d0dcbeed272773f3c7c5f8a1b36d4c72c17495f89e8",
+        "before.json": "81e9a05861ae4ca1c354878fd75dd5bbb7739c336e7ad227a04a02527a2e4e9a"
+      },
+      "preview": "ebcf2a118f44801d37ca8dc3908d66422b37a5a18fb151d6a4fbb5fb9323b2f2",
+      "player": "1ef9a60cb40df8a6263041ca27a9814c01a3098ee26156b9d8e82ef7f64bd065",
+      "seconds": 47.672,
+      "probes": [
+        {
+          "probe": "clock",
+          "settings": [
+            1,
+            1,
+            [
+              50,
+              45,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 4.37
+          }
+        },
+        {
+          "probe": "audio",
+          "settings": [
+            1,
+            1,
+            [
+              50,
+              45,
+              50,
+              50,
+              50,
+              50,
+              50
+            ],
+            [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 6.32
+          }
+        },
+        {
+          "probe": "changed",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              50,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 8.09
+          }
+        },
+        {
+          "probe": "silence",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              50,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 8.47
+          }
+        },
+        {
+          "probe": "restore",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              50,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 8.87
+          }
+        },
+        {
+          "probe": "playlist",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 9.59
+          }
+        },
+        {
+          "probe": "linked",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 10.1
+          }
+        },
+        {
+          "probe": "room",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 10.78
+          }
+        }
+      ]
+    },
+    {
+      "task": 12858,
+      "images": {
+        "xpref02-clock": "17b13b7e981221f1e10f08068a006114bb9d1c62ee636cb9883bb912177c6c8c",
+        "xpref02-afternoon": "b7a5013173352176103e1b415dfb3639212990ad8f8b50f4b997477a9ff391e2",
+        "xpref02-general": "aefee11e5e89b75e492715259200488dc4b66aa24e7c73a6bcb2287064310288",
+        "xpref02-audio": "6487c0fcd81c233a5a02a2895bb6df26827743d0927d30560c6f398180701e06",
+        "xpref02-room": "15080423ab3f1f9c1a6c43b75ae722a095a89f22679899b10b7f68342a11da59"
+      },
+      "clicks": [
+        "display-toggle",
+        "settings-tab-general",
+        "settings-tab-audio",
+        "display-toggle"
+      ],
+      "slot": "f424c3040cf317fbf96cc33ff4f14a0b02834d54141c935e0bbbe7f163cca20e",
+      "mixQueries": 3,
+      "sync": true,
+      "sources": 153,
+      "proofs": {
+        "runtime.json": "f96d8ec89faba937c51810322223b0c23dadc35ae55dff3d2366afc3f82f1c16",
+        "validation.json": "b6a344fa8e7d587e74f5bcb2d91a85b2dc4d508bac5b3642a76d821f28c4f9d3",
+        "player.log": "2a4545539d99f7622452d3b5a05de77f9c76959879a0480338fe9eefac0534a0",
+        "steps.json": "76d728bf31dba62a87a843b8a15a1862e6058fc5d40368217943dccd9090a845",
+        "before.json": "a7c328bd998d35e03c1314c90e0a11f4e7ed6210dfd827ffa430471f98d8fed7"
+      },
+      "preview": "ebcf2a118f44801d37ca8dc3908d66422b37a5a18fb151d6a4fbb5fb9323b2f2",
+      "player": "1ef9a60cb40df8a6263041ca27a9814c01a3098ee26156b9d8e82ef7f64bd065",
+      "seconds": 99.36,
+      "probes": [
+        {
+          "probe": "clock",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 4.7
+          }
+        },
+        {
+          "probe": "audio",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 6.38
+          }
+        },
+        {
+          "probe": "room",
+          "settings": [
+            1,
+            0,
+            [
+              55,
+              45,
+              45,
+              55,
+              45,
+              55,
+              45
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ]
+          ],
+          "position": {
+            "room-music-source-bdbb76cb-ec45-47e2-a303-57518ccf4c1c": 6.99
+          }
+        }
+      ]
+    }
+  ],
+  "walkthrough": {
+    "task": 12850,
+    "route": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel",
+      "assets:/room.azurelevel"
+    ],
+    "entities": 730,
+    "clicks": [
+      "books-open",
+      "furnish-cup",
+      "picture-book-mug",
+      "picture-book-mug",
+      "furnish-badge",
+      "furnish-badge-off",
+      "furnish-badge-2",
+      "furnish-musicbox",
+      "furnish-musicbox-off",
+      "furnish-musicbox-2",
+      "furnish-headphone",
+      "furnish-headphone-5",
+      "books-open",
+      "ambient-toggle",
+      "window-time-switch",
+      "ambient-toggle",
+      "ambient-toggle",
+      "window-time-switch",
+      "ambient-toggle",
+      "ambient-toggle",
+      "window-time-switch",
+      "ambient-toggle",
+      "ambient-toggle",
+      "window-time-switch",
+      "ambient-toggle"
+    ],
+    "liftFrames": 110,
+    "drink": [
+      868,
+      977
+    ],
+    "images": {
+      "xtour01-desk": "05122f914b14c9fc3ab536729d0bd1b82c0cfa37de137133352599bae136583c",
+      "xtour01-cups": "1d95a80507fa35615d71139187af1a5163fbc2a3f4aa67302ed678482230986c",
+      "xtour01-badge": "575f86dd485171b2cb8967602d4fccc188a55f9314c8451a919690ebf43d6a02",
+      "xtour01-box": "e83a5613bbe47ecf0c3ca4123ce6d1812d6d20d76d15f1718728ed298d1afa19",
+      "xtour01-head": "4dd325fd062de1fd5c2ff3c2faafa04ec3743900c67e40ff9157e231a6d3302f",
+      "xtour01-lift": "c106cd72a1625fa1847ef15fa05bc0737b4439c53a197f849128d1da064e54a4",
+      "xtour01-hold": "c07383964596c61ebe93f207910a3b54954e1fb29eccaf5bbd063d1562a0eaa2",
+      "xtour01-sip": "3111dc316ce3039fb558f013a272ba39ea79894ea5389c43894e6518ee6b7661",
+      "xtour01-return": "2c2ceb41b5c9e678a2b18c6b8934bd6ed10b546b2f8268c95f73a6b20e499376",
+      "xtour01-rest": "c3030923a1e00150f9d09e68fb54c90ea07274a29db5ead53171fc2a56cb1281",
+      "xtour01-open": "68e1ff69bc0a40650dde5ceedaaa143856ba94d98d9b2ce1910b7e65be694807",
+      "xtour01-turn": "acc88375be9c021e15f0ac699cdc63bdd3fe5466b28c070717ba168d45f7fa1c",
+      "xtour01-back": "712b732e839051ddaed3be686d8d424c875a600481e33cf8c82e4dbeaee8ac74",
+      "xtour01-pen": "a8e9d5efa12f922be2a08078179f9a6dbf1c5d8e2c1973b02b6b0348165f5b9f",
+      "xtour01-dropped": "f60eb41f52e3642961712e198c0de197ab62d89a936407646ec9fc5c396a7e85",
+      "xtour01-pickup": "5779810113753923423962fbc95f9945f4307137b402b936950cbd5b9e734795",
+      "xtour01-sunset": "6f44c8ab0c026b143fcaba5a5c288ca3fe0b82e7cbe9cba0e635461b1e61c460",
+      "xtour01-night": "5f0e4b73e1eedc6eb638fe4649c9f7666cd7755b50e29c95aa1e5784e198104f",
+      "xtour01-cloudy": "dda5ba91b29538efcf3ec7ad811030b4e2287e64bd8929844aa0821323398bf1",
+      "xtour01-day": "26c287602ec85e1e614ab9530d3aad1da345ddfd7d9adca17de697be43e41d68"
+    },
+    "sync": false,
+    "poses": [
+      172,
+      174,
+      176,
+      332,
+      310,
+      47,
+      46,
+      279
+    ],
+    "proofs": {
+      "runtime.json": "39ff750d6a3057ffdd10467ff7f7eeee240d0e4afce2c68ae5bd765174a0f98a",
+      "player.log": "ac812ce8a925dbc3a4cf0cf6d7af82d05c546d99d76ee9879f4127ea90508321",
+      "steps.json": "61828c25d4826f2f0fe00fafe821bc109a822826d696542fa89615e958d9882f",
+      "validation.json": "1e2dadb9d37f94486cbfd500cb7248aff9925357c051adcba3b1a23a2c64889e",
+      "before.json": "c6dcad791a964cca026920c529e14bbd722ad6d6ad8b6ef8c41bb2772a8d3d8b"
+    },
+    "preview": "ebcf2a118f44801d37ca8dc3908d66422b37a5a18fb151d6a4fbb5fb9323b2f2",
+    "player": "1ef9a60cb40df8a6263041ca27a9814c01a3098ee26156b9d8e82ef7f64bd065",
+    "seconds": 64.469
+  }
+}

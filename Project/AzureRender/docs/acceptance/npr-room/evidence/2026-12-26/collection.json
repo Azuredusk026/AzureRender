@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "catalogSHA256": "0c76fdf7931cb796fb3028a231973c89aa5238e20e837c12b197296e98f135a0",
+  "unlockSHA256": "326bb0be2016dbf1a3d8ba7f3e2b81c1de39c2e96a6762ae08da3121dca3afea",
+  "fields": [
+    "name",
+    "action",
+    "cost",
+    "requires",
+    "imageSHA256"
+  ],
+  "batches": [
+    {
+      "id": "desks",
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "playerSHA256": "b2a390284364765cf030bd05b454989a80a8f13c7a25b92ddbeeaaee4635fb95",
+      "nodes": 699,
+      "task": 12793,
+      "reopenTask": 12807,
+      "trial": {
+        "sync": false,
+        "elapsed": 58.094,
+        "validation": "66b100b1ef20cb11bf77751047e780f3904bc61881471a3794e582aa962ad871",
+        "runtime": "678f3a402c84a994424888b657f00a6f56a66c8d60a9692c80a2eab1cbdb0d19",
+        "log": "0529bbdabe0078cd2b012f8ca40301f9026f8ed7e99b0db3833921dcefd6edbf",
+        "actions": "5b1cd5d3279c47e52095b7ac09ca76d8015b6b881b30de4070ca3e725e3585d5",
+        "clicks": 116,
+        "captures": 36
+      },
+      "reopen": {
+        "sync": false,
+        "elapsed": 41.343,
+        "validation": "aa5d9210803de8f1b5fa61fd9bf8e336448179c8cdf21550f493e5bceb8887ff",
+        "runtime": "0768ebb788c53189eb92feab1599e7d29f2ce2431a8f0230bc40aea2ff7b7c07",
+        "log": "bea483ad7e6bde092403575c40617a521807e26619e93b6154b58c6c3564e283",
+        "actions": "9d0e158c23be2ae224e087d80b25c36afcc322d21beecc48980fa3acb0e388d5",
+        "clicks": 16,
+        "captures": 11
+      },
+      "snapshots": "2b7e28102e604c536369104e38b5f9e250f52d654acaf59fafda70b1f41c4552",
+      "purchases": 25,
+      "spent": 117500,
+      "equipped": [
+        "Desk_3D",
+        "Keyboard_3D",
+        "CoffeeMaker_1D",
+        "StandLight_1A",
+        "Chair_1A",
+        "Headphone_1",
+        "Grasses_1"
+      ],
+      "unchangedSlots": {
+        "room-furniture": "2d154f25801ae5160c3a151a714f05efab30cda073d8f0a0e6cf06a6b7bbc12b",
+        "room-purchases": "324919f28994b7d907f47f41bfd44a9ac68ebf61ce950447944bbbd31aa1a8dc"
+      },
+      "items": [
+        [
+          "Desk_1A",
+          "furnish-desk-1a",
+          0,
+          null,
+          "db6d9481b14eceb4c439ee3f52ee3ffc17c9df0f14cf9e912fee5de000364581"
+        ],
+        [
+          "Desk_1B",
+          "furnish-desk-1b",
+          4500,
+          null,
+          "88c5d6fc9b9b9865b12686c2c13f144f532c82a0aec85a08f6a2d72fb11ffd6a"
+        ],
+        [
+          "Desk_1C",
+          "furnish-desk-1c",
+          4500,
+          null,
+          "253ebe2cfe409e3add28d50e9c38649068fb80200ed6639a686226a8359f4b8e"
+        ],
+        [
+          "Desk_1D",
+          "furnish-desk-1d",
+          4500,
+          null,
+          "466f4b4e13fccc5775e209adb3b87ff2a9aaed5db0643339e6158fcb5a8fd136"
+        ],
+        [
+          "Desk_2A",
+          "furnish-desk-2a",
+          6500,
+          null,
+          "b69ea52ea155350bb06734179e5448f08e3db6f1b6ce235b5855f16e694be2d8"
+        ],
+        [
+          "Desk_2B",
+          "furnish-desk-2b",
+          6500,
+          null,
+          "b9fe0e79c55da15fbd9580aa3516a4df6e2e813f1e3cff36270f4dc0ebb3d61a"
+        ],
+        [
+          "Desk_2C",
+          "furnish-desk-2c",
+          6500,
+          null,
+          "82c5197d67a59538475e95c21fd292e842eac6bfc563c9c3cd66d88e29b0b273"
+        ],
+        [
+          "Desk_2D",
+          "furnish-desk-2d",
+          6500,
+          null,
+          "97487eee4bed974fcecdc8b93bda058acbf731deb86872d2b8057f9ef2492ddd"
+        ],
+        [
+          "Desk_3A",
+          "furnish-desk-3a",
+          7500,
+          null,
+          "4668aca4eaa12e70d4d480a814bd2dc2680b4421711048c3c468623462d7a858"
+        ],
+        [
+          "Desk_3B",
+          "furnish-desk-3b",
+          7500,
+          null,
+          "a4127837350f6f519deaecddc57ce0d96c86a7dfa047b998affc3c7484edd0c1"
+        ],
+        [
+          "Desk_3C",
+          "furnish-desk-3c",
+          7500,
+          null,
+          "6186716ec5bab5d3c4a1d112243e05c028c9adad2cafd87ab231864193e22b66"
+        ],
+        [
+          "Desk_3D",
+          "furnish-desk-3d",
+          7500,
+          null,
+          "9132ccf6bd67727c3b77ab59b1d84ee529d0b6b6e84d2ee2a1ab0dfe4ddfe619"
+        ],
+        [
+          "Keyboard_1A",
+          "furnish-keyboard-1a",
+          0,
+          null,
+          "17db7274102e8cc49f61b4e7a01fedb36ffa6c30d6489957e1175fcefd7ba31f"
+        ],
+        [
+          "Keyboard_1B",
+          "furnish-keyboard-1b",
+          2500,
+          null,
+          "d7471b730d5611fcf5e44378e946a88e2218a10f35188ae74b9590f7c6c4d8c5"
+        ],
+        [
+          "Keyboard_1C",
+          "furnish-keyboard-1c",
+          2500,
+          null,
+          "0046b42f0a910d9175ca54b3dcf30a8d360aa67cf6a326cb35f527fc75a13f5b"
+        ],
+        [
+          "Keyboard_1D",
+          "furnish-keyboard-1d",
+          2500,
+          null,
+          "de1886eec1749902b3f5802b7c83bd84eb6cccd59e3ab96955eb1562b68640ee"
+        ],
+        [
+          "Keyboard_2A",
+          "furnish-keyboard-2a",
+          4500,
+          null,
+          "9854cb58102e08fffd6abd93fa4f4d9bdc17a8547dc596c59438c706127c2354"
+        ],
+        [
+          "Keyboard_2B",
+          "furnish-keyboard-2b",
+          4500,
+          null,
+          "192f6c3bbed90e4942797c51cc45d182fd28ae8e7a9928b2d3c8e68a144c3bf3"
+        ],
+        [
+          "Keyboard_2C",
+          "furnish-keyboard-2c",
+          4500,
+          null,
+          "34823799f86100528e2c6540899228287188d71ac23338f9cc26309391774598"
+        ],
+        [
+          "Keyboard_2D",
+          "furnish-keyboard-2d",
+          4500,
+          null,
+          "6fc8a600277e4f2d50275a9a69f87df438feb4265c622c41e2f0319c605f0a2a"
+        ],
+        [
+          "Keyboard_3A",
+          "furnish-keyboard-3a",
+          4500,
+          null,
+          "c90b56a9d207e861b040c52302d51a2cfa192da65de3c022e5b704f6d2ab76d9"
+        ],
+        [
+          "Keyboard_3B",
+          "furnish-keyboard-3b",
+          4500,
+          null,
+          "ca1515101aff552f5c61e685ade933288949ab0189ed64ec544bad840dac253c"
+        ],
+        [
+          "Keyboard_3C",
+          "furnish-keyboard-3c",
+          4500,
+          null,
+          "28fbe8433af30d369b117641c87c577d63d2e4e3a5bc67ba419652c2e039774b"
+        ],
+        [
+          "Keyboard_3D",
+          "furnish-keyboard-3d",
+          4500,
+          null,
+          "91b11dea161459a058d623c0a43082a69fc83e25c7dfda8ee73870e1bf1b779d"
+        ],
+        [
+          "CoffeeMaker_1A",
+          "furnish-coffeemaker-1a",
+          0,
+          null,
+          "326fb086e16f12c7fc139965fd152b9e06e2953afd77836ccff7c62a9172a16f"
+        ],
+        [
+          "CoffeeMaker_1B",
+          "furnish-coffeemaker-1b",
+          1500,
+          null,
+          "85da1e3b3fa6482b60ac7c4f9fe00ae6c65a5695c2e0c9adde2e4b165e67a812"
+        ],
+        [
+          "CoffeeMaker_1C",
+          "furnish-coffeemaker-1c",
+          1500,
+          null,
+          "772ca18e45d9fdbc8ee0c29b2909c55f8febf8c1aafc881c12878353b88ec9df"
+        ],
+        [
+          "CoffeeMaker_1D",
+          "furnish-coffeemaker-1d",
+          1500,
+          null,
+          "99033be13e7393dac0d4def941480f14269f0dc93ce7e7663901ff89d3db45f6"
+        ]
+      ]
+    },
+    {
+      "id": "move",
+      "projectSHA256": "b7bcbbcc5a62e1363c44ddbe431ec8be1c4dd189e6807220c81566829e43d832",
+      "playerSHA256": "b2a390284364765cf030bd05b454989a80a8f13c7a25b92ddbeeaaee4635fb95",
+      "nodes": 699,
+      "task": 12790,
+      "reopenTask": 12802,
+      "trial": {
+        "sync": false,
+        "elapsed": 50.25,
+        "validation": "3a40f7943eec4d17a62bb23f0e5887a20d23429f4f0bb34995eddc5c24ba6c6a",
+        "runtime": "a8c7bb7f9ccf290efaeaa8cbb8870ab602af2859bd9f3b49af5510bb1dde3eb6",
+        "log": "06d88caa9ca720122b20acb73545d0f39c75d9725855628597ce13aebaa0cf17",
+        "actions": "44dc78a392b23b7d3146334506505317235f849ed95d799313295371504602c4",
+        "clicks": 100,
+        "captures": 31
+      },
+      "reopen": {
+        "sync": false,
+        "elapsed": 43.281,
+        "validation": "b76af744c6681d4be78be3c7d9371cf0d52cf40827170d3715ceb3be05bbfd9e",
+        "runtime": "0b76389fe5a90a7fda097e4c26eee79b848d3ad354c8967170713ef071b35e46",
+        "log": "a34248f8c1fdfb8766504e9f5f8cad2259a3dce72f620dbd61db3a65e9b58e2e",
+        "actions": "f510cb1c35b706e9eba9a99e0810353a7cf8e3b66e4b4c76e2439bedabf56d68",
+        "clicks": 16,
+        "captures": 11
+      },
+      "snapshots": "5789a98f8bf86acb924f571501b4b3a4c503957ac946a1f252f15ff0eee5a916",
+      "purchases": 22,
+      "spent": 94000,
+      "equipped": [
+        "Desk_1A",
+        "Keyboard_1A",
+        "CoffeeMaker_1A",
+        "StandLight_3D",
+        "Chair_3D",
+        "Headphone_1",
+        "Grasses_1"
+      ],
+      "unchangedSlots": {
+        "room-furniture": "33382332eb0d1968ac15f8ef7ed57d31e3ca606529ad5334c82d067ffc197772",
+        "room-purchases": "8047420c3028c35c3aaec90bf536687471630f0d2212369cf3f8344443d7aa6c"
+      },
+      "items": [
+        [
+          "StandLight_1A",
+          "furnish-standlight-1a",
+          0,
+          null,
+          "db6d9481b14eceb4c439ee3f52ee3ffc17c9df0f14cf9e912fee5de000364581"
+        ],
+        [
+          "StandLight_1B",
+          "furnish-standlight-1b",
+          1500,
+          null,
+          "0c38b79a853d83fe00ce11c1b3305dfbd2e348594912362fe94022ba5bab1bbb"
+        ],
+        [
+          "StandLight_1C",
+          "furnish-standlight-1c",
+          1500,
+          null,
+          "ad1a5d6ae57ca0310d807d1bd54a724995c9ce4f69dff83bac8de6d9f50f617d"
+        ],
+        [
+          "StandLight_1D",
+          "furnish-standlight-1d",
+          1500,
+          null,
+          "67c412864eac9db67a7999e71f8e73a8c8955f8c13f9f83a19d804bddcb47e04"
+        ],
+        [
+          "StandLight_2A",
+          "furnish-standlight-2a",
+          2500,
+          null,
+          "c5d2b6106667dcc5b1789b8b2a6089edcd0b5dd5d1660e2aaa9c30db12f59029"
+        ],
+        [
+          "StandLight_2B",
+          "furnish-standlight-2b",
+          2500,
+          null,
+          "b3d3fa04c8e2e5786e358ffef5010bc081881220bb9058f6fb1688fb1eea601f"
+        ],
+        [
+          "StandLight_2C",
+          "furnish-standlight-2c",
+          2500,
+          null,
+          "4438d106e0451c48a3a9fe0734a56bbbcaecf50a271b508b946a9795df7b768e"
+        ],
+        [
+          "StandLight_2D",
+          "furnish-standlight-2d",
+          2500,
+          null,
+          "60b6903546a934cfd976d3b62b67f75a389d8ff024a28ecf794ba7f652c4b3cf"
+        ],
+        [
+          "StandLight_3A",
+          "furnish-standlight-3a",
+          2500,
+          null,
+          "842da19c90504ddf67f4ce5176d8400260f89be887e432e64b21e996c2b3ad5a"
+        ],
+        [
+          "StandLight_3B",
+          "furnish-standlight-3b",
+          2500,
+          null,
+          "e09cf0b94eca6043ce63f354b4139a899c6c459772bdd86fb0a5c6e7acdb94b9"
+        ],
+        [
+          "StandLight_3C",
+          "furnish-standlight-3c",
+          2500,
+          null,
+          "ee8d2abbe438f11579af133a2e0b37457fca807cf7647de6e038a61828ed4d72"
+        ],
+        [
+          "StandLight_3D",
+          "furnish-standlight-3d",
+          2500,
+          null,
+          "eec05bb0ba911209c5e3b88942ce1d2297d8e525b75943d82eb2581637af99b8"
+        ],
+        [
+          "Chair_1A",
+          "furnish-chair-1a",
+          0,
+          null,
+          "19f8fddd12f58690af1387a8bd04c34f3f3fc3c86ad7168dfdb5cdd8a874609a"
+        ],
+        [
+          "Chair_1B",
+          "furnish-chair-1b",
+          4500,
+          null,
+          "a8f6166a5a337097c886a3da4dc3840a6e42ab3ba981ab3284069fe617a9165c"
+        ],
+        [
+          "Chair_1C",
+          "furnish-chair-1c",
+          4500,
+          null,
+          "43a39ac12e00f247f299d28b3ba0f3c72fdaaa15de69e8a81738884a23a34a47"
+        ],
+        [
+          "Chair_1D",
+          "furnish-chair-1d",
+          4500,
+          null,
+          "3354212c046176b8b6b49ef120bb19f202223e98c0e4d55a19ae3adf3ea8f66c"
+        ],
+        [
+          "Chair_2A",
+          "furnish-chair-2a",
+          7500,
+          null,
+          "abc14f844ce33868709a467cd2c48736806f38f68901994daa6dabf1a8371181"
+        ],
+        [
+          "Chair_2B",
+          "furnish-chair-2b",
+          7500,
+          null,
+          "bd8822629e113734ca69382957a5810a2e29f4e32c167706e768386f991d21a1"
+        ],
+        [
+          "Chair_2C",
+          "furnish-chair-2c",
+          7500,
+          null,
+          "3054f17c54c450a9992e270df92f0d2a5e0a459c2840cf6bad3608dcf0f76cb7"
+        ],
+        [
+          "Chair_2D",
+          "furnish-chair-2d",
+          7500,
+          null,
+          "3ab5b56afa24da442e7dfc3f369ff51d877fe407de909d4688ba6773e6406cfd"
+        ],
+        [
+          "Chair_3A",
+          "furnish-chair-3a",
+          6500,
+          null,
+          "5d1685a0b09b75be741d81fde63ae7aaefd355ee914e311d3c734124baa8a117"
+        ],
+        [
+          "Chair_3B",
+          "furnish-chair-3b",
+          6500,
+          null,
+          "1b9df0c5a06372a927d641369540eba3526a9fbd94c16e0413d0b1637262c488"
+        ],
+        [
+          "Chair_3C",
+          "furnish-chair-3c",
+          6500,
+          null,
+          "e132673bc38e6d773905d65f010a4da40e388c079aeae29629fac34ed5ed5c66"
+        ],
+        [
+          "Chair_3D",
+          "furnish-chair-3d",
+          6500,
+          null,
+          "8ddbc3550785c14b640af9a626440cc2b7edfde9545a9a1f54e8ed30d239d57f"
+        ]
+      ]
+    },
+    {
+      "id": "heads",
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "playerSHA256": "b2a390284364765cf030bd05b454989a80a8f13c7a25b92ddbeeaaee4635fb95",
+      "nodes": 730,
+      "task": 12824,
+      "reopenTask": 12831,
+      "trial": {
+        "sync": false,
+        "elapsed": 67.328,
+        "validation": "b27f4e2cf1a2abe46e683007614fdd4fa798849427842d8ee4f47a86f8bc2a46",
+        "runtime": "5743d38f5354b77d3c82880c0ad1815b6717ad6b5896ca22ca1ff37fc2d65bfe",
+        "log": "361fac94f24879535715ab39e3f4aadc7ec73db7d55e8c101d7876ef5ea544dc",
+        "actions": "6876ceb0e3bfb1c42e62a0078fdb139975078ccfd1e779b710b24ddd99bac811",
+        "clicks": 89,
+        "captures": 29
+      },
+      "reopen": {
+        "sync": false,
+        "elapsed": 52.656,
+        "validation": "0560b2eda5975f8b51960ecca39be0ba7a783aa766d074d7465d9e347f5c345a",
+        "runtime": "4f228212518bfc8ef85bd742a409f8eb72b7dae459fc35eda8c7901bf1c3f8d2",
+        "log": "fdc114fa704995c6898013e33c589379077ab8aa018b57971b53a5126a9a9e31",
+        "actions": "3a0e5559a09f6bf3db3e43adb62576428a889ec598f1ec5e5f642ece42997b19",
+        "clicks": 22,
+        "captures": 14
+      },
+      "snapshots": "9e259b8955e66124e8b68b3f86f8e838bc2f8af3f12e446f8ca99e51d3b3c16a",
+      "purchases": 17,
+      "spent": 111000,
+      "equipped": [
+        "Desk_1A",
+        "Keyboard_1A",
+        "CoffeeMaker_1A",
+        "StandLight_1A",
+        "Chair_1A",
+        "Headphone_2D",
+        "Grasses_2",
+        "MugCup_1",
+        "Off_Badge",
+        "Off_MusicBox"
+      ],
+      "unchangedSlots": {
+        "room-furniture": "723789452916aeb847782b028934959ca794cc3ca44544884d241ef3db2d6a9d",
+        "room-purchases": "1e2b638591bc0771116bf4784e567ba49674bbee4994d9f25e2ef7c28bb2d005"
+      },
+      "items": [
+        [
+          "Headphone_1",
+          "furnish-headphone-1",
+          0,
+          null,
+          "52902738fbd4490f30ade4c762d972ba8581d2a5ba5f5d7741a2845d60218aba"
+        ],
+        [
+          "Headphone_1B",
+          "furnish-headphone-2",
+          2500,
+          null,
+          "05622b75a19fcd4a26e048169998eb13ab19fb3637d864d2d58290dfaa692203"
+        ],
+        [
+          "Headphone_1C",
+          "furnish-headphone-3",
+          2500,
+          null,
+          "1d7bcfad4b3c9325399321ea82a66264b67141004cf2f1bc6217d4f9d3738dc6"
+        ],
+        [
+          "Headphone_1D",
+          "furnish-headphone-4",
+          2500,
+          null,
+          "810a1d532993b73be15f3f2b7a58ee8e84313e1b03271a4efcc9a38ad8803c78"
+        ],
+        [
+          "Headphone_2",
+          "furnish-headphone-5",
+          0,
+          "smalltalk_03",
+          "c39488e8f5394d3a81d8090933cefcd21228ae16605b4840accbee88b5fd645e"
+        ],
+        [
+          "Headphone_2B",
+          "furnish-headphone-6",
+          4500,
+          null,
+          "5c40cc7797cfbdc616fa51f0dfa4bfc86e283b40dfc30a20349dff8b3b873c8d"
+        ],
+        [
+          "Headphone_2C",
+          "furnish-headphone-7",
+          4500,
+          null,
+          "57243a79e919ac69c4dfe4b9babe7cf887bdcd1628ccdb662093a15bc0d78ea3"
+        ],
+        [
+          "Headphone_2D",
+          "furnish-headphone-8",
+          4500,
+          null,
+          "3c77e005ad314ae6e66cf470832a6c1184e571832a79a799e1024e46a9ed292e"
+        ],
+        [
+          "Grasses_1",
+          "furnish-glasses-1",
+          0,
+          null,
+          "0f512e61291bc735d446f9bc4dd6d6ae56b354cf1571f350b9aa3b212810716a"
+        ],
+        [
+          "Glasses_1B",
+          "furnish-glasses-2",
+          6000,
+          null,
+          "84f3cec8328b3c202a1d4c17bebbc0da6058c3f3ae2e01e08477f455c1bc9204"
+        ],
+        [
+          "Glasses_1C",
+          "furnish-glasses-3",
+          6000,
+          null,
+          "565461337543c33174c732083930eee9c8d669178fd54a4279835fc345e26f1e"
+        ],
+        [
+          "Glasses_1D",
+          "furnish-glasses-4",
+          6000,
+          null,
+          "a36b0172c3d0980cd804138ccef75033daa57c113f17b07fecc5e8d91f420f08"
+        ],
+        [
+          "Glasses_2A",
+          "furnish-glasses-5",
+          8000,
+          null,
+          "e5c74d253385ee094dd4240852b8751730ce292c5362007b59139a5e4116ea63"
+        ],
+        [
+          "Glasses_2B",
+          "furnish-glasses-6",
+          8000,
+          null,
+          "c9f6fac1f90f231da7a25094e71b0ea12bc6a06d2c442d2a520fdabc62d1e127"
+        ],
+        [
+          "Glasses_2C",
+          "furnish-glasses-7",
+          8000,
+          null,
+          "3b8cfb9c393b2ccaddca53e18dc7c4a61e1786d9cd5f1f8d69a76114c440563c"
+        ],
+        [
+          "Glasses_2D",
+          "furnish-glasses-8",
+          8000,
+          null,
+          "21378c6eee6c223ae6a607927cf53bcca483dadd26ab0d67c7f1605c5006f500"
+        ],
+        [
+          "Glasses_3A",
+          "furnish-glasses-9",
+          10000,
+          null,
+          "1acb3779cd1f5d1c2dd9fcf71911c18e8f09f58a7cc4d76a6fc41b93e9701468"
+        ],
+        [
+          "Glasses_3B",
+          "furnish-glasses-10",
+          10000,
+          null,
+          "4be92482718b9c8065e1f559b73c65f19a20e6b962794e9a9531322c75f99695"
+        ],
+        [
+          "Glasses_3C",
+          "furnish-glasses-11",
+          10000,
+          null,
+          "b3612adbe469d400ef851ff3879e84b821e507e9469f27a312f206fb1b7e7291"
+        ],
+        [
+          "Glasses_3D",
+          "furnish-glasses-12",
+          10000,
+          null,
+          "a8ec52aea4a5ae007bb33ea64bf7615afb7a2715670ce3af87c59039ad43d988"
+        ],
+        [
+          "Glasses_4",
+          "furnish-glasses-13",
+          0,
+          "event_2026_aprilfool_001",
+          "2101d385be1c7433cee6b61d7174319c58ec860bb7f9c3b7b2f23dc28cfcd5de"
+        ],
+        [
+          "Grasses_2",
+          "furnish-glasses-14",
+          0,
+          "main_33",
+          "4757d521b783afcb59086ad22c918bb0baef8799f2462f903d2636c87b733d61"
+        ]
+      ]
+    },
+    {
+      "id": "extras",
+      "projectSHA256": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "playerSHA256": "b2a390284364765cf030bd05b454989a80a8f13c7a25b92ddbeeaaee4635fb95",
+      "nodes": 730,
+      "task": 12818,
+      "reopenTask": 12826,
+      "trial": {
+        "sync": false,
+        "elapsed": 82.532,
+        "validation": "0f29d1cc1dfbcf2182525fcff39c493583b29811dc407f115143bfd9168915ba",
+        "runtime": "51fd80c8490a5bce48aed093d59289dd36d26ff14a5e38c1388017551779f2c6",
+        "log": "a7de72d27d1ab72ab2e072e4ec46eb49dc93945b158f90218901daaebf3f9323",
+        "actions": "c42d64884307fe8744a1b4d6e9b195f22d484249f8a4d2c5ae4c11249051ec2b",
+        "clicks": 106,
+        "captures": 36
+      },
+      "reopen": {
+        "sync": false,
+        "elapsed": 46.843,
+        "validation": "7cbe2044e6eef0f237868fa07054f688049c8a30bbfcdf0dfa4bffeafb4e4326",
+        "runtime": "a976d9f0b04fd06e50f7f5bdebdd6309a1d542ade48f7a801ab0ca9896ddf678",
+        "log": "bef824d4cc390ecc7a56bc882c67f6ca1d87063a40ff55213987f0b0114f3a34",
+        "actions": "7d84d06aa9f132ddd8a325315825225458207a467634beb4e5e3cb40d046df2d",
+        "clicks": 22,
+        "captures": 14
+      },
+      "snapshots": "bc74a8b82c0d255d05137c9f62c79a1522b02718145d2022d8d0a9ea06ca306b",
+      "purchases": 14,
+      "spent": 1542000,
+      "equipped": [
+        "Desk_1A",
+        "Keyboard_1A",
+        "CoffeeMaker_1A",
+        "StandLight_1A",
+        "Chair_1A",
+        "Headphone_1",
+        "Grasses_1",
+        "Cup_5D",
+        "Badge_1B",
+        "MusicBox_1A"
+      ],
+      "unchangedSlots": {
+        "room-furniture": "c7316d5f2568a12bbbf90e1409c9a1711247d717c85e25abede5b2b30b5e08b4",
+        "room-purchases": "45f3e67acdeadfab55211cbbe01333cc93d31d079220f96543ad3f82681bc263"
+      },
+      "items": [
+        [
+          "MugCup_1",
+          "furnish-cup-1",
+          0,
+          null,
+          "52902738fbd4490f30ade4c762d972ba8581d2a5ba5f5d7741a2845d60218aba"
+        ],
+        [
+          "MugCup_2",
+          "furnish-cup-2",
+          0,
+          "smalltalk_01",
+          "c0ed92cb9c374d667fe7c78204ef978c484e9d693631171da4c8f4afe3d4b7b6"
+        ],
+        [
+          "MugCup_3",
+          "furnish-cup-3",
+          0,
+          "smalltalk_01",
+          "d49eb8ee3edefdf3e0ae8910e60c736c51713d563d92f394ef483a6c3dc7544f"
+        ],
+        [
+          "Cup_2A",
+          "furnish-cup-4",
+          3000,
+          null,
+          "679c12dd19ec2efdd62c83becfe6792cbfb23e6ac0d9a88128b67d440e031dd4"
+        ],
+        [
+          "Cup_2B",
+          "furnish-cup-5",
+          3000,
+          null,
+          "8d12418ee55544c525af4928658a5ab076a60bf977d715c7b3ea05ef73422f1f"
+        ],
+        [
+          "Cup_2C",
+          "furnish-cup-6",
+          3000,
+          null,
+          "593e9d2a2145f12283376da02c79cb353596f6c16b47a71fa7f039145c0030ef"
+        ],
+        [
+          "Cup_2D",
+          "furnish-cup-7",
+          3000,
+          null,
+          "3a245fa6b85e10f5a9a1667eeeb3395b17bf976171618add4b1f6bc4062014ce"
+        ],
+        [
+          "Cup_3A",
+          "furnish-cup-8",
+          3500,
+          null,
+          "36a0973381543111b46bb475a0539e259b8cd5f69d9a23c7393e495e5e122d3c"
+        ],
+        [
+          "Cup_3B",
+          "furnish-cup-9",
+          3500,
+          null,
+          "da04e38498a0259e4bf71c17ec414fe92f100fbc01bc3c933cd7531a73a0b377"
+        ],
+        [
+          "Cup_3C",
+          "furnish-cup-10",
+          3500,
+          null,
+          "4cb79ff128b57884a0ce8753e5b41457d6b90f26466215cc3335ca31b2ccd998"
+        ],
+        [
+          "Cup_3D",
+          "furnish-cup-11",
+          3500,
+          null,
+          "cdcd98701ae9093b2f1dde173575f9b6bce0cee1d771bbad7721a92e2681ca9f"
+        ],
+        [
+          "Cup_4A_BearsRestaurant",
+          "furnish-cup-12",
+          0,
+          "special_bearsrestaurant_scenario_002",
+          "4349bbe2b1c04a2b55d52824ea543e39143234ff9fc3cad7b0fe81474b0877a5"
+        ],
+        [
+          "Cup_5A",
+          "furnish-cup-13",
+          4000,
+          null,
+          "e6eb7892093eee6cccefe9164ac82a7116a938a3b705cd56655a89120c7cd621"
+        ],
+        [
+          "Cup_5B",
+          "furnish-cup-14",
+          4000,
+          null,
+          "c7f65bd1b44200af6e641980d30c784b98dd79d3bcad9edd9ca06f2ceec3059c"
+        ],
+        [
+          "Cup_5C",
+          "furnish-cup-15",
+          4000,
+          null,
+          "73c7780aed6390bfa71d1205420f5b667aa451bd23cdcc83b9d8579f2628ad34"
+        ],
+        [
+          "Cup_5D",
+          "furnish-cup-16",
+          4000,
+          null,
+          "38e224bbf2cd1acd2b8b98694ef4d4b9a6dad3988668ee6778e690f7b616dea7"
+        ],
+        [
+          "Badge_1A",
+          "furnish-badge-2",
+          500000,
+          null,
+          "eed3305dde147d71e596b8ec7ca21d9502253bb9fad43e8384b6b0491447296c"
+        ],
+        [
+          "Badge_1B",
+          "furnish-badge-3",
+          1000000,
+          null,
+          "ee119b9fcf06815efb146e42a26506dadbc344cfaab26f5d11ff80564f2e4848"
+        ],
+        [
+          "MusicBox_1A",
+          "furnish-musicbox-2",
+          0,
+          "main_10",
+          "44de6ea611273655b862196f66d9b0de54aa6d4ddba45a9612572699fa05dc90"
+        ],
+        [
+          "Book_1",
+          "book-layout-1",
+          0,
+          "later_01",
+          "a4a1d51c73404bc8355be9474782da1977ad4f3d2d2c50dcdb6f5604feb8a128"
+        ],
+        [
+          "Book_2",
+          "book-layout-2",
+          0,
+          "later_01",
+          "c011ef83be1472fa10d7a6cb8a5b05b0c5ec1806bfd3645acbe40945e45ca579"
+        ],
+        [
+          "Book_3",
+          "book-layout-3",
+          0,
+          "later_01",
+          "2dbfde32b798a4d2589c596d8ce18b9cb011304c4080b5b9b3191ebbecd2a433"
+        ],
+        [
+          "Book_4",
+          "book-layout-4",
+          0,
+          "later_01",
+          "a2aa555af6f8167e0b58d17c0b78d6e9028ea07454d135aec7c9cffa4e062bdc"
+        ],
+        [
+          "Book_5",
+          "book-layout-5",
+          0,
+          "later_01",
+          "96290fc9d18d83960b5f61b20c7cdc5ece5f501f9f8c648d85d661710f5ad3eb"
+        ],
+        [
+          "Book_1A_BearsRestaurant",
+          "picture-book-on",
+          0,
+          "special_bearsrestaurant_scenario_001",
+          "9b6cd4c88d2274bcebd658837c505511f109d1b9db15138bb1663e7829930ebc"
+        ]
+      ]
+    }
+  ],
+  "rejection": {
+    "task": 12841,
+    "unchanged": 9,
+    "rejected": {
+      "Headphone_2": "furnish-headphone-5",
+      "Glasses_1B": "furnish-glasses-2",
+      "Glasses_4": "furnish-glasses-13",
+      "Grasses_2": "furnish-glasses-14",
+      "MugCup_2": "furnish-cup-2",
+      "MugCup_3": "furnish-cup-3",
+      "Cup_2A": "furnish-cup-4",
+      "Cup_4A_BearsRestaurant": "furnish-cup-12",
+      "Badge_1A": "furnish-badge-2"
+    },
+    "proofs": {
+      "digest": "fb1732c9d6e03ef374f7546533a58bcc2615e44a2139a2d2d37481a2ce7396db",
+      "actions": "37d3ec9a67c12fd04aa91d6a23e2b29b46433336e185ec06322c0304e98638eb",
+      "validation": "4af270e63d8b7d397934608854a330d1faea8afcae337ce166d4b60149383453",
+      "runtime": "518263ca5957ae2b58b6c00250945d3d804cd48c0a017d2376ca3e28557cdc42",
+      "log": "96d9893d4580332f701521017dbf5f6226996e8f79f4769be2c0f6e186fd9da0"
+    },
+    "snapshots": "affce1e0725ac0cb9823ce29e2b130c46694d179ae28e9da96ae14bfd2655482"
+  }
+}

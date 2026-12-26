@@ -440,6 +440,20 @@ def assemble(source, locks):
         raise ValueError("Scene and reference catalog have different window enum identities")
     read = lambda name: path_for[name].read_text(encoding="utf-8-sig")
     story, unassigned = story_rows(inventory, routes, enum_values(read("MasterData/ScenarioType.cs")))
+    from .room_greeting_catalog import START_LOGIC, audit_arrivals
+    if any(file_hash(scripts.parent / name) != digest for name, digest in START_LOGIC.items()):
+        raise ValueError("Arrival selector sources differ from the reviewed edition")
+    arrivals = audit_arrivals(inventory)
+    if unassigned != [gap["row"] for gap in arrivals["missing"]]:
+        raise ValueError("Unexpected unassigned story commands")
+    for pool in arrivals["pools"]:
+        for group in pool["episodes"]:
+            row = story[group]
+            row["entry"] = "RoomGameManager.Awake / HeroineStateGameStartDirection"
+            row["preconditions"]["arrivalScenario"] = pool["scenario"]
+            row["persistence"] = "Last visit, distinct login days and remaining episodes in this draw"
+    for group, reason in arrivals["excluded"].items():
+        story[group]["preconditions"]["excludedFromOrdinaryArrival"] = reason
     acceptance = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
     attach_chapter_entries(story, (acceptance / CHAPTER_RUN).read_bytes(), identities["story-inventory"])
     attach_extra_readings(story, (acceptance / EXTRA_RUN).read_bytes(), identities["story-inventory"],
@@ -500,6 +514,9 @@ def assemble(source, locks):
             raise ValueError(f"Book menu prerequisite differs from source: {name}")
         item["evidence"].append({"level": "player-partial", "record": book_record,
                                  "scope": "Room menu selection, saved layout ID and distinct rendered arrangement"})
+    from .room_replay_coverage import CALLS, COLLECTION, attach_calls, attach_collection, receipt as replay
+    attach_collection(items["decoration"], replay(acceptance, COLLECTION), identities["unlock-catalog"])
+    attach_calls(story, replay(acceptance, CALLS), identities["story-inventory"], arrivals["pools"], inventory["commands"])
     sound_types = enum_values(read("AmbientSoundType.cs"))
     sounds = set(sound_types.values())
     for name, row in items["environment"].items():
@@ -516,6 +533,9 @@ def assemble(source, locks):
                               [{"level": "player-partial", "record": "room-language.md"}])
                  for number, name in enum_values(read("GameLanguageType.cs")).items() if number != 0}
     preferences = settings(read("SettingData.cs"))
+    from .room_replay_coverage import DESKTOP, TIMER_SOUNDS, attach_desktop, attach_timer_sounds
+    attach_desktop(preferences, replay(acceptance, DESKTOP), source_hashes["SettingData.cs"])
+    attach_timer_sounds(preferences, replay(acceptance, TIMER_SOUNDS), source_hashes["SettingData.cs"])
     for name, enum in (("WindowMode", "WindowModeType.cs"), ("WindowResolution", "WindowResolutionType.cs")):
         preferences[name]["source"]["values"] = enum_values(read(enum))
     if "FirstDayInWeek" not in read("AllPlatformSettingData.cs") or "ChangeFirstday" not in read("SettingService.cs"):
@@ -558,7 +578,8 @@ def assemble(source, locks):
     return {"schemaVersion": 1, "reference": "Recovery Windows 1.17.3", "catalogSHA256": identities,
             "sourceRoot": "Assets/Scripts/Assembly-CSharp", "sourceSHA256": {
                 ("Bulbul/" if path.parent != scripts.parent else "") + name: source_hashes[name]
-                for name, path in path_for.items()},
+                for name, path in path_for.items()} | START_LOGIC,
+            "arrivals": arrivals,
             "rows": rows, "unassignedStoryCommandRows": unassigned, "playerCoverage": player_coverage(rows),
             "summary": {**{kind: len(values) for kind, values in rows.items()},
                         "storyCategories": len({row["source"]["category"] for row in story.values()}),
