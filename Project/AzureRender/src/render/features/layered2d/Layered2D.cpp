@@ -1,0 +1,289 @@
+#include "render/features/layered2d/Layered2D.hpp"
+
+#include "assets/image/ImageCodec.hpp"
+#include "render/RenderSettings.hpp"
+#include "render/SampledTextureCache.hpp"
+#include "render/features/FeatureColorPass.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <utility>
+
+namespace azurerender {
+namespace {
+using V4 = std::array<float, 4>;
+constexpr auto stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+constexpr auto fragment = VK_SHADER_STAGE_FRAGMENT_BIT;
+constexpr auto sampler = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+constexpr auto sampled = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+constexpr unsigned gridVertices = 12 * 20 * 6;
+struct LayerPush {
+    V4 rect, tint, camera, canvas, material, motion, ambient;
+};
+struct WeatherPush {
+    V4 lens, amount, drift;
+};
+struct LightBuffer {
+    struct Light { V4 vectorRange, colorIntensity; };
+    std::array<Light, 8> lights{};
+};
+static_assert(sizeof(LayerPush) == 112 && sizeof(WeatherPush) == 48 && sizeof(LightBuffer) == 256);
+struct Draw {
+    LayerPush push;
+    VkDescriptorSet set;
+    unsigned count;
+};
+
+float checked(float value, float min, float max) {
+    if (!std::isfinite(value) || value < min || value > max)
+        throw std::invalid_argument("2D presentation parameter out of bounds");
+    return value;
+}
+
+V4 ambientLight(const Layered2DScene& scene, float light) {
+    // Approximate warm and cool white adaptation around a neutral 6500 K.
+    const float delta = scene.temperature - 6500.F;
+    const float t = delta < 0 ? -delta / 5000.F : delta / 8500.F;
+    const V4 white = delta < 0 ? V4{1.36F, .78F, .34F, 1} : V4{.62F, .88F, 1.38F, 1};
+    V4 result{};
+    for (unsigned i = 0; i < 3; ++i)
+        result[i] = scene.ambient[i] * (1.F + (white[i] - 1.F) * t) * light;
+    result[3] = light;
+    return result;
+}
+
+unsigned bindingCount(const Layered2DScene& scene) {
+    std::size_t count = scene.items.size();
+    for (const auto& item : scene.items) count += item.variants.size();
+    if (!count || count > 512 || scene.lights.size() > 8 || !(scene.size[0] > 0 && scene.size[1] > 0))
+        throw std::invalid_argument("Invalid layered 2D scene");
+    return static_cast<unsigned>(count);
+}
+
+// Only decoded while preparing a scene. Each path/semantic pair is read once.
+class Sources {
+public:
+    Sources(rhi::IRhi& rhi, SampledTextureCache& cache, const std::filesystem::path& directory)
+        : rhi_(rhi), cache_(cache), directory_(directory) {}
+    SampledTextureBinding load(const std::string& file, TextureFilterSemantic semantic) {
+        const auto key = std::make_pair(file, semantic);
+        if (auto it = loaded_.find(key); it != loaded_.end()) return it->second;
+        SampledTextureUpload upload;
+        upload.semantic = semantic;
+        upload.sampler.addressU = upload.sampler.addressV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        const bool color = semantic == TextureFilterSemantic::Srgb;
+        upload.format = color ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
+        if (!rhi_.supportsSampledImage(upload.format, true))
+            throw std::runtime_error("2D material requires linear RGBA sampling");
+        upload.width = upload.height = 1;
+        std::vector<std::uint8_t> pixels{255, 255, 255, 255};
+        if (file.empty()) {
+            if (semantic == TextureFilterSemantic::Normal) pixels = {128, 128, 255, 255};
+        } else {
+            auto image = decodeImageFile(directory_ / std::filesystem::u8path(file));
+            upload.width = image.width;
+            upload.height = image.height;
+            texels_ += std::uint64_t(image.width) * image.height;
+            if (image.width > 8192 || image.height > 8192 || texels_ > 64 * 1024 * 1024)
+                throw std::invalid_argument("2D texture budget exceeded: " + file);
+            pixels = convertImageToRgba8(std::move(image), color).pixels;
+        }
+        return loaded_.emplace(key, cache_.acquire(std::move(pixels), upload)).first->second;
+    }
+private:
+    rhi::IRhi& rhi_;
+    SampledTextureCache& cache_;
+    std::filesystem::path directory_;
+    std::uint64_t texels_{};
+    std::map<std::pair<std::string, TextureFilterSemantic>, SampledTextureBinding> loaded_;
+};
+} // namespace
+
+struct Layered2D::Impl {
+    struct Slot {
+        std::unique_ptr<FeatureBuffer> lights;
+        rhi::GpuImage image{};
+        VkImageView view{};
+        VkFramebuffer frame{};
+    };
+    rhi::IRhi& backend;
+    std::shared_ptr<const Layered2DScene> scene;
+    VkExtent2D extent;
+    unsigned stride;
+    std::vector<Slot> frames;
+    SampledTextureCache textures;
+    FeatureSampler linear;
+    FeatureBindings materials, weather;
+    FeatureColorPass composite;
+    VkRenderPass pass{};
+    VkPipeline pipeline{};
+
+    Impl(const RenderContext& context, std::shared_ptr<const Layered2DScene> data,
+         const std::filesystem::path& directory)
+        : backend(*context.rhi), scene(std::move(data)), extent(context.renderExtent), stride(bindingCount(*scene)),
+          frames(context.maxFramesInFlight), textures(backend.allocator(), backend, false), linear(backend, VK_FILTER_LINEAR),
+          materials(backend, {{0, sampler, 1, fragment}, {1, sampler, 1, fragment}, {2, sampler, 1, stages},
+                              {3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, fragment}},
+                    stride * context.maxFramesInFlight, {stages, sizeof(LayerPush)}),
+          weather(backend, {{0, sampler, 1, fragment}}, context.maxFramesInFlight, {fragment, sizeof(WeatherPush)}),
+          composite(context, "fullscreen_triangle.vert", "layered_weather.frag", weather.layout(), false) {
+        try {
+            if (!backend.supportsSampledImage(context.sceneColorFormat, true))
+                throw std::runtime_error("2D composite needs linear scene color sampling");
+            rhi::RenderPassDesc desc;
+            desc.attachments.push_back({context.sceneColorFormat, VK_IMAGE_LAYOUT_UNDEFINED, sampled, true, true});
+            desc.externalReadDependency = true;
+            pass = backend.createRenderPass(desc);
+            rhi::ScopedShaderModule vs(backend, readBinaryFile(context.shaderDirectory + "/layered_2d.vert.spv"));
+            rhi::ScopedShaderModule fs(backend, readBinaryFile(context.shaderDirectory + "/layered_2d.frag.spv"));
+            rhi::GraphicsPipelineDesc p;
+            p.layout = materials.layout();
+            p.renderPass = pass;
+            p.colorAttachmentCount = 1;
+            p.cullMode = VK_CULL_MODE_NONE;
+            p.depthTest = p.depthWrite = false;
+            p.vertexShader = vs.get();
+            p.fragmentShader = fs.get();
+            p.alphaBlend = p.premultipliedAlpha = true;
+            pipeline = backend.createGraphicsPipeline(p);
+
+            Sources sources(backend, textures, directory);
+            for (unsigned index = 0; index < frames.size(); ++index) {
+                auto& slot = frames[index];
+                slot.image = backend.allocator().createImage2D(extent.width, extent.height, context.sceneColorFormat,
+                    VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+                slot.view = backend.createImageView(slot.image.image, context.sceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+                slot.frame = backend.createFramebuffer({pass, {slot.view}, extent.width, extent.height});
+                weather.image(index, 0, slot.view, linear.get(), sampled);
+                slot.lights = std::make_unique<FeatureBuffer>(backend.allocator(), sizeof(LightBuffer), true);
+                unsigned set = index * stride;
+                for (const auto& item : scene->items) {
+                    const auto normal = sources.load(item.normal, TextureFilterSemantic::Normal);
+                    const auto mask = sources.load(item.mask, TextureFilterSemantic::Linear);
+                    const auto bind = [&](const std::string& path) {
+                        auto image = sources.load(path, TextureFilterSemantic::Srgb);
+                        materials.image(set, 0, image.view, image.sampler, sampled);
+                        materials.image(set, 1, normal.view, normal.sampler, sampled);
+                        materials.image(set, 2, mask.view, mask.sampler, sampled);
+                        materials.buffer(set, 3, slot.lights->value());
+                        ++set;
+                    };
+                    bind(item.image);
+                    for (const auto& path : item.variants) bind(path);
+                }
+            }
+            textures.seal();
+        } catch (...) { release(); throw; }
+    }
+    ~Impl() { release(); }
+    void release() noexcept {
+        for (auto& slot : frames) {
+            if (slot.frame) backend.destroyFramebuffer(slot.frame);
+            if (slot.view) backend.destroyImageView(slot.view);
+            if (slot.image.image) backend.allocator().destroyImage(slot.image);
+        }
+        if (pipeline) backend.destroyPipeline(pipeline);
+        if (pass) backend.destroyRenderPass(pass);
+    }
+
+    void uploadLights(const Slot& slot, const Layered2DState& state) {
+        if (!state.lightVectors.empty() && state.lightVectors.rbegin()->first >= scene->lights.size())
+            throw std::invalid_argument("Unknown 2D light index");
+        LightBuffer data;
+        for (unsigned i = 0; i < scene->lights.size(); ++i) {
+            const auto& light = scene->lights[i];
+            const auto it = state.lightVectors.find(i);
+            const auto& v = it == state.lightVectors.end() ? light.vector : it->second;
+            for (float f : v) checked(f, -100000, 100000);
+            if (!light.range && std::hypot(v[0], v[1], v[2]) < 1e-5F)
+                throw std::invalid_argument("Direction for 2D light cannot be zero");
+            data.lights[i] = {{v[0], v[1], v[2], light.range},
+                              {light.color[0], light.color[1], light.color[2], light.intensity}};
+        }
+        const auto& buffer = slot.lights->value();
+        if (!buffer.mapped) throw std::runtime_error("2D light data is not mapped");
+        std::memcpy(buffer.mapped, &data, sizeof(data));
+        backend.allocator().flush(buffer, 0, sizeof(data));
+    }
+
+    void schedule(RenderGraph& graph, const SceneGraphResources& resources, unsigned index,
+                  const RenderSettings::Layered& controls, const Layered2DState& state, float seconds) {
+        if (controls.view == 6) return;
+        if (!std::isfinite(seconds)) throw std::invalid_argument("Invalid layered 2D time");
+        const auto& slot = frames.at(index);
+        uploadLights(slot, state);
+        const float width = scene->size[0], height = scene->size[1];
+        const float density = std::max(extent.width / width, extent.height / height) * checked(state.zoom, .01F, 100);
+        const float cameraX = scene->camera[0] + checked(state.camera[0], -100000, 100000);
+        const float cameraY = scene->camera[1] + checked(state.camera[1], -100000, 100000);
+        const auto ambient = ambientLight(*scene, checked(state.lightScale, 0, 8) * controls.light);
+        const float focus = checked(state.focus.value_or(scene->focus), 0, 1);
+        std::vector<Draw> draws;
+        draws.reserve(scene->items.size());
+        unsigned set = index * stride, matched = 0;
+        for (const auto& item : scene->items) {
+            Layered2DPose pose;
+            if (const auto it = state.poses.find(item.id); it != state.poses.end()) { pose = it->second; ++matched; }
+            if (pose.variant > item.variants.size()) throw std::invalid_argument("Unknown 2D variant: " + item.id);
+            const auto descriptor = materials.set(set + pose.variant);
+            set += 1 + static_cast<unsigned>(item.variants.size());
+            auto tint = item.tint;
+            tint[3] *= checked(pose.opacity, 0, 1);
+            auto rect = item.rect;
+            for (unsigned i = 0; i < 2; ++i) {
+                rect[i] += checked(pose.offset[i], -100000, 100000) + .5F * rect[i + 2] * (1.F - pose.scale);
+                rect[i + 2] *= checked(pose.scale, .01F, 100);
+            }
+            if (!tint[3]) continue;
+            const float blur = std::abs(item.depth - focus) * scene->aperture * controls.blur;
+            const bool mesh = item.sway > 0 || item.breath > 0;
+            draws.push_back({{rect, tint,
+                {cameraX * item.parallax, cameraY * item.parallax, density / extent.width, density / extent.height},
+                {width, height, item.depth, seconds},
+                {item.rim, item.emission, blur, static_cast<float>(scene->lights.size())},
+                {item.sway, item.breath, mesh ? 1.F : 0.F, static_cast<float>(controls.view)}, ambient},
+                descriptor, mesh ? gridVertices : 6u});
+        }
+        if (matched != state.poses.size()) throw std::invalid_argument("Unknown layered 2D pose target");
+        rhi::ImageBarrierDesc initial{};
+        initial.image = slot.image.image;
+        const auto plate = graph.importImage("layered-2d-radiance", initial, slot.view);
+        const auto lights = slot.lights->import(graph, "layered-2d-lights", true);
+        const auto layerPass = graph.addGraphicsPass("layered-2d-lighting", {pass, slot.frame, extent, {VkClearValue{}}},
+            [this, draws = std::move(draws)](rhi::ICommandRecorder& commands) {
+                commands.setViewport(float(extent.width), float(extent.height));
+                commands.setScissor(extent);
+                commands.bindPipeline(pipeline);
+                for (const auto& draw : draws) {
+                    commands.bindDescriptorSet(materials.layout(), draw.set);
+                    commands.pushConstants(materials.layout(), stages, 0, &draw.push, sizeof(draw.push));
+                    commands.draw(draw.count);
+                }
+            });
+        graph.use(layerPass, lights, RenderGraphUsage::FragmentStorage, false);
+        graph.attachment(layerPass, plate, RenderGraphUsage::ColorAttachment, sampled);
+        const auto effect = [&](float value) { return controls.view ? 0.F : checked(value, 0, 1) * controls.weather; };
+        const WeatherPush fx{
+            {seconds, float(extent.width) / extent.height, scene->origin[0], scene->origin[1]},
+            {effect(state.rain.value_or(scene->rain)), effect(state.ripple.value_or(scene->ripple)),
+             effect(state.beams.value_or(scene->beams)), effect(state.bokeh.value_or(scene->bokeh))},
+            {cameraX / width, cameraY / height, 0, 0}};
+        const auto resolve = composite.schedule(graph, resources, extent, "layered-2d-composite", weather.set(index), fx);
+        graph.use(resolve, plate, RenderGraphUsage::Sampled, false);
+    }
+};
+
+Layered2D::Layered2D(const RenderContext& context, std::shared_ptr<const Layered2DScene> scene,
+                     const std::filesystem::path& directory) {
+    if (!scene || !context.rhi || !context.renderExtent.width || !context.renderExtent.height ||
+        !context.maxFramesInFlight) throw std::invalid_argument("Incomplete 2D layer context");
+    impl_ = std::make_unique<Impl>(context, std::move(scene), directory);
+}
+Layered2D::~Layered2D() = default;
+bool Layered2D::matches(const std::shared_ptr<const Layered2DScene>& scene) const { return impl_->scene == scene; }
+void Layered2D::schedule(RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context,
+                         const RenderSettings& settings, const Layered2DState& state, float seconds) {
+    impl_->schedule(graph, resources, context.currentFrame, settings.layered, state, seconds);
+}
+} // namespace azurerender

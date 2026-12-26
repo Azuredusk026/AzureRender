@@ -1,0 +1,239 @@
+#include "assets/Scene2D.hpp"
+#include "extensions/ISceneRenderer.hpp"
+#include "render/BloomPyramid.hpp"
+#include "render/features/FeatureGpuResources.hpp"
+#include "render/features/layered2d/Layered2D.hpp"
+#include "render/features/layered2d/Layered2DPost.hpp"
+#include "runtime/Layered2DCommands.hpp"
+#include "support/VulkanComputeFixture.hpp"
+
+#include <cmath>
+#include <iostream>
+
+namespace {
+using namespace azurerender;
+using Signal = std::vector<float>;
+
+void require(bool ok, const char* reason) {
+    if (!ok) throw std::runtime_error(reason);
+}
+
+double difference(const Signal& a, const Signal& b) {
+    double total = 0;
+    for (std::size_t i = 0; i < a.size(); ++i) total += std::abs(a[i] - b.at(i));
+    return total / a.size();
+}
+
+void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
+    auto& rhi = *gpu.backend;
+    RenderContext context;
+    context.rhi = &rhi;
+    context.allocator = &gpu.allocator;
+    context.renderExtent = size;
+    context.sceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+    context.shaderDirectory = argv[1];
+    std::unique_ptr<FeatureTexture> target;
+    FeatureTextureBatch batch(rhi);
+    batch.add(target, VK_IMAGE_VIEW_TYPE_2D, {size.width,size.height,1}, context.sceneColorFormat, 1, 1,
+              {textureUse::copyDestination, textureUse::colorWrite | textureUse::computeRead});
+    batch.commit();
+    const auto scene = Scene2D::parse(nlohmann::json::parse(R"({
+        "schemaVersion":2, "size":[96,54], "ambient":[0.15,0.12,0.17],
+        "lights":[{"kind":"point","vector":[24,26,30],"range":87,"color":[1,0.6,0.3],"intensity":5},
+                  {"kind":"directional","vector":[1,-1,0.7],"color":[0.5,0.8,1]}],
+        "effects":{"focus":0.25,"aperture":10},
+        "items":[{"id":"surface","kind":"sprite","rect":[-6,-6,108,66],"depth":0.25,
+                  "image":"stone-albedo.png","normal":"stone-normal.png","mask":"stone-orm.png",
+                  "rim":0.6,"emission":4,"variants":["stone-orm.png"]},
+                 {"id":"edge","kind":"rectangle","rect":[58,0,8,54],"depth":0.9,"sway":6,"color":"#2684ac80"}]
+    })")).layers();
+    const auto assets = std::filesystem::u8path(argv[2]);
+    auto renderer = std::make_unique<Layered2D>(context, scene, assets);
+    BloomPyramid bloom(rhi, size, 1, 1 << 20, {target->view()},
+                       readBinaryFile(context.shaderDirectory + "/bloom_downsample.comp.spv"));
+    FeatureBindings bindings(rhi, {{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},
+                                   {1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}}, 2, {});
+    FeatureComputeKernel probe(rhi, argv[3], bindings.layout(), 1);
+    const auto bytes = VkDeviceSize(size.width) * size.height * 4 * sizeof(float);
+    FeatureBuffer out(gpu.allocator, bytes, true);
+    for (unsigned i = 0; i < 2; ++i) {
+        bindings.image(i, 0, i ? bloom.view(0) : target->view(), bloom.sampler(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        bindings.buffer(i, 1, out.value());
+    }
+    unsigned frame = 0;
+    const VkClearColorValue background{{.25F, .5F, .75F, 1.F}};
+    auto read = [&](const Layered2DState& state, unsigned mode = 0, bool bright = false, float seconds = 1.5F,
+                    bool colored = false) {
+        RenderGraph graph;
+        const auto color = target->import(graph, "scene-color").resource;
+        const auto clear = graph.addCommandPass("clear", [&](auto& cmd) {
+            cmd.clearColorImage(target->image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                colored ? background : VkClearColorValue{});
+        });
+        graph.use(clear, color, RenderGraphUsage::TransferDst, true);
+        context.currentFrame = frame++ % 2;
+        RenderSettings settings;
+        settings.layered.view = mode;
+        applyLayered2DPost(state, settings);
+        renderer->schedule(graph, {color,0,0,0}, context, settings, state, seconds);
+        const auto input = bright ? bloom.schedule(graph, 0, color, settings.bloom.threshold,
+                                                    settings.bloom.softKnee).images[0] : color;
+        const auto extent = bright ? bloom.layout().base : size;
+        const auto& buffer = out.value();
+        const auto copy = graph.addCommandPass("probe", [&](auto& cmd) {
+            probe.dispatchNoPush(cmd, 0, bindings.set(bright ? 1 : 0), (extent.width+7)/8, (extent.height+7)/8);
+            cmd.bufferBarrier({buffer.buffer,0,buffer.size,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,
+                               VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
+        });
+        graph.use(copy, input, RenderGraphUsage::ComputeSampled, false);
+        graph.markSideEffect(copy);
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        gpu.submit([&](auto& cmd, VkCommandBuffer) { graph.execute(&cmd); });
+        gpu.allocator.invalidate(buffer,0,buffer.size);
+        auto* samples = static_cast<const float*>(buffer.mapped);
+        Signal values(samples, samples + extent.width * extent.height * 4);
+        for (const auto v : values) require(std::isfinite(v), "Non-finite layer output");
+        return values;
+    };
+    const auto lit = read({});
+    const auto mask = read({},4);
+    const auto normal = read({},3);
+    require(mask[0] > .99F && mask[2] < .01F && normal[2] > .95F, "Mask or normal texture was not bound");
+    require(difference(lit,read({},2)) > .01, "Lighting has no effect");
+    require(difference(lit,read({})) == 0, "Debug view persisted on the following frame");
+    require(difference(lit,read({},0,false,2.F)) > .00001, "Sway mesh failed to move");
+    Layered2DState state;
+    state.poses["surface"].opacity = .5F;
+    state.poses["edge"].opacity = 0.F;
+    const auto overlay = read(state,0,false,1.5F,true);
+    const auto untouched = read(state,6,false,1.5F,true);
+    for (std::size_t i = 0; i < overlay.size(); ++i) {
+        require(untouched[i] == background.float32[i % 4], "Bypass changed the non-black scene");
+        // The left third contains only the opaque source sprite before applying the pose.
+        if ((i / 4) % size.width < size.width / 3)
+            require(std::abs(overlay[i] - .5F * (lit[i] + untouched[i])) < .002F,
+                    "Color LOAD or premultiplied alpha composition damaged the scene");
+    }
+    state = {};
+    state.lightScale = 0.F;
+    const auto dark = read(state);
+    require(dark[0] == 0 && dark[1] == 0 && dark[2] == 0, "Blue mask channel failed to suppress emission");
+    state = {};
+    state.lightVectors[0] = {78,26,30};
+    require(difference(lit,read(state)) > .01, "Point light failed to move");
+    state = {};
+    state.camera = {14,0};
+    require(difference(lit,read(state)) > .005, "Parallax did not move the layers");
+    state = {};
+    state.focus = 1.F;
+    const auto defocus = difference(lit,read(state));
+    state = {};
+    state.rain = 1.F;
+    const auto wet = read(state);
+    const auto rain = difference(lit,wet);
+    state.poses["edge"].opacity = 0.F;
+    const auto paused = read(state);
+    require(difference(paused,read(state)) == 0 && difference(paused,read(state,0,false,2.F)) > .0001,
+            "Paused time changed across slots or advancing time did not animate rain");
+    state.poses.clear();
+    require(defocus > .00001 && rain > .0001 && difference(lit,read(state,1)) == 0, "Defocus, rain or bypass failed");
+    applyLayered2DCommands(*scene,state,{{"reset"},{"camera",6,0},{"pose","surface",0,0,1,1,1}});
+    require(difference(lit,read(state)) > .04, "Variant failed");
+    state.post.bloomThreshold = .05F;
+    const auto bright = read(state,0,true);
+    state.post.bloomThreshold = 8.F;
+    require(difference(bright,read(state,0,true)) > .01, "Bloom ignored layered radiance or threshold");
+    state.post.bloomThreshold = .55F;
+    const auto hard = read(state,0,true);
+    state.post.bloomSoftKnee = 1.F;
+    const auto knee = difference(hard,read(state,0,true));
+    require(knee > .0001, "Bloom soft knee did not affect layered HDR");
+    const auto off = read(state,6);
+    for (float v : off) require(v == 0, "Layer bypass modified scene color");
+    require(difference(lit,read({})) == 0, "Bypass did not recover the base layer state");
+
+    // The existing 2x2 fixture has contrasting columns and B = A = 128.
+    auto optics = std::make_shared<Layered2DScene>();
+    optics->size = scene->size;
+    optics->focus = 0;
+    optics->aperture = 8;
+    auto& tile = optics->items.emplace_back();
+    tile.id = "tile";
+    tile.image = tile.normal = tile.mask = "fixture_hair_data.png";
+    tile.rect = {32,7,32,40};
+    const auto publicAssets = assets.parent_path().parent_path().parent_path();
+    renderer = std::make_unique<Layered2D>(context, optics, publicAssets / "third_person");
+    constexpr float tileAlpha = 128.F / 255.F;
+    const float density = std::fmax(size.width / optics->size[0], size.height / optics->size[1]);
+    const auto column = [&](float x) { return static_cast<unsigned>(size.width * .5F + x * density); };
+    const auto row = (size.height / 2) * size.width;
+    // Probe the color transition inside the full aperture, then its clipped left edge.
+    const auto detail = 4 * (row + column(-7.5F));
+    const auto edgeX = column(-12.F);
+    const auto contour = 4 * (row + edgeX);
+    const float inset = .5F * tile.rect[2] + (edgeX + .5F - size.width * .5F) / density;
+    state = {};
+    const auto sharp = read(state,2);
+    state.focus = .25F / optics->aperture;
+    require(difference(sharp,read(state,2)) == 0, "Near focus distorted the sprite");
+    state.zoom = .04F;
+    state.focus = 5.F / optics->aperture; // Less than 0.35 screen pixels at either extent.
+    const auto reduced = read(state,2);
+    require(std::abs(reduced[4 * (row + size.width / 2) + 3] - tileAlpha) < .003F,
+            "Subpixel defocus eroded a minified sprite");
+    state.zoom = 1.F;
+    state.focus = 1.F;
+    for (unsigned view : {3u,4u}) {
+        const auto focused = read({},view);
+        require(read(state,view)[detail] > focused[detail] + .006F, "Defocus left normal or mask detail sharp");
+    }
+    // Inverse zoom keeps the projected quad fixed while its canvas size changes.
+    for (float scale : {.5F,1.F,2.F}) {
+        state.poses["tile"].scale = scale;
+        state.zoom = 1.F / scale;
+        const auto blurred = read(state,2);
+        const float a = blurred[contour + 3];
+        const float coverage = std::fmin(1.F, .5F + inset * scale / (2.F * optics->aperture));
+        require(std::abs(a - tileAlpha * coverage) < .003F, "Defocus repeated edges or used the wrong units");
+        require(sharp[contour + 2] > .1F && std::abs(blurred[contour + 2] - sharp[contour + 2] * coverage) < .002F,
+                "Defocus darkened premultiplied blue");
+        if (scale == 1.F) {
+            require(blurred[detail] > sharp[detail] + .012F, "Defocus left albedo detail sharp");
+            const auto over = read(state,2,false,1.5F,true);
+            const float expected = blurred[contour + 2] + background.float32[2] * (1.F - a);
+            require(std::abs(over[contour + 2] - expected) < .002F,
+                    "Defocused silhouette did not preserve the background");
+        }
+    }
+
+    auto stress = std::make_shared<Layered2DScene>(*scene);
+    stress->items.resize(1);
+    stress->items[0].normal = "stone-orm.png"; // Tangent-facing vectors for a strong rim.
+    stress->items[0].mask.clear();
+    stress->items[0].rim = 8;
+    stress->lights.assign(8, Layered2DScene::Light{{1,-.6F,0},{8,8,8},0,32});
+    renderer = std::make_unique<Layered2D>(context, stress, assets);
+    state = {};
+    state.lightScale = 8;
+    const auto extreme = read(state);
+    require(extreme.front() > 10000.F && extreme.front() <= 64000.F, "HDR layer light bounds failed");
+    std::cout << size.width << "x" << size.height << " defocus=" << defocus << " rain=" << rain
+              << " softKnee=" << knee << '\n';
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    require(argc == 4, "Expected shader directory, material directory and probe");
+    azurerender::test::VulkanComputeFixture gpu(true);
+    for (auto size : {VkExtent2D{96,54}, VkExtent2D{151,85}}) {
+        verify(gpu,argv,size);
+        const auto stats = gpu.allocator.statistics();
+        require(!gpu.errors && !stats.liveBuffers && !stats.liveImages, "Validation or view teardown failed");
+    }
+    std::cout << "Layered 2D Vulkan validation=0 resources=0\n";
+    return 0;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}
