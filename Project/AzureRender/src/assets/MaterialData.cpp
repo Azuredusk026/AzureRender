@@ -284,6 +284,20 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             return profile;
         }();
         const auto& source=mesh.materials[index];std::string losses;
+        // The bake belongs to this mesh slot, never to the shared override
+        // cache. Preserve either the decoded bytes or their immutable owner.
+        if (!parameterOverride && source.lightmap) {
+            if (replacement.lightmap || replacement.styleMaskTexturePresent)
+                throw std::invalid_argument("Material replacement conflicts with source azureLightmap: " + id);
+            replacement.lightmap = source.lightmap;
+            replacement.styleMaskWidth = source.styleMaskWidth;
+            replacement.styleMaskHeight = source.styleMaskHeight;
+            replacement.styleMaskPixels = source.styleMaskPixels;
+            replacement.preparedPixels[4] = source.preparedPixels[4];
+            replacement.textureSettings[4] = source.textureSettings[4];
+            replacement.authoredMipLevels[4] = source.authoredMipLevels[4];
+        } else if (!source.lightmap && replacement.lightmap)
+            throw std::invalid_argument("azureLightmap must be bound by the source mesh: " + id);
         const auto lost=[&](bool condition,const char* field){if(condition){if(!losses.empty())losses+=", ";losses+=field;}};
         lost(source.materialClass!=replacement.materialClass,"class");
         lost(source.faceSdf.present&&!replacement.faceSdf.present,"faceSdf");
@@ -344,5 +358,6 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
     }
     static_cast<void>(resolveMaterialFrame(mesh));
     validateOutlineMaterialInputs(mesh);
+    validateLightmapInputs(mesh);
 }
 }

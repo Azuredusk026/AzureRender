@@ -83,6 +83,41 @@ void staticDepthStream() {
     }
 }
 
+void lightmapTransfer() {
+    rhi::NullGpuAllocator allocator;
+    LoadedAsset asset;
+    asset.vertices.resize(3);
+    asset.indices = {0,1,2};
+    asset.texcoord1 = {{0,0},{1,1},{.5F,.5F}};
+    asset.vertexColors.resize(3, {.1F,.2F,.3F,.4F});
+    auto& primitive = asset.primitives.emplace_back();
+    primitive.hasTexcoord1 = true;
+    primitive.indexCount = 3;
+    auto& material = asset.materials.emplace_back();
+    material.lightmap.emplace().scaleOffset = {.5F,.75F,.25F,.125F};
+    material.textureSettings[4].usage = "linear";
+    material.textureSettings[4].wrapU = material.textureSettings[4].wrapV = "clamp";
+    SceneMeshStore store(allocator, [](const auto& src, const auto& dst, VkDeviceSize size) {
+        std::memcpy(dst.mapped, src.mapped, static_cast<std::size_t>(size));
+    }, 1);
+    asset.vertices[0].browMask = 1;
+    expect<std::invalid_argument>([&]{ store.upload(0,asset); });
+    check(!allocator.statistics().liveBuffers,"Rejected lightmap leaked staging resources");
+    asset.vertices[0].browMask = 0;
+    store.upload(0,asset);
+    const auto& streams = store.at(0);
+    const auto* bytes = static_cast<const unsigned char*>(streams.vertices.mapped);
+    for (std::size_t i = 0; i < 3; ++i) {
+        std::uint32_t bits;
+        std::memcpy(&bits, bytes + i * sizeof(AssetVertex) + offsetof(AssetVertex,browMask), sizeof(bits));
+        bits -= 0x80800000U;
+        check((bits & 32767U) == std::array<unsigned,3>{8192,24575,16384}[i] &&
+              (bits >> 15) == std::array<unsigned,3>{4096,28671,16384}[i], "Atlas scale/offset was lost");
+    }
+    check(asset.vertices[0].browMask == 0 && std::memcmp(streams.colors.mapped, asset.vertexColors.data(),
+          3 * sizeof(std::array<float,4>)) == 0, "GPU packing modified the CPU stream or COLOR_0");
+}
+
 void ownership() {
     rhi::NullGpuAllocator allocator;
     LoadedAsset asset;
@@ -268,6 +303,7 @@ void staged(const std::filesystem::path& root, const char* shaders) {
 int main(int argc, char** argv) try {
     check(argc == 3, "Expected a shader directory and project root");
     staticDepthStream();
+    lightmapTransfer();
     ownership();
     staged(std::filesystem::u8path(argv[2]), argv[1]);
     return 0;

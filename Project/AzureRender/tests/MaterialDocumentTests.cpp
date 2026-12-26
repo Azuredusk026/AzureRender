@@ -278,7 +278,15 @@ int main(){try{
     require(mesh.materials[0].slotId==source.slotId&&mesh.materials[0].name==source.name&&!mesh.materials[0].faceSdf.present,
         "Diagnostics must preserve explicit full replacement and stable slot identity");
     const auto noLossMessages=messages.size();
+    auto& baked=mesh.materials[0];
+    baked.lightmap.emplace().intensity=0;
+    baked.textureSettings[4].usage="linear";
+    baked.textureSettings[4].wrapU=baked.textureSettings[4].wrapV="clamp";
+    baked.styleMaskPixels={11,22,33,255};
     applyMaterialBindings(mesh,{{"source-slot",binding}});
+    require(mesh.materials[0].lightmap && mesh.materials[0].styleMaskPixels.at(1)==22 &&
+            packMaterialSurfaceProfile(mesh.materials[0]).rows[22][1]==-1.F,
+            "Full PBR override must retain the source bake and distinguish black from absent");
     std::filesystem::remove(replacementPath);
     require(diagnostics().size()==noLossMessages,"Equivalent ordinary material replacement must remain quiet");
     const nlohmann::json patch={{"schemaVersion",2},{"mode","parameters"},{"typeId","azure.pbr"},

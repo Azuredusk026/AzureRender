@@ -107,17 +107,47 @@ void rigidNodes() {
 
 void rejects(Triangle& t, const char* expected) {
     try { (void)t.load(); }
-    catch (const std::runtime_error& error) {
+    catch (const std::exception& error) {
         if (std::string(error.what()).find(expected) != std::string::npos) return;
         throw;
     }
     throw std::runtime_error(expected);
+}
+
+void lightmap() {
+    Triangle triangle;
+    triangle.primitive()["material"] = 0;
+    triangle.doc["images"] = Json::array({{{"uri","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGOU1AhVY+CCIBYGSQY4wM0BAD7MAX8S089lAAAAAElFTkSuQmCC"}}});
+    triangle.doc["textures"] = Json::array({{{"source",0}}});
+    auto& surface = triangle.doc["materials"][0];
+    auto& map = surface["extras"]["azureLightmap"];
+    map = {{"schemaVersion",1},{"texture",0},{"scaleOffset",{.5,.75,.25,.15}},{"intensity",0}};
+    rejects(triangle,"TEXCOORD_1");
+    triangle.stream(std::array<float,6>{0,1,1,0,.5F,.5F},5126,"VEC2",3);
+    triangle.primitive()["attributes"]["TEXCOORD_1"] = 3;
+    const auto asset = triangle.load();
+    const auto& m = asset.materials.front();
+    require(m.lightmap && m.lightmap->intensity == 0 && m.lightmap->scaleOffset[1] == .75F &&
+        m.textureSettings[4].colorSpace == "linear" && m.textureSettings[4].wrapV == "clamp" &&
+        m.styleMaskWidth == 4 && m.styleMaskHeight == 4 && m.styleMaskPixels.size() == 64, "Linear bake binding");
+    require(m.styleMaskPixels[0] == 25 && m.styleMaskPixels[12] == 139 && m.styleMaskPixels[49] == 115,
+            "Linear atlas gradient must preserve RGB bytes and orientation");
+    require(asset.vertices.at(0).texcoord[1] == 0 && asset.texcoord1.at(0)[1] == 1,"Independent UV streams");
+    for (const auto& [key, value] : std::vector<std::pair<std::string,Json>>{
+        {"schemaVersion",2},{"texture",1},{"scaleOffset",{1,2}},{"scaleOffset",{1,1,0,1}},{"intensity",-1}}) {
+        auto invalid = triangle;
+        invalid.doc["materials"][0]["extras"]["azureLightmap"][key] = value;
+        rejects(invalid,"azureLightmap");
+    }
+    surface["occlusionTexture"] = {{"index",0}};
+    rejects(triangle,"style mask");
 }
 } // namespace
 
 int main() {
     try {
         indicesAndTangents();
+        lightmap();
         rigidNodes();
         Triangle t;
         t.primitive()["mode"] = 1;

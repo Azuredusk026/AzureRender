@@ -1,15 +1,44 @@
-// Shared strand response. Light energy and color belong to the caller.
-vec2 characterHairLobes(vec3 normal, vec3 tangent, vec3 bitangent,
+vec3 characterProjectedSafeNormalize(vec3 value, vec3 fallback) {
+    float length2 = dot(value, value);
+    return length2 > 1e-12 ? value * inversesqrt(length2) : fallback;
+}
+
+// Opposite incident and view directions have no specular half vector.
+vec3 characterDirectHalf(vec3 light, vec3 view) {
+    vec3 sum = light + view;
+    return dot(sum, sum) > 1e-12 ? normalize(sum) : vec3(0);
+}
+
+float characterRimFalloff(float facing) {
+    return pow(1.0 - clamp(facing, 0.0, 1.0), 3.2);
+}
+
+// Both lighting paths use the same strand axes, ramp coordinate and band widths.
+// Incident energy, view visibility and tint belong to the caller.
+struct CharacterHairHighlight {
+    float ramp;
+    vec2 bands;
+};
+
+CharacterHairHighlight characterHairLobes(vec3 normal, vec3 tangent, vec3 bitangent,
     vec3 highlightNormal, vec3 view, vec3 light, vec3 viewOffset,
     float power, float strandShift) {
     float shift=dot(highlightNormal,tangent)*.16;
-    vec3 primary=normalize(bitangent+normal*shift);
-    vec3 secondary=normalize(bitangent+normal*(shift+strandShift));
-    vec3 halfVector=normalize(light+normalize(view+viewOffset));
+    vec3 primary=characterProjectedSafeNormalize(bitangent+normal*shift,bitangent);
+    vec3 secondary=characterProjectedSafeNormalize(bitangent+normal*(shift+strandShift),bitangent);
+    vec3 adjustedView=characterProjectedSafeNormalize(view+viewOffset,view);
+    vec3 halfVector=characterDirectHalf(light,adjustedView);
     vec2 projection=vec2(dot(primary,halfVector),dot(secondary,halfVector));
     vec2 sine=sqrt(max(vec2(1)-projection*projection,vec2(0)));
     float exponent=clamp(power*.40,80.0,220.0);
-    return pow(sine,vec2(exponent,clamp(exponent*.42,38.0,96.0)));
+    vec2 lobes=pow(sine,vec2(exponent,clamp(exponent*.42,38.0,96.0)));
+    // Mask the filtered result too: a wide footprint can turn a zero lobe
+    // into a nonzero band at a cancelled half vector.
+    bool valid=dot(halfVector,halfVector)>0.0;
+    if(!valid)lobes=vec2(0);
+    vec2 width=max(fwidth(lobes),vec2(.12));
+    vec2 bands=smoothstep(vec2(.5,.43)-width,vec2(.5,.43)+width,lobes);
+    return CharacterHairHighlight(lobes.x,valid?bands:vec2(0));
 }
 
 // Versioned material classes select the response independently of the level.
@@ -30,11 +59,6 @@ struct CharacterProjectedHairEnergy {
     vec3 primary;
     vec3 secondary;
 };
-
-vec3 characterProjectedSafeNormalize(vec3 value, vec3 fallback) {
-    float length2 = dot(value, value);
-    return length2 > 1e-12 ? value * inversesqrt(length2) : fallback;
-}
 
 vec3 characterProjectedVirtualHalf(vec3 view,vec3 light,vec3 objectX,vec3 objectY,vec3 objectZ,float blend){
     vec3 local=vec3(dot(view,objectX),mix(.5,light.y,blend),dot(view,objectZ));
@@ -62,6 +86,17 @@ float characterProjectedHairSine(float projection) {
     return max(sqrt(max(1.0 - projection * projection, 0.0)), 0.0001);
 }
 
+float characterProjectedHairEdge(vec2 normalProjection, vec2 viewProjection, float power) {
+    float normalLength2 = dot(normalProjection, normalProjection);
+    float viewLength2 = dot(viewProjection, viewProjection);
+    if (normalLength2 <= 1e-12 || viewLength2 <= 1e-12) return 0.0;
+    // Zero fade disables angular attenuation, including at grazing angles.
+    if (power == 0.0) return 1.0;
+    float cosine = clamp(dot(normalProjection, viewProjection)
+        * inversesqrt(normalLength2 * viewLength2), 0.0, 1.0);
+    return pow(cosine, power);
+}
+
 CharacterProjectedHairCoordinates characterProjectedHairCoordinates(
     vec3 halfVector, vec3 highlightNormal, vec3 view, vec4 sourceParameters,
     vec4 tangent, vec3 objectX, vec3 objectY, vec3 objectZ,
@@ -78,16 +113,7 @@ CharacterProjectedHairCoordinates characterProjectedHairCoordinates(
         strand + normal * secondaryShift, fallback);
     vec2 normalProjection = vec2(dot(normal, objectX), dot(normal, objectZ));
     vec2 viewProjection = vec2(dot(viewDirection, objectX), dot(viewDirection, objectZ));
-    float normalLength2 = dot(normalProjection, normalProjection);
-    float viewLength2 = dot(viewProjection, viewProjection);
-    float edge = 0.0;
-    // Zero projections and cancelled strand vectors have deterministic host
-    // fallbacks. Source reciprocal-square-root behavior is undefined there.
-    if (normalLength2 > 1e-12 && viewLength2 > 1e-12) {
-        float cosine = clamp(dot(normalProjection, viewProjection)
-            * inversesqrt(normalLength2 * viewLength2), 0.0, 1.0);
-        edge = pow(cosine, edgeFadePower);
-    }
+    float edge = characterProjectedHairEdge(normalProjection, viewProjection, edgeFadePower);
     float projection = clamp(dot(primary, halfDirection), -1.0, 1.0);
     float u = clamp(sourceParameters.g
         * pow(characterProjectedHairSine(projection), 200.0), 0.0, 1.0);

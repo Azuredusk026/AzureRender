@@ -1,17 +1,85 @@
 #include "runtime/SceneDocument.hpp"
+#include "assets/MaterialPixelStorage.hpp"
+#include "assets/MaterialSurfaceProfile.hpp"
+#include "assets/SceneMaterialCache.hpp"
+#include "runtime/Level.hpp"
 #include "scene/SceneDescription.hpp"
+#include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+
+void bakedProject(const char* file) {
+    const auto project = Project::load(std::filesystem::u8path(file));
+    AssetDatabase assets(project);
+    assets.refresh();
+    const auto level = Level::load(assets.resolveReference(project.startupScene), assets);
+    const auto scene = level.scene.renderDescription();
+    ImmutableBytePool pool;
+    SceneMaterialCache cache(pool);
+    std::size_t bakedSlots = 0, bakedPrimitives = 0;
+    for (const auto& resource : scene.resources) {
+        const auto path = std::filesystem::u8path(resource.path);
+        if (resource.materials.empty() || path.extension() != ".gltf") continue;
+        std::ifstream input(path);
+        const auto gltf = nlohmann::json::parse(input);
+        if (!gltf.contains("materials")) continue;
+        const auto& materials = gltf["materials"];
+        if (std::none_of(materials.begin(), materials.end(), [](const auto& m) {
+            return m.contains("extras") && m["extras"].contains("azureLightmap");
+        })) continue;
+        const auto source = loadGltfAsset(resource.path);
+        const auto slots = materialSlotIds(source);
+        // Exercise both a cold load and shared replacement profiles. Keep
+        // immutable image storage active even for a tiny synthetic atlas.
+        for (int pass = 0; pass < 2; ++pass) {
+            auto mesh = source;
+            if (pass) for (auto& m : mesh.materials) prepareMaterialPixels(m, pool, 1);
+            applyMaterialBindings(mesh, resource.materials, &cache);
+            for (std::size_t i = 0; i < materials.size(); ++i) {
+                const auto& authored = materials[i];
+                if (!authored.contains("extras") || !authored["extras"].contains("azureLightmap")) continue;
+                const auto& map = authored["extras"]["azureLightmap"];
+                const auto st = map.value("scaleOffset", std::array<float,4>{1,1,0,0});
+                const auto intensity = map.value("intensity", 1.F);
+                auto& material = mesh.materials.at(i);
+                require(material.lightmap && material.lightmap->scaleOffset == st &&
+                        material.lightmap->intensity == intensity &&
+                        packMaterialSurfaceProfile(material).rows[22][1] == -1.F - intensity,
+                        "Material binding lost the authored atlas transform or intensity");
+                restoreMaterialPixel(material, AssetMaterial::PixelKind::StyleMask);
+                const auto& original = source.materials.at(i);
+                require(!material.styleMaskPixels.empty() && material.styleMaskPixels == original.styleMaskPixels &&
+                        material.styleMaskWidth == original.styleMaskWidth && material.styleMaskHeight == original.styleMaskHeight,
+                        "Shared replacement changed the mesh-owned atlas");
+                if (pass || !resource.materials.count(slots.at(i))) continue;
+                ++bakedSlots;
+                for (const auto& primitive : mesh.primitives) {
+                    if (primitive.materialIndex != i) continue;
+                    require(primitive.hasTexcoord1 && primitive.indexCount && mesh.texcoord1.size() == mesh.vertices.size(),
+                            "Missing UV1 on a material instance");
+                    ++bakedPrimitives;
+                }
+            }
+        }
+    }
+    require(bakedSlots && bakedPrimitives, "Expected a rendered atlas with a material UUID override");
+    require(cache.profiles.empty() || cache.hits, "Expected a shared material cache hit");
+    std::cout << "bakedSlots=" << bakedSlots << " primitives=" << bakedPrimitives << " cacheHits=" << cache.hits << '\n';
+}
+
 SceneNode node(std::string id,bool overrideMaterial,const char* document="red.azurematerial"){
     SceneNode result;result.id=std::move(id);result.resourceId="mesh";
     if(overrideMaterial){result.materialSlots["surface"]="material-id";result.resolvedMaterials["surface"]={document,"fingerprint",{}};}
     return result;
 }
 }
-int main(){try{
+int main(int argc, char** argv){try{
+    if (argc == 3 && std::string(argv[1]) == "--baked-project") bakedProject(argv[2]);
+    else require(argc == 1, "Expected --baked-project <project.azureproject>");
     SceneDocument document;document.resources={{"mesh","model","C:/models/model.glb"}};
     document.nodes={node("first",true)};
     auto snapshot=document.renderDescription();

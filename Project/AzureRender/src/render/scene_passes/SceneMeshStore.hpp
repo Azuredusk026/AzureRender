@@ -35,7 +35,8 @@ public:
     [[nodiscard]] VkBuffer white() const noexcept { return white_.buffer; }
 
 private:
-    rhi::GpuBuffer transfer(const void* data, VkDeviceSize size, VkBufferUsageFlags usage);
+    rhi::GpuBuffer transfer(const void* data, VkDeviceSize size, VkBufferUsageFlags usage,
+                            const LoadedAsset* vertexSource = nullptr);
     void retire(Streams& streams) noexcept;
     rhi::IGpuAllocator& allocator_;
     CopyBuffer copy_;

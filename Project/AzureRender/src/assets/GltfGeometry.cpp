@@ -376,6 +376,11 @@ void appendPrimitive(
         : fallbackMaterial;
     draw.nodeIndex = nodeIndex;
     draw.hasTexcoord1=!texcoord1.empty();
+    if (primitive.material >= 0) {
+        const auto& extras = model.materials.at(primitive.material).extras;
+        if (extras.IsObject() && extras.Has("azureLightmap") && (skinned || rigidJoint >= 0 || !primitive.targets.empty()))
+            throw std::invalid_argument("azureLightmap requires a static, non-morphing primitive");
+    }
     if(!vertexColors.empty()||!asset.vertexColors.empty()) {
         asset.vertexColors.resize(baseVertex+vertices.size(),{1,1,1,1});
         if(!vertexColors.empty())std::copy(vertexColors.begin(),vertexColors.end(),asset.vertexColors.begin()+baseVertex);

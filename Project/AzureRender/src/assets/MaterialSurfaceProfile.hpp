@@ -73,6 +73,8 @@ inline void packNormalMapping(PackedMaterialSurfaceProfile& profile, const Asset
     validateMaterialNormal(material);
     auto& flags = profile.rows[22];
     flags[0] = material.normalTexturePresent ? 0.F : 1.F;
+    // Positive y is reserved by unlit coverage. Zero intensity is a valid black bake.
+    if (material.lightmap) flags[1] = -1.F - material.lightmap->intensity;
     flags[2] = material.normalXYDeadZone ? 1.F : 0.F;
     flags[3] = material.normalXYDeadZone.value_or(0.F);
 }

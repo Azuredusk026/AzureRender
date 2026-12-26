@@ -282,6 +282,15 @@ void testProjectedHairRamp(const nlohmann::json& fixture,const std::filesystem::
     require(std::abs(hair.primaryShift+.02F)<.000001F&&std::abs(hair.secondaryShift-.02F)<.000001F
         &&std::abs(hair.specularNormalScale-1.4F)<.000001F&&hair.objectBasis[2]==-1,
         "Signed shifts, independent normal scales and rotated source basis must survive loading");
+    auto grazing=source;
+    auto& grazingRamp=grazing["materials"][0]["extras"]["azureRenderMaterial"]["hair"]["projectedRamp"];
+    grazingRamp["edgeFade"]=0;
+    grazingRamp["secondaryRange"]=1;
+    const auto grazingAsset=load(grazing);
+    const auto packedGrazing=packMaterialSurfaceProfile(grazingAsset.materials.at(0));
+    require(packedGrazing.rows[1][0]==0.F&&packedGrazing.rows[0][3]==1.F
+        &&packedGrazing.rows[1][1]==hair.specularNormalScale,
+        "Zero edge fade and full secondary range must reach the shader independently of normal scale");
     auto snapshotSource=source;
     snapshotSource["materials"][0]["extras"]["azureRenderMaterial"]["hair"]["projectedRamp"]["snapshotNormal"]="material-normal-rg";
     const auto snapshotAsset=load(snapshotSource);
@@ -1542,6 +1551,14 @@ int main(int argc,char** argv) { try {
         image["uri"]="data:image/png;base64,"+encoded;
     }
     const auto standaloneMaterials=loadEmbeddedGltfMaterials(standalone.dump());
+    auto offsetInput=standalone;
+    auto& offsetHair=offsetInput["materials"][0]["extras"]["azureRenderMaterial"]["hair"];
+    offsetHair["cameraOffset"]={0,0,-1};
+    offsetHair["strandShift"]=-1;
+    const auto offsetMaterial=loadEmbeddedGltfMaterials(offsetInput.dump()).at(0);
+    require(offsetMaterial.hairViewParameters==std::array<float,4>{0,0,-1,3}
+        &&offsetMaterial.hairParameters[3]==-1.F&&offsetMaterial.hairParameters[0]==m.hairParameters[0],
+        "A cancelling camera offset must preserve the signed strand shift, power and independent highlight limit");
     auto externalMaterial=standalone;externalMaterial["images"][0]["uri"]="external-image.png";
     bool externalRejected=false;try{(void)loadEmbeddedGltfMaterials(externalMaterial.dump());}catch(const std::exception&){externalRejected=true;}
     require(externalRejected,"Standalone embedded materials must reject external resource access");

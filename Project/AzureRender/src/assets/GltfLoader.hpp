@@ -207,6 +207,12 @@ struct AssetMaterial {
     std::vector<std::uint8_t> styleMaskPixels;
     std::uint32_t styleMaskWidth = 0;
     std::uint32_t styleMaskHeight = 0;
+    bool styleMaskTexturePresent = false;
+    struct Lightmap {
+        std::array<float,4> scaleOffset{1,1,0,0};
+        float intensity = 1;
+    };
+    std::optional<Lightmap> lightmap;
     std::vector<std::uint8_t> matcapPixels;
     std::uint32_t matcapWidth = 0;
     std::uint32_t matcapHeight = 0;
@@ -506,6 +512,7 @@ struct LoadedAsset {
 [[nodiscard]] LoadedAsset loadGltfAsset(const std::string& path);
 [[nodiscard]] LoadedAsset loadGltfAsset(const std::string& path,bool& selfContained);
 void validateOutlineMaterialInputs(const LoadedAsset& asset);
+void validateLightmapInputs(const LoadedAsset& asset);
 struct AssetImage {std::vector<std::uint8_t> pixels;std::uint32_t width=0,height=0;std::vector<std::string> losses;std::vector<azurerender::ImageMipLevel> mipLevels;std::string sourceCompression;};
 [[nodiscard]] AssetImage loadAssetImage(const std::string& path);
 // Candidate validation consumes embedded data without filesystem access.

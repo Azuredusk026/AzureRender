@@ -46,6 +46,7 @@ layout(location = 7) in vec3 morph1;
 layout(location = 8) in float browMask;
 #if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
 layout(location=9) in vec4 vertexColor;
+layout(location=2,component=2) out vec2 lightmapCoordinate;
 layout(location=8,component=1) out vec3 vertexColorRgb;
 layout(location=0,component=3) out float vertexColorAlpha;
 #endif
@@ -147,12 +148,16 @@ void main() {
 #endif
 #if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
     vertexColorRgb=vertexColor.rgb;vertexColorAlpha=vertexColor.a;
+    // Static lightmapped primitives use the negative domain of location 8.
+    // Interpolate decoded atlas coordinates, never the packed scalar.
+    uint atlas = floatBitsToUint(browMask) - 0x80800000u;
+    lightmapCoordinate = vec2(atlas & 32767u, (atlas >> 15u) & 32767u) / 32767.0;
 #endif
 #if defined(AZURE_OBJECT_SHADOW)
     instanceObjectShadow=instanceData.instances[gl_InstanceIndex].objectShadowIndex;
 #endif
     opacityCoordinate=position;
-    eyebrowRegion = browMask;
+    eyebrowRegion = max(browMask, 0.0);
     instanceFaceDirection = instanceData.instances[gl_InstanceIndex].faceLight;
     instanceFaceFrame=instanceData.instances[gl_InstanceIndex].faceFrame;
     if((morphWeights.materialFeatures & 65536U)!=0U && (morphWeights.materialFeatures & 1048576U)==0U) {

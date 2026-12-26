@@ -245,6 +245,7 @@ LoadedAsset azurerender::loadSceneGltfAsset(const std::string& path, bool& selfC
     auto asset = document.assemble(&settings);
     azurerender::gltf::validateTextures(asset);
     validateOutlineMaterialInputs(asset);
+    validateLightmapInputs(asset);
     return asset;
 }
 
@@ -253,6 +254,7 @@ LoadedAsset loadEmbeddedGltfAsset(const std::string& bytes, bool binary) {
     document.readEmbedded(bytes, binary);
     auto asset = document.assemble();
     validateOutlineMaterialInputs(asset);
+    validateLightmapInputs(asset);
     return asset;
 }
 

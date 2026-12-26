@@ -2,6 +2,7 @@
 layout(location = 0) AZURE_SAMPLE in vec3 worldNormal;
 layout(location = 1) AZURE_SAMPLE in vec4 worldTangent;
 layout(location = 2) AZURE_SAMPLE in vec2 textureCoordinate;
+layout(location = 2, component = 2) AZURE_SAMPLE in vec2 lightmapCoordinate;
 layout(location = 3) AZURE_SAMPLE in vec3 worldPosition;
 layout(location = 4) AZURE_SAMPLE in vec4 shadowPositions[4];
 layout(location = 8) AZURE_SAMPLE in float eyebrowRegion;

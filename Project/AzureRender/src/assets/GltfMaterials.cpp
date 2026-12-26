@@ -33,6 +33,61 @@
 namespace {
 using azurerender::gltf::AuthoredImageMips;
 
+void loadLightmap(const tinygltf::Material& source, const tinygltf::Model& model,
+                  AssetMaterial& material, int& image) {
+    if (!source.extras.IsObject() || !source.extras.Has("azureLightmap")) return;
+    const auto& raw = source.extras.Get("azureLightmap");
+    const auto reject = [&](const std::string& reason) {
+        throw std::invalid_argument(material.name + " azureLightmap: " + reason);
+    };
+    if (image >= 0 || source.occlusionTexture.index >= 0) reject("style mask slot already in use");
+    if (!raw.IsObject() || !raw.Has("schemaVersion") || !raw.Get("schemaVersion").IsInt() ||
+        raw.Get("schemaVersion").GetNumberAsInt() != 1 || !raw.Has("texture") || !raw.Get("texture").IsInt())
+        reject("expected version 1 and a texture index");
+    for (const auto& key : raw.Keys())
+        if (key != "schemaVersion" && key != "texture" && key != "scaleOffset" && key != "intensity")
+            reject("unknown field " + key);
+    const auto texture = raw.Get("texture").GetNumberAsInt();
+    if (texture < 0 || static_cast<std::size_t>(texture) >= model.textures.size()) reject("invalid texture");
+    image = model.textures[texture].source;
+    if (image < 0 || static_cast<std::size_t>(image) >= model.images.size()) reject("missing source image");
+    auto& map = material.lightmap.emplace();
+    if (raw.Has("scaleOffset")) {
+        const auto& transform = raw.Get("scaleOffset");
+        if (!transform.IsArray() || transform.ArrayLen() != 4) reject("expected scaleOffset[4]");
+        for (int i = 0; i < 4; ++i) {
+            const auto& value = transform.Get(i);
+            if (!value.IsNumber() || !std::isfinite(static_cast<float>(value.GetNumberAsDouble())))
+                reject("non-finite scaleOffset");
+            map.scaleOffset[i] = static_cast<float>(value.GetNumberAsDouble());
+        }
+    }
+    if (raw.Has("intensity")) {
+        const auto& value = raw.Get("intensity");
+        if (!value.IsNumber() || !(value.GetNumberAsDouble() >= 0 && value.GetNumberAsDouble() <= 64))
+            reject("expected intensity in [0,64]");
+        map.intensity = static_cast<float>(value.GetNumberAsDouble());
+    }
+    auto& settings = material.textureSettings[4];
+    settings.usage = settings.colorSpace = "linear";
+    settings.wrapU = settings.wrapV = "clamp";
+}
+
+void validateLightmapMaterial(const AssetMaterial& material) {
+    if (!material.lightmap) return;
+    if (material.materialClass != AssetMaterialClass::Generic || material.alphaMode != AssetAlphaMode::Opaque ||
+        material.styleMaskTexturePresent || material.unlitTextureLayers.present || material.nprDiffuse.present ||
+        material.transmission > 0 || material.eyeSurface.present || material.projectedHairRamp.present ||
+        (material.materialFeatures & (MaterialFeatureOverlay | MaterialFeatureBrowOverlay | MaterialFeatureDiffuseRamp |
+            MaterialFeatureSceneRefraction | MaterialFeatureUnlitSurface | MaterialFeatureMultiplyComposite |
+            MaterialFeatureSceneTint | MaterialFeatureDualFaceSdf)))
+        throw std::invalid_argument(material.name + " azureLightmap requires an opaque generic surface with a free style mask");
+    const auto& settings = material.textureSettings[4];
+    if (settings.colorSpace != "linear" || settings.usage != "linear" ||
+        settings.wrapU != "clamp" || settings.wrapV != "clamp")
+        throw std::invalid_argument(material.name + " azureLightmap requires a linear clamp sampler");
+}
+
 std::optional<float> normalXYThreshold(const tinygltf::Material* material, bool hasImage) {
     if (!material) return std::nullopt;
     const auto& info = material->normalTexture;
@@ -1521,6 +1576,8 @@ AssetMaterial loadMaterial(
         loadEyeSurface(*material,model,result,styleMaskImage,matcapImage);
         loadOutlineSurface(*material,model,result,imageSettings);
         matcapImage=loadSpecularRamp(*material,model,result,matcapImage);
+        result.styleMaskTexturePresent = styleMaskImage >= 0;
+        loadLightmap(*material, model, result, styleMaskImage);
     }
 
     if (baseColorImage >= 0) {
@@ -2126,6 +2183,7 @@ AssetMaterial loadMaterial(
     validateProjectedHairPrimaryTextureFootprint(result);
     validateProjectedHairReferenceRasterGrid(result);
     azurerender::validateMaterialRimResponse(result);
+    validateLightmapMaterial(result);
     return result;
 }
 
@@ -2173,6 +2231,28 @@ const char* assetMaterialClassName(const AssetMaterialClass value) {
         case AssetMaterialClass::Showcase: return "showcase";
     }
     return "generic";
+}
+
+void validateLightmapInputs(const LoadedAsset& asset) {
+    for (const auto& material : asset.materials) validateLightmapMaterial(material);
+    for (const auto& primitive : asset.primitives) {
+        const auto& material = asset.materials.at(primitive.materialIndex);
+        if (!material.lightmap) continue;
+        if (!primitive.hasTexcoord1 || asset.texcoord1.size() != asset.vertices.size())
+            throw std::invalid_argument(material.name + " azureLightmap requires TEXCOORD_1");
+        const auto& transform = material.lightmap->scaleOffset;
+        for (std::size_t i = 0; i < primitive.indexCount; ++i) {
+            const auto index = asset.indices.at(static_cast<std::size_t>(primitive.firstIndex) + i);
+            const auto& uv = asset.texcoord1.at(index);
+            for (int axis = 0; axis < 2; ++axis) {
+                const float value = uv[axis] * transform[axis] + transform[axis + 2];
+                if (!(value >= 0 && value <= 1))
+                    throw std::invalid_argument(material.name + " azureLightmap UV is outside the atlas");
+            }
+            if (asset.vertices.at(index).browMask != 0)
+                throw std::invalid_argument(material.name + " azureLightmap conflicts with a brow mask");
+        }
+    }
 }
 
 void validateOutlineMaterialInputs(const LoadedAsset& asset) {

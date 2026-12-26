@@ -613,7 +613,8 @@ void main()
         && sceneCharacterSurface(AZURE_MATERIAL_CLASS,(azureLitSurface?2U:material.materialProfileVersion));
     if(sceneCharacter && diffuseBandThreshold<0.0)diffuseBandThreshold=.40;
     float bandEnabled = step(0.0, diffuseBandThreshold);
-    float styleMask = smoothstep(
+    bool bakedDiffuse = normalFlags.y < 0.0;
+    float styleMask = bakedDiffuse ? 0.0 : smoothstep(
         0.08,
         0.62,
         azureSamplePrimaryUv(AZ_TEX_STYLE_MASK,textureCoordinate).r)
@@ -717,7 +718,7 @@ void main()
         ? normalize(vec3(-0.48, 0.24, -0.64))
         : normalize(vec3(-0.62, 0.34, -0.48));
     vec3 viewDirection = normalize(camera.cameraPosition.xyz - worldPosition);
-    vec3 halfDirection = normalize(lightDirection + viewDirection);
+    vec3 halfDirection = characterDirectHalf(lightDirection, viewDirection);
     vec3 reflectionDirection = reflect(-viewDirection, shadedNormal);
     float diffuse = max(dot(shadedNormal, lightDirection), 0.0);
     float fillDiffuse = max(dot(shadedNormal, fillDirection), 0.0);
@@ -782,7 +783,7 @@ void main()
         f0=specularRampEnvironment(f0,rampSample,rampProfile.z);
     }
     if(strandDiffuse)f0=vec3(0);
-    float normalDotView = max(dot(shadedNormal, viewDirection), 0.0);
+    float normalDotView = clamp(dot(shadedNormal, viewDirection), 0.0, 1.0);
     bool microfacetSurface = AZURE_MATERIAL_CLASS == 0U || AZURE_MATERIAL_CLASS == 4U
         || AZURE_MATERIAL_CLASS == 5U || AZURE_MATERIAL_CLASS == 9U;
     vec3 fresnel =
@@ -1254,7 +1255,7 @@ void main()
         if (!skipReflectedLight)
 #endif
         {
-            vec3 pointHalfDirection = normalize(pointDirection + viewDirection);
+            vec3 pointHalfDirection = characterDirectHalf(pointDirection, viewDirection);
             float pointSpecular = pow(
                 max(dot(shadedNormal, pointHalfDirection), 0.0), specularPower);
             vec3 pointResponse = microfacetSurface
@@ -1287,19 +1288,18 @@ void main()
                 }
             } else {
             vec3 highlightNormal=normalize(tangentToWorld*decodePackedHairNormal(hairData.ba));
-            vec2 lobes=characterHairLobes(shadedNormal,tangent,bitangent,highlightNormal,
+            CharacterHairHighlight highlight=characterHairLobes(shadedNormal,tangent,bitangent,highlightNormal,
                 viewDirection,pointDirection,tangentToWorld*material.matcapColor.xyz,
                 material.hairParameters.x,material.hairParameters.w);
-            vec2 bands=smoothstep(vec2(.5,.43)-max(fwidth(lobes),vec2(.12)),
-                vec2(.5,.43)+max(fwidth(lobes),vec2(.12)),lobes);
+            vec2 bands=highlight.bands;
             float visibility=smoothstep(-.20,.45,dot(geometricNormal,viewDirection));
             vec2 rampExtent=vec2(textureSize(AZ_TEX_TOON_RAMP,0));
             float hairRamp=dot(textureLod(AZ_TEX_TOON_RAMP,vec2(
-                clamp(lobes.x,.5/rampExtent.x,1-.5/rampExtent.x),
+                clamp(highlight.ramp,.5/rampExtent.x,1-.5/rampExtent.x),
                 (material.hairParameters.z+.5)/rampExtent.y),0).rgb,vec3(.2126,.7152,.0722));
             if(materialFeatureEnabled(512U)>.5) {
                 float width=float(textureSize(AZ_TEX_MATCAP,0).x);
-                hairRamp=textureLod(AZ_TEX_MATCAP,vec2((lobes.x*(width-1)+.5)/width,.5),0).r;
+                hairRamp=textureLod(AZ_TEX_MATCAP,vec2((highlight.ramp*(width-1)+.5)/width,.5),0).r;
             }
             vec3 energy=((characterLight||specularOnly)?characterRadiance*light.boxParameters.z:radiance)*pointDiffuse*material.hairParameters.y
                 *material.featureParameters.y*hairRamp;
@@ -1310,7 +1310,7 @@ void main()
             }
         }
         if(sceneCharacter && !specularOnly && !(qaEffectMode==4 && qaEffectDisabled)) {
-            sceneRim+=radiance*pow(1.0-normalDotView,3.2)
+            sceneRim+=radiance*characterRimFalloff(normalDotView)
                 *smoothstep(-.25,.65,dot(shadedNormal,pointDirection))
                 *material.styleParameters.w*.12;
         }
@@ -1406,7 +1406,7 @@ void main()
     }
     float rimNormalDotView=dualFaceSdf
         ? abs(dot(faceLightingNormal,viewDirection)) : normalDotView;
-    float rim = pow(1.0 - rimNormalDotView, 3.2)
+    float rim = characterRimFalloff(rimNormalDotView)
         * smoothstep(-0.25, 0.65, dot(faceLightingNormal, -fillDirection));
     vec3 rimLighting =
         mix(rimColor, baseColor.rgb, 0.22)
@@ -1427,30 +1427,12 @@ void main()
     if(hairActive>0.0&&!projectedHair) {
     vec3 hairHighlightNormal = normalize(
         tangentToWorld * decodePackedHairNormal(hairData.ba));
-    float hairShift = dot(hairHighlightNormal, tangent) * 0.16;
-    vec3 hairStrandDirection = normalize(
-        bitangent + shadedNormal * hairShift);
-    vec3 secondaryHairStrand = normalize(
-        bitangent
-        + shadedNormal * (hairShift + material.hairParameters.w));
-    vec3 hairHalf=normalize(lightDirection+normalize(viewDirection+tangentToWorld*material.matcapColor.xyz));
-    float tangentDotHalf = dot(hairStrandDirection, hairHalf);
-    float secondaryTangentDotHalf = dot(
-        secondaryHairStrand,
-        hairHalf);
-    float kkSine = sqrt(max(1.0 - tangentDotHalf * tangentDotHalf, 0.0));
-    float secondaryKkSine = sqrt(max(
-        1.0 - secondaryTangentDotHalf * secondaryTangentDotHalf,
-        0.0));
-    float kkPower = clamp(material.hairParameters.x * 0.40, 80.0, 220.0);
-    float secondaryKkPower = clamp(kkPower * 0.42, 38.0, 96.0);
-    float kkLobe = pow(kkSine, kkPower);
-    float secondaryKkLobe = pow(secondaryKkSine, secondaryKkPower);
-    // Direct lobe-to-ramp mapping preserves a narrow anti-aliased band. The
-    // previous high threshold discarded the complete lobe at normal camera
-    // distances and made Hair KK effectively black in its QA isolation.
-    float kkBand = smoothstep(.5-max(fwidth(kkLobe),.12),.5+max(fwidth(kkLobe),.12),kkLobe);
-    float secondaryKkBand = smoothstep(.43-max(fwidth(secondaryKkLobe),.12),.43+max(fwidth(secondaryKkLobe),.12),secondaryKkLobe);
+    CharacterHairHighlight highlight=characterHairLobes(shadedNormal,tangent,bitangent,hairHighlightNormal,
+        viewDirection,lightDirection,tangentToWorld*material.matcapColor.xyz,
+        material.hairParameters.x,material.hairParameters.w);
+    float kkLobe=highlight.ramp;
+    float kkBand=highlight.bands.x;
+    float secondaryKkBand=highlight.bands.y;
     float hairViewVisibility = smoothstep(
         -0.20,
         0.45,
@@ -1856,6 +1838,14 @@ void main()
         directDiffuse+=adjustedMain-sceneMainDiffuse;
         kkSpecular+=adjustedPrimary-mainHairPrimary;
         secondaryKkSpecular+=adjustedSecondary-mainHairSecondary;
+    }
+    // Static irradiance replaces the sky/probe diffuse once. Keep specular,
+    // dynamic direct lights, emission and dynamic bounce independent.
+    if (bakedDiffuse) {
+        vec3 irradiance = texture(AZ_TEX_STYLE_MASK, lightmapCoordinate).rgb * (-normalFlags.y - 1.0);
+        vec3 baked = diffuseColor * physicalAo * irradiance;
+        AZURE_VIEW_REPLACE(beautyColor, ambientDiffuse, baked);
+        if (qaIsolationMode == 25) qaIrradiance = irradiance;
     }
     // Transport of local diffuse and emitted light is additive to either
     // environment source. Apply once after the character lighting replacement.
