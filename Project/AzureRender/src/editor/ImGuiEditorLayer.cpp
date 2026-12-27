@@ -123,6 +123,12 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
         ui::WindowScope window("Draft Presets###workbench-presets", workspace_.open("workbench-presets"));
         if (window) drawWorkbenchPresetsPanel();
     });
+    workspace_.registerPanel("story-writing", "Story Writing", true);
+    addPanel("story-writing", "Story Writing", [this](PanelContext&) {
+        ImGui::SetNextWindowSize({980 * dpi_, 720 * dpi_}, ImGuiCond_FirstUseEver);
+        ui::WindowScope window("Story Writing###story-writing", workspace_.open("story-writing"));
+        if (window) drawStoryWritingPanel();
+    });
     addPanel("gameplay-debug", "Gameplay Debug", [this](PanelContext& context) { drawGameplayDebugPanel(context); });
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
     addPanel("projects", "Projects", [this](PanelContext& context) { drawProjectBrowserPanel(context); });

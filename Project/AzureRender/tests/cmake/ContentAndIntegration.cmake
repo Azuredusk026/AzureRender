@@ -445,6 +445,10 @@ if(BUILD_TESTING)
     target_link_libraries(AzureStoryDocumentTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.StoryDocument COMMAND AzureStoryDocumentTests
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/assets")
+     add_executable(AzureStoryAuthoringTests tests/StoryAuthoringTests.cpp)
+     target_link_libraries(AzureStoryAuthoringTests PRIVATE AzureEditor)
+     add_test(NAME AzureEditor.StoryAuthoring COMMAND AzureStoryAuthoringTests
+          "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel")
     if(WIN32)
         add_test(NAME AzureEngine.VisualNovelLua COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/check_director.py" "$<TARGET_FILE_DIR:AzurePlayer>/lua.dll")

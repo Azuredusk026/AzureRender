@@ -5,6 +5,7 @@
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -68,6 +69,15 @@ void LayeredSequencePreview::load(std::shared_ptr<const Layered2DScene> scene, J
     *this = {};
     scene_ = std::move(scene);
     story_ = std::move(document);
+}
+
+void LayeredSequencePreview::reload(Json value) {
+    if (!scene_) throw std::invalid_argument("No layered sequence is bound");
+    const auto saved = cursor_;
+    load(scene_, std::move(value));
+    const auto found = std::find_if(nodes().begin(), nodes().end(),
+        [&](const auto& node) { return node.id == saved.id; });
+    if (!saved.id.empty() && found != nodes().end()) seek(saved);
 }
 
 void LayeredSequencePreview::seek(const Cursor& position) {

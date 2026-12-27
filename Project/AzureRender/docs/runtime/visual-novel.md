@@ -218,6 +218,22 @@ Android 的触控、打包与帧时未列入本次验收。
 工作台的 [Sequence Preview](workbench-presets.md#预览和保存) 可直接定位节点内时间。
 直接定位使用当前节点的预设，播放时才按实际入口执行过渡。
 
+### 写作工作区
+
+编辑器的 `Story Writing` 面板把章节、片段和节点显示为同一份大纲。
+节点检查器编辑说话人、台词、表情差分、氛围预设和过渡时长。
+选择节点会调用 `LayeredSequencePreview`，视口立即采样该节点的时间零点。
+
+`Story Graph` 复用 `AzureUi::NodeGraphCanvas`。
+图卡显示节点关系，输出端口显示 `when` 条件和 `set` 赋值。
+点击图卡会同步大纲、检查器和分层视口。
+
+写作操作通过 `story.node.patch` 进入 `EditRegistry`。
+操作先校验 `StoryDocument`，再写回现有 `.azluadata` 数据表。
+编辑器历史记录保存原始字节，支持撤销、重做和文档重新打开。
+`Play current node` 会定位当前节点并打开 `Render Pipeline Workbench`。
+工作台可继续检查 2D 法线打光、雨滴、景深、Bloom、LUT 与镜头通道。
+
 ## 诊断与排错
 
 预览列表为空时，核对脚本组件的 `librarySet`、`story` 表名和数据表路径。

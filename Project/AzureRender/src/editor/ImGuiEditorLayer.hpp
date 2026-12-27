@@ -6,6 +6,7 @@
 #include "runtime/GameUi.hpp"
 #include "IEditorPanel.hpp"
 #include "EditorWorkspace.hpp"
+#include "ui/NodeGraphCanvas.hpp"
 #include "platform/FileDropEvent.hpp"
 #include <deque>
 
@@ -135,11 +136,19 @@ private:
     };
     std::optional<ScriptCreationReceipt> scriptCreation_;
     std::string displayedDocument_,documentCloseTarget_;
+    nlohmann::json storySnapshot_;
+    std::uint64_t storySnapshotRevision_=0;
+    std::string storyDraftNode_,storyDraftSpeaker_,storyDraftText_,storyDraftExpression_,storyDraftPreset_,storyDraftTheme_;
+    float storyDraftTransition_=0;
+    std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
+    std::string storyError_;
+    ui::NodeGraphCanvasState storyGraphState_;
     void drawCapturePanel(PanelContext& context);
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
+    void drawStoryWritingPanel();
     void drawRenderGraphPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);
