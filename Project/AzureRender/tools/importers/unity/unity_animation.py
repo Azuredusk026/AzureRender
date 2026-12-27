@@ -4,9 +4,10 @@ from bisect import bisect_left
 import math
 import numpy as np
 
-from unity_clip_bindings import Channel, idle_binding, renderer_bindings
+from unity_clip_bindings import AnimationPaths, Channel, idle_binding, renderer_bindings
 from unity_mesh import position, rotation, vector
 from unity_source import component, external, local, write_json
+from unity_skin import Palette
 
 
 def append_humanoid_summary(summary, track):
@@ -74,6 +75,29 @@ def keys(curve, width):
     if not result or any(b[0] < a[0] for a, b in zip(result, result[1:])):
         raise ValueError("Curve keys require nondecreasing authored times")
     return quantize_authored_times(result)
+
+
+def muscle_keys(curve):
+    """Convert scalar keys together, keeping one entire row per native time."""
+    points = curve.get("m_Curve", [])
+    if not points:
+        raise ValueError("Empty Humanoid curve")
+    if any(int(p.get("weightedMode", 0)) for p in points):
+        raise ValueError("Weighted Unity tangents require rational curve conversion")
+    try:
+        rows = np.array([(p["time"], p["inSlope"], p["value"], p["outSlope"]) for p in points], dtype=float)
+    except ValueError:
+        return np.asarray([(t, i[0], v[0], o[0]) for t, i, v, o in keys(curve, 1)])
+    if not np.isfinite(rows[:, (0, 2)]).all() or np.isnan(rows).any() or rows[0, 0] < 0:
+        raise ValueError("Invalid Humanoid curve values or times")
+    if np.any(rows[1:, 0] < rows[:-1, 0]):
+        raise ValueError("Curve keys require nondecreasing authored times")
+    rows[:, 0] = rows[:, 0].astype("<f4")
+    if not np.isfinite(rows[-1, 0]):
+        raise ValueError("Invalid clip time")
+    if np.any(rows[1:, 0] == rows[:-1, 0]):
+        rows = rows[np.r_[rows[:-1, 0] != rows[1:, 0], True]]
+    return rows
 
 
 def channel(node, target, rows):
@@ -239,7 +263,7 @@ class CompiledClip:
         for event in self.events:
             event["seconds"] = event["sourceSeconds"] / speed
 
-    def write(self, model, mesh_node, idle):
+    def write(self, model, mesh_nodes, idle):
         animation = {"name": self.name, "channels": [], "samplers": []}
         if self.humanoid:
             extension = {"schemaVersion": 1}
@@ -250,17 +274,20 @@ class CompiledClip:
             animation["extras"] = {"azureHumanoid": extension}
         for track in self.transforms:
             track.write(model, animation)
-        if mesh_node in self.morphs:
+        for mesh_node in mesh_nodes:
+            if mesh_node not in self.morphs:
+                continue
             # Keep source references until the owning model needs its dense weight sampler.
             curves = {slot: keys(source, 1) for slot, source in self.morphs[mesh_node].items()}
-            defaults = model.data["nodes"][mesh_node].get("weights") or model.data["meshes"][0]["weights"]
+            node = model.data["nodes"][mesh_node]
+            defaults = node.get("weights") or model.data["meshes"][node["mesh"]]["weights"]
             merged = merge_scalars(curves, [v*100 for v in defaults])
             values = [(t, i*.01, v*.01, o*.01) for t,i,v,o in merged]
             weights = channel(mesh_node, "weights", values).retime(self.speed)
             if self.pad_weights:
                 weights.cover_clock(self.duration)
             weights.write(model, animation)
-        elif not self.transforms:
+        if not animation["channels"]:
             node, target, rest = idle
             times = [0., self.duration] if self.duration > 0 else [0.]
             Channel(node, target, times, np.array([rest] * len(times)), "LINEAR").write(model, animation)
@@ -287,8 +314,10 @@ def clip_events(obj, duration, project):
     return events
 
 
-def clip(model, obj, paths, bindings, index, project):
+def clip(model, obj, paths, bindings, index, project, avatar=None):
     data = obj.data
+    if not isinstance(paths, AnimationPaths):
+        paths = AnimationPaths(paths)
     warning_start = len(project.warnings)
     tracks = []
     explicit = set()
@@ -296,7 +325,7 @@ def clip(model, obj, paths, bindings, index, project):
                                  ("m_RotationCurves", "rotation", [-1,-1,1,1]),
                                  ("m_ScaleCurves", "scale", [1,1,1])):
         for row in data.get(field, []):
-            path = row.get("path", "")
+            path = paths.resolve(row.get("path", ""))
             if path not in paths:
                 project.warning(obj, path, "unresolved-animation-node")
                 continue
@@ -304,7 +333,7 @@ def clip(model, obj, paths, bindings, index, project):
             converted = [(t, i*sign, v*sign, o*sign) for t,i,v,o in keys(row["curve"], len(sign))]
             tracks.append(channel(paths[path], target, converted))
     for row in data.get("m_EulerCurves", []):
-        path = row.get("path", "")
+        path = paths.resolve(row.get("path", ""))
         if path not in paths:
             project.warning(obj,path,"unresolved-animation-node")
             continue
@@ -316,15 +345,28 @@ def clip(model, obj, paths, bindings, index, project):
         tracks.append(euler_channel(paths[path], row["curve"]))
     curves = {}
     humanoid = []
+    muscles = {}
     duration = 0.
     transforms = {}
     properties = {"m_LocalPosition": ("translation", [1,1,-1]), "m_LocalScale": ("scale", [1,1,1]),
                   "m_LocalRotation": ("rotation", [-1,-1,1,1])}
     for row in data.get("m_FloatCurves", []):
-        path, attr = row.get("path", ""), row.get("attribute", "")
+        path, attr = paths.resolve(row.get("path", "")), row.get("attribute", "")
         name = attr.removeprefix("blendShape.")
         mesh_node = paths.get(path)
+        mesh_node = paths.mesh_nodes.get(mesh_node, mesh_node)
         slots = bindings.get(mesh_node, {})
+        if attr == "m_Enabled" and row.get("classID") in ("23", "25", "137") and mesh_node in bindings:
+            if (mesh_node, "opacity") in explicit:
+                raise ValueError("Duplicate renderer visibility channel " + path)
+            explicit.add((mesh_node, "opacity"))
+            rows = keys(row["curve"], 1)
+            values = np.asarray([r[2] for r in rows], dtype="<f4")
+            if not np.isfinite(values).all() or values.min() < 0 or values.max() > 1:
+                raise ValueError("Expected boolean renderer visibility on " + path)
+            # Exported curves can carry near-zero values on a disabled frame.
+            tracks.append(Channel(mesh_node, "opacity", [r[0] for r in rows], (values >= .5).astype("<f4"), "STEP"))
+            continue
         if attr.startswith("blendShape.") and name in slots and row.get("classID", "137") == "137":
             slot = slots[name]
             local_curves = curves.setdefault(mesh_node, {})
@@ -337,15 +379,12 @@ def clip(model, obj, paths, bindings, index, project):
             local_curves[slot] = row["curve"]
             continue
         if str(row.get("classID", "")) == "95":
-            # Unity Humanoid clips store root motion and muscle channels as
-            # classID 95 float curves. Root motion has a stable transform
-            # contract and is bound to the imported root. Muscle channels are
-            # preserved as a compact, typed extension for the runtime retarget
-            # layer instead of being discarded as an unbound property.
+            # An Avatar stores a normalized centre of mass. Only direct
+            # transform rigs interpret root curves in the Animator's space.
             root_properties = {"RootT": ("translation", [1, 1, -1]),
                                "RootQ": ("rotation", [-1, -1, 1, 1])}
             prefix, _, axis = attr.rpartition(".")
-            if prefix in root_properties and len(axis) == 1 and axis in "xyzw" and path in paths:
+            if avatar is None and prefix in root_properties and len(axis) == 1 and axis in "xyzw" and path in paths:
                 target, signs = root_properties[prefix]
                 component = "xyzw".index(axis)
                 if component >= len(signs):
@@ -358,16 +397,17 @@ def clip(model, obj, paths, bindings, index, project):
                     sign = signs[component]
                     axes[component] = [(t, i*sign, v*sign, o*sign) for t,i,v,o in keys(row["curve"], 1)]
                     continue
-            source_rows = keys(row.get("curve", {}), 1)
-            values = [float(value[2][0]) for value in source_rows]
+            source_rows = muscle_keys(row.get("curve", {}))
+            if avatar is not None:
+                if attr in muscles:
+                    raise ValueError("Duplicate Humanoid property " + attr)
+                muscles[attr] = source_rows
+            values = source_rows[:, 2]
             humanoid = append_humanoid_summary(humanoid, {
                 "attribute": str(attr), "path": path or "", "keyCount": len(source_rows),
-                "start": source_rows[0][0] if source_rows else 0.,
-                "end": source_rows[-1][0] if source_rows else 0.,
-                "minimum": min(values) if values else 0.,
-                "maximum": max(values) if values else 0.})
-            if source_rows:
-                duration = max(duration, source_rows[-1][0])
+                "start": float(source_rows[0, 0]), "end": float(source_rows[-1, 0]),
+                "minimum": float(values.min()), "maximum": float(values.max())})
+            duration = max(duration, float(source_rows[-1, 0]))
             continue
         prefix, _, axis = attr.rpartition(".")
         if prefix in properties and path in paths and row.get("classID", "4") in ("4", "224"):
@@ -382,6 +422,11 @@ def clip(model, obj, paths, bindings, index, project):
                 axes[component] = [(t,i*sign,v*sign,o*sign) for t,i,v,o in keys(row["curve"],1)]
                 continue
         project.warning(obj, path+"."+attr, "unbound-float-curve")
+    if muscles:
+        for track in avatar.bake(obj, muscles, project):
+            if (track.node, track.target) in explicit or (track.node, track.target) in transforms:
+                raise ValueError("Humanoid and explicit curves target the same bone channel")
+            tracks.append(track)
     for (node,target), channels in transforms.items():
         base = {"translation": [0,0,0], "scale": [1,1,1], "rotation": [0,0,0,1]}[target]
         defaults = model.data["nodes"][node].get(target,base)
@@ -419,7 +464,8 @@ def clip(model, obj, paths, bindings, index, project):
                         shared and not tracks, clip_events(obj, duration, project), humanoid=humanoid)
 
 
-def prepare_controller(compiler, animator, model, paths, bindings):
+def prepare_controller(compiler, animator, model, paths, bindings, avatar=None):
+    from unity_clip_batch import clip_batch, merge
     from unity_controller import compile_layers
     project = compiler.project
     obj = external(project, compiler.resource_ref(animator.data["m_Controller"]), "AnimatorController")
@@ -438,21 +484,26 @@ def prepare_controller(compiler, animator, model, paths, bindings):
             if local(ref) == "0":
                 clips[key] = CompiledClip(len(clips), "Empty Motion", 1./speed, False, [], {}, False, [])
             else:
-                source = external(project, ref, "AnimationClip")
+                path, file_id = project.resolve(ref), local(ref)
                 try:
-                    result = clip(model, source, paths, bindings, len(clips), project)
+                    if key in pending:
+                        result = merge(pending.pop(key), project, avatar, len(clips))
+                    else:
+                        source = external(project, ref, "AnimationClip")
+                        result = clip(model, source, paths, bindings, len(clips), project, avatar)
                 except ValueError as error:
-                    raise ValueError(f"{project.relative(source.path)}#{source.source_id}: {error}") from error
+                    raise ValueError(f"{project.relative(path)}#{file_id}: {error}") from error
                 result.retime(speed)
                 clips[key] = result
-                records.append({"source": project.relative(source.path), "fileID": source.source_id,
+                records.append({"source": project.relative(path), "fileID": file_id,
                                 "index": result.index, "duration": result.duration, "loop": result.loop, "speed": speed,
                                 "bound": bool(result.transforms or result.morphs)})
-                if source.path.suffix == ".anim":
-                    project.cache.pop(source.path, None)
+                if path.suffix == ".anim":
+                    project.cache.pop(path, None)
         return clips[key]
 
-    graphs, report = compile_layers(project, obj, motion)
+    with clip_batch(project, obj, docs, paths, bindings, avatar) as pending:
+        graphs, report = compile_layers(project, obj, motion)
     unique = {(row["source"], row["fileID"]): row["bound"] for row in records}
     report.update(animator=animator.source_id, motions=records,
                   clips={"total": len(unique), "bound": sum(unique.values())})
@@ -473,21 +524,24 @@ def controller(compiler, animator, model, parent, paths, indices, renderer_key, 
         for key, node in indices.items():
             if key != renderer_key and node in bindings:
                 pending[key] = prepared
+    return write_clips(model, [indices[renderer_key]], prepared)
+
+
+def write_clips(model, mesh_nodes, prepared):
     obj, graphs, clips = prepared
-    mesh_node = indices[renderer_key]
-    idle = idle_binding(model, mesh_node, clips)
+    idle = idle_binding(model, mesh_nodes[0], clips)
     for imported in clips:
-        imported.write(model, mesh_node, idle)
+        imported.write(model, mesh_nodes, idle)
     layers = []
     for layer in graphs:
         used = dict.fromkeys(state["clip"] for state in layer["graph"]["states"])
         channels = [{"clip": i, "node": mesh_node, "targets": sorted(clips[i].morphs[mesh_node])}
-                    for i in used if mesh_node in clips[i].morphs]
+                    for i in used for mesh_node in mesh_nodes if mesh_node in clips[i].morphs]
         layers.append(dict(layer, morphChannels=channels))
     return obj, layers
 
 
-def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
+def animator_for(compiler, renderer_key):
     parent = renderer_key
     animator = None
     while parent != "0":
@@ -498,6 +552,11 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
             animator = selected[0]
             break
         parent = local(tr.data.get("m_Father"))
+    return parent, animator
+
+
+def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
+    parent, animator = animator_for(compiler, renderer_key)
     bones = [local(ref) for ref in renderer.data.get("m_Bones", [])]
     if animator is None:
         parent = renderer_key
@@ -518,6 +577,17 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
                 parent = local(compiler.transforms[parent].data.get("m_Father"))
             if parent == "0":
                 raise ValueError("Skin and renderer require a common transform root")
+    indices, paths = hierarchy(compiler, model, parent, bool(animator or bones))
+    palette = Palette(model, indices)
+    palette.attach(renderer_key, renderer, mesh_obj, 0, shape_names)
+    palette.finish()
+    if not animator or local(animator.data.get("m_Controller")) == "0":
+        return parent, None
+    obj, layers = controller(compiler, animator, model, parent, paths, indices, renderer_key, shape_names)
+    return parent, write_graph(compiler, animator, model, paths, renderer_key, obj, layers)
+
+
+def hierarchy(compiler, model, parent, subtree=True):
     indices, paths = {}, {}
     def add(key, path):
         tr = compiler.transforms[key].data
@@ -535,7 +605,7 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
             node.update(translation=position(tr["m_LocalPosition"]),rotation=rotation(tr["m_LocalRotation"]),
                         scale=vector(tr["m_LocalScale"],"xyz"))
         model.data["nodes"].append(node)
-        if animator or bones:
+        if subtree:
             for child in compiler.children[key]:
                 child_tr = compiler.transforms[child].data
                 child_name = compiler.objects[local(child_tr["m_GameObject"])].data["m_Name"]
@@ -543,33 +613,30 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
                 node.setdefault("children",[]).append(idx2)
         return idx
     add(parent,"")
-    for ambiguous in [path for path, index in paths.items() if index is None]:
-        del paths[ambiguous]
-    mesh_node = indices[renderer_key]
-    node = model.data["nodes"][mesh_node]
-    node["mesh"] = 0
-    weights = renderer.data.get("m_BlendShapeWeights", [])
-    if weights and shape_names:
-        if len(weights) != len(shape_names):
-            raise ValueError("Blend shape count mismatches renderer")
-        node["weights"] = [float(w)*.01 for w in weights]
-    if bones:
-        for primitive in model.data["meshes"][0]["primitives"]:
-            attrs = primitive["attributes"]
-            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
-                raise ValueError("Skinned renderer requires joint indices and weights")
-        mats = []
-        for row in mesh_obj.data.get("m_BindPose", []):
-            source = np.array([[float(row[f"e{r}{c}"]) for c in range(4)] for r in range(4)])
-            flip = np.diag([1,1,-1,1])
-            mats.append((flip@source@flip).T.ravel())
-        if len(mats) != len(bones):
-            raise ValueError("Bind pose and bone count differ")
-        model.data["skins"] = [{"joints":[indices[k] for k in bones],"inverseBindMatrices":model.accessor(mats,"MAT4")}]
-        node["skin"] = 0
-    if not animator or local(animator.data.get("m_Controller")) == "0":
-        return parent, None
-    obj, layers = controller(compiler, animator, model, parent, paths, indices, renderer_key, shape_names)
+    return indices, AnimationPaths(paths)
+
+
+def bind_avatar(compiler, parent, animator, model, renderers):
+    from unity_humanoid import AvatarRig
+    indices, paths = hierarchy(compiler, model, parent)
+    palette = Palette(model, indices)
+    bindings = {}
+    for i, (key, renderer, mesh_obj, shapes, visible) in enumerate(renderers):
+        node = palette.attach(key, renderer, mesh_obj, i, shapes, visible, separate=True)
+        paths.mesh_nodes[indices[key]] = node
+        slots = {}
+        for slot, name in enumerate(shapes):
+            slots[name] = slot if name not in slots else None
+        bindings[node] = slots
+    palette.finish()
+    avatar = AvatarRig(compiler, animator, model, paths)
+    prepared = prepare_controller(compiler, animator, model, paths, bindings, avatar)
+    obj, layers = write_clips(model, list(bindings), prepared)
+    avatar.report.update(renderers=len(bindings), resource="mesh-" + parent)
+    return write_graph(compiler, animator, model, paths, parent, obj, layers), list(bindings)
+
+
+def write_graph(compiler, animator, model, paths, renderer_key, obj, layers):
     graph = dict(layers[0]["graph"])
     base_events = {row["clip"] for row in layers[0]["eventTracks"]}
     if base_events:
@@ -601,5 +668,5 @@ def bind(compiler, renderer_key, model, renderer, mesh_obj, shape_names):
     filename = f"motion-{renderer_key}.json"
     write_json(compiler.output/filename,graph)
     compiler.controllers.append({"asset":"assets:/"+filename,"source":compiler.project.relative(obj.path),"layers":layers})
-    return parent, component("azure.animator", {"asset":"assets:/"+filename,"state":graph["initial"],
+    return component("azure.animator", {"asset":"assets:/"+filename,"state":graph["initial"],
                              "enabled":animator.data.get("m_Enabled","1")!="0"},4)

@@ -1,5 +1,10 @@
 # Unity 场景导入
 
+> 文档类型：架构说明
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：Unity 文本场景、预制体与独立 Player 工程
+
 [编译器](../../tools/importers/unity/compile.py)从 Unity 文本工程生成可移动项目。
 输入可为含 `Assets/` 的工程，或仅含一个工程的上级目录。
 场景与外部资产通过 `guid`、`fileID` 配对。
@@ -12,11 +17,15 @@
 Player 通过同一项目的 `startupScene` 加载关卡。
 
 ```powershell
-$run = python -B tools/artifact_cleanup.py --new-run unity-import --planned-bytes 16777216
-$fixture = "tests/importers/unity/fixture"
-python -B tools/importers/unity/compile.py $fixture Assets/Gallery.unity "$run/gallery" --strict
-python -B tools/importers/unity/compile.py $fixture Assets/Mechanism.unity "$run/mechanism" --strict
-python -B tests/importers/unity/test_unity_import.py --work-dir $run
+$dispatch = "D:/Projects/FYP-coordination/tools/dispatch.py"
+$python = (Resolve-Path "build/reinstall-environment/venv/Scripts/python.exe").Path
+foreach ($scene in "Gallery", "Mechanism") {
+    $run = python -B tools/artifact_cleanup.py --new-run unity-import --planned-bytes 16777216
+    $name = Split-Path $run -Leaf
+    python -B $dispatch run --owner A1 --task "unity-$scene" --run $name --kind build --cpu-only --estimate 15 --timeout 145 --command $python -B -X utf8 tools/importers/unity/compile.py tests/importers/unity/fixture "Assets/$scene.unity" "$run/project" --strict
+    if ($LASTEXITCODE -ne 0) { throw "Unity import failed" }
+    Write-Output "$run/project/project.azureproject"
+}
 ```
 
 输出目录须位于源工程之外，且首次生成时为空缺。
@@ -29,12 +38,19 @@ python -B tests/importers/unity/test_unity_import.py --work-dir $run
 需要指定着色器或材质画像时，用 `--material-profiles` 传入[显式映射清单](unity-material.md)。
 编译结果以 `materialProfiles.sha256` 记录清单内容摘要，便于跨目录复核。
 
+`--clip-workers` 可在同一次导入中使用 1 至 6 个 CPU 进程。
+默认单进程。独立的 Humanoid 文本片段可并行采样。
+主进程按控制器顺序合并依赖、诊断和通道，再分配共享节点。
+资产登记和哈希复核沿用相同并发上限，按输出路径归并。
+验收后按[产物管理规则](../development/artifact-retention.md)封存任务。
+
 ## 资产与场景
 
 | 来源 | 项目输出 |
 | --- | --- |
 | GameObject、Transform | 关卡节点保留名称、父子关系与局部变换。不可见祖先影响所属网格、相机和光源。 |
 | PrefabInstance | 递归展开源预制体，以实例路径区分重复引用。支持属性替换、数组元素与对象引用。 |
+| 外部预制体引用 | [预制体编译器](../../tools/importers/unity/unity_prefabs.py)按来源复用 `.azureprefab`。每个引用保留对象类型、目标节点、所属对象和字段路径。 |
 | 相机、灯光 | 相机保留投影、视角和裁剪距离。点光、聚光和方向光进入关卡灯光表。 |
 | 文本 Mesh | 解码顶点流、索引和三角子网格。保留位置、法线、切线、颜色、UV0 与 UV1。静态合批按渲染器的子网格范围还原局部坐标。内置几何支持立方体与四边形。 |
 | SkinnedMeshRenderer | glTF 保存骨架、逆绑定矩阵、四权重与单帧形变目标。 |
@@ -48,9 +64,20 @@ python -B tests/importers/unity/test_unity_import.py --work-dir $run
 三角形换序，纹理纵坐标随图像约定翻转。
 Transform 的欧拉分解匹配引擎局部矩阵顺序。
 
+直接引用保留预制体定义，实例由关卡的 `prefabs` 数组创建。
+组件引用指向组件所属的变换节点。
+主资产编号 `100100000` 可指向唯一根对象。
+循环依赖、未知对象或没有所属变换的引用会终止发布。
+
+输出目录可整体移动。
+控制器、模型、预制体和关卡在导出时即有 `.azmeta`。
+标识来自场景身份和挂载内相对路径。
+源材质与图像沿用各自的资产标识。
+
 标准材质支持主色、主纹理、金属度、光滑度和法线。
 遮罩图按引擎通道顺序重排。
 材质也支持 HDR 自发光、双面、透明与裁剪。
+显式 `_UseEmission` 为零时，颜色和贴图均不产生自发光。
 单行渐变及水平立方体色带分别映射至原生配置。
 审计清单列出材质属性总数、映射数和每项去向。
 自定义属性、纹理变换及不兼容的色带尺寸产生诊断。
@@ -64,6 +91,38 @@ Lightmap 的线性 RGB 图集与 UV1 绑定在网格源材质。
 图集来源、索引与最终仿射参数进入清单。
 烘焙渲染器表通过实例和组件编号绑定图集。
 独立 UV 网格、缺少图集或无法定位的组件进入诊断。
+
+### 烘焙时段
+
+[时段编译器](../../tools/importers/unity/unity_scenarios.py)按来源和对象编号解析各组烘焙数据。
+`lightmapScenarios[].variants[]` 列出时段名称、项目入口和关卡。
+首个时段使用 `project.azureproject`。
+其余时段使用各自的 `lighting-*.azureproject`，共用资产挂载。
+
+渲染器按标识匹配，彩色图集按源引用顺序取用。
+静态合批网格先扣除场景烘焙表中的图集变换，再应用当前时段的变换。
+普通 UV1 直接应用当前变换。
+缺少 UV1 时，转换器从 UV0 生成独立采样坐标，钳制到图集边界并标记 `uv0-clamp`。
+
+每个时段的 `coverage` 分列总数、未分配项、成功绑定项与未解析项。
+未分配索引和零面积区域计入 `inactive`。
+时段系数与场景探针共享位置及四面体时，导出各自的照度体积。
+场景灯光按标识匹配颜色、强度和半径。
+每个入口用 `renderEnvironment` 引用所属时段的天空反射图。
+全局天空将六面图重采样为 2∶1 等距柱状全景，局部探针保留六面图。
+反射图按内容复用，来源、颜色空间与输出投影写入时段记录。
+入口选择离散烘焙结果，混合范围保留在清单中。
+
+独立 Player 的 `--check-project` 检查全局环境投影，并逐个校验关卡与 glTF 文件。
+启动阶段已通过完整加载的模型按规范化路径复用。
+设置 `AZURERENDER_DECODE_WINDOW=1` 后，其余模型最多由四个工作线程并行检查。
+诊断仍按资源顺序报告。
+
+大批时段复用图集时，可设置 `AZURERENDER_SCENE_IMAGE_CACHE_MIB`。
+取值为 1 至 512 MiB，默认关闭。
+[解码缓存](../../src/assets/GltfSceneImageCache.hpp)按完整图像内容复用像素，随本次检查释放。
+
+### 光照探针与后期
 
 规则等距探针生成二阶 `AZIV0002` 辐照度资源。
 非规则探针使用源文件保存的有限四面体。
@@ -93,6 +152,10 @@ Volume 类型通过程序集限定名称、标准程序集脚本编号或 C# 源
 原生运算位于显示线性空间，色调映射顺序及高光裁剪会影响最终颜色。
 参数转换依据[Unity 的调色预处理](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.core/Runtime/Utilities/ColorUtils.cs)。
 
+### 动画与角色
+
+[动画绑定](unity-animation-binding.md)按最近的 Animator 组织网格。
+Humanoid 角色在同一模型中共享骨架和控制器。
 动画通过 glTF 通道保留源关键帧和切线。
 位置、四元数、缩放与形变权重使用独立采样器。
 独立分量曲线按原始切线合并，保留关键时刻的并集。
@@ -117,18 +180,21 @@ Volume 类型通过程序集限定名称、标准程序集脚本编号或 C# 源
 | --- | --- |
 | 第九版及以上 Mesh 顶点流 | 输入使用可读顶点与索引数据。压缩专用网格与模型导入器子资产需要独立适配器。 |
 | 可寻址的 Transform 曲线 | 支持独立分量、常量转折和六种欧拉顺序。加权切线及压缩轨道需要额外转换。 |
-| 控制器与变换遮罩 | 嵌套层级保留状态路径，支持默认入口、条件入口、子状态机退出与无动作状态。肌肉曲线和 BlendTree 需要额外适配。 |
+| 控制器与变换遮罩 | 嵌套层级保留状态路径，支持默认入口、条件入口、子状态机退出与无动作状态。BlendTree 需要额外适配。 |
+| Humanoid | 文本 Avatar 提供语义骨骼、局部轴和限位。肌肉求解为局部骨骼旋转。手足目标单独采样，脚本 IK 由运行时调用方处理。 |
 | 全局后期与烘焙探针 | 当前导出启动配置。非规则采样需有效四面体，动态区域混合保留来源诊断。 |
 | 普通线性光照图集 | 当前绑定 PNG 彩色图集。方向图、阴影遮罩及压缩光照编码保留来源诊断。 |
 
 `unity-import.json` 保存生成器版本、输入和输出摘要。
-网格绑定列出材质槽、骨架、形变和片段计数。
+第二版生成器在网格绑定中列出材质槽、骨架、形变和片段计数。
+同一角色的各部件共享 `node` 和 `mesh`，通过 `meshNode` 区分。
+片段统计按模型资源去重。
 `controllerCoverage` 按源文档标识统计状态与过渡，在各层分别列出运行时状态数和边数。
 同一条 Any State 过渡展开到多个运行时状态时，源过渡只计一次。
 各项诊断关联源相对路径与对象标识。
 资产依赖以项目内挂载或内嵌数据交付。
 
-[合同测试](../../tests/importers/unity/test_unity_import.py)读取真实输出缓冲。
+[导入测试](../../tests/importers/unity/test_unity_import.py)读取真实输出缓冲。
 展品场景验证预制体、材质、UV1、探针、分级与后期。
 机械指示器验证蒙皮、形变曲线和五层控制器。
 测试另覆盖目录移动、重复转换和错误后的目录状态。

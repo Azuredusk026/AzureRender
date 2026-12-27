@@ -41,7 +41,7 @@
 
 ### P1 主线 A：Unity 自动导入编译器与原生能力
 
-1. **通用导入编译器**：自动解析 Unity 场景、预制体、材质、光照与动画资产。
+1. [通用导入编译器](../architecture/unity-import.md)解析 Unity 场景、外部预制体、材质与烘焙时段。[人形动画](../architecture/unity-animation-binding.md)按目标骨架重定向并绑定运行角色。公开夹具与原工程已通过[独立 Player 验收](../acceptance/unity-a1/2026-12-27.md)。
 2. **原生 NPR 与后期氛围**：接入 Bloom、色调映射、LUT、Volume 混合、Lightmap 与 SH 探针。
 3. **5 层实时动画状态机**：在现有动画图上补齐多层融合、遮罩与参数驱动转场。
 4. 以最小公开夹具与聪音核心房间双场景验证通用导入与画质跃升。

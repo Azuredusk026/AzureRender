@@ -23,7 +23,7 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 
 ## 当前限制与架构待补项
 
-- Unity 文本资产导入已通过公开夹具的脚本检查，外部工程的缺失引用与烘焙图集仍需单独核对。
+- [Unity 导入器](architecture/unity-import.md)可编译外部预制体、离散烘焙时段与人形动画。[独立 Player 验收](acceptance/unity-a1/2026-12-27.md)覆盖四个时段与角色逐帧蒙皮。自定义脚本与材质兼容范围见导入诊断。
 - 原生 NPR、Volume 后期混合、Lightmap 与 SH 探针按模块进行实机验收。
 - [多层动画图](architecture/animation-layers.md)已验证五层融合、遮罩、转场和模型重绑。多网格联动仍需单独验收。
 - [二维内容](runtime/scene-2d.md)的分层视差、实时打光与共享后期正在进行双端验收。

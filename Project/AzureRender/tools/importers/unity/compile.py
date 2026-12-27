@@ -1,6 +1,8 @@
 """Compile a Unity text scene into a relocatable AzureRender project."""
 import argparse
+import base64
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
@@ -11,11 +13,13 @@ import uuid
 
 import numpy as np
 
-from unity_material import material_slot
+from unity_material import material_slot, sidecar
 from unity_mesh import Model, euler, mesh, position, rotation, vector
 from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, external, local, write_json
 from unity_environment import environment, transform_matrix
 from unity_source import Object
+from unity_prefabs import PrefabLibrary
+from unity_scenarios import Scenarios
 
 
 def normalize_sky_settings(color, intensity):
@@ -43,21 +47,25 @@ def normalize_transform_scale(scale):
 
 
 class Compiler:
-    def __init__(self, project, path, output):
+    def __init__(self, project, path, output, prefabs=None, prefix=""):
         self.project, self.output = project, output
-        self.docs = expand(project, path)
+        self.prefabs = prefabs or PrefabLibrary()
+        self.docs = expand(project, path, prefix)
+        self.source_ids = {obj.source_id: key for key, obj in self.docs.items() if obj.path == path}
         self.components, self.children = defaultdict(dict), defaultdict(list)
         self.objects, self.transforms, self.owners = {}, {}, {}
         self.nodes, self.resources, self.lights = [], [], []
         self.materials, self.bindings, self.environment, self.controllers = [], [], [], []
         self.controller_coverage = []
+        self.humanoid = []
+        self.avatar_groups = {}
         self.lightmaps = {}
         self.lightmap_scenarios = []
+        self.scenarios = Scenarios()
         self.external_prefabs = []
         self.batches = {}
         self.volume_colliders = set()
         self.settings = {"sceneLighting": True, "platform": False, "stylized": False}
-        self._collect_external_prefabs()
         for key, obj in self.docs.items():
             if obj.kind == "GameObject":
                 self.objects[key] = obj
@@ -70,42 +78,6 @@ class Compiler:
             elif "m_GameObject" in obj.data:
                 owner = local(obj.data["m_GameObject"])
                 self.components[owner].setdefault(obj.kind, []).append(obj)
-
-    def _collect_external_prefabs(self):
-        """Index prefab GUID references that are authored outside the scene tree.
-
-        Prefab instances are expanded into nodes by ``expand``. Direct references
-        held by content components still need a relocatable source entry so an
-        exported project can inspect or load the referenced asset later. The
-        scan is deliberately limited to GUIDs whose indexed source path is a
-        prefab, avoiding a second full asset import pass.
-        """
-        entries = {}
-
-        def visit(value):
-            if isinstance(value, list):
-                for item in value:
-                    visit(item)
-            elif isinstance(value, dict):
-                guid = value.get("guid")
-                if guid:
-                    path = self.project.paths.get(str(guid).lower())
-                    if path is not None and path.suffix.lower() == ".prefab":
-                        key = (path, local(value))
-                        entries.setdefault(key, path)
-                for item in value.values():
-                    visit(item)
-
-        for obj in self.docs.values():
-            visit(obj.data)
-        for path, file_id in sorted(entries, key=lambda item: (str(item[0]), item[1])):
-            raw = self.project.read(path)
-            name = "prefab-" + hashlib.sha256(raw).hexdigest()[:20] + ".unityprefab"
-            destination = self.output / name
-            if not destination.exists():
-                destination.write_bytes(raw)
-            self.external_prefabs.append({"source": self.project.relative(path),
-                                          "fileID": file_id, "asset": "assets:/" + name})
 
     def hierarchy(self):
         stack = [(key, "", True) for key in reversed(self.children["0"])]
@@ -147,17 +119,43 @@ class Compiler:
         return self.project.reference(embedded)
 
     def render_model(self, key, obj, renderer, active):
-        sources = self.project
-        model = Model()
         if "m_Mesh" not in obj.data or local(obj.data["m_Mesh"]) == "0":
-            sources.warning(obj, "m_Mesh", "unassigned-mesh")
+            self.project.warning(obj, "m_Mesh", "unassigned-mesh")
             return
+        from unity_animation import animator_for, bind
+        from unity_humanoid import has_human
+        parent, animator = animator_for(self, key)
+        if (animator and local(animator.data.get("m_Avatar")) != "0"
+                and local(animator.data.get("m_Controller")) != "0" and has_human(self, animator)):
+            group = self.avatar_groups.setdefault(parent, (animator, []))[1]
+            group.append((key, obj, renderer, active and renderer.data.get("m_Enabled", "1") != "0"))
+            return
+        model = Model()
+        mesh_obj, shapes, overrides, binding = self.geometry(model, key, obj, renderer)
+        from unity_material import bake_surface_uvs, lightmap
+        if self.scenarios.prepare_uvs(renderer, model):
+            bake_surface_uvs(model)
+            baked = None
+        else:
+            baked = lightmap(self, model, renderer)
+        root, component_data = bind(self, key, model, renderer, mesh_obj, shapes)
+        visible = active and renderer.data.get("m_Enabled", "1") != "0"
+        self.publish_model(key, model, root, mesh_obj.data.get("m_Name", "mesh-"+key), overrides, visible,
+                           component_data, [binding], renderer)
+        if baked:
+            self.environment.append({"node": "mesh-"+key, "lightmap": baked})
+
+    def geometry(self, model, key, obj, renderer):
+        sources = self.project
         ref = self.resource_ref(obj.data["m_Mesh"])
         if ref.get("guid") == "0000000000000000e000000000000000":
             mesh_obj = Object("BuiltinMesh", {"m_Name": "Primitive " + local(ref)}, obj.path, local(ref))
         else:
             mesh_obj = external(sources, ref, "Mesh")
-        slots = [material_slot(self, model, self.resource_ref(ref), slot) for slot, ref in enumerate(renderer.data.get("m_Materials", []))]
+        slot_base = getattr(model, "source_slots", 0)
+        model.source_slots = slot_base + len(renderer.data.get("m_Materials", []))
+        slots = [material_slot(self, model, self.resource_ref(ref), slot_base+slot)
+                 for slot, ref in enumerate(renderer.data.get("m_Materials", []))]
         materials = [index for index, _ in slots]
         overrides = dict(binding for _, binding in slots if binding is not None)
         batch = None
@@ -176,30 +174,64 @@ class Compiler:
                                batch=batch, cache=self.batches)
         except ValueError as error:
             raise ValueError(f"{sources.relative(mesh_obj.path)}#{mesh_obj.source_id} renderer {key}: {error}") from error
-        from unity_material import lightmap
-        baked = lightmap(self, model, renderer)
-        from unity_animation import bind
-        root, animator = bind(self, key, model, renderer, mesh_obj, shape_names)
-        data = model.finish()
+        binding = {"source": sources.relative(mesh_obj.path), "fileID": mesh_obj.source_id,
+                   "materialSlots": len(materials), "morphs": shape_names, "skin": bool(renderer.data.get("m_Bones"))}
+        if batch:
+            binding["staticBatch"] = {"first": batch[0], "count": count}
+        if mesh_obj.kind == "BuiltinMesh":
+            binding["builtin"] = ref["guid"]
+        return mesh_obj, shape_names, overrides, binding
+
+    def render_avatars(self):
+        from unity_animation import bind_avatar
+        from unity_material import bake_surface_uvs
+        for parent, (animator, group) in self.avatar_groups.items():
+            model, overrides, bindings, renderers = Model(), {}, [], []
+            for key, obj, renderer, visible in group:
+                mesh_obj, shapes, slots, binding = self.geometry(model, key, obj, renderer)
+                overrides.update(slots)
+                renderers.append((key, renderer, mesh_obj, shapes, visible))
+                binding.update(renderer=key, visible=visible)
+                bindings.append(binding)
+            bake_surface_uvs(model)
+            component_data, nodes = bind_avatar(self, parent, animator, model, renderers)
+            for binding, index in zip(bindings, nodes):
+                binding["meshNode"] = index
+            self.publish_model(parent, model, parent, model.data["nodes"][0]["name"], overrides,
+                               any(r[-1] for r in renderers), component_data, bindings)
+
+    def publish_model(self, key, model, root, name, overrides, visible, animator, bindings, renderer=None):
         filename = f"mesh-{key}.gltf"
-        write_json(self.output / filename, data)
+        if len(model.buffer) > 8*1024*1024 or id(renderer) in self.scenarios.renderers:
+            # Reuse the published material images in large rigs and in every
+            # scenario. Material compilation itself keeps a self-contained model.
+            for image in model.data.get("images", []):
+                mime, separator, encoded = image["uri"].partition(";base64,")
+                if not separator:
+                    continue
+                fingerprint = hashlib.sha256(base64.b64decode(encoded, validate=True)).hexdigest()
+                extension = ".jpg" if mime == "data:image/jpeg" else ".png"
+                asset = self.output/("image-"+fingerprint[:20]+extension)
+                if asset.is_file():
+                    image["uri"] = asset.name
+            binary = self.output / f"mesh-{key}.bin"
+            binary.write_bytes(model.buffer)
+            data = model.data
+            data["buffers"] = [{"uri": binary.name, "byteLength": len(model.buffer)}]
+        else:
+            data = model.finish()
+        if not self.scenarios.publish(self, key, renderer, model):
+            write_json(self.output / filename, data)
         resource = f"mesh-{key}"
         self.resources.append({"id": resource, "asset": "assets:/" + filename})
-        components = {"azure.renderable": component("azure.renderable",
-                      {"visible": active and renderer.data.get("m_Enabled", "1") != "0"})}
+        components = {"azure.renderable": component("azure.renderable", {"visible": visible})}
         if animator:
             components["azure.animator"] = animator
-        self.nodes.append({"id": resource, "parentId": "node-" + root, "name": mesh_obj.data.get("m_Name", resource),
+        self.nodes.append({"id": resource, "parentId": "node-" + root, "name": name,
                            "resourceId": resource, "materialSlots": overrides, "components": components})
-        self.bindings.append({"node": resource, "source": sources.relative(mesh_obj.path), "fileID": mesh_obj.source_id,
-                              "mesh": filename, "materialSlots": len(materials), "morphs": shape_names,
-                              "skin": bool(data.get("skins")), "clips": len(data.get("animations", []))})
-        if batch:
-            self.bindings[-1]["staticBatch"] = {"first": batch[0], "count": count}
-        if mesh_obj.kind == "BuiltinMesh":
-            self.bindings[-1]["builtin"] = ref["guid"]
-        if baked:
-            self.environment.append({"node": resource, "lightmap": baked})
+        for binding in bindings:
+            binding.update(node=resource, mesh=filename, clips=len(data.get("animations", [])))
+            self.bindings.append(binding)
 
     def level(self, scene):
         order, active = self.hierarchy()
@@ -208,6 +240,7 @@ class Compiler:
                      "Mesh", "Material", "Texture2D", "AnimationClip", "AnimatorController", "AvatarMask"}
         env = {"LightmapSettings", "LightingSettings", "LightingDataAsset", "ReflectionProbe", "LightProbeGroup", "LightProbes"}
         bindings = environment(self, active)
+        self.external_prefabs = self.prefabs.collect(self)
         for obj in self.docs.values():
             if obj.kind == "RenderSettings":
                 if "m_AmbientSkyColor" in obj.data:
@@ -226,8 +259,9 @@ class Compiler:
             elif (obj.kind not in supported
                   and not (obj.kind == "MonoBehaviour" and
                            ("blendableLightmaps" in obj.data or "m_BlendableLightmaps" in obj.data
-                            or "lightingScenario" in obj.data))
-                  and id(obj) not in self.volume_colliders):
+                            or "lightingScenario" in obj.data or "sceneLightmapDatas" in obj.data
+                            or "sceneLightmapScenarios" in obj.data))
+                  and id(obj) not in self.volume_colliders and id(obj) not in self.scenarios.handled):
                 self.project.warning(obj, obj.kind, "unsupported-component")
         for key, parent, go in order:
             tr = self.transforms[key].data
@@ -255,13 +289,45 @@ class Compiler:
                 self.render_model(key, parts["MeshFilter"][0], parts["MeshRenderer"][0], active[key])
             for renderer in parts.get("SkinnedMeshRenderer", []):
                 self.render_model(key, renderer, renderer, active[key])
+        self.render_avatars()
         return {"schemaVersion": 1, "id": scene.stem, "sceneType": "sample", "resources": self.resources,
                 "renderSettings": self.settings, "nodes": self.nodes, "lights": self.lights,
                 "externalPrefabs": self.external_prefabs, **bindings}
 
 
-def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *, material_profiles=None):
+def register_outputs(candidate, scene_id, workers):
+    """Register every generated asset before Player scans it. Keep source UUIDs intact."""
+    assets = candidate / "assets"
+    namespace = uuid.UUID(scene_id)
+    paths = {p for p in candidate.rglob("*") if p.is_file()}
+
+    def register(path):
+        metadata = path.with_suffix(path.suffix + ".azmeta")
+        if path.is_relative_to(assets) and path.suffix != ".azmeta" and metadata not in paths:
+            sidecar(path, str(uuid.uuid5(namespace, path.relative_to(assets).as_posix())))
+            return metadata
+
+    def digest(path):
+        checksum = hashlib.sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024*1024), b""):
+                checksum.update(block)
+        return path.relative_to(candidate).as_posix(), checksum.hexdigest()
+
+    # Only disjoint assets run concurrently. Join registration before hashing,
+    # and preserve the exact same output ordering at every worker count.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        added = list(pool.map(register, sorted(paths)))
+        paths.update(p for p in added if p is not None)
+        return dict(pool.map(digest, sorted(paths)))
+
+
+def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *,
+                    material_profiles=None, clip_workers=1):
+    if not isinstance(clip_workers, int) or not 1 <= clip_workers <= 6:
+        raise ValueError("Expected 1 to 6 clip workers")
     project = Project(source, max_asset_bytes)
+    project.clip_workers = clip_workers
     project.strict = strict
     if material_profiles is not None:
         from unity_material_profiles import load_profiles
@@ -288,7 +354,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         assets = candidate / "assets"
         assets.mkdir(parents=True)
         compiler = Compiler(project, path, assets)
-        write_json(assets / "scene.azurelevel", compiler.level(path))
+        level = compiler.level(path)
+        levels = compiler.scenarios.levels(compiler, level, normalize_sky_settings)
         scene_meta = path.with_suffix(path.suffix + ".meta")
         scene_key = project.relative(path)
         if scene_meta.is_file():
@@ -297,17 +364,22 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                 raise ValueError("Scene metadata requires a Unity GUID")
             scene_key = metadata[1].lower()
         scene_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:scene:" + scene_key))
-        write_json(candidate / "project.azureproject",
-                   {"schemaVersion": 1, "id": scene_id, "name": path.stem, "mounts": [{"name": "assets", "path": "assets"}],
-                    "startupScene": "assets:/scene.azurelevel"})
-        report = {"schemaVersion": 1, "generatorVersion": 1, "scene": project.relative(path),
+        for uri, descriptor, document, render_environment in levels:
+            write_json(assets / uri.removeprefix("assets:/"), document)
+            config = {"schemaVersion": 1, "id": scene_id, "name": path.stem,
+                      "mounts": [{"name": "assets", "path": "assets"}], "startupScene": uri}
+            if render_environment:
+                config["renderEnvironment"] = render_environment
+            write_json(candidate / descriptor, config)
+        outputs = register_outputs(candidate, scene_id, clip_workers)
+        report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,
                   "materials": compiler.materials, "environment": compiler.environment, "controllers": compiler.controllers,
                   "controllerCoverage": compiler.controller_coverage,
+                  "humanoid": compiler.humanoid,
                   "lightmapScenarios": compiler.lightmap_scenarios,
                   "externalPrefabs": compiler.external_prefabs,
-                  "diagnostics": project.warnings, "outputs": {p.relative_to(candidate).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-                                                               for p in sorted(candidate.rglob("*")) if p.is_file()}}
+                  "diagnostics": project.warnings, "outputs": outputs}
         if material_profiles is not None:
             report["materialProfiles"] = {"sha256": profile_hash}
         if strict and project.warnings:
@@ -332,12 +404,14 @@ if __name__ == "__main__":
     parser.add_argument("scene", help="Assets-relative project path, including Assets/")
     parser.add_argument("output", type=Path)
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--clip-workers", type=int, choices=range(1, 7), default=1,
+                        help="Bounded CPU processes for independent Avatar clips")
     parser.add_argument("--material-profiles", type=Path, help="Explicit shader and material profile manifest")
     parser.add_argument("--max-asset-mib", type=int, default=DEFAULT_ASSET_BYTES // 1048576)
     args = parser.parse_args()
     try:
         result = compile_project(args.project, args.scene, args.output, args.strict, args.max_asset_mib * 1048576,
-                                 material_profiles=args.material_profiles)
+                                 material_profiles=args.material_profiles, clip_workers=args.clip_workers)
     except (ValueError, KeyError, IndexError, TypeError, OSError) as error:
         parser.exit(1, f"Unity import failed: {error}\n")
     print(f"{len(result['bindings'])} mesh bindings, {len(result['diagnostics'])} diagnostics: {args.output}")

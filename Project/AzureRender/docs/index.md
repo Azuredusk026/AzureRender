@@ -35,6 +35,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | --- | --- |
 | 构建、启动与 CLI 参考 | [构建与使用](getting-started.md)、[开发命令参考](reference/developer-cli.md) |
 | 制作并发布首个项目 | [首个游戏教程](tutorials/editor-first-game.md)、[项目中心](tutorials/project-center.md)、[Windows 发布](runtime/game-publishing.md) |
+| 导入 Unity 工程并核对运行结果 | [场景导入](architecture/unity-import.md)、[动画绑定](architecture/unity-animation-binding.md)、[独立 Player 验收](acceptance/unity-a1/2026-12-27.md) |
 | 接入二维内容与演出基础 | [二维内容](runtime/scene-2d.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
 | 理解装配、编辑与预览 | [系统装配](runtime/system-composition.md)、[编辑操作](runtime/edit-operations.md)、[草稿预设](runtime/workbench-presets.md) |
 | 理解动画预览与资产交换 | [逐帧预览](runtime/animation-workbench.md)、[资产与编辑器](assets-and-editor.md)、[资产交换](runtime/asset-exchange.md) |

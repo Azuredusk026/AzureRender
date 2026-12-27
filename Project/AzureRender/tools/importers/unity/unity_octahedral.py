@@ -110,7 +110,7 @@ def _cube_uv(x, y, z):
 def _pad_cube(faces):
     # 单纹素面扩为常色块，保留轴向颜色。边框从相邻面取样，角点共享三个面。
     if faces.shape[1] == 1:
-        faces = np.broadcast_to(faces, (6, 2, 2, 3))
+        faces = np.broadcast_to(faces, (6, 2, 2, faces.shape[-1]))
     n = faces.shape[1]
     padded = np.pad(faces, ((0, 0), (1, 1), (1, 1), (0, 0)))
     t = np.arange(1, n+1)
@@ -152,6 +152,24 @@ def _sample(pixels, x, y, z):
     top += a * (at(i+1, j) - top)
     bottom += a * (at(i+1, k) - bottom)
     return top + b * (bottom - top)
+
+
+def project_cube_panorama(faces, target):
+    """按全局环境的像素中心和经度方向重采样线性六面图，跨面插值沿用反射探针规则。"""
+    if (target.ndim != 3 or faces.ndim != 4 or not target.shape[0] or not faces.shape[1] or
+            target.shape[1] != 2*target.shape[0] or faces.shape[0] != 6 or
+            faces.shape[1] != faces.shape[2] or faces.shape[3] != target.shape[2]):
+        raise ValueError("Expected six square faces and a 2:1 panorama")
+    h, w = target.shape[:2]
+    cube = _pad_cube(faces)
+    phi = ((np.arange(w) + .5)/w - .5) * (2*np.pi)
+    x, z = np.cos(phi), np.sin(phi)
+    rows = max(1, _BLOCK_PIXELS // w)
+    for begin in range(0, h, rows):
+        end = min(h, begin + rows)
+        theta = (np.arange(begin, end)[:, None] + .5) * (np.pi/h)
+        ring = np.sin(theta)
+        target[begin:end] = _sample(cube, ring*x, np.cos(theta), ring*z)
 
 
 def _prepare_radiance(pixels, width):

@@ -133,6 +133,13 @@ void lightmap() {
     require(m.styleMaskPixels[0] == 25 && m.styleMaskPixels[12] == 139 && m.styleMaskPixels[49] == 115,
             "Linear atlas gradient must preserve RGB bytes and orientation");
     require(asset.vertices.at(0).texcoord[1] == 0 && asset.texcoord1.at(0)[1] == 1,"Independent UV streams");
+    auto translucent = triangle;
+    translucent.doc["materials"][0]["alphaMode"] = "BLEND";
+    const auto blended = translucent.load();
+    require(blended.materials[0].alphaMode == AssetAlphaMode::Blend && blended.materials[0].lightmap &&
+            blended.materials[0].styleMaskPixels == m.styleMaskPixels, "Blended static bake preserves alpha and RGB");
+    translucent.doc["materials"][0]["alphaMode"] = "MASK";
+    rejects(translucent, "azureLightmap");
     for (const auto& [key, value] : std::vector<std::pair<std::string,Json>>{
         {"schemaVersion",2},{"texture",1},{"scaleOffset",{1,2}},{"scaleOffset",{1,1,0,1}},{"intensity",-1}}) {
         auto invalid = triangle;

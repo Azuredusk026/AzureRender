@@ -364,7 +364,7 @@ def _image_payload(raw, image, importer, ref, details):
     return _cube(image, side, layout, tiles, color == "srgb"), None
 
 
-def probe_texture(compiler, obj, ref, field="m_BakedTexture", record=None):
+def probe_texture(compiler, obj, ref, field="m_BakedTexture", record=None, *, global_environment=False):
     project = compiler.project
     if not _texture_id(ref):
         project.warning(obj, field, "probe-requires-external-texture-reference")
@@ -414,8 +414,21 @@ def probe_texture(compiler, obj, ref, field="m_BakedTexture", record=None):
         if issue:
             project.warning(obj, field, issue)
             return None
+        if global_environment and "faceSize" in details:
+            # Local probes accept AZENV002. The global environment is sampled
+            # by longitude/latitude, including when the original is a cubemap.
+            from unity_octahedral import project_cube_panorama
+            side = details["faceSize"]
+            width, height = 4*side, 2*side
+            if not _within_budget(width, height):
+                raise ValueError("Global panorama exceeds environment pixel budget")
+            faces = np.frombuffer(payload, dtype="<f2", offset=20).reshape(6, side, side, 4)
+            payload, planes = _environment_buffer(width, height, cube=False)
+            project_cube_panorama(faces, planes[0])
         if payload is not raw:
             ext = ".azenv"
+    if global_environment:
+        details["outputLayout"] = "equirectangular"
     name = "environment-" + sha256(payload).hexdigest()[:20] + ext
     (compiler.output / name).write_bytes(payload)
     return "assets:/" + name

@@ -11,12 +11,15 @@
 #include "platform/NativeArguments.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/ResourceLocator.hpp"
+#include "render/EnvironmentAsset.hpp"
 #include "runtime/Project.hpp"
 #include "runtime/ProjectRenderEnvironment.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/Level.hpp"
+#include "assets/AssetDecodeBatch.hpp"
 #include "assets/GltfLoader.hpp"
+#include "assets/GltfSceneImageCache.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/GameRuntime.hpp"
@@ -67,6 +70,12 @@ int main(int argc, char** argv) {
             initial.projectStartup = std::make_shared<const azurerender::ProjectStartup>(
                 azurerender::loadProjectWithRenderEnvironment(std::filesystem::u8path(projectPath), environment));
             initial.environmentPath = environment.u8string();
+            // A mounted project environment feeds the global panorama sampler.
+            // Local probe cubemaps are valid assets but cannot occupy this slot.
+            if (check && !environment.empty()) {
+                static_cast<void>(azurerender::loadEnvironmentImage(
+                    {initial.environmentPath, azurerender::EnvironmentProjection::Equirectangular}));
+            }
             const auto& project = initial.projectStartup->project();
             const auto& scene = initial.projectStartup->level().scene;
             initial.renderSettings = scene.renderSettings;
@@ -103,20 +112,43 @@ int main(int argc, char** argv) {
             const auto& project=startup.project();
             auto referenceViews=azurerender::loadProjectReferenceViews(project);
             auto assets=startup.assets();
+            // Startup already parsed and validated the animated meshes. Check
+            // every other model once, including assets outside the active level.
+            const auto& prepared = startup.level().preparedMeshes;
+            std::vector<std::filesystem::path> models;
             for (const auto& item : assets.records()) {
                 const auto& path = item.second.path;
-                try {
-                    if(path.extension()==".azurelevel")static_cast<void>(azurerender::Level::load(path,assets));
-                    if(path.extension()==".gltf" || path.extension()==".glb")static_cast<void>(loadGltfAsset(path.u8string()));
-                } catch(const std::exception& error) {
-                    throw std::runtime_error("Project asset '"+path.u8string()+"': "+error.what());
+                if (path.extension() == ".gltf" || path.extension() == ".glb") {
+                    if (!prepared.count(path.lexically_normal().generic_u8string())) models.push_back(path);
+                } else if (path.extension() == ".azurelevel") {
+                    try {
+                        static_cast<void>(azurerender::Level::load(path, assets));
+                    } catch (const std::exception& error) {
+                        throw std::runtime_error("Project asset '" + path.u8string() + "': " + error.what());
+                    }
                 }
             }
+            // Scenario variants often share atlases. Cache only decoded pixels.
+            const auto budget = azurerender::GltfSceneImageCache::budget(std::getenv("AZURERENDER_SCENE_IMAGE_CACHE_MIB"));
+            azurerender::GltfSceneImageCache images(budget);
+            const auto workers = azurerender::detail::useDecodeWindow() ? azurerender::detail::decodeConcurrency(4) : 1;
+            azurerender::detail::decodeAssetBatch(models.size(), workers, [&](std::size_t index) {
+                const auto& path = models[index];
+                try {
+                    bool selfContained = false;
+                    static_cast<void>(azurerender::loadSceneGltfAsset(path.u8string(), selfContained,
+                                                                     budget ? &images : nullptr));
+                } catch (const std::exception& error) {
+                    throw std::runtime_error("Project asset '" + path.u8string() + "': " + error.what());
+                }
+            });
+            std::cout << "Project models: " << prepared.size() << " prepared, " << models.size() << " checked\n";
             azurerender::RuntimeLifecycle runtime;runtime.loadScene(startup.level().scene);runtime.start();
             auto game = azurerender::application::createGame(runtime, project);
             game->setReferenceViews(std::move(referenceViews.views));
             auto scripts = azurerender::application::scripts(project, runtime, *game, assets);
             scripts->shutdown();
+            if (budget) std::cout << "Project decode cache hits: " << images.statistics().hits << '\n';
             std::cout << "Project validation passed\n";
             return EXIT_SUCCESS;
         }

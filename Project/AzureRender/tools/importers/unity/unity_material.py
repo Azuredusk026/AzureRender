@@ -135,7 +135,14 @@ def compile_material(project, model, obj, report, reference=None):
         reject("alphaBlend", "premultiplied-blending-approximated")
     if clip:
         mat["alphaCutoff"] = cutoff
-    if "_EmissionColor" in props:
+    emission = float(use("_UseEmission", "emissionEnabled", 1))
+    if emission not in (0, 1):
+        raise ValueError("Expected binary _UseEmission on " + name)
+    if not emission:
+        for key in ("_EmissionColor", "_EmissionMap"):
+            if key in props:
+                mapped[key] = "disabled-emission"
+    elif "_EmissionColor" in props:
         rgb = vector(use("_EmissionColor", "emissiveFactor", {}), "rgb")
         strength = max(1, *rgb)
         mat["emissiveFactor"] = [max(0, c)/strength for c in rgb]
@@ -149,7 +156,7 @@ def compile_material(project, model, obj, report, reference=None):
              ("_ShadowColorLut", "shadowColorLut")]
     seen = set()
     for key, target in slots:
-        if key not in props:
+        if key not in props or (key == "_EmissionMap" and not emission):
             continue
         env = props[key]
         ref = env.get("m_Texture", {})

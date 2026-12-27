@@ -75,13 +75,15 @@ void loadLightmap(const tinygltf::Material& source, const tinygltf::Model& model
 
 void validateLightmapMaterial(const AssetMaterial& material) {
     if (!material.lightmap) return;
-    if (material.materialClass != AssetMaterialClass::Generic || material.alphaMode != AssetAlphaMode::Opaque ||
+    // Static alpha-blended surfaces use the same diffuse irradiance input.
+    // Opacity stays in base color and remains independent of the style-mask slot.
+    if (material.materialClass != AssetMaterialClass::Generic || material.alphaMode == AssetAlphaMode::Mask ||
         material.styleMaskTexturePresent || material.unlitTextureLayers.present || material.nprDiffuse.present ||
         material.transmission > 0 || material.eyeSurface.present || material.projectedHairRamp.present ||
         (material.materialFeatures & (MaterialFeatureOverlay | MaterialFeatureBrowOverlay | MaterialFeatureDiffuseRamp |
             MaterialFeatureSceneRefraction | MaterialFeatureUnlitSurface | MaterialFeatureMultiplyComposite |
             MaterialFeatureSceneTint | MaterialFeatureDualFaceSdf)))
-        throw std::invalid_argument(material.name + " azureLightmap requires an opaque generic surface with a free style mask");
+        throw std::invalid_argument(material.name + " azureLightmap requires an opaque or blended generic surface with a free style mask");
     const auto& settings = material.textureSettings[4];
     if (settings.colorSpace != "linear" || settings.usage != "linear" ||
         settings.wrapU != "clamp" || settings.wrapV != "clamp")

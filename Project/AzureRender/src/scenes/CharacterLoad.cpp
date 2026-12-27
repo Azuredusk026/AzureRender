@@ -211,6 +211,17 @@ std::size_t CharacterSceneRenderer::prepareMeshes(const RenderContext& context,
                            });
     prepareSceneMeshes(layout.paths.size() - 1, readAhead ? preparationWorkers_ : nullptr, loadAdditional,
                        prepareAdditional);
+    // ResourceLayout deduplicates instances. The first resource may be a static prop.
+    std::size_t clips = 0, animatedMeshes = 0, animatedSkins = 0;
+    for (const auto& mesh : sceneMeshes_) {
+        if (mesh.animations.empty()) continue;
+        clips += mesh.animations.size();
+        ++animatedMeshes;
+        if (mesh.hasSkin) ++animatedSkins;
+    }
+    RuntimeDiagnostics::instance().print("asset", "Animations: " + std::to_string(clips) +
+        " (animated resources=" + std::to_string(animatedMeshes) +
+        ", with joint palettes=" + std::to_string(animatedSkins) + ")");
     if (budget) {
         const auto stats = images.statistics();
         RuntimeDiagnostics::instance().info("render", "Scene decode cache: hits=" + std::to_string(stats.hits) +

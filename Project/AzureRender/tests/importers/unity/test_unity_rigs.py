@@ -73,12 +73,13 @@ class RigFixture:
                      "m_AnimationClipSettings": {"m_LoopTime": 1},
                      "m_Events": [{"time": 2.5, "functionName": "settle"}]}
 
-    def compile(self, strict=True, name="out"):
+    def compile(self, strict=True, name="out", *, clip_workers=1):
         write_unity(self.assets / "Rig.unity", *self.scene)
         for data in (self.hold, self.lift):
             write_unity(self.assets / (data["m_Name"] + ".anim"), (74, 7400000, "AnimationClip", data))
         output = self.root / name
-        report = compile_project(self.assets.parent, "Assets/Rig.unity", output, strict=strict)
+        report = compile_project(self.assets.parent, "Assets/Rig.unity", output, strict=strict,
+                                 clip_workers=clip_workers)
         return output / "assets", report
 
 
@@ -144,6 +145,22 @@ class UnityRigTests(unittest.TestCase):
         rows = values(model, sampler["output"]).reshape(-1, 3, 1)
         index = int(np.flatnonzero(times == np.float32(.5))[0])
         np.testing.assert_allclose(rows[index, 1, 0], .75)
+
+    def test_speed_can_collapse_distinct_native_times_across_components(self):
+        control = self.rig.assets / "Indicator.controller"
+        control.write_text(control.read_text().replace("m_Name: hold\n  m_Speed: 1", "m_Name: hold\n  m_Speed: 0.7"))
+        for axis, time in zip("xz", (1.9166666, 1.9166667)):
+            self.rig.hold["m_FloatCurves"].append({
+                "path": "", "attribute": "RootT." + axis, "classID": 95,
+                "curve": {"m_Curve": [{"time": 0, "value": 0, "inSlope": 0, "outSlope": 0},
+                                      {"time": time, "value": 1, "inSlope": 0, "outSlope": 0}]}})
+        output, _ = self.rig.compile()
+        model = read(output / "mesh-71.gltf")
+        sampler = model["animations"][0]["samplers"][0]
+        times = values(model, sampler["input"]).ravel()
+        self.assertTrue(np.all(np.diff(times) > 0), times)
+        triples = values(model, sampler["output"]).reshape(len(times), 3, 3)
+        np.testing.assert_allclose(triples[1, 1], [1, 0, -1])
 
     def test_humanoid_root_motion_and_muscle_tracks_are_retained(self):
         curve = {"m_Curve": [{"time": 0, "value": 0, "inSlope": 0, "outSlope": 0},

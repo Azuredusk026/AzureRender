@@ -62,6 +62,45 @@ def load_document(text):
         loader.dispose()
 
 
+_SCALAR_FIELDS = ("serializedVersion", "time", "value", "inSlope", "outSlope", "tangentMode",
+                  "weightedMode", "inWeight", "outWeight")
+_SCALAR_ROW = re.compile("".join(("      - " if i == 0 else "        ") + field + r": ([-+.0-9eE]+|[-+]?Infinity)" + "\n"
+                                 for i, field in enumerate(_SCALAR_FIELDS)))
+
+
+def animation_document(text):
+    """Fast path for Unity's repeated plain scalar rows. Other YAML goes to the normal reader."""
+    start = text.find("\n  m_FloatCurves:\n")
+    end = text.find("\n  m_PPtrCurves:", start)
+    if start < 0 or end < 0 or "&" in text or "*" in text:
+        return load_document(text)
+    parts, blocks, cursor = [], [], 0
+    while True:
+        marker = text.find("\n      m_Curve:\n", max(start, cursor), end)
+        if marker < 0:
+            break
+        values = marker + len("\n      m_Curve:")
+        parts.append(text[cursor:values] + " []\n")
+        cursor = values + 1
+        rows = []
+        while match := _SCALAR_ROW.match(text, cursor, end):
+            rows.append(dict(zip(_SCALAR_FIELDS, match.groups())))
+            cursor = match.end()
+        if not rows or not text.startswith("      m_PreInfinity:", cursor):
+            return load_document(text)
+        blocks.append(rows)
+    if not blocks:
+        return load_document(text)
+    parts.append(text[cursor:])
+    document = load_document("".join(parts))
+    curves = document.get("AnimationClip", {}).get("m_FloatCurves", [])
+    if len(curves) != len(blocks) or any(c.get("curve", {}).get("m_Curve") != [] for c in curves):
+        return load_document(text)
+    for curve, rows in zip(curves, blocks):
+        curve["curve"]["m_Curve"] = rows
+    return document
+
+
 @dataclass
 class Object:
     kind: str
@@ -110,10 +149,11 @@ def _guid_header(meta):
 
 
 class Project:
-    def __init__(self, root, max_asset_bytes=DEFAULT_ASSET_BYTES):
+    def __init__(self, root, max_asset_bytes=DEFAULT_ASSET_BYTES, *, index=True):
         if max_asset_bytes < 1:
             raise ValueError("Asset byte limit must be positive")
         self.max_asset_bytes = max_asset_bytes
+        self.clip_workers = 1
         self.strict = False
         self.root = project_root(root)
         self.assets = (self.root / "Assets").resolve()
@@ -123,6 +163,8 @@ class Project:
         self.cache = {}
         self._names = {}
         self._resolved = set()
+        if not index:
+            return
         metas = [folder / name for folder, files, _, _ in asset_directories(self.assets)
                  for name in sorted(files) if name.endswith(".meta") and name[:-5] in files]
         # Reading only the headers is I/O-bound. Ordered reduction keeps duplicate
@@ -193,7 +235,8 @@ class Project:
             for i, mark in enumerate(marks):
                 end = marks[i + 1].start() if i + 1 < len(marks) else len(source)
                 try:
-                    row = load_document(source[mark.end():end])
+                    body = source[mark.end():end]
+                    row = animation_document(body.replace("\r\n", "\n")) if mark[1] == "74" else load_document(body)
                 except (ValueError, yaml.YAMLError) as error:
                     raise ValueError(f"Invalid YAML in {self.relative(path)}#{mark[2]}: {error}") from error
                 if not isinstance(row, dict) or len(row) != 1 or mark[2] in result:

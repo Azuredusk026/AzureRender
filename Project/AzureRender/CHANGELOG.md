@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 Unity 场景导入
+
+- [导入器](docs/architecture/unity-import.md)编译多个烘焙时段和外部预制体，按目标 Avatar 重定向人形动画。
+- 独立 Player 按场景内唯一模型汇总动画片段。[实机验收](docs/acceptance/unity-a1/2026-12-27.md)核对默认动作、蒙皮顶点和各时段的原始画面。
+
 ## 2026-12-26 分层动画
 
 - [分层状态图](docs/architecture/animation-layers.md)支持独立状态机、骨骼遮罩、形态通道、覆盖与叠加。参数转场支持源时间门限和目标偏移。

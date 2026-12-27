@@ -41,8 +41,11 @@ def resource(compiler, ref):
 
 
 def resource_path(compiler, path):
-    raw = compiler.project.read(path)
-    name = "environment-" + sha256(raw).hexdigest()[:20] + path.suffix.lower()
+    return publish_resource(compiler, compiler.project.read(path), path.suffix.lower())
+
+
+def publish_resource(compiler, raw, extension):
+    name = "environment-" + sha256(raw).hexdigest()[:20] + extension
     destination = compiler.output/name
     if not destination.exists():
         destination.write_bytes(raw)
@@ -227,6 +230,14 @@ def renderer_table(compiler, obj, record):
     ids = obj.data.get("m_LightmappedRendererDataIDs", [])
     if len(rows) != len(ids):
         raise ValueError("Baked renderer records and identities differ in length")
+    if compiler.scenarios.has_renderer_tables:
+        for row, identity in zip(rows, ids):
+            compiler.scenarios.remember_batch(compiler, identity, row)
+    if not compiler.lightmaps and compiler.scenarios.has_renderer_tables:
+        # A table without its own atlases describes another bake. Scenario
+        # object IDs and transforms are paired with the atlases from that bake.
+        record["rendererTable"] = {"rows": len(rows), "authority": "scenario"}
+        return
     applied = 0
     for row,identity in zip(rows,ids):
         index = int(row.get("lightmapIndex",-1))
@@ -255,30 +266,44 @@ def environment(compiler, active):
     level = {}
     volumes = []
     probes, probe_tables = {}, []
+    renderer_tables = []
     visited = set()
     scenario_seen = set()
     lightmap_files = None
 
-    def scenario_textures(lightmap_name):
+    def scenario_textures(lightmap_name, lighting):
+        from unity_material import texture_source
         nonlocal lightmap_files
+        if "lightmapsLight" in lighting:
+            result = []
+            for index, ref in enumerate(lighting["lightmapsLight"]):
+                if local(ref) == "0":
+                    continue
+                path = project.resolve(ref)
+                raw = texture_source(project, ref)
+                with Image.open(io.BytesIO(raw)) as image:
+                    if image.format != "PNG" or image.mode not in ("RGB", "RGBA"):
+                        raise ValueError("Expected a linear RGB scenario atlas " + project.relative(path))
+                uri, _ = publish_resource(compiler, raw, ".png")
+                result.append({"name": path.stem, "asset": uri, "index": index})
+            return result
         if not lightmap_name:
             return []
         if lightmap_files is None:
-            lightmap_files = [path for path in project.assets.rglob("*")
-                              if path.is_file() and not path.name.endswith(".meta")]
+            lightmap_files = sorted(project.paths.values())
         prefix = "lightmaplight_" + str(lightmap_name).lower() + "_"
         rows = []
         for path in lightmap_files:
             stem = path.stem.lower()
-            if stem.startswith(prefix):
+            if stem.startswith(prefix) and stem[len(prefix):].isdigit():
                 uri, _ = resource_path(compiler, path)
-                rows.append((stem, uri))
-        return [{"name": name, "asset": uri} for name, uri in sorted(rows)]
+                rows.append((int(stem[len(prefix):]), stem, uri))
+        return [{"name": stem, "asset": uri, "index": i} for i, stem, uri in sorted(rows)]
 
     def scenario_variant(obj):
         data = obj.data
         lighting = data.get("sceneLightingData", data.get("m_SceneLightingData", {}))
-        if not isinstance(lighting, dict):
+        if not isinstance(lighting, dict) or not lighting:
             return None
         name = lighting.get("lightmapName", data.get("dataName", data.get("m_Name", obj.source_id)))
         rows = []
@@ -296,8 +321,10 @@ def environment(compiler, active):
                 else:
                     record["lightmapScaleOffset"] = offset
             rows.append(record)
-        return {"name": str(name), "source": project.relative(obj.path), "fileID": obj.source_id,
-                "textures": scenario_textures(name), "rendererDatas": rows}
+        variant = {"name": str(name), "source": project.relative(obj.path), "fileID": obj.source_id,
+                   "textures": scenario_textures(name, lighting), "rendererDatas": rows}
+        compiler.scenarios.remember(variant, obj, lighting)
+        return variant
 
     def collect_scenario(obj):
         identity = (obj.path, obj.source_id)
@@ -370,6 +397,7 @@ def environment(compiler, active):
         data=obj.data
         record={"type":obj.kind,"source":project.relative(obj.path),"fileID":obj.source_id}
         if obj.kind=="LightProbes":
+            compiler.scenarios.probes = obj
             entry,record["sampling"]=irradiance(compiler,obj)
             if entry: level["irradianceVolume"]=entry
         else:
@@ -396,7 +424,7 @@ def environment(compiler, active):
                     if key in binding:
                         project.warning(obj,key,"directional-or-shadow-atlas-recorded-only")
             if obj.kind == "LightingDataAsset":
-                renderer_table(compiler,obj,record)
+                renderer_tables.append((obj, record))
                 if data.get(CUBEMAPS) or data.get(PROBE_IDS):
                     probe_tables.append((obj,record))
         compiler.environment.append(record)
@@ -458,13 +486,16 @@ def environment(compiler, active):
         records = list(compiler.lightmap_scenarios)
         keep = []
         for candidate in records:
-            names = {variant["name"] for variant in candidate["variants"]}
-            covered = any(candidate is not other and names < {variant["name"] for variant in other["variants"]}
+            names = {(v["source"], v["fileID"]) for v in candidate["variants"]}
+            covered = any(candidate is not other and names < {(v["source"], v["fileID"]) for v in other["variants"]}
                           for other in records)
             if not covered:
                 keep.append(candidate)
         compiler.lightmap_scenarios[:] = keep
         level["lightmapScenarios"] = compiler.lightmap_scenarios
+    compiler.scenarios.prepare(compiler)
+    for obj, record in renderer_tables:
+        renderer_table(compiler, obj, record)
     if len(enabled) == 1:
         level["reflectionProbe"] = enabled[0][1]["binding"]
     elif enabled:

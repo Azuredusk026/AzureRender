@@ -224,20 +224,13 @@ void CharacterSceneRenderer::preparePreview(LoadedAsset& primary, const std::str
         azurerender::RuntimeDiagnostics::instance().print("asset", inventory.str());
     }
     std::stringstream skinning;
-    skinning << "Skinning: " << (primary.hasSkin ? "enabled" : "static fallback") << ", "
+    skinning << "[primary] Skinning: " << (primary.hasSkin ? "enabled" : "static fallback") << ", "
              << primary.jointMatrices.size() << " joint matrices"
              << ", " << primary.morphTargetCount << " Morph targets";
     azurerender::RuntimeDiagnostics::instance().print("asset", skinning.str());
     azurerender::RuntimeDiagnostics::instance().print(
-        "asset", "Morph weights: " + std::to_string(renderSettings_->morphWeights[0]) + ", " +
+        "asset", "[primary] Morph weights: " + std::to_string(renderSettings_->morphWeights[0]) + ", " +
                      std::to_string(renderSettings_->morphWeights[1]));
-    std::string animationLine = "Animations: " + std::to_string(primary.animations.size());
-    if (!primary.animations.empty()) {
-        const auto& animation = primary.animations.front();
-        animationLine += " (playing \"" + animation.name + "\", " +
-                         std::to_string(animation.endTime - animation.startTime) + " s loop)";
-    }
-    azurerender::RuntimeDiagnostics::instance().print("asset", animationLine);
     playback_.resetForLoad();
 }
 
