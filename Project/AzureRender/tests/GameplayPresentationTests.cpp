@@ -271,6 +271,226 @@ void checkLayeredProject(const char* projectFile, const std::string& actor, cons
     std::cout << "Graph layers=" << end.clipLayers.size()+1 << " half-fade=0.5, transform, morph, rebind and recovery passed\n";
 }
 
+// test_layered_presentation.py supplies two skins with different morph tracks
+// and one articulated Hinge. Inspect the actual poses published to rendering.
+void checkLayeredRig(const char* projectFile, const std::vector<std::string>& subjects = {},
+                     const std::string& input = "LookScale", const std::string& layerId = "Needle") {
+    const auto project = Project::load(std::filesystem::u8path(projectFile));
+    AssetDatabase assets(project);
+    assets.refresh();
+    const auto level = Level::load(assets.resolveReference(project.startupScene), assets);
+    auto scene = level.scene.renderDescription();
+    RuntimeLifecycle runtime;
+    runtime.replaceScene(level.scene, [&](auto& candidate) {
+        for (const auto& [node, components] : level.components)
+            installComponents(candidate.world(), candidate.entity(node), components);
+    });
+    runtime.start();
+    PhysicsWorld physics;
+    PresentationRuntime presentation(runtime, assets, false);
+    const auto frame = [&](const std::string& id) -> const NodeAnimationFrame& {
+        for (const auto& f : presentation.animations()) if (f.node == id) return f;
+        if (!presentation.errors().empty()) throw std::runtime_error(presentation.errors().back());
+        throw std::runtime_error("Missing skin: " + id);
+    };
+    const auto near = [](double a, double b, const char* reason) {
+        if (!(std::abs(a-b) < 1e-5)) throw std::runtime_error(
+            std::string(reason) + ": " + std::to_string(a) + " expected " + std::to_string(b));
+    };
+    const auto tick = [&](double seconds) {
+        presentation.update(seconds);
+        presentation.updateCharacterPose(scene, physics, seconds);
+    };
+    // The public rig and larger imported characters share this production input path.
+    const auto ids = subjects.empty() ? std::vector<std::string>{"mesh-71", "mesh-81"} : subjects;
+    std::vector<ecs::Entity> skins;
+    for (const auto& id : ids) skins.push_back(runtime.entity(id));
+    const auto set = [&](const nlohmann::json& values) { presentation.setLinkedAnimationParameters(skins, values); };
+    const auto synchronized = [&](const auto& left, const auto& right) {
+        check(!left.empty() && left.size() == right.size(), "Mismatched active sample counts");
+        double weight = 0;
+        for (std::size_t i = 0; i < left.size(); ++i) {
+            check(left[i].clip == right[i].clip && left[i].loop == right[i].loop, "Mismatched clips");
+            near(left[i].time, right[i].time, "Clocks diverged");
+            near(left[i].weight, right[i].weight, "Fades diverged");
+            weight += left[i].weight;
+        }
+        near(weight, 1, "Unnormalized samples");
+    };
+    const auto compareLayers = [&](const NodeAnimationFrame& left, const NodeAnimationFrame& right) {
+        synchronized(left.samples, right.samples);
+        for (std::size_t i = 0; i < 4; ++i) {
+            const auto& l = left.clipLayers[i];
+            const auto& r = right.clipLayers[i];
+            check(l.layer->id == r.layer->id && l.state == r.state && l.generation == r.generation, "Subgraph states diverged");
+            synchronized(l.samples, r.samples);
+        }
+    };
+    const auto scrub = [&](double value, bool write = true) {
+        if (write) set({{input, value}});
+        tick(0);
+        std::vector<NodeAnimationFrame> poses;
+        for (const auto& id : ids) {
+            const auto& f = frame(id);
+            check(f.inertialPose && f.clipLayers.size() == 4, "Expected five layers and a pose on each skin");
+            const auto it = std::find_if(f.clipLayers.begin(), f.clipLayers.end(),
+                [&](const auto& layer) { return layer.layer->id == layerId; });
+            check(it != f.clipLayers.end() && it->samples.size() == 1, "Missing keyed layer");
+            const auto& sample = it->samples.front();
+            check(sample.duration > 0, "Missing keyed clip duration");
+            near(sample.time, value * sample.duration, "Linked scrub time");
+            if (!poses.empty()) {
+                near(f.time, poses.front().time, "Base clocks diverged");
+                compareLayers(f, poses.front());
+            }
+            poses.push_back(f);
+        }
+        return poses;
+    };
+    const auto start = scrub(0);
+    const auto middle = scrub(.5);
+    auto originalResources = scene.resources;
+    for (const auto& id : ids) {
+        const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(), [&](const auto& n){return n.id == id;});
+        check(node != scene.nodes.end(), "Missing linked node");
+        auto model = std::find_if(scene.resources.begin(), scene.resources.end(),
+            [&](const auto& resource){return resource.id == node->resourceId;});
+        check(model != scene.resources.end(), "Missing linked resource");
+        const auto path = std::filesystem::u8path(model->path);
+        model->path = (path.parent_path() / "." / path.filename()).u8string();
+    }
+    const auto reloaded = scrub(.5, false);
+    for (std::size_t i = 0; i < skins.size(); ++i) {
+        compareLayers(middle[i], reloaded[i]);
+        const auto& pose = *middle[i].inertialPose;
+        const auto& after = *reloaded[i].inertialPose;
+        check(middle[i].clipLayers.front().layer != reloaded[i].clipLayers.front().layer &&
+              pose.nodeWorldMatrices == after.nodeWorldMatrices && pose.morphWeights == after.morphWeights,
+              "Rebinding a playing skin changed its zero-delta pose");
+    }
+    scene.resources.swap(originalResources);
+    scrub(.5, false);
+    const auto end = scrub(1);
+    const auto back = scrub(0);
+    std::size_t changed = 0;
+    for (std::size_t i = 0; i < skins.size(); ++i) {
+        const auto& before = *start[i].inertialPose;
+        const auto same = [&](const auto& f) {
+            return before.morphWeights == f.inertialPose->morphWeights &&
+                   before.nodeWorldMatrices == f.inertialPose->nodeWorldMatrices;
+        };
+        near(start[i].time, end[i].time, "A zero delta scrub advanced a base clock");
+        check(same(back[i]), "Reversing a scrub must restore the original pose");
+        if (!same(end[i]) || !same(middle[i])) ++changed;
+        if (subjects.empty()) continue;
+        // Report changed channels so a source curve can independently check the native samples.
+        for (std::size_t node = 0; node < before.morphWeights.size(); ++node) {
+            const auto& weights = before.morphWeights[node];
+            for (std::size_t target = 0; target < weights.size(); ++target) {
+                const float mid = middle[i].inertialPose->morphWeights.at(node).at(target);
+                const float last = end[i].inertialPose->morphWeights.at(node).at(target);
+                if (weights[target] != mid || weights[target] != last)
+                    std::cout << "Morph " << ids[i] << ' ' << node << ' ' << target << ' '
+                              << weights[target] << ' ' << mid << ' ' << last << '\n';
+            }
+        }
+    }
+    check(changed && presentation.errors().empty(), "Scrubbing had no visible pose effect");
+    std::cout << "Linked scrub at delta=0: skins=" << skins.size() << " changed=" << changed << " restored="
+              << back.size() << " rebound=" << reloaded.size() << '\n';
+    if (!subjects.empty()) return;
+    const auto update = [&](double seconds) {
+        tick(seconds);
+        const auto& left = frame("mesh-71");
+        const auto& right = frame("mesh-81");
+        check(left.inertialPose && right.inertialPose && left.clipLayers.size() == 4 &&
+              right.clipLayers.size() == 4, "Expected five layers on each skin");
+        compareLayers(left, right);
+        near(left.inertialPose->local.at(1).translation[1], right.inertialPose->local.at(1).translation[1],
+             "Shared hinge transforms differ");
+    };
+    update(0);
+    set({{"LookScale", .5}});
+    update(0);
+    const auto& left = frame("mesh-71");
+    near(left.samples.front().time, 0, "Scrubbing advanced the base clock");
+    for (const auto& layer : left.clipLayers) near(layer.samples.front().time, 1, "Scrub did not reach layer");
+    // The two override weights on Hinge/Left yield .44, the additives add
+    // .13. Right uses a .25 mask instead and receives .37 + .10.
+    near(left.inertialPose->local.at(1).translation[1], .57, "Masked joint at zero delta");
+    near(left.inertialPose->morphWeights.at(2).at(0), .1425, "Left shape at zero delta");
+    near(frame("mesh-81").inertialPose->morphWeights.at(3).at(0), .188, "Right shape at zero delta");
+    bool refused = false;
+    try {
+        presentation.setLinkedAnimationParameters({skins.front(), ecs::kInvalidEntity}, {{"LookScale", .9}});
+    } catch (const std::invalid_argument&) { refused = true; }
+    check(refused, "Missing linked animator must reject the whole input");
+    update(0);
+    near(frame("mesh-71").clipLayers[0].samples.front().time, 1, "Partially updated linked animators");
+    set({{"lift", true}});
+    update(.2);
+    const auto mid = frame("mesh-71");
+    near(mid.samples.at(1).weight, .5, "Base half fade");
+    for (const auto& layer : mid.clipLayers) {
+        near(layer.samples.at(1).weight, .5, "Layer half fade");
+        near(layer.samples.front().time, 1, "Outgoing scrub drifted during fade");
+    }
+    set({{"lift", false}});
+    update(0);
+    check(mid.inertialPose->morphWeights == frame("mesh-71").inertialPose->morphWeights,
+          "Interruption changed the visible pose without elapsed time");
+    set({{"LookScale", .75}});
+    update(.1);
+    const auto interrupted = frame("mesh-71");
+    for (const auto& layer : interrupted.clipLayers) {
+        check(layer.state == "hold" && layer.generation > mid.clipLayers[0].generation &&
+              layer.interruptionSeconds > 0, "Expected an interrupted transition");
+        near(layer.samples.front().time, 1.5, "Interrupted sample failed to follow input");
+        near(layer.samples.at(1).weight, .375, "Lost interrupted source weight");
+    }
+    auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(), [](const auto& n){return n.id == "mesh-71";});
+    check(node != scene.nodes.end(), "Missing left node");
+    const auto original = node->resourceId;
+    node->resourceId = "mesh-81"; // Incompatible renderer-local morph mask.
+    presentation.update(.05);
+    presentation.updateCharacterPose(scene, physics, .05);
+    check(!presentation.errors().empty() && presentation.animations().size() == 1 &&
+          frame("mesh-81").inertialPose, "A rejected binding must only withdraw its own frame");
+    node->resourceId = original;
+    auto detached = scene;
+    detached.nodes.erase(detached.nodes.begin() + (node - scene.nodes.begin()));
+    presentation.update(.05);
+    presentation.updateCharacterPose(detached, physics, .05);
+    check(presentation.animations().size() == 1 && frame("mesh-81").inertialPose,
+          "A missing node must only withdraw its own frame");
+    update(0);
+    near(frame("mesh-71").samples.back().weight, .5, "Restoring a binding restarted the fade");
+    update(.3);
+    check(frame("mesh-71").samples.size() == 1, "Interrupted transition failed to settle");
+    for (const auto& layer : frame("mesh-71").clipLayers)
+        check(layer.samples.size() == 1 && layer.state == "hold", "Subgraph did not recover");
+    auto model = std::find_if(scene.resources.begin(), scene.resources.end(),
+        [&](const auto& resource){return resource.id == original;});
+    check(model != scene.resources.end(), "Missing left resource");
+    const auto settled = frame("mesh-71");
+    const auto path = std::filesystem::u8path(model->path);
+    model->path = (path.parent_path() / "." / path.filename()).u8string();
+    update(0);
+    const auto& rebound = frame("mesh-71");
+    check(rebound.clipLayers.front().layer != settled.clipLayers.front().layer &&
+          rebound.inertialPose->morphWeights == settled.inertialPose->morphWeights &&
+          rebound.inertialPose->nodeWorldMatrices == settled.inertialPose->nodeWorldMatrices,
+          "Rebinding a valid mesh must reconstruct masks and preserve the pose");
+    presentation.update(0);
+    presentation.updateCharacterPose(detached, physics, 0);
+    check(presentation.animations().size() == 1 && frame("mesh-81").inertialPose,
+          "A detached skin must not publish a stale frame");
+    update(0);
+    check(frame("mesh-71").inertialPose->morphWeights == settled.inertialPose->morphWeights,
+          "Restoring a detached skin must preserve its keyed pose");
+    std::cout << "Two skins, five layers: hinge=0.57 morphs=0.1425/0.188, half fade, interruption, isolation and rebind passed\n";
+}
+
 void checkRoomLayer(const char* projectFile) {
     const auto project = Project::load(projectFile);
     AssetDatabase assets(project);
@@ -386,6 +606,14 @@ void checkReversibleClock() {
 }
 int main(int argc,char** argv){
  try{
+  if (argc == 3 && std::string(argv[1]) == "--layered-rig") {
+      checkLayeredRig(argv[2]);
+      return 0;
+  }
+  if (argc >= 7 && std::string(argv[1]) == "--linked-scrub") {
+      checkLayeredRig(argv[2], std::vector<std::string>(argv+5, argv+argc), argv[3], argv[4]);
+      return 0;
+  }
   if (argc == 5 && std::string(argv[1]) == "--layered-project") {
       checkLayeredProject(argv[2],argv[3],argv[4]);
       return 0;

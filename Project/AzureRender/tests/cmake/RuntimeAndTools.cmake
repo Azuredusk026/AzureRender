@@ -104,6 +104,9 @@ add_test(NAME AzureEngine.SpeechInterruption COMMAND AzureSpeechInterruptionTest
 add_executable(AzureGameplayPresentationTests tests/GameplayPresentationTests.cpp)
 target_link_libraries(AzureGameplayPresentationTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.GameplayPresentation COMMAND AzureGameplayPresentationTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/assets/portal.wav")
+add_test(NAME AzureEngine.LayeredRigPresentation COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/importers/unity/test_layered_presentation.py"
+    --tester "$<TARGET_FILE:AzureGameplayPresentationTests>")
 add_executable(AzureScriptRuntimeTests tests/ScriptRuntimeTests.cpp)
 add_executable(AzureResourceFrameTraceTests tests/ResourceFrameTraceTests.cpp)
 target_link_libraries(AzureResourceFrameTraceTests PRIVATE AzureRuntime)

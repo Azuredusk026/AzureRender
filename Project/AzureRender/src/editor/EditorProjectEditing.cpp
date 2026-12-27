@@ -266,9 +266,7 @@ void EditorContext::validateComponentReferences(const SceneNode& node,const nloh
             const auto resource=std::find_if(scene.resources.begin(),scene.resources.end(),[&](const auto& r){return r.id==node.resourceId;});
             if(resource==scene.resources.end())throw std::invalid_argument("Node "+node.id+": animator requires a model");
             const auto model=loadGltfAsset(resolvedResourcePath(*resource).u8string());
-            if (machine.usesGraph() && !machine.clipLayers().empty())
-                machine.bindSkeleton(animationSkeletonPaths(model));
-            validateMaskedAnimationLayers(model, machine.clipLayers());
+            machine.bindLayerModel(model);
             for (const auto& state : graph.at("states")) {
                 const auto checkClip = [&](const nlohmann::json& sample) {
                     const auto index = sample.at("clip").get<std::size_t>();

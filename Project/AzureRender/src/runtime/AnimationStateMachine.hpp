@@ -1,5 +1,6 @@
 #pragma once
 #include <nlohmann/json.hpp>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -33,8 +34,11 @@ public:
     void set(const std::string& name, double value) { graph_.set(name, value); }
     void trigger(const std::string& name) { graph_.trigger(name); }
     void setParameters(const nlohmann::json& values) { graph_.setParameters(values); }
+    static void setLinkedParameters(const std::vector<std::reference_wrapper<AnimationStateMachine>>& group,
+                                    const nlohmann::json& values);
     std::vector<AnimationClipSample> samples() const { return graph_.samples(); }
     void bindSkeleton(const std::vector<std::string>& paths);
+    void bindLayerModel(const LoadedAsset& model);
     void select(const std::string& state, double blendSeconds = 0);
     // v6 parameter edges publish automatically. A later timed edge sets its own policy.
     bool advance(double delta, double playbackRate = 1, std::optional<double> speed = std::nullopt);

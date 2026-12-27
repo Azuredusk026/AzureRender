@@ -31,6 +31,7 @@ public:
     std::string targetNode() const;
     void bind(const std::string& path, std::shared_ptr<const LoadedAsset> mesh,
               std::shared_ptr<const PreparedAssetAnimations> animations);
+    void advanceHiddenLayers(const NodeAnimationFrame& frame, InertializationRequest inertia, double delta);
     void evaluate(NodeAnimationFrame& frame, const internal::Matrix4& model, const RuntimeLifecycle& runtime,
                   const PhysicsWorld& physics, ecs::Entity entity, double delta, bool observe,
                   const std::optional<internal::Vector3>& targetWorld = {},

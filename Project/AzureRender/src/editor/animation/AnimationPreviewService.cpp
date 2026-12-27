@@ -121,10 +121,7 @@ AnimationPreviewService::Track AnimationPreviewService::load(const EditorContext
     }
     if (!graph.is_null()) {
         binding->initial = AnimationStateMachine::parse(graph);
-        if (!binding->initial.clipLayers().empty()) {
-            binding->initial.bindSkeleton(animationSkeletonPaths(asset));
-            validateMaskedAnimationLayers(asset, binding->initial.clipLayers());
-        }
+        binding->initial.bindLayerModel(asset);
         for (const auto& row : graph.at("states")) {
             const auto index = row.at("clip").get<std::uint32_t>();
             requireTimeline(index < asset.animations.size(), "Animation clip does not match the model");

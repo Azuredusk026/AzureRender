@@ -70,8 +70,8 @@ AnimationGraph::AnimationGraph(const nlohmann::json& document) {
                       row.value("syncGroup", std::string()), std::nullopt};
         if (row.contains("syncGroup") && (motion.group.empty() || motion.group.size() > 64))
             throw std::invalid_argument("Invalid animation sync group: " + name);
-        if (!motion.timeParameter.empty() &&
-            (!typedInputs_ || motion.timeParameter.size() > 64 || motion.loop ||
+        if (row.contains("timeParameter") &&
+            (!typedInputs_ || motion.timeParameter.empty() || motion.timeParameter.size() > 64 || motion.loop ||
              !parameterMatches(motion.timeParameter, "float") || row.contains("syncGroup") ||
              row.contains("blendSpace")))
             throw std::invalid_argument("A keyed animation state needs a nonlooping float time parameter: " + name);
@@ -306,7 +306,7 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
         outgoing_.clear();
         blend = 1;
         for (const auto& item : evaluateLocomotion(*locomotion_, *speed_, wallDelta, stride_).samples)
-            output_.push_back({item, {}, 0});
+            output_.push_back({item, {}, 0, {}});
     } else if (motion.space) {
         const auto& space = *motion.space;
         const auto axis = [&](const std::string& name) { return std::get<float>(parameter(name).value); };
@@ -317,16 +317,12 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
             frequency += item.weight / point.duration;
             if (item.weight > 0)
                 output_.push_back({{point.clip, 0, static_cast<float>(item.weight), true, point.duration},
-                                   motion.group, point.phaseOffset});
+                                   motion.group, point.phaseOffset, {}});
         }
         clocks_.at(motion.group).frequency = frequency;
     } else {
-        double sampleTime = time;
-        if (!motion.timeParameter.empty()) {
-            const auto lookScale = static_cast<double>(std::get<float>(parameter(motion.timeParameter).value));
-            sampleTime = std::clamp(lookScale, 0.0, 1.0) * motion.duration;
-        }
-        output_.push_back({{motion.clip, sampleTime, 1, motion.loop, motion.duration}, motion.group, motion.phaseOffset});
+        output_.push_back({{motion.clip, time, 1, motion.loop, motion.duration},
+                           motion.group, motion.phaseOffset, motion.timeParameter});
         if (!motion.group.empty()) clocks_.at(motion.group).frequency = 1. / motion.duration;
     }
 
@@ -336,6 +332,7 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
     };
     if (!motion.group.empty()) step(motion.group);
     for (auto it = outgoing_.begin(); it != outgoing_.end(); ++it) {
+        if (!it->timeParameter.empty()) continue;
         if (it->group.empty()) it->clip.time += clipDelta;
         else if (it->group != motion.group && std::none_of(outgoing_.begin(), it,
                      [&](const Sample& prior) { return prior.group == it->group; }))
@@ -345,7 +342,10 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
     output_.insert(output_.begin(), outgoing_.begin(), outgoing_.end());
     for (std::size_t i = 0; i < output_.size(); ++i) {
         auto& sample = output_[i];
-        if (!sample.group.empty()) {
+        if (!sample.timeParameter.empty()) {
+            const auto input = std::get<float>(parameter(sample.timeParameter).value);
+            sample.clip.time = std::clamp(input, 0.F, 1.F) * sample.clip.duration;
+        } else if (!sample.group.empty()) {
             const double phase = clocks_.at(sample.group).phase;
             sample.clip.time = std::fmod(phase + sample.offset, 1.) * sample.clip.duration;
         }
@@ -360,7 +360,8 @@ void AnimationGraph::advance(double clipDelta, double time, double blend, double
         for (std::size_t j = i + 1; j < output_.size();) {
             const auto& b = output_[j];
             if (a.clip.clip == b.clip.clip && a.clip.time == b.clip.time && a.group == b.group &&
-                a.offset == b.offset && a.clip.duration == b.clip.duration && a.clip.loop == b.clip.loop) {
+                a.timeParameter == b.timeParameter && a.offset == b.offset &&
+                a.clip.duration == b.clip.duration && a.clip.loop == b.clip.loop) {
                 a.clip.weight += b.clip.weight;
                 a.target |= b.target;
                 output_.erase(output_.begin() + j);

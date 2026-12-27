@@ -65,6 +65,8 @@ void PresentationRuntime::synchronize() {
             it = animations_.erase(it);
         else ++it;
     }
+    // All newly bound skins observe the same scene revision in this update.
+    std::optional<SceneDocument> bindings;
     runtime_.world().each<game::Animator>([&](auto entity, auto& value) {
         const auto key = "anim:" + runtime_.nodeId(entity) + value.asset;
         if (!value.enabled || value.asset.empty() || animations_.count(entity) || failed_.count(key)) return;
@@ -76,7 +78,8 @@ void PresentationRuntime::synchronize() {
             std::shared_ptr<const LoadedAsset> mesh;
             std::string meshPath;
             if (!machine.clipLayers().empty()) {
-                const auto scene = runtime_.snapshotScene();
+                if (!bindings) bindings = runtime_.snapshotScene();
+                const auto& scene = *bindings;
                 const auto id = runtime_.nodeId(entity);
                 const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(),
                     [&](const auto& candidate) { return candidate.id == id; });
@@ -86,8 +89,7 @@ void PresentationRuntime::synchronize() {
                 if (model == scene.resources.end()) throw std::invalid_argument("Clip layers require a bound model");
                 meshPath = model->path.u8string();
                 mesh = resolveAnimationMesh(level_, model->path);
-                if (machine.usesGraph()) machine.bindSkeleton(animationSkeletonPaths(*mesh));
-                validateMaskedAnimationLayers(*mesh, machine.clipLayers());
+                machine.bindLayerModel(*mesh);
             }
             bindMovementParameters(machine,runtime_.world(),entity);
             if (machine.advance(value.startTime, 1, 0.)) value.state = machine.state();
@@ -106,8 +108,7 @@ void PresentationRuntime::synchronize() {
     synchronizeAudio();
 }
 
-void PresentationRuntime::setAnimationParameters(ecs::Entity entity, const nlohmann::json& parameters,
-                                                  const std::string& expectedType) {
+AnimationStateMachine& PresentationRuntime::requireAnimator(ecs::Entity entity) {
     const auto* animator = runtime_.world().tryGet<game::Animator>(entity);
     auto it = animations_.find(entity);
     if (revision_ != runtime_.sceneRevision() || it == animations_.end() || !animator ||
@@ -117,12 +118,26 @@ void PresentationRuntime::setAnimationParameters(ecs::Entity entity, const nlohm
     }
     if (it == animations_.end() || !it->second.machine.usesGraph())
         throw std::invalid_argument("Animation parameters require an enabled v6 or v7 animator");
+    return it->second.machine;
+}
+
+void PresentationRuntime::setAnimationParameters(ecs::Entity entity, const nlohmann::json& parameters,
+                                                  const std::string& expectedType) {
+    auto& machine = requireAnimator(entity);
     if (!expectedType.empty()) {
         for (const auto& [name, value] : parameters.items())
-            if (!it->second.machine.parameterMatches(name,expectedType))
+            if (!machine.parameterMatches(name,expectedType))
                 throw std::invalid_argument("Animation parameter declaration mismatch: " + name);
     }
-    it->second.machine.setParameters(parameters);
+    machine.setParameters(parameters);
+}
+
+void PresentationRuntime::setLinkedAnimationParameters(
+        const std::vector<ecs::Entity>& entities, const nlohmann::json& parameters) {
+    std::vector<std::reference_wrapper<AnimationStateMachine>> group;
+    group.reserve(entities.size());
+    for (const auto id : entities) group.emplace_back(requireAnimator(id));
+    AnimationStateMachine::setLinkedParameters(group, parameters);
 }
 
 void PresentationRuntime::update(double delta) {
@@ -209,10 +224,24 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
         const auto frame = std::find_if(frames_.begin(),frames_.end(),
             [&](const auto& value){return value.node == animation.node;});
         if (frame == frames_.end()) continue;
+        bool bindingReady = false;
+        const auto withdraw = [&] {
+            if (!bindingReady && animation.post && animation.mesh && animation.post->boundTo(animation.mesh)) {
+                try {
+                    animation.post->advanceHiddenLayers(*frame, animation.machine.inertialization(), delta);
+                } catch (const std::exception& error) {
+                    reportFailure("history:" + animation.node + animation.asset, error);
+                }
+            }
+            frames_.erase(frame);
+        };
         try {
             const auto node = std::find_if(scene.nodes.begin(),scene.nodes.end(),
                 [&](const auto& value){return value.id == animation.node;});
-            if (node == scene.nodes.end()) continue;
+            if (node == scene.nodes.end()) {
+                if (layered) withdraw();
+                continue;
+            }
             const auto resource = std::find_if(scene.resources.begin(),scene.resources.end(),
                 [&](const auto& value){return value.id == node->resourceId;});
             if (resource == scene.resources.end()) throw std::invalid_argument("Pose stack requires a bound mesh");
@@ -222,8 +251,7 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                 if (layered) {
                     // Do not publish old node indices against the replacement rig.
                     auto candidate = animation.machine;
-                    candidate.bindSkeleton(animationSkeletonPaths(*mesh));
-                    validateMaskedAnimationLayers(*mesh, candidate.clipLayers());
+                    candidate.bindLayerModel(*mesh);
                     static_cast<void>(sampleAnimationBlend(*mesh, candidate.samples()));
                     frame->clipLayers = candidate.clipLayers();
                     animation.machine = std::move(candidate);
@@ -231,6 +259,7 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                 animation.mesh = std::move(mesh);
                 animation.meshPath = path;
             }
+            bindingReady = true;
             if (!animation.post) continue;
             if (!animation.post->boundTo(animation.mesh))
                 animation.post->bind(path,animation.mesh,std::make_shared<const PreparedAssetAnimations>(*animation.mesh));
@@ -248,7 +277,7 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                                      animation.machine.inertialization());
         } catch (const std::exception& error) {
             // A rejected replacement can recover on the next valid model.
-            if (layered) frames_.erase(frame);
+            if (layered) withdraw();
             else animation.post.reset();
             reportFailure("pose:"+animation.node+animation.asset,error);
         }

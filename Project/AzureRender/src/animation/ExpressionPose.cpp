@@ -1,5 +1,5 @@
 #include "animation/ExpressionPose.hpp"
-#include "animation/MaskedAnimation.hpp"
+#include "animation/LayerPathCache.hpp"
 #include "animation/QuaternionMath.hpp"
 #include "scene/TransformEditing.hpp"
 #include <algorithm>
@@ -11,14 +11,20 @@
 #include <sstream>
 #include <numeric>
 #include <stdexcept>
-std::vector<std::string> azurerender::animationSkeletonPaths(const LoadedAsset& asset){
-    std::vector<std::string> result(asset.nodes.size());std::vector<int> state(asset.nodes.size());std::set<std::string> unique;
+std::vector<std::string> azurerender::animationLayerPaths(const LoadedAsset& asset){
+    std::vector<std::string> result(asset.nodes.size());std::vector<int> state(asset.nodes.size());
     std::function<void(std::size_t)> visit=[&](std::size_t i){
         if(state.at(i)==2)return;if(state[i]==1)throw std::invalid_argument("Cyclic expression skeleton");state[i]=1;
         const auto& node=asset.nodes.at(i);const auto name=node.name.empty()?"@node:"+std::to_string(i):node.name;
         if(node.parent>=0){visit(static_cast<std::size_t>(node.parent));result[i]=result.at(node.parent)+"/";}
-        result[i]+=name;if(!unique.insert(result[i]).second)throw std::invalid_argument("Ambiguous expression node path");state[i]=2;
+        result[i]+=name;state[i]=2;
     };for(std::size_t i=0;i<result.size();++i)visit(i);return result;
+}
+std::vector<std::string> azurerender::animationSkeletonPaths(const LoadedAsset& asset) {
+    auto paths = animationLayerPaths(asset);
+    if (std::set<std::string>(paths.begin(), paths.end()).size() != paths.size())
+        throw std::invalid_argument("Ambiguous expression node path");
+    return paths;
 }
 namespace {
 template<std::size_t N> void finite(const std::array<float,N>& value){for(float v:value)if(!std::isfinite(v))throw std::invalid_argument("Nonfinite expression value");}

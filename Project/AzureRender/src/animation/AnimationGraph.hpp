@@ -77,6 +77,7 @@ private:
         AnimationClipSample clip;
         std::string group;
         double offset;
+        std::string timeParameter;
         bool target = false;
     };
 

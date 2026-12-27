@@ -49,6 +49,14 @@ void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const L
     samples_ = std::move(animations);
 }
 
+void PosePostProcessStack::advanceHiddenLayers(const NodeAnimationFrame& frame,
+                                                InertializationRequest inertia, double delta) {
+    // A rejected mesh must not pause the interrupted blend on the last valid
+    // skeleton. Do not run contacts, springs or rendering on the withdrawn frame.
+    if (layerHistory_ && mesh_)
+        static_cast<void>(layerHistory_->sample(*mesh_, frame, samples_.get(), inertia, delta));
+}
+
 void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::Matrix4& model,
                                     const RuntimeLifecycle& runtime, const PhysicsWorld& physics,
                                     ecs::Entity entity, double delta, bool observe,

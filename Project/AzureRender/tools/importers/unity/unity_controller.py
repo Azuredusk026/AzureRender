@@ -88,6 +88,12 @@ class Layer:
             self.names[sid] = name
             clip = self.motion(state)
             self.add_state(name, clip)
+            if state.data.get("m_TimeParameterActive") == "1":
+                parameter = state.data.get("m_TimeParameter", "")
+                if self.types.get(parameter) != "float" or clip.loop or not .01 <= clip.duration <= 600:
+                    self.project.warning(state, "m_TimeParameter", "invalid-time-parameter")
+                else:
+                    self.states[name].update(timeParameter=parameter, duration=clip.duration)
             self.compiled["states"].add(sid)
         for ref in data.get("m_ChildStateMachines", []):
             child = local(ref["m_StateMachine"])

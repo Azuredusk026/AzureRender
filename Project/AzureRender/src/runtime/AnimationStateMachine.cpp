@@ -1,4 +1,5 @@
 #include "runtime/AnimationStateMachine.hpp"
+#include "animation/LayerPathCache.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -316,6 +317,28 @@ void AnimationStateMachine::readGraphLayers(const nlohmann::json& document) {
     }
 }
 
+void AnimationStateMachine::setLinkedParameters(
+        const std::vector<std::reference_wrapper<AnimationStateMachine>>& group, const nlohmann::json& values) {
+    if (group.empty() || !values.is_object()) throw std::invalid_argument("Expected linked animation inputs");
+    auto& source = group.front().get().graph_;
+    // Resolve every destination before publishing any input. Copy only the
+    // named values so renderer-local controls and unconsumed triggers survive.
+    std::vector<std::pair<AnimationGraph::Parameter*, const AnimationGraph::Parameter*>> copies;
+    for (const auto& member : group) {
+        auto& graph = member.get().graph_;
+        if (!graph.typedInputs()) throw std::invalid_argument("Linked animators require typed parameters");
+        if (&graph == &source) continue;
+        for (const auto& [name, value] : values.items()) {
+            const auto& input = source.parameter(name);
+            if (graph.parameter(name).type != input.type)
+                throw std::invalid_argument("Linked animation parameter type mismatch: " + name);
+            copies.emplace_back(&graph.parameters_.at(name), &input);
+        }
+    }
+    source.setParameters(values);
+    for (const auto& [target, input] : copies) target->value = input->value;
+}
+
 void AnimationStateMachine::refreshLayerFrame(std::size_t index) {
     auto& frame = clipLayers_[index];
     const auto& child = graphLayers_[index];
@@ -326,12 +349,12 @@ void AnimationStateMachine::refreshLayerFrame(std::size_t index) {
     frame.interruptionSeconds = child.inertia_.duration;
 }
 
-void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) {
-    if (clipLayers_.empty()) return;
+namespace {
+void bindLayerPaths(std::vector<AnimationClipLayerFrame>& layers, const std::vector<std::string>& paths) {
     const std::set<std::string> skeleton(paths.begin(), paths.end());
-    if (skeleton.size() != paths.size() || skeleton.count(""))
+    const bool duplicates = skeleton.size() != paths.size();
+    if (skeleton.count("") || (duplicates && layers.front().layer->graphClips.empty()))
         throw std::invalid_argument("Ambiguous animation skeleton paths");
-    auto layers = clipLayers_;
     for (auto& frame : layers) {
         const auto& source = static_cast<const StateMachineClipLayer&>(*frame.layer);
         if (!source.graphClips.empty()) {
@@ -340,6 +363,8 @@ void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) 
             for (std::size_t i = 0; i < source.bones.size(); ++i) {
                 const auto found = std::find(paths.begin(), paths.end(), source.bones[i]);
                 if (found == paths.end()) throw std::invalid_argument("Unknown animation mask bone: " + source.bones[i]);
+                if (duplicates && std::find(found + 1, paths.end(), source.bones[i]) != paths.end())
+                    throw std::invalid_argument("Ambiguous animation mask bone: " + source.bones[i]);
                 layer->nodeWeights[found - paths.begin()] = source.boneWeights[i];
             }
             frame.layer = std::move(layer);
@@ -360,6 +385,21 @@ void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) 
         layer->bones.assign(mask.begin(), mask.end());
         frame.layer = std::move(layer);
     }
+}
+}
+
+void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) {
+    if (clipLayers_.empty()) return;
+    auto layers = clipLayers_;
+    bindLayerPaths(layers, paths);
+    clipLayers_.swap(layers);
+}
+
+void AnimationStateMachine::bindLayerModel(const LoadedAsset& model) {
+    if (clipLayers_.empty()) return;
+    auto layers = clipLayers_;
+    bindLayerPaths(layers, animationLayerPaths(model));
+    validateMaskedAnimationLayers(model, layers);
     clipLayers_.swap(layers);
 }
 

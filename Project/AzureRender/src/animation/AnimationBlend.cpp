@@ -209,7 +209,8 @@ void checkLayerClip(const LoadedAsset& asset, const AnimationClipLayer& layer, c
 
 void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<AnimationClipLayerFrame>& frames) {
     if (frames.empty()) return;
-    const auto paths = animationSkeletonPaths(asset);
+    const auto paths = frames.front().layer->graphClips.empty() ? animationSkeletonPaths(asset)
+                                                                : animationLayerPaths(asset);
     for (const auto& frame : frames) {
         const auto& layer = *frame.layer;
         if (layer.graphClips.empty()) checkLayerClip(asset, layer, {layer.clip});
@@ -227,7 +228,11 @@ void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<A
                     throw std::invalid_argument("Morph mask exceeds the bound target count: " + layer.id);
             }
         }
-        for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
+        for (const auto& path : layer.bones) {
+            const auto index = maskedBone(asset, paths, path);
+            if (std::find(paths.begin() + index + 1, paths.end(), path) != paths.end())
+                throw std::invalid_argument("Ambiguous animation mask bone: " + path);
+        }
     }
 }
 

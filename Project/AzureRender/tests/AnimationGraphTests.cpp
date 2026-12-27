@@ -188,6 +188,45 @@ void parametersAndSync() {
     near(find(independent, 0).time, 0, "Independent clock");
 }
 
+void linkedParameters() {
+    auto source = AnimationStateMachine::parse(gait());
+    auto other = AnimationStateMachine::parse(gait());
+    const auto link = [&](AnimationStateMachine& target, const Json& values) {
+        AnimationStateMachine::setLinkedParameters({source, target}, values);
+    };
+    auto doc = gait();
+    doc["parameters"].push_back({{"name", "part"}, {"type", "int"}, {"default", 0}});
+    auto extra = AnimationStateMachine::parse(doc);
+    doc["parameters"][4]["type"] = "bool";
+    doc["parameters"][4]["default"] = false;
+    doc["transitions"][0]["conditions"][0]["value"] = true;
+    auto mismatched = AnimationStateMachine::parse(doc);
+    doc["parameters"][4]["name"] = "another";
+    doc["transitions"][0]["conditions"][0]["parameter"] = "another";
+    auto missing = AnimationStateMachine::parse(doc);
+
+    rejects([&] { AnimationStateMachine::setLinkedParameters({}, {{"speed", 1}}); });
+    rejects([&] { link(mismatched, {{"request", true}, {"speed", 2}}); });
+    rejects([&] { link(missing, {{"request", true}, {"speed", 2}}); });
+    rejects([&] { link(other, {{"count", 2}, {"speed", false}}); });
+    // A bad group cannot arm a trigger, set a count, or move either blend space.
+    source.setParameters({{"ready", true}, {"count", 2}});
+    other.setParameters({{"ready", true}, {"request", true}});
+    for (auto* machine : {&source, &other}) {
+        check(!machine->advance(0), "A rejected linked patch leaked an input");
+        near(find(*machine, 1).weight, .5, "A rejected group changed the speed");
+    }
+    // Part-local declarations and pending triggers survive a shared speed change.
+    AnimationStateMachine::setLinkedParameters({source, other, extra}, {{"speed", .5}});
+    for (auto* machine : {&source, &other, &extra}) {
+        machine->advance(0);
+        near(find(*machine, 1).weight, .25, "A linked blend space missed the shared input");
+    }
+    source.trigger("request");
+    other.set("count", 2);
+    check(source.advance(0) && other.advance(0), "A shared patch overwrote renderer-local inputs");
+}
+
 void keyedStateSampling() {
     auto document = Json::parse(R"({
         "schemaVersion":6, "initial":"look",
@@ -216,6 +255,8 @@ void keyedStateSampling() {
     invalid = document;
     invalid["states"][0]["timeParameter"] = "missing";
     rejects([&] { AnimationStateMachine::parse(invalid); });
+    invalid["states"][0]["timeParameter"] = "";
+    rejects([&] { AnimationStateMachine::parse(invalid); });
     invalid = document;
     invalid["parameters"][0]["type"] = "int";
     rejects([&] { AnimationStateMachine::parse(invalid); });
@@ -228,6 +269,39 @@ void keyedStateSampling() {
     invalid = document;
     invalid["states"][0]["blendSpace"] = Json{{"x", "LookScale"}, {"samples", Json::array({Json{{"x", 0}, {"clip", 7}, {"duration", 2}}})}};
     rejects([&] { AnimationStateMachine::parse(invalid); });
+}
+
+void keyedCrossfade() {
+    const auto doc = Json::parse(R"({
+        "schemaVersion":6, "initial":"look",
+        "parameters":[{"name":"focus","type":"float","default":0.25},
+                      {"name":"cursor","type":"float","default":0.25}],
+        "states":[{"name":"look","clip":7,"loop":false,"duration":2,"timeParameter":"focus"},
+                  {"name":"point","clip":7,"loop":false,"duration":2,"timeParameter":"cursor"},
+                  {"name":"rest","clip":8}],
+        "transitions":[]
+    })");
+    auto machine = AnimationStateMachine::parse(doc);
+    machine.select("point", .4);
+    machine.advance(.2);
+    machine.set("focus", .75F);
+    machine.advance(0);
+    const auto pair = machine.samples();
+    check(pair.size() == 2, "Independent keyed sources must survive coincident sample times");
+    near(pair.front().time, 1.5, "Outgoing keyed source follows the current input at zero delta");
+    near(pair.back().time, .5, "Target retains its own input");
+    near(pair.front().weight, .5, "Scrubbing does not advance the fade");
+    machine.select("rest", .4);
+    machine.set("cursor", -1.F);
+    machine.advance(.1);
+    const auto interrupted = machine.samples();
+    check(interrupted.size() == 3, "Interrupting preserves both keyed contributors");
+    near(interrupted[0].time, 1.5, "Outgoing keyed time ignores elapsed seconds");
+    near(interrupted[1].time, 0, "Interrupted keyed source still clamps input");
+    near(interrupted[2].time, .1, "Ordinary target uses the running clock");
+    near(interrupted[1].weight, .375, "Interrupted weights are continuous");
+    machine.advance(.4);
+    check(machine.samples().size() == 1, "Completed transition drops keyed contributors");
 }
 
 void geometry() {
@@ -741,11 +815,25 @@ void parallelGraphs() {
         ]})");
     const auto bind = [&](const Json& doc) {
         auto machine = AnimationStateMachine::parse(Json::parse(doc.dump()));
-        machine.bindSkeleton(animationSkeletonPaths(asset));
-        validateMaskedAnimationLayers(asset, machine.clipLayers());
+        machine.bindLayerModel(asset);
         return machine;
     };
     auto machine = bind(graph);
+    // Duplicate helper nodes are legal when motion channels use indices.
+    auto helpers = asset;
+    helpers.nodes.push_back({"marker", 0});
+    helpers.nodes.push_back({"marker", 0});
+    helpers.defaultMorphWeights.resize(helpers.nodes.size());
+    auto attached = machine;
+    attached.bindLayerModel(helpers);
+    const auto bound = attached.clipLayers().front().layer;
+    check(bound->nodeWeights == std::vector<float>({0, .5F, 0, 0, 0}), "An unrelated helper changed the mask");
+    rejects([&] { static_cast<void>(animationSkeletonPaths(helpers)); }); // Expression names must still be unique.
+    helpers.nodes.back().name = "head";
+    rejects([&] { attached.bindLayerModel(helpers); });
+    check(attached.clipLayers().front().layer == bound, "Ambiguous rebind replaced the valid mask");
+    helpers.nodes.back().parent = 4;
+    rejects([&] { attached.bindLayerModel(helpers); });
     const auto independent = machine;
     GraphLayerHistory history;
     const auto tick = [&](double delta) {
@@ -935,7 +1023,9 @@ int main() {
         importedPlans();
         movementBinding();
         parametersAndSync();
+        linkedParameters();
         keyedStateSampling();
+        keyedCrossfade();
         transitionsAndSignals();
         geometry();
         interruptions();
