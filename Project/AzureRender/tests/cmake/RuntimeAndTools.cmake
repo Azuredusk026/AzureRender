@@ -241,6 +241,14 @@ add_test(NAME AzureEngine.RepositoryAudit COMMAND "${Python3_EXECUTABLE}" "${CMA
 add_test(NAME AzureRender.SceneVisibilityGpu COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_scene_visibility_gpu.py" --executable "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureRender.SceneVisibilityGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
+add_test(NAME AzureRender.NativeLightingPipelineGpu COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/importers/unity/studio/pipeline_gpu.py" --player "$<TARGET_FILE:AzurePlayer>"
+    --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
+set_tests_properties(AzureRender.NativeLightingPipelineGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 300)
+add_test(NAME AzureRender.ImportedMaterialStencilGpu COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/importers/unity/studio/stencil_gpu.py" --player "$<TARGET_FILE:AzurePlayer>"
+    --expected-validation "$<IF:$<CONFIG:Debug>,enabled,disabled>")
+set_tests_properties(AzureRender.ImportedMaterialStencilGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 180)
 add_test(NAME AzureEngine.PublicGait COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_public_gait.py")
 add_test(NAME AzureEngine.LocomotionPlayer COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_locomotion_direction.py" --player "$<TARGET_FILE:AzurePlayer>")

@@ -1,19 +1,48 @@
 # Unity 材质导入
 
-`material_slot(compiler, model, reference, slot)` 读取 Unity 文本材质，返回模型内的 glTF 材质索引及原生材质槽绑定。空引用返回 `(None, None)`。非空引用须能解析到对应的材质对象，已赋值的纹理须能解码。导入器按序列化属性解释材质，未命中画像的自定义着色器产生来源诊断。
+`material_slot(compiler, model, reference, slot)` 读取 Unity 文本材质，返回模型内的 glTF 材质索引及原生材质槽绑定。
+空引用返回 `(None, None)`。非空引用须能解析到对应的材质对象，启用的纹理须能解码。
+导入器按序列化属性解释材质，未命中画像的自定义着色器产生来源诊断。
 
 | Unity 输入 | 导入结果 |
 | --- | --- |
 | `_BaseColor`、`_Color`；`_BaseMap`、`_MainTex` | 基础色因子及纹理。每组优先采用前面的属性，纹理跳过空引用。 |
 | `_BumpMap`、`_NormalMap`，以及 `_BumpScale` | 切线空间法线纹理及强度。输入采用已解码的 RGB 法线。 |
 | `_Metallic`、`_Smoothness`、`_Glossiness` | 无遮罩时写入金属度及粗糙度，粗糙度等于 1 减光滑度。 |
+| `_UseReflection` | 值为 0 时用粗糙度 1、金属度 0 近似漫反射面。保留介质反射和遮蔽通道。值为 1 或省略时读取金属度与光滑度。 |
 | `_MaskMap` | 将源 G、反相 A、R 依次写入 glTF 的遮蔽、粗糙度、金属度通道。源 B 通道不参与这三个量的计算。 |
 | `_MetallicGlossMap` | 源 R 提供金属度，源 A 提供光滑度。光滑度乘数依次取 `_GlossMapScale`、`_Smoothness` 或默认值 1，再换算粗糙度。 |
 | `_OcclusionMap`、`_OcclusionStrength` | 单独遮蔽贴图的 G 通道写入 glTF 遮蔽采样使用的 R 通道。单独贴图优先于打包遮罩。 |
+| `_UseEmission` | 值为 0 时跳过自发光颜色和贴图。值为 1 或省略时读取已保存的属性。 |
 | `_EmissionColor`、`_EmissionMap` | 自发光因子及纹理。高于 1 的强度使用 `KHR_materials_emissive_strength`。 |
 | `_Surface`、`_Mode`、`_AlphaClip` 及透明关键字 | 生成 `OPAQUE`、`MASK` 或 `BLEND`。裁剪阈值依次取 `_Cutoff`、`_AlphaCutoff` 或 0.5。混合与裁剪同时启用时采用裁剪并记录诊断。 |
+| 自定义透明通道 | 声明 `_TransparentMode` 且基础色透明度小于 1 时检查混合因子。`_SrcBlend` 为 1 或 5 且 `_DstBlend` 为 10 时采用 `BLEND`。显式裁剪优先，预乘混合记录近似诊断。 |
 | `_Ramp`、`_RampTex`、`_RampMap` | 接受至少两个采样点的单行纹理，写入 `azureRenderMaterial.diffuseRamp`。 |
 | `_ShadowColorLut` | 接受高度为 2 至 64、宽度为高度平方的横排立方查找表。 |
+
+## 透明模板与局部反射
+
+默认映射识别两种[原生材质模板](../runtime/material-stencil.md)用法。
+透明写入面按 `always` 比较，在深度通过时用 `replace` 写入参考值。
+无光照叠加面按 `equal` 比较，只在匹配像素上叠加颜色。
+导入结果包含这类材质时，项目描述会启用 `materialStencil`。
+
+| 用途 | 源属性 |
+| --- | --- |
+| 写入面 | `BLEND`，比较值 8、通过动作 2，源因子 1 或 5，目标因子 10 |
+| 叠加面 | 比较值 3、通过动作 0、`_AsUnlit=1`、`_ZWrite=0`，源与目标因子均为 1，采用加法 |
+| 共同约束 | `_StencilRef`、读写掩码均为 0 至 255 的整数。模板或深度失败时保持原值 |
+
+两类通道都要求完整颜色掩码和加法混合操作。
+叠加面使用基础贴图和颜色，纯色输入使用白色纹理。
+包含独立法线、自发光或阴影查找表的材质保留原有通道。
+显式裁剪沿用裁剪规则。
+深度比较支持小于、小于等于和始终通过。
+
+队列优先采用材质的 `m_CustomRenderQueue`。
+沿用着色器设置时读取文本 `.shader` 的命名队列和整数偏移。
+解析的文件记入来源清单。缺少队列时采用 3000。
+[公开夹具](../../tests/importers/unity/studio/stencil_gpu.py)用独立开关和投影边界检查覆盖。
 
 ## 显式材质画像
 
@@ -82,7 +111,7 @@ GUID 忽略大小写，fileID 接受整数或规范十进制字符串。
 | `m_TexEnvs` | `_BaseMap`、`_BumpMap`、`_Ramp`、`_ShadowColorLut`、`_MaskMap`、`_MetallicGlossMap`、`_OcclusionMap`、`_EmissionMap` |
 | `m_Colors` | `_BaseColor`、`_EmissionColor` 各分量取 0 至 1，自发光 RGB 上限为 65504。 |
 | `m_Floats` 或 `m_Ints` | `_Metallic`、`_Smoothness`、`_GlossMapScale`、`_OcclusionStrength`、`_Cutoff` 取 0 至 1。`_BumpScale` 取 −8 至 8。 |
-| 枚举和开关 | `_Surface`、`_AlphaClip` 取 0 或 1。`_Mode`、`_Blend` 取整数 0 至 3。`_Cull` 取整数 0 至 2。近似处理仍会产生诊断。 |
+| 枚举和开关 | `_Surface`、`_AlphaClip`、`_UseEmission`、`_UseReflection` 取 0 或 1。`_Mode`、`_Blend` 取整数 0 至 3。`_Cull` 取整数 0 至 2。近似处理仍会产生诊断。 |
 
 清单支持 `generic`、`skin`、`hair`、`fabric` 和 `metal`。
 输出共用 `azureRenderMaterial` 版本 2 和 `.azurematerial` 版本 3 的 `surface`。
@@ -111,6 +140,18 @@ GUID 忽略大小写，fileID 接受整数或规范十进制字符串。
 `lightmap(compiler, model, renderer)` 绑定成功后返回图集记录。
 
 同一材质内各表面纹理要求不同变换时，导入器记录各槽变换和冲突原因，宽松模式沿用原 UV0。查找表使用自身的采样坐标，其非默认缩放或偏移单独报告。原生材质随对应的已变换网格使用。
+
+### 已导出场景的光照贴图
+
+`unity_lightmap_uv.repair_clamped_lightmap(document, buffer, uv_source)` 用于检查已有的 Unity glTF 导出。
+传入模型文档、原始二进制缓冲区和渲染器的 `uvSource`。
+仅处理声明为 `uv0-clamp` 的紧密排列三角形网格。
+原生 UV1 和批处理重映射保持原样。
+
+函数按实际绘制的索引比较两个 UV 流。
+若有效表面三角形在贴图边界退化，返回去掉对应 `azureLightmap` 的文档副本。
+该材质继续使用场景间接光。其余材质、纹理和顶点保持不变。
+无需修复时返回 `None`。
 
 ## 输出与审计
 

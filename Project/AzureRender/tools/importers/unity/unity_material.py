@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 
 from unity_mesh import Model, vector
 from unity_source import external, local, write_json
+from unity_stencil import bind_stencil
 
 
 def image_bytes(image):
@@ -107,9 +108,19 @@ def compile_material(project, model, obj, report, reference=None):
 
     name = data.get("m_Name", "Material")
     color = use(selected(("_BaseColor", "_Color")), "baseColorFactor", {})
-    smooth = use(selected(("_Smoothness", "_Glossiness")), "roughnessFactor", 0.5)
-    pbr = {"baseColorFactor": vector(color, "rgba", [1]*4), "metallicFactor": float(use("_Metallic", "metallicFactor", 0)),
-           "roughnessFactor": 1 - float(smooth)}
+    pbr = {"baseColorFactor": vector(color, "rgba", [1]*4)}
+    reflection = float(use("_UseReflection", "reflectionEnabled", 1))
+    if reflection not in (0, 1):
+        raise ValueError("Expected binary _UseReflection on " + name)
+    if reflection:
+        smooth = use(selected(("_Smoothness", "_Glossiness")), "roughnessFactor", 0.5)
+        pbr.update(metallicFactor=float(use("_Metallic", "metallicFactor", 0)), roughnessFactor=1 - float(smooth))
+    else:
+        # The generic fallback still has its dielectric lobe. Drop dormant mirror settings.
+        pbr.update(metallicFactor=0, roughnessFactor=1)
+        for key in ("_Metallic", "_Smoothness", "_Glossiness", "_GlossMapScale", "_MetallicGlossMap"):
+            if key in props:
+                mapped[key] = "disabled-reflection"
     mat = {"name": name, "pbrMetallicRoughness": pbr,
            "extras": {"azureRenderMaterial": profile},
            "doubleSided": float(use("_Cull", "doubleSided", 2)) == 0}
@@ -123,6 +134,14 @@ def compile_material(project, model, obj, report, reference=None):
     if "_ALPHATEST_ON" in keywords:
         clip = True
     transparent = transparent or bool({"_SURFACE_TYPE_TRANSPARENT", "_ALPHABLEND_ON", "_ALPHAPREMULTIPLY_ON"}.intersection(keywords))
+    # A custom transparent pass can serialize an inactive URP _Surface value.
+    pass_blend = ("_TransparentMode" in props and not clip and not transparent
+                  and pbr["baseColorFactor"][3] < 1 and float(props.get("_DstBlend", 0)) == 10
+                  and float(props.get("_SrcBlend", 0)) in (1, 5))
+    if pass_blend:
+        transparent = True
+        for key in ("_SrcBlend", "_DstBlend", "_TransparentMode"):
+            mapped[key] = "alphaMode"
     mat["alphaMode"] = "MASK" if clip else "BLEND" if transparent else "OPAQUE"
     if transparent and clip:
         reject("alphaMode", "simultaneous-clip-and-blend-approximated-as-mask")
@@ -131,7 +150,7 @@ def compile_material(project, model, obj, report, reference=None):
             mapped["_Blend"] = "alpha-blend"
         else:
             reject("_Blend", "custom-blend-factors-unsupported")
-    if mode == 3 or "_ALPHAPREMULTIPLY_ON" in keywords:
+    if mode == 3 or "_ALPHAPREMULTIPLY_ON" in keywords or (pass_blend and float(props["_SrcBlend"]) == 1):
         reject("alphaBlend", "premultiplied-blending-approximated")
     if clip:
         mat["alphaCutoff"] = cutoff
@@ -154,6 +173,9 @@ def compile_material(project, model, obj, report, reference=None):
              ("_OcclusionMap", "occlusionTexture"), ("_NormalMap", "normalTexture"),
              ("_Ramp", "diffuseRamp"), ("_RampTex", "diffuseRamp"), ("_RampMap", "diffuseRamp"),
              ("_ShadowColorLut", "shadowColorLut")]
+    if not reflection:
+        slots = [slot for slot in slots if slot[1] != "metallicRoughnessTexture"]
+        slots.append(("_MaskMap", "occlusionTexture"))
     seen = set()
     for key, target in slots:
         if key not in props or (key == "_EmissionMap" and not emission):
@@ -234,6 +256,10 @@ def compile_material(project, model, obj, report, reference=None):
         reject("scaleOffset", "mixed-surface-transforms-require-independent-UVs")
     elif distinct and next(iter(distinct)) != (1, 1, 0, 0):
         mat["extras"]["unityUVBake"] = list(next(iter(distinct)))
+    if not match:
+        bind_stencil(project, data, props, mapped, mat,
+                     lambda: texture(model, image_bytes(Image.new("RGB", (1, 1), "white")), "image/png"))
+        transparent = mat["alphaMode"] == "BLEND"
     supported = {"_ALPHATEST_ON": clip, "_SURFACE_TYPE_TRANSPARENT": transparent,
                  "_ALPHABLEND_ON": transparent, "_ALPHAPREMULTIPLY_ON": transparent,
                  "_NORMALMAP": "normalTexture" in mat, "_EMISSION": "emissiveFactor" in mat,
@@ -274,6 +300,8 @@ def material_slot(compiler, model, reference, slot):
     single = Model()
     compile_material(compiler.project, single, obj, compiler.materials, reference)
     source = single.data["materials"][0]
+    if "materialStencil" in source["extras"]["azureRenderMaterial"]:
+        compiler.material_stencil = True
     surface = {"asset": {"version": "2.0"}, "materials": [deepcopy(source)]}
     surface["materials"][0]["extras"].pop("unityUVBake", None)
     images = {}
@@ -318,7 +346,10 @@ def bind_slot(model, single, identity, slot):
         indices[index] = textures.index(entry)
 
     def remap(value):
-        if isinstance(value, dict):
+        if isinstance(value, list):
+            for child in value:
+                remap(child)
+        elif isinstance(value, dict):
             for key, child in value.items():
                 if key in ("index", "texture") and isinstance(child, int):
                     value[key] = indices[child]

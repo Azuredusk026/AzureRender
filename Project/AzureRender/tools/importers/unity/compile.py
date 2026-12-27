@@ -368,6 +368,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             write_json(assets / uri.removeprefix("assets:/"), document)
             config = {"schemaVersion": 1, "id": scene_id, "name": path.stem,
                       "mounts": [{"name": "assets", "path": "assets"}], "startupScene": uri}
+            if getattr(compiler, "material_stencil", False):
+                config["materialStencil"] = True
             if render_environment:
                 config["renderEnvironment"] = render_environment
             write_json(candidate / descriptor, config)

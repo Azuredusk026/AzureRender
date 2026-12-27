@@ -6,6 +6,7 @@ from hashlib import sha256
 
 import numpy as np
 
+from unity_lightmap_uv import collapsed_chart
 from unity_mesh import vector
 from unity_probes import irradiance
 from unity_reflections import probe_texture
@@ -226,12 +227,21 @@ class Scenarios:
             else:
                 # Preserve UV0 for the surface. When a source lacks a secondary
                 # stream, bake a separate clamp-sampled copy and declare its origin.
+                # Never let clamping collapse a chart onto the atlas border.
+                # Leave the base surface available to SH for this bake only.
+                mapped = {i: uv_stream(model, i)*st[:2]+st[2:] for i in set(streams)}
+                if any(not np.isfinite(uv).all() for uv in mapped.values()):
+                    raise ValueError("Non-finite scenario UV")
+                bounded = {i: np.clip(uv, 0, 1).astype("<f4") for i, uv in mapped.items()}
+                if any(collapsed_chart(model.data, model.buffer, p, mapped[i], bounded[i])
+                       for p, i in zip(primitives, streams)):
+                    row["uvSource"] = "ambient-fallback"
+                    continue
                 coordinates = []
                 for index in streams:
                     key = index, tuple(st)
                     if key not in generated:
-                        uv = uv_stream(model, index)*st[:2]+st[2:]
-                        generated[key] = model.accessor(np.clip(uv, 0, 1), "VEC2")
+                        generated[key] = model.accessor(bounded[index], "VEC2")
                     coordinates.append(generated[key])
                 st[:] = [1, 1, 0, 0]
                 row["uvSource"] = "uv0-clamp"
@@ -243,8 +253,14 @@ class Scenarios:
         # level and the alternatives use the same vertex buffers and color maps.
         resource = "mesh-"+key
         plans = self.renderers.get(id(renderer), ())
-        complete = bool(plans) and len(plans) == len(self.bakes)
+        complete = bool(plans) and len(plans) == len(self.bakes) and all(
+            id(row) in self.coordinates for _, row, _, _ in plans)
         for i, (bake, row, texture, st) in enumerate(plans):
+            if row["uvSource"] == "ambient-fallback":
+                coverage = bake.variant["coverage"]
+                coverage["ambientFallback"] = coverage.get("ambientFallback", 0) + 1
+                row["node"] = resource
+                continue
             filename = resource+("" if complete and i == 0 else "-"+bake.name)+".gltf"
             document = deepcopy(model.data)
             apply_atlas(document, texture, st, self.coordinates[id(row)])
@@ -259,7 +275,8 @@ class Scenarios:
         for bake in self.bakes:
             v = bake.variant
             coverage = v["coverage"]
-            count = coverage["rows"] - coverage["inactive"] - coverage["bound"] - coverage["unresolved"]
+            count = (coverage["rows"] - coverage["inactive"] - coverage["bound"]
+                     - coverage["unresolved"] - coverage.get("ambientFallback", 0))
             if count:
                 coverage["unresolved"] += count
                 compiler.project.warning(bake.owner, "rendererDatas", "scenario-renderer-missing-geometry")

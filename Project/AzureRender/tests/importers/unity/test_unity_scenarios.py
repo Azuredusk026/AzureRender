@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 import numpy as np
+import yaml
 from PIL import Image
 
 from test_unity_import import HERE, read
@@ -68,6 +69,36 @@ class ScenarioFixture:
 
 
 class ScenarioTests(unittest.TestCase):
+    def test_uv0_chart_collapsing_at_border_uses_only_that_variants_ambient(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = ScenarioFixture(tmp)
+            prefab = fixture.assets/"Signal.prefab"
+            prefab.write_text(prefab.read_text().replace("m_LightmapIndex: 0", "m_LightmapIndex: 65535"))
+            path = fixture.assets/"Panel.asset"
+            mesh = yaml.safe_load(path.read_text().split("\n", 3)[3])["Mesh"]
+            vertex = mesh["m_VertexData"]
+            vertex["m_Channels"].pop()
+            blob = bytes.fromhex(vertex["_typelessdata"])
+            vertex["_typelessdata"] = b"".join(blob[i:i+32] for i in range(0, len(blob), 40)).hex()
+            write_unity(path, (43, 4300000, "Mesh", mesh))
+            fixture.rows[0]["lightmapScaleOffset"]["w"] = 1.25
+            output, report = fixture.compile()
+            variants = report["lightmapScenarios"][0]["variants"]
+            for i, variant in enumerate(variants):
+                row = variant["rendererDatas"][0]
+                coverage = variant["coverage"]
+                self.assertEqual(row["uvSource"], ("ambient-fallback", "uv0-clamp")[i])
+                self.assertEqual(coverage["bound"], i)
+                self.assertEqual(coverage.get("ambientFallback", 0), 1-i)
+                self.assertEqual(coverage["unresolved"], 0)
+                level = read(output/"assets"/variant["level"].split("/")[-1])
+                self.assertIn("irradianceVolume", level)
+                model = read(output/"assets"/level["resources"][0]["asset"].split("/")[-1])
+                prim = model["meshes"][0]["primitives"][0]
+                self.assertEqual("TEXCOORD_1" in prim["attributes"], bool(i))
+                self.assertIn("TEXCOORD_0", prim["attributes"])
+                self.assertEqual("azureLightmap" in model["materials"][0]["extras"], bool(i))
+
     def setUp(self):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)

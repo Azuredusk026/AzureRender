@@ -10,7 +10,8 @@ _CLASSES = ("generic", "skin", "hair", "fabric", "metal")
 _TEXTURES = {"_BaseMap", "_BumpMap", "_Ramp", "_ShadowColorLut", "_MaskMap",
              "_MetallicGlossMap", "_OcclusionMap", "_EmissionMap"}
 _COLORS = {"_BaseColor", "_EmissionColor"}
-_MODES = {"_Surface": 1, "_AlphaClip": 1, "_Mode": 3, "_Blend": 3, "_Cull": 2}
+_MODES = {"_Surface": 1, "_AlphaClip": 1, "_Mode": 3, "_Blend": 3, "_Cull": 2,
+          "_UseEmission": 1, "_UseReflection": 1}
 _SCALARS = {"_Cutoff", "_BumpScale", "_Metallic", "_Smoothness", "_GlossMapScale", "_OcclusionStrength", *_MODES}
 _SYNONYMS = {"_MainTex": "_BaseMap", "_NormalMap": "_BumpMap", "_Color": "_BaseColor",
              "_RampMap": "_Ramp", "_RampTex": "_Ramp", "_AlphaCutoff": "_Cutoff",
