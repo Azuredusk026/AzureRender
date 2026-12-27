@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "mode": "layout",
+  "passed": true,
+  "actions": [
+    {
+      "op": "input",
+      "timeoutMs": 30000,
+      "domain": "editor",
+      "event": {
+        "action": "click",
+        "target": "tab.story-writing"
+      },
+      "passed": true
+    },
+    {
+      "op": "input",
+      "timeoutMs": 30000,
+      "domain": "editor",
+      "event": {
+        "action": "click",
+        "target": "story.play-current"
+      },
+      "passed": true
+    },
+    {
+      "op": "edit",
+      "timeoutMs": 30000,
+      "commandId": "workbench.sequence",
+      "parameters": {},
+      "requestId": "workbench-10",
+      "baseVersion": {
+        "contentHash": "fnv1a64:5424bc328e033cd4",
+        "documentId": "17983963798737111-1",
+        "revision": 4
+      },
+      "passed": true
+    },
+    {
+      "op": "screenshot",
+      "timeoutMs": 30000,
+      "label": "story-writing-panel",
+      "passed": true
+    }
+  ],
+  "graphs": {},
+  "captures": {},
+  "command": [
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\ninja-msvc-debug\\AzureRender.exe",
+    "--editor-project",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261228-022217-story-writing-ui-final-e2f1cf\\story-ui-r9\\project\\project.azureproject",
+    "--editor-close-policy",
+    "discard",
+    "--width",
+    "1600",
+    "--height",
+    "1152",
+    "--fixed-frame-step",
+    "--validation-token-env",
+    "AZURE_WORKBENCH_TOKEN",
+    "--validation-endpoint",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261228-022217-story-writing-ui-final-e2f1cf\\story-ui-r9\\endpoint.json",
+    "--runtime-report",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261228-022217-story-writing-ui-final-e2f1cf\\story-ui-r9\\runtime.json"
+  ],
+  "editorSha256": "15a5f8b0d47009da7681b567f0a0315d2e067a974493c9efa3cadc0ca6f44696",
+  "validation": false,
+  "dpi": 1.0,
+  "pid": 27360,
+  "panel": true,
+  "graph": true,
+  "playCurrent": true,
+  "cursor": {
+    "error": "",
+    "node": "pan",
+    "nodes": [
+      {
+        "chapter": "station",
+        "duration": 1.0,
+        "fragment": "platform",
+        "id": "pan",
+        "speaker": "Nia"
+      },
+      {
+        "chapter": "station",
+        "duration": 1.0,
+        "fragment": "platform",
+        "id": "signal",
+        "speaker": "Nia"
+      },
+      {
+        "chapter": "station",
+        "duration": 1.0,
+        "fragment": "platform",
+        "id": "quiet",
+        "speaker": "Platform 04"
+      }
+    ],
+    "seconds": 0.0
+  },
+  "render": {
+    "active": true,
+    "camera": [
+      0.0,
+      0.0
+    ],
+    "frame": 48,
+    "layeredLight": 1.0,
+    "lights": [
+      [
+        180.0,
+        80.0,
+        380.0
+      ],
+      [
+        -1.0,
+        -0.15000000596046448,
+        0.6000000238418579
+      ]
+    ],
+    "poses": {
+      "coat": {
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "opacity": 1.0,
+        "scale": 1.0,
+        "variant": 0
+      },
+      "face": {
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "opacity": 1.0,
+        "scale": 1.0,
+        "variant": 0
+      }
+    },
+    "post": {
+      "bloomLevels": 4,
+      "bloomStrength": 0.3199999928474426,
+      "lensRadius": 0.0,
+      "lensRain": 0.0,
+      "lensRipple": 0.0,
+      "lensWeatherFirst": false,
+      "lut": "assets:/sunset.azlut",
+      "lutContribution": 0.20000000298023224,
+      "lutDimension": 2
+    },
+    "seconds": 0.0,
+    "source": "preview",
+    "view": 0
+  },
+  "exitCode": 0,
+  "sourceUnchanged": true
+}
