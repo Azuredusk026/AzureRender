@@ -89,6 +89,36 @@ void AzureRenderApp::initializeValidation() {
         observations->add("setting.source."+name,[this,name]{return ObservationValue(std::string(settingSourceName(engineSettings_->source(name))));});
     }
     observations->add("render.exposure",[this]{return ObservationValue(static_cast<double>(effectiveRenderSettings_.grade.exposureEv));});
+    observations->add("render.layered2d", [this] {
+        // Validation pumps before the next draw. Report the state that produced
+        // the previous readback, without driving the document or the script.
+        const auto scene = gameUi_ ? gameUi_->layers() : layeredPreview_;
+        const auto* state = gameUi_ ? &gameUi_->layeredState() : layeredPreviewSample_.get();
+        const auto& settings = effectiveRenderSettings_;
+        nlohmann::json result = {{"frame", gameplayFrame_}, {"view", settings.layered.view},
+            {"active", scene && settings.layered.view != 6 && !settings.diagnosticView},
+            {"source", !scene ? "none" : gameUi_ ? "runtime" : "preview"}};
+        if (scene && state) {
+            result["camera"] = state->camera;
+            if (state->seconds) result["seconds"] = *state->seconds;
+            auto& poses = result["poses"] = nlohmann::json::object();
+            for (const auto& [name, pose] : state->poses)
+                poses[name] = {{"offset", pose.offset}, {"scale", pose.scale},
+                               {"opacity", pose.opacity}, {"variant", pose.variant}};
+            auto& lights = result["lights"] = nlohmann::json::array();
+            for (unsigned i = 0; i < scene->lights.size(); ++i) {
+                const auto it = state->lightVectors.find(i);
+                lights.push_back(it == state->lightVectors.end() ? scene->lights[i].vector : it->second);
+            }
+            result["layeredLight"] = settings.layered.light;
+            result["post"] = {{"bloomLevels", bloomAppliedLevels_}, {"bloomStrength", settings.bloom.strength},
+                {"lut", settings.grade.lut.asset}, {"lutDimension", colorGradingLut_ ? colorGradingLut_->dimension() : 0},
+                {"lutContribution", settings.grade.lutContribution}, {"lensRain", settings.lens.rain},
+                {"lensRipple", settings.lens.ripple}, {"lensRadius", settings.lens.radius},
+                {"lensWeatherFirst", settings.lens.weatherFirst}};
+        }
+        return ObservationValue(result.dump());
+    });
     observations->add("render.diagnosticView",[this]{return ObservationValue(static_cast<std::int64_t>(effectiveRenderSettings_.diagnosticView));});
     observations->add("render.sampling",[this]{return ObservationValue(nlohmann::json{
         {"quality",effectiveRenderSettings_.antiAliasing},

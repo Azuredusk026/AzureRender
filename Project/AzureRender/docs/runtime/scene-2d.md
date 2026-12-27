@@ -1,16 +1,31 @@
 # 二维内容与投影标签
 
-二维场景使用版本一的 `.azure2d` 文档。
-场景包含画布尺寸和有序图元集合。
-图元支持矩形、精灵和中文文本。
-位置与尺寸采用像素，图层采用稳定排序。
+> 文档类型：运行时模块
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：二维场景、图元与世界坐标标签
+> 源码入口：[场景解析](../../src/assets/Scene2D.cpp)
+> 关联测试：[场景契约](../../tests/Scene2DTests.cpp)、[图层着色](../../tests/Layered2DGpuTests.cpp)
 
-## 接入项目
+二维场景使用 `.azure2d` 文档。
+画布与图元以像素为单位，图层采用稳定排序。
+`azure.game-ui` 组件的 `asset` 引用场景。
 
-先参考 `assets_public/samples/2d/scene.azure2d` 创建文档。将图片放在文档可引用的相对目录中，再配置游戏界面组件。二维文档描述像素坐标内容，当前制作入口是文档与组件配置。
+## 分层场景
 
-示例见 `assets_public/samples/2d/scene.azure2d`。
-通过 `azure.game-ui` 组件的 `asset` 引用选择二维文档。
+版本二将矩形与精灵绘入线性颜色缓冲。
+图元按深度和视差系数响应相机移动。
+精灵可配法线、遮罩和表情差分。
+共享后期完成后，RmlUi 绘制 `ui` 指定的界面。
+
+字段和通道约定见[分层渲染与实时打光](../architecture/layered-2d.md)。
+[车站场景](../../examples/visual-novel/assets/platform.azure2d)展示远景、角色和前景。
+[演出脚本](visual-novel.md)按节点时间驱动相机和灯光。
+
+## 界面图元
+
+版本一支持矩形、精灵和中文文本。
+示例见[界面图元](../../assets_public/samples/2d/scene.azure2d)。
 运行入口将文档转换为 RmlUi 内容。
 字体使用 `AzureGame` 和中文回退字体。
 

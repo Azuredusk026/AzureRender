@@ -34,16 +34,23 @@ vec4 defocusedColor(vec2 center, vec2 cell, vec2 pixel, float amount, out vec2 s
         vec2 side = max(abs(f), 0.5 * cell * vec2(size));
         vec2 weights[3] = vec2[3](0.5 * (side - f), 1.0 - side, 0.5 * (side + f));
         vec3 straight = vec3(0);
+        float minAlpha = 1.0;
+        float maxAlpha = 0.0;
         for (int y = 0; y < 3; ++y) for (int x = 0; x < 3; ++x) {
             float weight = weights[x].x * weights[y].y;
             if (weight == 0.0) continue;
             ivec2 offset = ivec2(x, y) - 1;
             ivec2 at = clamp(origin + offset, ivec2(0), size - 1);
             vec4 c = texelFetch(baseMap, at, 0);
+            minAlpha = min(minAlpha, c.a);
+            maxAlpha = max(maxAlpha, c.a);
             straight += c.rgb * weight;
             sum += premultiply(c) * weight;
             shift += (vec2(offset) - f) * (c.a * weight);
         }
+        // A convex filter preserves constant coverage. A sum just below one
+        // can otherwise round down in the FP16 plate and admit scene color.
+        sum.a = clamp(sum.a, minAlpha, maxAlpha);
         sum.rgb = mix(straight * sum.a, sum.rgb, amount);
         shift *= amount / vec2(size);
     } else {

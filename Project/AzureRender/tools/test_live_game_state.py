@@ -38,6 +38,10 @@ def run(player,project,out):
                             event=dict(action='pin',localDateTime='20240229235959')))
             assert not denied['passed'] and 'offline fixed-step' in denied['message'],denied
             assert json.loads(call('query',name='game.calendar'))['pinned'] is False
+            # A hidden window can start unfocused. Replay owns input from its
+            # first event, so establish game focus before sending held keys.
+            call('input', domain='game', event=dict(action='focus', focused=True))
+            assert state()['focused'], "Game input did not acquire replay focus"
             p=first['characters'][0]['position']
             call('input',event=dict(action='key',key=68,down=True));time.sleep(.4)
             call('input',event=dict(action='key',key=68,down=False))

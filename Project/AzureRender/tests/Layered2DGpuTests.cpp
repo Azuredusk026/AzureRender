@@ -104,6 +104,39 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
     require(difference(lit,read({})) == 0, "Debug view persisted on the following frame");
     require(difference(lit,read({},0,false,2.F)) > .00001, "Sway mesh failed to move");
     Layered2DState state;
+    applyLayered2DCommands(*scene, state, nlohmann::json::array(
+        {{"time", 1.5}, {"lensWeatherFirst", true}, {"layeredWeather", 0}}));
+    require(difference(lit, read(state,0,false,4.F)) == 0, "A frozen layer sample followed the frame clock");
+    RenderSettings post;
+    applyLayered2DPost(state, post);
+    require(post.lens.weatherFirst && post.layered.weather == 0, "Post settings lost a discrete or zero value");
+    applyLayered2DCommands(*scene, state, {{"motion", "edge", 0, 0}, {"lensWeatherFirst", false}});
+    applyLayered2DPost(state, post);
+    require(!post.lens.weatherFirst && difference(lit, read(state)) > .00001, "Motion or lens order ignored");
+    applyLayered2DCommands(*scene, state, {{"reset"}, {"projection", 18, 2, .25}});
+    require(difference(lit, read(state)) > .001, "Depth-relative projection did not shift the near plane");
+    applyLayered2DCommands(*scene, state, {{"reset"}, {"lightColor", 0, 0, 0, 0, 0}});
+    require(difference(lit, read(state)) > .005, "Light color did not reach the GPU");
+    applyLayered2DCommands(*scene, state, {{"reset"}, {"ambient", 1, 1, 1}, {"temperature", 1800}});
+    require(difference(lit, read(state)) > .01, "Ambient override did not reach the material");
+    applyLayered2DCommands(*scene, state, {{"reset"}, {"layeredLight", 0}});
+    require(read(state)[0] == 0, "Zero lighting multiplier was not applied");
+    applyLayered2DCommands(*scene, state, {{"reset"}, {"aperture", 0}, {"focus", 1}, {"motion","edge",0,0}});
+    const auto pinhole = read(state);
+    applyLayered2DCommands(*scene, state, nlohmann::json::array({{"aperture", 10}, {"layeredBlur", 0}}));
+    require(difference(pinhole, read(state)) == 0, "Blur bypass changed the pinhole image");
+    applyLayered2DCommands(*scene, state, nlohmann::json::array({{"layeredBlur", 1}}));
+    require(difference(pinhole, read(state)) > .00001, "Aperture did not change the image");
+    for (const auto& bad : {nlohmann::json::array({"time", -1}), nlohmann::json::array({"projection",1,1,2}),
+            nlohmann::json::array({"lightColor",2,1,1,1,1}), nlohmann::json::array({"motion","missing",1,1}),
+            nlohmann::json::array({"lensWeatherFirst",1}), nlohmann::json::array({"temperature", 0})}) {
+        bool rejected = false;
+        try { applyLayered2DCommands(*scene, state, nlohmann::json::array({{"reset"}, bad})); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected && state.focus == 1.F, "Invalid batch committed a partial reset");
+    }
+    applyLayered2DCommands(*scene, state, nlohmann::json::array({{"reset"}}));
+    require(difference(lit, read(state)) == 0, "Authored overrides survived a reset");
     state.poses["surface"].opacity = .5F;
     state.poses["edge"].opacity = 0.F;
     const auto overlay = read(state,0,false,1.5F,true);
@@ -119,6 +152,15 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
     state.lightScale = 0.F;
     const auto dark = read(state);
     require(dark[0] == 0 && dark[1] == 0 && dark[2] == 0, "Blue mask channel failed to suppress emission");
+    // The whole aperture is inside this opaque sprite. Magnification selects
+    // the weighted 3x3 path, including subpixel taps that round down in FP16.
+    state.poses["edge"].opacity = 0.F;
+    state.poses["surface"].scale = 9.25F;
+    state.aperture = 2.8F;
+    state.focus = .75F;
+    const auto opaque = read(state);
+    require(opaque == read(state, 0, false, 1.5F, true),
+            "Defocused opaque texels leaked the scene behind the layer");
     state = {};
     state.lightVectors[0] = {78,26,30};
     require(difference(lit,read(state)) > .01, "Point light failed to move");
@@ -206,6 +248,33 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
                     "Defocused silhouette did not preserve the background");
         }
     }
+
+    // Probe the final lit image on an opaque white tile. The two data texels
+    // have R = 192 and 255. Only the mask can darken one side under flat light.
+    auto receiver = std::make_shared<Layered2DScene>(*optics);
+    receiver->ambient = {};
+    receiver->lights.push_back({{0,0,1}, {1,1,1}});
+    receiver->items.front().image.clear();
+    receiver->items.front().normal.clear();
+    renderer = std::make_unique<Layered2D>(context, receiver, publicAssets / "third_person");
+    const auto left = 4 * (row + column(-12.F));
+    const auto right = 4 * (row + column(12.F));
+    const auto flat = read({});
+    require(std::abs(flat[left] - 192.F / 255.F) < .003F && std::abs(flat[right] - 1.F) < .003F,
+            "Direct lighting ignored the red channel of the mask");
+    auto relief = std::make_shared<Layered2DScene>(*receiver);
+    relief->items.front().normal = tile.normal;
+    renderer = std::make_unique<Layered2D>(context, relief, publicAssets / "third_person");
+    const auto grazing = read({});
+    require(grazing[left] < .01F && grazing[right] < .01F, "Normal map did not turn the surface away from the light");
+    state = {};
+    applyLayered2DCommands(*relief, state, {{"light", 0, 1, 0, 0}});
+    const auto side = read(state);
+    require(side[left] > .30F && side[left] < .40F && side[right] > .85F,
+            "Moving the light did not reveal both masked normals");
+    applyLayered2DCommands(*relief, state, {{"light", 0, 0, 1, 0}});
+    const auto back = read(state);
+    require(back[left] == 0 && back[right] == 0, "Normal Y was not converted to canvas coordinates");
 
     auto stress = std::make_shared<Layered2DScene>(*scene);
     stress->items.resize(1);

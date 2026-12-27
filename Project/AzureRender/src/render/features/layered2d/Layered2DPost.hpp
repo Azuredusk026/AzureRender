@@ -22,6 +22,10 @@ inline void applyLayered2DPost(const Layered2DState& state, RenderSettings& sett
     if (post.lensRain) settings.lens.rain = *post.lensRain;
     if (post.lensRipple) settings.lens.ripple = *post.lensRipple;
     if (post.lensRadius) settings.lens.radius = *post.lensRadius;
+    if (post.lensWeatherFirst) settings.lens.weatherFirst = *post.lensWeatherFirst;
+    if (post.layeredLight) settings.layered.light = *post.layeredLight;
+    if (post.layeredWeather) settings.layered.weather = *post.layeredWeather;
+    if (post.layeredBlur) settings.layered.blur = *post.layeredBlur;
     auto& bloom = settings.bloom;
     if (post.bloomSoftKnee) bloom.softKnee = *post.bloomSoftKnee;
     if (post.bloomScatter) bloom.scatter = *post.bloomScatter;

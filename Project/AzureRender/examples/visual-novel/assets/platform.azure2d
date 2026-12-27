@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "size": [640,360], "ui": "dialog.rml", "ambient": [0.48,0.53,0.72],
+  "lights": [
+    {"kind":"point","vector":[180,80,380],"range":540,"color":[1,0.77,0.56],"intensity":1.55},
+    {"kind":"directional","vector":[-1,-0.15,0.6],"color":[0.38,0.57,1],"intensity":0.46}
+  ],
+  "effects": {"focus":0.55, "aperture":2.8},
+  "items": [
+    {"kind":"sprite","id":"sky","rect":[-20,-4,680,368],"image":"sky.png",
+     "depth":0.05,"parallax":0.125,"emission":0.42},
+    {"kind":"sprite","id":"town","rect":[-32,75,736,230],"image":"town.png",
+     "depth":0.24,"parallax":0.25,"emission":0.52},
+    {"kind":"rectangle","id":"rail","rect":[-100,238,840,13],"depth":0.34,"color":"#212442"},
+    {"kind":"rectangle","id":"platform","rect":[-100,248,840,120],"depth":0.36,"color":"#15162f"},
+    {"kind":"sprite","id":"coat","rect":[208,8,256,288],"image":"guide.png",
+     "normal":"normal.png","mask":"mask.png","rim":1.4,"emission":0.16,"depth":0.55,"parallax":0.5},
+    {"kind":"sprite","id":"face","rect":[208,8,256,288],"image":"idle.png",
+     "variants":["blink.png","talk.png","smile.png"],"depth":0.55,"parallax":0.5},
+    {"kind":"rectangle","id":"post","rect":[566,-8,16,380],"depth":0.9,"parallax":1,"color":"#151632"},
+    {"kind":"rectangle","id":"beacon","rect":[552,94,44,84],"depth":0.91,"parallax":1,"color":"#232241"},
+    {"kind":"rectangle","id":"lamp","rect":[563,105,22,40],"depth":0.92,"parallax":1,"color":"#ffaf54","emission":4.5},
+    {"kind":"rectangle","id":"stripe","rect":[562,157,24,7],"depth":0.92,"parallax":1,"color":"#c07c52"}
+  ]
+}

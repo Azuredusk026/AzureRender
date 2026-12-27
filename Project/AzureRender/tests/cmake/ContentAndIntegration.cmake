@@ -441,6 +441,21 @@ if(BUILD_TESTING)
     add_executable(AzureWorkbenchPresetServiceTests tests/WorkbenchPresetServiceTests.cpp)
     target_link_libraries(AzureWorkbenchPresetServiceTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.WorkbenchPresetService COMMAND AzureWorkbenchPresetServiceTests)
+    add_executable(AzureStoryDocumentTests tests/StoryDocumentTests.cpp)
+    target_link_libraries(AzureStoryDocumentTests PRIVATE AzureEditor)
+    add_test(NAME AzureEditor.StoryDocument COMMAND AzureStoryDocumentTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/assets")
+    if(WIN32)
+        add_test(NAME AzureEngine.VisualNovelLua COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/check_director.py" "$<TARGET_FILE_DIR:AzurePlayer>/lua.dll")
+        add_test(NAME AzureEngine.LayeredPipelineLua COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/layered-pipeline/check.py" "$<TARGET_FILE_DIR:AzurePlayer>/lua.dll")
+        add_test(NAME AzurePlayer.VisualNovelGpu COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/test_replay.py" --executable "$<TARGET_FILE:AzurePlayer>")
+        add_test(NAME AzureEditor.VisualNovelGpu COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/test_replay.py" --editor --executable "$<TARGET_FILE:AzureRender>")
+        set_tests_properties(AzurePlayer.VisualNovelGpu AzureEditor.VisualNovelGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    endif()
     target_link_libraries(AzureEditorDocumentManagerTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.DocumentManager COMMAND AzureEditorDocumentManagerTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector")
     add_test(NAME AzureEditor.AuthoringGpu COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_editor_authoring.py" --executable "$<TARGET_FILE:AzureRender>" --output "${CMAKE_CURRENT_BINARY_DIR}/authoring-${CMAKE_BUILD_TYPE}")

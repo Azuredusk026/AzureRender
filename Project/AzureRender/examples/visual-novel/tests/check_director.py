@@ -3,6 +3,33 @@ import argparse
 import ctypes as c
 import json
 from pathlib import Path
+from xml.etree import ElementTree
+
+
+def story_fixture(project):
+    def read(name):
+        return json.loads((project/name).read_text(encoding="utf8"))
+    data = read("project.azureproject")
+    assert data["runtime"]["systems"] == [] and not list((project/"assets").rglob("*.lua"))
+    stage, = read("assets/platform.azurelevel")["nodes"]
+    components = stage["components"]
+    assert components["azure.script"]["data"] == {"asset": "engine:/assets_public/visual-novel/director.lua",
+                                                  "librarySet": "assets:/story.azlualibs"}
+    assert components["azure.game-ui"]["data"]["asset"] == "assets:/platform.azure2d"
+    assert read("assets/story.azlualibs") == {
+        "schemaVersion": 2, "libraries": ["engine:/assets_public/visual-novel/story.lua"],
+        "tables": [{"name": "story", "asset": "assets:/story.azluadata"}]}
+    document = read("assets/story.azluadata")
+    assert document["schemaVersion"] == 1 and document["value"]["storyVersion"] == 2
+    story = document["value"]
+    scene = read("assets/platform.azure2d")
+    assert story["skin"]["ui"] == scene["ui"]
+    panel = ElementTree.parse(project/"assets"/scene["ui"])
+    elements = {e.get("id") for e in panel.iter()}
+    assert {story["skin"]["root"], "vn-text", "vn-speaker", "vn-status"} <= elements
+    actions = {e.attrib["data-action"] for e in panel.iter() if "data-action" in e.attrib}
+    assert actions == data["runtime"]["input"].keys()
+    return story
 
 
 def lua_literal(value):
@@ -45,8 +72,14 @@ if __name__ == "__main__":
     parser.add_argument("library",type=Path)
     args=parser.parse_args()
     here=Path(__file__).resolve().parent
-    director=(here.parents[2]/"assets_public/visual-novel/director.lua").read_text(encoding="utf8")
+    public=here.parents[2]/"assets_public/visual-novel"
+    director=(public/"director.lua").read_text(encoding="utf8")
     fixture=json.loads((here/"panel.azluadata").read_text(encoding="utf8"))["value"]
     harness=(here/"director_test.lua").read_text(encoding="utf8")
     run(args.library,("director="+lua_literal(director)+"\nfixture="+lua_literal(fixture)+"\n"+harness).encode())
-    print("Visual novel director contracts passed.")
+    story=(public/"story.lua").read_text(encoding="utf8")
+    scene=story_fixture(here.parent)
+    run(args.library, ("director="+lua_literal(director)+"\nstoryLibrary="+lua_literal(story)
+        +"\nfunction fixture() return "+lua_literal(scene)+" end\n"
+        +(here/"story_test.lua").read_text(encoding="utf8")).encode())
+    print("Visual novel director v1 and Story v2 contracts passed.")

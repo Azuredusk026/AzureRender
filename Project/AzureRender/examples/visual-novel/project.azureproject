@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "7de7c5b4-2551-42da-8852-ec8375dc168c",
+  "name": "Last Platform",
+  "mounts": [{"name":"assets","path":"assets"}],
+  "startupScene": "assets:/platform.azurelevel",
+  "runtime": {
+    "schemaVersion": 1, "systems": [],
+    "input": {
+      "vn-next": [32], "vn-auto": [65], "vn-save": [83], "vn-load": [76],
+      "vn-choice-1": [49], "vn-choice-2": [50]
+    }
+  }
+}

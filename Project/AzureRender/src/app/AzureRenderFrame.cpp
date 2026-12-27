@@ -597,8 +597,10 @@ void AzureRenderApp::recordCommandBuffer(
     const auto layers = gameUi_ ? gameUi_->layers() : layeredPreview_;
     const bool flat = layers && effectiveRenderSettings_.layered.view != 6;
     const auto presentationTime = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
-    const float effectTime = static_cast<float>(flat && !gameUi_
+    const auto* layerState = gameUi_ ? &gameUi_->layeredState() : layeredPreviewSample_.get();
+    const float clock = static_cast<float>(flat && !gameUi_
         ? layeredPreviewSeconds_.value_or(presentationTime) : presentationTime);
+    const float effectTime = flat && layerState ? layerState->seconds.value_or(clock) : clock;
     if (layered2D_ && !layered2D_->matches(layers)) {
         vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace 2D layers)");
         layered2D_.reset();
@@ -609,8 +611,8 @@ void AzureRenderApp::recordCommandBuffer(
             layered2D_ = std::make_unique<azurerender::Layered2D>(sceneContext, layers, path.parent_path());
         }
         static const azurerender::Layered2DState defaults;
-        const auto& state = gameUi_ ? gameUi_->layeredState() : (layeredPreviewSample_ ? *layeredPreviewSample_ : defaults);
-        layered2D_->schedule(graph, resources, sceneContext, effectiveRenderSettings_, state, effectTime);
+        layered2D_->schedule(graph, resources, sceneContext, effectiveRenderSettings_,
+                             layerState ? *layerState : defaults, effectTime);
     }
     const auto& lens = effectiveRenderSettings_.lens;
     if (lens.active() && !effectiveRenderSettings_.diagnosticView && (!flat || !effectiveRenderSettings_.layered.view)) {

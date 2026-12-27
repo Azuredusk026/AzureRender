@@ -1,5 +1,12 @@
 # 工作台外观预览与草稿预设
 
+> 文档类型：运行时模块
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：编辑器中的预设、分层预览和草稿持久化
+> 源码入口：[预设服务](../../src/editor/workbench/WorkbenchPresetService.cpp)
+> 关联测试：[预设测试](../../tests/WorkbenchPresetServiceTests.cpp)、[滑块操作](../../examples/visual-novel/tests/check_workbench.py)
+
 ## 预览和保存
 
 在编辑器的 `Draft Presets` 面板中选择管线、功能和读取路径。
@@ -7,6 +14,17 @@
 `Post Processing` 展开泛光、色调、白平衡、调色轮、LUT、暗角和色散。
 `2D Layers` 调整[分层渲染](../architecture/layered-2d.md)的检查通道、实时灯光、天气和景深。
 `Sequence Preview` 提供节点和节点内时间选择。`Level pose` 恢复关卡初始姿态。
+
+[Story v2](visual-novel.md#story-document-v2) 按章节和片段排列节点。
+定位时从预设重算轨道与角色差分，时长覆盖最后一个关键帧。
+播放时由脚本处理选项和过渡。
+停止时若剧本内容保持一致，工作台恢复原先的节点和时刻。
+
+分层取样期间隐藏地面网格、三维操纵器、方位轴和导航提示。
+工作台保留原有网格显示策略。
+选择 `Level pose` 或旁路分层即可恢复三维工具。
+播放分层界面时，输入聚焦提示显示在有足够空间的视口工具栏中。
+
 每个打开的文档单独维护预览值。
 切换标签时，其他文档保留各自的预览。
 

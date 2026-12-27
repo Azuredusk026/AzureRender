@@ -75,12 +75,23 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     const auto* graph = workspace_.visible("render-graph") ? &session_->renderTelemetry() : nullptr;
     const bool presentation=session_->projectCleanViewport() || (graph && graph->state().clean);
     if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
+    // A sampled canvas owns its framing. Return to 3D tools at the level pose
+    // or when the workbench explicitly bypasses the layer stack.
+    const bool sampling = !session_->playing() && context_->isProject() &&
+        session_->workbenchPresets().sequence().frame() &&
+        session_->workbenchPresets().layeredView().value_or(context_->renderSettings().layered.view) != 6;
+    const bool sceneTools = session_->editCameraActive() && !sampling;
+    const bool play = !session_->editCameraActive();
+    const bool canvas = play && gameUi_ && gameUi_->layers() && context_->renderSettings().layered.view != 6;
+    const bool focusInToolbar = canvas && session_->game() && !session_->game()->hasCamera() &&
+        glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
+    if (sampling && viewportGizmoDragActive_) cancelViewportGizmo();
     viewportFocused_ = ImGui::IsWindowFocused(
         ImGuiFocusedFlags_RootAndChildWindows);
     bool gameUiTyping=false;
     if (!viewportTextures_.empty()) {
         if(!presentation) {
-            ImGui::BeginDisabled(session_->playing()||session_->building());
+            ImGui::BeginDisabled(session_->playing()||session_->building()||sampling);
             struct ToolButton {const char* id;const char* label;const char* binding;EditorContext::GizmoMode mode;};
             const ToolButton tools[]={
                 {"Hand","选择","editor.shortcuts.select",EditorContext::GizmoMode::Select},
@@ -161,6 +172,14 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
                     }
                     ImGui::EndDisabled();
                     ImGui::EndPopup();
+                }
+            }
+            if (focusInToolbar) {
+                const auto* hint = ui::tr("点击游戏画面聚焦输入");
+                const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+                if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(hint).x < right) {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%s", hint);
                 }
             }
         }
@@ -248,7 +267,6 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             draw->PopClipRect();
         }
         const bool hovered=ImGui::IsItemHovered();
-        const bool play=session_->playing()&&!session_->simulating();
         const bool viewportPointer = hovered && imageSize.x > 0 && imageSize.y > 0
             && glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
         const auto& io = ImGui::GetIO();
@@ -274,22 +292,22 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             viewportFocused_=true;
             gameCaptureRequested_=!gameUiPointer&&!gameUiTyping;
         }
-        if(!session_->editCameraActive()&&session_->game()){
+        if(play && !canvas && session_->game()){
             const auto selected=session_->game()->renderCamera();
             if(!selected.view){
                 auto* draw=ImGui::GetWindowDrawList();
                 draw->AddText({itemMin.x+12,itemMin.y+12},IM_COL32(255,205,105,255),ui::tr("未找到启用的游戏相机，正在使用默认视角"));
             }
         }
-        if(!presentation && session_->editCameraActive())drawViewportOverlays(itemMin,imageSize);
-        const bool orientationOver=!presentation&&session_->editCameraActive()&&drawViewportOrientation(itemMin,imageSize);
-        const bool gizmoOver=orientationOver||(!presentation&&session_->editCameraActive()&&drawViewportGizmo(itemMin,imageSize));
+        if(!presentation && sceneTools)drawViewportOverlays(itemMin,imageSize);
+        const bool orientationOver=!presentation&&sceneTools&&drawViewportOrientation(itemMin,imageSize);
+        const bool gizmoOver=orientationOver||(!presentation&&sceneTools&&drawViewportGizmo(itemMin,imageSize));
         if (!presentation && graph && graph->state().hud && graph->latest() && !sceneResourcesPending_) {
             const auto rect = renderStatus(*graph->latest(), graph->state().frozen, itemMin, imageSize, dpi_);
             if (rect[2] > 0) observeWidget("viewport.hud", rect);
         }
         const auto& navIo=ImGui::GetIO();
-        const bool navigationAllowed=session_->editCameraActive() && !session_->building() && !navIo.WantTextInput
+        const bool navigationAllowed=sceneTools && !session_->building() && !navIo.WantTextInput
             && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel)
             && !navIo.AppFocusLost && !viewportGizmoDragActive_;
         if(!navigationAllowed)navigationButton_=-1;
@@ -344,7 +362,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             }else if(navigationButton_==ImGuiMouseButton_Middle){viewportInput_.panDeltaX+=mouseDelta.x;viewportInput_.panDeltaY+=mouseDelta.y;}
 
             const bool pickThisClick=!gizmoOver && !viewportGizmoDragActive_;
-            if (session_->editCameraActive() && !session_->building() && pickThisClick
+            if (sceneTools && !session_->building() && pickThisClick
                 && navigationButton_<0 && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 const ImVec2 mousePosition = io.MousePos;
                 if (imageSize.x > 0.0F && imageSize.y > 0.0F) {
@@ -363,7 +381,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
 
         }
     }
-    if(!viewportTextures_.empty() && session_->editCameraActive() && !presentation){
+    if(!viewportTextures_.empty() && sceneTools && !presentation){
         auto* draw=ImGui::GetWindowDrawList();const bool flying=navigationButton_==ImGuiMouseButton_Right;
         const float speed=session_->settings().get("editor.camera.flySpeed").get<float>()*(flying&&ImGui::GetIO().KeyShift?session_->settings().get("editor.camera.boost").get<float>():1.F);
         char status[160];if(flying)std::snprintf(status,sizeof(status),ui::tr("Fly | %.2f m/s\nWASD  E/Q  Shift  Wheel speed  Esc release"),static_cast<double>(speed));
@@ -372,7 +390,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         const ImVec2 lower{imageRect_[0]+imageRect_[2],imageRect_[1]+imageRect_[3]},hud{imageRect_[0]+metrics.padding,lower.y-46*dpi_};
         draw->PushClipRect({imageRect_[0],imageRect_[1]},lower,true);draw->AddRectFilled({hud.x-4*dpi_,hud.y-2*dpi_},{std::min(lower.x,hud.x+330*dpi_),hud.y+42*dpi_},ImGui::ColorConvertFloat4ToU32(background),4*dpi_);draw->AddText(hud,ImGui::ColorConvertFloat4ToU32(theme.text),status);draw->PopClipRect();
     }
-    if(!viewportTextures_.empty() && session_->playing() && !session_->simulating()){
+    if(!viewportTextures_.empty() && play && !focusInToolbar){
         const bool captured=glfwGetInputMode(frontend_->nativeHandle(),GLFW_CURSOR)==GLFW_CURSOR_DISABLED;
         auto* draw=ImGui::GetWindowDrawList();
         const ImVec2 minimum{imageRect_[0],imageRect_[1]};
@@ -386,6 +404,8 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             {position.x+size.x+4*dpi_,position.y+size.y+2*dpi_},IM_COL32(20,25,32,215),4*dpi_);
         draw->AddText(position,IM_COL32_WHITE,hint);
         draw->PopClipRect();
+    }
+    if(!viewportTextures_.empty() && play){
         const auto& io=ImGui::GetIO();
         gameInputAllowed_=viewportFocused_&&!gameUiTyping&&!io.WantTextInput&&!io.AppFocusLost
             && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel);

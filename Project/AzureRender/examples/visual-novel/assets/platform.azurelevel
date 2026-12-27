@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1, "id": "platform", "sceneType": "sample",
+  "renderSettings": {
+    "antiAliasing": 0,
+    "bloomEnabled": true,
+    "gradeLut": {"schemaVersion":1, "asset":"assets:/sunset.azlut", "exposureMultiplier":1}
+  },
+  "resources": [],
+  "nodes": [{
+    "id": "stage",
+    "components": {
+      "azure.game-ui": {"type":"azure.game-ui","version":1,
+        "data":{"asset":"assets:/platform.azure2d"}},
+      "azure.script": {"type":"azure.script","version":2,
+        "data":{"asset":"engine:/assets_public/visual-novel/director.lua",
+                "librarySet":"assets:/story.azlualibs"}}
+    }
+  }]
+}

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "assets/Layered2DState.hpp"
+#include "editor/story/StoryDocument.hpp"
 
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -14,12 +14,12 @@ class EditorContext;
 // frame. Seeking cannot initialize scripts, dispatch events, play audio or save.
 class LayeredSequencePreview final {
 public:
-    struct Node { std::string id; double duration; };
+    using Node = story::StoryDocument::Node;
     struct Cursor { std::string id; double seconds = 0; };
     void bind(const EditorContext& context, std::shared_ptr<const Layered2DScene> scene);
     void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json story);
     void seek(const Cursor& position);
-    const std::vector<Node>& nodes() const { return nodes_; }
+    const std::vector<Node>& nodes() const;
     const Cursor& cursor() const { return cursor_; }
     const std::string& error() const { return error_; }
     const auto& frame() const { return frame_; }
@@ -27,8 +27,7 @@ public:
 
 private:
     std::shared_ptr<const Layered2DScene> scene_;
-    nlohmann::json story_;
-    std::vector<Node> nodes_;
+    std::shared_ptr<const story::StoryDocument> story_;
     Cursor cursor_;
     std::string error_;
     std::shared_ptr<const Layered2DState> frame_;

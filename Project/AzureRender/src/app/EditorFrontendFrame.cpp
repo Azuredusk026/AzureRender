@@ -388,6 +388,9 @@ void EditorFrontend::appendHud(std::ostream& text) const {
     }
 }
 void EditorFrontend::configureGrid(GroundGridUniform& grid) const {
+    // The display pass blends the ground grid after grading. A sampled 2D
+    // canvas has no world plane. Preserve the user's policy for the level pose.
+    if (app_.layeredPreviewSample_ && app_.effectiveRenderSettings_.layered.view != 6) return;
     if(app_.editorUiEnabled_ && app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
         auto& session=*app_.runOptions_.editorSession;
         const auto policy=session.viewportOverlayPolicies().find("grid");

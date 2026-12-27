@@ -17,15 +17,22 @@ struct Layered2DPose {
 // Main thread presentation state. Recorders receive immutable draw data only.
 struct Layered2DState {
     std::array<float, 2> camera{};
+    // Canvas displacement per unit of depth, and the plane that stays fixed.
+    std::array<float, 3> projection{};
     float lightScale = 1, zoom = 1;
-    std::optional<float> focus, rain, ripple, beams, bokeh;
+    std::optional<float> seconds, temperature, focus, aperture, rain, ripple, beams, bokeh;
+    std::optional<std::array<float, 3>> ambient;
     std::map<std::string, Layered2DPose> poses;
+    std::map<std::string, std::array<float, 2>> motion;
     // Optional per-light vectors in document order. A point uses canvas XYZ.
     std::map<unsigned, std::array<float, 3>> lightVectors;
+    std::map<unsigned, std::array<float, 4>> lightColors;
     struct Post {
         std::optional<float> exposure, saturation, contrast, vignetteStrength, lutContribution;
         std::optional<float> bloomThreshold, bloomStrength, bloomSoftKnee, bloomScatter;
         std::optional<float> lensRain, lensRipple, lensRadius;
+        std::optional<bool> lensWeatherFirst;
+        std::optional<float> layeredLight, layeredWeather, layeredBlur;
         std::optional<std::array<float, 3>> tint, lift, gamma;
         std::optional<std::array<float, 2>> whiteBalance;
     } post;

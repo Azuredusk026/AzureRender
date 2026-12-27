@@ -41,14 +41,15 @@ float checked(float value, float min, float max) {
     return value;
 }
 
-V4 ambientLight(const Layered2DScene& scene, float light) {
+V4 ambientLight(const Layered2DScene& scene, const Layered2DState& state, float light) {
     // Approximate warm and cool white adaptation around a neutral 6500 K.
-    const float delta = scene.temperature - 6500.F;
+    const float delta = checked(state.temperature.value_or(scene.temperature), 1500, 15000) - 6500.F;
+    const auto ambient = state.ambient.value_or(scene.ambient);
     const float t = delta < 0 ? -delta / 5000.F : delta / 8500.F;
     const V4 white = delta < 0 ? V4{1.36F, .78F, .34F, 1} : V4{.62F, .88F, 1.38F, 1};
     V4 result{};
     for (unsigned i = 0; i < 3; ++i)
-        result[i] = scene.ambient[i] * (1.F + (white[i] - 1.F) * t) * light;
+        result[i] = checked(ambient[i], 0, 8) * (1.F + (white[i] - 1.F) * t) * light;
     result[3] = light;
     return result;
 }
@@ -188,7 +189,8 @@ struct Layered2D::Impl {
     }
 
     void uploadLights(const Slot& slot, const Layered2DState& state) {
-        if (!state.lightVectors.empty() && state.lightVectors.rbegin()->first >= scene->lights.size())
+        if ((!state.lightVectors.empty() && state.lightVectors.rbegin()->first >= scene->lights.size()) ||
+            (!state.lightColors.empty() && state.lightColors.rbegin()->first >= scene->lights.size()))
             throw std::invalid_argument("Unknown 2D light index");
         LightBuffer data;
         for (unsigned i = 0; i < scene->lights.size(); ++i) {
@@ -198,8 +200,12 @@ struct Layered2D::Impl {
             for (float f : v) checked(f, -100000, 100000);
             if (!light.range && std::hypot(v[0], v[1], v[2]) < 1e-5F)
                 throw std::invalid_argument("Direction for 2D light cannot be zero");
-            data.lights[i] = {{v[0], v[1], v[2], light.range},
-                              {light.color[0], light.color[1], light.color[2], light.intensity}};
+            V4 color{light.color[0], light.color[1], light.color[2], light.intensity};
+            if (const auto tint = state.lightColors.find(i); tint != state.lightColors.end()) {
+                color = tint->second;
+                for (unsigned j = 0; j < 4; ++j) checked(color[j], 0, j == 3 ? 32.F : 8.F);
+            }
+            data.lights[i] = {{v[0], v[1], v[2], light.range}, color};
         }
         const auto& buffer = slot.lights->value();
         if (!buffer.mapped) throw std::runtime_error("2D light data is not mapped");
@@ -210,6 +216,7 @@ struct Layered2D::Impl {
     void schedule(RenderGraph& graph, const SceneGraphResources& resources, unsigned index,
                   const RenderSettings::Layered& controls, const Layered2DState& state, float seconds) {
         if (controls.view == 6) return;
+        if (state.seconds) seconds = checked(*state.seconds, 0, 86400);
         if (!std::isfinite(seconds)) throw std::invalid_argument("Invalid layered 2D time");
         const auto& slot = frames.at(index);
         uploadLights(slot, state);
@@ -217,14 +224,25 @@ struct Layered2D::Impl {
         const float density = std::max(extent.width / width, extent.height / height) * checked(state.zoom, .01F, 100);
         const float cameraX = scene->camera[0] + checked(state.camera[0], -100000, 100000);
         const float cameraY = scene->camera[1] + checked(state.camera[1], -100000, 100000);
-        const auto ambient = ambientLight(*scene, checked(state.lightScale, 0, 8) * controls.light);
+        const auto ambient = ambientLight(*scene, state, checked(state.lightScale, 0, 8) * controls.light);
         const float focus = checked(state.focus.value_or(scene->focus), 0, 1);
+        const float aperture = checked(state.aperture.value_or(scene->aperture), 0, 32);
+        const auto& projection = state.projection;
+        checked(projection[0], -100000, 100000);
+        checked(projection[1], -100000, 100000);
+        checked(projection[2], 0, 1);
         std::vector<Draw> draws;
         draws.reserve(scene->items.size());
-        unsigned set = index * stride, matched = 0;
+        unsigned set = index * stride, matched = 0, motions = 0;
         for (const auto& item : scene->items) {
             Layered2DPose pose;
             if (const auto it = state.poses.find(item.id); it != state.poses.end()) { pose = it->second; ++matched; }
+            float sway = item.sway, breath = item.breath;
+            if (const auto it = state.motion.find(item.id); it != state.motion.end()) {
+                sway = checked(it->second[0], 0, 128);
+                breath = checked(it->second[1], 0, 128);
+                ++motions;
+            }
             if (pose.variant > item.variants.size()) throw std::invalid_argument("Unknown 2D variant: " + item.id);
             const auto descriptor = materials.set(set + pose.variant);
             set += 1 + static_cast<unsigned>(item.variants.size());
@@ -236,16 +254,19 @@ struct Layered2D::Impl {
                 rect[i + 2] *= checked(pose.scale, .01F, 100);
             }
             if (!tint[3]) continue;
-            const float blur = std::abs(item.depth - focus) * scene->aperture * controls.blur;
-            const bool mesh = item.sway > 0 || item.breath > 0;
+            const float blur = std::abs(item.depth - focus) * aperture * controls.blur;
+            const bool mesh = sway > 0 || breath > 0;
+            const float distance = item.depth - projection[2];
             draws.push_back({{rect, tint,
-                {cameraX * item.parallax, cameraY * item.parallax, density / extent.width, density / extent.height},
+                {cameraX * item.parallax + distance * projection[0], cameraY * item.parallax + distance * projection[1],
+                 density / extent.width, density / extent.height},
                 {width, height, item.depth, seconds},
                 {item.rim, item.emission, blur, static_cast<float>(scene->lights.size())},
-                {item.sway, item.breath, mesh ? 1.F : 0.F, static_cast<float>(controls.view)}, ambient},
+                {sway, breath, mesh ? 1.F : 0.F, static_cast<float>(controls.view)}, ambient},
                 descriptor, mesh ? gridVertices : 6u});
         }
         if (matched != state.poses.size()) throw std::invalid_argument("Unknown layered 2D pose target");
+        if (motions != state.motion.size()) throw std::invalid_argument("Unknown layered 2D motion target");
         rhi::ImageBarrierDesc initial{};
         initial.image = slot.image.image;
         const auto plate = graph.importImage("layered-2d-radiance", initial, slot.view);

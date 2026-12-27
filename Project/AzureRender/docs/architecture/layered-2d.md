@@ -1,5 +1,10 @@
 # 2D 分层渲染与实时打光
 
+> 文档类型：渲染架构
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：分层场景、光照与共享后期
+
 将 `azure.game-ui` 的 `asset` 指向项目内的 `.azure2d`。
 第 1 版保留 RmlUi 图元和文字。
 第 2 版在共享后期前绘制线性颜色图层。
@@ -109,7 +114,9 @@
 
 矩形采样范围裁到图元内后分为四格。
 放大时可合并四格的双线性权重，先预乘纹素再插值。
+加权后的透明度取样本范围内的值，保持不透明区域完整。
 覆盖多个纹素时，按格子和屏幕像素中较大的范围选择 mip。
+
 法线和遮罩在基础色透明度加权的中心各采样一次。
 
 每个离焦片元最多读取九次基础色，光照计算一次。
@@ -133,7 +140,10 @@
 [文档测试](../../tests/Scene2DTests.cpp)覆盖立绘、分层和非法输入。
 [录制测试](../../tests/Scene2DWorkflowTests.cpp)覆盖矩形、柔动和资源释放。
 [依赖测试](../../tests/Scene2DDependencyTests.cpp)覆盖资源失效与包移动。
+
 [Vulkan 回读](../../tests/Layered2DGpuTests.cpp)比较两种尺寸下的像素和泛光响应。
+测试在黑色和彩色背景上核对不透明区域，并验证半透明轮廓的混合。
+侧光测试通过改变光向，分别核对法线与遮罩的响应。
 实机画质和设备性能需使用 Player 与编辑器分别采集。
 
 ## Lua 演出控制
@@ -163,9 +173,15 @@ end
 | 命令 | 参数顺序与范围 |
 | --- | --- |
 | `pose` | 图元标识、偏移 X、偏移 Y、透明度、缩放、差分编号 |
+| `motion` | 图元标识、摆动和呼吸幅度。幅度各为 0 至 128 像素。 |
 | `light` | 灯光序号、X、Y、Z |
+| `lightColor` | 灯光序号、线性 RGB 和强度。范围与场景灯光一致。 |
+| `ambient`、`temperature` | 环境 RGB 各为 0 至 8，色温为 1500 至 15000 K。 |
 | `camera`、`zoom` | 相机偏移 X、Y，缩放单独传入。缩放为 0.01 至 100。 |
+| `projection` | 横纵偏移和基准深度。偏移乘以图元深度与基准深度的差。 |
 | `lightScale` | 环境光和直射光的倍率，范围为 0 至 8。 |
+| `layeredLight`、`layeredWeather`、`layeredBlur` | 灯光、天气与离焦倍率各为 0 至 2。 |
+| `aperture` | 图层离焦半径为 0 至 32 像素。 |
 | `focus`、`rain`、`ripple`、`beams`、`bokeh` | 单值为 0 至 1。 |
 | `exposure`、`saturation`、`contrast` | 曝光为 −8 至 8 EV，饱和度和对比度为 0 至 2。 |
 | `tint`、`vignetteStrength` | RGB 各通道为 0 至 2，暗角强度为 0 至 1。 |
@@ -174,9 +190,15 @@ end
 | `whiteBalance` | 色温和色调两个分量各为 −100 至 100。 |
 | `gradeLift`、`gradeGamma` | RGB 三分量分别为 −1 至 1 和 0.2 至 4。 |
 | `lensRain`、`lensRipple`、`lensRadius` | 全屏雨滴、波纹各为 0 至 1，离焦半径为 0 至 12 像素。 |
+| `lensWeatherFirst` | 布尔值。为真时先执行镜头天气，再执行全屏离焦。 |
+| `time` | 节点时刻，0 至 86400 秒。Story v2 的采样器自动提供。 |
 
 `rain` 和 `ripple` 作用于图层合成。带 `lens` 前缀的命令作用于[全屏镜头](render-workbench.md#编排镜头效果)。
 全屏参数与图层轨道共用时间轴。显式传入 0 会在本帧关闭对应效果。
+
+`render.layered2d` 返回上一绘制帧的只读状态。
+内容包括采样来源、相机、灯光、姿态、检查通道与后期配置。
+[双端回放](../../examples/visual-novel/tests/test_replay.py)在截图的下一步读取该状态。
 
 [命令处理器](../../src/runtime/Layered2DCommands.hpp)先验证全批，再替换帧状态。
 错误操作保留上一批成功状态。

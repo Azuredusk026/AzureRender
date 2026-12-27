@@ -12,7 +12,7 @@ namespace {
 using Json = nlohmann::json;
 
 bool indexed(std::string_view command) {
-    return command == "pose" || command == "light";
+    return command == "pose" || command == "light" || command == "motion" || command == "lightColor";
 }
 
 std::string identity(const Json& row) {
@@ -76,7 +76,7 @@ public:
         }
         if (node.contains("mouth")) cycle(node.at("mouth"), false, speaking);
         if (node.contains("blink")) cycle(node.at("blink"), true, true);
-        rows.push_back(Json::array({"time", seconds}));
+        if (story.value("storyVersion", 1) == 2) rows.push_back(Json::array({"time", seconds}));
     }
 
 private:

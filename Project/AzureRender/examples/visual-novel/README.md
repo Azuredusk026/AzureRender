@@ -1,0 +1,79 @@
+# 车站演出示例
+
+> 文档类型：示例指南
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：Last Platform 的编辑、播放与回归验证
+
+[Last Platform](project.azureproject) 是一个最小的 Story v2 项目。
+项目挂载只含文档、图片和查找表。
+运行逻辑来自公共挂载的[导演](../../assets_public/visual-novel/director.lua)和[角色库](../../assets_public/visual-novel/story.lua)。
+项目使用[分层场景](assets/platform.azure2d)绘制车站，用[对话界面](assets/dialog.rml)接收输入。
+
+## 编辑与播放
+
+在编辑器打开 `project.azureproject`。
+从“窗口”菜单选择 `Render Pipeline Workbench`。
+在 `Draft Presets` 的 `Sequence Preview` 选择 `pan`。
+拖动时间滑块，观察说话、闭眼和灯光横移。
+
+切换到 `signal`，在 `2D Layers` 对照法线、遮罩与深度。
+选择 `Level pose` 恢复关卡姿态与三维操作。
+
+点击 `Play`，或将本项目路径传给 `AzurePlayer.exe --project`。
+空格补全或推进对话，A 切换自动播放。
+按 1 发送信号，再按 1 返回，按 2 等候。
+S 和 L 分别用于保存与读档。
+
+编辑器播放使用会话存档。
+Player 可通过 `--save-root` 指定独立存档根目录。
+剧本在过渡中保存前一节点、时间、逐字状态和分支变量。
+读档会重算进入当前节点的过渡。
+
+## 取样位置
+
+[剧本](assets/story.azluadata)按章节排列 `pan`、`signal` 和 `quiet`。
+`pan` 使用平滑曲线移动相机，点光按线性轨道横移。
+天空、城市、角色和信号灯的视差系数依次为 0.125、0.25、0.5 和 1。
+
+| 节点与时刻 | 画面 |
+| --- | --- |
+| `pan` 0.25 秒 | 相机横移 12.5 像素，点光横坐标为 260，角色说话。 |
+| `pan` 0.50 秒 | 相机横移 40 像素，点光横坐标为 340，角色睁眼。 |
+| `pan` 0.70 秒 | 角色闭眼，等待选择。 |
+| `pan` 1 秒 | 相机横移 80 像素，信号灯比人物多移动 40 像素。 |
+| 从 `pan` 末尾进入 `signal` 0.30 秒 | 相机横坐标为 32，角色组右移 26 像素。 |
+| `signal` 1 秒 | 角色微笑，界面转为琥珀色，镜头显示雨滴与波纹。 |
+| `quiet` 0.40 秒后 | 角色退场，镜头天气关闭。 |
+
+## 测试资产
+
+全部图片为本例的原创像素图与程序测试纹理。
+角色底图和四种面部状态共享 128 × 144 像素的坐标。
+`normal.png` 用归一化方向模拟曲面。
+`mask.png` 分区控制直射光、轮廓光与徽章自发光。
+
+`sunset.azlut` 包含 2 × 2 × 2 个线性浮点采样。
+红通道为 `0.034 + 0.895R + 0.06G`，绿通道为 `0.009 + 0.81G`。
+蓝通道为 `0.034 + 0.64B + 0.05R`，透明度为 1。
+[项目配置](config/engine-settings.json)为共享泛光预留四级缩小纹理。
+各节点控制泛光强度、调色权重和镜头参数。
+
+## 回归入口
+
+[Lua 契约](tests/check_director.py)覆盖两版数据与跨关卡交接。
+[工作台测试](../../tests/StoryDocumentTests.cpp)校验章节顺序、采样与错误恢复。
+[双端回放](tests/test_replay.py)在独立副本中启动实际宿主。
+CTest 名称为 `AzureEditor.VisualNovelGpu` 和 `AzurePlayer.VisualNovelGpu`。
+Player 测试检查链接库与 CMake 目标的传递依赖，排除编辑器和 ImGui。
+
+回放参数 `--executable` 指向本机构建的宿主。
+编辑器回放追加 `--editor`。
+使用 `--output` 指定新的受管子目录，可保留 `captures`、采样报告与 `link.json`。
+字段约定见[视觉小说演出](../../docs/runtime/visual-novel.md)。
+
+[工作台鼠标回放](tests/check_workbench.py)使用真实的菜单、节点框和滑块。
+通过 `dispatch.py` 运行，传入 `--executable` 和 `--output`。
+前者指定编辑器，后者指定当前受管任务中尚未创建的子目录。
+脚本隔离项目副本，检查按住滑块时的采样、撤销与重做。
+五张读回图和 `proof.json` 记录操作与关卡姿态恢复结果。

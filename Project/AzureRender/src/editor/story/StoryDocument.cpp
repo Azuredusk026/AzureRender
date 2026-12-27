@@ -133,6 +133,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(label(name) && rows.is_array() && !rows.empty() && rows.size() < 320, "Invalid visual preset");
         Layered2DState scratch;
         applyLayered2DCommands(scene, scratch, rows);
+        require(!scratch.seconds, "Node time is reserved for the story sampler");
     }
     for (const auto& line : lines) {
         require(label(line.at("id")) && index_.emplace(line.at("id").get<std::string>(), index_.size()).second,

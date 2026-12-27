@@ -1,48 +1,27 @@
 # 视觉小说演出
 
+> 文档类型：运行时模块
+> 状态：生效
+> 更新日期：2026-12-27
+> 适用范围：Story v2 演出、工作台采样和独立 Player 播放
+> 源码入口：[导演](../../assets_public/visual-novel/director.lua)、[编辑器采样](../../src/editor/story/StorySampling.cpp)
+> 关联测试：[剧本与预览](../../tests/StoryDocumentTests.cpp)、[双端回放](../../examples/visual-novel/tests/test_replay.py)
+
+## 职责与使用场景
+
 [演出脚本](../../assets_public/visual-novel/director.lua)负责逐字对话、分支、自动播放与存档。
 每个脚本实体独立读取剧本数据。
 运行中按节点时间采样图层、灯光和后期。
 文本通过 GameUi 的文本接口显示。
 
-## 项目装配
+## 数据与所有权
 
-项目挂载保存剧本与界面，公共挂载提供演出脚本。
-脚本实体使用以下组件。
+项目持有剧本、图层和界面资源。
+导演在脚本实例内保存节点时间、分支变量和逐字状态。
+编辑器持有独立的[预览样本](../../src/editor/workbench/LayeredSequencePreview.cpp)。
+定位失败时保留上一次成功发布的样本。
 
-```json
-{
-  "azure.script": {
-    "type": "azure.script", "version": 2,
-    "data": {
-      "asset": "engine:/assets_public/visual-novel/director.lua",
-      "librarySet": "assets:/story.azlualibs"
-    }
-  },
-  "azure.game-ui": {
-    "type": "azure.game-ui", "version": 1,
-    "data": {"asset": "assets:/story.rml"}
-  }
-}
-```
-
-按[脚本数据表](scripts-gameplay.md#lua-数据表)建立清单。
-`story.azlualibs` 使用以下内容。
-
-```json
-{
-  "schemaVersion": 2,
-  "libraries": ["engine:/assets_public/visual-novel/story.lua"],
-  "tables": [{"name": "story", "asset": "assets:/story.azluadata"}]
-}
-```
-
-`story.azluadata` 是带版本封装的 JSON 文档。
-[小型仪表夹具](../../examples/visual-novel/tests/panel.azluadata)包含完整剧本。
-项目可将同一演出脚本复制到包内挂载，再引用该文件。
-正式安装目录随公共资源安装脚本。
-
-## Story Document v2
+### Story Document v2
 
 [Story Document v2 Schema](../../assets_public/visual-novel/story.schema.json) 保持外层 `schemaVersion` 为 1。
 内层 `value.storyVersion` 为 2 时，文档必须同时提供 `chapters`、`cast` 和 `skin`。
@@ -52,10 +31,27 @@
 编辑器使用 `StoryDocument` 复用同一套节点、角色和分层命令校验。
 `StoryDocument::sample` 从完整预设重算指定时刻，确保拖动预览与运行时采样一致。
 
-Story v2 仍使用现有 `director.lua` 的 B1/B2 输入、音频、存档和后期命令契约。
-候选脚本不会替换已验收的导演脚本，新增库通过 `librarySet` 单独挂载。
+`director.lua` 在脚本沙箱内调用 `Story.prepare`。
+导演为所有角色图层生成姿态，缺席角色的不透明度为零。
+`speakerActor` 从角色表读取显示名与配色。
+主题使用 `vn-theme-<主题>`，姓名使用 `vn-color-<色名>`。
 
-## 剧本结构
+每个角色可声明 `mouth` 和 `blink` 周期。
+逐字显示期间，说话角色在口型周期的后半段切换差分。
+闭眼在眨眼周期末段生效，同层优先显示闭眼差分。
+表情编号 0 使用基础图，其余编号从 1 起索引 `variants`。
+
+## 生命周期与时序
+
+初始化时校验剧本，首帧更新时装配界面并检查关卡返回记录。
+每次进入节点时重置节点时钟，下一次更新按帧长推进。
+工作台拖动只影响编辑模式的取样时间。
+停止播放后，剧本未变时恢复播放前的预览位置。
+关闭脚本时停止由导演管理的声源。
+
+## 接口契约
+
+### 剧本结构
 
 数据表的 `value` 包含下列字段。
 
@@ -70,7 +66,8 @@ Story v2 仍使用现有 `director.lua` 的 B1/B2 输入、音频、存档和后
 | `choiceSlots` | 可选按钮数，默认为最多的分支数，上限为四个。 |
 | `messages` | 可覆盖 `saved`、`loaded`、`saveFailed`、`loadFailed`、`audioUnavailable` 与 `ending`。 |
 
-节点包含 `id`、`preset`、`speaker`、`text` 和 `duration`。
+节点包含 `id`、`preset`、`text` 和 `duration`。
+说话人使用 `speaker`，或在第二版中使用 `speakerActor`。
 `duration` 以秒计，决定自动行进的最短停留时间。
 逐字显示完成后才会自动进入下一行。
 `next` 指定后继，`choices` 提供读者选项。
@@ -92,13 +89,16 @@ Story v2 仍使用现有 `director.lua` 的 B1/B2 输入、音频、存档和后
 没有可用选项时按 `next` 行进。
 无后继时停在结尾，再次继续将重置变量并返回起点。
 
-## 动效与音频
+### 动效与音频
 
 每帧从本节点的完整预设采样。
 图层命令采用[运行时协议](../../src/runtime/Layered2DCommands.hpp)。
 姿态指令依次指定图项、横纵偏移、不透明度、缩放和差分编号。
 `transition` 为进入节点时的插值秒数。
 相邻预设的同名目标平滑过渡，新出现的目标采用新值。
+差分编号与 `lensWeatherFirst` 在区间结束时切换。
+第二版的 `time` 由采样器写入，预设与轨道须省略该字段。
+图层柔动、天气与镜头使用同一节点时间。
 
 ```json
 {
@@ -124,7 +124,7 @@ Story v2 仍使用现有 `director.lua` 的 B1/B2 输入、音频、存档和后
 离开名单的声源按原渐变时长降至零后停止。
 音源不可用时，界面显示状态，剧情仍可前进。
 
-## 交互与存档
+### 交互与存档
 
 RmlUi 控件的 `data-action` 与项目输入动作同名。
 显示元素须提供 `vn-speaker`、`vn-text` 与 `vn-status`。
@@ -138,12 +138,76 @@ RmlUi 控件的 `data-action` 与项目输入动作同名。
 | `vn-choice-1` 至 `vn-choice-4` | 可见选项按钮 | 应用变量并转入对应分支。 |
 | `vn-save`、`vn-load` | 存读按钮、S 83、L 76 | 写入或显式恢复本项目存档。 |
 
-每次打开项目从起点开始，读者可手动读档。
+## 线程与同步
+
+脚本在游戏更新中调用 `self:ui_layers`，一次提交 1 至 320 条命令。
+[命令解析器](../../src/runtime/Layered2DCommands.hpp)校验整批参数后替换状态。
+任一条指令失败时，上一批状态仍然有效。
+[图层资源](../architecture/layered-2d.md#帧状态与图形资源)按在途帧分配，栅栏完成后才更新对应的灯光缓冲。
+
+## 序列化与兼容
+
+剧本省略 `storyVersion` 或将其设为 1 时使用第一版规则。
+第二版通过角色表展开立绘，并由导演写入演出时钟。
+读档前校验故事标识、修订号、节点、变量名与类型。
+项目使用的存档槽由 `saveSlot` 指定。
+
+常规启动从起点开始，读者可手动读档。
 存档包含当前节点、时间、逐字状态、变量和过渡来源。
-读档前核对版本、节点引用与每项变量的类型。
 缺失或不兼容时维持当前节点，并显示读档反馈。
 
-## 定点预览与验证
+第二版的 `links` 为每项链接声明 `level`、`returnLevel` 和 `resume`。
+节点或选项用 `link` 选择目标，成功写入交接存档后切换关卡。
+目标关卡用 `Story.arrive` 取得变量，用 `Story.finish` 返回。
+导演首次更新时消费返回记录，从 `resume` 指定的节点继续。
+
+## 平台行为
+
+本页的实机范围为 Windows x64 的 Vulkan 编辑器和独立 Player。
+Android 的触控、打包与帧时未列入本次验收。
+
+## 使用示例
+
+### 项目装配
+
+项目挂载保存剧本与界面，公共挂载提供演出脚本。
+脚本实体使用以下组件。
+
+```json
+{
+  "azure.script": {
+    "type": "azure.script", "version": 2,
+    "data": {
+      "asset": "engine:/assets_public/visual-novel/director.lua",
+      "librarySet": "assets:/story.azlualibs"
+    }
+  },
+  "azure.game-ui": {
+    "type": "azure.game-ui", "version": 1,
+    "data": {"asset": "assets:/platform.azure2d"}
+  }
+}
+```
+
+在[分层场景](scene-2d.md#分层场景)中用 `ui` 引用对话界面。
+让 `skin.ui` 使用相同的相对路径。
+按[脚本数据表](scripts-gameplay.md#lua-数据表)建立清单。
+`story.azlualibs` 使用以下内容。
+
+```json
+{
+  "schemaVersion": 2,
+  "libraries": ["engine:/assets_public/visual-novel/story.lua"],
+  "tables": [{"name": "story", "asset": "assets:/story.azluadata"}]
+}
+```
+
+`story.azluadata` 是带版本封装的 JSON 文档。
+[车站示例](../../examples/visual-novel/README.md)展示项目和公共挂载的分工。
+安装目录随公共资源提供导演与角色库。
+[仪表夹具](../../examples/visual-novel/tests/panel.azluadata)保留第一版剧本的用法。
+
+### 定点预览与验证
 
 在数据表的 `value` 设置 `"preview":{"node":"respond","seconds":1.5}`。
 首次更新后停在指定节点与时刻，采用本节点的视觉预设。
@@ -151,9 +215,26 @@ RmlUi 控件的 `data-action` 与项目输入动作同名。
 预览期间停止音频，选择与存档保持静止。
 删除预览字段后恢复正常演出。
 
-以下命令使用 Player 的 Lua 共享库运行[合同测试](../../examples/visual-novel/tests/check_director.py)。
-测试覆盖分支、中文与表情、五项输入、渐变及定点采样。
+工作台的 [Sequence Preview](workbench-presets.md#预览和保存) 可直接定位节点内时间。
+直接定位使用当前节点的预设，播放时才按实际入口执行过渡。
 
-```powershell
-python -B examples/visual-novel/tests/check_director.py build/ninja-msvc-release/lua.dll
-```
+## 诊断与排错
+
+预览列表为空时，核对脚本组件的 `librarySet`、`story` 表名和数据表路径。
+若选择角色后图层消失，检查角色出场声明、图项标识与差分编号。
+校对图像时，先请求截图，再于下一步查询 `render.layered2d`。
+[只读查询](../../src/app/AzureRenderValidation.cpp)在下次绘制前返回刚才使用的相机、姿态、灯光和后期参数。
+
+## 验收与证据
+
+[Lua 契约](../../examples/visual-novel/tests/check_director.py)覆盖两版剧本和交接存档。
+[双端回放](../../examples/visual-novel/tests/test_replay.py)检查读回图像与逐帧采样。
+
+按[车站示例](../../examples/visual-novel/README.md#回归入口)运行编辑器和 Player 的 GPU 测试。
+比较相同时刻的曲线、表情与转场，记录调度回执和截图。
+
+## 参考来源
+
+资源约定见 [Story Schema](../../assets_public/visual-novel/story.schema.json)。
+[角色库](../../assets_public/visual-novel/story.lua)负责角色展开、界面主题与跨关卡交接。
+[剧本文档](../../src/editor/story/StoryDocument.cpp)负责编辑器校验、章节顺序和序列化。

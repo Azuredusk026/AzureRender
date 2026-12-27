@@ -1,8 +1,10 @@
 -- One instance per azure.script entity. Game data enters through a v2 .azlualibs table.
 local story, nodes, variables, variableNames, slot, choiceSlots
 local current, elapsed, revealed, automatic, previous, originTime, originRevealed
+local timeError = 0
 local shown, choices, lastCommands, audioSources, started = {}, {}, nil, {}, false
 local status, frozen = "", false
+local document
 
 local function number(v, low, high)
     return type(v) == "number" and v >= low and v <= high
@@ -14,8 +16,20 @@ local function copy(row)
     return out
 end
 
+-- Expansion adds derived fields only to the document and its node records.
+-- Keep the declared tables intact for libraries that also consume the dataset.
+local function record(source)
+    local out = {}
+    for k, value in pairs(source) do out[k] = value end
+    return out
+end
+
+local function indexed(name)
+    return name == "pose" or name == "motion" or name == "light" or name == "lightColor"
+end
+
 local function identity(row)
-    if row[1] == "pose" or row[1] == "light" then return row[1] .. ":" .. tostring(row[2]) end
+    if indexed(row[1]) then return row[1] .. ":" .. tostring(row[2]) end
     return row[1]
 end
 
@@ -32,7 +46,8 @@ local function interpolate(a, b, f)
     if f <= 0 then return copy(a) end
     if f >= 1 then return copy(b) end
     local row = copy(b)
-    local first = (b[1] == "pose" or b[1] == "light") and 3 or 2
+    if b[1] == "lensWeatherFirst" then return copy(a) end
+    local first = indexed(b[1]) and 3 or 2
     for j = first, #b do
         if b[1] == "pose" and j == 7 then row[j] = a[j]
         else row[j] = a[j] + (b[j] - a[j]) * f end
@@ -63,11 +78,9 @@ end
 -- cannot accumulate drift in sprite poses, camera position, or color grading.
 local function sample(node, seconds, full)
     local rows, indices = {{"reset"}}, {}
-    for _, row in ipairs(story.presets[node.preset]) do
-        if row[1] ~= "reset" then
-            rows[#rows+1] = copy(row)
-            indices[identity(row)] = #rows
-        end
+    for _, row in ipairs(node.visual) do
+        rows[#rows+1] = copy(row)
+        indices[identity(row)] = #rows
     end
     for _, track in ipairs(node.tracks or {}) do
         if seconds >= track.start then
@@ -76,8 +89,10 @@ local function sample(node, seconds, full)
             rows[indices[identity(track.to)]] = interpolate(track.from, track.to, fraction)
         end
     end
+    local speaking = textCount(node,seconds,full) < #node.ends
+    if document then document.face(node, rows, indices, seconds, speaking) end
     local mouth = node.mouth
-    if mouth and textCount(node,seconds,full) < #node.ends and seconds % mouth.period >= mouth.period * .5 then
+    if mouth and speaking and seconds % mouth.period >= mouth.period * .5 then
         rows[indices["pose:" .. mouth.item]][7] = mouth.variant
     end
     local blink = node.blink
@@ -109,8 +124,11 @@ local function display()
             if start then rows[i] = interpolate(start, rows[i], ratio) end
         end
     end
+    -- Node time is independent of the outgoing transition and freezes on preview.
+    if document then rows[#rows+1] = {"time", elapsed} end
     if not same(lastCommands, rows) then self:ui_layers(rows); lastCommands = rows end
     local count = textCount(current, elapsed, revealed)
+    if document then document.style(story, current, shown) end
     effect("vn-speaker", current.speaker)
     effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0))
     if shown.auto ~= automatic then
@@ -124,7 +142,7 @@ local function display()
         end
     end
     local feedback = status
-    if feedback == "" and count == #current.ends and #choices == 0 and not current.next then
+    if feedback == "" and count == #current.ends and #choices == 0 and not current.next and not current.link then
         feedback = (story.messages or {}).ending or "End. Continue to restart."
     end
     effect("vn-status", feedback)
@@ -179,9 +197,26 @@ local function enter(id, restart)
         setValues(story.variables)
     end
     current, elapsed, revealed, status = nodes[id], 0, false, ""
+    timeError = 0
     setValues(current.set)
     if started then sound(current) end
     display()
+end
+
+local function follow(target)
+    if target.link then
+        local candidate = {}
+        for k,v in pairs(variables) do candidate[k] = v end
+        for k,v in pairs(target.set or {}) do candidate[k] = v end
+        automatic = false
+        if not document.leave(story, target.link, candidate) then
+            status = message("linkFailed","Link failed")
+            display()
+        end
+        return
+    end
+    if target ~= current then setValues(target.set) end
+    enter(target.next, false)
 end
 
 local function writeSlot()
@@ -213,6 +248,7 @@ local function restore()
         patch[k] = pair[2]
     end
     current, elapsed, revealed, automatic, variables = nodes[state[4]],state[5],state[6],state[7],patch
+    timeError = 0
     previous, originTime, originRevealed = nodes[state[9]],state[10],state[11]
     status = message("loaded","Loaded")
     sound(current)
@@ -227,6 +263,15 @@ end
 local function validate()
     assert(type(story)=="table" and type(story.id)=="string" and #story.id>0 and number(story.revision,1,2147483647)
            and math.floor(story.revision)==story.revision, "Invalid story identity")
+    assert(story.storyVersion==nil or story.storyVersion==1 or story.storyVersion==2,
+           "Unsupported Story Document version")
+    if story.storyVersion==2 then
+        document = assert(Story, "Story Document v2 requires the story.lua library")
+        document.prepare(story)
+    else
+        assert(not story.cast and not story.links and not story.skin and not story.chapters,
+               "Cast, links, skins and chapters require Story Document v2")
+    end
     slot = story.saveSlot or "visual-novel"
     assert(type(slot)=="string" and #slot <= 64 and slot:match("^[a-z0-9_-]+$"), "Invalid story save slot")
     assert(number(story.charactersPerSecond or 32,.1,1000), "Invalid typewriter speed")
@@ -237,17 +282,27 @@ local function validate()
     end
     table.sort(variableNames)
     for _,node in ipairs(story.nodes) do
+        assert(document or not (node.speakerActor or node.actors or node.theme or node.link),
+               "Cast, links and themes require Story Document v2")
         assert(type(node.id)=="string" and #node.id>0 and not nodes[node.id],"Duplicate or empty story node")
         assert(type(node.speaker)=="string" and type(node.text)=="string" and number(node.duration,0,86400),"Invalid story line")
         assert(number(node.transition or 0,0,86400),"Invalid preset transition")
         local preset = story.presets[node.preset]
         assert(type(preset)=="table" and #preset>0 and #preset<320,"Missing or oversized visual preset")
-        local keys = {}
-        for i,row in ipairs(preset) do
+        local keys, visual = {}, {}
+        local function add(row)
             local k = identity(row)
-            assert(not keys[k] and (row[1]~="reset" or i==1),"Duplicate preset command or misplaced reset")
+            assert(not keys[k] and k~="time" and k~="reset","Duplicate or reserved visual target")
             keys[k] = row
+            visual[#visual+1] = row
         end
+        for i,row in ipairs(preset) do
+            if row[1]=="reset" then assert(i==1 and #row==1,"Misplaced reset")
+            else add(row) end
+        end
+        if document then for _,row in ipairs(node.poses) do add(row) end end
+        assert(#visual + (document and 2 or 1) <= 320,"Expanded visual preset exceeds the command budget")
+        node.visual = visual
         for _,track in ipairs(node.tracks or {}) do
             local target = keys[identity(track.to)]
             assert(target and target[1]~="reset" and #target==#track.to and #track.to==#track.from
@@ -273,6 +328,7 @@ local function validate()
         nodes[node.id] = node
     end
     assert(nodes[story.start],"Missing start node")
+    if document then document.validateLinks(story, nodes) end
     for _,node in ipairs(story.nodes) do
         validateValues(node.set)
         assert(not node.next or nodes[node.next],"Unknown next story node")
@@ -280,7 +336,9 @@ local function validate()
         assert(count <= 4,"At most four choices fit the story UI")
         choiceSlots = math.max(choiceSlots, count)
         for _,choice in ipairs(node.choices or {}) do
-            assert(type(choice.text)=="string" and nodes[choice.next],"Invalid branch target")
+            assert(type(choice.text)=="string" and (not choice.link or document)
+                   and (nodes[choice.next] or (document and choice.link)),
+                   "Invalid branch target")
             validateValues(choice.when)
             validateValues(choice.set)
         end
@@ -299,14 +357,18 @@ function preview_node(id, seconds)
     setValues(story.variables)
     setValues(nodes[id].set)
     previous, current, elapsed, revealed, automatic, frozen = nil,nodes[id],seconds,false,false,true
+    timeError = 0
     status = ""
     display()
 end
 
 function init()
-    story = datasets.story
+    story = record(datasets.story)
+    story.nodes = {}
+    for i, node in ipairs(datasets.story.nodes) do story.nodes[i] = record(node) end
     validate()
     variables, elapsed, revealed, automatic = {}, 0, false, false
+    timeError = 0
     setValues(story.variables)
     current = nodes[story.start]
     setValues(current.set)
@@ -317,10 +379,28 @@ function update(dt)
     if not started then
         started = true
         if story.preview then preview_node(story.preview.node,story.preview.seconds or 0)
-        else sound(current); display() end
+        else
+            -- Save acknowledgements are live effects, unavailable in staged init.
+            if document then
+                local id, values = document.resume(story)
+                if id then
+                    current, variables = nodes[id], values
+                    setValues(current.set)
+                end
+            end
+            sound(current)
+            display()
+        end
     end
     if frozen then return end
-    elapsed = math.min(86400,elapsed+math.max(0,dt))
+    -- Carry rounding loss into the next tick so 15 steps at 60 Hz reach
+    -- the same glyph, mouth and discrete track keys as a direct 0.25 s seek.
+    if dt > 0 and elapsed < 86400 then
+        local step = dt - timeError
+        local total = elapsed + step
+        timeError = (total - elapsed) - step
+        elapsed = math.min(86400, total)
+    end
     for id,record in pairs(audioSources) do
         if record.stop then
             record.stop = record.stop-dt
@@ -333,8 +413,7 @@ function update(dt)
     else
         for i,choice in ipairs(choices) do
             if self:pressed("vn-choice-" .. i) then
-                setValues(choice.set)
-                enter(choice.next,false)
+                follow(choice)
                 return
             end
         end
@@ -345,7 +424,7 @@ function update(dt)
             local waiting = false
             for _,choice in ipairs(current.choices or {}) do if available(choice) then waiting = true end end
             if not waiting then
-                if current.next then enter(current.next,false); return
+                if current.next or current.link then follow(current); return
                 elseif manual then enter(story.start,true); return
                 else automatic = false end
             end
