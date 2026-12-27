@@ -20,6 +20,9 @@ from unity_environment import environment, transform_matrix
 from unity_source import Object
 from unity_prefabs import PrefabLibrary
 from unity_scenarios import Scenarios
+from unity_variants import (discover as discover_variants, manifest as variant_manifest,
+                            decoration_manifest, discover_decoration_slots)
+from unity_ui import compile_canvases, is_canvas_transform
 
 
 def normalize_sky_settings(color, intensity):
@@ -66,6 +69,12 @@ class Compiler:
         self.batches = {}
         self.volume_colliders = set()
         self.settings = {"sceneLighting": True, "platform": False, "stylized": False}
+        self.variant_sets = []
+        self.decoration_slots = []
+        self.environment_meshes = set()
+        self.sky_shell_materials = set()
+        self.environment_shell_meshes = set()
+        self.ui_documents = []
         for key, obj in self.docs.items():
             if obj.kind == "GameObject":
                 self.objects[key] = obj
@@ -139,7 +148,8 @@ class Compiler:
         else:
             baked = lightmap(self, model, renderer)
         root, component_data = bind(self, key, model, renderer, mesh_obj, shapes)
-        visible = active and renderer.data.get("m_Enabled", "1") != "0"
+        visible = (active and renderer.data.get("m_Enabled", "1") != "0"
+                   and key not in self.environment_shell_meshes)
         self.publish_model(key, model, root, mesh_obj.data.get("m_Name", "mesh-"+key), overrides, visible,
                            component_data, [binding], renderer)
         if baked:
@@ -154,8 +164,25 @@ class Compiler:
             mesh_obj = external(sources, ref, "Mesh")
         slot_base = getattr(model, "source_slots", 0)
         model.source_slots = slot_base + len(renderer.data.get("m_Materials", []))
-        slots = [material_slot(self, model, self.resource_ref(ref), slot_base+slot)
+        slots = [material_slot(self, model, self.resource_ref(ref), slot_base+slot,
+                               environment=key in self.environment_meshes)
                  for slot, ref in enumerate(renderer.data.get("m_Materials", []))]
+        if any(binding is not None and binding[1] in self.sky_shell_materials for _, binding in slots):
+            self.environment_shell_meshes.add(key)
+        owner = self.objects.get(local(self.transforms[key].data.get("m_GameObject", {})))
+        semantic_name = str(owner.data.get("m_Name", "") if owner else "").casefold()
+        if "window" in semantic_name or "glass" in semantic_name:
+            # Unity projects often keep window panes in an opaque custom
+            # shader. Preserve the authored geometry but lower the pane alpha
+            # so the imported sky and exterior remain visible.
+            for material_index, _ in slots:
+                if material_index is None or material_index >= len(model.data.get("materials", [])):
+                    continue
+                material = model.data["materials"][material_index]
+                if material.get("alphaMode") == "OPAQUE":
+                    material["alphaMode"] = "BLEND"
+                    material["doubleSided"] = True
+                    material.setdefault("pbrMetallicRoughness", {}).setdefault("baseColorFactor", [1, 1, 1, 1])[3] = .18
         materials = [index for index, _ in slots]
         overrides = dict(binding for _, binding in slots if binding is not None)
         batch = None
@@ -235,11 +262,24 @@ class Compiler:
 
     def level(self, scene):
         order, active = self.hierarchy()
+        self.variant_sets = discover_variants(self.docs, self.transforms, self.objects,
+                                              self.children, active)
+        self.decoration_slots = discover_decoration_slots(self.docs, self.transforms, self.objects,
+                                                          self.children, active)
+        self.environment_meshes = {
+            transform
+            for variant_set in self.variant_sets
+            for variant in variant_set["variants"].values()
+            for transform in [variant["root"], *variant["descendants"]]
+        }
         supported = {"GameObject", "Transform", "RectTransform", "Camera", "Light", "MeshFilter", "MeshRenderer",
                      "SkinnedMeshRenderer", "Animator", "SceneRoots", "RenderSettings",
                      "Mesh", "Material", "Texture2D", "AnimationClip", "AnimatorController", "AvatarMask"}
         env = {"LightmapSettings", "LightingSettings", "LightingDataAsset", "ReflectionProbe", "LightProbeGroup", "LightProbes"}
         bindings = environment(self, active)
+        canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in self.docs.values()
+                         if obj.kind == "Canvas"}
+        self.ui_documents = compile_canvases(self.docs, self.output)
         self.external_prefabs = self.prefabs.collect(self)
         for obj in self.docs.values():
             if obj.kind == "RenderSettings":
@@ -253,7 +293,8 @@ class Compiler:
                 self.environment.append({"type": obj.kind, "source": self.project.relative(obj.path),
                                          "fileID": obj.source_id, "settings": obj.data})
             elif obj.kind == "RectTransform" and ("m_AnchorMin" in obj.data or "m_AnchoredPosition" in obj.data):
-                self.project.warning(obj, "m_AnchorMin", "canvas-layout-requires-UI-adapter")
+                if not is_canvas_transform(obj, canvas_owners, self.docs):
+                    self.project.warning(obj, "m_AnchorMin", "canvas-layout-requires-UI-adapter")
             elif obj.kind in env or (obj.kind == "MonoBehaviour" and ("sharedProfile" in obj.data or "m_SharedProfile" in obj.data)):
                 continue
             elif (obj.kind not in supported
@@ -292,7 +333,10 @@ class Compiler:
         self.render_avatars()
         return {"schemaVersion": 1, "id": scene.stem, "sceneType": "sample", "resources": self.resources,
                 "renderSettings": self.settings, "nodes": self.nodes, "lights": self.lights,
-                "externalPrefabs": self.external_prefabs, **bindings}
+                "externalPrefabs": self.external_prefabs,
+                "variantSets": variant_manifest(self.variant_sets),
+                "decorationSlots": decoration_manifest(self.decoration_slots),
+                "uiDocuments": self.ui_documents, **bindings}
 
 
 def register_outputs(candidate, scene_id, workers):
@@ -323,12 +367,13 @@ def register_outputs(candidate, scene_id, workers):
 
 
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *,
-                    material_profiles=None, clip_workers=1):
+                    material_profiles=None, clip_workers=1, preserve_unity_properties=False):
     if not isinstance(clip_workers, int) or not 1 <= clip_workers <= 6:
         raise ValueError("Expected 1 to 6 clip workers")
     project = Project(source, max_asset_bytes)
     project.clip_workers = clip_workers
     project.strict = strict
+    project.preserve_unity_properties = bool(preserve_unity_properties)
     if material_profiles is not None:
         from unity_material_profiles import load_profiles
         profile_path = Path(material_profiles).resolve(strict=True)
@@ -381,6 +426,9 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "humanoid": compiler.humanoid,
                   "lightmapScenarios": compiler.lightmap_scenarios,
                   "externalPrefabs": compiler.external_prefabs,
+                  "variantSets": variant_manifest(compiler.variant_sets),
+                  "decorationSlots": decoration_manifest(compiler.decoration_slots),
+                  "uiDocuments": compiler.ui_documents,
                   "diagnostics": project.warnings, "outputs": outputs}
         if material_profiles is not None:
             report["materialProfiles"] = {"sha256": profile_hash}
@@ -409,11 +457,14 @@ if __name__ == "__main__":
     parser.add_argument("--clip-workers", type=int, choices=range(1, 7), default=1,
                         help="Bounded CPU processes for independent Avatar clips")
     parser.add_argument("--material-profiles", type=Path, help="Explicit shader and material profile manifest")
+    parser.add_argument("--preserve-unity-properties", action="store_true",
+                        help="Keep otherwise unmapped Unity material properties in a neutral extension")
     parser.add_argument("--max-asset-mib", type=int, default=DEFAULT_ASSET_BYTES // 1048576)
     args = parser.parse_args()
     try:
         result = compile_project(args.project, args.scene, args.output, args.strict, args.max_asset_mib * 1048576,
-                                 material_profiles=args.material_profiles, clip_workers=args.clip_workers)
+                                 material_profiles=args.material_profiles, clip_workers=args.clip_workers,
+                                 preserve_unity_properties=args.preserve_unity_properties)
     except (ValueError, KeyError, IndexError, TypeError, OSError) as error:
         parser.exit(1, f"Unity import failed: {error}\n")
     print(f"{len(result['bindings'])} mesh bindings, {len(result['diagnostics'])} diagnostics: {args.output}")

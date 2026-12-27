@@ -1,6 +1,7 @@
 """Map Unity material properties onto glTF and Azure material profiles."""
 import base64
 import io
+import json
 import math
 import struct
 import uuid
@@ -65,7 +66,10 @@ def compile_material(project, model, obj, report, reference=None):
         except ValueError as error:
             raise ValueError(f"{project.relative(obj.path)}#{obj.source_id}: {error}") from error
     else:
+        preserve = bool(getattr(project, "preserve_unity_properties", False))
         profile = {"schemaVersion": 2, "class": "generic"}
+        # The runtime consumes standard PBR fields while the remaining values
+        # are carried in the neutral unityImportProperties extension below.
         if local(shader) != "0" and shader.get("guid") not in (None, "0000000000000000f000000000000000"):
             project.warning(obj, "m_Shader", "custom-shader-uses-property-mapping")
         props = {}
@@ -268,15 +272,26 @@ def compile_material(project, model, obj, report, reference=None):
     for word in keywords:
         if not supported.get(word):
             reject("keyword." + word, "shader-keyword-unsupported-or-missing-input")
+    preserved = {}
     for key in sorted(props.keys()-mapped.keys()-unsupported.keys()):
-        reject(key, "unmapped-material-property")
+        if getattr(project, "preserve_unity_properties", False):
+            # Keep source values in a neutral extension. This is data driven
+            # and independent of any project or shader name.
+            preserved[original(key)] = props[key]
+            mapped[key] = "unity-property-preserved"
+        else:
+            reject(key, "unmapped-material-property")
+    if preserved:
+        mat["extras"]["unityImportProperties"] = preserved
     report.append({"source": project.relative(obj.path), "fileID": obj.source_id, "properties": len(props),
                    "mappedCount": len(mapped), "mapped": {original(k): v for k, v in mapped.items()},
                    "unsupported": {original(k): v for k, v in unsupported.items()},
-                   "scaleOffset": transforms, "keywords": keywords,
+                   "preservedCount": len(preserved), "scaleOffset": transforms, "keywords": keywords,
                    "invalidKeywords": sorted(set(keyword_list(data.get("m_InvalidKeywords"))))})
     if match:
         report[-1]["profile"] = match
+    elif getattr(project, "preserve_unity_properties", False):
+        report[-1]["profile"] = {"matchedBy": "fallback", "class": "generic"}
     mats = model.data.setdefault("materials", [])
     mats.append(mat)
     return len(mats)-1
@@ -286,7 +301,20 @@ def sidecar(path, identity):
     write_json(path.with_suffix(path.suffix + ".azmeta"), {"schemaVersion": 1, "id": identity, "settings": {}})
 
 
-def material_slot(compiler, model, reference, slot):
+def _force_environment_surface(compiler, single, identity):
+    """Render imported environment shells from either side of their surface."""
+    source = single.data["materials"][0]
+    if source.get("doubleSided"):
+        return
+    source["doubleSided"] = True
+    path = compiler.output / ("material-" + identity + ".azurematerial")
+    if path.is_file():
+        document = json.loads(path.read_text(encoding="utf-8"))
+        document.setdefault("surface", {}).setdefault("materials", [])[0]["doubleSided"] = True
+        write_json(path, document)
+
+
+def material_slot(compiler, model, reference, slot, *, environment=False):
     if local(reference) == "0":
         return None, None
     cache = getattr(compiler, "_unity_material_cache", None)
@@ -295,11 +323,17 @@ def material_slot(compiler, model, reference, slot):
     key = (reference.get("guid", "").lower(), local(reference))
     if key in cache:
         single, identity = cache[key]
+        if environment:
+            _force_environment_surface(compiler, single, identity)
+        if str(single.data.get("materials", [{}])[0].get("name", "")).casefold() in {"skybox", "skydome"}:
+            compiler.sky_shell_materials.add(identity)
         return bind_slot(model, single, identity, slot)
     obj = external(compiler.project, reference, "Material")
     single = Model()
     compile_material(compiler.project, single, obj, compiler.materials, reference)
     source = single.data["materials"][0]
+    if environment:
+        source["doubleSided"] = True
     if "materialStencil" in source["extras"]["azureRenderMaterial"]:
         compiler.material_stencil = True
     surface = {"asset": {"version": "2.0"}, "materials": [deepcopy(source)]}
@@ -318,6 +352,8 @@ def material_slot(compiler, model, reference, slot):
     if images:
         surface["textures"] = single.data["textures"]
     identity = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:material:" + reference["guid"] + ":" + local(reference)))
+    if str(source.get("name", "")).casefold() in {"skybox", "skydome"}:
+        compiler.sky_shell_materials.add(identity)
     path = compiler.output / ("material-" + identity + ".azurematerial")
     write_json(path, {"schemaVersion": 3, "typeId": "azure.profile", "parameters": {}, "textures": images, "surface": surface})
     sidecar(path, identity)

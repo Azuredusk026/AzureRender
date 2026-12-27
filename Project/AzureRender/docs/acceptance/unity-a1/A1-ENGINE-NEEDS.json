@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scope": "RoomScene generic Unity import",
+  "status": "open-consumer-needs",
+  "items": [
+    {
+      "id": "npr-material-runtime",
+      "owner": "A1 importer -> render backend",
+      "need": "Consume the standard azureRenderMaterial fields and the preserved unityImportProperties extension for lilToon/URP NPR outlines, rim, matcap, shadow and emission terms.",
+      "evidence": "Fixed RoomScene export contains 112 material profiles and 48075 preserved Unity properties. Player loads without fatal errors, while custom NPR terms are not visually reproduced.",
+      "consumer": "native C++ material and post-process pipeline"
+    },
+    {
+      "id": "runtime-decoration-state",
+      "owner": "A1 importer -> gameplay runtime",
+      "need": "Provide a data contract for script-driven decoration and costume selection so authored variants can be applied after scene load without project-specific glue.",
+      "evidence": "RoomScene retains serialized m_IsActive and m_Enabled states, but the original capture selects cat-ear headphones and one desk cup through runtime services that are not represented by a static scene state.",
+      "consumer": "runtime data-driven decoration service"
+    },
+    {
+      "id": "lighting-scenario-runtime",
+      "owner": "A1 importer -> render backend",
+      "need": "Consume lightmapScenarios and renderEnvironment per startup project so baked lighting, exposure and sky selection remain distinct for day, sunset, night and cloudy entries.",
+      "evidence": "The fixed export emits four scenario projects and independent Player runs load each without fatal errors, but the source LightingSettings environment rows are identical and the current native path leaves the exterior dark with small inter-scenario luminance separation.",
+      "consumer": "native lighting, sky and post-process pipeline"
+    },
+    {
+      "id": "rml-ui-mount",
+      "owner": "A1 importer -> UI runtime",
+      "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
+      "evidence": "RoomScene export writes 13 deterministic Canvas documents. Independent Player evidence still shows no HUD because the current Player build does not mount these documents.",
+      "consumer": "native RmlUi/GameUi host"
+    }
+  ]
+}

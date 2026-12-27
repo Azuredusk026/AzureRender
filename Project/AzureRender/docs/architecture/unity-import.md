@@ -44,6 +44,11 @@ foreach ($scene in "Gallery", "Mechanism") {
 资产登记和哈希复核沿用相同并发上限，按输出路径归并。
 验收后按[产物管理规则](../development/artifact-retention.md)封存任务。
 
+真实工程需要保留自定义着色器属性时，可同时指定
+`--preserve-unity-properties`。标准 PBR 字段继续进入引擎材质画像，其他
+Unity 属性写入材质的 `unityImportProperties` 扩展，并在导入清单中计入
+`preservedCount`。该开关不会改变默认夹具对未映射属性的严格诊断。
+
 ## 资产与场景
 
 | 来源 | 项目输出 |
@@ -58,6 +63,7 @@ foreach ($scene in "Gallery", "Mechanism") {
 | RenderSettings | 场景保留环境色与强度，原始设置进入清单。 |
 | 全局 Volume | 按优先级处理覆盖与权重，生成启动时的后期参数和分级查找表。 |
 | 局部 Volume | 将启用的单个盒体或球体写为世界空间后期组件。保留过渡距离、权重与逐字段覆盖。 |
+| Canvas、RectTransform、Image、TextMeshPro、Button | 生成确定性的 `.rml`、`.rcss` 与控件清单，关卡通过 `uiDocuments` 引用。锚点和边距转换为 CSS 百分比与像素组合。 |
 
 坐标采用 Y 向上，转换时反射 Z 轴。
 顶点、骨骼和动画使用同一基变换。
@@ -81,6 +87,21 @@ Transform 的欧拉分解匹配引擎局部矩阵顺序。
 单行渐变及水平立方体色带分别映射至原生配置。
 审计清单列出材质属性总数、映射数和每项去向。
 自定义属性、纹理变换及不兼容的色带尺寸产生诊断。
+
+带有同名时间子节点且存在一个启用默认项的环境组会生成 `variantSets`。
+每个烘焙入口复制节点可见性后再选择 `day`、`sunset`、`night` 或 `cloudy`，
+不会让后一个入口覆盖前一个入口。环境壳层从两侧绘制，窗口和玻璃语义节点
+保留几何并以透明表面导出，便于天空纹理透出。无法由通用规则判断的运行时
+装饰选择仍保留原始 `m_IsActive` 和组件启用态，交由 `variantSets` 或上层
+数据契约切换。
+
+同一父节点下具有多个同族可渲染子节点且仅有一个初始激活项时，导出器会生成
+`decorationSlots`。槽位记录 `headwear`、`headphone`、`eyewear` 或 `cup` 的默认根节点、
+候选名称和初始激活态，运行时可以按槽位切换，不需要为具体工程编写对象脚本。
+
+UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，控件清单
+包含来源对象、控件类型、锚点、轴心和尺寸。重复导出使用相同排序和内容，
+可直接做哈希幂等验收。
 
 ## 光照与动画
 

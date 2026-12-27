@@ -11,6 +11,7 @@ from unity_mesh import vector
 from unity_probes import irradiance
 from unity_reflections import probe_texture
 from unity_source import Object, local, write_json
+from unity_variants import apply as apply_variants
 
 
 def scenario_environment(compiler, obj, lighting, variant):
@@ -295,7 +296,13 @@ class Scenarios:
                     light["intensity"] = float(row.get("intensity", light["intensity"]))
                     light["radius"] = float(row.get("range", light["radius"]))
             resources = [dict(r, asset=bake.models.get(r["id"], r["asset"])) for r in level["resources"]]
-            doc = dict(level, resources=resources, lights=lights, renderSettings=settings)
+            # Variant visibility belongs to each loadable level.  Keep the
+            # shared geometry resources, but copy node records before applying
+            # a scenario selection so later variants cannot mutate earlier
+            # documents through the shallow level dictionary.
+            doc = dict(level, resources=resources, lights=lights, renderSettings=settings,
+                       nodes=deepcopy(level["nodes"]))
+            apply_variants(doc, compiler.variant_sets, v.get("name"))
             if "irradianceVolume" in v:
                 doc["irradianceVolume"] = v["irradianceVolume"]
             result.append((v["level"], v["project"], doc, v.get("renderEnvironment")))
