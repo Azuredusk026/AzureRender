@@ -29,6 +29,7 @@ class UnityProjectDataTests(unittest.TestCase):
             output = Path(directory) / "out"
             manifest = export_project_data(root, output)
             self.assertEqual(len(manifest["scenes"]), 1)
+            self.assertEqual(manifest["transitionCount"], 0)
             self.assertEqual(manifest["audioCount"], 1)
             self.assertEqual(manifest["masterDataCount"], 1)
             table = json.loads((output / "project-data.azluadata").read_text(encoding="utf8"))

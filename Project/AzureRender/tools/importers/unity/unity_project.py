@@ -97,7 +97,11 @@ def export_project_data(source, output):
     """Write deterministic `.azluadata` tables and a versioned project manifest."""
     project = Project(source)
     scenes, audio, master_data = _scenes(project), _audio(project), _master_data(project)
-    value = {"scenes": scenes, "audio": audio, "masterData": master_data}
+    transitions = [{"index": index, "from": scenes[index]["name"],
+                    "to": scenes[index + 1]["name"], "trigger": "next"}
+                   for index in range(max(0, len(scenes) - 1))]
+    value = {"scenes": scenes, "transitions": transitions,
+             "audio": audio, "masterData": master_data}
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     table = output / "project-data.azluadata"
@@ -105,7 +109,10 @@ def export_project_data(source, output):
     manifest = {"schemaVersion": 1, "kind": "AzureRender.UnityProjectData",
                 "source": str(Path(source).resolve()),
                 "tables": [{"name": "projectData", "asset": "assets:/project-data.azluadata"}],
-                "scenes": scenes, "audioCount": len(audio), "masterDataCount": len(master_data),
+                "scenes": scenes, "transitions": transitions,
+                "startupScene": scenes[0]["name"] if scenes else None,
+                "audioCount": len(audio), "masterDataCount": len(master_data),
+                "transitionCount": len(transitions),
                 "table": table.name}
     write_json(output / "project-data-manifest.json", manifest)
     return manifest

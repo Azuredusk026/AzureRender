@@ -107,7 +107,7 @@ UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，�
 扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，
 再将 `MasterData` 目录下的 ScriptableObject 原始字段写入
 `project-data.azluadata`。同目录生成的 `project-data-manifest.json` 记录场景入口、
-音频数量和主数据数量，供运行时继续解析，不包含工程专用脚本。
+连续 `next` 转场、音频数量和主数据数量，供运行时继续解析，不包含工程专用脚本。
 五个 Unity 场景可以分别输出独立 `.azureproject`，场景表使用 Build Settings 的顺序，
 运行时按索引加载入口并继续复用统一资产挂载。
 

@@ -19,12 +19,14 @@
 主数据表位于 `multiscene/data/project-data.azluadata`，大小为 3,695,134 字节。表中包含 1,554 个音频条目和 20 个 `MasterData` ScriptableObject 条目。音频条目保留 GUID、来源路径、扩展名、字节数和通用角色。主数据条目保留来源 GUID、对象类型、字段值和源 SHA-256。
 
 工程索引位于 `multiscene/data/project-data-manifest.json`，场景索引位于 `multiscene/multiscene-index.json`。
+数据表同时包含四条按 Build Settings 顺序生成的 `next` 转场边，启动场景为 `Boot`。
 
 ## 调度证据
 
 | 任务 | dispatch 号 | 结果 |
 | --- | ---: | --- |
 | 工程级场景、音频与主数据提取 | 14451 | 5 场景、1,554 音频、20 主数据 |
+| 转场边刷新 | 14456 | 4 条连续 `next` 转场边，启动场景为 Boot |
 | 五场景编译 | 14452 | Boot、AssetLoad、Entry、RoomScene、Transition 均有项目入口 |
 | 五场景 Player smoke | 14454 | 每个场景 3 帧，5 个入口均返回 0 |
 

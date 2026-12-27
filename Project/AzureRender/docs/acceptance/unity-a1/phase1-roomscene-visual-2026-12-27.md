@@ -38,9 +38,9 @@
 | 任务 | dispatch 号 | 结果 |
 | --- | ---: | --- |
 | RoomScene 槽位重编译 | 14440 | 成功 |
-| Unity 导入 Python 单测 | 14449 | 151 项通过 |
+| Unity 导入 Python 单测 | 14455 | 152 项通过 |
 | 定向原生 CTest | 14448 | 17 项通过，包含独立动画 GPU |
-| 公开 Avatar 夹具双导出与 Player | 14438 | 成功，双导出哈希一致，动画姿态通过 |
+| 公开 Avatar 夹具双导出与 Player | 14459 | 成功，双导出哈希一致，动画姿态通过 |
 | RoomScene 日间 Player | 14441 | 12 帧，零脚本错误，零呈现错误 |
 | RoomScene 日落 Player | 14442 | 12 帧，零脚本错误，零呈现错误 |
 | RoomScene 夜晚 Player | 14443 | 12 帧，零脚本错误，零呈现错误 |
