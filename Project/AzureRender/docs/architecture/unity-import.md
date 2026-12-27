@@ -103,6 +103,14 @@ UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，�
 包含来源对象、控件类型、锚点、轴心和尺寸。重复导出使用相同排序和内容，
 可直接做哈希幂等验收。
 
+`unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，
+扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，
+再将 `MasterData` 目录下的 ScriptableObject 原始字段写入
+`project-data.azluadata`。同目录生成的 `project-data-manifest.json` 记录场景入口、
+音频数量和主数据数量，供运行时继续解析，不包含工程专用脚本。
+五个 Unity 场景可以分别输出独立 `.azureproject`，场景表使用 Build Settings 的顺序，
+运行时按索引加载入口并继续复用统一资产挂载。
+
 ## 光照与动画
 
 Lightmap 的线性 RGB 图集与 UV1 绑定在网格源材质。

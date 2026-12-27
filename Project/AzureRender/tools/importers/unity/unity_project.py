@@ -1,0 +1,126 @@
+"""Export a generic Unity project scene, audio and ScriptableObject index."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from unity_source import Project, local, write_json
+
+
+_SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
+_AUDIO_EXTENSIONS = {".ogg", ".wav", ".mp3", ".aiff", ".flac", ".m4a"}
+
+
+def _safe(value):
+    if isinstance(value, dict):
+        return {str(key): _safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_safe(item) for item in value]
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def _role(path):
+    text = path.as_posix().casefold()
+    if any(token in text for token in ("voice", "vo/", "/vo_", "dialogue", "speech")):
+        return "voice"
+    if any(token in text for token in ("ambient", "environment", "amb_")):
+        return "ambient"
+    if any(token in text for token in ("music", "bgm", "theme", "playlist")):
+        return "music"
+    return "sfx"
+
+
+def _scene_order(project, scenes):
+    settings = project.root / "ProjectSettings" / "EditorBuildSettings.asset"
+    if not settings.is_file():
+        return scenes
+    text = settings.read_text(encoding="utf-8-sig", errors="replace")
+    guid_to_path = {guid.lower(): path for guid, path in project.paths.items()}
+    ordered = []
+    for guid in _SCENE_GUID.findall(text):
+        path = guid_to_path.get(guid.lower())
+        if path is not None and path.suffix.casefold() == ".unity" and path not in ordered:
+            ordered.append(path)
+    ordered.extend(path for path in scenes if path not in ordered)
+    return ordered
+
+
+def _guid_for(project, path):
+    meta = path.with_suffix(path.suffix + ".meta")
+    match = _SCENE_GUID.search(project.read(meta).decode("utf-8-sig"))
+    return match[1].lower() if match else None
+
+
+def _scenes(project):
+    paths = sorted((path for path in project.assets.rglob("*.unity") if path.is_file()),
+                   key=lambda path: path.as_posix().casefold())
+    result = []
+    for index, path in enumerate(_scene_order(project, paths)):
+        result.append({"buildIndex": index, "name": path.stem,
+                       "source": project.relative(path), "guid": _guid_for(project, path),
+                       "project": "assets:/scenes/" + path.stem + ".azureproject"})
+    return result
+
+
+def _audio(project):
+    rows = []
+    for guid, path in sorted(project.paths.items(), key=lambda item: item[1].as_posix().casefold()):
+        if path.suffix.casefold() not in _AUDIO_EXTENSIONS or not path.is_file():
+            continue
+        rows.append({"guid": guid.lower(), "source": project.relative(path), "name": path.stem,
+                     "extension": path.suffix.casefold().lstrip("."), "bytes": path.stat().st_size,
+                     "role": _role(path)})
+    return rows
+
+
+def _master_data(project):
+    rows = []
+    paths = sorted((path for path in project.assets.rglob("*.asset") if path.is_file()
+                    and "masterdata" in path.as_posix().casefold()),
+                   key=lambda path: path.as_posix().casefold())
+    for path in paths:
+        documents = project.objects(path)
+        objects = [{"fileID": obj.source_id, "type": obj.kind, "data": _safe(obj.data)}
+                   for obj in documents.values() if not obj.stripped]
+        rows.append({"source": project.relative(path), "guid": _guid_for(project, path),
+                     "name": path.stem, "objects": objects,
+                     "sha256": hashlib.sha256(project.read(path)).hexdigest()})
+    return rows
+
+
+def export_project_data(source, output):
+    """Write deterministic `.azluadata` tables and a versioned project manifest."""
+    project = Project(source)
+    scenes, audio, master_data = _scenes(project), _audio(project), _master_data(project)
+    value = {"scenes": scenes, "audio": audio, "masterData": master_data}
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    table = output / "project-data.azluadata"
+    write_json(table, {"schemaVersion": 1, "value": value})
+    manifest = {"schemaVersion": 1, "kind": "AzureRender.UnityProjectData",
+                "source": str(Path(source).resolve()),
+                "tables": [{"name": "projectData", "asset": "assets:/project-data.azluadata"}],
+                "scenes": scenes, "audioCount": len(audio), "masterDataCount": len(master_data),
+                "table": table.name}
+    write_json(output / "project-data-manifest.json", manifest)
+    return manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    result = export_project_data(args.project, args.output)
+    print(json.dumps({"scenes": len(result["scenes"]), "audio": result["audioCount"],
+                      "masterData": result["masterDataCount"], "output": str(args.output)},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -30,6 +30,13 @@
       "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
       "evidence": "RoomScene export writes 13 deterministic Canvas documents. Independent Player evidence still shows no HUD because the current Player build does not mount these documents.",
       "consumer": "native RmlUi/GameUi host"
+    },
+    {
+      "id": "audio-data-mount",
+      "owner": "A1 importer -> audio runtime",
+      "need": "Resolve audio entries from project-data.azluadata through the project asset mount and expose music, ambient, voice and sfx roles to the playback service.",
+      "evidence": "The fixed project-data table contains 1,554 deterministic audio entries. Five standalone scene projects load successfully, but this smoke run does not start audio because the current Player host has no generic Unity audio bridge.",
+      "consumer": "native audio catalog and playback service"
     }
   ]
 }
