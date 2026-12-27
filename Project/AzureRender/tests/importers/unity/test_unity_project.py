@@ -37,6 +37,38 @@ class UnityProjectDataTests(unittest.TestCase):
             self.assertEqual(table["value"]["audio"][0]["role"], "music")
             self.assertEqual(table["value"]["masterData"][0]["objects"][0]["data"]["value"], "7")
 
+    def test_build_settings_order_creates_deterministic_transition_edges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "Unity"
+            assets = root / "Assets"
+            assets.mkdir(parents=True)
+            scenes = {
+                "Boot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "Room": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "Entry": "cccccccccccccccccccccccccccccccc",
+            }
+            for name, guid in scenes.items():
+                (assets / f"{name}.unity").write_text(
+                    f"--- !u!1 &1\nGameObject:\n  m_Name: {name}\n", encoding="utf8")
+                (assets / f"{name}.unity.meta").write_text(
+                    f"fileFormatVersion: 2\nguid: {guid}\n", encoding="utf8")
+            settings = root / "ProjectSettings"
+            settings.mkdir()
+            (settings / "EditorBuildSettings.asset").write_text(
+                "m_Scenes:\n"
+                "- enabled: 1\n  path: Assets/Boot.unity\n  guid: " + scenes["Boot"] + "\n"
+                "- enabled: 1\n  path: Assets/Entry.unity\n  guid: " + scenes["Entry"] + "\n"
+                "- enabled: 1\n  path: Assets/Room.unity\n  guid: " + scenes["Room"] + "\n",
+                encoding="utf8",
+            )
+            manifest = export_project_data(root, Path(directory) / "out")
+            self.assertEqual([row["name"] for row in manifest["scenes"]], ["Boot", "Entry", "Room"])
+            self.assertEqual(manifest["startupScene"], "Boot")
+            self.assertEqual(
+                [(edge["from"], edge["to"]) for edge in manifest["transitions"]],
+                [("Boot", "Entry"), ("Entry", "Room")],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
