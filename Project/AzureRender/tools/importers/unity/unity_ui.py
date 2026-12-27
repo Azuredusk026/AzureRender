@@ -65,22 +65,25 @@ def _text_value(data):
     return str(value).replace("\\n", "\n")
 
 
-def _node_markup(key, objects, transforms, components, children, controls, css, depth=0):
+def _node_markup(key, objects, transforms, components, children, controls, css,
+                 inherited_active=True, depth=0):
     tr = transforms[key]
     owner = local(tr.data["m_GameObject"])
     go = objects.get(owner)
-    if go is None or go.data.get("m_IsActive", "1") == "0":
+    active = inherited_active and go is not None and go.data.get("m_IsActive", "1") != "0"
+    if not active:
         return ""
     control_id = "unity-" + owner
     style, rect = _rect_style(tr.data)
     css.append(f"#{control_id}{{{style}}}")
-    parts = components.get(owner, ())
+    parts = [item for item in components.get(owner, ())
+             if item.data.get("m_Enabled", "1") != "0"]
     kind = next((item for item in (_component_kind(obj) for obj in parts) if item), None)
     data = next((obj.data for obj in parts if _component_kind(obj) == kind), {})
     controls.append({"id": control_id, "source": owner, "name": go.data.get("m_Name", owner),
                      "kind": kind or "container", **rect})
     children_markup = "".join(_node_markup(child, objects, transforms, components, children,
-                                             controls, css, depth + 1)
+                                             controls, css, active, depth + 1)
                                for child in children.get(key, ()))
     safe_name = html.escape(go.data.get("m_Name", owner), quote=True)
     if kind == "text":
@@ -108,6 +111,8 @@ def compile_canvases(docs, output: Path | None = None):
         if "m_GameObject" in obj.data:
             components.setdefault(local(obj.data["m_GameObject"]), []).append(obj)
     canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in docs.values() if obj.kind == "Canvas"}
+    canvas_enabled = {local(obj.data.get("m_GameObject", {})): obj.data.get("m_Enabled", "1") != "0"
+                      for obj in docs.values() if obj.kind == "Canvas"}
     roots = [key for key, tr in transforms.items() if local(tr.data.get("m_GameObject", {})) in canvas_owners]
     roots.sort()
     result = []
@@ -117,7 +122,8 @@ def compile_canvases(docs, output: Path | None = None):
                              ".unity-text{white-space:pre-wrap;box-sizing:border-box}",
                              ".unity-image{object-fit:fill;box-sizing:border-box}",
                              ".unity-button{box-sizing:border-box}"]
-        body = _node_markup(root, objects, transforms, components, children, controls, css)
+        body = _node_markup(root, objects, transforms, components, children, controls, css,
+                            canvas_enabled.get(owner, True))
         stem = f"unity-canvas-{index:03d}-{owner}"
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",

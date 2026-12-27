@@ -37,14 +37,14 @@
 
 | 任务 | dispatch 号 | 结果 |
 | --- | ---: | --- |
-| RoomScene 槽位重编译 | 14440 | 成功 |
-| Unity 导入 Python 单测 | 14462 | 153 项通过 |
+| RoomScene 槽位重编译 | 14465 | 成功，15252 条诊断 |
+| Unity 导入 Python 单测 | 14464 | 154 项通过 |
 | 定向原生 CTest | 14448 | 17 项通过，包含独立动画 GPU |
 | 公开 Avatar 夹具双导出与 Player | 14459 | 成功，双导出哈希一致，动画姿态通过 |
-| RoomScene 日间 Player | 14441 | 12 帧，零脚本错误，零呈现错误 |
-| RoomScene 日落 Player | 14442 | 12 帧，零脚本错误，零呈现错误 |
-| RoomScene 夜晚 Player | 14443 | 12 帧，零脚本错误，零呈现错误 |
-| RoomScene 阴天 Player | 14444 | 12 帧，零脚本错误，零呈现错误 |
+| RoomScene 日间 Player | 14466 | 12 帧，零脚本错误，零呈现错误 |
+| RoomScene 日落 Player | 14466 | 12 帧，零脚本错误，零呈现错误 |
+| RoomScene 夜晚 Player | 14466 | 12 帧，零脚本错误，零呈现错误 |
+| RoomScene 阴天 Player | 14467 | 12 帧，零脚本错误，零呈现错误 |
 | RoomScene Humanoid 姿态证据 | 14447 | `Animations: 562`，18 个骨骼变化，130 个顶点变化 |
 
 定向 CTest 使用完整 `ctest.exe` 路径并覆盖环境组件、项目启动、glTF 材质与几何、动画图、姿态、重定向、动画回放、独立动画 GPU、动态照度和反射场景。
@@ -69,7 +69,7 @@
 
 `D:/Projects/FYP/Project/AzureRender/build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/tmp/player-evidence/visual-regression.json`
 
-四个入口均产生 29 个动画资源、348 个动画帧和 12 张截图。首帧与第 11 帧的变化像素分别为日间 46,906、日落 45,762、夜晚 45,440 和阴天 44,735。
+四个入口均产生 29 个动画资源、348 个动画帧和 12 张截图。首帧与第 11 帧的变化像素分别为日间 51,292、日落 49,692、夜晚 50,269 和阴天 48,153。
 
 ## 当前开放项
 

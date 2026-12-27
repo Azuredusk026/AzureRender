@@ -41,6 +41,27 @@ class UnityUiCompilerTests(unittest.TestCase):
             controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text(encoding="utf-8"))
             self.assertEqual(controls["controls"][1]["kind"], "button")
 
+    def test_inactive_parent_and_disabled_component_are_omitted(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}, "m_Enabled": "1"}),
+            "4": obj("GameObject", {"m_Name": "Hidden", "m_IsActive": "0"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("Text", {"m_GameObject": {"fileID": "4"}, "m_Enabled": "1", "m_text": "hidden"}),
+            "7": obj("GameObject", {"m_Name": "Disabled", "m_IsActive": "1"}),
+            "8": obj("RectTransform", {"m_GameObject": {"fileID": "7"}, "m_Father": {"fileID": "2"}}),
+            "9": obj("Image", {"m_GameObject": {"fileID": "7"}, "m_Enabled": "0"}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output)
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text(encoding="utf-8"))
+            self.assertNotIn("hidden", rml)
+            self.assertIn('id="unity-7" class="unity-container"', rml)
+            self.assertEqual([item["kind"] for item in controls["controls"]], ["container", "container"])
+
 
 if __name__ == "__main__":
     unittest.main()
