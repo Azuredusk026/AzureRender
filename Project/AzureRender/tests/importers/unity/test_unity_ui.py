@@ -62,6 +62,42 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertIn('id="unity-7" class="unity-container"', rml)
             self.assertEqual([item["kind"] for item in controls["controls"]], ["container", "container"])
 
+    def test_image_text_and_button_metadata_are_preserved(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "Panel", "m_IsActive": "1"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("Image", {"m_GameObject": {"fileID": "4"}, "m_Color": {"r": .2, "g": .4, "b": .6, "a": .5},
+                                  "m_Type": "1", "m_PreserveAspect": "1", "m_Sprite": {"guid": "a" * 32, "fileID": "21300000"}}),
+            "7": obj("GameObject", {"m_Name": "Title", "m_IsActive": "1"}),
+            "8": obj("RectTransform", {"m_GameObject": {"fileID": "7"}, "m_Father": {"fileID": "2"}}),
+            "9": obj("TextMeshProUGUI", {"m_GameObject": {"fileID": "7"}, "m_text": "Hello", "m_fontSize": "24",
+                                            "m_alignment": "2", "m_fontAsset": {"guid": "b" * 32, "fileID": "11400000"}}),
+            "10": obj("GameObject", {"m_Name": "DisabledButton", "m_IsActive": "1"}),
+            "11": obj("RectTransform", {"m_GameObject": {"fileID": "10"}, "m_Father": {"fileID": "2"}}),
+            "12": obj("Button", {"m_GameObject": {"fileID": "10"}, "m_Interactable": "0",
+                                    "m_OnClick": {"m_PersistentCalls": {"m_Calls": [{"target": 1}, {"target": 2}]}}}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output)
+            controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text(encoding="utf-8"))["controls"]
+            image, text_control, button = controls[1:]
+            self.assertEqual(image["imageType"], "sliced")
+            self.assertAlmostEqual(image["alpha"], .5)
+            self.assertTrue(image["preserveAspect"])
+            self.assertEqual(text_control["fontSize"], 24)
+            self.assertEqual(text_control["alignment"], "center")
+            self.assertEqual(text_control["font"]["guid"], "b" * 32)
+            self.assertFalse(button["interactable"])
+            self.assertEqual(button["eventCount"], 2)
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertIn('data-unity-image-type="sliced"', rml)
+            self.assertIn('id="unity-10" class="unity-button"', rml)
+            self.assertIn(" disabled>", rml)
+
 
 if __name__ == "__main__":
     unittest.main()
