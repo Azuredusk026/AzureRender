@@ -5,9 +5,10 @@ from hashlib import sha256
 import numpy as np
 
 from unity_mesh import position
+from unity_probe_hull import INFINITE, extend_grid
 
 
-def tetrahedral_grid(coords, coefficients, tetrahedra):
+def tetrahedral_grid(coords, coefficients, indices_by_cell):
     origin = coords.min(axis=0)
     spans = coords.max(axis=0) - origin
     intervals = min(64, max(4, 2 * int(np.ceil(np.cbrt(len(coords))))))
@@ -18,12 +19,11 @@ def tetrahedral_grid(coords, coefficients, tetrahedra):
     cells = np.zeros((int(np.prod(dims)), 27))
     valid = np.zeros(len(cells), dtype=bool)
     finite_count = 0
-    for tetra in tetrahedra:
-        indices = np.array([int(tetra[f"indices[{i}]"]) for i in range(4)])
-        # Unity's extrapolation tetrahedra have an infinite vertex.
-        if any((indices < 0) | (indices == 0xffffffff)):
+    for indices in indices_by_cell:
+        # The outer cells are handled separately by extend_grid.
+        if indices[3] in INFINITE:
             continue
-        if max(indices) >= len(coords):
+        if min(indices) < 0 or max(indices) >= len(coords):
             raise ValueError("Light probe tetrahedron references a missing position")
         corners = coords[indices]
         basis = corners[1:] - corners[0]
@@ -47,7 +47,7 @@ def tetrahedral_grid(coords, coefficients, tetrahedra):
         valid[offsets[inside]] = True
     if not valid.any():
         raise ValueError("No grid point lies in a finite light probe tetrahedron")
-    metadata = {"method": "tetrahedral", "sourceTetrahedra": len(tetrahedra),
+    metadata = {"method": "tetrahedral", "sourceTetrahedra": len(indices_by_cell),
                 "finiteTetrahedra": finite_count, "validCells": int(valid.sum())}
     return origin, spacing, dims, cells, valid, metadata
 
@@ -73,19 +73,26 @@ def irradiance(compiler, obj):
     axes = [np.unique(axis) for axis in coords.T]
     gaps = np.concatenate([np.diff(axis) for axis in axes])
     dims = [len(a) for a in axes]
-    if (np.prod(dims) == len(coords) == len(np.unique(coords,axis=0))
-            and (not len(gaps) or np.allclose(gaps, gaps[0]))):
+    regular = (np.prod(dims) == len(coords) == len(np.unique(coords, axis=0))
+               and (not len(gaps) or np.allclose(gaps, gaps[0])))
+    topology = probe_data.get("m_Tetrahedralization") or {}
+    rays = topology.get("m_HullRays")
+    tetrahedra = [] if regular and not rays else (topology.get("m_Tetrahedra") or [])
+    if not regular and not tetrahedra:
+        compiler.project.warning(obj, "m_Positions", "irregular-probe-grid-requires-source-tetrahedra")
+        return None, {}
+    indices = np.array([[int(t[f"indices[{i}]"]) for i in range(4)] for t in tetrahedra], dtype=np.int64)
+    if regular:
         origin = coords.min(axis=0)
         spacing = gaps[0] if len(gaps) else 1
-        cells = coefficients[np.lexsort((coords[:,0], coords[:,1], coords[:,2]))]
-        valid = np.ones(len(cells))
+        cells = coefficients[np.lexsort((coords[:, 0], coords[:, 1], coords[:, 2]))]
         metadata = {"method": "regular", "validCells": len(cells)}
+        grid = origin, spacing, np.asarray(dims), cells, np.ones(len(cells)), metadata
     else:
-        tetrahedra = probe_data.get("m_Tetrahedralization", {}).get("m_Tetrahedra", [])
-        if not tetrahedra:
-            compiler.project.warning(obj, "m_Positions", "irregular-probe-grid-requires-source-tetrahedra")
-            return None, {}
-        origin, spacing, dims, cells, valid, metadata = tetrahedral_grid(coords, coefficients, tetrahedra)
+        grid = tetrahedral_grid(coords, coefficients, indices)
+    if rays:
+        grid = extend_grid(coords, coefficients, indices, rays, grid)
+    origin, spacing, dims, cells, valid, metadata = grid
     metadata.update(sourceProbes=len(coords), dimensions=list(map(int,dims)), spacing=float(spacing))
     rgb = cells.reshape(-1,3,9)
     packed = np.zeros((len(cells),32),dtype="<f4")
