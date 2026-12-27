@@ -39,10 +39,13 @@ cd /d "%~dp0" || exit /b 1
 set "AZURERENDER_RESOURCE_ROOT=%~dp0share\AzureRender"
 set "AZURERENDER_EDITOR_CONFIG=%~dp0project\.azure\workbench-editor"
 set "AZURERENDER_EDITOR_WORKSPACE=workbench"
-set "AZURERENDER_EDITOR_UI_ACTIONS="
+set "AZURERENDER_EDITOR_UI_ACTIONS=%AZURE_STUDY_REPLAY%"
 set "AZURERENDER_EDITOR_DPI="
 set "VK_LOADER_LAYERS_DISABLE=~implicit~"
-"%~dp0bin\AzureRender.exe" --editor-project "%~dp0project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 %*
+set "AZURERENDER_PIPELINE_CHECKPOINTS=1"
+set "AZURERENDER_PARALLEL_SCENE_PREPARATION=1"
+set "AZURERENDER_PARALLEL_MATERIAL_PIPELINES=1"
+"%~dp0bin\AzureRender.exe" --editor-project "%~dp0project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 --gpu-timing --editor-actions "%~dp0project\config\presentation.json" %*
 exit /b %errorlevel%
 """.replace("\n", "\r\n").encode("ascii")
 USAGE = """渲染管线工作台
@@ -93,10 +96,10 @@ def budget(run, planned):
     require(result["allowed"], result["reasons"])
 
 
-def project_files(project, verified=None):
+def project_files(project, verified=None, *, presentation=False):
     """Keep the study's own scene contract and input lock as the authority."""
     verify = runpy.run_path(str(real_path(STUDY / "verify.py")))["verify"]
-    verify(real_path(project))
+    verify(real_path(project), presentation=presentation)
     settings = read_json(project / "project.azureproject")
     require(settings["mounts"] == [{"name": "assets", "path": "assets"}], "Unexpected study mount")
     files = ["project.azureproject", "inputs.json", "npr-study.json", "config/engine-settings.json",
@@ -197,7 +200,10 @@ def verify_package(directory):
                 Path("bin/msvcp140.dll"), Path("bin/vcruntime140.dll"), Path("bin/glfw3.dll"),
                 SHARE / "runtime-build.json", SHARE / "shaders/editor_ui.frag.spv"}
     required.update(SHARE / "assets_public" / name for name in PUBLIC)
-    required.update(Path("project") / path for path in project_files(root / "project", project_digests))
+    required.update(Path("project") / path for path in project_files(root / "project", project_digests, presentation=manifest.get("presentation") == "upright-lines"))
+    if manifest.get("presentation") == "upright-lines":
+        require(STARTUP in paths and read_json(root / STARTUP) ==
+                presentation_actions(read_json(root / "project/npr-study.json")), "Invalid presentation startup")
     share = root / SHARE
     metadata = read_json(share / "runtime-build.json")
     require(metadata["schemaVersion"] == 1 and metadata["platform"] == "Windows" and
@@ -217,6 +223,34 @@ def verify_package(directory):
     return dict(files=len(paths), editorSha256=digest(root / "bin/AzureRender.exe"),
                 manifestSha256=digest(root / MANIFEST), notices=len(metadata["noticeDigests"]),
                 shaders=sum(p.suffix == ".spv" for p in paths))
+
+
+STARTUP = Path("project/config/presentation.json")
+
+
+def presentation_actions(study):
+    """Document switches finish at the frame boundary. Preview on the next frame."""
+    actions = []
+    for frame, scene in enumerate([*study["scenes"][1:], study["scenes"][0]], start=1):
+        actions.append(dict(frame=frame, command="edit", operation="document.open",
+                            parameters={"path": scene["file"]}))
+        actions.append(dict(frame=frame + 1, command="edit", operation="animation.expression.preview",
+                            parameters={"node": scene["subject"], "name": study["posePreset"]["name"]}))
+    return actions
+
+
+def apply_presentation(stage, run, sources):
+    require(os.environ.get("AZURE_DISPATCH_SERIAL") == "1", "Use dispatch for shader compilation")
+    preview = runpy.run_path(str(ROOT / "experiments/thesis/tools/npr_study/presentation_preview.py"))
+    preview["configure_project"](stage / "project")
+    write_json(stage / STARTUP, presentation_actions(read_json(stage / "project/npr-study.json")))
+    sources[STARTUP] = "tools/package_render_workbench.py"
+    shaders = preview["compile_shaders"](stage / SHARE, run / "presentation-shaders")
+    for path in sources:
+        if ((path.parent == SHARE / "shaders" and path.name in shaders)
+                or path in (Path("project/npr-study.json"), Path("project/assets/idle.json"))
+                or path.suffix == ".azurelevel"):
+            sources[path] = "presentation_preview.py (upright-lines)"
 
 
 def pack(task, *, stage_only=False):
@@ -243,10 +277,11 @@ def pack(task, *, stage_only=False):
     (stage / "LOCAL-USE.txt").write_text(USAGE, encoding="utf-8-sig")
     for name in ("OpenWorkbench.cmd", "LOCAL-USE.txt"):
         sources[Path(name)] = "tools/package_render_workbench.py"
+    apply_presentation(stage, run, sources)
     records = [dict(path=path.as_posix(), source=source, size=(stage / path).stat().st_size,
                     sha256=digest(stage / path)) for path, source in sorted(sources.items())]
     write_json(stage / MANIFEST, dict(schemaVersion=1, usage="local-noncommercial", entry="OpenWorkbench.cmd",
-                                     toolSha256=digest(__file__), files=records))
+                                     presentation="upright-lines", toolSha256=digest(__file__), files=records))
     report = verify_package(stage)
     real_path(destination.parent).mkdir(exist_ok=True)
     # A failed candidate stays in the managed task. Windows rename refuses an existing destination.

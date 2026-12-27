@@ -1,6 +1,8 @@
 """Exercise the local workbench inventory and launch checks without private inputs or a GPU."""
 import json
 from pathlib import Path
+import runpy
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -10,6 +12,36 @@ import package_render_workbench as package
 
 
 class StudyInputRules(unittest.TestCase):
+    def test_presentation_keeps_the_timing_project_separate(self):
+        preview = runpy.run_path(str(package.ROOT / "experiments/thesis/tools/npr_study/presentation_preview.py"))
+        verify = runpy.run_path(str(package.STUDY / "verify.py"))["verify"]
+        original = preview["source_identity"]()
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / "study"
+            shutil.copytree(package.STUDY, project, ignore=shutil.ignore_patterns("local", ".azure"))
+            verify(project)
+            preview["configure_project"](project)
+            verify(project, presentation=True)
+            study = package.read_json(project / "npr-study.json")
+            actions = package.presentation_actions(study)
+            self.assertEqual([action["frame"] for action in actions], [1, 2, 2, 3, 3, 4])
+            self.assertEqual([action["parameters"]["path"] for action in actions[::2]],
+                             [study["scenes"][i]["file"] for i in (1, 2, 0)])
+            self.assertTrue(all(action["operation"] == "animation.expression.preview"
+                                and action["parameters"] == {"node": "hero", "name": "PortraitBalance"}
+                                for action in actions[1::2]))
+            with self.assertRaisesRegex(ValueError, "Animation contract"):
+                verify(project)
+            for level in (project / "assets").glob("*.azurelevel"):
+                settings = package.read_json(level)["renderSettings"]
+                self.assertTrue(settings["background"])
+                self.assertEqual(settings["skyMode"], 2)
+                self.assertEqual(settings["vignetteStrength"], 0)
+            shader = preview["shader_variant"](preview["SHADER_SOURCE"].read_text(encoding="utf-8"))
+            self.assertIn("depth < 0.0 ? wall : floorColor", shader)
+            self.assertNotIn("softbox", shader)
+        self.assertEqual(preview["source_identity"](), original)
+
     def test_verified_files_must_also_match_the_public_study_lock(self):
         inputs = package.read_json(package.STUDY / "inputs.json")["files"]
         verified = {Path("assets/local") / item["target"]: (item["bytes"], item["sha256"]) for item in inputs}
@@ -72,12 +104,21 @@ class WorkbenchPackageRules(unittest.TestCase):
         self.enterContext(patch.object(package, "active_run", return_value=run))
         self.enterContext(patch.object(package, "budget"))
         self.enterContext(patch.object(package, "install_components", return_value={}))
+
+        def configure(stage, run, sources):
+            study = package.read_json(stage / "project/npr-study.json")
+            package.write_json(stage / package.STARTUP, package.presentation_actions(study))
+            sources[package.STARTUP] = "fixture"
+
+        presentation = self.enterContext(patch.object(package, "apply_presentation", side_effect=configure))
         files = {Path(row["path"]): (self.root / row["path"], "fixture")
                  for row in self.files if row["path"] not in ("OpenWorkbench.cmd", "LOCAL-USE.txt")}
+        files[Path("project/npr-study.json")] = (package.STUDY / "npr-study.json", "fixture")
         self.enterContext(patch.object(package, "release_files", return_value=(None, files)))
         with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
             package.pack(run)
         candidate = package.pack(run, stage_only=True)
+        presentation.assert_called_once()
         stage = run / "npr-workbench"
         self.assertEqual(self.root.parent / candidate.pop("output"), stage)
         self.assertEqual(package.verify_package(stage), candidate)

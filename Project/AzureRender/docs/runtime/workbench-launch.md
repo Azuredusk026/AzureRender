@@ -13,6 +13,18 @@
 导入元数据位于各资产旁，设备报告位于包内 `captures/`。
 窗口和资源设置仅对本次启动生效。
 
+答辩时双击 [OpenStudy.cmd](../../projects/npr-study/OpenStudy.cmd)。
+该入口直接打开角色视口和 `NPR Study` 面板。
+工作台入口可从右侧标签栏选择同一面板。
+两个入口均使用包内的 clip 0 和纯灰墙地与白色弧线背景。
+各自布局分别存入 `defense-editor` 和 `workbench-editor`。
+
+两个演示入口都启用[管线缓存分段预热](pipeline-cache-checkpoints.md)。
+冷启动时允许并发准备场景和材质管线。
+设备、驱动与着色器匹配时可复用已保存的缓存。
+首次启动请等待视口显示角色，准备完成后再开始讲解。
+这些设置仅对包内编辑器进程生效。
+
 工作台操作见[草稿预设](workbench-presets.md)和[动画预览](animation-workbench.md)。
 整包可在本机可写目录间移动，双击运行无需 Python 或源码目录。
 运行设备需具备兼容的 Vulkan 驱动。逐通道计时由面板按需启用。
@@ -32,11 +44,11 @@
 ## 对照角色姿态
 
 打开右侧 `NPR Study`，在 `Scene` 选择 `Material detail`。
-特写定格在 0.700 秒。勾选 `Portrait Balance` 预览头部与表情校正。
-再次点击可恢复原始姿态，也可以用撤销与重做对照同一帧。
-选择 `Portrait` 后单独勾选该项，可确认待机动作仍在播放。
+特写定格在 0.700 秒。三个镜头默认启用 `Portrait Balance`。
+取消勾选可恢复原始姿态，也可以用撤销与重做对照同一帧。
+选择 `Portrait` 后切换该项，可确认待机动作仍在播放。
 
-每份文档独立保存本次会话的选择，启动时保留工程原始动作。
+每份文档独立保存本次会话的选择。演示副本默认播放 clip 0。
 校正数据见[表情预设](../../projects/npr-study/config/expression-PortraitBalance.json)。
 已有形态键覆盖优先。需要重新观察预设时，先在动画面板清除时间轴。
 
@@ -76,6 +88,14 @@ python -B tools/package_render_workbench.py verify
 它在安装与复制前分别检查磁盘预算。
 `RuntimeShaders` 和 `AzureNotices` 由当前构建的 CMake 安装入口提供。
 工具核对编辑器及运行库、着色器、许可和项目输入后发布目录。
+
+打包需要 Vulkan SDK 的 `glslc.exe`。
+工具调用[预览配置](../../experiments/thesis/tools/npr_study/presentation_preview.py)处理副本。
+它只在包内切换动作、设置三景背景并编译四个背景着色器变体。
+清单以 `presentation: upright-lines` 标记演示包。
+两个入口都通过 `project/config/presentation.json` 初始化三景预览。
+另行传入 `--editor-actions` 会替换这组启动操作。
+原始研究工程的动作校验仍要求 clip 9。
 
 工具仅复制清单指定的工程文件。原工程的缓存、偏好和草稿保留在原处。
 工具拒绝链接、越界路径和不匹配的输入。

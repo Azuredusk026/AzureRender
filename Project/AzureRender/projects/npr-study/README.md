@@ -7,12 +7,19 @@
 
 ## 预览姿态
 
-`OpenStudy.cmd` 优先启动冻结的答辩版本。
+`OpenStudy.cmd` 优先打开本机工作台包中的答辩副本。
+副本使用正直待机动作 clip 0 和纯灰墙地与白色弧线背景。
+启动后直接展示角色与 `NPR Study` 控件。
 使用渲染工作台时，双击独立包的 `dist/npr-workbench/OpenWorkbench.cmd`。
-也可用当前源码构建的编辑器打开本工程。
-在 `NPR Study` 面板选 `Material detail`，勾选 `Portrait Balance`。
+两个入口共用演示资源，各自保存布局。
 
-开关默认关闭，每个镜头单独保存本次会话的选择。
+原工程保留 clip 9。设置环境变量 `AZURE_STUDY_BASELINE=1` 后，
+再运行 `OpenStudy.cmd` 可打开原工程。
+演示读数仅用于现场说明，正式计时按原实验清单复验。
+在 `NPR Study` 面板选 `Material detail`，切换 `Portrait Balance`。
+
+答辩副本在三个镜头启用姿态校正。原工程默认关闭。
+每个镜头单独保存本次会话的选择。
 校正保留原待机时间，减小歪头与左右嘴角的高低差，并展开上眼睑轮廓。
 取消勾选或撤销即可恢复。原模型、动作和关卡保存原始姿态。
 测量范围与三机位实测见[待机与表情预览](../../docs/acceptance/workbench/portrait-balance.md)。
@@ -52,8 +59,9 @@ Reset shot 恢复该场景的机位、播放状态和起始时间。
 切换读数从选择路径时开始，计至新条件下的帧回收。录制截图或抓帧时请单独排练。
 
 三个场景的内部渲染尺寸固定为 1920 × 1080。窗口缩放只改变展示尺寸。
-启动脚本按当前主屏工作区和 DPI 选择窗口与界面比例。接好投影后再启动。
-本机主屏默认打开 1920 × 1080 窗口。切换显示器后可以最大化，再在面板内滚动查看下方设置。
+答辩副本采用 1600 × 900 窗口和英文界面。
+原工程入口按当前主屏工作区和 DPI 选择窗口与界面比例。
+切换显示器后可以最大化，再在面板内滚动查看下方设置。
 项目使用垂直同步，宿主帧率上限为 120。现场流畅度目标为每秒 60 帧。
 设备缺少局部读取支持时，面板会禁用 DRLR。
 
@@ -75,7 +83,7 @@ python -B projects/npr-study/verify.py --local
 目标文件已存在时逐项验证，内容冲突时保留原件并报错。
 缺少资源的检出可执行 `python -B projects/npr-study/verify.py` 检查场景结构。
 
-启动脚本依次查找以下原生编辑器，使用第一个可用的程序。
+指定原工程或未安装工作台包时，启动脚本依次查找以下编辑器。
 
 1. `dist/npr-study-live/AzureRender.exe` 为本机[答辩版](../../experiments/thesis/evidence/2026-12-20-npr-live/README.md)。
 2. `dist/npr-study-editor/AzureRender.exe` 为固定机位实验使用的冻结版本。

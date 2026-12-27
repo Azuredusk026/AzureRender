@@ -47,6 +47,7 @@ def run(folder,mode,direct=None):
     si.wShowWindow = 0
     cycles = 1 if mode=="image" else 6
     save(folder/"widgets.json",buttons(cycles))
+    env["AZURE_STUDY_BASELINE"] = "1"
     env["AZURERENDER_EDITOR_UI_ACTIONS"] = str(folder/"widgets.json")
     cmd = ["cmd.exe","/d","/c","OpenStudy.cmd","--smoke-frames",str(cycles*1200),
            "--runtime-report",str(folder/"runtime.json"),"--gpu-timing-output",str(folder/"timing.json")]

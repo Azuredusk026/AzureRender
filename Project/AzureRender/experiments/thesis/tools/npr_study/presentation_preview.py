@@ -3,7 +3,7 @@
 The source project and the frozen timing editor remain read-only.  The preview
 copies the project and editor into a managed run, switches only the copied
 animation manifest to clip 0, and replaces the copied background shader with a
-white-line presentation variant.  The resulting editor capture is therefore
+flat showcase variant.  The resulting editor capture is therefore
 usable for the demo without changing the fixed-shot timing identity.
 """
 
@@ -49,23 +49,32 @@ def source_identity() -> dict[str, str]:
 
 
 def shader_variant(source: str) -> str:
-    marker = "        outputColor = vec4(color * tint, 1.0);\n        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);\n        return;"
-    replacement = """        // Presentation variant for the upright character demo. Thin diagonal
-        // guides create the white-line space without affecting scene geometry.
-        vec2 lineUv = (screenUv - vec2(0.5, 0.5)) * vec2(1.55, 1.0);
-        float diagonalA = abs(fract((lineUv.x + lineUv.y * 0.70) * 8.0) - 0.5);
-        float diagonalB = abs(fract((lineUv.x - lineUv.y * 0.70) * 8.0) - 0.5);
-        float lineMask = 1.0 - smoothstep(0.0, 0.018, min(diagonalA, diagonalB));
-        float horizonMask = 1.0 - smoothstep(0.0, 0.012, abs(screenUv.y - 0.62));
-        float edgeFade = smoothstep(0.18, 0.92, length(lineUv));
-        float whiteLines = clamp(max(lineMask, horizonMask * 0.72) * (1.0 - 0.35 * edgeFade), 0.0, 1.0);
-        color = mix(color * tint, vec3(0.98, 0.99, 1.0), whiteLines * 0.55);
-        outputColor = vec4(color, 1.0);
-        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
-        return;"""
-    if marker not in source:
+    start = "        // An untextured studio cyclorama."
+    end = "        outputNormal = "
+    if source.count(start) != 1 or end not in source.split(start)[1]:
         raise RuntimeError("background shader marker not found")
-    return source.replace(marker, replacement, 1)
+    # Frame 10401, character showcase. Keep lighting independent of the flat set.
+    replacement = """        vec2 uv = screenUv;
+        const float horizon = 0.62;
+        float depth = uv.y - horizon;
+        float px = max(fwidth(uv.y), 0.0001);
+        vec3 wall = vec3(0.49);
+        vec3 floorColor = vec3(0.225);
+        float x = abs(uv.x - 0.5);
+        float upright = min(abs(x - 0.19), min(abs(x - 0.34), abs(x - 0.45)));
+        float beam = min(abs(uv.y - 0.10 - 0.38 * x), abs(uv.y - 0.34 + 0.25 * x));
+        float guide = min(upright * 1.78, beam);
+        wall -= vec3(0.084 * (1.0 - smoothstep(0.0, px, guide)));
+        // Arc widths grow toward the camera. Both ground and wall stay solid.
+        vec2 q = vec2(uv.x, depth * 2.8);
+        float arc = min(abs(length(q - vec2(0.86, 0.88)) - 0.56),
+                        abs(length(q - vec2(-0.18, 0.12)) - 0.45));
+        float width = 0.009 * max(depth, 0.0);
+        float aa = max(fwidth(arc) * 0.55, px);
+        floorColor += vec3(0.078 * (1.0 - smoothstep(width, width + aa, arc)));
+        outputColor = vec4(depth < 0.0 ? wall : floorColor, 1.0);
+"""
+    return source[:source.index(start)] + replacement + source[source.index(end, source.index(start)):]
 
 
 def compile_shaders(editor: Path, output: Path) -> dict[str, str]:
@@ -93,6 +102,10 @@ def compile_shaders(editor: Path, output: Path) -> dict[str, str]:
 
 def copy_project(destination: Path) -> None:
     shutil.copytree(PROJECT, destination, ignore=shutil.ignore_patterns(".azure", "__pycache__"))
+    configure_project(destination)
+
+
+def configure_project(destination: Path) -> None:
     study_path = destination / "npr-study.json"
     study = json.loads(study_path.read_text(encoding="utf-8"))
     for scene in study["scenes"]:
@@ -113,7 +126,7 @@ def copy_project(destination: Path) -> None:
             "skyMode": 2,
             "skyColor": [0.92, 0.95, 0.99],
             "skyIntensity": 0.78,
-            "vignetteStrength": 0.04,
+            "vignetteStrength": 0.0,
         })
         write_json(level_path, level)
 
@@ -123,8 +136,6 @@ def run_preview(run: Path) -> dict[str, object]:
     reference = json.loads(RDC_REFERENCE.read_text(encoding="utf-8"))
     if reference.get("status") != "passed" or reference.get("idleClip") != 0:
         raise RuntimeError("RDC reference does not describe the approved clip-0 presentation")
-    if "procedural white diagonal guides" not in reference.get("lineSpace", ""):
-        raise RuntimeError("RDC reference does not describe the approved white-line background")
     root = run / "presentation-preview"
     project = root / "project"
     editor = root / "editor"
@@ -164,8 +175,8 @@ def run_preview(run: Path) -> dict[str, object]:
         "createdUtc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "animationClip": 0,
         "animationSource": "projects/npr-study/assets/idle.json",
-        "backgroundVariant": "white-line-space",
-        "backgroundReference": "experiments/thesis/materials/final-rewrite-v8/evidence/rdc-upright-line-space.json",
+        "backgroundVariant": "flat-showcase-lines",
+        "backgroundReference": "docs/acceptance/nr/evidence/2026-10-22/native-game-captures.json#10401",
         "sourceRdc": "rdc-upright-line-space-2",
         "referenceFrames": reference["frames"],
         "referenceCaptureStatus": reference["captureStatus"],
@@ -178,7 +189,7 @@ def run_preview(run: Path) -> dict[str, object]:
             "ueSelection": "not-used",
             "ueReason": "UE Manny assets are engine-specific binaries and use a different character/scene. No stable AzureRender import path was available for this isolated preview.",
             "selectedSource": "rdc-upright-line-space-2",
-            "selectedReason": "The RDC capture is an AzureRender-native package with approved clip 0 and the captured procedural white diagonal background.",
+            "selectedReason": "Clip 0 matches the native rig. The neutral set follows frame 10401 with flat colors.",
         },
         "shaderVariants": shader_hashes,
         "captureFrames": len(list(captures.glob("*.png"))),

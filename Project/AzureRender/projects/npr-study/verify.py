@@ -39,7 +39,8 @@ def verify_pose(root, choice):
             and all(m["weight"] == 0 for m in pose["morphs"]), "Eye preview weights")
 
 
-def verify(root=ROOT):
+def verify(root=ROOT, *, presentation=False):
+    clip = 0 if presentation else 9
     project = read(root/"project.azureproject")
     manifest = read(root/"npr-study.json")
     scenes = manifest["scenes"]
@@ -47,10 +48,10 @@ def verify(root=ROOT):
             and manifest["preload"] is True, "Study preset")
     require(len(scenes) == 3 and project["startupScene"] == scenes[0]["file"], "Three study scenes")
     require([s["animate"] for s in scenes] == [True, False, False], "Idle and frozen shots")
-    require({(s["clip"], s["seconds"]) for s in scenes} == {(9, 2.5)}, "Animation contract")
+    require({(s["clip"], s["seconds"]) for s in scenes} == {(clip, 2.5)}, "Animation contract")
     require(scenes[1]["initialTime"] == scenes[2]["initialTime"] == .7, "Reference pose")
     verify_pose(root, manifest["posePreset"])
-    require(read(root/"assets/idle.json")["states"] == [{"name": "idle", "clip": 9}], "Idle state")
+    require(read(root/"assets/idle.json")["states"] == [{"name": "idle", "clip": clip}], "Idle state")
     reference = None
     cameras = set()
     for scene in scenes:
