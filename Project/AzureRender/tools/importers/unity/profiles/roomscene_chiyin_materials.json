@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "class": "skin",
+      "material": {
+        "guid": "075876dbc91612e429a6767579be8cd1",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "skin",
+      "material": {
+        "guid": "d6756007633f2a449afaf7794fd8afa7",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "hair",
+      "material": {
+        "guid": "8cb0d3df0cd5dfd42bf647c18f874503",
+        "fileID": "2100000"
+      },
+      "hair": {
+        "power": 96,
+        "strength": 0.65,
+        "rampRow": 3,
+        "strandShift": 0.02
+      }
+    },
+    {
+      "class": "fabric",
+      "material": {
+        "guid": "8ed2ac68d12ecf541b58be87f60c0de8",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "fabric",
+      "material": {
+        "guid": "a1e6ceafea163424b91eaa93301cae3d",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "fabric",
+      "material": {
+        "guid": "7a65293d02d8e8a4f8c38c4edf430da3",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "fabric",
+      "material": {
+        "guid": "9f707e5cae77d9146aaaebef69a3465f",
+        "fileID": "2100000"
+      }
+    },
+    {
+      "class": "fabric",
+      "material": {
+        "guid": "0f8753ff08717cd4aace234f56647740",
+        "fileID": "2100000"
+      }
+    }
+  ]
+}

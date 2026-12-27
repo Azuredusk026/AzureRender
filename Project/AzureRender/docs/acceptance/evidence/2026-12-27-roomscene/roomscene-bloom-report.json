@@ -1,0 +1,19 @@
+{
+  "frames": 12,
+  "bloomPyramid": {
+    "allocatedBytes": 3552768,
+    "appliedLevels": 4,
+    "availableLevels": 4,
+    "baseHeight": 256,
+    "baseWidth": 432,
+    "budgetMiB": 128,
+    "fallback": "",
+    "requestedLevels": 4,
+    "softKnee": 0.0,
+    "spread": 0.4117647111415863,
+    "storageBytes": 3525120,
+    "threshold": 1.0499999523162842
+  },
+  "scriptErrors": [],
+  "presentationErrors": []
+}

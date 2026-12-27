@@ -1,0 +1,15 @@
+{
+  "player": "cc9568ab204f4d8aa711d0b651a1e3bd24e8dd481c17a27595ff88ce48b0e7f7",
+  "project": "D:/Projects/FYP/Project/AzureRender/build/runs/20261227-135334-a1-panorama-export-6652fa/project",
+  "frames": 12,
+  "resolution": [
+    856,
+    511
+  ],
+  "meanDiff": 80.33234419103707,
+  "p95Diff": 203.0,
+  "changedPixels": 437221,
+  "maxDiff": 255,
+  "sourceReference": "D:/Unity/Unity Project/Recovery/Evidence/OriginalGameCapture/original-day-room-1280.png",
+  "note": "屏幕截图包含原游戏 UI，且角色服装状态与 A1 导出状态不同。本项仅用于画质差距定位。"
+}

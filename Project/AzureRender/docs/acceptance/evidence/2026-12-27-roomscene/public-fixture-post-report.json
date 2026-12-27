@@ -1,0 +1,53 @@
+{
+  "run": null,
+  "editorFrames": 23,
+  "playerFrames": 9,
+  "visualDifferences": {
+    "scene": {
+      "parallax": {
+        "sky": {
+          "reference": "start",
+          "measured": 10.693069306930694,
+          "expected": 9.719999998807907,
+          "correlation": 0.8973239064216614
+        },
+        "town": {
+          "reference": "start",
+          "measured": 19.603960396039604,
+          "expected": 19.439999997615814,
+          "correlation": 0.9847566485404968
+        },
+        "coat": {
+          "reference": "start",
+          "measured": 38.613861386138616,
+          "expected": 38.87999999523163,
+          "correlation": 0.9404619932174683
+        },
+        "lamp": {
+          "reference": "start",
+          "measured": 77.82178217821782,
+          "expected": 77.75999999046326,
+          "correlation": 0.9944913387298584
+        }
+      },
+      "expressions": {
+        "talk": 31.49459457397461,
+        "blink": 71.33766174316406,
+        "signal": 32.0438232421875
+      }
+    },
+    "comparisons": {
+      "end": 35.261966705322266,
+      "transition": 36.207275390625,
+      "signal": 33.79167175292969,
+      "quiet": 35.19070053100586,
+      "no-light": 58.47213363647461,
+      "normal": 93.6114273071289,
+      "mask": 111.47160339355469,
+      "depth": 58.75123596191406,
+      "no-bloom": 2.168191432952881,
+      "no-lut": 18.039318084716797,
+      "no-lens": 1.6723620891571045
+    }
+  }
+}

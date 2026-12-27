@@ -1,0 +1,35 @@
+{
+  "project": "D:/Projects/FYP/Project/AzureRender/build/runs/20261228-015347-core-release-visual-animation-91c5ae/a1-profiled-a3-v2-project",
+  "frames": 24,
+  "resolution": [
+    856,
+    511
+  ],
+  "firstLastMeanDiff": 2.550613908346593,
+  "firstLastChangedPixels": 34952,
+  "firstLastP95Diff": 11.0,
+  "scriptErrors": [],
+  "presentationErrors": [],
+  "animation": {
+    "blend": 1.0,
+    "clip": 0,
+    "morph": [
+      0.0,
+      0.0
+    ],
+    "node": "mesh-7902",
+    "previousClip": 0,
+    "samples": [
+      {
+        "clip": 0,
+        "duration": 0.0,
+        "loop": true,
+        "time": 1.9166666666666659,
+        "weight": 1.0
+      }
+    ],
+    "time": 1.9166666666666659
+  },
+  "activeScripts": 1,
+  "animationFrames": 696
+}
