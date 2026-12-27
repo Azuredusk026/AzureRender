@@ -103,6 +103,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     const auto& nodes = document.at("nodes");
     if (nodes.empty()) return;
     const auto seek = [&](const std::string& id, double seconds = 0) {
+        if (!session_->workbenchPresets().sequence().scene()) return;
         const auto result = session_->edit("workbench.sequence.seek", {{"node", id}, {"seconds", seconds}});
         if (!result) storyError_ = session_->lastError();
         else { storyError_.clear(); storyDraftNode_ = id; }
@@ -126,9 +127,11 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyDraftNode_ = nodes.front().at("id").get<std::string>();
         current = nodes.begin();
         storyGraphState_.selectedNode = 1;
-        seek(storyDraftNode_);
     }
     if (storyDraftNode_ != current->at("id").get<std::string>()) storyDraftNode_ = current->at("id");
+    if (session_->workbenchPresets().sequence().scene() &&
+        session_->workbenchPresets().sequence().cursor().id != storyDraftNode_)
+        seek(storyDraftNode_);
     if (storyDraftSpeaker_.empty() && storyDraftText_.empty() && storyDraftNode_ == current->at("id")) {
         storyDraftSpeaker_ = nodeSpeaker(document, *current);
         storyDraftText_ = current->value("text", std::string{});
