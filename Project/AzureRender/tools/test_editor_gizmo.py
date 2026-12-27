@@ -6,10 +6,11 @@ import shutil
 import time
 from pathlib import Path
 from create_playable_project import create
+from editor_gpu_groups import select
 from test_editor_workspace import launch
 
 
-def run(executable, root, workflow):
+def run(executable, root, workflow, groups):
     root.mkdir(parents=True)
     if workflow == 'exploration':
         create(root / 'game')
@@ -23,9 +24,21 @@ def run(executable, root, workflow):
     start = [dict(frame=25, action='click', target='node.' + identity),
              dict(frame=28, action='click', target='focus'),
              dict(frame=30, action='click', target='mode.Move')]
+    baseline = launch(executable, root, 'baseline', (1920, 1080), 1, start, capture=False, close_policy='discard')
+    summary = dict(workflow=workflow, passed=True)
+    if workflow + '-drag' in groups:
+        check_drag(executable, root, start, baseline)
+        summary.update(commit=True, singleUndo=True, escape=True, focusLoss=True, undo=True)
+    if workflow + '-handles' in groups:
+        check_handles(executable, root, start, baseline)
+        summary.update(snap=True, rotationSnap=True, scaleSnap=True, uniformScale=True, planar=True)
+    (root / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+    return summary
+
+
+def check_drag(executable, root, start, baseline):
     drag = [dict(frame=35, action='mouse', target='gizmo.0', down=True),
             dict(frame=38, action='mouse', target='gizmo.0', down=True, offset=[120, 0])]
-    baseline = launch(executable, root, 'baseline', (1920, 1080), 1, start, capture=False, close_policy='discard')
     edited = launch(executable, root, 'commit', (1920, 1080), 1, start + drag + [
         dict(frame=41, action='mouse', target='gizmo.0', down=False, offset=[120, 0])],
         capture=False, close_policy='discard')
@@ -46,6 +59,9 @@ def run(executable, root, workflow):
         dict(frame=44, action='key', key='Z', ctrl=True), dict(frame=45, action='key', key='Z', down=False, ctrl=True)],
         capture=False, close_policy='discard')
     assert undo['gizmoTranslation'] == baseline['gizmoTranslation'] and undo['dirty'] == baseline['dirty']
+
+
+def check_handles(executable, root, start, baseline):
     snapped = launch(executable, root, 'snap', (1920, 1080), 1, start + [
         dict(frame=35, action='mouse', target='gizmo.0', down=True, ctrl=True),
         dict(frame=38, action='mouse', target='gizmo.0', down=True, offset=[120, 0], ctrl=True),
@@ -95,9 +111,6 @@ def run(executable, root, workflow):
         assert abs(value - (0 if tool == 'Rotate' else 1)) > .001, tool + ' snap must change the transform'
         assert abs(value / step - round(value / step)) < .001, tool + ' must obey its own snap step'
         assert result['undoCount'] == baseline['undoCount'] + 1 and not result['capture']['gizmo']
-    summary = dict(workflow=workflow, passed=True, commit=True, singleUndo=True, escape=True, focusLoss=True, undo=True, snap=True, rotationSnap=True, scaleSnap=True, uniformScale=True, planar=True)
-    (root / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
-    return summary
 
 
 if __name__ == '__main__':
@@ -106,6 +119,10 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     root = args.output.resolve() / ('run-' + str(time.time_ns()))
-    result = [run(args.executable.resolve(), root / workflow, workflow) for workflow in ('exploration', 'inspector')]
+    workflows = ('exploration', 'inspector')
+    groups = select('AzureEditor.GizmoGpu', args.executable,
+                    (workflow + '-' + action for workflow in workflows for action in ('drag', 'handles')))
+    result = [run(args.executable.resolve(), root / workflow, workflow, groups) for workflow in workflows
+              if any(key.startswith(workflow + '-') for key in groups)]
     (root / 'summary.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     print(json.dumps(result))

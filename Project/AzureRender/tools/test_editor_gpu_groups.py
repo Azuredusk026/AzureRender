@@ -1,0 +1,65 @@
+"""Verify the per-suite selection and aggregation contract without launching an editor."""
+import contextlib
+import io
+import os
+import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree
+
+from editor_gpu_groups import select, verify
+
+
+class Coverage(unittest.TestCase):
+    suite = "AzureEditor.WorkspaceGpu"
+    groups = ("dpi", "input", "dock")
+
+    def choose(self, setting):
+        with patch.dict(os.environ, {}, clear=True):
+            if setting is not None:
+                os.environ["AZURE_EDITOR_GPU_GROUPS"] = setting
+            return select(self.suite, __file__, self.groups)
+
+    def case(self, keys):
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            chosen = self.choose(self.suite + "=" + keys)
+        self.assertEqual(set(chosen), set(keys.split(",")))
+        case = ElementTree.Element("testcase", name=self.suite, status="run")
+        ElementTree.SubElement(case, "system-out").text = log.getvalue()
+        return case
+
+    def test_default(self):
+        self.assertEqual(self.choose(None), self.groups)
+
+    def test_reject_bad_selection(self):
+        for value in ("", "Other=input", self.suite + "=", self.suite + "=input,input", self.suite + "=unknown"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.choose(value)
+
+    def test_complete_only(self):
+        first, second = self.case("input,dpi"), self.case("dock")
+        self.assertEqual(verify(self.suite, [first, second]), sorted(self.groups))
+        for cases in ([], [first], [second, first, first]):
+            with self.assertRaises(ValueError):
+                verify(self.suite, cases)
+
+    def test_reject_mixed_builds(self):
+        first, second = self.case("dpi,input"), self.case("dock")
+        log = second.find("system-out")
+        log.text = log.text.replace('"executableSha256":"', '"executableSha256":"other-')
+        with self.assertRaises(ValueError):
+            verify(self.suite, [first, second])
+
+    def test_require_success_and_manifest(self):
+        for child in ("error", "failure", "skipped", "system-out"):
+            case = self.case("dpi,input,dock")
+            if child == "system-out":
+                case.remove(case.find(child))
+            else:
+                ElementTree.SubElement(case, child)
+            with self.assertRaises(ValueError):
+                verify(self.suite, [case])
+
+
+if __name__ == "__main__":
+    unittest.main()

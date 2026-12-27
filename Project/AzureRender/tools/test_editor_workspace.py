@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from create_playable_project import create
+from editor_gpu_groups import select
 
 
 def launch(executable, root, name, size, dpi, actions=(), capture=True, config=None, close_policy="save"):
@@ -51,12 +52,9 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     return data
 
 
-def main(executable,root):
-    root.mkdir(parents=True,exist_ok=True);create(root/'game')
+def check_dpi(executable, root, cases):
     results={}
     hitErrors=[]
-    cases=[(dpi,size) for dpi in (1,1.25,1.5,2) for size in ((1920,1080),(1280,720))]
-    cases += [(.75,(1280,720)),(3,(3840,2160))]
     for dpi,size in cases:
         name=f'{size[0]}x{size[1]}-{dpi}'
         results[name]=launch(executable,root,name,size,dpi)
@@ -106,6 +104,10 @@ def main(executable,root):
             rect=results[name]['panels']['outliner']['rect']
             color=Image.open(root/name/'capture/frame_000015.png').convert('RGB').getpixel((round(rect[0]+12),round(rect[1]+rect[3]-20)))
             assert max(abs(a-b) for a,b in zip(color,(20,20,20)))<=2,color
+    return hitErrors
+
+
+def check_controls(executable, root):
     actions=[]
     def click(frame,target):actions.append(dict(frame=frame,action='click',target=target))
     def key(frame,key,down=True,ctrl=False):actions.append(dict(frame=frame,action='key',key=key,down=down,ctrl=ctrl))
@@ -133,6 +135,10 @@ def main(executable,root):
     with (iniConfig/'layout.ini').open('a',encoding='utf-8') as file:file.write('\n[Docking][Data]\nmalformed\n')
     iniRecovered=launch(executable,root,'ini-corrupt',(1920,1080),1,capture=False,config=iniConfig)
     assert iniRecovered['diagnostic'] and all(p['docked'] for key,p in iniRecovered['panels'].items() if p['open'])
+    return len(actions)
+
+
+def check_focus(executable, root):
     focus=[dict(frame=25,action='click',target='name')]
     for index,(value,ctrl) in enumerate((('W',False),('A',False),('S',False),('D',False),('Shift',False),('D',True),('Z',True),('Y',True),('S',True),('Delete',False))):
         frame=28+index*3
@@ -143,27 +149,70 @@ def main(executable,root):
     states=focused['history'];assert all(state['nodeCount']==states[0]['nodeCount'] and state['translation']==states[0]['translation'] and not state['playing'] for state in states)
     dynamic=launch(executable,root,'dynamic-dpi',(1280,720),1,[dict(frame=25,action='dpi',scale=2),dict(frame=35,action='dpi',scale=1.5)])
     assert dynamic['dpi']==1.5 and all(p['docked'] for key,p in dynamic['panels'].items() if p['open'])
+
+
+def check_reset(executable, root):
+    config = root / 'controls/config'
     reset=launch(executable,root,'reset',(1920,1080),1,[dict(frame=25,action='click',target='menu.View'),dict(frame=29,action='click',target='menu.Reset Layout')],capture=False,config=config)
     assert all(reset['panels'][key]['open'] and reset['panels'][key]['docked'] for key in {'viewport','outliner','inspector','assets','console'})
     hidden={'scripts','problems','assistance','prefabs','capture','build','animation','gameplay-debug',
             'render-graph','workbench-presets'}
     assert all(not reset['panels'][key]['open'] for key in hidden & set(reset['panels']))
+
+
+def check_manipulation(executable, root):
     for mode,field,baseline in (('Move','gizmoTranslation',0),('Rotate','gizmoRotation',0),('Scale','gizmoScale',1)):
         events=[dict(frame=25,action='click',target='node.hero:body'),dict(frame=28,action='click',target='focus'),dict(frame=30,action='click',target='mode.'+mode),
             dict(frame=35,action='mouse',target='gizmo.0',down=True),dict(frame=38,action='mouse',target='gizmo.0',down=True,offset=[30,0]),dict(frame=41,action='mouse',target='gizmo.0',down=False,offset=[30,0])]
         manipulated=launch(executable,root,'gizmo-'+mode,(1920,1080),1,events,capture=False)
         assert manipulated[field][0]>baseline,manipulated[field]
+
+
+def check_assets(executable, root):
     scripts=launch(executable,root,'asset-scripts',(1920,1080),1,[dict(frame=25,action='click',target='tool.assets'),dict(frame=29,action='click',target='assets.type'),dict(frame=33,action='click',target='type.Scripts')])
     assert scripts['visibleAssets'] and all(asset['type']=='script' for asset in scripts['visibleAssets'])
     picking=launch(executable,root,'picking',(1920,1080),1,[dict(frame=25,action='click',target='node.hero:body'),dict(frame=28,action='click',target='focus'),dict(frame=32,action='click',target='node.ground'),dict(frame=36,action='click',target='pick.hero:body')],capture=False)
     assert picking['history'][-1]['selected']=='hero:body',picking['history'][-1]
+
+
+def check_docking(executable, root):
     drag=launch(executable,root,'dock-drag',(1920,1080),1,[dict(frame=23,action='mouse',target='tab.assets',down=False),dict(frame=25,action='mouse',target='tab.assets',down=True),dict(frame=29,action='mouse',target='panelrect.outliner',down=True),dict(frame=33,action='mouse',target='panelrect.outliner',down=True),dict(frame=37,action='mouse',target='panelrect.outliner',down=False)],capture=False)
     assert drag['panels']['assets']['docked'] and drag['panels']['assets']['rect'][1]<500,drag['panels']['assets']
     dragReload=launch(executable,root,'dock-reopened',(1920,1080),1,capture=False,config=root/'dock-drag/config')
     assert dragReload['panels']['assets']['rect']==drag['panels']['assets']['rect']
-    summary=dict(passed=True,dpiCases=len(results),realImGuiEvents=len(actions),
-                 chineseSaveReload=True,runControls=True,panelPersistence=True,corruptionRecovery=True,
-                 iniIntegrity=True,textFocusProtection=True,dynamicDpi=True,layoutReset=True,gizmoModes=3,scriptAssets=True,viewportPicking=True,dockDragPersistence=True,hitErrors=hitErrors)
+
+
+def main(executable, root):
+    root.mkdir(parents=True, exist_ok=True)
+    create(root / 'game')
+    cases = [(dpi, size) for dpi in (1, 1.25, 1.5, 2) for size in ((1920, 1080), (1280, 720))]
+    cases += [(.75, (1280, 720)), (3, (3840, 2160))]
+    names = list(dict.fromkeys(f'dpi-{dpi}' for dpi, _ in cases))
+    groups = select('AzureEditor.WorkspaceGpu', executable,
+                    names + ['controls', 'focus', 'manipulation', 'assets', 'dock'])
+    errors = check_dpi(executable, root, [(dpi, size) for dpi, size in cases if f'dpi-{dpi}' in groups])
+    summary = dict(groups=groups, dpiCases=len(errors), hitErrors=errors)
+    if 'controls' in groups:
+        count = check_controls(executable, root)
+        summary.update(realImGuiEvents=count, chineseSaveReload=True, runControls=True,
+                       panelPersistence=True, corruptionRecovery=True, iniIntegrity=True)
+    if 'focus' in groups:
+        check_focus(executable, root)
+        summary.update(textFocusProtection=True, dynamicDpi=True)
+    if 'controls' in groups:
+        # Corruption recovery, reopening and layout reset share the same preferences.
+        check_reset(executable, root)
+        summary.update(layoutReset=True)
+    if 'manipulation' in groups:
+        check_manipulation(executable, root)
+        summary.update(gizmoModes=3)
+    if 'assets' in groups:
+        check_assets(executable, root)
+        summary.update(scriptAssets=True, viewportPicking=True)
+    if 'dock' in groups:
+        check_docking(executable, root)
+        summary.update(dockDragPersistence=True)
+    summary.update(passed=True)
     (root/'summary.json').write_bytes((json.dumps(summary,indent=2)+'\n').encode());print(json.dumps(summary))
 
 
