@@ -24,6 +24,7 @@ from unity_prefabs import PrefabLibrary
 from unity_outfits import publish_outfits
 from unity_music import mount_music
 from unity_timers import mount_chimes
+from unity_mixer import mount_mixer
 from unity_project import presentation_options
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
@@ -405,6 +406,7 @@ class Compiler:
         self.render_avatars()
         mount_music(self.nodes, options)
         mount_chimes(self.nodes, options)
+        mount_mixer(self.nodes, options)
         apply_decoration_state(self.nodes, self.decoration_slots, self.bindings)
         apply_decoration_gltf_visibility(self.output, self.decoration_slots,
                                          self.bindings, self.nodes)

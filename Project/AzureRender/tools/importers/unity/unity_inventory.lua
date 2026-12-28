@@ -1,0 +1,117 @@
+-- Form state is local to each generated menu. The shared account owns access and purchases.
+local view, data = datasets.canvas, datasets.master
+local inv = view.inventory
+local function label(key) return Account.text(inv.messages[key]) end
+local function chapter(id)
+    for _,g in ipairs(data.chapters) do
+        if g.id==id then return Account.text(g.title).."  "..Account.text(g.subtitle) end
+    end
+    return label("locked")
+end
+
+Inventory = {}
+function Inventory.action(kind, row)
+    if Account.profile.permitted(kind,row) then return nil end
+    if row.access.kind=="purchase" then return label("buy").."  "..row.access.price, label("buy") end
+    return label("locked"), chapter(row.access.chapter)
+end
+
+function Inventory.buy(kind,row)
+    if row.access.kind~="purchase" then return label("locked") end
+    if Account.profile.points()<row.access.price then return label("insufficient") end
+    if not Account.profile.purchase(kind,row) then return label("failure") end
+    Account.audio.cue("buy")
+    return label("success")
+end
+
+function Inventory.draw(menu,rows,chosen,getCard)
+    local prefix=menu.id.."-"
+    local pages=math.max(1,math.ceil(#rows/12))
+    menu.page=(menu.page-1)%pages+1
+    self:ui_text(prefix.."page",string.format("%d / %d",menu.page,pages))
+    self:ui_text(prefix.."points",string.format("%s %d",label("points"),Account.profile.points()))
+    for i=1,12 do
+        local row=rows[(menu.page-1)*12+i]
+        local id=prefix.."choice-"..i
+        self:ui_visible(id,row~=nil)
+        if row then
+            local icon,text,active,locked = getCard(row)
+            self:ui_image(id.."-icon",icon)
+            self:ui_text(id.."-name",text)
+            self:ui_class(id,"selected",row==chosen)
+            self:ui_class(id,"active",active==true)
+            self:ui_class(id,"locked",locked)
+        end
+    end
+end
+
+function Inventory.detail(menu,value,action,detail,adjustable)
+    local prefix=menu.id.."-"
+    self:ui_text(prefix.."value",value)
+    self:ui_text(prefix.."accept",action)
+    self:ui_text(prefix.."detail",detail)
+    for _,id in ipairs({"up","down"}) do self:ui_class(prefix..id,"boundary",not adjustable) end
+end
+
+local function setup(menu,category)
+    local rows,times={},{}
+    for _,id in ipairs(inv.periods) do times[id]=true end
+    for _,item in ipairs(data.environments) do
+        if (category=="sound" and item.loop) or
+            (category=="windows" and item.window and not times[string.lower(item.key)]) then
+            rows[#rows+1]=item
+        end
+    end
+    menu.category,menu.rows,menu.page,menu.choice=category,rows,1,nil
+    self:ui_class(menu.id.."-windows","selected",category=="windows")
+    self:ui_class(menu.id.."-sound","selected",category=="sound")
+end
+
+function Account.environment(menu,item)
+    local profile,audio=Account.profile,Account.audio
+    if not menu.rows then setup(menu,"sound") end
+    local message
+    local chosen=menu.choice
+    if item then
+        if item.op=="catalog" then
+            setup(menu,item.value)
+            chosen=nil
+        elseif item.op=="page" then
+            menu.page=menu.page+item.value
+            chosen=nil
+        elseif item.op=="select" then
+            chosen=menu.rows[(menu.page-1)*12+item.value]
+        end
+        if chosen then
+            local allowed=profile.permitted("environments",chosen)
+            if item.op=="accept" and not allowed then message=Inventory.buy("environments",chosen)
+            elseif allowed and (item.op=="select" or item.op=="accept") then
+                if menu.category=="sound" then
+                    if not audio.toggle(chosen.loop) then message=label("failure") end
+                elseif not Account.scenery or not Account.scenery.select(chosen) then
+                    message=label("unavailable")
+                end
+            elseif allowed and item.op=="delta" and menu.category=="sound" then
+                local volume=math.min(100,math.max(0,audio.level(chosen.loop)+item.value*10))
+                if not audio.level(chosen.loop,volume) then message=label("failure") end
+            end
+        end
+    end
+    menu.choice=chosen
+    Inventory.draw(menu,menu.rows,chosen,function(row)
+        local on=menu.category=="sound" and audio.active(row.loop)
+            or menu.category=="windows" and Account.scenery and Account.scenery.current()==row.key
+        local locked=not profile.permitted("environments",row)
+        local name=Account.text(row.label)
+        if on then name="• "..name end
+        return inv.environments[row.key],name,on,locked
+    end)
+    if not chosen then Inventory.detail(menu,"–","–",label("select"),false) return end
+    local op,detail=Inventory.action("environments",chosen)
+    local adjustable=not op and menu.category=="sound"
+    local value=adjustable and string.format("%d%%",audio.level(chosen.loop)) or "–"
+    local action=op or (adjustable and label(audio.active(chosen.loop) and "off" or "on") or label("apply"))
+    local text=Account.text(chosen.label)
+    if message or detail then text=text.."   "..(message or detail) end
+    Inventory.detail(menu,value,action,text,adjustable)
+end

@@ -1,0 +1,55 @@
+-- Small arbitrary catalog. The scene may expose more rows than the visible page.
+dofile("tools/importers/unity/runtime_progress.lua")
+local saved={}
+self={}
+function self:read_save(k) return saved[k] end
+function self:try_write_save(k,v) saved[k]=v return true end
+local text,selected={},{}
+function self:ui_text(k,s) text[k]=s end
+function self:ui_class(k,c,v) selected[k..c]=v end
+function self:ui_image(k,s) assert(type(s)=="string") end
+function self:ui_visible() end
+local profile=Progress.open(self,"items",{thresholds={1,200},after=3000,
+    xp={minutes=1,award=1,hours=12},points={minutes=1,award=30,hours=12}})
+local active,volume={},100
+Account={profile=profile,text=function(s) return s or "" end,audio={
+    level=function(k,n) if n then volume=n end return volume end,
+    active=function(k) return active[k] end,
+    toggle=function(k) active[k]=not active[k] return true end,cue=function() end}}
+local env,icons={},{}
+for i=1,14 do
+    env[i]={key="area"..i,label="label"..i,loop="stream"..i,order=i,access={kind="free"}}
+    icons["area"..i]="assets:/icon"..i
+end
+env[1].access={kind="purchase",price=30}
+env[2].access={kind="story",chapter="opening"}
+datasets={master={environments=env,chapters={{id="opening",title="Chapter",subtitle="I"}}},canvas={
+    inventory={periods={},environments=icons,messages={buy="buy",off="off",on="on",locked="locked",failure="failed",
+        points="pts",unavailable="pending",insufficient="low",select="choose"}}}}
+dofile("tools/importers/unity/unity_inventory.lua")
+local menu={id="zone"}
+local function click(op,n) Account.environment(menu,op and {op=op,value=n}) end
+click()
+click("catalog","sound")
+assert(text["zone-page"]=="1 / 2")
+click("select",1)
+click("accept",1)
+assert(not active.stream1 and profile.points()==0)
+profile.tick("20261228",60)
+assert(profile.settle())
+click("accept",1)
+assert(profile.permitted("environments",env[1]) and profile.points()==0 and not active.stream1)
+click("select",1)
+assert(active.stream1)
+click("delta",-1)
+assert(volume==90)
+click("select",2)
+assert(not active.stream2 and text["zone-detail"]:match("Chapter"))
+profile.complete("opening")
+click("select",2)
+assert(active.stream1 and active.stream2)
+click("page",1)
+click("select",2)
+assert(active.stream14 and text["zone-page"]=="2 / 2")
+click("select",2)
+assert(not active.stream14 and active.stream1)

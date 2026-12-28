@@ -1,0 +1,65 @@
+dofile("tools/importers/unity/runtime_progress.lua")
+dofile("tools/importers/unity/runtime_mixer.lua")
+local values = {}
+local allow = true
+local store={}
+function store:read_save(k) return values[k] end
+function store:try_write_save(k,v) if allow then values[k]=v end return allow end
+local nodes={}
+local function get(id)
+    if nodes[id] then return nodes[id] end
+    local n={starts=0}
+    function n:set(c,k,v) self[k]=v end
+    function n:audio_stop() self.playing=false end
+    function n:try_audio_play()
+        assert(self.enabled and self.asset and self.volume and self.gain and self.master)
+        if self.fail then return false end
+        self.playing=true
+        self.starts=self.starts+1
+        return true
+    end
+    nodes[id]=n
+    return n
+end
+local graph={groups={system=.6,interaction=.8,voice=.7,ambient=.5,music=.95,timer=.9},
+             channels={system="short",voice="say",interaction="movement",music="song",timer="chimes"},
+             loops={wind="a",waves="b",rain="c"},cues={click="Tick"}}
+local data={system={{key="Tick",asset="click.wav"}},interaction={{key="Page",asset="page.ogg"}},
+     voices={opening="dialogue.ogg"},loops={{key="waves",asset="waves.ogg"},{key="rain",asset="rain.ogg"},
+     {key="wind",asset="wind.ogg"}},environments={
+        {key="f",loop="wind",access={kind="free"}},
+        {key="g",loop="waves",access={kind="free"}},
+        {key="h",loop="rain",access={kind="story",chapter="unlock"}}}}
+local function start()
+    local p=Progress.open(store,"audio",{thresholds={1},after=3000})
+    return Mixer.open(graph,data,p,get,function(role) return role=="master" and 40 or 80 end),p
+end
+local ui,p=start()
+assert(not next(values) and not ui.active("wind"))
+assert(ui.toggle("wind") and ui.toggle("waves"))
+assert(nodes.a.playing and nodes.b.playing and nodes.a.loop and nodes.b.loop)
+assert(nodes.a.volume==.5 and nodes.a.gain==.8 and nodes.a.master==.4)
+assert(ui.level("wind",35) and nodes.a.volume==.175 and nodes.b.volume==.5)
+ui.bus("ambient",25)
+assert(nodes.b.gain==.25 and nodes.a.gain==.25 and nodes.b.starts==1)
+assert(not ui.toggle("rain"))
+assert(ui.toggle("wind") and not nodes.a.playing and nodes.b.playing)
+allow=false
+assert(not ui.toggle("waves") and nodes.b.playing)
+assert(not ui.level("waves",30) and nodes.b.volume==.5)
+allow=true
+assert(p.complete("unlock"))
+get("c").fail=true
+assert(not ui.toggle("rain") and not ui.active("rain"))
+assert(ui.cue("click") and nodes.short.asset=="click.wav")
+assert(ui.effect("Page") and nodes.movement.asset=="page.ogg")
+assert(ui.say("opening") and nodes.say.asset=="dialogue.ogg")
+assert(not ui.say("missing") and not nodes.say.playing)
+assert(nodes.song.master==.4 and nodes.chimes.gain==.8)
+ui.bus("master",0)
+assert(nodes.b.master==0 and nodes.song.master==0 and nodes.movement.master==0)
+nodes={}
+ui,p=start()
+assert(ui.active("waves") and nodes.b.playing and not ui.active("rain") and not ui.active("wind"))
+assert(ui.toggle("wind") and nodes.a.volume==.175 and nodes.b.starts==1)
+assert(ui.toggle("rain") and nodes.c.playing)

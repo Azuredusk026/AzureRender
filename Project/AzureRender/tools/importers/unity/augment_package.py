@@ -19,6 +19,7 @@ from unity_bound_materials import refresh_materials
 from unity_outfits import publish_outfits
 from unity_music import mount_music
 from unity_timers import mount_chimes
+from unity_mixer import mount_mixer
 from unity_project import export_project_data, presentation_options
 from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
@@ -242,6 +243,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         apply_decoration_state(level, slots, bindings)
         mount_music(level["nodes"], options)
         mount_chimes(level["nodes"], options)
+        mount_mixer(level["nodes"], options)
         scenario_name = level_map.get(path.name)
         if scenario_name:
             lighting = scenario_lighting(compiler, scenario_name)

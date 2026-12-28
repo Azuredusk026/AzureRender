@@ -12,6 +12,7 @@ from unity_ui_text import localization_table
 from unity_music import music_options
 from unity_timers import timer_options
 from unity_catalog import compile_catalog
+from unity_mixer import mixer_options
 
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
@@ -117,7 +118,7 @@ def presentation_options(project, config, output, value=None):
         dataset = json.loads((output / report["table"].removeprefix("assets:/")).read_bytes())["value"]
         options = dict(options, master=dataset, masterCatalog={"table": report["table"], "index": "assets:/master-index.json",
                                                "counts": report["counts"]})
-    return options
+    return mixer_options(options)
 
 
 def export_project_data(source, output):

@@ -327,6 +327,7 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
             options = presentation
         layout = CanvasLayout(components.get(owner, ()), options)
         canvas = _Canvas(objects, transforms, components, children, layout, sprite_resolver, hidden_name_contains)
+        canvas.documents = docs
         body = canvas.node(root) if canvas_enabled.get(owner, True) else ""
         controls, css = canvas.controls, canvas.css
         stem = f"unity-canvas-{index:03d}-{owner}"

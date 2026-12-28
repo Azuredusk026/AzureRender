@@ -72,6 +72,7 @@ local function showMenu(nextMenu)
             self:ui_visible(open.summary, true)
         end
     end
+    if view.mixer and (open or nextMenu) then Account.audio.cue(nextMenu and "click" or "cancel") end
     open = nextMenu
     if open then
         self:ui_visible(open.id, true)
@@ -99,7 +100,8 @@ end
 local function changeLighting(name)
     local target = view.lighting.targets[name]
     local control = self:find(view.lighting.selector)
-    showMenu(nil)
+    if not showMenu(nil) then return end
+    if view.account and not Account.profile.preference("presentation/light",name) then return end
     if control then
         control:set("azure.lighting-selector", "index", target.index)
         lightingSelection(target.index)
@@ -118,7 +120,9 @@ local function statusChoice(index)
 end
 
 local function selectItem(item)
-    if open.form then
+    if item.op == "lighting" then
+        changeLighting(item.value)
+    elseif open.form then
         Account[open.form](open, item)
     elseif view.journal and Desk.handles(open.id) then
         Desk.panel(open, item)
@@ -149,8 +153,6 @@ local function selectItem(item)
         self:ui_class(item.id, "selected", visible)
     elseif item.op == "track" or item.op == "page" then
         playlistItem(item)
-    elseif item.op == "lighting" then
-        changeLighting(item.value)
     elseif item.op == "preset" then
         timerPreset(item.value)
     elseif item.op == "chime" then
@@ -165,6 +167,11 @@ function update(dt)
         if view.account then Account.start(changeLanguage, function() clock(true) end) end
         if not view.preferences then changeLanguage(locale) end
         if view.journal then Desk.start() end
+        if view.mixer then
+            Account.audio = Mixer.open(view.mixer, datasets.master, Account.profile,
+                function(id) return self:find(id) end, Account.setting)
+            Account.mix = Account.audio.bus
+        end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -176,7 +183,12 @@ function update(dt)
         if view.timers then timerSound(view.account and Account.setting("chime",1) or 1, false) end
         if view.lighting then
             local control = self:find(view.lighting.selector)
-            if control then lightingSelection(control:get("azure.lighting-selector", "index")) end
+            if control then
+                local saved = view.account and Account.profile.get("presentation/light")
+                local target = saved and view.lighting.targets[saved]
+                if target then control:set("azure.lighting-selector", "index", target.index) end
+                lightingSelection(control:get("azure.lighting-selector", "index"))
+            end
         end
         initialized = true
     end

@@ -33,7 +33,9 @@ end
 function Account.commit(finish)
     local p = Account.profile
     local ok
+    local before = p.level()
     if finish then ok = p.settle() else ok = p.checkpoint() end
+    if ok and Account.audio and p.level() > before then Account.audio.cue("level") end
     if ok then dirtySeconds = 0 end
     if finish then Account.refresh() end
     return ok

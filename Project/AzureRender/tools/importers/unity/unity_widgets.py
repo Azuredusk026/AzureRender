@@ -54,6 +54,7 @@ def shared_styles(canvas):
         ".form-tab.selected,.form-button.selected,.form-key.selected{background-color:#363455;"
         "border-color:#52ccdf #ee6abf #877ec7 #57cadd;}",
         ".form-x:hover,.form-tab:hover,.form-key:hover,.form-button:hover{background-color:#524e73;color:#fff;}",
+        ".form-key.boundary{opacity:0.42;pointer-events:none;}",
         ".form-tab:active,.form-key:active,.form-button:active{background-color:#69648a;}",
         ".form-foot{position:absolute;bottom:1.2vw;left:2vw;width:58.8vw;text-align:center;"
         "font-size:1.08vw;line-height:1.6vw;white-space:normal;color:#dfdff5;}",

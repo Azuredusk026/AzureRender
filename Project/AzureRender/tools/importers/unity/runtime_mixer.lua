@@ -1,0 +1,135 @@
+-- Local clips only. Transport state belongs to the native source, persistent intent to the journal.
+Mixer = {}
+local source, mix = "azure.audio-source", "azure.audio-mix"
+local function index(rows)
+    local t = {}
+    for _,row in ipairs(rows or {}) do t[row.key]=row end
+    return t
+end
+
+function Mixer.open(graph, catalog, profile, find, setting)
+    local active, levels, buses, routes, gates = {}, {}, {}, {}, {}
+    local effects, cues, loops, events = index(catalog.interaction), index(catalog.system), index(catalog.loops), index(catalog.events)
+    local api = {}
+    local function assign(node, bus)
+        local n = assert(find(node), "Missing audio node " .. node)
+        routes[node] = bus
+        n:set(mix, "master", buses.master)
+        n:set(mix, "gain", buses[bus])
+        n:set(source, "volume", graph.groups[bus])
+    end
+    local function percent(v)
+        return type(v) == "number" and v >= 0 and v <= 100 and math.tointeger(v)
+    end
+    function api.bus(bus, v)
+        if not percent(v) or buses[bus] == nil then return false end
+        buses[bus] = v / 100
+        for id, role in pairs(routes) do
+            if role == bus or bus == "master" then
+                find(id):set(mix, bus == "master" and "master" or "gain", buses[bus])
+            end
+        end
+        return true
+    end
+    function api.stop(name)
+        local id = graph.channels[name]
+        if not id then return end
+        local n = find(id)
+        n:audio_stop()
+        if name ~= "timer" and name ~= "music" then n:set(source,"enabled",false) end
+    end
+    function api.playing(name)
+        local id = graph.channels[name]
+        return id and find(id):audio_playing() or false
+    end
+    function api.position(name)
+        local id = graph.channels[name]
+        return id and find(id):audio_position() or 0
+    end
+    local function start(id, asset, gain, repeatClip)
+        if not id or not asset then return false end
+        local n = find(id)
+        n:set(source,"asset",asset)
+        n:set(source,"volume",graph.groups[routes[id]] * gain)
+        n:set(source,"loop",repeatClip)
+        n:set(source,"enabled",true)
+        if n:try_audio_play() then return true end
+        n:set(source,"enabled",false)
+        return false
+    end
+    local function play(name, asset, gain)
+        api.stop(name)
+        return start(graph.channels[name],asset,gain or 1,false)
+    end
+    function api.say(key) return play("voice",catalog.voices[key]) end
+    function api.cue(key)
+        local clip = cues[graph.cues[key]]
+        return clip and play("system",clip.asset) or false
+    end
+    function api.effect(key)
+        local clip = effects[key]
+        if not clip then return false end
+        local gain = (catalog.effectVolume or {})[(graph.effects or {})[key] or key]
+        return play("interaction",clip.asset,gain)
+    end
+    function api.event(key)
+        local clip = events[key]
+        return clip and play("event",clip.asset) or false
+    end
+    function api.direction(id)
+        for _, row in ipairs(catalog.direction or {}) do
+            if row.id == id then return play("direction",row.asset) end
+        end
+        return false
+    end
+
+    local function apply(key,v)
+        local id, row = graph.loops[key], loops[key]
+        if not id or not row then return false end
+        local n = find(id)
+        if v then
+            if not profile.permitted("environments",gates[key]) then return false end
+            if not start(id,row.asset,levels[key] / 100,true) then return false end
+        else
+            n:audio_stop()
+            n:set(source,"enabled",false)
+        end
+        active[key]=v
+        return true
+    end
+    function api.active(key) return active[key] == true end
+    function api.level(key,v)
+        if v == nil then return levels[key] end
+        if not percent(v) or not levels[key] or not profile.permitted("environments",gates[key]) then return false end
+        if not profile.preference("mix/level/"..key,v) then return false end
+        levels[key]=v
+        find(graph.loops[key]):set(source,"volume",graph.groups.ambient * v / 100)
+        return true
+    end
+    function api.toggle(key)
+        if not graph.loops[key] then return false end
+        local enabled = not api.active(key)
+        if enabled and not apply(key,true) then return false end
+        if not profile.preference("mix/on/"..key,enabled) then
+            if enabled then apply(key,false) end
+            return false
+        end
+        if not enabled then apply(key,false) end
+        return true
+    end
+    buses.master = setting("master",50) / 100
+    for bus in pairs(graph.groups) do buses[bus] = setting(bus,50) / 100 end
+    for name,node in pairs(graph.channels) do
+        local bus = ({event="ambient",direction="music"})[name] or name
+        assign(node,bus)
+    end
+    for _, entry in ipairs(catalog.environments or {}) do
+        if entry.loop then gates[entry.loop]=entry end
+    end
+    for key,id in pairs(graph.loops) do
+        assign(id,"ambient")
+        levels[key]=percent(profile.get("mix/level/"..key)) or 100
+        if profile.get("mix/on/"..key) == true then apply(key,true) end
+    end
+    return api
+end

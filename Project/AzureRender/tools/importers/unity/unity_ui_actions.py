@@ -14,6 +14,7 @@ from unity_ui_catalog import bind_catalog
 from unity_preferences import assemble_preferences, preference_menu, mount_preferences
 from unity_widgets import MenuWriter, shared_styles
 from unity_desk import desk_options, calendar_menu
+from unity_inventory_ui import bind_inventory, environment_menu
 
 
 def _id(value):
@@ -47,6 +48,9 @@ def compile_menus(canvas, output, stem):
     bind_catalog(canvas, view, ids, require)
     assemble_preferences(canvas, view, ids, require)
     desk_options(canvas, view)
+    if options.get("mixerGraph"):
+        view["mixer"] = options["mixerGraph"]
+    bind_inventory(canvas, view)
     if any(menu.get("form") for menu in options.get("menus", [])):
         shared_styles(canvas)
     if options.get("clock"):
@@ -94,7 +98,8 @@ def compile_menus(canvas, output, stem):
         canvas.controls.append({"id": panel, "source": source, "name": canvas.objects[source].data["m_Name"],
                                 "kind": "menu", "initiallyVisible": False, "openButton": trigger})
         if menu.get("form"):
-            handlers = {"preferences": preference_menu, "calendar": calendar_menu}
+            handlers = {"preferences": preference_menu, "calendar": calendar_menu,
+                        "environment": environment_menu}
             if menu["form"] not in handlers or menu.get("items") or menu.get("panel"):
                 raise ValueError("Expected a single form renderer")
             markup.append(handlers[menu["form"]](MenuWriter(canvas, ids, entry), view, title))
@@ -142,6 +147,10 @@ def compile_menus(canvas, output, stem):
         services = ["runtime_progress", "runtime_preferences", "unity_account"]
         if "journal" in view:
             services.extend(["runtime_journal", "unity_desk"])
+        if "mixer" in view:
+            services.append("runtime_mixer")
+        if "inventory" in view:
+            services.append("unity_inventory")
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)

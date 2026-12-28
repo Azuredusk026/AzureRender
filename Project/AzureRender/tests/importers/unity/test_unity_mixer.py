@@ -1,0 +1,55 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]/"tools"/"importers"/"unity"))
+
+from unity_mixer import mixer_options, mount_mixer
+
+
+def clip(key):
+    return {"key": key, "asset": "assets:/" + key + ".ogg"}
+
+
+class MixerTests(unittest.TestCase):
+    def options(self):
+        return {"mixer": {"groups": {"ambient": "Beds", "system": "Fx", "interaction": "Room", "voice": "Speech"},
+                          "cues": {"buy": "Success"}},
+                "master": {"mix": {"Beds": .55, "Fx": .25, "Room": .6, "Speech": .5},
+                           "environments": [{"key": k, "loop": k, "label": "ui_"+k} for k in ("field", "cafe")],
+                           "loops": [clip("cafe"), clip("field")], "system": [clip("Success")],
+                           "interaction": [clip("Dial")], "voices": {"intro": "assets:/hello.ogg"}}}
+
+    def test_each_persistent_loop_has_a_stable_lazy_source(self):
+        opts = mixer_options(self.options())
+        graph = opts["mixerGraph"]
+        nodes = []
+        mount_mixer(nodes, opts)
+        mount_mixer(nodes, opts)
+        self.assertEqual(len(nodes), 5)
+        by_id = {n["id"]: n["components"] for n in nodes}
+        for key in ("cafe","field"):
+            data = by_id[graph["loops"][key]]["azure.audio-source"]["data"]
+            self.assertEqual(data["asset"], clip(key)["asset"])
+            self.assertTrue(data["loop"])
+            self.assertFalse(data["enabled"] or data["autoplay"])
+            self.assertIn("azure.audio-mix", by_id[graph["loops"][key]])
+        other = self.options()
+        other["master"]["loops"].reverse()
+        self.assertEqual(mixer_options(other)["mixerGraph"]["loops"], graph["loops"])
+        self.assertEqual(graph["groups"]["ambient"], .55)
+        self.assertEqual(graph["channels"]["voice"], "mix-voice")
+        self.assertFalse(by_id[graph["channels"]["voice"]]["azure.audio-source"]["data"]["loop"])
+
+    def test_orphan_source_unknown_cue_or_foreign_node_is_rejected(self):
+        opts = self.options()
+        opts["master"]["loops"][0]["key"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "loop"):
+            mixer_options(opts)
+        opts = self.options()
+        opts["mixer"]["cues"]["buy"] = "Missing"
+        with self.assertRaisesRegex(ValueError, "cue"):
+            mixer_options(opts)
+        opts = mixer_options(self.options())
+        with self.assertRaisesRegex(ValueError, "occupied"):
+            mount_mixer([{"id": "mix-voice", "components": {}}], opts)

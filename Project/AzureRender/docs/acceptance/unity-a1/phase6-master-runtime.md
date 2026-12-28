@@ -98,3 +98,26 @@ Lua 5.4 的 [进度测试](../../../tests/importers/unity/check_progress.lua)、
 [表单回放](../../../tests/importers/unity/check_desk.lua)通过模拟驱动复验闰日、待办清除后查阅、习惯跨日、
 工时修改失败后重试、笔记翻页和重新读取。测试期间手动修订工时未发放积分。
 上述用例与 Player 实拍单独记录。
+
+## 环境声与音源目录
+
+[混音编译器](../../../tools/importers/unity/unity_mixer.py)为每条循环声生成独立的惰性音源。
+语音、交互、系统、事件和演出音频使用各自的通道。
+[混音服务](../../../tools/importers/unity/runtime_mixer.lua)组合总音量、分组音量、源增益和单条音量。
+购买成功才记入所有权，开关和单条音量按源键写档。启动时复查解锁条件后再恢复播放。
+[环境面板](../../../tools/importers/unity/unity_inventory_ui.py)从场景控制器解析 46 张环境图标和 29 张模型图标。
+同编号的时间按钮按控制器引用消歧。四个常驻时段继续使用已有光照选择器。
+窗景页保留尚未接入的场景入口，选择未绑定项会显示暂不可用。
+
+调度 15199 发布 13 份 Canvas 和 413 条渲染绑定。目录核验见 `core-mixer-pass-summary.json`。
+主界面和 Master 两表为 1,556,011 字节，清单含 5,319 项。
+`core-mixer-layout.json` 记录环境和月历两份表单在三档宽度下的七语复验，合计 1,533 次中心命中。
+字体核对 3,248 个不同字符，缺字和原始键名均为 0。
+Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目录测试](../../../tests/importers/unity/check_inventory.lua)
+覆盖多轨开关、限幅、还原、翻页、扣款与锁定。混音设备输出与重启实拍单列。
+
+## 启动画质验证
+
+调度 15183 编译 Release Player，`SettingsOverlay` 和 `ProjectSaveStore` 两项通过。
+测试覆盖四档选择、未知版本、非法数值、覆盖顺序和源存档保护。
+后续扩大测试范围时，同批调度触及时间上限，扩展回归另行运行。

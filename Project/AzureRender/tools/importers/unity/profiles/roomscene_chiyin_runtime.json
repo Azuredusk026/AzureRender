@@ -140,6 +140,27 @@
           "ru": "Ошибка записи. Прежние настройки сохранены."}
       }
     },
+    "mixer": {
+      "groups": {"music": "Music", "system": "SystemSe", "voice": "Voice", "ambient": "AmbientBgm",
+        "interaction": "AmbientSe", "timer": "TimerSe"},
+      "cues": {"click": "Click", "cancel": "Cancel", "level": "LevelUp", "task": "TaskComplete",
+        "scene": "ScenarioStart", "buy": "BuyItem", "select": "Select"}
+    },
+    "inventory": {
+      "icons": {
+        "environments": {"index": "environmentType", "selector": "_mainIconUI", "images": "_usingImage",
+          "controller": ["_time", "Controller"]},
+        "models": {"index": "_model", "selector": "_interactableUI", "images": "_usingImage"}
+      },
+      "windows": "ui_enviroment_group_title_002", "sound": "ui_enviroment_group_title_003",
+      "messages": {
+        "buy": "ui_decoration_purchase", "on": "ui_global_on", "off": "ui_global_off",
+        "locked": "ui_lock_title", "failure": "ui_common_error_body",
+        "points": "P", "apply": "ui_common_confirm", "select": "ui_guide_enviroment_list",
+        "unavailable": "ui_tips_temporarly_unavailable", "success": "ui_common_success",
+        "insufficient": {"zh-Hans": "点数不足", "en": "Not enough points", "ja": "ポイント不足", "ko": "포인트 부족", "zh-Hant": "點數不足", "pt-BR": "Pontos insuficientes", "ru": "Недостаточно очков"}
+      }
+    },
     "journal": {
       "week": ["ui_calendar_sunday", "ui_calendar_monday", "ui_calendar_tuesday", "ui_calendar_wednesday",
         "ui_calendar_thursday", "ui_calendar_friday", "ui_calendar_saturday"],
@@ -251,12 +272,8 @@
         {"id": "exit-cancel", "label": "ui_exit_cancel", "op": "close", "value": true},
         {"id": "exit-confirm", "label": "ui_exit_ok", "op": "exit", "value": true}
       ]},
-      {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001", "items": [
-        {"id": "day", "label": "ui_guide_enviroment_day", "op": "lighting", "value": "day"},
-        {"id": "sunset", "label": "ui_guide_enviroment_sunset", "op": "lighting", "value": "sunset"},
-        {"id": "night", "label": "ui_guide_enviroment_night", "op": "lighting", "value": "night"},
-        {"id": "cloudy", "label": "ui_guide_enviroment_cloudy", "op": "lighting", "value": "cloudy"}
-      ]},
+      {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001",
+        "form": "environment", "items": []},
       {"source": "3449", "trigger": "2159", "title": "ui_decoration_title_001", "items": [
         {"id": "cat", "label": {"zh-Hans": "猫耳耳机", "en": "Cat-ear headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 1}},
         {"id": "studio", "label": {"zh-Hans": "头戴耳机", "en": "Studio headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 2}},

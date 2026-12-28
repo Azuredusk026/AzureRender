@@ -30,7 +30,8 @@ end
 
 local function setMuted(value)
     muted = value
-    source():set(sourceType, "volume", muted and 0 or data.volume)
+    if datasets.canvas.mixer then source():set("azure.audio-mix", "muted", muted)
+    else source():set(sourceType, "volume", muted and 0 or data.volume) end
     icon(data.mute, muted and "muted" or "audible")
 end
 
@@ -42,7 +43,11 @@ local function startTrack(i)
     audio:set(sourceType, "asset", track.asset)
     playing, paused = audio:try_audio_play(), false
     showTrack()
-    if not playing then self:ui_text(data.artist, data.failure[datasets.canvas.locale]) end
+    if not playing then
+        self:ui_text(data.artist, data.failure[datasets.canvas.locale] or data.failure.en)
+    elseif datasets.canvas.account and Account.profile.get("playlist/asset") ~= track.asset then
+        Account.profile.preference("playlist/asset",track.asset)
+    end
 end
 
 local function nextTrack()
@@ -67,6 +72,15 @@ function playlistItem(item)
 end
 
 function playlistInit()
+    if datasets.canvas.account then
+        local saved = Account.profile
+        for i,track in ipairs(data.tracks) do
+            if track.asset == saved.get("playlist/asset") then index = i end
+        end
+        shuffle = saved.get("playlist/shuffle") == true
+        repeatOne = saved.get("playlist/repeat") == true
+        setMuted(saved.get("playlist/muted") == true)
+    end
     icon(data.loop, repeatOne and "repeatOn" or "repeatOff")
     icon(data.shuffle, shuffle and "shuffleOn" or "shuffleOff")
     showTrack()
@@ -76,11 +90,16 @@ function playlistStep(clicked)
     if clicked(data.play) then togglePlay()
     elseif clicked(data.next) then startTrack(nextTrack())
     elseif clicked(data.previous) then startTrack(index - 1)
-    elseif clicked(data.mute) then setMuted(not muted)
+    elseif clicked(data.mute) then
+        if not datasets.canvas.account or Account.profile.preference("playlist/muted",not muted) then
+            setMuted(not muted)
+        end
     elseif clicked(data.shuffle) then
+        if datasets.canvas.account and not Account.profile.preference("playlist/shuffle",not shuffle) then return end
         shuffle = not shuffle
         icon(data.shuffle, shuffle and "shuffleOn" or "shuffleOff")
     elseif clicked(data.loop) then
+        if datasets.canvas.account and not Account.profile.preference("playlist/repeat",not repeatOne) then return end
         repeatOne = not repeatOne
         icon(data.loop, repeatOne and "repeatOn" or "repeatOff")
     elseif playing and not source():audio_playing() then
