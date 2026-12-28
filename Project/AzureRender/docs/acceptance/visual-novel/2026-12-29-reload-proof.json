@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "configuration": "Release x64",
+  "physicalInput": false,
+  "commits": {
+    "runtime": "d957fb660",
+    "editor": "06e646e0b"
+  },
+  "tests": [
+    {
+      "dispatch": 15396,
+      "passed": [
+        "AzureEngine.ManagedRuntime.nativeaot",
+        "AzureEngine.ScriptBackendContract",
+        "AzureEngine.ScriptBackendParity.lua",
+        "AzureEngine.ScriptEntities",
+        "AzureEngine.ScriptInterop",
+        "AzureEngine.ScriptRuntime"
+      ]
+    },
+    {
+      "dispatch": 15401,
+      "passed": [
+        "AzureEngine.ManagedRuntime.coreclr"
+      ]
+    },
+    {
+      "dispatch": 15438,
+      "passed": [
+        "AzureEditor.DocumentManager",
+        "AzureEditor.EditService",
+        "AzureEditor.EditTransaction",
+        "AzureEditor.ProjectFlow",
+        "AzureEditor.StoryAuthoring",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureRender.EditorSession"
+      ]
+    },
+    {
+      "dispatch": 15457,
+      "passed": [
+        "AzureEditor.StoryAuthoring"
+      ]
+    }
+  ],
+  "shader": {
+    "dispatch": 15422,
+    "test": {
+      "name": "AzureRender.Layered2DGpu",
+      "classname": "AzureRender.Layered2DGpu",
+      "time": "2.73471",
+      "status": "run"
+    },
+    "proof": [
+      "Light update delta=0.120369 restore=exact buffersAdded=0 imagesAdded=0",
+      "rain rearInside=0 rearOutside=612 frontInside=282",
+      "dust rearInside=0 rearOutside=608 frontInside=368",
+      "leaves rearInside=0 rearOutside=468 frontInside=141",
+      "Particle update fresh=exact restore=exact buffersAdded=0 imagesAdded=0",
+      "Light update delta=0.120185 restore=exact buffersAdded=0 imagesAdded=0",
+      "rain rearInside=0 rearOutside=1539 frontInside=710",
+      "dust rearInside=0 rearOutside=1472 frontInside=966",
+      "leaves rearInside=0 rearOutside=1150 frontInside=357",
+      "Particle update fresh=exact restore=exact buffersAdded=0 imagesAdded=0",
+      "Layered 2D Vulkan validation=0 resources=0"
+    ],
+    "files": {
+      "build/ninja-msvc-release/AzureLayered2DGpuTests.exe": "5529dd6202e55703edfa4fe2a4d63225f90ec6551ddfe7fa6aab6a4bbd97b413",
+      "src/assets/Layered2DBindings.hpp": "e017a5423d8a0603e57bf342fe7e498f6ddb0c78ef818881fe8153c98685a2ae",
+      "src/render/features/layered2d/Layered2D.hpp": "797b7b902e5e73a5723f44e66b35145008d505fc77b9d755f1000567112db03c",
+      "src/render/features/layered2d/Layered2D.cpp": "b2129e8531fea35f579eeea9e92b801f95092cff4d526b87412f5bde2e9d7bf8",
+      "tests/Layered2DGpuTests.cpp": "d7c20cc8b7da742d2a122fdb95c003083668e23016a28fb73552fd269dc1b803"
+    }
+  },
+  "build": {
+    "link": 15457,
+    "install": 15458,
+    "verify": 15458,
+    "linkedObjects": 44,
+    "installedFiles": 2982,
+    "resourceCheck": "7e2d396133ff7c8aaf2b25bc77155033516ac8932a7462debeebf5b9615e63aa",
+    "inventory": "774a6bf03ec8eedb0f9b3ab3224decc17c515dbb35acdb0c33d1a0d04fb9b705",
+    "previousInstall": {
+      "link": 15438,
+      "install": 15442,
+      "verify": 15444
+    },
+    "interruptions": [
+      {
+        "dispatch": 15417,
+        "reason": "compile budget",
+        "resolvedBy": 15419
+      },
+      {
+        "dispatch": 15439,
+        "reason": "install budget",
+        "resolvedBy": 15442
+      },
+      {
+        "dispatch": 15446,
+        "reason": "play button below panel",
+        "resolvedBy": 15459
+      },
+      {
+        "dispatch": 15455,
+        "reason": "target list mismatch in link receipt",
+        "resolvedBy": 15457
+      }
+    ]
+  },
+  "editor": {
+    "dispatch": 15459,
+    "executable": "28713460c9ace4f1551fa7939dfd7510f5c43467d5d86459ef554b3d12df4dfc",
+    "display": [
+      1920,
+      1080
+    ],
+    "bounds": [
+      257,
+      216,
+      1582,
+      818
+    ],
+    "changes": {
+      "camera": 236217,
+      "lighting": 784363,
+      "partial": 0,
+      "layout": 0,
+      "manualRestore": 0
+    },
+    "timeToObservationMs": {
+      "story": 781,
+      "scene": 640
+    },
+    "cursor": {
+      "node": "signal",
+      "seconds": 0.78,
+      "preview": {
+        "mesh": true,
+        "mode": "",
+        "origin": "pan",
+        "originTime": 0.5,
+        "particles": true,
+        "rule": ""
+      }
+    },
+    "frames": {
+      "original": {
+        "frame": "34f5259ae67e8c41a682bc012a5c4cf978ab5e90843735af757345dcfa72d488",
+        "state": {
+          "source": "preview",
+          "camera": [
+            9,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 1
+      },
+      "camera": {
+        "frame": "242ba9e98a345ff35620f0e8fc7a2e88c85904fd3d17095ba096664400c9f927",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 2
+      },
+      "lighting": {
+        "frame": "8363ebbc23d68d99c8cd26ebdac1a7aa0fb13f55496bdd96e2e937196f4ab818",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 3
+      },
+      "partial": {
+        "frame": "72a9219b84669559547236bab67c2113dad4f500a7c87ac17e1e33a23cd9102c",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 3
+      },
+      "layout": {
+        "frame": "317cba82479d86ead6ae2e9625504c563e382d11b27d57491b8d460175347484",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 3
+      },
+      "manual": {
+        "frame": "a054c85bde1160186a8d81cf6e6967d6c295157aeaba481a09753546eada80a1",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 4
+      },
+      "play": {
+        "frame": "be182df9367bfec2fdbee5c9381feb9127cf736a3f98c3eead213cc150272b07",
+        "state": {
+          "source": "runtime",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 4
+      },
+      "stop": {
+        "frame": "b512c62f80c75628ab3779162f03b38e90d273fb6169c8c9cbeac24966de2740",
+        "state": {
+          "source": "preview",
+          "camera": [
+            1,
+            3
+          ],
+          "seconds": 0.7799999713897705,
+          "meshEnabled": true,
+          "particlesEnabled": true
+        },
+        "sourceGeneration": 4
+      }
+    }
+  },
+  "evidence": {
+    "dispatch": 15460,
+    "files": 12,
+    "sha256": "cfbe399205705a9ac4a9a3bec6c745a1e6294286c98f4f55ebe32eeec4cdfb9f"
+  }
+}

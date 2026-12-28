@@ -439,6 +439,7 @@ Android 的触控、打包与帧时未列入本次验收。
 [调查与发行验收](../acceptance/visual-novel/2026-12-28-exploration.md)覆盖视口框选、四角缩放、跨帧指针命中、变量存档和中文路径发行包。
 [发布面板验收](../acceptance/visual-novel/2026-12-28-editor-publish.md)记录自检缩略图、文件复核、试玩与失败恢复。
 [模板验收](../acceptance/visual-novel/2026-12-28-template.md)跟踪新建项目、改写、撤销、重做和解压后的实际分支。
+[热重载验收](../acceptance/visual-novel/2026-12-29-reload.md)核对同时间戳改稿、光照变化、错误恢复和定点试玩。
 
 [多轨时间轴验收](../acceptance/visual-novel/2026-12-28-timeline.md)记录拖动时取样、单步撤销、重新打开与播放比较。
 
