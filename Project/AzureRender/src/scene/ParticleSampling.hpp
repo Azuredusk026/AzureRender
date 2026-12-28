@@ -30,7 +30,7 @@ inline std::optional<Birth> birth(const ParticleEmitter& e, double seconds, unsi
     if (!e.enabled || !capacity || slot >= capacity || !std::isfinite(seconds) || seconds < 0.)
         return {};
     const double t = seconds * e.speed - e.delay;
-    if (t < 0. || !std::isfinite(t)) return {};
+    if (!std::isfinite(t) || (t < 0. && !(e.prewarm && e.rate == 0.F && e.period > 0.F))) return {};
     const unsigned stride = e.scalable ? (tier == 0 ? 4U : tier == 1 ? 2U : 1U) : 1U;
     double age = 0.;
     std::uint32_t serial = slot, launch = 0;
@@ -80,6 +80,19 @@ inline Quat turn(unsigned axis, float angle) {
     Quat q{0, 0, 0, std::cos(angle * .5F)};
     q[axis] = std::sin(angle * .5F);
     return q;
+}
+
+inline unsigned atlasFrame(const ParticleEmitter& e, const Birth& b) {
+    const double phase = b.age * e.atlasCycles / b.lifetime;
+    return std::min(unsigned(e.atlasFrames - 1), unsigned((phase - std::floor(phase)) * e.atlasFrames));
+}
+
+// The asset's original forward axis is -Z after the basis conversion.
+inline Quat along(const Vec3& direction) {
+    const float w = 1.F - direction[2];
+    if (w < 1.e-6F) return {0, 1, 0, 0};
+    const float norm = std::sqrt(2.F * w);
+    return {direction[1] / norm, -direction[0] / norm, 0.F, w / norm};
 }
 
 inline Quat facing(const internal::Matrix4& inverse, const Vec3& towardEye, const Vec3& cameraUp) {
@@ -165,7 +178,8 @@ inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basi
                      + e.spinWave * std::sin(f * tau * e.spinCycles);
     const auto tilt = quaternionProduct(turn(0, (r(15) * 2.F - 1.F) * e.tilt),
                                         turn(1, (r(16) * 2.F - 1.F) * e.tilt));
-    result.rotation = quaternionProduct(basis, quaternionProduct(turn(2, roll), tilt));
+    result.rotation = quaternionProduct(e.alignDirection ? along(dir) : basis,
+                                        quaternionProduct(turn(2, roll), tilt));
     result.opacity = size > 0.F ? ramp(f, e.fadeIn, e.fadeOut) : 0.F;
     return result;
 }

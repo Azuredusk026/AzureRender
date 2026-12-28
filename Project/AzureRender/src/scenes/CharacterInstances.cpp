@@ -148,9 +148,25 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
                     ? clock->second->time : clock->second->samples.front().time;
             }
             writablePose = *loadedBindPoses_.at(instance.meshKey);
+            const scene::ParticleEmitter* parent = nullptr;
+            if (!emitter.birthSource.empty()) {
+                const auto found = emitters.find(emitter.birthSource);
+                if (found != emitters.end()) {
+                    const auto source = std::find_if(sceneInstances_.begin(), sceneInstances_.end(),
+                        [&](const auto& other) { return other.nodeId == emitter.birthSource; });
+                    if (source == sceneInstances_.end() ||
+                        sceneMeshes_.at(source->meshKey).jointNodes.size() !=
+                            std::size_t(emitter.sourceSlots) * found->second->atlasFrames)
+                        throw std::invalid_argument("Particle birth source capacity mismatch");
+                    for (unsigned i = 0; i < 16; ++i)
+                        if (std::abs(source->model[i] - instance.model[i]) > .0001F)
+                            throw std::invalid_argument("Particle birth source requires a common basis");
+                    parent = found->second;
+                }
+            }
             sampleParticlePose(emitter, mesh, writablePose, time, frame.skyDetailTier, instance.model,
                                subtract(cameraPosition_, cameraTarget_),
-                               {viewMatrix_[1], viewMatrix_[5], viewMatrix_[9]});
+                               {viewMatrix_[1], viewMatrix_[5], viewMatrix_[9]}, parent);
         } else if (animationPtr != nullptr) {
             writablePose =
                 samplePresentedAnimationPose(mesh, *animationPtr, &loadedAnimations_.at(instance.meshKey));

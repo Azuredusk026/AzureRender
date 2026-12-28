@@ -15,6 +15,16 @@ struct ParticleEmitter {
     bool enabled = true;
     bool prewarm = false;
     bool billboard = true;
+    bool upright = false;
+    bool alignDirection = false;
+    // Consecutive rigid roots represent the frames of a single logical slot.
+    int atlasFrames = 1;
+    float atlasCycles = 1.F;
+    int displacementClip = -1;
+    // A continuous birth subemitter has one sub-pool per visible parent slot.
+    std::string birthSource;
+    int sourceSlots = 1;
+    bool inheritSize = false;
     bool scalable = true;
     int seed = 1;
     std::string clockNode;

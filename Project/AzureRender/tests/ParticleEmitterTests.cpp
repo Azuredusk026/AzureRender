@@ -30,6 +30,17 @@ int main() {
     invalid({{"launches",0}});
     invalid({{"pulse",{1.1,1,1}}});
     invalid({{"clockNode",std::string(257,'x')}});
+    invalid({{"upright",true},{"billboard",false}});
+    invalid({{"alignDirection",true}});
+    invalid({{"atlasFrames",0}});
+    invalid({{"atlasFrames",3},{"rate",0},{"count",1400}});
+    invalid({{"sourceSlots",2}});
+    invalid({{"inheritSize",true}});
+    invalid({{"birthSource","source"},{"prewarm",true}});
+    invalid({{"birthSource","source"},{"rate",0}});
+    const auto warm = project({{"rate",0.},{"lifetime",20.},{"delay",13.},{"period",24.},{"prewarm",true}});
+    require(birth(warm,0.,0,1,2).value().age == 11. && !birth(warm,9.,0,1,2) &&
+            birth(warm,13.,0,1,2).value().age == 0., "Warm burst must retain the previous cycle");
     for (unsigned tick = 0; tick <= 1800; ++tick) {
         const double now = double(tick) / 60.;
         const auto b = birth(snow, now, tick % 286U, 286, 2);
@@ -90,4 +101,37 @@ int main() {
             active.jointMatrices[0][13] < 0, "Particle palette upload");
     flower.enabled = false;
     require(sample(.25).nodeWorldOpacities == std::vector<float>(8,0.F), "Disabled emitter residue");
+    auto child = project({{"birthSource","parent"},{"sourceSlots",4},{"inheritSize",true},{"rate",2.}});
+    auto parent = project({{"rate",1.},{"lifetime",4.},{"speedMin",2.},{"speedMax",2.},{"sizeMin",3.},{"sizeMax",3.}});
+    const auto at = [&](double time) { return particle_pose::spawn(child,&parent,time,1,8,2); };
+    require(!at(.25) && at(.75) && at(.75)->origin[1] == -1.F && at(.75)->origin == at(.99)->origin &&
+            at(.75)->size == 3.F && at(.75)->birth.age == .25, "Subemitter lost its birth pose");
+    parent.enabled = false;
+    require(!at(1.) && !particle_pose::spawn(child,nullptr,1.,1,8,2), "Orphaned subemitter");
+
+    pool.animations.resize(1);
+    auto& path = pool.animations[0];
+    path.channels.resize(1);
+    path.samplers.resize(1);
+    auto& curve = path.samplers[0].curve;
+    curve.width = 3;
+    curve.times = {0,.5F,1};
+    curve.values = {0,0,0, 1,2,3, 2,0,0};
+    flower = project({{"atlasFrames",2},{"atlasCycles",1},{"displacementClip",0},{"rate",1.}});
+    for (unsigned i = 0; i <= 240; ++i) {
+        const auto pose = sample(i / 60.);
+        const unsigned visible = (i / 30) % 8;
+        for (unsigned k = 0; k < 8; ++k)
+            require(pose.nodeWorldOpacities[k] == (k == visible ? 1.F : 0.F), "Atlas frame gap or overlap");
+        require(std::abs(pose.local[visible].translation[0] - (i % 60) / 30.F) < .00001F,
+                "Atlas and displacement do not share particle age");
+    }
+    curve.times.back() = 2.F;
+    bool rejected = false;
+    try { (void)sample(.5); } catch (const std::invalid_argument&) { rejected = true; }
+    require(rejected, "Unnormalized displacement clip");
+    const auto mesh = project({{"billboard",false},{"alignDirection",true},{"direction",{0,1,0}}});
+    const auto direction = evaluate(mesh,{0,0,0,1},{0,0,0,1}).rotation;
+    require(std::abs(direction[0] - .70710678F) < .00001F && direction[0] == direction[3],
+            "Mesh must align its forward axis with the source");
 }

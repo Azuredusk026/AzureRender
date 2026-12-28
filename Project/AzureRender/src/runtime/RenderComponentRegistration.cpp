@@ -328,6 +328,14 @@ void registerParticleEmitter(ComponentRegistry& registry) {
         {field("enabled", "启用", &T::enabled, 0, 1),
          field("prewarm", "预热", &T::prewarm, 0, 1),
          field("billboard", "面向相机", &T::billboard, 0, 1),
+         field("upright", "保持竖直", &T::upright, 0, 1),
+         field("alignDirection", "网格朝向发射方向", &T::alignDirection, 0, 1),
+         field("atlasFrames", "每槽图集帧数", &T::atlasFrames, 1, 64),
+         field("atlasCycles", "寿命内图集周期数", &T::atlasCycles, .001, 256),
+         field("displacementClip", "归一化位移曲线索引", &T::displacementClip, -1, 255),
+         field("birthSource", "出生事件源节点", &T::birthSource, 0, 0),
+         field("sourceSlots", "父发射器槽数", &T::sourceSlots, 1, 4096),
+         field("inheritSize", "继承出生时父粒子尺寸", &T::inheritSize, 0, 1),
          field("scalable", "随质量缩减", &T::scalable, 0, 1),
          field("seed", "随机种子", &T::seed, 0, 2147483647),
          field("clockNode", "动画时钟节点", &T::clockNode, 0, 0),
@@ -378,10 +386,17 @@ void registerParticleEmitter(ComponentRegistry& registry) {
             data.at("speedMin").get<float>() > data.at("speedMax").get<float>() ||
             data.at("sizeMin").get<float>() > data.at("sizeMax").get<float>())
             throw std::invalid_argument("Invalid particle clock, speed or size range");
+        const auto& source = data.at("birthSource").get_ref<const std::string&>();
+        if (source.size() > 256 || (source.empty() && (data.at("sourceSlots") != 1 || data.at("inheritSize").get<bool>())) ||
+            (!source.empty() && (data.at("prewarm").get<bool>() || data.at("rate").get<float>() <= 0.F ||
+                                 data.at("speed").get<float>() <= 0.F)) ||
+            (data.at("billboard").get<bool>() ? data.at("alignDirection").get<bool>() : data.at("upright").get<bool>()))
+            throw std::invalid_argument("Invalid particle facing or birth source");
         if (data.at("rate").get<float>() > 0.F) return;
         const auto period = data.at("period").get<float>();
         const auto cycles = data.at("cycles").get<unsigned>();
-        if (cycles * data.at("count").get<std::uint64_t>() * data.at("launches").get<unsigned>() > 4096 ||
+        if (cycles * data.at("count").get<std::uint64_t>() * data.at("launches").get<unsigned>() *
+                data.at("atlasFrames").get<unsigned>() > 4096 ||
             (period > 0.F && (data.at("interval").get<float>() * (cycles - 1) >= period ||
                               data.at("lifetime").get<float>() > period)))
             throw std::invalid_argument("Invalid particle burst schedule or capacity");
