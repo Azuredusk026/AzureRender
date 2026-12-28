@@ -53,11 +53,25 @@ Json json(const sol::object& value,unsigned depth=0) {
     }
     case sol::type::string:return value.as<std::string>();
     case sol::type::table: {
-        const sol::table table=value;Json array=Json::array();
-        if(table.size()>1024)throw std::invalid_argument("Lua array exceeds limit");
-        for(std::size_t index=1;index<=table.size();++index)array.push_back(json(table.get<sol::object>(index),depth+1));
-        if(array.size()!=static_cast<std::size_t>(std::distance(table.begin(),table.end())))
-            throw std::invalid_argument("Expected dense Lua array");
+        // A sol table iterator owns stack slots. A second traversal through
+        // std::distance copies that owner and can pop the next Lua argument.
+        // Validate raw keys while decoding each array in a single traversal.
+        const sol::table table = value.as<sol::table>();
+        const auto count = table.size();
+        if (count > 1024) throw std::invalid_argument("Lua array exceeds limit");
+        Json array = Json::array();
+        array.get_ref<Json::array_t&>().resize(count);
+        std::size_t seen = 0;
+        for (const auto& entry : table) {
+            if (entry.first.get_type() != sol::type::number)
+                throw std::invalid_argument("Expected dense Lua array");
+            const double key = entry.first.as<double>();
+            if (!(key >= 1 && key <= static_cast<double>(count) && std::floor(key) == key))
+                throw std::invalid_argument("Expected dense Lua array");
+            array[static_cast<std::size_t>(key) - 1] = json(entry.second, depth + 1);
+            ++seen;
+        }
+        if (seen != count) throw std::invalid_argument("Expected dense Lua array");
         return array;
     }
     default:throw std::invalid_argument("Unsupported reflected Lua value");

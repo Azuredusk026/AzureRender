@@ -132,7 +132,7 @@ std::uint64_t sceneFingerprint(const scene::SceneDescription& scene,const std::v
         for(const auto& sample:a.samples){bytes(sample.clip);bytes(sample.time);bytes(sample.weight);bytes(sample.loop);bytes(sample.duration);}bytes(a.samples.size());
         for (const auto& frame : a.clipLayers) {
             const auto& layer = *frame.layer;
-            text(layer.id); bytes(layer.clip); bytes(frame.time); bytes(layer.weight); bytes(layer.loop);
+            text(layer.id); bytes(layer.clip); bytes(frame.time); bytes(frame.effectiveWeight()); bytes(layer.loop);
             bytes(layer.blendMode); bytes(layer.referenceSeconds);
             for (const auto& bone : layer.bones) text(bone);
             bytes(layer.bones.size());

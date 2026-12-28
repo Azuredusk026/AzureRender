@@ -42,7 +42,7 @@ public:
                 auto& layers = row["animation"]["clipLayers"] = nlohmann::json::array();
                 for (const auto& frame : animation->clipLayers) {
                     const auto& layer = *frame.layer;
-                    layers.push_back({{"id",layer.id},{"clip",layer.clip},{"seconds",frame.time},{"weight",layer.weight}});
+                    layers.push_back({{"id",layer.id},{"clip",layer.clip},{"seconds",frame.time},{"weight",frame.effectiveWeight()}});
                     if (!frame.samples.empty()) {
                         auto& record = layers.back();
                         record["state"] = frame.state;

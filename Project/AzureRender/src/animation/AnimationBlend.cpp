@@ -243,7 +243,8 @@ void applyAnimationGraphLayer(const LoadedAsset& asset, AssetPose& pose, const A
         frame.samples.empty() || frame.samples.size() > 32)
         throw std::invalid_argument("Unbound mask or invalid graph samples: " + layer.id);
     if (tracks) tracks->assign(asset.nodes.size(), {});
-    if (layer.weight == 0) return;
+    const float layerWeight = frame.effectiveWeight();
+    if (layerWeight == 0) return;
     double total = 0;
     for (const auto& sample : frame.samples) {
         checkLayerClip(asset, layer, sample);
@@ -266,7 +267,7 @@ void applyAnimationGraphLayer(const LoadedAsset& asset, AssetPose& pose, const A
         if (additive) reference = sampleLocalAnimationPose(asset, sample.clip, layer.referenceSeconds, false, prepared);
         for (const auto& channel : asset.animations.at(sample.clip).channels) {
             const auto index = channel.nodeIndex;
-            const float weight = layer.weight * layer.nodeWeights.at(index) * static_cast<float>(sample.weight / total);
+            const float weight = layerWeight * layer.nodeWeights.at(index) * static_cast<float>(sample.weight / total);
             if (weight == 0) continue;
             const auto& src = source.local[index];
             const auto& origin = reference ? reference->local[index] : incoming[index];
@@ -344,7 +345,7 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
         LayerPathCache* cache) {
     using namespace ozz::math;
     if(pose.local.size()!=asset.nodes.size())throw std::invalid_argument("Pose skeleton mismatch");
-    const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
+    const auto active = [](const auto& frame) { return frame.effectiveWeight() > 0; };
     if (std::none_of(frames.begin(), frames.end(), active)) return;
     LayerPathCache local;
     for (const auto& frame : frames) {

@@ -56,6 +56,8 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 | `self:cancel_level_load()` | 取消待处理的预加载或切换请求 |
 | `self:level_load_error()` | 读取关卡会话的最后一条加载错误，空字符串表示当前无错误 |
 | `self:set_animation_parameter(name, kind, value)` | 按声明类型设置当前动画图的参数 |
+| `self:set_animation_parameters(entries)` | 一次提交一组具名动画输入 |
+| `self:set_linked_animation_parameters(nodes, entries)` | 同步写入当前动画图与指定节点的动画图 |
 | `self:trigger_animation(name)` | 置位当前动画图的一次性触发器 |
 | `self:audio_play()` | 播放当前实体的音频源 |
 | `self:try_audio_play()` | 在运行回调中尝试播放，成功返回 `true`，资源或设备失败返回 `false` |
@@ -122,7 +124,7 @@ Debug 任务 11852 在构建第 484 项达到调度时限。
 
 ## 动画图输入
 
-运行回调可向当前实体的[第六版动画图](animation-graph.md)写入参数。
+运行回调可向当前实体的[第六版或第七版动画图](animation-graph.md)写入参数。
 参数名和类型须与图中声明一致。
 `float` 接受有限单精度范围内的数值。
 `int` 接受 32 位有符号整数，`bool` 接受布尔值。
@@ -142,6 +144,27 @@ end
 角色运动数据在图求值前写入，覆盖同名脚本参数。
 参数声明不匹配或动画器不可用时，脚本收到运行错误。
 初始化阶段的输入也会触发错误，动画图保持原状态。
+
+### 剧情同步
+
+`entries` 为一至 128 个名称和值组成的二元数组，名称唯一。
+参数类型取自各图声明。触发器接受布尔值。
+`nodes` 只列出额外的节点标识，可指定一至 127 个不同节点。
+宿主先校验所有目标和参数。任一项失败时保留整组原值。
+
+```lua
+function on_line(actor, motion, face, amplitude, gaze)
+    actor:set_animation_parameters({
+        {"MotionType", motion}, {"Facial", face},
+        {"MouthWeight", amplitude}, {"LookScale", gaze}
+    })
+end
+```
+
+上例的函数由项目在运行回调中调用。
+共享动作的道具可通过 `actor:set_linked_animation_parameters({"prop"}, {{"MotionType", motion}})` 同步。
+各图仍独立维护其余参数、事件和时钟。
+托管脚本调用 `SetAnimationParameters` 或 `SetLinkedAnimationParameters`，传入同结构的 JSON 数组。
 
 ## 线程与同步
 

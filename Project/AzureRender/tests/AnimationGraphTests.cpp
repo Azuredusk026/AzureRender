@@ -926,6 +926,39 @@ void parallelGraphs() {
         near(output.morphWeights[1][0],.6,"Blink must not reset the mouth");
         near(output.morphWeights[1][1],additive ? .3625 : .3125,"Distinct shape channel on a shared mesh");
     }
+    // Keep the face, gaze and mouth live on the same mesh. The mixer scales
+    // the output of the entire crossfade, never the normalized clip samples.
+    auto driven = sparse;
+    driven["parameters"].push_back({{"name","MouthWeight"},{"type","float"},{"default",.5}});
+    driven["graphLayers"][1]["weightParameter"] = "MouthWeight";
+    driven["graphLayers"][1]["weight"] = .8;
+    driven["graphLayers"].back()["weightParameter"] = "MouthWeight";
+    auto lips = bind(driven);
+    const auto record = [&](double delta) {
+        lips.advance(delta);
+        NodeAnimationFrame frame;
+        frame.samples = lips.samples();
+        frame.clipLayers = lips.presentationClipLayers(nullptr);
+        return frame;
+    };
+    lips.trigger("pulse");
+    const auto held = record(.125);
+    const auto shapes = [&](const auto& frame) {
+        return samplePresentedAnimationPose(asset,frame,&prepared).morphWeights.at(1);
+    };
+    near(held.clipLayers[1].effectiveWeight(),.4,"Authored gain times graph default");
+    near(shapes(held)[0],.3,"Partial override over the incoming expression");
+    near(shapes(held)[1],.33125,"Partial additive blink relative to reference");
+    lips.set("MouthWeight",-1.F);
+    const auto quiet = record(.125);
+    near(shapes(quiet)[0],.1,"Zero gain releases the mouth");
+    near(shapes(quiet)[1],.3,"Zero gain releases the eye");
+    lips.set("MouthWeight",2.F);
+    const auto voiced = record(0);
+    near(shapes(voiced)[0],.82,"Silent layers still finish their transitions");
+    near(shapes(voiced)[1],.425,"Layer gain saturates at unity");
+    check(voiced.clipLayers[1].layer == held.clipLayers[1].layer, "Gain changes must reuse the mask");
+    near(shapes(held)[0],.3,"Changing live inputs mutated a retained frame");
     for (const auto& bad : {Json::array({1,1}), Json::array({2}), Json::array({64}), Json::array()}) {
         auto invalid = sparse;
         invalid["graphLayers"].back()["morphChannels"][0]["targets"] = bad;
@@ -937,7 +970,10 @@ void parallelGraphs() {
         {"/graphLayers/1/id","look"}, {"/graphLayers/0/mask/0/weight",1.01}, {"/graphLayers/0/mask/0/path","head"},
         {"/graphLayers/0/graph/parameters",Json::array()}, {"/graphLayers/0/graph/schemaVersion",7},
         {"/graphLayers/0/graph/states/1/clip",100}, {"/graphLayers/3/referenceSeconds",1.1},
-        {"/graphLayers/2/blendMode","multiply"}, {"/graphLayers/2/weight",-1}}) {
+        {"/graphLayers/2/blendMode","multiply"}, {"/graphLayers/2/weight",-1},
+        {"/graphLayers/1/weightParameter",""}, {"/graphLayers/1/weightParameter","unknown"},
+        {"/graphLayers/1/weightParameter","allow"}, {"/graphLayers/1/weightParameter","pulse"},
+        {"/graphLayers/1/weightParameter",.5}}) {
         auto invalid = graph;
         invalid[Json::json_pointer(pointer)] = value;
         rejects([&]{ bind(invalid); });

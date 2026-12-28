@@ -38,6 +38,9 @@ struct AnimationClipLayerFrame {
     std::vector<AnimationClipSample> samples;
     std::uint64_t generation = 0;
     double interruptionSeconds = 0;
+    // Live inputs belong to a sampled frame. The bound mask stays immutable.
+    float gain = 1.F;
+    float effectiveWeight() const noexcept { return layer->weight * gain; }
 };
 
 struct LayerTransformTracks {

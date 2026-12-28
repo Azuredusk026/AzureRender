@@ -2,6 +2,7 @@
 #include "runtime/ScriptRuntime.hpp"
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/ComponentCodec.hpp"
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -69,6 +70,104 @@ void checkAnimationInputs(const std::filesystem::path& root, AssetDatabase& asse
     }
 }
 
+void checkLayerInputs(const std::filesystem::path& root, AssetDatabase& assets) {
+    using Json = nlohmann::json;
+    auto graph = Json::parse(R"({
+        "schemaVersion":7,"initial":"idle",
+        "parameters":[{"name":"MotionType","type":"int","default":0},
+                      {"name":"Facial","type":"int","default":0},
+                      {"name":"MouthWeight","type":"float","default":0},
+                      {"name":"LookAt","type":"float","default":0}],
+        "states":[{"name":"idle","clip":0},{"name":"walk","clip":1}],
+        "transitions":[{"from":"idle","to":"walk","conditions":[{"parameter":"MotionType","value":2}]}],
+        "graphLayers":[
+          {"id":"gaze","graph":{"schemaVersion":6,"initial":"look","states":[
+            {"name":"look","clip":0,"loop":false,"duration":0.25,"timeParameter":"LookAt"}],"transitions":[]}},
+          {"id":"face","graph":{"schemaVersion":6,"initial":"rest","states":[
+            {"name":"rest","clip":0},{"name":"smile","clip":1}],"transitions":[
+            {"from":"rest","to":"smile","conditions":[{"parameter":"Facial","value":1}]}]}},
+          {"id":"speech","weightParameter":"MouthWeight","graph":{"schemaVersion":6,"initial":"say",
+            "states":[{"name":"say","clip":0}],"transitions":[]}}]})");
+    for (const auto* id : {"hands","breath"}) {
+        auto layer = graph.at("graphLayers").back();
+        layer["id"] = id;
+        layer.erase("weightParameter");
+        graph["graphLayers"].push_back(layer);
+    }
+    std::ofstream(root/"assets/layers.json") << graph;
+    std::ofstream(root/"assets/dialogue.lua") << R"(
+        local first = true
+        function update(dt)
+            if first then
+                self:set_linked_animation_parameters({"prop"}, {{"MotionType",2}})
+                self:set_animation_parameters({{"Facial",1},{"LookAt",0.75},{"MouthWeight",0.625}})
+                self:set("azure.animator", "morphOverrides", '{"schemaVersion":1,"weights":[0.35]}')
+                first = false
+            else
+                self:set_animation_parameters({{"LookAt",0.25},{"MouthWeight",0.0}})
+            end
+        end
+    )";
+    assets.refresh();
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    const auto model = std::filesystem::path(__FILE__).parent_path().parent_path()/"assets_public/gameplay/assets/hero.gltf";
+    scene.resources.push_back({"rig","mesh",model});
+    for (const auto* id : {"actor","prop"}) {
+        auto& node = scene.nodes.emplace_back();
+        node.id = id;
+        node.resourceId = "rig";
+    }
+    runtime.loadScene(scene);
+    runtime.start();
+    for (const auto* id : {"actor","prop"})
+        runtime.world().addComponent(runtime.entity(id), game::Animator{"assets:/layers.json","idle"});
+    runtime.world().addComponent(runtime.entity("actor"),game::Script{"assets:/dialogue.lua",true});
+    GameRuntime game(runtime,application::systems(),application::legacyConfiguration());
+    PresentationRuntime presentation(runtime,assets,false);
+    ScriptRuntime scripts(runtime,game,assets);
+    scripts.setAudioTransport(presentation);
+    for (int i = 0; i < 2; ++i) {
+        scripts.update(1./60);
+        presentation.update(1./60);
+        if (!scripts.errors().empty()) throw std::runtime_error(scripts.errors().back());
+        if (!presentation.errors().empty()) throw std::runtime_error(presentation.errors().back());
+        check(presentation.animations().size()==2,"Linked actors must stay active");
+        for (const auto& frame : presentation.animations()) {
+            const auto& layers = frame.clipLayers;
+            const bool actor = frame.node == "actor";
+            check(frame.clip==1 && layers.size()==5,"Linked motion and five live layers");
+            check(layers[1].state==(actor ? "smile" : "rest"), "Local facial state leaked to a prop");
+            check(layers[0].samples.at(0).time==(actor ? (i ? .0625 : .1875) : 0.), "Gaze sampling or batch rollback");
+            check(layers[2].effectiveWeight()==(actor && !i ? .625F : 0.F), "Live mouth gain");
+            check(layers[3].time > 0 && layers[4].time > 0, "Independent clocks must keep advancing");
+            if (actor) check(frame.morphOverrides.size()==1 && std::abs(frame.morphOverrides[0]-.35F)<1e-6F,
+                             "Dialogue blend shape override");
+        }
+    }
+    for (const auto* invalid : {
+        R"(self:set_animation_parameters({{"LookAt",1},{"MouthWeight",false}}))",
+        R"(self:set_animation_parameters({{"LookAt",0},{"LookAt",1}}))",
+        R"(self:set_linked_animation_parameters({"prop","missing"}, {{"LookAt",1}}))",
+        R"(self:set_linked_animation_parameters({"actor"}, {{"LookAt",1}}))",
+        R"(self:set_animation_parameters({[1]={"LookAt",0},[3]={"Facial",1}}))",
+        R"(self:set_animation_parameters({{"LookAt",0,extra=1}}))"}) {
+        std::ofstream(root/"assets/dialogue.lua") << "function update(dt) " << invalid << " end";
+        scripts.reloadChanged();
+        check(scripts.activeCount()==1,"Invalid-input script must load before checking its callback");
+        scripts.update(1./60);
+        presentation.update(1./60);
+        // Consecutive identical errors are coalesced. Each failed callback
+        // must still deactivate the offending script.
+        check(scripts.activeCount()==0 && !scripts.errors().empty() &&
+              presentation.errors().empty() && presentation.animations().size()==2,
+              "Malformed animation batches must be rejected without losing the actors");
+        for (const auto& frame : presentation.animations())
+            check(frame.clipLayers.at(0).samples.at(0).time==(frame.node=="actor" ? .0625 : 0.),
+                  "An invalid animation batch mutated a live input");
+    }
+}
+
 int main(){const auto root=std::filesystem::temp_directory_path()/"azure_script_entity_contract";
 try{
     std::filesystem::remove_all(root);Project::create(root,"Entity queries");auto project=Project::load(root/"project.azureproject");
@@ -94,6 +193,7 @@ try{
     write("function init() self:remove_component('azure.rigid-body'); self:spawn('marker','',{1,2,3}) end");scripts.reloadChanged();runtime.beginFrame(1.0/60);
     check(!runtime.world().has<game::RigidBody>(hero)&&runtime.entity("marker")!=ecs::kInvalidEntity,"Successful structural effects must commit at a frame boundary");
     checkAnimationInputs(root,assets);
+    checkLayerInputs(root,assets);
     std::cout<<"Lua entity queries, cross-entity init transaction, stale handles, interaction and structural effects passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';std::filesystem::remove_all(root);return 1;}
 std::filesystem::remove_all(root);}

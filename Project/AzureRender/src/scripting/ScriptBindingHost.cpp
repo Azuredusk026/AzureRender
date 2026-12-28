@@ -7,10 +7,30 @@
 #include "runtime/ProjectSaveStore.hpp"
 #include "runtime/IMediaLibraryService.hpp"
 #include <cmath>
+#include <set>
 #include <stdexcept>
 #include <system_error>
 namespace azurerender {
 using Json=nlohmann::json;
+namespace {
+// Lua and managed scripts share a dense array representation. Keep the graph
+// as the sole authority for names, types and atomic publication.
+Json animationPatch(const Json& entries) {
+    if (!entries.is_array() || entries.empty() || entries.size() > 128)
+        throw std::invalid_argument("Expected one to 128 animation inputs");
+    Json values = Json::object();
+    for (const auto& pair : entries) {
+        if (!pair.is_array() || pair.size() != 2 || !pair[0].is_string())
+            throw std::invalid_argument("Expected an animation name and value");
+        const auto& name = pair[0].get_ref<const std::string&>();
+        if (name.empty() || name.size() > 64 || values.contains(name))
+            throw std::invalid_argument("Invalid or duplicate animation input: " + name);
+        values[name] = pair[1];
+    }
+    return values;
+}
+} // namespace
+
 ScriptBindingHost::ScriptBindingHost(RuntimeLifecycle& runtime,GameRuntime& game)
     : runtime_(runtime),game_(game),saveStore_(std::make_shared<ProjectSaveStore>()) {}
 
@@ -182,9 +202,29 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         if(staging_)throw std::logic_error("Animation events require a running callback");
         return transport_ ? transport_->takeAnimationEvents(entity) : Json::array();
     }
-    if (method=="set_animation_parameter" || method=="trigger_animation") {
+    if (method=="set_animation_parameter" || method=="trigger_animation" ||
+        method=="set_animation_parameters" || method=="set_linked_animation_parameters") {
         if (staging_) throw std::logic_error("Animation parameters require a running callback");
         if (!transport_) throw std::logic_error("Animation presentation is unavailable");
+        if (method=="set_animation_parameters") {
+            transport_->setAnimationParameters(entity, animationPatch(args[0]));
+            return nullptr;
+        }
+        if (method=="set_linked_animation_parameters") {
+            const auto& nodes = args[0];
+            if (!nodes.is_array() || nodes.empty() || nodes.size() >= 128)
+                throw std::invalid_argument("Expected one to 127 additional animation nodes");
+            std::vector<ecs::Entity> group{entity};
+            std::set<ecs::Entity> seen{entity};
+            for (const auto& node : nodes) {
+                const auto target = runtime_.entity(node.get<std::string>());
+                if (target == ecs::kInvalidEntity || !seen.insert(target).second)
+                    throw std::invalid_argument("Unknown or duplicate linked animation node");
+                group.push_back(target);
+            }
+            transport_->setLinkedAnimationParameters(group, animationPatch(args[1]));
+            return nullptr;
+        }
         const auto name = args[0].get<std::string>();
         if (method=="trigger_animation") {
             transport_->setAnimationParameters(entity,{{name,true}},"trigger");

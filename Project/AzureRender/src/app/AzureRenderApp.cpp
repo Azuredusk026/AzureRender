@@ -75,7 +75,7 @@ nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame
         if (!current.layer) continue;
         const auto& layer = *current.layer;
         const bool additive = layer.blendMode == azurerender::AnimationClipLayerBlend::Additive;
-        result["layers"].push_back({{"id", layer.id}, {"weight", layer.weight},
+        result["layers"].push_back({{"id", layer.id}, {"weight", current.effectiveWeight()},
             {"blendMode", additive ? "additive" : "override"}, {"state", current.state},
             {"time", current.time}, {"samples", animationSamples(current.samples)}});
     }

@@ -13,6 +13,7 @@ constexpr std::size_t maxClipLayers = 8;
 struct StateMachineClipLayer : AnimationClipLayer {
     std::set<std::string> restartOn;
     std::string timeParameter;
+    std::string weightParameter;
     std::vector<std::string> subtreeRoots;
 };
 
@@ -264,12 +265,19 @@ void AnimationStateMachine::readGraphLayers(const nlohmann::json& document) {
         throw std::invalid_argument("Expected one to seven graphs above the base graph");
     std::set<std::string> ids;
     for (const auto& row : rows) {
-        requireFields(row, {"id", "weight", "blendMode", "referenceSeconds", "mask", "morphChannels", "graph"});
+        requireFields(row, {"id", "weight", "weightParameter", "blendMode", "referenceSeconds",
+                            "mask", "morphChannels", "graph"});
         auto layer = std::make_shared<StateMachineClipLayer>();
         layer->id = row.at("id").get<std::string>();
         if (layer->id.empty() || layer->id.size() > 128 || !ids.insert(layer->id).second)
             throw std::invalid_argument("Invalid or duplicate animation graph layer: " + layer->id);
         layer->weight = layerWeight(row);
+        if (row.contains("weightParameter")) {
+            const auto name = row.at("weightParameter").get<std::string>();
+            if (name.empty() || name.size() > 64 || !graph_.parameterMatches(name, "float"))
+                throw std::invalid_argument("Layer weight requires a declared float input: " + layer->id);
+            layer->weightParameter = name;
+        }
         const auto mode = row.value("blendMode", std::string("override"));
         if (mode == "additive") {
             layer->blendMode = AnimationClipLayerBlend::Additive;
@@ -342,6 +350,9 @@ void AnimationStateMachine::setLinkedParameters(
 void AnimationStateMachine::refreshLayerFrame(std::size_t index) {
     auto& frame = clipLayers_[index];
     const auto& child = graphLayers_[index];
+    const auto& input = static_cast<const StateMachineClipLayer&>(*frame.layer).weightParameter;
+    if (!input.empty())
+        frame.gain = std::clamp(std::get<float>(graph_.parameter(input).value), 0.F, 1.F);
     frame.time = child.time();
     frame.state = child.state();
     frame.samples = child.samples();
