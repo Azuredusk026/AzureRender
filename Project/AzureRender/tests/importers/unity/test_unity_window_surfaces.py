@@ -109,6 +109,26 @@ class WindowSurfaces(unittest.TestCase):
         self.assertEqual(transformed["heights"], [17, 137])
         self.assertEqual(dict(original, heights=[17, 137]), transformed)
 
+    def test_bounds_fit_keeps_normalized_peak_and_uses_parent(self):
+        from unity_window_surfaces import install_surfaces
+        self.settings["band"]["heightSpace"] = "bounds"
+        parent = next(n for n in self.level["nodes"] if n["id"] == "node-4")
+        parent["components"]["azure.transform"] = {"data": {
+            "translation": [0, 32, 0], "scale": [1, 5, 1]}}
+        pos = {"type": "VEC3", "min": [0, -2, 0], "max": [1, -2, 1]}
+        self.model.update(nodes=[{"mesh": 0}], accessors=[pos])
+        path = self.assets / "glow.gltf"
+        path.write_text(json.dumps(self.model))
+        with self.assertRaisesRegex(ValueError, "Empty band"):
+            install_surfaces(self.assets, self.level, self.prepare())
+        pos["max"][1] = 3
+        path.write_text(json.dumps(self.model))
+        install_surfaces(self.assets, self.level, self.prepare())
+        output = json.loads(next(self.assets.glob("window-band-*.gltf")).read_bytes())
+        layer = output["materials"][0]["extras"]["azureRenderMaterial"]["surface"]["layers"][0]
+        self.assertEqual(layer["heights"], [22, 47])
+        self.assertEqual(layer["peak"], .25)
+
     def test_local_planes_reject_cycles_and_tilt(self):
         from unity_window_surfaces import install_surfaces
         self.settings["band"]["heightSpace"] = "local"

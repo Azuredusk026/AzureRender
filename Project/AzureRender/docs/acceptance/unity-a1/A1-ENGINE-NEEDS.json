@@ -101,7 +101,7 @@
       "id": "window-sky-materials",
       "owner": "A1 importer -> A2A3",
       "need": "区分极光带、行星光晕、月面和前景遮挡。",
-      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。 scenery.images 通过原始四时段合并数据检查，桌面保留月面与行星的 2 个模型，额外光晕材质复用末子网格并允许等深绘制，移动分支按 0..3 切换遮罩和 HDR 颜色。29 项 Python、3 项 Lua 通过，配置见 docs/runtime/window-sky-images.md。实拍与剧情联动待核。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。 scenery.images 通过原始四时段合并数据检查，桌面保留月面与行星的 2 个模型，额外光晕材质复用末子网格并允许等深绘制，移动分支按 0..3 切换遮罩和 HDR 颜色。29 项 Python、3 项 Lua 通过，配置见 docs/runtime/window-sky-images.md。实拍与剧情联动待核。 调度 15362 的 28 帧中极光、月面与行星分支保持同一关卡，窗框遮挡有效。针对极光下缘折线，新增 heightSpace=bounds，将零透明度端点定位到源几何高度 18.11..47.01。6 项定向断言通过。",
       "consumer": "native sky, renderer and particle pipeline",
       "status": "partial",
       "shaders": [

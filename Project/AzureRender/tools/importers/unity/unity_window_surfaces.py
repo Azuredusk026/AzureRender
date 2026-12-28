@@ -117,7 +117,7 @@ def plan_surfaces(project, windows, materials, config):
     for family, rule in config.items():
         optional = {"heightSpace"} if family == "band" else set()
         if (not isinstance(rule, dict) or set(rule) - optional != fields[family]
-                or rule.get("heightSpace", "world") not in ("world", "local")):
+                or rule.get("heightSpace", "world") not in ("world", "local", "bounds")):
             raise ValueError("Invalid surface rule for " + family)
         shader = rule["shader"]
         if not isinstance(shader, str) or not shader or shader in routes:
@@ -176,6 +176,33 @@ def _world_band(material, nodes, parent):
     return result
 
 
+def _fit_band(material, model, primitives):
+    # The authored peak is already normalized in the source height domain.
+    # Refit the two zero-alpha endpoints without changing the color ramp.
+    parts = model.get("nodes", [])
+    if (len(parts) != 1 or parts[0].get("mesh") != 0 or len(model["meshes"]) != 1
+            or set(parts[0]).intersection({"translation", "rotation", "scale", "matrix", "skin"})):
+        raise ValueError("Band bounds require a single untransformed mesh")
+    spans = []
+    for p in primitives:
+        i = p["attributes"].get("POSITION")
+        if type(i) is not int or not 0 <= i < len(model.get("accessors", [])):
+            raise ValueError("Missing band position accessor")
+        a = model["accessors"][i]
+        if a.get("type") != "VEC3" or any(len(a.get(key, ())) != 3 for key in ("min", "max")):
+            raise ValueError("Expected band position bounds")
+        low, high = (_number(a[key][1], -1e6, 1e6) for key in ("min", "max"))
+        if low > high:
+            raise ValueError("Invalid band position bounds")
+        spans.append((low, high))
+    bottom, top = min(s[0] for s in spans), max(s[1] for s in spans)
+    if top - bottom < 1e-4:
+        raise ValueError("Empty band height interval")
+    result = deepcopy(material)
+    result["extras"]["azureRenderMaterial"]["surface"]["layers"][0]["heights"] = [bottom, top]
+    return result
+
+
 def _band_model(assets, nodes, resources, plan):
     leaf = nodes.get(plan["binding"][0], {})
     draw = leaf.get("components", {}).get("azure.renderable", {})
@@ -189,12 +216,14 @@ def _band_model(assets, nodes, resources, plan):
         raise ValueError("Expected one local band model")
     model = json.loads(path.read_bytes())
     material = plan["value"]
-    if plan.get("heightSpace") == "local":
-        material = _world_band(material, nodes, plan["parent"])
     primitives = [p for mesh in model["meshes"] for p in mesh["primitives"]]
     if (len(model["materials"]) != 1 or model["materials"][0].get("name") != material["name"]
             or not primitives or any(p.get("material") != 0 or "COLOR_0" not in p["attributes"] for p in primitives)):
         raise ValueError("Source band must retain its mesh colors and single surface")
+    if plan.get("heightSpace") == "bounds":
+        material = _fit_band(material, model, primitives)
+    if plan.get("heightSpace") in ("local", "bounds"):
+        material = _world_band(material, nodes, plan["parent"])
     model["materials"] = [material]
     return model
 
