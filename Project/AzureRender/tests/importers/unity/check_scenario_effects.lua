@@ -6,7 +6,7 @@ local function node()
     function n:get(layer,key) return self.data[layer.."."..key] end
     return n
 end
-local function open()
+local function open(blur)
     local host,speech,camera=node(),node(),node()
     local log={}
     function host:find(id)
@@ -18,6 +18,7 @@ local function open()
     camera:set("azure.transform","rotation",{0,9,0})
     local plan={voice={node="voice",pitch=.95,lowPassHz=2000,highPassHz=400},sharing="share",
         camera={node="camera",samples={{0,9,0},{10,9,0},{0,9,0}},duration=2}}
+    plan.camera.blur=blur
     local fx=ScenarioEffects.open(host,plan)
     local function get(name,key) return host:get("azure.screen-"..name,key or "ratio") end
     local function cue(name,a,b,c,restore)
@@ -82,4 +83,33 @@ end
 for _,n in ipairs({1,30,60,144}) do
     local a,b=chunk(n)
     assert(math.abs(a-.15)<1.e-6 and math.abs(b-.3)<1.e-6)
+end
+
+-- The optical transition can outlast the camera. Seeking or stopping must
+-- clear it even when the camera has already reached its resting position.
+local volume={duration=3,keys={
+    {time=0,value=.6,step=true},{time=.25,value=.4,outgoing=0},
+    {time=.75,value=.8,incoming=0,outgoing=0},{time=1,value=.5,holdPrevious=true,outgoing=0},
+    {time=3,value=0,incoming=0}}}
+for _,n in ipairs({1,30,60,144}) do
+    local f,doCue,read,_,camera=open(volume)
+    local function after(dt,expected)
+        for _=1,n do f.step(dt/n) end
+        assert(math.abs(read("blur","weight")-expected)<1.e-6)
+    end
+    assert(doCue("DirectionGameStartCamera"))
+    after(0,.6)
+    after(.125,.6)
+    after(.125,.4)
+    after(.25,.6)
+    after(.375,.8)
+    after(.125,.5)
+    after(1.5,.078125)
+    assert(camera:get("azure.transform","rotation")[1]==0)
+    f.stop()
+    after(.5,0)
+    assert(doCue("DirectionGameStartCamera"))
+    after(3,0)
+    assert(doCue("DirectionGameStartCamera",nil,nil,nil,true))
+    after(.1,0)
 end

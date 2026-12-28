@@ -17,6 +17,24 @@ local function checked(value,low,high)
 end
 local function lerp(a,b,t) return a+(b-a)*t end
 
+local function weightAt(keys,time)
+    local a=keys[1]
+    if time<=a.time then return a.value end
+    for i=2,#keys do
+        local b=keys[i]
+        if time+1.e-8<b.time then
+            if a.step or b.holdPrevious then return a.value end
+            local span=b.time-a.time
+            local t=math.max(0,(time-a.time)/span)
+            local w=lerp(a.value,b.value,t*t*(3-2*t))
+                +span*t*(1-t)*((1-t)*a.outgoing-t*b.incoming)
+            return math.min(1,math.max(0,w))
+        end
+        a=b
+    end
+    return a.value
+end
+
 function ScenarioEffects.open(owner,config)
     local api={}
     local speech=assert(owner:find(config.voice.node))
@@ -29,7 +47,20 @@ function ScenarioEffects.open(owner,config)
     local clip=config.camera
     local cameraNode=clip and assert(owner:find(clip.node))
     local restoreRotation,started
+    local blur,blurStart=clip and clip.blur,nil
+    local function sampleBlur(time)
+        if not blurStart then return end
+        local t=time-blurStart
+        local value=0
+        if t+1.e-8>=blur.duration then blurStart=nil
+        else value=weightAt(blur.keys,t) end
+        if values.blur~=value then
+            owner:set("azure.screen-blur","weight",value)
+            values.blur=value
+        end
+    end
     local function aim(time)
+        sampleBlur(time)
         if not started then return end
         local frames=clip.samples
         local t=math.max(0,time-started)
@@ -136,8 +167,9 @@ function ScenarioEffects.open(owner,config)
             if not restore then
                 restoreRotation=restoreRotation or cameraNode:get("azure.transform","rotation")
                 started=now
+                blurStart=blur and now
                 aim(now)
-            end
+            else aim(math.huge) end
             return true
         end
         if op=="SetDirectionDelaySeconds" then
@@ -170,7 +202,7 @@ function ScenarioEffects.open(owner,config)
         return true
     end
     function api.stop()
-        if started then aim(math.huge) end
+        aim(math.huge)
         queue,active={},{}
         now,delay,serial=0,0,0
         for _,key in ipairs(layers) do stop(key) end

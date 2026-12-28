@@ -2,6 +2,7 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
+#include "runtime/ScreenBlur.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
 #include "scene/ParticleEmitter.hpp"
@@ -58,6 +59,11 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
     registry.registerComponent<Selector>(reflection::reflectedType<Selector>(
         Selector::kTypeId, 1, {field("index", "时段索引", &Selector::index, 0, Selector::kMaxEntries - 1, "", 0)}));
     registry.setPresentation(Selector::kTypeId, {"光照时段选择", "环境渲染"});
+    registry.registerComponent<ScreenBlur>(reflection::reflectedType<ScreenBlur>(
+        ScreenBlur::kTypeId, 1,
+        {field("radius", "场景模糊半径", &ScreenBlur::radius, 0, 12, "px"),
+         field("weight", "混合权重", &ScreenBlur::weight, 0, 1)}));
+    registry.setPresentation(ScreenBlur::kTypeId, {"场景模糊", "呈现"});
     {
         using PostProcess = ecs::PostProcessVolumeComponent;
         constexpr float maxDistance = (std::numeric_limits<float>::max)();

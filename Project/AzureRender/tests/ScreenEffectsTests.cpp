@@ -1,5 +1,7 @@
 #include "support/Check.hpp"
 #include "runtime/ScreenEffects.hpp"
+#include "runtime/ScreenBlur.hpp"
+#include "runtime/ComponentRegistry.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "ecs/World.hpp"
 
@@ -14,6 +16,42 @@ namespace {
 
 using namespace azurerender;
 namespace fs = std::filesystem;
+
+void checkSceneBlur() {
+    const auto& registry = runtimeComponentRegistry();
+    registry.validateWrite(ScreenBlur::kTypeId, "radius", 2.6F);
+    registry.validateWrite(ScreenBlur::kTypeId, "weight", 0.6F);
+    for (const auto* field : {"radius", "weight"}) {
+        for (float bad : {-.1F, 13.F}) {
+            bool rejected = false;
+            try { registry.validateWrite(ScreenBlur::kTypeId, field, bad); }
+            catch (const std::exception&) { rejected = true; }
+            AZURE_TEST_CHECK(rejected);
+        }
+    }
+    bool excessive = false;
+    try { registry.validateWrite(ScreenBlur::kTypeId, "weight", 1.01F); }
+    catch (const std::exception&) { excessive = true; }
+    AZURE_TEST_CHECK(excessive);
+    ecs::World world;
+    const ScreenLensSettings authored{.2F, .3F, 7.F, 4.F, 2.F, true};
+    auto frame = authored;
+    AZURE_TEST_CHECK(!applyScreenBlur(nullptr, frame) && !applyScreenBlur(&world, frame));
+    auto id = world.createEntity();
+    world.addComponent(id, ScreenBlur{2.6F, 0.F});
+    AZURE_TEST_CHECK(!applyScreenBlur(&world, frame) && frame.radius == 7.F);
+    for (float weight : {.6F, .4F, .8F, .5F, .8F, 0.F}) {
+        world.tryGet<ScreenBlur>(id)->weight = weight;
+        frame = authored;
+        AZURE_TEST_CHECK(applyScreenBlur(&world, frame) == (weight > 0.F));
+        AZURE_TEST_CHECK(frame.radius == (weight > 0.F ? 2.6F * weight : authored.radius));
+        AZURE_TEST_CHECK(frame.rain == .2F && frame.ripple == .3F && frame.weatherFirst &&
+                         frame.focus == authored.focus && frame.range == authored.range);
+    }
+    world.tryGet<ScreenBlur>(id)->weight = .4F;
+    world.addComponent(world.createEntity(), ScreenBlur{2.F, .8F});
+    AZURE_TEST_CHECK(applyScreenBlur(&world, frame) && frame.radius == 1.6F);
+}
 
 void checkSelection() {
     ecs::World world;
@@ -136,6 +174,7 @@ void checkNoise() {
 } // namespace
 
 int main() try {
+    checkSceneBlur();
     checkSelection();
     checkNoise();
     return 0;

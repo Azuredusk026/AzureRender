@@ -16,6 +16,7 @@
 #include "render/RenderGraph.hpp"
 #include "render/RenderFrameSnapshot.hpp"
 #include "runtime/AssetDatabase.hpp"
+#include "runtime/ScreenBlur.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 
 #include <algorithm>
@@ -614,12 +615,13 @@ void AzureRenderApp::recordCommandBuffer(
         layered2D_->schedule(graph, resources, sceneContext, effectiveRenderSettings_,
                              layerState ? *layerState : defaults, effectTime);
     }
-    const auto& lens = effectiveRenderSettings_.lens;
+    auto lens = effectiveRenderSettings_.lens;
+    const bool uniformBlur = azurerender::applyScreenBlur(world, lens);
     if (lens.active() && !effectiveRenderSettings_.diagnosticView && (!flat || !effectiveRenderSettings_.layered.view)) {
         if (!screenLens_) screenLens_ = std::make_unique<azurerender::ScreenLens>(sceneContext);
         const auto& camera = frame.camera.view;
         screenLens_->schedule(graph, resources, sceneContext, lens, effectTime, camera.nearPlane, camera.farPlane,
-                              camera.projection == azurerender::CameraProjectionKind::Orthographic, flat);
+                              camera.projection == azurerender::CameraProjectionKind::Orthographic, flat || uniformBlur);
     }
     const auto scenePassCount = graph.passes().size();
     const float bloomStrength = effectiveRenderSettings_.bloom.enabled &&

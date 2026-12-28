@@ -78,6 +78,20 @@ class ScreenOptions(unittest.TestCase):
         self.assertEqual(samples[-1], samples[0])
         self.assertEqual(result, scenario_effect_options(self, self.root, self.options)["storyEffects"])
 
+    def test_projection_blur_keeps_the_clip_and_starts_inactive(self):
+        keys = [dict(time=t, value=v, incoming=0, outgoing=0, step=t == 0, holdPrevious=False)
+                for t, v in ((0, .6), (.5, .4), (3, 0))]
+        volume = dict(duration=3, keys=keys, blurIntensity=2.6)
+        self.options["directions"] = {"projection": {"opening": {"volume": volume}}}
+        result = scenario_effect_options(self, self.root, self.options)["storyEffects"]
+        layer = result["components"]["azure.screen-blur"]
+        self.assertEqual(layer["data"], {"radius": 2.6, "weight": 0})
+        self.assertEqual(result["plan"]["camera"]["blur"], dict(duration=3, keys=keys))
+        self.assertNotIn("blur", self.spec["camera"])
+        keys[1]["time"] = 0
+        with self.assertRaisesRegex(ValueError, "blur"):
+            scenario_effect_options(self, self.root, self.options)
+
     def test_rejects_ambiguous_sources_without_partial_output(self):
         other = self.assets / "different.png"
         other.write_bytes(self.images["32-32"].read_bytes()+b"x")

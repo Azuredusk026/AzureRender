@@ -122,6 +122,32 @@ def _layer(project, kind, path, files):
     return data
 
 
+def _opening_blur(options, plan, components):
+    projection = options.get("directions", {}).get("projection", {})
+    volume = projection.get("opening", {}).get("volume")
+    if volume is None:
+        return
+    keys = volume["keys"]
+    duration = _number(volume["duration"], 1.e-6, 600)
+    if "camera" not in plan or not 2 <= len(keys) <= 512:
+        raise ValueError("Scene blur requires a camera and a bounded weight track")
+    samples = []
+    for key in keys:
+        time = _number(key["time"], 0, duration)
+        if samples and time <= samples[-1]["time"]:
+            raise ValueError("Expected increasing blur times")
+        if not all(isinstance(key[k], bool) for k in ("step", "holdPrevious")):
+            raise ValueError("Expected boolean blur step flags")
+        samples.append(dict(time=time, value=_number(key["value"], 0, 1),
+                            incoming=_number(key["incoming"], -1.e6, 1.e6),
+                            outgoing=_number(key["outgoing"], -1.e6, 1.e6),
+                            step=key["step"], holdPrevious=key["holdPrevious"]))
+    plan["camera"]["blur"] = dict(duration=duration, keys=samples)
+    radius = min(12., _number(volume["blurIntensity"], 0, 256))
+    name = "azure.screen-blur"
+    components[name] = component(name, dict(radius=radius, weight=0.))
+
+
 def scenario_effect_options(project, output, options):
     spec = options.get("story", {}).get("screenEffects")
     if spec is None:
@@ -142,6 +168,7 @@ def scenario_effect_options(project, output, options):
     if "sharing" in spec:
         plan["sharing"] = spec["sharing"]
     files, components = {}, {}
+    _opening_blur(options, plan, components)
     for key, path in spec["materials"].items():
         model = _layer(project, key, path, files)
         if key == "glitch" and "glitchCamera" in spec:
