@@ -1,6 +1,7 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "ecs/AudioMix.hpp"
+#include <cmath>
 
 namespace azurerender {
 namespace {
@@ -47,11 +48,17 @@ void PresentationRuntime::synchronizeAudio() {
 }
 
 void PresentationRuntime::mixAudio(double delta) {
-    audio_.pauseAll(runtime_.state() == RuntimeLifecycle::State::Paused);
-    if (!audio_.hasDevice() && delta > 0) {
-        const auto samples = audio_.mix(static_cast<std::uint32_t>(std::min(delta, 0.25) * 48000));
-        for (float sample : samples) energy_ += sample * sample;
-    }
+    const bool paused = runtime_.state() == RuntimeLifecycle::State::Paused;
+    audio_.pauseAll(paused);
+    if (paused || audio_.hasDevice() || delta <= 0) return;
+    // Round the cumulative clock. A 144 Hz update spans 333 1/3 audio frames.
+    const double due = frameRemainder_ + std::min(delta, .25) * 48000.;
+    const auto frames = static_cast<std::uint32_t>(std::floor(due + .5));
+    frameRemainder_ = due - frames;
+    if (!frames) return;
+    const auto samples = audio_.mix(frames);
+    mixedFrames_ += samples.size() / 2;
+    for (float sample : samples) energy_ += sample * sample;
 }
 
 AudioRuntime::Handle PresentationRuntime::requireAudioSource(ecs::Entity entity) {

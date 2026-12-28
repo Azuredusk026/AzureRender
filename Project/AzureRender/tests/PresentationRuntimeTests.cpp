@@ -2,10 +2,12 @@
 #include "runtime/LevelSession.hpp"
 #include "ecs/AudioMix.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numeric>
 #include <optional>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
@@ -262,7 +264,122 @@ void checkAudioCrossfade(AssetDatabase& assets, bool withCue) {
     compareMix(0, 0, "An unavailable destination must preserve the original audible mix");
 }
 
+void checkIndependentTracks(const std::array<std::filesystem::path, 6>& files) {
+    // One shared file, six different cursors. Each reference mixes exactly one
+    // source, so the sum must match the multi-source stereo buffer sample by sample.
+    constexpr std::size_t music = 0, rain = 1, birds = 2, wind = 3, voice = 4, cue = 5, count = 6;
+    AudioRuntime bus(false);
+    std::array<std::unique_ptr<AudioRuntime>, count> solo;
+    std::array<AudioRuntime::Handle, count> handles{}, single{};
+    std::array<float, count> gains{.13F,.11F,.09F,.07F,.05F,.03F};
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& path = files[i];
+        solo[i] = std::make_unique<AudioRuntime>(false);
+        handles[i] = bus.load(path, i < voice, gains[i]);
+        single[i] = solo[i]->load(path, i < voice, 1);
+        const auto info = bus.description(handles[i]);
+        // Cross every loop boundary and finish both one-shots in the short test.
+        const double tail = .20 - static_cast<double>(i) / 64.;
+        const double offset = std::max(0., info.duration - tail);
+        std::cout << "Track " << i << ": " << info.sampleRate << " Hz, " << info.channels
+                  << " channels, streaming=" << info.streaming << ", offset=" << offset << '\n';
+        bus.play(handles[i], offset);
+        solo[i]->play(single[i], offset);
+    }
+    double peak = 0;
+    std::uint64_t frames = 0;
+    auto compare = [&](std::uint32_t n) {
+        const auto output = bus.mix(n);
+        std::vector<double> expected(n * 2);
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto buffer = solo[i]->mix(n);
+            check(bus.position(handles[i]) == solo[i]->position(single[i]), "Track cursor interference");
+            check(bus.playing(handles[i]) == solo[i]->playing(single[i]), "Track transport interference");
+            for (std::size_t k = 0; k < buffer.size(); ++k) expected[k] += gains[i] * buffer[k];
+        }
+        check(output.size() == expected.size(), "Stereo mix width");
+        double energy = 0;
+        for (std::size_t k = 0; k < output.size(); ++k) {
+            check(std::isfinite(output[k]), "Nonfinite mixed sample");
+            peak = std::max(peak, std::abs(output[k] - expected[k]));
+            energy += output[k] * output[k];
+        }
+        check(peak < 2e-6 && energy > 1e-5, "Independent track gains must add exactly once");
+        frames += n;
+    };
+    compare(1001);
+    const auto before = bus.position(handles[birds]);
+    const auto rainBefore = bus.position(handles[rain]);
+    bus.setPaused(handles[birds], true);
+    solo[birds]->setPaused(single[birds], true);
+    bus.setVolume(handles[rain], gains[rain] = 0);
+    bus.setVolume(handles[wind], gains[wind] = .17F);
+    compare(2131);
+    check(bus.position(handles[birds]) == before && bus.position(handles[rain]) != rainBefore,
+          "Pause freezes one track while muted loops keep running");
+    bus.pauseAll(true);
+    const auto frozen = bus.position(handles[music]);
+    const auto silence = bus.mix(609);
+    check(bus.position(handles[music]) == frozen &&
+          std::all_of(silence.begin(), silence.end(), [](float s) { return s == 0; }), "Global pause");
+    bus.pauseAll(false);
+    compare(509);
+    check(!bus.playing(handles[birds]), "A local pause survives a transport pause");
+    bus.setPaused(handles[birds], false);
+    solo[birds]->setPaused(single[birds], false);
+    bus.setVolume(handles[rain], gains[rain] = .2F);
+    for (int i = 0; i < 12; ++i) compare(997);
+    check(!bus.playing(handles[voice]) && !bus.playing(handles[cue]), "Voice and effects finish independently");
+    bus.play(handles[cue]);
+    solo[cue]->play(single[cue]);
+    compare(823);
+    check(!bus.playing(handles[voice]) && bus.playing(handles[cue]), "Retrigger only the effect");
+    for (int i = 0; i < 120; ++i) compare(1379);
+    for (std::size_t i = music; i < voice; ++i) check(bus.playing(handles[i]), "Loop continuity");
+    std::cout << "Six concurrent tracks at 48 kHz, " << frames << " frames, peak error " << peak << '\n';
+}
+
+void checkFractionalMixClock(AssetDatabase& assets) {
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    scene.nodes.emplace_back().id = "clock";
+    runtime.loadScene(scene);
+    runtime.start();
+    const auto clock = runtime.entity("clock");
+    runtime.world().addComponent(clock, game::AudioSource{"assets:/portal.wav", true, true, .3F, true});
+    PresentationRuntime presentation(runtime, assets, false);
+    for (int i = 0; i < 90; ++i) presentation.update(1. / 144);
+    AudioRuntime reference(false);
+    reference.play(reference.load(assets.resolveReference("assets:/portal.wav"), true, .3F));
+    double expected = 0;
+    for (const auto s : reference.mix(30000)) expected += s * s;
+    check(presentation.offlineMixedFrames() == 30000 && std::abs(presentation.mixedEnergy() - expected) < 1e-5,
+          "Offline clock and energy must match 30000 frames after 90 ticks at 144 Hz");
+    presentation.update(.4 / 48000);
+    runtime.pause();
+    presentation.update(.2);
+    check(presentation.offlineMixedFrames() == 30000, "Paused time must not accumulate");
+    runtime.resume();
+    presentation.update(.4 / 48000);
+    check(presentation.offlineMixedFrames() == 30001, "Subsample carry must survive a pause");
+    presentation.update(1);
+    check(presentation.offlineMixedFrames() == 42001, "The offline catch-up limit is per tick");
+    std::cout << "144 Hz offline clock and energy matched 30000 frames, pause and catch-up passed\n";
+}
+
 int main(int argc,char** argv){
+ if(argc==3 && std::string(argv[1])=="--mix-tracks"){
+  try {
+    std::ifstream input(std::filesystem::u8path(argv[2]));
+    const auto list = nlohmann::json::parse(input);
+    std::array<std::filesystem::path, 6> files;
+    check(list.is_array() && list.size() == files.size(), "Expected six local test sources");
+    for (std::size_t i = 0; i < files.size(); ++i)
+        files[i] = std::filesystem::u8path(list.at(i).get<std::string>());
+    checkIndependentTracks(files);
+    return 0;
+  } catch(const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
+ }
  if(argc!=2)return 2;
  try{
   const auto engine=std::filesystem::path(argv[1]).parent_path().parent_path().parent_path();
@@ -285,6 +402,10 @@ int main(int argc,char** argv){
       check(rejected,"Version one locomotion extensions and unsupported graph versions must reject");
   }
   RuntimeLifecycle runtime;LevelSession levels(Project::load(argv[1]),runtime);runtime.start();
+  std::array<std::filesystem::path,6> inputs;
+  inputs.fill(levels.assets().resolveReference("assets:/portal.wav"));
+  checkIndependentTracks(inputs);
+  checkFractionalMixClock(levels.assets());
   checkEventLoadClock(levels.assets());
   AudioRuntime mixer(false);
   const auto handle=mixer.load(levels.assets().resolveReference("assets:/portal.wav"),true,0.5F);

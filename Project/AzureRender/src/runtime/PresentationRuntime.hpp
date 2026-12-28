@@ -39,6 +39,8 @@ public:
     std::uint64_t audioStarts() const { return starts_; }
     std::size_t soundCount() const { return sounds_.size(); }
     double mixedEnergy() const { return energy_; }
+    // Delivered stereo frames, independent of per-source decode buffers.
+    std::uint64_t offlineMixedFrames() const { return mixedFrames_; }
     bool hasAudioDevice() const { return audio_.hasDevice(); }
 private:
     void synchronize();
@@ -66,6 +68,8 @@ private:
     std::vector<NodeAnimationFrame> frames_;
     std::vector<std::string> errors_;
     std::uint64_t revision_=0,starts_=0;
+    std::uint64_t mixedFrames_ = 0;
+    double frameRemainder_ = 0;
     double energy_=0;
 };
 }
