@@ -243,6 +243,10 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     clips = {k: table.states[v["state"]]["clip"] for k, v in spec["phases"].items()}
     areas = collider_rectangles(compiler, rig.model, root, config["layer"], clips, aspect)
     if "stage" in config:
+        from unity_stage_objects import bind_objects
+        objects = bind_objects(assembly, config, groups, table, actions, master)
+        if objects:
+            spec["objects"] = objects
         initial, signal = config["stage"]
         if table.parameters.get(signal) != "trigger":
             raise ValueError("Missing story entry trigger")

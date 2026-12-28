@@ -47,6 +47,22 @@ function Actor.open(spec,resolve,gear,audio)
         gesture=nil
         trigger(row)
     end
+    local objects=spec.objects
+    local desk=objects and objects.initial
+    local previous,prepareProps
+    local function groupMotion(group,value)
+        local head=resolve(group.nodes[1])
+        local values={{group.parameter,value}}
+        if group.state then
+            for _,node in ipairs(group.nodes) do resolve(node):set("azure.animator","state",group.state) end
+        end
+        if #group.nodes==1 then head:set_animation_parameters(values)
+        else
+            local tail={}
+            for n=2,#group.nodes do tail[#tail+1]=group.nodes[n] end
+            head:set_linked_animation_parameters(tail,values)
+        end
+    end
     local function event(row)
         local action=spec.events[row[1]]
         if not action then return end
@@ -56,17 +72,8 @@ function Actor.open(spec,resolve,gear,audio)
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
         local group=action.group
         if group then
-            local head=resolve(group.nodes[1])
-            local values={{group.parameter,group.value}}
-            if group.state then
-                for _,node in ipairs(group.nodes) do resolve(node):set("azure.animator","state",group.state) end
-            end
-            if #group.nodes==1 then head:set_animation_parameters(values)
-            else
-                local tail={}
-                for n=2,#group.nodes do tail[#tail+1]=group.nodes[n] end
-                head:set_linked_animation_parameters(tail,values)
-            end
+            groupMotion(group,group.value)
+            if objects then desk=objects.targets[row[1]] or desk end
         end
         if action.effect then audio.effect(action.effect) end
     end
@@ -175,10 +182,24 @@ function Actor.open(spec,resolve,gear,audio)
     function api.express(face,look,talk,duration)
         expression({},face,look,talk,duration)
     end
+    local function clearProps()
+        for _,name in ipairs(spec.clear or {}) do event({name}) end
+    end
+    local function carry(body)
+        local eventName=objects.props[tostring(body)]
+        if eventName then event({eventName}) end
+    end
+    function api.layout(key)
+        if not story or not objects or not objects.modes[key] then return false end
+        groupMotion(objects,objects.modes[key])
+        desk=key
+        return true
+    end
     function api.enter()
         if not spec.stage then return end
         story,pending,gesture,requestedClick=true,nil,nil,false
-        for _,name in ipairs(spec.clear or {}) do event({name}) end
+        previous,prepareProps=desk,objects~=nil
+        clearProps()
         trigger(spec.stage)
     end
     function api.pose(body,face,look,talk,duration)
@@ -186,6 +207,10 @@ function Actor.open(spec,resolve,gear,audio)
         story,pending,gesture,requestedClick=true,nil,nil,false
         local fields={}
         if body and body>=0 then
+            if prepareProps then
+                carry(body)
+                prepareProps=false
+            end
             fields[#fields+1]={spec.input,body}
             local triggerName=(spec.triggers or {})[tostring(body)]
             if triggerName then fields[#fields+1]={triggerName,true} end
@@ -195,6 +220,12 @@ function Actor.open(spec,resolve,gear,audio)
     function api.release()
         if not story then return end
         api.pose(nil,0,0,false)
+        if previous then
+            clearProps()
+            if previous~=desk then api.layout(previous) end
+            carry(spec.phases[layout].value)
+        end
+        previous,prepareProps=nil,false
         story=false
         selectPhase(layout)
     end

@@ -484,3 +484,15 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 这些数值对应引擎近似规则，恢复工程的 Shader Graph 只提供属性声明。
 [原生分项实测](../a2-window-contracts-2026-12-29.md)和本包的全房间验收分别记录。
 [已知输入限制](A1-ENGINE-NEEDS.json)列出原编号、参数和复核条件。
+
+## 剧情桌面与手持物
+
+`day4/core-layout-source.json` 记录 36 组剧情的 46 条布局指令，按起播和续读分别执行，共 92 次服务检查。
+其中 31 条选择装饰，14 条选择电脑、报告或阅读姿态。
+`special_bearsrestaurant_scenario_002` 的 `BearsRestaurantMugCup_1` 在原工程两个枚举中都不存在。
+按源解析规则保留当前穿戴，真实杯子的解锁条件独立取自装饰主表。
+
+两个桌面 Animator 各编译 12 个状态和 121 条过渡。即时姿态读取源片段 4.3333、5.0000、4.6667 秒的末帧。
+六种普通转换继续使用原来的起点。手持表从控制器取得 12 个体态与笔、书和杯子的对应关系。
+[导入检查](../../../tests/importers/unity/test_unity_stage_objects.py)覆盖冲突、缺项、循环片段和原过渡保留。
+[运行时检查](../../../tests/importers/unity/check_actor.lua)覆盖双实例联动、后续释放事件以及返回原姿态。

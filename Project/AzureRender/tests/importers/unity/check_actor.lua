@@ -138,3 +138,30 @@ metered.step(.05,"rest")
 assert(patch.body.power==1)
 metered.express(1,.1,false)
 assert(patch.body.power==0)
+
+-- A story can seek the linked desk to a held pose while the world keeps its phase.
+spec.objects={nodes={"keyboard","note"},parameter="Swap",initial="Open",
+    targets={layout="Flat"},modes={Open=-2,Flat=-1},props={["1"]="pen",["2"]="take"}}
+spec.clear={"put","down"}
+spec.events.down={shown={"room"},joint={role="tool",visible=false}}
+local story=Actor.open(spec,find,{hold=function(b)prop.cup=b end,visible=function(k,b)prop[k]=b end},{})
+actor.state="IDLE"
+events={{"layout"}}
+story.step(.1,"rest")
+story.enter()
+assert(not prop.cup and not prop.tool)
+assert(not story.layout("missing") and story.layout("Open"))
+assert(patch.keyboard.Swap==-2 and patch.note.Swap==-2)
+story.pose(1)
+assert(prop.tool and not prop.cup and writes["room/visible"]==false)
+events={{"down"}}
+story.step(.1,"rest")
+story.pose(1)
+assert(not prop.tool,"Repetition must respect the later release marker")
+story.release()
+assert(patch.keyboard.Swap==-1 and patch.note.Swap==-1 and prop.cup and not prop.tool)
+assert(not story.layout("Open"),"The inactive reader must not take over the desk")
+story.enter()
+story.layout("Open")
+story.release()
+assert(patch.keyboard.Swap==-1 and patch.note.Swap==-1)
