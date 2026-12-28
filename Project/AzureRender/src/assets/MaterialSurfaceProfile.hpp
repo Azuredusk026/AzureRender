@@ -2,6 +2,7 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
+#include "assets/MaterialNprDetail.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
 #include "assets/MaterialNormal.hpp"
 #include "assets/MaterialUvPolicy.hpp"
@@ -86,6 +87,7 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
     validateMaterialUvPolicy(material);
     validateMaterialRimResponse(material);
     validateMaterialColorAdjustment(material);
+    validateMaterialNprDetail(material);
     if(material.projectedHairRamp.lighting.mainBrightnessSaturation&&
         (!material.projectedHairRamp.present||!material.projectedHairRamp.lighting.present
             ||material.projectedHairRamp.surfaceResponse!=AssetMaterial::ProjectedHairRamp::SurfaceResponse::StrandDiffuse
@@ -241,6 +243,15 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
         result.rows[14]=adjustment.tint;
         result.rows[15]={adjustment.rimColor[0],adjustment.rimColor[1],adjustment.rimColor[2],adjustment.rimIntensity};
         result.rows[16][0]=adjustment.rimWidth;
+    }
+    if (material.angelRing) {
+        const auto& p = *material.angelRing;
+        result.rows[18] = {p.strength,p.width,p.elevation,p.anisotropy};
+        result.rows[19] = {p.color[0],p.color[1],p.color[2],0};
+    } else if (material.softShadow) {
+        const auto& p = *material.softShadow;
+        result.rows[18] = {p.strength,p.width,p.threshold,p.occlusion};
+        result.rows[19] = {p.color[0],p.color[1],p.color[2],0};
     }
     result.rows[19][3]=material.radianceScale;
     if((material.materialFeatures&MaterialFeatureMultiplyComposite)!=0)

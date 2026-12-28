@@ -2,6 +2,7 @@
 #include "assets/GltfSceneImageCache.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
+#include "assets/MaterialNprDetail.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
 #include "assets/MaterialUvPolicy.hpp"
 #include "assets/MaterialRimResponse.hpp"
@@ -260,6 +261,43 @@ std::uint32_t materialFeatureFromName(const std::string& value) {
     return 0;
 }
 
+void readNprDetail(const nlohmann::json& profile, AssetMaterial& material, const std::string& context) {
+    for (const auto* name : {"angelRing", "softShadow"}) {
+        if (!profile.contains(name)) continue;
+        const auto& data = profile.at(name);
+        const bool hair = std::string_view(name) == "angelRing";
+        const std::string prefix = context + ": " + name;
+        if (!profile.contains("features") || !data.is_object() || data.size() != 6 || !data.contains("schemaVersion")
+            || !data.at("schemaVersion").is_number_integer() || data.at("schemaVersion") != 1
+            || !data.contains("color") || !data.at("color").is_array() || data.at("color").size() != 3)
+            throw std::invalid_argument(prefix + " requires version one, four parameters and RGB");
+        // Class defaults add runtime flags. The opt-in profile must also
+        // declare the corresponding feature in the source document.
+        const auto& features = profile.at("features");
+        const auto* required = hair ? "hair-anisotropy" : "stylized-shadow";
+        if (!features.is_array() || std::find(features.begin(), features.end(), required) == features.end())
+            throw std::invalid_argument(prefix + " requires explicit " + required);
+        const auto number = [&](const nlohmann::json& value, double lo, double hi) {
+            if (!value.is_number() || !std::isfinite(value.get<double>()) || value < lo || value > hi)
+                throw std::invalid_argument(prefix + " value outside its range");
+            return value.get<float>();
+        };
+        const auto field = [&](const char* key, double lo, double hi) {
+            if (!data.contains(key)) throw std::invalid_argument(prefix + " missing " + key);
+            return number(data.at(key),lo,hi);
+        };
+        std::array<float,3> color{};
+        for (unsigned i=0; i<3; ++i) color[i] = number(data.at("color")[i],0,hair ? 4 : 1);
+        if (hair) {
+            material.angelRing = AssetMaterial::AngelRing{field("strength",0,4),field("width",.01,1),
+                field("elevation",-1,1),field("anisotropy",0,1),color};
+        } else {
+            material.softShadow = AssetMaterial::SoftShadow{field("strength",0,1),field("width",.01,1),
+                field("threshold",-1,1),field("occlusion",0,1),color};
+        }
+    }
+}
+
 void loadMaterialProfile(
     const tinygltf::Material& material,
     AssetMaterial& result) {
@@ -277,8 +315,10 @@ void loadMaterialProfile(
                 ||(profile.at("schemaVersion")!=1&&profile.at("schemaVersion")!=2))
                 throw std::invalid_argument(context+": unsupported schemaVersion");
             const std::set<std::string> fields{"schemaVersion","class","features","styleParameters","featureParameters",
+                "angelRing","softShadow",
                 "faceSdf","hair","diffuseRamp","shadowColorLut","eyeSurface","outlineSurface","specularInput","specularRamp","nprDiffuse","surface","composite","sceneRefraction","radianceScale","displayTransform","colorAdjustment","environmentLighting","mainLightShadow","coverageTexture","blendDepth","referenceNormal","referenceDepthStencil","materialStencil"};
             for(const auto& field:profile.items())if(!fields.count(field.key()))throw std::invalid_argument(context+": unknown field "+field.key());
+            readNprDetail(profile,result,context);
             if (profile.contains("referenceDepthStencil")) {
                 const auto& value = profile.at("referenceDepthStencil");
                 if (profile.at("schemaVersion") != 2 || !value.is_object() || value.size() != 2
@@ -2174,6 +2214,7 @@ AssetMaterial loadMaterial(
     const bool ordinary=microfacetClass&&!result.nprDiffuse.present&&!result.projectedHairRamp.present&&!result.eyeSurface.present;
     azurerender::validateMaterialLighting(result.environmentLighting,result.mainLightShadow,result.materialProfileVersion,lit,ordinary,microfacetClass);
     azurerender::validateMaterialColorAdjustment(result);
+    azurerender::validateMaterialNprDetail(result);
     validateMaterialCoverage(result);
     validateHairPointMipReferenceNormal(result);
     if (result.referenceDepthStencil != AssetMaterial::ReferenceDepthStencil::Ordinary

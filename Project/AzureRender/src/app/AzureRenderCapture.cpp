@@ -21,6 +21,22 @@ using namespace azurerender::internal;
 
 namespace {
 
+std::string nprDetailFields(const AssetMaterial& material) {
+    if (material.angelRing) {
+        const auto& p = *material.angelRing;
+        return ", \"angelRing\": " + nlohmann::json{
+            {"schemaVersion",1},{"strength",p.strength},{"width",p.width},
+            {"elevation",p.elevation},{"anisotropy",p.anisotropy},{"color",p.color}}.dump();
+    }
+    if (material.softShadow) {
+        const auto& p = *material.softShadow;
+        return ", \"softShadow\": " + nlohmann::json{
+            {"schemaVersion",1},{"strength",p.strength},{"width",p.width},
+            {"threshold",p.threshold},{"occlusion",p.occlusion},{"color",p.color}}.dump();
+    }
+    return {};
+}
+
 template<class T> void writeReferencePlane(const std::filesystem::path& path,const std::vector<T>& data){
     std::ofstream output(path,std::ios::binary);
     output.write(reinterpret_cast<const char*>(data.data()),static_cast<std::streamsize>(data.size()*sizeof(data.front())));
@@ -206,6 +222,7 @@ void AzureRenderApp::writeCaptureManifest(
                 << ':' << material.doubleSided
                 << ':' << material.emissiveStrength
                 << ':' << material.radianceScale
+                << nprDetailFields(material)
                 << ':' << static_cast<unsigned>(material.displayTransform);
             for (const float parameter : material.styleParameters) {
             qaState << ':' << parameter;
@@ -445,6 +462,7 @@ void AzureRenderApp::writeCaptureManifest(
                 << ", \"emissiveStrength\": "
                 << material.emissiveStrength
                 << ", \"radianceScale\": " << material.radianceScale
+                << nprDetailFields(material)
                 << ", \"displayTransform\": " << std::quoted(azurerender::materialDisplayTransformName(material.displayTransform))
                 << ", \"styleParameters\": ["
                 << material.styleParameters[0] << ", "

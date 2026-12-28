@@ -173,6 +173,16 @@ struct AssetMaterial {
     std::uint32_t materialProfileVersion = 1;
     bool materialProfileExplicit = false;
     float radianceScale = 1.0F;
+    struct AngelRing {
+        float strength = 0.F, width = .14F, elevation = .28F, anisotropy = .6F;
+        std::array<float,3> color{1.F,1.F,1.F};
+    };
+    struct SoftShadow {
+        float strength = 0.F, width = .2F, threshold = .1F, occlusion = 1.F;
+        std::array<float,3> color{.55F,.5F,.6F};
+    };
+    std::optional<AngelRing> angelRing;
+    std::optional<SoftShadow> softShadow;
     azurerender::MaterialDisplayTransform displayTransform=azurerender::MaterialDisplayTransform::Scene;
     struct ColorAdjustment {
         bool present=false;

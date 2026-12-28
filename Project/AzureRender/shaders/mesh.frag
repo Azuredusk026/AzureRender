@@ -358,6 +358,7 @@ float dualFaceRampCoordinate(vec3 direction, vec3 normal, out vec4 distanceSampl
 #include "unlit_opaque.glsl"
 #include "unlit_blend.glsl"
 #include "surface_radiance.glsl"
+#include "npr_detail.glsl"
 #if defined(AZURE_VIEW_FOG)
 #include "view_fog_material.glsl"
 #else
@@ -1963,6 +1964,30 @@ void main()
             sceneReflectionResponse*=1.0-planarCoverage;
             beautyColor+=planarSpecular-ambientSpecular*planarCoverage;
             ambientSpecular*=1.0-planarCoverage;
+        }
+    }
+    // Both cached and uncached surfaces consume these terms exactly once.
+    if (sceneCharacter && AZURE_MATERIAL_CLASS <= 4U && materialFeatureEnabled(262144U) < .5) {
+        uint profileIndex = material.materialPadding >> 1U;
+        vec4 detail = materialSurfaceProfiles.profiles[profileIndex].rows[18];
+        if (detail.x > 0.) {
+            vec3 color = materialSurfaceProfiles.profiles[profileIndex].rows[19].rgb;
+            float visibility = mix(nprMainShadowVisibility, 1., camera.nprGainFloor.z);
+            if (AZURE_MATERIAL_CLASS == 3U) {
+                if (!(qaEffectMode == 3 && qaEffectDisabled)) {
+                    vec3 key = camera.nprMainRadiance.rgb * camera.nprMainRadiance.w;
+                    vec3 ring = azureAngelRing(detail, color, geometricNormal, shadedNormal, bitangent,
+                        camera.cameraUp.xyz, viewDirection, lightDirection, halfDirection, key, visibility);
+                    ring = min(ring, max(vec3(0.), vec3(material.matcapColor.w) - kkSpecular));
+                    kkSpecular += ring;
+                    beautyColor += ring;
+                }
+            } else if (!(qaEffectMode == 2 && qaEffectDisabled)) {
+                vec3 attenuation = azureSoftShadow(detail, color, shadedNormal, lightDirection, visibility);
+                beautyColor += (directDiffuse + ambientDiffuse) * (attenuation - 1.);
+                directDiffuse *= attenuation;
+                ambientDiffuse *= attenuation;
+            }
         }
     }
 #if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING)

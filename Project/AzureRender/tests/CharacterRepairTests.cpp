@@ -7,6 +7,7 @@
 #include <stb_image_write.h>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <cmath>
 #include <chrono>
 using namespace azurerender;
@@ -1081,6 +1082,70 @@ void testFaceHighlightProfile(const nlohmann::json& fixture,const std::filesyste
     }
 }
 
+void testMaterialNprDetail(const nlohmann::json& fixture,const std::filesystem::path& directory) {
+    using Json = nlohmann::json;
+    auto source = fixture;
+    auto& material = source["materials"][0];
+    material.erase("extensions");
+    const auto path = directory / "npr-detail.gltf";
+    const auto load = [&](const Json& profile) {
+        material["extras"]["azureRenderMaterial"] = profile;
+        std::ofstream(path) << source.dump();
+        return loadGltfAsset(path.string()).materials.at(0);
+    };
+    const auto reject = [&](const Json& profile) {
+        try { (void)load(profile); } catch (const std::exception&) { return; }
+        throw std::runtime_error("Invalid NPR detail accepted: " + profile.dump());
+    };
+    auto hair = Json::parse(R"({"schemaVersion":2,"class":"hair","features":["hair-anisotropy"],
+        "radianceScale":0.75,"angelRing":{"schemaVersion":1,"strength":0.25,"width":0.125,
+        "elevation":-0.25,"anisotropy":0.75,"color":[1.5,1,0.5]}})");
+    const auto surface = load(hair);
+    const auto ring = packMaterialSurfaceProfile(surface);
+    require(surface.angelRing && !surface.softShadow &&
+        ring.rows[18] == std::array<float,4>{.25F,.125F,-.25F,.75F} &&
+        ring.rows[19] == std::array<float,4>{1.5F,1,.5F,.75F},"Angel ring layout or energy scale");
+    auto plain = hair;
+    plain.erase("angelRing");
+    const auto defaults = packMaterialSurfaceProfile(load(plain));
+    require(defaults.rows[18] == std::array<float,4>{} && defaults.rows[19][3]==.75F,
+            "NPR detail must stay opt-in");
+    auto cloth = Json::parse(R"({"schemaVersion":2,"class":"fabric","features":["stylized-shadow"],
+        "softShadow":{"schemaVersion":1,"strength":0.5,"width":0.25,
+        "threshold":-0.5,"occlusion":0.75,"color":[0.75,0.625,0.5]}})");
+    for (const auto* category : {"skin","face","fabric"}) {
+        cloth["class"] = category;
+        const auto receiver = load(cloth);
+        const auto shadow = packMaterialSurfaceProfile(receiver);
+        require(!receiver.angelRing && receiver.softShadow &&
+            shadow.rows[18] == std::array<float,4>{.5F,.25F,-.5F,.75F} &&
+            shadow.rows[19] == std::array<float,4>{.75F,.625F,.5F,1.F},"Soft shadow receiver layout");
+    }
+    for (const auto& invalid : std::vector<std::pair<std::string,Json>>{
+        {"/class","eye"},{"/schemaVersion",1},{"/features",Json::array()},
+        {"/features/0","stylized-shadow"},
+        {"/features/1","unlit-surface"},{"/angelRing/color/0",4.1},{"/angelRing/schemaVersion",1.0},
+        {"/angelRing/anisotropy",false},{"/angelRing/width",0},{"/angelRing/strength",5},
+        {"/angelRing/elevation",1.1},{"/angelRing/extra",1},{"/softShadow",cloth.at("softShadow")}}) {
+        auto bad = hair;
+        bad[Json::json_pointer(invalid.first)] = invalid.second;
+        reject(bad);
+    }
+    for (const auto& invalid : std::vector<std::pair<std::string,Json>>{
+        {"/class","hair"},{"/features",Json::array()},{"/softShadow/color",Json::array({1,2})},
+        {"/features/0","silhouette-outline"},
+        {"/softShadow/occlusion",-1},{"/softShadow/threshold",1.1},{"/softShadow/strength",2}}) {
+        auto bad = cloth;
+        bad[Json::json_pointer(invalid.first)] = invalid.second;
+        reject(bad);
+    }
+    auto corrupted = surface;
+    corrupted.angelRing->strength = std::numeric_limits<float>::quiet_NaN();
+    bool rejected = false;
+    try { (void)packMaterialSurfaceProfile(corrupted); } catch (const std::invalid_argument&) { rejected=true; }
+    require(rejected,"Nonfinite native material parameters reached the GPU");
+}
+
 void testMaterialColorAdjustment(const nlohmann::json& fixture,const std::filesystem::path& directory) {
     using Json=nlohmann::json;
     auto source=fixture;
@@ -1592,6 +1657,7 @@ int main(int argc,char** argv) { try {
     testMaterialUvPolicy(input,directory);
     testFaceHighlightProfile(input,directory);
     testMaterialColorAdjustment(input,directory);
+    testMaterialNprDetail(input,directory);
     testMaterialRadianceScale(input,directory);
     testMaterialDisplayTransform(input,directory);
     testEyeRadialSurface(input,directory);
