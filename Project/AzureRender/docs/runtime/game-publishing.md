@@ -2,7 +2,7 @@
 
 > 文档类型：使用说明
 > 适用范围：Windows x64、Release、项目 Schema v1
-> 更新日期：2026-11-24
+> 更新日期：2026-12-28
 
 ## 创建与编辑
 
@@ -17,7 +17,7 @@
 & "<引擎安装目录>/bin/AzureRender.exe" --editor-project "D:/Games/MyGame/project.azureproject"
 ```
 
-AzureRender 同样提供 `--create-game <空目录>`。编辑器的 Build Game 面板提供模板创建目录。新目录必须为空，创建失败时清理候选目录。
+AzureRender 同样提供 `--create-game <空目录>`。项目中心提供模板创建入口。新目录必须为空，创建失败时清理候选目录。
 
 模板角色通过 WASD 移动，空格跳跃，进入传送区域后切换关卡。界面 Pause 按钮控制暂停，P 恢复运行，O 在暂停时单步推进。动画由角色运动状态驱动，传送和目标关卡触发音效。
 
@@ -65,18 +65,44 @@ cmake --install "<Release 构建目录>" --config Release --prefix "D:/AzureEngi
 缺少构建工具或 Python 时，任务返回错误。
 任务结束后恢复场景编辑。
 
-构建期间锁定场景编辑。已有游戏包可通过 Replace existing game package 选项替换。目标目录必须与项目和引擎输入目录分离。
+构建期间锁定场景编辑。目标目录与项目和引擎输入目录分离。
+选择新路径、空目录或同一项目的完整发行目录。已有发行目录需要明确选择覆盖。
 
-也可在终端执行安装树内的构建工具：
+终端可直接使用安装树自带的 Python 和发布工具。
 
 ```powershell
 & "D:/AzureEngine/share/AzureRender/tools/python/python.exe" `
   "D:/AzureEngine/share/AzureRender/tools/build_game.py" `
   --project "D:/Games/MyGame/project.azureproject" `
-  --install "D:/AzureEngine" --output "D:/Delivery/MyGame"
+  --install "D:/AzureEngine" --output "D:/Delivery/MyGame" `
+  --archive --test-launch
 ```
 
-工具先验证关卡、组件、模型和资产依赖，再复制到相邻候选目录。候选 Player 再次验证项目，成功后提交目录。替换使用备份目录，目录提交失败时恢复已有结果。普通用户目录发生冲突时保留原内容。
+## 发行事务
+
+[发布工具](../../tools/build_game.py)在目标旁建立候选目录。
+先复制选中的挂载和项目配置，再让安装版 Player 校验该副本。
+资源导入产生的侧车保留在副本内。清除临时缓存后，随包 Player 重新校验。
+运行时、着色器、字体和许可与项目内容共同登记在清单中。
+
+[交付模块](../../tools/game_delivery.py)负责启动自检、压缩包、进度通知和目标替换。
+
+| 选项 | 行为 |
+| --- | --- |
+| `--archive` | 在同级目录写入 `MyGame.zip`。压缩包内只有一个顶层目录、清单和清单列出的文件 |
+| `--test-launch` | 从独立工作目录启动候选包的原生入口，使用临时存档和精简的系统搜索路径 |
+| `--replace` | 核对旧版项目标识和文件。已有对应 ZIP 时需要同时选择 `--archive` |
+| `--events` | 每个阶段开始时输出带有 `[publish]` 前缀的版本化 JSON 记录 |
+| `--cancel-file <文件>` | 指定本次任务的取消标记。提交前发现标记时返回退出码 2 |
+
+启动自检需要可用的 Windows 桌面与 Vulkan 驱动。
+检查脚本和表现层诊断，读取连续四帧，保存末帧到 `captures/publish-preview.png`。
+自检截图、运行日志、缓存和存档不进入 ZIP。
+
+ZIP 按清单写入。复核逐项检查唯一路径、字节数与解压后的 SHA-256。
+提交前检查目标身份、目录项、大小和修改时间。替换时先备份旧目录和旧 ZIP。
+任一候选重命名失败时，恢复已移动的旧目标。
+提交开始后等本次目录事务结束。
 
 Windows 目录提交遇到共享冲突时，每次重命名最多重试两秒。
 该规则适用于备份、提交和恢复。
@@ -84,7 +110,7 @@ Windows 目录提交遇到共享冲突时，每次重命名最多重试两秒。
 每次 Player 项目校验的默认预算为 1800 秒。
 `--validation-timeout` 设置每次校验的秒数预算。
 合法值为大于零且至多 3600 的有限数值。
-源项目与候选包使用相同预算。
+安装版与随包 Player 使用相同的单次检查预算。
 
 ```powershell
 & "D:/AzureEngine/share/AzureRender/tools/python/python.exe" `
@@ -129,10 +155,15 @@ Monica 项目的入口为 `Monica.exe`。
 
 ```powershell
 & "D:/AzureEngine/share/AzureRender/tools/python/python.exe" `
-  "D:/AzureEngine/share/AzureRender/tools/build_game.py" --verify "D:/Delivery/MyGame"
+  "D:/AzureEngine/share/AzureRender/tools/build_game.py" --verify "D:/Delivery/MyGame" --archive
 ```
 
-清单验证检查不可变文件，并允许 `game/.azure/` 缓存和 `captures/` 诊断输出。发布复制规则排除缓存、临时文件和版本控制目录。私有资产、捕获与作品集目录触发发布边界错误。游戏包包含原生入口、Player 及其运行依赖。
+仅检查目录时省略 `--archive`。最后一行 JSON 提供入口、项目标识、文件数、总字节数和清单摘要。
+选用 ZIP 时还包括 ZIP 字节数和摘要。目标已有包时，按清单保留既有结果直至新包检查通过。
+
+清单验证检查不可变文件，并允许 `game/.azure/` 缓存和 `captures/` 诊断输出。
+发布复制规则排除缓存、临时文件和版本控制目录。私有资产、捕获与作品集目录触发发布边界错误。
+游戏包包含原生入口、Player 及其运行依赖。
 
 项目根目录可提供 `GAME-GUIDE.md` 与 `QUALITY.json`。构建复制这两份普通文件，并登记 SHA-256。质量说明的 `width` 与 `height` 为 1 至 8192 的整数。启动脚本使用该分辨率，命令行参数可覆盖它。
 

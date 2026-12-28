@@ -10,6 +10,7 @@ import tempfile
 import time
 import build_game
 from run_playable_long_run import isolated_environment
+from test_game_package import reuse_fixture_id
 
 
 def move_directory(source, target, timeout=2.0):
@@ -74,6 +75,8 @@ def verify(build,backend,evidence,configuration):
         else:
             run(workflow+'-create',[sys.executable,Path(__file__).with_name('create_managed_project.py'),
                 '--player',player,'--artifacts',build/'managed','--backend',backend,'--workflow',workflow,'--output',project])
+        if workflow == "annotation" and configuration == "Release":
+            reuse_fixture_id(project / "project.azureproject", evidence / "package", evidence / "annotation-moved.log")
         run(workflow+'-check',[player,'--project',project/'project.azureproject','--check-project'])
         actions=root/(workflow+'.input.json');actions.write_text(json.dumps({'schemaVersion':1,'actions':[
             {'frame':2,'action':'key','key':87,'down':True},{'frame':10,'action':'key','key':340,'down':True},

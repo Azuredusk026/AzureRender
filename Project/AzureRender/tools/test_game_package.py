@@ -10,6 +10,22 @@ import time
 import build_game
 
 
+def reuse_fixture_id(project, output, player_log):
+    """Continue only this fixture's previous release, never a foreign output."""
+    index = output / "game_manifest.json"
+    if not index.is_file() or not player_log.is_file():
+        return
+    previous = json.loads(index.read_bytes())
+    current = json.loads(project.read_bytes())
+    identifier = previous.get("projectId")
+    if (not isinstance(identifier, str) or not identifier or previous.get("name") != current["name"]
+            or f"Project loaded: {current['name']} ({identifier})" not in player_log.read_text(
+                encoding="utf-8", errors="replace").splitlines()):
+        return
+    current["id"] = identifier
+    project.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def run(command, cwd, env=None, success=True, timeout=180):
     result = subprocess.run(list(map(str, command)), cwd=cwd, env=env, capture_output=True,
         text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -52,6 +68,7 @@ def main():
             run(["cmake", "--install", args.build_dir.resolve(), "--config", "Release", "--prefix", engine], root)
         player = engine / "bin/AzurePlayer.exe"
         run([player, "--create-game", project], root)
+        reuse_fixture_id(project / "project.azureproject", output, evidence / "player.log")
         script = project / "assets/player.lua"
         script.write_text(script.read_text(encoding="utf-8").replace("local autoplay = false", "local autoplay = true"), encoding="utf-8")
         # The same output can be reused by later regression runs.

@@ -16,6 +16,10 @@
 - [Story Timeline](docs/runtime/visual-novel.md#story-timeline)支持镜头、姿态、表情、转场和音频五条轨道。拖动时重算视口，松手时提交一次，可撤销并试听。
 - [热区调查](docs/runtime/visual-novel.md#视口热区)支持在视口中框选、移动、缩放和跟随图层。独立 Player 可点击场景目标，按线索数量进入不同分支。
 
+## 2026-12-28 游戏发行
+
+- [发布工具](docs/runtime/game-publishing.md#发行事务)在候选副本上检查项目依赖，保护源工程。可选独立启动自检与便携 ZIP，提交前逐项复核解压内容。
+
 ## 2026-12-27 Unity 场景导入
 
 - [导入器](docs/architecture/unity-import.md)编译多个烘焙时段和外部预制体，按目标 Avatar 重定向人形动画。

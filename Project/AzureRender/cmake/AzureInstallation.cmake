@@ -179,6 +179,7 @@ if(BUILD_TESTING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
             --config "$<CONFIG>" --data-dir "${CMAKE_INSTALL_DATADIR}" ${azure_notice_ports})
 endif()
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_game.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_delivery.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/ai_bridge.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")

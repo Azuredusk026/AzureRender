@@ -6,8 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 import build_game
+from test_game_package import reuse_fixture_id
 
 
 class GamePackageRules(unittest.TestCase):
@@ -214,7 +216,7 @@ class GamePackageRules(unittest.TestCase):
         self.build()
         original = (self.output / "game_manifest.json").read_bytes()
         def fail(player, project):
-            if project.parent.name == "game":
+            if player != self.install / 'bin/AzurePlayer.exe':
                 raise ValueError("Candidate validation failed")
         with self.assertRaises(ValueError):
             build_game.build_game(self.project, self.install, self.output, replace=True, validator=fail)
@@ -353,8 +355,12 @@ class GamePackageRules(unittest.TestCase):
             build_game.build_game(self.project,self.install,self.output,validation_timeout=61.25)
         self.assertEqual(launch.call_count,2)
         self.assertEqual([call.kwargs['timeout'] for call in launch.call_args_list],[61.25,61.25])
-        self.assertEqual(launch.call_args_list[0].args[0][1:],['--project',str(self.project),'--check-project'])
-        self.assertEqual(launch.call_args_list[1].args[0][-1],'--check-project')
+        first, second = [call.args[0] for call in launch.call_args_list]
+        self.assertEqual(first[0], str(self.install / "bin/AzurePlayer.exe"))
+        self.assertNotEqual(first[2], str(self.project))
+        self.assertEqual(first[1:], ["--project", second[2], "--check-project"])
+        self.assertEqual(second[-1], "--check-project")
+        self.assertEqual(pathlib.Path(second[0]), pathlib.Path(second[2]).parents[1] / "bin/AzurePlayer.exe")
         build_game.verify_package(self.output)
 
     def test_direct_validation_budget(self):
@@ -377,13 +383,229 @@ class GamePackageRules(unittest.TestCase):
     def test_validation_timeout_retains_existing_package(self):
         self.build();original=(self.output/'game_manifest.json').read_bytes()
         def validate(player,project,timeout):
-            if project.parent.name=='game':raise subprocess.TimeoutExpired([str(player)],timeout)
+            if player != self.install / "bin/AzurePlayer.exe":raise subprocess.TimeoutExpired([str(player)],timeout)
         with patch.object(build_game,'validate_project',side_effect=validate):
             with self.assertRaises(subprocess.TimeoutExpired):
                 build_game.build_game(self.project,self.install,self.output,replace=True,validation_timeout=.01)
         self.assertEqual((self.output/'game_manifest.json').read_bytes(),original)
         build_game.verify_package(self.output)
         self.assertFalse(list(self.root.glob('.published-candidate-*')))
+
+    def test_validation_writes_only_the_isolated_snapshot(self):
+        original = self.project.read_bytes()
+        source = self.project.parent / "content"
+        seen = []
+
+        def validator(player, project):
+            self.assertNotEqual(project, self.project)
+            self.assertEqual(project.parent.name, "game")
+            cache = project.parent / ".azure"
+            self.assertFalse(cache.exists())
+            cache.mkdir()
+            (cache / "machine.cache").write_bytes(b"scratch")
+            (project.parent / "assets/start.azurelevel.azmeta").write_bytes(b"sidecar")
+            seen.append((player, project))
+
+        build_game.build_game(self.project, self.install, self.output, validator=validator)
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[0][0], self.install / "bin/AzurePlayer.exe")
+        self.assertEqual(seen[1][0], seen[0][1].parents[1] / "bin/AzurePlayer.exe")
+        self.assertEqual(seen[0][1], seen[1][1])
+        self.assertEqual(self.project.read_bytes(), original)
+        self.assertFalse((source / "start.azurelevel.azmeta").exists())
+        self.assertFalse((self.project.parent / ".azure").exists())
+        self.assertFalse((self.output / "game/.azure").exists())
+        self.assertEqual((self.output / "game/assets/start.azurelevel.azmeta").read_bytes(), b"sidecar")
+
+    def test_portable_archive_inventory_and_receipt(self):
+        self.output = self.root / "独立 发行包.v1"
+        stages = []
+        manifest = self.build(archive=True, progress=build_game.Progress(stages.append))
+        self.assertEqual(stages, ["preflight", "project", "validate-project", "runtime",
+                                 "validate-package", "index", "verify", "archive", "verify-archive", "commit"])
+        bundle = self.root / "独立 发行包.v1.zip"
+        with zipfile.ZipFile(bundle) as zipped:
+            self.assertEqual(len(zipped.infolist()), len(manifest["files"]) + 1)
+            for item in manifest["files"]:
+                self.assertEqual(zipped.read(self.output.name + "/" + item["path"]),
+                                 (self.output / item["path"]).read_bytes())
+        receipt = build_game.build_receipt(self.output, manifest, True)
+        self.assertEqual(receipt["archive"]["sha256"], build_game.digest(bundle))
+        self.assertEqual(receipt["archive"]["bytes"], bundle.stat().st_size)
+        self.assertEqual(receipt["bytes"], sum(x["size"] for x in manifest["files"]))
+        self.assertEqual(receipt["manifestSha256"], build_game.digest(self.output / "game_manifest.json"))
+        self.assertEqual(build_game.verify_package(self.output, archive=True), manifest)
+        # An unrelated file cannot enter a ZIP by being dropped beside a previous build.
+        with zipfile.ZipFile(bundle, "a") as zipped:
+            zipped.writestr("extra.txt", "foreign")
+        with self.assertRaisesRegex(ValueError, "Archive file count"):
+            build_game.verify_package(self.output, archive=True)
+        old = build_game.digest(bundle)
+        with self.assertRaises(ValueError):
+            self.build(archive=True, replace=True)
+        self.assertEqual(build_game.digest(bundle), old)
+
+    def test_release_archive_uses_the_verified_file_content(self):
+        manifest = self.build(archive=True)
+        path = build_game.archive_path(self.output)
+        with zipfile.ZipFile(path) as original:
+            data = [(item.filename, original.read(item)) for item in original.infolist()]
+        with zipfile.ZipFile(path, "w") as different:
+            for name, value in data:
+                if name.endswith("/Game.exe"):
+                    value = bytes(len(value))
+                different.writestr(name, value)
+        with self.assertRaisesRegex(ValueError, "Archive hash mismatch"):
+            build_game.verify_package(self.output, archive=True)
+        self.assertEqual(build_game.verify_package(self.output), manifest)
+
+    def test_resource_copy_and_independent_readback_detect_same_size_changes(self):
+        shaders = pathlib.Path("share/AzureRender/shaders")
+        for i in range(71):
+            (self.install / shaders / f"variant-{i}.spv").write_bytes(bytes([i]) * (i + 1))
+
+        def change_runtime(player, project):
+            if player.parent.parent != self.install:
+                (player.parent.parent / shaders / "variant-63.spv").write_bytes(b"x" * 64)
+
+        with self.assertRaisesRegex(ValueError, "hash mismatch: .*variant-63.spv"):
+            build_game.build_game(self.project, self.install, self.output, validator=change_runtime, archive=True)
+        self.assertFalse(self.output.exists())
+        self.assertFalse(build_game.archive_path(self.output).exists())
+        self.assertFalse(list(self.root.glob(".published*")))
+
+        manifest = self.build(archive=True)
+        self.assertEqual(build_game.verify_package(self.output, archive=True), manifest)
+        paths = [pathlib.Path(row["path"]) for row in manifest["files"]]
+        self.assertEqual(paths, sorted(paths))
+        self.assertEqual(sum(p.name.startswith("variant-") for p in paths), 71)
+
+    def test_unlisted_files_cannot_enter_the_verified_directory(self):
+        self.build()
+        (self.output / "bin/foreign.dll").write_bytes(b"foreign")
+        with self.assertRaisesRegex(ValueError, "Unlisted game package file"):
+            build_game.verify_package(self.output)
+        (self.output / "bin/foreign.dll").unlink()
+        (self.output / "bin/AzurePlayer.exe").unlink()
+        with self.assertRaisesRegex(ValueError, "hash mismatch: bin/AzurePlayer.exe"):
+            build_game.verify_package(self.output)
+
+    def test_preflight_preserves_unrelated_output_and_archive(self):
+        bundle = build_game.archive_path(self.output)
+        bundle.write_bytes(b"user data")
+        with self.assertRaisesRegex(ValueError, "no matching package"):
+            self.build(archive=True, replace=True)
+        self.assertEqual(bundle.read_bytes(), b"user data")
+        self.assertFalse(self.output.exists())
+        bundle.unlink()
+        self.build(archive=True)
+        before = build_game.digest(bundle)
+        with self.assertRaisesRegex(ValueError, "sibling ZIP"):
+            self.build(replace=True)
+        config = json.loads(self.project.read_bytes())
+        config["id"] = "independent-project"
+        self.project.write_text(json.dumps(config))
+        with self.assertRaisesRegex(ValueError, "another project"):
+            self.build(archive=True, replace=True)
+        self.assertEqual(build_game.digest(bundle), before)
+        build_game.verify_package(self.output, archive=True)
+
+    def test_fixture_reuse_requires_a_matching_project_and_replay(self):
+        manifest = self.build()
+        config = json.loads(self.project.read_bytes())
+        config["id"] = "new"
+        log = self.root / "player.log"
+        for name, identifier in (("Another", "game"), ("Game", "other"), ("Game", "game")):
+            self.project.write_text(json.dumps(config))
+            log.write_text(f"Project loaded: {name} ({identifier})\n", encoding="utf-8")
+            reuse_fixture_id(self.project, self.output, log)
+            matching = name == manifest["name"] and identifier == manifest["projectId"]
+            self.assertEqual(json.loads(self.project.read_bytes())["id"], "game" if matching else "new")
+        self.build(replace=True)
+
+    def test_cancel_and_failed_second_rename_preserve_pair(self):
+        self.build(archive=True)
+        archive = build_game.archive_path(self.output)
+        previous = (build_game.digest(archive), build_game.digest(self.output / "game_manifest.json"))
+        (self.project.parent / "content/another.txt").write_text("new asset")
+
+        def unchanged():
+            self.assertEqual((build_game.digest(archive), build_game.digest(self.output / "game_manifest.json")), previous)
+            self.assertFalse(list(self.root.glob(".published*")))
+            self.assertFalse((self.output / "game/assets/another.txt").exists())
+            build_game.verify_package(self.output, archive=True)
+
+        marker = self.root / "cancel"
+        for stop in ("preflight", "validate-package", "verify-archive", "commit"):
+            def stop_here(stage):
+                if stage == stop:
+                    marker.touch()
+            with self.assertRaises(build_game.BuildCancelled):
+                self.build(archive=True, replace=True, progress=build_game.Progress(stop_here, marker))
+            marker.unlink()
+            unchanged()
+
+        rename = pathlib.Path.rename
+
+        def fail_install(path, dest):
+            if dest == archive and "-candidate-" in path.name:
+                raise OSError("ZIP destination is busy")
+            return rename(path, dest)
+
+        with patch.object(pathlib.Path, "rename", fail_install):
+            with self.assertRaisesRegex(OSError, "destination is busy"):
+                self.build(archive=True, replace=True)
+        unchanged()
+        self.build(archive=True, replace=True)
+        self.assertNotEqual(build_game.digest(archive), previous[0])
+        build_game.verify_package(self.output, archive=True)
+
+    def test_destination_appearing_during_copy_is_untouched(self):
+        def race(stage):
+            if stage == "runtime":
+                self.output.mkdir()
+                (self.output / "user.txt").write_text("must survive")
+        with self.assertRaisesRegex(ValueError, "destination changed"):
+            self.build(progress=build_game.Progress(race))
+        self.assertEqual((self.output / "user.txt").read_text(), "must survive")
+        self.assertFalse(list(self.root.glob(".published*")))
+
+    def test_choose_empty_folder_and_detect_external_edits_in_existing_tree(self):
+        self.output.mkdir()
+        self.build(archive=True)
+        note = self.output / "game/assets/artist-notes.txt"
+        archive = build_game.archive_path(self.output)
+        before = build_game.digest(archive)
+
+        def save_note(stage):
+            if stage == "verify":
+                note.write_bytes(b"work in progress")
+
+        with self.assertRaisesRegex(ValueError, "destination changed"):
+            self.build(archive=True, replace=True, progress=build_game.Progress(save_note))
+        self.assertEqual(note.read_bytes(), b"work in progress")
+        self.assertEqual(build_game.digest(archive), before)
+        self.assertFalse(list(self.root.glob(".published*")))
+
+    def test_failed_startup_preserves_previous_package(self):
+        self.build(archive=True)
+        bundle = build_game.archive_path(self.output)
+        before = build_game.digest(bundle)
+        with patch.object(build_game, "test_start", side_effect=ValueError("startup failed")):
+            with self.assertRaisesRegex(ValueError, "startup failed"):
+                self.build(archive=True, replace=True, test_launch=True)
+        self.assertEqual(before, build_game.digest(bundle))
+        build_game.verify_package(self.output, archive=True)
+
+    def test_archive_rejects_aliases_and_generated_content(self):
+        package = self.build()
+        first = package["files"][0]
+        for name in ("../outside", "D:/tmp", "/a", "a//b", "a/b.", "a\\b", "a/./b",
+                     "captures/a", "game/.azure/cache", "GAME_MANIFEST.JSON", first["path"].swapcase()):
+            alias = dict(first, path=name)
+            changed = dict(package, files=package["files"] + [alias])
+            with self.subTest(path=name), self.assertRaises(ValueError):
+                list(build_game.inventory(changed))
 
     def test_cli_rejects_nonfinite_validation_budget(self):
         result=subprocess.run([sys.executable,str(pathlib.Path(build_game.__file__)),'--project',str(self.project),

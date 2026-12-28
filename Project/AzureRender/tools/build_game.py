@@ -4,14 +4,21 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import pathlib
 import re
 import shutil
 import subprocess
-import tempfile
-import time
-import uuid
+import sys
+
+# Installed Python has a restricted ._pth that omits the script directory.
+# Add only this tool's sibling modules, never the user's working directory.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+try:
+    from game_delivery import (BuildCancelled, OutputTransaction, Progress, archive_path, digest,
+                               inventory, is_reparse, map_files, read_json, test_start, verify_archive,
+                               walk_files, write_archive)
+finally:
+    sys.path.pop(0)
 
 # Compatibility minimum for installations preceding the per-build inventory.
 REQUIRED_LICENSES = [name + "-LICENSE.txt" for name in [
@@ -29,13 +36,6 @@ def _validated_timeout(value):
     return float(value)
 
 
-def read_json(path):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as error:
-        raise ValueError(f"Cannot read {path}: {error}") from error
-
-
 def inside(root, relative):
     path = pathlib.Path(relative)
     if not relative or path.is_absolute() or path.drive or ":" in str(relative):
@@ -44,10 +44,6 @@ def inside(root, relative):
     if not result.is_relative_to(root.resolve()):
         raise ValueError(f"Path escapes its root: {relative}")
     return result
-
-
-def is_reparse(path):
-    return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0) & 0x400)
 
 
 def project_content_root(directory, mount):
@@ -64,28 +60,43 @@ def project_content_root(directory, mount):
     return root
 
 
-def copy_tree(source, destination):
-    if source.name in PRIVATE_NAMES:
+def copy_tree(source, destination, progress, copied=None):
+    """Compute the first hash of immutable engine files while streaming the copy."""
+    if source.name.casefold() in PRIVATE_NAMES:
         raise ValueError(f"Private or generated export boundary: {source}")
-    if is_reparse(source):
-        raise ValueError(f"Package source must be a regular directory: {source}")
     destination.mkdir(parents=True, exist_ok=True)
-    for item in sorted(source.iterdir()):
-        if item.name in GENERATED_NAMES or item.name.endswith(".tmp"):
-            continue
-        if item.name in PRIVATE_NAMES:
+
+    def include(item, is_dir):
+        key = item.name.casefold()
+        if key in GENERATED_NAMES or key.endswith(".tmp"):
+            return False
+        if key in PRIVATE_NAMES:
             raise ValueError(f"Private or generated export boundary: {item}")
-        if is_reparse(item):
-            raise ValueError(f"Package source contains a link: {item}")
-        target = destination / item.name
-        if item.is_dir():
-            copy_tree(item, target)
-        else:
-            if item.suffix == ".azmeta":
-                asset = item.with_suffix("")
-                if not asset.is_file() or asset.suffix in {".tmp", ".azmeta"}:
-                    continue
+        if is_dir:
+            (destination / item.relative_to(source)).mkdir(exist_ok=True)
+        elif key.endswith(".azmeta"):
+            asset = item.with_suffix("")
+            return asset.is_file() and asset.suffix.casefold() not in {".tmp", ".azmeta"}
+        return True
+
+    def copy(row):
+        item, size = row
+        target = destination / item.relative_to(source)
+        if copied is None:
             shutil.copy2(item, target)
+            return target, None
+        sha = hashlib.sha256()
+        with item.open("rb") as src, target.open("xb") as dst:
+            while data := src.read(1024 * 1024):
+                sha.update(data)
+                dst.write(data)
+            if dst.tell() != size:
+                raise ValueError(f"Runtime file changed while copying: {item}")
+        return target, sha.hexdigest()
+
+    for path, sha in map_files(copy, walk_files(source, include), progress):
+        if copied is not None:
+            copied[path] = sha
 
 
 def validate_project(player, project, timeout=DEFAULT_VALIDATION_TIMEOUT_SECONDS):
@@ -94,11 +105,6 @@ def validate_project(player, project, timeout=DEFAULT_VALIDATION_TIMEOUT_SECONDS
         cwd=project.parent, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     if result.returncode:
         raise ValueError("Project validation failed:\n" + result.stdout + result.stderr)
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def verify_notices(share, metadata):
@@ -123,20 +129,19 @@ def verify_notices(share, metadata):
             raise ValueError(f"Distribution notice differs from the installed build: {name}")
 
 
-def verify_package(directory):
+def verify_package(directory, *, archive=False, progress=None):
+    progress = progress or Progress()
+    if is_reparse(pathlib.Path(directory)):
+        raise ValueError("Package must be a regular directory")
     directory = pathlib.Path(directory).resolve()
-    manifest = read_json(directory / "game_manifest.json")
-    if manifest.get("format") != "AzureGame v1" or manifest.get("schemaVersion") != 1:
+    index = directory / "game_manifest.json"
+    if is_reparse(index):
+        raise ValueError("Package manifest must be a regular file")
+    manifest = read_json(index)
+    if (not isinstance(manifest, dict) or manifest.get("format") != "AzureGame v1"
+            or manifest.get("schemaVersion") != 1 or not isinstance(manifest.get("entry"), str)):
         raise ValueError("Unsupported game package manifest")
-    paths = set()
-    for entry in manifest["files"]:
-        name = entry["path"]
-        if name in paths:
-            raise ValueError(f"Duplicate manifest entry: {name}")
-        paths.add(name)
-        file = inside(directory, name)
-        if not file.is_file() or file.stat().st_size != entry["size"] or digest(file) != entry["sha256"]:
-            raise ValueError(f"Game package hash mismatch: {name}")
+    paths = {name: (size, sha) for name, size, sha in inventory(manifest)}
     required_files = ["bin/AzurePlayer.exe", "game/project.azureproject", "start-game.cmd",
         "share/AzureRender/assets_public/fonts/LatoLatin-Regular.ttf", "share/AzureRender/runtime-build.json",
         "share/AzureRender/shaders/game-ui.vert.spv", "share/AzureRender/shaders/game-ui.frag.spv"]
@@ -149,51 +154,88 @@ def verify_package(directory):
     for required in required_files:
         if required not in paths:
             raise ValueError(f"Game package is missing {required}")
+    # Walk before opening any entry. Membership in this exact, link-free tree
+    # also avoids resolving all the parent directories once for every shader.
+    actual = {}
+    for file, size in walk_files(directory):
+        progress.poll()
+        relative = file.relative_to(directory)
+        name = relative.as_posix()
+        if name in paths:
+            actual[name] = file, size
+        elif (file != index and relative.parts[0] != "captures"
+              and relative.parts[:2] != ("game", ".azure")):
+            raise ValueError(f"Unlisted game package file: {relative}")
+
+    def verify(name):
+        size, expected = paths[name]
+        if name not in actual or actual[name][1] != size or digest(actual[name][0]) != expected:
+            raise ValueError(f"Game package hash mismatch: {name}")
+
+    for _ in map_files(verify, paths, progress):
+        pass
     share = directory / "share/AzureRender"
     verify_notices(share, read_json(share / "runtime-build.json"))
-    for file in directory.rglob("*"):
-        if file.is_file() and file.relative_to(directory).as_posix() not in paths | {"game_manifest.json"}:
-            relative = file.relative_to(directory)
-            if relative.parts[0] != "captures" and relative.parts[:2] != ("game", ".azure"):
-                raise ValueError(f"Unlisted game package file: {relative}")
+    if archive:
+        progress.begin("verify-archive")
+        verify_archive(archive_path(directory), directory, manifest, directory.name, progress)
     return manifest
 
 
-def _rename_package_directory(source, destination):
-    deadline = time.monotonic() + 2.0
-    while True:
-        try:
-            source.rename(destination)
-            return
-        except OSError as error:
-            if os.name != "nt" or getattr(error, "winerror", None) not in (5, 32, 33):
-                raise
-            # A directory scan can briefly hold an open handle to a descendant.
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise
-            time.sleep(min(0.05, remaining))
+def _install_project(config, roots, project, candidate, progress):
+    game = candidate / "game"
+    game.mkdir()
+    for mount, source in zip(config["mounts"], roots):
+        copy_tree(source, game / mount["name"], progress)
+        mount["path"] = mount["name"]
+        mount.pop("localPath", None)
+    (game / "project.azureproject").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    project_config = project.parent / "config"
+    game_config = game / "config"
+    for name in ("engine-settings.json", "reference-views.json"):
+        source = project_config / name
+        if source.exists() or source.is_symlink():
+            if not source.is_file() or is_reparse(source) or is_reparse(project_config):
+                raise ValueError(f"Project configuration must be a regular file: {name}")
+            game_config.mkdir(exist_ok=True)
+            shutil.copy2(source, game_config / name)
+    if (project_config / "reference-views.json").is_file():
+        reference_views = read_json(game_config / "reference-views.json")
+        if not isinstance(reference_views, dict):
+            raise ValueError("Project reference views must be a JSON object")
+        if reference_views.get("objectVisibilityArithmetic") == "profile-v1":
+            profile = project_config / "object-visibility-profile-v1.bin"
+            if not profile.is_file() or is_reparse(profile):
+                raise ValueError("Project visibility profile must be a regular file")
+            shutil.copy2(profile, game_config / profile.name)
+    return game
 
 
-def build_game(project, install, output, replace=False, validator=None, *, validation_timeout=DEFAULT_VALIDATION_TIMEOUT_SECONDS):
+def build_game(project, install, output, replace=False, validator=None, *,
+               validation_timeout=DEFAULT_VALIDATION_TIMEOUT_SECONDS, archive=False,
+               test_launch=False, progress=None):
+    progress = progress or Progress()
+    progress.begin("preflight")
     validation_timeout = _validated_timeout(validation_timeout)
     project, install = pathlib.Path(project).resolve(), pathlib.Path(install).resolve()
     requested_output = pathlib.Path(output).absolute()
-    if requested_output.exists() and is_reparse(requested_output):
+    if requested_output.is_symlink() or (requested_output.exists() and is_reparse(requested_output)):
         raise ValueError("Package output must be a regular directory")
     output = requested_output.resolve()
     for source in [project.parent, install]:
         if output.is_relative_to(source) or source.is_relative_to(output):
             raise ValueError("Package output must be separate from its project and engine inputs")
     config = read_json(project)
-    if config.get("schemaVersion") != 1 or not config.get("id") or not config.get("name"):
+    if (not isinstance(config, dict) or config.get("schemaVersion") != 1
+            or not isinstance(config.get("id"), str) or not config["id"] or not config.get("name")):
         raise ValueError("Expected a version 1 game project")
     metadata = read_json(install / "share/AzureRender/runtime-build.json")
-    if metadata.get("configuration") != "Release" or metadata.get("architecture") != "x64":
+    if (not isinstance(metadata, dict) or metadata.get("configuration") != "Release"
+            or metadata.get("architecture") != "x64"):
         raise ValueError("Windows game publishing requires a Release x64 install tree")
-    if output.exists():
-        if not replace or not output.is_dir() or read_json(output / "game_manifest.json").get("format") != "AzureGame v1":
-            raise ValueError("Output exists; replacement requires a recognized game package and --replace")
+    transaction = OutputTransaction(output, config["id"], replace, archive, progress)
+    if transaction.index_hash:
+        verify_package(output, progress=progress)
     share = install / "share/AzureRender"
     player = install / "bin/AzurePlayer.exe"
     launcher = install / "bin/AzureGameLauncher.exe"
@@ -215,17 +257,21 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
         names.add(name)
         roots.append(project_content_root(project.parent, mount))
     validate = validator or (lambda player, project: validate_project(player, project, timeout=validation_timeout))
-    print(f"[stage] Validating project and installed runtime (timeout {validation_timeout:g} s)",flush=True)
-    validate(player, project)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    candidate = pathlib.Path(tempfile.mkdtemp(prefix=f".{output.name}-candidate-", dir=output.parent))
-    backup = output.parent / f".{output.name}-backup-{uuid.uuid4().hex}"
-    committed = False
-    try:
-        print("[stage] Copying runtime and project resources",flush=True)
+    with transaction:
+        candidate = transaction.temp
+        progress.begin("project")
+        game = _install_project(config, roots, project, candidate, progress)
+        # Importers may write cache and asset IDs. Both checks operate on the
+        # selected, portable mount snapshot, never on the author's original.
+        progress.begin("validate-project")
+        validate(player, game / "project.azureproject")
+        if (game / ".azure").exists():
+            shutil.rmtree(game / ".azure")
+        progress.begin("runtime")
         (candidate / "bin").mkdir()
         shutil.copy2(player, candidate / "bin/AzurePlayer.exe")
         for dll in (install / "bin").glob("*.dll"):
+            progress.check()
             if dll.name.lower() == "rmlui_debugger.dll":
                 continue
             shutil.copy2(dll, candidate / "bin" / dll.name)
@@ -239,33 +285,9 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
         shutil.copy2(launcher,candidate/entry)
         if entry != command_launcher:
             shutil.copy2(launcher, candidate / command_launcher)
-        game = candidate / "game"
-        game.mkdir()
-        for mount, source in zip(mounts, roots):
-            copy_tree(source, game / mount["name"])
-            mount["path"] = mount["name"]
-            mount.pop("localPath", None)
-        (game / "project.azureproject").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        project_config = project.parent / "config"
-        game_config = game / "config"
-        for name in ("engine-settings.json", "reference-views.json"):
-            source = project_config / name
-            if source.exists() or source.is_symlink():
-                if not source.is_file() or is_reparse(source) or is_reparse(project_config):
-                    raise ValueError(f"Project configuration must be a regular file: {name}")
-                game_config.mkdir(exist_ok=True)
-                shutil.copy2(source, game_config / name)
-        if (project_config / "reference-views.json").is_file():
-            reference_views = read_json(game_config / "reference-views.json")
-            if not isinstance(reference_views, dict):
-                raise ValueError("Project reference views must be a JSON object")
-            if reference_views.get("objectVisibilityArithmetic") == "profile-v1":
-                profile = project_config / "object-visibility-profile-v1.bin"
-                if not profile.is_file() or is_reparse(profile):
-                    raise ValueError("Project visibility profile must be a regular file")
-                shutil.copy2(profile, game_config / profile.name)
+        copied = {}
         for name in ["shaders", "assets_public", "licenses"]:
-            copy_tree(share / name, candidate / "share/AzureRender" / name)
+            copy_tree(share / name, candidate / "share/AzureRender" / name, progress, copied)
         shutil.copy2(share / "runtime-build.json", candidate / "share/AzureRender/runtime-build.json")
         for name in ("GAME-GUIDE.md", "QUALITY.json"):
             document = project.parent / name
@@ -287,33 +309,46 @@ def build_game(project, install, output, replace=False, validator=None, *, valid
         if resolution:
             launch.update(width=width,height=height)
         (candidate/"game-launch.json").write_text(json.dumps(launch,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-        print(f"[stage] Validating packaged project (timeout {validation_timeout:g} s)",flush=True)
+        progress.begin("validate-package")
         validate(candidate / "bin/AzurePlayer.exe", game / "project.azureproject")
         if (game / ".azure").exists():
             shutil.rmtree(game / ".azure")
-        files = [{"path": file.relative_to(candidate).as_posix(), "size": file.stat().st_size, "sha256": digest(file)}
-                 for file in sorted(candidate.rglob("*")) if file.is_file()]
+        progress.begin("index")
+        def record(row):
+            file, size = row
+            return {"path": file.relative_to(candidate).as_posix(), "size": size,
+                    "sha256": copied.get(file) or digest(file)}
+
+        snapshot = dict(walk_files(candidate))
+        if not copied.keys() <= snapshot.keys():
+            raise ValueError("Staged engine resources disappeared during validation")
+        files = list(map_files(record, sorted(snapshot.items()), progress))
         manifest = {"format": "AzureGame v1", "schemaVersion": 1, "projectId": config["id"], "name": config["name"],
                     "engine": metadata, "entry": entry, "launcher": command_launcher,
                     "project": "game/project.azureproject", "files": files}
         (candidate / "game_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print("[stage] Checking hashes and committing package",flush=True)
-        verify_package(candidate)
-        if output.exists():
-            _rename_package_directory(output, backup)
-        try:
-            _rename_package_directory(candidate, output)
-        except OSError:
-            if backup.exists():
-                _rename_package_directory(backup, output)
-            raise
-        committed = True
-        if backup.exists():
-            shutil.rmtree(backup)
+        if test_launch:
+            progress.preview = test_start(candidate, manifest, progress)
+        progress.begin("verify")
+        verify_package(candidate, progress=progress)
+        if archive:
+            progress.begin("archive")
+            write_archive(transaction.zip_temp, candidate, manifest, output.name, progress)
+        transaction.commit(progress)
         return manifest
-    finally:
-        if not committed and candidate.exists():
-            shutil.rmtree(candidate)
+
+
+def build_receipt(directory, manifest, archive=False, preview=None):
+    receipt = dict(schemaVersion=1, status="passed", projectId=manifest["projectId"], name=manifest["name"],
+                   entry=manifest["entry"], files=len(manifest["files"]),
+                   bytes=sum(row["size"] for row in manifest["files"]),
+                   manifestSha256=digest(directory / "game_manifest.json"))
+    if archive:
+        package = archive_path(directory)
+        receipt["archive"] = dict(bytes=package.stat().st_size, sha256=digest(package))
+    if preview:
+        receipt["preview"] = preview
+    return receipt
 
 
 def main():
@@ -323,18 +358,40 @@ def main():
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--replace", action="store_true")
     parser.add_argument("--verify", type=pathlib.Path)
+    parser.add_argument("--archive", action="store_true", help="Write or verify the matching sibling ZIP")
+    parser.add_argument("--test-launch", action="store_true", help="Run the new native launcher before commit")
+    parser.add_argument("--cancel-file", type=pathlib.Path, help="Stop before commit if this marker is present")
+    parser.add_argument("--events", action="store_true", help="Emit structured stage records for editor clients")
     parser.add_argument("--validation-timeout", type=float, default=DEFAULT_VALIDATION_TIMEOUT_SECONDS,
                         help="Seconds allowed for each Player project check (default: 1800, maximum: 3600)")
     args = parser.parse_args()
+
+    def stage(name):
+        if args.events:
+            print("[publish] " + json.dumps(dict(schemaVersion=1, stage=name)), flush=True)
+        elif not args.verify:
+            print("[stage] " + name, flush=True)
+
+    progress = Progress(stage, args.cancel_file)
     try:
         if args.verify:
-            manifest = verify_package(args.verify)
+            if args.test_launch or args.replace or args.project or args.install or args.output:
+                parser.error("--verify checks an existing directory and cannot publish or launch")
+            directory = args.verify.resolve()
+            progress.begin("verify")
+            manifest = verify_package(args.verify, archive=args.archive, progress=progress)
         else:
             if not all([args.project, args.install, args.output]):
                 parser.error("--project, --install and --output are required")
-            manifest = build_game(args.project, args.install, args.output, args.replace, validation_timeout=args.validation_timeout)
-        print(json.dumps({"status": "passed", "name": manifest["name"], "files": len(manifest["files"])}, ensure_ascii=False))
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+            directory = args.output.resolve()
+            manifest = build_game(args.project, args.install, args.output, args.replace,
+                                  validation_timeout=args.validation_timeout, progress=progress,
+                                  archive=args.archive, test_launch=args.test_launch)
+        receipt = build_receipt(directory, manifest, args.archive, progress.preview)
+        print(json.dumps(receipt, ensure_ascii=args.events), flush=True)
+    except BuildCancelled as error:
+        parser.exit(2, f"Game package: {error}\n")
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Game package: {error}\n")
 
 
