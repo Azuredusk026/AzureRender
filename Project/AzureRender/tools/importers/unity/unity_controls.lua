@@ -236,6 +236,7 @@ function update(dt)
     if view.scenery then Account.scenery.step(dt) end
     local idle=not open and (not view.timers or timerInteraction()=="tap")
     if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close"),idle) then
+        if view.music then playlistOpeningStep() end
         Account.actor.step(dt,timerPhase(),false)
         return
     end

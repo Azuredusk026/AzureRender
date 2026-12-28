@@ -64,6 +64,12 @@ def verify(project, library):
     for clip in [*data.master["sounds"].values(), *(e["asset"] for e in data.master["system"])]:
         data.asset(clip)
     mounted, = [n for n in data.scene["nodes"] if "azure.screen-blackout" in n["components"]]
+    volume = projection["opening"]["volume"]
+    track = native["camera"]["blur"]
+    component = mounted["components"]["azure.screen-blur"]["data"]
+    if (component["weight"] != 0 or component["radius"] != min(12, volume["blurIntensity"])
+            or any(track[k] != volume[k] for k in ("duration", "keys"))):
+        raise ValueError("Opening blur does not match the source track")
     maps = set()
     for name in ("glitch", "chromatic", "noise", "frame-hold", "blackout", "move"):
         item = mounted["components"]["azure.screen-" + name]["data"]
@@ -73,6 +79,8 @@ def verify(project, library):
     for ref in maps:
         data.asset(ref)
     result = replay(runtime, data.master, library, native, projection)
+    if result["noiseLayers"] != len(noise) or result["blurKeys"] != len(volume["keys"]):
+        raise ValueError("Incomplete presentation coverage")
     return dict(host="Lua/service", verifiedPublishedScripts=True, results=result, hashes=data.hashes,
                 maps=len(maps), frames=len(native["camera"]["samples"]), states=projection["phases"], noise=noise)
 

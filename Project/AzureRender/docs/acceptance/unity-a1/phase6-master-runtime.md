@@ -506,9 +506,10 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 
 `day4/core-screen.json` 保存桌面镜头及共享画面的试编译结果。5 份材质复用 6 张纹理。
 `anim_startcamera_pc` 从主镜头所在层级解析出 121 个采样点。源脚本同时触发动作 400 和 `GameStartCameraNoise`。
-开场的额外模糊权重已导入，原生支持见[引擎需求](A1-ENGINE-NEEDS.json)。
+开场场景模糊强度和权重来自原工程。[原生服务](../../runtime/scenario-effects.md)在合成 UI 前应用。
 
-[回放入口](../../../tests/importers/unity/stage_evidence.py)检查主包中镜头、画布、6 个屏幕组件和 3 条独立声部的绑定。
+[回放入口](../../../tests/importers/unity/stage_evidence.py)检查镜头、画布、7 个屏幕组件、3 条独立声部和 4 个强度订阅。
+场景模糊在 7 个权重关键帧分别取样，并在每个时点中断及检查清理结果。
 `day4/core-replay-screen-source.json` 使用导入器源码与实际主表，在 Lua 层逐条执行 30 组剧情的 415 个指令前缀及其续读路径。
 每次中断后继续推进 60 秒，检查镜头复位、音效停止、共享画面隐藏、画面保持解除、屏幕强度和扰动归零。
 统计含 139 次延时设置和 1 次 `PlaySE`。片尾字幕另由章节回放覆盖。
@@ -603,3 +604,13 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 [输入复用测试](../../../tests/importers/unity/test_unity_assembly_input.py)共 8 项。
 覆盖两阶段独立更新、配置和源数据变更、准备中途变更、旧格式、文件增删和输出损坏。
 完整夹具核对续装与一次编译的所有输出摘要。
+
+### 教学入口与曲库
+
+`RoomGameManager` 在初次教学直接进入 `tutorial_01`，回访另走问候选择。
+原工程管理器按标题选择本地曲目 `Nostalgia`，在本次主表中为第 17 首，淡入 1.5 秒。
+[入口检查](../../../tests/importers/unity/check_dialogue.lua)区分首次进入与回看。
+[曲库检查](../../../tests/importers/unity/check_playlist.lua)核对重播、任意时点退出及暂停恢复。
+
+原生音源修改循环字段会重建播放句柄。教学期间按曲末重播，结束时保留当前播放位置。
+源字段提取与 25 组 Lua 检查通过。原生入口实拍按对应发布清单独立登记。

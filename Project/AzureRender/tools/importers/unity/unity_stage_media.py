@@ -200,7 +200,7 @@ def screen_options(project, options, plan, reader, spec, output=None):
     docs = project.objects(path)
     service = _behaviour(docs, "_glitch", "_adjustAllUnstable", "_gameStartCameraDirection")
     from unity_defect import defect_options
-    noise, room = defect_options(project, docs, service, options["master"], output)
+    noise, room = defect_options(project, docs, service, options["master"], output, options.get("tracks"))
     if room:
         plan["room"] = room
     layers, secondary = _layers(project, docs, service, spec["shaders"])

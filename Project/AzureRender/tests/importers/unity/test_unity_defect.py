@@ -91,3 +91,35 @@ class DefectTests(unittest.TestCase):
                                    (code.replace("3000f", "50000f"), manager, 5)):
             with self.assertRaises(ValueError):
                 room_rules(defect, game, gate)
+
+    def test_tutorial_uses_authored_order_playlist_and_fade(self):
+        from unity_defect import tutorial_entry
+        code = """
+        else if (db.IsFirstLogin || db.IsNeedTutorial) {
+            _mainState.Value = MainState.EndGameStartDirection;
+        }
+        case MainState.EndGameStartDirection:
+        if (db.IsNeedTutorial) {
+            _mainState.Value = MainState.Tutorial1;
+            var next = _musicService.CurrentPlayList.FirstOrDefault((Entry x) => x.Title == "First day");
+            _musicService.SetRepeat(isrepeat: true);
+            player.ChangeVolumeRate(0f);
+            player.FadeFromCurrentVolume(next.AudioClip.name,1.2f,1f);
+        }
+        case MainState.Tutorial1:
+        ScenarioType scenarioType = ScenarioType.Intro;
+        var book = books.FirstOrDefault((Book x) => x.Scenario==scenarioType && x.EpisodeNumber==3f);
+        _scenarioReader.StartReady(scenarioType, book.ID, ScenarioReader.ScenarioReadMode.Auto, isTalkLog:false,
+                                   isUseMask:false);
+        case MainState.Tutorial6:
+        _musicService.SetRepeat(isrepeat: false);
+        """
+        books = [dict(id="start", type="Intro", episode=3)]
+        tracks = [dict(title="Other"), dict(title="First day")]
+        self.assertEqual(tutorial_entry(code, books, tracks),
+                         dict(chapter="start", track=2, fadeMs=1200))
+        for source, playlist in ((code, tracks[:1]), (code, tracks+tracks),
+                                 (code.replace("1.2f", "20f"), tracks),
+                                 (code.replace("Auto", "Manual"), tracks)):
+            with self.assertRaises(ValueError):
+                tutorial_entry(source, books, playlist)

@@ -53,11 +53,11 @@ function Dialogue.init(change)
     end
 end
 function Dialogue.disconnected() return room and room.disconnected() or false end
-local function stage(enabled)
+local function stage(enabled,opening)
     self:ui_visible(cfg.stage.id,enabled)
     self:ui_visible(view.actor.trigger,not enabled)
     for _,key in ipairs(cfg.cover) do self:ui_class(key,"modal-covered",enabled) end
-    if view.music then playlistSuspend(enabled) end
+    if view.music then playlistSuspend(enabled,opening) end
 end
 local function close(finished)
     local book,previous=session.book,owner
@@ -111,7 +111,7 @@ local function quiet()
     self:ui_visible("unity-voice-line",false)
     spoken={}
 end
-function Dialogue.play(book,menu,reset,auto)
+function Dialogue.play(book,menu,reset,auto,opening)
     if session or not Novel.allowed(book,Account.profile,context) or not show(nil) then return false end
     quiet()
     owner,automatic=menu,auto==true
@@ -126,7 +126,7 @@ function Dialogue.play(book,menu,reset,auto)
                         effects=effects,layout=Account.actor.layout,
                         archive=owner~=nil,direction=direction,date=function()return self:local_datetime() end,
                         playlist=view.music and function(index)playlistItem({op="track",value=index}) end})
-    stage(true)
+    stage(true,opening)
     self:ui_text(prefix.."text","")
     if Account.actor.enter then Account.actor.enter() end
     if Account.gear.enter then Account.gear.enter(book) end
@@ -227,6 +227,10 @@ function Dialogue.arrive()
     local first=selectBook("entry",unseen)
     local id,touch=nil,true
     if scheduler then id,touch=scheduler.welcome(self:local_datetime(),first~=nil) end
+    local plan=cfg.directions and cfg.directions.room
+    if first and plan and plan.tutorial and plan.tutorial.chapter==first.id then
+        return Dialogue.play(first,nil,false,true,plan.tutorial)
+    end
     arrival={book=first,touch=touch}
     if touch then Account.actor.greet() end
     Dialogue.signal(first and "firstOpen" or "open",id)

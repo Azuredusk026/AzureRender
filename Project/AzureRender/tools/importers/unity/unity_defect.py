@@ -134,7 +134,31 @@ def interrupted_signal(project, controller, output):
                 parameters=floats, colors=colors, textures=textures)
 
 
-def defect_options(project, docs, service, master, output=None):
+def tutorial_entry(source, books, tracks):
+    game = _code(source)
+    startup = game.partition("caseMainState.EndGameStartDirection:")[2].partition("caseMainState.")[0]
+    intro = game.partition("caseMainState.Tutorial1:")[2].partition("caseMainState.")[0]
+    ending = game.partition("caseMainState.Tutorial6:")[2].partition("caseMainState.")[0]
+    if (not re.search(r"IsFirstLogin\|\|[\w.]+IsNeedTutorial\)\{_mainState.Value=MainState.EndGameStartDirection;",
+                      game)
+            or "IsNeedTutorial){_mainState.Value=MainState.Tutorial1;" not in startup
+            or ".SetRepeat(isrepeat:true);" not in startup or ".SetRepeat(isrepeat:false);" not in ending
+            or ".ChangeVolumeRate(0f);" not in startup or "ScenarioReadMode.Auto,isTalkLog:false" not in intro):
+        raise ValueError("Unsupported tutorial entry or playback policy")
+    kind = _single(re.findall(r"ScenarioTypescenarioType=ScenarioType\.(\w+);", intro), "opening type")
+    episode = float(_single(re.findall(r"\.Scenario==scenarioType&&\w+\.EpisodeNumber==([\d.]+)f", intro),
+                            "opening episode"))
+    chapter = _single((row["id"] for row in books if row["type"] == kind and row["episode"] == episode), kind)
+    title = _single(re.findall(r'\.Title=="([^"]+)"', startup), "opening playlist item")
+    track = _single((i for i, row in enumerate(tracks, 1) if row["title"] == title), title)
+    fade = float(_single(re.findall(r"\.FadeFromCurrentVolume\([\w.]+,([\d.]+)f,1f\);", startup),
+                         "opening playback fade"))
+    if not 0 <= fade <= 10:
+        raise ValueError("Invalid opening fade")
+    return dict(chapter=chapter, track=track, fadeMs=round(1000 * fade))
+
+
+def defect_options(project, docs, service, master, output=None, tracks=None):
     from unity_stage_media import _behaviour, _script
     controller = docs[local(service["_gamePlayingDefectDirection"])].data
     sound = docs[local(controller["_noiseController"])].data
@@ -142,7 +166,10 @@ def defect_options(project, docs, service, master, output=None):
     if "episodes" not in master:
         return noise, None
     manager = _behaviour(docs, "_facilityClickHeroine", "_leftUIObjects", "_rightUIObjects")
-    room = room_rules(_script(project, controller), _script(project, manager), master["episodes"]["gate"]["episode"])
+    source = _script(project, manager)
+    room = room_rules(_script(project, controller), source, master["episodes"]["gate"]["episode"])
+    if tracks:
+        room["tutorial"] = tutorial_entry(source, master["chapters"], tracks)
     screen = docs[local(service["_glitchNoImageDirection"])].data
     room["signal"] = interrupted_signal(project, screen, output)
     return noise, room

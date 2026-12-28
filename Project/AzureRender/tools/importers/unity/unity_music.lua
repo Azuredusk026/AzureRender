@@ -66,15 +66,34 @@ local function togglePlay()
     end
 end
 
-local suspended=false
-function playlistSuspend(active)
-    if active and not suspended then
+local suspended,openingFade=false,nil
+function playlistSuspend(active,opening)
+    if active and opening then
+        local audio=source()
+        local volume=audio:get(sourceType,"volume")
+        openingFade=audio:get(sourceType,"gainFadeMs")
+        audio:set(sourceType,"gainFadeMs",0)
+        audio:set(sourceType,"volume",0)
+        startTrack(opening.track)
+        audio:set(sourceType,"gainFadeMs",opening.fadeMs)
+        audio:set(sourceType,"volume",volume)
+    elseif not active and openingFade then
+        local audio=source()
+        audio:set(sourceType,"gainFadeMs",openingFade)
+        openingFade=nil
+    elseif active and not suspended then
         suspended=playing
         if suspended then togglePlay() end
     elseif not active and suspended then
         suspended=false
         if paused then togglePlay() end
     end
+end
+
+-- Changing the native loop flag invalidates the sound handle. Let the same
+-- stream continue when the tutorial ends, even in the middle of a track.
+function playlistOpeningStep()
+    if openingFade and playing and not source():audio_playing() then startTrack(index) end
 end
 
 function playlistItem(item)

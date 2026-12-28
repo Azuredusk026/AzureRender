@@ -52,6 +52,34 @@ local function clean()
     for key,v in pairs(noise)do assert(v==0,key)end
     assert(camera.rotation==baseRotation and camera.translation==baseTranslation)
 end
+local samples=0
+local blur=config.screenEffects.camera.blur
+if blur then
+    local function cameraCue()
+        local track=Direction.media(host,config,account)
+        assert(track.command({op="DirectionGameStartCamera",args={}}))
+        return track
+    end
+    local track=cameraCue()
+    local t=0
+    for _,key in ipairs(blur.keys) do
+        track.step(key.time-t)
+        t=key.time
+        assert(math.abs(layer["azure.screen-blur.weight"]-key.value)<1.e-6)
+        samples=samples+1
+    end
+    track.stop()
+    clean()
+    for _,key in ipairs(blur.keys) do
+        track=cameraCue()
+        track.step(key.time)
+        track.stop()
+        clean()
+        track.step(60)
+        clean()
+    end
+    starts,motion={},{}
+end
 local count,restored=0,0
 for _,story in ipairs(stories)do
     local function section(restore,limit)
@@ -83,5 +111,5 @@ local channels=0
 for _ in pairs(totals)do channels=channels+1 end
 local layers=0
 for _ in pairs(heard)do layers=layers+1 end
-return string.format('{"interrupted":%d,"programs":%d,"restored":%d,"uniqueSounds":%d,"cameraStarts":%d,"noiseLayers":%d}',
-    count,#stories,restored,channels,#motion,layers)
+return string.format('{"interrupted":%d,"programs":%d,"restored":%d,"uniqueSounds":%d,'
+    ..'"cameraStarts":%d,"noiseLayers":%d,"blurKeys":%d}',count,#stories,restored,channels,#motion,layers,samples)

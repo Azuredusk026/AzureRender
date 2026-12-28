@@ -205,3 +205,20 @@ assert(Dialogue.interact("tap") and Dialogue.active())
 ix=6
 tick("next")
 assert(seen.last and not Dialogue.active() and not filtered and not Dialogue.disconnected())
+
+-- A first-run source that explicitly skips the greeting starts the tutorial
+-- immediately. Playing the same story in the archive uses the score instead.
+seen.a=nil
+p.episodes=nil
+spec.directions.room.tutorial={chapter="a",track=2,fadeMs=1500}
+datasets.canvas.music={}
+local theme
+function playlistSuspend(on,cue)theme=on and cue or nil end
+dofile("tools/importers/unity/unity_dialogue.lua")
+Dialogue.init(function()return true end)
+Dialogue.arrive()
+assert(Dialogue.active() and theme==spec.directions.room.tutorial and not busy)
+tick("back")
+assert(not Dialogue.active() and not theme)
+assert(Dialogue.play(data.chapters[1],menu,true) and not theme)
+tick("back")
