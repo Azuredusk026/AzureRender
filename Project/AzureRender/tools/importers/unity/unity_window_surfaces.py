@@ -56,6 +56,10 @@ def _pane(project, source, rule):
     flow = {"texture": 1, "primaryVelocity": [0, _scalar(source, "_DropSpeed", -64, 64)],
             "secondaryVelocity": [0, _scalar(source, "_SuputterSpeed", -64, 64)],
             "secondaryStrength": _number(rule["secondaryStrength"], 0, 1)}
+    if "oscillationAxis" in rule:
+        wave = [0, 0, _scalar(source, "_FlapSpeed", -1024, 1024)]
+        wave[0 if rule["oscillationAxis"] == "u" else 1] = _scalar(source, "_FlapOffset", -1, 1)
+        flow["oscillation"] = wave
     refraction = {"texture": 0, "uvTransform": _vector(source, "_Tiling", "rgba", -65536, 65536),
                   "flow": flow, "distortionStrength": _scalar(source, "_Recoil", 0, 1),
                   "contribution": .8, "brightness": 1}
@@ -115,8 +119,9 @@ def plan_surfaces(project, windows, materials, config):
         raise ValueError("Unknown window surface family")
     routes = {}
     for family, rule in config.items():
-        optional = {"heightSpace"} if family == "band" else set()
+        optional = {"heightSpace"} if family == "band" else {"oscillationAxis"}
         if (not isinstance(rule, dict) or set(rule) - optional != fields[family]
+                or rule.get("oscillationAxis", "u") not in ("u", "v")
                 or rule.get("heightSpace", "world") not in ("world", "local", "bounds")):
             raise ValueError("Invalid surface rule for " + family)
         shader = rule["shader"]

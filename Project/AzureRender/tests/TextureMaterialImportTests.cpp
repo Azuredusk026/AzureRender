@@ -1,6 +1,7 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/TextureImportSettings.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
+#include "assets/MaterialRefractionFlow.hpp"
 #include "assets/MaterialData.hpp"
 #include "resources/ResourceLocator.hpp"
 #include <stb_image_write.h>
@@ -238,6 +239,26 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  if(m.lamShadowColor[3]!=1.F||m.styleMaskPixels!=g.styleMaskPixels||m.hairDataPixels!=asset.materials[0].normalPixels
      ||m.hairParameters[3]!=1.25F||m.featureParameters!=std::array<float,4>{0.F,.1F,0.F,-5.F})
      throw std::runtime_error("Flowing glass requires two independent height maps and velocities");
+ if(RefractionOscillation::from(m).angularSpeed!=0)
+     throw std::runtime_error("Legacy flow must not oscillate");
+ flow["oscillation"]={.1,-.2,6};
+ std::ofstream(root/"wave-glass.gltf")<<flowing.dump();
+ const auto waved=loadGltfAsset((root/"wave-glass.gltf").u8string());
+ const auto& surface=waved.materials.at(0);
+ const auto wave=RefractionOscillation::from(surface);
+ auto shifted=surface.styleParameters;
+ wave.apply(shifted,3.141592653589793/12.);
+ if(surface.featureParameters!=m.featureParameters||surface.styleParameters!=m.styleParameters||
+     std::abs(shifted[2]-m.styleParameters[2]-.1F)>1e-5F||std::abs(shifted[3]-m.styleParameters[3]+.2F)>1e-5F)
+     throw std::runtime_error("Flow oscillation must offset the shared UV without altering either velocity");
+ for(const auto& bad:nlohmann::json::parse(R"([[1,2],[1.1,0,6],[0,0,-1025],[0,true,1],false])")){
+     flow["oscillation"]=bad;
+     std::ofstream(root/"bad-wave.gltf")<<flowing.dump();
+     bool rejected=false;
+     try{(void)loadGltfAsset((root/"bad-wave.gltf").u8string());}catch(const std::exception&){rejected=true;}
+     if(!rejected)throw std::runtime_error("Invalid flow oscillation accepted");
+ }
+ flow.erase("oscillation");
  flow["texture"]=-1;
  std::ofstream(root/"invalid-flowing-glass.gltf")<<flowing.dump();bool flowRejected=false;
  try{(void)loadGltfAsset((root/"invalid-flowing-glass.gltf").u8string());}catch(const std::exception&){flowRejected=true;}

@@ -4,6 +4,7 @@
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialNprDetail.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
+#include "assets/MaterialRefractionFlow.hpp"
 #include "assets/MaterialUvPolicy.hpp"
 #include "assets/MaterialRimResponse.hpp"
 #include "assets/ShadowColorLut.hpp"
@@ -858,8 +859,20 @@ int loadSceneRefraction(const tinygltf::Material& material,
     const int image=distortionImage(glass);
     if(glass.Has("flow")) {
         const auto& flow=glass.Get("flow");
-        if(!flow.IsObject()||flow.Keys().size()!=4||!flow.Has("secondaryStrength"))
+        if(!flow.IsObject()||flow.Keys().size()!=(flow.Has("oscillation")?5U:4U)||!flow.Has("secondaryStrength"))
             throw std::invalid_argument("sceneRefraction.flow requires two velocities, a texture and a strength");
+        if(flow.Has("oscillation")) {
+            const auto& wave=flow.Get("oscillation");
+            if(!wave.IsArray()||wave.ArrayLen()!=3)
+                throw std::invalid_argument("sceneRefraction.flow.oscillation requires UV amplitude and angular speed");
+            const auto read=[&](int axis) {
+                const auto& part=wave.Get(axis);
+                if(!part.IsNumber()||!std::isfinite(part.GetNumberAsDouble())||std::abs(part.GetNumberAsDouble())>1024.)
+                    throw std::invalid_argument("Invalid sceneRefraction.flow.oscillation component");
+                return static_cast<float>(part.GetNumberAsDouble());
+            };
+            azurerender::RefractionOscillation{read(0),read(1),read(2)}.store(result);
+        }
         const auto velocity=[&](const char* key,int start) {
             if(!flow.Has(key))throw std::invalid_argument("Missing sceneRefraction flow velocity");
             const auto& value=flow.Get(key);

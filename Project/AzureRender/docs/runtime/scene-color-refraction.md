@@ -56,11 +56,17 @@
   "texture": 1,
   "primaryVelocity": [0, 0.1],
   "secondaryVelocity": [0, 5],
-  "secondaryStrength": 0.75
+  "secondaryStrength": 0.75,
+  "oscillation": [-0.2, 0, 6]
 }
 ```
 
 速度使用每秒 UV 单位，每个分量的绝对值至多 64。第二层强度范围为零至一。渲染器从两张高度图的红色通道取前向梯度，以各自速度和场景时钟推进采样坐标，再按强度合成屏幕偏移。流动高度图使用重复寻址。
+
+可选字段 `flow.oscillation` 依次给出 U 振幅、V 振幅和角速度。振幅的绝对值至多 1，角速度的绝对值至多每秒 1024 弧度。
+两层共同增加 `amplitude * sin(seconds * angularSpeed)` 的偏移。渲染器使用当前帧已写入的场景时钟，只调整本次绘制的常量副本。省略该字段或角速度为零时只应用线性流动。
+
+Unity 导入配置 `scenery.surfaces.flow.oscillationAxis` 可选 `u` 或 `v`，将源材质的 `_FlapOffset` 和 `_FlapSpeed` 分别映射到所选轴的振幅和角速度。导入器按轴配置读取这些参数。
 
 ## 消费公式
 

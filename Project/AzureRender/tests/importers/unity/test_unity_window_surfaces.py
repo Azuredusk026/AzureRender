@@ -80,6 +80,7 @@ class WindowSurfaces(unittest.TestCase):
         self.assertEqual(refraction["uvTransform"], [5, 3, 0, 0])
         self.assertEqual(refraction["flow"]["primaryVelocity"], [0, .17])
         self.assertEqual(refraction["flow"]["secondaryVelocity"], [0, 5])
+        self.assertNotIn("oscillation", refraction["flow"])
         band = model(sky["activeNodes"][1])
         self.assertEqual(band["meshes"], self.model["meshes"])
         surface = band["materials"][0]["extras"]["azureRenderMaterial"]["surface"]
@@ -87,6 +88,21 @@ class WindowSurfaces(unittest.TestCase):
         self.assertEqual(surface["layers"][0]["upperColor"], [1, 2, .5])
         self.assertEqual(surface["layers"][0]["peak"], .25)
         self.assertEqual(self.model, json.loads((self.assets / "glow.gltf").read_bytes()))
+
+    def test_optional_wave_reads_signed_offset_and_angular_speed(self):
+        rule = self.settings["flow"]
+        rule["oscillationAxis"] = "u"
+        with self.assertRaisesRegex(ValueError, "_FlapSpeed"):
+            self.prepare()
+        self.glass["properties"]["m_Floats"].extend([{"_FlapOffset": -.2}, {"_FlapSpeed": "6"}])
+        for axis, expected in (("u", [-.2, 0, 6]), ("v", [0, -.2, 6])):
+            rule["oscillationAxis"] = axis
+            plan = next(p for p in self.prepare() if p["kind"] == "flow")
+            profile = plan["value"]["materials"][0]["extras"]["azureRenderMaterial"]
+            self.assertEqual(profile["sceneRefraction"]["flow"]["oscillation"], expected)
+        rule["oscillationAxis"] = "w"
+        with self.assertRaisesRegex(ValueError, "Invalid surface rule"):
+            self.prepare()
 
     def test_local_planes_follow_ancestors_without_mutating_the_material(self):
         from unity_window_surfaces import install_surfaces

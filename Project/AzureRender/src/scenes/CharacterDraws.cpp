@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "assets/MaterialFrame.hpp"
+#include "assets/MaterialRefractionFlow.hpp"
 #include "render/IndexedIndirect.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "render/MaterialSampling.hpp"
@@ -286,6 +287,14 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         // BLEND has no mask threshold. Reserve its cutoff word for filtered overlay replay.
         const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot.singlePassOpaqueActive;
         auto materialConstants = materialFrame().push(material, globalMaterialBase + primitive.materialIndex);
+        if (const auto wave = RefractionOscillation::from(material); wave.angularSpeed != 0.F) {
+            // Read exactly the time already published for this recording slot.
+            // Adjust the draw's copy, never the mesh shared by other frames.
+            const auto* uniform = static_cast<const char*>(uniformBuffers_.at(frameIndex).mapped);
+            float seconds;
+            std::memcpy(&seconds, uniform + offsetof(UniformBufferObject, unlitTimeExposure), sizeof(seconds));
+            wave.apply(materialConstants.styleParameters, seconds);
+        }
         if (blend) materialConstants.alphaCutoff = replayOverlay ? -1.F : 0.F;
         if (!projectedHistoryLayer &&
             snapshot.gizmo.selectedPrimitive == static_cast<std::int32_t>(&primitive - mesh.primitives.data()))
