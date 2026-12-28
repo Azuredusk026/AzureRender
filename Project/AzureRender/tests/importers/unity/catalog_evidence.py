@@ -198,6 +198,30 @@ class Catalog:
         return {key: dict.fromkeys(fields, True) for key, fields in nodes.items()}
 
 
+def movements(data, library, published):
+    actor = data.view.get("actor", {})
+    if not actor.get("weights"):
+        return {}
+    node, = [n for n in data.scene["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(node["components"]["azure.animator"]["data"]["asset"])
+    states = {q["name"] for q in graph["states"]}
+    expected = 0
+    for phase, plan in actor["weights"].items():
+        base = actor["phases"][phase]["state"]
+        for action in plan["choices"]:
+            expected += action["add"] > 0
+            trigger = action.get("trigger")
+            test = dict(parameter=trigger or actor["input"], op="==", value=True if trigger else action["value"])
+            targets = [q["to"] for q in graph["transitions"] if q["from"] == base and q.get("conditions") == [test]]
+            if targets != action["path"][:1] or not set(action["path"]).issubset(states):
+                raise ValueError("Unbound weighted motion")
+    script = data.runtime("actor", published=published) + "local actor=" + literal(actor) + "\n"
+    result = execute(library, script + (HERE / "replay_weights.lua").read_text("utf8"))
+    if result["actions"] != expected:
+        raise ValueError("Uncovered weighted motion")
+    return result
+
+
 def replay(data, library, published):
     master = {k: data.master[k] for k in ("environments", "loops", "events", "skins", "models", "economy")}
     view = {k: data.view[k] for k in ("lighting", "scenery", "skyViews", "mixer", "equipment")}
@@ -211,6 +235,7 @@ def replay(data, library, published):
         program += "local " + name + "=" + literal(value) + "\n"
     result = execute(library, program + (HERE / "replay_catalog.lua").read_text("utf8"))
     return {"verifiedPublishedScripts": published, "host": "Lua/service", "results": result,
+            "motions": movements(data, library, published),
             "particleGroups": data.particles() if published else {}, "hashes": data.hashes}
 
 

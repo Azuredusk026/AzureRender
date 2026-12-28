@@ -13,13 +13,86 @@ local function ease(t,mode)
     return t
 end
 
-function Actor.open(spec,resolve,gear,audio)
+-- Each controller moves a portion of its base weight to every eligible action.
+-- Return some (or all) of a winning action's weight, retaining its cooldown.
+local function selector(plan,base,random,ready,clock)
+    local balance,cells=plan.initial,{}
+    local active,previous,age,waiting=base,nil,0,0
+    local function pick(bounds)
+        if bounds[1]==bounds[2] then return bounds[1] end
+        return bounds[1]+(bounds[2]-bounds[1])*random()
+    end
+    for i,row in ipairs(plan.choices) do
+        cells[i]=0
+        if not row.keepCooldown then ready[row.value]=nil end
+    end
+    local delay=plan.delayOnEnter and pick(plan.interval) or 0
+    local due=clock+delay
+    local function available(row,now)
+        return (ready[row.value] or 0)<=now
+    end
+    local function draw(now)
+        local roll=random()*plan.initial-balance
+        if roll>=0 then
+            for i,row in ipairs(plan.choices) do
+                roll=roll-cells[i]
+                if roll<0 then
+                    if not available(row,now) then break end
+                    local refund=cells[i]*row.take
+                    balance=balance+refund
+                    cells[i]=cells[i]-refund
+                    if row.delay then delay=pick(row.delay) end
+                    ready[row.value]=now+pick(row.cooldown)
+                    return row
+                end
+            end
+        end
+        local spent=0
+        for i,row in ipairs(plan.choices) do
+            if available(row,now) then
+                local gain=balance*row.add
+                cells[i]=cells[i]+gain
+                spent=spent+gain
+            end
+        end
+        balance=math.max(0,balance-spent)
+        delay=pick(plan.interval)
+        return base
+    end
+    local api={}
+    function api.busy() return active~=base end
+    function api.step(dt,state,now)
+        if state~=previous then age=0 previous=state end
+        age=age+dt
+        if state~=active.state then
+            waiting=waiting+dt
+            if waiting<30 then return end
+            active,waiting,age=base,0,0
+            return base
+        end
+        waiting=0
+        if age+1e-6<active.duration or now<due then return end
+        local row=draw(now)
+        due=now+delay
+        if row==active then return end
+        active=row.trigger and base or row
+        return row
+    end
+    return api
+end
+
+function Actor.open(spec,resolve,gear,audio,random)
     local api,actor={},resolve(spec.node)
     local layout,phase="rest","rest"
     local pending,gesture,story=nil,nil,false
     local initial=(spec.gestures.rest or {})[1]
     local elapsed,nextAction,clock=0,initial and initial.delay or 0,0
     local readyAt,position={},{}
+    local function schedule()
+        local plan=spec.weights and spec.weights[phase]
+        return plan and selector(plan,spec.phases[phase],random or math.random,readyAt,clock)
+    end
+    local weights=schedule()
     local last,requestedClick=nil,false
     local gaze,curve=0,nil
     local meter=spec.mouth and audio and audio.voiceEnvelope
@@ -43,8 +116,9 @@ function Actor.open(spec,resolve,gear,audio)
         if extra then fields[#fields+1]={extra,true} end
         actor:set_animation_parameters(fields)
     end
-    local function selectPhase(name,extra)
+    local function selectPhase(name,extra,resume)
         phase=name
+        if not resume then weights=schedule() end
         elapsed=0
         local options=spec.gestures[phase] or {}
         if #options>0 then
@@ -134,12 +208,16 @@ function Actor.open(spec,resolve,gear,audio)
         end
         if gesture then
             gesture.time=gesture.time+dt
-            if state~=spec.phases[phase].state then gesture.entered=true end
+            if gesture.path then
+                for _,key in ipairs(gesture.path) do
+                    if state==key then gesture.entered=true break end
+                end
+            elseif state~=spec.phases[phase].state then gesture.entered=true end
             if not (gesture.entered and state==spec.phases[phase].state) and gesture.time<30 then
                 return false
             end
             gesture=nil
-            selectPhase(phase)
+            selectPhase(phase,nil,true)
         end
         if target~=layout then
             if spec.moves[target] then
@@ -152,6 +230,12 @@ function Actor.open(spec,resolve,gear,audio)
         elseif requestedClick then
             requestedClick=false
             start("click",spec.click)
+        elseif weights then
+            local row=weights.step(dt,state,clock)
+            if row then
+                if row.trigger then gesture={time=0,entered=false,path=row.path} end
+                trigger(row)
+            end
         elseif state==spec.phases[phase].state then
             if state~=last then elapsed=0 end
             dispatchGesture(dt)
@@ -244,7 +328,9 @@ function Actor.open(spec,resolve,gear,audio)
         story=false
         selectPhase(layout)
     end
-    function api.busy() return pending~=nil or gesture~=nil or story end
+    function api.busy()
+        return pending~=nil or gesture~=nil or story or (weights~=nil and weights.busy())
+    end
     function api.phase() return phase end
     return api
 end

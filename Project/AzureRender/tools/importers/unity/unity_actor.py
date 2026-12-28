@@ -64,7 +64,7 @@ class MotionTable:
         return dict(entry, delay=(lo + hi) / 2, cooldown=limit)
 
 
-def phases(table, config, ai, docs):
+def phases(table, config, ai, docs, project):
     result = {}
     for key, kind in (("input", "int"), ("face", "int"), ("talk", "bool"), ("look", "float")):
         name = config[key]
@@ -78,7 +78,15 @@ def phases(table, config, ai, docs):
         result["phases"][name] = table.motion(part["base"])
         result["moves"][name] = table.motion(part["move"])
         source = docs[local(ai[part["controller"]])].data
-        result["gestures"][name] = [table.gesture(key, source, field) for key, field in part["gestures"].items()]
+        if part.get("weighted"):
+            from unity_motion_weights import motion_weights
+            script = project.resolve(source["m_Script"])
+            if script.suffix != ".cs" or "gestures" in part:
+                raise ValueError("Expected a single weighted motion controller")
+            code = project.read(script).decode("utf-8-sig")
+            result.setdefault("weights", {})[name] = motion_weights(code, source, table, config["input"], part["base"])
+        else:
+            result["gestures"][name] = [table.gesture(k, source, v) for k, v in part["gestures"].items()]
     result["click"] = table.motion(config["click"])
     result["farewell"] = table.motion(config["farewell"])
     start, wait, finish = config["greeting"]
@@ -222,7 +230,7 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     required = [config["objects"], *(config[q]["controller"] for q in ("work", "rest"))]
     ai = _one((o.data for o in compiler.docs.values() if o.kind == "MonoBehaviour"
                and all(k in o.data for k in required)), "activity controller")
-    spec = phases(table, config, ai, compiler.docs)
+    spec = phases(table, config, ai, compiler.docs, compiler.project)
     if config.get("conversation"):
         from unity_conversation import bind_conversation
         spec["conversation"] = bind_conversation(compiler, config["conversation"], ai, master)
