@@ -33,7 +33,10 @@ def pose(frame, spec, times):
     active, signatures = True, {}
     for key, values in times.items():
         row = channels[key]
-        require((key == "base" or positive(row["weight"])) and row["samples"], f"Missing contribution from {key}")
+        layer_weight = 1 if key == "base" else row["weight"]
+        require(type(layer_weight) in (int, float) and math.isfinite(layer_weight) and layer_weight >= 0,
+                f"Invalid layer weight on {key}")
+        require(row["samples"], f"Missing samples on {key}")
         contribution = []
         for sample in row["samples"]:
             weight = sample["weight"]
@@ -47,7 +50,7 @@ def pose(frame, spec, times):
                 contribution.append((sample["clip"], sample["time"]))
                 if frame["frame"] >= spec["firstActiveFrame"]:
                     values.add(sample["time"])
-        active &= bool(contribution)
+        active &= layer_weight > 0 and bool(contribution)
         signatures[key] = tuple(sorted(contribution))
     return active, signatures
 

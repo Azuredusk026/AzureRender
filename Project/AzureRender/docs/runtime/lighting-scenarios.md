@@ -243,6 +243,7 @@ python tools/native_render/lighting_replay.py runtime.json capture spec.json
 ```
 
 基础层默认参与检查。`layers` 只列出需要持续采样的附加层。
+在 `firstActiveFrame` 之前，尚未开始说话等情况允许附加层权重为零，仍须提供采样，权重须为有限非负数。
 从 `firstActiveFrame` 开始，各层须有正权重且采样时间有变化。
 `inactiveClips` 列出空动作编号，过渡结束后不得继续参与混合。
 核验期间须保持关卡、相机位置、观察目标和视场角不变。

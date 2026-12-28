@@ -41,6 +41,24 @@ class LightingReplayTests(unittest.TestCase):
     def run_review(self):
         return review(self.runtime, self.folder, self.spec)
 
+    def test_layers_can_start_muted_before_the_active_interval(self):
+        first, second = [frame["animations"][0]["layers"][0] for frame in self.runtime["routeFrames"][:2]]
+        first["weight"] = 0.
+        self.assertTrue(self.run_review()["passed"])
+        for invalid in (-.1, float("nan"), False):
+            first["weight"] = invalid
+            with self.subTest(weight=invalid), self.assertRaises(ValueError):
+                self.run_review()
+        first["weight"] = second["weight"] = 0.
+        with self.assertRaisesRegex(ValueError, "frame 2"):
+            self.run_review()
+
+    def test_active_interval_starts_on_a_real_frame(self):
+        for start in (0, -1, 10):
+            self.spec["firstActiveFrame"] = start
+            with self.subTest(start=start), self.assertRaisesRegex(ValueError, "blend interval"):
+                self.run_review()
+
     def test_edge_survey_skips_switches_and_tracks_blend_interval(self):
         self.assertNotIn("edgeSurvey", self.run_review())
         self.spec["edgeSurvey"] = {"radius": 1, "threshold": 32, "maxPixelsPerFrame": 0}
