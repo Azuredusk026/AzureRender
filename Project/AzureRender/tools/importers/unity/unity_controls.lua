@@ -63,6 +63,7 @@ local function showMenu(nextMenu)
     open = nextMenu
     if open then
         self:ui_visible(open.id, true)
+        if open.panel then panelOpen(open) end
         if open.edit then
             self:ui_visible(open.edit, true)
             self:ui_visible(open.summary, false)
@@ -93,7 +94,13 @@ local function changeLighting(name)
 end
 
 local function selectItem(item)
-    if item.op == "toggle" then
+    if open.panel then
+        panelItem(open, item)
+    elseif item.op == "close" then
+        showMenu(nil)
+    elseif item.op == "exit" then
+        self:request_player_exit()
+    elseif item.op == "toggle" then
         item.hidden = not item.hidden
         self:ui_visible(item.value, not item.hidden)
         self:ui_class(item.id, "selected", not item.hidden)
@@ -139,6 +146,7 @@ function update(dt)
     clock()
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
+    if view.panels then panelStep(clicked, showMenu, open) end
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then

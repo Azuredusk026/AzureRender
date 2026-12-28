@@ -25,6 +25,16 @@
     "residentLighting": ["day", "sunset", "night", "cloudy"],
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
+    "panels": {
+      "hide": "5663",
+      "groups": ["427", "2377", "3743", "5108", "5956", "458", "861", "5220", "5918", "609", "3220"],
+      "messages": {
+        "empty": {"zh-Hans": "请先填写内容", "en": "Enter an item first"},
+        "full": {"zh-Hans": "列表已满，可移除勾选项", "en": "List full. Remove checked items."},
+        "saved": {"zh-Hans": "已记录", "en": "Recorded"},
+        "session": {"zh-Hans": "仅保留在本次会话", "en": "Available for this session"}
+      }
+    },
     "timers": {
       "sounds": {"master": "TimerSeMaster", "collection": "TimerSes", "volume": 0.32, "pause": 6,
         "pairs": [{"start": 0, "finish": 3}, {"start": 1, "finish": 4}, {"start": 2, "finish": 5}]},
@@ -68,6 +78,29 @@
       {"trigger": "3200", "show": ["4812", "1782", "3745"], "hide": ["2012"]}
     ],
     "menus": [
+      {"source": "2647", "trigger": "441", "title": {"zh-Hans": "笔记", "en": "Notes"},
+        "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
+          {"id": "note-save", "label": {"zh-Hans": "保存", "en": "Save"}, "op": "save", "value": true}
+      ]},
+      {"source": "4550", "trigger": "4736", "title": "ui_todo_list_title",
+        "panel": {"kind": "list", "slot": "desk-tasks", "limit": 6}, "items": [
+          {"id": "task-add", "label": "ui_todo_task_add", "op": "append", "value": true},
+          {"id": "task-clear", "label": {"zh-Hans": "移除勾选项", "en": "Remove checked"}, "op": "clear", "value": true}
+      ]},
+      {"source": "786", "trigger": "6270", "title": "ui_habittracker_title",
+        "panel": {"kind": "list", "slot": "desk-habits", "daily": true, "limit": 6}, "items": [
+          {"id": "habit-add", "label": "ui_habittracker_new_title", "op": "append", "value": true},
+          {"id": "habit-clear", "label": {"zh-Hans": "移除勾选项", "en": "Remove checked"}, "op": "clear", "value": true}
+      ]},
+      {"source": "2648", "trigger": "1673", "title": "ui_calendar_title", "panel": {"kind": "month"}, "items": [
+        {"id": "month-back", "label": {"zh-Hans": "上个月", "en": "Previous month"}, "op": "month", "value": -1},
+        {"id": "month-now", "label": {"zh-Hans": "今天", "en": "Today"}, "op": "month", "value": 0},
+        {"id": "month-next", "label": {"zh-Hans": "下个月", "en": "Next month"}, "op": "month", "value": 1}
+      ]},
+      {"source": "623", "trigger": "609", "title": "ui_exit_title", "items": [
+        {"id": "exit-cancel", "label": "ui_exit_cancel", "op": "close", "value": true},
+        {"id": "exit-confirm", "label": "ui_exit_ok", "op": "exit", "value": true}
+      ]},
       {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001", "items": [
         {"id": "day", "label": "ui_guide_enviroment_day", "op": "lighting", "value": "day"},
         {"id": "sunset", "label": "ui_guide_enviroment_sunset", "op": "lighting", "value": "sunset"},

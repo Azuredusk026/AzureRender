@@ -9,6 +9,7 @@ import shutil
 from unity_source import component, write_json
 from unity_music import bind_music
 from unity_timers import bind_timers
+from unity_ui_panels import bind_panels, panel_body
 
 
 def _id(value):
@@ -25,7 +26,7 @@ def _item(control_id, text, action, style=""):
 def compile_menus(canvas, output, stem):
     """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
     options = canvas.options
-    if not any(options.get(key) for key in ("menus", "switches", "clock", "music", "timers")):
+    if not any(options.get(key) for key in ("menus", "switches", "clock", "music", "timers", "panels")):
         return "", {}
     ids = {row["id"] for row in canvas.controls}
     buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
@@ -38,6 +39,7 @@ def compile_menus(canvas, output, stem):
     view = {"menus": [], "switches": []}
     bind_music(canvas, view, ids, buttons, require)
     bind_timers(canvas, view, ids, buttons, require)
+    bind_panels(canvas, view, ids, buttons, require)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
@@ -60,6 +62,7 @@ def compile_menus(canvas, output, stem):
         "border-width:0;padding:0;text-align:center;font-size:1.5vw;background-color:#454263;"
         "color:#ffffff;border-radius:1vw;pointer-events:auto;}",
     ])
+    fields = set()
     for menu in options.get("menus", []):
         source = str(menu["source"])
         panel = _id(source)
@@ -81,7 +84,9 @@ def compile_menus(canvas, output, stem):
         markup.append(f'<div id="{panel}" class="unity-menu" style="display:none">'
                       f'<div id="{panel}-title" class="unity-heading">{html.escape(title)}</div>'
                       f'<button id="{panel}-close" class="unity-close" data-action="ui.close">×</button>')
-        for item in menu["items"]:
+        body, extra = panel_body(canvas, menu.get("panel"), entry, fields)
+        markup.append(body)
+        for item in [*menu["items"], *extra]:
             key = _id(item["id"])
             if key in ids:
                 raise ValueError(f"Duplicate UI item {key}")
@@ -100,7 +105,7 @@ def compile_menus(canvas, output, stem):
     library = stem + ".azlualibs"
     write_json(output / data, {"schemaVersion": 1, "value": view})
     libraries = []
-    for name in ("music", "timers"):
+    for name in ("music", "timers", "panels"):
         if name in view:
             shutil.copyfile(Path(__file__).with_name(f"unity_{name}.lua"), output / f"unity-{name}.lua")
             libraries.append(f"assets:/unity-{name}.lua")
