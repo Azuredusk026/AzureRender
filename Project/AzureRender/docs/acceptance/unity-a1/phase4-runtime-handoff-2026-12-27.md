@@ -70,3 +70,6 @@
 四个 `runtime.json` 均为零 `scriptErrors`、零 `presentationErrors`，当前 UI draw calls 为 96，
 `audioStarts` 为 0。画面已消除默认贝雷帽、猫耳头饰和咖啡机重复杯子，仍保留天空、NPR、
 曝光、字体和原生 HUD 事件桥接差异，不能视为完整画质和交互收尾。
+最新像素诊断保存在 `tmp/player-evidence-cssfix/visual-regression-final.json`，四时段
+Player 与 `OriginalGameCapture` 的平均绝对 RGB 差值分别为 day `75.060/78.218/65.048`、
+sunset `66.635/52.206/49.320`、night `59.896/44.526/52.547`、cloudy `73.104/65.005/66.530`。
