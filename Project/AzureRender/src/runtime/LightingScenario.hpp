@@ -122,6 +122,11 @@ inline void expandScenario(Json& document) {
     if (settings.is_null()) settings = Json::object();
     if (!document.contains("lights")) document["lights"] = Json::array();
     if (!document.at("lights").is_array()) throw std::invalid_argument("Expected an array of lights");
+    if (scenario.contains("irradianceIntensity")) {
+        if (!document.contains("irradianceVolume") || !document.at("irradianceVolume").is_object())
+            throw std::invalid_argument("lightingScenario.irradianceIntensity requires an irradianceVolume");
+        document["irradianceVolume"]["intensity"] = number(scenario.at("irradianceIntensity"), 0, 16);
+    }
     if (scenario.contains("renderSettings")) {
         const auto& overrides = scenario.at("renderSettings");
         if (!overrides.is_object()) throw std::invalid_argument("Expected lightingScenario.renderSettings");

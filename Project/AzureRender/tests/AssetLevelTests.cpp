@@ -113,7 +113,7 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         if (i == 28) view["activeNodes"].push_back("landmark");
         view["sky"] = i ? Json{{"seed",i},{"particleKind",1+(i-1)%6},{"particleSpeed",.5},
             {"gradientMix",.8},{"zenithColor",{.1,.4,.6}},{"horizonColor",{.5,.6,.7}},
-            {"cloudDepth",.7},{"cloudSoftness",3.5},{"aurora",.6},{"cityLights",.2},
+            {"cloudDepth",.7},{"cloudSoftness",3.5},{"aurora",.6},{"cityLights",.2},{"backgroundScale",1.7},
             {"starDensity",2.5},{"starClustering",.85},{"particleTint",{.3,.6,.9}}} : Json::object();
     }
     const auto path = root / "window-views.azurelevel";
@@ -153,6 +153,8 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         std::array<float,4> right{},up{},color{};
         SkyDetailUniform detail;
         writeSkyLayer(snapshot,right,up,color,detail,128.,std::uint32_t(i%3));
+        check(detail.tint[3] == (i ? 1.7F - 1.F : 0.F) && lights.settings.sky.intensity == 1.F);
+        check(frame.irradianceVolume.intensity == (t ? .4F : 1.25F));
         check(detail.effects[3] == float(i%3) && detail.effects[1] == float(i));
         check(detail.particles[0] == float(layer->particleKind) && detail.effects[2] == (i ? .25F : 0.F));
         if (i) {
@@ -169,7 +171,7 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
     check(frame.nodes[3].visible && !frame.nodes[4].visible);
     check(frame.nodes.back().renderComponents == table.skyViews[1].skies[1]);
     for (const char* bad : {"id","missing","shared","member","duplicate","kind","fraction","tint",
-                            "density","negative","unknown","disabled","limit"}) {
+                            "density","negative","unknown","disabled","limit","scale"}) {
         auto invalid = data;
         auto& list = invalid["lightingVariants"]["skyViews"];
         auto& row = list["entries"].back();
@@ -183,6 +185,7 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         if (fault=="fraction") row["sky"]["particleKind"]=2.5;
         if (fault=="tint") row["sky"]["zenithColor"]={1,2};
         if (fault=="density") row["sky"]["particleDensity"]=1.01;
+        if (fault=="scale") row["sky"]["backgroundScale"]=17;
         if (fault=="negative") row["sky"]["cloudSoftness"]=-1;
         if (fault=="unknown") row["sky"]["unregisteredField"]=true;
         if (fault=="disabled") row["sky"]["enabled"]=false;
@@ -204,11 +207,12 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
             {"id":"b","resourceId":"panel","components":{"azure.renderable":
                 {"type":"azure.renderable","version":1,"data":{"visible":true}}}}],
         "lights":[{"id":"lamp","nodeId":"control","intensity":0.6}],
+        "irradianceVolume":{"version":2,"enabled":false,"asset":"","intensity":1.25},
         "lightingVariants":{"schemaVersion":1,"selector":"control","entries":[
             {"activeNodes":["a"],"lightingScenario":{"schemaVersion":1,"preset":"study",
                 "mainLight":{"direction":[-3,-4,0]},"sky":{"cloudCoverage":0.6},
                 "interiorLights":[{"id":"lamp","enabled":false}]}},
-            {"activeNodes":["b"],"lightingScenario":{"schemaVersion":1,"preset":"rest",
+            {"activeNodes":["b"],"lightingScenario":{"schemaVersion":1,"preset":"rest","irradianceIntensity":0.4,
                 "mainLight":{"direction":[0,-4,3]},"sky":{"starIntensity":0.8},
                 "renderSettings":{"bloomStrength":0.3},"interiorLights":[{"id":"lamp","intensity":2,
                     "colorTemperature":2900,"radius":0.7,"falloff":"range-power",
@@ -217,6 +221,10 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
     const auto level = Level::parse(data, db);
     check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
     testIndependentViews(db,root,data);
+    auto standalone = data;
+    standalone["lightingScenario"] = data["lightingVariants"]["entries"][1]["lightingScenario"];
+    standalone.erase("lightingVariants");
+    check(Level::parse(standalone,db).scene.irradianceVolume.intensity == .4F);
     RuntimeLifecycle runtime;
     runtime.loadScene(level.scene);
     const auto controller = runtime.entity("control");
@@ -230,6 +238,7 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
         const auto& entry = level.lightingVariants->apply(frame, runtime);
         const bool resting = index == 1;
         check(entry.name == (resting ? "rest" : "study"));
+        check(frame.irradianceVolume.intensity == (resting ? .4F : 1.25F));
         check(frame.nodes[1].visible != resting && frame.nodes[2].visible == resting);
         check(frame.lights[0].enabled == resting && frame.lights[0].intensity == (resting ? 2.F : .6F));
         const auto& lamp = frame.lights[0];
@@ -242,7 +251,7 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
         if (resting) check(entry.settings.bloom.strength == .3F);
         check(runtime.sceneRevision() == revision && level.scene.nodes[1].visible && !level.scene.lights[0].enabled);
     }
-    for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict",
+    for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict", "gain", "no-grid",
                                   "radius", "falloff", "falloffExponent", "specularScale", "colorTemperature"}) {
         auto altered = data;
         auto& variants = altered["lightingVariants"];
@@ -251,6 +260,8 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
         if (bad == "falloff") lamp[bad] = "unbounded";
         else if (lamp.contains(bad)) lamp[bad] = -1;
         if (bad == "entry") variants["entries"][1]["activeNodes"] = {"missing"};
+        if (bad == "gain") variants["entries"][1]["lightingScenario"]["irradianceIntensity"] = -1;
+        if (bad == "no-grid") altered.erase("irradianceVolume");
         if (bad == "duplicate") variants["entries"][1]["activeNodes"] = {"a","a"};
         if (bad == "selector") variants["selector"] = "absent";
         if (bad == "index") altered["nodes"][0]["components"]["azure.lighting-selector"]["data"]["index"] = 2;

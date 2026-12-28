@@ -4,6 +4,7 @@
 #include "runtime/SceneDocument.hpp"
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,7 @@ struct LightingVariants {
         RenderSettings settings;
         std::shared_ptr<const scene::RenderComponentSet> sky;
         std::vector<Light> lights;
+        std::optional<float> irradianceIntensity;
     };
     struct SkyView {
         std::string name;

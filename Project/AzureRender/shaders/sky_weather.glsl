@@ -6,7 +6,7 @@ struct SkyDetail {
     vec4 horizon;   // linear RGB, urban glow
     vec4 particles; // primitive, occupancy, size, wind
     vec4 effects;   // aurora, seed, 256 second phase, quality tier
-    vec4 tint;      // particle RGB gain
+    vec4 tint;      // particle RGB gain, visible background scale minus one
 };
 
 const float skyTau = 6.283185307;

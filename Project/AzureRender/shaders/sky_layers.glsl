@@ -126,11 +126,13 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
             // A hazy far bank, side-lit middle towers and a broken foreground
             // shelf are composed from back to front in angular space.
             float strength = detail.layers.x * min(1., size) * polarFade;
-            float farTop = .039 + .16 * bank + .082 * cloudCrest(uv.x, 28., 3.8);
-            float farCloud = smoothstep(-.018 - softness, .018 + softness, farTop - altitude)
-                           * smoothstep(.13, .66, billow) * upper;
-            vec3 highMist = mix(haze, light, .43 + .24 * bank);
-            sky = mix(sky, highMist, .56 * strength * farCloud);
+            float farTop = .042 + .095 * bank + .094 * cloudCrest(uv.x, 37., 3.8)
+                         + .026 * cloudCrest(uv.x, 127., 8.3) + .008 * (grain - .5);
+            float falloff = .003 + .75 * softness;
+            float farCloud = smoothstep(-falloff, falloff, farTop - altitude)
+                           * smoothstep(.20, .63, .72 * billow + .28 * edge) * upper;
+            vec3 highMist = mix(haze, light, .33 + .27 * bank);
+            sky = mix(sky, highMist, .48 * strength * farCloud);
             float volume = smoothstep(.018, .162, topY - altitude + .035 * (.5 - billow));
             cloudColor *= 1. + strength * (.12 * lining + .14 * (edge - .5) - .18 * volume);
             if (detail.effects.w > .5) {
@@ -141,8 +143,9 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
                 cloudColor = mix(cloudColor, front, strength * cut * shelf * (1. - overcast));
                 if (detail.effects.w > 1.5) {
                     float wisps = skyNoise(uv * vec2(29.,174.) + 17.2, 29.);
-                    float streak = smoothstep(.51,.78,.53 * wisps + .47 * billow);
-                    sky = mix(sky, mix(sky,light,.39), strength * streak * skyCoverage(abs(altitude - .29) - .09, .12));
+                    float streak = smoothstep(.51,.79,.42 * wisps + .36 * billow + .15 * edge + .07 * grain);
+                    float cirrus = streak * skyCoverage(abs(altitude - .29) - .09, .12);
+                    sky = mix(sky, light, .12 * strength * cirrus * (1. - overcast));
                     cloudColor *= 1. + strength * overcast * .23 * (wisps - .5);
                 }
             }
@@ -153,5 +156,6 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
         sky = mix(sky, skyCity(sky, uv, detail, altitude, pixel * tau), polarFade);
     if (detail.particles.x > .5 && detail.particles.y > .0)
         sky = skyPrecipitation(sky, screen, detail);
-    return sky;
+    // An older host writes zero into the reserved component.
+    return sky * (1.0 + detail.tint.w);
 }

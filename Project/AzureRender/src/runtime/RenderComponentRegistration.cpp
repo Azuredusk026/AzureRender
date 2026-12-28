@@ -31,6 +31,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
          field("cloudSoftness", "云缘柔度", &Sky::cloudSoftness, .25, 6),
          field("starClustering", "星群聚集度", &Sky::starClustering, 0, 1),
          field("starDensity", "星点密度", &Sky::starDensity, 0, 3),
+         field("backgroundScale", "可见天空亮度倍率", &Sky::backgroundScale, 0, 16),
          field("gradientMix", "天空渐变混合", &Sky::gradientMix, 0, 1),
          field("zenithColor", "天顶颜色", &Sky::zenithColor, 0, 8),
          field("horizonColor", "地平线颜色", &Sky::horizonColor, 0, 8),

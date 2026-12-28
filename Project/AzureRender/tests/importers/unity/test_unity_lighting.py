@@ -133,7 +133,8 @@ class AuthoredLighting(unittest.TestCase):
                 "Warm": {"sky": {"color": [1, .4, .2], "cloudCoverage": .33, "horizon": -.12},
                          "mainLight": {"direction": [-2, -1, 0], "replaceDirectional": True},
                          "renderSettings": {"exposure": .3, "whiteBalance": [5, -2]}},
-                "Cool": {"sky": {"starIntensity": 1.2, "replaceNodes": []},
+                "Cool": {"sky": {"starIntensity": 1.2, "replaceNodes": [], "backgroundScale": 1.6},
+                         "irradianceIntensity": .45,
                          "interiorLights": [{"id": "bulb", "enabled": False}],
                          "renderSettings": {"bloomEnabled": True, "bloomStrength": .18}},
             }
@@ -154,6 +155,8 @@ class AuthoredLighting(unittest.TestCase):
     def test_reject_invalid_controls_and_ambiguous_targets(self):
         self.assertIsNone(scenario_lighting(SimpleNamespace(), "Studio"))
         for invalid in ({"mainLight": {"direction": [0, 0, 0]}}, {"sky": {"cloudCoverage": 2}},
+                        {"sky": {"backgroundScale": 17}}, {"sky": {"backgroundScale": True}},
+                        {"irradianceIntensity": -1}, {"irradianceIntensity": False},
                         {"characterFill": {"direction": [0, 0, 0]}}, {"characterFill": {"intensity": True}},
                         {"sky": {"horizon": float("nan")}}, {"sky": {"starIntensity": -1}},
                         {"sky": {"replaceNodes": ["plane", "plane"]}}, {"sky": {"replaceNodes": [""]}},

@@ -6,6 +6,7 @@
 #include "scene/RenderComponentSet.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -86,6 +87,7 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
     Masks masks;
     std::set<std::string> presets, controlled;
     bool replaceSun = false;
+    bool overrideIrradiance = false;
     const bool hasFill = rows.front().at("lightingScenario").contains("characterFill");
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto& scenario = rows[i].at("lightingScenario");
@@ -95,11 +97,19 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
             !scenario.contains("sky") || scenario.at("sky").contains("replaceNodes"))
             throw std::invalid_argument("Lighting variants require distinct presets, main lights and resident skies");
         replaceSun |= scenario.at("mainLight").value("replaceDirectional", false);
+        overrideIrradiance |= scenario.contains("irradianceIntensity");
         if (scenario.contains("interiorLights"))
             for (const auto& lamp : scenario.at("interiorLights")) controlled.insert(lamp.at("id").get<std::string>());
         recordMembers(masks, rows[i].at("activeNodes"), i);
     }
     bindMembers(nodes, masks, result->initial, result->members);
+    float baseIntensity = 1.F;
+    if (overrideIrradiance) {
+        if (!document.contains("irradianceVolume") || !document.at("irradianceVolume").is_object())
+            throw std::invalid_argument("Irradiance controls require an irradianceVolume");
+        baseIntensity = lighting::number(document.at("irradianceVolume").value("intensity", Json(1.)),
+                                         0, std::numeric_limits<float>::max());
+    }
 
     // Compile the small light lists separately. Mesh and animation data are
     // decoded exactly once, irrespective of the number of lighting options.
@@ -108,8 +118,12 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
         Json data = {{"nodes", Json::array()}, {"lightingScenario", scenario},
                      {"lights", document.value("lights", Json::array())},
                      {"renderSettings", document.value("renderSettings", Json::object())}};
+        // Resolve sparse overrides from the level, never from the previous
+        // frame. The volume, activation nodes and asset keys stay resident.
+        if (overrideIrradiance) data["irradianceVolume"] = {{"intensity",baseIntensity}};
         lighting::expandScenario(data);
         auto& entry = result->entries.emplace_back();
+        if (overrideIrradiance) entry.irradianceIntensity = data.at("irradianceVolume").at("intensity").get<float>();
         entry.name = scenario.at("preset").get<std::string>();
         entry.settings.sceneType = sceneTypeFromString(document.value("sceneType", "character"));
         decodeLevelRenderSettings(entry.settings, data.at("renderSettings"));
@@ -181,6 +195,7 @@ const LightingVariants::Entry& LightingVariants::apply(SceneDocument& frame, Run
         show(skyMembers, choice);
     }
     if (selectedView) *selectedView = view;
+    if (entry.irradianceIntensity) frame.irradianceVolume.intensity = *entry.irradianceIntensity;
     if (auto* sky = lookup(frame.nodes, skyNode, lighting::kRoot))
         sky->renderComponents = view ? view->skies.at(index) : entry.sky;
     for (const auto& source : entry.lights) {

@@ -39,7 +39,9 @@ inline void writeSkyLayer(const scene::SceneDescription& scene, std::array<float
         detail.particles = {float(layer->particleKind), layer->particleDensity, layer->particleSize, layer->wind};
         detail.effects = {layer->aurora, float(layer->seed), float(cycles - std::floor(cycles)),
                           float(std::min(tier, 2U))};
-        detail.tint = pack(layer->particleTint, 0.F);
+        // Older players fill this lane with zero. Keep zero neutral when
+        // replacing only the background shader in a shared export directory.
+        detail.tint = pack(layer->particleTint, layer->backgroundScale - 1.F);
         break;
     }
 }

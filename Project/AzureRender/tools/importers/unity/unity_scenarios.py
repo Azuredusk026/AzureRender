@@ -55,6 +55,8 @@ def scenario_lighting(compiler, name):
         return obj
 
     result = {"schemaVersion": 1, "preset": name}
+    if "irradianceIntensity" in value:
+        result["irradianceIntensity"] = number("irradianceIntensity", value["irradianceIntensity"], 0, 16)
     for light in ("mainLight", "characterFill"):
         if light not in value:
             continue

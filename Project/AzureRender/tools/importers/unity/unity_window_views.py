@@ -4,6 +4,7 @@ from math import isfinite
 
 
 _SCALARS = {
+    "backgroundScale": (0, 16),
     "cloudCoverage": (0, 1), "starIntensity": (0, 8), "horizon": (-.75, .75),
     "cloudDepth": (0, 1), "cloudSoftness": (.25, 6), "starClustering": (0, 1),
     "starDensity": (0, 3), "gradientMix": (0, 1), "aurora": (0, 4), "cityLights": (0, 4),

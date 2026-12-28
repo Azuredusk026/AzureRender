@@ -16,6 +16,7 @@
 | `enabled` | 布尔值 | 控制本层参与选取 |
 | `cloudCoverage` | 0 至 1 | 云量，0 表示晴空 |
 | `starIntensity` | 0 至 8 | 星光的线性强度，0 表示关闭 |
+| `backgroundScale` | 0 至 16 | 可见天空的线性亮度倍率，默认 1。覆盖云层、星空与天气效果 |
 | `horizon` | −0.75 至 0.75 | 地平线仰角的正弦，负值降低云带 |
 | `cloudDepth`、`cloudSoftness` | 0 至 1、0.25 至 6 | 远近云层的混合强度、云缘宽度倍率 |
 | `starClustering`、`starDensity` | 0 至 1、0 至 3 | 星群集中度、星点密度。密度为 0 时关闭星空 |
@@ -105,8 +106,13 @@
   方向、颜色、色温和强度沿用主光字段。
   接收范围由材质的角色分类决定，室内表面继续接收场景光。
 - `sky` 选择程序化背景。颜色各通道取 0 至 1，亮度取 0 至 32。
+  `intensity` 参与天空照明与环境反射计算。背景绘制时再乘 `backgroundScale`。
+  例如由 1 降到 0.5 时，将 `backgroundScale` 从 1 设为 2 可维持背景的线性亮度。
   `replaceNodes` 显式停用旧背景网格。重复标识和无效引用会阻止加载。
   窗框和透明玻璃保留自身几何与材质。
+- `irradianceIntensity` 为时段的可选探针辐照度强度，取 0 至 16。
+  关卡需声明 `irradianceVolume`。该值覆盖当前帧的 `irradianceVolume.intensity`。
+  它保留原有网格、启用状态、采样策略和激活条件。省略该字段的时段使用关卡原值。
 - `interiorLights` 按灯光标识调整启用状态、颜色和强度。
   颜色与色温沿用主光的优先级。`radius` 是局部灯的作用半径，单位为米。
   `falloff` 沿用灯具的距离衰减模型。

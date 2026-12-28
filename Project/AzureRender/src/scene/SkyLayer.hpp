@@ -32,6 +32,8 @@ struct SkyLayer {
     float wind = 0.F;
     std::array<float, 3> particleTint{1.F,1.F,1.F};
     int seed = 0;
+    // Scale only the visible backdrop, independently of sky-fed surface light.
+    float backgroundScale = 1.F;
 };
 
 } // namespace azurerender::scene
