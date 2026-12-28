@@ -161,13 +161,13 @@ end
 
 function panelStep(clicked, close, menu)
     local panel = menu and menu.panel
-    if panel and (panel.daily or panel.kind == "month") then
+    if panel and not datasets.canvas.journal and (panel.daily or panel.kind == "month") then
         if panel.stamp ~= self:local_datetime():sub(1, 8) then
             if panel.daily then redraw(menu) else month(menu, panel.offset) end
         end
     end
     if clicked(tools.hide) or (hidden and self:pressed("ui.close")) then
-        close(nil)
+        if close(nil) == false then return end
         hidden = not hidden
         for _, id in ipairs(tools.groups) do self:ui_class(id, "hud-concealed", hidden) end
         self:ui_class(tools.hide, "restore", hidden)

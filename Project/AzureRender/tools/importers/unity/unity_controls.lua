@@ -59,11 +59,13 @@ local function equip(slot, index)
 end
 
 function shutdown()
+    if view.journal and Account.profile then Desk.stop() end
     if view.account then Account.stop() end
 end
 
 local function showMenu(nextMenu)
     if open then
+        if view.journal and not Desk.close() then return false end
         self:ui_visible(open.id, false)
         if open.edit then
             self:ui_visible(open.edit, false)
@@ -73,13 +75,15 @@ local function showMenu(nextMenu)
     open = nextMenu
     if open then
         self:ui_visible(open.id, true)
-        if open.panel then panelOpen(open) end
+        if view.journal and Desk.handles(open.id) then Desk.panel(open)
+        elseif open.panel then panelOpen(open) end
         if open.form then Account[open.form](open) end
         if open.edit then
             self:ui_visible(open.edit, true)
             self:ui_visible(open.summary, false)
         end
     end
+    return true
 end
 
 local function lightingSelection(index)
@@ -116,6 +120,8 @@ end
 local function selectItem(item)
     if open.form then
         Account[open.form](open, item)
+    elseif view.journal and Desk.handles(open.id) then
+        Desk.panel(open, item)
     elseif open.panel then
         panelItem(open, item)
     elseif item.op == "look" then
@@ -158,6 +164,7 @@ function update(dt)
     if not initialized then
         if view.account then Account.start(changeLanguage, function() clock(true) end) end
         if not view.preferences then changeLanguage(locale) end
+        if view.journal then Desk.start() end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -176,6 +183,7 @@ function update(dt)
     clock()
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
+    if view.journal then Desk.step() end
     if view.panels then panelStep(clicked, showMenu, open) end
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do

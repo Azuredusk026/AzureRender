@@ -140,14 +140,24 @@
           "ru": "Ошибка записи. Прежние настройки сохранены."}
       }
     },
+    "journal": {
+      "week": ["ui_calendar_sunday", "ui_calendar_monday", "ui_calendar_tuesday", "ui_calendar_wednesday",
+        "ui_calendar_thursday", "ui_calendar_friday", "ui_calendar_saturday"],
+      "work": "ui_calendar_group_work_title", "todo": "ui_calendar_group_todo_title",
+      "diary": "ui_calendar_group_diary_placeholder", "habits": "ui_habittracker_title",
+      "save": {"zh-Hans": "保存", "en": "Save", "ja": "保存", "ko": "저장", "zh-Hant": "儲存", "pt-BR": "Salvar", "ru": "Сохранить"},
+      "today": {"zh-Hans": "今天", "en": "Today", "ja": "今日", "ko": "오늘", "zh-Hant": "今天", "pt-BR": "Hoje", "ru": "Сегодня"},
+      "revert": "ui_common_confirm_cancel"
+    },
     "panels": {
       "hide": "5663",
       "groups": ["427", "2377", "3743", "5108", "5956", "458", "861", "5220", "5918", "609", "3220"],
       "messages": {
-        "empty": {"zh-Hans": "请先填写内容", "en": "Enter an item first"},
-        "full": {"zh-Hans": "列表已满，可移除勾选项", "en": "List full. Remove checked items."},
-        "saved": {"zh-Hans": "已记录", "en": "Recorded"},
-        "session": {"zh-Hans": "仅保留在本次会话", "en": "Available for this session"}
+        "empty": {"zh-Hans": "请先填写内容", "en": "Enter an item first", "ja": "項目を入力してください", "ko": "내용을 입력하세요", "zh-Hant": "請先輸入內容", "pt-BR": "Digite um item", "ru": "Введите текст"},
+        "full": {"zh-Hans": "列表已满", "en": "List full", "ja": "リストがいっぱいです", "ko": "목록이 가득 찼습니다", "zh-Hant": "清單已滿", "pt-BR": "Lista cheia", "ru": "Список заполнен"},
+        "saved": {"zh-Hans": "已记录", "en": "Saved", "ja": "保存しました", "ko": "저장됨", "zh-Hant": "已儲存", "pt-BR": "Salvo", "ru": "Сохранено"},
+        "session": {"zh-Hans": "未保存，请重试", "en": "Could not save. Retry.", "ja": "保存できません。再試行してください", "ko": "다시 저장하세요", "zh-Hant": "未儲存，請重試", "pt-BR": "Falha ao salvar. Tente de novo.", "ru": "Не сохранено. Повторите."},
+        "invalid": {"zh-Hans": "请输入时长，如 01:30", "en": "Use 01:30 or 01:30:00", "ja": "例 01:30", "ko": "예시 01:30", "zh-Hant": "格式 01:30", "pt-BR": "Exemplo 01:30", "ru": "Пример 01:30"}
       }
     },
     "timers": {
@@ -220,25 +230,23 @@
           {"id": "sp-back", "label": {"zh-Hans": "上一话", "en": "Previous episode"}, "op": "chapter", "value": -1},
           {"id": "sp-forward", "label": {"zh-Hans": "下一话", "en": "Next episode"}, "op": "chapter", "value": 1}
       ]},
-      {"source": "2647", "trigger": "441", "title": {"zh-Hans": "笔记", "en": "Notes"},
+      {"source": "2647", "trigger": "441", "title": "ui_guide_note",
         "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
-          {"id": "note-save", "label": {"zh-Hans": "保存", "en": "Save"}, "op": "save", "value": true}
+          {"id": "note-prev", "label": "‹", "op": "note", "value": -1},
+          {"id": "note-save", "label": {"zh-Hans": "保存", "en": "Save", "ja": "保存", "ko": "저장", "zh-Hant": "儲存", "pt-BR": "Salvar", "ru": "Сохранить"}, "op": "save", "value": true},
+          {"id": "note-next", "label": "›  +", "op": "note", "value": 1}
       ]},
       {"source": "4550", "trigger": "4736", "title": "ui_todo_list_title",
         "panel": {"kind": "list", "slot": "desk-tasks", "limit": 6}, "items": [
           {"id": "task-add", "label": "ui_todo_task_add", "op": "append", "value": true},
-          {"id": "task-clear", "label": {"zh-Hans": "移除勾选项", "en": "Remove checked"}, "op": "clear", "value": true}
+          {"id": "task-clear", "label": {"zh-Hans": "移除勾选项", "en": "Clear checked", "ja": "完了分を整理", "ko": "완료 항목 정리", "zh-Hant": "清除已勾選項目", "pt-BR": "Limpar marcados", "ru": "Убрать отмеченные"}, "op": "clear", "value": true}
       ]},
       {"source": "786", "trigger": "6270", "title": "ui_habittracker_title",
         "panel": {"kind": "list", "slot": "desk-habits", "daily": true, "limit": 6}, "items": [
           {"id": "habit-add", "label": "ui_habittracker_new_title", "op": "append", "value": true},
-          {"id": "habit-clear", "label": {"zh-Hans": "移除勾选项", "en": "Remove checked"}, "op": "clear", "value": true}
+          {"id": "habit-clear", "label": {"zh-Hans": "移除勾选项", "en": "Clear checked", "ja": "完了分を整理", "ko": "완료 항목 정리", "zh-Hant": "清除已勾選項目", "pt-BR": "Limpar marcados", "ru": "Убрать отмеченные"}, "op": "clear", "value": true}
       ]},
-      {"source": "2648", "trigger": "1673", "title": "ui_calendar_title", "panel": {"kind": "month"}, "items": [
-        {"id": "month-back", "label": {"zh-Hans": "上个月", "en": "Previous month"}, "op": "month", "value": -1},
-        {"id": "month-now", "label": {"zh-Hans": "今天", "en": "Today"}, "op": "month", "value": 0},
-        {"id": "month-next", "label": {"zh-Hans": "下个月", "en": "Next month"}, "op": "month", "value": 1}
-      ]},
+      {"source": "2648", "trigger": "1673", "title": "ui_calendar_title", "form": "calendar", "items": []},
       {"source": "623", "trigger": "609", "title": "ui_exit_title", "items": [
         {"id": "exit-cancel", "label": "ui_exit_cancel", "op": "close", "value": true},
         {"id": "exit-confirm", "label": "ui_exit_ok", "op": "exit", "value": true}
