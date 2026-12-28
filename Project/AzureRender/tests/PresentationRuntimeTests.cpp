@@ -367,11 +367,48 @@ void checkFractionalMixClock(AssetDatabase& assets) {
     std::cout << "144 Hz offline clock and energy matched 30000 frames, pause and catch-up passed\n";
 }
 
+// Optional local publisher check. Read a bounded amount of audio per unique
+// payload. Emit only metadata and numeric peaks, including silent previews.
+void probeTracks(const nlohmann::json& list) {
+    check(list.is_array() && !list.empty() && list.size()<=4096,"Expected 1 to 4096 local audio paths");
+    AudioRuntime audio(false);
+    for (std::size_t i=0; i<list.size(); ++i) {
+        const auto path = std::filesystem::u8path(list.at(i).get<std::string>());
+        const auto handle = audio.load(path,false,.5F);
+        const auto info = audio.description(handle);
+        check(info.sampleRate && info.channels && info.duration>0 && std::isfinite(info.duration),
+              "Invalid local audio description");
+        float peak=0;
+        unsigned windows=0;
+        for (double fraction : {0.,.32,.64,.86}) {
+            audio.play(handle,info.duration*fraction);
+            const auto samples = audio.mix(12000);
+            check(samples.size()==24000,"Expected a stereo quarter-second window");
+            for (float sample : samples) {
+                check(std::isfinite(sample),"Nonfinite sample from local audio");
+                peak=std::max(peak,std::abs(sample));
+            }
+            ++windows;
+            if (peak>1.e-6F || info.duration<=.25) break;
+        }
+        audio.release(handle);
+        check(!audio.playing(handle),"Released local source still active");
+        std::cout << nlohmann::json{{"index",i},{"duration",info.duration},{"sampleRate",info.sampleRate},
+            {"channels",info.channels},{"streaming",info.streaming},{"windows",windows},{"peak",peak}}.dump()
+            << '\n';
+        if ((i+1)%64==0) std::cout.flush();
+    }
+}
+
 int main(int argc,char** argv){
- if(argc==3 && std::string(argv[1])=="--mix-tracks"){
+ if(argc==3 && (std::string(argv[1])=="--mix-tracks" || std::string(argv[1])=="--probe-tracks")){
   try {
     std::ifstream input(std::filesystem::u8path(argv[2]));
     const auto list = nlohmann::json::parse(input);
+    if (std::string(argv[1])=="--probe-tracks") {
+        probeTracks(list);
+        return 0;
+    }
     std::array<std::filesystem::path, 6> files;
     check(list.is_array() && list.size() == files.size(), "Expected six local test sources");
     for (std::size_t i = 0; i < files.size(); ++i)
