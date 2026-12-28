@@ -205,10 +205,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 }
                 material.hairParameters = {normalMode, hair.surfaceNormalScale, hair.tangentSign, normalAxes};
             }
-            commands.pushConstants(graphics_.view().layout,
-                                   VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, &material,
-                                   sizeof(material));
-            if (counters) ++counters->pushConstantUpdates;
+            float lastGain = -1.F;
             MorphPushConstants morph{};
             morph.weights = snapshot.settings.morphWeights;
             morph.textureBaseIndex = textureBase + primitive.materialIndex * kMaterialTextureSlots;
@@ -216,10 +213,18 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 morph.weights[1] = snapshot.settings.antiAliasing == 2 ? 2.F : 1.F;
             morph.gizmoTransform = primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
             VkPipeline boundPrefill = VK_NULL_HANDLE;
-            forEachPrimitiveOpacityRun(
-                snapshot.nodeWorldOpacities, primitive.nodeIndex, first, count,
-                [&](const PrimitiveOpacityRun& run) {
+            snapshot.forEachMaterialRun(
+                primitive.nodeIndex, primitive.materialIndex, first, count, colorRequired,
+                [&](const PrimitiveOpacityRun& run, float gain) {
                     if (run.opacity == 0 || (validation && run.opacity != 1.F)) return;
+                    if (lastGain != gain) {
+                        material.emissiveStrength = m.emissiveStrength * gain;
+                        commands.pushConstants(graphics_.view().layout,
+                                               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                                               0, &material, sizeof(material));
+                        if (counters) ++counters->pushConstantUpdates;
+                        lastGain = gain;
+                    }
                     if (prefill) {
                         const auto facing = m.doubleSided ? 2 : mirrored ? 1 : 0;
                         const auto selected =

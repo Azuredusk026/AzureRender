@@ -1,6 +1,7 @@
 #include "render/SceneInstanceSnapshot.hpp"
 #include "render/IndexedIndirect.hpp"
 #include "rhi/NullRhi.hpp"
+#include <array>
 #include <iostream>
 #include <limits>
 #include <type_traits>
@@ -62,11 +63,56 @@ template <class Edit> void reject(const char* reason, Edit edit) {
     throw std::runtime_error(reason);
 }
 
+void checkEmissionRuns() {
+    SceneInstanceSnapshot frame;
+    frame.nodeWorldOpacities = {{1.F}, {.6F}, {.6F}, {.6F}, {1.F}, {1.F}, {1.F}, {1.F}, {1.F}, {1.F}};
+    auto& gains = frame.emissionGains;
+    gains.bind(0, 3, 2.F);
+    gains.bind(2, 3, 0.F);
+    gains.bind(3, 3, 0.F);
+    gains.bind(4, 3, 0.F);
+    gains.bind(5, 3, .25F);
+    gains.bind(6, 3, 1.F);
+    gains.bind(8, 3, .25F);
+    gains.bind(9, 3, 3.F);
+    gains.bind(2, 4, 4.F);
+    gains.validate(10);
+    using Rows = std::vector<std::array<float, 4>>;
+    const auto capture = [&](unsigned slot, bool color) {
+        Rows rows;
+        frame.forEachMaterialRun(0, slot, 1, 8, color, [&](const auto& run, float gain) {
+            rows.push_back({float(run.firstInstance), float(run.instanceCount), run.opacity, gain});
+        });
+        return rows;
+    };
+    if (capture(3, true) != Rows{{1, 1, .6F, 1}, {2, 2, .6F, 0}, {4, 1, 1, 0}, {5, 1, 1, .25F},
+                                 {6, 2, 1, 1}, {8, 1, 1, .25F}} ||
+        capture(4, true) != Rows{{1, 1, .6F, 1}, {2, 1, .6F, 4}, {3, 1, .6F, 1}, {4, 5, 1, 1}} ||
+        capture(3, false) != Rows{{1, 3, .6F, 1}, {4, 5, 1, 1}} || capture(5, true) != capture(3, false))
+        throw std::runtime_error("Emission must preserve instance order, opacity, depth and unrelated slots");
+    frame.nodeWorldOpacities.clear();
+    if (capture(4, true) != Rows{{1, 1, 1, 1}, {2, 1, 1, 4}, {3, 6, 1, 1}})
+        throw std::runtime_error("Emission requires no separate opacity track");
+    const auto rejectBind = [&](unsigned slot, float gain) {
+        try {
+            gains.bind(2, slot, gain);
+        } catch (const std::invalid_argument&) {
+            return;
+        }
+        throw std::runtime_error("Invalid or duplicate emission accepted");
+    };
+    rejectBind(3, 1.F);
+    reject("Unknown emission instance", [](auto& f) { f.emissionGains.bind(1, 2, 1.F); });
+    for (float value : {-.1F, 32.1F, std::numeric_limits<float>::quiet_NaN()})
+        rejectBind(5, value);
+}
+
 void checkPublication() {
     auto source = sample();
     source.gizmo.selectedPrimitive = 3;
     source.gizmo.translation = {20, 0, 0};
     source.nodeWorldOpacities = {{.4F, 1.F}};
+    source.emissionGains.bind(0, 2, .75F);
     auto& buffers = source.buffers;
     buffers.vertexColors.assign(8, reinterpret_cast<VkBuffer>(std::uintptr_t{3}));
     buffers.outlineMaskImage = reinterpret_cast<VkImage>(std::uintptr_t{1});
@@ -81,9 +127,12 @@ void checkPublication() {
     source.visibleIndices.clear();
     source.gizmo = {};
     source.nodeWorldOpacities[0][0] = 0;
+    source.emissionGains = {};
+    float frozenGain = 0.F;
+    frozen->forEachMaterialRun(0, 2, 0, 1, true, [&](const auto&, float gain) { frozenGain = gain; });
     buffers.outlineMaskTiles[0] = 9;
     buffers.vertexColors[7] = VK_NULL_HANDLE;
-    if (frozen->instances.data() != instanceStorage || frozen->instances[0].meshKey != 7 ||
+    if (frozenGain != .75F || frozen->instances.data() != instanceStorage || frozen->instances[0].meshKey != 7 ||
         frozen->visibleIndices.at(0) != 0 || frozen->gizmo.selectedPrimitive != 3 ||
         frozen->gizmo.translation[0] != 20 || frozen->nodeWorldOpacities[0][0] != .4F ||
         frozen->buffers.outlineMaskTiles[0] != 0 ||
@@ -94,6 +143,7 @@ void checkPublication() {
 
 int main() try {
     checkIndirectCommands();
+    checkEmissionRuns();
     checkPublication();
     reject("Missing mesh buffers", [](auto& frame) { frame.buffers = {}; });
     reject("Missing colors", [](auto& frame) { frame.buffers.vertexColors.resize(7); });

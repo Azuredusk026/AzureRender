@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "assets/AssetDeformation.hpp"
+#include "assets/MaterialData.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/RecordingWorkerPool.hpp"
@@ -7,6 +8,8 @@
 #include "render/RenderSettings.hpp"
 #include "render/StableDepthOrder.hpp"
 #include "resources/BinaryFile.hpp"
+#include "scene/MaterialEmission.hpp"
+#include "scene/RenderComponentSet.hpp"
 
 #include <algorithm>
 #include <array>
@@ -226,6 +229,29 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
             if (fade && instance.nodeId == frame.fadingTarget)
                 for (float& opacity : nodeOpacities.back())
                     opacity *= std::clamp(frame.targetOpacity, 0.F, 1.F);
+        }
+    }
+    // Resolve stable slot names after visibility and material binding. A hidden
+    // target contributes no instances until its renderer becomes visible.
+    for (const auto& node : scene_.nodes) {
+        const auto* control = node.renderComponents ? node.renderComponents->get<scene::MaterialEmission>() : nullptr;
+        if (!control || control->slot.empty()) continue;
+        const auto& target = control->targetNode.empty() ? node.id : control->targetNode;
+        for (const auto& instance : sceneInstances_) {
+            if (instance.nodeId != target) continue;
+            const auto& mesh = sceneMeshes_.at(instance.meshKey);
+            const auto& materials = mesh.materials;
+            auto slot = std::find_if(materials.begin(), materials.end(),
+                                     [&](const auto& m) { return m.slotId == control->slot; });
+            auto index = static_cast<std::uint32_t>(slot - materials.begin());
+            if (slot == materials.end()) {
+                const auto ids = materialSlotIds(mesh);
+                const auto named = std::find(ids.begin(), ids.end(), control->slot);
+                if (named == ids.end())
+                    throw std::invalid_argument("Unknown material emission slot on " + target + ": " + control->slot);
+                index = static_cast<std::uint32_t>(named - ids.begin());
+            }
+            snapshot.emissionGains.bind(instance.sourceIndex, index, control->gain);
         }
     }
     prepareOutlineMaskResources(nodeOpacities, snapshot.buffers);

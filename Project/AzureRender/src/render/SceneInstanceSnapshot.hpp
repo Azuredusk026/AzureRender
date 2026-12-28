@@ -5,6 +5,7 @@
 #include "render/RenderSettings.hpp"
 #include "render/ObjectShadow.hpp"
 #include "render/MaterialOriginInstances.hpp"
+#include "render/MaterialEmissionRuns.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -54,9 +55,19 @@ struct SceneInstanceSnapshot final {
     std::vector<std::size_t> indirectOffsets;
     std::vector<std::size_t> transparentOffsets;
     std::vector<std::vector<float>> nodeWorldOpacities;
+    MaterialEmissionRuns emissionGains;
     std::vector<ObjectShadowPage> objectShadowPages;
     std::shared_ptr<const MaterialOriginInstances> materialOrigins;
     bool singlePassOpaqueActive = false;
+
+    template <class Emit>
+    void forEachMaterialRun(std::uint32_t node, std::uint32_t slot, std::uint32_t first, std::uint32_t count,
+                            bool color, Emit&& emit) const {
+        forEachPrimitiveOpacityRun(nodeWorldOpacities, node, first, count, [&](const PrimitiveOpacityRun& run) {
+            if (color) emissionGains.forEach(slot, run, emit);
+            else emit(run, 1.F);
+        });
+    }
 
     [[nodiscard]] std::shared_ptr<const SceneInstanceSnapshot> freeze() && {
         validateForRecording();
@@ -64,6 +75,7 @@ struct SceneInstanceSnapshot final {
     }
 
     void validateForRecording() const {
+        emissionGains.validate(instances.size());
         if (materialOrigins && materialOrigins->physicalCount() != instances.size())
             throw std::logic_error("Snapshot material origins do not match physical instances");
         if (objectShadowPages.size() > kObjectShadowCapacity)

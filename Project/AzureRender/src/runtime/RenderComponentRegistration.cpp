@@ -3,6 +3,7 @@
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
 #include "runtime/ScreenBlur.hpp"
+#include "scene/MaterialEmission.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
 #include "scene/ParticleEmitter.hpp"
@@ -64,6 +65,18 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
         {field("radius", "场景模糊半径", &ScreenBlur::radius, 0, 12, "px"),
          field("weight", "混合权重", &ScreenBlur::weight, 0, 1)}));
     registry.setPresentation(ScreenBlur::kTypeId, {"场景模糊", "呈现"});
+    using Emission = scene::MaterialEmission;
+    registry.registerRenderComponent<Emission>(reflection::reflectedType<Emission>(
+        Emission::kTypeId, 1,
+        {field("slot", "材质槽", &Emission::slot, 0, 0),
+         field("targetNode", "目标节点", &Emission::targetNode, 0, 0),
+         field("gain", "发光倍率", &Emission::gain, 0, Emission::kMaxGain)}));
+    registry.setPresentation(Emission::kTypeId, {"材质槽发光", "呈现"});
+    registry.addValidation(Emission::kTypeId, [](const Json& data) {
+        if (data.at("slot").get_ref<const std::string&>().size() > 256 ||
+            data.at("targetNode").get_ref<const std::string&>().size() > 256)
+            throw std::invalid_argument("Material emission slot or node id too long");
+    });
     {
         using PostProcess = ecs::PostProcessVolumeComponent;
         constexpr float maxDistance = (std::numeric_limits<float>::max)();

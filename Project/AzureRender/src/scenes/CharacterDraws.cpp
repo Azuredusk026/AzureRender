@@ -199,7 +199,7 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
                                            SceneSubmissionCounters* counters,
                                            const SceneInstanceSnapshot& snapshot, bool snapshotSurfaceOverlay,
                                            bool allowConservative, bool projectedHistoryLayer) {
-    const auto recordRun = [&](const PrimitiveOpacityRun& run) {
+    const auto recordRun = [&](const PrimitiveOpacityRun& run, float emissionGain) {
         if (run.opacity == 0) return;
         const auto firstInstance = run.firstInstance;
         const auto instanceCount = run.instanceCount;
@@ -287,6 +287,7 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         // BLEND has no mask threshold. Reserve its cutoff word for filtered overlay replay.
         const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot.singlePassOpaqueActive;
         auto materialConstants = materialFrame().push(material, globalMaterialBase + primitive.materialIndex);
+        materialConstants.emissiveStrength *= emissionGain;
         if (const auto wave = RefractionOscillation::from(material); wave.angularSpeed != 0.F) {
             // Read exactly the time already published for this recording slot.
             // Adjust the draw's copy, never the mesh shared by other frames.
@@ -373,8 +374,8 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
             counters->pushConstantUpdates += 2;
         }
     };
-    forEachPrimitiveOpacityRun(snapshot.nodeWorldOpacities, primitive.nodeIndex, firstInstance, instanceCount,
-                               recordRun);
+    snapshot.forEachMaterialRun(primitive.nodeIndex, primitive.materialIndex, firstInstance, instanceCount,
+                                true, recordRun);
 }
 
 } // namespace azurerender
