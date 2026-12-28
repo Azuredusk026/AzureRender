@@ -131,7 +131,7 @@
       "id": "scenario-effects",
       "owner": "A1 importer -> A2A3",
       "need": "将镜头、后处理、滤波与特殊演出命令映射到原生服务。",
-      "evidence": "assets:/master-runtime.azluadata 中的 chapters[].rows 保留源行和参数。 原生 azure.audio-mix 已提供 pitch、highPassHz、lowPassHz 和 meter，脚本可读取 audio_envelope。调度 15326 通过离屏播放和绑定生成契约。剧情指令尚需逐条核对。 story.screenEffects 接入原生色差、噪点、黑场、故障、偏移、定帧和对白滤波。实际导出 6 张贴图与 121 个镜头采样。30 章 416 条指令各经正常和读档路径回放，main_14 共享及 main_32 字幕顺序通过。29 项 Python、7 个 Lua 契约通过。见 docs/runtime/scenario-effects.md。实际画面和对白声部联动待复核。",
+      "evidence": "assets:/master-runtime.azluadata 中的 chapters[].rows 保留源行和参数。 原生 azure.audio-mix 已提供 pitch、highPassHz、lowPassHz 和 meter，脚本可读取 audio_envelope。调度 15326 通过离屏播放和绑定生成契约。剧情指令尚需逐条核对。 story.screenEffects 接入原生色差、噪点、黑场、故障、偏移、定帧和对白滤波。实际导出 6 张贴图与 121 个镜头采样。30 章 416 条指令各经正常和读档路径回放，main_14 共享及 main_32 字幕顺序通过。29 项 Python、7 个 Lua 契约通过。见 docs/runtime/scenario-effects.md。实际画面和对白声部联动待复核。 调度 15393 实拍教学段，VoiceDefectRatio=0.2 的高低通和音高断言通过，源语音启动 1 次。第 31 帧为黑白噪点、第 46 帧有 Glitch 和色差，延时激活和自动关停时点通过，退出画面逐像素复原。见 sky-story-proof.json。main_32 循环、选项与音量清理继续单测。",
       "consumer": "native camera, audio and post-process pipeline",
       "status": "partial",
       "inputs": [
