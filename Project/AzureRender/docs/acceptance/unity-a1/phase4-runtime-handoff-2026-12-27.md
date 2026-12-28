@@ -192,3 +192,19 @@ CanvasGroup 透明度/交互/射线字段名，以及 340 个控件、2 个透�
 
 最终固定包 `uiState` 点击回放 dispatch `14809` 通过，报告仍返回
 `clicked: unity-1860`，验证文件保持在 `tmp/runtime-contract-click/validation.json`。
+
+
+## 固定包当前验收摘要
+
+固定包路径保持为
+`D:/Projects/FYP/Project/AzureRender/build/runs/20261227-225503-a1-uv-hull-project-6ef6bb`，
+没有创建新的受管运行目录。当前包登记 562 个动画、13 组 RML/RCSS、1 个主 HUD
+挂载、4 个装饰槽位、5 个场景、4 条转场、1,554 个音频条目和 20 个主数据条目。
+完整 Python 回归 dispatch `14807` 通过 163 项，CTest dispatch `14808` 四项通过，
+独立 Player HUD 点击回放 dispatch `14809` 通过。
+
+日间截图和运行报告分别位于
+`tmp/runtime-contract-evidence/day4/capture/frame_000000.png` 与
+`tmp/runtime-contract-evidence/day4/runtime.json`。该报告为 `Animations: 562`、
+`animationFrames: 348`、18 个活动骨骼、104 个移动顶点、56,580 个变化像素、
+0 个脚本错误和 0 个呈现错误。
