@@ -100,3 +100,17 @@ sunset `66.635/52.206/49.320`、night `59.896/44.526/52.547`、cloudy `73.104/65
 `tmp/material-profile-evidence/visual-regression-material-profile.json`。
 定向 CTest dispatch `14764` 的四项测试全部通过。音频播放仍报告 `audioStarts: 0`，
 该项继续登记为原生音频服务需求。
+
+## HUD Sprite URI 实机复核
+
+`feat(ui): 使用可搬迁 Sprite 资源 URI`（`1018c5b7b`）将编译器生成的 Image `src`
+统一为 `assets:/<文件名>`，避免独立 Player 以工作目录解析相对路径。公开 UI 单测
+dispatch `14768`、固定包增量编译 `14769` 和四时段 Player dispatch `14770`–`14773`
+均通过。复拍后的日间截图已消除原先位于角色面部的两个黑色 HUD 占位，四时段均保持
+`Animations: 562`、`animationFrames: 348`、`uiDrawCalls: 96`、0 个 RCSS Syntax error、
+0 个脚本错误和 0 个呈现错误。全套 Python 回归 dispatch `14774` 通过 160 项，定向
+CTest dispatch `14775` 的 `GameUiRenderer`、`GameUi`、`AnimationGraph` 和
+`AnimationReplayChecks` 四项全部通过。
+
+最新截图和报告仍位于 `tmp/material-profile-evidence/`，其中
+`visual-regression-material-profile.json` 已按本次 URI 修复后的帧更新。
