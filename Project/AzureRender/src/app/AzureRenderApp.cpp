@@ -416,6 +416,11 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         drawFrame();
         const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - hostFrameStart).count();
         const auto maximumRate = effectiveFrameRateLimit();
+        // Observe the policy used for this frame before focus or the active level changes.
+        if (renderedFrames != 0 && lastEffectiveFrameRate_ != maximumRate) {
+            ++frameRateChanges_;
+        }
+        lastEffectiveFrameRate_ = maximumRate;
         const double waitSeconds = azurerender::framePacingWaitSeconds(elapsed, maximumRate);
         if (waitSeconds > 0) {
             const auto waitStart = std::chrono::steady_clock::now();

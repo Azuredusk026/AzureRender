@@ -106,6 +106,8 @@ private:
     azurerender::SettingRegistry* engineSettings_=nullptr;
     double framePacingWaitMilliseconds_=0;
     std::uint64_t framePacingWaitFrames_=0;
+    unsigned lastEffectiveFrameRate_=0;
+    std::uint64_t frameRateChanges_=0;
     azurerender::RenderSettings effectiveRenderSettings_;
     void initializeSettings();
     std::uint64_t settingsRevision_=0;

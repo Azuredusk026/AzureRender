@@ -44,10 +44,24 @@ AzurePlayer.exe --project game/project.azureproject --set runtime.vsync=false
 固定模拟仍使用声明的固定步长。
 实时模拟仍依据实际帧间时间执行。
 
+## 窗口限帧
+
+主循环在每帧绘制后选取宿主上限。录制序列以及显式设置 `runtime.maxFrameRate` 的会话采用该设置值。
+其他会话若存在 `azure.window-presentation`，则在启用垂直同步时取消软件限帧。
+关闭垂直同步时，前台采用 `activeFrameRate`，后台采用 `inactiveFrameRate`，取值限制在 10 到 250。
+
+离屏宿主的前台标记为假。使用 `--headless --smoke-frames` 测试前台负载时，
+在命令行显式指定前台目标，例如 `--set runtime.maxFrameRate=60`。
+测量无软件限帧的吞吐量时使用 `--set runtime.maxFrameRate=0`。
+两种测试均保留设备、输出尺寸、抗锯齿档位和启动区间的记录。
+
 ## 诊断与测量
 
 GPU 时间记录包含 `framePacing` 对象。
-`maximumRate` 是记录时的有效设置。
+`maximumRate` 记录设置表中的 `runtime.maxFrameRate`。
+`lastEffectiveRate` 记录最后一帧实际传给宿主节奏控制器的上限，零表示关闭软件限帧。
+`rateChanges` 记录相邻帧上限不同的次数。首帧建立基准。
+当此计数大于零时，应按焦点和关卡切换分别检查，末帧上限只描述最后一段。
 `waitFrames` 是执行等待的帧数。
 `waitMilliseconds` 是实际等待累计时间。
 `vsync` 记录有效同步设置。

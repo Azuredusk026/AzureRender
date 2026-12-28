@@ -57,7 +57,10 @@ def capture(player, project, output, headless):
         raise RuntimeError("Missing clean GPU shutdown in " + str(output))
     data = json.loads(timing.read_text(encoding="utf-8"))
     state = json.loads(runtime.read_text(encoding="utf-8"))
-    assert (data["framePacing"]["presentMode"] == "OFFSCREEN") == headless
+    pacing = data["framePacing"]
+    assert (pacing["presentMode"] == "OFFSCREEN") == headless
+    # A capture sequence follows the configured rate even on an unfocused host.
+    assert pacing["lastEffectiveRate"] == pacing["maximumRate"] and pacing["rateChanges"] == 0, pacing
     assert data["samples"] == data["submission"]["frames"] == 4
     assert data["gpuPassTimings"] and all(p["samples"] for p in data["gpuPassTimings"])
     assert not state["presentationErrors"] and not state["scriptErrors"]

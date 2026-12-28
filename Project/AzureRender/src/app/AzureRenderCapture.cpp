@@ -815,6 +815,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  \"samples\": " << gpuTiming_.samples << ",\n"
         << "  \"presentTiming\": " << gpu_.timing().report().dump() << ",\n"
         << "  \"framePacing\": " << nlohmann::json{{"maximumRate", engineSettings_->get("runtime.maxFrameRate")},
+            {"lastEffectiveRate", lastEffectiveFrameRate_}, {"rateChanges", frameRateChanges_},
             {"vsync", gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>()},
             {"presentMode", !gpu_.usesWindowSurface() ? "OFFSCREEN" :
                 (gpu_.output().presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")},
