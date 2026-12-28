@@ -142,8 +142,8 @@ def plan_surfaces(project, windows, materials, config):
                     raise ValueError("Window effect requires one material")
                 mesh = draw["mesh"]
                 if kind == "flow":
-                    if draw["nodes"] or (mesh.get("guid"), mesh.get("fileID")) != _QUAD:
-                        raise ValueError("Flow requires an unbound built-in quad")
+                    if len(draw["nodes"]) > 1 or (mesh.get("guid"), mesh.get("fileID")) != _QUAD:
+                        raise ValueError("Flow requires a single built-in quad")
                     if key not in cache:
                         cache[key] = _pane(project, material, config[kind])
                 else:
@@ -233,8 +233,51 @@ def _band_model(assets, nodes, resources, plan):
     return model
 
 
-def install_surfaces(assets, level, plans):
+def _guard_flow_bindings(plans, levels, view):
+    """Check source visibility before combining bakes can hide a conflicting renderer."""
+    targets = {}
+    for plan in plans:
+        if plan["kind"] != "flow" or not plan["binding"]:
+            continue
+        key, = plan["binding"]
+        if key in targets:
+            raise ValueError("Duplicate flow binding: " + key)
+        targets[key] = plan["parent"]
+    if not targets:
+        return
+
+    def referenced(value):
+        if isinstance(value, dict):
+            return any(key in targets or referenced(v) for key, v in value.items())
+        if isinstance(value, list):
+            return any(referenced(v) for v in value)
+        return isinstance(value, str) and value in targets
+
+    if referenced(view):
+        raise ValueError("Canvas controls a flow source")
+    for level in levels:
+        pending = set(targets)
+        resources = {r["id"] for r in level["resources"]}
+        if referenced({k: v for k, v in level.items() if k not in ("nodes", "resources")}):
+            raise ValueError("Selector controls a flow source")
+        for node in level["nodes"]:
+            key = node["id"]
+            components = node.get("components", {})
+            if node.get("parentId") in targets or referenced(components):
+                raise ValueError("Flow source must be an unreferenced leaf")
+            if key in targets:
+                if (key not in pending or node.get("parentId") != targets[key]
+                        or node.get("resourceId") not in resources or set(components) != {"azure.renderable"}
+                        or components["azure.renderable"].get("data", {}).get("visible") is not False):
+                    raise ValueError("Flow source must be an inactive static quad: " + key)
+                pending.remove(key)
+        if pending:
+            raise ValueError("Missing flow source: " + min(pending))
+
+
+def install_surfaces(assets, level, plans, *, bakes=(), view=None):
     """Attach hidden leaves to the resident selector. Keep the independent bakes unchanged."""
+    _guard_flow_bindings(plans, [*bakes, level], view)
     candidate = dict(level, resources=list(level["resources"]), nodes=list(level["nodes"]),
                      lightingVariants=dict(level["lightingVariants"]))
     views = deepcopy(candidate["lightingVariants"]["skyViews"])

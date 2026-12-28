@@ -195,7 +195,7 @@ def publish_lighting(package, groups, levels, options, mount):
         view["skyViews"] = install_sky_views(resident, options["skyViews"])
         if options.get("windowSurfaces"):
             from unity_window_surfaces import install_surfaces
-            surfaces = install_surfaces(assets, resident, options["windowSurfaces"])
+            surfaces = install_surfaces(assets, resident, options["windowSurfaces"], bakes=bakes, view=view)
         if options.get("windowImages"):
             from unity_window_images import install_window_images
             images = install_window_images(assets, resident, view, options["windowImages"])

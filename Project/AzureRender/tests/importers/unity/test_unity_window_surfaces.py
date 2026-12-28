@@ -104,6 +104,59 @@ class WindowSurfaces(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid surface rule"):
             self.prepare()
 
+    def bound_quad(self):
+        pane = self.windows["Mist"]["renderers"][0]
+        pane["nodes"] = ["old-pane"]
+        self.level["nodes"].append({"id": "old-pane", "parentId": "node-42", "resourceId": "quad",
+            "components": {"azure.renderable": {"data": {"visible": False}}}})
+        self.level["resources"].append({"id": "quad", "asset": "assets:/quad.gltf"})
+        return self.prepare()
+
+    def test_bound_quad_survives_in_source_only(self):
+        from unity_window_surfaces import install_surfaces
+        from unity_ui_lighting import _compact_static
+        plans = self.bound_quad()
+        bakes = [deepcopy(self.level) for _ in range(4)]
+        source = deepcopy(bakes)
+        install_surfaces(self.assets, self.level, plans, bakes=bakes, view={})
+        _compact_static(self.level, {})
+        self.assertEqual(bakes, source)
+        ids = {n["id"]: n for n in self.level["nodes"]}
+        self.assertNotIn("old-pane", ids)
+        self.assertEqual(ids["window-flow-node-42"]["parentId"], "node-42")
+        self.assertIn("window-flow-node-42", self.level["lightingVariants"]["skyViews"]["entries"][0]["activeNodes"])
+
+    def test_bound_quad_rejects_ownership_and_hierarchy_conflicts_before_writing(self):
+        from unity_window_surfaces import install_surfaces
+        plans = self.bound_quad()
+        before = deepcopy(self.level)
+        for case in ("visible", "bake", "sky", "script", "child", "moved", "missing", "canvas"):
+            with self.subTest(case=case):
+                bakes = [deepcopy(before) for _ in range(4)]
+                other = bakes[-1]
+                node = other["nodes"][-1]
+                view = {}
+                if case == "visible":
+                    node["components"]["azure.renderable"]["data"]["visible"] = True
+                elif case == "bake":
+                    other["lightingVariants"]["entries"] = [{"activeNodes": ["old-pane"]}]
+                elif case == "sky":
+                    other["lightingVariants"]["skyViews"]["entries"][1]["activeNodes"].append("old-pane")
+                elif case == "script":
+                    node["components"]["azure.script"] = {}
+                elif case == "child":
+                    other["nodes"].append({"id": "child", "parentId": "old-pane"})
+                elif case == "moved":
+                    node["parentId"] = "node-23"
+                elif case == "missing":
+                    other["nodes"].pop()
+                else:
+                    view["binding"] = "old-pane"
+                with self.assertRaises(ValueError):
+                    install_surfaces(self.assets, self.level, plans, bakes=bakes, view=view)
+                self.assertEqual(before, self.level)
+                self.assertFalse(list(self.assets.glob("window-*.gltf")))
+
     def test_local_planes_follow_ancestors_without_mutating_the_material(self):
         from unity_window_surfaces import install_surfaces
         self.settings["band"]["heightSpace"] = "local"
