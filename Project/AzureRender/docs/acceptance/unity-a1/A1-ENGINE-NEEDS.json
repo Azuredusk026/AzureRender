@@ -80,7 +80,7 @@
       "id": "window-rain-glass",
       "owner": "A1 importer -> A2A3",
       "need": "绑定两层窗面纹理、雨滴运动、雨线和雷电。",
-      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。 三种雨景已按源发射器联编。小雨 100、大雨与雷雨各 1,000 条每秒，初速 15、寿命 1，独立起始宽高及大雨固定倾角保留。雷雨并发 5 组寿命 0.3 秒的闪电，保留 UV 与透明包络。五项模块断言通过，实拍待验。",
       "consumer": "native sky, renderer and particle pipeline",
       "status": "partial",
       "shaders": [

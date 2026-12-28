@@ -109,7 +109,8 @@ def _parameters(emitter, material, rule, gravity):
                 billboard=int(emitter["mode"]) == 0, prewarm=p["prewarm"] == "1")
     data["speedMin"], data["speedMax"] = _range(initial["startSpeed"], 0, 1000)
     data["sizeMin"], data["sizeMax"] = _range(initial["startSize"], .0001, 10000)
-    data["randomRoll"] = max(map(abs, _range(initial["startRotation"], -3.142, 3.142)))
+    lo, hi = _range(initial["startRotation"], -3.142, 3.142)
+    data["randomRoll"] = .5 * (hi - lo)
     data["tilt"] = max(map(abs, _range(initial["startRotationX"], -3.142, 3.142)))
     strength = _number(initial["gravityModifier"]["scalar"], -100, 100)
     data["acceleration"] = [strength * v for v in gravity]

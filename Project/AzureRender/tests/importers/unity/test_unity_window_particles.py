@@ -46,6 +46,28 @@ class ParticleImport(unittest.TestCase):
         from unity_window_particles import plan_particles
         return plan_particles(self, self.windows, {"m": self.mat}, {"Air": {"duration": 3}}, {"Air": self.rule})
 
+    def test_per_axis_size_and_signed_roll_are_preserved(self):
+        import math
+        initial = self.modules["InitialModule"]
+        initial.update(size3D="1", startSizeY=constant(1.6), startSizeZ=constant(.08),
+                       startRotation=constant(-.25))
+        plan = self.plan()
+        gltf = json.loads(next(iter(plan["files"].values())))
+        props = plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertEqual(props["randomRoll"], 0)
+        self.assertEqual(props["sizeMin"], .16)
+        for node in gltf["nodes"]:
+            self.assertEqual(node["scale"], [1, 10, .5])
+            self.assertAlmostEqual(node["rotation"][2], math.sin(-.125))
+        initial["startRotation"].update(minMaxState="3", minScalar=".75")
+        plan = self.plan()
+        gltf = json.loads(next(iter(plan["files"].values())))
+        self.assertAlmostEqual(gltf["nodes"][0]["rotation"][2], math.sin(.125))
+        self.assertEqual(plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["randomRoll"], .5)
+        initial["startSizeY"].update(minMaxState="3", minScalar=".75")
+        with self.assertRaisesRegex(ValueError, "axis"):
+            self.plan()
+
     def test_pool_clock_and_atomic_installation(self):
         from unity_window_particles import install_particles
         self.rule["clock"] = True

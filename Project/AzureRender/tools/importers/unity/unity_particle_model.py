@@ -2,10 +2,11 @@
 
 from base64 import b64encode
 from hashlib import sha256
-from math import isfinite
+from math import cos, isfinite, sin
 import numpy as np
 
 from unity_mesh import Model, decode_mesh
+from unity_particle_modules import _range
 from unity_window_surfaces import _number, _property, _vector
 
 
@@ -95,6 +96,23 @@ def _colors(data, slot, seed):
     return rgba(start["minColor"]) * (1 - t) + rgba(start["maxColor"]) * t
 
 
+def _bind_transform(initial):
+    # The sampled scale is the X size. Keep fixed aspect and the centre
+    # of a signed roll range on the rigid node so they rotate with the quad.
+    transform = {}
+    if initial.get("size3D") == "1":
+        sizes = [_range(initial[key], .0001, 10000) for key in ("startSize", "startSizeY", "startSizeZ")]
+        if any(a != b for a, b in sizes):
+            raise ValueError("Independent size ranges require per-axis sampling")
+        width, height, depth = (lo for lo, _ in sizes)
+        transform["scale"] = [1, height / width, depth / width]
+    lo, hi = _range(initial["startRotation"], -3.142, 3.142)
+    half = (lo + hi) * .25
+    if half:
+        transform["rotation"] = [0, 0, sin(half), cos(half)]
+    return transform
+
+
 def particle_model(project, renderer, source, rule, slots, duration, seed, rect):
     if not 1 <= slots <= 4096 or not isfinite(duration) or not .001 <= duration <= 86400:
         raise ValueError("Invalid particle pool capacity or clock duration")
@@ -103,6 +121,7 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
     if count * slots > 1_000_000 or len(indices) * slots > 3_000_000:
         raise ValueError("Particle pool exceeds vertex or index budget")
     modules = renderer["particle"]["modules"]
+    transform = _bind_transform(modules["InitialModule"])
     custom = modules.get("CustomDataModule", {})
     stream = _custom(custom, 0)
     uv = _custom(custom, 1)
@@ -132,7 +151,7 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
             attrs = dict(attributes, COLOR_0=model.accessor(rgba, "VEC4"))
             palettes[key] = len(model.data["meshes"])
             model.data["meshes"].append({"primitives": [{"attributes": attrs, "indices": triangles, "material": 0}]})
-        model.data["nodes"].append({"mesh": palettes[key]})
+        model.data["nodes"].append({"mesh": palettes[key], **transform})
     model.data["scenes"][0]["nodes"] = list(range(slots))
     # A real clip provides a time domain for the graph and enables the rigid
     # joint palette. Native particles supply the root transforms at sample time.
