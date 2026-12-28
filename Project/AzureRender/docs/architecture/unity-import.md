@@ -51,6 +51,10 @@ foreach ($scene in "Gallery", "Mechanism") {
 `materialProfiles`、装饰槽位的 `selection` 或名称规则、四套
 `lightingScenarios`，以及后续运行时适配项。材质画像路径相对清单所在目录解析，
 导入报告同时记录运行时清单和材质画像的 SHA-256。
+启用材质画像时，编译器会将原始清单复制到
+`assets:/material-profiles/<文件名>`，并在 `runtime-adapters.azluadata`
+登记资产路径、SHA-256 和规则数量。独立 Player 因此可以在包内复核
+GUID 画像，而不依赖导出机的绝对路径。
 
 最大 Canvas 自动成为通用主 HUD 挂载。关卡节点写入 `azure.game-ui` 组件，
 组件资产指向生成的 RML。RML 头部显式链接同名 RCSS，Image 的 Sprite 子矩形

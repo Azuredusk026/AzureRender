@@ -100,6 +100,28 @@ class UnityImportTests(unittest.TestCase):
         for path, digest in report["outputs"].items():
             self.assertEqual(hashlib.sha256((output/path).read_bytes()).hexdigest(), digest)
 
+    def test_runtime_config_publishes_default_material_profile_manifest(self):
+        source = self.path / "profiled"
+        shutil.copytree(HERE / "fixture", source)
+        profile = self.path / "roomscene-materials.json"
+        profile.write_text(json.dumps({"schemaVersion": 1, "rules": [{
+            "class": "fabric",
+            "material": {"guid": "5bf0fe632f705620b99cacdef21a0cc5", "fileID": "2100000"}
+        }]}), encoding="utf-8")
+        runtime = self.path / "runtime.json"
+        runtime.write_text(json.dumps({"schemaVersion": 1, "materialProfiles": profile.name}), encoding="utf-8")
+        output = self.path / "profiled-output"
+        report = compile_project(source, "Assets/Gallery.unity", output, False, runtime_config=runtime)
+        descriptor = report["materialProfiles"]
+        self.assertEqual(descriptor["ruleCount"], 1)
+        manifest = output / "assets" / "material-profiles" / profile.name
+        self.assertEqual(manifest.read_bytes(), profile.read_bytes())
+        adapters = read(output / "assets" / "runtime-adapters.azluadata")
+        self.assertEqual(adapters["materialProfiles"], descriptor)
+        material = read(output / "assets" / report["materials"][0]["asset"].removeprefix("assets:/"))
+        self.assertEqual(material["surface"]["materials"][0]["extras"]["azureRenderMaterial"]["class"], "fabric")
+        self.assertEqual(descriptor["sha256"], hashlib.sha256(profile.read_bytes()).hexdigest())
+
     def test_bind_skin_weights_and_graphs(self):
         output, level, report = self.compile("Mechanism")
         self.assertFalse(report["diagnostics"])

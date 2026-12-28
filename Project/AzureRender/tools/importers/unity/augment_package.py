@@ -12,7 +12,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from compile import Compiler, _load_runtime_config, register_outputs
+from compile import (Compiler, _load_runtime_config, _publish_material_profile,
+                     register_outputs)
+from unity_material_profiles import load_profiles
 from unity_scenarios import scenario_lighting
 from unity_source import Project, component, expand, local, write_json
 from unity_ui import compile_canvases
@@ -110,6 +112,18 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report_path = package / "unity-import.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
     config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    profile_descriptor = None
+    if isinstance(config.get("materialProfiles"), str):
+        profile_path = (config_dir / config["materialProfiles"]).resolve(strict=True)
+        if not profile_path.is_file() or profile_path.stat().st_size > max_asset_bytes:
+            raise ValueError("Expected a bounded material profile manifest")
+        profile_bytes = profile_path.read_bytes()
+        profile_hash = hashlib.sha256(profile_bytes).hexdigest()
+        profiles = load_profiles(profile_path)
+        if hashlib.sha256(profile_path.read_bytes()).hexdigest() != profile_hash:
+            raise ValueError("The material profile manifest changed while loading")
+        profile_descriptor = _publish_material_profile(
+            package / "assets", profile_path, profile_hash, profiles)
     project = Project(source, max_asset_bytes)
     scene_path = (project.root / scene).resolve(strict=True)
     compiler = Compiler(project, scene_path, package / "assets")
@@ -139,6 +153,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                               if scenario_lighting(compiler, name) is not None],
         "audio": {"source": "project-data.azluadata", "routePolicy": "role"},
     }
+    if profile_descriptor is not None:
+        runtime_adapters["materialProfiles"] = profile_descriptor
     write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
 
     level_map = {}
@@ -187,6 +203,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report["decorationSlots"] = decoration_rows
     report["runtimeAdapters"] = runtime_adapters
     report["runtimeConfig"] = {"sha256": runtime_hash}
+    if profile_descriptor is not None:
+        report["materialProfiles"] = profile_descriptor
     report["outputs"] = _hash_outputs(package)
     write_json(report_path, report)
     return report

@@ -456,6 +456,15 @@ def _load_runtime_config(path, max_asset_bytes):
     return value, digest, path.parent
 
 
+def _publish_material_profile(assets, profile_path, profile_hash, profiles):
+    """Publish the identity manifest beside compiled materials for relocation."""
+    target = assets / "material-profiles" / profile_path.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(profile_path.read_bytes())
+    return {"asset": "assets:/material-profiles/" + profile_path.name,
+            "sha256": profile_hash, "ruleCount": len(profiles)}
+
+
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *,
                     material_profiles=None, clip_workers=1, preserve_unity_properties=False,
                     runtime_config=None):
@@ -468,6 +477,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
     project.runtime_config, runtime_hash, runtime_config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
     if material_profiles is None and isinstance(project.runtime_config.get("materialProfiles"), str):
         material_profiles = runtime_config_dir / project.runtime_config["materialProfiles"]
+    profile_descriptor = None
     if material_profiles is not None:
         from unity_material_profiles import load_profiles
         profile_path = Path(material_profiles).resolve(strict=True)
@@ -492,6 +502,9 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         candidate = Path(tmp) / "project"
         assets = candidate / "assets"
         assets.mkdir(parents=True)
+        if material_profiles is not None:
+            profile_descriptor = _publish_material_profile(
+                assets, profile_path, profile_hash, project.material_profiles)
         compiler = Compiler(project, path, assets)
         level = compiler.level(path)
         runtime_adapters = {
@@ -506,6 +519,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                                    for variant in scenario.get("variants", [])],
             "audio": {"source": "project-data.azluadata", "routePolicy": "role"},
         }
+        if profile_descriptor is not None:
+            runtime_adapters["materialProfiles"] = profile_descriptor
         write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
         levels = compiler.scenarios.levels(compiler, level, normalize_sky_settings)
@@ -541,7 +556,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "runtimeAdapters": runtime_adapters,
                   "diagnostics": project.warnings, "outputs": outputs}
         if material_profiles is not None:
-            report["materialProfiles"] = {"sha256": profile_hash}
+            report["materialProfiles"] = profile_descriptor
         if runtime_config is not None:
             report["runtimeConfig"] = {"sha256": runtime_hash}
         if strict and project.warnings:

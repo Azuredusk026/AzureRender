@@ -14,6 +14,11 @@
 * 五层动画控制器与 562 个可加载动画片段
 * 13 组 Canvas 的 RML、RCSS 和控件标识清单
 
+固定消费包已将 `roomscene_chiyin_materials.json` 复制到
+`project/assets/material-profiles/roomscene_chiyin_materials.json`。
+`unity-import.json` 与 `runtime-adapters.azluadata` 均记录
+`ruleCount=8` 和同一 SHA-256，运行时读取画像不依赖源工程路径。
+
 ## 独立 Player 证据
 
 | 校验 | dispatch 号 | 结果 |
