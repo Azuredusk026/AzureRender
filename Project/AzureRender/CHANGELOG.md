@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 常驻光照与角色渲染
+
+- [光照配置](docs/runtime/lighting-scenarios.md#独立发布光照配置)支持分别发布时段灯光、窗景和角色材质。常驻环境贴图使用关卡底色，时段参数在切换时生效。
+- [角色材质](docs/runtime/character-material-profile.md)支持发丝光带与分材质软影。主视口超采样可开启[细线过滤](docs/runtime/spatial-antialiasing.md#超采样细线过滤)。
+- [窗景粒子](docs/acceptance/a2-window-contracts-2026-12-29.md#粒子姿态的模块边界)通过渲染核心共享姿态采样。场景渲染器与运行时沿用各自的上层职责。
+- [GPU 时间报告](docs/runtime/frame-pacing.md#诊断与测量)增加宿主末帧限帧值和变化次数。[四时段实拍](docs/acceptance/a2-room-lighting-2026-12-29.md)分别记录后台与显式前台上限的帧时。
+
 ## 2026-12-29 脚本调试
 
 - [脚本变量观察](docs/runtime/scripts-gameplay.md#脚本变量观察)提供按节点和脚本实例读取的类型化快照。Lua 脚本可主动公开字段，独立 Player 默认关闭观察。
