@@ -160,8 +160,22 @@ def attach_prop(folder, rig, path, prop, materials, clip, animation, *, events=(
             key = sampler["input"] - offset
             if key not in shifted:
                 times = rows(folder, prop, key, "SCALAR").ravel()
-                shifted[key] = writer.accessor(times + delay, "SCALAR")
-            sampler["input"] = shifted[key]
+                if not np.all(np.isfinite(times)) or times[0] < 0 or np.any(np.diff(times) <= 0):
+                    raise ValueError("Invalid prop animation times")
+                native = (times.astype(np.float64) + delay).astype("<f4")
+                # A positive offset can merge adjacent representable instants.
+                # Keep the last full key at each instant, including both slopes.
+                keep = np.r_[native[1:] != native[:-1], True]
+                shifted[key] = writer.accessor(native[keep], "SCALAR"), keep
+            sampler["input"], keep = shifted[key]
+            if not keep.all():
+                source_key = sampler["output"] - offset
+                kind = prop["accessors"][source_key]["type"]
+                values = rows(folder, prop, source_key, kind)
+                stride = 3 if sampler.get("interpolation") == "CUBICSPLINE" else 1
+                if len(values) != len(keep) * stride:
+                    raise ValueError("Mismatched prop animation keys")
+                sampler["output"] = writer.accessor(values[np.repeat(keep, stride)], kind)
     if binding is not None:
         binding["joint"] = mapping[index]
     for view in rig["bufferViews"][first:]:

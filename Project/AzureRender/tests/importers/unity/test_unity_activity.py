@@ -141,3 +141,32 @@ class NestedProp(unittest.TestCase):
         prop["skins"][0]["joints"] = [4]
         with self.assertRaises(ValueError):
             attach_prop(Path("."), rig, ["Hand", "Case"], prop, {}, rig["animations"][0], "Held")
+
+    def test_shift_merges_collapsed_native_keys_and_matching_values(self):
+        from unity_activity import attach_prop, rows
+        import base64
+        for spline in (False, True):
+            rig, prop, _ = example()
+            motion = prop["animations"][0]
+            sampler = motion["samplers"][0]
+            times = prop["accessors"][sampler["input"]]
+            data = prop["buffers"][0]
+            prefix, content = data["uri"].split(",")
+            raw = bytearray(base64.b64decode(content))
+            offset = prop["bufferViews"][times["bufferView"]]["byteOffset"]
+            np.frombuffer(raw, "<f4", 2, offset)[:] = [0, 1.e-9]
+            if spline:
+                sampler["interpolation"] = "CUBICSPLINE"
+                view = prop["bufferViews"][prop["accessors"][sampler["output"]]["bufferView"]]
+                view.update(byteOffset=len(raw), byteLength=72)
+                raw.extend(np.arange(18, dtype="<f4").tobytes())
+                prop["accessors"][sampler["output"]]["count"] = 6
+            data.update(uri=prefix + "," + base64.b64encode(raw).decode(), byteLength=len(raw))
+            entry = {"name": "Turn", "channels": [], "samplers": []}
+            attach_prop(Path("."), rig, ["Hand", "Case"], prop, {"unity-slot-0": "page"},
+                        rig["animations"][0], "Held", events=[(entry, "Held", .5)])
+            shifted = entry["samplers"][0]
+            np.testing.assert_array_equal(rows(Path("."), rig, shifted["input"], "SCALAR"), [[.5]])
+            expected = np.arange(9, 18).reshape(3, 3) if spline else [[0., .1, 0.]]
+            np.testing.assert_allclose(rows(Path("."), rig, shifted["output"], "VEC3"), expected)
+            self.assertEqual(times["count"], 2)
