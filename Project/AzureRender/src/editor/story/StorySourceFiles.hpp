@@ -4,35 +4,54 @@
 #include <memory>
 #include <nlohmann/json_fwd.hpp>
 #include <string>
+#include <vector>
 
 namespace azurerender {
 class EditorContext;
+struct ScriptDatasetSnapshot;
 
 namespace story::source {
+struct Module {
+    std::string reference;
+    std::filesystem::path path;
+    bool operator==(const Module& other) const noexcept {
+        return reference==other.reference && path==other.path;
+    }
+};
 struct Binding {
     std::filesystem::path table, layers;
     std::string reference;
+    Module manifest;
+    std::vector<Module> modules;
+    bool sameRoot(const Binding& other) const noexcept {
+        return table==other.table && layers==other.layers && reference==other.reference && manifest==other.manifest;
+    }
     bool operator==(const Binding& other) const noexcept {
-        return table == other.table && layers == other.layers && reference == other.reference;
+        return sameRoot(other) && modules==other.modules;
     }
 };
 
-// History checkpoints share raw, immutable file contents and never retain a
-// compiled graph, an asset database or GPU resources.
+// History shares the unchanged chapter bytes. A split changes the module
+// list but preserves the identity of the table, manifest and layered scene.
 using Bytes = std::shared_ptr<const std::string>;
 struct Files {
     Binding binding;
-    Bytes table, layers;
+    Bytes table, layers, manifest;
+    std::vector<Bytes> modules;
     bool operator==(const Files&) const noexcept;
 };
 
-// Resolve on the editor thread. Only the bounded read and parse work is shared
-// with background probes. No working-directory fallback for asset references.
+// Mount resolution and file replacement belong to the editor thread.
+// Background probes operate only on captured physical paths and bytes.
 Binding resolve(const EditorContext&);
 Files read(Binding, const Files* previous = nullptr);
 nlohmann::json parse(const std::string& dataset);
 std::string encode(nlohmann::json document, bool formatted);
+nlohmann::json assemble(const Files&);
+Files distribute(const Files&, nlohmann::json document);
+Files split(const EditorContext&, const Files&, const nlohmann::json& document);
+ScriptDatasetSnapshot snapshot(const Files&, const nlohmann::json& preview);
 void verify(const EditorContext&, const Files& expected);
-void replace(const EditorContext&, const Files& expected, const std::string& next);
+void replace(const EditorContext&, const Files& expected, const Files& next);
 } // namespace story::source
 } // namespace azurerender

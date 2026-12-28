@@ -36,6 +36,12 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     const Json seconds = {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}};
     registry.add({"story.source.status", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return session.storySource().status(); });
+    registry.addSession({"story.source.split",1,object(),false,false,true},
+        [&session](EditorContext&, const Json&) {
+            auto& source=session.storySource();
+            source.splitChapters();
+            return source.status();
+        }, checkpoint, {false,false,"",false,story::historyScope});
     registry.add({"story.source.reload", 1, object(), false, false, true},
         [&session](EditorContext&, const Json&) {
             auto& source = session.storySource();

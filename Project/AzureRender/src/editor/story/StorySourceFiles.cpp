@@ -1,10 +1,10 @@
 #include "editor/story/StorySourceFiles.hpp"
 
 #include "editor/EditorContext.hpp"
-#include "editor/commands/DocumentVersion.hpp"
 #include "foundation/NativeFilePath.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -42,7 +42,9 @@ bool same(const Bytes& a, const Bytes& b) noexcept {
 } // namespace
 
 bool Files::operator==(const Files& other) const noexcept {
-    return binding == other.binding && same(table, other.table) && same(layers, other.layers);
+    return binding==other.binding && same(table,other.table) && same(layers,other.layers) &&
+           same(manifest,other.manifest) && modules.size()==other.modules.size() &&
+           std::equal(modules.begin(),modules.end(),other.modules.begin(),same);
 }
 
 Binding resolve(const EditorContext& context) {
@@ -66,7 +68,10 @@ Binding resolve(const EditorContext& context) {
         const auto set = parseLuaLibrarySet(Json::parse(*readBytes(path, 1024 * 1024)));
         for (const auto& table : set.tables) {
             if (table.name != "story") continue;
+            result.manifest = {manifest,path};
             result.reference = table.asset;
+            for (const auto& file : table.modules)
+                result.modules.push_back({file,mounted(context,file)});
             result.table = mounted(context, table.asset);
             if (result.table.extension() != kLuaDataExtension) throw std::invalid_argument("Invalid story extension");
             break;
@@ -80,8 +85,18 @@ Binding resolve(const EditorContext& context) {
 Files read(Binding binding, const Files* previous) {
     Files result{std::move(binding)};
     if (previous && !(previous->binding == result.binding)) previous = nullptr;
-    if (!result.binding.table.empty())
-        result.table = readBytes(result.binding.table, lua_data::dataBudget, previous ? previous->table : nullptr);
+    if (!result.binding.table.empty()) {
+        result.manifest = readBytes(result.binding.manifest.path,1024*1024,previous ? previous->manifest : nullptr);
+        result.table = readBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
+        std::size_t remaining = lua_data::moduleBudget;
+        for (const auto& module : result.binding.modules) {
+            const auto index=result.modules.size();
+            auto bytes=readBytes(module.path,(std::min)(remaining,lua_data::dataBudget),
+                                 previous ? previous->modules.at(index) : nullptr);
+            remaining-=bytes->size();
+            result.modules.push_back(std::move(bytes));
+        }
+    }
     if (!result.binding.layers.empty())
         result.layers = readBytes(result.binding.layers, 8 * 1024 * 1024, previous ? previous->layers : nullptr);
     return result;
@@ -104,30 +119,5 @@ void verify(const EditorContext& context, const Files& expected) {
         throw std::invalid_argument("Story binding changed. Reload the project source.");
     if (!(read(expected.binding, &expected) == expected))
         throw std::invalid_argument("Story changed outside this edit. Restore the original bytes or reload the source.");
-}
-
-void replace(const EditorContext& context, const Files& expected, const std::string& next) {
-    if (!expected.table) throw std::invalid_argument("A story table is required");
-    // Shared engine datasets may be previewed. Only create a sibling temporary
-    // file after resolving the destination through a project-owned mount.
-    const auto& reference = expected.binding.reference;
-    const auto mount = reference.substr(0, reference.find(":/"));
-    if (!context.isProject() || mount == "engine" || !context.project().mounts.count(mount) ||
-        context.project().resolve(reference) != expected.binding.table)
-        throw std::invalid_argument("Story writes require a writable project mount");
-    const auto target = nativeFilePath(expected.binding.table);
-    const auto pending = target.parent_path() / (".story-" + newDocumentIdentity() + ".tmp");
-    try {
-        std::ofstream file(pending, std::ios::binary | std::ios::trunc);
-        file.exceptions(std::ios::failbit | std::ios::badbit);
-        file.write(next.data(), static_cast<std::streamsize>(next.size()));
-        file.close();
-        verify(context, expected);
-        fs::rename(pending, target);
-    } catch (...) {
-        std::error_code ignored;
-        fs::remove(pending, ignored);
-        throw;
-    }
 }
 } // namespace azurerender::story::source

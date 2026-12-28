@@ -271,7 +271,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyError_ = session_->lastError();
     observeWidget("story.source.watch");
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Watch both files while this panel is open and idle. Keep the last good frame on errors.");
+        ImGui::SetTooltip("Watch the manifest, data, chapters and stage. Keep the last good frame on errors.");
     ImGui::EndDisabled();
     if (storyMode_ == StoryMode::Writing) {
         ImGui::BeginDisabled(!idle);
@@ -294,6 +294,24 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         }
         observeWidget("story.locale.export");
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Export to Translations. The log shows the file path.");
+        const auto& modules=storySnapshot_.at("modules");
+        if (modules.empty()) {
+            ui::nextToolbarItem(ui::buttonWidth("Split chapters"));
+            if (ui::button("Split chapters")) {
+                if (session_->edit("story.source.split")) { storySnapshotRevision_=0; storyError_.clear(); }
+                else storyError_=session_->lastError();
+            }
+            observeWidget("story.source.split");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Create one file per chapter. Existing files are protected. Undo rejoins the story.");
+        } else {
+            ui::nextToolbarItem(ui::buttonWidth("256 files"));
+            ImGui::TextDisabled("%zu files",modules.size());
+            if (ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                for (const auto& path : modules) ImGui::TextUnformatted(path.get_ref<const std::string&>().c_str());
+                ImGui::EndTooltip();
+            }
+        }
         ImGui::EndDisabled();
     }
     if (!source.diagnostic().empty() && source.diagnostic() != storyError_)

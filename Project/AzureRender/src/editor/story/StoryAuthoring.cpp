@@ -92,6 +92,14 @@ void insertNode(Json& document, const Json& parameters) {
             if (scene) break;
         }
     }
+    if (!scene && (!chapterId.empty() || !fragmentId.empty()))
+        throw std::invalid_argument("Unknown chapter or scene for story insertion");
+    if (!scene && !after.empty()) {
+        for (auto& chapter : chapters) for (auto& candidate : chapter.at("scenes")) {
+            const auto& members=candidate.at("nodes");
+            if (std::find(members.begin(),members.end(),after)!=members.end()) scene=&candidate;
+        }
+    }
     if (!scene) scene = &chapters.front().at("scenes").front();
     auto& refs = (*scene)["nodes"];
     if (after.empty()) refs.push_back(id);

@@ -45,6 +45,115 @@ void replaceAtSameTime(const std::filesystem::path& path, const std::string& byt
     require(raw(path) == bytes && std::filesystem::last_write_time(path) == stamp, "Invalid test fixture");
 }
 
+void chapterFiles(const std::filesystem::path& project) {
+    namespace fs=std::filesystem;
+    const auto assets=project.parent_path()/"assets";
+    const auto table=assets/"story.azluadata", manifest=assets/"story.azlualibs";
+    const auto first=assets/"story.station.azluadata", second=assets/"story.light.azluadata";
+    const auto initial=raw(table), libraries=raw(manifest);
+    auto doc=Json::parse(initial);
+    auto& book=doc["value"];
+    book["chapters"][0]["scenes"][0]["nodes"]={"pan","quiet"};
+    book["chapters"].push_back({{"id","light"},{"title","Daybreak"},{"scenes",Json::array({
+        {{"id","rail"},{"title","Train"},{"nodes",Json::array({"signal"})}}})}});
+    const auto combined=doc.dump(2)+"\n";
+    replaceAtSameTime(table,combined);
+    {
+        auto context=EditorContext::openProject(project);
+        EditorSession session(context);
+        auto& source=session.storySource();
+        require(source.document()==book,"Single-file source changed before split");
+        std::ofstream(second)<<"reserved";
+        require(!session.edit("story.source.split") && raw(second)=="reserved" && !fs::exists(first) &&
+                raw(table)==combined && raw(manifest)==libraries,"Split replaced an unrelated file");
+        fs::remove(second);
+#ifdef _WIN32
+        {
+            // The manifest is published last. A live Win32 read handle denies
+            // rename, after the chapter paths and the new root were written.
+            std::ifstream busy(manifest,std::ios::binary);
+            require(busy.good() && !session.edit("story.source.split") && raw(table)==combined &&
+                    raw(manifest)==libraries && !fs::exists(first) && !fs::exists(second),
+                    "Failed manifest publication left a partial split");
+        }
+#endif
+        require(bool(session.edit("story.source.split")), "Chapter split command failed");
+        require(source.status().at("modules")==2 && source.document()==book && readStory(second).at("nodes").size()==1 &&
+                !readStory(table).contains("nodes") && !readStory(table).contains("chapters"), "Split lost source data");
+        const auto rootBytes=raw(table), firstBytes=raw(first), secondBytes=raw(second), setBytes=raw(manifest);
+        require(session.edit("history.undo") && raw(table)==combined && raw(manifest)==libraries &&
+                !fs::exists(first) && !fs::exists(second),"Undo split lost bytes or left stale files");
+        require(session.edit("history.redo") && raw(table)==rootBytes && raw(first)==firstBytes &&
+                raw(second)==secondBytes && raw(manifest)==setBytes,"Redo split changed bytes");
+        require(!session.edit("story.source.split"),"Splitting the same chapter set twice was accepted");
+        const auto patch=[&](const std::string& text) {
+            return bool(session.edit("story.node.patch",{{"node","signal"},{"field","text"},{"value",text}}));
+        };
+        const auto touch=fs::last_write_time(first);
+        require(patch("New signal") && raw(first)==firstBytes && fs::last_write_time(first)==touch &&
+                raw(manifest)==setBytes && raw(table)==rootBytes && readStory(second)["nodes"][0]["text"]=="New signal",
+                "One line rewrote adjacent chapters or the shared header");
+        const auto newSecond=raw(second);
+        require(session.edit("story.node.insert",{{"id","inChapter"},{"after","signal"},{"text","New line"}}) &&
+                readStory(second).at("nodes").size()==2 && raw(first)==firstBytes &&
+                session.edit("history.undo") && raw(second)==newSecond,
+                "Inserting after a second-chapter node changed the first chapter");
+        replaceAtSameTime(first,firstBytes+" ");
+        require(!patch("unsafe") && !session.edit("history.undo") && raw(first)==firstBytes+" " &&
+                raw(second)==newSecond,"A concurrent chapter edit was overwritten");
+        replaceAtSameTime(first,firstBytes);
+        require(session.edit("history.undo") && raw(second)==secondBytes && session.edit("history.redo") &&
+                raw(second)==newSecond,"Chapter edit history failed");
+        replaceAtSameTime(second,"{");
+        require(!session.edit("story.source.reload") && source.document()["nodes"][2]["text"]=="New signal",
+                "Invalid chapter displaced last valid document");
+        auto recovered=Json::parse(newSecond);
+        recovered["value"]["nodes"][0]["text"]="Old signal";
+        replaceAtSameTime(second,recovered.dump(2)+"\n");
+        require(session.edit("story.source.reload") && source.document()["nodes"][2]["text"]=="Old signal",
+                "External chapter recovery was not visible");
+        recovered["value"]["nodes"][0]["id"]="pan";
+        replaceAtSameTime(second,recovered.dump());
+        require(!session.edit("story.source.reload") && source.diagnostic().find("story.light.azluadata")!=std::string::npos,
+                "Wrong chapter membership was not diagnosed with the file path");
+        replaceAtSameTime(second,newSecond);
+        require(session.edit("story.source.reload") && session.playStoryPreview("signal") && session.execute(EditorCommand::Stop),
+                "Chapter preview did not start and stop");
+    }
+    // Fill two real data files with authored lines, each within the per-file
+    // limit, while their combined text exceeds the old dataset allowance.
+    for (const auto& path : {first,second}) {
+        auto file=Json::parse(raw(path));
+        auto& v=file["value"];
+        const auto id=v["chapters"][0]["id"].get<std::string>();
+        for (int i=0;i<55;++i) {
+            const auto key=id+std::to_string(i);
+            v["chapters"][0]["scenes"][0]["nodes"].push_back(key);
+            v["nodes"].push_back({{"id",key},{"preset","dusk"},{"text",std::string(40000,'x')},
+                                  {"speaker","Nia"},{"duration",1.0},{"next","pan"}});
+        }
+        replaceAtSameTime(path,file.dump());
+    }
+    {
+        auto context=EditorContext::openProject(project);
+        EditorSession session(context);
+        auto& source=session.storySource();
+        require(fs::file_size(first)+fs::file_size(second)>4*1024*1024 &&
+                source.document().at("nodes").size()==113, "Large multi-file project did not reopen");
+        const auto locked=raw(second);
+        require(session.edit("story.node.patch",{{"node","station49"},{"field","text"},{"value","Revised"}}) &&
+                raw(second)==locked && source.document().at("nodes").size()==113,"Large chapter edit failed");
+        const auto sample=source.preview("light53",.25);
+        require(sample.modules.size()==2 && sample.modules[1].bytes==locked &&
+                Json::parse(sample.bytes)["value"]["preview"]["node"]=="light53", "Preview did not freeze the chapter set");
+        require(bool(session.edit("history.undo")),"Large chapter edit could not be undone");
+    }
+    replaceAtSameTime(table,initial);
+    replaceAtSameTime(manifest,libraries);
+    fs::remove(first);
+    fs::remove(second);
+}
+
 void scriptWatch(const std::filesystem::path& project) {
     const auto level = project.parent_path() / "assets" / "platform.azurelevel";
     const auto bytes = raw(level);
@@ -306,6 +415,7 @@ int main(int argc, char** argv) try {
     "lensRipple": 0.2, "lensRadius": 1.2, "lensWeatherFirst": true
   }}]
 })";
+    chapterFiles(project);
     reloadChecks(project);
     sharedStory(project);
     const auto original = readStory(storyPath);

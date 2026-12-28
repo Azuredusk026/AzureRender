@@ -23,7 +23,7 @@ struct Candidate {
     Snapshot files;
     Scene layers;
     LayeredSequencePreview preview;
-    bool pending = false;
+    bool pending = false, rebind = false;
     std::string error;
 };
 
@@ -37,6 +37,10 @@ Candidate probe(const source::Binding& binding, const Snapshot& previous, const 
         const auto files = std::make_shared<source::Files>(source::read(binding, previous.get()));
         if (previous && *files == *previous) {
             result.files = previous;
+            return result;
+        }
+        if (debounce && previous && previous->manifest!=files->manifest) {
+            result.rebind = true;
             return result;
         }
         result.files = files;
@@ -57,7 +61,7 @@ Candidate probe(const source::Binding& binding, const Snapshot& previous, const 
                     throw std::invalid_argument("2D resource bindings changed. Reopen the project to rebuild them.");
             }
         }
-        if (files->table) result.preview.load(result.layers, source::parse(*files->table));
+        if (files->table) result.preview.load(result.layers, source::assemble(*files));
     } catch (const std::exception& error) {
         result.error = error.what();
     }
@@ -156,9 +160,9 @@ struct StorySourceSession::Impl {
     }
 
     void replace(Snapshot files, LayeredSequencePreview next) {
-        if (*files->table == *accepted->table) source::verify(context, *accepted);
+        if (*files == *accepted) source::verify(context, *accepted);
         else {
-            source::replace(context, *accepted, *files->table);
+            source::replace(context, *accepted, *files);
             context.notifyAuthoredAssetChanged();
         }
         publish(std::move(files), std::move(next), layers);
@@ -189,7 +193,10 @@ Json StorySourceSession::describe() {
     auto& s = *impl_;
     s.ensure();
     if (!s.accepted->table) return {{"bound", false}};
-    return {{"bound", true}, {"path", s.accepted->binding.table.u8string()}, {"document", s.authored->value()}};
+    auto modules=Json::array();
+    for (const auto& module : s.accepted->binding.modules) modules.push_back(module.reference);
+    return {{"bound",true},{"path",s.accepted->binding.table.u8string()},
+            {"modules",std::move(modules)},{"document",s.authored->value()}};
 }
 
 const Json& StorySourceSession::document() {
@@ -201,10 +208,18 @@ const Json& StorySourceSession::document() {
 void StorySourceSession::write(Json document) {
     auto& s = *impl_;
     if (!s.accepted || !s.accepted->table) throw std::invalid_argument("No story table is bound");
-    auto files = std::make_shared<source::Files>(*s.accepted);
-    files->table = std::make_shared<const std::string>(source::encode(std::move(document), true));
+    auto files=std::make_shared<source::Files>(source::distribute(*s.accepted,std::move(document)));
     auto next = s.preview;
-    next.reload(source::parse(*files->table));
+    next.reload(source::assemble(*files));
+    s.replace(std::move(files),std::move(next));
+}
+
+void StorySourceSession::splitChapters() {
+    const auto& value=document();
+    auto& s=*impl_;
+    auto files=std::make_shared<source::Files>(source::split(s.context,*s.accepted,value));
+    auto next = s.preview;
+    next.reload(source::assemble(*files));
     s.replace(std::move(files), std::move(next));
 }
 
@@ -212,28 +227,28 @@ std::function<void()> StorySourceSession::checkpoint() {
     document();
     return [this, target = impl_->accepted, cursor = impl_->preview.cursor()] {
         auto& s = *impl_;
-        if (!s.accepted || !(s.accepted->binding == target->binding) || s.accepted->layers != target->layers)
+        if (!s.accepted || !s.accepted->binding.sameRoot(target->binding) || s.accepted->layers != target->layers)
             throw std::invalid_argument("Story asset binding changed");
         if (s.accepted == target) return; // A rejected operation never published its candidate.
         LayeredSequencePreview restored;
-        restored.load(s.layers, source::parse(*target->table));
+        restored.load(s.layers, source::assemble(*target));
         restored.seek(cursor);
         s.replace(target, std::move(restored));
     };
 }
 
 ScriptDatasetSnapshot StorySourceSession::preview(const std::string& node, double seconds) {
-    auto value = document();
+    document();
+    if (!impl_->authored->contains(node) || !(seconds>=0 && seconds<=86400))
+        throw std::invalid_argument("Invalid story preview");
     source::verify(impl_->context, *impl_->accepted);
-    value["preview"] = {{"node", node}, {"seconds", seconds}};
-    StoryDocument validated(std::move(value), *impl_->layers);
-    return {impl_->accepted->binding.reference, source::encode(validated.value(), false)};
+    return source::snapshot(*impl_->accepted,{{"node",node},{"seconds",seconds}});
 }
 
 Json StorySourceSession::status() const {
     const auto& s = *impl_;
     return {{"bound", s.accepted && s.accepted->table}, {"watching", s.watch},
-            {"checking", s.worker.valid()}, {"generation", s.generation}, {"checks", s.checks},
+            {"modules",s.accepted ? s.accepted->modules.size() : 0}, {"checking", s.worker.valid()}, {"generation", s.generation}, {"checks", s.checks},
             {"reloads", s.reloads}, {"rejected", s.rejected}, {"discardedHistory", s.retired},
             {"bindingReuses", s.reused}, {"diagnostic", s.diagnostic}};
 }
@@ -258,6 +273,7 @@ void StorySourceSession::poll(Clock::time_point now) {
             if (s.worker.wait_for(0ms) != std::future_status::ready) return;
             auto result = s.worker.get();
             if (s.runningEpoch != s.epoch) return;
+            if (result.rebind) { s.refresh(true); s.due=now+500ms; return; }
             if (result.pending) {
                 s.observed = std::move(result.files);
                 s.due = now + 130ms;
@@ -276,6 +292,6 @@ void StorySourceSession::poll(Clock::time_point now) {
                               observed = s.observed, invalid = s.rejectedFiles, error = s.diagnostic] {
             return probe(files->binding, files, scene, true, observed, invalid, error);
         });
-    } catch (const std::exception& error) { s.setError(error.what()); }
+    } catch (const std::exception& error) { s.setError(error.what()); s.due=now+500ms; }
 }
 } // namespace azurerender::story
