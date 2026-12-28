@@ -37,6 +37,13 @@
       "need": "Resolve audio entries from project-data.azluadata through the project asset mount and expose music, ambient, voice and sfx roles to the playback service.",
       "evidence": "固定包现在把 project-data.azluadata 发布到 `assets:/`，运行时清单登记 5 个场景、4 条转场、1,554 个音频条目和 20 个主数据条目。五个场景入口已经编译，四时段 Player 复拍加载成功，但 runtime 报告 `audioStarts: 0`，当前宿主尚未提供通用 Unity 音频桥接。",
       "consumer": "native audio catalog and playback service"
+    },
+    {
+      "id": "runtime-ui-default-state",
+      "owner": "A1 importer -> gameplay runtime",
+      "need": "Consume generic CanvasGroup and UI state data at scene startup so authored panels that are runtime-hidden remain hidden, and expose declarative transitions without project-specific name filters.",
+      "evidence": "固定包的 RML/RCSS 已正确加载全部 Sprite，dispatch 14800 的截图无缺图错误且 Player 报告 0 个脚本/呈现错误。公开 CanvasGroup 透明度、交互和射线状态已继承，dispatch 14801 通过 163 项。RoomScene 源工程仍有多个初始激活面板由运行时脚本关闭，截图 `tmp/runtime-contract-evidence/day4/capture/frame_000000.png` 与 OriginalGameCapture 的默认 HUD 结构存在差异。该差异需要通用 UI 状态服务消费数据契约，不能通过聪音专用名称硬编码。",
+      "consumer": "native RmlUi/gameplay UI state service"
     }
   ]
 }
