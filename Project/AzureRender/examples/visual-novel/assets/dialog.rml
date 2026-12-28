@@ -14,10 +14,13 @@ button { font-size: 14dp; margin-right: 7dp; padding: 3dp 9dp; background-color:
 #choices button { display: block; padding: 7dp 14dp; margin: 6dp 0 0 0; text-align: center; background-color: #f3b673; color: #191c36; }
 button:hover, .active { background-color: #545f99; }
 #choices button:hover { background-color: #ffe0bb; }
+#vn-runtime-controls { display: none; }
 </style></head>
 <body>
 <div id="dialog">
   <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
+  <div id="vn-transition"></div><div id="vn-transition-progress"></div>
+  <div id="vn-gallery-count"></div><div id="vn-backlog-count"></div><div id="vn-backlog"></div>
   <div id="navigation">
     <button id="vn-next" data-action="vn-next">Next</button><button id="vn-auto" data-action="vn-auto">Auto</button>
     <button id="vn-save" data-action="vn-save">Save</button><button id="vn-load" data-action="vn-load">Load</button>
@@ -25,6 +28,20 @@ button:hover, .active { background-color: #545f99; }
   <div id="choices">
     <button id="vn-choice-1" data-action="vn-choice-1"></button>
     <button id="vn-choice-2" data-action="vn-choice-2"></button>
+  </div>
+  <div id="vn-runtime-controls">
+    <button id="vn-hide-ui" data-action="vn-hide-ui"></button>
+    <button id="vn-skip-read" data-action="vn-skip-read"></button>
+    <button id="vn-fast-forward" data-action="vn-fast-forward"></button>
+    <button id="vn-save-confirm" data-action="vn-save-confirm"></button>
+    <button id="vn-save-1" data-action="vn-save-1"></button><button id="vn-save-2" data-action="vn-save-2"></button>
+    <button id="vn-save-3" data-action="vn-save-3"></button><button id="vn-save-4" data-action="vn-save-4"></button>
+    <button id="vn-load-1" data-action="vn-load-1"></button><button id="vn-load-2" data-action="vn-load-2"></button>
+    <button id="vn-load-3" data-action="vn-load-3"></button><button id="vn-load-4" data-action="vn-load-4"></button>
+    <button id="vn-backlog-up" data-action="vn-backlog-up"></button>
+    <button id="vn-backlog-down" data-action="vn-backlog-down"></button>
+    <button id="vn-backlog-replay" data-action="vn-backlog-replay"></button>
+    <button id="vn-hotspot-1" data-action="vn-hotspot-1"></button>
   </div>
 </div>
 </body></rml>

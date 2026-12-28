@@ -104,8 +104,18 @@ Json LayeredSequencePreview::describe() const {
             entry["fragment"] = node.fragment;
             entry["speaker"] = story_->speaker(story_->node(node.id));
         }
+        const auto& authored = story_->node(node.id);
+        entry["transitionEffect"] = authored.value("transitionEffect", Json::object());
+        entry["tracks"] = authored.value("tracks", Json::array());
+        entry["audio"] = authored.value("audio", Json::array());
         list.push_back(std::move(entry));
     }
-    return {{"nodes", std::move(list)}, {"node", cursor_.id}, {"seconds", cursor_.seconds}, {"error", error_}};
+    Json current = Json::object();
+    if (story_ && !cursor_.id.empty() && story_->contains(cursor_.id)) {
+        current["id"] = cursor_.id;
+        current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
+    }
+    return {{"nodes", std::move(list)}, {"node", cursor_.id}, {"seconds", cursor_.seconds},
+            {"current", std::move(current)}, {"error", error_}};
 }
 } // namespace azurerender
