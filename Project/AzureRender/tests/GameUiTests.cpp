@@ -13,7 +13,12 @@ struct TestRenderer: Rml::RenderInterface {
     void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle)override{}
     void ReleaseGeometry(Rml::CompiledGeometryHandle)override{}
     Rml::TextureHandle LoadTexture(Rml::Vector2i& size,const Rml::String& source)override{if(!std::filesystem::is_regular_file(azurerender::nativeFilePath(std::filesystem::u8path(source))))return 0;lastImage=source;size={16,16};++imageLoads;return ++next;}
-    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte>,Rml::Vector2i)override{return ++next;}
+    bool previewRendered = false;
+    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> p,Rml::Vector2i d) override {
+        if (d.x == 192 && d.y == 108 && p.size() == 192 * 108 * 4 &&
+            p[0] == 232 && p[1] == 101 && p[2] == 12 && p[3] == 255) previewRendered = true;
+        return ++next;
+    }
     void ReleaseTexture(Rml::TextureHandle)override{}
     void EnableScissorRegion(bool)override{}
     void SetScissorRegion(Rml::Rectanglei)override{}
@@ -21,6 +26,44 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testCards(const std::filesystem::path& folder, const std::filesystem::path& font,
+                      TestRenderer& renderer) {
+    const auto path = folder / "cards.rml";
+    std::ofstream(path) << R"(<rml><head><style>
+        .card { display: block; width: 260px; height: 80px; }
+        azure-bitmap { display: inline-block; width: 96px; height: 54px; }
+        </style></head><body><div id="cards">
+        <button id="card" class="card" data-action="pick"><azure-bitmap id="photo"></azure-bitmap><span id="name"></span></button>
+        </div></body></rml>)";
+    azurerender::GameUi ui(path, font, renderer);
+    ui.resize(640,360,1);
+    ui.repeatRows("cards", 3);
+    ui.setText("name-2", "<b>User</b>");
+    int selected = 0;
+    ui.setActionHandler([&](std::string action) { if (action == "pick") selected = ui.selectedRow("cards"); });
+    ui.update(.016);
+    const auto b = ui.bounds("photo-2");
+    const int x = static_cast<int>(b[0] + 8), y = static_cast<int>(b[1] + 8);
+    ui.pointer(x, y, true);
+    ui.pointer(x, y, false);
+    if (selected != 2 || ui.text("name-2") != "&lt;b&gt;User&lt;/b&gt;")
+        throw std::runtime_error("Rows must route nested hits and escape user text");
+    if (ui.requestPreview()) throw std::runtime_error("An unmounted preview captured host UI");
+    ui.enablePreview();
+    if (!ui.requestPreview() || ui.requestPreview()) throw std::runtime_error("Preview request coalescing");
+    const std::uint8_t pixel[] = {232, 101, 12, 50};
+    ui.completePreview(1, 1, pixel);
+    const auto thumbnail = ui.preview();
+    if (ui.needsPreview() || !ui.setBitmap("photo-2", thumbnail) ||
+        ui.setBitmap("photo-2", "invalid") || ui.setBitmap("photo-2", thumbnail + "0"))
+        throw std::runtime_error("Thumbnail contract");
+    ui.update(.016);
+    ui.render();
+    if (!renderer.previewRendered) throw std::runtime_error("Preview color or extent");
+    ui.repeatRows("cards", 0);
+    ui.repeatRows("cards", 2);
+    if (ui.selectedRow("cards") || !ui.text("name-2").empty()) throw std::runtime_error("Stale row state");
+}
 static void testInitialText(const std::filesystem::path& folder, const std::filesystem::path& font,
                             TestRenderer& renderer) {
     const auto path = folder / "initial-text.rml";
@@ -403,6 +446,7 @@ int main(int argc,char** argv){
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
   testVerticalNavigation(folder, font, renderer);
+  testCards(folder, font, renderer);
   testInitialText(folder, font, renderer);
   testPointerRelease(folder, font, renderer);
   testTargetClicks(folder, font, renderer);

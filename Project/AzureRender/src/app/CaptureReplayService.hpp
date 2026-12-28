@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <memory>
+#include <functional>
 #include <string>
 
 namespace azurerender {
@@ -46,10 +47,13 @@ public:
 
     void request(std::string label = {});
     bool needsReadback() const noexcept { return requested_ || captured_ < limit_; }
-    VkBuffer acquire(rhi::IGpuAllocator& allocator, VkExtent2D size, VkFormat format);
+    VkBuffer acquire(rhi::IGpuAllocator& allocator, VkExtent2D size, VkFormat format, bool preview = false);
     void cancelUnsubmitted() noexcept;
     void submitted() noexcept;
-    void complete(const std::filesystem::path& screenshotDirectory);
+    // The callback borrows RGBA pixels only until it returns, including when a
+    // normal screenshot and a preview are requested on the same tick.
+    using Preview = std::function<void(VkExtent2D, const std::uint8_t*)>;
+    void complete(const std::filesystem::path& screenshotDirectory, const Preview& preview = {});
     void finishWrites();
     void releaseAfterIdle() noexcept;
     std::filesystem::path manifestPath() const;

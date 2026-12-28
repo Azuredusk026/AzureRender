@@ -100,6 +100,16 @@ void capture(const fs::path& root) {
     service.writeManifest(Json{{"capturedFrames", service.captured()}}.dump());
     std::ifstream input(service.manifestPath());
     check(Json::parse(input).at("capturedFrames") == 2, "Manifest count");
+    Bytes preview;
+    check(service.acquire(allocator, {2, 1}, VK_FORMAT_B8G8R8A8_SRGB, true) != VK_NULL_HANDLE, "Preview-only readback");
+    std::copy(second.begin(), second.end(), allocator.bytes.begin());
+    service.submitted();
+    service.complete(root, [&](VkExtent2D size, const std::uint8_t* rgba) {
+        check(size.width == 2 && size.height == 1, "Preview extent");
+        preview.assign(rgba, rgba + 8);
+    });
+    check(preview == Bytes{3, 2, 1, 4, 7, 6, 5, 8} && !service.needsReadback() &&
+          service.screenshots() == 2 && service.captured() == 2, "Preview must not create a screenshot");
     service.request("one");
     service.acquire(allocator, {2, 1}, VK_FORMAT_R8G8B8A8_SRGB);
     service.submitted();

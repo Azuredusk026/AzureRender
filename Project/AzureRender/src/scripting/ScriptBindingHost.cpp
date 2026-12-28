@@ -275,6 +275,22 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
     }
     if(method=="level_ready")return levels_ && levels_->preloaded(args[0].get<std::string>());
     if(method=="level_load_error")return levels_ ? levels_->lastError() : std::string();
+    if (method == "ui_repeat" || method == "ui_row" || method == "ui_request_preview" ||
+        method == "ui_preview" || method == "ui_bitmap") {
+        if (staging_) throw std::logic_error("UI rows and preview require a mounted document");
+        auto* ui = uiDocument_ ? uiDocument_() : nullptr;
+        if (method == "ui_request_preview") return ui && ui->requestPreview();
+        if (!ui) throw std::runtime_error("Game UI document unavailable");
+        if (method == "ui_preview") return ui->preview();
+        const auto id = args[0].get<std::string>();
+        if (method == "ui_row") return ui->selectedRow(id);
+        if (method == "ui_bitmap") return ui->setBitmap(id, args[1].get_ref<const std::string&>());
+        const double count = args[1].get<double>();
+        if (count < 0 || count > 512 || std::floor(count) != count)
+            throw std::invalid_argument("Expected UI row count in [0,512]");
+        ui->repeatRows(id, static_cast<unsigned>(count));
+        return nullptr;
+    }
     if(method=="ui_value"){
         const auto* document=uiDocument_ ? uiDocument_() : nullptr;
         if(!document)throw std::runtime_error("Game UI document unavailable");

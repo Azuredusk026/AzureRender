@@ -113,8 +113,9 @@ void AzureRenderApp::drawFrame() {
         }
     }
 
-    const auto readback = captureReplay_.needsReadback()
-        ? captureReplay_.acquire(gpu_.allocator(), gpu_.output().extent, gpu_.output().format)
+    const auto preview = gameUi_ && gameUi_->needsPreview() && !applicationFrontend_->supportsEditorUi();
+    const auto readback = captureReplay_.needsReadback() || preview
+        ? captureReplay_.acquire(gpu_.allocator(), gpu_.output().extent, gpu_.output().format, preview)
         : VK_NULL_HANDLE;
 
     if (runOptions_.technicalSequence) {
@@ -122,6 +123,7 @@ void AzureRenderApp::drawFrame() {
     }
     applicationFrontend_->drawPanels(imageIndex);
     applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
+    if (gameUi_ && !applicationFrontend_->supportsEditorUi()) gameUi_->enablePreview();
     azurerender::SceneFrameData frameData;
     SceneFrameTimes sceneTimes{};
     const auto sceneStart = sampleTime();
@@ -200,7 +202,11 @@ void AzureRenderApp::drawFrame() {
     if (readback) {
         sync.wait("vkWaitForFences(screenshot)");
         captureReplay_.complete(captureReplay_.sequence() && !captureReplay_.done()
-            ? std::filesystem::path{} : resourceLocator_.captureDirectory());
+            ? std::filesystem::path{} : resourceLocator_.captureDirectory(),
+            [this, preview](VkExtent2D size, const std::uint8_t* pixels) {
+                if (preview && gameUi_ && gameUi_->needsPreview())
+                    gameUi_->completePreview(size.width, size.height, pixels);
+            });
     }
 
     if (windowed) {

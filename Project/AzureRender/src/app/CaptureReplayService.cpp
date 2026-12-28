@@ -118,10 +118,10 @@ void CaptureReplayService::request(std::string label) {
     requested_ = true;
 }
 
-VkBuffer CaptureReplayService::acquire(rhi::IGpuAllocator& allocator, VkExtent2D size, VkFormat format) {
+VkBuffer CaptureReplayService::acquire(rhi::IGpuAllocator& allocator, VkExtent2D size, VkFormat format, bool preview) {
     auto& s = *state_;
     if (s.phase != Phase::Idle) throw std::logic_error("Readback still active");
-    if (!needsReadback() || !size.width || !size.height) return VK_NULL_HANDLE;
+    if ((!needsReadback() && !preview) || !size.width || !size.height) return VK_NULL_HANDLE;
     const bool bgra = isBgra(format);
     if (std::numeric_limits<std::size_t>::max() / size.width / 4 < size.height)
         throw std::overflow_error("Screenshot byte count overflow");
@@ -155,7 +155,7 @@ void CaptureReplayService::submitted() noexcept {
     if (state_->phase == Phase::Borrowed) state_->phase = Phase::Submitted;
 }
 
-void CaptureReplayService::complete(const std::filesystem::path& directory) {
+void CaptureReplayService::complete(const std::filesystem::path& directory, const Preview& preview) {
     auto& s = *state_;
     if (s.phase != Phase::Submitted) throw std::logic_error("Readback requires a completed submission");
     const auto size = s.size;
@@ -168,6 +168,8 @@ void CaptureReplayService::complete(const std::filesystem::path& directory) {
     if (s.bgra) {
         for (std::size_t i = 0; i < bytes; i += 4) std::swap(pixels[i], pixels[i + 2]);
     }
+    if (preview) preview(size, pixels.data());
+    if (!needsReadback()) return;
     if (captured_ < limit_) {
         std::ostringstream filename;
         filename << "frame_" << std::setfill('0') << std::setw(6) << captured_ << ".png";

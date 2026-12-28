@@ -2,6 +2,7 @@
 #include "assets/Layered2DState.hpp"
 #include <filesystem>
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -18,6 +19,16 @@ public:
     // Apply host values once on mount, before the first script tick and draw.
     void initializeText(const std::unordered_map<std::string, std::string>& values);
     void setText(const std::string& id, const std::string& text);
+    // Repeat an authored RML child. The control identifiers gain a one-based
+    // "-N" suffix. Its action remains bound to the same project input mapping.
+    void repeatRows(const std::string& id, unsigned count);
+    unsigned selectedRow(const std::string& id) const;
+    void enablePreview();
+    bool requestPreview();
+    bool needsPreview() const;
+    void completePreview(unsigned width, unsigned height, const std::uint8_t* rgba);
+    const std::string& preview() const;
+    bool setBitmap(const std::string& id, const std::string& encoded);
     void setImage(const std::string& id, const std::filesystem::path& image);
     std::string text(const std::string& id) const;
     std::string formValue(const std::string& id) const;

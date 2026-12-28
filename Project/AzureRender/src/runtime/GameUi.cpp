@@ -1,4 +1,6 @@
 #include "runtime/GameUi.hpp"
+#include "runtime/UiBitmap.hpp"
+#include <RmlUi/Core/ElementInstancer.h>
 #include "assets/Scene2D.hpp"
 #include "assets/Layered2DProjection.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -46,7 +48,12 @@ struct DocumentDirectoryScope {
     ~DocumentDirectoryScope() { fileInterface.documentDirectory = std::move(previous); }
     std::filesystem::path previous;
 };
+Rml::ElementInstancerGeneric<UiBitmap> bitmapInstancer;
 unsigned users=0,contextCounter=0;
+void indexRow(Rml::Element& element, const std::string& suffix) {
+    if (!element.GetId().empty()) element.SetId(element.GetId() + suffix);
+    for (int i = 0; i < element.GetNumChildren(); ++i) indexRow(*element.GetChild(i), suffix);
+}
 }
 struct GameUi::Impl: Rml::EventListener {
     std::shared_ptr<const Layered2DScene> layers;
@@ -54,6 +61,22 @@ struct GameUi::Impl: Rml::EventListener {
     Rml::Context* context=nullptr;
     Rml::ElementDocument* document=nullptr;
     std::function<void(std::string)> action;
+    struct Repeater {
+        Rml::ElementPtr source;
+        unsigned selected = 0;
+    };
+    std::unordered_map<std::string, Repeater> lists;
+    bool previewEnabled = false, requested = false;
+    std::string preview;
+    void rememberRow(Rml::Element* element) {
+        for (auto* p = element; p; p = p->GetParentNode()) {
+            const auto row = p->GetAttribute<int>("data-azure-index", 0);
+            if (row > 0 && p->GetParentNode()) {
+                auto list = lists.find(p->GetParentNode()->GetId());
+                if (list != lists.end()) list->second.selected = static_cast<unsigned>(row);
+            }
+        }
+    }
     std::optional<Rml::ObserverPtr<Rml::Element>> releaseOwner;
     Rml::String releaseAction;
 
@@ -155,7 +178,7 @@ struct GameUi::Impl: Rml::EventListener {
         auto command = std::move(releaseAction);
         if (target && action && !command.empty() && target->GetOwnerDocument() == document &&
             acceptsRelease(*target.get()) && target->GetAttribute<Rml::String>("data-action-on-release", "") == command)
-            action(std::move(command));
+            { rememberRow(target.get()); action(std::move(command)); }
     }
     bool down=false,registered=false;
     Impl(const std::filesystem::path& path,const std::filesystem::path& font,Rml::RenderInterface& renderer){
@@ -170,7 +193,9 @@ struct GameUi::Impl: Rml::EventListener {
             if (layers) uiPath = path.parent_path() / std::filesystem::u8path(layers->ui);
         }
         if (!std::filesystem::is_regular_file(font)) throw std::runtime_error("Game UI font missing");
-        if(users==0){Rml::SetSystemInterface(&systemInterface);Rml::SetRenderInterface(&renderer);Rml::SetFileInterface(&fileInterface);if(!Rml::Initialise())throw std::runtime_error("RmlUi initialization failed");}
+        if(users==0){Rml::SetSystemInterface(&systemInterface);Rml::SetRenderInterface(&renderer);Rml::SetFileInterface(&fileInterface);if(!Rml::Initialise())throw std::runtime_error("RmlUi initialization failed");
+            Rml::Factory::RegisterElementInstancer("azure-bitmap", &bitmapInstancer);
+        }
         ++users;registered=true;
         try{
             if(!Rml::LoadFontFace(font.generic_u8string()))throw std::runtime_error("Game UI font failed to load");
@@ -192,6 +217,7 @@ struct GameUi::Impl: Rml::EventListener {
         }catch(...){clear();throw;}
     }
     void clear() {
+        lists.clear();
         releaseOwner.reset();
         if (context) {
             Rml::RemoveContext(context->GetName());
@@ -210,6 +236,7 @@ struct GameUi::Impl: Rml::EventListener {
             const auto command = target->GetAttribute<Rml::String>(attribute, "");
             if (command.empty()) continue;
             if (releaseOwner && target == releaseOwner->get() && command == releaseAction) releaseOwner.reset();
+            rememberRow(event.GetTargetElement());
             if (action) action(command);
             break;
         }
@@ -224,6 +251,51 @@ GameUi::GameUi(const std::filesystem::path& document,const std::filesystem::path
 GameUi::~GameUi()=default;
 std::shared_ptr<const Layered2DScene> GameUi::layers() const { return impl_->layers; }
 Layered2DState& GameUi::layeredState() { return impl_->layeredState; }
+void GameUi::repeatRows(const std::string& id, unsigned count) {
+    if (count > 512) throw std::invalid_argument("UI list exceeds 512 rows");
+    auto* parent = impl_->element(id);
+    auto& list = impl_->lists[id];
+    if (!list.source) {
+        if (parent->GetNumChildren() != 1) throw std::invalid_argument("Expected one UI row template: " + id);
+        list.source = parent->RemoveChild(parent->GetChild(0));
+    }
+    std::vector<Rml::ElementPtr> rows;
+    rows.reserve(count);
+    for (unsigned i = 1; i <= count; ++i) {
+        auto row = list.source->Clone();
+        if (!row) throw std::runtime_error("Failed to clone UI row template");
+        indexRow(*row, "-" + std::to_string(i));
+        row->SetAttribute("data-azure-index", static_cast<int>(i));
+        rows.push_back(std::move(row));
+    }
+    list.selected = 0;
+    while (parent->GetNumChildren()) parent->RemoveChild(parent->GetChild(parent->GetNumChildren() - 1));
+    for (auto& row : rows) parent->AppendChild(std::move(row));
+    parent->ScrollTo({0,0});
+}
+unsigned GameUi::selectedRow(const std::string& id) const {
+    const auto found = impl_->lists.find(id);
+    return found == impl_->lists.end() ? 0u : found->second.selected;
+}
+void GameUi::enablePreview() { impl_->previewEnabled = true; }
+bool GameUi::requestPreview() {
+    if (!impl_->previewEnabled || impl_->requested) return false;
+    impl_->preview.clear();
+    impl_->requested = true;
+    return true;
+}
+bool GameUi::needsPreview() const { return impl_->requested; }
+void GameUi::completePreview(unsigned width, unsigned height, const std::uint8_t* rgba) {
+    if (!impl_->requested) return;
+    impl_->preview = ui_snapshot::encode(width, height, rgba);
+    impl_->requested = false;
+}
+const std::string& GameUi::preview() const { return impl_->preview; }
+bool GameUi::setBitmap(const std::string& id, const std::string& encoded) {
+    auto* bitmap = dynamic_cast<UiBitmap*>(impl_->element(id));
+    if (!bitmap) throw std::invalid_argument("Expected an azure-bitmap element: " + id);
+    return bitmap->replace(encoded);
+}
 void GameUi::setImage(const std::string& id,const std::filesystem::path& image){
     auto* element=impl_->element(id);
     if(element->GetTagName()!="img")throw std::invalid_argument("Expected a game UI image: "+id);
