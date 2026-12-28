@@ -27,15 +27,20 @@ end
 
 function Account.refresh()
     local p = Account.profile
-    self:ui_text(config.level, string.format("%d",p.level()))
+    local series=p.episodes and p.episodes.special
+    local group=series and series.active()
+    self:ui_text(config.level,string.format("%d",group and series.progress(group) or p.level()))
 end
 
 function Account.commit(finish,result)
     local p = Account.profile
     local ok
-    local before = p.level()
+    local series=p.episodes and p.episodes.special
+    local group=series and series.active()
+    local before=group and series.progress(group) or p.level()
     if finish then ok = p.settle(result) else ok = p.checkpoint() end
-    if ok and Account.audio and p.level() > before then Account.audio.cue("level") end
+    local after=group and series.progress(group) or p.level()
+    if ok and Account.audio and after > before then Account.audio.cue("level") end
     if ok then dirtySeconds = 0 end
     if finish then Account.refresh() end
     return ok
@@ -52,7 +57,9 @@ end
 
 function Account.start(language, resetClock)
     Account.profile = Progress.open(self,config.slot,data.economy)
-    if view.novel and data.episodes then Account.profile.episodes=Episodes.open(data,Account.profile) end
+    if view.novel and data.episodes then
+        Account.profile.episodes=Episodes.open(data,Account.profile,function()return self:local_datetime() end)
+    end
     if Account.profile.pending() > 0 then Account.commit(true) end
     Account.refresh()
     if not form then return end

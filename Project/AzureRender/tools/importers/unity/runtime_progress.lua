@@ -139,7 +139,7 @@ function Progress.open(store, slot, rules)
             if not validBucket("story", k, v) then return false end
             candidate.story[k] = v
         end
-        if api.episodes then api.episodes.checkpoint(candidate.story,chapter) end
+        if api.episodes then api.episodes.checkpoint(candidate.story,chapter,true) end
         local cursor="route/"..chapter
         if candidate.story[cursor]=="" then candidate.story[cursor]=nil end
         return commit(candidate)
@@ -227,6 +227,7 @@ function Progress.open(store, slot, rules)
         end
         local xp = reward(rules.xp)
         if s.level == 1 then xp = math.max(xp, rules.thresholds[1]) end
+        if api.episodes and api.episodes.special then xp=api.episodes.special.award(candidate.story,xp) end
         candidate.xp = s.xp + xp
         while candidate.level <= #rules.thresholds and candidate.xp + 1e-8 >= rules.thresholds[candidate.level] do
             candidate.xp = math.max(0, candidate.xp - rules.thresholds[candidate.level])

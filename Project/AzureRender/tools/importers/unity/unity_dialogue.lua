@@ -57,6 +57,7 @@ end
 local function close(finished)
     local book,previous=session.book,owner
     host.stop()
+    if finished and Account.profile.episodes and Account.refresh then Account.refresh() end
     session,host,owner,direction=nil,nil,nil,nil
     stage(false)
     if finished and not previous and cfg.conditionItems[book.content] then
@@ -191,7 +192,7 @@ end
 function Dialogue.interact(name)
     if name=="tap" then
         local sequence=Account.profile.episodes
-        local book=sequence and sequence.next()
+        local book=sequence and sequence.offer()
         if book and Dialogue.play(book,nil,false) then return true end
         if interlude("Break") then return true end
     end
@@ -297,6 +298,55 @@ function Dialogue.step(dt,clicked,escape)
     return true
 end
 
+local function statusText(why,first)
+    if why=="order" then return label("locked").."   "..title(first,false) end
+    if why=="period" and first then
+        local function date(key) return key:sub(1,4).."/"..key:sub(5,6).."/"..key:sub(7,8) end
+        return label(why).."   "..date(first.period[1]).." – "..date(first.period[2])
+    end
+    if why=="work" then
+        local _,xp,cost=Account.profile.episodes.special.progress(first)
+        return label(why)..string.format("   %d / %d",math.floor(xp),math.ceil(cost))
+    end
+    return label(why)
+end
+
+local function seriesList(p,start,item)
+    local series=Account.profile.episodes.special
+    local msg=""
+    if item and item.op=="episode" then
+        local group=data.episodes.series[start+item.value]
+        if group then
+            local ok,why,first=series.toggle(group)
+            if ok then
+                Account.refresh()
+                Account.audio.cue(why and "special" or "cancel")
+                msg=why and copyText(group.label) or label("normal")
+            else msg=statusText(why,why=="period" and group or first) end
+        end
+    end
+    local active=series.active()
+    for n=1,cfg.rows do
+        local key=p.."episode-"..n
+        local group=data.episodes.series[start+n]
+        self:ui_visible(key,group~=nil)
+        if group then
+            local why=series.reason(group)
+            local name=copyText(group.label)
+            local _,xp,cost=series.progress(group)
+            local badge=why and label(why=="order" and "locked" or why) or active==group and label("active") or ""
+            if not why and cost>0 then
+                badge=badge..string.format("   %d / %d",math.floor(xp),math.ceil(cost))
+            end
+            self:ui_text(key,badge.."    "..name)
+            self:ui_class(key,"locked",why~=nil and why~="read")
+            self:ui_class(key,"selected",active==group)
+            self:ui_class(key,"read",why=="read")
+        end
+    end
+    self:ui_text(p.."prompt",msg)
+end
+
 function Account.novel(menu,item)
     local p=menu.id.."-"
     local saved=Account.profile
@@ -308,6 +358,11 @@ function Account.novel(menu,item)
     if item and item.op=="page" then page=math.max(1,math.min(pages,page+item.value)) end
     menu.page=page
     local start=(page-1)*cfg.rows
+    for i,key in ipairs(cfg.order) do self:ui_class(p.."shelf-"..i,"selected",menu.shelf==key) end
+    self:ui_text(p.."page",string.format("%d  /  %d",page,pages))
+    self:ui_class(p.."back","boundary",page==1)
+    self:ui_class(p.."next","boundary",page==pages)
+    if shelf.selectSeries then return seriesList(p,start,item) end
     local prompt=""
     if item and item.op=="episode" then
         local book=data.chapters[chapters[start+item.value]]
@@ -316,7 +371,8 @@ function Account.novel(menu,item)
         if allowed then Dialogue.play(book,menu) return end
         prompt=label("locked")
         if reason=="level" then prompt=prompt.."   "..label("level").."  "..book.level
-        elseif reason=="order" then prompt=prompt.."   "..title(first,false)
+        elseif reason=="order" or reason=="work" or reason=="period" or reason=="mode" then
+            prompt=statusText(reason,first)
         elseif reason=="session" then
             local n=math.ceil(saved.episodes.remaining())
             prompt=label("session")..string.format("   %02d:%02d",n//60,n%60)
@@ -326,7 +382,6 @@ function Account.novel(menu,item)
             end
         elseif reason=="purchase" then prompt=prompt.."   "..copyText(book.subtitle) end
     end
-    for i,key in ipairs(cfg.order) do self:ui_class(p.."shelf-"..i,"selected",menu.shelf==key) end
     for i=1,cfg.rows do
         local index=start+i
         local book=data.chapters[chapters[index]]
@@ -341,11 +396,9 @@ function Account.novel(menu,item)
             local name=string.format("%02d   ",index)..(status~="" and status.."    " or "")..title(book,enabled)
             self:ui_text(key,name)
             self:ui_class(key,"locked",not enabled)
+            self:ui_class(key,"selected",false)
             self:ui_class(key,"read",seen)
         end
     end
     self:ui_text(p.."prompt",prompt)
-    self:ui_text(p.."page",string.format("%d  /  %d",page,pages))
-    self:ui_class(p.."back","boundary",page==1)
-    self:ui_class(p.."next","boundary",page==pages)
 end

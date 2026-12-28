@@ -2,10 +2,11 @@
 local storage={}
 function storage:read_save() return self.payload end
 function storage:try_write_save(_,v) self.payload=v return true end
+local now="20261226080000"
 local function load()
     local p=Progress.open(storage,"test",master.economy)
     assert(not p.blocked)
-    p.episodes=Episodes.open(master,p)
+    p.episodes=Episodes.open(master,p,function()return now end)
     return p
 end
 local day=0
@@ -27,6 +28,7 @@ local function play(book)
     local expect=cfg.layout.choices[book.id]
     local function start(profile,reset)
         local h=Novel.perform({actor={pose=function()end,release=function()end},gear=equip,
+            date=function()return now end,
             audio={say=function()return true end,stop=function()end,scene=function()end,
                    score=function()end,scoreVolume=function()end,sound=function()end}})
         return Novel.start(book,profile,h,reset),h
@@ -74,6 +76,8 @@ local initial=storage.payload
 local last=master.chapters[cfg.main[#cfg.main]]
 for _=1,30 do
     if p.level()>=last.level then break end
+    -- Simulate a pre-sequence save. Current saves cap XP until the qualifying episode.
+    p.episodes=nil
     p=session(p,master.economy.xp.hours*3600,"skipped")
 end
 assert(p.level()>=last.level)
@@ -85,7 +89,12 @@ for i,index in ipairs(cfg.main) do
         assert(not allowed and why=="order" and required==book)
         blocked=blocked+1
     end
-    assert(Novel.allowed(book,p,{}) and p.complete(book.id,{}))
+    if i==cfg.gate.episode and not Novel.allowed(book,p,{}) then
+        local _,why=Novel.allowed(book,p,{})
+        assert(why=="session")
+        p=session(p,cfg.gate.countup,"elapsed")
+    end
+    assert(Novel.allowed(book,p,{}) and p.complete(book.id,{}),book.id)
 end
 storage.payload=initial
 p=load()
@@ -125,5 +134,54 @@ for i,index in ipairs(cfg.main) do
     finished=finished+1
 end
 assert(not p.episodes.next() and blocked==skipped)
-return string.format('{"finished":%d,"skipped":%d,"highLevel":%d,"outfits":%d,"replays":%d,"resumed":%d,"level":%d}',
-                     finished,skipped,blocked,outfits,seen,progress,p.level())
+local mainProgress=progress
+local special,rewards,periods=0,0,0
+local baseline,bank=p.level(),p.xp()
+for _,group in ipairs(cfg.series or {}) do
+    if group.period[1] then
+        now="20000101000000"
+        assert(not p.episodes.special.toggle(group))
+        now=group.period[2]
+        assert(p.episodes.special.toggle(group))
+        now="20991231235959"
+        assert(not p.episodes.special.active())
+        now=group.period[1]
+        assert(p.episodes.special.toggle(group) and not p.episodes.special.active())
+        periods=periods+1
+    end
+    local mode=p.episodes.special
+    assert(mode.toggle(group))
+    p=load()
+    assert(p.episodes.special.active()==group)
+    for i,index in ipairs(group.chapters) do
+        local book=master.chapters[index]
+        assert(book==p.episodes.offer())
+        local n,value,cost=p.episodes.special.progress(group)
+        if n<group.levels[i] then
+            local open,why=Novel.allowed(book,p,{})
+            assert(not open and why=="work" and value==0)
+            local dt=cost*60*master.economy.xp.minutes/master.economy.xp.award
+            p=session(p,dt-1,"interval")
+            assert(not Novel.allowed(book,p,{}))
+            p=session(p,1,"interval")
+            assert(p.episodes.special.progress(group)==n+1)
+        end
+        assert(Novel.allowed(book,p,{}) and p.level()==baseline and p.xp()==bank)
+        play(book)
+        for _,kind in ipairs({"skins","environments"}) do
+            for _,item in ipairs(master[kind]) do
+                if item.access.chapter==book.id then
+                    assert(p.permitted(kind,item))
+                    rewards=rewards+1
+                end
+            end
+        end
+        special=special+1
+    end
+    assert(not p.episodes.special.active() and not p.episodes.special.toggle(group))
+    now="20991231235959"
+    for _,index in ipairs(group.chapters) do assert(Novel.allowed(master.chapters[index],p,{})) end
+end
+return string.format('{"finished":%d,"skipped":%d,"highLevel":%d,"outfits":%d,"replays":%d,"resumed":%d,"level":%d,'
+    ..'"special":%d,"specialResumed":%d,"rewards":%d,"periods":%d}',
+    finished,skipped,blocked,outfits,seen,mainProgress,p.level(),special,progress-mainProgress,rewards,periods)

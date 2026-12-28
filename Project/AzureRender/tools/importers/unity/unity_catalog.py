@@ -148,6 +148,9 @@ def compile_catalog(project, value, spec, output):
     if spec.get("episodes"):
         from unity_episodes import episode_plan
         catalog["episodes"] = episode_plan(index, catalog)
+        if spec.get("special"):
+            from unity_special import special_plan
+            catalog["episodes"].update(special_plan(index, catalog))
     if any(row["op"] == "PlaySE" for book in entries for row in book["rows"]):
         from unity_novel import sound_cues
         catalog["sounds"] = sound_cues(entries, clips)

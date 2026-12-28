@@ -198,6 +198,8 @@ def compile_menus(canvas, output, stem):
                 files = [source]
                 if options.get("master", {}).get("episodes"):
                     files.append(source.with_name("runtime_episodes.lua"))
+                    if options["master"]["episodes"].get("series"):
+                        files.append(source.with_name("runtime_special.lua"))
                 if options.get("director", {}).get("conversation"):
                     files.append(source.with_name("runtime_conversation.lua"))
                 if options.get("directions"):

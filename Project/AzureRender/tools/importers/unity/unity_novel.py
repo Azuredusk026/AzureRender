@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from itertools import groupby
 
+from unity_ui_text import translated
 from unity_widgets import MenuWriter
 
 
@@ -20,6 +21,12 @@ def sound_cues(chapters, sounds):
 
 def performance(master, spec):
     """One-based program references. Keep the original master order, including unlock dependencies."""
+    for name, message in spec.get("messages", {}).items():
+        if isinstance(message, str) and message not in master["text"] and not message.startswith("ui_"):
+            continue
+        text = master["text"].get(message) if isinstance(message, str) else message
+        if not isinstance(text, dict) or not all(translated(text, k).strip() for k in master.get("languages") or ["en"]):
+            raise ValueError("Missing localized story message " + name)
     active, excluded, maximum = [], [], 0
     for i, chapter in enumerate(master["chapters"], 1):
         commands = chapter["rows"]
@@ -49,6 +56,13 @@ def performance(master, spec):
     for key, rule in spec["shelves"].items():
         if isinstance(rule["title"], str) and rule["title"] not in master["text"]:
             raise ValueError("Unknown shelf title " + rule["title"])
+        if rule.get("selectSeries"):
+            groups = master["episodes"]["series"]
+            if not groups:
+                raise ValueError("No collaboration series for " + key)
+            shelves[key] = {"title": rule["title"], "selectSeries": True,
+                            "chapters": [series["chapters"][0] for series in groups]}
+            continue
         refs = members(rule["include"], "shelf")
         if not refs:
             raise ValueError("No playable chapters in " + key)
@@ -95,6 +109,7 @@ def dialogue(canvas, ids, view):
         "padding:0 1vw;font-size:1.24vw;text-align:left;background-color:#444562a3;border-color:#79799e73;}",
         ".archive .entry.locked{color:#b9b6c9;background-color:#121324bf;}",
         ".archive .entry.read{color:#e3d5fc;}",
+        ".archive .entry.selected{color:#fff6ce;background-color:#4c4163ec;}",
         ".archive .entry:hover{background-color:#545577df;}",
         ".archive-total{display:inline-block;line-height:2.4vw;vertical-align:top;width:10vw;font-size:1.15vw;}",
         ".archive .form-foot{width:45.6vw;bottom:.47vw;}",

@@ -16,6 +16,12 @@
   ],
   "masterCatalog": {
     "schemaVersion": 1,
+    "special": {
+      "service": "Assets/Scripts/Assembly-CSharp/SpecialService.cs",
+      "levels": "Assets/Scripts/Assembly-CSharp/Bulbul/FacilityPlayerLevel.cs",
+      "defines": "Assets/Scripts/Assembly-CSharp/Bulbul/MyDefine.cs",
+      "messages": "Assets/Scripts/Assembly-CSharp/SlideFadeAnnounceDirection.cs"
+    },
     "episodes": {
       "progress": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioProgressData.cs",
       "timer": "Assets/Scripts/Assembly-CSharp/Bulbul/TimerCoreService.cs",
@@ -214,6 +220,7 @@
         "extra": {"title": "ui_enviroment_group_title_002", "include": ["ExtraScenario"]},
         "talk": {"title": {"zh-Hans": "闲聊", "en": "Chat", "ja": "雑談", "ko": "잡담", "zh-Hant": "閒聊", "pt-BR": "Conversa", "ru": "Беседа"}, "include": ["SmallTalk", "ShortConversation", "GameDemo_Talk"]},
         "specials": {"title": "ui_talklog_special", "include": ["Special_*", "Event_*"]},
+        "series": {"selectSeries": true, "title": {"zh-Hans": "联动选择", "en": "Series", "ja": "コラボ選択", "ko": "시리즈 선택", "zh-Hant": "聯動選擇", "pt-BR": "Séries", "ru": "Серии"}},
         "greetings": {"title": {"zh-Hans": "问候", "en": "Greetings", "ja": "挨拶", "ko": "인사", "zh-Hant": "問候", "pt-BR": "Saudações", "ru": "Приветствия"}, "include": ["GameStart_*", "GameEnd", "GameLongTimeEnd", "GameShortTimeEnd"]},
         "work": {"title": "ui_setting_audio_voice", "include": ["SpeakWord_*", "MotionScenario"]},
         "touch": {"title": {"zh-Hans": "互动", "en": "Interactions", "ja": "交流", "ko": "교류", "zh-Hant": "互動", "pt-BR": "Interações", "ru": "Общение"}, "include": ["HeroineClick*", "HeroineSelf*"]}
@@ -261,6 +268,9 @@
         "locked": "ui_lock_title",
         "failure": "ui_common_error_body",
         "accept": "ui_common_confirm_ok",
+        "mode": {"zh-Hans": "请在联动选择中切换系列", "en": "Switch modes in Series", "ja": "コラボ選択で切り替え", "ko": "시리즈 선택에서 전환하세요", "zh-Hant": "請在聯動選擇中切換系列", "pt-BR": "Altere o modo em Séries", "ru": "Смените режим в разделе «Серии»"},
+        "active": "ui_special_inprogress", "normal": "ui_talklog_main",
+        "period": "ui_tips_temporarly_unavailable", "work": "ui_pomodoro_setting_work",
         "resume": "ui_pomodoro_using_unpause",
         "session": {"zh-Hans": "完整计时一次，或继续累计创作", "en": "Finish a session or keep working", "ja": "タイマーを完了するか、作業を続ける", "ko": "타이머를 완료하거나 계속 작업하세요", "zh-Hant": "完整計時一次，或繼續累計創作", "pt-BR": "Conclua uma sessão ou continue a trabalhar", "ru": "Завершите сеанс или продолжайте работу"},
         "complete": {"zh-Hans": "本话结束", "en": "Episode complete", "ja": "エピソード終了", "ko": "에피소드 완료", "zh-Hant": "本話結束", "pt-BR": "Episódio concluído", "ru": "Эпизод завершён"},
@@ -332,7 +342,7 @@
       "groups": {"music": "Music", "system": "SystemSe", "voice": "Voice", "ambient": "AmbientBgm",
         "interaction": "AmbientSe", "timer": "TimerSe"},
       "cues": {"click": "Click", "cancel": "Cancel", "level": "LevelUp", "task": "TaskComplete",
-        "scene": "ScenarioStart", "buy": "BuyItem", "select": "Select"}
+        "scene": "ScenarioStart", "buy": "BuyItem", "select": "Select", "special": "SpecialOpening"}
     },
     "inventory": {
       "preview": ["Headphone_2", "Cup_4A_BearsRestaurant", "Book_1A_BearsRestaurant"],
@@ -432,7 +442,7 @@
       {"source": "2070", "trigger": "2312", "title": "ui_story_title",
         "form": "novel", "shelf": "main", "cover": ["2377", "5296"], "items": []},
       {"source": "2796", "trigger": "6996", "title": "ui_special_title",
-        "form": "novel", "shelf": "specials", "cover": ["2377", "5296"], "items": []},
+        "form": "novel", "shelf": "series", "cover": ["2377", "5296"], "items": []},
       {"source": "2647", "trigger": "441", "title": "ui_guide_note",
         "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
           {"id": "note-prev", "label": "‹", "op": "note", "value": -1},

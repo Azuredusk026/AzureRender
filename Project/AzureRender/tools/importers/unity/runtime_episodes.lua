@@ -1,7 +1,7 @@
 -- Serial chapter eligibility is a projection of committed history, including older saves.
 Episodes = {}
 
-function Episodes.open(master, profile)
+function Episodes.open(master, profile, clock)
     local plan=master.episodes
     local gate,outfit=plan.gate,plan.layout
     local ordered,positions,api={},{},{}
@@ -19,7 +19,12 @@ function Episodes.open(master, profile)
     end
     function api.allowed(book)
         local position=positions[book.id]
-        if not position or profile.seen(book.id) then return true end
+        if profile.seen(book.id) then return true end
+        if api.special then
+            local ok,why,required=api.special.allowed(book,position)
+            if not ok then return false,why,required end
+        end
+        if not position then return true end
         local first,i=api.next()
         if i~=position then return false,"order",first end
         if position==gate.episode and profile.story(earned)~=true then return false,"session" end
@@ -37,7 +42,8 @@ function Episodes.open(master, profile)
     function api.remaining()
         return math.max(0,gate.accumulated-math.max(0,tonumber(profile.story(work)) or 0))
     end
-    function api.checkpoint(target,id)
+    function api.checkpoint(target,id,complete)
+        if complete and api.special then api.special.complete(target,id) end
         local choice=outfit.choices[id]
         if choice and not profile.seen(outfit.unlock) and not profile.seen(id) then
             local nextBook=api.next()
@@ -50,6 +56,11 @@ function Episodes.open(master, profile)
         if key then
             for _,choice in pairs(outfit.choices) do if key==choice then return key end end
         end
+    end
+    if plan.series then api.special=Special.open(master,profile,api,clock) end
+    function api.offer()
+        if api.special then return api.special.offer() end
+        return api.next()
     end
     return api
 end

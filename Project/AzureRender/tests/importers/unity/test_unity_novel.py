@@ -37,6 +37,15 @@ class PerformanceIndex(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "title"):
             performance(self.data, self.config)
 
+    def test_series_menu_requires_bound_labels(self):
+        from unity_novel import performance
+        self.data["episodes"] = {"series": [{"chapters": [1, 2]}]}
+        self.config["shelves"]["series"] = {"title": "archive", "selectSeries": True}
+        self.assertEqual(performance(self.data, self.config)["shelves"]["series"]["chapters"], [1])
+        self.config["messages"]["normal"] = "ui_unresolved"
+        with self.assertRaisesRegex(ValueError, "localized"):
+            performance(self.data, self.config)
+
     def test_only_used_one_shot_audio_is_copied_into_the_runtime_table(self):
         from unity_novel import sound_cues
         data = {"a": {"name": "Chime", "asset": "assets:/a.ogg"},
