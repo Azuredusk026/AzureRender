@@ -74,3 +74,28 @@ service.tick("20280430", 1)
 assert(service.settle() and service.level() == 2 and service.points() == 0)
 assert(not service.revise("20280230", 10))
 assert(not service.permitted("skins", {key = "lost", access = {kind = "unrecognized"}}))
+
+-- Completed locations no longer consume a story entry. Other empty strings
+-- and partial routes are user data and are preserved across transactions.
+store.journal=nil
+service=fresh()
+assert(service.saveStory({["route/active"]="1,5",["route/old"]="1,2",["other"]=""}))
+writable=false
+assert(not service.complete("old",{["route/old"]=""}))
+assert(service.story("route/old")=="1,2")
+writable=true
+assert(service.complete("old",{["route/old"]="",["pick/old/2"]=4}))
+service=fresh()
+assert(service.seen("old") and service.story("route/old")==nil)
+assert(service.story("route/active")=="1,5" and service.story("pick/old/2")==4 and service.story("other")=="")
+local legacy=store.journal
+table.insert(legacy[9],{"route/old",""})
+local revision=legacy[2]
+service=fresh()
+assert(service.story("route/old")==nil and service.seen("old"))
+assert(store.journal==legacy and store.journal[2]==revision and #legacy[9]==4)
+assert(service.preference("test",true) and #store.journal[9]==3)
+local migrated=store.journal
+table.insert(migrated[9],{"route/bad",""})
+table.insert(migrated[9],{"route/bad","1"})
+assert(fresh().blocked)

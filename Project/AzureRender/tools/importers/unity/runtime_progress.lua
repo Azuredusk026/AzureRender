@@ -57,6 +57,13 @@ local function restore(saved, rules)
         end
         state[name] = entries
     end
+    -- Older readers saved an empty cursor as a completion marker. Check all
+    -- duplicate keys before normalizing, without writing during a load.
+    for key,value in pairs(state.story) do
+        if value=="" and key:sub(1,6)=="route/" and state.seen[key:sub(7)] then
+            state.story[key]=nil
+        end
+    end
     return state
 end
 
@@ -131,6 +138,8 @@ function Progress.open(store, slot, rules)
             if not validBucket("story", k, v) then return false end
             candidate.story[k] = v
         end
+        local cursor="route/"..chapter
+        if candidate.story[cursor]=="" then candidate.story[cursor]=nil end
         return commit(candidate)
     end
     function api.permitted(kind, item)
