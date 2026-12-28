@@ -174,6 +174,18 @@ CanvasGroup 分别控制透明度、交互开关和射线命中。
 语言项按控件标识更新文本。日期和时间读取会话日历。
 文字控件使用随引擎分发的 `Noto Sans CJK SC` 中文字体与拉丁字体。
 
+### 常驻时段切换
+
+`uiPresentation.residentLighting` 按顺序列出同一场景的光照预设，首项作为启动时段。
+每个预设对应一个菜单按钮。导出器检查节点、资源、反射环境以及预设和按钮的一一对应关系。
+`project.azureproject` 启动 `assets:/lighting-hud.azurelevel`，主界面写入
+`azure.lighting-selector.index`。切换时保留相机、角色、脚本和音源实例。
+`compactCanvas` 允许常驻关卡省略已进入 RML 的纯布局子树。挂载点及被场景引用的节点和祖先保留。
+`compactStatic` 可省略所有时段均不可见、无引用且只有渲染组件的静态叶节点。
+任一外部脚本存在时保留全部静态节点。时段列表、装饰菜单和场景组件引用的节点始终保留。
+原首项的独立场景通过 `lighting-primary.azureproject` 打开，其余独立场景沿用各自入口。
+在独立场景里选择时段会加载目标独立场景。刷新包时从独立烘焙结果重建常驻场景。
+
 ### 播放列表
 
 `uiPresentation.music` 指定曲库、控制器图片字段、音乐栏和翻页控件。
@@ -220,7 +232,8 @@ Lightmap 的线性 RGB 图集与 UV1 绑定在网格源材质。
 
 [时段编译器](../../tools/importers/unity/unity_scenarios.py)按来源和对象编号解析各组烘焙数据。
 `lightmapScenarios[].variants[]` 列出时段名称、项目入口和关卡。
-首个时段使用 `project.azureproject`。
+默认导出以首个时段作为 `project.azureproject` 的启动场景。
+启用[常驻时段切换](#常驻时段切换)时，首个时段的独立入口为 `lighting-primary.azureproject`。
 其余时段使用各自的 `lighting-*.azureproject`，共用资产挂载。
 
 渲染器按标识匹配，彩色图集按源引用顺序取用。

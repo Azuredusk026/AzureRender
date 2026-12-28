@@ -22,6 +22,7 @@ from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
 from unity_ui import compile_canvases
 from unity_ui_actions import bind_actions, mount_canvas
+from unity_ui_lighting import HUD_LEVEL, publish_lighting
 from unity_variants import (apply_decoration_defaults, apply_decoration_state,
                             apply_decoration_gltf_visibility, decoration_manifest,
                             discover_decoration_slots)
@@ -200,6 +201,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                 level_map[Path(uri.removeprefix("assets:/")).name] = variant.get("name")
     level_nodes, levels = [], {}
     for path in sorted(package.glob("assets/*.azurelevel")):
+        if "assets:/" + path.name == HUD_LEVEL or path.name == "lighting-resident.azurelevel":
+            continue
         level = json.loads(path.read_text(encoding="utf-8"))
         level_nodes.extend(level.get("nodes", ()))
         level["uiDocuments"] = ui_documents
@@ -239,9 +242,6 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
     if outfits:
         runtime_adapters["outfits"] = outfits
-    write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
-    for path, level in levels.items():
-        write_json(path, level)
 
     # Register only after all data-only assets are in place so the fixed
     # package remains relocatable and every newly emitted file has a sidecar.
@@ -252,6 +252,13 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         if descriptor["id"] == project_config["id"] and (previous or (ui_mount or {}).get("actions")):
             bind_actions(descriptor, ui_mount, previous)
             write_json(path, descriptor)
+    documents = {"assets:/" + path.name: level for path, level in levels.items()}
+    resident = publish_lighting(package, report.get("lightmapScenarios", []), documents, options, ui_mount)
+    if resident:
+        runtime_adapters["residentLighting"] = resident
+    for path, level in levels.items():
+        write_json(path, level)
+    write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
     outputs = register_outputs(package, project_config["id"], 6)
     outputs.pop("unity-import.json", None)
     report["bindings"] = bindings

@@ -32,6 +32,7 @@ from unity_variants import (discover as discover_variants, manifest as variant_m
 from unity_ui import compile_canvases, is_canvas_transform
 from unity_ui_sprites import crop_sprite, render_patches
 from unity_ui_actions import bind_actions, mount_canvas
+from unity_ui_lighting import publish_lighting
 
 
 def normalize_sky_settings(color, intensity):
@@ -532,7 +533,6 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                                   [item[2] for item in levels], compiler.ui_mount)
         if outfits:
             runtime_adapters["outfits"] = outfits
-        write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         scene_meta = path.with_suffix(path.suffix + ".meta")
         scene_key = project.relative(path)
         if scene_meta.is_file():
@@ -542,7 +542,6 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             scene_key = metadata[1].lower()
         scene_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:scene:" + scene_key))
         for uri, descriptor, document, render_environment in levels:
-            write_json(assets / uri.removeprefix("assets:/"), document)
             config = {"schemaVersion": 1, "id": scene_id, "name": path.stem,
                       "mounts": [{"name": "assets", "path": "assets"}], "startupScene": uri}
             if getattr(compiler, "material_stencil", False):
@@ -551,6 +550,14 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                 config["renderEnvironment"] = render_environment
             bind_actions(config, compiler.ui_mount)
             write_json(candidate / descriptor, config)
+        documents = {uri: doc for uri, _, doc, _ in levels}
+        resident = publish_lighting(candidate, compiler.lightmap_scenarios, documents,
+                                    compiler.runtime_config.get("uiPresentation"), compiler.ui_mount)
+        if resident:
+            runtime_adapters["residentLighting"] = resident
+        for uri, document in documents.items():
+            write_json(assets / uri.removeprefix("assets:/"), document)
+        write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         outputs = register_outputs(candidate, scene_id, clip_workers)
         report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),
                   "dependencies": dict(sorted(project.dependencies.items())), "bindings": compiler.bindings,

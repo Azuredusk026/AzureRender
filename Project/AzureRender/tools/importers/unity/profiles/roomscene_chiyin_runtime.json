@@ -14,6 +14,9 @@
   ],
   "uiPresentation": {
     "canvas": "5391",
+    "compactCanvas": true,
+    "compactStatic": true,
+    "residentLighting": ["day", "sunset", "night", "cloudy"],
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
     "music": {
@@ -40,6 +43,12 @@
       {"trigger": "3200", "show": ["4812", "1782"], "hide": ["2012"]}
     ],
     "menus": [
+      {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001", "items": [
+        {"id": "day", "label": "ui_guide_enviroment_day", "op": "lighting", "value": "day"},
+        {"id": "sunset", "label": "ui_guide_enviroment_sunset", "op": "lighting", "value": "sunset"},
+        {"id": "night", "label": "ui_guide_enviroment_night", "op": "lighting", "value": "night"},
+        {"id": "cloudy", "label": "ui_guide_enviroment_cloudy", "op": "lighting", "value": "cloudy"}
+      ]},
       {"source": "3449", "trigger": "2159", "title": "ui_decoration_title_001", "items": [
         {"id": "cat", "label": {"zh-Hans": "猫耳耳机", "en": "Cat-ear headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 1}},
         {"id": "studio", "label": {"zh-Hans": "头戴耳机", "en": "Studio headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 2}},
@@ -66,24 +75,46 @@
   },
   "lightingScenarios": {
     "day": {
-      "mainLight": {"direction": [-0.34, -0.82, -0.46], "color": [1.0, 0.93, 0.82], "colorTemperature": 6500, "intensity": 1.15},
-      "sky": {"color": [0.48, 0.70, 1.0], "intensity": 1.25},
-      "interiorLights": [{"id": "desk-lamp", "enabled": false, "intensity": 0.0}]
+      "mainLight": {"direction": [-0.34,-0.82,-0.46], "color": [1,0.93,0.82], "colorTemperature": 6500, "intensity": 1.32, "replaceDirectional": true},
+      "sky": {"color": [0.24,0.63,1], "intensity": 1.52, "cloudCoverage": 0.45, "horizon": 0.015, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-8547", "mesh-7561", "mesh-8007", "mesh-8362", "mesh-7472", "mesh-8330"]},
+      "interiorLights": [
+        {"id": "node-7703-light-9424", "enabled": false, "intensity": 0},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false}
+      ],
+      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [0.91,0.88,1], "intensity": 0.26},
+      "renderSettings": {"tint": [1,0.965,1.08], "contrast": 1.12, "saturation": 1.16, "exposure": 0.14}
     },
     "sunset": {
-      "mainLight": {"direction": [0.26, -0.68, -0.68], "color": [1.0, 0.56, 0.34], "colorTemperature": 3900, "intensity": 0.82},
-      "sky": {"color": [0.95, 0.39, 0.25], "intensity": 0.72},
-      "interiorLights": [{"id": "desk-lamp", "enabled": true, "intensity": 0.55, "color": [1.0, 0.68, 0.38]}]
+      "mainLight": {"direction": [0.26,-0.68,-0.68], "color": [1,0.56,0.34], "colorTemperature": 3900, "intensity": 1.04, "replaceDirectional": true},
+      "sky": {"color": [0.96,0.38,0.31], "intensity": 0.98, "cloudCoverage": 0.4, "horizon": 0.015, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-7111", "mesh-7355", "mesh-7492", "mesh-8189", "mesh-7259", "mesh-8418"]},
+      "interiorLights": [
+        {"id": "node-8491-light-9461", "enabled": true, "intensity": 0.55, "color": [1,0.68,0.38]},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false}
+      ],
+      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [1,0.75,0.68], "intensity": 0.32},
+      "renderSettings": {"tint": [1,0.94,1.04], "contrast": 1.1, "saturation": 1.1, "exposure": 0.06}
     },
     "night": {
-      "mainLight": {"direction": [0.12, -0.42, -0.90], "color": [0.34, 0.46, 0.82], "colorTemperature": 9000, "intensity": 0.28},
-      "sky": {"color": [0.035, 0.055, 0.16], "intensity": 0.22},
-      "interiorLights": [{"id": "desk-lamp", "enabled": true, "intensity": 1.15, "color": [1.0, 0.56, 0.25]}]
+      "mainLight": {"direction": [0.12,-0.42,-0.9], "color": [0.34,0.46,0.82], "colorTemperature": 9000, "intensity": 0.4, "replaceDirectional": true},
+      "sky": {"color": [0.054,0.094,0.26], "intensity": 0.55, "cloudCoverage": 0.22, "horizon": 0.015, "starIntensity": 2.2, "replaceNodes": ["mesh-8445", "mesh-8390", "mesh-7587", "mesh-8225", "mesh-8535", "mesh-7612", "mesh-7890"]},
+      "interiorLights": [
+        {"id": "node-7682-light-9422", "enabled": true, "intensity": 1.15, "color": [1,0.56,0.25]},
+        {"id": "node-8252-light-9467", "enabled": false},
+        {"id": "node-8039-light-9420", "enabled": false}
+      ],
+      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [0.84,0.83,1], "intensity": 0.38},
+      "renderSettings": {"tint": [0.95,0.98,1.1], "contrast": 1.04, "saturation": 1.07, "exposure": 0}
     },
     "cloudy": {
-      "mainLight": {"direction": [-0.18, -0.76, -0.62], "color": [0.72, 0.80, 0.92], "colorTemperature": 7200, "intensity": 0.68},
-      "sky": {"color": [0.34, 0.42, 0.55], "intensity": 0.62},
-      "interiorLights": [{"id": "desk-lamp", "enabled": true, "intensity": 0.32, "color": [1.0, 0.72, 0.48]}]
+      "mainLight": {"direction": [-0.18,-0.76,-0.62], "color": [0.72,0.8,0.92], "colorTemperature": 7200, "intensity": 0.89, "replaceDirectional": true},
+      "sky": {"color": [0.38,0.47,0.65], "intensity": 0.76, "cloudCoverage": 0.91, "horizon": 0.015, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-8396", "mesh-7292", "mesh-7866", "mesh-8510", "mesh-7345", "mesh-8316"]},
+      "interiorLights": [
+        {"id": "node-8252-light-9467", "enabled": true, "intensity": 0.32, "color": [1,0.72,0.48]}
+      ],
+      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [0.87,0.92,1], "intensity": 0.2},
+      "renderSettings": {"tint": [0.98,0.99,1.04], "contrast": 1.08, "saturation": 1.02, "exposure": 0.08}
     }
   }
 }

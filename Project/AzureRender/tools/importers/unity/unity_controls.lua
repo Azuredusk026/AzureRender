@@ -69,6 +69,28 @@ local function showMenu(nextMenu)
     end
 end
 
+local function lightingSelection(index)
+    for _, menu in ipairs(view.menus) do
+        for _, item in ipairs(menu.items) do
+            if item.op == "lighting" then
+                self:ui_class(item.id, "selected", view.lighting.targets[item.value].index == index)
+            end
+        end
+    end
+end
+
+local function changeLighting(name)
+    local target = view.lighting.targets[name]
+    local control = self:find(view.lighting.selector)
+    showMenu(nil)
+    if control then
+        control:set("azure.lighting-selector", "index", target.index)
+        lightingSelection(target.index)
+    else
+        self:load_level(target.level)
+    end
+end
+
 local function selectItem(item)
     if item.op == "toggle" then
         item.hidden = not item.hidden
@@ -80,6 +102,8 @@ local function selectItem(item)
         equip(item.value.slot, item.value.index)
     elseif item.op == "track" or item.op == "page" then
         playlistItem(item)
+    elseif item.op == "lighting" then
+        changeLighting(item.value)
     end
 end
 
@@ -90,6 +114,10 @@ function update(dt)
         changeLanguage(locale)
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         if view.music then playlistInit() end
+        if view.lighting then
+            local control = self:find(view.lighting.selector)
+            if control then lightingSelection(control:get("azure.lighting-selector", "index")) end
+        end
         initialized = true
     end
     clock()
