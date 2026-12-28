@@ -129,6 +129,27 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 键名与对应烘焙名称一致。编译器写入版本号和 `preset`。
 独立关卡保留各自的光照贴图与辐照度绑定。
 
+## 独立发布光照配置
+
+[`lighting_profile.py`](../../tools/native_render/lighting_profile.py) 将参数应用到一份新的运行配置、窗景表和材质表。
+源配置中的两份引用表应与它位于同一目录。输出目录使用尚未创建的路径。
+以下命令从引擎目录运行，`$run` 指向已登记的受管目录。
+
+```powershell
+python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles/roomscene_chiyin_runtime.json tools/native_render/roomscene-lighting.json "$run/lighting"
+```
+
+导入时将 `--runtime-config` 指向 `$run/lighting/roomscene_chiyin_runtime.json`。
+导入器从配置所在目录读取配套表。原工程继续使用原有配置，已有的导出包需经导入或重新装配后才能采用参数。
+
+参数文件采用 `schemaVersion` 1。用 `lightingScenarios` 按名称选择时段，用 `interiorLights[].id` 定位已有灯具。
+`skyViews` 按窗景名称覆盖天空字段。省略的时段、窗景和灯具保持原值。
+引用重绑、重复键、未知目标和有损转换会阻止发布。
+
+[`roomscene-lighting.json`](../../tools/native_render/roomscene-lighting.json) 提供四时段示例。
+日间用偏暖的定向光照亮室内，日落降低环境强度并保留窗外亮度。夜间和多云分别设置灯具范围、泛光阈值和边缘暗角。
+夜空采用固定种子和分组星点，四个基础窗景以外的天气、动画和前景配置由原表控制。
+
 ## 常驻切换
 
 需要连续播放角色动画时，在同一关卡内预载多组光照。

@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "lightingScenarios": {
+    "day": {
+      "mainLight": {
+        "direction": [-1, -2.12, -1.575],
+        "color": [1, 0.832, 0.537],
+        "replaceDirectional": true,
+        "colorTemperature": 5640,
+        "intensity": 2.127
+      },
+      "characterFill": {
+        "direction": [0.605, -0.359, 0.726],
+        "color": [1, 0.969, 0.743],
+        "intensity": 0.987
+      },
+      "sky": {
+        "color": [0.162, 0.374, 1],
+        "intensity": 0.581,
+        "cloudCoverage": 0.386,
+        "horizon": -0.123,
+        "starIntensity": 0,
+        "cloudDepth": 0.502,
+        "cloudSoftness": 1.37,
+        "backgroundScale": 2.934854
+      },
+      "interiorLights": [
+        {
+          "id": "node-7141-light-9451",
+          "enabled": true,
+          "intensity": 4.13,
+          "radius": 0.82,
+          "specularScale": 0.13,
+          "falloffExponent": 3.6,
+          "falloff": "range-power",
+          "color": [0.808, 1, 0.412]
+        },
+        {
+          "id": "node-8252-light-9467",
+          "enabled": true,
+          "intensity": 1.924,
+          "radius": 1.12,
+          "specularScale": 0.26,
+          "falloffExponent": 2.9,
+          "falloff": "range-power",
+          "color": [1, 0.409, 0.104]
+        },
+        {
+          "id": "node-8228-light-9436",
+          "enabled": true,
+          "intensity": 0.035,
+          "color": [0.8, 0.81, 1]
+        },
+        {
+          "id": "node-8039-light-9420",
+          "enabled": true,
+          "intensity": 1.784,
+          "radius": 2.063,
+          "specularScale": 0.074,
+          "falloffExponent": 1.855,
+          "falloff": "range-power",
+          "color": [1, 0.954, 0.868]
+        }
+      ],
+      "renderSettings": {
+        "exposure": -0.109,
+        "shadowDistance": 7.5,
+        "shadowRadius": 7,
+        "faceSoftness": 0.158,
+        "bloomEnabled": true,
+        "bloomThreshold": 1.055,
+        "bloomStrength": 0.11,
+        "bloomSoftKnee": 0.46,
+        "bloomScatter": 0.62,
+        "vignetteStrength": 0.227,
+        "vignetteInner": 0.51,
+        "vignetteOuter": 1.24,
+        "gradeLift": [-0.001, 0.014, 0.062],
+        "gradeGamma": [0.989, 1.009, 1.048],
+        "tint": [1.009, 0.973, 0.948],
+        "contrast": 1.047,
+        "saturation": 1.036
+      },
+      "irradianceIntensity": 0.482
+    },
+    "sunset": {
+      "mainLight": {
+        "direction": [-1, -0.613, 0.308],
+        "color": [1, 0.438, 0.163],
+        "replaceDirectional": true,
+        "colorTemperature": 3800,
+        "intensity": 1.634
+      },
+      "characterFill": {
+        "direction": [0.714, -0.259, 0.64],
+        "color": [1, 0.844, 0.923],
+        "intensity": 0.554
+      },
+      "sky": {
+        "color": [1, 0.129, 0.09],
+        "intensity": 0.409,
+        "cloudCoverage": 0.423,
+        "horizon": -0.137,
+        "starIntensity": 0,
+        "cloudDepth": 0.81,
+        "cloudSoftness": 3.9,
+        "backgroundScale": 3.914425
+      },
+      "interiorLights": [
+        {
+          "id": "node-7141-light-9451",
+          "enabled": true,
+          "intensity": 3.34,
+          "radius": 0.82,
+          "specularScale": 0.13,
+          "falloffExponent": 3.6,
+          "falloff": "range-power",
+          "color": [1, 0.798, 0.168]
+        },
+        {
+          "id": "node-8252-light-9467",
+          "enabled": true,
+          "intensity": 1.066,
+          "radius": 1.12,
+          "specularScale": 0.26,
+          "falloffExponent": 2.9,
+          "falloff": "range-power",
+          "color": [1, 0.401, 0.092]
+        },
+        {
+          "id": "node-8228-light-9436",
+          "enabled": true,
+          "intensity": 0.028,
+          "color": [0.8, 0.81, 1]
+        },
+        {
+          "id": "node-8039-light-9420",
+          "enabled": true,
+          "intensity": 2.25,
+          "radius": 2.092,
+          "specularScale": 0.054,
+          "falloffExponent": 1.94,
+          "falloff": "range-power",
+          "color": [1, 0.652, 0.201]
+        }
+      ],
+      "renderSettings": {
+        "exposure": -0.488,
+        "shadowDistance": 7.5,
+        "shadowRadius": 9,
+        "faceSoftness": 0.19,
+        "bloomEnabled": true,
+        "bloomThreshold": 0.694,
+        "bloomStrength": 0.181,
+        "bloomSoftKnee": 0.46,
+        "bloomScatter": 0.62,
+        "vignetteStrength": 0.265,
+        "vignetteInner": 0.51,
+        "vignetteOuter": 1.24,
+        "gradeLift": [0.068, 0.035, 0.037],
+        "gradeGamma": [1.043, 0.984, 0.97],
+        "tint": [1.223, 0.693, 0.492],
+        "contrast": 1.031,
+        "saturation": 1.055
+      },
+      "irradianceIntensity": 0.329
+    },
+    "night": {
+      "mainLight": {
+        "direction": [-0.78, -0.62, -0.42],
+        "color": [0.32, 0.55, 1],
+        "replaceDirectional": true,
+        "colorTemperature": 9100,
+        "intensity": 0.126
+      },
+      "characterFill": {
+        "direction": [0.701, -0.241, 0.703],
+        "color": [0.639, 0.912, 1],
+        "intensity": 0.271
+      },
+      "sky": {
+        "color": [0.078, 0.152, 0.214],
+        "intensity": 0.293,
+        "cloudCoverage": 0.292,
+        "horizon": -0.142,
+        "starIntensity": 0.142,
+        "cloudDepth": 0.63,
+        "cloudSoftness": 4.31,
+        "starClustering": 0.46,
+        "starDensity": 1.68,
+        "seed": 3,
+        "backgroundScale": 1.884774
+      },
+      "interiorLights": [
+        {
+          "id": "node-7141-light-9451",
+          "enabled": true,
+          "intensity": 2.367,
+          "radius": 0.82,
+          "specularScale": 0.13,
+          "falloffExponent": 3.6,
+          "falloff": "range-power",
+          "color": [0.945, 0.939, 0.238]
+        },
+        {
+          "id": "node-8252-light-9467",
+          "enabled": true,
+          "intensity": 2.73,
+          "radius": 1.12,
+          "specularScale": 0.26,
+          "falloffExponent": 2.9,
+          "falloff": "range-power",
+          "color": [1, 0.412, 0.069]
+        },
+        {
+          "id": "node-8228-light-9436",
+          "enabled": true,
+          "intensity": 0.085,
+          "color": [0.8, 0.81, 1]
+        },
+        {
+          "id": "node-8039-light-9420",
+          "enabled": true,
+          "intensity": 1.784,
+          "radius": 2.037,
+          "specularScale": 0.045,
+          "falloffExponent": 2.079,
+          "falloff": "range-power",
+          "color": [1, 0.972, 0.572]
+        }
+      ],
+      "renderSettings": {
+        "exposure": -0.538,
+        "shadowDistance": 7.5,
+        "shadowRadius": 11,
+        "faceSoftness": 0.173,
+        "bloomEnabled": true,
+        "bloomThreshold": 0.493,
+        "bloomStrength": 0.338,
+        "bloomSoftKnee": 0.46,
+        "bloomScatter": 0.62,
+        "vignetteStrength": 0.246,
+        "vignetteInner": 0.51,
+        "vignetteOuter": 1.24,
+        "gradeLift": [0.025, 0.032, 0.04],
+        "gradeGamma": [1, 1.012, 1],
+        "tint": [1.017, 1.017, 0.96],
+        "contrast": 1.045,
+        "saturation": 0.997
+      },
+      "irradianceIntensity": 0.673
+    },
+    "cloudy": {
+      "mainLight": {
+        "direction": [-0.77, -0.72, -0.43],
+        "color": [0.62, 0.85, 0.94],
+        "replaceDirectional": true,
+        "colorTemperature": 7100,
+        "intensity": 0.23
+      },
+      "characterFill": {
+        "direction": [0.67, -0.38, 0.67],
+        "color": [0.61, 0.881, 1],
+        "intensity": 0.391
+      },
+      "sky": {
+        "color": [0.323, 0.46, 0.477],
+        "intensity": 0.294,
+        "cloudCoverage": 0.94,
+        "horizon": -0.117,
+        "starIntensity": 0,
+        "cloudDepth": 0.938,
+        "cloudSoftness": 4.2,
+        "backgroundScale": 1.857142
+      },
+      "interiorLights": [
+        {
+          "id": "node-7141-light-9451",
+          "enabled": true,
+          "intensity": 1.275,
+          "radius": 0.82,
+          "specularScale": 0.13,
+          "falloffExponent": 3.6,
+          "falloff": "range-power",
+          "color": [0.911, 0.818, 0.259]
+        },
+        {
+          "id": "node-8252-light-9467",
+          "enabled": true,
+          "intensity": 2.4,
+          "radius": 1.12,
+          "specularScale": 0.26,
+          "falloffExponent": 2.9,
+          "falloff": "range-power",
+          "color": [1, 0.135, 0.012]
+        },
+        {
+          "id": "node-8228-light-9436",
+          "enabled": true,
+          "intensity": 0.053,
+          "color": [0.8, 0.81, 1]
+        },
+        {
+          "id": "node-8039-light-9420",
+          "enabled": true,
+          "intensity": 1.624,
+          "color": [0.992, 1, 0.661],
+          "radius": 2.035,
+          "specularScale": 0.052,
+          "falloffExponent": 2.09,
+          "falloff": "range-power"
+        }
+      ],
+      "renderSettings": {
+        "exposure": -0.32,
+        "shadowDistance": 7.5,
+        "shadowRadius": 12,
+        "faceSoftness": 0.19,
+        "bloomEnabled": true,
+        "bloomThreshold": 0.847,
+        "bloomStrength": 0.106,
+        "bloomSoftKnee": 0.46,
+        "bloomScatter": 0.62,
+        "vignetteStrength": 0.199,
+        "vignetteInner": 0.51,
+        "vignetteOuter": 1.24,
+        "gradeLift": [0.021, 0.046, 0.047],
+        "gradeGamma": [1, 1, 1],
+        "tint": [0.91, 1, 0.943],
+        "contrast": 1.018,
+        "saturation": 0.922
+      },
+      "irradianceIntensity": 0.782
+    }
+  },
+  "skyViews": {
+    "Day": {
+      "gradientMix": 0.191,
+      "zenithColor": [0.101, 0.287, 4.352],
+      "horizonColor": [0.169, 0.69, 3.586],
+      "cloudSoftness": 1.33,
+      "cloudCoverage": 0.339,
+      "cloudDepth": 0.441
+    },
+    "Sunset": {
+      "gradientMix": 0.931,
+      "zenithColor": [1.391, 0.073, 0.201],
+      "horizonColor": [1.816, 0.464, 0.161],
+      "starIntensity": 0,
+      "cloudDepth": 0.499,
+      "cloudCoverage": 0.322,
+      "cloudSoftness": 1.15
+    },
+    "Night": {
+      "gradientMix": 0.896,
+      "zenithColor": [0.066, 0.109, 0.172],
+      "horizonColor": [0.171, 0.242, 0.387],
+      "starIntensity": 0.142,
+      "starDensity": 1.68,
+      "starClustering": 0.46,
+      "cloudDepth": 0.34,
+      "cloudCoverage": 0.275,
+      "cloudSoftness": 3.29,
+      "seed": 3
+    },
+    "Cloudy": {
+      "gradientMix": 0.766,
+      "zenithColor": [0.089, 0.174, 0.376],
+      "horizonColor": [0.482, 0.646, 0.649],
+      "starIntensity": 0,
+      "cloudCoverage": 0.877,
+      "cloudDepth": 0.802,
+      "cloudSoftness": 3.64
+    }
+  }
+}
