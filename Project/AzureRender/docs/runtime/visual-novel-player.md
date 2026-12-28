@@ -4,7 +4,7 @@
 
 ## 接入工程
 
-1. 在脚本库清单中依次引用 `story.lua`、`journal.lua`、`reader.lua`，挂载名为 `story` 的数据集。入口脚本为同一引擎目录下的 `director.lua`。
+1. 在脚本库清单中依次引用 `story.lua`、`journal.lua`、`localization.lua`、`reader.lua`，挂载名为 `story` 的数据集。入口脚本为同一引擎目录下的 `director.lua`。
 2. 在文档顶层配置 `player.title`，可选 `subtitle` 和 `pageSize`。页面容纳 1 至 6 个存档，`saveSlots` 指定 1 至 96 个槽位。存档前缀 `saveSlot` 最长 57 字节，给独立的进度和偏好设置保留后缀。
 3. 为导演实体配置 `azure.game-ui` 和 `azure.window-presentation`。RML 定义标题、对话、设置、存读、历史、鉴赏、覆盖确认和隐藏恢复控件。键盘与指针映射到同一组 `vn-*` 动作。
 4. 用 `ui_repeat` 克隆选项、存档卡片、历史行和画廊封面。`vn-choose` 读取当前可见行，因此筛选掉的条件分支不占序号。超出容器高度时滚动浏览。静态皮肤继续使用 `vn-choice-N`。
@@ -38,3 +38,20 @@
 语音事件的可选 `duration` 填写音源实际秒数，配合 `start` 确定读档和跳转时的播放偏移。回顾页面可以逐行重听，并在返回时恢复被占用声源的播放位置。
 
 `player.blip` 配置独立的短音源 `entity`、音量 `volume` 和最短间隔 `interval`（0.025 至 1 秒）。仅在无配音台词出现新文字时触发，受音效音量控制。手动整句显示、跳过和冻结预览期间保持静音。
+
+## 富文本与语言
+
+`player.richText` 打开[字幕语法](game-ui-media.md)。例如 `听。[pause=0.22]海上有盏[color=#ffc071][ruby=dēng]灯[/ruby][/color]，[b]三短一长[/b]。`。在对白和选项里写 `{signals}` 可插入已声明的变量。打字速度作用于展开后的文字，句内停顿计入阅读时间。选项、历史、场景摘要与存档卡片显示纯文本。历史和卡片使用各自的变量快照。
+
+1. 在 `localization` 中设定 `source` 和 `languages`。每种语言有唯一的 `id` 和显示名 `name`，译入语言还要填写 `table`。工程最多提供 32 种语言。语言 ID 可以使用字母、数字、连字符和下划线。
+2. `labels` 以 RML 叶元素 ID 为键，`phrases` 保存设置单位和状态提示的原文。标题、章节、场景、角色名、节点文本、选项、热区标签、鉴赏条目和消息直接取自相应的剧本字段。
+3. 在 Story Writing 点击 `Export strings`。每次导出在工程的 `Translations` 目录创建独立的 `strings-N.azluadata`。译者修改 `value.locale` 和 `value.strings`，保留键名、变量和标签配对。译文放入资产目录后，将译入语言的 `table` 作为 `.azlualibs` 的表名。示例见[脚本清单](../../examples/after-rain/assets/story.azlualibs)和[英文表](../../examples/after-rain/assets/en.azluadata)。
+4. 在设置页放置 `vn-language-value`，按钮绑定 `vn-language-prev` 与 `vn-language-next`。切换后立即刷新静态标签和当前对白，依次打开历史、存档和鉴赏时按当前语言重新解析。语言偏好写入独立的 `-lang` 槽，读取游戏进度保持当前语言。
+
+翻译表必须匹配剧本 ID 和语言 ID。修订号用于译者核对。缺失的键使用源语言。选项的键为 `choice/节点ID/选项ID`，以创作时的选项 ID 为准。已有数据缺少 ID 时沿用从 1 起算的原始序号。条件筛选仅改变可见行号。编辑器给新选项分配稳定 ID，在带本地化的文档删除行前固化旧序号。
+
+## 标题短片与节点过场
+
+`player.trailer` 配置标题短片，`nodes[].movie` 配置进入节点时播放的过场。两者使用相同的对象字段。挂载路径 `asset` 指向本地 MP4。可选的 `entity` 指定独立音源，`volume` 在 0 至 1 之间并受背景音乐音量控制。`skippable` 默认开启。视频解码和平台范围见[游戏界面文字与视频](game-ui-media.md)。
+
+标题按钮绑定 `vn-trailer`。在 `vn-cinema` 覆盖页中放置 `azure-bitmap` 元素 `vn-movie`，设置 `vn-video-toggle` 和 `vn-video-skip`。播放过场时暂停剧情时钟和声音。播放结束、允许跳过时退出或解码失败后回到先前页面。恢复存档和回退直接恢复节点进度。

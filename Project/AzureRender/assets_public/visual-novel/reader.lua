@@ -16,7 +16,7 @@ local function formatStamp(t)
     return t:sub(1,4).."/"..t:sub(5,6).."/"..t:sub(7,8).."   "..t:sub(9,10)..":"..t:sub(11,12)..":"..t:sub(13,14)
 end
 
-local function settings(story,slot,hooks)
+local function settings(story,slot,hooks,tr)
     local options = {
         {"bgm",0,10,10}, {"se",0,10,10}, {"voice",0,10,10},
         {"speed",1,120,math.max(1,math.min(120,math.floor(story.charactersPerSecond or 32)))},
@@ -47,12 +47,12 @@ local function settings(story,slot,hooks)
         for _,name in ipairs({"bgm","se","voice"}) do
             text(name.."-value", tostring(config[name]*10).."%")
         end
-        text("speed-value", tostring(config.speed).." 字 / 秒")
-        text("interval-value", string.format("%.1f 秒", config.interval/10))
-        text("skip-value", config.skip == 1 and "仅读过的内容" or "全部文字")
-        text("mode-value", video and (config.mode == 1 and "无边框全屏" or "窗口") or "由宿主控制")
-        local size = ({"1280 × 720","1600 × 900","1920 × 1080","自定义"})[config.resolution+1]
-        text("resolution-value", video and (config.mode == 1 and "跟随显示器" or size) or "由宿主控制")
+        text("speed-value", tostring(config.speed)..tr("speedUnit"," 字 / 秒"))
+        text("interval-value", string.format("%.1f",config.interval/10)..tr("secondsUnit"," 秒"))
+        text("skip-value", config.skip == 1 and tr("readOnly","仅读过的内容") or tr("all","全部文字"))
+        text("mode-value", video and (config.mode == 1 and tr("borderless","无边框全屏") or tr("window","窗口")) or tr("host","由宿主控制"))
+        local size = ({"1280 × 720","1600 × 900","1920 × 1080",tr("custom","自定义")})[config.resolution+1]
+        text("resolution-value", video and (config.mode == 1 and tr("monitor","跟随显示器") or size) or tr("host","由宿主控制"))
     end
     local function input()
         for _,p in ipairs(options) do
@@ -72,7 +72,7 @@ local function settings(story,slot,hooks)
                 if name=="mode" or name=="resolution" then window(true) end
                 local values = {1,story.id}
                 for i,entry in ipairs(options) do values[i+2]=config[entry[1]] end
-                text("notice", self:try_write_save(key,values) and "" or "设置暂时只在本次游戏中生效")
+                text("notice", self:try_write_save(key,values) and "" or tr("tempSettings","设置暂时只在本次游戏中生效"))
                 hooks.mix()
                 display()
                 return
@@ -87,7 +87,13 @@ function Reader.open(story, nodes, slot, journal, hooks)
     assert(story.storyVersion == 2 and type(spec)=="table" and type(spec.title)=="string"
            and #spec.title > 0 and #spec.title <= 256 and #slot <= 57 and integer(spec.pageSize or 6,1,6),
            "Invalid reader settings")
-    local config, showSettings, editSettings = settings(story,slot,hooks)
+    local lang=hooks.text
+    local function tr(id,fallback) return lang and lang.phrase(id,fallback) or fallback end
+    local function label(id,fallback) return lang and lang.label(id,fallback) or fallback end
+    local function chapter(save)
+        return lang and lang.chapter(nodes[save.point[4]]) or save.chapter
+    end
+    local config, showSettings, editSettings = settings(story,slot,hooks,tr)
     local api = {config=config}
     local page, parent, saving, pending, capture, audition, scene
     local size = spec.pageSize or 6
@@ -126,14 +132,14 @@ function Reader.open(story, nodes, slot, journal, hooks)
         stopAudition()
         local source = entity and self:find(entity)
         if not source or not source:has("azure.audio-source") then
-            text("notice","找不到音频");return
+            text("notice",tr("missingAudio","找不到音频"));return
         end
         hooks.interrupted(entity)
         source:audio_stop()
         source:set("azure.audio-source","gainFadeMs",0)
         source:set("azure.audio-source","volume",(gain or 1)*config[channel]/10)
-        if source:try_audio_play() then audition=source; text("notice","正在播放")
-        else text("notice","无法播放音频") end
+        if source:try_audio_play() then audition=source; text("notice",tr("playing","正在播放"))
+        else text("notice",tr("noAudio","无法播放音频")) end
     end
     local function switch(nextPage)
         if page ~= nextPage then stopAudition() end
@@ -153,11 +159,11 @@ function Reader.open(story, nodes, slot, journal, hooks)
         if page=="title" then
             local resume = journal.inspect(autoKey)
             self:ui_class("vn-continue","unavailable",not resume)
-            text("continue-detail", resume and resume.chapter or "尚无进度")
+            text("continue-detail", resume and chapter(resume) or tr("noProgress","尚无进度"))
         end
         if pane then
-            text("heading", ({slots=saving and "保存进度" or "读取进度",settings="游戏设置",
-                              history="对话回顾",gallery="鉴赏室"})[page])
+            text("heading", ({slots=saving and tr("save","保存进度") or tr("load","读取进度"),settings=tr("settings","游戏设置"),
+                              history=tr("history","对话回顾"),gallery=tr("gallery","鉴赏室")})[page])
         end
     end
     local function paginate(n, per, p)
@@ -181,9 +187,11 @@ function Reader.open(story, nodes, slot, journal, hooks)
             local occupied = item ~= nil or self:read_save(key) ~= nil
             activeSlots[i] = {key=key,index=index,occupied=occupied}
             text("number-"..i,string.format("%02d",index))
-            text("chapter-"..i,item and item.chapter or (occupied and "版本不兼容" or "空白存档"))
+            text("chapter-"..i,item and chapter(item) or (occupied and tr("version","版本不兼容") or tr("empty","空白存档")))
             text("stamp-"..i,item and formatStamp(item.stamp) or "")
-            text("excerpt-"..i,item and item.text or "")
+            local excerpt=item and item.text or ""
+            if item and lang then excerpt=hooks.transcript(nodes[item.point[4]],item.point) end
+            text("excerpt-"..i,excerpt)
             local photo = item and item.image~="" and self:ui_bitmap("vn-photo-"..i,item.image)
             show("photo-"..i,not not photo)
             self:ui_class("vn-card-"..i, "empty",not item)
@@ -203,7 +211,11 @@ function Reader.open(story, nodes, slot, journal, hooks)
                 if cue.channel=="voice" then voice=cue;break end
             end
             activeHistory[i]={index=index,voice=voice}
-            text("who-"..i,line.speaker)
+            text("who-"..i,lang and lang.speaker(line) or line.speaker)
+            if lang then
+                text("listen-"..i,tr("listen","重听"))
+                text("jump-"..i,tr("jump","跳转"))
+            end
             text("said-"..i,hooks.transcript(line,point))
             show("listen-"..i,voice~=nil)
         end
@@ -226,11 +238,11 @@ function Reader.open(story, nodes, slot, journal, hooks)
             activeGallery[i]=unlocked and entry or false
             local art=unlocked and category~="bgm" and entry.asset and self:try_ui_image("vn-cover-"..i,entry.asset)
             show("cover-"..i,not not art)
-            text("album-"..i,unlocked and (entry.title or entry.id) or "尚未解锁")
+            text("album-"..i,unlocked and label("gallery/"..entry.id,entry.title or entry.id) or tr("locked","尚未解锁"))
             text("catalog-"..i,unlocked and string.format("%s    %02d",string.upper(category),offset+i) or "—")
             self:ui_class("vn-entry-"..i,"empty",not unlocked)
         end
-        text("notice",#matches==0 and "暂无内容" or "")
+        text("notice",#matches==0 and tr("nothing","暂无内容") or "")
         show("stop",category=="bgm")
     end
     local function resume()
@@ -251,23 +263,23 @@ function Reader.open(story, nodes, slot, journal, hooks)
     local function load(key)
         local point, values=journal.load(key)
         if not point then
-            if page=="play" then hooks.status("没有可用的快速存档")
-            elseif page=="title" then text("continue-detail","尚无兼容进度")
-            else text("notice","存档为空或与当前剧本不兼容") end
+            if page=="play" then hooks.status(tr("noQuick","没有可用的快速存档"))
+            elseif page=="title" then text("continue-detail",tr("noResume","尚无兼容进度"))
+            else text("notice",tr("invalid","存档为空或与当前剧本不兼容")) end
             return
         end
         stopAudition()
         hooks.restore(point,values)
         resume()
-        hooks.status("已读取")
+        hooks.status(tr("loaded","已读取"))
     end
     local function store(key,preview)
         if not hooks.save(key,preview) then
-            if page=="play" then hooks.status("快速保存失败") else text("notice","保存失败，原存档已保留") end
+            if page=="play" then hooks.status(tr("quickFailed","快速保存失败")) else text("notice",tr("denied","保存失败，原存档已保留")) end
             return
         end
         if page~="play" then resume() end
-        hooks.status(key==quickKey and "已快速保存" or "已保存")
+        hooks.status(key==quickKey and tr("quickSaved","已快速保存") or tr("saved","已保存"))
     end
     local thumbnail=""
     local function open(nextPage)
@@ -287,18 +299,71 @@ function Reader.open(story, nodes, slot, journal, hooks)
         if fast then store(quickKey,thumbnail)
         else saving=true; open("slots") end
     end
+    local movie
+    local function closeMovie(failed)
+        if not movie then return end
+        if movie.voice then movie.voice:audio_stop() end
+        self:ui_video("vn-movie","")
+        show("cinema",false)
+        local target=movie.previous
+        movie=nil
+        if target=="play" then
+            resume()
+            if failed then hooks.status(tr("noVideo","无法播放视频")) end
+        else
+            switch("title")
+            if failed then text("continue-detail",tr("noVideo","无法播放视频")) end
+        end
+    end
+    function api.video(clip)
+        assert(type(clip.asset)=="string" and clip.asset:match("^[%w_-]+:/.*%.mp4$")
+               and not clip.asset:find("..",1,true) and (clip.volume or 1)>=0 and (clip.volume or 1)<=1,
+               "Invalid movie reference")
+        movie={previous=page,clip=clip}
+        if page=="play" then hooks.pause(true) end
+        if not self:ui_video("vn-movie",clip.asset) then closeMovie(true);return end
+        switch("cinema")
+        show("cinema",true)
+        show("video-skip",clip.skippable~=false)
+        text("video-toggle",tr("pause","暂停"))
+    end
+    local function movieInput()
+        local state=self:ui_video_state("vn-movie")
+        if state=="failed" or state=="ended" or state=="stopped" then
+            closeMovie(state~="ended")
+        elseif movie.clip.skippable~=false and (pressed("video-skip") or pressed("back")) then closeMovie(false)
+        elseif pressed("video-toggle") or pressed("next") then
+            local paused=state~="paused"
+            self:ui_video_pause("vn-movie",paused)
+            if movie.voice then movie.voice:audio_pause(paused) end
+            text("video-toggle",paused and tr("resume","继续") or tr("pause","暂停"))
+        elseif state=="playing" and not movie.synced then
+            movie.synced=true
+            local cue=movie.clip
+            local voice=cue.entity and self:find(cue.entity)
+            if voice and voice:has("azure.audio-source") then
+                voice:set("azure.audio-source","volume",(cue.volume or 1)*config.bgm/10)
+                if voice:try_audio_play() then movie.voice=voice end
+            end
+        end
+    end
     function api.title()
         hooks.title()
-        text("book",spec.title)
-        text("subtitle",spec.subtitle or "")
+        text("book",label("title",spec.title))
+        text("subtitle",label("subtitle",spec.subtitle or ""))
         switch("title")
     end
     function api.play() switch("play") end
     function api.shutdown()
+        if movie then
+            if movie.voice then movie.voice:audio_stop() end
+            self:ui_video("vn-movie","")
+        end
         stopAudition()
         if tickSource then tickSource:audio_stop() end
     end
     function api.input(dt)
+        if movie then movieInput();return true end
         if capture then captured();return true end
         if page=="play" then
             if pressed("save") or pressed("quicksave") then
@@ -306,14 +371,15 @@ function Reader.open(story, nodes, slot, journal, hooks)
             elseif pressed("quickload") then load(quickKey)
             elseif pressed("rollback") then
                 local point,values=journal.rewind(journal.count()-1)
-                if point then hooks.restore(point,values); resume() else hooks.status("已到最早记录") end
+                if point then hooks.restore(point,values); resume() else hooks.status(tr("earliest","已到最早记录")) end
             elseif pressed("history") then open("history")
             elseif pressed("home") then api.title()
             elseif pressed("load") then saving=false; open("slots")
             elseif pressed("settings") or pressed("back") then open("settings")
             else return false end
         elseif page=="title" then
-            if pressed("start") then switch("play"); hooks.start()
+            if spec.trailer and pressed("trailer") then api.video(spec.trailer)
+            elseif pressed("start") then switch("play"); hooks.start()
             elseif pressed("continue") then load(autoKey)
             elseif pressed("load") then saving=false;open("slots")
             elseif pressed("gallery") then open("gallery")
@@ -326,7 +392,16 @@ function Reader.open(story, nodes, slot, journal, hooks)
                 pending=nil;show("confirm",false)
                 store(key,thumbnail)
             end
-        elseif page=="settings" then editSettings()
+        elseif page=="settings" then
+            if story.localization and (pressed("language-next") or pressed("language-prev")) then
+                local saved=lang.switch(pressed("language-next") and 1 or -1)
+                hooks.translated()
+                text("book",label("title",spec.title))
+                text("subtitle",label("subtitle",spec.subtitle or ""))
+                text("heading",tr("settings","游戏设置"))
+                text("notice",saved and "" or tr("tempSettings","设置暂时只在本次游戏中生效"))
+                showSettings()
+            else editSettings() end
         elseif page=="scene" then
             scene.seconds = math.min(scene.seconds+dt,math.max(1,scene.node.duration))
             hooks.scene(scene.node,scene.seconds)
@@ -344,7 +419,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
                 if not saving then load(row.key)
                 elseif row.occupied then
                     pending=row;show("confirm",true)
-                    text("confirm-text",string.format("覆盖第 %02d 号存档？",row.index))
+                    text("confirm-text",(tr("confirm","覆盖第 {slot} 号存档？")):gsub("{slot}",string.format("%02d",row.index)))
                 else store(row.key,thumbnail) end
             end
         elseif page=="history" then
@@ -361,15 +436,15 @@ function Reader.open(story, nodes, slot, journal, hooks)
             if pressed("stop") then stopAudition();text("notice","") end
             if pressed("entry") then
                 local entry=activeGallery[selected("shelf")]
-                if not entry then text("notice","在剧情中解锁后可浏览")
+                if not entry then text("notice",tr("progress","在剧情中解锁后可浏览"))
                 elseif category=="bgm" then listen(entry.entity,"bgm",entry.volume or 1)
                 elseif category=="scene" then
                     switch("scene")
                     scene={node=nodes[entry.node],seconds=0}
                     hooks.scene(scene.node,0)
                 elseif self:try_ui_image("vn-full",entry.asset) then
-                    switch("art");text("caption",entry.title or entry.id)
-                else text("notice","图片不可用") end
+                    switch("art");text("caption",label("gallery/"..entry.id,entry.title or entry.id))
+                else text("notice",tr("noImage","图片不可用")) end
             end
         end
         return true

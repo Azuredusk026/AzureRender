@@ -94,7 +94,7 @@ if __name__ == "__main__":
         +"\nfunction fixture() return "+lua_literal(scene)+" end\n"
         +(here/"story_test.lua").read_text(encoding="utf8")).encode())
     libraries = [(public/name).read_text(encoding="utf8")
-                 for name in ("story.lua", "journal.lua", "reader.lua", "director.lua")]
+                 for name in ("story.lua", "journal.lua", "localization.lua", "reader.lua", "director.lua")]
     run(args.library, ("libraries="+lua_literal(libraries)+"\nfunction fixture() return "+lua_literal(scene)
         +" end\n"+(here/"reader_test.lua").read_text(encoding="utf8")).encode())
     print("Visual novel director v1, Story v2 and player contracts passed.")

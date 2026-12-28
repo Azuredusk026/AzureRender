@@ -3,6 +3,7 @@
 #include "editor/story/StoryTimeline.hpp"
 
 #include "runtime/LuaDataset.hpp"
+#include "runtime/UiCaption.hpp"
 #include "runtime/Layered2DCommands.hpp"
 
 #include <algorithm>
@@ -41,18 +42,49 @@ bool number(const Json& v, double low, double high) {
     return v.is_number() && v.get<double>() >= low && v.get<double>() <= high;
 }
 
-bool level(const std::string& path) {
+bool mountedFile(const std::string& path, const char* extension) {
     const auto split = path.find(":/");
     return split != std::string::npos && key(path.substr(0, split)) && path.size() <= 1024 &&
         path.find_first_of(":\\", split+2) == std::string::npos && path.find("..") == std::string::npos &&
-        path.find('\0') == std::string::npos && std::filesystem::u8path(path).extension() == ".azurelevel";
+        path.find('\0') == std::string::npos && std::filesystem::u8path(path).extension() == extension;
 }
 
-double duration(const Json& line, double speed) {
-    const auto& s = line.at("text").get_ref<const std::string&>();
-    const auto glyphs = std::count_if(s.begin(), s.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
-    double result = std::max({line.at("duration").get<double>(), line.value("transition", 0.),
-                              static_cast<double>(glyphs) / speed});
+bool level(const std::string& path) { return mountedFile(path, ".azurelevel"); }
+
+void validateMovie(const Json& movie) {
+    fields(movie, {"asset", "entity", "volume", "skippable"});
+    require(mountedFile(movie.at("asset").get<std::string>(), ".mp4") &&
+            (!movie.contains("entity") || label(movie.at("entity"))) && number(movie.value("volume",1.),0,1) &&
+            (!movie.contains("skippable") || movie.at("skippable").is_boolean()), "Invalid movie");
+}
+
+void validateLanguages(const Json& config) {
+    fields(config, {"source","languages","labels","phrases"});
+    const auto& languages = config.at("languages");
+    const auto source = config.at("source").get<std::string>();
+    require(languages.is_array() && !languages.empty() && languages.size() <= 32, "Invalid language list");
+    std::set<std::string> ids;
+    for (const auto& locale : languages) {
+        fields(locale, {"id","name","table"});
+        const auto id = locale.at("id").get<std::string>();
+        require(key(id) && ids.insert(id).second && label(locale.at("name"),128) &&
+                (id==source || key(locale.at("table").get<std::string>())), "Invalid or duplicate language");
+    }
+    require(ids.count(source)>0, "Missing source language");
+    for (const auto* section : {"labels","phrases"}) {
+        if (!config.contains(section)) continue;
+        const auto& values=config.at(section);
+        require(values.is_object() && values.size()<=512, "Invalid language dictionary");
+        for (const auto& [id,value] : values.items())
+            require(key(id) && label(value,1024,true), "Invalid language string");
+    }
+}
+
+double duration(const Json& line, double textEnd) {
+    double result = std::max({line.at("duration").get<double>(), line.value("transition", 0.), textEnd});
+    if (line.contains("audio"))
+        for (const auto& cue : line.at("audio"))
+            result = std::max(result, cue.value("start",0.) + cue.value("duration",0.));
     if (line.contains("transitionEffect")) {
         const auto& fx = line.at("transitionEffect");
         result = std::max(result, fx.value("start", 0.) + fx.value("duration", line.value("transition", 0.)));
@@ -101,8 +133,11 @@ void checkBranches(const Json& s, const Json& line, const std::map<std::string, 
     if (!line.contains("choices")) return;
     const auto& choices = line.at("choices");
     require(choices.is_array() && choices.size() <= s.value("choiceSlots", 512u), "Too many choices");
+    std::set<std::string> choiceIds;
     for (const auto& c : choices) {
-        fields(c, {"text", "when", "set", "next", "link"});
+        const auto id = c.value("id",std::to_string(choiceIds.size()+1));
+        require(key(id) && choiceIds.insert(id).second, "Invalid or duplicate choice ID");
+        fields(c, {"id", "text", "when", "set", "next", "link"});
         require(label(c.at("text"), 4096), "Expected choice text");
         check(c, true);
     }
@@ -118,7 +153,11 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     if (version == 2) {
         fields(s, {"storyVersion", "id", "revision", "start", "nodes", "presets", "chapters", "cast", "skin",
                    "links", "gallery", "hotspots", "saveSlot", "globalSlot", "saveSlots", "defaultSaveSlot", "backlogLimit",
-                   "variables", "charactersPerSecond", "choiceSlots", "messages", "preview", "player"});
+                   "variables", "charactersPerSecond", "choiceSlots", "messages", "preview", "player", "localization"});
+        if (s.contains("localization")) {
+            require(s.contains("player"), "Switchable languages require a player");
+            validateLanguages(s.at("localization"));
+        }
         validateCast(scene);
     } else require(!s.contains("cast") && !s.contains("skin") && !s.contains("links") && !s.contains("chapters"),
                    "Cast, outline, skins and links require Story Document v2");
@@ -133,7 +172,9 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                 (!s.contains("links") || slot.size() <= 59), "Invalid save slot");
         if (s.contains("player")) {
             const auto& player = s.at("player");
-            fields(player, {"title", "subtitle", "pageSize", "blip"});
+            fields(player, {"title", "subtitle", "pageSize", "blip", "richText", "trailer"});
+            if (player.contains("trailer")) validateMovie(player.at("trailer"));
+            if (player.contains("richText")) require(player.at("richText").is_boolean(), "Invalid rich text switch");
             if (player.contains("blip")) {
                 const auto& blip = player.at("blip");
                 fields(blip, {"entity", "volume", "interval"});
@@ -167,6 +208,11 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     }
     if (s.contains("choiceSlots"))
         require(s.at("choiceSlots").is_number_integer() && number(s.at("choiceSlots"), 0, 512), "Invalid choice slot count");
+    UiCaption::Fields captionFields;
+    const bool rich = s.contains("player") && s.at("player").value("richText",false);
+    if (rich && s.contains("variables"))
+        for (const auto& [name,variable] : s.at("variables").items())
+            captionFields.emplace(name,variable.is_string() ? variable.get<std::string>() : variable.dump());
     const double speed = s.value("charactersPerSecond", 32.);
     require(speed >= .1 && speed <= 1000, "Invalid typewriter speed");
     const auto& lines = s.at("nodes");
@@ -236,9 +282,15 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     for (const auto& line : lines) {
         if (version == 2)
             fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "transitionEffect", "actors",
-                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth"});
+                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth", "movie"});
         else require(!line.contains("timeline") && !line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
                      "Cast and themes require Story Document v2");
+        if (line.contains("movie")) {
+            require(s.contains("player"), "Movie needs a player");
+            validateMovie(line.at("movie"));
+        }
+        if (rich && line.contains("choices"))
+            for (const auto& choice : line.at("choices")) UiCaption(choice.at("text").get<std::string>(), captionFields);
         if (playable) require(line.contains("speaker") != line.contains("speakerActor"), "Expected one speaker field");
         if (line.contains("speaker")) require(label(line.at("speaker"), 256, true), "Invalid speaker");
         if (line.contains("speakerActor")) require(s.at("cast").contains(line.at("speakerActor").get<std::string>()),
@@ -282,8 +334,14 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         }
         checkBranches(s, line, index_);
         validateTimeline(s, line);
+        const auto& text = line.at("text").get_ref<const std::string&>();
+        if (rich) textEnds_.push_back(UiCaption(text,captionFields).duration(speed));
+        else {
+            const auto glyphs = std::count_if(text.begin(), text.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
+            textEnds_.push_back(static_cast<double>(glyphs)/speed);
+        }
         validateNode(scene, line);
-        if (version == 1) nodes_.push_back({line.at("id"), duration(line, speed), {}, {}});
+        if (version == 1) nodes_.push_back({line.at("id"), duration(line, textEnds_.back()), {}, {}});
     }
     if (version == 2) {
         std::set<std::string> chapters, fragments, visited;
@@ -304,7 +362,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                 for (const auto& ref : ids) {
                     const auto id = ref.get<std::string>();
                     require(contains(id) && visited.insert(id).second, "Unknown or repeated outline node: " + id);
-                    nodes_.push_back({id, duration(node(id), speed), ch, f});
+                    nodes_.push_back({id, duration(node(id), textEnds_.at(index(id))), ch, f});
                 }
             }
         }

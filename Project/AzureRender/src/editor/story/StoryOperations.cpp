@@ -4,6 +4,7 @@
 #include "editor/commands/EditRegistry.hpp"
 #include "editor/story/StoryAuthoring.hpp"
 #include "editor/story/StorySourceSession.hpp"
+#include "editor/story/StoryStrings.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -22,6 +23,11 @@ Json text(std::size_t maxLength = 65536) {
 void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.add({"story.describe", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return session.storySource().describe(); });
+
+    registry.add({"story.locale.export", 1, object(), false, false, true},
+        [&session](EditorContext& context, const Json&) {
+            return story::exportStrings(context.project().file, session.storySource().document());
+        });
 
     const auto checkpoint = [&session] { return session.storySource().checkpoint(); };
     // The checkpoint restores a guarded story file and cursor, not an in-memory
@@ -56,7 +62,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         {"offset", {{"type", "array"}, {"minItems", 2}, {"maxItems", 2}, {"items", {{"type", "number"}}}}},
         {"opacity", {{"type", "number"}}}, {"scale", {{"type", "number"}}},
         {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
-        {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"volume", {{"type", "number"}}},
+        {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"channel", text(8)}, {"volume", {{"type", "number"}}},
         {"fadeSeconds", {{"type", "number"}}}}, {"time"});
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
@@ -82,7 +88,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         }, checkpoint, {false, false, "", false, story::historyScope});
     registry.addSession({"story.node.patch", 1, object({
             {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
-            {"choice", {{"type", "integer"}, {"minimum", 0}, {"maximum", 3}}},
+            {"choice", {{"type", "integer"}, {"minimum", 0}, {"maximum", 511}}},
             {"actor", text(64)}}, {"node", "field", "value"}), false, false, true},
         [&session](EditorContext&, const Json& parameters) {
             return story::patchNode(session, parameters);

@@ -279,7 +279,7 @@ void patch(Json& document, const Json& parameters) {
         return;
     }
     if (field == "choiceText" || field == "choiceNext" || field == "choiceLink" || field == "choiceWhen" || field == "choiceSet") {
-        auto selected = choice(node, parameters);
+        auto& selected = choice(node, parameters);
         if (field == "choiceText") {
             if (!value.is_string()) throw std::invalid_argument("Choice text requires a string");
             selected["text"] = value;
@@ -299,13 +299,29 @@ void patch(Json& document, const Json& parameters) {
             throw std::invalid_argument("Story choice slots are full");
         if (!value.is_object() || !value.contains("text") || !value.at("text").is_string())
             throw std::invalid_argument("Choice requires text");
-        node["choices"].push_back(value);
+        auto added = value;
+        if (!added.contains("id") && document.value("storyVersion", 1)==2) {
+            const auto& existing = node.at("choices");
+            auto number = existing.size()+1;
+            std::string key;
+            do {
+                key = "option-" + std::to_string(number++);
+            } while (std::any_of(existing.begin(), existing.end(),
+                [&](const auto& entry) { return entry.value("id","")==key; }));
+            added["id"] = key;
+        }
+        node["choices"].push_back(std::move(added));
         return;
     }
     if (field == "choiceRemove") {
         const auto index = parameters.at("choice").get<std::size_t>();
         if (!node.contains("choices") || index >= node.at("choices").size()) throw std::invalid_argument("Unknown story choice");
-        node["choices"].erase(node["choices"].begin() + static_cast<std::ptrdiff_t>(index));
+        auto& rows = node.at("choices");
+        // Freeze legacy ordinal keys before shifting any row with a translation.
+        if (document.contains("localization"))
+            for (std::size_t i=0; i<rows.size(); ++i)
+                if (!rows[i].contains("id")) rows[i]["id"] = std::to_string(i+1);
+        rows.erase(rows.begin() + static_cast<std::ptrdiff_t>(index));
         return;
     }
     if (field == "pose") {

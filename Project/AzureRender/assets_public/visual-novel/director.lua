@@ -8,7 +8,7 @@ local status, frozen = "", false
 local document
 local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
 local pendingSaveSlot
-local reader, journal, presentedChoices, finishedAt, lineRead, choiceLine
+local typography, reader, journal, presentedChoices, finishedAt, lineRead, choiceLine
 local checkpoint, persist, restorePoint, bindReader
 if editor_watch then editor_watch.story = {} end
 
@@ -166,10 +166,21 @@ local function prefixEnds(text)
     return ends
 end
 
+local function totalText(node)
+    return node.glyphs or #node.ends
+end
 local function textCount(node, seconds, full)
-    if full then return #node.ends end
     local speed = reader and reader.config.speed or story.charactersPerSecond or 32
-    return math.min(#node.ends, math.floor(seconds * speed))
+    if typography and node==current and seconds==elapsed then
+        typography.bind(current,variables)
+        return typography.reveal(seconds,full and 0 or speed)
+    end
+    if full then return totalText(node) end
+    return math.min(totalText(node), math.floor(seconds * speed))
+end
+
+local function localized(key,fallback)
+    return typography and typography.label(key,fallback) or fallback
 end
 
 -- nil selects a legacy unvoiced cycle. A zero level is measured silence,
@@ -200,7 +211,7 @@ local function sample(node, seconds, full)
             rows[indices[identity(track.to)]] = interpolate(track.from, track.to, fraction)
         end
     end
-    local speaking = textCount(node,seconds,full) < #node.ends
+    local speaking = textCount(node,seconds,full) < totalText(node)
     local rms = voiceLevel(node)
     if document then document.face(node, rows, indices, seconds, speaking, rms) end
     local mouth = node.mouth
@@ -259,7 +270,7 @@ local function display()
     for _, hotspot in ipairs(story.hotspots or {}) do
         if activeRegion(hotspot) then
             local r = hotspot.rect
-            regions[#regions+1] = {hotspot.id, hotspot.label or hotspot.id, r[1], r[2], r[3], r[4], hotspot.layer or ""}
+            regions[#regions+1] = {hotspot.id, localized("hotspot/"..hotspot.id,hotspot.label or hotspot.id), r[1], r[2], r[3], r[4], hotspot.layer or ""}
         end
     end
     if #regions > 1 then rows[#rows+1] = regions end
@@ -273,8 +284,8 @@ local function display()
     local count = textCount(current, elapsed, revealed or skipCurrent or forceFast)
     if document then document.style(story, current, shown) end
     if reader then reader.typewriter(current,count,elapsed,revealed or skipCurrent or forceFast or frozen) end
-    effect("vn-speaker", current.speaker)
-    effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0))
+    effect("vn-speaker", typography and typography.speaker(current) or current.speaker)
+    if not typography then effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0)) end
     if current.transitionEffect then
         effect("vn-transition", current.transitionEffect.kind or "dissolve")
         effect("vn-transition-progress", tostring(previous and progress or 1))
@@ -287,25 +298,32 @@ local function display()
         self:ui_class("vn-auto", "active", automatic)
     end
     choices = {}
-    if count == #current.ends then
+    local indices = {}
+    if count == totalText(current) then
         if not finishedAt then finishedAt = elapsed end
         if reader and not lineRead and not frozen and reader.page == "play" then
             lineRead = true
             if not globalRead(current.id) then markRead(current) end
         end
-        for _, choice in ipairs(current.choices or {}) do
-            if available(choice) then choices[#choices+1] = choice end
+        for index, choice in ipairs(current.choices or {}) do
+            if available(choice) then
+                choices[#choices+1] = choice
+                indices[#choices] = index
+            end
         end
     end
     local feedback = status
-    if feedback == "" and count == #current.ends and #choices == 0 and not current.next and not current.link then
-        feedback = (story.messages or {}).ending or "End. Continue to restart."
+    if feedback == "" and count == totalText(current) and #choices == 0 and not current.next and not current.link then
+        feedback = localized("message/ending",(story.messages or {}).ending or "End. Continue to restart.")
     end
     effect("vn-status", feedback)
     if reader then
         if choiceLine ~= current or presentedChoices ~= #choices then
             self:ui_repeat("choices", #choices)
-            for i,choice in ipairs(choices) do self:ui_text("vn-option-"..i, choice.text) end
+            for visible,choice in ipairs(choices) do
+                local caption=typography and typography.choice(current,choice,indices[visible],variables) or choice.text
+                self:ui_text("vn-option-"..visible, caption)
+            end
             choiceLine, presentedChoices = current, #choices
         end
         self:ui_visible("choices", #choices>0 and not hidden and reader.page=="play")
@@ -322,7 +340,7 @@ local function display()
 end
 
 local function message(key, fallback)
-    return (story.messages or {})[key] or fallback
+    return localized("message/"..key,(story.messages or {})[key] or fallback)
 end
 
 local function setValues(update)
@@ -389,12 +407,14 @@ local function enter(id, restart)
     skipCurrent = skipRead and ((reader and reader.config.skip==2) or globalRead(id))
     timeError = 0
     setValues(current.set)
+    if typography then typography.invalidate() end
     if journal then
         local point = checkpoint()
         journal.visit(point,restart)
-        if not persist(slot.."-auto","",point) then status="自动保存失败" end
+        if not persist(slot.."-auto","",point) then status=typography and typography.phrase("autosaveFailed","自动保存失败") or "自动保存失败" end
         if started then sound(current) end
         display()
+        if current.movie then reader.video(current.movie) end
         return
     end
     addBacklog(current)
@@ -435,7 +455,8 @@ checkpoint = function()
 end
 
 persist = function(key,preview,point)
-    return journal.save(key,point or checkpoint(),preview,current.text)
+    if typography then typography.bind(current,variables) end
+    return journal.save(key,point or checkpoint(),preview,typography and typography.plain() or current.text)
 end
 
 restorePoint = function(point,patch)
@@ -445,19 +466,31 @@ restorePoint = function(point,patch)
     timeError, skipCurrent, skipRead, forceFast, hidden = 0,false,false,false,false
     status, finishedAt, lineRead, choiceLine, lastCommands = "",nil,false,nil,nil
     sound(current)
-    if not persist(slot.."-auto","",point) then status="自动保存失败" end
+    if not persist(slot.."-auto","",point) then status=typography and typography.phrase("autosaveFailed","自动保存失败") or "自动保存失败" end
 end
 
 bindReader = function()
     assert(Reader and Journal, "Player screens require journal.lua and reader.lua")
     journal = Journal.open(story,nodes,variableNames)
+    if story.player.richText or story.localization then
+        assert(StoryText,"Formatted text requires localization.lua")
+        typography=StoryText.open(story,slot,variableNames)
+        typography.apply()
+    end
     local sceneNode
     return Reader.open(story,nodes,slot,journal,{
         slot=slotKey,
         save=persist,
         restore=restorePoint,
         redraw=display,
-        transcript=function(line) return line.text end,
+        text=typography,
+        translated=function()
+            choiceLine,finishedAt,status=nil,nil,""
+            if lineRead then revealed=true end
+        end,
+        transcript=function(line,point)
+            return typography and typography.transcript(line,point,variables) or line.text
+        end,
         status=function(value) status=value;effect("vn-status",value) end,
         unlocked=function(entry)
             local bucket=entry.type=="bgm" and global[6] or global[5]
@@ -510,8 +543,10 @@ bindReader = function()
             end
             if sceneNode~=node or t==0 then
                 stopAll();sceneNode=node
-                self:ui_text("vn-scene-title",node.chapter or "")
-                self:ui_text("vn-scene-line",node.speaker.."   "..node.text)
+                self:ui_text("vn-scene-title",typography and typography.chapter(node) or node.chapter or "")
+                local speaker=typography and typography.speaker(node) or node.speaker
+                local line=typography and typography.transcript(node,nil,variables) or node.text
+                self:ui_text("vn-scene-line",speaker.."   "..line)
             end
             local timeBefore=elapsed
             elapsed=t
@@ -695,7 +730,7 @@ local function validate()
             if cue.channel=="voice" then node.voiced=true end
             audio[cue.entity], last = at, at
         end
-        node.ends = prefixEnds(node.text)
+        node.ends = story.player and (story.player.richText or story.localization) and {} or prefixEnds(node.text)
         nodes[node.id] = node
     end
     assert(nodes[story.start],"Missing start node")
@@ -732,7 +767,11 @@ local function validate()
         local count = #(node.choices or {})
         assert(count <= 512,"Choice list exceeds the UI row budget")
         choiceSlots = math.max(choiceSlots, count)
-        for _,choice in ipairs(node.choices or {}) do
+        local choiceIds={}
+        for index,choice in ipairs(node.choices or {}) do
+            local id=choice.id or tostring(index)
+            assert(type(id)=="string" and id:match("^[%w_-]+$") and not choiceIds[id],"Invalid choice ID")
+            choiceIds[id]=true
             assert(type(choice.text)=="string" and (not choice.link or document)
                    and (nodes[choice.next] or (document and choice.link)),
                    "Invalid branch target")
@@ -919,7 +958,7 @@ function update(dt)
             end
         end
         local manual = self:pressed("vn-next")
-        local finished = textCount(current, elapsed, revealed or skipCurrent or forceFast) == #current.ends
+        local finished = textCount(current, elapsed, revealed or skipCurrent or forceFast) == totalText(current)
         if manual and not finished then revealed = true
         elseif manual or (reader and skipCurrent and elapsed>=.12)
             or (automatic and finished and ((reader and finishedAt and elapsed>=math.max(current.duration, finishedAt+reader.config.interval/10)

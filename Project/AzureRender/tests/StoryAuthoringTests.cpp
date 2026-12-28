@@ -315,6 +315,14 @@ int main(int argc, char** argv) try {
         const auto description = session.edit("story.describe");
         require(description && description.value.at("bound").get<bool>() && description.value.at("document").at("nodes").size() == 3,
                 "Story description did not expose the authored outline");
+        const auto strings = session.edit("story.locale.export");
+        const auto again = session.edit("story.locale.export");
+        require(strings && again && strings.value.at("count")>=8 && strings.value.at("path")!=again.value.at("path"),
+                "String export replaced a previous handoff");
+        const auto table = readStory(std::filesystem::u8path(strings.value.at("path").get<std::string>()));
+        require(table.at("strings").at("line/pan")=="One last train." &&
+                table.at("strings").at("choice/pan/1")=="Send signal" && table.at("strings").at("cast/guide")=="Nia" &&
+                readStory(storyPath)==original,"String export lost keys or mutated the source");
         auto& sequence = session.workbenchPresets().sequence();
         sequence.load(Scene2D::load(root / "assets" / "platform.azure2d").layers(),original);
         sequence.seek({"signal",.78});
@@ -401,6 +409,24 @@ int main(int argc, char** argv) try {
         require(static_cast<bool>(session.edit("story.node.patch", {
             {"node", "draft"}, {"field", "choiceAdd"}, {"value", {{"text", "Continue"}, {"next", "signal"},
             {"when", {{"lit", false}}}, {"set", {{"lit", true}}}}}})), "Story choice insertion was rejected");
+        for (int i=2; i<=6; ++i) {
+            require(bool(session.edit("story.node.patch", {{"node","draft"}, {"field","choiceAdd"},
+                    {"value",{{"text","Alternative"}, {"next","quiet"}}}})), "Could not add a long choice list");
+        }
+        const auto rename = [&](unsigned i, const std::string& label) {
+            return bool(session.edit("story.node.patch", {{"node","draft"}, {"field","choiceText"},
+                    {"choice",i}, {"value",label}}));
+        };
+        require(rename(5,"Sixth") && rename(0,"First"), "Choice patch rejected inside row budget");
+        const auto options = readStory(storyPath).at("nodes").at(1).at("choices");
+        require(options.at(5).at("text")=="Sixth" && options.at(0).at("text")=="First" &&
+                options.at(1).at("text")=="Alternative", "Changed the wrong choice or patched a copy");
+        require(options.at(5).contains("id") && options.at(0).at("id")!=options.at(5).at("id"),
+                "New choices need independent translation keys");
+        require(bool(session.edit("story.node.patch", {{"node","draft"}, {"field","choiceRemove"},
+                {"choice",2}, {"value",Json::object()}})) &&
+                readStory(storyPath).at("nodes").at(1).at("choices").at(4)==options.at(5) &&
+                bool(session.edit("history.undo")), "Removing a choice reassigned an existing translation key");
         require(static_cast<bool>(session.edit("story.node.pose.patch", {
             {"node", "signal"}, {"actor", "guide"}, {"value", {{"offset", {18, -4}}, {"scale", 1.1}}}})),
                 "Story pose patch was rejected");

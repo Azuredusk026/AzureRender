@@ -182,7 +182,7 @@ function Story.prepare(s)
             fragments[fragment.id] = true
             for _, id in ipairs(fragment.nodes) do
                 assert(not membership[id], "Node occurs in multiple fragments")
-                membership[id] = chapter.title
+                membership[id] = chapter
             end
         end
     end
@@ -192,7 +192,7 @@ function Story.prepare(s)
     end
     for _, node in ipairs(s.nodes) do
         assert(membership[node.id], "Missing or repeated node in story outline")
-        node.chapter = membership[node.id]
+        node.chapter, node.chapterId = membership[node.id].title, membership[node.id].id
         membership[node.id] = nil
         target(node)
         for _, choice in ipairs(node.choices or {}) do target(choice) end

@@ -284,6 +284,16 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ui::nextToolbarItem(ui::buttonWidth("Play story"));
         if (ui::button("Play story")) static_cast<void>(session_->execute(EditorCommand::Play));
         observeWidget("story.play-story");
+        ui::nextToolbarItem(ui::buttonWidth("Export strings"));
+        if (ui::button("Export strings")) {
+            const auto result = session_->edit("story.locale.export");
+            if (result) {
+                storyError_.clear();
+                session_->log("Exported story strings to " + result.value.at("path").get<std::string>());
+            } else storyError_=session_->lastError();
+        }
+        observeWidget("story.locale.export");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Export to Translations. The log shows the file path.");
         ImGui::EndDisabled();
     }
     if (!source.diagnostic().empty() && source.diagnostic() != storyError_)
@@ -549,14 +559,22 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ImGui::SeparatorText("Choices");
         for (std::size_t i = 0; i < storyChoiceDrafts_.size(); ++i) {
             ImGui::PushID(static_cast<int>(i));
-            ImGui::Text("Choice %zu", i + 1);
-            if (ui::inputText("Text", storyChoiceDrafts_[i])) patch("choiceText", storyChoiceDrafts_[i], "story.choice.text");
-            if (ui::inputText("Target", storyChoiceTargets_[i])) patch("choiceNext", storyChoiceTargets_[i], "story.choice.target");
+            const auto& choice = current->at("choices").at(i);
+            const auto key = choice.value("id",std::to_string(i+1));
+            ImGui::Text("Choice %zu    %s", i + 1, key.c_str());
+            const auto patchChoice = [&](const char* field, const Json& value) {
+                const auto changed = session_->edit("story.node.patch", {{"node",storyDraftNode_},
+                    {"field",field},{"choice",i},{"value",value}}, storyDraftNode_+"."+key+"."+field);
+                if (!changed) storyError_ = session_->lastError();
+                else { storyError_.clear(); storySnapshotRevision_=0; }
+            };
+            if (ui::inputText("Text", storyChoiceDrafts_[i])) patchChoice("choiceText", storyChoiceDrafts_[i]);
+            if (ui::inputText("Target", storyChoiceTargets_[i])) patchChoice("choiceNext", storyChoiceTargets_[i]);
             if (ui::inputText("when", storyChoiceWhenDrafts_[i])) {
-                try { patch("choiceWhen", Json::parse(storyChoiceWhenDrafts_[i]), "story.choice.when"); } catch (...) { storyError_ = "when must be a JSON object"; }
+                try { patchChoice("choiceWhen", Json::parse(storyChoiceWhenDrafts_[i])); } catch (...) { storyError_ = "when must be a JSON object"; }
             }
             if (ui::inputText("set", storyChoiceSetDrafts_[i])) {
-                try { patch("choiceSet", Json::parse(storyChoiceSetDrafts_[i]), "story.choice.set"); } catch (...) { storyError_ = "set must be a JSON object"; }
+                try { patchChoice("choiceSet", Json::parse(storyChoiceSetDrafts_[i])); } catch (...) { storyError_ = "set must be a JSON object"; }
             }
             if (ui::button("Remove choice", {ui::ButtonVariant::Default})) {
                 static_cast<void>(session_->edit("story.node.patch", {{"node", storyDraftNode_}, {"field", "choiceRemove"}, {"choice", i}, {"value", Json::object()} }));

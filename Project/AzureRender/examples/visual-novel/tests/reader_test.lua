@@ -10,7 +10,28 @@ local function open(edit)
     local cmd
     local ui = {labels={},visible={},rows={},classes={},channels={}, bitmaps={},selected={}}
     function ui:pressed(key) return cmd == key end
-    function ui:ui_text(id,text) self.labels[id] = text end
+    function ui:ui_text(id,value)
+        local i=id:match("^vn%-option%-(%d+)$")
+        if i then assert(tonumber(i)<=self.rows.choices, "Caption has no corresponding row") end
+        self.labels[id] = value
+    end
+    function ui:ui_caption(id,source,fields)
+        local plain=source
+        for _,pair in ipairs(fields) do plain=plain:gsub("{"..pair[1].."}",tostring(pair[2])) end
+        if id~="" then self.bound=plain end
+        return {plain,#plain}
+    end
+    function ui:ui_reveal(id,seconds,speed)
+        local n=speed==0 and #self.bound or math.min(#self.bound,math.floor(seconds*speed))
+        self.labels[id]=self.bound:sub(1,n)
+        return n
+    end
+    function ui:ui_video(id,path)
+        self.video=path=="" and "stopped" or "playing"
+        return true
+    end
+    function ui:ui_video_state(id) return self.video end
+    function ui:ui_video_pause(id,paused) self.video=paused and "paused" or "playing" end
     function ui:ui_visible(id,show) self.visible[id] = show end
     function ui:ui_class(id,name,value) self.classes[id.."/"..name] = value end
     function ui:ui_layers(value) self.layers = value end
@@ -44,7 +65,10 @@ local function open(edit)
         return true
     end
     local env = {self=ui,math=math,string=string,table=table,assert=assert,error=error,pairs=pairs,ipairs=ipairs,
-        next=next,select=select,tonumber=tonumber,tostring=tostring,type=type,datasets={story=book},editor_watch={}}
+        next=next,select=select,tonumber=tonumber,tostring=tostring,type=type,datasets={story=book,
+            translated={story=book.id,locale="it",revision=book.revision,strings={
+                title="Ultimo treno",["line/pan"]="Indizi: {clues}",["line/quiet"]="Chiave {clues}",
+                ["choice/pan/wait"]="Aspetta",["ui/open"]="Inizia",["phrase/settings"]="Lingua"}}},editor_watch={}}
     for _,code in ipairs(libraries) do assert(load(code,"@reader","t",env))() end
     env.init()
     function ui:tick(key,seconds)
@@ -149,3 +173,34 @@ talk:tick("vn-hotspot-1");talk:tick(nil,.08);talk:tick(nil,.02);talk:tick(nil,.0
 assert(talk.channels.tick.playCount==2 and math.abs(talk.channels.tick.volume-.32)<.001)
 talk:tick("vn-next")
 assert(talk.channels.tick.playCount==2, "Manual reveal must not emit a blip")
+
+disk={}
+local function translated(book)
+    book.player.richText=true
+    book.localization={source="en",languages={{id="en",name="English"},{id="it",name="Italiano",table="translated"}},
+                       labels={open="Start"}}
+    book.nodes[1].choices[1].when={lit=true}
+    book.nodes[1].choices[2].id="wait"
+    book.nodes[2].movie={asset="assets:/short.mp4",entity="song",skippable=false}
+end
+local t=open(translated)
+t:tick("vn-settings");t:tick("vn-language-next")
+assert(t.labels["vn-heading"]=="Lingua" and t.labels.open=="Inizia")
+t:tick("vn-back");t:tick("vn-start")
+assert(t.rows.choices==0)
+t:tick(nil,2)
+assert(t.rows.choices==1 and t.labels["vn-option-1"]=="Aspetta" and t.labels["vn-text"]=="Indizi: 0")
+t:tick("vn-hotspot-1");t:tick()
+assert(t.video=="playing" and t.channels.song.playing)
+t:tick("vn-video-toggle");t:tick("vn-video-skip")
+assert(t.video=="paused" and t.channels.song.paused and t.visible["vn-cinema"])
+t:tick("vn-video-toggle");t.video="ended";t:tick()
+assert(not t.visible["vn-cinema"] and not t.channels.song.playing)
+t:tick(nil,3); t:tick("vn-history")
+assert(t.labels["vn-said-1"]=="Chiave 1" and t.labels["vn-said-2"]=="Indizi: 0")
+local reopened=open(translated)
+assert(reopened.labels["vn-book"]=="Ultimo treno")
+reopened:tick("vn-continue");reopened:tick(nil,2)
+assert(reopened.labels["vn-text"]=="Chiave 1")
+reopened:tick("vn-settings");reopened:tick("vn-language-next");reopened:tick("vn-back")
+assert(reopened.labels["vn-text"]=="A key under the lamp.")

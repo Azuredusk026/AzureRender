@@ -28,12 +28,10 @@ class Sample {
 public:
     Json rows = Json::array({Json::array({"reset"})});
     Sample(const Json& story, const Json& node, const std::vector<std::string>& layers,
-           double seconds, const Layered2DScene* scene) : seconds_(seconds), scene_(scene) {
+           double seconds, double textEnd, const Layered2DScene* scene) : seconds_(seconds), scene_(scene) {
         const auto& preset = story.at("presets").at(node.at("preset").get<std::string>());
         for (const auto& row : preset) if (row.at(0) != "reset") add(row);
-        const auto& text = node.at("text").get_ref<const std::string&>();
-        const auto glyphs = std::count_if(text.begin(), text.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
-        const bool speaking = seconds * story.value("charactersPerSecond", 32.) < static_cast<double>(glyphs);
+        const bool speaking = seconds + 1e-9 < textEnd;
         // A silent seek has no PCM level. Only legacy unvoiced cycles use time.
         const bool voice = node.contains("audio") && std::any_of(node.at("audio").begin(), node.at("audio").end(),
             [](const Json& cue) { return cue.value("channel", "") == "voice"; });
@@ -162,7 +160,7 @@ private:
 } // namespace
 
 void StoryDocument::validateNode(const Layered2DScene& scene, const Json& line) const {
-    const Sample candidate(value_, line, castLayers_, 0., &scene);
+    const Sample candidate(value_, line, castLayers_, 0., textEnds_.back(), &scene);
     Layered2DState state;
     applyLayered2DCommands(scene, state, candidate.rows);
     // A delayed camera track can add a row after the initial sample.
@@ -176,7 +174,7 @@ void StoryDocument::validateNode(const Layered2DScene& scene, const Json& line) 
 
 Json StoryDocument::sample(const std::string& id, double seconds) const {
     if (!(seconds >= 0 && seconds <= 86400)) throw std::invalid_argument("Invalid sequence time");
-    return Sample(value_, node(id), castLayers_, seconds, nullptr).rows;
+    return Sample(value_, node(id), castLayers_, seconds, textEnds_.at(index(id)), nullptr).rows;
 }
 
 Json StoryDocument::sampleFrom(const std::string& id, double seconds, const std::string& origin,

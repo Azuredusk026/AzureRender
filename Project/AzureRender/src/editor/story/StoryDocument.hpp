@@ -34,6 +34,7 @@ public:
 private:
     Json value_;
     std::vector<Node> nodes_;
+    std::vector<double> textEnds_; // Source order, independent of outline order.
     std::map<std::string, std::size_t> index_;
     std::vector<std::string> castLayers_;
     void validateCast(const Layered2DScene& scene);

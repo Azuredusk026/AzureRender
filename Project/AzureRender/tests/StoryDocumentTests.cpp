@@ -72,6 +72,11 @@ void inspect(const std::filesystem::path& root) {
                                                  {"duration",2.7}, {"channel","voice"}}});
     book["cast"]["guide"]["mouth"] = {{"expression","talk"}, {"threshold",.015},
                                       {"peakExpression","smile"}, {"peak",.09}};
+    book["player"]["richText"]=true;
+    book["player"]["trailer"]={{"asset","assets:/opening.mp4"}};
+    book["nodes"][0]["text"]="[ruby=clue]线索[/ruby][pause=0.25]{clues}";
+    book["localization"]={{"source","zh-CN"},{"languages",Json::array({
+        Json{{"id","zh-CN"},{"name","简体中文"}}, Json{{"id","en"},{"name","English"},{"table","en"}}})}};
     story::StoryDocument multi(book, *scene);
     remaining = lua_data::dataValues;
     require(lua_data::parseDataset(multi.encode(), remaining) == book, "Player data or long choices changed");
@@ -81,6 +86,9 @@ void inspect(const std::filesystem::path& root) {
         reject([&]{ story::StoryDocument invalid(draft, *scene); }, "Invalid player document was accepted");
     };
     invalidBook([](auto& d) { d["player"]["pageSize"] = 0; });
+    invalidBook([](auto& d) { d["nodes"][0]["text"] = "[b]open"; });
+    invalidBook([](auto& d) { d["player"]["trailer"]["asset"] = "assets:/../bad.mp4"; });
+    invalidBook([](auto& d) { d["localization"]["languages"][1]["id"]="zh-CN"; });
     invalidBook([](auto& d) { d["defaultSaveSlot"] = 31; });
     invalidBook([](auto& d) { d["gallery"][2]["node"] = "missing"; });
     invalidBook([](auto& d) { d["gallery"][1].erase("entity"); });
