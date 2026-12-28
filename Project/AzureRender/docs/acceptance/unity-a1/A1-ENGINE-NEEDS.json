@@ -7,7 +7,7 @@
       "id": "npr-material-runtime",
       "owner": "A1 importer -> render backend",
       "need": "Consume the standard azureRenderMaterial fields and the preserved unityImportProperties extension for lilToon/URP NPR outlines, rim, matcap, shadow and emission terms.",
-      "evidence": "Fixed RoomScene export contains 112 material profiles and 48075 preserved Unity properties. Player loads without fatal errors, while custom NPR terms are not visually reproduced.",
+      "evidence": "Fixed RoomScene export contains 112 material assets, including 8 GUID-matched profiles from roomscene_chiyin_materials.json. The manifest is copied to assets:/material-profiles/roomscene_chiyin_materials.json with ruleCount=8 and its SHA-256 in unity-import.json and runtime-adapters.azluadata. 48075 Unity properties remain preserved. Player loads without fatal errors, while custom NPR terms are not visually reproduced.",
       "consumer": "native C++ material and post-process pipeline"
     },
     {
