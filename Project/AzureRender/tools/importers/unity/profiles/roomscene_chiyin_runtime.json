@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "materialProfiles": "roomscene_chiyin_materials.json",
+  "refreshBoundMaterials": true,
   "rigPresentation": [
     {"anchor": "7817", "state": "BreakBase_002_ReadBook/BreakBase002", "hide": ["7901", "8308", "7120", "7514"],
      "parameters": {"MotionType": 650},

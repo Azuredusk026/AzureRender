@@ -15,6 +15,7 @@ from pathlib import Path
 from compile import (Compiler, _load_runtime_config, _publish_material_profile,
                      register_outputs)
 from unity_material_profiles import load_profiles
+from unity_bound_materials import refresh_materials
 from unity_outfits import publish_outfits
 from unity_music import mount_music
 from unity_timers import mount_chimes
@@ -127,6 +128,10 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report_path = package / "unity-import.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
     config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    refresh = config.get("refreshBoundMaterials", False)
+    if type(refresh) is not bool or (refresh and not isinstance(config.get("materialProfiles"), str)):
+        raise ValueError("Refreshing bound surfaces requires a material profile path")
+    project = Project(source, max_asset_bytes)
     profile_descriptor = None
     if isinstance(config.get("materialProfiles"), str):
         profile_path = (config_dir / config["materialProfiles"]).resolve(strict=True)
@@ -137,9 +142,10 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         profiles = load_profiles(profile_path)
         if hashlib.sha256(profile_path.read_bytes()).hexdigest() != profile_hash:
             raise ValueError("The material profile manifest changed while loading")
+        if refresh:
+            refresh_materials(project, package / "assets", report["materials"], profiles)
         profile_descriptor = _publish_material_profile(
             package / "assets", profile_path, profile_hash, profiles)
-    project = Project(source, max_asset_bytes)
     scene_path = (project.root / scene).resolve(strict=True)
     compiler = Compiler(project, scene_path, package / "assets")
     compiler.runtime_config = config
