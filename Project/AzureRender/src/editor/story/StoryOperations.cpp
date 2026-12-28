@@ -23,6 +23,9 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         [](EditorContext& context, const Json&) { return story::describeSource(context); });
 
     const auto checkpoint = [&session] { return story::checkpoint(session.context(), &session.workbenchPresets()); };
+    // The checkpoint restores a guarded story file and cursor, not an in-memory
+    // model. Saving the level refreshes the asset index but leaves this file bound.
+    const SessionHistoryPolicy nodeHistory{false, true, "node"};
     const Json seconds = {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}};
     const Json key = object({
         {"time", seconds}, {"actor", text(64)}, {"expression", text(64)}, {"ease", text(12)},
@@ -59,7 +62,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             {"actor", text(64)}}, {"node", "field", "value"}), false, false, true},
         [&session](EditorContext& context, const Json& parameters) {
             return story::patchNode(context, session.workbenchPresets(), parameters);
-        }, checkpoint, {true, true, "node"});
+        }, checkpoint, nodeHistory);
 
     const auto registerMutation = [&](const char* id, Json properties, Json required) {
         registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},
@@ -70,7 +73,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
                 else if (std::string(id) == "story.node.reorder") request["operation"] = "reorder";
                 else if (std::string(id) == "story.node.bind-draft") request["operation"] = "bind-draft";
                 return story::patchNode(context, session.workbenchPresets(), request);
-            }, checkpoint, {true, true, "node"});
+            }, checkpoint, nodeHistory);
     };
     registerMutation("story.node.insert", {
         {"id", text(64)}, {"after", text(256)}, {"chapter", text(64)}, {"fragment", text(64)},
@@ -85,7 +88,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         [&session](EditorContext& context, const Json& parameters) {
             auto request = parameters; request["field"] = "pose";
             return story::patchNode(context, session.workbenchPresets(), request);
-        }, checkpoint, {true, true, "node"});
+        }, checkpoint, nodeHistory);
 
     const auto registerCatalogMutation = [&](const char* id, Json properties, Json required) {
         registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},

@@ -38,7 +38,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 导入 Unity 工程并核对运行结果 | [场景导入](architecture/unity-import.md)、[动画绑定](architecture/unity-animation-binding.md)、[独立 Player 验收](acceptance/unity-a1/2026-12-27.md) |
 | 配置窗外云层、星空与室内灯光 | [关卡光照与窗外天空](runtime/lighting-scenarios.md)、[RoomScene 四时段验收](acceptance/a2-roomscene-lighting-2026-12-28.md) |
 | 接入二维内容与演出基础 | [二维内容](runtime/scene-2d.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
-| 制作视觉小说与调查场景 | [分层画面](architecture/layered-2d.md)、[多轨时间轴](runtime/visual-novel.md#story-timeline)、[视口热区](runtime/visual-novel.md#视口热区)、[车站示例](../examples/visual-novel/README.md) |
+| 制作视觉小说与调查场景 | [从模板新建](tutorials/project-center.md#新建视觉小说)、[分层画面](architecture/layered-2d.md)、[多轨时间轴](runtime/visual-novel.md#story-timeline)、[视口热区](runtime/visual-novel.md#视口热区)、[车站示例](../examples/visual-novel/README.md) |
 | 发布独立游戏 | [构建与试玩](runtime/game-publishing.md#构建游戏)、[发行事务](runtime/game-publishing.md#发行事务)与[发布操作](runtime/edit-operations.md) |
 | 理解装配、编辑与预览 | [系统装配](runtime/system-composition.md)、[编辑操作](runtime/edit-operations.md)、[草稿预设](runtime/workbench-presets.md) |
 | 理解动画预览与资产交换 | [逐帧预览](runtime/animation-workbench.md)、[资产与编辑器](assets-and-editor.md)、[资产交换](runtime/asset-exchange.md) |

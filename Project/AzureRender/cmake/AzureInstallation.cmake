@@ -56,6 +56,38 @@ install(
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/assets_public"
     PATTERN ".azure" EXCLUDE
     PATTERN "*.tmp" EXCLUDE)
+# Authoring templates are installed outside the shared runtime asset mount.
+function(azure_install_project_templates)
+    set(source "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+    set(target "${CMAKE_INSTALL_DATADIR}/AzureRender/examples")
+    set(registry "${source}/project-templates.json")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${registry}")
+    file(READ "${registry}" document)
+    string(JSON version GET "${document}" schemaVersion)
+    string(JSON count LENGTH "${document}" templates)
+    if(NOT version EQUAL 1 OR count GREATER 32)
+        message(FATAL_ERROR "Unsupported project template catalog")
+    endif()
+    install(FILES "${registry}" DESTINATION "${target}")
+    if(count EQUAL 0)
+        return()
+    endif()
+    math(EXPR last "${count} - 1")
+    set(ids scene game)
+    foreach(index RANGE 0 ${last})
+        string(JSON id GET "${document}" templates ${index} id)
+        string(LENGTH "${id}" length)
+        if(NOT id MATCHES "^[a-z0-9][a-z0-9-]*$" OR id MATCHES "-$" OR length GREATER 64 OR id IN_LIST ids)
+            message(FATAL_ERROR "Invalid or duplicate project template id: ${id}")
+        endif()
+        list(APPEND ids "${id}")
+        install(FILES "${source}/${id}/project.azureproject" DESTINATION "${target}/${id}")
+        install(DIRECTORY "${source}/${id}/assets" DESTINATION "${target}/${id}"
+            PATTERN ".azure" EXCLUDE PATTERN "*.tmp" EXCLUDE)
+        install(FILES "${source}/${id}/config/engine-settings.json" DESTINATION "${target}/${id}/config" OPTIONAL)
+    endforeach()
+endfunction()
+azure_install_project_templates()
 set(AZURE_DOCUMENTATION_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md"

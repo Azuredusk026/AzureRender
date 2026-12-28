@@ -20,6 +20,7 @@
 
 - [发布工具](docs/runtime/game-publishing.md#发行事务)在候选副本上检查项目依赖，保护源工程。可选独立启动自检与便携 ZIP，提交前逐项复核解压内容。
 - [发布面板](docs/runtime/game-publishing.md#构建游戏)显示后台进度与独立游戏自检画面。可以取消任务、复核文件、定位 ZIP，并从回执启动或结束试玩。
+- [项目中心](docs/tutorials/project-center.md#新建视觉小说)与编辑器共用可注册的项目模板。视觉小说模板提供独立工程，剧本表单随撤销和重做刷新。
 
 ## 2026-12-27 Unity 场景导入
 

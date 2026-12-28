@@ -108,6 +108,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     }
     const bool opening = storyDraftNode_.empty() || storyActiveFrame_ + 1 != ImGui::GetFrameCount();
     storyActiveFrame_ = ImGui::GetFrameCount();
+    bool refreshed = false;
     const auto refresh = [&] {
         const auto result = session_->edit("story.describe");
         if (!result) {
@@ -120,6 +121,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         }
         storySnapshot_ = result.value;
         storySnapshotRevision_ = session_->context().revision();
+        refreshed = true;
         storyError_.clear();
         return true;
     };
@@ -176,22 +178,32 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     } else if (opening && editing && cursorNode.empty()) {
         seek(storyDraftNode_);
     }
-    if (storyDraftSpeaker_.empty() && storyDraftText_.empty() && storyDraftNode_ == current->at("id")) {
+    const auto loadPose = [&](const Json& actor) {
+        storyDraftPoseActor_ = actor.value("actor", std::string{});
+        storyDraftExpression_ = actor.value("expression", std::string{});
+        const auto offset = actor.value("offset", Json::array({0, 0}));
+        storyDraftPoseX_ = storyDraftPoseY_ = 0;
+        if (offset.is_array() && offset.size() == 2) {
+            storyDraftPoseX_ = offset[0];
+            storyDraftPoseY_ = offset[1];
+        }
+        storyDraftPoseScale_ = actor.value("scale", 1.0F);
+    };
+    // History restores the asset and its preview cursor together. A non-empty
+    // inspector still has to adopt the restored revision, including cleared fields.
+    if (refreshed || (storyDraftSpeaker_.empty() && storyDraftText_.empty())) {
         storyDraftSpeaker_ = nodeSpeaker(document, *current);
         storyDraftText_ = current->value("text", std::string{});
         storyDraftPreset_ = current->value("preset", std::string{});
         storyDraftTheme_ = current->value("theme", document.at("skin").value("theme", std::string{}));
         storyDraftTransition_ = static_cast<float>(current->value("transition", 0.0));
-        storyDraftExpression_.clear();
-        if (current->contains("actors") && !current->at("actors").empty())
-        {
-            const auto& actor = current->at("actors").front();
-            storyDraftPoseActor_ = actor.value("actor", std::string{});
-            storyDraftExpression_ = actor.value("expression", std::string{});
-            const auto offset = actor.value("offset", Json::array({0, 0}));
-            if (offset.is_array() && offset.size() == 2) { storyDraftPoseX_ = offset[0]; storyDraftPoseY_ = offset[1]; }
-            storyDraftPoseScale_ = actor.value("scale", 1.0F);
-        }
+        if (current->contains("actors") && !current->at("actors").empty()) {
+            const auto& actors = current->at("actors");
+            const auto found = std::find_if(actors.begin(), actors.end(), [&](const auto& row) {
+                return row.value("actor", "") == storyDraftPoseActor_;
+            });
+            loadPose(found == actors.end() ? actors.front() : *found);
+        } else loadPose(Json::object());
         storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
         for (const auto& choice : current->value("choices", Json::array())) {
             storyChoiceDrafts_.push_back(choice.value("text", std::string{}));
@@ -199,6 +211,9 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             storyChoiceWhenDrafts_.push_back(compactJson(choice.value("when", Json::object())));
             storyChoiceSetDrafts_.push_back(compactJson(choice.value("set", Json::object())));
         }
+        storyDraftAudioEntity_.clear();
+        storyDraftAudioVolume_ = 1;
+        storyDraftAudioFade_ = 0;
         if (current->contains("audio") && !current->at("audio").empty()) {
             const auto& cue = current->at("audio").front();
             storyDraftAudioEntity_ = cue.value("entity", std::string{});
@@ -309,10 +324,8 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                        nodeSpeaker(document, node).find(storyGraphSearch_) != std::string::npos ||
                        node.value("text", std::string{}).find(storyGraphSearch_) != std::string::npos;
             });
-            if (found != nodes.end()) {
-                storyGraphState_.selectedNode = static_cast<ui::NodeGraphId>(std::distance(nodes.begin(), found) + 1);
-                storyDraftNode_ = found->at("id");
-            }
+            if (found != nodes.end() && found->at("id") != storyDraftNode_)
+                select(found->at("id").get<std::string>());
         }
         std::size_t diagnostics = 0;
         for (const auto& node : nodes) {
@@ -339,7 +352,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             else if (output >= 100) {
                 const auto choiceIndex = static_cast<std::size_t>(output - 100);
                 if (choiceIndex < selected->value("choices", Json::array()).size()) {
-                    storyDraftNode_ = source;
                     session_->edit("story.node.patch", {{"node", source}, {"field", "choiceNext"},
                         {"choice", choiceIndex}, {"value", target}}, "story.graph.choice");
                     storySnapshotRevision_ = 0;
@@ -353,6 +365,10 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         }
         observeWidget("story.graph");
 
+        if (current->at("id") != storyDraftNode_) {
+            ImGui::EndTable();
+            return;
+        }
         ImGui::TableNextColumn();
         ImGui::SeparatorText("Node Inspector");
         ImGui::TextDisabled("%s  ·  %s", current->value("chapter", "story").c_str(),
@@ -365,7 +381,11 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             ImGui::EndCombo();
         }
         if (ui::inputText("Speaker", storyDraftSpeaker_)) patch("speaker", storyDraftSpeaker_, "story.speaker");
+        observeWidget("story.speaker");
+        if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
         if (ui::inputTextMultiline("Dialogue", storyDraftText_, {0, 88 * dpi_})) patch("text", storyDraftText_, "story.text");
+        observeWidget("story.dialogue");
+        if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
         if (ImGui::BeginCombo("Expression", storyDraftExpression_.empty() ? "Default" : storyDraftExpression_.c_str())) {
             const auto actor = current->value("speakerActor", std::string{});
             if (document.contains("cast") && document.at("cast").contains(actor)) {
@@ -460,7 +480,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             if (ImGui::BeginCombo("Actor", storyDraftPoseActor_.c_str())) {
                 for (const auto& actor : current->value("actors", Json::array()))
                     if (ImGui::Selectable(actor.value("actor", "").c_str(), actor.value("actor", "") == storyDraftPoseActor_))
-                        storyDraftPoseActor_ = actor.value("actor", "");
+                        loadPose(actor);
                 ImGui::EndCombo();
             }
             bool poseChanged = false;

@@ -1,6 +1,7 @@
 """Exercise installed project creation, reopen, save and publishing via native UI input."""
 import argparse
 import ctypes
+import hashlib
 from ctypes import wintypes
 import json
 import os
@@ -143,6 +144,20 @@ class NativeUI:
         state = self.state()
         (self.output / (label + '.json')).write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding='utf-8')
         assert self.window.find()
+        if self.replay:
+            try:
+                # A desktop-backed client grab may contain an overlapping window.
+                # Keep the structured observation even when no unobscured frame is available.
+                window = self.window.handle
+                if not self.unobscured(window):
+                    raise OSError('Owned window is not fully visible')
+                image = ImageGrab.grab(window=window)
+                if not self.unobscured(window):
+                    raise OSError('Owned window lost visibility during capture')
+                image.save(self.output / (label + '.png'))
+            except (TypeError, OSError) as error:
+                self.actions.append(dict(screenshotUnavailable=str(error)))
+            return
         self.window.user.SetForegroundWindow(self.window.handle)
         time.sleep(.3)
         rect = wintypes.RECT()
@@ -151,6 +166,32 @@ class NativeUI:
             ImageGrab.grab((rect.left, rect.top, rect.right, rect.bottom)).save(self.output / (label + '.png'))
         except OSError as error:
             self.actions.append(dict(screenshotUnavailable=str(error)))
+
+    def unobscured(self, window):
+        user = self.window.user
+        user.GetForegroundWindow.restype = wintypes.HWND
+        user.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+        user.GetWindow.restype = wintypes.HWND
+        user.IsWindowVisible.argtypes = [wintypes.HWND]
+        if user.GetForegroundWindow() != window or not user.IsWindowVisible(window) or user.IsIconic(window):
+            return False
+        rect = wintypes.RECT()
+        if not user.GetWindowRect(window, ctypes.byref(rect)):
+            return False
+        seen = set()
+        while window := user.GetWindow(window, 3):  # GW_HWNDPREV
+            if window in seen:
+                return False
+            seen.add(window)
+            if not user.IsWindowVisible(window) or user.IsIconic(window):
+                continue
+            other = wintypes.RECT()
+            if not user.GetWindowRect(window, ctypes.byref(other)):
+                return False
+            if (min(rect.right, other.right) > max(rect.left, other.left) and
+                    min(rect.bottom, other.bottom) > max(rect.top, other.top)):
+                return False
+        return True
 
     def close(self):
         assert self.window.find()
@@ -204,7 +245,8 @@ class NativeUI:
                 except subprocess.TimeoutExpired: self.process.terminate(); self.process.wait(timeout=10)
         finally:
             self.log.close()
-            self.window.user.SetCursorPos(self.cursor.x, self.cursor.y)
+            if not self.replay:
+                self.window.user.SetCursorPos(self.cursor.x, self.cursor.y)
             (self.output / 'native-input.json').write_text(json.dumps(self.actions, indent=2), encoding='utf-8')
         if not any(error):
             assert self.process.returncode == 0
@@ -219,6 +261,164 @@ def edit_name(ui, name):
     ui.fill('name', name)
     ui.click('save')
     ui.until(lambda s: s.get('selectedName') == name and not s.get('dirty', True))
+
+
+def edit_story_opening(executable, project, output, text):
+    """Reopen a newly created template. Exercise the visible writer and both history actions."""
+    from PIL import Image, ImageChops
+    from editor_test_host import EditorHost
+    from test_editor_publish_receipt import fill, screenshot
+
+    with EditorHost(executable, project / 'project.azureproject', output) as host:
+        story = host.edit('story.describe')
+        path = Path(story['path']).resolve(strict=True)
+        assert path.is_relative_to(project)
+        opening = story['document']['start']
+        before = path.read_bytes()
+        scene_history = host.workspace()['undoCount']
+        host.click('tab.story-writing')
+        field = 'story.dialogue'
+        for _ in range(6):
+            workspace = host.workspace()
+            x, y, w, h = workspace['widgets'][field]
+            left, top, width, height = workspace['panels']['story-writing']['rect']
+            if top + 24 <= y and y + h <= top + height and left < x + w / 2 < left + width:
+                break
+            # Scroll the inspector column. The middle column owns the graph's zoom wheel.
+            host.call('input', event=dict(action='mouse', target='panelrect.story-writing',
+                                          offset=[x + w / 2 - left - width / 2, 0], down=False))
+            host.frames()
+            host.call('input', event=dict(action='wheel', y=-1 if y >= top + 24 else 1))
+            host.frames()
+        else:
+            raise AssertionError(('Dialogue is clipped', x, y, w, h, left, top, width, height))
+
+        def capture(label):
+            x, y, w, h = host.workspace()['widgets'][field]
+            bounds = tuple(round(v) for v in (x + 4, y + 3, x + w - 5, y + h - 4))
+            with Image.open(screenshot(host, 'story-' + label)) as image:
+                assert 0 <= bounds[0] < bounds[2] <= image.width and 0 <= bounds[1] < bounds[3] <= image.height
+                return image.crop(bounds).convert('RGB')
+
+        original = capture('original')
+        fill(host, field, text)
+        host.click('save')
+        changed = path.read_bytes()
+        nodes = json.loads(changed)['value']['nodes']
+        assert changed != before and next(n['text'] for n in nodes if n['id'] == opening) == text
+        # EditorContext only counts scene snapshots here. A story transaction
+        # must be reversible in one menu action without adding a scene edit.
+        assert host.workspace()['undoCount'] == scene_history
+        edited = capture('edited')
+        assert ImageChops.difference(original, edited).getbbox(), 'Dialogue pixels did not change'
+        for action, expected, pixels in [('Undo', before, original), ('Redo', changed, edited)]:
+            host.click('menu.Edit')
+            host.click('menu.' + action)
+            assert path.read_bytes() == expected, action
+            assert host.workspace()['undoCount'] == scene_history, action
+            restored = capture(action.lower())
+            assert ImageChops.difference(restored, pixels).getbbox() is None, action + ' left stale text'
+        host.click('save')
+        assert path.read_bytes() == changed and not host.workspace()['dirty']
+    return dict(path=path.relative_to(project).as_posix(), node=opening, text=text,
+                originalSha256=hashlib.sha256(before).hexdigest(), editedSha256=hashlib.sha256(changed).hexdigest(),
+                undoRedo=True, fieldRect=[x, y, w, h], panelRect=[left, top, width, height])
+
+
+def create_from_panel(executable, output, source, project):
+    """Switch from a disposable copy to a fresh project without carrying over publish targets."""
+    from editor_test_host import EditorHost
+    from test_editor_publish_receipt import click_visible, fill, open_panel, screenshot
+
+    opened = output / '原项目'
+    old_target = output / '原发布目录'
+    shutil.copytree(source, opened)
+    with EditorHost(executable, opened / 'project.azureproject', output / 'create') as host:
+        open_panel(host)
+        fill(host, 'output.path', old_target)
+        click_visible(host, 'project.build.replace')
+        previous = host.workspace()['build']
+        assert previous['replace'] and Path(previous['output']) == old_target
+        host.click('menu.File')
+        host.click('menu.Projects')
+        if 'project.name' not in host.workspace()['widgets']:
+            host.click('tab.projects')
+        host.click('project.template.' + source.name)
+        fill(host, 'project.name', project.name)
+        fill(host, 'project.create.path', project.parent)
+        screenshot(host, 'template-selected')
+        host.click('project.create')
+        deadline = time.monotonic() + 30
+        while Path(host.workspace()['project']['path']) != project / 'project.azureproject':
+            assert time.monotonic() < deadline, host.workspace()['feedback']
+            host.frames()
+        current = open_panel(host)['build']
+        assert not current['output'] and not current['replace'] and not current['resultOutput'], current
+        assert not old_target.exists()
+        screenshot(host, 'template-editor')
+
+
+def create_from_startup(executable, output, source, project):
+    with NativeUI(executable, output / 'config', output / 'create', replay=True) as ui:
+        ui.click('center.new.tab')
+        ui.fill('center.name', project.name)
+        ui.fill('center.parent', str(project.parent))
+        ui.click('center.template.' + source.name)
+        ui.snapshot('template-selected')
+        ui.click('center.create')
+        ui.until(lambda s: s.get('phase') == 'Editor' and ui.endpoint_path.is_file())
+        endpoint = json.loads(ui.endpoint_path.read_bytes())
+        label = 'template-editor'
+        for command in (dict(op='screenshot', label=label), dict(op='wait-frames', frames=6)):
+            response = exchange(endpoint, ui.token, command)
+            assert response['passed'], response
+        shutil.copyfile(executable.parent / 'captures' / (label + '.png'), ui.output / (label + '.png'))
+        ui.close()
+
+
+def create_template(install, output, template_id, opening_text=None, from_editor=False):
+    """Create a project using either UI entry to the installed template catalog."""
+    ctypes.WinDLL('user32').SetProcessDPIAware()
+    install, output = install.resolve(), output.resolve()
+    examples = install / 'share/AzureRender/examples'
+    catalog = json.loads((examples / 'project-templates.json').read_bytes())
+    assert any(entry['id'] == template_id for entry in catalog['templates']), template_id
+    source = examples / template_id
+    template = json.loads((source / 'project.azureproject').read_bytes())
+    assert not output.is_relative_to(install)
+    parent, name = output / '新建项目', '新建游戏'
+    parent.mkdir(parents=True)
+    project = parent / name
+
+    def inventory(folder):
+        files = [path for path in folder.rglob('*') if path.is_file()]
+        return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in files}
+
+    original = inventory(source)
+    assert not any(p.startswith(('tests/', '.azure/')) for p in original)
+    executable = install / 'bin/AzureRender.exe'
+    create = create_from_panel if from_editor else create_from_startup
+    create(executable, output, source, project)
+    selected = json.loads((project / 'project.azureproject').read_bytes())
+    assert selected['id'] != template['id'] and selected['name'] == name
+    assert selected['startupScene'] == template['startupScene']
+    for key in ('runtime', 'scripting', 'gameUi'):
+        assert selected.get(key) == template.get(key)
+    actual = inventory(project)
+    for path, expected in original.items():
+        if path != 'project.azureproject' and not path.endswith('.azmeta'):
+            assert actual[path] == expected, path
+    assert original == inventory(source), 'The installed template was modified'
+    report = dict(passed=True, template=template_id, name=name, projectId=selected['id'],
+                  project=str(project), startupScene=selected['startupScene'], inputs=original,
+                  entry='panel' if from_editor else 'startup', executableSha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
+                  physicalInput=False, input='production Dear ImGui replay')
+    if opening_text:
+        report['story'] = edit_story_opening(executable, project, output / 'writer', opening_text)
+        assert original == inventory(source), 'Editing the new project modified its template'
+    (output / 'summary.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(json.dumps(report, ensure_ascii=False))
 
 
 def run(install, output, replay=False):
@@ -290,5 +490,13 @@ if __name__ == '__main__':
     parser.add_argument('--install', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--replay', action='store_true')
+    parser.add_argument('--create-template', help='Create an installed catalog template through project center replay')
+    parser.add_argument('--opening-text', help='Also test dialogue editing, undo and redo on this new Story project')
+    parser.add_argument('--from-editor', action='store_true', help='Use the project browser inside a running editor')
     args = parser.parse_args()
-    run(args.install, args.output, args.replay)
+    if (args.opening_text or args.from_editor) and not args.create_template:
+        parser.error('Project browser and story editing checks require --create-template')
+    if args.create_template:
+        create_template(args.install, args.output, args.create_template, args.opening_text, args.from_editor)
+    else:
+        run(args.install, args.output, args.replay)

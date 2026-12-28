@@ -131,6 +131,7 @@ endif()
 
 target_sources(AzureEditor PRIVATE
     src/editor/projects/ProjectOpenService.cpp
+    src/editor/projects/ProjectTemplateCatalog.cpp
     src/editor/panels/ProjectBrowserPanel.cpp
     src/editor/panels/EnvironmentPanel.cpp
     src/editor/projects/ProjectCreateJob.cpp

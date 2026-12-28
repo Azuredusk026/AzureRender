@@ -2,12 +2,80 @@
 #include "editor/EditorWorkspace.hpp"
 #include "editor/projects/ProjectOpenService.hpp"
 #include "editor/projects/ProjectCenterController.hpp"
+#include "editor/projects/ProjectTemplateCatalog.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include <chrono>
 #include <fstream>
 #include <iostream>
 #include <thread>
 using namespace azurerender;
+namespace {
+void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& root) {
+    using Json = nlohmann::json;
+    namespace fs = std::filesystem;
+    fs::create_directories(root);
+    const auto require = [](bool condition, const char* message) {
+        if (!condition) throw std::runtime_error(message);
+    };
+    const auto& catalog = ProjectTemplateCatalog::current();
+    const auto& entry = catalog.require("visual-novel");
+    require(catalog.diagnostic().empty() && entry.kind == ProjectTemplate::Kind::Directory,
+            "Missing resource-backed project template");
+    const auto load = [](const fs::path& path) { std::ifstream file(path); return Json::parse(file); };
+    const auto origin = load(entry.directory / "project.azureproject");
+    const auto story = fs::path("assets/story.azluadata");
+    const auto initial = load(entry.directory / story);
+    const auto created = projects.create(entry.id, root / "first-story", "新故事");
+    const auto second = projects.create(entry.id, root / "second-story", "Another story");
+    require(created->project().id != second->project().id && created->project().id != origin.at("id") &&
+            created->project().name == "新故事" && created->project().startupScene == origin.at("startupScene"),
+            "Copies must have independent save identities and preserve their template's startup level");
+    require(load(root / "first-story/config/engine-settings.json") == load(entry.directory / "config/engine-settings.json"),
+            "Project settings must survive creation");
+    require(!fs::exists(root / "first-story/tests") && !fs::exists(root / "first-story/README.md"),
+            "Sample tests and documentation do not belong to an authored project");
+    EditorSession session(created);
+    auto templates = session.edit("project.templates");
+    require(templates && templates.value == catalog.describe() && templates.value == projects.templates(),
+            "The command registry and both pickers require one catalog");
+    auto bound = session.edit("story.describe");
+    require(bound && bound.value.at("bound").get<bool>() && bound.value.at("document") == initial.at("value"),
+            "A new project must be immediately editable");
+    const auto name = initial.at("value").at("start");
+    require(bool(session.edit("story.node.patch", {{"node",name},{"field","text"},{"value","第一次改写"}})),
+            "Cannot edit a newly created project");
+    const auto changed = load(root / "first-story" / story);
+    require(changed != initial && load(root / "second-story" / story) == initial && load(entry.directory / story) == initial,
+            "An edit escaped the new project");
+    require(bool(session.edit("document.save")) && !created->dirty() && created->canUndo(),
+            "Refreshing the level index must preserve story history");
+    require(bool(session.edit("history.undo")) && load(root / "first-story" / story) == initial &&
+            bool(session.edit("document.save")) && created->canRedo() &&
+            bool(session.edit("history.redo")) && load(root / "first-story" / story) == changed,
+            "Template edits must undo and redo across level saves");
+
+    int polls = 0;
+    bool cancelled = false;
+    try { projects.create(entry.id, root / "cancel-story", "Cancel", [&] { return ++polls == 2; }); }
+    catch (const std::runtime_error&) { cancelled = true; }
+    require(cancelled && polls == 2 && !fs::exists(root / "cancel-story"), "Cancelled template was committed");
+
+    const auto badInstallation = root / "invalid-installation";
+    const auto registry = badInstallation / "examples/project-templates.json";
+    fs::create_directories(registry.parent_path());
+    const auto good = load(entry.directory.parent_path() / "project-templates.json");
+    for (const auto* id : {"../outside", "game", "", "unavailable", "C:/input"}) {
+        auto invalid = good;
+        invalid["templates"][0]["id"] = id;
+        { std::ofstream file(registry); file << invalid.dump(); }
+        const ProjectTemplateCatalog damaged({badInstallation, entry.directory.parent_path().parent_path()});
+        require(damaged.entries().size() == 2 && !damaged.diagnostic().empty() &&
+                damaged.require("scene").kind == ProjectTemplate::Kind::Scene,
+                "Invalid catalog must preserve built-ins and avoid fallback to development assets");
+    }
+}
+} // namespace
+
 int main() {
     const auto root=std::filesystem::temp_directory_path()/
         ("azure-project-flow-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -15,6 +83,7 @@ int main() {
     try {
         auto require=[](bool condition,const char* message){if(!condition)throw std::runtime_error(message);};
         ProjectOpenService projects(root/"recent.json");
+        checkTemplates(projects, root / "catalog");
         const auto first=projects.create("scene",root/"中文项目","中文项目");
         const auto second=projects.create("scene",root/"second","Second");
         require(first->isProject()&&second->isProject(),"Templates must open as independent projects");

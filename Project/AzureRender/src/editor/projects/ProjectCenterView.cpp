@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "ProjectCenterView.hpp"
+#include "ProjectTemplatePicker.hpp"
 #include "ui/Widgets.hpp"
 #include "ui/Icons.hpp"
 #include "ui/BrandMark.hpp"
@@ -77,18 +78,13 @@ void ProjectCenterView::draw(ProjectCenterController& controller,const std::func
                 ImGui::TextUnformatted(ui::tr("项目名称"));ImGui::SetNextItemWidth(-1);ui::inputText("##name",name_);watch("center.name");
                 ImGui::TextUnformatted(ui::tr("父目录"));ImGui::SetNextItemWidth(-1);ui::inputText("##parent",parent_);watch("center.parent");
                 if(ui::button(ui::tr("浏览目录"))){const auto r=choosePath({ui::tr("选择项目父目录"),true});if(!r.path.empty())parent_=r.path.u8string();diagnostic_=r.diagnostic;}watch("center.parent.browse");
-                const auto templates=ProjectOpenService::templates();
-                if(ImGui::BeginCombo(ui::tr("模板"),templates.at(template_).at("label").get_ref<const std::string&>().c_str())){
-                    for(int i=0;i<static_cast<int>(templates.size());++i)if(ImGui::Selectable(templates.at(i).at("label").get_ref<const std::string&>().c_str(),i==template_))template_=i;
-                    ImGui::EndCombo();
-                }watch("center.template");
-                ImGui::TextWrapped("%s",templates.at(template_).at("description").get_ref<const std::string&>().c_str());
+                const auto& selected = drawProjectTemplatePicker(template_, "center.template", watch);
                 if(!parent_.empty())ImGui::TextWrapped(ui::tr("工程目录：%s"),(std::filesystem::u8path(parent_)/std::filesystem::u8path(name_)).u8string().c_str());
                 ui::ButtonOptions create;create.variant=ui::ButtonVariant::Primary;create.disabled=name_.empty()||parent_.empty();
                 if(ui::button(ui::tr("创建项目"),create)) {
                     const auto component=std::filesystem::u8path(name_);
                     if(component.has_parent_path()||component=="."||component==".."||name_.find_first_of("<>:\"/\\|?*")!=std::string::npos)diagnostic_=ui::tr("项目名称应为合法目录名");
-                    else controller.create(templates.at(template_).at("id").get<std::string>(),std::filesystem::u8path(parent_)/component,name_);
+                    else controller.create(selected.id, std::filesystem::u8path(parent_)/component, name_);
                 }watch("center.create");
             });
         }

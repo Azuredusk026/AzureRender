@@ -119,8 +119,12 @@ int main(int argc, char** argv) try {
         require(static_cast<bool>(changed), "Story text patch was rejected");
         require(readStory(storyPath).at("nodes").at(2).at("text") == "Here it is, editor.",
                 "Story text patch was not persisted");
+        const auto sceneSteps = context->undoCount();
+        require(bool(session.edit("document.save")) && context->canUndo() && context->undoCount() == sceneSteps,
+                "Level saves must preserve file history without creating a scene edit");
         require(static_cast<bool>(session.edit("history.undo")), "Story patch undo failed");
         require(readStory(storyPath) == original, "Story undo did not restore authored bytes");
+        require(bool(session.edit("document.save")) && context->canRedo(), "Level save lost story redo");
         require(static_cast<bool>(session.edit("history.redo")), "Story patch redo failed");
         require(readStory(storyPath).at("nodes").at(2).at("text") == "Here it is, editor.",
                 "Story redo did not restore the patch");
@@ -130,12 +134,19 @@ int main(int argc, char** argv) try {
             {"text", "Draft line"}, {"duration", 1.0}, {"preset", "dusk"}})),
                 "Story node insertion was rejected");
         require(readStory(storyPath).at("nodes").size() == 4, "Story node insertion was not persisted");
+        require(bool(session.edit("document.save")) && bool(session.edit("history.undo")) &&
+                readStory(storyPath).at("nodes").size() == 3 && bool(session.edit("history.redo")) &&
+                readStory(storyPath).at("nodes").size() == 4, "Node edits must survive level saves");
         require(static_cast<bool>(session.edit("story.node.patch", {
             {"node", "draft"}, {"field", "choiceAdd"}, {"value", {{"text", "Continue"}, {"next", "signal"},
             {"when", {{"lit", false}}}, {"set", {{"lit", true}}}}}})), "Story choice insertion was rejected");
         require(static_cast<bool>(session.edit("story.node.pose.patch", {
             {"node", "signal"}, {"actor", "guide"}, {"value", {{"offset", {18, -4}}, {"scale", 1.1}}}})),
                 "Story pose patch was rejected");
+        const auto posed = readStory(storyPath);
+        require(bool(session.edit("document.save")) && bool(session.edit("history.undo")) &&
+                readStory(storyPath) != posed && bool(session.edit("history.redo")) &&
+                readStory(storyPath) == posed, "Actor edits must survive level saves");
         auto edited = readStory(storyPath);
         require(edited.at("nodes").at(1).at("id") == "draft", "Story insertion order was not persisted");
         require(edited.at("nodes").at(1).at("choices").at(0).at("when").at("lit") == false,

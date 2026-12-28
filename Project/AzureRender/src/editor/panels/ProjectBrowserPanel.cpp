@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/projects/ProjectTemplatePicker.hpp"
 #include "ui/Widgets.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 namespace azurerender {
@@ -12,14 +13,15 @@ void ImGuiEditorLayer::drawProjectBrowserPanel(PanelContext&) {
         session_->edit("project.open",{{"path",projectOpenPath_}});
     observeWidget("project.open");
     ImGui::Separator();ui::sectionHeading(ui::tr("New project"));
-    ui::combo(ui::tr("Template"),&projectTemplate_,"Scene inspection\0Playable game\0");observeWidget("project.template");
-    ui::inputText("Name",projectName_);observeWidget("project.name");
+    const auto& selected = drawProjectTemplatePicker(projectTemplate_, "project.template",
+        [this](const std::string& id) { observeWidget(id); });
+    ui::inputText(ui::tr("项目名称"),projectName_);observeWidget("project.name");
     drawPathInput(ui::tr("Parent directory"),projectDestination_,"project.create",true);
     ImGui::TextWrapped(ui::tr("The project is created in a new subdirectory named after the project."));
     const bool valid=!projectName_.empty()&&!projectDestination_.empty()&&
-        projectName_.find_first_of("/\\:")==std::string::npos&&projectName_!="."&&projectName_!="..";
+        projectName_.find_first_of("<>:\"/\\|?*")==std::string::npos&&projectName_!="."&&projectName_!="..";
     ImGui::BeginDisabled(!valid);
-    if(ui::button(ui::tr("Create project")))session_->edit("project.create",{{"templateId",projectTemplate_==0?"scene":"game"},
+    if(ui::button(ui::tr("Create project")))session_->edit("project.create",{{"templateId",selected.id},
         {"destination",(std::filesystem::u8path(projectDestination_)/std::filesystem::u8path(projectName_)).u8string()},{"name",projectName_}});
     observeWidget("project.create");ImGui::EndDisabled();
     ImGui::Separator();ui::sectionHeading(ui::tr("Recent projects"));

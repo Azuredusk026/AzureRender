@@ -9,6 +9,10 @@
 
 ## 职责与使用场景
 
+从[项目中心](../tutorials/project-center.md#新建视觉小说)选择「视觉小说」即可创建车站短篇的独立工程。
+在 `Story Writing` 选择节点，在 `Dialogue` 中改写对白。
+撤销和重做会恢复剧本、检查器字段与演出取样位置。
+
 [演出脚本](../../assets_public/visual-novel/director.lua)负责逐字对话、分支、自动播放与存档。
 每个脚本实体独立读取剧本数据。
 运行中按节点时间采样图层、灯光和后期。
@@ -407,6 +411,7 @@ Android 的触控、打包与帧时未列入本次验收。
 
 [调查与发行验收](../acceptance/visual-novel/2026-12-28-exploration.md)覆盖视口框选、四角缩放、跨帧指针命中、变量存档和中文路径发行包。
 [发布面板验收](../acceptance/visual-novel/2026-12-28-editor-publish.md)记录自检缩略图、文件复核、试玩与失败恢复。
+[模板验收](../acceptance/visual-novel/2026-12-28-template.md)跟踪新建项目、改写、撤销、重做和解压后的实际分支。
 
 [多轨时间轴验收](../acceptance/visual-novel/2026-12-28-timeline.md)记录拖动时取样、单步撤销、重新打开与播放比较。
 

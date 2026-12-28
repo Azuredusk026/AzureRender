@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "visual-novel",
+      "label": "视觉小说",
+      "description": "从可编辑的车站短篇开始，编排对白、分层演出、调查热区和分支。",
+      "labelEn": "Visual novel",
+      "descriptionEn": "Start with a short station story. Edit dialogue, layered scenes, investigation areas and branches."
+    }
+  ]
+}
