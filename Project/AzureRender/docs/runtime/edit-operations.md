@@ -5,7 +5,7 @@
 
 > 文档类型：开发参考
 > 状态：生产接口
-> 更新日期：2026-12-28
+> 更新日期：2026-12-29
 > 适用范围：Windows 编辑器与自动工具
 
 ## 操作入口
@@ -173,6 +173,27 @@
 构建期间脚本写入明确拒绝。
 运行预览独立持有世界与脚本实例。
 停止预览保持编辑文档状态。
+
+### 剧本文件与历史
+
+[剧本会话](../../src/editor/story/StorySourceSession.cpp)随编辑文档创建和释放。
+`SessionHistoryPolicy.scope` 标记一组依赖同一来源的会话命令。
+`discardSessionHistory` 在内容替换时结束连续编辑，
+从该服务的撤销栈和重做栈移除匹配项，保留其他编辑顺序。
+
+| 操作 | 参数 | 结果 |
+| --- | --- | --- |
+| `story.describe` | 空对象 | 绑定状态、路径与最近通过校验的文档 |
+| `story.source.status` | 空对象 | 检查与重载次数、版本序号、诊断和图形绑定复用次数 |
+| `story.source.reload` | 空对象 | 立即核对两个文件和挂载引用，返回更新后的状态 |
+| `story.source.watch` | 布尔值 `enabled` | 设置当前文档的自动检查开关 |
+| `story.preview.play` | `node`，可选 `seconds` | 以独立数据表快照进入试玩，时间范围为 0 至 86400 秒 |
+
+状态中的 `generation` 随成功发布的快照递增。
+`checks` 统计来源检查，`reloads` 统计已加载来源的替换。
+`discardedHistory` 累计已移除的作用域记录。
+`bindingReuses` 在渲染器接收兼容的分层参数时递增。
+具体恢复方法见[外部修改与试玩](visual-novel.md#外部修改与试玩)。
 
 ## 选择与连续变换
 

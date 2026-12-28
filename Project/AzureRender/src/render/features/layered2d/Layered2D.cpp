@@ -3,6 +3,7 @@
 #include "render/features/layered2d/LayeredParticles.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "assets/Layered2DProjection.hpp"
+#include "assets/Layered2DBindings.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/SampledTextureCache.hpp"
 #include "render/features/FeatureColorPass.hpp"
@@ -400,6 +401,13 @@ Layered2D::Layered2D(const RenderContext& context, std::shared_ptr<const Layered
 }
 Layered2D::~Layered2D() = default;
 bool Layered2D::matches(const std::shared_ptr<const Layered2DScene>& scene) const { return impl_->scene == scene; }
+bool Layered2D::updateParameters(const std::shared_ptr<const Layered2DScene>& previous,
+                                const std::shared_ptr<const Layered2DScene>& next) noexcept {
+    if (!previous || !next || previous != impl_->scene || next == previous ||
+        !sameLayeredBindings(*previous, *next)) return false;
+    impl_->scene = next;
+    return true;
+}
 void Layered2D::schedule(RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context,
                          const RenderSettings& settings, const Layered2DState& state, float seconds) {
     impl_->schedule(graph, resources, context.currentFrame, settings.layered, state, seconds);

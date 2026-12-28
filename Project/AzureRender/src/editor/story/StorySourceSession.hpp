@@ -1,0 +1,54 @@
+#pragma once
+
+#include <chrono>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <nlohmann/json_fwd.hpp>
+#include <string>
+
+namespace azurerender {
+class EditorContext;
+class EditService;
+class LayeredSequencePreview;
+struct Layered2DScene;
+struct ScriptDatasetSnapshot;
+
+namespace story {
+
+inline constexpr char historyScope[] = "story.source";
+
+// One owner per open document. The UI, operations, playback and workbench
+// preview always observe the same last validated dataset and layered scene.
+class StorySourceSession final {
+public:
+    StorySourceSession(EditorContext&, EditService&, LayeredSequencePreview&);
+    ~StorySourceSession();
+    StorySourceSession(const StorySourceSession&) = delete;
+    StorySourceSession& operator=(const StorySourceSession&) = delete;
+
+    // Bind the view without re-reading the dataset for every cursor revision.
+    std::shared_ptr<const Layered2DScene> bindView(const std::filesystem::path& scene);
+    nlohmann::json describe();
+    nlohmann::json status() const;
+    std::uint64_t generation() const noexcept;
+    const std::string& diagnostic() const noexcept;
+    const nlohmann::json& document();
+    void write(nlohmann::json document);
+    std::function<void()> checkpoint();
+    ScriptDatasetSnapshot preview(const std::string& node, double seconds);
+
+    void reload();
+    bool watching() const noexcept;
+    void setWatching(bool enabled);
+    // Poll only at an idle authoring boundary. Workers read immutable inputs.
+    void poll(std::chrono::steady_clock::time_point now);
+    void noteBindingReuse() noexcept;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace story
+} // namespace azurerender

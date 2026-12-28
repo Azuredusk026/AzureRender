@@ -10,7 +10,7 @@
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "gameplay/SharedSystems.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
-#include "editor/story/StoryAuthoring.hpp"
+#include "editor/story/StorySourceSession.hpp"
 
 #include <exception>
 #include <stdexcept>
@@ -74,25 +74,34 @@ struct EditorSession::PlayState {
     }
 };
 EditorSession::~EditorSession()=default;
+story::StorySourceSession& EditorSession::storySource() {
+    auto& document = documents_.at(context_->documentId());
+    if (!document.storySource)
+        document.storySource = std::make_shared<story::StorySourceSession>(*context_, *edits_, document.workbench.sequence());
+    return *document.storySource;
+}
+
 bool EditorSession::playStoryPreview(const std::string& node) noexcept {
-    if (playing() || node.empty() || !context_->isProject()) return false;
-    std::function<void()> restore;
     try {
-        restore = story::checkpoint(*context_);
-        story::patchNode(*context_, workbenchPresets(), {{"operation", "preview"}, {"node", node}, {"seconds", 0.0}});
-        if (!execute(EditorCommand::Play)) {
-            restore();
-            restore = {};
-            return false;
-        }
-        storyPlayRestore_ = std::move(restore);
-        return true;
-    } catch (const std::exception& error) {
-        if (restore) restore();
-        lastError_ = error.what();
-        context_->log("ERROR: " + lastError_);
-        return false;
+        const auto& position = workbenchPresets().sequence().cursor();
+        const auto seconds = node == position.id ? position.seconds : 0.;
+        return static_cast<bool>(edit("story.preview.play", {{"node", node}, {"seconds", seconds}}));
     }
+    catch (const std::exception& error) { recordError("story.preview.play", error.what()); return false; }
+}
+
+void EditorSession::beginPreview(bool simulate, std::optional<ScriptDatasetSnapshot> dataset) {
+    if (play_ || building()) throw EditRejection("Finish the active preview or build first");
+    auto referenceViews = context_->isProject() ? loadProjectReferenceViews(context_->project()) : ProjectReferenceViews{};
+    auto candidate = std::make_unique<PlayState>(*context_, referenceViews, simulate);
+    if (dataset && (!candidate->scripts || !candidate->scripts->setPreviewDataset(std::move(*dataset))))
+        throw EditRejection("The script backend cannot preview a dataset");
+    context_->closeEditMerge();
+    context_->detachRenderSettings();
+    play_ = std::move(candidate);
+    referenceViews_ = std::move(referenceViews);
+    runtimeReset_ = true;
+    context_->log(simulate ? "Simulation started" : "Play started");
 }
 ContentOperationService& EditorSession::content() {
     if(!context_->isProject())throw EditRejection("Content operations require a project");
@@ -448,13 +457,13 @@ bool EditorSession::executeInternal(const EditorCommand command) noexcept {
         context_->closeEditMerge();
         try{
             if(command==EditorCommand::Play||command==EditorCommand::Simulate){
-                if(play_)return false;
-                auto referenceViews=context_->isProject()?loadProjectReferenceViews(context_->project()):ProjectReferenceViews{};
-                auto candidate=std::make_unique<PlayState>(*context_,referenceViews,command==EditorCommand::Simulate);
-                context_->detachRenderSettings();play_=std::move(candidate);referenceViews_=std::move(referenceViews);runtimeReset_=true;
-                context_->log(simulating()?"Simulation started":"Play started");
+                beginPreview(command == EditorCommand::Simulate);
+            } else if (command == EditorCommand::Stop) {
+                if (!play_) return false;
+                play_.reset();
+                runtimeReset_ = true;
+                context_->log("Play stopped; edit state restored");
             }
-              else if(command==EditorCommand::Stop){if(!play_)return false;play_.reset();if(storyPlayRestore_){storyPlayRestore_();storyPlayRestore_={};}runtimeReset_=true;context_->log("Play stopped; edit state restored");}
             else{if(!play_)return false;if(command==EditorCommand::Pause)play_->runtime.pause();else if(command==EditorCommand::Resume)play_->runtime.resume();else play_->runtime.step();}
             return true;
         }catch(const std::exception& exception){lastError_=exception.what();context_->log("ERROR: "+lastError_);return false;}

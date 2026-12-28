@@ -8,6 +8,7 @@
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <map>
 namespace azurerender {
+namespace story { class StorySourceSession; }
 class RenderTelemetry;
 class EditorDocumentManager {
 public:
@@ -20,6 +21,7 @@ public:
         AnimationPreviewService animations;
         WorkbenchPresetService workbench;
         std::shared_ptr<RenderTelemetry> telemetry;
+        std::shared_ptr<story::StorySourceSession> storySource;
     };
     std::string add(Document document);
     Document& at(const std::string& id);

@@ -1,107 +1,18 @@
 #include "editor/story/StoryAuthoring.hpp"
 
-#include "assets/Scene2D.hpp"
-#include "editor/EditorContext.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/story/StorySourceSession.hpp"
 #include "editor/story/StoryTimeline.hpp"
-#include "editor/commands/DocumentVersion.hpp"
-#include "foundation/NativeFilePath.hpp"
-#include "editor/workbench/LayeredSequencePreview.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
-#include "runtime/LuaDataset.hpp"
-#include "runtime/LuaLibrarySet.hpp"
-
 #include <algorithm>
 #include <cmath>
-#include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace azurerender::story {
 namespace {
 using Json = nlohmann::json;
-
-std::string readFile(const std::filesystem::path& path, std::size_t limit) {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    const auto size = file.tellg();
-    if (size < 0 || static_cast<std::uintmax_t>(size) > limit)
-        throw std::invalid_argument("Story source is missing or oversized");
-    std::string bytes(static_cast<std::size_t>(size), '\0');
-    file.seekg(0);
-    if (!file.read(bytes.data(), size) || file.bad())
-        throw std::invalid_argument("Story source changed while reading");
-    return bytes;
-}
-
-Json readJson(const std::filesystem::path& path, std::size_t limit) {
-    return Json::parse(readFile(path, limit));
-}
-
-std::filesystem::path mounted(const EditorContext& context, const std::string& reference) {
-    if (reference.empty() || reference.find(":/") == std::string::npos)
-        throw std::invalid_argument("Story asset requires a mounted reference");
-    return context.assets().resolveReference(reference);
-}
-
-std::shared_ptr<const Layered2DScene> layeredScene(const EditorContext& context) {
-    for (const auto& node : context.scene().nodes) {
-        const auto ui = context.componentData(node.id, "azure.game-ui");
-        if (!ui.is_object() || !ui.value("enabled", true) || ui.value("asset", "").empty()) continue;
-        const auto path = mounted(context, ui.at("asset").get<std::string>());
-        if (path.extension() != ".azure2d") continue;
-        return Scene2D::load(path).layers();
-    }
-    throw std::invalid_argument("Story editing requires a layered 2D scene");
-}
-
-std::optional<StorySource> findSource(const EditorContext& context) {
-    for (const auto& node : context.scene().nodes) {
-        const auto script = context.componentData(node.id, "azure.script");
-        if (!script.is_object() || !script.value("enabled", true)) continue;
-        const auto manifestReference = script.value("librarySet", std::string{});
-        if (manifestReference.empty()) continue;
-        const auto manifestPath = mounted(context, manifestReference);
-        const auto set = parseLuaLibrarySet(readJson(manifestPath, 1024 * 1024));
-        for (const auto& table : set.tables) {
-            if (table.name != "story") continue;
-            const auto path = mounted(context, table.asset);
-            auto bytes = readFile(path, lua_data::dataBudget + 1024);
-            std::size_t remaining = lua_data::dataValues;
-            auto value = lua_data::parseDataset(bytes, remaining);
-            return StorySource{path, Json::parse(bytes), std::move(value), std::move(bytes)};
-        }
-    }
-    return std::nullopt;
-}
-
-void replaceSource(const std::filesystem::path& path, const std::string& expected, const std::string& bytes) {
-    namespace fs = std::filesystem;
-    const auto target = nativeFilePath(path);
-    if (fs::is_symlink(target) || !fs::is_regular_file(target))
-        throw std::invalid_argument("Story source must be a regular project asset");
-    const auto pending = target.parent_path() / (".story-" + newDocumentIdentity() + ".tmp");
-    try {
-        std::ofstream file(pending, std::ios::binary | std::ios::trunc);
-        file.exceptions(std::ios::failbit | std::ios::badbit);
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
-        if (readFile(target, lua_data::dataBudget + 1024) != expected)
-            throw std::runtime_error("Story changed outside this edit");
-        fs::rename(pending, target);
-    } catch (...) {
-        std::error_code ignored;
-        fs::remove(pending, ignored);
-        throw;
-    }
-}
-
-void writeSource(const StorySource& source, const Json& value) {
-    auto wrapper = source.wrapper;
-    wrapper["value"] = value;
-    const auto bytes = wrapper.dump(2) + '\n';
-    std::size_t remaining = lua_data::dataValues;
-    lua_data::parseDataset(bytes, remaining);
-    replaceSource(source.path, source.bytes, bytes);
-}
 
 Json& choice(Json& node, const Json& parameters) {
     const auto index = parameters.at("choice").get<std::size_t>();
@@ -437,25 +348,9 @@ void patch(Json& document, const Json& parameters) {
 
 } // namespace
 
-StorySource loadSource(const EditorContext& context) {
-    if (!context.isProject()) throw std::invalid_argument("Story editing requires a project");
-    auto source = findSource(context);
-    if (!source) throw std::invalid_argument("The project has no Story data table");
-    return std::move(*source);
-}
-
-Json describeSource(const EditorContext& context) {
-    // The panel is registered for every workspace. A project without a story
-    // has an empty panel. A declared but unreadable table is still an error.
-    if (!context.isProject()) return {{"bound", false}};
-    auto source = findSource(context);
-    if (!source) return {{"bound", false}};
-    return {{"bound", true}, {"path", source->path.u8string()}, {"document", std::move(source->value)}};
-}
-
-Json patchNode(EditorContext& context, WorkbenchPresetService& workbench, const Json& parameters) {
-    const auto source = loadSource(context);
-    auto candidate = source.value;
+Json patchNode(EditorSession& session, const Json& parameters) {
+    auto& source = session.storySource();
+    auto candidate = source.document();
     const auto operation = parameters.value("operation", std::string("patch"));
     if (operation == "insert") {
         try { insertNode(candidate, parameters); }
@@ -468,54 +363,17 @@ Json patchNode(EditorContext& context, WorkbenchPresetService& workbench, const 
     }
     else if (operation == "delete") deleteNode(candidate, parameters);
     else if (operation == "reorder") reorderNode(candidate, parameters);
-    else if (operation == "bind-draft") bindDraft(candidate, workbench, context, parameters);
+    else if (operation == "bind-draft") bindDraft(candidate, session.workbenchPresets(), session.context(), parameters);
     else if (operation == "cast-add") castAdd(candidate, parameters);
     else if (operation == "cast-patch") castPatch(candidate, parameters);
     else if (operation == "cast-delete") castDelete(candidate, parameters);
     else if (operation == "variable-set") variableSet(candidate, parameters);
     else if (operation == "variable-remove") variableRemove(candidate, parameters);
     else if (operation == "skin-patch") skinPatch(candidate, parameters);
-    else if (operation == "preview") {
-        const auto node = parameters.at("node").get<std::string>();
-        nodeById(candidate, node);
-        const auto seconds = parameters.value("seconds", 0.0);
-        if (!std::isfinite(seconds) || seconds < 0 || seconds > 86400) throw std::invalid_argument("Invalid story preview time");
-        candidate["preview"] = {{"node", node}, {"seconds", seconds}};
-    }
     else patch(candidate, parameters);
-    StoryDocument validated(candidate, *layeredScene(context));
-    // Prepare the live sample before committing any bytes. Sampling also checks
-    // branch overrides that are not part of the authoring document.
-    auto next = workbench.sequence();
-    if (next.scene()) next.reload(candidate);
-    writeSource(source, candidate);
-    context.notifyAssetVersionChanged();
-    if (next.scene()) workbench.sequence() = std::move(next);
+    const auto revision = candidate.value("revision", 0);
+    source.write(std::move(candidate));
     return {{"node", parameters.value("node", parameters.value("id", ""))},
-            {"operation", operation}, {"field", parameters.value("field", "")},
-            {"revision", validated.value().value("revision", 0)}};
-}
-
-std::function<void()> checkpoint(EditorContext& context, WorkbenchPresetService* workbench) {
-    const auto source = loadSource(context);
-    const auto cursor = workbench ? workbench->sequence().cursor() : LayeredSequencePreview::Cursor{};
-    return [&context, workbench, path = source.path, bytes = source.bytes, cursor] {
-        const auto current = loadSource(context);
-        if (current.path != path) throw std::invalid_argument("Story asset binding changed");
-        auto* preview = workbench ? &workbench->sequence() : nullptr;
-        if (current.bytes != bytes && preview && preview->value() && *preview->value() != current.value)
-            throw std::invalid_argument("Story changed outside this undo history");
-        LayeredSequencePreview restored;
-        if (preview && preview->scene()) {
-            std::size_t remaining = lua_data::dataValues;
-            restored.load(preview->scene(), lua_data::parseDataset(bytes, remaining));
-            restored.seek(cursor);
-        }
-        if (current.bytes != bytes) {
-            replaceSource(path, current.bytes, bytes);
-            context.notifyAssetVersionChanged();
-        }
-        if (preview && restored.scene()) *preview = std::move(restored);
-    };
+            {"operation", operation}, {"field", parameters.value("field", "")}, {"revision", revision}};
 }
 } // namespace azurerender::story

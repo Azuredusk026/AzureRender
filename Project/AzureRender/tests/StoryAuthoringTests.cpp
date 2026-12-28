@@ -1,6 +1,8 @@
 #include "editor/EditorContext.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
+#include "editor/story/StorySourceSession.hpp"
+#include <thread>
 #include "editor/EditorSession.hpp"
 #include "assets/Scene2D.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -10,6 +12,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
 
@@ -27,6 +30,193 @@ Json readStory(const std::filesystem::path& path) {
     std::stringstream bytes;
     bytes << stream.rdbuf();
     return lua_data::parseDataset(bytes.str(), remaining);
+}
+
+std::string raw(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(file), {});
+}
+
+// Use identical timestamps for all external edits, including valid replacements.
+void replaceAtSameTime(const std::filesystem::path& path, const std::string& bytes) {
+    const auto stamp = std::filesystem::last_write_time(path);
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << bytes;
+    std::filesystem::last_write_time(path, stamp);
+    require(raw(path) == bytes && std::filesystem::last_write_time(path) == stamp, "Invalid test fixture");
+}
+
+void sharedStory(const std::filesystem::path& project) {
+    const auto assets = project.parent_path() / "assets";
+    const auto table = assets / "story.azluadata";
+    const auto before = raw(table);
+    auto secondLevel = Json::parse(raw(assets / "platform.azurelevel"));
+    secondLevel["id"] = "return-trip";
+    std::ofstream(assets / "return-trip.azurelevel") << secondLevel;
+    {
+        auto first = EditorContext::openProject(project);
+        EditorSession session(first);
+        auto& source = session.storySource();
+        const auto change = [&](const char* text) {
+            return session.edit("story.node.patch", {{"node", "signal"}, {"field", "text"}, {"value", text}});
+        };
+        const auto activate = [&](const std::string& id) {
+            require(bool(session.edit("document.activate", {{"id", id}})), "Switch document");
+            session.pollTasks();
+            require(session.context().documentId() == id, "Wrong active document");
+        };
+        require(bool(change("From A")), "First tab write");
+        const auto fromA = raw(table);
+        auto& a = session.workbenchPresets().sequence();
+        a.seek({"pan", .5});
+        source.setWatching(true);
+        source.poll(std::chrono::steady_clock::now());
+        require(source.status().at("checking").get<bool>(), "Missing in-flight probe");
+        require(bool(session.edit("document.open", {{"path", "assets:/return-trip.azurelevel"}})), "Second tab");
+        session.pollTasks();
+        const auto second = session.context().documentId();
+        auto& b = session.workbenchPresets().sequence();
+        require(second != first->documentId() && !session.storySource().watching() &&
+                session.edit("story.describe").value.at("document").at("nodes")[2].at("text") == "From A",
+                "Tabs shared a watcher or opened different source bytes");
+        b.seek({"quiet", .75});
+        require(bool(change("From B")), "Second tab write");
+        const auto fromB = raw(table);
+
+        activate(first->documentId());
+        require(!session.edit("history.undo") && raw(table) == fromB && first->canUndo(),
+                "Inactive history overwrote a different tab");
+        require(session.edit("story.source.reload") && !first->canUndo() && source.watching() &&
+                a.cursor().id == "pan" && a.cursor().seconds == .5, "Refresh disturbed tab A");
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (source.status().at("checking").get<bool>() && std::chrono::steady_clock::now() < deadline) {
+            source.poll(std::chrono::steady_clock::now());
+            std::this_thread::yield();
+        }
+        require(!source.status().at("checking").get<bool>() && source.document().at("nodes")[2].at("text") == "From B",
+                "An older worker displaced the refreshed source");
+        activate(second);
+        require(b.cursor().id == "quiet" && b.cursor().seconds == .75 &&
+                session.edit("history.undo") && raw(table) == fromA, "Refresh in A retired B history");
+    }
+    replaceAtSameTime(table, before);
+}
+
+void reloadChecks(const std::filesystem::path& project) {
+    const auto dir = project.parent_path() / "assets";
+    const auto table = dir / "story.azluadata", layers = dir / "platform.azure2d";
+    const auto original = raw(table), originalScene = raw(layers);
+    auto context = EditorContext::openProject(project);
+    EditorSession session(context);
+    auto& source = session.storySource();
+    auto& sequence = session.workbenchPresets().sequence();
+
+    // File history also has to be guarded when no viewport has ever been bound.
+    const auto patch = [&](const char* text) {
+        return session.edit("story.node.patch", {{"node", "signal"}, {"field", "text"}, {"value", text}});
+    };
+    require(bool(patch("Line one")), "Patch before opening a view");
+    const auto edited = raw(table);
+    const auto whitespace = edited + " ";
+    replaceAtSameTime(table, whitespace);
+    require(!session.edit("history.undo") && raw(table) == whitespace && context->canUndo() && context->undoCount() == 0,
+            "Undo overwrote a semantically equal external edit");
+    require(!patch("Line two") && raw(table) == whitespace && !session.playStoryPreview("pan"),
+            "Stale editor data was written or played");
+    replaceAtSameTime(table, edited);
+    require(session.edit("history.undo") && raw(table) == original, "Guarded undo could not be retried");
+    replaceAtSameTime(layers, originalScene + "\n");
+    require(!session.edit("history.redo") && context->canRedo() && context->redoCount() == 0 && raw(table) == original,
+            "Redo ignored external changes to the related scene");
+    replaceAtSameTime(layers, originalScene);
+    require(session.edit("history.redo") && raw(table) == edited, "Guarded redo could not be retried");
+
+    const auto scene = source.bindView(layers);
+    require(scene && sequence.frame() && sequence.cursor().id == "pan", "Missing initial sample");
+    const auto reads = source.status().at("checks");
+    for (int i = 0; i < 120; ++i) {
+        sequence.seek({"pan", .01 * i});
+        source.bindView(layers);
+    }
+    require(source.status().at("checks") == reads, "Scrubbing reloaded the files");
+    require(bool(session.edit("node.create", {{"id", "keep-history"}})), "Scene edit");
+    require(bool(session.edit("workbench.sequence.seek", {{"node", "signal"}, {"seconds", .78},
+        {"origin", "pan"}, {"originTime", .5}, {"particles", false}, {"mesh", false},
+        {"mode", "wipe"}, {"rule", "curtain.png"}})), "Branch seek");
+    const auto position = sequence.describe();
+    const auto frame = sequence.frame();
+    const auto generation = source.generation();
+    require(bool(session.edit("story.source.reload")) && source.generation() == generation &&
+            sequence.frame() == frame && context->undoCount() == 1, "Unchanged files retired history");
+    auto draft = source.document();
+    draft["nodes"][2]["text"] = "Draft only";
+    sequence.reload(draft);
+    require(session.edit("story.describe").value.at("document") != draft,
+            "Uncommitted drag was exposed as authored data");
+    sequence.reload(source.document());
+
+    const auto lastGood = sequence.frame();
+    replaceAtSameTime(table, "{");
+    require(!session.edit("story.source.reload") && !source.diagnostic().empty() &&
+            sequence.frame() == lastGood && context->undoCount() == 1, "Partial JSON lost the current frame");
+    replaceAtSameTime(table, edited);
+    auto incompatible = Json::parse(originalScene);
+    incompatible["items"][0]["image"] = "town.png";
+    replaceAtSameTime(layers, incompatible.dump());
+    require(!session.edit("story.source.reload") && sequence.frame() == lastGood &&
+            source.generation() == generation && source.bindView(layers) == scene, "Unsafe GPU layout was accepted");
+    replaceAtSameTime(layers, originalScene);
+    require(session.edit("story.source.reload") && source.diagnostic().empty() &&
+            source.generation() == generation && context->undoCount() == 1, "Byte restoration discarded history");
+    require(bool(patch("Temporary change")) && session.edit("node.rename", {{"value", "Unrelated"}}) &&
+            session.edit("history.undo") && session.edit("history.undo"), "Prepare mixed undo and redo stacks");
+    require(context->undoCount() == 1 && context->redoCount() == 1, "Mixed history fixture");
+    auto outside = Json::parse(edited);
+    outside["value"]["nodes"][2]["text"] = "External";
+    auto ambient = Json::parse(originalScene);
+    ambient["ambient"][0] = .12;
+    replaceAtSameTime(table, outside.dump());
+    replaceAtSameTime(layers, ambient.dump());
+    const auto loaded = session.edit("story.source.reload");
+    require(loaded && loaded.value.at("discardedHistory") == 3 && context->undoCount() == 1 &&
+            context->redoCount() == 1 && context->dirty(), "Reload touched unrelated history or dirty state");
+    require(sequence.describe() == position && sequence.frame()->camera == frame->camera &&
+            !sequence.frame()->particlesEnabled && !sequence.frame()->meshEnabled &&
+            sequence.scene()->ambient[0] == .12F && source.document() == outside.at("value"),
+            "Re-sampling lost the selected branch, overrides, scene or story");
+    require(session.edit("history.redo") && context->selectedNode()->name == "Unrelated" &&
+            session.edit("history.undo") && session.edit("history.undo") && !context->canUndo() && raw(table) == outside.dump(),
+            "Unrelated history did not remain operable");
+
+    using namespace std::chrono_literals;
+    auto now = std::chrono::steady_clock::now();
+    const auto pollUntil = [&](auto done) {
+        const auto limit = std::chrono::steady_clock::now() + 6s;
+        while (!done() && std::chrono::steady_clock::now() < limit) {
+            now += 10ms;
+            source.poll(now);
+            std::this_thread::yield();
+        }
+        require(done(), "Source watch did not converge");
+    };
+    require(bool(session.edit("story.source.watch", {{"enabled", true}})), "Watch could not start");
+    const auto start = source.generation();
+    replaceAtSameTime(table, "{");
+    pollUntil([&] { return !source.diagnostic().empty(); });
+    require(source.generation() == start && sequence.cursor().seconds == .78, "Watcher displaced valid data");
+    replaceAtSameTime(table, original);
+    source.poll(now += 1s);
+    sequence.seek({"quiet", .43});
+    pollUntil([&] { return source.generation() > start; });
+    require(sequence.cursor().id == "quiet" && sequence.cursor().seconds == .43 &&
+            source.diagnostic().empty() && source.document() == Json::parse(original).at("value"),
+            "Watch published a stale cursor or did not recover");
+    require(bool(session.edit("story.source.watch", {{"enabled", false}})), "Watch did not stop");
+    const auto checks = source.status().at("checks");
+    replaceAtSameTime(layers, originalScene);
+    source.poll(now + 10s);
+    require(source.status().at("checks") == checks && source.generation() == start + 1, "Disabled watch polled");
+    require(session.edit("story.source.reload") && source.bindView(layers)->ambient == scene->ambient,
+            "Explicit refresh after watch stopped");
 }
 }
 
@@ -47,6 +237,8 @@ int main(int argc, char** argv) try {
     "lensRipple": 0.2, "lensRadius": 1.2, "lensWeatherFirst": true
   }}]
 })";
+    reloadChecks(project);
+    sharedStory(project);
     const auto original = readStory(storyPath);
     {
         auto context = EditorContext::openProject(project);
@@ -173,11 +365,24 @@ int main(int argc, char** argv) try {
                 "Story node reorder was rejected");
         require(static_cast<bool>(session.edit("story.node.delete", {{"node", "draft"}})),
                 "Story node deletion was rejected");
-        const auto beforePlay = readStory(storyPath);
-        require(static_cast<bool>(session.playStoryPreview("signal")), "Story current-node play was rejected");
-        require(readStory(storyPath).contains("preview"), "Story current-node play did not set a preview override");
-        require(static_cast<bool>(session.execute(EditorCommand::Stop)), "Story current-node stop failed");
-        require(readStory(storyPath) == beforePlay, "Story current-node stop did not restore authored bytes");
+        const auto bytes = [&] { return raw(storyPath); };
+        const auto beforePlay = bytes();
+        const auto stamp = std::filesystem::last_write_time(storyPath);
+        require(!session.playStoryPreview("missing") && !session.playing(), "Unknown preview node started playback");
+        require(!session.edit("story.preview.play", {{"node", "signal"}, {"seconds", -1}}) && !session.playing(),
+                "Invalid preview time started playback");
+        require(session.playStoryPreview("signal") && session.playing(), "Story current-node play was rejected");
+        require(!session.playStoryPreview("quiet"), "Another preview replaced a live runtime");
+        require(bytes() == beforePlay && std::filesystem::last_write_time(storyPath) == stamp,
+                "Starting a preview touched the source dataset");
+        require(session.execute(EditorCommand::Stop) && bytes() == beforePlay &&
+                std::filesystem::last_write_time(storyPath) == stamp, "Stopping a preview rewrote the source");
+        const auto at = session.edit("story.preview.play", {{"node", "quiet"}, {"seconds", 0.25}});
+        require(at && at.value.at("seconds") == 0.25 && session.playing(), "Timed preview did not start");
+        const auto external = beforePlay + " \n";
+        std::ofstream(storyPath, std::ios::binary) << external;
+        require(session.execute(EditorCommand::Stop) && !session.playing() && bytes() == external,
+                "Stopping a preview clobbered external bytes");
         require(readStory(storyPath).at("nodes").size() == 3, "Story node deletion was not persisted");
     }
     {

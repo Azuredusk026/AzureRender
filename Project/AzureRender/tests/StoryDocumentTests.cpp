@@ -1,5 +1,6 @@
 #include "assets/Scene2D.hpp"
 #include "assets/Layered2DProjection.hpp"
+#include "assets/Layered2DBindings.hpp"
 #include "editor/story/StoryDocument.hpp"
 #include "editor/story/StoryTimeline.hpp"
 #include "editor/workbench/LayeredSequencePreview.hpp"
@@ -30,6 +31,24 @@ void reject(F check, const char* message) {
 
 void inspect(const std::filesystem::path& root) {
     const auto scene = Scene2D::load(root / "platform.azure2d").layers();
+    auto adjusted = *scene;
+    adjusted.items.front().rect[0] += 11;
+    adjusted.ambient[1] *= .5F;
+    adjusted.particles.front().speed += 1;
+    require(sameLayeredBindings(*scene, adjusted), "Uniform edits changed GPU resource identity");
+    const auto incompatible = [&](auto edit) {
+        auto next = adjusted;
+        edit(next);
+        require(!sameLayeredBindings(*scene, next), "Changed texture binding or particle capacity was reused");
+    };
+    incompatible([](auto& s) { ++s.particles.front().count; });
+    incompatible([](auto& s) { s.particles.pop_back(); });
+    incompatible([](auto& s) { s.items.front().variants.push_back("one.png"); });
+    incompatible([](auto& s) { s.items.front().normal = "one.png"; });
+    incompatible([](auto& s) { s.items.front().mask = "one.png"; });
+    incompatible([](auto& s) { std::swap(s.items[0], s.items[1]); });
+    incompatible([](auto& s) { s.rules.clear(); });
+    incompatible([](auto& s) { s.ui = "other.rml"; });
     std::ifstream stream(root / "story.azluadata");
     const auto data = Json::parse(stream).at("value");
     story::StoryDocument doc(data, *scene);

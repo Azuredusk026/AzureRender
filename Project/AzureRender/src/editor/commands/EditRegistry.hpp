@@ -14,6 +14,8 @@ struct SessionHistoryPolicy {
     std::string targetField;
     // Shared window and viewport state only belongs to the active tab.
     bool activeTabOnly = false;
+    // A source can retire its own commands and dependent views on replacement.
+    std::string scope;
 };
 class EditRegistry {
 public:

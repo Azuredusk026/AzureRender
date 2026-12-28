@@ -3,6 +3,8 @@
 #include "app/AzureRenderInternal.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/Scene2D.hpp"
+#include "editor/story/StorySourceSession.hpp"
+#include "render/features/layered2d/Layered2D.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "render/features/layered2d/Layered2DPost.hpp"
@@ -150,13 +152,17 @@ void EditorFrontend::applyViewportDiagnostic() {
                 path = editor.assets().resolveReference(ui.at("asset").get<std::string>());
             }
             previewVolumes_.swap(volumes);
-            if (path != app_.layeredPreviewPath_ || layeredDocument_ != editor.documentId() ||
-                layeredAssets_ != editor.assetBindingVersion()) {
-                app_.layeredPreview_ = path.extension() == ".azure2d" ? Scene2D::load(path).layers() : nullptr;
+            auto& source = document->storySource();
+            auto layers = source.bindView(path);
+            if (layers != app_.layeredPreview_) {
+                if (path == app_.layeredPreviewPath_ && layeredDocument_ == editor.documentId() &&
+                    layeredAssets_ == editor.assetBindingVersion() && app_.layered2D_ &&
+                    app_.layered2D_->updateParameters(app_.layeredPreview_, layers))
+                    source.noteBindingReuse();
+                app_.layeredPreview_ = std::move(layers);
                 app_.layeredPreviewPath_ = path;
                 app_.layeredPreviewSample_.reset();
             }
-            document->workbenchPresets().sequence().bind(editor, app_.layeredPreview_);
             layeredDocument_ = editor.documentId();
             layeredRevision_ = editor.revision();
             layeredAssets_ = editor.assetBindingVersion();

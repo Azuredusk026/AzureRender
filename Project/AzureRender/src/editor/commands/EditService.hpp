@@ -16,6 +16,8 @@ public:
     EditResult undo() { return current("history.undo"); }
     EditResult redo() { return current("history.redo"); }
     void endContinuousEdit();
+    // Call after a verified source replacement, never on a failed read.
+    std::size_t discardSessionHistory(const std::string& scope);
     void deactivate();
     void cancelContinuousEdit();
 private:

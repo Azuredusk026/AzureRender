@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace azurerender {
-class EditorContext;
 
 // Document-local inspection. Only the published visual state crosses into the
 // frame. Seeking cannot initialize scripts, dispatch events, play audio or save.
@@ -23,16 +22,18 @@ public:
         double originTime = -1;
         bool mesh = true, particles = true;
     };
-    void bind(const EditorContext& context, std::shared_ptr<const Layered2DScene> scene);
+    void setDiagnostic(const std::string& message) { error_ = message; }
     void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json story);
     // Replace authored data while keeping the bound layered scene and cursor.
     // The new document is validated before the published frame changes.
     void reload(nlohmann::json story);
+    void resample(const Cursor& saved);
     void seek(const Cursor& position);
     const std::vector<Node>& nodes() const;
     const Cursor& cursor() const { return cursor_; }
     const std::string& error() const { return error_; }
     const auto& frame() const { return frame_; }
+    const auto& graph() const noexcept { return story_; }
     const nlohmann::json* value() const noexcept { return story_ ? &story_->value() : nullptr; }
     const std::shared_ptr<const Layered2DScene>& scene() const noexcept { return scene_; }
     nlohmann::json describe() const;

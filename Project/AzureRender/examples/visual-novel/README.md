@@ -101,6 +101,15 @@ Player 可通过 `--save-root` 指定独立存档根目录。
 选中继电器可查看 0.24 秒脉冲的峰值包络。本节点时长为 1 秒，配乐轨显示落在该范围内的开头部分。
 详见[关键帧与采样](../../docs/runtime/visual-novel.md#story-timeline)。
 
+## 外部修改与当前节点试玩
+
+在 `Story Timeline` 中选择 `signal`，把游标停在 0.78 秒。
+开启 `Auto reload`，在外部编辑器中修改 [分层场景](assets/platform.azure2d) 的 `ambient`，保存后观察光照。
+关闭自动检查后，可用 `Refresh story` 主动更新。
+切到 `Writing` 并按 `Play current node`，导演会停在相同的节点时间。
+按 `Stop` 返回写作。试玩只使用内存中的数据表副本。
+[重载说明](../../docs/runtime/visual-novel.md#外部修改与试玩)列出了外部修改和撤销记录的处理规则。
+
 ## 分层动作对照
 
 在工作台 `Draft Presets → Sequence Preview` 中选 `signal`，拖到 1 秒。

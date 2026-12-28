@@ -25,6 +25,8 @@ add_library(AzureEditor STATIC
     src/editor/story/StoryTimeline.cpp
     src/editor/story/TimelineAudition.cpp
     src/editor/story/StoryAuthoring.cpp
+    src/editor/story/StorySourceFiles.cpp
+    src/editor/story/StorySourceSession.cpp
     src/editor/story/StoryOperations.cpp
     src/editor/workbench/RenderTelemetry.cpp
     src/editor/workbench/RenderGraphOperations.cpp

@@ -111,6 +111,7 @@ public:
     AnimationPreviewService& animations(){return documents_.at(context_->documentId()).animations;}
     RenderTelemetry& renderTelemetry();
     WorkbenchPresetService& workbenchPresets(){return documents_.at(context_->documentId()).workbench;}
+    story::StorySourceSession& storySource();
     const WorkbenchPresetService& workbenchPresets() const {return documents_.at(context_->documentId()).workbench;}
     ScriptAuthoringRegistry& scriptAuthoring(){return scriptAuthoring_;}
     DiagnosticStore& diagnostics(){return diagnostics_;}
@@ -220,6 +221,8 @@ private:
     std::map<std::string,std::string> viewportOverlayPolicies_{{"grid","all"},{"light","selected"},{"camera","selected"},{"collision","selected"},{"hinge","selected"}};
     MaterialEditingService materials_;
     friend EditRegistry editorOperations(EditorSession&);
+    friend void registerStoryOperations(EditRegistry&, EditorSession&);
+    void beginPreview(bool simulate, std::optional<ScriptDatasetSnapshot> dataset = {});
     bool executeInternal(EditorCommand command) noexcept;
     void startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output,
                             GameBuildOptions options, GameBuildAction action = GameBuildAction::Publish);
@@ -276,7 +279,6 @@ private:
     std::string captureLabel_ = "editor_capture";
     struct PlayState;
     std::unique_ptr<PlayState> play_;
-    std::function<void()> storyPlayRestore_;
     bool runtimeReset_ = false;
     bool activatedDocument_=false;
     NprStudy study_;

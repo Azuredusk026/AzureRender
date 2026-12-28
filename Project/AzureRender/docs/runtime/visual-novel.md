@@ -2,7 +2,7 @@
 
 > 文档类型：运行时模块
 > 状态：生效
-> 更新日期：2026-12-28
+> 更新日期：2026-12-29
 > 适用范围：Story v2 演出、工作台采样和独立 Player 播放
 > 源码入口：[导演](../../assets_public/visual-novel/director.lua)、[编辑器采样](../../src/editor/story/StorySampling.cpp)
 > 关联测试：[剧本与预览](../../tests/StoryDocumentTests.cpp)、[双端回放](../../examples/visual-novel/tests/test_replay.py)
@@ -276,13 +276,40 @@ Android 的触控、打包与帧时未列入本次验收。
 
 写作操作通过 `story.node.patch`、`story.timeline.key`、`story.hotspot.edit` 等命令进入 `EditRegistry`。
 操作先校验 `StoryDocument`，再写回现有 `.azluadata` 数据表。
-编辑器历史记录保存原始字节，支持撤销、重做和文档重新打开。
-`Play current node` 会定位当前节点并打开 `Render Pipeline Workbench`。
+编辑器历史记录保存原始字节，支持撤销和重做。重新打开文档后读取已保存的剧本。
+在 `Writing` 页顶部选择 `Play current node`，可定位当前节点并打开 `Render Pipeline Workbench`。
 工作台可继续检查 2D 法线打光、雨滴、景深、Bloom、LUT 与镜头通道。
 
 写作工作区还提供节点新增、删除、重排、选项增删、`when` 与 `set` 编辑。
 角色库、命名表情、主题、音频淡入淡出和工作台 Draft Preset 由检查器绑定。
 立绘可在视口中拖动位置，按住 Shift 同步调整缩放，操作沿用 `EditRegistry` 历史。
+
+### 外部修改与试玩
+
+打开 `Story Writing`，选择 `Refresh story` 可重新读取剧本与分层场景。
+`Auto reload` 为当前文档开启自动检查，默认关闭。
+在写作面板可见且空闲时，后台约每半秒检查一次绑定文件。
+检测到差异后至少间隔 130 毫秒再次读取。两次字节一致才解析候选。
+输入文字、拖动、时间轴播放、构建和试玩期间暂停应用候选。
+
+剧本表沿用 Lua 数据表的 4 MiB 上限，分层场景上限为 8 MiB。
+文件时间和长度保持不变时仍能发现字节变化。
+两个文件一起通过数据表、场景、节点引用与取样检查后，编辑器才切换到新版本。
+编辑器以切换时的节点、秒数、入场分支和预览开关重采样。
+目标节点已删除时回到新剧本的入口。入场节点已删除时解除该分支指定。
+格式错误和不兼容的[图形资源绑定](../architecture/layered-2d.md#编辑器中的参数更新)会显示诊断并保留上一帧。
+调整纹理、粒子数量或画布大小后，保存编辑工作并重新打开工程。
+
+编辑、撤销、重做和试玩前，编辑器检查挂载引用以及剧本和场景的原始字节。
+编辑器只向项目挂载写入剧本。`engine:/` 下的共享数据表仅供读取和预览。
+发现外部改动时保留磁盘文件和历史记录。
+
+恢复原始字节可以重试。接受有差异的外部版本会结束连续编辑，
+清除该文档内的剧本写作与时间轴定位记录，保留其他场景操作的撤销与重做。
+
+`Play current node` 用[实例数据表快照](scripts-gameplay.md#运行实例的数据表预览)启动当前节点。
+导演停在当前游标位置。停止后返回编辑样本。整个过程保留项目剧本的字节与写入时间。
+`Play story` 按项目入口运行完整流程。
 
 ### Story Timeline
 

@@ -132,7 +132,8 @@ public:
     std::size_t undoCount() const noexcept;
     std::size_t redoCount() const noexcept;
     void closeEditMerge() noexcept { mergeKey_.clear(); }
-    void notifyAssetVersionChanged() { ++assetRevision_;++revision_;closeEditMerge();clearAnimationPreview(); }
+    void notifyAuthoredAssetChanged() noexcept { ++assetRevision_; ++revision_; closeEditMerge(); }
+    void notifyAssetVersionChanged() { notifyAuthoredAssetChanged(); clearAnimationPreview(); }
     std::uint64_t assetRevision() const noexcept { return assetRevision_; }
     std::uint64_t assetBindingVersion() const noexcept { return assets_ ? assets_->version() : assetRevision_; }
     std::string publishPreparedImport(AssetImportJob& job);
@@ -210,6 +211,7 @@ private:
         std::function<void()> undo, redo;
         std::optional<std::uint64_t> assetVersion;
         bool activeTabOnly = false;
+        std::string scope;
     };
     struct Snapshot {
         SceneDocument scene;

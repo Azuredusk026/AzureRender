@@ -97,6 +97,25 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
         return values;
     };
     const auto lit = read({});
+    {
+        auto relit = std::make_shared<Layered2DScene>(*scene);
+        relit->lights.front().intensity = 0;
+        relit->ambient = {.04F, .06F, .08F};
+        auto incompatible = std::make_shared<Layered2DScene>(*scene);
+        incompatible->items.front().normal = "stone-orm.png";
+        const auto before = gpu.allocator.statistics();
+        require(!renderer->updateParameters({}, relit) && !renderer->updateParameters(scene, {}) &&
+                !renderer->updateParameters(relit, scene) && !renderer->updateParameters(scene, incompatible) &&
+                renderer->matches(scene) && lit == read({}), "A stale or incompatible reload changed the frame");
+        require(renderer->updateParameters(scene, relit) && renderer->matches(relit), "Compatible light edit");
+        const auto delta = difference(lit, read({}));
+        require(delta > .01 && renderer->updateParameters(relit, scene) && lit == read({}),
+                "A light update did not affect the GPU sample or failed to recover it");
+        const auto after = gpu.allocator.statistics();
+        require(before.imageAllocations == after.imageAllocations && before.bufferAllocations == after.bufferAllocations,
+                "Lighting reload allocated GPU resources");
+        std::cout << "Light update delta=" << delta << " restore=exact buffersAdded=0 imagesAdded=0\n";
+    }
     const auto mask = read({},4);
     const auto normal = read({},3);
     require(mask[0] > .99F && mask[2] < .01F && normal[2] > .95F, "Mask or normal texture was not bound");
@@ -306,7 +325,13 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
         require(std::abs(composite[i] - .5F * (next[i] + rear[1][i])) < .003F, "Plate particle data aliased");
     auto front = std::make_shared<Layered2DScene>(*layered);
     for (auto& item : front->particles) item.depth = .7F;
-    renderer = std::make_unique<Layered2D>(context, front, assets);
+    auto oversized = std::make_shared<Layered2DScene>(*layered);
+    ++oversized->particles.front().count;
+    const auto beforeDepth = gpu.allocator.statistics();
+    require(!renderer->updateParameters(layered, oversized) && renderer->matches(layered) && next == read(both),
+            "Particle capacity changed without a resource rebuild");
+    require(renderer->updateParameters(layered, front), "Cannot update emitter depth");
+    const auto movedForward = read(both);
     unsigned n = 0;
     for (const auto& item : front->particles) {
         Layered2DState live;
@@ -317,6 +342,13 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
         std::cout << item.id << " rearInside=0 rearOutside=" << regionDelta(rear[n++], empty, false)
                   << " frontInside=" << inside << '\n';
     }
+    require(renderer->updateParameters(front, layered) && next == read(both), "Particle depth restoration drifted");
+    const auto afterDepth = gpu.allocator.statistics();
+    require(beforeDepth.imageAllocations == afterDepth.imageAllocations &&
+            beforeDepth.bufferAllocations == afterDepth.bufferAllocations, "Depth update allocated GPU resources");
+    renderer = std::make_unique<Layered2D>(context, front, assets);
+    require(movedForward == read(both), "A live depth update disagrees with a new renderer");
+    std::cout << "Particle update fresh=exact restore=exact buffersAdded=0 imagesAdded=0\n";
     for (const auto& bad : {nlohmann::json::array({"deform","sky",1,0,-1,0}),
              nlohmann::json::array({"deform","absent",0,0,1,0}),
              nlohmann::json::array({"particle","absent",.7}), nlohmann::json::array({"particle","dust",2})}) {

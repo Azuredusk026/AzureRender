@@ -1,6 +1,7 @@
 #include "editor/workbench/WorkbenchPresetService.hpp"
 
 #include "editor/EditorSession.hpp"
+#include "editor/story/StorySourceSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include <utility>
 
@@ -60,7 +61,7 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
         }, [&session] {
             auto& sequence = session.workbenchPresets().sequence();
             return [&sequence, before = sequence.cursor()] { sequence.seek(before); };
-        }, {true, true, "node"});
+        }, {true, true, "node", false, story::historyScope});
     registry.addSession({"workbench.preview", 1,
                          object({{"values", WorkbenchPresetService::valueSchema()},
                                  {"release", {{"type", "string"}, {"maxLength", 128}}}}), false, false, true},

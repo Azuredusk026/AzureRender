@@ -1,4 +1,5 @@
 #include "editor/ImGuiEditorLayer.hpp"
+#include "editor/story/StorySourceSession.hpp"
 
 #include "ui/Containers.hpp"
 #include "ui/NodeGraphCanvas.hpp"
@@ -108,6 +109,13 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     }
     const bool opening = storyDraftNode_.empty() || storyActiveFrame_ + 1 != ImGui::GetFrameCount();
     storyActiveFrame_ = ImGui::GetFrameCount();
+    auto& source = session_->storySource();
+    const bool idle = !session_->playing() && !session_->building() && !session_->reimporting() &&
+        !session_->context().importing() && !session_->gizmo().active() && !storyViewportPoseDrag_ &&
+        !storyTimeline_.drag && !storyTimeline_.resize && !storyTimeline_.running &&
+        !storyTimeline_.scrubbing && !storyTimeline_.preview && storyHotspot_.drag < 0;
+    if (idle && source.watching() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput)
+        source.poll(std::chrono::steady_clock::now());
     bool refreshed = false;
     const auto refresh = [&] {
         const auto result = session_->edit("story.describe");
@@ -115,21 +123,35 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             // Cache a failed read for this revision. Retry explicitly or on
             // the next project change instead of emitting feedback per frame.
             storySnapshot_ = Json::object();
-            storySnapshotRevision_ = session_->context().revision();
+            storySnapshotRevision_ = source.generation();
             storyError_ = session_->lastError();
             return false;
         }
         storySnapshot_ = result.value;
-        storySnapshotRevision_ = session_->context().revision();
+        storySnapshotRevision_ = source.generation();
         refreshed = true;
         storyError_.clear();
         return true;
     };
-    if (storySnapshot_.is_null() || storySnapshotRevision_ != session_->context().revision()) refresh();
-    if (storySnapshot_.is_null() || !storySnapshot_.contains("document")) {
-        if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
+    if (storySnapshot_.is_null() || storySnapshotRevision_ != source.generation()) refresh();
+    const auto reload = [&] {
+        ImGui::BeginDisabled(!idle);
+        const bool requested = ui::button("Refresh story", {ui::ButtonVariant::Default});
+        observeWidget("story.source.reload");
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Reload the story and 2D parameters. Replaced files retire their story edits.");
+        ImGui::EndDisabled();
+        if (requested) {
+            if (session_->edit("story.source.reload")) storySnapshot_ = nullptr;
+            else storyError_ = session_->lastError();
+        }
+        return requested;
+    };
+    if (!storySnapshot_.contains("document") || storySnapshot_.at("document").value("storyVersion", 1) != 2) {
+        if (storySnapshot_.contains("document")) ImGui::TextDisabled("Use Workbench to inspect a Story v1 sequence");
+        else if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
         else ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
-        if (ui::button("Refresh story", {ui::ButtonVariant::Default})) refresh();
+        reload();
         return;
     }
     const auto& document = storySnapshot_.at("document");
@@ -240,6 +262,32 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
     ImGui::SameLine();
     mode(StoryMode::Explore, "Explore", "story.mode.explore");
+    ui::nextToolbarItem(ui::buttonWidth("Refresh story"));
+    if (reload()) return;
+    ui::nextToolbarItem(ImGui::GetFrameHeightWithSpacing() + ImGui::CalcTextSize("Auto reload").x);
+    bool watch = source.watching();
+    ImGui::BeginDisabled(!idle);
+    if (ImGui::Checkbox("Auto reload", &watch) && !session_->edit("story.source.watch", {{"enabled", watch}}))
+        storyError_ = session_->lastError();
+    observeWidget("story.source.watch");
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Watch both files while this panel is open and idle. Keep the last good frame on errors.");
+    ImGui::EndDisabled();
+    if (storyMode_ == StoryMode::Writing) {
+        ImGui::BeginDisabled(!idle);
+        ui::nextToolbarItem(ui::buttonWidth("Play current node"));
+        if (ui::button("Play current node", {ui::ButtonVariant::Primary})) {
+            if (!session_->playStoryPreview(storyDraftNode_)) storyError_ = session_->lastError();
+            else { storyError_.clear(); workspace_.setVisible("workbench-presets", true); }
+        }
+        observeWidget("story.play-current");
+        ui::nextToolbarItem(ui::buttonWidth("Play story"));
+        if (ui::button("Play story")) static_cast<void>(session_->execute(EditorCommand::Play));
+        observeWidget("story.play-story");
+        ImGui::EndDisabled();
+    }
+    if (!source.diagnostic().empty() && source.diagnostic() != storyError_)
+        ui::statusText(source.diagnostic().c_str(), ui::StatusKind::Error);
     if (storyMode_ != StoryMode::Writing) {
         if (ImGui::GetContentRegionAvail().x > 440.F*dpi_) ImGui::SameLine();
         ImGui::SetNextItemWidth(120.F * dpi_);
@@ -305,14 +353,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ImGui::SameLine();
         if (ui::button("Move to end", {ui::ButtonVariant::Default})) mutate("reorder", {{"node", storyDraftNode_}});
         observeWidget("story.node.crud");
-        if (ui::button("Play current node", {ui::ButtonVariant::Primary})) {
-            if (!session_->playStoryPreview(storyDraftNode_)) storyError_ = session_->lastError();
-            else { storyError_.clear(); workspace_.setVisible("workbench-presets", true); }
-        }
-        observeWidget("story.play-current");
-        ImGui::SameLine();
-        if (ui::button("Play story", {ui::ButtonVariant::Primary})) static_cast<void>(session_->execute(EditorCommand::Play));
-        observeWidget("story.play-story");
 
         ImGui::TableNextColumn();
         ImGui::SeparatorText("Graph tools");

@@ -27,6 +27,22 @@ EditService::~EditService() {
         }), stack->end());
 }
 void EditService::endContinuousEdit() { continuous_.reset();context_.closeEditMerge(); }
+std::size_t EditService::discardSessionHistory(const std::string& scope) {
+    if (scope.empty()) throw EditRejection("A session history scope is required");
+    // A continuous edit also owns copies of both stacks. End it at the
+    // replacement boundary so cancelling a later gesture cannot resurrect them.
+    endContinuousEdit();
+    std::size_t count = 0;
+    for (auto* stack : {&context_.undoStack_, &context_.redoStack_}) {
+        const auto before = stack->size();
+        stack->erase(std::remove_if(stack->begin(), stack->end(), [&](const auto& entry) {
+            const auto& action = entry.session;
+            return action && action->owner == this && action->scope == scope;
+        }), stack->end());
+        count += before - stack->size();
+    }
+    return count;
+}
 void EditService::deactivate() {
     endContinuousEdit();
     // Retain this document's undo/redo and previews. An inactive tab must
@@ -79,7 +95,7 @@ void EditService::recordSession(const EditRequest& request, const EditRegistry::
     }
     auto action = std::make_shared<EditorContext::SessionAction>(EditorContext::SessionAction{
         this, merge ? continuous_->restoreSession : std::move(before), std::move(after), assetVersion,
-        entry.history.activeTabOnly});
+        entry.history.activeTabOnly, entry.history.scope});
     if (merge) {
         context_.undoStack_.back().session = std::move(action);
     } else {
