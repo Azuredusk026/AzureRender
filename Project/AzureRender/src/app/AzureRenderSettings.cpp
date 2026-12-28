@@ -1,4 +1,5 @@
 #include "AzureRenderApp.hpp"
+#include "app/PlayerDisplayPreferences.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "runtime/ProjectSettings.hpp"
 void AzureRenderApp::initializeSettings() {
@@ -16,6 +17,14 @@ void AzureRenderApp::initializeSettings() {
     load(runOptions_.defaultSettingsFile,SettingSource::DefaultFile,true);
     const auto user=applicationFrontend_->userSettingsPath(runOptions_.settingsFile);
     load(user,SettingSource::UserFile,false);
+    if (!runOptions_.editorMode && runOptions_.playerPreferences && runOptions_.settingsFile.empty()) {
+        try {
+            if (applyPlayerQualityPreference(*engineSettings_, *runOptions_.playerPreferences))
+                RuntimeDiagnostics::instance().info("settings", "Loaded player render quality preference");
+        } catch (const std::exception& error) {
+            RuntimeDiagnostics::instance().info("settings", std::string("Player preferences unavailable: ") + error.what());
+        }
+    }
     if(runOptions_.projectSettingsFile.empty()&&!runOptions_.projectFile.empty()){
         const auto result=loadProjectSettings(*engineSettings_,Project::load(std::filesystem::u8path(runOptions_.projectFile)));
         if(!result.passed)throw std::invalid_argument(result.diagnostic);

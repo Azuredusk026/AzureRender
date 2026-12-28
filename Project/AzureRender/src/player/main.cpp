@@ -13,6 +13,7 @@
 #include "resources/ResourceLocator.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "runtime/Project.hpp"
+#include "runtime/ProjectSaveStore.hpp"
 #include "runtime/ProjectRenderEnvironment.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/AssetDatabase.hpp"
@@ -77,6 +78,9 @@ int main(int argc, char** argv) {
                     {initial.environmentPath, azurerender::EnvironmentProjection::Equirectangular}));
             }
             const auto& project = initial.projectStartup->project();
+            if (!saveRoot.empty() && !check)
+                initial.playerPreferences = std::make_shared<const azurerender::ProjectSaveStore>(
+                    std::filesystem::u8path(saveRoot), project.id);
             const auto& scene = initial.projectStartup->level().scene;
             initial.renderSettings = scene.renderSettings;
             initial.sceneDocument = scene;

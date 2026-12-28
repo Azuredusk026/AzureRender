@@ -12,11 +12,13 @@
 namespace azurerender {
 class EditorSession;
 class ProjectStartup;
+class ProjectSaveStore;
 }
 
 struct AzureRenderOptions {
     std::string projectFile;
     std::shared_ptr<const azurerender::ProjectStartup> projectStartup;
+    std::shared_ptr<const azurerender::ProjectSaveStore> playerPreferences;
     std::string editorActionsPath;
     std::string editorClosePolicy="ask";
     std::string runtimeReportPath;

@@ -1,5 +1,6 @@
 #include "scenes/BlackholeSettings.hpp"
 #include "app/SceneSamplingSettings.hpp"
+#include "app/PlayerDisplayPreferences.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "render/MainLightShadowSettings.hpp"
 #include "render/RenderQuality.hpp"
@@ -181,7 +182,41 @@ void checkRenderQuality() {
     check(renderQualityReport(registry, active.antiAliasing, 1, 0, "").at("requestedSamples") == 1,
           "Disabled MSAA requests single sampling");
 }
+void checkSavedQuality() {
+    using Json = nlohmann::json;
+    ProjectSaveStore profile;
+    for (const auto& payload : {Json(nullptr), Json::array({2,1}), Json::array({1,3}),
+             Json::array({1,-2}), Json::array({1,true}), Json::array({1,1.0}),
+             Json::array({1,2147483648ULL}), Json::array({1,18446744073709551615ULL}),
+             Json::array({1,0,2})}) {
+        profile.write("render-quality", payload);
+        SettingRegistry registry;
+        registerEngineSettings(registry);
+        check(!applyPlayerQualityPreference(registry, profile), "Ignore unknown or malformed quality choices");
+        registry.start();
+        check(registry.get(kRenderQualityTier) == -1 && profile.read("render-quality") == payload,
+              "Preserve startup defaults and stored bytes");
+    }
+    for (int tier = -1; tier <= 2; ++tier) {
+        profile.write("render-quality", Json::array({1, tier}));
+        SettingRegistry registry;
+        registerEngineSettings(registry);
+        check(applyPlayerQualityPreference(registry, profile), "Read a current profile");
+        registry.start();
+        check(registry.source(kRenderQualityTier) == SettingSource::UserFile &&
+              registry.get(kRenderQualityTier) == tier, "Load a tier before allocating resources");
+    }
+    SettingRegistry overlay;
+    registerEngineSettings(overlay);
+    check(applyPlayerQualityPreference(overlay, profile), "Reopen saved profile");
+    check(overlay.set(kRenderQualityTier, 0, SettingSource::Project).passed, "Apply project priority");
+    check(overlay.set(kRenderQualityTier, 1, SettingSource::CommandLine).passed, "Apply command-line priority");
+    overlay.start();
+    check(overlay.get(kRenderQualityTier) == 1 && overlay.get("render.msaaSamples") == 2,
+          "Preserve explicit overrides");
+}
 int main(){try{
+    checkSavedQuality();
     checkRenderQuality();
     checkSceneSampling();
     {
