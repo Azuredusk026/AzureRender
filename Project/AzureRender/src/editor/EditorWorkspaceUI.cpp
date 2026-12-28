@@ -247,6 +247,7 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     for(const auto& panel:workspace_.panels()) {
         const auto* window=ImGui::FindWindowByName(panel.title.c_str());
         data["panels"][panel.id]={{"open",panel.visible},{"docked",window&&window->DockId!=0},
+            {"scrollMax",window?nlohmann::json{window->ScrollMax.x,window->ScrollMax.y}:nlohmann::json::array()},
             {"rect",window?nlohmann::json{window->Pos.x,window->Pos.y,window->Size.x,window->Size.y}:nlohmann::json::array()}};
     }
     return data;
@@ -257,7 +258,6 @@ namespace azurerender {
 void ImGuiEditorLayer::observeWidget(const std::string&){}
 void ImGuiEditorLayer::injectUiEvents(){}
 void ImGuiEditorLayer::queueInputEvent(nlohmann::json) { throw std::logic_error("UI input requires ImGui"); }
-            {"scrollMax",window?nlohmann::json{window->ScrollMax.x,window->ScrollMax.y}:nlohmann::json::array()},
 void ImGuiEditorLayer::drawWorkspace(){}
 nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool) const{return {};}
 }
