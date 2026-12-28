@@ -5,6 +5,7 @@
 - [常驻光照](docs/runtime/lighting-scenarios.md)支持切换烘焙时段、云带、星空和室内灯。窗框沿用场景几何投影。
 - [游戏界面](docs/acceptance/a2-game-ui-composition-2026-12-28.md)支持挂载路径和首帧文本绑定。加载图片失败时保留透明背景。
 - [RoomScene 回放](docs/acceptance/a2-roomscene-lighting-2026-12-28.md)逐帧核对四时段切换、角色五层动作与 HUD 透明合成。
+- [局部亮度检查](docs/runtime/lighting-scenarios.md#运动细边的局部亮度检查)按连续三帧测量运动细边，支持逐帧限制候选像素数。
 
 ## 2026-12-28 视觉小说
 

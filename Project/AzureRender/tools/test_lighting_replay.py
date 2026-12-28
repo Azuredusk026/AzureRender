@@ -41,6 +41,75 @@ class LightingReplayTests(unittest.TestCase):
     def run_review(self):
         return review(self.runtime, self.folder, self.spec)
 
+    def test_edge_survey_skips_switches_and_tracks_blend_interval(self):
+        self.assertNotIn("edgeSurvey", self.run_review())
+        self.spec["edgeSurvey"] = {"radius": 1, "threshold": 32, "maxPixelsPerFrame": 0}
+        report = self.run_review()
+        self.assertTrue(report["passed"])
+        rows = report["edgeSurvey"]
+        self.assertEqual([row["frame"] for row in rows["frames"]], [2, 5, 8])
+        self.assertEqual(rows["activeTriples"], 2)
+        self.assertEqual(rows["candidatePixels"], 0)
+        self.assertEqual(rows["peakExcursion"], 0)
+
+    def test_moving_detail_and_single_frame_spike(self):
+        for i in range(3):
+            image = Image.new("RGB", (8, 4), (50,) * 3)
+            image.putpixel((4+i, 3), (230,) * 3)
+            image.save(self.folder / f"frame_{i:06}.png")
+        self.spec["edgeSurvey"] = {"radius": 1, "threshold": 32}
+        self.assertTrue(self.run_review()["passed"])
+        self.assertEqual(self.run_review()["edgeSurvey"]["candidatePixels"], 0)
+        self.spec["edgeSurvey"]["radius"] = 0
+        report = self.run_review()
+        self.assertTrue(report["passed"])  # Measurements only, no budget specified.
+        self.assertEqual(report["edgeSurvey"]["candidatePixels"], 1)
+        self.assertEqual(report["edgeSurvey"]["activeCandidatePixels"], 0)
+        self.assertEqual(report["edgeSurvey"]["frames"][0]["firstPeak"], [5, 3])
+        self.spec["edgeSurvey"]["maxPixelsPerFrame"] = 0
+        self.assertIn([2, "edge candidates", 1], self.run_review()["events"])
+
+    def test_edge_survey_clips_to_the_frame_and_counts_both_signs(self):
+        self.spec["edgeSurvey"] = {"radius": 1, "threshold": 32, "maxPixelsPerFrame": 2}
+        for i in (3, 4, 5):
+            image = Image.new("RGB", (8, 4), (100,) * 3)
+            # This static point must not mask a flash on the opposite edge.
+            image.putpixel((0, 3), (255,) * 3)
+            if i == 4:
+                image.putpixel((7, 3), (255,) * 3)
+                image.putpixel((5, 1), (0,) * 3)
+                image.putpixel((4, 3), (132,) * 3)  # Exactly at threshold.
+            image.save(self.folder / f"frame_{i:06}.png")
+        report = self.run_review()
+        self.assertTrue(report["passed"], report["events"])
+        self.assertEqual(report["peakChannelDelta"]["glass"], 0)
+        detail = report["edgeSurvey"]
+        self.assertEqual(detail["candidatePixels"], 2)
+        self.assertEqual(detail["activeCandidatePixels"], 2)
+        self.assertEqual(detail["peakExcursion"], 155)
+        self.assertEqual(detail["frames"][1]["firstPeak"], [7, 3])
+        self.spec["edgeSurvey"]["maxPixelsPerFrame"] = 1
+        self.assertIn([5, "edge candidates", 2], self.run_review()["events"])
+
+    def test_edge_survey_rejects_ambiguous_options_and_empty_samples(self):
+        valid = {"radius": 1, "threshold": 32}
+        for spec in [None, {}, {"radius": 1}, {**valid, "radius": -1}, {**valid, "radius": True},
+                     {**valid, "threshold": 255}, {**valid, "threshold": .5}, {**valid, "maxPixels": 0},
+                     {**valid, "maxPixelsPerFrame": -1}, {**valid, "maxPixelsPerFrame": False}]:
+            self.spec["edgeSurvey"] = spec
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                self.run_review()
+        self.spec["edgeSurvey"] = valid
+        self.spec["transitions"] = []
+        for i, sample in enumerate(self.runtime["routeFrames"]):
+            name = "warm" if i % 4 < 2 else "cool"
+            sample["lightingVariant"] = name
+            self.picture(i, 50 if name == "warm" else 100)
+            if not i % 2:
+                self.spec["transitions"].append([i+1, name])
+        with self.assertRaisesRegex(ValueError, "three-frame"):
+            self.run_review()
+
     def test_skips_only_expected_changes(self):
         data = self.run_review()
         self.assertTrue(data["passed"])

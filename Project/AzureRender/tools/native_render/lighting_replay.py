@@ -83,6 +83,63 @@ def compare_animations(trace, reference, first_active):
             "differentLightingActiveFrames": settled, "animatorFrames": compared}
 
 
+def neighborhood(values, radius, operation):
+    """Separable square minimum/maximum, with no wrap between opposite edges."""
+    for axis in (0, 1):
+        result = values.copy()
+        src = values.swapaxes(0, axis)
+        dst = result.swapaxes(0, axis)
+        for offset in range(1, min(radius + 1, len(src))):
+            operation(dst[offset:], src[:-offset], out=dst[offset:])
+            operation(dst[:-offset], src[offset:], out=dst[:-offset])
+        values = result
+    return values
+
+
+class EdgeSurvey:
+    """Find one-frame extrema even outside the hand-picked static regions."""
+
+    def __init__(self, options, width, height):
+        fields = {"radius", "threshold", "maxPixelsPerFrame"}
+        require(isinstance(options, dict) and {"radius", "threshold"} <= options.keys() <= fields,
+                "Expected edgeSurvey radius, threshold and optional maxPixelsPerFrame")
+        self.radius = options["radius"]
+        self.threshold = options["threshold"]
+        self.budget = options.get("maxPixelsPerFrame", width * height)
+        require(type(self.radius) is int and 0 <= self.radius < max(width, height), "Invalid edge radius")
+        require(type(self.threshold) is int and 0 <= self.threshold < 255, "Invalid edge threshold")
+        require(type(self.budget) is int and 0 <= self.budget <= width * height, "Invalid edge pixel budget")
+        self.previous = self.middle = None
+        self.rows = []
+
+    def add(self, rgb, number, changed, events):
+        if changed:
+            self.previous = self.middle = None
+        # Rounded BT.601 luma on display RGB. Signed storage avoids byte wrap on dark flashes.
+        gray = ((rgb @ np.array([9798, 19235, 3735], np.int32) + 16384) >> 15).astype(np.int16)
+        if self.previous is not None:
+            high = neighborhood(np.maximum(self.previous, gray), self.radius, np.maximum)
+            low = neighborhood(np.minimum(self.previous, gray), self.radius, np.minimum)
+            delta = np.maximum(0, np.maximum(self.middle - high, low - self.middle))
+            peak = int(delta.max())
+            pixels = int(np.count_nonzero(delta > self.threshold))
+            y, x = divmod(int(delta.argmax()), delta.shape[1]) if peak else (0, 0)
+            self.rows.append({"frame": number - 1, "candidatePixels": pixels, "peakExcursion": peak,
+                              "firstPeak": [x, y] if peak else None})
+            if pixels > self.budget:
+                events.append([number - 1, "edge candidates", pixels])
+        self.previous, self.middle = self.middle, gray
+
+    def report(self, start):
+        require(self.rows, "No same-period three-frame samples")
+        # All three samples have to be past the blend boundary.
+        active = [row for row in self.rows if row["frame"] - 1 >= start]
+        return {"radius": self.radius, "threshold": self.threshold, "triples": len(self.rows),
+                "activeTriples": len(active), "candidatePixels": sum(r["candidatePixels"] for r in self.rows),
+                "activeCandidatePixels": sum(r["candidatePixels"] for r in active),
+                "peakExcursion": max(r["peakExcursion"] for r in self.rows), "frames": self.rows}
+
+
 def review(runtime, capture, spec, reference=None):
     require(type(spec["schemaVersion"]) is int and spec["schemaVersion"] == 1, "Unsupported replay specification")
     for key in ("frames", "firstActiveFrame"):
@@ -119,6 +176,7 @@ def review(runtime, capture, spec, reference=None):
     pairs = 0
     start = spec["firstActiveFrame"]
     require(1 <= start <= count, "Invalid blend interval")
+    edges = EdgeSurvey(spec["edgeSurvey"], width, height) if "edgeSurvey" in spec else None
     for i, sample in enumerate(trace):
         number = sample["frame"]
         name = sample["lightingVariant"]
@@ -138,6 +196,8 @@ def review(runtime, capture, spec, reference=None):
         with Image.open(capture / f"frame_{i:06}.png") as image:
             require(image.size == (width, height), "Unexpected image size")
             rgb = np.asarray(image.convert("RGB"))
+        if edges is not None:
+            edges.add(rgb, number, name != previous_name, events)
         mean = float(rgb.mean(axis=(0, 1)) @ [.2126, .7152, .0722])
         current = {key: rgb[y0:y1, x0:x1].astype(np.int16)
                    for key, (x0, y0, x1, y1) in spec["regions"].items()}
@@ -170,6 +230,8 @@ def review(runtime, capture, spec, reference=None):
     result = {"passed": not events, "events": events, "transitions": switches, "activeFrames": active,
               "samePeriodPairs": pairs, "peakChannelDelta": peaks, "peakMeanStep": largest_mean_delta,
               "sampleTimeCounts": {k: len(v) for k, v in times.items()}, "longestRepeat": longest}
+    if edges is not None:
+        result["edgeSurvey"] = edges.report(start)
     if reference is not None:
         result["animationComparison"] = compare_animations(trace, reference, start)
     return result
