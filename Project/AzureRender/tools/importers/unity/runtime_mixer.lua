@@ -31,6 +31,20 @@ function Mixer.open(graph, catalog, profile, find, setting)
         end
         return true
     end
+    local original={}
+    function api.filter(frequencies)
+        for id,bus in pairs(routes) do
+            local hz=frequencies and frequencies[bus]
+            if hz then
+                local node=find(id)
+                if original[id]==nil then original[id]=node:get(mix,"lowPassHz") end
+                node:set(mix,"lowPassHz",hz)
+            elseif original[id]~=nil then
+                find(id):set(mix,"lowPassHz",original[id])
+                original[id]=nil
+            end
+        end
+    end
     function api.stop(name)
         local id = graph.channels[name]
         if not id then return end

@@ -1,6 +1,7 @@
 -- One controller per mounted Canvas. All ids and transitions come from its table.
 local view = datasets.canvas
 local open = nil
+local curtain,arrival
 local locale = view.locale
 local lastMinute = ""
 
@@ -148,6 +149,10 @@ local function selectItem(item)
     elseif item.op == "exit" then
         if view.actor then
             showMenu(nil)
+            if view.novel and Dialogue.disconnected() then
+                if curtain then curtain.leave() else self:request_player_exit() end
+                return
+            end
             if view.novel then Dialogue.signal("exit") end
             Account.actor.finish()
         else self:request_player_exit() end
@@ -174,8 +179,6 @@ local function selectItem(item)
 end
 
 local initialized = false
-local curtain,arrival
-
 function update(dt)
     if not initialized then
         if view.account then Account.start(changeLanguage, function() clock(true) end) end
@@ -231,7 +234,8 @@ function update(dt)
         end
     end
     if view.scenery then Account.scenery.step(dt) end
-    if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close")) then
+    local idle=not open and (not view.timers or timerInteraction()=="tap")
+    if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close"),idle) then
         Account.actor.step(dt,timerPhase(),false)
         return
     end
@@ -243,6 +247,7 @@ function update(dt)
         if tap and view.novel then
             local reaction=timerInteraction()
             if Dialogue.interact(reaction) then return end
+            if Dialogue.disconnected() then tap=false end
         end
         if Account.actor.step(dt,timerPhase(),tap) then
             if curtain then curtain.leave() else self:request_player_exit() end

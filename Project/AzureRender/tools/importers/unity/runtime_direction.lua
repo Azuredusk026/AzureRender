@@ -218,3 +218,37 @@ function Direction.media(player,cfg,account)
     end
     return api
 end
+
+-- The room and the reader share the same native passes. Ownership changes at
+-- story boundaries. A sustained warning does not drive the one-shot sounds.
+function Direction.room(player,plan,account)
+    local sequence=account.profile.episodes
+    local nextBook,warning,declined
+    local api={}
+    local function sustain(enabled)
+        if warning==enabled then return end
+        warning=enabled
+        for _,key in ipairs({"noise","glitch","chromatic","blackout","move"}) do
+            player:set("azure.screen-"..key,"unstable",enabled and plan.unstable or 0)
+        end
+        player:set("azure.screen-noise","opacity",enabled and plan.opacity or 0)
+    end
+    function api.resume()
+        local book,i=sequence.next()
+        nextBook=i==plan.lost and book or nil
+        if not nextBook then declined=nil end
+        if i==plan.warning then sustain(true) end
+        if warning or nextBook then account.audio.filter(plan.filters) end
+    end
+    function api.disconnected() return nextBook~=nil end
+    function api.ready(explicit)
+        if nextBook and (explicit or not declined) and sequence.reconnect() then return nextBook end
+    end
+    function api.pause(book)
+        if nextBook and book.id==nextBook.id then declined=true end
+        if warning or nextBook then account.audio.filter(nil) end
+        if warning then sustain(false) end
+        nextBook=nil
+    end
+    return api
+end

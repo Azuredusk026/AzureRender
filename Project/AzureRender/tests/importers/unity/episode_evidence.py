@@ -19,12 +19,22 @@ def verify(data, library, published=True):
     for service in ("progress", "equipment"):
         runtime += data.runtime(service, published=published)
     runtime += "local master=" + literal(shared) + "\nlocal gear=" + literal(data.view["equipment"]) + "\n"
+    room = data.view["novel"]["directions"]["room"]
+    if published:
+        from hashlib import sha256
+        maps = room["signal"]["textures"]
+        for binding in maps.values():
+            asset = data.asset(binding["asset"])
+            if sha256(asset.read_bytes()).hexdigest() != binding["sha256"]:
+                raise ValueError("Mismatched connection signal map")
+    runtime += "local room=" + literal(room) + "\n"
     result = execute(library, runtime + (HERE / "replay_episodes.lua").read_text("utf8"))
     if (result["special"] != len(selection) - len(seq["main"])
             or result["finished"] != len(seq["main"]) or result["outfits"] != len(seq["layout"]["choices"])
             or result["skipped"] != len(seq["main"])*(len(seq["main"])-1)//2):
         raise ValueError("Incomplete serial progression coverage")
-    return dict(host="Lua/service", verifiedPublishedScripts=published, results=result, hashes=data.hashes)
+    return dict(host="Lua/service", verifiedPublishedScripts=published, results=result, hashes=data.hashes,
+                signal=room["signal"])
 
 
 if __name__ == "__main__":

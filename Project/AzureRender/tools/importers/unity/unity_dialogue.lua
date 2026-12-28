@@ -4,7 +4,7 @@ local view,data=datasets.canvas,datasets.master
 local cfg=view.novel
 local session,host,owner,show,elapsed,automatic,direction,quietTime
 local spoken,history={},{}
-local arrival,scheduler
+local arrival,scheduler,room
 local interludes={}
 local context={environments={}}
 local prefix=cfg.stage.id.."-"
@@ -43,11 +43,16 @@ function Dialogue.init(change)
     show,automatic=change,false
     for _,e in ipairs(data.environments) do context.environments[e.key]=e end
     context.condition=condition
+    if cfg.directions and cfg.directions.room and Account.profile.episodes then
+        room=Direction.room(self,cfg.directions.room,Account)
+        room.resume()
+    end
     if view.actor.conversation then
         scheduler=Conversation.open(view.actor.conversation,Account.profile)
         for _,id in ipairs(cfg.signals.interlude or {}) do interludes[#interludes+1]=data.chapters[id] end
     end
 end
+function Dialogue.disconnected() return room and room.disconnected() or false end
 local function stage(enabled)
     self:ui_visible(cfg.stage.id,enabled)
     self:ui_visible(view.actor.trigger,not enabled)
@@ -60,6 +65,7 @@ local function close(finished)
     if finished and Account.profile.episodes and Account.refresh then Account.refresh() end
     session,host,owner,direction=nil,nil,nil,nil
     stage(false)
+    if room then room.resume() end
     if finished and not previous and cfg.conditionItems[book.content] then
         for _,skin in ipairs(data.skins) do
             if skin.key==cfg.conditionItems[book.content] then Account.gear.equip(skin) break end
@@ -109,6 +115,7 @@ function Dialogue.play(book,menu,reset,auto)
     if session or not Novel.allowed(book,Account.profile,context) or not show(nil) then return false end
     quiet()
     owner,automatic=menu,auto==true
+    if room then room.pause(book) end
     if cfg.directions then direction=Direction.open(self,cfg,view.actor.trigger) end
     local effects
     if cfg.screenEffects then
@@ -162,7 +169,7 @@ local function speak()
     return false
 end
 function Dialogue.signal(name,requested)
-    if session then return false end
+    if session or Dialogue.disconnected() then return false end
     local id=requested or scheduler and scheduler.reaction(name,self:local_datetime())
     local candidate=id and data.chapters[id]
     local book=candidate and Novel.allowed(candidate,Account.profile,context) and candidate or selectBook(name)
@@ -190,6 +197,10 @@ function Dialogue.offer(enabled)
     if scheduler then scheduler.offer(enabled and Account.profile.pending() or 0) end
 end
 function Dialogue.interact(name)
+    if Dialogue.disconnected() then
+        local book=name=="tap" and room.ready(true)
+        return book and Dialogue.play(book,nil,false) or false
+    end
     if name=="tap" then
         local sequence=Account.profile.episodes
         local book=sequence and sequence.offer()
@@ -204,13 +215,14 @@ function Dialogue.interact(name)
     return false
 end
 function Dialogue.ambient(dt,phase,available)
-    if scheduler then
+    if scheduler and not Dialogue.disconnected() then
         scheduler.step(dt,phase,available and not spoken.book and not session and not arrival
             and not Account.actor.busy() and Account.setting("selfTalk",true),
             function() return Dialogue.signal("idle") end)
     end
 end
 function Dialogue.arrive()
+    if Dialogue.disconnected() then return end
     local function unseen(book) return not Account.profile.seen(book.id) end
     local first=selectBook("entry",unseen)
     local id,touch=nil,true
@@ -244,8 +256,12 @@ local function input(item)
         paint()
     end
 end
-function Dialogue.step(dt,clicked,escape)
+function Dialogue.step(dt,clicked,escape,idle)
     if not session then
+        if room and idle and not escape then
+            local book=room.ready(false)
+            if book then return Dialogue.play(book,nil,false) end
+        end
         if spoken.book then
             spoken.elapsed=spoken.elapsed+dt
             local playing=Account.audio.playing("voice")

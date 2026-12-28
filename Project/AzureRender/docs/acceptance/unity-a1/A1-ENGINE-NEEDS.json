@@ -139,13 +139,15 @@
         "保留 ScreenSharing_1_Play、ScreenSharing_1_End、StartEndCredits 和 FinishEndCredits 的源顺序。",
         "A1 由 DirectionService 绑定 5 份材质与 6 张纹理，沿桌面 Animator 读取 121 个镜头采样。源 ScenarioReader 的 VoiceDefectRatio 直接调用 ReadNext，主配置保留原声。独立滤波能力另见调度 15393。",
         "GameStartCameraDirection._gameStartDirectionVolumeObject 引用对象 14。Volume_startscene.asset 指向 Beautify_3.asset，blurIntensity 为 2.6。anim_startvolume.anim 的 weight 轨道存入 canvas.novel.directions.projection.opening.volume，含 7 个关键帧和阶跃切线。原生后处理仍需可逐帧调整的全场景模糊权重。",
-        "AprilFoolSunglasses 在 Setup 和 Deactivate 将 Hidden/lilToonTransparent 的 _EmissionColor.a 清零。需要按渲染节点和材质槽覆写瞬时发光强度，保留原色与基底透明度。equipment.props 下对应活动的 targets 提供节点、槽、原始及静止材质与 RGB，pulses 提供源行和延时、上升、保持、下降秒数。"
+        "AprilFoolSunglasses 在 Setup 和 Deactivate 将 Hidden/lilToonTransparent 的 _EmissionColor.a 清零。需要按渲染节点和材质槽覆写瞬时发光强度，保留原色与基底透明度。equipment.props 下对应活动的 targets 提供节点、槽、原始及静止材质与 RGB，pulses 提供源行和延时、上升、保持、下降秒数。",
+        "GamePlayingDefectDirection 断线阶段需要独立的 BlackOutAdditive 渲染特性。GlitchNoImageDirection 的 mt_screenglitchnoimage.mat 使用 RecoveryFallback/Shader Graphs/ScreenGlitchNoImage，GUID 208cb13bb5bd73a4db767c092b1cf44f。canvas.novel.directions.room.signal 保留 _Ratio 0 到 0.1、_Unstable 1、_DotScale 29.71、_Length -0.2、_Speed 12、两组颜色和四个纹理字段。t_glitch_ramp_2 与 t_glitch_ramp_3 同为 32×32，分别按字段取图。t_glitch_001 为 32×18，t_glitchtimeline_002 为 64×1。"
       ],
       "checks": [
         "教学开场核对接通转场与语音失真。检查 main_32 的循环台词、选项、音量变化及结束清理。",
         "在 tutorial_01 和 main_32 的 DirectionGameStartCamera 起点、0.5833、0.9167、1.35、1.8 和 3 秒检查权重依次为 0.6、0.4、0.8、0.5、0.8、0。模糊只影响场景，取消后清零，HUD 与字幕保持清晰。",
         "main_14 先显示 5 张原始 Sprite，再触发独立音效，退出动画结束后全部隐藏。day4/core-replay-screen-source.json 覆盖 30 组中的 415 条屏幕、镜头及音效指令逐项取消和续读。",
-        "回放 event_2026_aprilfool_001。源行 2263、2266 驱动 mesh-7902 的 unity-slot-63，时间分别为 [0.1,1,0.1,1] 和 [3.5,1,0.1,1]。2278 驱动 mesh-7657 的 unity-slot-0，时间为 [2.9,4,0.6,0.2]。检查二次缓出、独立撤销和中断后零残留。商店墨镜、镜框及对白保持原亮度。"
+        "回放 event_2026_aprilfool_001。源行 2263、2266 驱动 mesh-7902 的 unity-slot-63，时间分别为 [0.1,1,0.1,1] 和 [3.5,1,0.1,1]。2278 驱动 mesh-7657 的 unity-slot-0，时间为 [2.9,4,0.6,0.2]。检查二次缓出、独立撤销和中断后零残留。商店墨镜、镜框及对白保持原亮度。",
+        "依次完成 main_30 和 main_31。前者保留不稳定强度 0.17 与噪点 0.15，后者只启用断线通道，工作计时和 HUD 可操作。系统、环境循环、环境音效的低通分别为 2500、6200、5000 Hz。重启后跳过问候，满足条件自动进入 main_32，断线材质归零，退出未完成章节恢复断线状态。读完后全部撤销。"
       ]
     }
   ],

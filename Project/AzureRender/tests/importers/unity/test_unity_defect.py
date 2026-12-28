@@ -51,3 +51,43 @@ class DefectTests(unittest.TestCase):
         for value in ("NaN", -1, 11):
             with self.subTest(rate=value), self.assertRaises(ValueError):
                 noise_routes(self.code, dict(self.props, _GlitchGain=value), self.sounds)
+
+    def test_episode_and_filter_policy_are_derived_from_controllers(self):
+        from unity_defect import room_rules
+        code = """
+        if (profile.NextEpisodeNumber==4f) { return DefectType.AlwaysNoise; }
+        if (profile.NextEpisodeNumber==5f) { return DefectType.ConnectionLost; }
+        void UseAlwaysNoise() {
+            _service.AdjustAllUnstable.Play(.3f, 0f);
+            _service.MonochromeNoise.Play(.2f, 0f);
+            _noiseController.ActivateGamePlayingDefectAlwaysNoise();
+            UseDefectAudioEffect();
+        }
+        void UseConnectionLost() {
+            _service.GlitchNoImageDirection.PlayGlitch();
+            UseDefectAudioEffect();
+        }
+        void UseDefectAudioEffect() {
+            groups.SEGroup.audioMixer.SetFloat("SELowpassFreq", 1200f);
+            groups.AmbientBGMGroup.audioMixer.SetFloat("AmbientBGMLowpassFreq", 2000f);
+            groups.AmbientSEGroup.audioMixer.SetFloat("AmbientSELowpassFreq", 3000f);
+        }
+        """
+        manager = """
+        if (_directionService.GamePlayingDefect.IsConnectionLost()){
+            _mainState.Value=MainState.EndGameStartDirection;
+        }
+        case MainState.Idle:
+        if (_directionService.GamePlayingDefect.IsConnectionLost()&&profile.IsPossibleTalkNextMainEpisode()) {
+            _storyController.StartStory(ScenarioType.MainScenario, profile.NextEpisodeNumber);
+        }
+        """
+        plan = room_rules(code, manager, 5)
+        self.assertEqual((plan["warning"], plan["lost"]), (4, 5))
+        self.assertEqual(plan["filters"], dict(system=1200, ambient=2000, interaction=3000))
+        self.assertEqual((plan["unstable"], plan["opacity"]), (.3, .2))
+        for defect, game, gate in ((code, manager, 4), (code, manager.replace("Idle", "Play"), 5),
+                                   (code.replace(".3f", "1.1f"), manager, 5),
+                                   (code.replace("3000f", "50000f"), manager, 5)):
+            with self.assertRaises(ValueError):
+                room_rules(defect, game, gate)

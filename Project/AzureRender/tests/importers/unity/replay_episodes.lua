@@ -16,6 +16,30 @@ local function session(target,dt,mode)
     assert(target.tick(date,dt) and target.settle(mode))
     return load()
 end
+local function checkRoom(profile,i,canStart)
+    local layers,filters={},nil
+    local player={}
+    function player:set(name,key,value) layers[name.."."..key]=value end
+    local services={profile=profile,audio={filter=function(values)filters=values end}}
+    local effects=Direction.room(player,room,services)
+    effects.resume()
+    assert(effects.disconnected()==(i==room.lost))
+    assert((not not filters)==(i==room.warning or i==room.lost))
+    if filters then assert(filters.ambient and filters.system and filters.interaction) end
+    if i==room.warning then
+        assert(layers["azure.screen-noise.opacity"]==room.opacity)
+        assert(layers["azure.screen-chromatic.unstable"]==room.unstable)
+    else assert(not next(layers)) end
+    local book=profile.episodes.next()
+    if canStart then assert(book and effects.ready(false)==book) else assert(not effects.ready(false)) end
+    if not book then return end
+    effects.pause(book)
+    assert(not filters and not effects.disconnected())
+    for _,value in pairs(layers)do assert(value==0)end
+    effects.resume()
+    assert(not effects.ready(false))
+    if canStart then assert(effects.ready(true)==book) end
+end
 local cfg=master.episodes
 local p=load()
 local finished,skipped,outfits,seen,progress=0,0,0,0,0
@@ -101,6 +125,7 @@ p=load()
 for i,index in ipairs(cfg.main) do
     local book=master.chapters[index]
     assert(book==p.episodes.next())
+    checkRoom(p,i,false)
     while p.level()<book.level do
         assert(not Novel.allowed(book,p,{}))
         local xp=master.economy.xp
@@ -114,16 +139,20 @@ for i,index in ipairs(cfg.main) do
         local snapshot=storage.payload
         local delta=cfg.gate.countup
         p=session(p,delta-1,"elapsed")
+        checkRoom(p,i,false)
         assert(not Novel.allowed(book,p,{}))
         p=session(p,cfg.gate.accumulated-delta,"skipped")
         assert(not Novel.allowed(book,p,{}) and p.episodes.remaining()==1)
         p=session(p,1,"skipped")
         assert(Novel.allowed(book,p,{}))
+        checkRoom(p,i,true)
         storage.payload=snapshot
         p=session(load(),delta,"elapsed")
         assert(Novel.allowed(book,p,{}))
+        checkRoom(p,i,true)
         storage.payload=snapshot
         p=session(load(),60,"interval")
+        checkRoom(p,i,true)
     end
     assert(Novel.allowed(book,p,{}),book.id)
     for j,other in ipairs(cfg.main) do
@@ -134,6 +163,7 @@ for i,index in ipairs(cfg.main) do
     finished=finished+1
 end
 assert(not p.episodes.next() and blocked==skipped)
+checkRoom(p,nil,false)
 local mainProgress=progress
 local special,rewards,periods=0,0,0
 local baseline,bank=p.level(),p.xp()

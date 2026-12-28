@@ -191,7 +191,7 @@ def _layers(project, docs, service, shaders):
     return paths, settings
 
 
-def screen_options(project, options, plan, reader, spec):
+def screen_options(project, options, plan, reader, spec, output=None):
     if "screenEffects" in options["story"] or "stage" not in options["mixerGraph"]["channels"]:
         raise ValueError("Expected one source of screen effects and an independent audio channel")
     path = (project.root / spec["scene"]).resolve(strict=True)
@@ -200,7 +200,9 @@ def screen_options(project, options, plan, reader, spec):
     docs = project.objects(path)
     service = _behaviour(docs, "_glitch", "_adjustAllUnstable", "_gameStartCameraDirection")
     from unity_defect import defect_options
-    noise = defect_options(project, docs, service, options["master"])
+    noise, room = defect_options(project, docs, service, options["master"], output)
+    if room:
+        plan["room"] = room
     layers, secondary = _layers(project, docs, service, spec["shaders"])
     camera, opening = _camera(project, docs, service, options["master"])
     # The recovered reader advances without touching the voice mixer. Keep the

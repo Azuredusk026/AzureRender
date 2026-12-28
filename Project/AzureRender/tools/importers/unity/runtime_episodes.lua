@@ -39,6 +39,9 @@ function Episodes.open(master, profile, clock)
         target[work]=seconds
         if seconds+1e-8>=gate.accumulated or (i==gate.episode and complete) then target[earned]=true end
     end
+    function api.reconnect()
+        return profile.story(earned)==true and profile.level()>=gate.level
+    end
     function api.remaining()
         return math.max(0,gate.accumulated-math.max(0,tonumber(profile.story(work)) or 0))
     end

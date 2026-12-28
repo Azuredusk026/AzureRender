@@ -122,7 +122,7 @@ def presentation_options(project, config, output, value=None):
     from unity_scenery import sequence_options
     from unity_scenario_effects import scenario_effect_options
     options = direction_options(project, mixer_options(sequence_options(project, options)),
-                                report["audio"] if spec is not None else None)
+                                report["audio"] if spec is not None else None, output)
     return scenario_effect_options(project, output, options)
 
 

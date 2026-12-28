@@ -57,7 +57,7 @@ def focus_timings(reader, motion):
     return result
 
 
-def direction_options(project, options, audio=None):
+def direction_options(project, options, audio=None, output=None):
     paths = options.get("story", {}).get("directions")
     if not paths:
         return options
@@ -83,7 +83,7 @@ def direction_options(project, options, audio=None):
             "credits": "StartEndCredits" in enabled}
     if paths.get("screen"):
         from unity_stage_media import screen_options
-        options = screen_options(project, options, plan, reader, paths["screen"])
+        options = screen_options(project, options, plan, reader, paths["screen"], output)
     return dict(options, directions=plan)
 
 

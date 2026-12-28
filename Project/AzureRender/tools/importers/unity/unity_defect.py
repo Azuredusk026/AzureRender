@@ -1,7 +1,9 @@
 """Compile scene effect subscriptions and between-chapter presentation rules."""
 from __future__ import annotations
 
+from hashlib import sha256
 import re
+import struct
 
 from unity_launch import _code
 from unity_source import local
@@ -45,8 +47,102 @@ def noise_routes(source, data, sounds):
     return result
 
 
-def defect_options(project, docs, service, master):
+def room_rules(defect, manager, gate):
+    code, game = _code(defect), _code(manager)
+
+    def threshold(name):
+        return int(_single(re.findall(r"NextEpisodeNumber==(\d+)f\)\{returnDefectType\."+name+r";\}", code), name))
+
+    def motion(name):
+        value = float(_single(re.findall(r"\."+name+r"\.Play\(([\d.]+)f,0f\)", warning), name))
+        if not 0 <= value <= 1:
+            raise ValueError("Invalid sustained layer strength")
+        return value
+
+    first, last = threshold("AlwaysNoise"), threshold("ConnectionLost")
+    warning = _single(re.findall(r"voidUseAlwaysNoise\(\)\{([^{}]*)\}", code), "steady noise")
+    lost = _single(re.findall(r"voidUseConnectionLost\(\)\{([^{}]*)\}", code), "disconnect")
+    if (first >= last or last != gate or ".ActivateGamePlayingDefectAlwaysNoise();" not in warning
+            or ".GlitchNoImageDirection.PlayGlitch();" not in lost
+            or any("UseDefectAudioEffect();" not in body for body in (warning, lost))):
+        raise ValueError("Unsupported between-chapter effects")
+    idle = game.partition("caseMainState.Idle:")[2].partition("caseMainState.")[0]
+    if ("IsConnectionLost()){_mainState.Value=MainState.EndGameStartDirection;" not in game
+            or not re.search(r"IsConnectionLost\(\)&&[\w.]+IsPossibleTalkNextMainEpisode\(\)\)\{"
+                             r"[\w.]+StartStory\(ScenarioType.MainScenario,[\w.]+NextEpisodeNumber\);", idle)):
+        raise ValueError("Missing connection-state entry and idle rules")
+    body = _single(re.findall(r"voidUseDefectAudioEffect\(\)\{([^{}]*)\}", code), "room filters")
+    filters = {}
+    for name, bus in (("AmbientSE", "interaction"), ("AmbientBGM", "ambient"), ("SE", "system")):
+        key = r"\." + name + r'Group\.audioMixer\.SetFloat\("' + name + r'LowpassFreq",(\d+)f\)'
+        hz = int(_single(re.findall(key, body), name))
+        if not 1 <= hz <= 20000:
+            raise ValueError("Unsupported low pass frequency")
+        filters[bus] = hz
+    return dict(warning=first, lost=last, filters=filters, opacity=motion("MonochromeNoise"),
+                unstable=motion("AdjustAllUnstable"))
+
+
+def interrupted_signal(project, controller, output):
+    from unity_scenery import _material
     from unity_stage_media import _script
+
+    source = _code(_script(project, controller))
+    feature = _single(re.findall(r"ChangeActiveRenderFeature\(DirectionService\.RenderFeatureType\.(\w+),"
+                                 r"ratio!=0f\)", source), "disconnected screen feature")
+    if ("SetRatio(playModeRatio);" not in source or "SetRatio(stopModeRatio);" not in source
+            or 'Shader.PropertyToID("_Ratio")' not in source):
+        raise ValueError("Unsupported screen signal control")
+    material = _material(project, controller["_glitchScreenNoImageMaterial"])
+    props = material["properties"]
+    start, stop = (float(controller[k+"ModeRatio"]) for k in ("play", "stop"))
+    floats = {k: float(v) for row in props["m_Floats"] for k, v in row.items()}
+    colors = {k: [float(v[ch]) for ch in "rgba"] for row in props["m_Colors"] for k, v in row.items()}
+    if not 0 < start <= 1 or stop != floats["_Ratio"] or stop != 0:
+        raise ValueError("Invalid disconnected signal ratio")
+    textures = {}
+    for row in props["m_TexEnvs"]:
+        for field, entry in row.items():
+            link = entry["m_Texture"]
+            if not link.get("guid"):
+                continue
+            path = project.resolve(link)
+            if (path.suffix.lower() != ".png" or not path.is_relative_to(project.assets)
+                    or path.stat().st_size > 4 << 20 or local(link) != "2800000" or field in textures):
+                raise ValueError("Invalid signal map")
+            raw = project.read(path)
+            if len(raw) < 33 or not raw.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"):
+                raise ValueError("Invalid signal PNG")
+            dims = struct.unpack(">II", raw[16:24])
+            if min(dims) < 1 or max(dims) > 4096:
+                raise ValueError("Unbounded signal texture")
+            digest = sha256(raw).hexdigest()
+            name = "screen-" + digest[:24] + ".png"
+            if output is not None:
+                target = output / name
+                if target.is_symlink() or (target.exists() and target.read_bytes() != raw):
+                    raise ValueError("Conflicting signal texture")
+                if not target.exists():
+                    with target.open("xb") as stream:
+                        stream.write(raw)
+            textures[field] = dict(asset="assets:/"+name, path=project.relative(path), guid=link["guid"],
+                                   sha256=digest, size=list(dims))
+    if not textures or len(textures) > 16:
+        raise ValueError("Missing or excessive signal textures")
+    return dict(feature=feature, material=material["asset"], shader=material["shaderName"],
+                shaderGuid=material["shader"]["guid"], start=start, stop=stop,
+                parameters=floats, colors=colors, textures=textures)
+
+
+def defect_options(project, docs, service, master, output=None):
+    from unity_stage_media import _behaviour, _script
     controller = docs[local(service["_gamePlayingDefectDirection"])].data
     sound = docs[local(controller["_noiseController"])].data
-    return noise_routes(_script(project, sound), sound, master["interaction"])
+    noise = noise_routes(_script(project, sound), sound, master["interaction"])
+    if "episodes" not in master:
+        return noise, None
+    manager = _behaviour(docs, "_facilityClickHeroine", "_leftUIObjects", "_rightUIObjects")
+    room = room_rules(_script(project, controller), _script(project, manager), master["episodes"]["gate"]["episode"])
+    screen = docs[local(service["_glitchNoImageDirection"])].data
+    room["signal"] = interrupted_signal(project, screen, output)
+    return noise, room

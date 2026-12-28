@@ -151,6 +151,8 @@ def dialogue(canvas, ids, view):
         from unity_directions import stage_layers
         plan = canvas.options["directions"]
         data["directions"], layers = stage_layers(canvas, w, plan)
+        if plan.get("room"):
+            data["directions"]["room"] = plan["room"]
         if plan.get("projection"):
             from unity_stage_media import projection_layer
             data["directions"]["projection"], images = projection_layer(canvas, w, plan["projection"])

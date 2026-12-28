@@ -114,3 +114,12 @@ assert(ui.say("opening"))
 nodes.say.amplitude=.37
 assert(ui.voiceEnvelope()==.37)
 assert(ui.bus("voice",0) and ui.voiceEnvelope()==.37)
+
+get("short").lowPassHz=4100
+ui.filter({system=2500,ambient=6200,interaction=5000})
+assert(nodes.short.lowPassHz==2500 and nodes.s1.lowPassHz==5000 and nodes.s2.lowPassHz==5000)
+assert(nodes.b.lowPassHz==6200 and not nodes.chimes.lowPassHz and not nodes.say.lowPassHz)
+ui.filter({system=1200})
+assert(nodes.short.lowPassHz==1200 and nodes.b.lowPassHz==0 and nodes.s1.lowPassHz==0)
+ui.filter(nil)
+assert(nodes.short.lowPassHz==4100 and nodes.b.lowPassHz==0)

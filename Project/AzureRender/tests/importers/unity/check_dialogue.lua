@@ -169,3 +169,39 @@ tick("approach")
 assert(shown.spot)
 Dialogue.step(.1,function() return false end,true)
 assert(not shown[stage.id] and not shown.spot and not classes["hud/modal-covered"] and shown.menu==menu)
+
+-- Popups and timer sessions own input. Reconnect once at idle, skip greeting
+-- and never reopen immediately when the user has just backed out.
+local ix=4
+local permitted=false
+local last={id="last",rows={{op="Text",text="hello",args={"0","0","0"}}}}
+p.episodes={next=function()return last,ix end,allowed=function() return permitted end,
+            reconnect=function()return permitted end}
+datasets.canvas.actor.conversation=nil
+spec.directions.room={warning=4,lost=5,opacity=.16,unstable=.19,filters={system=2500}}
+local filtered,layer=nil,{}
+function Account.audio.filter(values) filtered=values and values.system end
+function self:set(component,field,value) layer[component.."."..field]=value end
+function Account.actor.greet() error("No greeting when disconnected") end
+dofile("tools/importers/unity/unity_dialogue.lua")
+Dialogue.init(function()return true end)
+assert(layer["azure.screen-noise.opacity"]==.16 and layer["azure.screen-move.unstable"]==.19)
+assert(filtered==2500 and not Dialogue.disconnected())
+assert(Dialogue.play(intro,menu,true,false))
+assert(not filtered and layer["azure.screen-noise.opacity"]==0)
+ix=5
+tick("back")
+assert(Dialogue.disconnected() and filtered==2500 and layer["azure.screen-move.unstable"]==0)
+Dialogue.arrive()
+assert(not Dialogue.signal("tap"))
+local function free()return false end
+assert(not Dialogue.step(1,free,false,true))
+permitted=true
+assert(not Dialogue.step(1,free,false,false))
+assert(Dialogue.step(1,free,false,true) and Dialogue.active() and not filtered)
+assert(Dialogue.step(1,free,true,true) and filtered==2500)
+assert(not Dialogue.step(1,free,false,true))
+assert(Dialogue.interact("tap") and Dialogue.active())
+ix=6
+tick("next")
+assert(seen.last and not Dialogue.active() and not filtered and not Dialogue.disconnected())
