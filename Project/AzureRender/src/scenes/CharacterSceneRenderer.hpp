@@ -647,7 +647,7 @@ private:
     std::uint32_t jointCapacity_ = 0, vertexCapacity_ = 0;
     void ensureInstanceCapacity();
     internal::Vector3 frameCharacterLight_{0,1,0};
-    void prepareInstancePoses();
+    void prepareInstancePoses(const SceneFrameData& frame);
     std::array<float,4> instanceFaceLight(const LoadedAsset& mesh, const AssetPose& pose, const internal::Matrix4& model) const;
     internal::Matrix4 instanceFaceFrame(const LoadedAsset& mesh,const AssetPose& pose,const internal::Matrix4& model) const;
     // Per-resource visible span: (meshKey, firstSlot, count) in the
@@ -690,7 +690,7 @@ private:
     // Frame recording.
     void updateUniformBuffer(const SceneFrameData& frame);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
-    void rebuildSceneInstances();
+    void rebuildSceneInstances(const SceneFrameData& frame);
     void recordShadowPass(const RenderContext& context);
     void prepareObjectShadows();
     void recordObjectShadows(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands);

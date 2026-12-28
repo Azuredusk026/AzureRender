@@ -85,6 +85,8 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
                 scene_.nodes[i].scale = srcNodes[i].scale;
                 scene_.nodes[i].visible = srcNodes[i].visible;
                 scene_.nodes[i].objectShadow = srcNodes[i].objectShadow;
+                if (scene_.nodes[i].renderComponents != srcNodes[i].renderComponents)
+                    scene_.nodes[i].renderComponents = srcNodes[i].renderComponents;
             }
             scene_.layoutGeneration = srcGen;
             cachedSceneLayoutGeneration_ = srcGen;
@@ -123,7 +125,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     qaHarnessEnabled_ = frame.qaHarnessEnabled;
     updateUniformBuffer(frame);
     if (screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(currentFrame_));
-    rebuildSceneInstances();
+    rebuildSceneInstances(frame);
     prepareShadowHistory();
     prepareTransparentIndices();
     const auto meshForOcclusion = [this](std::size_t key) -> const LoadedAsset& { return sceneMeshes_.at(key); };

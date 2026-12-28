@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "animation/ExpressionPose.hpp"
+#include "animation/ParticlePose.hpp"
 #include "animation/PresentedPose.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/MaterialFrame.hpp"
@@ -11,6 +12,7 @@
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "resources/BinaryFile.hpp"
 #include "scene/SceneNodeGrouping.hpp"
+#include "scene/RenderComponentSet.hpp"
 #include "scene/RenderBatching.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
 #include "scenes/RasterPoseTrace.hpp"
@@ -91,7 +93,7 @@ void CharacterSceneRenderer::ensureInstanceCapacity() {
         }
 }
 
-void CharacterSceneRenderer::prepareInstancePoses() {
+void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
     ensureInstanceCapacity();
     auto& poseTrace = RasterPoseTrace::instance();
     const bool recordPose = poseTrace.begin();
@@ -120,6 +122,11 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         animationByNode.reserve(animationFrames_.size());
         for (const auto& value : animationFrames_) animationByNode.emplace(value.node, &value);
     }
+    std::unordered_map<std::string_view, const scene::ParticleEmitter*> emitters;
+    for (const auto& node : scene_.nodes)
+        if (node.visible && node.renderComponents)
+            if (const auto* emitter = node.renderComponents->get<scene::ParticleEmitter>())
+                emitters.emplace(node.id, emitter);
     for (auto& instance : sceneInstances_) {
         const auto& mesh = sceneMeshes_.at(instance.meshKey);
         const NodeAnimationFrame* animationPtr = nullptr;
@@ -130,7 +137,21 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         AssetPose writablePose;
         std::shared_ptr<const AssetPose> preparedPose;
         auto morph = renderSettings_->morphWeights;
-        if (animationPtr != nullptr) {
+        const auto particle = emitters.empty() ? emitters.end() : emitters.find(instance.nodeId);
+        if (particle != emitters.end()) {
+            const auto& emitter = *particle->second;
+            double time = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
+            if (!emitter.clockNode.empty()) {
+                const auto clock = animationByNode.find(emitter.clockNode);
+                // Hide until the shared graph has published its first sample.
+                time = clock == animationByNode.end() ? -1. : clock->second->samples.empty()
+                    ? clock->second->time : clock->second->samples.front().time;
+            }
+            writablePose = *loadedBindPoses_.at(instance.meshKey);
+            sampleParticlePose(emitter, mesh, writablePose, time, frame.skyDetailTier, instance.model,
+                               subtract(cameraPosition_, cameraTarget_),
+                               {viewMatrix_[1], viewMatrix_[5], viewMatrix_[9]});
+        } else if (animationPtr != nullptr) {
             writablePose =
                 samplePresentedAnimationPose(mesh, *animationPtr, &loadedAnimations_.at(instance.meshKey));
             morph = animationPtr->morph;
@@ -314,7 +335,7 @@ void CharacterSceneRenderer::ensureCachedMeshFrameInfo(const std::array<float, 2
     }
 }
 
-void CharacterSceneRenderer::rebuildSceneInstances() {
+void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) {
     ensureCachedMeshFrameInfo(renderSettings_->morphWeights);
     std::vector<scene::AxisAlignedBounds> meshBounds;
     meshBounds.reserve(cachedMeshFrameInfo_.size());
@@ -426,7 +447,7 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
     if (materialOriginInstances_ && materialOriginInstances_->gpuCount() > instanceCapacity_)
         throw std::length_error("Material origin instances exceed the allocated frame buffer");
     prepareObjectShadows();
-    prepareInstancePoses();
+    prepareInstancePoses(frame);
     if (gpuCullingEnabled_ && (!singlePassOpaqueActive_ || visibilityPrototype_) && !sceneInstances_.empty()) {
         std::vector<GpuCullBounds> bounds;
         std::vector<VkDrawIndexedIndirectCommand> commands;

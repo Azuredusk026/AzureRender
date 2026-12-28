@@ -4,6 +4,7 @@
 #include "runtime/SunOrientation.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
+#include "scene/ParticleEmitter.hpp"
 #include "scene/WaterMediumComponent.hpp"
 #include "ecs/LightControl.hpp"
 #include "ecs/LightingSelector.hpp"
@@ -320,6 +321,73 @@ void registerIndirectLightComponents(ComponentRegistry& registry) {
     registry.setPresentation(Blocker::kTypeId, {"间接光遮挡体", "环境渲染"});
 }
 
+void registerParticleEmitter(ComponentRegistry& registry) {
+    using T = scene::ParticleEmitter;
+    registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+        T::kTypeId, T::kVersion,
+        {field("enabled", "启用", &T::enabled, 0, 1),
+         field("prewarm", "预热", &T::prewarm, 0, 1),
+         field("billboard", "面向相机", &T::billboard, 0, 1),
+         field("scalable", "随质量缩减", &T::scalable, 0, 1),
+         field("seed", "随机种子", &T::seed, 0, 2147483647),
+         field("clockNode", "动画时钟节点", &T::clockNode, 0, 0),
+         field("speed", "时钟倍率", &T::speed, 0, 16),
+         field("delay", "发射延时", &T::delay, 0, 86400),
+         field("lifetime", "寿命", &T::lifetime, .001, 3600),
+         field("lifetimeMin", "最短寿命", &T::lifetimeMin, 0, 3600),
+         field("rate", "每秒发射量", &T::rate, 0, 4096),
+         field("period", "爆发循环时长", &T::period, 0, 86400),
+         field("interval", "爆发间隔", &T::interval, .001, 86400),
+         field("cycles", "爆发轮数", &T::cycles, 1, 4096),
+         field("count", "每次粒子数", &T::count, 1, 4096),
+         field("origin", "发射中心", &T::origin, -10000, 10000),
+         field("extent", "发射区域", &T::extent, 0, 10000),
+         field("direction", "发射方向", &T::direction, -1, 1),
+         field("velocity", "速度", &T::velocity, -1000, 1000),
+         field("acceleration", "加速度", &T::acceleration, -1000, 1000),
+         field("speedMin", "最低初速", &T::speedMin, 0, 1000),
+         field("speedMax", "最高初速", &T::speedMax, 0, 1000),
+         field("spread", "方向随机量", &T::spread, 0, 1),
+         field("drag", "初速衰减", &T::drag, 0, 100),
+         field("orbit", "绕纵轴角速度", &T::orbit, -100, 100),
+         field("noise", "扰动幅度", &T::noise, 0, 100),
+         field("frequency", "扰动频率", &T::frequency, 0, 100),
+         field("sizeMin", "最小尺寸", &T::sizeMin, .0001, 10000),
+         field("sizeMax", "最大尺寸", &T::sizeMax, .0001, 10000),
+         field("spin", "自转角速度", &T::spin, -100, 100),
+         field("spinWave", "旋转摆幅", &T::spinWave, -100, 100),
+         field("spinCycles", "摆动次数", &T::spinCycles, 0, 100),
+         field("tilt", "初始倾角", &T::tilt, 0, 3.142),
+         field("randomRoll", "随机转角", &T::randomRoll, 0, 3.142),
+         field("grow", "放大时长占比", &T::grow, 0, 1),
+         field("shrink", "缩小时长占比", &T::shrink, 0, 1),
+         field("fadeIn", "淡入时长占比", &T::fadeIn, 0, 1),
+         field("fadeOut", "淡出时长占比", &T::fadeOut, 0, 1),
+         field("pulse", "脉动幅度", &T::pulse, -.99, .99),
+         field("pulseHz", "脉动频率", &T::pulseHz, 0, 100),
+         field("flight", "父粒子飞行时长", &T::flight, 0, 3600),
+         field("launchRadius", "发射盘半径", &T::launchRadius, 0, 5000),
+         field("launchVelocity", "父粒子速度", &T::launchVelocity, -1000, 1000),
+         field("launchAcceleration", "父粒子加速度", &T::launchAcceleration, -1000, 1000),
+         field("launchSpread", "发射速度扰动", &T::launchSpread, 0, 1000),
+         field("launches", "每轮发射组数", &T::launches, 1, 256)}));
+    registry.setPresentation(T::kTypeId, {"网格粒子发射器", "环境渲染"});
+    registry.addValidation(T::kTypeId, [](const nlohmann::json& data) {
+        if (data.at("clockNode").get_ref<const std::string&>().size() > 256 ||
+            data.at("lifetimeMin").get<float>() > data.at("lifetime").get<float>() ||
+            data.at("speedMin").get<float>() > data.at("speedMax").get<float>() ||
+            data.at("sizeMin").get<float>() > data.at("sizeMax").get<float>())
+            throw std::invalid_argument("Invalid particle clock, speed or size range");
+        if (data.at("rate").get<float>() > 0.F) return;
+        const auto period = data.at("period").get<float>();
+        const auto cycles = data.at("cycles").get<unsigned>();
+        if (cycles * data.at("count").get<std::uint64_t>() * data.at("launches").get<unsigned>() > 4096 ||
+            (period > 0.F && (data.at("interval").get<float>() * (cycles - 1) >= period ||
+                              data.at("lifetime").get<float>() > period)))
+            throw std::invalid_argument("Invalid particle burst schedule or capacity");
+    });
+}
+
 void registerPlanarReflector(ComponentRegistry& registry) {
     using Plane = scene::PlanarReflector;
     registry.registerRenderComponent<Plane>(reflection::reflectedType<Plane>(
@@ -348,5 +416,6 @@ void registerRenderComponents(ComponentRegistry& registry) {
     registerEnvironmentComponents(registry);
     registerIndirectLightComponents(registry);
     registerPlanarReflector(registry);
+    registerParticleEmitter(registry);
 }
 } // namespace azurerender

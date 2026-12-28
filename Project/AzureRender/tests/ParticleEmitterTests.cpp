@@ -1,0 +1,93 @@
+#include "animation/ParticlePose.hpp"
+#include "runtime/ComponentRegistry.hpp"
+#include "scene/RenderComponentSet.hpp"
+
+using namespace azurerender;
+
+int main() {
+    using E = scene::ParticleEmitter;
+    using namespace scene::particles;
+    using Json = nlohmann::json;
+    const auto require = [](bool condition, const char* message) {
+        if (!condition) throw std::runtime_error(message);
+    };
+    const auto project = [](const Json& fields) {
+        const auto components = runtimeComponentRegistry().projectRenderComponents(
+            Json{{E::kTypeId, {{"type",E::kTypeId},{"version",1},{"data",fields}}}});
+        return *components->get<E>();
+    };
+    const auto snow = project({{"rate",11.}, {"lifetime",26.}, {"prewarm",true}, {"extent",{5,10,0}},
+        {"speedMin",.3}, {"speedMax",.3}, {"sizeMin",.02}, {"sizeMax",.04}});
+    const auto invalid = [&](Json data) {
+        bool rejected = false;
+        try { (void)project(data); } catch (const std::exception&) { rejected = true; }
+        require(rejected, "Invalid particle module was accepted");
+    };
+    invalid({{"lifetime",0}});
+    invalid({{"sizeMin",2}});
+    invalid({{"rate",0},{"count",4096},{"cycles",3}});
+    invalid({{"rate",0},{"period",2},{"interval",1},{"cycles",3}});
+    invalid({{"launches",0}});
+    invalid({{"pulse",{1.1,1,1}}});
+    invalid({{"clockNode",std::string(257,'x')}});
+    for (unsigned tick = 0; tick <= 1800; ++tick) {
+        const double now = double(tick) / 60.;
+        const auto b = birth(snow, now, tick % 286U, 286, 2);
+        require(b && b->age >= 0. && b->age < 26., "Prewarmed pool has a gap");
+        const auto p = evaluate(snow, *b, {0,0,0,1});
+        require(std::abs(p.translation[1] + .3F * float(b->age)) < .0001F && p.opacity == 1 &&
+                p.scale[0] >= .02F && p.scale[0] <= .04F, "Continuous particle trajectory");
+    }
+    for (unsigned tier = 0; tier < 3; ++tier) {
+        unsigned alive = 0;
+        for (unsigned i = 0; i < 286; ++i) {
+            const auto b = birth(snow,30.,i,286,tier);
+            if (!b) continue;
+            const auto high = birth(snow,30.,i,286,2);
+            require(high && high->serial == b->serial && high->age == b->age, "Quality tier changed trajectory");
+            ++alive;
+        }
+        require(alive == (tier == 0 ? 72U : tier == 1 ? 143U : 286U), "Unexpected particle count");
+    }
+    auto flower = project({{"rate",10.}, {"lifetime",10.}, {"speedMin",3.}, {"speedMax",3.},
+        {"noise",.31}, {"frequency",.2}, {"spinWave",1.}, {"spinCycles",2.}, {"shrink",1.}});
+    require(!birth(flower,1.99,20,100,2) && birth(flower,2.,20,100,2), "First birth time");
+    const auto poseAt = [&](double t) { return evaluate(flower, birth(flower,t,0,100,2).value(), {0,0,0,1}); };
+    const auto a = poseAt(2.);
+    const auto b = poseAt(3.);
+    require(a.translation == poseAt(2.).translation && a.rotation != b.rotation &&
+            a.translation[0] != b.translation[0] && a.scale[0] > b.scale[0], "Particle seeking or modulation");
+    const auto burst = project({{"rate",0.}, {"lifetime",3.5}, {"delay",2.}, {"period",60.},
+        {"count",4}, {"cycles",2}, {"launches",2}, {"interval",1.}, {"direction",{0,0,0}},
+        {"flight",2.}, {"launchVelocity",{0,45,0}}, {"launchAcceleration",{0,-19.62,0}},
+        {"launchSpread",{2,0,0}}, {"pulse",{.2,-.3,.2}}, {"pulseHz",2.}, {"fadeOut",.25}});
+    require(!birth(burst,1.99,0,16,2) && !birth(burst,2.,8,16,2) && birth(burst,3.,8,16,2) &&
+            !birth(burst,5.5,0,16,2), "Burst outside its lifetime");
+    const auto point = [&](unsigned slot,double t) {
+        return evaluate(burst,birth(burst,t,slot,16,2).value(),{0,0,0,1});
+    };
+    require(point(0,2.).translation == point(3,2.).translation &&
+            point(0,2.).translation != point(4,2.).translation &&
+            point(0,2.).translation == point(0,62.).translation &&
+            std::abs(point(0,2.).translation[1] - 50.76F) < .001F, "Burst parent or shared clock");
+    require(point(0,2.1).scale != point(0,2.2).scale && point(0,5.45).opacity < .1F, "Pulse or fade");
+    LoadedAsset pool;
+    pool.hasSkin = true;
+    pool.nodes.resize(8);
+    for (unsigned i = 0; i < 8; ++i) {
+        pool.jointNodes.push_back(i);
+        pool.inverseBindMatrices.push_back(scene::identityMatrix());
+    }
+    const auto sample = [&](double time) {
+        AssetPose pose;
+        pose.local.resize(pool.nodes.size());
+        sampleParticlePose(flower,pool,pose,time,2,scene::identityMatrix(),{0,0,1},{0,1,0});
+        return pose;
+    };
+    require(sample(-1.).nodeWorldOpacities == std::vector<float>(8,0.F), "Clock unavailable");
+    const auto active = sample(.25);
+    require(active.nodeWorldOpacities[2] == 1 && active.nodeWorldOpacities[3] == 0 &&
+            active.jointMatrices[0][13] < 0, "Particle palette upload");
+    flower.enabled = false;
+    require(sample(.25).nodeWorldOpacities == std::vector<float>(8,0.F), "Disabled emitter residue");
+}
