@@ -6,7 +6,7 @@
 > 适用范围：Last Platform 的编辑、播放与回归验证
 
 [Last Platform](project.azureproject) 是一个最小的 Story v2 项目。
-项目挂载只含文档、图片和查找表。
+项目挂载包含文档、图片、查找表、继电器音效和短配乐。
 运行逻辑来自公共挂载的[导演](../../assets_public/visual-novel/director.lua)和[角色库](../../assets_public/visual-novel/story.lua)。
 项目使用[分层场景](assets/platform.azure2d)绘制车站，用[对话界面](assets/dialog.rml)接收输入。
 
@@ -48,6 +48,9 @@ Player 可通过 `--save-root` 指定独立存档根目录。
 | `pan` 0.70 秒 | 角色闭眼，等待选择。 |
 | `pan` 1 秒 | 相机横移 80 像素，信号灯比人物多移动 40 像素。 |
 | 从 `pan` 末尾进入 `signal` 0.30 秒 | 相机横坐标为 32，角色组右移 26 像素。 |
+| `signal` 0.43 秒 | 音轨启动信号继电器。 |
+| `signal` 0.68 秒 | 短配乐《末班车》开始。 |
+| `signal` 0.80 秒 | 表情为 `talk`，姿态偏移为 `(38, -4)`，缩放为 1.03。 |
 | `signal` 1 秒 | 角色微笑，界面转为琥珀色，镜头显示雨滴与波纹。 |
 | `quiet` 0.40 秒后 | 角色退场，镜头天气关闭。 |
 
@@ -68,6 +71,22 @@ Player 可通过 `--save-root` 指定独立存档根目录。
 蓝通道为 `0.034 + 0.64B + 0.05R`，透明度为 1。
 [项目配置](config/engine-settings.json)为共享泛光预留四级缩小纹理。
 各节点控制泛光强度、调色权重和镜头参数。
+
+[relay.wav](assets/relay.wav) 是原创机械开关声。以固定种子 2812 生成噪声，低通后叠加三次衰减脉冲。
+单声道，48 kHz，16 位 PCM，时长 0.24 秒。
+
+[last-train.wav](assets/last-train.wav) 是用 Sound 为本例生成的原创器乐短句。
+从 7.5 秒录音保留前 4.8 秒，收尾淡出 0.48 秒，增益提高 12 dB，转为 48 kHz、16 位单声道 PCM。
+画廊中的 `last-train-bgm` 和音源 `last-train` 引用这份录音。
+
+## 多轨时间轴
+
+在 `Story Writing` 切到 `Story Timeline`，选择 `signal`。
+拖动标尺可同时查看五条轨道。拖动镜头轨的第二个菱形，观察视口与播放头同步变化。
+用加号在当前时刻插入关键帧，双击菱形编辑参数，拖动转场色条右端改变时长。
+启用 `Listen` 并从零秒按 `Preview` 试听继电器和配乐。`Audio` 可切换当前编辑的声源。单独拖动时间标尺时保持静音。
+选中继电器可查看 0.24 秒脉冲的峰值包络。本节点时长为 1 秒，配乐轨显示落在该范围内的开头部分。
+详见[关键帧与采样](../../docs/runtime/visual-novel.md#story-timeline)。
 
 ## 分层动作对照
 
@@ -91,6 +110,7 @@ Player 测试检查链接库与 CMake 目标的传递依赖，排除编辑器和
 使用 `--output` 指定新的受管子目录，可保留 `captures`、采样报告与 `link.json`。
 字段约定见[视觉小说演出](../../docs/runtime/visual-novel.md)。
 
+[时间轴鼠标回放](tests/check_timeline.py)检查五条轨道的添加和拖动、转场时长、撤销重做、试听和重开。
 [工作台鼠标回放](tests/check_workbench.py)使用真实的菜单、节点框和滑块。
 通过 `dispatch.py` 运行，传入 `--executable` 和 `--output`。
 前者指定编辑器，后者指定当前受管任务中尚未创建的子目录。

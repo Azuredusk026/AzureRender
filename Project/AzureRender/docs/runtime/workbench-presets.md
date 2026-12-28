@@ -17,6 +17,9 @@
 
 [Story v2](visual-novel.md#story-document-v2) 按章节和片段排列节点。
 定位时从预设重算轨道与角色差分，时长覆盖最后一个关键帧。
+[Story Timeline](visual-novel.md#story-timeline) 与工作台共用游标和 `LayeredSequencePreview`。
+在剧本面板编辑后，工作台按同一节点与时间更新视口。
+鼠标按下期间只在内存构造文档并重新取样，释放后执行 `story.timeline.key`。
 播放时由脚本处理选项和过渡。
 停止时若剧本内容保持一致，工作台恢复原先的节点和时刻。
 
@@ -126,7 +129,7 @@
 | `workbench.preview` | 将 `values` 中的字段合入当前覆写。 |
 | `workbench.reset` | 清空当前文档的覆写并恢复最终输出。 |
 | `workbench.post.view` | `view` 选择 `output`、`scene`、`bloom`、`tone` 或 `preLut`，仅用于会话检查。 |
-| `workbench.sequence` | 返回节点、时长、当前位置与数据诊断。 |
+| `workbench.sequence` | 返回节点、时长、当前位置、已触发的声源、转场配置与数据诊断。 |
 | `workbench.sequence.seek` | 指定 `node` 与 `seconds`，空节点恢复关卡初始姿态。 |
 | `workbench.draft.name` | 用 `name` 设置当前名称。 |
 | `workbench.draft.save` | 指定 `name`，更新同名草稿时另传 `replace: true`。 |

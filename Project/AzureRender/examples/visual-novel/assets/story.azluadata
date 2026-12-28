@@ -271,6 +271,27 @@
         "speakerActor": "guide",
         "text": "Here it comes!",
         "duration": 1,
+        "timeline": {
+          "camera": [
+            {"time":0.60, "offset":[-16,0]},
+            {"time":0.78, "offset":[9,3], "ease":"smooth"},
+            {"time":1, "offset":[-16,0], "ease":"smooth"}
+          ],
+          "pose": [
+            {"time":0.60, "actor":"guide", "offset":[52,0], "scale":1, "opacity":1},
+            {"time":0.80, "actor":"guide", "offset":[38,-4], "scale":1.03, "opacity":1, "ease":"smooth"},
+            {"time":1, "actor":"guide", "offset":[52,0], "scale":1, "opacity":1, "ease":"smooth"}
+          ],
+          "expression": [
+            {"time":0.6, "actor":"guide", "expression":"smile"},
+            {"time":0.75, "actor":"guide", "expression":"talk"},
+            {"time":0.92, "actor":"guide", "expression":"smile"}
+          ]
+        },
+        "audio": [
+          {"entity":"signal-relay","volume":0.42,"start":0.43,"fadeSeconds":0.002},
+          {"entity":"last-train","volume":0.38,"start":0.68,"fadeSeconds":0.055}
+        ],
         "transition": 0.6,
         "transitionEffect": {
           "kind": "dissolve",
@@ -320,7 +341,7 @@
       {
         "id": "last-train-bgm",
         "type": "bgm",
-        "asset": "assets:/sunset.azlut",
+        "asset": "assets:/last-train.wav",
         "title": "Last train theme",
         "unlock": "signal"
       }

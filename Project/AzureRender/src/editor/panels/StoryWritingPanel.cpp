@@ -95,6 +95,18 @@ ui::NodeGraphViewData makeGraph(const Json& document) {
 
 void ImGuiEditorLayer::drawStoryWritingPanel() {
     using Json = nlohmann::json;
+    if (storyDocumentId_ != session_->context().documentId()) {
+        storyDocumentId_ = session_->context().documentId();
+        storySnapshot_ = nullptr;
+        storyTimeline_ = {};
+        storyMode_ = StoryMode::Writing;
+        storyDraftNode_.clear();
+        storyDraftSpeaker_.clear();
+        storyDraftText_.clear();
+        storyViewportPoseDrag_ = false;
+    }
+    const bool opening = storyDraftNode_.empty() || storyActiveFrame_ + 1 != ImGui::GetFrameCount();
+    storyActiveFrame_ = ImGui::GetFrameCount();
     const auto refresh = [&] {
         const auto result = session_->edit("story.describe");
         if (!result) {
@@ -133,7 +145,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         if (!result) storyError_ = session_->lastError();
         else { storyError_.clear(); storySnapshotRevision_ = 0; }
     };
-    const auto select = [&](const std::string& id) {
+    const auto select = [&](const std::string& id, bool jump = true) {
         storyDraftNode_ = id;
         storyDraftSpeaker_.clear(); storyDraftText_.clear(); storyDraftExpression_.clear();
         storyDraftPreset_.clear(); storyDraftTheme_.clear(); storyDraftTransition_ = 0;
@@ -142,18 +154,22 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
         storyGraphState_.selectedNode = static_cast<ui::NodeGraphId>(std::distance(nodes.begin(),
             std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) { return node.at("id") == id; })) + 1);
-        seek(id);
+        if (jump) seek(id);
     };
+    const auto& sequence = session_->workbenchPresets().sequence();
+    const auto& cursorNode = sequence.cursor().id;
+    const bool editing = !session_->playing() && !session_->building() && sequence.scene();
+    // A workbench seek already sampled this node. Adopt its selection without
+    // jumping to zero, replacing the chosen branch or generating another edit.
+    if (editing && !cursorNode.empty() && cursorNode != storyDraftNode_)
+        select(cursorNode, false);
     auto current = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) { return node.at("id") == storyDraftNode_; });
     if (current == nodes.end()) {
-        storyDraftNode_ = nodes.front().at("id").get<std::string>();
         current = nodes.begin();
-        storyGraphState_.selectedNode = 1;
-    }
-    if (storyDraftNode_ != current->at("id").get<std::string>()) storyDraftNode_ = current->at("id");
-    if (session_->workbenchPresets().sequence().scene() &&
-        session_->workbenchPresets().sequence().cursor().id != storyDraftNode_)
+        select(current->at("id").get<std::string>(), editing);
+    } else if (opening && editing && cursorNode.empty()) {
         seek(storyDraftNode_);
+    }
     if (storyDraftSpeaker_.empty() && storyDraftText_.empty() && storyDraftNode_ == current->at("id")) {
         storyDraftSpeaker_ = nodeSpeaker(document, *current);
         storyDraftText_ = current->value("text", std::string{});
@@ -183,6 +199,46 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             storyDraftAudioVolume_ = cue.value("volume", 1.F);
             storyDraftAudioFade_ = cue.value("fadeSeconds", 0.F);
         }
+    }
+    const auto mode = [&](StoryMode page, const char* label, const char* id) {
+        const auto style = storyMode_ == page ? ui::ButtonVariant::Primary : ui::ButtonVariant::Default;
+        if (ui::button(label, {style}) && storyMode_ != page) {
+            if (storyTimeline_.preview) session_->workbenchPresets().sequence().reload(document);
+            storyTimeline_ = {};
+            storyMode_ = page;
+            storyError_.clear();
+            storyViewportPoseDrag_ = false;
+            storyDraftSpeaker_.clear();
+            storyDraftText_.clear();
+        }
+        observeWidget(id);
+    };
+    mode(StoryMode::Writing, "Writing", "story.mode.writing");
+    ImGui::SameLine();
+    mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
+    if (storyMode_ != StoryMode::Writing) {
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(120.F * dpi_);
+        if (ImGui::BeginCombo("##storyNode", storyDraftNode_.c_str())) {
+            for (const auto& item : nodes) {
+                const auto id = item.at("id").get<std::string>();
+                if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
+                    storyTimeline_ = {};
+                    select(id);
+                }
+                observeWidget("story.node." + id);
+            }
+            ImGui::EndCombo();
+        }
+        observeWidget("story.node");
+        if (current->at("id") != storyDraftNode_) return;
+        if (session_->playing() || session_->building() || !session_->workbenchPresets().sequence().scene()) {
+            ImGui::TextDisabled("Return to Edit with a layered 2D scene to edit the story.");
+            return;
+        }
+        if (storyMode_ == StoryMode::Timeline) drawStoryTimeline(document, *current);
+        if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
+        return;
     }
     if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
 
@@ -442,36 +498,6 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 {"value", {{"text", "New choice"}, {"next", storyDraftNode_}}}}));
             storySnapshotRevision_ = 0;
         }
-        ImGui::SeparatorText("Story Timeline");
-        const auto duration = static_cast<float>(current->value("duration", 1.0));
-        storyTimelineCursor_ = std::clamp(storyTimelineCursor_, 0.F, std::max(duration, 0.01F));
-        if (ImGui::SliderFloat("Time cursor", &storyTimelineCursor_, 0.F, std::max(duration, 0.01F), "%.2f s"))
-            seek(storyDraftNode_, storyTimelineCursor_);
-        ImGui::TextDisabled("Tracks %zu · transition %.2f s · audio %zu", current->value("tracks", Json::array()).size(),
-                           current->value("transition", 0.0), current->value("audio", Json::array()).size());
-        const auto origin = ImGui::GetCursorScreenPos();
-        const float width = std::max(100.F, ImGui::GetContentRegionAvail().x);
-        const float rowHeight = 18.F * dpi_;
-        ImGui::InvisibleButton("story.timeline.canvas", {width, rowHeight * 3.F});
-        auto* draw = ImGui::GetWindowDrawList();
-        draw->AddRectFilled(origin, {origin.x + width, origin.y + rowHeight * 3.F}, IM_COL32(24, 28, 48, 220));
-        auto drawTrack = [&](float y, const char* label, const Json& events, ImU32 color) {
-            draw->AddText({origin.x + 4, origin.y + y + 2}, IM_COL32(210, 216, 235, 255), label);
-            for (const auto& track : events) {
-                const float start = static_cast<float>(track.value("start", 0.0));
-                const float end = static_cast<float>(track.value("end", start + .1));
-                const float x0 = origin.x + 80 + (width - 84) * start / std::max(duration, .01F);
-                const float x1 = origin.x + 80 + (width - 84) * end / std::max(duration, .01F);
-                draw->AddRectFilled({x0, origin.y + y + 3}, {std::max(x0 + 3, x1), origin.y + y + rowHeight - 3}, color, 3);
-            }
-        };
-        drawTrack(0, "Camera / pose", current->value("tracks", Json::array()), IM_COL32(105, 160, 238, 230));
-        Json transitionEvents = Json::array();
-        if (current->contains("transition")) transitionEvents.push_back({{"start", 0}, {"end", current->value("transition", 0.0)}});
-        drawTrack(rowHeight, "Transition", transitionEvents, IM_COL32(238, 160, 95, 230));
-        drawTrack(rowHeight * 2, "Audio", current->value("audio", Json::array()), IM_COL32(148, 208, 142, 230));
-        const float cursorX = origin.x + 80 + (width - 84) * storyTimelineCursor_ / std::max(duration, .01F);
-        draw->AddLine({cursorX, origin.y}, {cursorX, origin.y + rowHeight * 3}, IM_COL32(255, 230, 130, 255), 2);
         ImGui::EndTable();
     }
 }

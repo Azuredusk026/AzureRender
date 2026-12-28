@@ -120,6 +120,8 @@ class Replay:
         self.click(base+66, "vn-choice-1")
         self.click(base+83, "vn-save")
         self.shot(base+84, "transition")
+        self.shot(base+105, "approach")
+        self.shot(base+114, "relay")
         self.shot(base+126, "signal")
         self.click(base+129, "vn-load")
         self.shot(base+130, "resumed")
@@ -156,6 +158,9 @@ class Replay:
             self.edit(base+364, "workbench.sequence.seek", node="signal", seconds=1, mesh=True, particles=True)
             self.edit(base+365, "workbench.reset")
             self.shot(base+368, "layers-restored")
+            for i, (seconds, label) in enumerate([(.65, "approach"), (.8, "relay"), (1, "final")]):
+                self.edit(base+370+4*i, "workbench.sequence.seek", node="signal", seconds=seconds)
+                self.shot(base+372+4*i, "seek-"+label)
         self.at(self.frame, dict(op="assert", name="engine.screenshots",
                                 equals=sum(op["op"]=="screenshot" for op in self.steps)))
 
@@ -207,6 +212,7 @@ def capture(executable, output, editor, configuration):
     assert all(sha(path) == digest for path, digest in originals.items()), "Authoring inputs were modified"
     runtime = read(output/"runtime.json")
     receipt = read(output/"validation.json")
+    assert runtime["audioStarts"] >= 2, "Timed audio did not reach the game transport"
     assert receipt["passed"] and len(receipt["steps"]) == len(replay.steps), receipt["steps"][-2:]
     assert runtime["uiDrawCalls"] > 0 and not runtime["scriptErrors"] and not runtime["presentationErrors"]
     bloom = runtime["bloomPyramid"]
@@ -332,6 +338,20 @@ def inspect(output, editor, runtime, frames):
     # Replay re-enters the same node time. The status line changes from Saved to Loaded.
     h = round(images["transition"].shape[0]*.66)
     identical(images["transition"][:h], images["resumed"][:h], "Restore changed the scene")
+    # At .65 s the two smooth spans have different durations. At .8 s the
+    # pose sits on its key, while the camera is already returning.
+    for label, t, variant in [("approach", .65, 3), ("relay", .8, 2)]:
+        state = frames[label]
+        assert abs(state["seconds"]-t) < .0001 and "transition" not in state, (label, state)
+        smooth = lambda u: u*u*(3-2*u)
+        cam = smooth((t-.6)/.18) if t < .78 else 1-smooth((t-.78)/.22)
+        pose = smooth((t-.6)/.2)
+        assert np.allclose(state["camera"], [-16+25*cam, 3*cam], rtol=0, atol=.001), state
+        for layer in ("coat", "face"):
+            actor = state["poses"][layer]
+            assert np.allclose(actor["offset"], [52-14*pose, -4*pose], rtol=0, atol=.001), actor
+            assert abs(actor["scale"]-(1+.03*pose)) < .0001, actor
+        assert state["poses"]["face"]["variant"] == variant, (label, state)
     signal = frames["signal"]
     assert signal["meshEnabled"] and signal["particlesEnabled"]
     assert set(signal["deform"]) == {"coat", "canal"} and set(signal["motion"]) == {"face", "coat"}
@@ -352,7 +372,7 @@ def inspect(output, editor, runtime, frames):
     compare("transition", "signal", 3)
     compare("signal", "quiet", 3)
     if editor:
-        for label, variant in [("rest",0), ("talk",2), ("blink",1), ("end",0), ("signal",3)]:
+        for label, variant in [("rest",0), ("talk",2), ("blink",1), ("end",0), ("signal",3), ("approach",3), ("relay",2)]:
             state = frames["seek-"+label]
             assert state["source"] == "preview" and state["poses"]["face"]["variant"] == variant, (label, state)
             if label == "rest":
@@ -384,6 +404,7 @@ def inspect(output, editor, runtime, frames):
         identical(images["restored"], images["after-stop"], "Stop changed the restored viewport")
         identical(images["restored"], images["screen-reset"], "Comparison controls leaked into the scene")
         identical(images["layers-rigid"], images["layers-rewind"], "Layer comparison drift")
+        identical(images["restored"], images["seek-final"], "Seeking through timeline keys changed the endpoint")
         identical(images["restored"], images["layers-restored"], "Mesh or particles leaked into the scene")
         for label in ("layers-mesh", "layers-particles", "layers-combined"):
             compare("layers-rigid", label, .05)
@@ -450,7 +471,7 @@ def run(executable, output, editor):
     changes = inspect(output, editor, runtime, frames)
     summary = dict(host=executable.name, configuration=link["configuration"], executableSha256=sha(executable), frames=len(frames),
                    input=clicks, visualDifferences=changes, validationSteps=read(output/"validation.json")["completedSteps"],
-                   editorActions=len(runtime.get("editorActions",[])), sourceUnchanged=True, liveBuffers=0, liveImages=0,
+                   editorActions=len(runtime.get("editorActions",[])), audioStarts=runtime["audioStarts"], sourceUnchanged=True, liveBuffers=0, liveImages=0,
                    gpu=gpu_passes(output))
     write(output/"summary.json", summary)
     print(json.dumps(summary))

@@ -199,6 +199,9 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     data["document"]=context->documentVersion().describe();
     data["documents"]=session_->documents().describe(context->documentId());
     data["animationTimelines"]=session_->animations().describe();
+    if (storyMode_ == StoryMode::Timeline) data["storyTimeline"] = {
+        {"node", storyTimeline_.node}, {"running", storyTimeline_.running}, {"seconds", storyTimeline_.time},
+        {"audition", bool(storyTimeline_.audition)}, {"audioStarts", storyTimeline_.cueStarts}};
     data["previewSteps"]=session_->game()?session_->game()->steps():0;
     data["physicsBodies"]=nlohmann::json::array();data["physicsConstraints"]=0;
     if(auto* runtime=session_->runtime()){

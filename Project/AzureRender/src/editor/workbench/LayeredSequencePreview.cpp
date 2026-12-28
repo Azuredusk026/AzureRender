@@ -1,6 +1,7 @@
 #include "editor/workbench/LayeredSequencePreview.hpp"
 
 #include "editor/EditorContext.hpp"
+#include "editor/story/StoryTimeline.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
@@ -73,14 +74,19 @@ void LayeredSequencePreview::load(std::shared_ptr<const Layered2DScene> scene, J
 
 void LayeredSequencePreview::reload(Json value) {
     if (!scene_) throw std::invalid_argument("No layered sequence is bound");
-    const auto saved = cursor_;
-    load(scene_, std::move(value));
-    const auto found = std::find_if(nodes().begin(), nodes().end(),
-        [&](const auto& node) { return node.id == saved.id; });
-    if (!saved.id.empty() && found != nodes().end()) {
-        if (!saved.origin.empty() && !story_->contains(saved.origin)) seek({saved.id, saved.seconds});
-        else seek(saved);
+    // Validate the replacement and resample the active branch off to the side.
+    // A rejected drag must leave the last good frame and its cursor intact.
+    LayeredSequencePreview next;
+    next.load(scene_, std::move(value));
+    if (!cursor_.id.empty() && next.story_->contains(cursor_.id)) {
+        auto saved = cursor_;
+        if (!saved.origin.empty() && !next.story_->contains(saved.origin)) {
+            saved.origin.clear();
+            saved.originTime = -1;
+        }
+        next.seek(saved);
     }
+    *this = std::move(next);
 }
 
 void LayeredSequencePreview::seek(const Cursor& position) {
@@ -151,6 +157,7 @@ Json LayeredSequencePreview::describe() const {
     Json current = Json::object();
     if (story_ && !cursor_.id.empty() && story_->contains(cursor_.id)) {
         current["id"] = cursor_.id;
+        current["audio"] = story::activeCues(story_->node(cursor_.id), cursor_.seconds);
         current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
         current["preview"] = {{"origin", cursor_.origin}, {"originTime", cursor_.originTime},
                               {"mode", cursor_.mode}, {"rule", cursor_.rule},

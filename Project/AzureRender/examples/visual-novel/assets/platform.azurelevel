@@ -15,5 +15,17 @@
         "data":{"asset":"engine:/assets_public/visual-novel/director.lua",
                 "librarySet":"assets:/story.azlualibs"}}
     }
+  }, {
+    "id": "signal-relay",
+    "components": {
+      "azure.audio-source": {"type":"azure.audio-source","version":1,
+        "data":{"asset":"assets:/relay.wav","volume":0.42}}
+    }
+  }, {
+    "id": "last-train",
+    "components": {
+      "azure.audio-source": {"type":"azure.audio-source","version":1,
+        "data":{"asset":"assets:/last-train.wav","volume":0.38}}
+    }
   }]
 }

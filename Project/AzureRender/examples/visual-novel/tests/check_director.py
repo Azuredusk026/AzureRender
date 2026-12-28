@@ -11,7 +11,17 @@ def story_fixture(project):
         return json.loads((project/name).read_text(encoding="utf8"))
     data = read("project.azureproject")
     assert data["runtime"]["systems"] == [] and not list((project/"assets").rglob("*.lua"))
-    stage, = read("assets/platform.azurelevel")["nodes"]
+    stage, relay, score = read("assets/platform.azurelevel")["nodes"]
+    assert relay["id"] == "signal-relay"
+    assert relay["components"]["azure.audio-source"]["data"]["asset"] == "assets:/relay.wav"
+    assert score["id"] == "last-train"
+    assert score["components"]["azure.audio-source"]["data"]["asset"] == "assets:/last-train.wav"
+    import wave
+    for name, frames in [("relay", 11520), ("last-train", 230400)]:
+        with wave.open(str(project/"assets"/(name+".wav")), "rb") as clip:
+            assert clip.getnchannels() == 1 and clip.getsampwidth() == 2
+            assert clip.getframerate() == 48000 and clip.getnframes() == frames
+            assert any(clip.readframes(frames))
     components = stage["components"]
     assert components["azure.script"]["data"] == {"asset": "engine:/assets_public/visual-novel/director.lua",
                                                   "librarySet": "assets:/story.azlualibs"}

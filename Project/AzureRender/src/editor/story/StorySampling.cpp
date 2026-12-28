@@ -1,4 +1,5 @@
 #include "editor/story/StoryDocument.hpp"
+#include "editor/story/StoryTimeline.hpp"
 
 #include "runtime/Layered2DCommands.hpp"
 
@@ -77,6 +78,7 @@ public:
         }
         if (node.contains("mouth")) cycle(node.at("mouth"), false, speaking);
         if (node.contains("blink")) cycle(node.at("blink"), true, true);
+        sampleTimeline(story, node, seconds, rows);
         if (story.value("storyVersion", 1) == 2) rows.push_back(Json::array({"time", seconds}));
     }
 
@@ -159,6 +161,13 @@ void StoryDocument::validateNode(const Layered2DScene& scene, const Json& line) 
     const Sample candidate(value_, line, castLayers_, 0., &scene);
     Layered2DState state;
     applyLayered2DCommands(scene, state, candidate.rows);
+    // A delayed camera track can add a row after the initial sample.
+    if (candidate.rows.size() == 320 && line.contains("timeline")) {
+        const auto& timeline = line.at("timeline");
+        if (timeline.contains("camera") && !timeline.at("camera").empty() &&
+            std::none_of(candidate.rows.begin(), candidate.rows.end(), [](const auto& row) { return row[0] == "camera"; }))
+            throw std::invalid_argument("No room for timeline camera in visual preset");
+    }
 }
 
 Json StoryDocument::sample(const std::string& id, double seconds) const {

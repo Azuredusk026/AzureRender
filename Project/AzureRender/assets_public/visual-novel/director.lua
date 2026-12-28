@@ -187,6 +187,7 @@ local function sample(node, seconds, full)
     if blink and seconds % blink.period >= blink.period - blink.closedFor then
         rows[indices["pose:" .. blink.item]][7] = blink.variant
     end
+    if document then document.sampleTimeline(story, node, rows, indices, seconds) end
     return rows
 end
 
@@ -282,9 +283,17 @@ local function setValues(update)
     for k,v in pairs(update or {}) do variables[k] = applyValue(variables[k], v) end
 end
 
+local nextCue
 local function sound(node)
     local wanted = {}
-    for _, cue in ipairs(node.audio or {}) do wanted[cue.entity] = cue end
+    nextCue = nil
+    for _, cue in ipairs(node.audio or {}) do
+        if (cue.start or 0) > elapsed then
+            nextCue = cue.start
+            break
+        end
+        wanted[cue.entity] = cue
+    end
     for id, record in pairs(audioSources) do
         if not wanted[id] and record.stop == nil then
             record.handle:set("azure.audio-source", "gainFadeMs", math.floor(record.fade*1000+.5))
@@ -292,19 +301,21 @@ local function sound(node)
             record.stop = record.fade
         end
     end
-    for _, cue in ipairs(node.audio or {}) do
+    for _, cue in pairs(wanted) do
         local record = audioSources[cue.entity]
-        local source = record and record.handle or self:find(cue.entity)
-        if source and source:has("azure.audio-source") then
-            local fade = cue.fadeSeconds or 0
-            if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
-            if not source:audio_playing() and not source:try_audio_play() then
-                status = message("audioUnavailable","Audio unavailable")
-            end
-            source:set("azure.audio-source","gainFadeMs",math.floor(fade*1000+.5))
-            source:set("azure.audio-source","volume",cue.volume)
-            audioSources[cue.entity] = {handle=source, fade=fade}
-        else status = message("audioUnavailable","Audio unavailable") end
+        if not record or record.cue ~= cue or record.stop then
+            local source = record and record.handle or self:find(cue.entity)
+            if source and source:has("azure.audio-source") then
+                local fade = cue.fadeSeconds or 0
+                if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
+                if not source:audio_playing() and not source:try_audio_play() then
+                    status = message("audioUnavailable","Audio unavailable")
+                end
+                source:set("azure.audio-source","gainFadeMs",math.floor(fade*1000+.5))
+                source:set("azure.audio-source","volume",cue.volume)
+                audioSources[cue.entity] = {handle=source, fade=fade, cue=cue}
+            else status = message("audioUnavailable","Audio unavailable") end
+        end
     end
 end
 
@@ -439,7 +450,7 @@ local function validate()
     end
     table.sort(variableNames)
     for _,node in ipairs(story.nodes) do
-        assert(document or not (node.speakerActor or node.actors or node.theme or node.link),
+        assert(document or not (node.speakerActor or node.actors or node.theme or node.link or node.timeline),
                "Cast, links and themes require Story Document v2")
         assert(type(node.id)=="string" and #node.id>0 and not nodes[node.id],"Duplicate or empty story node")
         assert(type(node.speaker)=="string" and type(node.text)=="string" and number(node.duration,0,86400),"Invalid story line")
@@ -469,7 +480,9 @@ local function validate()
             else add(row) end
         end
         if document then for _,row in ipairs(node.poses) do add(row) end end
-        assert(#visual + (document and 2 or 1) <= 320,"Expanded visual preset exceeds the command budget")
+        local cameraKeys = node.timeline and node.timeline.camera
+        local extraCamera = cameraKeys and #cameraKeys > 0 and not keys.camera and 1 or 0
+        assert(#visual + (document and 2 or 1) + extraCamera <= 320, "Expanded visual preset exceeds the command budget")
         node.visual = visual
         for _,track in ipairs(node.tracks or {}) do
             local target = keys[identity(track.to)]
@@ -486,11 +499,14 @@ local function validate()
                 if k=="blink" then assert(number(actor.closedFor,0,actor.period),"Invalid blink duration") end
             end
         end
-        local audio = {}
+        local audio, last = {}, -1
+        assert(#(node.audio or {}) <= 64, "Too many audio cues")
         for _,cue in ipairs(node.audio or {}) do
-            assert(type(cue.entity)=="string" and not audio[cue.entity] and number(cue.volume,0,1)
+            local at = cue.start or 0
+            assert(number(at,0,86400) and at >= last and type(cue.entity)=="string" and #cue.entity > 0
+                   and audio[cue.entity] ~= at and number(cue.volume,0,1)
                    and number(cue.fadeSeconds or 0,0,10),"Invalid audio cue")
-            audio[cue.entity] = true
+            audio[cue.entity], last = at, at
         end
         node.ends = prefixEnds(node.text)
         nodes[node.id] = node
@@ -598,6 +614,7 @@ function update(dt)
         timeError = (total - elapsed) - step
         elapsed = math.min(86400, total)
     end
+    if nextCue and elapsed >= nextCue then sound(current) end
     for id,record in pairs(audioSources) do
         if record.stop then
             record.stop = record.stop-dt

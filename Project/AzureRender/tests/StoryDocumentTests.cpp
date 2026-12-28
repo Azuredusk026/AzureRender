@@ -1,5 +1,6 @@
 #include "assets/Scene2D.hpp"
 #include "editor/story/StoryDocument.hpp"
+#include "editor/story/StoryTimeline.hpp"
 #include "editor/workbench/LayeredSequencePreview.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
@@ -63,6 +64,18 @@ void inspect(const std::filesystem::path& root) {
     require(lit.poses.at("face").variant == 3 && lit.poses.at("coat").offset[0] == 52 &&
             lit.post.bloomStrength == .85F && lit.post.lutContribution == .82F &&
             lit.post.lensRain == .55F, "A seek must sample the requested node without an incoming transition");
+    preview.seek({"signal", .78});
+    const auto timelineFrame = preview.frame();
+    require(timelineFrame->camera == std::array<float, 2>{9.F,3.F} && timelineFrame->poses.at("face").variant == 2 &&
+            timelineFrame->poses.at("coat").offset == timelineFrame->poses.at("face").offset &&
+            timelineFrame->poses.at("face").scale > 1.025F, "Timeline layers failed to sample together");
+    const auto cues = preview.describe().at("current").at("audio");
+    require(cues.contains("signal-relay") && cues.contains("last-train"), "Missing timed audio");
+    preview.seek({"signal", .2});
+    require(preview.describe().at("current").at("audio").empty(), "Audio cue fired early");
+    preview.seek({"signal", .78});
+    require(preview.frame()->camera == timelineFrame->camera && preview.frame()->poses.at("face").offset ==
+            timelineFrame->poses.at("face").offset, "Timeline backward seek drift");
     preview.seek({"quiet", 1});
     require(preview.frame()->poses.at("coat").opacity == 0 && preview.frame()->poses.at("face").opacity == 0 &&
             preview.frame()->post.lensRain == 0, "An absent actor or previous post effect leaked");
@@ -93,11 +106,30 @@ void inspect(const std::filesystem::path& root) {
     invalid("/nodes/2/choices/0/set/lit", "true");
     invalid("/presets/dusk/9/1", 1);
     invalid("/nodes/2/audio", Json::array({{{"volume", 3}, {"entity", "bus"}}}));
+    invalid("/nodes/2/audio/0/start", -1);
+    invalid("/nodes/2/timeline/camera/1/time", .6);
+    invalid("/nodes/2/timeline/camera/1/ease", "invalid");
+    invalid("/nodes/2/timeline/pose/0/opacity", 1.1);
+    invalid("/nodes/2/timeline/pose/0/actor", "absent");
+    invalid("/nodes/2/timeline/expression/1/expression", "missing");
+    invalid("/nodes/2/timeline/expression/1/time", .3);
     invalid("/nodes/2/transitionEffect/kind", "wipe");
     invalid("/nodes/2/transitionEffect/rule", "unlisted.png");
     invalid("/nodes/2/transitionEffect/softness", 0);
     invalid("/nodes/2/transitionEffect/start", 86400);
 
+    auto converted = data;
+    auto& pan = converted.at("nodes").at(0);
+    const auto camera = story::laneKeys(pan, "camera", "");
+    require(camera.size() == 2 && camera[1]["ease"] == "smooth", "Authored camera segments not editable");
+    story::editTimeline(pan, {{"lane","camera"},{"action","set"},{"index",1},{"key",camera[1]}});
+    require(pan.at("tracks").size() == 1 && pan.at("tracks")[0]["from"][0] == "light", "Lost unrelated track");
+    story::StoryDocument migrated(converted, *scene);
+    for (double t : {0., .1, .25, .5, .8, 1.}) require(migrated.sample("pan", t) == doc.sample("pan", t),
+        "Camera conversion changed interpolation");
+    story::editTimeline(pan, {{"lane","camera"},{"action","add"},{"key",{{"time",2.},{"offset",{90,2}}}}});
+    story::StoryDocument extended(converted, *scene);
+    require(extended.nodes().front().duration == 2., "Last key missing from ruler extent");
     auto extra = data;
     extra["nodes"][0]["duration"] = .1;
     extra["nodes"][0]["tracks"].push_back(Json::parse(R"({

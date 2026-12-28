@@ -22,7 +22,25 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.add({"story.describe", 1, object(), false, false, false},
         [](EditorContext& context, const Json&) { return story::describeSource(context); });
 
-    const auto checkpoint = [&session] { return story::checkpoint(session.context()); };
+    const auto checkpoint = [&session] { return story::checkpoint(session.context(), &session.workbenchPresets()); };
+    const Json seconds = {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}};
+    const Json key = object({
+        {"time", seconds}, {"actor", text(64)}, {"expression", text(64)}, {"ease", text(12)},
+        {"offset", {{"type", "array"}, {"minItems", 2}, {"maxItems", 2}, {"items", {{"type", "number"}}}}},
+        {"opacity", {{"type", "number"}}}, {"scale", {{"type", "number"}}},
+        {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
+        {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"volume", {{"type", "number"}}},
+        {"fadeSeconds", {{"type", "number"}}}}, {"time"});
+    registry.addSession({"story.timeline.key", 1, object({
+            {"node", text(256)}, {"lane", text(16)}, {"actor", text(64)}, {"action", text(16)},
+            {"index", {{"type", "integer"}, {"minimum", 0}, {"maximum", 319}}},
+            {"time", seconds}, {"expected", key}, {"key", key}},
+            {"node", "lane", "action"}), false, false, true},
+        [&session](EditorContext& context, const Json& parameters) {
+            auto request = parameters;
+            request["operation"] = "timeline";
+            return story::patchNode(context, session.workbenchPresets(), request);
+        }, checkpoint, {false, false, ""});
     registry.addSession({"story.node.patch", 1, object({
             {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
             {"choice", {{"type", "integer"}, {"minimum", 0}, {"maximum", 3}}},

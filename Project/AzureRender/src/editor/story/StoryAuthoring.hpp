@@ -15,6 +15,7 @@ struct StorySource {
     std::filesystem::path path;
     nlohmann::json wrapper;
     nlohmann::json value;
+    std::string bytes;
 };
 
 // Locate the project's Story v2 table through the normal script library set.
@@ -32,8 +33,8 @@ nlohmann::json patchNode(EditorContext& context, WorkbenchPresetService& workben
                         const nlohmann::json& parameters);
 
 // Session checkpoint for EditRegistry. The asset bytes and path are restored
-// atomically enough for editor undo, redo and document reopen.
-std::function<void()> checkpoint(EditorContext& context);
+// as one replacement, along with the matching Workbench time sample.
+std::function<void()> checkpoint(EditorContext& context, WorkbenchPresetService* workbench = nullptr);
 
 } // namespace story
 } // namespace azurerender

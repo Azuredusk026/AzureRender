@@ -77,6 +77,83 @@ local function prepareLine(s, node, layers, themes)
     end
 end
 
+local function checkTimeline(node, cast)
+    local actors, budget = {}, 320
+    for _, place in ipairs(node.actors or {}) do actors[place.actor] = true end
+    for lane, keys in pairs(node.timeline or {}) do
+        assert(lane == "camera" or lane == "pose" or lane == "expression", "Unknown timeline lane")
+        assert(type(keys) == "table" and #keys <= budget, "Invalid timeline key count")
+        budget = budget - #keys
+        local previous, used = -1, {}
+        for _, k in ipairs(keys) do
+            assert(bounds(k.time, 0, 86400) and k.time >= previous, "Unordered timeline keys")
+            if k.time > previous then used = {} end
+            previous = k.time
+            local id = k.actor or ""
+            assert((lane == "camera" and not k.actor) or (lane ~= "camera" and actors[id]),
+                   "Unknown timeline actor")
+            assert(not used[id], "Repeated timeline key")
+            used[id] = true
+            if lane == "expression" then
+                assert(cast[id].expressions[k.expression], "Unknown expression key")
+            else
+                assert(#k.offset == 2 and bounds(k.offset[1],-100000,100000) and bounds(k.offset[2],-100000,100000),
+                       "Invalid motion key")
+                assert(k.ease == nil or k.ease == "hold" or k.ease == "linear" or k.ease == "smooth", "Unknown interpolation")
+                if lane == "pose" then
+                    assert(bounds(k.scale,.01,100) and bounds(k.opacity,0,1), "Invalid pose key")
+                end
+            end
+        end
+    end
+    if node.timeline and node.timeline.camera and #node.timeline.camera > 0 then
+        for _, span in ipairs(node.tracks or {}) do assert(span.from[1] ~= "camera", "Ambiguous camera animation") end
+    end
+end
+
+local function span(keys, actor, seconds)
+    local a
+    for _, k in ipairs(keys or {}) do
+        if k.actor == actor then
+            if k.time <= seconds then a = k
+            elseif not a or k.ease == "hold" then return a, a, 0
+            else
+                local t = (seconds - a.time) / (k.time - a.time)
+                if k.ease == "smooth" then t = t*t*(3-2*t) end
+                return a, k, t
+            end
+        end
+    end
+    return a, a, 0
+end
+
+local function mix(a, b, t) return a + (b-a)*t end
+
+-- Explicit expressions hold the entire actor, including the eye and mouth
+-- layers. Automatic cycles resume on the next line with no expression key.
+function Story.sampleTimeline(s, node, rows, indices, seconds)
+    local data = node.timeline
+    if not data then return end
+    local a, b, t = span(data.camera, nil, seconds)
+    if a then
+        rows[indices.camera or (#rows+1)] = {"camera", mix(a.offset[1], b.offset[1], t), mix(a.offset[2], b.offset[2], t)}
+    end
+    for _, placement in ipairs(node.actors or {}) do
+        local id = placement.actor
+        local actor = s.cast[id]
+        local p, q, f = span(data.pose, id, seconds)
+        local face = span(data.expression, id, seconds)
+        for _, layer in ipairs(actor.layers) do
+            local row = rows[indices["pose:"..layer]]
+            if p then
+                row[3], row[4] = mix(p.offset[1], q.offset[1], f), mix(p.offset[2], q.offset[2], f)
+                row[5], row[6] = mix(p.opacity, q.opacity, f), mix(p.scale, q.scale, f)
+            end
+            if face then row[7] = actor.expressions[face.expression][layer] or 0 end
+        end
+    end
+end
+
 function Story.prepare(s)
     local skin, themes = s.skin, {}
     assert(key(skin.root) and type(skin.ui) == "string" and skin.ui:match("%.rml$"), "Invalid story skin")
@@ -111,6 +188,7 @@ function Story.prepare(s)
         target(node)
         for _, choice in ipairs(node.choices or {}) do target(choice) end
         prepareLine(s, node, layers, themes)
+        checkTimeline(node, s.cast)
     end
     assert(not next(membership), "Unknown outline node")
 end

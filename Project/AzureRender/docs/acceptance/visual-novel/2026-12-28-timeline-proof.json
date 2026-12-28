@@ -1,0 +1,971 @@
+{
+  "run": "build/runs/20261228-135220-vn-render-acceptance-dc7f06",
+  "jobs": [
+    {
+      "task": "time-graph",
+      "id": 14954,
+      "seconds": 83.375,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureRender.Layered2DGpu",
+        "AzureAssets.Scene2DDependencies",
+        "AzureEngine.Scene2DWorkflow",
+        "AzureAssets.Scene2D",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.VisualNovelLua",
+        "AzureEngine.LayeredPipelineLua"
+      ]
+    },
+    {
+      "task": "time-audio-check",
+      "id": 14980,
+      "seconds": 59.812,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.ModuleBoundaries",
+        "AzureRuntime.AudioDeviceShutdown",
+        "AzureRuntime.AudioNotificationQueue",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.VisualNovelLua",
+        "AzureEditor.PreviewSimulation",
+        "AzureAssets.AudioFormats",
+        "AzureEditor.AudioWorkflow"
+      ]
+    },
+    {
+      "task": "time-exact-editor",
+      "id": 14992,
+      "seconds": 132.234,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-player-verified",
+      "id": 14965,
+      "seconds": 77.969,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-span-full",
+      "id": 14988,
+      "seconds": 71.218,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-span-compact",
+      "id": 14989,
+      "seconds": 66.719,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-dpi-repeat",
+      "id": 14997,
+      "seconds": 96.078,
+      "state": "succeeded"
+    },
+    {
+      "task": "mesh-fp16-revised",
+      "id": 14972,
+      "seconds": 114.078,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-edit-verified",
+      "id": 14966,
+      "seconds": 70.375,
+      "state": "succeeded"
+    },
+    {
+      "task": "time-normal",
+      "id": 14970,
+      "seconds": 93.594,
+      "state": "succeeded"
+    }
+  ],
+  "diagnostics": {
+    "initial": {
+      "job": "time-dpi-isolated",
+      "id": 14979,
+      "state": "failed",
+      "dpi": 1.25,
+      "framebuffer": [
+        2180,
+        1410
+      ],
+      "viewport": {
+        "height": 891,
+        "width": 1457,
+        "x": 311,
+        "y": 202
+      },
+      "seconds": 0.7889999747276306,
+      "initialSha256": "cc5fb9e4c0d1743d2f64e3b0ff5dafe57f115d6c65367c30e04804db254b673e",
+      "reopenedSha256": "1824a96ff93a7086e7395798707489118aec992aa8201151ac7e82dc42a7aea1",
+      "editorSha256": "80a232a2bcd6fc11885877e343cb2d0434b30e111401b0a483429e17152b5d33",
+      "documentSha256": "fd28dcca74c07e81ed11993cbb11da74ccb9b79019bd3b1c13227bbfe5a767ba",
+      "driftPixels": 0,
+      "reopenedPixels": 17202,
+      "maxChannelDelta": 4,
+      "deltaHistogram": {
+        "1": 13555,
+        "2": 3130,
+        "3": 468,
+        "4": 49
+      },
+      "sameState": true
+    },
+    "repeat": {
+      "id": 14997,
+      "sameDocument": true,
+      "sameEditor": true,
+      "sameSample": true,
+      "matchesInitialReopenedViewport": true,
+      "beforeAndRewindDifference": 17202
+    },
+    "viewProbe": {
+      "id": 14999,
+      "state": "partial",
+      "checks": 28,
+      "differences": 0,
+      "present": {
+        "0-begin-present": {
+          "vsOriginal": 17202,
+          "vsReopened": 0
+        },
+        "0-end-present": {
+          "vsOriginal": 17202,
+          "vsReopened": 0
+        },
+        "1-begin-present": {
+          "vsOriginal": 17202,
+          "vsReopened": 0
+        },
+        "1-end-present": {
+          "vsOriginal": 17202,
+          "vsReopened": 0
+        }
+      }
+    }
+  },
+  "editor": {
+    "host": "80a232a2bcd6fc11885877e343cb2d0434b30e111401b0a483429e17152b5d33",
+    "frames": 439,
+    "readbacks": 44,
+    "validationSteps": 144,
+    "editorActions": 45,
+    "particleFrames": 200,
+    "transitionFrames": 86,
+    "comparisons": {
+      "end": 34.1933708190918,
+      "transition": 21.242069244384766,
+      "signal": 34.42280960083008,
+      "quiet": 36.277015686035156,
+      "no-light": 58.17364501953125,
+      "normal": 94.46487426757812,
+      "mask": 112.16068267822266,
+      "depth": 61.37428665161133,
+      "no-bloom": 2.1400139331817627,
+      "no-lut": 18.448837280273438,
+      "no-lens": 1.9507949352264404,
+      "layers-mesh": 4.650615215301514,
+      "layers-particles": 0.4593927562236786,
+      "layers-combined": 5.090083122253418,
+      "screen": {
+        "before": 17.097320556640625,
+        "incoming": 15.56612777709961,
+        "wipeLeft": 1.4246975183486938,
+        "wipeRight": 3.226823329925537,
+        "black": 24.989238639828724,
+        "white": 255,
+        "fringe": 13.777002334594727
+      }
+    },
+    "sourceUnchanged": true,
+    "liveBuffers": 0,
+    "liveImages": 0,
+    "audioStarts": 4
+  },
+  "player": {
+    "host": "c9706448903c7b1128f4ef68864d297ae8d265b3fc2cb99c56f05410ddab2664",
+    "frames": 285,
+    "readbacks": 11,
+    "validationSteps": 42,
+    "editorActions": 0,
+    "particleFrames": 90,
+    "transitionFrames": 55,
+    "comparisons": {
+      "end": 33.33658218383789,
+      "transition": 20.84922981262207,
+      "signal": 33.39557647705078,
+      "quiet": 35.41715621948242
+    },
+    "sourceUnchanged": true,
+    "liveBuffers": 0,
+    "liveImages": 0,
+    "audioStarts": 4
+  },
+  "sampling": {
+    "approach": {
+      "seconds": 0.6499999761581421,
+      "camera": [
+        -11.284636497497559,
+        0.5658436417579651
+      ],
+      "face": {
+        "offset": [
+          49.8125,
+          -0.625
+        ],
+        "opacity": 1,
+        "scale": 1.0046875476837158,
+        "variant": 3
+      },
+      "coat": {
+        "offset": [
+          49.8125,
+          -0.625
+        ],
+        "opacity": 1,
+        "scale": 1.0046875476837158,
+        "variant": 0
+      },
+      "matchingHosts": [
+        "editor-preview",
+        "editor-play",
+        "player"
+      ],
+      "editorSceneDifferencePixels": 0,
+      "comparisonFraction": 0.66
+    },
+    "relay": {
+      "seconds": 0.800000011920929,
+      "camera": [
+        8.417731285095215,
+        2.9301276206970215
+      ],
+      "face": {
+        "offset": [
+          38,
+          -4
+        ],
+        "opacity": 1,
+        "scale": 1.0299999713897705,
+        "variant": 2
+      },
+      "coat": {
+        "offset": [
+          38,
+          -4
+        ],
+        "opacity": 1,
+        "scale": 1.0299999713897705,
+        "variant": 0
+      },
+      "matchingHosts": [
+        "editor-preview",
+        "editor-play",
+        "player"
+      ],
+      "editorSceneDifferencePixels": 0,
+      "comparisonFraction": 0.66
+    }
+  },
+  "trials": [
+    {
+      "task": "time-span-full",
+      "size": [
+        1744,
+        1184
+      ],
+      "requested": [
+        1744,
+        1184
+      ],
+      "rewindDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1165,
+          766
+        ]
+      },
+      "reopenDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1165,
+          766
+        ]
+      },
+      "dpi": 1,
+      "actions": 123,
+      "editorSha256": "80a232a2bcd6fc11885877e343cb2d0434b30e111401b0a483429e17152b5d33",
+      "documentSha256": "87c4a3898b7558cf7fac037af8a9d7754f4104de6ef04f37b284296578a5be2e",
+      "rendered": [
+        1082,
+        116
+      ],
+      "driftPixels": 0,
+      "reopenedPixels": 0,
+      "undoAndRedo": true,
+      "cancelled": "story.timeline.camera.1",
+      "inserted": [
+        "camera",
+        "pose",
+        "expression",
+        "audio",
+        "transition"
+      ],
+      "transport": {
+        "audioStarts": 2,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 1
+      },
+      "workbench": {
+        "audioStarts": 0,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 0.78
+      },
+      "propertyChange": {
+        "amount": 0.8500000238418579,
+        "kind": "chromatic",
+        "originCamera": [
+          80,
+          0
+        ],
+        "originSeconds": 1,
+        "progress": 0.4981481432914734,
+        "rule": "",
+        "softness": 0.05999999865889549
+      },
+      "seconds": 0.7889999747276306,
+      "cameraSpan": {
+        "background": [
+          34,
+          38,
+          48
+        ],
+        "original": [
+          61,
+          97,
+          144
+        ],
+        "extension": [
+          61,
+          97,
+          144
+        ]
+      }
+    },
+    {
+      "task": "time-span-compact",
+      "size": [
+        1600,
+        1024
+      ],
+      "requested": [
+        1600,
+        1024
+      ],
+      "rewindDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1021,
+          606
+        ]
+      },
+      "reopenDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1021,
+          606
+        ]
+      },
+      "dpi": 1,
+      "actions": 123,
+      "editorSha256": "80a232a2bcd6fc11885877e343cb2d0434b30e111401b0a483429e17152b5d33",
+      "documentSha256": "ce3bdfdf691fe8ad14cd748c56b3078907383993332af3929b5c053f20e6e208",
+      "rendered": [
+        1074,
+        110
+      ],
+      "driftPixels": 0,
+      "reopenedPixels": 0,
+      "undoAndRedo": true,
+      "cancelled": "story.timeline.camera.1",
+      "inserted": [
+        "camera",
+        "pose",
+        "expression",
+        "audio",
+        "transition"
+      ],
+      "transport": {
+        "audioStarts": 2,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 1
+      },
+      "workbench": {
+        "audioStarts": 0,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 0.78
+      },
+      "propertyChange": {
+        "amount": 0.8500000238418579,
+        "kind": "chromatic",
+        "originCamera": [
+          80,
+          0
+        ],
+        "originSeconds": 1,
+        "progress": 0.4990758001804352,
+        "rule": "",
+        "softness": 0.05999999865889549
+      },
+      "seconds": 0.7900000214576721,
+      "cameraSpan": {
+        "background": [
+          34,
+          38,
+          48
+        ],
+        "original": [
+          61,
+          97,
+          144
+        ],
+        "extension": [
+          61,
+          97,
+          144
+        ]
+      }
+    },
+    {
+      "task": "time-dpi-repeat",
+      "size": [
+        2180,
+        1410
+      ],
+      "requested": [
+        2180,
+        1480
+      ],
+      "rewindDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1457,
+          891
+        ]
+      },
+      "reopenDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1457,
+          891
+        ]
+      },
+      "dpi": 1.25,
+      "actions": 123,
+      "editorSha256": "80a232a2bcd6fc11885877e343cb2d0434b30e111401b0a483429e17152b5d33",
+      "documentSha256": "fd28dcca74c07e81ed11993cbb11da74ccb9b79019bd3b1c13227bbfe5a767ba",
+      "rendered": [
+        1162,
+        137
+      ],
+      "driftPixels": 0,
+      "reopenedPixels": 0,
+      "undoAndRedo": true,
+      "cancelled": "story.timeline.camera.1",
+      "inserted": [
+        "camera",
+        "pose",
+        "expression",
+        "audio",
+        "transition"
+      ],
+      "transport": {
+        "audioStarts": 2,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 1
+      },
+      "workbench": {
+        "audioStarts": 0,
+        "audition": false,
+        "node": "signal",
+        "running": false,
+        "seconds": 0.78
+      },
+      "propertyChange": {
+        "amount": 0.8500000238418579,
+        "kind": "chromatic",
+        "originCamera": [
+          80,
+          0
+        ],
+        "originSeconds": 1,
+        "progress": 0.5,
+        "rule": "",
+        "softness": 0.05999999865889549
+      },
+      "seconds": 0.7889999747276306,
+      "cameraSpan": {
+        "background": [
+          34,
+          38,
+          48
+        ],
+        "original": [
+          61,
+          97,
+          144
+        ],
+        "extension": [
+          61,
+          97,
+          144
+        ]
+      }
+    }
+  ],
+  "drags": {
+    "story.timeline.camera.1": {
+      "from": {
+        "time": 0.78,
+        "offset": [
+          9,
+          3
+        ],
+        "ease": "smooth"
+      },
+      "to": {
+        "ease": "smooth",
+        "offset": [
+          9,
+          3
+        ],
+        "time": 0.861
+      },
+      "heldSeconds": 0.8610000014305115,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.pose.1": {
+      "from": {
+        "actor": "guide",
+        "ease": "smooth",
+        "offset": [
+          38,
+          -4
+        ],
+        "opacity": 1,
+        "scale": 1.03,
+        "time": 0.8
+      },
+      "to": {
+        "actor": "guide",
+        "ease": "smooth",
+        "offset": [
+          38,
+          -4
+        ],
+        "opacity": 1,
+        "scale": 1.03,
+        "time": 0.84
+      },
+      "heldSeconds": 0.8399999737739563,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.expression.1": {
+      "from": {
+        "actor": "guide",
+        "expression": "talk",
+        "time": 0.75
+      },
+      "to": {
+        "actor": "guide",
+        "expression": "talk",
+        "time": 0.69
+      },
+      "heldSeconds": 0.6899999976158142,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.audio.0": {
+      "from": {
+        "entity": "signal-relay",
+        "fadeSeconds": 0.002,
+        "start": 0.43,
+        "volume": 0.42
+      },
+      "to": {
+        "entity": "signal-relay",
+        "fadeSeconds": 0.002,
+        "start": 0.539,
+        "volume": 0.42
+      },
+      "heldSeconds": 0.5389999747276306,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.audio.1": {
+      "from": {
+        "entity": "last-train",
+        "fadeSeconds": 0.055,
+        "start": 0.68,
+        "volume": 0.38
+      },
+      "to": {
+        "entity": "last-train",
+        "fadeSeconds": 0.055,
+        "start": 0.72,
+        "volume": 0.38
+      },
+      "heldSeconds": 0.7200000286102295,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.transition.0": {
+      "from": {
+        "amount": 0.85,
+        "duration": 0.6,
+        "kind": "dissolve"
+      },
+      "to": {
+        "amount": 0.85,
+        "duration": 0.6,
+        "kind": "dissolve",
+        "start": 0.08
+      },
+      "heldSeconds": 0.07999999821186066,
+      "undoRedo": true,
+      "deferredWrite": true
+    },
+    "story.timeline.transition.end": {
+      "from": {
+        "amount": 0.85,
+        "duration": 0.6,
+        "kind": "dissolve",
+        "start": 0.08
+      },
+      "to": {
+        "amount": 0.85,
+        "duration": 0.54,
+        "kind": "dissolve",
+        "start": 0.08
+      },
+      "heldSeconds": 0.6200000047683716,
+      "undoRedo": true,
+      "deferredWrite": true
+    }
+  },
+  "sample": {
+    "active": true,
+    "camera": [
+      4.342162609100342,
+      2.4410595893859863
+    ],
+    "deform": {
+      "canal": [
+        0,
+        3,
+        1.399999976158142,
+        0.25
+      ],
+      "coat": [
+        5.800000190734863,
+        0,
+        1,
+        0
+      ]
+    },
+    "layeredLight": 1,
+    "lights": [
+      [
+        410,
+        100,
+        330
+      ],
+      [
+        -1,
+        -0.15000000596046448,
+        0.6000000238418579
+      ]
+    ],
+    "meshEnabled": true,
+    "motion": {
+      "coat": [
+        0,
+        3.200000047683716
+      ],
+      "face": [
+        0,
+        3.200000047683716
+      ]
+    },
+    "particleOpacity": {
+      "drizzle": 0.4000000059604645,
+      "fireflies": 0.949999988079071,
+      "maple": 0.949999988079071
+    },
+    "particlesEnabled": true,
+    "poses": {
+      "coat": {
+        "offset": [
+          39.62788391113281,
+          -3.534890651702881
+        ],
+        "opacity": 1,
+        "scale": 1.0265116691589355,
+        "variant": 0
+      },
+      "face": {
+        "offset": [
+          39.62788391113281,
+          -3.534890651702881
+        ],
+        "opacity": 1,
+        "scale": 1.0265116691589355,
+        "variant": 2
+      }
+    },
+    "post": {
+      "bloomLevels": 4,
+      "bloomStrength": 0.8500000238418579,
+      "lensRadius": 1.600000023841858,
+      "lensRain": 0.550000011920929,
+      "lensRipple": 0.3799999952316284,
+      "lensWeatherFirst": true,
+      "lut": "assets:/sunset.azlut",
+      "lutContribution": 0.8199999928474426,
+      "lutDimension": 2
+    },
+    "seconds": 0.7889999747276306,
+    "source": "preview",
+    "view": 0
+  },
+  "linearReadback": {
+    "initial": {
+      "id": 14950,
+      "fullJob": "budget-stopped",
+      "cases": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "updated": {
+      "id": 14972,
+      "cases": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "columns": [
+      "case",
+      "framesChanged",
+      "worstChangedChannels",
+      "maximumAbsoluteError",
+      "nonOpaquePixels"
+    ],
+    "size": [
+      1021,
+      606
+    ],
+    "comparisonsPerCase": 14
+  },
+  "frames": {
+    "timeline-overview": {
+      "file": "time-span-full/captures/timeline-overview.png",
+      "sha256": "93b6f70aefe3622d9b4e585abcff3e9b5367c6fe0c1ce8a0829e64ad15c7b11b"
+    },
+    "timeline-dragging": {
+      "file": "time-span-full/captures/timeline-dragging.png",
+      "sha256": "494d90d003ef5ba5ae460784e2a9ab6fc37a2fc88c73e72b71ad30d636b481d9"
+    },
+    "timeline-score": {
+      "file": "time-span-full/captures/timeline-score.png",
+      "sha256": "09d12cac05f9af3e8f5442d07bc093eb172913cf927af938adbd5e4e27dc27fd"
+    },
+    "timeline-after": {
+      "file": "time-span-full/captures/timeline-after.png",
+      "sha256": "bec54deca4e8f163e33004a74b500df4dce228956cd518ca5b8d7395f518f9c7"
+    },
+    "timeline-rewind": {
+      "file": "time-span-full/captures/timeline-rewind.png",
+      "sha256": "bec54deca4e8f163e33004a74b500df4dce228956cd518ca5b8d7395f518f9c7"
+    },
+    "timeline-properties": {
+      "file": "time-span-full/captures/timeline-properties.png",
+      "sha256": "a4f39c233be67031dbaf4324fa3102957c860bbdf0642c653098c3e8ee9b4d9e"
+    },
+    "timeline-chromatic": {
+      "file": "time-span-full/captures/timeline-chromatic.png",
+      "sha256": "9e705d0f72ef7bcf3c336d4ce13b851a40bd39c4025b6648c299f4e77b84307d"
+    },
+    "timeline-reopened": {
+      "file": "time-span-full/reopened/captures/reopened.png",
+      "sha256": "5dd196b0d0a2dcf8a73c825b22f4473087d92569286f904e7fd34d04e26d225d"
+    },
+    "timeline-dpi": {
+      "file": "time-dpi-repeat/captures/timeline-overview.png",
+      "sha256": "335af8b204df8a8b7b7acf0f472fc9d5d4f07e6d6df0f1d20341db0ca0cd85e3"
+    },
+    "timeline-player-approach": {
+      "file": "time-player-verified/captures/approach.png",
+      "sha256": "389238b3739dc25e8582c637ff6d727c851bcc77ec0ef7b879030adfb458c927"
+    },
+    "timeline-player-relay": {
+      "file": "time-player-verified/captures/relay.png",
+      "sha256": "40f1e740ba98f0ab6ae9d183f70332ca537ff25953655bbf349aa154c91eeb5b"
+    }
+  }
+}

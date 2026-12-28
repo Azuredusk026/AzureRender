@@ -1,4 +1,5 @@
 #include "editor/story/StoryDocument.hpp"
+#include "editor/story/StoryTimeline.hpp"
 
 #include "runtime/LuaDataset.hpp"
 #include "runtime/Layered2DCommands.hpp"
@@ -57,7 +58,7 @@ double duration(const Json& line, double speed) {
     }
     if (line.contains("tracks"))
         for (const auto& t : line.at("tracks")) result = std::max(result, t.at("end").get<double>());
-    return std::min(86400., result);
+    return std::min(86400., std::max(result, lastTimelineKey(line)));
 }
 
 void checkValues(const Json& values, const Json& variables) {
@@ -208,8 +209,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     for (const auto& line : lines) {
         if (version == 2)
             fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "transitionEffect", "actors",
-                          "theme", "next", "link", "choices", "set", "audio", "tracks", "blink", "mouth"});
-        else require(!line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
+                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth"});
+        else require(!line.contains("timeline") && !line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
                      "Cast and themes require Story Document v2");
         if (playable) require(line.contains("speaker") != line.contains("speakerActor"), "Expected one speaker field");
         if (line.contains("speaker")) require(label(line.at("speaker"), 256, true), "Invalid speaker");
@@ -237,15 +238,20 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         if (line.contains("audio")) {
             const auto& cues = line.at("audio");
             require(cues.is_array() && cues.size() <= 64, "Invalid sound cues");
+            double last = -1;
             std::set<std::string> sources;
             for (const auto& cue : cues) {
-                fields(cue, {"entity", "volume", "fadeSeconds"});
-                require(label(cue.at("entity")) && sources.insert(cue.at("entity")).second &&
-                        number(cue.at("volume"), 0, 1) && number(cue.value("fadeSeconds", 0.), 0, 10),
-                        "Invalid or repeated audio cue");
+                fields(cue, {"entity", "volume", "fadeSeconds", "start"});
+                const double at = cue.value("start", 0.);
+                if (at > last) sources.clear();
+                require(number(at, 0, 86400) && at >= last && label(cue.at("entity")) &&
+                        sources.insert(cue.at("entity")).second && number(cue.at("volume"), 0, 1) &&
+                        number(cue.value("fadeSeconds", 0.), 0, 10), "Invalid, unordered or repeated audio cue");
+                last = at;
             }
         }
         checkBranches(s, line, index_);
+        validateTimeline(s, line);
         validateNode(scene, line);
         if (version == 1) nodes_.push_back({line.at("id"), duration(line, speed), {}, {}});
     }

@@ -1,5 +1,9 @@
 #include "editor/EditorContext.hpp"
+#include "editor/commands/DocumentVersion.hpp"
+#include "editor/story/TimelineAudition.hpp"
 #include "editor/EditorSession.hpp"
+#include "assets/Scene2D.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include "runtime/LuaDataset.hpp"
 
 #include <filesystem>
@@ -29,8 +33,8 @@ Json readStory(const std::filesystem::path& path) {
 int main(int argc, char** argv) try {
     require(argc == 2, "Expected the visual novel fixture directory");
     const auto fixture = std::filesystem::u8path(argv[1]);
-    const auto root = std::filesystem::temp_directory_path() / "AzureRenderStoryAuthoringFixture";
-    std::filesystem::remove_all(root);
+    const auto root = std::filesystem::temp_directory_path() /
+        std::filesystem::u8path(std::string(u8"车站剧本-") + newDocumentIdentity());
     std::filesystem::copy(fixture, root, std::filesystem::copy_options::recursive);
     const auto project = root / "project.azureproject";
     const auto storyPath = root / "assets" / "story.azluadata";
@@ -50,6 +54,47 @@ int main(int argc, char** argv) try {
         const auto description = session.edit("story.describe");
         require(description && description.value.at("document").at("nodes").size() == 3,
                 "Story description did not expose the authored outline");
+        auto& sequence = session.workbenchPresets().sequence();
+        sequence.load(Scene2D::load(root / "assets" / "platform.azure2d").layers(),original);
+        sequence.seek({"signal",.78});
+        {
+            const auto relay = story::timelineClip(*context, "signal-relay");
+            const auto score = story::timelineClip(*context, "last-train");
+            require(relay.at("length") == .24 && score.at("length") == 4.8, "Incorrect audio lane length");
+            for (const auto* clip : {&relay, &score}) {
+                const auto& peaks = clip->at("peaks");
+                require(peaks.size() == 384 && *std::max_element(peaks.begin(), peaks.end()) > .01 &&
+                        *std::min_element(peaks.begin(), peaks.end()) < .01,
+                        "Audio lane must reflect the actual source envelope");
+            }
+            story::TimelineAudition transport(*context, original.at("nodes").at(2), false);
+            require(transport.present(.42) == 0 && transport.energy() == 0, "Audio started before the cue");
+            require(transport.present(.43) == 1 && transport.present(.50) == 0 && transport.energy() > .001,
+                    "Timeline did not mix the source or retriggered the active cue");
+            require(transport.present(.2) == 0 && transport.present(.45) == 1, "Audition skipped a backward seek");
+            require(transport.present(.3) == 0 && transport.present(.95) == 1,
+                    "Audition must seek into the score and skip the finished effect");
+            require(transport.present(.15) == 0 && transport.present(6) == 0, "Audition restarted a finished score");
+        }
+        const auto key = Json{{"node","signal"},{"lane","camera"},{"action","move"},{"index",1},{"time",.9}};
+        require(bool(session.edit("story.timeline.key", key)), "Timeline operation rejected");
+        const auto moved = sequence.frame()->camera;
+        require(moved[0] < 9 && readStory(storyPath)["nodes"][2]["timeline"]["camera"][1]["time"] == .9,
+                "Moving the key left a stale preview or file");
+        require(bool(session.edit("history.undo")) && sequence.frame()->camera[0] == 9 && readStory(storyPath) == original,
+                "Undo changed the file without restoring the sample");
+        require(bool(session.edit("history.redo")) && sequence.frame()->camera == moved, "Redo lost edited sample");
+        auto stale = key;
+        stale["expected"] = original["nodes"][2]["timeline"]["camera"][1];
+        stale["time"] = .67;
+        require(!session.edit("story.timeline.key", stale) && sequence.frame()->camera == moved &&
+                readStory(storyPath)["nodes"][2]["timeline"]["camera"][1]["time"] == .9,
+                "A stale gesture overwrote a newer key");
+        auto bad = key;
+        bad["time"] = 1.;
+        require(!session.edit("story.timeline.key", bad) && sequence.frame()->camera == moved,
+                "Duplicate key changed live data");
+        require(bool(session.edit("history.undo")) && readStory(storyPath) == original, "Invalid edit entered history");
         const auto changed = session.edit("story.node.patch", {
             {"node", "signal"}, {"field", "text"}, {"value", "Here it is, editor."}});
         require(static_cast<bool>(changed), "Story text patch was rejected");

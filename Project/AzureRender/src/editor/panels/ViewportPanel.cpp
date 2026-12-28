@@ -269,7 +269,9 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         const bool hovered=ImGui::IsItemHovered();
         // Story v2 poses use the same production edit operation as the inspector.
         // Dragging the preview keeps the authored document and its undo history in sync.
-        if (hovered && !session_->playing() && !session_->building() && storySnapshot_.contains("document") &&
+        if (hovered && storyMode_ == StoryMode::Writing && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&
+            storyDocumentId_ == context_->documentId() && !session_->playing() && !session_->building() &&
+            storySnapshot_.contains("document") &&
             !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
             const auto& story = storySnapshot_.at("document");
             const auto nodes = story.value("nodes", nlohmann::json::array());

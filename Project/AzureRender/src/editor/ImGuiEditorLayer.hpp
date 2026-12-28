@@ -26,6 +26,7 @@
 namespace azurerender {
 
 class HostFrontend;
+namespace story { class TimelineAudition; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -149,7 +150,20 @@ private:
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
     std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_, storyVariableId_;
-    float storyTimelineCursor_=0;
+    enum class StoryMode { Writing, Timeline };
+    StoryMode storyMode_ = StoryMode::Writing;
+    std::string storyDocumentId_;
+    int storyActiveFrame_ = -2;
+    struct StoryTimelineState {
+        std::string node, actor, lane, audio;
+        std::shared_ptr<story::TimelineAudition> audition;
+        unsigned cueStarts = 0;
+        bool sound = true;
+        int selected = -1;
+        bool running = false, scrubbing = false, drag = false, preview = false, resize = false;
+        double time = 0, duration = 1, mouseX = 0, start = 0, requested = -1;
+        nlohmann::json original, draft;
+    } storyTimeline_;
     float storySkinFontScale_=1, storySkinOpacity_=1;
     std::array<float,4> storySkinDialogMargin_{12,12,12,12};
     std::string storyError_;
@@ -160,6 +174,7 @@ private:
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
     void drawStoryWritingPanel();
+    void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
     void drawRenderGraphPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);

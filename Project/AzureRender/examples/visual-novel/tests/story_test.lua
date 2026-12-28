@@ -18,6 +18,19 @@ local function session(data, noLibrary)
         end
     end
     function s:pressed(id) return id == command end
+    s.audioPlays = 0
+    s.clips = {}
+    function s:find(id)
+        assert(id == "signal-relay" or id == "last-train")
+        self.clips[id] = self.clips[id] or {
+            has=function(_, kind) return kind=="azure.audio-source" end,
+            set=function(clip, _, field, value) clip[field] = value end,
+            audio_playing=function(clip) return clip.playing end,
+            try_audio_play=function(clip) s.audioPlays=s.audioPlays+1; clip.playing=true; return true end,
+            audio_stop=function(clip) clip.playing=false end
+        }
+        return self.clips[id]
+    end
     function s:try_write_save(slot, value)
         if self.deny then return false end
         saves[slot] = value
@@ -39,7 +52,7 @@ end
 local authored = fixture()
 authored.gallery = {
     {id="platform-cg", type="cg", asset="assets:/town.png", unlock="signal"},
-    {id="last-train-bgm", type="bgm", asset="assets:/sunset.azlut", unlock="signal"}
+    {id="last-train-bgm", type="bgm", asset="assets:/last-train.wav", unlock="signal"}
 }
 authored.saveSlots = 4
 local s = session(authored)
@@ -115,6 +128,27 @@ p:tick(1)
 p:tick(2, "vn-next")
 assert(p.rows.time[2]==.25 and p.rows.face[7]==2 and p.rows.camera[2]==12.5)
 
+local timing = fixture()
+timing.nodes[3].audio[3]={entity="signal-relay", volume=.25, start=.9}
+local live=session(timing)
+live:tick(1)
+live:tick(0, "vn-choice-1")
+live:tick(.42)
+assert(live.audioPlays==0 and live.rows.camera[2] < 80)
+live:tick(.02)
+local relay=live.clips["signal-relay"]
+assert(live.audioPlays==1 and relay.volume==.42 and relay.gainFadeMs==2)
+live:tick(.34)
+assert(live.audioPlays==2 and live.clips["last-train"].volume==.38)
+assert(math.abs(live.rows.camera[2]-9)<.00001 and live.rows.face[7]==2 and live.rows.face[3]==live.rows.coat[3])
+local seek = fixture()
+seek.preview = {node="signal",seconds=.78}
+local held = session(seek)
+held:tick(0)
+assert(held.audioPlays==0 and held.rows.face[7]==live.rows.face[7])
+assert(math.abs(held.rows.coat[3]-live.rows.coat[3])<.00001)
+live:tick(.18)
+assert(live.audioPlays==2 and relay.volume==.25 and live.rows.face[7]==3)
 local layers=fixture()
 local preset=layers.presets.dusk
 preset[#preset+1]={"motion","coat",0,0}

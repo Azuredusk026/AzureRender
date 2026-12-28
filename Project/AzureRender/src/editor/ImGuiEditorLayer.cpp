@@ -5,6 +5,7 @@
 #include "platform/HostFrontend.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "ImGuiEditorLayer.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
 #include "render/RenderMath.hpp"
 #include "render/CameraProjection.hpp"
 #include <cstdio>
@@ -357,6 +358,15 @@ void ImGuiEditorLayer::drawPanels() {
             workspace_.setVisible(id, true);
             session_->edit("workspace.panel", {{"id", id}, {"visible", false}});
         }
+    }
+    if (storyActiveFrame_ != ImGui::GetFrameCount() || session_->playing() || session_->building()) {
+        auto& timeline = storyTimeline_;
+        if (timeline.preview && storyDocumentId_ == context_->documentId() && storySnapshot_.contains("document") &&
+            session_->workbenchPresets().sequence().scene()) {
+            session_->workbenchPresets().sequence().reload(storySnapshot_.at("document"));
+        }
+        timeline.audition.reset();
+        timeline.running = timeline.drag = timeline.scrubbing = timeline.preview = false;
     }
     // A later docked tab can take focus on its first Begin. Select the preview
     // controls only once, after every tab in the new dock has appeared.
