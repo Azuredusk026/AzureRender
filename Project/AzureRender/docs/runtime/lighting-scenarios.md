@@ -17,15 +17,41 @@
 | `cloudCoverage` | 0 至 1 | 云量，0 表示晴空 |
 | `starIntensity` | 0 至 8 | 星光的线性强度，0 表示关闭 |
 | `horizon` | −0.75 至 0.75 | 地平线仰角的正弦，负值降低云带 |
+| `cloudDepth`、`cloudSoftness` | 0 至 1、0.25 至 6 | 远近云层的混合强度、云缘宽度倍率 |
+| `starClustering`、`starDensity` | 0 至 1、0 至 3 | 星群集中度、星点密度。密度为 0 时关闭星空 |
+| `gradientMix` | 0 至 1 | 自定义天色的混合权重 |
+| `zenithColor`、`horizonColor` | 线性 RGB，各通道 0 至 8 | 天顶和地平线的渐变端点 |
+| `aurora`、`cityLights` | 各 0 至 4 | 极光幕和远处城市的强度 |
+| `particleKind` | 整数 0 至 6 | 依次为关闭、雨丝、雪花、花瓣、上升光点、气泡和烟花 |
+| `particleDensity`、`particleSize` | 0 至 1、0.25 至 3 | 格点填充率和尺寸倍率。烟花使用填充率调节火花强度 |
+| `particleSpeed`、`wind` | 0 至 4、−2 至 2 | 粒子与极光动画速率、粒子横向风速。速率 0 保持静止 |
+| `particleTint` | 线性 RGB，各通道 0 至 4 | 粒子色彩倍率 |
+| `seed` | 整数 0 至 4095 | 窗景分布种子 |
 
 相机平移和帧号不参与噪声采样。云带和星点的经度采样均首尾相接。
 星空由亮星和细星组成。细星按世界方向形成疏密不同的星群。
-两层星点按像素覆盖范围滤波，叠加后先压低重合处的峰值，再应用 `starIntensity`。
+各层星点按像素覆盖范围滤波，叠加后先压低重合处的峰值，再应用 `starIntensity`。
 
 天空沿地平线生成云带，两排尺度不同的弧面组成云沿。
 云量较高时，云带逐渐过渡为漫射云幕。云层在星光之后合成。
 背景与网格共用曝光、辉光和调色。
 天空层不修改环境反射贴图和烘焙数据。
+
+粒子按视口宽高比在背景通道内计算。雨丝随风偏斜，花瓣绕自身旋转。
+屏幕空间粒子可透过透明玻璃观察。窗格及室内不透明物体按深度遮挡背景。
+建筑剪影、星群和极光使用世界方向。几何物体使用独立的渲染节点。
+动画取模拟呈现时间，缺省时取帧时间。
+主机按 256 个动画秒折返相位，粒子格点以整周期移动。
+模拟不保存跨帧纹理。地面积水、雪面堆积、碰撞和室内降水需由独立系统提供。
+
+| 启动档位 `render.qualityTier` | 粒子层数上限 | 细节 |
+| --- | ---: | --- |
+| 0 | 1 | 远处云带、两层基础星点、单层城市 |
+| 1 | 2 | 增加近处云脊、细星、城市纵深和极光细丝 |
+| 2 或沿用项目设置的 −1 | 3 | 增加高空薄云和第二组细星 |
+
+运行报告的 `renderQuality.skyDetailTier` 给出实际档位。
+云层纵深、星点加密和天气特效各自按数据启用。
 
 ## 关卡配置
 
@@ -127,6 +153,7 @@ python -B tools/importers/unity/bundle_lighting.py export profile.json East West
 | `entries` | 2 至 32 项，首帧使用组件的初始索引 |
 | `entries[].lightingScenario` | 每项都有唯一的 `preset`、主光和天空，角色补光统一启用或省略 |
 | `entries[].activeNodes` | 该项可见的受控渲染节点，允许跨项共用 |
+| `skyViews` | 可选，独立窗景选择器和 2 至 32 个窗景 |
 
 受控集合是各项 `activeNodes` 的并集。集合外的节点保留原可见性。
 打包器将 `sky.replaceNodes` 转成各时段的节点可见性。
@@ -141,6 +168,49 @@ Player 在模拟完成后读取索引，将亮度、灯光、天空和可见性�
 开启 `--runtime-report` 可在 `routeFrames` 逐帧检查 `lightingVariant`。
 基础动画样本位于 `animations[].samples`。
 叠加层的状态、权重、混合方式和样本位于 `animations[].layers`。
+
+## 独立窗景
+
+在 `lightingVariants.skyViews.selector` 指定第二个带 `azure.lighting-selector` 的节点。
+每个 `entries` 元素含唯一的 `name`、局部 `sky` 对象和可选的 `activeNodes` 数组。
+`sky` 使用上表的字段，省略的字段沿用所选时段的值。空对象完整沿用该时段。
+启用状态、光照强度、烘焙资源和天空替换列表由时段管理。
+同一渲染节点只能由窗景或时段其中一张表控制。
+
+```json
+{
+  "selector": "weather",
+  "entries": [
+    {"name": "Clear", "sky": {}},
+    {"name": "Rain", "sky": {"particleKind": 1, "particleDensity": 0.45, "wind": -0.35}},
+    {"name": "Show", "sky": {"aurora": 0.85, "starIntensity": 1.2}, "activeNodes": ["tower"]}
+  ]
+}
+```
+
+加载时解码各时段与窗景组合的天空参数。切换只选择对应快照、灯光和可见性。
+脚本使用 `self:find("weather"):set("azure.lighting-selector", "index", 1)` 选雨景。
+缺少控制节点或运行时索引超出选项范围时，各自回到关卡初值。
+运行报告中的 `routeFrames[].skyView` 和 `lightingVariant` 分别记录两项选择。
+
+导入配置在上述对象中加上 `schemaVersion` 1 与初始窗景名称 `initial`。
+独立打包器读取顶层 `skyViews` 或命令行 `--sky-views` 指向的 JSON。
+挂载 Canvas 的打包器读取 `uiPresentation.skyViews`，并在 Canvas 表中写入
+`skyViews.selector`、`skyViews.targets` 和 `skyViews.initial`。
+`targets` 将窗景名称映射到从零开始的序号。
+
+导入时可在单项中用 `activeSubtrees` 指定若干段连续的层级名称。
+例如 `[["World","Exterior"]]` 选取唯一匹配的子树及其中所有可渲染节点。
+打包器在剔除隐藏节点前把路径转换为标识，拒绝歧义、空子树和重复控制。
+[窗景配置示例](../../tools/importers/unity/profiles/roomscene_window_views.json)按项目窗景枚举排列。
+安装后可独立选择室内时段。项目的访问条件、天气音效和剧情触发仍由项目脚本管理。
+
+为已经精简的常驻关卡补充窗景时，使用
+`unity_window_views.restore_sky_views(level, spec, source)`。
+`source` 为同一工程在精简前合并的烘焙关卡，`level` 为现用关卡的内存副本。
+只恢复被窗景引用且原先隐藏的静态绘制叶节点及对应资源。
+层级、渲染节点、资源标识或子树解析结果冲突时整次操作失败，现用副本保持原状。
+成功后将返回值存入画布数据的 `skyViews`。项目自行保存副本和发布清单。
 
 ## 固定视角回放核验
 

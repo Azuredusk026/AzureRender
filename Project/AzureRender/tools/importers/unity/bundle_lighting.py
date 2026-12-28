@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from unity_scenarios import scenario_lighting
 from unity_source import write_json
+from unity_window_views import install_sky_views
 
 
 def _index(rows):
@@ -155,6 +156,8 @@ def publish(package, config, names, key):
         doc["lightingScenario"] = lighting
         levels.append(doc)
     combined = combine(levels)
+    if "skyViews" in config:
+        install_sky_views(combined, config["skyViews"])
     runtime = project.setdefault("runtime", {"schemaVersion": 1, "systems": []})
     bindings = runtime.setdefault("input", {})
     if any(key in keys for keys in bindings.values()) or "lighting-cycle" in bindings:
@@ -179,8 +182,13 @@ if __name__ == "__main__":
     parser.add_argument("profile", type=Path)
     parser.add_argument("variants", nargs="+")
     parser.add_argument("--key", type=int, default=84)
+    parser.add_argument("--sky-views", type=Path, help="Separate sky selector and named procedural views")
     args = parser.parse_args()
     profile = json.loads(args.profile.read_text(encoding="utf-8-sig"))
+    if args.sky_views:
+        if "skyViews" in profile:
+            parser.error("Provide the sky view profile only once")
+        profile["skyViews"] = json.loads(args.sky_views.read_text(encoding="utf-8-sig"))
     path = args.package / "unity-import.json"
     report = json.loads(path.read_text(encoding="utf-8-sig"))
     publish(args.package, profile, args.variants, args.key)

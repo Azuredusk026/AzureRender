@@ -36,14 +36,25 @@ struct LightingVariants {
         std::shared_ptr<const scene::RenderComponentSet> sky;
         std::vector<Light> lights;
     };
+    struct SkyView {
+        std::string name;
+        // One small projected component per lighting preset. No copies of
+        // meshes, shader programs, animation graphs, or light arrays.
+        std::vector<std::shared_ptr<const scene::RenderComponentSet>> skies;
+    };
 
     std::string selector;
     std::size_t initial = 0;
     std::size_t skyNode = 0;
     std::vector<Member> members;
     std::vector<Entry> entries;
+    std::string skySelector;
+    std::size_t initialSky = 0;
+    std::vector<Member> skyMembers;
+    std::vector<SkyView> skyViews;
 
     static std::shared_ptr<LightingVariants> compile(nlohmann::json& document);
-    [[nodiscard]] const Entry& apply(SceneDocument& frame, RuntimeLifecycle& runtime) const;
+    [[nodiscard]] const Entry& apply(SceneDocument& frame, RuntimeLifecycle& runtime,
+                                     const SkyView** selectedView = nullptr) const;
 };
 } // namespace azurerender

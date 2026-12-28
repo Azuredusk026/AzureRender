@@ -8,6 +8,11 @@ namespace azurerender {
 
 inline constexpr const char* kRenderQualityTier = "render.qualityTier";
 
+inline std::uint32_t skyDetailTier(const SettingRegistry& registry) {
+    const int tier = registry.get(kRenderQualityTier).get<int>();
+    return tier < 0 ? 2U : static_cast<std::uint32_t>(tier);
+}
+
 // Select the startup resource policy independently of the viewport scale,
 // frame pacing, presentation and authored lighting. Mode 1 filters edges
 // without allocating any multisample attachments.
@@ -39,7 +44,7 @@ inline SettingRegistry::Json renderQualityReport(const SettingRegistry& registry
     const bool requested = registry.get("render.msaaSharedLighting").get<bool>();
     const auto reason = !requested ? "disabled" : !sharedLightingAvailable ? "catalog-limit"
         : mode != 4 || (samples != 2 && samples != 4) ? "no-multisampling" : "";
-    return {{"tier", registry.get(kRenderQualityTier)},
+    return {{"tier", registry.get(kRenderQualityTier)}, {"skyDetailTier", skyDetailTier(registry)},
             {"sharedLighting", {{"requested", requested}, {"available", sharedLightingAvailable},
                                 {"eligible", *reason == '\0'}, {"reason", reason}}},
             {"source", settingSourceName(registry.source(kRenderQualityTier))},

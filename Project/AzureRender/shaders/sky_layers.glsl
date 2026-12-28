@@ -46,7 +46,10 @@ vec3 skyStars(vec2 uv, float footprint, float cells, float seed, vec2 radii) {
     return tint * core * smoothstep(.52, 1.0, magnitude);
 }
 
-vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, float horizon) {
+#include "sky_weather.glsl"
+
+vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, float horizon,
+                     SkyDetail detail, vec2 screen) {
     const float tau = 6.283185307;
     float altitude = direction.y - horizon;
     float azimuth = atan(direction.z, abs(direction.x) + abs(direction.z) > 0.0 ? direction.x : 1.0);
@@ -60,14 +63,35 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
     vec3 zenith = tint * mix(vec3(.26, .47, 1.0), vec3(.86, .42, 1.6), dusk);
     vec3 haze = mix(tint * vec3(1.35, 1.23, 1.0), vec3(1.9, .61, .18), dusk);
     vec3 sky = mix(haze, zenith, high);
+    sky = mix(sky, mix(detail.horizon.rgb, detail.zenith.rgb, high), detail.zenith.a);
     float upper = smoothstep(-.12, .04, altitude);
-    if (stars > 0.0) {
+    if (detail.effects.x > 0.0)
+        sky += skyAurora(uv, detail, altitude) * upper * polarFade;
+    if (stars > 0.0 && detail.layers.w > 0.0) {
         // Fainter stars form loose clusters. Keep both populations periodic
         // and compress coincident cores before applying the scene intensity.
         float density = skyNoise(uv * vec2(24.0, 42.0) + vec2(18.1, -3.7), 24.0);
         float cluster = smoothstep(.25, .8, density);
         vec3 field = 1.66 * skyStars(uv, pixel, 480.0, 0.0, vec2(.039, .061));
         field += mix(.67, 1.61, cluster) * skyStars(uv, pixel, 960.0, 11.0, vec2(.071, .095));
+        // Concentrate faint stars in irregular dust lanes. Keep a population
+        // of isolated bright stars so the dark gaps remain legible.
+        if (detail.layers.z > 0.0 || detail.layers.w > 1.0) {
+            vec2 shifted = uv + vec2(fract(detail.effects.y * .61803), .0);
+            float lane = skyNoise(shifted * vec2(43., 80.) + vec2(3.7, 1.1), 43.);
+            float dust = skyNoise(shifted * vec2(113., 186.) - 13.1, 113.);
+            float group = smoothstep(.48, .79, .71 * lane + .29 * dust);
+            field *= mix(1., .14 + group * 2.65, detail.layers.z);
+            float extra = max(0., detail.layers.w - 1.0);
+            if (detail.effects.w > .5 && extra > 0.) {
+                float gain = extra * mix(1., .085 + 4.6 * group, detail.layers.z);
+                field += gain * skyStars(shifted, pixel, 1392., 33., vec2(.080, .118));
+                if (detail.effects.w > 1.5)
+                    field += .61 * gain * skyStars(shifted, pixel, 2048., -8., vec2(.090, .125));
+            }
+            sky += vec3(.064, .078, .10) * (group * dust * upper * polarFade * stars * detail.layers.z);
+        }
+        field *= min(detail.layers.w, 1.);
         float peak = max(field.r, max(field.g, field.b));
         sky += field * (stars * upper * polarFade / (1.0 + .18 * peak));
     }
@@ -76,16 +100,16 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
         float bank = skyNoise(p, 32.0);
         float billow = skyNoise(p * 2.0 + 11.0, 64.0);
         float edge = skyNoise(p * 5.0 + 13.0, 160.0);
-        float detail = skyNoise(p * 12.0, 384.0);
-        float cloud = .48 * bank + .31 * billow + .15 * edge + .06 * detail;
+        float grain = skyNoise(p * 12.0, 384.0);
+        float cloud = .48 * bank + .31 * billow + .15 * edge + .06 * grain;
         float deck = skyNoise(vec2(uv.x * 15.0, 2.9), 15.0);
         float overcast = smoothstep(.64, .92, coverage);
         float size = clamp(coverage * 2.0, .0, 1.25);
         float crest = .085 * cloudCrest(uv.x, 46.0, 7.4) + .032 * cloudCrest(uv.x, 103.0, 1.6);
-        float topY = (.02 + .095 * deck + crest) * size + .016 * (detail - .5);
+        float topY = (.02 + .095 * deck + crest) * size + .016 * (grain - .5);
         float bottomY = .015 + .042 * (cloud - .5);
         float edgeY = min(topY - altitude, altitude - bottomY);
-        float softness = max(.003, pixel * tau * 1.2);
+        float softness = max(.003 * detail.layers.y, pixel * tau * 1.2);
         float opacity = smoothstep(-softness, softness, edgeY)
             * smoothstep(.54 - coverage, .68 - coverage, deck + .14 * (bank - .5));
         float distant = smoothstep(.50, .61, cloud) * (1.0 - smoothstep(.04, .13, abs(altitude - .025)));
@@ -98,7 +122,36 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
         light = mix(light, tint * vec3(1.5, 1.35, 1.22), night);
         vec3 cloudColor = mix(base, light, clamp(.22 + .55 * top + .25 * lining + .26 * (edge - .5), .0, 1.0));
         cloudColor = mix(cloudColor, tint * (1.32 - .38 * high + .24 * (cloud - .5)), overcast);
+        if (detail.layers.x > .0) {
+            // A hazy far bank, side-lit middle towers and a broken foreground
+            // shelf are composed from back to front in angular space.
+            float strength = detail.layers.x * min(1., size) * polarFade;
+            float farTop = .039 + .16 * bank + .082 * cloudCrest(uv.x, 28., 3.8);
+            float farCloud = smoothstep(-.018 - softness, .018 + softness, farTop - altitude)
+                           * smoothstep(.13, .66, billow) * upper;
+            vec3 highMist = mix(haze, light, .43 + .24 * bank);
+            sky = mix(sky, highMist, .56 * strength * farCloud);
+            float volume = smoothstep(.018, .162, topY - altitude + .035 * (.5 - billow));
+            cloudColor *= 1. + strength * (.12 * lining + .14 * (edge - .5) - .18 * volume);
+            if (detail.effects.w > .5) {
+                float ridge = .034 + .078 * cloudCrest(uv.x, 67., 9.8) + .033 * edge;
+                float shelf = smoothstep(-2. * softness, 2. * softness, ridge - altitude);
+                float cut = smoothstep(.27, .70, .37 * bank + .63 * edge);
+                vec3 front = mix(base, light, .32 + .37 * smoothstep(.01,.13,altitude));
+                cloudColor = mix(cloudColor, front, strength * cut * shelf * (1. - overcast));
+                if (detail.effects.w > 1.5) {
+                    float wisps = skyNoise(uv * vec2(29.,174.) + 17.2, 29.);
+                    float streak = smoothstep(.51,.78,.53 * wisps + .47 * billow);
+                    sky = mix(sky, mix(sky,light,.39), strength * streak * skyCoverage(abs(altitude - .29) - .09, .12));
+                    cloudColor *= 1. + strength * overcast * .23 * (wisps - .5);
+                }
+            }
+        }
         sky = mix(sky, cloudColor, opacity * polarFade);
     }
+    if (detail.horizon.w > 0.)
+        sky = mix(sky, skyCity(sky, uv, detail, altitude, pixel * tau), polarFade);
+    if (detail.particles.x > .5 && detail.particles.y > .0)
+        sky = skyPrecipitation(sky, screen, detail);
     return sky;
 }

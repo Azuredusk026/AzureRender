@@ -161,6 +161,121 @@ class ResidentHudTests(unittest.TestCase):
             self.assertNotIn("extra", ids)
         self.assertEqual(len(self.levels["assets:/scene.azurelevel"]["nodes"]), 5)
 
+    def test_independent_view_preserves_hidden_renderers_and_baked_slots(self):
+        self.options.update(compactStatic=True, skyViews={
+            "schemaVersion": 1, "selector": "sky", "initial": "dry",
+            "entries": [{"name": "wet", "activeSubtrees": [["World", "Exterior"]],
+                         "sky": {"particleKind": 1, "particleDensity": .4, "wind": -.25, "seed": 71}},
+                        {"name": "dry", "sky": {}}]})
+        for bake in self.levels.values():
+            bake["nodes"][0]["components"]["azure.script"]["data"]["asset"] = "assets:/unity-controls.lua"
+            bake["nodes"].extend([{"id": "root", "name": "World", "components": {}},
+                                  {"id": "parent", "name": "Exterior", "parentId": "root", "components": {}}])
+            for key in ("tree", "bird", "other"):
+                bake["nodes"].append({"id": key, "parentId": "parent" if key != "other" else "root",
+                                      "resourceId": key, "components": {
+                    "azure.renderable": {"data": {"visible": False}}}})
+                bake["resources"].append({"id": key, "asset": key + ".gltf"})
+        result = self.publish()
+        self.assertEqual(result["inactiveDraws"], 1)
+        doc = read(self.package / "assets/lighting-hud.azurelevel")
+        controls = read(self.table)["value"]["skyViews"]
+        self.assertEqual(controls, {"selector": "sky", "targets": {"wet": 0, "dry": 1}, "initial": 1})
+        self.assertNotEqual(doc["lightingVariants"]["selector"], "sky")
+        nodes = {n["id"]: n for n in doc["nodes"]}
+        self.assertEqual(nodes["sky"]["components"]["azure.lighting-selector"]["data"], {"index": 1})
+        self.assertNotIn("other", nodes)
+        wet, dry = doc["lightingVariants"]["skyViews"]["entries"]
+        self.assertEqual(wet["activeNodes"], ["bird", "tree"])
+        self.assertEqual(wet["sky"]["wind"], -.25)
+        self.assertEqual(dry["sky"], {})
+        self.assertTrue(all("lightingVariants" not in bake for bake in self.levels.values()))
+
+    def test_window_catalog_compiles_in_declared_order(self):
+        from unity_window_views import install_sky_views
+        import copy
+        profile = read(TOOLS / "profiles/roomscene_window_views.json")
+        doc = {"nodes": [{"id": "anchor", "name": "WindowView"}],
+               "lightingVariants": {"selector": "time", "entries": [{"activeNodes": ["floor"]}]}}
+        for row in profile["entries"]:
+            for root, *parts in row.get("activeSubtrees", []):
+                self.assertEqual(root, "WindowView")
+                parent = "anchor"
+                for name in parts:
+                    key = parent + "/" + name
+                    doc["nodes"].append({"id": key, "name": name, "parentId": parent})
+                    parent = key
+                doc["nodes"].append({"id": parent + "-draw", "name": "draw", "parentId": parent,
+                                     "resourceId": "scene", "components": {"azure.renderable": {}}})
+        table = install_sky_views(doc, profile)
+        self.assertEqual(len(table["targets"]), 29)
+        self.assertEqual(table["initial"], 11)
+        self.assertEqual(list(table["targets"]), [r["name"] for r in profile["entries"]])
+        self.assertEqual({i["sky"].get("particleKind", 0) for i in profile["entries"]}, set(range(7)))
+        for choice, entry in zip(profile["entries"], doc["lightingVariants"]["skyViews"]["entries"]):
+            self.assertEqual(len(entry["activeNodes"]), len(choice.get("activeSubtrees", [])))
+        before = copy.deepcopy(doc)
+        with self.assertRaises(ValueError):
+            install_sky_views(doc, profile)
+        self.assertEqual(doc, before)
+
+    def test_recover_only_static_window_leaves_from_independent_bakes(self):
+        from copy import deepcopy
+        from unity_window_views import restore_sky_views
+        root = {"id": "root", "name": "Exterior", "components": {}}
+        spec = {"schemaVersion": 1, "selector": "window", "initial": "none", "entries": [
+            {"name": "tree", "sky": {}, "activeSubtrees": [["Exterior", "Crown"]]},
+            {"name": "none", "sky": {}}]}
+        compact = {"nodes": [root], "resources": [], "uiMounts": [{"id": "current"}],
+                   "lightingVariants": {"selector": "time", "entries": [{"activeNodes": []}]}}
+        full = deepcopy(compact)
+        full["uiMounts"] = [{"id": "other"}]
+        for key in ("Crown", "Other"):
+            full["nodes"].append({"id": key, "parentId": "root", "name": key, "resourceId": key,
+                                  "components": {"azure.renderable": {"data": {"visible": False}}}})
+            full["resources"].append({"id": key, "asset": key + ".gltf"})
+        before = deepcopy(full)
+        for problem in ("active", "actor", "parent", "resource", "absent"):
+            trial, source = deepcopy(compact), deepcopy(full)
+            if problem == "active":
+                source["nodes"][1]["components"]["azure.renderable"]["data"]["visible"] = True
+            if problem == "actor":
+                source["nodes"][1]["components"]["azure.animator"] = {}
+            if problem == "parent":
+                source["nodes"][0]["components"]["azure.transform"] = {}
+            if problem == "resource":
+                trial["resources"].append({"id": "Crown", "asset": "different.gltf"})
+            if problem == "absent":
+                source["resources"] = []
+            previous = deepcopy(trial)
+            with self.assertRaises(ValueError):
+                restore_sky_views(trial, spec, source)
+            self.assertEqual(trial, previous)
+        controls = restore_sky_views(compact, spec, full)
+        self.assertEqual(controls["initial"], 1)
+        self.assertEqual(full, before)
+        self.assertEqual([n["id"] for n in compact["nodes"]], ["root", "Crown", "window"])
+        self.assertEqual(compact["resources"], [{"id": "Crown", "asset": "Crown.gltf"}])
+        self.assertEqual(compact["uiMounts"], [{"id": "current"}])
+
+    def test_invalid_views_are_rejected_before_publication(self):
+        from copy import deepcopy
+        from unity_window_views import install_sky_views
+        doc = {"nodes": [{"id": "floor", "resourceId": "model", "components": {"azure.renderable": {}}}],
+               "lightingVariants": {"selector": "time", "entries": [{"activeNodes": ["floor"]}]}}
+        before = deepcopy(doc)
+        for error in ({"name": "dry"}, {"activeNodes": ["floor"]}, {"activeNodes": ["missing"]},
+                      {"activeSubtrees": [["missing"]]}, {"sky": {"cloudSoftness": 0}},
+                      {"sky": {"particleKind": 7}}, {"sky": {"particleKind": 2.5}}, {"sky": {"wind": 3}},
+                      {"sky": {"particleSpeed": True}}, {"sky": {"zenithColor": [0, 1]}},
+                      {"sky": {"cityLights": float("nan")}}, {"sky": {"seed": 4096}},
+                      {"sky": {"unknown": 0}}, {"sky": {"intensity": 1}}, {"enabled": True}):
+            profile = {"schemaVersion": 1, "selector": "window", "initial": "dry",
+                       "entries": [{"name": "dry", "sky": {}}, {"name": "wet", "sky": {}, **error}]}
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                install_sky_views(doc, profile)
+            self.assertEqual(before, doc)
+
 
 if __name__ == "__main__":
     unittest.main()

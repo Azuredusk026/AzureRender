@@ -173,6 +173,9 @@ struct SceneFrameData {
     // The output view defines the lens. Shading and depth addressing use the raster above.
     VkExtent2D projectionExtent{};
 
+    // Startup resource policy. Independent of dynamic resolution and camera jitter.
+    std::uint32_t skyDetailTier = 2;
+
     [[nodiscard]] float projectionAspect() const noexcept {
         if (projectionExtent.width && projectionExtent.height)
             return static_cast<float>(projectionExtent.width) / static_cast<float>(projectionExtent.height);

@@ -803,10 +803,11 @@ void AzureRenderApp::buildSceneFrameData(
         }
     }
     const azurerender::LightingVariants::Entry* lighting = nullptr;
+    const azurerender::LightingVariants::SkyView* skyView = nullptr;
     if (gameScene) {
         if (const auto* levels = activeServices().levels) {
             const auto& variants = levels->current().lightingVariants;
-            if (variants) lighting = &variants->apply(*gameScene, *activeRuntime());
+            if (variants) lighting = &variants->apply(*gameScene, *activeRuntime(), &skyView);
         }
     }
     finish(3); // Runtime snapshot and interpolation
@@ -849,6 +850,7 @@ void AzureRenderApp::buildSceneFrameData(
     if (game && !runOptions_.runtimeReportPath.empty() && captureReplay_.acceptsRouteFrame()) {
         auto state=observeGameState();
         if (lighting) state["lightingVariant"] = lighting->name;
+        if (skyView) state["skyView"] = skyView->name;
         if (gameView) {
             state["viewFovRadians"]=gameView->fov;
             state["targetOpacity"]=frame.targetOpacity;
@@ -910,6 +912,7 @@ void AzureRenderApp::buildSceneFrameData(
     effectiveRenderSettings_.shadowDistance=std::clamp(effectiveRenderSettings_.shadowDistance,
         frame.camera.view.nearPlane+(frame.camera.view.farPlane-frame.camera.view.nearPlane)*.001F,frame.camera.view.farPlane);
     frame.renderSettings = &effectiveRenderSettings_;
+    frame.skyDetailTier = engineSettings_ ? azurerender::skyDetailTier(*engineSettings_) : 2U;
     frame.cameraPosition[0] = cameraPosition_[0];
     frame.cameraPosition[1] = cameraPosition_[1];
     frame.cameraPosition[2] = cameraPosition_[2];

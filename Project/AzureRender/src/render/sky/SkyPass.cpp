@@ -40,7 +40,8 @@ void SkyPass::update(const SceneFrameData& f){
  Uniform uniform;for(unsigned i=0;i<3;++i){uniform.right[i]=right[i]*scale*aspect_;uniform.up[i]=up[i]*scale;uniform.forward[i]=forward[i];uniform.color[i]=settings_.color[i];}
  const auto shift=cameraProjectionRayOffset(camera,right,up,scale*aspect_,scale);for(unsigned i=0;i<3;++i)uniform.forward[i]+=shift[i];
  if (settings_.mode == SkyMode::Procedural && scale > 0.F && f.sceneSnapshot)
-     writeSkyLayer(*f.sceneSnapshot, uniform.right, uniform.up, uniform.color);
+     writeSkyLayer(*f.sceneSnapshot, uniform.right, uniform.up, uniform.color, uniform.detail,
+                   f.simulationPresentationSeconds.value_or(f.timeSeconds), f.skyDetailTier);
  uniform.parameters={static_cast<float>(settings_.mode),settings_.intensity,settings_.rotationDegrees*.01745329252F,0};
  auto& buffer=uniforms_.at(frame_);std::memcpy(buffer.mapped,&uniform,sizeof(uniform));allocator_->flush(buffer,0,sizeof(uniform));
 }

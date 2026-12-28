@@ -56,6 +56,13 @@ inline void applySky(Json& document, Json& components, const Json& sky, const st
                   {"cloudCoverage", number(sky.value("cloudCoverage", Json(coverage)), 0, 1)},
                   {"starIntensity", number(sky.value("starIntensity", Json(preset == "night" ? 1.F : 0.F)), 0, 8)},
                   {"horizon", number(sky.value("horizon", Json(0.F)), -.75F, .75F)}}}};
+    // The reflected sky component validates the remaining optional fields.
+    // Keep scene exposure and renderer replacement outside the component.
+    auto& data = components[Layer::kTypeId]["data"];
+    for (const auto& [key, value] : sky.items()) {
+        if (key == "color" || key == "intensity" || key == "replaceNodes" || data.contains(key)) continue;
+        data[key] = value;
+    }
     if (!sky.contains("replaceNodes")) return;
     const auto& ids = sky.at("replaceNodes");
     if (!ids.is_array()) throw std::invalid_argument("Expected a list of replaced sky renderers");

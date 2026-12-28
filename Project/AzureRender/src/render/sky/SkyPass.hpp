@@ -1,6 +1,7 @@
 #pragma once
 #include "render/RenderContext.hpp"
 #include "render/RenderSettings.hpp"
+#include "render/sky/SkyLayerUniform.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "rhi/Rhi.hpp"
 namespace azurerender {
@@ -13,7 +14,8 @@ public:
  void draw(rhi::ICommandRecorder&);
  void release();
 private:
- struct Uniform{std::array<float,4> right{},up{},forward{},color{},parameters{};};
+ struct Uniform{std::array<float,4> right{},up{},forward{},color{},parameters{};SkyDetailUniform detail;};
+ static_assert(sizeof(Uniform) == 11 * 16);
  rhi::IRhi* rhi_=nullptr;rhi::IGpuAllocator* allocator_=nullptr;
  VkDescriptorSetLayout setLayout_=VK_NULL_HANDLE;VkDescriptorPool pool_=VK_NULL_HANDLE;
  VkPipelineLayout layout_=VK_NULL_HANDLE;VkPipeline pipeline_=VK_NULL_HANDLE;

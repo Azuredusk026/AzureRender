@@ -187,6 +187,11 @@ def publish_lighting(package, groups, levels, options, mount):
     control = next(node for node in resident["nodes"] if node["id"] == selector)
     # The Canvas is the sole owner of the selector. No keyboard cycling script.
     control["components"].pop("azure.script", None)
+    if "skyViews" in options:
+        from unity_window_views import install_sky_views
+        view["skyViews"] = install_sky_views(resident, options["skyViews"])
+    else:
+        view.pop("skyViews", None)
     collapsed = _compact_canvas(resident) if options.get("compactCanvas") else 0
     inactive = _compact_static(resident, view) if options.get("compactStatic") else 0
     resident["unityHudLighting"] = True

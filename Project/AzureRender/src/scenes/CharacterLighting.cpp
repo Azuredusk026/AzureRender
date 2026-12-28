@@ -269,7 +269,8 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
     if (settings.sky.mode == SkyMode::Procedural && skyScale > 0.F)
         writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : scene_, uniform.skyRight,
-                      uniform.skyUp, uniform.skyColor);
+                      uniform.skyUp, uniform.skyColor, uniform.skyDetail,
+                      frame.simulationPresentationSeconds.value_or(frame.timeSeconds), frame.skyDetailTier);
     uniform.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
                              settings.sky.rotationDegrees * kPi / 180.F,
                              settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};

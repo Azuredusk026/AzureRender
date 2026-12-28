@@ -26,7 +26,23 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
         {field("enabled", "启用", &Sky::enabled, 0, 1, "", 0),
          field("cloudCoverage", "云量", &Sky::cloudCoverage, 0, 1),
          field("starIntensity", "星光强度", &Sky::starIntensity, 0, 8),
-         field("horizon", "地平线仰角正弦", &Sky::horizon, -.75, .75)}));
+         field("horizon", "地平线仰角正弦", &Sky::horizon, -.75, .75),
+         field("cloudDepth", "多层云量", &Sky::cloudDepth, 0, 1),
+         field("cloudSoftness", "云缘柔度", &Sky::cloudSoftness, .25, 6),
+         field("starClustering", "星群聚集度", &Sky::starClustering, 0, 1),
+         field("starDensity", "星点密度", &Sky::starDensity, 0, 3),
+         field("gradientMix", "天空渐变混合", &Sky::gradientMix, 0, 1),
+         field("zenithColor", "天顶颜色", &Sky::zenithColor, 0, 8),
+         field("horizonColor", "地平线颜色", &Sky::horizonColor, 0, 8),
+         field("aurora", "极光强度", &Sky::aurora, 0, 4),
+         field("cityLights", "城市灯光", &Sky::cityLights, 0, 4),
+         field("particleKind", "粒子类型", &Sky::particleKind, 0, 6, "", 0),
+         field("particleDensity", "粒子密度", &Sky::particleDensity, 0, 1),
+         field("particleSize", "粒子尺寸", &Sky::particleSize, .25, 3),
+         field("particleSpeed", "天气动画速率", &Sky::particleSpeed, 0, 4),
+         field("wind", "横向风速", &Sky::wind, -2, 2),
+         field("particleTint", "粒子颜色增益", &Sky::particleTint, 0, 4),
+         field("seed", "天气种子", &Sky::seed, 0, 4095, "", 0)}));
     registry.setPresentation(Sky::kTypeId, {"程序化天空层", "环境渲染"});
     registry.registerRenderComponent<SunOrientation>(reflection::reflectedType<SunOrientation>(
         SunOrientation::kTypeId, 1,

@@ -2,6 +2,9 @@
 #include "assets/AssetDecodeBatch.hpp"
 #include "render/OctahedralEnvironment.hpp"
 #include "render/FogVolumeData.hpp"
+#include "render/sky/SkyLayerUniform.hpp"
+#include "render/RenderQuality.hpp"
+#include "runtime/EngineSettings.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "scene/SkyLayer.hpp"
@@ -80,7 +83,117 @@ static void testLightingScenario(const AssetDatabase& db, const std::filesystem:
         check(rejected);
     }
 }
-static void testResidentLighting(const AssetDatabase& db) {
+static void testIndependentViews(const AssetDatabase& db, const std::filesystem::path& root, nlohmann::json data) {
+    using Json = nlohmann::json;
+    for (int tier : {-1,0,1,2}) {
+        SettingRegistry registry;
+        registerEngineSettings(registry);
+        check(registry.set(kRenderQualityTier, tier, SettingSource::Project).passed);
+        registry.start();
+        check(skyDetailTier(registry) == (tier < 0 ? 2U : static_cast<unsigned>(tier)));
+        check(renderQualityReport(registry,1,1,0,"").at("skyDetailTier") == skyDetailTier(registry));
+    }
+    const auto copyNode = [&](int source, const std::string& id) {
+        auto copy = data.at("nodes")[source];
+        copy["id"] = id;
+        data["nodes"].push_back(std::move(copy));
+    };
+    copyNode(0, "window");
+    copyNode(1, "foreground");
+    copyNode(1, "landmark");
+    data["nodes"][3]["components"][ecs::LightingSelector::kTypeId]["data"]["index"] = 1;
+    auto& views = data["lightingVariants"]["skyViews"];
+    views["selector"] = "window";
+    auto& options = views["entries"] = Json::array();
+    for (int i = 0; i < 29; ++i) {
+        auto& view = options.emplace_back(Json::object());
+        view["name"] = "view-" + std::to_string(i);
+        view["activeNodes"] = Json::array();
+        if (i % 2) view["activeNodes"].push_back("foreground");
+        if (i == 28) view["activeNodes"].push_back("landmark");
+        view["sky"] = i ? Json{{"seed",i},{"particleKind",1+(i-1)%6},{"particleSpeed",.5},
+            {"gradientMix",.8},{"zenithColor",{.1,.4,.6}},{"horizonColor",{.5,.6,.7}},
+            {"cloudDepth",.7},{"cloudSoftness",3.5},{"aurora",.6},{"cityLights",.2},
+            {"starDensity",2.5},{"starClustering",.85},{"particleTint",{.3,.6,.9}}} : Json::object();
+    }
+    const auto path = root / "window-views.azurelevel";
+    Level::parse(data,db).save(path);
+    const auto level = Level::load(path,db);
+    const auto& table = *level.lightingVariants;
+    check(table.entries.size() == 2 && table.skyViews.size() == 29);
+    check(level.scene.nodes.back().renderComponents->get<scene::SkyLayer>()->particleKind == 1);
+    check(level.scene.nodes[4].visible && !level.scene.nodes[5].visible);
+    RuntimeLifecycle runtime;
+    runtime.loadScene(level.scene);
+    const auto install = [&](const char* node) {
+        const auto entity = runtime.entity(node);
+        installComponents(runtime.world(),entity,level.components.at(node));
+        return runtime.world().tryGet<ecs::LightingSelector>(entity);
+    };
+    install("control");
+    auto* window = install("window");
+    auto* time = runtime.world().tryGet<ecs::LightingSelector>(runtime.entity("control"));
+    const auto revision = runtime.sceneRevision();
+    auto frame = runtime.snapshotScene();
+    for (int i=0; i<29; ++i) for (int t : {0,1}) {
+        time->index = t;
+        window->index = i;
+        const LightingVariants::SkyView* selected = nullptr;
+        const auto& lights = table.apply(frame,runtime,&selected);
+        check(selected == &table.skyViews[i] && &lights == &table.entries[t]);
+        check(frame.nodes[4].visible == (i % 2 != 0) && frame.nodes[5].visible == (i == 28));
+        check(frame.nodes[1].visible == (t == 0) && frame.lights.front().enabled == (t == 1));
+        const auto& components = frame.nodes.back().renderComponents;
+        check(components == selected->skies[t]);
+        if (!i) check(components == lights.sky);
+        const auto* layer = components->get<scene::SkyLayer>();
+        check(layer->seed == i && layer->starIntensity == (t ? .8F : 0.F));
+        scene::SceneDescription snapshot;
+        snapshot.nodes.emplace_back().renderComponents = components;
+        std::array<float,4> right{},up{},color{};
+        SkyDetailUniform detail;
+        writeSkyLayer(snapshot,right,up,color,detail,128.,std::uint32_t(i%3));
+        check(detail.effects[3] == float(i%3) && detail.effects[1] == float(i));
+        check(detail.particles[0] == float(layer->particleKind) && detail.effects[2] == (i ? .25F : 0.F));
+        if (i) {
+            check(detail.layers[2] == .85F && detail.zenith[2] == .6F && detail.horizon[3] == .2F);
+            check(detail.tint[0] == .3F && detail.effects[0] == .6F);
+            writeSkyLayer(snapshot,right,up,color,detail,640.,99);
+            check(detail.effects[2] == .25F && detail.effects[3] == 2.F);
+        }
+        check(runtime.sceneRevision() == revision);
+    }
+    window->index = 31;
+    frame.nodes.erase(frame.nodes.begin() + 1);
+    (void)table.apply(frame,runtime);
+    check(frame.nodes[3].visible && !frame.nodes[4].visible);
+    check(frame.nodes.back().renderComponents == table.skyViews[1].skies[1]);
+    for (const char* bad : {"id","missing","shared","member","duplicate","kind","fraction","tint",
+                            "density","negative","unknown","disabled","limit"}) {
+        auto invalid = data;
+        auto& list = invalid["lightingVariants"]["skyViews"];
+        auto& row = list["entries"].back();
+        const std::string fault(bad);
+        if (fault=="id") row["name"]="view-0";
+        if (fault=="missing") list["selector"]="missing";
+        if (fault=="shared") list["selector"]="control";
+        if (fault=="member") row["activeNodes"]={"a"};
+        if (fault=="duplicate") row["activeNodes"]={"landmark","landmark"};
+        if (fault=="kind") row["sky"]["particleKind"]=7;
+        if (fault=="fraction") row["sky"]["particleKind"]=2.5;
+        if (fault=="tint") row["sky"]["zenithColor"]={1,2};
+        if (fault=="density") row["sky"]["particleDensity"]=1.01;
+        if (fault=="negative") row["sky"]["cloudSoftness"]=-1;
+        if (fault=="unknown") row["sky"]["unregisteredField"]=true;
+        if (fault=="disabled") row["sky"]["enabled"]=false;
+        if (fault=="limit") list["entries"][32]=Json::object();
+        bool rejected = false;
+        try { (void)Level::parse(invalid,db); } catch (const std::exception&) { rejected=true; }
+        check(rejected);
+    }
+}
+
+static void testResidentLighting(const AssetDatabase& db, const std::filesystem::path& root) {
     auto data = nlohmann::json::parse(R"({
         "schemaVersion":1,"id":"reading-room","sceneType":"character",
         "resources":[{"id":"panel","asset":"assets:/data.txt"}],
@@ -103,6 +216,7 @@ static void testResidentLighting(const AssetDatabase& db) {
         ]}})");
     const auto level = Level::parse(data, db);
     check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
+    testIndependentViews(db,root,data);
     RuntimeLifecycle runtime;
     runtime.loadScene(level.scene);
     const auto controller = runtime.entity("control");
@@ -277,7 +391,7 @@ int main() {
   check(sunsetLevel.scene.renderSettings.sky.color[0] > sunsetLevel.scene.renderSettings.sky.color[2] * 4.0F);
   check(sunsetLevel.scene.renderSettings.grade.exposureEv > 0.0F);
   testLightingScenario(db, root);
-  testResidentLighting(db);
+  testResidentLighting(db,root);
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
   // Existing importer-v1 cache keys for "first", empty settings and no dependencies.
   check(db.records().at(id).contentHash == 9932668635479743809ULL);

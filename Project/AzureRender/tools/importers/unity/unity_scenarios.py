@@ -13,6 +13,7 @@ from unity_probes import irradiance
 from unity_reflections import probe_texture
 from unity_source import Object, local, write_json
 from unity_variants import apply as apply_variants
+from unity_window_views import sky_parameters
 
 
 def scenario_lighting(compiler, name):
@@ -78,10 +79,9 @@ def scenario_lighting(compiler, name):
             row["color"] = triple("sky.color", sky["color"], 0, 1)
         if "replaceNodes" in sky:
             row["replaceNodes"] = identifiers("sky.replaceNodes", sky["replaceNodes"])
-        for key, low, high in (("intensity", 0, 32), ("cloudCoverage", 0, 1),
-                               ("starIntensity", 0, 8), ("horizon", -.75, .75)):
-            if key in sky:
-                row[key] = number("sky." + key, sky[key], low, high)
+        if "intensity" in sky:
+            row["intensity"] = number("sky.intensity", sky["intensity"], 0, 32)
+        row.update(sky_parameters({k: v for k, v in sky.items() if k not in row}, prefix + ".sky"))
         result["sky"] = row
     interior = value.get("interiorLights", [])
     if not isinstance(interior, list):

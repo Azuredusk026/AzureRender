@@ -13,6 +13,8 @@ layout(binding = 0) uniform CameraData {
     vec4 skyForward;
     vec4 skyColor;
     vec4 skyParameters;
+    // Appended after the mesh camera's reference and planar projection blocks.
+    layout(offset=880) SkyDetail skyDetail;
 } camera;
 
 // The background samples the equirect environment so external HDR assets are
@@ -132,7 +134,7 @@ void main() {
         color=texture(AZ_TEX_ENVIRONMENT,directionToEquirectangular(direction)).rgb;
     }else if(camera.skyRight.w>=1.0){
         color=azureLayeredSky(direction,camera.skyColor.rgb,camera.skyRight.w-1.0,
-                              camera.skyColor.w,camera.skyUp.w);
+                              camera.skyColor.w,camera.skyUp.w, camera.skyDetail, screenUv);
     }else{
         color=azureProceduralSky(direction);
     }

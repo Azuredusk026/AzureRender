@@ -13,6 +13,7 @@
 #include "render/IrradianceVolume.hpp"
 #include "render/PlanarReflectionGpu.hpp"
 #include "render/SceneIndirectLight.hpp"
+#include "render/sky/SkyLayerUniform.hpp"
 #include "render/LightBuffer.hpp"
 #include "render/MainLightShadowLayout.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
@@ -365,9 +366,11 @@ private:
         std::array<float,4> unlitTimeExposure{},unlitColorGain{};
         ReferenceRasterProjectionParameters referenceCamera;
         PlanarParameters planar;
+        SkyDetailUniform skyDetail;
     };
     static_assert(offsetof(UniformBufferObject, planar) == 50 * 16);
-    static_assert(sizeof(UniformBufferObject) == 55 * 16);
+    static_assert(offsetof(UniformBufferObject, skyDetail) == 55 * 16);
+    static_assert(sizeof(UniformBufferObject) == 61 * 16);
     UniformBufferObject staticCamera_{};
     StaticSnapshotReuse<kMaxFramesInFlight> staticDraws_;
     bool staticOpaqueDeclared_ = false;
