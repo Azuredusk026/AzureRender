@@ -4,6 +4,7 @@
 #include "runtime/LightingScenario.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "scene/RenderComponentSet.hpp"
+#include "scene/ResidentEnvironment.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -111,6 +112,20 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
                                          0, std::numeric_limits<float>::max());
     }
 
+    // Capture the level colour before any preset overrides it. This internal
+    // projection never becomes a component in the authored JSON or ECS.
+    scene::ResidentEnvironment basis;
+    if (document.contains("renderSettings") && document.at("renderSettings").contains("skyColor"))
+        basis.color = lighting::triple(document.at("renderSettings").at("skyColor"), 0, 1);
+    const auto projectSky = [&](const Json& components) {
+        const auto projected = runtimeComponentRegistry().projectRenderComponents(components);
+        if (!projected || !projected->get<scene::SkyLayer>())
+            throw std::invalid_argument("Missing resident sky projection");
+        auto snapshot = std::make_shared<scene::RenderComponentSet>(*projected);
+        snapshot->values.emplace(scene::ResidentEnvironment::kTypeId, basis);
+        return snapshot;
+    };
+
     // Compile the small light lists separately. Mesh and animation data are
     // decoded exactly once, irrespective of the number of lighting options.
     for (const auto& row : rows) {
@@ -127,7 +142,7 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
         entry.name = scenario.at("preset").get<std::string>();
         entry.settings.sceneType = sceneTypeFromString(document.value("sceneType", "character"));
         decodeLevelRenderSettings(entry.settings, data.at("renderSettings"));
-        entry.sky = runtimeComponentRegistry().projectRenderComponents(data.at("nodes").back().at("components"));
+        entry.sky = projectSky(data.at("nodes").back().at("components"));
         const auto& lights = data.at("lights");
         for (std::size_t i = 0; i < lights.size(); ++i) {
             const auto& light = lights[i];
@@ -167,7 +182,7 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
                 }
                 auto envelopes = entry.sky->envelopes;
                 envelopes.at(scene::SkyLayer::kTypeId).at("data").update(patch);
-                view.skies.push_back(runtimeComponentRegistry().projectRenderComponents(envelopes));
+                view.skies.push_back(projectSky(envelopes));
             }
             if (i == result->initialSky) document["lightingScenario"]["sky"].update(patch);
         }

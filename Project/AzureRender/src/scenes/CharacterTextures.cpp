@@ -8,6 +8,8 @@
 #include "render/RenderMath.hpp"
 #include "resources/BinaryFile.hpp"
 #include "rhi/ScopedShaderModule.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include "scene/ResidentEnvironment.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,19 +30,19 @@ using namespace internal;
 
 namespace {
 std::vector<std::uint16_t> makeProceduralEnvironment(std::uint32_t width, std::uint32_t height,
-                                                     const RenderSettings& settings) {
+                                                     const SkySettings& settings) {
     constexpr float kPi = 3.14159265358979323846F;
     std::vector<std::uint16_t> pixels(static_cast<std::size_t>(width) * height * 4U);
-    std::array<float, 3> sky = settings.sky.color;
+    std::array<float, 3> sky = settings.color;
     const float skyLuma = sky[0] * 0.2126F + sky[1] * 0.7152F + sky[2] * 0.0722F;
-    if (!(skyLuma > 1e-4F)) sky = {0.12F, 0.20F, 0.34F};
+    if (!(skyLuma > 1e-4F)) sky = scene::ResidentEnvironment{}.color;
     const bool night = sky[2] > sky[0] * 1.8F && sky[1] < 0.20F;
     const bool warm = sky[0] > sky[2] * 1.6F;
     const std::array<float, 3> horizon = warm ? std::array<float, 3>{1.0F, 0.32F, 0.12F}
                                                : std::array<float, 3>{0.78F, 0.90F, 1.0F};
     const std::array<float, 3> ground = night ? std::array<float, 3>{0.008F, 0.015F, 0.035F}
                                                : std::array<float, 3>{0.025F, 0.040F, 0.060F};
-    const float intensity = std::max(settings.sky.intensity, 0.05F);
+    const float intensity = std::max(settings.intensity, 0.05F);
     for (std::uint32_t y = 0; y < height; ++y) {
         const float v = (static_cast<float>(y) + 0.5F) / static_cast<float>(height);
         const float theta = v * kPi;
@@ -232,8 +234,17 @@ void CharacterSceneRenderer::createTexture() {
     if (environmentPixels.empty()) {
         environmentWidth = kEnvironmentWidth;
         environmentHeight = kEnvironmentHeight;
-        environmentPixels = makeProceduralEnvironment(environmentWidth, environmentHeight,
-                                                      renderSettings_ ? *renderSettings_ : RenderSettings{});
+        SkySettings sky = renderSettings_ ? renderSettings_->sky : SkySettings{};
+        for (const auto& node : scene_.nodes) {
+            if (!node.renderComponents) continue;
+            if (const auto* basis = node.renderComponents->get<scene::ResidentEnvironment>()) {
+                sky.color = basis->color;
+                sky.intensity = 1.F;
+                RuntimeDiagnostics::instance().info("render", "Character IBL: resident level sky at unit gain");
+                break;
+            }
+        }
+        environmentPixels = makeProceduralEnvironment(environmentWidth, environmentHeight, sky);
         generatedEnvironment = true;
         azurerender::RuntimeDiagnostics::instance().warning(
             "asset", "Environment fallback: generated procedural sky for missing or zero HDR source");

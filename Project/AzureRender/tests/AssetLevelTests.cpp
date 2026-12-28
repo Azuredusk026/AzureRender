@@ -7,6 +7,7 @@
 #include "runtime/EngineSettings.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/RenderComponentSet.hpp"
+#include "scene/ResidentEnvironment.hpp"
 #include "scene/SkyLayer.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/LightingVariants.hpp"
@@ -121,6 +122,7 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
     const auto level = Level::load(path,db);
     const auto& table = *level.lightingVariants;
     check(table.entries.size() == 2 && table.skyViews.size() == 29);
+    check(level.scene.nodes.back().renderComponents == table.skyViews[1].skies[0]);
     check(level.scene.nodes.back().renderComponents->get<scene::SkyLayer>()->particleKind == 1);
     check(level.scene.nodes[4].visible && !level.scene.nodes[5].visible);
     RuntimeLifecycle runtime;
@@ -145,6 +147,9 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         check(frame.nodes[1].visible == (t == 0) && frame.lights.front().enabled == (t == 1));
         const auto& components = frame.nodes.back().renderComponents;
         check(components == selected->skies[t]);
+        const auto* basis = components->get<scene::ResidentEnvironment>();
+        check(basis && basis->color == scene::ResidentEnvironment{}.color);
+        check(!components->envelopes.contains(scene::ResidentEnvironment::kTypeId));
         if (!i) check(components == lights.sky);
         const auto* layer = components->get<scene::SkyLayer>();
         check(layer->seed == i && layer->starIntensity == (t ? .8F : 0.F));
@@ -221,10 +226,31 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
     const auto level = Level::parse(data, db);
     check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
     testIndependentViews(db,root,data);
+    auto authored = data;
+    const std::array<float,3> baseColor{.25F,.375F,.625F};
+    authored["renderSettings"]["skyColor"] = baseColor;
+    auto& rows = authored["lightingVariants"]["entries"];
+    rows[0]["lightingScenario"]["sky"].update({{"color",{1,0,0}},{"intensity",2}});
+    rows[1]["lightingScenario"]["sky"].update({{"color",{0,0,1}},{"intensity",0}});
+    for (int initial : {0,1}) {
+        authored["nodes"][0]["components"][ecs::LightingSelector::kTypeId]["data"]["index"] = initial;
+        const auto selected = Level::parse(authored,db);
+        const auto& sky = selected.scene.nodes.back().renderComponents;
+        check(sky == selected.lightingVariants->entries[initial].sky);
+        const auto* basis = sky->get<scene::ResidentEnvironment>();
+        check(basis && basis->color == baseColor);
+        check(selected.scene.renderSettings.sky.intensity == (initial ? 0.F : 2.F));
+        auto changed = authored;
+        changed["renderSettings"]["skyColor"][1] = .75;
+        const auto retinted = Level::parse(changed,db);
+        check(selected.resourceKey != retinted.resourceKey && selected.reloadKey() != retinted.reloadKey());
+    }
     auto standalone = data;
     standalone["lightingScenario"] = data["lightingVariants"]["entries"][1]["lightingScenario"];
     standalone.erase("lightingVariants");
-    check(Level::parse(standalone,db).scene.irradianceVolume.intensity == .4F);
+    const auto single = Level::parse(standalone,db);
+    check(single.scene.irradianceVolume.intensity == .4F);
+    check(!single.scene.nodes.back().renderComponents->get<scene::ResidentEnvironment>());
     RuntimeLifecycle runtime;
     runtime.loadScene(level.scene);
     const auto controller = runtime.entity("control");
