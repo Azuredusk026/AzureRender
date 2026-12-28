@@ -188,3 +188,7 @@ CanvasGroup 透明度/交互/射线字段名，以及 340 个控件、2 个透�
 不可交互控件的数量。工程级适配单测 dispatch `14805`、完整 Python 回归 dispatch
 `14807` 通过，CTest dispatch `14808` 四项通过。原生宿主可按该契约恢复默认面板
 状态，当前尚未消费该状态的运行时脚本仍登记为开放需求。
+
+
+最终固定包 `uiState` 点击回放 dispatch `14809` 通过，报告仍返回
+`clicked: unity-1860`，验证文件保持在 `tmp/runtime-contract-click/validation.json`。
