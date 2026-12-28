@@ -249,6 +249,10 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     if config.get("motionVoices"):
         from unity_motion_speech import bind_motion_speech
         bind_motion_speech(compiler, config["motionVoices"], events, master, actions)
+    if config.get("voiceTiming"):
+        from unity_voice_timing import bind_timing
+        spec["voiceTiming"] = bind_timing(compiler, ai, config["voiceTiming"], table, master, config["input"],
+                                          config["source"])
     axes = _props(assembly, props, rig, config, actions, events)
     for rule in config.get("costumes", []):
         from unity_costume import costume_axis

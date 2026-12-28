@@ -48,7 +48,8 @@ function Dialogue.init(change)
         room=Direction.room(self,cfg.directions.room,Account)
         room.resume()
     end
-    if Account.actor and Account.audio.voiceAge then
+    if view.actor.voiceTiming then Account.actor.timing=Conversation.timing(view.actor.voiceTiming) end
+    if Account.actor and Account.audio and Account.audio.voiceAge then
         Account.actor.voiceCue=function(rule)
             if session or spoken.book or preparing or arrival or Dialogue.disconnected()
                     or Account.audio.playing("voice") then return end
@@ -153,6 +154,7 @@ local function paint()
 end
 local function quiet()
     if not spoken.book then return end
+    if Account.actor.cancelSpeech then Account.actor.cancelSpeech() end
     Account.audio.stop("voice")
     Account.actor.express(0,0,false)
     self:ui_visible("unity-voice-line",false)
@@ -199,17 +201,30 @@ function Dialogue.event(name,match,timing)
     context.timing=nil
     return ok or false
 end
+local function deliver(row)
+    local voiced=Account.audio.say(row.text)
+    spoken.elapsed,spoken.talk=0,voiced and Novel.mouth(row)
+    Account.actor.express(row.face,row.scale,spoken.talk,row.speed,row.ease)
+    local line=copyText(row.text)
+    self:ui_visible("unity-voice-line",line:find("%S")~=nil)
+    self:ui_text("unity-voice-line",line)
+end
 local function speak()
     local book=spoken.book
     for n=spoken.index+1,#book.rows do
         local row=book.rows[n]
         if row.text and (row.op=="Text" or row.op=="VoiceText" or row.op=="PomodoroVoiceText") then
-            local voiced=Account.audio.say(row.text)
-            spoken.index,spoken.elapsed,spoken.talk=n,0,voiced and Novel.mouth(row)
-            Account.actor.express(row.face,row.scale,spoken.talk,row.speed,row.ease)
-            local line=copyText(row.text)
-            self:ui_visible("unity-voice-line",line:find("%S")~=nil)
-            self:ui_text("unity-voice-line",line)
+            spoken.index,spoken.elapsed=n,0
+            local timing=Account.actor.timing
+            if timing and timing.applies(row) then
+                if timing.after(row) then
+                    spoken.after=row
+                    deliver(row)
+                else
+                    self:ui_visible("unity-voice-line",false)
+                    timing.start(row,function() deliver(row) end)
+                end
+            else deliver(row) end
             return true
         end
     end
@@ -378,11 +393,25 @@ function Dialogue.step(dt,clicked,escape,idle)
         if spoken.book then
             spoken.elapsed=spoken.elapsed+dt
             local playing=Account.audio.playing("voice")
-            if not playing and spoken.talk then
+            local timing=Account.actor.timing
+            if spoken.reset then
+                spoken.reset=spoken.reset-dt
+                if spoken.reset<=0 then
+                    Account.actor.express(0,nil,false)
+                    spoken.reset=nil
+                end
+            end
+            if not playing and spoken.after then
+                local gaze=timing.gaze
+                Account.actor.express(nil,0,false,gaze.duration,gaze.ease)
+                timing.start(spoken.after)
+                spoken.after,spoken.talk,spoken.reset=nil,false,timing.reset
+            elseif not playing and spoken.talk then
                 Account.actor.express(0,0,false)
                 spoken.talk=false
             end
-            if (not playing and spoken.elapsed>=1.65) or spoken.elapsed>=90 then speak() end
+            if (not timing or not timing.active()) and ((not playing and spoken.elapsed>=1.65)
+                    or spoken.elapsed>=90) then speak() end
         end
         if arrival then
             if escape then arrival=nil quiet() return true end

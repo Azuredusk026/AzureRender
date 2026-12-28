@@ -18,6 +18,58 @@ local function counter(v)
     return type(v)=="number" and v>=0 and math.tointeger(v) or 0
 end
 
+-- Match the clip and the ordinal as well as the integer payload. A marker
+-- buffered before the motion request must not release the next utterance.
+function Conversation.timing(plan)
+    local api,task={reset=plan.reset,gaze=plan.gaze}
+    function api.applies(row) return row.op==plan.command and row.body~=plan.skip end
+    function api.after(row) return tonumber(row.args[2])==plan.after end
+    function api.start(row,deliver)
+        local track=assert(plan.tracks[tostring(row.body)])
+        local code=tonumber(row.args[1])
+        local marker
+        if deliver and code~=0 then marker=assert(track.markers[tostring(code)]) end
+        task={track=track,marker=marker,deliver=deliver,code=code,wait=0}
+    end
+    function api.cancel()
+        local active=task and task.started
+        task=nil
+        return active
+    end
+    function api.active() return task~=nil end
+    function api.event(row)
+        local marker=task and task.started and task.deliver and task.marker
+        if not marker or row[1]~=plan.event or row[5]~=task.code or row[11]~=marker.state
+                or row[14]~=marker.clip or row[3]~=marker.ordinal or not row[13]
+                or math.abs(row[13]-marker.seconds)>.0001 then return end
+        local send=task.deliver
+        task.deliver=nil
+        send()
+    end
+    function api.step(dt,state,trigger)
+        local track=task.track
+        if not task.started then
+            task.started=true
+            trigger(track)
+            if task.deliver and not task.marker then
+                local send=task.deliver
+                task.deliver=nil
+                send()
+            end
+            return false
+        end
+        task.wait=task.wait+dt
+        if not task.time and state==track.state then task.time=0 end
+        if task.time then task.time=task.time+dt end
+        if task.wait>=plan.timeout or not task.deliver and task.time and task.time>=track.duration then
+            task=nil
+            return true
+        end
+        return false
+    end
+    return api
+end
+
 function Conversation.motion(plan,enabled,age,random)
     if plan.cooldown and (not enabled or age<plan.cooldown) then return end
     random=random or math.random

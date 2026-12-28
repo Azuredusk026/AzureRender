@@ -41,3 +41,51 @@ def replay(data, level, tables, library, setup):
     if result["plays"] != count or result["suppressed"] != count or result["samples"] != len(rows):
         raise ValueError("Missing speech or overlapping audio")
     return dict(methods=len(motions), choices=sum(len(q["choices"]) for q in motions.values()), **result)
+
+
+def native_replay(executable, library, graph, code):
+    from hashlib import sha256
+    import os
+    import subprocess
+
+    host = executable.resolve(strict=True)
+    dll = library.resolve(strict=True)
+    command = json.dumps(graph, separators=(",", ":"), allow_nan=False) + "\n" + code
+    env = dict(os.environ, PATH=str(dll.parent) + os.pathsep + os.environ.get("PATH", ""))
+    completed = subprocess.run([str(host)], input=command.encode("utf8"), cwd=host.parent, env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    if completed.returncode:
+        raise ValueError("Animator replay failed " + str(completed.returncode) + " "
+                         + completed.stderr.decode("utf8", "replace")[-600:])
+    return dict(executable=sha256(host.read_bytes()).hexdigest(), lua=sha256(dll.read_bytes()).hexdigest(),
+                **json.loads(completed.stdout))
+
+
+def timed(data, level, tables, library, setup, executable):
+    master, actor = tables["master"], tables["canvas"]["actor"]
+    owner, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(owner["components"]["azure.animator"]["data"]["asset"])
+    welcome = actor["conversation"]["welcome"]
+    greeting = {n for k, items in welcome["pools"].items() if k != welcome["same"] for n in items}
+    plan = actor["voiceTiming"]
+    cases, assets, lines = [], set(), []
+    immediate, after = 0, 0
+    for i, book in enumerate(master["chapters"], 1):
+        for j, row in enumerate(book["rows"], 1):
+            if row["op"] != plan["command"]:
+                continue
+            lines.append(row["line"])
+            cases.append(dict(index=i, position=j, greeting=i in greeting))
+            assets.add(master["voices"][row["text"]])
+            if row["body"] == plan["skip"]:
+                immediate += 1
+            elif int(row["args"][1]) == plan["after"]:
+                after += 1
+    for asset in sorted(assets):
+        data.raw(asset)
+    code = setup + "local cases=" + literal(cases) + "\n" + (HERE / "replay_voice_timing.lua").read_text("utf8")
+    result = native_replay(executable, library, graph, code)
+    if (not cases or result["spoken"] != len(cases) or result["entered"] != len(cases)-immediate
+            or result["synced"] != len(cases)-immediate-after or [v[0] for v in result["traces"]] != lines):
+        raise ValueError("Incomplete Animator timing replay")
+    return dict(assets=len(assets), immediate=immediate, after=after, **result)

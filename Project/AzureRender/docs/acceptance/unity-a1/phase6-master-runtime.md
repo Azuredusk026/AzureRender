@@ -825,6 +825,10 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 本次 15529 和 15530 分别完成 212 项与 211 项，合并后与发现的 423 个用例标识完全一致，无跳过。
 另有 31 组 Lua 检查通过。各任务等待上一项释放后才提交。
 
+调度 15531 核对固定包 6,092 份输出共 868,410,812 字节，3,043 个资产标识均唯一。
+原生入口的 133 份归档输入保持原样。当前包新增 14 份文件，另有 33 份内容变更。
+发布记录在 `A1-ROOMSCENE-PACKAGE.json`，文件校验与实拍各自记录对应的清单摘要。
+
 ## 动作事件的原声反应
 
 [编译器](../../../tools/importers/unity/unity_motion_speech.py)核对场景组件、随机区间、概率来源和原声章节。
@@ -835,3 +839,21 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 源服务记录 `core-motion-source.json` 覆盖 11 个方法、20 个候选章节和 15 个状态中的事件实例。
 共享片段按所属状态分别送入控制器，合计 28 次起播，28 次播放中重入均保持原音源。
 20 次无正文时保持字幕隐藏，其余 8 次显示本地化字幕。事件由测试宿主送入，未采集设备音频。
+
+
+## 短对白和动作时序
+
+[时序规则](../../../tests/importers/unity/test_unity_voice_timing.py)覆盖非连续参数、跨片段标记、时间偏移和歧义拒绝。
+[运行检查](../../../tests/importers/unity/check_voice_timing.lua)覆盖过期标记、重复触发、错误序号、错误片段、超时和取消。
+
+调度 15542 用 Release 的 `AzureRuntime` 与 Lua 库构建[动画测试宿主](../../../tests/importers/unity/AnimationReplayProbe.cpp)。
+该命令行程序从标准输入读取已核对的动画图与仓库测试脚本，在独立进程内执行。
+[回放程序](../../../tests/importers/unity/replay_voice_timing.lua)通过生产参数接口推进原生状态机，
+从 `takeEvents` 读取标记。测试宿主模拟其余组件、存档和音源位置。未创建图形设备。
+本机程序位于 `tmp/core-animator-host.exe`，构建摘要见 `tmp/core-animator-build.json`。
+
+调度 15544 在原工程编译的时序数据上，以每秒 30 步推进 36,285 帧，见 `core-voice-source.json`。
+207 条指令关联 130 个不同音源。76 条直接开口，127 条随标记起播，4 条先播放语音再执行动作。
+23 种动作对应 25 个可用标记，131 次动作请求均进入指定状态。
+动作 67 的两种起播点分别落在片段 126 和后继循环 125，动作 69 按参数区分同一片段内的两次标记。
+结果只覆盖逐条启动和计时关系，工作、休息和完成事件的选句另验。

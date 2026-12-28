@@ -170,6 +170,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         end
     end
     local function event(row)
+        if api.timing and not story then api.timing.event(row) end
         local action=spec.events[row[1]]
         if not action then return end
         if action.carry~=nil then gear.hold(action.carry) end
@@ -215,6 +216,14 @@ function Actor.open(spec,resolve,gear,audio,random)
         local state=actor:get("azure.animator","state")
         for _,row in ipairs(actor:take_animation_events()) do event(row) end
         if story then return false end
+        if api.timing and api.timing.active() then
+            if pending and pending.kind=="greeting" and state==pending.row.state then pending=nil end
+            if not pending then
+                gesture,requestedClick=nil,false
+                if api.timing.step(dt,state,trigger) then selectPhase(layout) end
+                return false
+            end
+        end
         if clicked and not pending then requestedClick=true end
         if pending then
             local task=pending
@@ -358,8 +367,12 @@ function Actor.open(spec,resolve,gear,audio,random)
         story=false
         selectPhase(layout)
     end
+    function api.cancelSpeech()
+        if api.timing and api.timing.cancel() and not story then selectPhase(layout) end
+    end
     function api.busy()
-        return pending~=nil or gesture~=nil or story or (weights~=nil and weights.busy())
+        return pending~=nil or gesture~=nil or story or (api.timing~=nil and api.timing.active())
+                or (weights~=nil and weights.busy())
     end
     function api.inviting()
         if phase~="invite" or pending or story then return false end
