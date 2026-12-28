@@ -351,6 +351,101 @@ void checkDataLibraries(Project project) {
     verify(8.f);
     std::cout<<"Lua data libraries, dependency records, independent state and transactional reload passed\n";
 }
+void checkModularTables(Project project) {
+    const auto& assets=project.mounts.at("assets");
+    const auto config=assets/"parts.azlualibs";
+    const auto second=assets/"south.azluadata";
+    const std::string header=R"({"schemaVersion":1,"value":{"unit":10}})";
+    const auto part=[](const std::string& key,int n) {
+        const std::string data(2200000,'K');
+        return nlohmann::json{{"schemaVersion",1},{"value",{
+            {"items",nlohmann::json::array({{{"number",n},{"caption",data}}})},
+            {"labels",{{key,n}}}}}}.dump();
+    };
+    write(assets/"inventory.azluadata",header);
+    write(assets/"north.azluadata",part("n",4));
+    write(second,part("s",2));
+    write(config,R"({"schemaVersion":2,"libraries":[],"tables":[{"name":"goods",
+        "asset":"assets:/inventory.azluadata","modules":["assets:/north.azluadata","assets:/south.azluadata"]}]})");
+    write(assets/"parts.lua",R"(
+        function init()
+            local g=datasets.goods
+            assert(#g.items==2 and g.items[1].number==g.labels.n and g.items[2].number==g.labels.s)
+            assert(#g.items[1].caption==2200000 and #g.items[2].caption==2200000)
+            self:set("azure.transform","translation",{g.unit*g.items[1].number+g.items[2].number,0,0})
+        end
+    )");
+    write(assets/"parts.azurelevel",R"({"schemaVersion":1,"id":"parts","resources":[],"nodes":[
+        {"id":"shop","components":{"azure.script":{"type":"azure.script","version":2,
+        "data":{"asset":"assets:/parts.lua","librarySet":"assets:/parts.azlualibs"}}}}
+    ]})");
+    project.startupScene="assets:/parts.azurelevel";
+    RuntimeLifecycle runtime;
+    runtime.start();
+    LevelSession levels(project,runtime);
+    const auto& db=levels.assets();
+    const auto& deps=db.records().at(db.idForPath("assets:/parts.azlualibs")).dependencies;
+    check(deps.size()==3 && std::find(deps.begin(),deps.end(),db.idForPath("assets:/north.azluadata"))!=deps.end());
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    auto scripts=application::scripts(project,runtime,game,levels.assets());
+    scripts->setLevelSession(levels);
+    const auto verify=[&](float expected) {
+        scripts->reloadChanged();
+        scripts->fixedStep(1./60);
+        check(scripts->activeCount()==1);
+        check(runtime.world().tryGet<ecs::TransformComponent>(runtime.entity("shop"))->translation[0]==expected);
+    };
+    verify(42);
+    check(scripts->errors().empty());
+    const auto reject=[&](const std::string& input) {
+        const auto before=scripts->errors().size();
+        write(second,input);
+        verify(42);
+        check(scripts->errors().size()>before && scripts->errors().back().find("south.azluadata")!=std::string::npos);
+    };
+    reject(part("n",8)); // a duplicate map entry must not shadow a sibling
+    reject(R"({"schemaVersion":1,"value":{"items":{}}})");
+    reject(R"({"schemaVersion":1,"value":{"unit":99}})");
+    reject(std::string(4*1024*1024+1,' '));
+    write(second,part("s",3));
+    verify(43);
+    auto restart = [&] {
+        scripts.reset();
+        scripts=application::scripts(project,runtime,game,levels.assets());
+        scripts->setLevelSession(levels);
+    };
+    restart();
+    check(scripts->setPreviewDataset({"assets:/inventory.azluadata",header,
+        {{"assets:/north.azluadata",part("n",6)},{"assets:/south.azluadata",part("s",1)}}}));
+    verify(61);
+    write(second,part("s",7));
+    verify(61);
+    check(scripts->errors().empty());
+    restart();
+    check(scripts->setPreviewDataset({"assets:/inventory.azluadata",header,
+        {{"assets:/south.azluadata",part("s",9)},{"assets:/north.azluadata",part("n",2)}}}));
+    scripts->fixedStep(1./60);
+    check(!scripts->activeCount() && !scripts->errors().empty() &&
+          scripts->errors().back().find("manifest")!=std::string::npos);
+    restart();
+    verify(47);
+    // Reject an aliased path and an undeclared extra table key.
+    const auto invalid=[&](const std::string& modules) {
+        const auto before=scripts->errors().size();
+        write(config,R"({"schemaVersion":2,"libraries":[],"tables":[{"name":"goods",
+            "asset":"assets:/inventory.azluadata","modules":)"+modules+"}]}");
+        verify(47);
+        check(scripts->errors().size()>before);
+    };
+    invalid("[]");
+    invalid(R"(["assets:/north.azluadata","assets:/north.azluadata"])");
+    invalid(R"(["assets:/x/../south.azluadata"])");
+    invalid(R"(["assets:/parts.lua"])");
+    write(config,R"({"schemaVersion":2,"libraries":[],"tables":[{"name":"goods",
+        "asset":"assets:/inventory.azluadata","modules":["assets:/north.azluadata","assets:/south.azluadata"]}]})");
+    std::cout<<"Modular tables over 4 MiB, dependency discovery, ordering and rejected reloads passed\n";
+}
+
 class RoomUiRenderer final : public Rml::RenderInterface {
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex>,Rml::Span<const int>) override { return 1; }
     void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle) override {}
@@ -641,6 +736,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
   checkLayeredCommands(project);
   checkScriptLibraries(project);
   checkDataLibraries(project);
+  checkModularTables(project);
   checkWatch(project);
   if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");
   write(root/"assets/good.lua",R"(function update(dt) self:set('azure.transform','translation',{3,4,5}) end

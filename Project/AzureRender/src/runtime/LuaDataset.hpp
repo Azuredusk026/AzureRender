@@ -1,5 +1,6 @@
 #pragma once
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -12,6 +13,10 @@ namespace azurerender::lua_data {
 using Json = nlohmann::json;
 inline constexpr std::size_t dataBudget=4*1024*1024;
 inline constexpr std::size_t dataValues=262144;
+// Root tables share their original budget. A manifest explicitly opts into
+// the extra allowance by listing data-only modules with the same file limit.
+inline constexpr std::size_t moduleBudget=32*1024*1024;
+inline constexpr std::size_t moduleValues=1048576;
 
 // The DOM parser converts overflowing integer literals to doubles. The SAX
 // interface retains the original token and lets us bound depth before allocation.
@@ -76,4 +81,46 @@ Json parseDataset(const std::string& bytes,std::size_t& remaining) {
         throw std::invalid_argument("Expected Lua data version 1 with an object or array value");
     return std::move(document.at("value"));
 }
+
+// A module may append rows or contribute keys. It cannot replace a scalar,
+// change a collection's kind, or shadow a sibling. The caller owns a fresh
+// candidate and publishes it only after the entire set has been validated.
+inline void mergeModule(Json& root, Json module) {
+    if (!root.is_object() || !module.is_object() || module.empty())
+        throw std::invalid_argument("Lua modules require a root object and a nonempty object of collections");
+    for (auto& [field, collection] : module.items()) {
+        if (!collection.is_structured()) throw std::invalid_argument("Expected a collection in module: "+field);
+        if (!root.contains(field)) {
+            root[field]=std::move(collection);
+            continue;
+        }
+        auto& target=root.at(field);
+        if (target.type()!=collection.type()) throw std::invalid_argument("Inconsistent module field: "+field);
+        if (target.is_array()) {
+            for (auto& row : collection) target.push_back(std::move(row));
+        } else {
+            for (auto& [key, value] : collection.items()) {
+                if (target.contains(key)) throw std::invalid_argument("Duplicate module key: "+field+"."+key);
+                target[key]=std::move(value);
+            }
+        }
+    }
+}
+
+struct ModuleBudget {
+    std::size_t bytes=moduleBudget;
+    std::size_t values=moduleValues;
+
+    template<class Integer = std::int64_t>
+    Json decode(const std::string& data) {
+        if (data.size()>dataBudget || data.size()>bytes)
+            throw std::invalid_argument("Lua module byte budget exceeded");
+        bytes -= data.size();
+        auto remaining=(std::min)(dataValues,values);
+        const auto initial=remaining;
+        Json module=parseDataset<Integer>(data,remaining);
+        values -= initial-remaining;
+        return module;
+    }
+};
 } // namespace azurerender::lua_data

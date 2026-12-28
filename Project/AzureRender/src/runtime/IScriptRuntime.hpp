@@ -21,8 +21,11 @@ struct ScriptRuntimeCapabilities {
 // Host-owned, immutable data for a single runtime. A snapshot cannot supply
 // executable script source or change a project's library declarations.
 struct ScriptDatasetSnapshot {
+    struct Module { std::string reference, bytes; };
     std::string reference;
     std::string bytes;
+    // Only modules declared by the same mounted table, in manifest order.
+    std::vector<Module> modules;
 };
 class IScriptRuntime {
 public:

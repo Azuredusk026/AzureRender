@@ -20,6 +20,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <memory>
 #include <optional>
 #include <regex>
 #include <set>
@@ -108,9 +109,26 @@ struct ScriptRuntime::Impl {
             return reference==other.reference && path==other.path && code==other.code;
         }
     };
+    struct Module {
+        std::string reference;
+        std::filesystem::path path;
+        std::filesystem::file_time_type modified;
+        std::shared_ptr<const std::string> bytes;
+        bool operator==(const Module& other) const {
+            return reference==other.reference && path==other.path &&
+                   (bytes==other.bytes || *bytes==*other.bytes);
+        }
+    };
+    struct TableSource {
+        Chunk root;
+        std::vector<Module> modules;
+        bool operator==(const TableSource& other) const {
+            return root==other.root && modules==other.modules;
+        }
+    };
     struct Program {
         std::string manifest;
-        std::map<std::string,Chunk> tables;
+        std::map<std::string,TableSource> tables;
         std::vector<Chunk> chunks;
 
         bool operator!=(const Program& other) const {
@@ -123,9 +141,10 @@ struct ScriptRuntime::Impl {
         Program attemptedSource;
         sol::environment environment;
         bool active=true;
+        int initializationBudget=100000;
     };
     std::map<ecs::Entity,Entry> entries;
-    std::optional<Chunk> previewDataset;
+    std::optional<TableSource> previewDataset;
     bool watchEnabled = false;
     bool synchronized = false;
     std::vector<std::string> errors;
@@ -211,7 +230,18 @@ struct ScriptRuntime::Impl {
         file.seekg(0);
         if(!file.read(result.data(),size) || file.peek()!=std::ifstream::traits_type::eof() || file.bad())
             throw std::runtime_error("Lua asset changed during read: "+reference);
-        return {reference,path.generic_string(),std::move(result)};
+        return {reference,path.generic_u8string(),std::move(result)};
+    }
+    Json decode(const TableSource& table,std::size_t& remaining,lua_data::ModuleBudget& budget) {
+        auto data=lua_data::parseDataset<lua_Integer>(table.root.code,remaining);
+        for (const auto& module : table.modules) {
+            try {
+                lua_data::mergeModule(data,budget.decode<lua_Integer>(*module.bytes));
+            } catch (const std::exception& failure) {
+                throw std::invalid_argument(module.reference+": "+failure.what());
+            }
+        }
+        return data;
     }
     void installPreview(ScriptDatasetSnapshot snapshot) {
         requireOpen();
@@ -226,11 +256,39 @@ struct ScriptRuntime::Impl {
             throw std::invalid_argument("Preview requires an existing Lua dataset");
         if (snapshot.bytes.size() > lua_data::dataBudget)
             throw std::invalid_argument("Lua preview exceeds the dataset byte budget");
-        std::size_t remaining = lua_data::dataValues;
-        lua_data::parseDataset<lua_Integer>(snapshot.bytes, remaining);
-        previewDataset = Chunk{std::move(snapshot.reference), path.generic_u8string(), std::move(snapshot.bytes)};
+        TableSource table{{std::move(snapshot.reference),path.generic_u8string(),std::move(snapshot.bytes)},{}};
+        if (snapshot.modules.size()>256) throw std::invalid_argument("Too many preview modules");
+        std::set<std::string> names{table.root.reference};
+        for (auto& module : snapshot.modules) {
+            const auto file=assets.resolveReference(module.reference);
+            if (module.reference.find(":/")==std::string::npos || module.reference.find('\0')!=std::string::npos ||
+                file.extension()!=kLuaDataExtension || !std::filesystem::is_regular_file(file) ||
+                !names.insert(module.reference).second)
+                throw std::invalid_argument("Invalid or repeated preview module");
+            table.modules.push_back({std::move(module.reference),file,{},
+                std::make_shared<const std::string>(std::move(module.bytes))});
+        }
+        std::size_t remaining=lua_data::dataValues;
+        lua_data::ModuleBudget budget;
+        decode(table,remaining,budget);
+        previewDataset=std::move(table);
     }
-    Program source(const std::string& asset,const std::string& librarySet) {
+    Module readModule(const std::string& reference,std::size_t remaining,const Module* cached) {
+        const auto path=assets.resolveReference(reference);
+        const auto stamp=std::filesystem::last_write_time(path);
+        const auto size=std::filesystem::file_size(path);
+        if (size>lua_data::dataBudget || size>remaining)
+            throw std::invalid_argument("Lua module exceeds byte budget: "+reference);
+        // Periodic probes reuse the immutable bytes when the file identity,
+        // timestamp and size match. Explicit reloads always read the bytes.
+        if (cached && cached->reference==reference && cached->path==path &&
+            cached->modified==stamp && cached->bytes->size()==size) return *cached;
+        auto chunk=readChunk(reference,kLuaDataExtension,lua_data::dataBudget);
+        if (chunk.code.size()!=size || std::filesystem::last_write_time(path)!=stamp)
+            throw std::runtime_error("Lua module changed during read: "+reference);
+        return {reference,path,stamp,std::make_shared<const std::string>(std::move(chunk.code))};
+    }
+    Program source(const std::string& asset,const std::string& librarySet,const Program* cached=nullptr) {
         Program result;
         std::size_t bytes=0;
         if(!librarySet.empty()) {
@@ -238,14 +296,35 @@ struct ScriptRuntime::Impl {
             bytes+=result.manifest.size();
             const auto set=parseLuaLibrarySet(Json::parse(result.manifest));
             std::size_t remaining=lua_data::dataBudget;
+            auto moduleBytes=lua_data::moduleBudget;
             for(const auto& table:set.tables) {
-                // Only a declared data table may opt into the frozen bytes.
-                // Libraries, the entry script and other tables keep their normal reload path.
-                auto data = previewDataset && table.asset == previewDataset->reference
-                    ? *previewDataset : readChunk(table.asset, kLuaDataExtension, remaining);
-                if (data.code.size() > remaining)
-                    throw std::runtime_error("Lua library set exceeds the dataset byte budget: " + librarySet);
-                remaining-=data.code.size();
+                TableSource data;
+                if (previewDataset && table.asset==previewDataset->root.reference) {
+                    // Preview can freeze declared data. It must never add,
+                    // reorder or redirect the manifest's module references.
+                    data=*previewDataset;
+                    if (table.modules.size()!=data.modules.size())
+                        throw std::invalid_argument("Preview module count changed: "+table.asset);
+                    for (std::size_t i=0; i<table.modules.size(); ++i) {
+                        const auto& module=data.modules[i];
+                        if (module.reference!=table.modules[i] || module.bytes->size()>moduleBytes)
+                            throw std::invalid_argument("Preview module does not match manifest: "+module.reference);
+                        moduleBytes-=module.bytes->size();
+                    }
+                } else {
+                    data.root=readChunk(table.asset,kLuaDataExtension,remaining);
+                    const auto* prior=cached && cached->tables.count(table.name) ?
+                        &cached->tables.at(table.name).modules : nullptr;
+                    for (const auto& ref : table.modules) {
+                        const auto i=data.modules.size();
+                        auto module=readModule(ref,moduleBytes,prior && i<prior->size()?&prior->at(i):nullptr);
+                        moduleBytes-=module.bytes->size();
+                        data.modules.push_back(std::move(module));
+                    }
+                }
+                if (data.root.code.size()>remaining)
+                    throw std::runtime_error("Lua library set exceeds the dataset byte budget: "+librarySet);
+                remaining-=data.root.code.size();
                 result.tables.emplace(table.name,std::move(data));
             }
             for(const auto& reference:set.libraries) {
@@ -269,7 +348,7 @@ struct ScriptRuntime::Impl {
         else host.beginCallback(name=="init");
         if(function.get_type()==sol::type::nil){host.endCallback(true);return true;}
         sol::protected_function callback=function;
-        lua_sethook(lua.lua_state(),instructionLimit,LUA_MASKCOUNT,100000);
+        lua_sethook(lua.lua_state(),instructionLimit,LUA_MASKCOUNT,name=="init"?entry.initializationBudget:100000);
         const sol::protected_function_result result=callback(std::forward<Args>(args)...);
         lua_sethook(lua.lua_state(),nullptr,0,0);host.endCallback(result.valid());
         if(!result.valid()) {
@@ -282,14 +361,15 @@ struct ScriptRuntime::Impl {
         auto existing=entries.find(entity);
         if(existing!=entries.end())existing->second.attemptedSource=source;
         const auto object=host.object(runtime.nodeId(entity));auto env=environment(object);
+        lua_data::ModuleBudget moduleBudget;
         if(!source.tables.empty()) {
             auto datasets=lua.create_table();
             std::size_t remaining=lua_data::dataValues;
             for(const auto& [name,file]:source.tables) {
                 try {
-                    datasets.set(name,datasetValue(lua,lua_data::parseDataset<lua_Integer>(file.code,remaining)));
+                    datasets.set(name,datasetValue(lua,decode(file,remaining,moduleBudget)));
                 } catch(const std::exception& failure) {
-                    error(file.reference+": "+failure.what(),object.node,file.reference);
+                    error(file.root.reference+": "+failure.what(),object.node,file.root.reference);
                     return false;
                 }
             }
@@ -310,6 +390,10 @@ struct ScriptRuntime::Impl {
             }
         }
         Entry candidate{object,asset,librarySet,source,std::move(env),true};
+        // Allow a bounded pass over the verified module values at startup.
+        // The normal update, event and shutdown budgets stay constant.
+        const auto values=lua_data::moduleValues-moduleBudget.values;
+        candidate.initializationBudget+=static_cast<int>((std::min<std::size_t>)(12000000,values*192));
         if(!call(candidate,"init"))return false;
         host.commitInitialization([&] {
             if(existing!=entries.end() && existing->second.active)call(existing->second,"shutdown");
@@ -344,13 +428,15 @@ struct ScriptRuntime::Impl {
             }
         });
     }
-    void reloadChanged() {
+    void reloadChanged(bool probe=false) {
         synchronize();
         for(auto& entry:entries) {
             try{
-                const auto code=source(entry.second.asset,entry.second.librarySet);
+                auto code=source(entry.second.asset,entry.second.librarySet,probe?&entry.second.attemptedSource:nullptr);
                 if(code!=entry.second.attemptedSource)
                     reload(entry.first,entry.second.asset,entry.second.librarySet,code);
+                else if (probe)
+                    entry.second.attemptedSource=std::move(code);
             }
             catch(const std::exception& failure){host.cancelInitialization();error(entry.second.asset+": "+failure.what(),entry.second.object.node,entry.second.asset);}
         }
@@ -374,7 +460,7 @@ bool ScriptRuntime::setPreviewDataset(ScriptDatasetSnapshot data) {
 void ScriptRuntime::fixedStep(double delta) {
     if(!std::isfinite(delta) || delta<0)throw std::invalid_argument("Script step requires a finite nonnegative delta");
     impl_->synchronize();const auto now=std::chrono::steady_clock::now();
-    if(now>=impl_->nextPoll){impl_->nextPoll=now+std::chrono::milliseconds(500);impl_->reloadChanged();}
+    if(now>=impl_->nextPoll){impl_->nextPoll=now+std::chrono::milliseconds(500);impl_->reloadChanged(true);}
     for(auto& entry:impl_->entries)if(entry.second.active)impl_->call(entry.second,"update",delta);
 }
 void ScriptRuntime::dispatch(const PhysicsEvent& event) {
