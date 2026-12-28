@@ -276,6 +276,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
         spec["voiceTiming"] = bind_timing(compiler, ai, config["voiceTiming"], table, master, config["input"],
                                           config["source"])
     axes = _props(assembly, props, rig, config, actions, events)
+    if config.get("eventAnimators"):
+        from unity_event_animators import bind_companions
+        bind_companions(assembly, props, config, events, actions, _parts)
     for rule in config.get("costumes", []):
         from unity_costume import costume_axis
         if rule["command"] in axes:

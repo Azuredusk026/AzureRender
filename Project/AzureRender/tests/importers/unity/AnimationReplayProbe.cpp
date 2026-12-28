@@ -72,6 +72,11 @@ struct Probe {
         machine.playFromStart(lua_tostring(L, 2), inputs(L));
         return sample(L);
     }
+    int select(lua_State* L) {
+        if (lua_type(L, 1) != LUA_TSTRING) throw std::invalid_argument("Missing animation state");
+        machine.select(lua_tostring(L, 1));
+        return sample(L);
+    }
     int sample(lua_State* L) {
         lua_pushstring(L, machine.state().c_str());
         lua_pushinteger(L, machine.clip());
@@ -130,6 +135,7 @@ int main() {
         bind<&Probe::patch>(L, instance, "patch");
         bind<&Probe::play>(L, instance, "play");
         bind<&Probe::sample>(L, instance, "sample");
+        bind<&Probe::select>(L, instance, "select");
         bind<&Probe::reset>(L, instance, "reset");
         bind<&Probe::advance>(L, instance, "advance");
         bind<&Probe::events>(L, instance, "events");

@@ -1,0 +1,27 @@
+-- The prop callback must update linked parts once and reset mutually exclusive triggers.
+dofile("tools/importers/unity/runtime_actor.lua")
+local calls,events,actors={},{},{}
+local function node(id)
+    if actors[id] then return actors[id] end
+    local n={id=id}
+    function n:get() return "rest" end
+    function n:take_animation_events() local t=events events={} return t end
+    function n:set(_,k,v) calls[#calls+1]={id,k,v} end
+    function n:set_animation_parameters(patch) calls[#calls+1]={id,"patch",patch} end
+    function n:set_linked_animation_parameters(tail,patch) calls[#calls+1]={id,"linked",patch,tail} end
+    function n:play_animation_state(state,patch) calls[#calls+1]={id,state,patch} end
+    actors[id]=n
+    return n
+end
+local spec={node="hero",gestures={rest={}},input="move",phases={rest={state="rest",value=1}},
+    events={stand={animator={nodes={"seat"},fields={{"Lean",false},{"Type",10}},state="forward"}},
+            spin={animator={nodes={"tool"},fields={},state="rolling"}},
+            open={animator={nodes={"a","b","c"},fields={{"Start",true},{"End",false}}}}}}
+local actor=Actor.open(spec,node,{}, {})
+events={{"stand"},{"spin"},{"open"}}
+actor.step(.01,"rest",false)
+assert(#calls==3)
+assert(calls[1][1]=="seat" and calls[1][2]=="forward" and calls[1][3][2][2]==10)
+assert(calls[2][1]=="tool" and calls[2][2]=="state" and calls[2][3]=="rolling")
+assert(calls[3][1]=="a" and calls[3][2]=="linked" and calls[3][3][1][2]==true)
+assert(calls[3][3][2][2]==false and table.concat(calls[3][4],",")=="b,c")

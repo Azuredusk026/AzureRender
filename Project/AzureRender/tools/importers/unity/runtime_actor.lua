@@ -158,9 +158,18 @@ function Actor.open(spec,resolve,gear,audio,random)
     local previous,prepareProps
     local function groupMotion(group,value)
         local head=resolve(group.nodes[1])
-        local values={{group.parameter,value}}
+        local values=group.fields or {{group.parameter,value}}
         if group.state then
-            for _,node in ipairs(group.nodes) do resolve(node):set("azure.animator","state",group.state) end
+            for _,id in ipairs(group.nodes) do
+                local target=resolve(id)
+                if #values>0 and target.play_animation_state then
+                    target:play_animation_state(group.state,values)
+                else
+                    target:set("azure.animator","state",group.state)
+                    if #values>0 then target:set_animation_parameters(values) end
+                end
+            end
+            return
         end
         if #group.nodes==1 then head:set_animation_parameters(values)
         else
@@ -177,6 +186,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
+        if action.animator then groupMotion(action.animator) end
         local group=action.group
         if group then
             groupMotion(group,group.value)

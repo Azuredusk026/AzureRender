@@ -19,7 +19,8 @@ function Node:set_animation_parameter(name,kind,value)
     if self.id==node then machine.patch({{name,value}}) end
 end
 function Node:play_animation_state(state,fields)
-    assert(self.id==node and entries[tostring(parameters(fields))]==state)
+    if self.id~=node then self:set("azure.animator","state",state) return end
+    assert(entries[tostring(parameters(fields))]==state)
     local actual,clip,age=machine.play(fields,state)
     assert(state==actual and clip==clipsByName[state] and age==0 and #machine.events()==0,state)
     base.state=actual

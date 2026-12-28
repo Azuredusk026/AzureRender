@@ -214,12 +214,19 @@
       "greeting": ["GameStart_Start", "GameStartDirectionLoop", "GameStart_End"],
       "farewell": "GameEnd_Base_001", "stage": ["Base001", "Story"],
       "companions": [
-        {"controllers": ["_deskObjectAnimator"], "parameter": "MotionType", "enum": "DeskObjectAnimationType"},
-        {"controllers": ["_chairAnimator", "_chairAnimatorMobile"], "parameter": "MotionType",
-         "enum": "ChairAnimationType", "prefix": "PlayChairAnimation", "play": true}
+        {"controllers": ["_deskObjectAnimator"], "parameter": "MotionType", "enum": "DeskObjectAnimationType"}
+      ],
+      "eventAnimators": [
+        {"controllers": ["_chairAnimator", "_chairAnimatorMobile"],
+         "enum": "ChairAnimationType", "dispatch": "ChangeChairAnimation"},
+        {"via": "_windowController", "controllers": ["_windowAnimator"],
+         "enum": "WindowAnimationType", "dispatch": "ChangeWindowAnimation"},
+        {"controllers": ["_workBookAnimator"]},
+        {"controllers": ["_penAnimator"], "transient": true,
+         "enum": "PenAnimationType", "dispatch": "ChangePenAnimation"}
       ],
       "joints": {
-        "pen": {"source": "_handPen", "room": "_roomPen", "initial": false,
+        "pen": {"source": "_handPen", "room": "_roomPen", "alternate": "_handPenForSpin", "initial": false,
           "events": ["ActivatePen", "DeactivatePen"]},
         "book": {"source": "_handNote", "initial": true, "events": ["ActivateBook", "DeactivateBook"]}
       },
