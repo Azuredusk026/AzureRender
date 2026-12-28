@@ -37,7 +37,8 @@ void EditorAutomation::advance(std::uint64_t frame,EditorSession& session){
             else if(command=="build") {
                 edit("project.build", {{"install",action.at("install")}, {"output",action.at("output")},
                     {"replace",action.value("replace",false)}, {"archive",action.value("archive",false)},
-                    {"testLaunch",action.value("testLaunch",false)}});
+                    {"testLaunch",action.value("testLaunch",false)}, {"filterExamples",action.value("filterExamples",false)},
+                    {"keepExamples",action.value("keepExamples",nlohmann::json::array())}});
             }
             else if(command=="wait-build") { passed=session.buildResult().passed;error=session.buildResult().message; }
             else if(command=="import"){imported_=edit("asset.import",{{"path",action.at("path")}}).get<std::string>();if(action.contains("key"))imports_[action.at("key").get<std::string>()]=imported_;}

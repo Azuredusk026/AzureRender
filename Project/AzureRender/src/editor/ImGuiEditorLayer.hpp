@@ -180,6 +180,7 @@ private:
     void drawCapturePanel(PanelContext& context);
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);
+    void drawExampleSelection();
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
     void drawStoryWritingPanel();
@@ -261,6 +262,9 @@ private:
     std::string settingDiagnostic_;
     bool settingsSaveRequested_=false,compactPreference_=false;
     bool buildReplace_=false, buildArchive_=false, buildTestLaunch_=false;
+    bool buildFilterExamples_=false;
+    std::vector<std::string> buildKeepExamples_, buildExampleChoices_;
+    std::string buildExampleError_;
 #ifdef AZURERENDER_HAS_IMGUI
     std::unique_ptr<ui::PreviewImage> buildPreview_;
     ImGuiTextFilter consoleFilter_;

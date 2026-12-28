@@ -154,7 +154,77 @@ def seed_pipeline_cache(project, cache):
     assert digest(target) == digest(cache)
 
 
-def run(executable, install, output, *, source, archive, test_launch, verify, play, tamper, pipeline_cache=None):
+def choose_examples(host, install, keep):
+    """Use the actual popup, including a reversible click when no pins are requested."""
+    catalog = json.loads((install / "share/AzureRender/tools/public-examples.json").read_bytes())
+    roots = catalog["roots"]
+    assert catalog["schemaVersion"] == 1 and set(keep) <= set(roots)
+    click_visible(host, "project.build.filter-examples")
+    click_visible(host, "project.build.examples")
+    host.frames()
+    widgets = host.workspace()["widgets"]
+    for root in roots:
+        assert "project.build.keep." + root in widgets, root
+    for root in keep or roots[:1]:
+        host.click("project.build.keep." + root)
+        assert root in host.workspace()["build"]["keepExamples"]
+    screenshot(host, "public-examples")
+    if not keep and roots:
+        host.click("project.build.keep." + roots[0])
+    host.click("project.build.examples.done")
+    assert "project.build.examples.done" not in host.workspace()["widgets"]
+    assert host.workspace()["build"]["keepExamples"] == list(keep)
+
+
+def check_public_examples(install, published, inventory, keep):
+    """Recount the source installation without using the builder's dependency walker."""
+    report = inventory["publicExamples"]
+    share = install / "share/AzureRender"
+    catalog = json.loads((share / "tools/public-examples.json").read_bytes())
+    assert report["schemaVersion"] == 1 and report["pinned"] == sorted(keep)
+    assert sorted(report["pinned"] + report["referenced"] + report["omitted"]) == catalog["roots"]
+    prefix = "share/AzureRender/assets_public/"
+    excluded = tuple(name + "/" for name in report["omitted"])
+    retained, omitted = {}, []
+    for path in (share / "assets_public").rglob("*"):
+        name = path.relative_to(share / "assets_public").as_posix()
+        if not path.is_file() or any(part.casefold() in {".azure", ".git", "__pycache__"} or
+                                     part.casefold().endswith(".tmp") for part in Path(name).parts):
+            continue
+        if path.suffix.casefold() == ".azmeta" and not path.with_suffix("").is_file():
+            continue
+        if name.startswith(excluded):
+            omitted.append(path.stat().st_size)
+        else:
+            retained[prefix + name] = digest(path)
+    assert report["omittedFiles"] == len(omitted) and report["omittedBytes"] == sum(omitted)
+    assert not any((published / prefix / name).exists() for name in report["omitted"])
+    assert retained == {r["path"]: r["sha256"] for r in inventory["files"] if r["path"].startswith(prefix)}
+
+
+def capture_selection(host):
+    target = "project.build.examples.detail"
+    for _ in range(6):
+        state = host.workspace()
+        _, top, _, height = state["widgets"]["panelrect.build"]
+        _, y, width, line = state["widgets"][target]
+        if top + 26 <= y and y + line < top + height:
+            host.click(target, offset=[8 - width / 2, 0])
+            screenshot(host, "public-example-receipt")
+            return
+        host.call("input", event=dict(action="mouse", target="panelrect.build", down=False))
+        host.frames()
+        host.call("input", event=dict(action="wheel", y=-2 if y > top + 26 else 2))
+        host.frames()
+    raise AssertionError("The example report did not scroll into view")
+
+
+def run(executable, install, output, *, source, archive, test_launch, verify, play, tamper, pipeline_cache=None,
+        filter_examples=False, keep_examples=(), folder_name="首次发布"):
+    if not folder_name or folder_name in (".", "..") or any(c in folder_name for c in "/\\:"):
+        raise ValueError("Expected a single publish directory name")
+    if keep_examples and not filter_examples:
+        raise ValueError("--keep-example requires --filter-examples")
     root = output / ("run-" + uuid.uuid4().hex[:8])
     project = root / "source"
     assert not root.is_relative_to(source)
@@ -162,7 +232,7 @@ def run(executable, install, output, *, source, archive, test_launch, verify, pl
     seed_pipeline_cache(project, pipeline_cache)
     descriptor = project / "project.azureproject"
     config = json.loads(descriptor.read_bytes())
-    published = root / "首次发布"
+    published = root / folder_name
     published.mkdir()
     next_target = root / "下次发布"
     checks = {}
@@ -177,21 +247,32 @@ def run(executable, install, output, *, source, archive, test_launch, verify, pl
             click_visible(host, "project.build.archive")
         if test_launch:
             click_visible(host, "project.build.test-launch")
+        if filter_examples:
+            choose_examples(host, install, keep_examples)
         setup = host.workspace()["build"]
+        assert setup["filterExamples"] == filter_examples
         assert setup["archive"] == archive and setup["testLaunch"] == test_launch and not setup["replace"], setup
         screenshot(host, "publish-setup")
         click_visible(host, "project.build")
         receipt = checks["publish"] = wait_job(host, "publish", published, "publish")
         assert receipt["projectId"] == config["id"] and (published / receipt["entry"]).is_file()
         manifest = published / "game_manifest.json"
-        files = json.loads(manifest.read_bytes())["files"]
+        inventory = json.loads(manifest.read_bytes())
+        files = inventory["files"]
+        assert ("publicExamples" in receipt) == ("publicExamples" in inventory) == filter_examples
+        if filter_examples:
+            assert receipt["publicExamples"] == inventory["publicExamples"]
+            check_public_examples(install, published, inventory, keep_examples)
+            assert "project.build.examples.detail" in host.workspace()["widgets"]
+            click_visible(host, "project.build.filter-examples")
+            assert not host.workspace()["build"]["filterExamples"]
         assert receipt["manifestSha256"] == digest(manifest)
         assert receipt["files"] == len(files) and receipt["bytes"] == sum(row["size"] for row in files)
         assert not any(row["path"].startswith(("share/AzureRender/examples/", "share/AzureRender/tools/"))
                        for row in files), "An authoring template or build tool leaked into the game"
         assert Path(receipt["resultLog"]) == project / ".azure/game-build.log"
         if archive:
-            bundle = published.with_suffix(".zip")
+            bundle = published.with_name(published.name + ".zip")
             assert receipt["archiveSha256"] == digest(bundle)
             assert receipt["archiveBytes"] == bundle.stat().st_size
         if test_launch:
@@ -229,8 +310,11 @@ def run(executable, install, output, *, source, archive, test_launch, verify, pl
         for row in checks.values():
             assert row["manifestSha256"] == receipt["manifestSha256"] and row["archiveSha256"] == receipt["archiveSha256"]
             assert row["previewSha256"] == receipt["previewSha256"]
+            assert row.get("publicExamples") == receipt.get("publicExamples")
         assert not next_target.exists()
         assert not list((project / ".azure").glob("cancel-build-*"))
+        if filter_examples:
+            capture_selection(host)
     result = dict(passed=True, originalOutput=str(published), formAfterPublish=str(next_target),
                   log=receipt["resultLog"], checks=checks, physicalInput=False, setup=setup,
                   editor=digest(executable), images={p.name: digest(p) for p in host.output.glob("*.png")})
@@ -247,6 +331,9 @@ if __name__ == "__main__":
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parents[1] / "assets_public/scene_inspector",
                         help="Fixture directory with a self-contained project.azureproject")
     parser.add_argument("--archive", action="store_true")
+    parser.add_argument("--folder-name", default="首次发布")
+    parser.add_argument("--filter-examples", action="store_true")
+    parser.add_argument("--keep-example", action="append", default=[])
     parser.add_argument("--test-launch", action="store_true")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--play", action="store_true")
@@ -254,4 +341,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     run(args.executable.resolve(), args.install.resolve(), args.output.resolve(), source=args.project.resolve(),
         archive=args.archive, test_launch=args.test_launch, verify=args.verify, play=args.play, tamper=args.tamper,
-        pipeline_cache=args.pipeline_cache)
+        pipeline_cache=args.pipeline_cache, folder_name=args.folder_name,
+        filter_examples=args.filter_examples, keep_examples=args.keep_example)

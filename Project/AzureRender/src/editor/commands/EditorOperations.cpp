@@ -167,11 +167,13 @@ EditRegistry editorOperations(EditorSession& session) {
     registry.add({"history.end-edit",1,schema(),false,false,false},[&session](EditorContext&,const Json&)->Json{session.edits().endContinuousEdit();return nullptr;});
     registry.add({"history.cancel-edit",1,schema(),true,false,true},[&session](EditorContext&,const Json&)->Json{session.edits().cancelContinuousEdit();return nullptr;});
     registry.add({"project.build",1,schema({{"install",text},{"output",text},{"replace",boolean},
-                  {"archive",boolean},{"testLaunch",boolean}},{"install","output"}),true,false,true},
+                  {"archive",boolean},{"testLaunch",boolean},{"filterExamples",boolean},
+                  {"keepExamples",{{"type","array"},{"items",text},{"maxItems",256}}}},{"install","output"}),true,false,true},
         [&session](EditorContext&,const Json& a)->Json {
             session.startBuildInternal(std::filesystem::u8path(a.at("install").get<std::string>()),
                                        std::filesystem::u8path(a.at("output").get<std::string>()),
-                                       {a.value("replace",false), a.value("archive",false), a.value("testLaunch",false)});
+                                       {a.value("replace",false), a.value("archive",false), a.value("testLaunch",false),
+                                        a.value("filterExamples",false), a.value("keepExamples",std::vector<std::string>{})});
             return nullptr;
         });
     registry.add({"project.build.cancel",1,schema(),false,false,false},

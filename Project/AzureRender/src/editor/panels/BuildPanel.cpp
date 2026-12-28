@@ -78,6 +78,53 @@ const char* resultTitle(const GameBuildResult& result) {
 
 } // namespace
 
+void ImGuiEditorLayer::drawExampleSelection() {
+    if (!buildFilterExamples_) {
+        buildKeepExamples_.clear();
+        return;
+    }
+    ui::nextToolbarItem(ui::buttonWidth(ui::tr("指定保留")));
+    if (ui::button(ui::tr("指定保留"))) {
+        buildExampleError_.clear();
+        try {
+            buildExampleChoices_ = GameBuildJob::installedExamples(fs::u8path(installPath_));
+        } catch (const std::exception&) {
+            buildExampleChoices_.clear();
+            buildExampleError_ = ui::tr("请检查引擎安装目录中的公共示例清单。");
+        }
+        ImGui::OpenPopup("##example-selection");
+    }
+    observeWidget("project.build.examples");
+    if (ImGui::BeginPopup("##example-selection")) {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetFontSize() * 23.F);
+        ImGui::TextUnformatted(ui::tr("自动保留直接和间接引用。请勾选动态加载的示例。"));
+        if (!buildExampleError_.empty()) ImGui::TextUnformatted(buildExampleError_.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::Separator();
+        for (const auto& root : buildExampleChoices_) {
+            const auto found = std::find(buildKeepExamples_.begin(), buildKeepExamples_.end(), root);
+            bool pinned = found != buildKeepExamples_.end();
+            ImGui::PushID(root.c_str());
+            if (ImGui::Checkbox("##keep", &pinned)) {
+                if (pinned) buildKeepExamples_.push_back(root);
+                else buildKeepExamples_.erase(found);
+            }
+            observeWidget("project.build.keep." + root);
+            ImGui::SameLine();
+            ImGui::TextUnformatted(root.c_str());
+            ImGui::PopID();
+        }
+        ImGui::Separator();
+        if (ui::button(ui::tr("完成"))) ImGui::CloseCurrentPopup();
+        observeWidget("project.build.examples.done");
+        ImGui::EndPopup();
+    }
+    if (!buildKeepExamples_.empty()) {
+        ui::nextToolbarItem(ui::buttonWidth("999"));
+        ImGui::Text("%zu", buildKeepExamples_.size());
+    }
+}
+
 void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
     if (!ImGui::Begin(ui::tr("发布项目###build"), workspace_.open("build"))) {
         ImGui::End();
@@ -112,7 +159,8 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         start.tooltip = ui::tr("需要可编辑项目、Release 引擎安装目录和发布输出目录。");
         if (ui::button(ui::tr("发布 Windows 游戏"), start) &&
             session_->edit("project.build", {{"install", installPath_}, {"output", outputPath_},
-                {"replace", buildReplace_}, {"archive", buildArchive_}, {"testLaunch", buildTestLaunch_}}))
+                {"replace", buildReplace_}, {"archive", buildArchive_}, {"testLaunch", buildTestLaunch_},
+                {"filterExamples", buildFilterExamples_}, {"keepExamples", buildKeepExamples_}}))
             buildReplace_ = false;
         observeWidget("project.build");
         const auto option = [&](const char* title, bool& value, const char* id, const char* help) {
@@ -127,6 +175,9 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
                ui::tr("使用独立存档启动随包程序，检查脚本和画面。"));
         option(ui::tr("覆盖已有发布包"), buildReplace_, "project.build.replace",
                ui::tr("仅替换同一项目且清单完整的发行包。"));
+        option(ui::tr("筛选公共示例"), buildFilterExamples_, "project.build.filter-examples",
+               ui::tr("保留项目和共享资源。脚本动态拼接的示例路径需要手动保留。"));
+        drawExampleSelection();
         if (otherChanges)
             ui::statusText(ui::tr("请先保存其他关卡的修改，再发布项目。"), ui::StatusKind::Warning);
     }
@@ -166,7 +217,11 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
         }
         reveal(ui::tr("查看发布日志"), "project.build.log", result.logFile);
     }
-    const auto drawInstall = [&] { drawPathInput(ui::tr("引擎安装目录"), installPath_, "install", true); };
+    const auto drawInstall = [&] {
+        const auto before = installPath_;
+        drawPathInput(ui::tr("引擎安装目录"), installPath_, "install", true);
+        if (before != installPath_) buildKeepExamples_.clear();
+    };
     const auto drawOutput = [&] { drawPathInput(ui::tr("发布输出目录"), outputPath_, "output", true); };
     const bool hasPreview = hasResult && result.passed && package.previewFrames && buildPreview_;
     const auto drawPreview = [&] {
@@ -234,6 +289,21 @@ void ImGuiEditorLayer::drawBuildPanel(PanelContext& panelContext) {
                 next("Player   1920 x 1080   4");
                 ImGui::Text(ui::tr("Player   %u x %u   %u 帧"), package.previewWidth, package.previewHeight,
                             package.previewFrames);
+            }
+            const auto& examples = package.examples;
+            if (examples.filtered) {
+                ImGui::TextWrapped(ui::tr("已省略 %llu 个示例，共 %llu 项，%.2f MiB"),
+                    static_cast<unsigned long long>(examples.omitted.size()),
+                    static_cast<unsigned long long>(examples.omittedFiles),
+                    static_cast<double>(examples.omittedBytes) / 1048576.);
+                const bool expanded = ImGui::TreeNode(ui::tr("公共示例明细"));
+                observeWidget("project.build.examples.detail");
+                if (expanded) {
+                    for (const auto& name : examples.pinned) ImGui::TextWrapped(ui::tr("指定保留   %s"), name.c_str());
+                    for (const auto& name : examples.referenced) ImGui::TextWrapped(ui::tr("引用保留   %s"), name.c_str());
+                    for (const auto& name : examples.omitted) ImGui::TextWrapped(ui::tr("省略   %s"), name.c_str());
+                    ImGui::TreePop();
+                }
             }
         }
         if (!result.passed && !result.cancelled) ImGui::TextWrapped("%s", result.message.c_str());

@@ -118,6 +118,10 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
             project = session_->context().project().file;
             outputPath_.clear();
             buildReplace_ = false;
+            buildFilterExamples_ = false;
+            buildKeepExamples_.clear();
+            buildExampleChoices_.clear();
+            buildExampleError_.clear();
         }
         drawBuildPanel(context);
     });

@@ -2,6 +2,7 @@
 #include "platform/WindowsProcess.hpp"
 
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
@@ -39,6 +40,20 @@ GameBuildReceipt readReceipt(const Json& data, const fs::path& install, GameBuil
     result.files = data.at("files").get<std::uint64_t>();
     result.bytes = data.at("bytes").get<std::uint64_t>();
     if (!result.files || !result.bytes) throw std::runtime_error("Empty delivery receipt");
+    if (options.filterExamples) {
+        const auto& report = data.at("publicExamples");
+        if (report.at("schemaVersion") != 1) throw std::runtime_error("Unsupported public example report");
+        auto& examples = result.examples;
+        examples.filtered = true;
+        report.at("pinned").get_to(examples.pinned);
+        report.at("referenced").get_to(examples.referenced);
+        report.at("omitted").get_to(examples.omitted);
+        report.at("omittedFiles").get_to(examples.omittedFiles);
+        report.at("omittedBytes").get_to(examples.omittedBytes);
+        std::sort(options.keepExamples.begin(), options.keepExamples.end());
+        if (options.keepExamples != examples.pinned)
+            throw std::runtime_error("Published example selection differs from the request");
+    }
     if (options.archive) {
         const auto& zip = data.at("archive");
         result.archiveSha256 = readDigest(zip, "sha256");
@@ -108,6 +123,14 @@ struct Marker {
 #endif
 } // namespace
 
+std::vector<std::string> GameBuildJob::installedExamples(const fs::path& install) {
+    std::ifstream stream(install / "share/AzureRender/tools/public-examples.json");
+    Json catalog;
+    if (!(stream >> catalog) || catalog.at("schemaVersion") != 1)
+        throw std::runtime_error("Missing or unsupported public example catalog");
+    return catalog.at("roots").get<std::vector<std::string>>();
+}
+
 struct GameBuildJob::State {
     mutable std::mutex mutex;
     std::atomic<bool> closing{false};
@@ -164,6 +187,8 @@ GameBuildJob::GameBuildJob(const fs::path& project, const fs::path& install, con
             const bool modern = fs::is_regular_file(tools / "game_delivery.py");
             if (!modern && (options.archive || options.testLaunch || action != GameBuildAction::Publish))
                 throw std::runtime_error("Reinstall the Release engine to enable delivery checks and ZIP output");
+            if (options.filterExamples && (!modern || !fs::is_regular_file(tools / "game_public_assets.py")))
+                throw std::runtime_error("Reinstall the Release engine to enable public example filtering");
             Marker marker{directory / ("cancel-build-" + std::to_string(start.time_since_epoch().count()))};
             std::vector<std::string> args{"-B", "-X", "utf8", tool.u8string()};
             if (action == GameBuildAction::Publish) {
@@ -171,6 +196,10 @@ GameBuildJob::GameBuildJob(const fs::path& project, const fs::path& install, con
                                          "--output", destination.u8string()});
                 if (options.replace) args.emplace_back("--replace");
                 if (options.testLaunch) args.emplace_back("--test-launch");
+                if (options.filterExamples) {
+                    args.emplace_back("--filter-examples");
+                    for (const auto& root : options.keepExamples) args.emplace_back("--keep-example=" + root);
+                }
             } else {
                 args.insert(args.end(), {"--verify", destination.u8string()});
             }

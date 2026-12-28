@@ -238,12 +238,18 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
         {"action",receipt.action==GameBuildAction::Publish?"publish":receipt.action==GameBuildAction::Play?"play":"verify"},
         {"canCancel",status.canCancel},{"cancelRequested",status.cancelRequested},{"cancelled",receipt.cancelled},
         {"replace",buildReplace_},{"archive",buildArchive_},{"testLaunch",buildTestLaunch_},
+        {"filterExamples",buildFilterExamples_},{"keepExamples",buildKeepExamples_},
         {"entry",package.entry},{"files",package.files},{"bytes",package.bytes},{"projectId",package.projectId},
         {"manifestSha256",package.manifestSha256},{"archiveSha256",package.archiveSha256},
         {"archiveBytes",package.archiveBytes},{"previewSha256",package.previewSha256},
         {"previewFrames",package.previewFrames},{"previewWidth",package.previewWidth},
         {"previewHeight",package.previewHeight},{"milliseconds",receipt.milliseconds},
         {"resultOutput",receipt.outputDirectory.u8string()},{"resultLog",receipt.logFile.u8string()}};
+    const auto& examples = package.examples;
+    if (examples.filtered)
+        data["build"]["publicExamples"]={{"schemaVersion",1},{"pinned",examples.pinned},
+            {"referenced",examples.referenced},{"omitted",examples.omitted},
+            {"omittedFiles",examples.omittedFiles},{"omittedBytes",examples.omittedBytes}};
     for(const auto& panel:workspace_.panels()) {
         const auto* window=ImGui::FindWindowByName(panel.title.c_str());
         data["panels"][panel.id]={{"open",panel.visible},{"docked",window&&window->DockId!=0},

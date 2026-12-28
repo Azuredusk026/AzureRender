@@ -207,6 +207,11 @@ void EditorSession::startBuildInternal(const std::filesystem::path& install, con
         throw EditRejection("Publishing requires an idle game project in edit mode");
     if (action == GameBuildAction::Publish) {
         if (install.empty() || output.empty()) throw EditRejection("Publishing requires installation and output paths");
+        if (!options.filterExamples && !options.keepExamples.empty())
+            throw EditRejection("Explicit example selection requires filtering");
+        for (const auto& root : options.keepExamples)
+            if (root.empty() || root.find('\0') != std::string::npos)
+                throw EditRejection("Expected a public example directory");
         if (documents_.dirtyExcept(context_->documentId()))
             throw EditRejection("Save other open levels before publishing this project");
         context_->save();
@@ -217,6 +222,8 @@ void EditorSession::startBuildInternal(const std::filesystem::path& install, con
         if (!previous.available() || previous.projectId != project.id)
             throw EditRejection("No verified delivery for this project");
         options.archive = !previous.archiveSha256.empty();
+        options.filterExamples = previous.examples.filtered;
+        options.keepExamples = previous.examples.pinned;
         build_ = std::make_unique<GameBuildJob>(project.file, previous.installation, buildResult_.outputDirectory,
                                                options, action, previous);
     }

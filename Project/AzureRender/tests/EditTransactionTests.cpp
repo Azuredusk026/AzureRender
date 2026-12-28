@@ -190,6 +190,9 @@ int main(int argc,char** argv) {
             {"output",(projectPath/"output").u8string()},{"archive",true},{"testLaunch",true}};
         require(!preview.edit("project.build",{{"install","x"},{"output","y"},{"archive","invalid"}}),
                 "Archive selection must be a boolean");
+        for (auto selection : {nlohmann::json("invalid"), nlohmann::json::array({42}), nlohmann::json::array({"level"})})
+            require(!preview.edit("project.build",{{"install","x"},{"output","y"},{"keepExamples",selection}}),
+                    "Only an explicit filter accepts a list of public example paths");
         const auto activeBuildNotices = [&] {
             int count = 0;
             for (const auto& entry : preview.feedback().report())
@@ -200,7 +203,13 @@ int main(int argc,char** argv) {
         require(!preview.edit("node.select", {{"id", "missing-publication-test-node"}}),
                 "Unrelated editor feedback must be available during a retry");
         const auto otherError = preview.lastError();
-        require(static_cast<bool>(preview.edit("project.build",request)),"Build must start asynchronously");
+        auto scoped = request;
+        scoped["filterExamples"] = true;
+        scoped["keepExamples"] = nlohmann::json::array({"level/game"});
+        require(static_cast<bool>(preview.edit("project.build",scoped)),"Build must start asynchronously");
+        const auto submitted = preview.buildStatus().options;
+        require(submitted.filterExamples && submitted.keepExamples == std::vector<std::string>{"level/game"},
+                "The asynchronous builder must retain its own selection");
         require(!otherError.empty() && preview.lastError() == otherError && activeBuildNotices() == 0,
                 "A retry must clear only previous delivery notices");
         const auto buildDocument=project->documentContent();
