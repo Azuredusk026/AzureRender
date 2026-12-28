@@ -185,7 +185,10 @@ def compile_menus(canvas, output, stem):
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             source = Path(__file__).with_name(name + ".lua")
-            if name == "runtime_novel":
+            if name == "runtime_mixer" and view["mixer"].get("score"):
+                companion = source.with_name("runtime_score.lua")
+                (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
+            elif name == "runtime_novel":
                 # Keep the optional services in the same library slot as the reader.
                 files = [source]
                 if options.get("director", {}).get("conversation"):

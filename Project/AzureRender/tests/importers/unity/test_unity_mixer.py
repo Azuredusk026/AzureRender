@@ -69,3 +69,43 @@ class MixerTests(unittest.TestCase):
                 spec = node["components"]["azure.audio-source"]["data"]
                 self.assertEqual(spec["asset"], "assets:/boom.ogg")
                 self.assertFalse(spec["loop"] or spec["enabled"])
+
+    def test_score_can_borrow_an_event_and_a_playlist_clip_for_initial_mount(self):
+        opts = self.options()
+        opts["story"] = {"shelves": {"stories": {}}}
+        opts["master"].update(loops=[], environments=[], events=[dict(clip("wind"), seconds=2.)], direction=[],
+                              music=[dict(title="song", asset="assets:/song.ogg")])
+        with self.assertRaisesRegex(ValueError, "mix bus"):
+            mixer_options(opts)
+        opts["mixer"]["groups"]["music"] = "Score"
+        opts["master"]["mix"]["Score"] = .6
+        result = mixer_options(opts)
+        nodes = []
+        mount_mixer(nodes, result)
+        for bus, asset in (("direction", "song"), ("scenery", "wind")):
+            ref = result["mixerGraph"]["channels"][bus]
+            data = next(n for n in nodes if n["id"] == ref)["components"]["azure.audio-source"]["data"]
+            self.assertFalse(data["enabled"] or data["loop"])
+            self.assertEqual(data["asset"], clip(asset)["asset"])
+        del opts["mixer"]["groups"]["ambient"]
+        with self.assertRaisesRegex(ValueError, "mix bus"):
+            mixer_options(opts)
+
+    def test_transient_beds_are_independent_of_owned_loops_and_repeatable(self):
+        opts = self.options()
+        opts["story"] = {"shelves":{"stories":{}}}
+        result = mixer_options(opts)
+        graph = result["mixerGraph"]
+        ids = [graph["channels"]["scenery"], "extra-speaker"]
+        graph["score"] = {"beds":ids}
+        nodes = []
+        mount_mixer(nodes, result)
+        mount_mixer(nodes, result)
+        for key in ids:
+            bound = [n for n in nodes if n["id"] == key]
+            self.assertEqual(len(bound), 1)
+            self.assertFalse(bound[0]["components"]["azure.audio-source"]["data"]["enabled"])
+            self.assertIn("azure.audio-mix", bound[0]["components"])
+        graph["score"]["beds"] = [ids[0], graph["loops"]["field"]]
+        with self.assertRaisesRegex(ValueError, "ambient"):
+            mount_mixer([], result)

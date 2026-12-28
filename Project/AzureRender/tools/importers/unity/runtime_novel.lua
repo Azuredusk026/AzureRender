@@ -238,6 +238,7 @@ function Novel.start(book,profile,host,restart)
                 if host.continue then host.continue(row) end
             elseif not choices[row.op] then host.command(row,true) end
         end
+        if host.resume then host.resume() end
         route,pc=path,last
         if rows[pc].op=="AddTextLoop" then
             -- A legacy save may point to a registered voice before the choice.
@@ -266,12 +267,21 @@ function Novel.perform(services)
     local audio,actor,gear=services.audio,services.actor,services.gear
     local talking,bgm=false,nil
     local body,face
+    local score=audio.scoreBus
+    function api.resume()
+        if score then score.resume(services.playlist) end
+    end
+    function api.step(dt)
+        if score then score.step(dt) end
+    end
     function api.continue(row)
         if row.body and row.body>=0 then body=row.body end
         if row.face and row.face>=0 then face=row.face end
     end
     function api.command(row,restore)
         local op,args=row.op,row.args or {}
+        if op=="TalkLogOnlyPlayBGM" and not services.archive then return end
+        if score and score.command(row,restore,services.playlist) then return end
         if op=="ChangeMotion" then
             if restore then api.continue(row)
             else actor.pose(row.body,row.face,row.scale,nil,row.speed) end
@@ -330,7 +340,9 @@ function Novel.perform(services)
     function api.stop()
         if services.direction then services.direction.stop() end
         api.quiet()
-        for _,name in ipairs({"direction","scenery","event"}) do audio.stop(name) end
+        if score then score.stop()
+        else audio.stop("direction") audio.stop("scenery") end
+        audio.stop("event")
         gear.restore()
         if services.scenery then services.scenery.restore() end
         actor.release()

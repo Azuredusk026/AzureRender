@@ -57,7 +57,7 @@ def focus_timings(reader, motion):
     return result
 
 
-def direction_options(project, options):
+def direction_options(project, options, audio=None):
     paths = options.get("story", {}).get("directions")
     if not paths:
         return options
@@ -68,7 +68,13 @@ def direction_options(project, options):
             raise ValueError("Expected a Unity presentation source under Assets")
         return project.read(path).decode("utf-8-sig")
 
-    cues = focus_timings(read("reader"), read("focus"))
+    reader = read("reader")
+    cues = focus_timings(reader, read("focus"))
+    if options.get("mixerGraph") and audio is not None:
+        from unity_score import score_plan
+        graph = options["mixerGraph"]
+        stage = score_plan(reader, options["master"], audio, options.get("tracks", []), graph["channels"].get("scenery"))
+        options = dict(options, mixerGraph=dict(graph, score=stage))
     enabled = {row["op"] for chapter in options["master"]["chapters"] for row in chapter["rows"]}
     missing = {op for op in enabled if op.startswith("TutorialFocus")} - cues.keys()
     if missing:

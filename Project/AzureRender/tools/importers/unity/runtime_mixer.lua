@@ -175,6 +175,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         local bus = ({event="ambient",direction="music",scenery="ambient"})[name] or name
         assign(node,bus)
     end
+    if graph.score then api.scoreBus=Score.open(graph,find,start,assign) end
     local speech=graph.channels.voice and find(graph.channels.voice)
     if speech and speech.audio_envelope then
         speech:set(mix,"meter",true)
