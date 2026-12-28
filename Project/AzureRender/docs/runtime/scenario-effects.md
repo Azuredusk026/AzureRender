@@ -1,0 +1,43 @@
+# 剧情镜头和屏幕效果
+
+常驻界面项目通过 `uiPresentation.story.screenEffects` 配置剧情效果。发布时使用源材质的纹理引用与数值，生成原生屏幕组件。剧情播放器沿用章节游标和对白声部。省略配置时保留现有章节服务。
+
+```json
+{
+  "materials": {
+    "chromatic": "Assets/Material/Chroma.mat",
+    "blackout": "Assets/Material/Dark.mat",
+    "noise": "Assets/Material/Noise.mat",
+    "move": "Assets/Material/Shift.mat",
+    "glitch": "Assets/Material/Signal.mat"
+  },
+  "voice": {"highPassHz": 380, "lowPassHz": 2100, "pitch": 0.95},
+  "camera": {"node": "camera", "binding": "Rig/Main", "clip": "Assets/AnimationClip/Intro.anim"},
+  "glitchCamera": {"fieldOfView": 35, "nearPlane": 0.05, "farPlane": 1500},
+  "sharing": "share-panel"
+}
+```
+
+`materials` 和 `voice` 必填。对白通过 `mixerGraph.channels.voice` 路由。`camera` 可选，需要原始欧拉旋转轨迹和场景中的摄像机节点。`sharing` 是可选的 Canvas 控件源标识，显示与隐藏由剧情命令控制。
+
+## 输入资源
+
+| 效果 | 静态纹理尺寸 | 运行时输入 |
+| --- | --- | --- |
+| 色差 | 256 × 256、64 × 1 | 当前屏幕 |
+| 单色噪点 | 64 × 1 | 扰动强度 |
+| 黑场 | 32 × 32、64 × 1 | 遮罩方向和强度 |
+| 画面偏移 | 1 × 32、64 × 1、32 × 18、32 × 1 | 当前屏幕 |
+| 故障 | 64 × 1 | 原生第二视图 |
+
+每个材质的同尺寸槽位应指向同一份 PNG。重复引用按内容摘要合并。所有强度与扰动初值为零，第二相机初始关闭。
+
+## 时序
+
+`SetDirectionDelaySeconds` 只延迟下一条受控屏幕指令。指令按触发时刻、原始行序执行，剧情游标继续读取。新指令接管同一效果时，旧计时器失效。黑场、故障和偏移的持续时间为 −1 时保持至后续命令或章节结束。
+
+`DirectionChromaticAberration`、`DirectionMonochromeNoise`、`DirectionAdjustAllUnstable` 和 `VoiceDefectRatio` 接收强度、过渡秒数和缓动枚举。数字 0 采用二次缓出，未知标签按线性处理。对白滤波在原混音与指定通带之间变化，保留音量、静音和测量开关。高低通与音高组合用于近似通话失真。
+
+`DirectionGameStartCamera` 采样源欧拉曲线。导入器处理常值段、非加权三次切线、轴向转换和角度跨界。镜头播放完成或取消后恢复原始姿态。`CameraStop_1` 控制原生画面保持。
+
+共享面板命令只控制已绑定的界面。字幕命令交由现有舞台服务顺序处理。读档时恢复持续效果，跳过已结束的限时脉冲。章节退出清除排队计时、滤波和镜头状态。

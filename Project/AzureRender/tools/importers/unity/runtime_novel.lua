@@ -273,6 +273,7 @@ function Novel.perform(services)
     end
     function api.step(dt)
         if score then score.step(dt) end
+        if services.effects then services.effects.step(dt) end
     end
     function api.continue(row)
         if row.body and row.body>=0 then body=row.body end
@@ -280,6 +281,7 @@ function Novel.perform(services)
     end
     function api.command(row,restore)
         local op,args=row.op,row.args or {}
+        if services.effects and services.effects.command(row,restore) then return end
         if op=="TalkLogOnlyPlayBGM" and not services.archive then return end
         if score and score.command(row,restore,services.playlist) then return end
         if op=="ChangeMotion" then
@@ -339,6 +341,7 @@ function Novel.perform(services)
         return false
     end
     function api.stop()
+        if services.effects then services.effects.stop() end
         if services.direction then services.direction.stop() end
         api.quiet()
         if score then score.stop()

@@ -120,8 +120,10 @@ def presentation_options(project, config, output, value=None):
                                                "counts": report["counts"]})
     from unity_directions import direction_options
     from unity_scenery import sequence_options
-    return direction_options(project, mixer_options(sequence_options(project, options)),
-                             report["audio"] if spec is not None else None)
+    from unity_scenario_effects import scenario_effect_options
+    options = direction_options(project, mixer_options(sequence_options(project, options)),
+                                report["audio"] if spec is not None else None)
+    return scenario_effect_options(project, output, options)
 
 
 def export_project_data(source, output):

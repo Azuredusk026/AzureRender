@@ -110,6 +110,7 @@ function Dialogue.play(book,menu,reset,auto)
     owner,automatic=menu,auto==true
     if cfg.directions then direction=Direction.open(self,cfg,view.actor.trigger) end
     host=Novel.perform({audio=Account.audio,actor=Account.actor,gear=Account.gear,scenery=Account.scenery,
+                        effects=cfg.screenEffects and ScenarioEffects.open(self,cfg.screenEffects),
                         archive=owner~=nil,direction=direction,date=function()return self:local_datetime() end,
                         playlist=view.music and function(index)playlistItem({op="track",value=index}) end})
     stage(true)

@@ -55,6 +55,11 @@ def compile_menus(canvas, output, stem):
     bind_inventory(canvas, view)
     if "shelves" in options.get("story", {}):
         view["novel"] = performance(options["master"], options["story"])
+        if "storyEffects" in options:
+            plan = dict(options["storyEffects"]["plan"])
+            if "sharing" in plan:
+                plan["sharing"] = require(plan["sharing"], ids)
+            view["novel"]["screenEffects"] = plan
         view["novel"]["cover"] = [require(key, ids) for key in options.get("rootChildren", [])]
     if any(menu.get("form") for menu in options.get("menus", [])):
         shared_styles(canvas)
@@ -195,6 +200,8 @@ def compile_menus(canvas, output, stem):
                     files.append(source.with_name("runtime_conversation.lua"))
                 if options.get("directions"):
                     files.append(source.with_name("runtime_direction.lua"))
+                if "storyEffects" in options:
+                    files.append(source.with_name("runtime_scenario_effects.lua"))
                 (output / asset).write_bytes(b"\n".join(path.read_bytes() for path in files))
             else:
                 shutil.copyfile(source, output / asset)
@@ -207,6 +214,8 @@ def compile_menus(canvas, output, stem):
     actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})
     mount = {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,
              "table": "assets:/" + data, "actions": actions}
+    if "storyEffects" in options:
+        mount["screenEffects"] = options["storyEffects"]["components"]
     if "preferences" in view:
         mount["presentation"] = [{k: row[k] for k in ("target", "field", "initial")}
                                  for row in view["preferences"]["fields"] if "target" in row]
@@ -235,4 +244,8 @@ def mount_canvas(node, mount):
         if components.get("azure.script", {}).get("data", {}).get("asset", data["asset"]) != data["asset"]:
             raise ValueError("A Canvas menu cannot replace another script")
         components["azure.script"] = component("azure.script", data, version=2)
+        for kind, layer in mount.get("screenEffects", {}).items():
+            if kind in components and components[kind] != layer:
+                raise ValueError("Canvas screen effect already has another owner")
+            components[kind] = layer
         mount_preferences(node, mount.get("presentation", []))
