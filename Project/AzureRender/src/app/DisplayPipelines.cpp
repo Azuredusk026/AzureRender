@@ -106,7 +106,7 @@ void DisplayPipelines::recordGrade(rhi::ICommandRecorder& commands, VkDescriptor
     const auto sampling = settings.antiAliasing | (scale(bloom.softKnee) << 8U) |
                           (scale(1.F - grade.lutContribution) << 16U);
     const PostProcessPushConstants values{
-        outlineOnly ? 1.F : (settings.innerOutlineEnabled ? outline.strength : 0.F),
+        settings.innerOutlineEnabled ? (outlineOnly ? 1.F : outline.strength) : 0.F,
         outline.depthThreshold,
         outline.normalThreshold,
         static_cast<float>(settings.diagnosticView),

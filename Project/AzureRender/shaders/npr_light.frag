@@ -37,11 +37,15 @@ void main() {
     float fill = dot(normal, normalize(vec3(-0.68, 0.43, 0.59)));
     float band = smoothstep(threshold-0.045, threshold+0.045, fill);
     float edge = smoothstep(0.46, 0.57, dot(normal, normalize(vec3(0.78, 0.57, -0.26))));
-    float influence = clamp(surface.a * style.strength, 0.0, 1.0);
+    float s = clamp(style.strength, 0.0, 2.0);
     vec3 chroma = mix(vec3(0.91, 0.91, 0.98), vec3(1.055, 1.025, 0.995), band);
     vec3 sheen = vec3(0.032, 0.043, 0.072) * edge * (0.68 + 0.32 * style.sceneLit);
     vec3 lit = material.rgb * chroma + sheen;
-    result = vec4(mix(material.rgb, lit, influence), material.a);
+    vec3 delta = (lit - material.rgb) * surface.a * s;
+    result = vec4(max(material.rgb + delta, vec3(0.0)), material.a);
     if (style.view == 1.0) result = material;
-    if (style.view == 2.0) result = vec4(mix(vec3(0.014), vec3(0.095 + 0.52 * band + 0.37 * edge), surface.a), 1.0);
+    if (style.view == 2.0) {
+        float vis = (0.52 * band + 0.37 * edge) * s;
+        result = vec4(mix(vec3(0.014), vec3(0.095 + vis), surface.a), 1.0);
+    }
 }

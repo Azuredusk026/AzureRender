@@ -198,8 +198,8 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     }
     if (data.contains("localLightStrength")) {
         const auto& strength = data.at("localLightStrength");
-        if (!strength.is_number() || !std::isfinite(strength.get<double>()) || strength < 0 || strength > 1)
-            throw std::invalid_argument("Local light strength must be between 0 and 1");
+        if (!strength.is_number() || !std::isfinite(strength.get<double>()) || strength < 0 || strength > 2)
+            throw std::invalid_argument("Local light strength must be between 0 and 2");
         settings.localLightStrength = strength.get<float>();
     }
     if (data.contains("layeredView")) {

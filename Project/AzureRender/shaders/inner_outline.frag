@@ -172,7 +172,7 @@ vec4 shadePixel(vec2 screenUv) {
             outline.normalThreshold,
             outline.normalThreshold + 0.22,
             maximumNormalDifference);
-        edge = max(depthEdge, normalEdge) * outline.strength;
+        edge = clamp(max(depthEdge, normalEdge) * outline.strength, 0.0, 1.0);
     }
     if (diagnosticView == 2) {
         vec3 background = vec3(0.018, 0.024, 0.040);

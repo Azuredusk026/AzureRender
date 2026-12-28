@@ -2,7 +2,7 @@
 
 > 文档类型：运行时模块
 > 状态：生效
-> 更新日期：2026-12-27
+> 更新日期：2026-12-28
 > 适用范围：编辑器中的预设、分层预览和草稿持久化
 > 源码入口：[预设服务](../../src/editor/workbench/WorkbenchPresetService.cpp)
 > 关联测试：[预设测试](../../tests/WorkbenchPresetServiceTests.cpp)、[滑块操作](../../examples/visual-novel/tests/check_workbench.py)
@@ -10,7 +10,10 @@
 ## 预览和保存
 
 在编辑器的 `Draft Presets` 面板中选择管线、功能和读取路径。
-拖动滑块可以调整描边、局部光照、阴影、曝光与天空。
+拖动滑块可以调整描边、局部补光、阴影、曝光与天空。
+`NPR Study` 中的 `Release Override` 仅解除读取路径覆盖。
+若草稿已覆盖补光，两个面板中的 `Local Lighting` 均编辑该覆盖值。
+一次连续拖动可整体撤销，关卡内容保持不变。
 `Post Processing` 展开泛光、色调、白平衡、调色轮、LUT、暗角和色散。
 `2D Layers` 调整[分层渲染](../architecture/layered-2d.md)的检查通道、实时灯光、天气和景深。
 `Sequence Preview` 提供节点和节点内时间选择。`Level pose` 恢复关卡初始姿态。
@@ -86,7 +89,7 @@
 | `antiAliasing` | 整数 0 至 4 对应关闭、边缘自适应、超采样、时域和多重采样。 |
 | `outline` | 描边强度为 0 至 2。 |
 | `shadowRadius` | 阴影滤波半径为 1 至 16 个纹素。 |
-| `localLightStrength` | 局部光照强度为 0 至 1。 |
+| `localLightStrength` | 局部补光强度为 0 至 2。0 关闭补光，1 为基准强度。 |
 | `exposure` | 曝光补偿为 −8 至 8 EV。 |
 | `bloomEnabled`、`bloomThreshold`、`bloomStrength` | 泛光开关、阈值 0 至 8、强度 0 至 2。 |
 | `bloomSoftKnee`、`bloomScatter` | 软膝和散射均为 0 至 1。关卡省略散射时显示当前渲染器的默认值。 |
@@ -126,7 +129,7 @@
 | 命令 | 参数及结果 |
 | --- | --- |
 | `workbench.describe` | 返回当前值、覆写、设备支持、草稿名、存储状态、管线和功能目录。 |
-| `workbench.preview` | 将 `values` 中的字段合入当前覆写。 |
+| `workbench.preview` | 传入 `values` 合入字段，或用 `release` 指定要移除的单个覆盖字段名。管线与功能列表成对移除。 |
 | `workbench.reset` | 清空当前文档的覆写并恢复最终输出。 |
 | `workbench.post.view` | `view` 选择 `output`、`scene`、`bloom`、`tone` 或 `preLut`，仅用于会话检查。 |
 | `workbench.sequence` | 返回节点、时长、当前位置、已触发的声源、转场配置与数据诊断。 |

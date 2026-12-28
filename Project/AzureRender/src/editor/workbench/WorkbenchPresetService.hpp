@@ -82,6 +82,7 @@ private:
     std::shared_ptr<const Overlay> compile(const Json&, bool checkDevice) const;
     void setName(const std::string&);
     void preview(const Json&);
+    void releaseOverride(const std::string& field);
     void reload(const EditorContext&);
     void ensureLoaded(const EditorContext&);
     void changeDraft(const EditorContext&, const std::string&, bool remove, bool replace);

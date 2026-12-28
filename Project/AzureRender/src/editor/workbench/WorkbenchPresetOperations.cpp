@@ -62,10 +62,14 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
             return [&sequence, before = sequence.cursor()] { sequence.seek(before); };
         }, {true, true, "node"});
     registry.addSession({"workbench.preview", 1,
-                         object({{"values", WorkbenchPresetService::valueSchema()}}, {"values"}), false, false, true},
+                         object({{"values", WorkbenchPresetService::valueSchema()},
+                                 {"release", {{"type", "string"}, {"maxLength", 128}}}}), false, false, true},
         [&session](EditorContext& context, const Json& args) {
             auto& service = session.workbenchPresets();
-            service.preview(args.at("values"));
+            if (args.contains("release") == args.contains("values"))
+                throw EditRejection("Specify preview values or one override to release");
+            if (args.contains("release")) service.releaseOverride(args.at("release").get<std::string>());
+            else service.preview(args.at("values"));
             return service.describe(context, false);
         }, checkpoint);
     registry.addSession({"workbench.reset", 1, object(), false, false, true},

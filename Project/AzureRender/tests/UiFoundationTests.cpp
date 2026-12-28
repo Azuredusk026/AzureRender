@@ -5,6 +5,7 @@
 #include <imgui_internal.h>
 #include "ui/Containers.hpp"
 #include "ui/UiContext.hpp"
+#include <algorithm>
 #include <iostream>
 #include <cmath>
 using namespace azurerender::ui;
@@ -20,7 +21,7 @@ int main(){try{
     }
     bool bad=false;try{UiMetrics::fromScale(NAN);}catch(const std::exception&){bad=true;}
     check(bad,"Nonfinite scale rejection");
-    ImGui::CreateContext();auto& io=ImGui::GetIO();io.DisplaySize={1280,720};io.DeltaTime=1/60.F;
+    ImGui::CreateContext();auto& io=ImGui::GetIO();io.DisplaySize={1280,720};io.DeltaTime=1/60.F;io.IniFilename=nullptr;
     unsigned char* pixels=nullptr;int width=0,height=0;io.Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
     io.Fonts->SetTexID(1);ImGui::NewFrame();ImGui::Begin("UI foundation");
     const auto colors=GImGui->ColorStack.Size,variables=GImGui->StyleVarStack.Size,ids=ImGui::GetCurrentWindow()->IDStack.Size;
@@ -36,5 +37,32 @@ int main(){try{
     {ChildScope child("scoped child",{100,50});}
     check(GImGui->CurrentWindowStack.Size==stack,"Child scope restores parent window");
     UiContext context;check(context.titleFont()==ImGui::GetFont(),"Missing title font uses active host font");
-    ImGui::End();ImGui::Render();ImGui::DestroyContext();std::cout<<"UI tokens, metrics and scopes passed\n";return 0;
+    ImGui::End();ImGui::Render();
+    // Inspect actual submitted geometry on hover, press and release.
+    ImGui::GetStyle().FrameBorderSize = 1;
+    selected.size = {150, 32};
+    for (int step = 0; step < 4; ++step) {
+        io.AddMousePosEvent(490, 90);
+        if (step == 2 || step == 3) io.AddMouseButtonEvent(0, step == 2);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({400, 72});
+        ImGui::SetNextWindowSize({240, 90});
+        ImGui::Begin("Selection", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+        auto& vertices = ImGui::GetWindowDrawList()->VtxBuffer;
+        const auto start = vertices.Size;
+        const bool clicked = button("Selection", selected);
+        if (step > 0) {
+            const auto contains = [&](ImVec4 color) {
+                return std::any_of(vertices.begin() + start, vertices.end(), [&](const ImDrawVert& v) {
+                    return v.col == ImGui::GetColorU32(color);
+                });
+            };
+            check(ImGui::IsItemHovered() && clicked == (step == 3), "Selected button interaction failed");
+            check(contains(step == 2 ? theme.selected : theme.selectedHover) && contains(theme.accent),
+                  "Selected button lost its fill or border");
+        }
+        ImGui::End();
+        ImGui::Render();
+    }
+    ImGui::DestroyContext();std::cout<<"UI tokens, metrics, selected hover and scopes passed\n";return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';if(ImGui::GetCurrentContext())ImGui::DestroyContext();return 1;}}

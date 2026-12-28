@@ -214,6 +214,18 @@ void previewAndDrafts(const ProjectFixture& fixture) {
     require(!service.active(), "Undo must remove the first preview edit");
     edit(editor, "history.redo");
     require(service.active(), "Redo must restore the preview");
+    edit(editor, "workbench.preview", {{"values", {{"renderPath", 0}, {"localLightStrength", 2.0}}}});
+    reject(editor, "workbench.preview", {{"release", "missing"}});
+    reject(editor, "workbench.preview", {{"release", "renderPath"}, {"values", {{"exposure", -1}}}});
+    edit(editor, "workbench.preview", {{"release", "renderPath"}});
+    require(!service.renderPath() && service.localLightStrength() == 2.F &&
+            service.controls(*context).grade.exposureEv == 2.F, "Release lost unrelated draft fields");
+    edit(editor, "history.undo");
+    require(service.renderPath() == RenderSettings::RenderPath::Traditional, "Release was not undoable");
+    edit(editor, "history.undo");
+    edit(editor, "workbench.preview", {{"release", "exposure"}});
+    require(!service.active(), "Releasing the last override kept a stale overlay");
+    edit(editor, "history.undo");
     edit(editor, "workbench.preview", {{"values", {{"exposure", 1.5}}}}, "ev");
     edit(editor, "workbench.preview", {{"values", {{"exposure", 1.0}}}}, "ev");
     edit(editor, "history.cancel-edit");
@@ -245,7 +257,7 @@ void previewAndDrafts(const ProjectFixture& fixture) {
     const std::vector<Json> invalid = {
         Json::object(), {{"outline", 2.001}}, {{"outline", std::numeric_limits<double>::quiet_NaN()}},
         {{"shadowRadius", 0}}, {{"shadowRadius", 17}}, {{"renderPath", 3}}, {{"renderPath", 1.0}},
-        {{"localLightStrength", -1}}, {{"localLightStrength", 1.01}}, {{"exposure", -9}},
+        {{"localLightStrength", -1}}, {{"localLightStrength", 2.01}}, {{"exposure", -9}},
         {{"skyMode", 3}}, {{"skyIntensity", std::numeric_limits<double>::infinity()}},
         {{"skyColor", {0, 1}}}, {{"skyColor", {.1, -.1, .3}}}, {{"skyRotation", 361}},
         {{"antiAliasing", 5}}, {{"antiAliasing", -1}}, {{"unknown", true}},
@@ -433,7 +445,7 @@ void standalone(const ProjectFixture& fixture) {
         require(rejected, "Duplicate standalone render setting accepted");
     }
     for (const auto& token : {"renderPath 3", "renderPath -1", "renderPath 1.0", "localLightStrength -0.1",
-                              "localLightStrength 1.1", "localLightStrength true", "layeredView 7",
+                              "localLightStrength 2.1", "localLightStrength true", "layeredView 7",
                               "layeredBlur 2.1", "layeredWeather false"}) {
         write(path, original + "\n" + token + "\n");
         bool rejected = false;
@@ -446,8 +458,15 @@ void standalone(const ProjectFixture& fixture) {
             !defaults.contains("layeredView") && !defaults.contains("layeredLight") &&
             !defaults.contains("layeredWeather") && !defaults.contains("layeredBlur"),
             "Default settings must not add fields to old levels");
+    for (float strength : {0.F, 1.5F, 2.F}) {
+        auto candidate = effective;
+        decodeLevelRenderSettings(candidate, {{"localLightStrength", strength}});
+        validateRenderSettings(candidate);
+        require(encodeLevelRenderSettings(candidate).at("localLightStrength") == strength,
+                "Local lighting strength did not round-trip through a level");
+    }
     for (const Json& value : std::vector<Json>{{{"renderPath", 3}}, {{"renderPath", 1.0}},
-              {{"localLightStrength", -0.1}}, {{"localLightStrength", 1.1}},
+              {{"localLightStrength", -0.1}}, {{"localLightStrength", 2.1}},
               {{"localLightStrength", std::numeric_limits<double>::infinity()}}}) {
         auto candidate = effective;
         bool rejected = false;

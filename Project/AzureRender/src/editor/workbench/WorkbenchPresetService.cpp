@@ -109,7 +109,7 @@ const nlohmann::json& WorkbenchPresetService::valueSchema() {
             {"featureIds", {{"type", "array"}, {"items", id}, {"maxItems", 128}}},
             {"renderPath", number(static_cast<unsigned>(RenderSettings::RenderPath::Traditional),
                                   static_cast<unsigned>(RenderSettings::RenderPath::DynamicRendering), "integer")},
-            {"localLightStrength", number(0, 1)},
+            {"localLightStrength", number(0, 2)},
             {"layeredView", number(0, 6, "integer")}, {"layeredLight", number(0, 2)},
             {"layeredWeather", number(0, 2)}, {"layeredBlur", number(0, 2)},
             {"antiAliasing", number(0, 4, "integer")},
@@ -331,6 +331,18 @@ void WorkbenchPresetService::preview(const Json& values) {
     auto merged = overlay_ ? overlay_->values : Json::object();
     merged.update(values);
     overlay_ = compile(merged, true);
+}
+
+void WorkbenchPresetService::releaseOverride(const std::string& field) {
+    if (!overlay_ || !overlay_->values.contains(field))
+        throw EditRejection("No active override for this field");
+    auto remaining = overlay_->values;
+    remaining.erase(field);
+    if (field == "pipelineId" || field == "featureIds") {
+        remaining.erase("pipelineId");
+        remaining.erase("featureIds");
+    }
+    overlay_ = remaining.empty() ? nullptr : compile(remaining, true);
 }
 
 void WorkbenchPresetService::reload(const EditorContext& context) {
