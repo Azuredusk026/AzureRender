@@ -118,6 +118,12 @@ def _content(assets, main, mount, library):
     return level
 
 
+def scene_document(level, row):
+    """Keep source identity separate from AssetDatabase's recursive dependency fields."""
+    identity = {key: row[key] for key in ("name", "source", "guid", "buildIndex", "stage")}
+    return dict(level, unitySceneFlow=True, unitySource=identity)
+
+
 def emit(package, plan, splash, options, mount):
     assets, entry = package / "assets", package / ENTRY
     main = _read(package / "project.azureproject")
@@ -152,7 +158,7 @@ def emit(package, plan, splash, options, mount):
                      "resources": [], "nodes": [node], "lights": []}
         write_json(_path(assets, table, ".azluadata"), {"schemaVersion": 1, "value": data})
         _libraries(assets, options, mount, stage, table)
-        write_json(_path(assets, row["asset"], ".azurelevel"), dict(level, unitySceneFlow=True, unitySource=row))
+        write_json(_path(assets, row["asset"], ".azurelevel"), scene_document(level, row))
     actions = ["ui.click:flow-retry", "ui.click:flow-quit", "ui.close"]
     bind_actions(main, {"actions": actions})
     write_json(entry, dict(main, startupScene=rows[0]["asset"], unitySceneFlow=True))

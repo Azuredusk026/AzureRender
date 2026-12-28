@@ -312,3 +312,14 @@ Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目
 笔记和待办均为 11,873 个像素，中心分别为 (1848, 372) 和 (1848, 462)。
 计时器为 129,429 个像素，中心为 (1731, 187)。三个遮罩中心的原始不透明度均为 255，
 使用时再乘以源图片组件透明度 0.7058824。常驻画面不应显示任何教学遮罩。
+
+## 入口依赖检查
+
+调度 15328 在资源索引阶段报告 `Asset dependency cycle`。
+`flow-2.azurelevel` 的侧车 ID 与报错一致。五个关卡的 `unitySource.asset` 均指向自身。
+[生成测试](../../../tests/importers/unity/test_unity_entry.py)复现了该依赖。
+关卡来源保留原工程身份，目标路径统一放在外部启动表。
+
+固定包使用同一 [来源字段编译函数](../../../tools/importers/unity/unity_entry.py) 更新五个关卡。
+`core-entry-migration.json` 记录清单前后摘要与六个修改路径，
+`tmp/core-entry-self-reference.zip` 保存修正前的文件。关卡内容、输入和资源复用关系保持不变。

@@ -65,6 +65,13 @@ class LaunchPackage(unittest.TestCase):
             for i in range(5):
                 level = read(self.assets / f"flow-{i}.azurelevel")
                 self.assertTrue(level["unitySceneFlow"])
+                row = self.plan["levels"][i]
+                # AssetDatabase discovers every nested "asset" field as a dependency.
+                self.assertNotIn("asset", level["unitySource"])
+                self.assertEqual(level["unitySource"]["guid"], row["guid"])
+                self.assertEqual(level["unitySource"]["buildIndex"], i)
+                self.assertEqual(row["asset"], f"assets:/flow-{i}.azurelevel")
+                self.assertNotIn(f'"asset": "{row["asset"]}"', json.dumps(level))
                 mount = level["nodes"][-1]["components"]
                 libraries = read(self.assets / mount["azure.script"]["data"]["librarySet"].split(":/")[1])
                 self.assertEqual(libraries["libraries"].count("assets:/runtime-scene-flow.lua"), 1)
