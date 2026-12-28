@@ -33,6 +33,7 @@ public:
     void pause(ecs::Entity entity, bool paused);
     bool playing(ecs::Entity entity) const;
     double audioPosition(ecs::Entity entity) const;
+    float audioEnvelope(ecs::Entity entity) const;
     const std::vector<NodeAnimationFrame>& animations() const { return frames_; }
     const std::vector<std::string>& errors() const { return errors_; }
     std::string uiDocument();
@@ -59,7 +60,13 @@ private:
         std::string meshPath;
         std::shared_ptr<const LoadedAsset> mesh;
     };
-    struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };
+    struct Sound {
+        std::string asset, node;
+        AudioRuntime::Handle handle;
+        float volume;
+        bool loop;
+        AudioRuntime::Voice voice;
+    };
     const Level* level_ = nullptr;
     const Sound* activeAudioSource(ecs::Entity entity) const;
     std::map<ecs::Entity,Animation> animations_;

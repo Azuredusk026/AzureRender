@@ -1,4 +1,5 @@
 #include "runtime/AudioRuntime.hpp"
+#include "runtime/AudioVoiceProcessor.hpp"
 #include "assets/audio/AudioDeviceNotifications.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <miniaudio.h>
@@ -6,6 +7,7 @@
 #include <atomic>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <stdexcept>
 namespace azurerender {
 namespace {
@@ -27,6 +29,7 @@ struct AudioRuntime::Impl {
         DecodedAudio audio;
         PlaybackSource playback;
         std::unique_ptr<AudioFrameReader> reader;
+        std::optional<AudioVoiceProcessor> processor;
         std::atomic<std::uint64_t> cursor{0};
         ~Sound() {
             if (initialized) ma_sound_uninit(&sound);
@@ -50,6 +53,7 @@ struct AudioRuntime::Impl {
                 const auto channels = entry.source.channels;
                 std::copy_n(entry.audio.samples.data() + start * channels, count * channels, samples);
             }
+            if (samples && *got) entry.processor->process(samples, *got);
             entry.cursor.store(start + *got, std::memory_order_relaxed);
             return *got ? MA_SUCCESS : MA_AT_END;
         } catch (const std::exception& error) {
@@ -100,6 +104,7 @@ AudioRuntime::Handle AudioRuntime::load(const std::filesystem::path& path,bool l
         sound->audio = decodeAudioFile(path);
         sound->source = sound->audio.description;
     }
+    sound->processor.emplace(sound->source.channels, sound->source.sampleRate);
     sound->playback.owner = sound.get();
     auto config = ma_data_source_config_init();
     config.vtable = Impl::vtable();
@@ -121,6 +126,7 @@ void AudioRuntime::play(Handle handle, double startSeconds) {
     const auto startFrame = std::floor(startSeconds * entry.source.sampleRate);
     if (!std::isfinite(startFrame) || startFrame < 0 || startFrame >= static_cast<double>(entry.source.frames))
         throw std::invalid_argument("Audio playback offset must be inside the source");
+    entry.processor->restart();
     if (ma_sound_seek_to_pcm_frame(&entry.sound, static_cast<std::uint64_t>(startFrame)) != MA_SUCCESS)
         throw std::runtime_error("Audio playback could not seek to its start offset");
     if (!impl_->paused && ma_sound_start(&entry.sound) != MA_SUCCESS)
@@ -160,6 +166,18 @@ void AudioRuntime::setVolume(Handle handle, float volume, std::uint32_t fadeMs) 
     // The initial command can still be pending before the sound first renders.
     const float from = ma_sound_get_time_in_pcm_frames(&entry.sound) == 0 ? entry.initialGain : -1.F;
     ma_sound_set_fade_in_milliseconds(&entry.sound, from, volume, fadeMs);
+}
+void AudioRuntime::setVoice(Handle handle, const Voice& voice) {
+    if (!std::isfinite(voice.pitch) || voice.pitch < .25F || voice.pitch > 4.F ||
+        voice.lowPassHz > 20000 || voice.highPassHz > 20000)
+        throw std::invalid_argument("Invalid audio pitch or filter cutoff");
+    auto& entry = *impl_->sounds.at(handle);
+    entry.processor->configure(static_cast<std::uint16_t>(voice.lowPassHz),
+                               static_cast<std::uint16_t>(voice.highPassHz), voice.meter);
+    ma_sound_set_pitch(&entry.sound, voice.pitch);
+}
+float AudioRuntime::envelope(Handle handle) const {
+    return playing(handle) ? impl_->sounds.at(handle)->processor->envelope() : 0.F;
 }
 std::uint64_t AudioRuntime::position(Handle handle) const {
     ma_uint64 frames = 0;

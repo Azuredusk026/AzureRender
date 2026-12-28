@@ -29,6 +29,7 @@
     {"name":"set_linked_animation_parameters","managed":"SetLinkedAnimationParameters","parameters":[{"name":"nodes","type":"value"},{"name":"entries","type":"value"}],"result":"void","mutating":true},
     {"name":"trigger_animation","managed":"TriggerAnimation","parameters":[{"name":"name","type":"string"}],"result":"void","mutating":true},
     {"name":"audio_position","managed":"AudioPosition","parameters":[],"result":"number","mutating":false},
+    {"name":"audio_envelope","managed":"AudioEnvelope","parameters":[],"result":"number","mutating":false},
     {"name":"ui_text","managed":"UiText","parameters":[{"name":"id","type":"string"},{"name":"text","type":"string"}],"result":"void","mutating":true},
     {"name":"ui_value","managed":"UiValue","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false},
     {"name":"ui_set_value","managed":"UiSetValue","parameters":[{"name":"id","type":"string"},{"name":"value","type":"string"}],"result":"void","mutating":true},

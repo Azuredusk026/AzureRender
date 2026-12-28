@@ -125,6 +125,7 @@ void bindings() {
     host.endCallback(false);
     host.beginCallback();
     check(host.invoke(hero,"try_audio_play",Json::array())==false,"Unavailable audio returns a recoverable result");
+    check(host.invoke(hero,"audio_envelope",Json::array())==0.0,"An unbound voice must return a silent envelope");
     host.setAudioHandler([](ecs::Entity){throw std::runtime_error("Audio unavailable");});
     check(host.invoke(hero,"try_audio_play",Json::array())==false,"Playback errors remain recoverable");
     host.setAudioHandler([](ecs::Entity){});

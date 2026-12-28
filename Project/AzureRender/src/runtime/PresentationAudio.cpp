@@ -5,6 +5,10 @@
 
 namespace azurerender {
 namespace {
+AudioRuntime::Voice voiceSettings(const game::AudioMix* mix) {
+    if (!mix) return {};
+    return {mix->pitch, mix->lowPassHz, mix->highPassHz, mix->meter};
+}
 std::string audioFailureKey(const game::AudioSource& source) {
     return source.asset + std::to_string(source.volume) + std::to_string(source.loop)
         + (source.autoplay ? std::to_string(source.startOffsetSeconds) : std::string{});
@@ -21,7 +25,13 @@ void PresentationRuntime::synchronizeAudio() {
             audio_.release(sound.handle);
             it=sounds_.erase(it);
         }else{
-            const auto volume = game::outputVolume(value->volume, runtime_.world().tryGet<game::AudioMix>(it->first));
+            const auto* mix = runtime_.world().tryGet<game::AudioMix>(it->first);
+            const auto volume = game::outputVolume(value->volume, mix);
+            const auto voice = voiceSettings(mix);
+            if (!(voice == sound.voice)) {
+                audio_.setVoice(sound.handle, voice);
+                sound.voice = voice;
+            }
             if(volume!=sound.volume) {
                 audio_.setVolume(sound.handle,volume,value->gainFadeMs);
                 sound.volume=volume;
@@ -35,10 +45,13 @@ void PresentationRuntime::synchronizeAudio() {
         if(failed_.count(key))return;
         AudioRuntime::Handle handle = 0;
         try {
-            const auto volume = game::outputVolume(value.volume, runtime_.world().tryGet<game::AudioMix>(entity));
+            const auto* mix = runtime_.world().tryGet<game::AudioMix>(entity);
+            const auto volume = game::outputVolume(value.volume, mix);
+            const auto voice = voiceSettings(mix);
             handle = audio_.load(assets_.resolveReference(value.asset), value.loop, volume);
+            audio_.setVoice(handle, voice);
             if (value.autoplay) audio_.play(handle, value.startOffsetSeconds);
-            sounds_.emplace(entity, Sound{value.asset, runtime_.nodeId(entity), handle, volume, value.loop});
+            sounds_.emplace(entity, Sound{value.asset, runtime_.nodeId(entity), handle, volume, value.loop, voice});
             if (value.autoplay) ++starts_;
         } catch (const std::exception& error) {
             if (handle) audio_.release(handle);
@@ -95,6 +108,10 @@ const PresentationRuntime::Sound* PresentationRuntime::activeAudioSource(ecs::En
 bool PresentationRuntime::playing(ecs::Entity entity) const {
     const auto* source = activeAudioSource(entity);
     return source && audio_.playing(source->handle);
+}
+float PresentationRuntime::audioEnvelope(ecs::Entity entity) const {
+    const auto* source = activeAudioSource(entity);
+    return source ? audio_.envelope(source->handle) : 0.F;
 }
 double PresentationRuntime::audioPosition(ecs::Entity entity) const {
     const auto* source = activeAudioSource(entity);

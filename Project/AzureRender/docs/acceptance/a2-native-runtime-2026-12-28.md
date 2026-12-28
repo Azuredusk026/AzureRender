@@ -5,6 +5,24 @@
 导入数据来自本机 A1 项目。素材只在本机读取。
 对接范围见[引擎需求清单](unity-a1/A1-ENGINE-NEEDS.json)。
 
+## 逐声部速率、滤波与振幅
+
+首次接口检查未找到只读的 `audio_envelope` 方法，见 `voice-contract-before.log`。
+增补原生处理、组件反射与脚本绑定后，调度 15321 生成 Release 播放测试。
+调度 15326 执行六轨离屏混音，通过 `AzureTools.ScriptBindings` 和
+`AzureEngine.PresentationRuntime`，实耗 5.1 秒。
+
+| 检查 | 结果 |
+| --- | --- |
+| 六轨对照 | 48 kHz 双声道 181,908 帧，最大绝对误差 0.0000000240875 |
+| 逐声部速率 | 同一采样窗口，半速和原速读取位置分别为 5,120 和 9,728 帧，包含解码块预读 |
+| 滤波与包络 | 两条本机音频静音时峰值分别为 0.00853 和 0.20711。暂停、停止、关闭采集及重播后读数清零 |
+| 动态修改 | 运行中更新截止频率、音高和增益，播放启动计数保持为 1 |
+
+检查输入与结果见 `voice-assert-proof.json`、`voice-assert-mixed.txt`、`voice-assert.xml`。
+两个调度日志在 `build/runs/20261229-002859-a2-window-contracts-d46643/`。
+本组覆盖原生运行时和脚本绑定生成契约。剧情口型与各脚本后端分别核验。
+
 ## 多轨播放
 
 接口与增益规则见[并行播放与离屏时钟](../runtime/compressed-audio.md)。

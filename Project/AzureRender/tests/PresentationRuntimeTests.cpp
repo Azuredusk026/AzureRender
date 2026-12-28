@@ -1,6 +1,7 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/LevelSession.hpp"
 #include "ecs/AudioMix.hpp"
+#include "AudioVoiceChecks.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -414,6 +415,8 @@ int main(int argc,char** argv){
     for (std::size_t i = 0; i < files.size(); ++i)
         files[i] = std::filesystem::u8path(list.at(i).get<std::string>());
     checkIndependentTracks(files);
+    voice_checks::playback(files[0]);
+    voice_checks::playback(files[4]);
     return 0;
   } catch(const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
  }
@@ -442,6 +445,9 @@ int main(int argc,char** argv){
   std::array<std::filesystem::path,6> inputs;
   inputs.fill(levels.assets().resolveReference("assets:/portal.wav"));
   checkIndependentTracks(inputs);
+  voice_checks::filters();
+  voice_checks::playback(inputs[0]);
+  voice_checks::reflected(levels.assets());
   checkFractionalMixClock(levels.assets());
   checkEventLoadClock(levels.assets());
   AudioRuntime mixer(false);

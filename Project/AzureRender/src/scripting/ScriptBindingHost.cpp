@@ -238,6 +238,7 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
     }
     if(method=="audio_playing")return transport_ && transport_->playing(entity);
     if(method=="audio_position")return transport_ ? transport_->audioPosition(entity) : 0.0;
+    if(method=="audio_envelope")return transport_ ? transport_->audioEnvelope(entity) : 0.0;
     if(method=="try_audio_play") {
         if(staging_)throw std::logic_error("Audio retry requires a running callback");
         try {

@@ -39,7 +39,7 @@
       "id": "audio-data-mount",
       "owner": "A1 importer -> audio runtime",
       "need": "补齐逐声部音高、对白滤波和振幅口型。",
-      "evidence": "索引 1,554 条音频，含 28 条环境循环声和两种烟花事件。15204 核验双轨独立增益，15255、15256 核验主线配乐、原声和分支语音。物理扬声器听感未验。",
+      "evidence": "索引 1,554 条音频，含 28 条环境循环声和两种烟花事件。15204 核验双轨独立增益，15255、15256 核验主线配乐、原声和分支语音。物理扬声器听感未验。 调度 15326 通过六声部独立混音、逐声部速率、高低通与滤波后振幅检查。音量为零仍能跟随对白，重播时读数清零。剧情口型待实测。",
       "consumer": "native audio catalog and playback service",
       "status": "partial"
     },
@@ -123,7 +123,7 @@
       "id": "scenario-effects",
       "owner": "A1 importer -> A2A3",
       "need": "将镜头、后处理、滤波与特殊演出命令映射到原生服务。",
-      "evidence": "assets:/master-runtime.azluadata 中的 chapters[].rows 保留源行和参数。",
+      "evidence": "assets:/master-runtime.azluadata 中的 chapters[].rows 保留源行和参数。 原生 azure.audio-mix 已提供 pitch、highPassHz、lowPassHz 和 meter，脚本可读取 audio_envelope。调度 15326 通过离屏播放和绑定生成契约。剧情指令尚需逐条核对。",
       "consumer": "native camera, audio and post-process pipeline",
       "status": "partial",
       "inputs": [
