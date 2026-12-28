@@ -121,6 +121,7 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertNotIn("calc(", css)
             self.assertNotIn("object-fit:", css)
             self.assertNotIn("color:inherit", css)
+            self.assertIn("background-color:transparent", css)
             for rule in css.splitlines():
                 if rule.startswith("#unity-"):
                     self.assertEqual(rule.count("{"), 1)

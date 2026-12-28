@@ -223,8 +223,8 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
         controls, css = [], ["html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}",
                              ".unity-text{white-space:pre-wrap;box-sizing:border-box;font-family:LatoLatin}",
                              ".unity-image{box-sizing:border-box}",
-                             ".unity-container{background:transparent}",
-                             ".unity-button{box-sizing:border-box;background:transparent;border:0;padding:0;font-family:LatoLatin}"]
+                             ".unity-container{background-color:transparent}",
+                             ".unity-button{box-sizing:border-box;background-color:transparent;border:0;padding:0;font-family:LatoLatin}"]
         body = _node_markup(root, objects, transforms, components, children, controls, css,
                             sprite_resolver, hidden_name_contains,
                             canvas_enabled.get(owner, True), 0, True)
