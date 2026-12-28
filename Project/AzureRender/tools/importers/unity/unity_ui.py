@@ -198,7 +198,10 @@ class _Canvas:
         meta["texture"] = src
         if control["kind"] == "image":
             control["texture"] = src
-        style = f"opacity:{meta['alpha']:.5f};"
+        # RmlUi inherits opacity. An explicit value replaces its parent's value.
+        # Keep opaque icons inheritable for hover and restore states.
+        effective = meta["alpha"] * control["canvasGroupAlpha"]
+        style = f"opacity:{effective:.5f};" if effective < .99999 else ""
         if min(scale) < 0:
             style += f"transform:scale({-1 if scale[0]<0 else 1},{-1 if scale[1]<0 else 1});"
         if meta["color"][:3] != [1., 1., 1.]:
@@ -227,8 +230,8 @@ class _Canvas:
         hidden = (owner in self.options.get("initiallyHidden", ()) or summary is not None) and preview is None
         visible = inherited[3] and not hidden and alpha > .00001
         states = (alpha, interact, rays, visible)
-        if local_alpha < .99999:
-            style += f"opacity:{local_alpha:.5f};"
+        if alpha < .99999:
+            style += f"opacity:{alpha:.5f};"
         if not rays or alpha <= .00001:
             style += "pointer-events:none;"
         candidates = {_component_kind(part): part.data for part in parts}
@@ -269,7 +272,7 @@ class _Canvas:
         elif "image" in candidates:
             graphic_attrs, content = self.graphic(row, candidates["image"], rect["scale"], area[0])
             attrs += graphic_attrs
-            if not content and kind == "image" and not self.children.get(key) and local_alpha == 1:
+            if not content and kind == "image" and not self.children.get(key) and alpha == 1:
                 style += f"opacity:{row['alpha']:.5f};"
         self.css.append(f"#{control_id}{{{style}}}")
         group, included = [], []
