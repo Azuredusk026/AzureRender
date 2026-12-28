@@ -136,3 +136,42 @@ Player 在模拟完成后读取索引，将亮度、灯光、天空和可见性�
 开启 `--runtime-report` 可在 `routeFrames` 逐帧检查 `lightingVariant`。
 基础动画样本位于 `animations[].samples`。
 叠加层的状态、权重、混合方式和样本位于 `animations[].layers`。
+
+## 固定视角回放核验
+
+使用同次运行的 Player 报告、PNG 目录和回放规格。
+工具核对帧序、场景修订号、动画采样和指定区域的颜色。
+
+```powershell
+python tools/native_render/lighting_replay.py runtime.json capture spec.json
+```
+
+双时段画廊示例使用固定相机和 30 帧每秒的采样率。
+帧号取自 `routeFrames[].frame`，第 1 帧对应 `frame_000000.png`。
+区域坐标按原始像素给出，右边界和下边界为开区间。
+
+```json
+{
+  "schemaVersion": 1, "frames": 9, "fps": 30,
+  "transitions": [[1, "warm"], [4, "cool"], [7, "warm"]],
+  "node": "statue", "layers": ["gaze"], "inactiveClips": [8],
+  "firstActiveFrame": 2, "maxRepeatedSamples": 0,
+  "regions": {"glass": [0, 0, 3, 4]},
+  "maxChannelDelta": 1, "minSwitchDelta": 8, "maxMeanStep": 3
+}
+```
+
+基础层默认参与检查。`layers` 只列出需要持续采样的附加层。
+从 `firstActiveFrame` 开始，各层须有正权重且采样时间有变化。
+`inactiveClips` 列出空动作编号，过渡结束后不得继续参与混合。
+核验期间须保持关卡、相机位置、观察目标和视场角不变。
+
+`maxRepeatedSamples` 可限制每层连续沿用上一帧动作编号和采样时间的次数。
+设为 0 时，切换光照的当帧也必须继续采样。
+定格动画可省略该字段，报告仍列出各层最长连续重复次数。
+
+选择静止且不受角色遮挡的测区。RGB 通道均按 0 至 255 计算。
+同一时段核对相邻帧与该时段首帧，允许的通道差为 `maxChannelDelta`。
+回到先前时段时保留其首帧基准。`maxMeanStep` 限制相邻帧全图平均亮度差。
+切换边界独立核对，至少一个区域的平均绝对差须达到 `minSwitchDelta`。
+结果仅覆盖指定回放、采样频率、区域和阈值。
