@@ -65,8 +65,12 @@ class ParticleImport(unittest.TestCase):
         self.assertAlmostEqual(gltf["nodes"][0]["rotation"][2], math.sin(.125))
         self.assertEqual(plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["randomRoll"], .5)
         initial["startSizeY"].update(minMaxState="3", minScalar=".75")
-        with self.assertRaisesRegex(ValueError, "axis"):
-            self.plan()
+        varied = self.plan()
+        self.assertEqual(varied, self.plan())
+        samples = [r["scale"] for r in json.loads(next(iter(varied["files"].values())))["nodes"]]
+        self.assertEqual(len({s[1] for s in samples}), 6)
+        self.assertTrue(all(s[0] == .16 and .75 <= s[1] <= 1.6 and s[2] == .08 for s in samples))
+        self.assertEqual(varied["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["sizeMin"], 1)
 
     def test_two_turn_uniform_roll_and_partial_range_guards(self):
         import math
@@ -187,6 +191,38 @@ class ParticleImport(unittest.TestCase):
             self.plan()
         uv.update(tilesX="2", tilesY="2", timeMode="1")
         with self.assertRaisesRegex(ValueError, "lifetime"):
+            self.plan()
+
+    def test_continuous_birth_and_vertical_billboard(self):
+        from unity_window_particles import install_particles
+        child = deepcopy(self.draw)
+        child.update(emitter="13", transform="35", mode="3")
+        self.windows["Air"]["renderers"].insert(0, child)
+        row = {"type": "0", "properties": "2", "emitProbability": "1", "emitter": {"fileID": "13"}}
+        self.modules["SubModule"] = {"enabled": "1", "subEmitters": [row]}
+        self.level["nodes"].append({"id": "node-35", "parentId": "node-34",
+                                    "components": {"azure.transform": {"data": {}}}})
+        plan = self.plan()
+        self.assertEqual(plan["slots"], 6 + 6*6)
+        props = plan["plans"][1]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertEqual(props["birthSource"], plan["plans"][0]["node"]["id"])
+        self.assertEqual(props["sourceSlots"], 6)
+        self.assertTrue(props["inheritSize"] and props["upright"] and props["billboard"])
+        self.assertFalse(props["prewarm"])
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            transform = self.level["nodes"][-1]["components"]["azure.transform"]["data"]
+            transform["translation"] = [1, 0, 0]
+            with self.assertRaisesRegex(ValueError, "shared transform"):
+                install_particles(folder, self.level, {"scenery": {}}, plan)
+            self.assertEqual(list(folder.iterdir()), [])
+            transform.clear()
+            self.assertEqual(install_particles(folder, self.level, {"scenery": {}}, plan)["pools"], 2)
+        row["properties"] = "4"
+        with self.assertRaisesRegex(ValueError, "inheritance"):
+            self.plan()
+        row.update(properties="2", emitProbability=".5")
+        with self.assertRaisesRegex(ValueError, "deterministic"):
             self.plan()
 
     def test_pool_clock_and_atomic_installation(self):

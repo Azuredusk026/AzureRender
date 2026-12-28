@@ -47,6 +47,12 @@ def _symmetric_tilt(initial):
     return x[1] if x[0] == 0 and x == y else None
 
 
+def _axis_sizes(initial):
+    if initial.get("size3D") != "1":
+        return None
+    return [_range(initial[key], .0001, 10000) for key in ("startSize", "startSizeY", "startSizeZ")]
+
+
 def _envelope(keys):
     if len(keys) < 2:
         return 0, 0
@@ -133,9 +139,14 @@ def _parameters(emitter, material, rule, gravity):
     initial = modules["InitialModule"]
     life, maximum = _range(initial["startLifetime"], .001, 3600)
     data = dict(origin=[0, 0, 0], lifetime=maximum, lifetimeMin=life if life != maximum else 0, speed=_number(p["simulationSpeed"], 0, 16),
-                billboard=int(emitter["mode"]) == 0, prewarm=p["prewarm"] == "1")
+                billboard=int(emitter["mode"]) in (0, 3), prewarm=p["prewarm"] == "1")
+    if int(emitter["mode"]) == 3:
+        data["upright"] = True
     data["speedMin"], data["speedMax"] = _range(initial["startSpeed"], 0, 1000)
     data["sizeMin"], data["sizeMax"] = _range(initial["startSize"], .0001, 10000)
+    sizes = _axis_sizes(initial)
+    if sizes and any(a != b for a, b in sizes):
+        data["sizeMin"] = data["sizeMax"] = 1
     _, data["randomRoll"] = _roll(initial["startRotation"])
     data["tilt"] = _symmetric_tilt(initial) or 0
     strength = _number(initial["gravityModifier"]["scalar"], -100, 100)
@@ -165,9 +176,13 @@ def _children(emitter):
     sub = emitter["particle"]["modules"].get("SubModule", {})
     if _enabled(sub):
         for item in sub["subEmitters"]:
-            if int(item["type"]) != 2 or float(item["emitProbability"]) != 1:
-                raise ValueError("Only deterministic end-of-life subemitters are supported")
-            yield item["emitter"]["fileID"]
+            kind = int(item["type"])
+            if kind not in (0, 2) or float(item["emitProbability"]) != 1:
+                raise ValueError("Expected deterministic birth or death subemitters")
+            flags = int(item.get("properties", 0))
+            if kind == 0 and flags not in (0, 2):
+                raise ValueError("Unsupported birth inheritance flags")
+            yield item["emitter"]["fileID"], kind, flags
 
 
 def _rate_schedule(curve, duration, life):
@@ -304,7 +319,7 @@ def schedules(renderers, materials, rules, duration, gravity, limit):
         if key in selected or rule["shader"] != material["shaderName"]:
             raise ValueError("Conflicting particle renderer or shader")
         selected[key] = (item, material, rule)
-    children = {child for e, _, _ in selected.values() for child in _children(e)}
+    children = {child for e, _, _ in selected.values() for child, _, _ in _children(e)}
     if not selected or children - selected.keys():
         raise ValueError("Missing particle renderer or subemitter binding")
     visited = set()
@@ -315,17 +330,30 @@ def schedules(renderers, materials, rules, duration, gravity, limit):
         visited.add(key)
         e, material, rule = selected[key]
         if data["rate"] > 0:
-            slots = min(_positive(e["particle"]["modules"]["InitialModule"]["maxNumParticles"], 1_000_000),
-                        math.ceil(data["lifetime"] * data["rate"]))
+            per_source = min(_positive(e["particle"]["modules"]["InitialModule"]["maxNumParticles"], 1_000_000),
+                             math.ceil(data["lifetime"] * data["rate"]))
+            slots = per_source * data.get("sourceSlots", 1)
         else:
             data["count"] = min(data["count"], limit)
             slots = data["cycles"] * data["launches"] * data["count"]
         if slots > 4096:
             raise ValueError("Particle group exceeds the native palette budget")
         yield e, material, rule, data, slots, _frame(e["particle"]["modules"], ordinal)
-        for child in _children(e):
+        for child, kind, flags in _children(e):
             c, mat, profile = selected[child]
             rate, bursts = _emission(c)
+            if kind == 0:
+                if (path or data["rate"] <= 0 or "displacementClip" in data or not rate or isinstance(rate, dict)
+                        or bursts or not int(c["particle"].get("looping", 1)) or list(_children(c))):
+                    raise ValueError("Birth event requires two continuous emitters")
+                sub = _parameters(c, mat, profile, gravity)
+                if sub["speed"] <= 0:
+                    raise ValueError("Birth emitter requires a positive clock rate")
+                sub.update(rate=rate, seed=int(sha256(child.encode()).hexdigest()[:7], 16),
+                           delay=_range(c["particle"]["startDelay"], 0, 86400)[0], prewarm=False,
+                           birthSource=key, sourceSlots=slots, inheritSize=flags == 2)
+                yield from expand(child, sub, ordinal, path | {key})
+                continue
             if rate or len(bursts) != 1 or float(bursts[0]["time"]) != 0:
                 raise ValueError("Expected a single subemitter burst on parent death")
             sub = _child(_parameters(c, mat, profile, gravity), data, _count(bursts[0]))

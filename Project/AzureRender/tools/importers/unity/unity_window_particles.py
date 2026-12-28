@@ -33,7 +33,7 @@ def plan_particles(project, windows, materials, sequences, config):
             raise ValueError("Expected local gravity and particle material rules")
         limit = _positive(options.get("maximumBurst", 256), 4096)
         groups = schedules(renderers, materials, rules, duration, gravity, limit)
-        matched = set()
+        matched, leaves = set(), {}
         for ordinal, (draw, mat, rule, data, slots, rect) in enumerate(groups):
             atlas = layout(draw["particle"]["modules"])
             if atlas:
@@ -45,6 +45,9 @@ def plan_particles(project, windows, materials, sequences, config):
             matched.add(mat["name"])
             parent = "node-" + draw["transform"]
             leaf = "particle-" + draw["emitter"] + "-" + str(ordinal)
+            if "birthSource" in data:
+                data["birthSource"] = leaves[data["birthSource"]]
+            leaves[draw["emitter"]] = leaf
             model = particle_model(project, draw, mat, rule, slots, duration, data["seed"], rect)
             payload = _encode(model)
             resource = "particle-" + sha256(payload).hexdigest()[:24]
@@ -108,6 +111,25 @@ def _overlay(assets, plan, nodes, resources, files):
             "components": {"azure.renderable": component("azure.renderable", {"visible": False})}}
 
 
+def _check_birth_space(node, nodes):
+    emitter = node["components"]["azure.particle-emitter"]["data"]
+    if "birthSource" not in emitter:
+        return
+    target = nodes[emitter["birthSource"]]["parentId"]
+    parent = node["parentId"]
+    visited = set()
+    while parent != target:
+        if parent not in nodes or parent in visited:
+            raise ValueError("Birth emitters require a shared transform")
+        visited.add(parent)
+        parent_node = nodes[parent]
+        transform = parent_node.get("components", {}).get("azure.transform", {}).get("data", {})
+        for name, value in (("translation", 0), ("rotation", 0), ("scale", 1)):
+            if any(abs(_number(x, -1.e6, 1.e6) - value) > 1.e-5 for x in transform.get(name, [])):
+                raise ValueError("Birth emitters require a shared transform")
+        parent = parent_node.get("parentId")
+
+
 def install_particles(assets, level, view, source):
     if not isinstance(view.get("scenery"), dict):
         raise ValueError("Particle clocks require a published scenery table")
@@ -127,6 +149,7 @@ def install_particles(assets, level, view, source):
             overlays += 1
         else:
             node = plan["node"]
+            _check_birth_space(node, nodes)
             entry["sky"]["particleKind"] = 0
         if (node["id"] in nodes or node["id"] in occupied or
                 "azure.transform" not in nodes.get(node["parentId"], {}).get("components", {})):

@@ -59,3 +59,9 @@
 调度 15402 的 `AzureEngine.ScriptBackendContract` 生成了 `meter-contract-link.xml`，1 项通过。调度器在产物索引写回时报告 SQLite 锁冲突，任务状态为错误。15403 因旧目录的进程归属记录而未启动。后续验证在 `20261229-022520-a2-native-closure-e314fd` 中引用前序输入。
 
 调度 15400 和 15409 完成粒子组件注册、角色实例采样和粒子测试程序的 Release 目标文件编译。覆盖代码见[网格粒子](../runtime/mesh-particles.md)。运行断言以独立 JUnit 记录为准。
+
+调度 15405 用时 27.22 秒，`particle-stage-ctest.xml` 记录 `AzureEngine.ParticleEmitter` 通过。CPU 断言按每秒 60 帧检查 30 秒预热雪景和 241 次图集、位移同步采样。其他断言覆盖父节点停用、子粒子发射位置、继承尺寸、预热爆发及非法片段。
+
+当前主配置的粒子候选清单会逐项重试。固定包 `window-sources.json` 的 17 个发射组全部通过，`emittersByShader.pending` 为空。窗景选择器包含 29 项，其中部分窗景使用静态网格。原始四份烘焙和源文件摘要保持一致。
+
+`final-bind-report.json` 记录 181 个池、3 个叠加层、8,676 个刚性根节点、75 个模型和 1 个共享时钟。检查逐池验证槽数、图集、变换、子发射器父节点及所属窗景。8 个旧雨滴叶节点已替换。压缩后的关卡含 2,179 个节点、492 份资源，选择器和网格资源引用完整。

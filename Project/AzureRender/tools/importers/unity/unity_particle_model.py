@@ -8,7 +8,7 @@ import numpy as np
 from unity_mesh import Model, builtin_mesh, decode_mesh
 from unity_particle_atlas import layout, tiles
 from unity_particle_motion import displacement_clip
-from unity_particle_modules import _range, _roll, _symmetric_tilt
+from unity_particle_modules import _axis_sizes, _roll, _symmetric_tilt
 from unity_window_surfaces import _number, _property, _vector
 
 
@@ -62,7 +62,7 @@ def _material(source, rule, rect):
 
 
 def _geometry(project, renderer):
-    if int(renderer["mode"]) == 0:
+    if int(renderer["mode"]) in (0, 3):
         return {"POSITION": np.array([[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]]),
                 "TEXCOORD_0": np.array([[0, 1], [1, 1], [1, 0], [0, 0]])}, np.array([0, 1, 2, 0, 2, 3])
     if int(renderer["mode"]) != 4:
@@ -121,12 +121,16 @@ def _bind_transform(initial, seed=0, slot=0):
     # The sampled scale is the X size. Keep fixed aspect and the centre
     # of a signed roll range on the rigid node so they rotate with the quad.
     transform = {}
-    if initial.get("size3D") == "1":
-        sizes = [_range(initial[key], .0001, 10000) for key in ("startSize", "startSizeY", "startSizeZ")]
+    sizes = _axis_sizes(initial)
+    if sizes:
         if any(a != b for a, b in sizes):
-            raise ValueError("Independent size ranges require per-axis sampling")
-        width, height, depth = (lo for lo, _ in sizes)
-        transform["scale"] = [1, height / width, depth / width]
+            bits = sha256(f"size:{seed}:{slot}".encode()).digest()
+            transform["scale"] = [
+                a + (b-a) * int.from_bytes(bits[i:i+4], "little") / 2**32
+                for i, (a, b) in zip((0, 4, 8), sizes)]
+        else:
+            width, height, depth = (lo for lo, _ in sizes)
+            transform["scale"] = [1, height / width, depth / width]
     centre, _ = _roll(initial["startRotation"])
     half = centre * .5
     if _symmetric_tilt(initial) is None:
