@@ -275,6 +275,14 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 各关卡使用单个 `azure.audio-source`，切曲时更新资源引用。
 脚本读取实际播放位置更新进度，处理暂停、恢复、静音、随机和单曲循环。
 
+### 场景输入复用
+
+同一源工程连续编译时，可给 `augment_package.py` 指定 `--scene-cache`。
+参数指向项目产物目录与 Unity Assets 之外的文件，例如本次运行目录的 `tmp/scene.data`。
+[场景输入缓存](../../tools/importers/unity/unity_input_cache.py)保存原始文档序列，采用 JSON 编码。
+每次读取原场景，校验场景内容、解析器和缓存内容的摘要。
+摘要变化时重新解析。预制体展开、组件绑定、运行时表、资产注册和发布清单每次独立生成。
+
 ### 装饰切换
 
 启用 `inventory` 的 `equipment` 表单后，编译器按主表枚举与组件引用绑定每种外观。

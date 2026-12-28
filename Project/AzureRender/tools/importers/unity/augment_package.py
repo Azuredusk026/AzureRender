@@ -123,7 +123,7 @@ def _publish_project_data(package, project):
     }
 
 
-def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024):
+def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024, *, scene_cache=None):
     package = Path(package).resolve(strict=True)
     source = Path(source).resolve(strict=True)
     report_path = package / "unity-import.json"
@@ -148,6 +148,11 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         profile_descriptor = _publish_material_profile(
             package / "assets", profile_path, profile_hash, profiles)
     scene_path = (project.root / scene).resolve(strict=True)
+    if scene_cache:
+        from unity_input_cache import prime
+        if Path(scene_cache).resolve().is_relative_to(package):
+            raise ValueError("Keep the scene cache outside the published package")
+        prime(project, scene_path, scene_cache)
     compiler = Compiler(project, scene_path, package / "assets")
     compiler.runtime_config = config
     project_data = _publish_project_data(package, project)
@@ -300,8 +305,9 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("scene")
     parser.add_argument("runtime_config", type=Path)
+    parser.add_argument("--scene-cache", type=Path)
     args = parser.parse_args()
-    result = augment_package(args.package, args.project, args.scene, args.runtime_config)
+    result = augment_package(args.package, args.project, args.scene, args.runtime_config, scene_cache=args.scene_cache)
     print(f"{len(result.get('uiDocuments', []))} UI documents, {len(result.get('bindings', []))} bindings")
 
 
