@@ -1,17 +1,23 @@
 #include "render/GameUiRenderer.hpp"
 #include "assets/image/ImageCodec.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
 #include "foundation/NativeFilePath.hpp"
 #include <RmlUi/Core/Matrix4.h>
-#include <stb_image.h>
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <stdexcept>
+#include <utility>
 namespace azurerender {
 struct GameUiRenderer::Impl {
     rhi::IRhi& rhi;
+    TextureResolver resolveTexture;
+    // RmlUi uses zero for both failed loads and intentional untextured
+    // geometry. Reserve a non-resident handle for failed file textures.
+    static constexpr auto missing = std::numeric_limits<Rml::TextureHandle>::max();
     VkDescriptorSetLayout setLayout=VK_NULL_HANDLE;
     VkDescriptorPool pool=VK_NULL_HANDLE;
     VkPipelineLayout layout=VK_NULL_HANDLE;
@@ -100,7 +106,9 @@ struct GameUiRenderer::Impl {
         pipeline=replacement;
     }
 };
-GameUiRenderer::GameUiRenderer(rhi::IRhi& rhi,VkRenderPass pass,const std::filesystem::path& shaders):impl_(std::make_unique<Impl>(rhi)){
+GameUiRenderer::GameUiRenderer(rhi::IRhi& rhi,VkRenderPass pass,const std::filesystem::path& shaders,
+                               TextureResolver resolveTexture):impl_(std::make_unique<Impl>(rhi)){
+    impl_->resolveTexture=std::move(resolveTexture);
     impl_->initialize();recreatePipeline(pass,shaders);
     const Rml::byte white[4]={255,255,255,255};impl_->white=GenerateTexture({white,4},{1,1});
 }
@@ -126,6 +134,7 @@ Rml::CompiledGeometryHandle GameUiRenderer::CompileGeometry(Rml::Span<const Rml:
     }catch(...){impl_->destroy(value);throw;}
 }
 void GameUiRenderer::RenderGeometry(Rml::CompiledGeometryHandle geometry,Rml::Vector2f translation,Rml::TextureHandle texture){
+    if(texture==Impl::missing)return;
     const auto handle=texture?texture:impl_->white;const auto& mesh=impl_->geometry.at(geometry);const auto& image=impl_->textures.at(handle);
     if(mesh.retire||image.retire)throw std::logic_error("Game UI handle is retired");
     VkRect2D clip{{0,0},impl_->extent};if(impl_->clipping){const auto x=std::clamp(impl_->scissor.offset.x,0,static_cast<int>(impl_->extent.width));const auto y=std::clamp(impl_->scissor.offset.y,0,static_cast<int>(impl_->extent.height));
@@ -152,11 +161,29 @@ Rml::TextureHandle GameUiRenderer::GenerateTexture(Rml::Span<const Rml::byte> so
     }catch(...){allocator.destroyBuffer(staging);impl_->destroy(value);throw;}
 }
 Rml::TextureHandle GameUiRenderer::LoadTexture(Rml::Vector2i& dimensions,const Rml::String& source){
-    DecodedImage image;ImageRgba8 converted;
-    try{image=decodeImageFile(nativeFilePath(std::filesystem::u8path(source)));converted=convertImageToRgba8(image);}catch(const std::exception&){return 0;}
+    ImageRgba8 converted;
+    try {
+        const auto separator = source.find(":/");
+        const bool mounted = separator != std::string::npos && separator > 1;
+        if(mounted && !impl_->resolveTexture)throw std::runtime_error("No UI texture mount resolver");
+        const auto path = mounted ? impl_->resolveTexture(source) : std::filesystem::u8path(source);
+        auto image = decodeImageFile(nativeFilePath(path));
+        if(!image.width || !image.height || image.width > 8192 || image.height > 8192)
+            throw std::runtime_error("UI image dimensions outside [1,8192]");
+        dimensions = {static_cast<int>(image.width), static_cast<int>(image.height)};
+        converted = convertImageToRgba8(std::move(image));
+    } catch(const std::bad_alloc&) {
+        throw;
+    } catch(const std::exception& error) {
+        RuntimeDiagnostics::instance().warning("game-ui", "Skipping UI texture " + source + " (" + error.what() + ")");
+        dimensions = {1,1};
+        return Impl::missing;
+    }
+    // File pixels arrive as straight sRGB. Generated glyphs and vertices
+    // already carry premultiplied colour and must bypass this conversion.
     auto& bytes=converted.pixels;
-    for(std::size_t i=0;i<bytes.size();i+=4)for(unsigned c=0;c<3;++c)bytes[i+c]=static_cast<unsigned char>(static_cast<unsigned>(bytes[i+c])*bytes[i+3]/255);
-    dimensions={static_cast<int>(image.width),static_cast<int>(image.height)};
+    for(std::size_t i=0;i<bytes.size();i+=4)for(unsigned c=0;c<3;++c)
+        bytes[i+c]=static_cast<unsigned char>((static_cast<unsigned>(bytes[i+c])*bytes[i+3]+127)/255);
     return GenerateTexture({bytes.data(),bytes.size()},dimensions);
 }
 void GameUiRenderer::ReleaseTexture(Rml::TextureHandle texture){auto found=impl_->textures.find(texture);if(found!=impl_->textures.end())found->second.retire=impl_->serial+3;}

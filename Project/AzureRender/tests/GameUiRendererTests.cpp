@@ -1,5 +1,6 @@
 #include "render/GameUiRenderer.hpp"
 #include "rhi/NullRhi.hpp"
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -20,7 +21,44 @@ void expectOffsets(const azurerender::rhi::NullCommandRecorder& commands,const s
    throw std::runtime_error("UI geometry must share one buffer with isolated vertex and index ranges");
  }
 }
+static void testSpriteUpload(const std::filesystem::path& shaders) {
+ using namespace azurerender;
+ rhi::NullRhi rhi;
+ rhi.collectImageUploads=true;
+ // Straight BGRA, 3 x 1, top-left TGA. A transparent coloured texel must
+ // contribute nothing when the sampler interpolates across the sprite edge.
+ const unsigned char tga[] = {0,0,2,0,0,0,0,0,0,0,0,0,3,0,1,0,32,40,
+                              30,150,240,0, 1,100,255,128, 44,22,11,255};
+ const auto file=std::filesystem::temp_directory_path()/std::filesystem::u8path(u8"透明 UI sprite.tga");
+ std::ofstream(file,std::ios::binary).write(reinterpret_cast<const char*>(tga),sizeof(tga));
+ unsigned resolved=0;
+ GameUiRenderer renderer(rhi,VK_NULL_HANDLE,shaders,[&](const std::string& uri) {
+  ++resolved;
+  if(uri!="icons:/sample.tga")throw std::runtime_error("Unknown mount");
+  return file;
+ });
+ Rml::Vector2i size;
+ const std::vector<std::uint8_t> expected{0,0,0,0, 128,50,1,128, 11,22,44,255};
+ for(const auto& path : {std::string("icons:/sample.tga"),file.generic_u8string()}) {
+  const auto handle=renderer.LoadTexture(size,path);
+  if(!handle || size.x!=3 || size.y!=1 || rhi.imageUploads.back().pixels!=expected)
+   throw std::runtime_error("UI file textures must upload once-premultiplied sRGB with intact alpha");
+  renderer.ReleaseTexture(handle);
+ }
+ std::filesystem::remove(file);
+ const auto generated=renderer.GenerateTexture({expected.data(),expected.size()},{3,1});
+ if(resolved!=1 || rhi.imageUploads.back().pixels!=expected)
+  throw std::runtime_error("Generated UI pixels and native file paths must bypass mount conversion");
+ renderer.ReleaseTexture(generated);
+ const auto failed=renderer.LoadTexture(size,"absent:/sample.tga");
+ if(!failed || resolved!=2 || rhi.imageUploads.size()!=4)
+  throw std::runtime_error("Unresolved UI assets must not upload opaque fallback pixels");
+ renderer.ReleaseTexture(failed);
+ renderer.beginFrame(3,{640,360});
+ if(rhi.allocator().statistics().liveImages!=1)throw std::runtime_error("Only the untextured fill must remain");
+}
 int main(int argc,char** argv){if(argc!=2)return 2;try{
+ testSpriteUpload(argv[1]);
  azurerender::rhi::NullRhi rhi;auto& allocator=rhi.allocator();
  {azurerender::GameUiRenderer renderer(rhi,VK_NULL_HANDLE,argv[1]);renderer.beginFrame(1,{640,360});
   auto statistics=renderer.statistics();
@@ -28,6 +66,17 @@ int main(int argc,char** argv){if(argc!=2)return 2;try{
    throw std::runtime_error("Empty UI must not own geometry buffers");
   Rml::Vertex vertices[3]{};vertices[0].position={0,0};vertices[1].position={100,0};vertices[2].position={0,100};int indices[3]={0,1,2};
   auto handle=renderer.CompileGeometry({vertices,3},{indices,3});renderer.RenderGeometry(handle,{16,16},0);
+  // RmlUi also sends handle zero for an ordinary untextured rectangle.
+  // A missing sprite must never turn into that solid rectangle.
+  Rml::Vector2i size{19,31};
+  const auto beforeImages=allocator.statistics().liveImages;
+  const auto missing=renderer.LoadTexture(size,"missing-ui-image-for-contract.png");
+  if(!missing || size.x!=1 || size.y!=1)
+   throw std::runtime_error("Missing UI textures require a distinct transparent fallback");
+  renderer.RenderGeometry(handle,{16,16},missing);
+  renderer.ReleaseTexture(missing);
+  if(allocator.statistics().liveImages!=beforeImages)
+   throw std::runtime_error("Missing UI textures must not consume per-file GPU resources");
   auto other=renderer.CompileGeometry({vertices,3},{indices,3});
   statistics=renderer.statistics();
   if(statistics.buffers!=1)throw std::runtime_error("Small UI geometries must share one GPU allocation");

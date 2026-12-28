@@ -2,7 +2,9 @@
 #include "rhi/Rhi.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <string>
 namespace azurerender {
 struct GameUiGeometryStatistics {
     std::uint32_t activeGeometry=0,retiredGeometry=0;
@@ -10,7 +12,11 @@ struct GameUiGeometryStatistics {
 };
 class GameUiRenderer final: public Rml::RenderInterface {
 public:
-    GameUiRenderer(rhi::IRhi& rhi,VkRenderPass renderPass,const std::filesystem::path& shaders);
+    // Called synchronously for mounted texture references. RmlUi resolves
+    // document-relative sources itself, including images in external RCSS.
+    using TextureResolver = std::function<std::filesystem::path(const std::string&)>;
+    GameUiRenderer(rhi::IRhi& rhi,VkRenderPass renderPass,const std::filesystem::path& shaders,
+                   TextureResolver resolveTexture = {});
     ~GameUiRenderer();
     void recreatePipeline(VkRenderPass renderPass,const std::filesystem::path& shaders);
     void beginFrame(std::uint64_t serial,VkExtent2D extent);

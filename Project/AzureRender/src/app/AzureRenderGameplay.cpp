@@ -6,6 +6,7 @@
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 using namespace azurerender::internal;
@@ -224,7 +225,13 @@ void AzureRenderApp::synchronizeGameUi(){
     if (path != gameUiPath_ || (gameUi_ && gameUi_->layers() && layeredUiRevision_ != revision)) {
         gameUi_.reset();gameUiPath_.clear();
         if(!path.empty()){
-            if(!gameUiRenderer_)gameUiRenderer_=std::make_unique<azurerender::GameUiRenderer>(*rhi_,postProcessRenderPass_,resourceLocator_.shaderDirectory());
+            if(!gameUiRenderer_)gameUiRenderer_=std::make_unique<azurerender::GameUiRenderer>(
+                *rhi_,postProcessRenderPass_,resourceLocator_.shaderDirectory(),
+                [this](const std::string& source) {
+                    auto* current=activeAssets();
+                    if(!current)throw std::runtime_error("Game UI has no active asset database");
+                    return current->resolveReference(source);
+                });
             gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_);gameUiPath_=path;
             layeredUiRevision_ = revision;
             gameUi_->setActionHandler([this](std::string action){
