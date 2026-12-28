@@ -103,7 +103,7 @@ def _event_count(value):
     return len(calls) if isinstance(calls, list) else 0
 
 
-def _control_metadata(kind, data):
+def _control_metadata(kind, data, control_id=None):
     if kind == "image":
         sprite = data.get("m_Sprite", {})
         ref = {key: sprite.get(key) for key in ("guid", "fileID") if isinstance(sprite, dict) and key in sprite}
@@ -136,8 +136,14 @@ def _control_metadata(kind, data):
                 "font": font_ref or None, "color": _color(data.get("m_color", data.get("m_Color"))),
                 "alpha": _color(data.get("m_color", data.get("m_Color")))[3]}
     if kind == "button":
-        return {"interactable": str(data.get("m_Interactable", "1")) != "0",
-                "eventCount": _event_count(data.get("m_OnClick", {}))}
+        metadata = {"interactable": str(data.get("m_Interactable", "1")) != "0",
+                    "eventCount": _event_count(data.get("m_OnClick", {}))}
+        # Every exported button receives a stable data-driven route.  The
+        # native host may bind this route to a gameplay action or a scene
+        # service without requiring a project-specific script component.
+        if control_id:
+            metadata["action"] = f"ui.click:{control_id}"
+        return metadata
     return {}
 
 
@@ -168,7 +174,7 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
     data = next((obj.data for obj in parts if _component_kind(obj) == kind), {})
     kind = kind or "container"
     controls.append({"id": control_id, "source": owner, "name": go.data.get("m_Name", owner),
-                     "kind": kind, **rect, **_control_metadata(kind, data)})
+                     "kind": kind, **rect, **_control_metadata(kind, data, control_id)})
     children_markup = "".join(_node_markup(child, objects, transforms, components, children,
                                              controls, css, sprite_resolver, hidden_name_contains,
                                              active, depth + 1, False)
@@ -197,10 +203,13 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
             return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":
-        disabled = " disabled" if not _control_metadata(kind, data)["interactable"] else ""
+        metadata = _control_metadata(kind, data, control_id)
+        disabled = " disabled" if not metadata["interactable"] else ""
         # A Unity button name is an editor label, not authored visible text.
         # Keep empty button shells clickable without leaking internal names into the HUD.
-        return f'<button id="{control_id}" class="unity-button" data-unity-source="{owner}"{disabled}>{children_markup}</button>'
+        return (f'<button id="{control_id}" class="unity-button" '
+                f'data-unity-source="{owner}" data-action="{metadata["action"]}"{disabled}>'
+                f'{children_markup}</button>')
     return f'<div id="{control_id}" class="unity-container" aria-label="{safe_name}">{children_markup}</div>'
 
 

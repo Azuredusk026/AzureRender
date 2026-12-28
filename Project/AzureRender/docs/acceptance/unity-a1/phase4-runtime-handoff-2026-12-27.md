@@ -118,3 +118,16 @@ CTest dispatch `14775` 的 `GameUiRenderer`、`GameUi`、`AnimationGraph` 和
 `66.462/52.134/49.224`、night `59.752/44.500/52.442`、cloudy
 `72.907/64.862/66.364`。这些数值仍反映原生 NPR、天空和曝光消费差异，
 不作为完整画质收尾声明。
+
+## 工程级运行时清单复核
+
+固定包增量适配 dispatch `14780` 将 `project-data.azluadata` 和
+`project-data-manifest.json` 发布到 `project/assets/`。`runtime-adapters.azluadata`
+现在登记五个场景入口、四条 `next` 转场、1,554 个音频条目和 20 个主数据条目，
+音频源统一为 `assets:/project-data.azluadata`，并保留 `music`、`ambient`、
+`voice` 和 `sfx` 角色。
+
+HUD 控件路由单测 dispatch `14777` 通过，工程级适配单测 dispatch `14778` 通过。
+全套 Unity Python 回归 dispatch `14781` 通过 162 项，定向原生 CTest dispatch
+`14782` 的四项测试全部通过。按钮 RML 已写入稳定的 `ui.click:<control-id>`
+动作属性，场景切换、装饰切换和音频播放仍需要原生宿主消费这些数据契约。

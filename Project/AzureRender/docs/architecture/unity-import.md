@@ -68,6 +68,11 @@ SkinnedMeshRenderer 的可见性键。节点与网格绑定保留变换键，运
 修改可见性而不丢失候选变体。场景级 `lightingScenario` 记录主方向光、天空和
 室内灯开关，四个入口共用资产挂载并保留各自环境参数。
 
+使用 `augment_package.py` 复用既有导出时，工程级 `project-data.azluadata`
+会复制到包内 `assets:/`，并在运行时清单登记 `sceneFlow`、`audio` 和
+`masterData` 的表名、数量与连续转场。场景表仍按 Build Settings 排序，
+音频条目继续通过 `music`、`ambient`、`voice` 和 `sfx` 角色解析。
+
 真实工程需要保留自定义着色器属性时，可同时指定
 `--preserve-unity-properties`。标准 PBR 字段继续进入引擎材质画像，其他
 Unity 属性写入材质的 `unityImportProperties` 扩展，并在导入清单中计入
@@ -131,7 +136,9 @@ UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，�
 可直接做哈希幂等验收。父子层级继承 `m_IsActive`，`m_Enabled=0` 的控件保留为
 容器以维持子树结构，不会错误输出为可见图片、文本或按钮。图片清单记录九宫格、
 透明度、填充量和精灵引用，文本清单记录字号、对齐、颜色和字体槽，按钮清单记录
-交互开关与持久化事件数量。
+交互开关、持久化事件数量和稳定的 `ui.click:<control-id>` 动作路由。
+按钮 RML 同时写入 `data-action`，宿主可按控件标识接入场景、装饰或计时服务，
+无需为某个 Unity 工程复制脚本。
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，
 扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，

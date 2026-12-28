@@ -10,11 +10,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 from compile import (Compiler, _load_runtime_config, _publish_material_profile,
                      register_outputs)
 from unity_material_profiles import load_profiles
+from unity_project import export_project_data
 from unity_scenarios import scenario_lighting
 from unity_source import Project, component, expand, local, write_json
 from unity_ui import compile_canvases
@@ -106,6 +109,26 @@ def _decoration_binding_visibility(compiler, slots, bindings):
             binding["visible"] = bool(matches[0])
 
 
+def _publish_project_data(package, source):
+    """Publish the project-level scene, audio and master-data table in assets."""
+    with tempfile.TemporaryDirectory(prefix="unity-project-data-", dir=package.parent) as staging:
+        manifest = export_project_data(source, Path(staging))
+        assets = package / "assets"
+        table = assets / "project-data.azluadata"
+        index = assets / "project-data-manifest.json"
+        shutil.copyfile(Path(staging) / "project-data.azluadata", table)
+        shutil.copyfile(Path(staging) / "project-data-manifest.json", index)
+    return {
+        "table": "assets:/project-data.azluadata",
+        "manifest": "assets:/project-data-manifest.json",
+        "startupScene": manifest.get("startupScene"),
+        "sceneCount": len(manifest.get("scenes", [])),
+        "transitionCount": int(manifest.get("transitionCount", 0)),
+        "audioCount": int(manifest.get("audioCount", 0)),
+        "masterDataCount": int(manifest.get("masterDataCount", 0)),
+    }
+
+
 def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024):
     package = Path(package).resolve(strict=True)
     source = Path(source).resolve(strict=True)
@@ -142,6 +165,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     bindings = _binding_transforms(compiler, report.get("bindings", []))
     _decoration_binding_visibility(compiler, slots, bindings)
     decoration_rows = decoration_manifest(slots)
+    project_data = _publish_project_data(package, source)
+    project_table = json.loads((package / "assets" / "project-data.azluadata").read_text(encoding="utf-8"))
+    project_value = project_table.get("value", {})
     runtime_adapters = {
         "schemaVersion": 1,
         "kind": "AzureRender.UnityRuntimeAdapters",
@@ -151,7 +177,17 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         "scene": {"id": scene_path.stem, "startup": scene_path.stem},
         "lightingScenarios": [name for name in ("day", "sunset", "night", "cloudy")
                               if scenario_lighting(compiler, name) is not None],
-        "audio": {"source": "project-data.azluadata", "routePolicy": "role"},
+        "sceneFlow": {
+            "source": project_data["table"],
+            "manifest": project_data["manifest"],
+            "startup": project_data["startupScene"],
+            "transitions": project_value.get("transitions", []),
+        },
+        "audio": {"source": project_data["table"], "table": "audio",
+                  "routePolicy": "role", "roles": ["music", "ambient", "voice", "sfx"],
+                  "count": project_data["audioCount"]},
+        "masterData": {"source": project_data["table"], "table": "masterData",
+                       "count": project_data["masterDataCount"]},
     }
     if profile_descriptor is not None:
         runtime_adapters["materialProfiles"] = profile_descriptor
@@ -202,6 +238,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report["uiMounts"] = [ui_mount] if ui_mount else []
     report["decorationSlots"] = decoration_rows
     report["runtimeAdapters"] = runtime_adapters
+    report["projectData"] = project_data
     report["runtimeConfig"] = {"sha256": runtime_hash}
     if profile_descriptor is not None:
         report["materialProfiles"] = profile_descriptor

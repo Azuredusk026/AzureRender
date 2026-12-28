@@ -18,6 +18,7 @@ ENGINE = HERE.parents[2]
 WORK = None
 sys.path.insert(0, str(ENGINE / "tools/importers/unity"))
 from audit import audit
+from augment_package import augment_package
 from compile import compile_project, normalize_sky_settings, normalize_transform_scale
 from unity_mesh import euler
 
@@ -121,6 +122,22 @@ class UnityImportTests(unittest.TestCase):
         material = read(output / "assets" / report["materials"][0]["asset"].removeprefix("assets:/"))
         self.assertEqual(material["surface"]["materials"][0]["extras"]["azureRenderMaterial"]["class"], "fabric")
         self.assertEqual(descriptor["sha256"], hashlib.sha256(profile.read_bytes()).hexdigest())
+
+    def test_augment_publishes_project_flow_audio_and_master_data_contract(self):
+        source = self.path / "flow"
+        shutil.copytree(HERE / "fixture", source)
+        runtime = self.path / "runtime.json"
+        runtime.write_text(json.dumps({"schemaVersion": 1}), encoding="utf-8")
+        output = self.path / "flow-output"
+        compile_project(source, "Assets/Gallery.unity", output, False)
+        augment_package(output, source, "Assets/Gallery.unity", runtime)
+        adapters = read(output / "assets" / "runtime-adapters.azluadata")
+        self.assertEqual(adapters["sceneFlow"]["source"], "assets:/project-data.azluadata")
+        self.assertEqual(adapters["sceneFlow"]["startup"], "Gallery")
+        self.assertEqual(adapters["audio"]["table"], "audio")
+        self.assertEqual(adapters["masterData"]["table"], "masterData")
+        self.assertTrue((output / "assets" / "project-data.azluadata").is_file())
+        self.assertTrue((output / "assets" / "project-data-manifest.json").is_file())
 
     def test_bind_skin_weights_and_graphs(self):
         output, level, report = self.compile("Mechanism")
