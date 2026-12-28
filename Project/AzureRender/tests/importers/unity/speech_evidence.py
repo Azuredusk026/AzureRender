@@ -148,3 +148,18 @@ def interactions(data, level, tables, library, setup):
     if result["events"] != len(samples) or not all(result[k] > 0 for k in ("explicit", "layers", "blocked", "stops")):
         raise ValueError("Incomplete interaction sound replay")
     return dict(handlers=len(handlers), markers=len(markers), nodes=len(plan["sounds"]), **result)
+
+
+def activity_replay(data, level, tables, library, setup, executable):
+    """Play the HUD clocks, check settled work and follow each weighted action through the graph."""
+    actor = tables["canvas"]["actor"]
+    node, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(node["components"]["azure.animator"]["data"]["asset"])
+    code = setup + (HERE/"replay_activity.lua").read_text("utf8")
+    result = native_replay(executable, library, graph, code)
+    choices = [q for plan in actor["weights"].values() for q in plan["choices"] if q["add"] > 0]
+    clips = {q["clip"] for q in graph["states"] if "clip" in q}
+    if (result["weighted"] != len(choices) or result["phases"] != 8 or result["voices"] != result["phases"]
+            or not result["trace"] or any(index not in clips for _, index in result["trace"])):
+        raise ValueError("Incomplete activity or timer playback")
+    return result

@@ -289,7 +289,7 @@ def calendar_replay(master, raw, run):
 
 
 def verify(project, library, prefix=None, commit=None, windows=False, events=False, snapshot=None,
-           speech=False, animator=None):
+           speech=False, animator=None, activity=None):
     if snapshot:
         if not prefix or not commit:
             raise ValueError("A snapshot requires a native receipt and source commit")
@@ -380,6 +380,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
             report["interactions"] = interactions(data, level, tables, library, code + before + script)
         if tables["master"].get("timerSpeech"):
             report["timerSpeech"] = timer(data, tables, library, code + before + script)
+    if activity:
+        from speech_evidence import activity_replay
+        report["activity"] = activity_replay(data, level, tables, library, code + before + script, activity)
     if animator:
         from speech_evidence import poses, timed
         report["animator"] = timed(data, level, tables, library, code + before + script, animator)
@@ -410,6 +413,8 @@ if __name__ == "__main__":
     parser.add_argument("--snapshot", type=Path, help="Prior input archive tied to the native capture")
     parser.add_argument("--speech", action="store_true", help="Replay imported motion events and verify voice assets")
     parser.add_argument("--animator", type=Path, help="Trusted AnimationReplayProbe executable")
+    parser.add_argument("--activity", type=Path, help="Run both clocks and weighted actions on the native Animator")
     args = parser.parse_args()
     print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit,
-                            args.windows, args.events, args.snapshot, args.speech, args.animator), indent=2))
+                            args.windows, args.events, args.snapshot, args.speech, args.animator,
+                            args.activity), indent=2))
