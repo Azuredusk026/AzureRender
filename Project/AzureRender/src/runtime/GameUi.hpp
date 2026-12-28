@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 namespace Rml {class RenderInterface;}
 namespace azurerender {
 class GameUi {
@@ -14,6 +15,8 @@ public:
     std::shared_ptr<const Layered2DScene> layers() const;
     Layered2DState& layeredState();
     void resize(int width, int height, float density);
+    // Apply host values once on mount, before the first script tick and draw.
+    void initializeText(const std::unordered_map<std::string, std::string>& values);
     void setText(const std::string& id, const std::string& text);
     void setImage(const std::string& id, const std::filesystem::path& image);
     std::string text(const std::string& id) const;

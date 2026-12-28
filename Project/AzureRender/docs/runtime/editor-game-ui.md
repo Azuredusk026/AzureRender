@@ -74,6 +74,21 @@ Lua 的 `self:audio_play()` 播放当前实体音源，`self:ui_text(id, text)` 
 
 RmlUi 负责文档布局、字体、文本与事件。GameUiRenderer 通过项目 RHI 创建几何、纹理和管线，并在公共后处理合成阶段绘制。Player 的链接边界为运行时与渲染模块。
 
+文本节点可以用 `data-initial-text` 指定挂载时的初值来源。
+宿主在第一次绘制前用 `GameUi::initializeText` 填充纯文本。
+未绑定的键保留文档内容。含有子控件的容器保留原结构。
+脚本调用 `self:ui_text` 后，后续绘制使用脚本写入的值。
+
+```html
+<span id="date" data-initial-text="local-date"></span>
+<span id="time" data-initial-text="local-time"></span>
+```
+
+Player 读取一次会话时钟，同时生成日期与时间。
+`local-date` 使用 `YYYY/MM/DD` 格式，`local-time` 使用 24 小时制 `HH:mm`。
+Unity 导入器为 `uiPresentation.clock` 指定的文本控件写入这两个键。
+时钟的后续刷新由项目脚本负责。
+
 按钮的 `data-action` 对应项目输入表中的动作名称。点击在下一个固定步产生一次按下沿，脚本通过 `self:pressed` 接收，与物理按键共用玩法处理。宿主处理全局的 `pause` 与 `restart`。
 只由界面触发的动作在项目输入表中使用空按键数组。
 

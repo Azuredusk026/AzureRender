@@ -232,7 +232,15 @@ void AzureRenderApp::synchronizeGameUi(){
                     if(!current)throw std::runtime_error("Game UI has no active asset database");
                     return current->resolveReference(source);
                 });
-            gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_);gameUiPath_=path;
+            gameUi_=std::make_unique<azurerender::GameUi>(std::filesystem::u8path(path),resourceLocator_.publicAsset("fonts/LatoLatin-Regular.ttf"),*gameUiRenderer_);
+            if (const auto* game = activeGame()) {
+                const auto stamp = game->localDateTime();
+                gameUi_->initializeText({
+                    {"local-date", stamp.substr(0, 4) + "/" + stamp.substr(4, 2) + "/" + stamp.substr(6, 2)},
+                    {"local-time", stamp.substr(8, 2) + ":" + stamp.substr(10, 2)}
+                });
+            }
+            gameUiPath_=path;
             layeredUiRevision_ = revision;
             gameUi_->setActionHandler([this](std::string action){
                 auto* runtime=activeRuntime();if(!runtime)return;

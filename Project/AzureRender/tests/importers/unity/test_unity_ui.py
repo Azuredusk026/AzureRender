@@ -272,6 +272,28 @@ class UnityUiCompilerTests(unittest.TestCase):
             rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
             self.assertNotIn("PomodoroPauseSign", rml)
 
+    def test_initial_clock_labels_are_bound_only_on_the_selected_canvas(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+        }
+        for node in (4, 7, 10):
+            owner = {"fileID": str(node)}
+            docs[str(node)] = obj("GameObject", {"m_Name": "Label", "m_IsActive": "1"})
+            docs[str(node+1)] = obj("RectTransform", {"m_GameObject": owner, "m_Father": {"fileID": "2"}})
+            docs[str(node+2)] = obj("Text", {"m_GameObject": owner, "m_text": "placeholder"})
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            for selected in ("1", "11"):
+                options = {"canvas": selected, "clock": {"date": "4", "time": "7"}}
+                compile_canvases(docs, output, presentation=options)
+                rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf8")
+                self.assertEqual(rml.count("data-initial-text="), 2 if selected == "1" else 0)
+                for name, field in (("4", "date"), ("7", "time")):
+                    if selected == "1":
+                        self.assertRegex(rml, f'id="unity-{name}"[^>]*data-initial-text="local-{field}"')
+
     def test_image_text_and_button_metadata_are_preserved(self):
         docs = {
             "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),

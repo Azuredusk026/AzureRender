@@ -267,6 +267,11 @@ class _Canvas:
                 style += f"line-height:{self.layout.length(area[0][1]*area[1][1])};"
             raw = self.options.get("initialText", {}).get(owner, _text_value(data))
             content = html.escape(self.text.bind(control_id, raw))
+            clock = self.options.get("clock") or {}
+            for field in ("date", "time"):
+                if clock.get(field) == owner and preview is None:
+                    attrs += f' data-initial-text="local-{field}"'
+                    break
             if control_id in self.text.labels or any(ord(c) > 255 for c in content):
                 classes += " unity-localized"
         elif "image" in candidates:

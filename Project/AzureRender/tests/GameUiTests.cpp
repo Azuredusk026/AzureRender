@@ -20,6 +20,28 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testInitialText(const std::filesystem::path& folder, const std::filesystem::path& font,
+                            TestRenderer& renderer) {
+    const auto path = folder / "initial-text.rml";
+    std::ofstream(path) << R"(<rml><head></head><body>
+        <div id="date" data-initial-text="local-date">Placeholder</div>
+        <span id="time" data-initial-text="local-time"></span>
+        <div id="static" data-initial-text="unknown">Fallback</div>
+        <div data-initial-text="room"><span id="name" data-initial-text="room">Name</span></div>
+        </body></rml>)";
+    azurerender::GameUi ui(path, font, renderer);
+    ui.initializeText({{"local-date", "2030/02/17"}, {"local-time", "06:40"}, {"room", "<em>Blue</em>"}});
+    if (ui.text("date") != "2030/02/17" || ui.text("time") != "06:40" || ui.text("static") != "Fallback")
+        throw std::runtime_error("Initial text must be ready before the first tick and preserve missing keys");
+    if (ui.text("name") != "&lt;em&gt;Blue&lt;/em&gt;")
+        throw std::runtime_error("Initial text must escape markup and retain nested controls");
+    ui.setText("time", "06:41");
+    ui.update(.016);
+    ui.render();
+    if (ui.text("time") != "06:41")
+        throw std::runtime_error("A script update must take precedence after mounting");
+}
+
 static void testPointerRelease(const std::filesystem::path& folder, const std::filesystem::path& font,
                                TestRenderer& renderer) {
     const auto document = folder / "pointer-release.rml";
@@ -316,6 +338,7 @@ int main(int argc,char** argv){
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
   testVerticalNavigation(folder, font, renderer);
+  testInitialText(folder, font, renderer);
   testPointerRelease(folder, font, renderer);
   testTargetClicks(folder, font, renderer);
   const auto scrollDocument=folder/"wheel.rml";

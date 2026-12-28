@@ -2,6 +2,7 @@
 #include "assets/Scene2D.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <cmath>
 #include <cstdio>
@@ -181,6 +182,22 @@ void GameUi::resize(int width,int height,float density){
     if (!impl_->context) return;
     impl_->context->SetDimensions({width,height});
     impl_->context->SetDensityIndependentPixelRatio(density);
+}
+void GameUi::initializeText(const std::unordered_map<std::string, std::string>& values) {
+    if (!impl_->document || values.empty()) return;
+    Rml::ElementList labels;
+    impl_->document->QuerySelectorAll(labels, "[data-initial-text]");
+    for (auto* label : labels) {
+        const auto key = label->GetAttribute<Rml::String>("data-initial-text", "");
+        const auto value = values.find(key);
+        if (key.empty() || value == values.end()) continue;
+        // Replacing a container would remove its controls and invalidate any
+        // nested label pointers still in the query result.
+        bool textOnly = true;
+        for (int i = 0; i < label->GetNumChildren(); ++i)
+            if (!dynamic_cast<Rml::ElementText*>(label->GetChild(i))) { textOnly = false; break; }
+        if (textOnly) label->SetInnerRML(Rml::StringUtilities::EncodeRml(value->second));
+    }
 }
 void GameUi::setText(const std::string& id,const std::string& text){auto* element=impl_->element(id);const auto encoded=Rml::StringUtilities::EncodeRml(text);if(element->GetInnerRML()!=encoded)element->SetInnerRML(encoded);}
 std::string GameUi::text(const std::string& id)const{return impl_->element(id)->GetInnerRML();}
