@@ -7,6 +7,69 @@ local function index(rows)
     return t
 end
 
+-- Model-dependent one-shots are isolated by cue. The selected model may be a temporary story override.
+local function motionAudio(plan,active,play,stop)
+    local pending,bags={},{}
+    local drink=plan.drink
+    local amount=drink.low+math.floor(math.random()*(drink.high-drink.low))
+    local ice=amount>=drink.full and math.random()*100<drink.chance and drink.seconds or 0
+    local function advance(dt)
+        ice=math.max(0,ice-dt)
+        for slot,watch in pairs(pending) do
+            if watch.gear.model(slot)~=watch.model then
+                stop(watch.keys)
+                pending[slot]=nil
+            end
+        end
+    end
+    local function pick(group)
+        local pool=group.keys
+        if group.rotate then
+            local bag=bags[group]
+            if not bag or #bag==0 then
+                bag={}
+                for i,key in ipairs(pool) do bag[i]=key end
+                bags[group]=bag
+            end
+            return table.remove(bag,math.min(#bag,1+math.floor(math.random()*#bag)))
+        end
+        if #pool==1 then return pool[1] end
+        for _,key in ipairs(pool) do if active(key) then return end end
+        return pool[math.min(#pool,1+math.floor(math.random()*#pool))]
+    end
+    local function run(event,arg,gear)
+        local rule=assert(plan.events[event])
+        if rule.ice and ice<=0 then return false end
+        if rule.change then
+            if rule.change=="consume" then amount=math.max(0,amount-1)
+            elseif rule.change=="hot" and amount==0 then amount,ice=drink.full,0 end
+            return true
+        end
+        local group=rule
+        if rule.models then
+            advance(0)
+            local model=gear.model(rule.slot)
+            group=rule.models[tostring(model)]
+            if not group then return false end
+            if rule.stop then pending[rule.slot]={gear=gear,model=model,keys=rule.stop} end
+        elseif rule.stop then
+            stop(rule.stop)
+            return true
+        end
+        local key=pick(group)
+        if not key then return false end
+        if group.place then
+            local place=rule.fallback
+            for _,v in ipairs(rule.places) do if arg==v then place=v break end end
+            if place~=group.place then key=group.otherwise end
+        end
+        local ok=play(key)
+        if rule.overlay then run(rule.overlay,arg,gear) end
+        return ok
+    end
+    return run,advance
+end
+
 function Mixer.open(graph, catalog, profile, find, setting)
     local active, levels, buses, routes, gates = {}, {}, {}, {}, {}
     local effects, cues, loops, events = index(catalog.interaction), index(catalog.system), index(catalog.loops), index(catalog.events)
@@ -76,7 +139,11 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return start(graph.channels[name],asset,gain or 1,false)
     end
     local voiceAge=math.huge
-    function api.advance(dt) voiceAge=voiceAge+dt end
+    local stepMotion
+    function api.advance(dt)
+        voiceAge=voiceAge+dt
+        if stepMotion then stepMotion(dt) end
+    end
     function api.voiceAge() return voiceAge end
     function api.say(key)
         if not play("voice",catalog.voices[key]) then return false end
@@ -90,8 +157,24 @@ function Mixer.open(graph, catalog, profile, find, setting)
     function api.effect(key)
         local clip = effects[key]
         if not clip then return false end
+        local id=graph.effectNodes and graph.effectNodes[key]
+        if id then
+            if find(id):audio_playing() then return false end
+            return start(id,clip.asset,catalog.motionAudio.levels[key],false)
+        end
         local gain = (catalog.effectVolume or {})[(graph.effects or {})[key] or key]
         return play("interaction",clip.asset,gain)
+    end
+    if catalog.motionAudio then
+        api.motion,stepMotion=motionAudio(catalog.motionAudio,
+            function(key)return find(graph.effectNodes[key]):audio_playing() end,
+            api.effect,function(keys)
+                for _,key in ipairs(keys) do
+                    local node=find(graph.effectNodes[key])
+                    node:audio_stop()
+                    node:set(source,"enabled",false)
+                end
+            end)
     end
     function api.event(key)
         local clip = events[key]
@@ -216,6 +299,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         local bus = ({event="ambient",direction="music",scenery="ambient",stage="system"})[name] or name
         assign(node,bus)
     end
+    for _,id in pairs(graph.effectNodes or {}) do assign(id,"interaction") end
     for _,route in pairs(noise) do assign(route.node,"interaction") end
     if graph.score then api.scoreBus=Score.open(graph,find,start,assign) end
     local speech=graph.channels.voice and find(graph.channels.voice)

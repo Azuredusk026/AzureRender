@@ -264,6 +264,10 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     events = {evt["name"] for item in graph.get("eventTracks", ()) for evt in item["events"]}
     effects = [e["key"] for e in master["interaction"]]
     actions = event_actions(events, effects, config.get("effects", {}), groups)
+    for name in sorted(events.intersection(master.get("motionAudio", {}).get("events", {}))):
+        action = actions.setdefault(name, {})
+        action.pop("effect", None)
+        action["interaction"] = name
     if config.get("motionVoices"):
         from unity_motion_speech import bind_motion_speech
         bind_motion_speech(compiler, config["motionVoices"], events, master, actions)

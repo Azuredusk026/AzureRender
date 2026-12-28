@@ -22,6 +22,12 @@
       "defines": "Assets/Scripts/Assembly-CSharp/Bulbul/MyDefine.cs",
       "messages": "Assets/Scripts/Assembly-CSharp/SlideFadeAnnounceDirection.cs"
     },
+    "motionAudio": {
+      "controller": "Assets/Scripts/Assembly-CSharp/MotionSoundController.cs",
+      "volumes": "Assets/Scripts/Assembly-CSharp/Bulbul/AmbientSeVolumeMaster.cs",
+      "objects": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
+      "drinks": "Assets/Scripts/Assembly-CSharp/HeroineDrinks.cs"
+    },
     "timerSelectors": {
       "source": "Assets/Scripts/Assembly-CSharp/PomodoroVoiceSelector.cs",
       "actor": "Assets/Scripts/Assembly-CSharp/HeroineAI.cs",
@@ -65,7 +71,8 @@
       "workTalk": "GameParameterMaster.PomodoroTalkData",
       "timerSpeech": "GameParameterMaster.PomodoroVoiceData",
       "mix": "AllVolumeMaster",
-      "effectVolume": "AmbientSeVolumeMaster"
+      "effectVolume": "AmbientSeVolumeMaster",
+      "drinks": "HeroineAIMaster.LeaveChairData"
     },
     "enums": {
       "slots": ["Assets/Scripts/Assembly-CSharp/DecorationService.cs", "DecorationCategoryType"],
@@ -216,8 +223,7 @@
           "events": ["ActivatePen", "DeactivatePen"]},
         "book": {"source": "_handNote", "initial": true, "events": ["ActivateBook", "DeactivateBook"]}
       },
-      "carry": ["ActivateCop", "DeactivateCop"],
-      "effects": {"NovelFlipPage": "PageFlipSoundNovel", "TextbookFlipPage": "PageFlipSoundTextbook"}
+      "carry": ["ActivateCop", "DeactivateCop"]
     },
     "compactCanvas": true,
     "compactStatic": true,

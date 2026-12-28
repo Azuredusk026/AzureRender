@@ -127,3 +127,24 @@ def poses(data, level, tables, library, setup, executable):
             or not 0 < result["withProps"] <= result["posed"] <= result["restored"]):
         raise ValueError("Incomplete story pose replay")
     return dict(entries=len(actor["objects"]["entryStates"]), **result)
+
+
+def interactions(data, level, tables, library, setup):
+    master, actor = tables["master"], tables["canvas"]["actor"]
+    owner, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(owner["components"]["azure.animator"]["data"]["asset"])
+    plan = master["motionAudio"]
+    for item in master["interaction"]:
+        data.raw(item["asset"])
+    handlers = {name for name, event in actor["events"].items() if event.get("interaction") == name}
+    markers = {(q["clip"], e["ordinal"]) for q in graph["eventTracks"] for e in q["events"]
+               if e["name"] in plan["events"]}
+    samples = [row for row in events(graph) if row[0] in handlers]
+    if (not handlers or handlers != {e[0] for e in samples} or markers != {(e[13], e[2]) for e in samples}
+            or not handlers <= plan["events"].keys()):
+        raise ValueError("Unbound animation sound event")
+    code = setup + "local samples=" + literal(samples) + "\n"
+    result = execute(library, code + (HERE / "replay_motion_audio.lua").read_text("utf8"))
+    if result["events"] != len(samples) or not all(result[k] > 0 for k in ("explicit", "layers", "blocked", "stops")):
+        raise ValueError("Incomplete interaction sound replay")
+    return dict(handlers=len(handlers), markers=len(markers), nodes=len(plan["sounds"]), **result)

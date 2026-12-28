@@ -123,3 +123,47 @@ ui.filter({system=1200})
 assert(nodes.short.lowPassHz==1200 and nodes.b.lowPassHz==0 and nodes.s1.lowPassHz==0)
 ui.filter(nil)
 assert(nodes.short.lowPassHz==4100 and nodes.b.lowPassHz==0)
+
+-- Independent conditioned one-shots stay in the same interaction mix.
+do
+    local roll=.1
+    local random=math.random
+    math.random=function()return roll end
+    local keyboard={slot=2,models={["12"]={keys={"a","b"}},["13"]={keys={"c"}}},stop={"a","b","c"}}
+    local cup={slot=1,models={["5"]={keys={"tray"},place="table",otherwise="pot"}},
+        places={"table","dispenser"},fallback="table",overlay="extra"}
+    local motion={drink={low=5,high=6,full=5,chance=50,seconds=8},
+        events={start=keyboard,stop={stop=keyboard.stop},cup=cup,extra={keys={"ice"},ice=true},
+        shuffle={keys={"one","two"},rotate=true,ice=true},walk={keys={"step"}},endWalk={stop={"step"}}},
+        levels={a=.7,b=.6,c=.5,step=.25,tray=1,pot=1,one=1,two=1,ice=1}}
+    graph.effectNodes={}
+    for key in pairs(motion.levels) do
+        graph.effectNodes[key]="fx_"..key
+        data.interaction[#data.interaction+1]={key=key,asset=key..".ogg"}
+    end
+    data.motionAudio=motion
+    local model=12
+    local gear={model=function(slot)return slot==2 and model or 5 end}
+    local fx=start()
+    assert(fx.motion("start","",gear) and nodes.fx_a.playing and not nodes.fx_b.playing)
+    assert(not fx.motion("start","",gear) and nodes.fx_a.starts==1)
+    assert(fx.motion("walk","",gear) and nodes.fx_step.playing and nodes.fx_a.playing)
+    assert(math.abs(nodes.fx_step.volume-.8*.25)<.0001)
+    roll=.8
+    model=13
+    fx.advance(.2)
+    assert(not nodes.fx_a.playing and nodes.fx_step.playing)
+    assert(fx.motion("start","",gear) and nodes.fx_c.playing)
+    fx.motion("endWalk","",gear)
+    assert(not nodes.fx_step.playing and nodes.fx_c.playing)
+    fx.motion("stop","",gear)
+    assert(not nodes.fx_c.playing)
+    assert(fx.motion("cup","other",gear) and nodes.fx_tray.playing and nodes.fx_ice.playing)
+    assert(fx.motion("cup","dispenser",gear) and nodes.fx_pot.playing)
+    assert(fx.motion("shuffle") and fx.motion("shuffle") and nodes.fx_one.playing and nodes.fx_two.playing)
+    assert(fx.bus("interaction",16) and nodes.fx_c.gain==.16 and nodes.fx_pot.gain==.16)
+    nodes.fx_ice:audio_stop()
+    fx.advance(7.8)
+    assert(not fx.motion("extra") and not nodes.fx_ice.playing)
+    math.random=random
+end

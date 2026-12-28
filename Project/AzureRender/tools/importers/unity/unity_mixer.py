@@ -53,7 +53,11 @@ def mixer_options(options):
         channels["timer"] = options["chimes"]["node"]
     ids = {key: "mix-loop-" + sha256(key.encode("utf8")).hexdigest()[:18] for key in loops}
     markers = _marker_voices(master, options.get("sequences", {}))
-    assigned = list(ids.values()) + list(channels.values()) + markers
+    sounds = master.get("motionAudio", {}).get("sounds", [])
+    effect_nodes = {k: "mix-effect-" + sha256(k.encode("utf8")).hexdigest()[:18] for k in sounds}
+    if len(sounds) != len(effect_nodes):
+        raise ValueError("Repeated interaction sound")
+    assigned = list(ids.values()) + list(channels.values()) + markers + list(effect_nodes.values())
     if len(assigned) != len(set(assigned)):
         raise ValueError("Duplicate mixer node")
     if not set(spec.get("cues", {}).values()) <= {row["key"] for row in master.get("system", ())}:
@@ -62,7 +66,8 @@ def mixer_options(options):
     if not {buses.get(name, name) for name in channels} <= groups.keys() or (loops and "ambient" not in groups):
         raise ValueError("Missing audio mix bus")
     return dict(options, mixerGraph={"loops": ids, "channels": channels, "groups": groups, "markers": markers,
-                                    "cues": spec.get("cues", {}), "effects": spec.get("effects", {})})
+                                    "cues": spec.get("cues", {}), "effects": spec.get("effects", {}),
+                                    "effectNodes": effect_nodes})
 
 
 def mount_mixer(nodes, options):
@@ -96,6 +101,12 @@ def mount_mixer(nodes, options):
     for node in graph.get("markers", []):
         initial[node] = master["events"][0]["asset"]
     effects = {row["key"]: row["asset"] for row in master.get("interaction", ())}
+    voices = []
+    for key, node in graph.get("effectNodes", {}).items():
+        if node in busy or node in initial or key not in effects or "interaction" not in graph["groups"]:
+            raise ValueError("Invalid motion audio route")
+        initial[node] = effects[key]
+        voices.append(node)
     noise = []
     for row in graph.get("noise", {}).values():
         node = row["node"]
@@ -110,7 +121,8 @@ def mount_mixer(nodes, options):
         node = by_id.get(key, nodes[-1])
         node["components"]["azure.audio-source"]["data"].update(enabled=False, loop=loop)
         by_id[key] = node
-    for key in [*graph["loops"].values(), *graph["channels"].values(), *graph.get("markers", []), *beds[1:], *noise]:
+    for key in [*graph["loops"].values(), *graph["channels"].values(), *graph.get("markers", []),
+                *beds[1:], *noise, *voices]:
         node = by_id[key]
         if "azure.audio-source" not in node["components"]:
             raise ValueError("Unbound mixer channel " + key)

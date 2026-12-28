@@ -182,7 +182,8 @@ function Actor.open(spec,resolve,gear,audio,random)
             groupMotion(group,group.value)
             if objects then desk=objects.targets[row[1]] or desk end
         end
-        if action.effect then audio.effect(action.effect) end
+        if action.interaction then audio.motion(action.interaction,row[7],gear)
+        elseif action.effect then audio.effect(action.effect) end
         if action.voice and not story and api.voiceCue then api.voiceCue(action.voice) end
     end
     local function dispatchGesture(dt)

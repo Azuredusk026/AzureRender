@@ -374,8 +374,10 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
         report["calendarProps"] = calendar_props(data, level, tables["canvas"], tables["master"])
         report["calendar"] = calendar_replay(tables["master"], data.raw, observe)
     if speech:
-        from speech_evidence import replay, timer
+        from speech_evidence import interactions, replay, timer
         report["speech"] = replay(data, level, tables, library, code + before + script)
+        if tables["master"].get("motionAudio"):
+            report["interactions"] = interactions(data, level, tables, library, code + before + script)
         if tables["master"].get("timerSpeech"):
             report["timerSpeech"] = timer(data, tables, library, code + before + script)
     if animator:

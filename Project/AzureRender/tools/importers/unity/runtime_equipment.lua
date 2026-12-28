@@ -70,6 +70,10 @@ function Equipment.bind(spec, master, profile, resolve)
     function api.active(slot)
         return groups[slot].keys[indices[slot]] or ""
     end
+    function api.model(slot)
+        local choice=skins[groups[slot].keys[shown(slot)]]
+        return choice and choice.model
+    end
     function api.optional(slot)
         return groups[slot].optional
     end

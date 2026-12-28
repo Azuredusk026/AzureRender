@@ -122,6 +122,9 @@ def compile_catalog(project, value, spec, output):
     for key in ("mix", "effectVolume"):
         if key in tables:
             catalog[key] = _mix_volumes(index, key)
+    if spec.get("motionAudio"):
+        from unity_motion_audio import audio_plan
+        catalog["motionAudio"] = audio_plan(index, catalog)
     if "economy" in tables:
         catalog["economy"] = _economy(index.read("economy"))
     if "smallTalk" in tables:

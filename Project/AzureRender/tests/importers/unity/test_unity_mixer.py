@@ -20,6 +20,28 @@ class MixerTests(unittest.TestCase):
                            "loops": [clip("cafe"), clip("field")], "system": [clip("Success")],
                            "interaction": [clip("Dial")], "voices": {"intro": "assets:/hello.ogg"}}}
 
+    def test_motion_one_shots_are_independent_lazy_sources(self):
+        options = self.options()
+        master = options["master"]
+        master["interaction"].append(clip("Steps"))
+        master["motionAudio"] = {"sounds": ["Dial", "Steps"]}
+        options = mixer_options(options)
+        graph = options["mixerGraph"]
+        nodes = []
+        mount_mixer(nodes, options)
+        mount_mixer(nodes, options)
+        self.assertEqual(len(nodes), 7)
+        self.assertEqual(len(set(graph["effectNodes"].values())), 2)
+        for name, node in graph["effectNodes"].items():
+            item, = [row for row in nodes if row["id"] == node]
+            src = item["components"]["azure.audio-source"]["data"]
+            self.assertFalse(src["enabled"] or src["autoplay"] or src["loop"])
+            self.assertEqual(src["asset"], clip(name)["asset"])
+            self.assertIn("azure.audio-mix", item["components"])
+        graph["effectNodes"]["Steps"] = graph["channels"]["voice"]
+        with self.assertRaises(ValueError):
+            mount_mixer(nodes, options)
+
     def test_each_persistent_loop_has_a_stable_lazy_source(self):
         opts = mixer_options(self.options())
         graph = opts["mixerGraph"]
