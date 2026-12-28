@@ -9,6 +9,7 @@ function Scenery.open(view,data,profile,audio,find,highlight)
     local entries,times,score={},{},{}
     local base,overlay,previewBase,previewWindow
     local tracks = config.particleClocks or {}
+    local palettes, previousSurface = config.periodSurfaces or {}, nil
     local shown, visualTime
     local function sample(time)
         local track = tracks[shown]
@@ -31,6 +32,13 @@ function Scenery.open(view,data,profile,audio,find,highlight)
         local index=assert(sky.targets[key or time])
         light:set(selector,"index",lightIndex)
         window:set(selector,"index",index)
+        local palette = palettes[key or time]
+        local surface = palette and assert(palette[config.periods[time]]).id
+        if previousSurface ~= surface then
+            if previousSurface then assert(find(previousSurface)):set("azure.renderable","visible",false) end
+            if surface then assert(find(surface)):set("azure.renderable","visible",true) end
+            previousSurface = surface
+        end
         if shown ~= (key or time) then
             shown,visualTime = key or time,0
             local part = score[shown]

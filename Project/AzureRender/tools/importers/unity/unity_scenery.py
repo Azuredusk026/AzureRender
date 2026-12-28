@@ -192,6 +192,9 @@ def publish_scenery(compiler, bindings, options, config_dir, mount):
     if "surfaces" in rules:
         from unity_window_surfaces import plan_surfaces
         options["windowSurfaces"] = plan_surfaces(compiler.project, windows, surfaces, rules["surfaces"])
+    if "images" in rules:
+        from unity_window_images import plan_window_images
+        options["windowImages"] = plan_window_images(compiler.project, windows, surfaces, rules["images"])
     if "particles" in rules:
         from unity_window_particles import plan_particles
         options["windowParticles"] = plan_particles(compiler.project, windows, surfaces, sequences, rules["particles"])

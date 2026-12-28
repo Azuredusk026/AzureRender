@@ -188,6 +188,7 @@ def publish_lighting(package, groups, levels, options, mount):
     # The Canvas is the sole owner of the selector. No keyboard cycling script.
     control["components"].pop("azure.script", None)
     surfaces = None
+    images = None
     particles = None
     if "skyViews" in options:
         from unity_window_views import install_sky_views
@@ -195,6 +196,9 @@ def publish_lighting(package, groups, levels, options, mount):
         if options.get("windowSurfaces"):
             from unity_window_surfaces import install_surfaces
             surfaces = install_surfaces(assets, resident, options["windowSurfaces"])
+        if options.get("windowImages"):
+            from unity_window_images import install_window_images
+            images = install_window_images(assets, resident, view, options["windowImages"])
         if options.get("windowParticles"):
             from unity_window_particles import install_particles
             particles = install_particles(assets, resident, view, options["windowParticles"])
@@ -213,5 +217,6 @@ def publish_lighting(package, groups, levels, options, mount):
     write_json(main_path, dict(main, startupScene=HUD_LEVEL))
     return {"project": MAIN, "level": HUD_LEVEL, "selector": selector,
             **({"windowSurfaces": surfaces} if surfaces else {}),
+            **({"windowImages": images} if images else {}),
             **({"windowParticles": particles} if particles else {}),
             "variants": names, "collapsedTransforms": collapsed, "inactiveDraws": inactive}
