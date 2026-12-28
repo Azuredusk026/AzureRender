@@ -58,7 +58,8 @@ GUID 画像，而不依赖导出机的绝对路径。
 
 最大 Canvas 自动成为通用主 HUD 挂载。关卡节点写入 `azure.game-ui` 组件，
 组件资产指向生成的 RML。RML 头部显式链接同名 RCSS，Image 的 Sprite 子矩形
-按 Unity 底部原点裁剪为确定性的 PNG，避免运行时依赖 Unity 资源路径。
+按 Unity 底部原点裁剪为确定性的 PNG，图片源使用相对 RML 所在 `assets` 目录的
+文件名，避免 RmlUi 文件接口把引擎资产 URI 当作操作系统路径。
 RectTransform 锚点导出为百分比定位，轴心偏移使用边距声明，生成的 RCSS
 不依赖 RmlUi 未实现的 `calc()`、`object-fit` 或继承色值语法。
 
@@ -138,7 +139,8 @@ UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，�
 透明度、填充量和精灵引用，文本清单记录字号、对齐、颜色和字体槽，按钮清单记录
 交互开关、持久化事件数量和稳定的 `ui.click:<control-id>` 动作路由。
 按钮 RML 同时写入 `data-action`，宿主可按控件标识接入场景、装饰或计时服务，
-无需为某个 Unity 工程复制脚本。
+无需为某个 Unity 工程复制脚本。CanvasGroup 的透明度、`m_Interactable` 和
+`m_BlocksRaycasts` 按父子层级继承到控件清单和 RCSS，隐藏面板不会截获默认输入。
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，
 扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，

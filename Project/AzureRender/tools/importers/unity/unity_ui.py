@@ -96,6 +96,20 @@ def _append_rule_style(rule, declarations):
     return rule[:close] + declarations + rule[close:]
 
 
+def _canvas_group_state(parts):
+    """Return the inherited CanvasGroup presentation state for a node."""
+    alpha = 1.0
+    interactable = True
+    blocks_raycasts = True
+    for item in parts:
+        if item.kind != "CanvasGroup" or item.data.get("m_Enabled", "1") == "0":
+            continue
+        alpha *= max(0.0, min(1.0, _number(item.data.get("m_Alpha"), 1.0)))
+        interactable = interactable and str(item.data.get("m_Interactable", "1")) != "0"
+        blocks_raycasts = blocks_raycasts and str(item.data.get("m_BlocksRaycasts", "1")) != "0"
+    return alpha, interactable, blocks_raycasts
+
+
 def _event_count(value):
     if not isinstance(value, dict):
         return 0
@@ -149,7 +163,8 @@ def _control_metadata(kind, data, control_id=None):
 
 def _node_markup(key, objects, transforms, components, children, controls, css,
                  sprite_resolver=None, hidden_name_contains=(), inherited_active=True,
-                 depth=0, root=False):
+                 inherited_alpha=1.0, inherited_interactable=True,
+                 inherited_blocks_raycasts=True, depth=0, root=False):
     tr = transforms[key]
     owner = local(tr.data["m_GameObject"])
     go = objects.get(owner)
@@ -170,14 +185,27 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
     css.append(f"#{control_id}{{{style}}}")
     parts = [item for item in components.get(owner, ())
              if item.data.get("m_Enabled", "1") != "0"]
+    group_alpha, group_interactable, group_blocks_raycasts = _canvas_group_state(parts)
+    effective_alpha = inherited_alpha * group_alpha
+    effective_interactable = inherited_interactable and group_interactable
+    effective_blocks_raycasts = inherited_blocks_raycasts and group_blocks_raycasts
+    if effective_alpha < 0.99999:
+        declarations = f"opacity:{max(0.0, min(1.0, effective_alpha)):.5f};"
+        if effective_alpha <= 0.00001 or not effective_blocks_raycasts:
+            declarations += "pointer-events:none;"
+        css[css_index] = _append_rule_style(css[css_index], declarations)
     kind = next((item for item in (_component_kind(obj) for obj in parts) if item), None)
     data = next((obj.data for obj in parts if _component_kind(obj) == kind), {})
     kind = kind or "container"
     controls.append({"id": control_id, "source": owner, "name": go.data.get("m_Name", owner),
-                     "kind": kind, **rect, **_control_metadata(kind, data, control_id)})
+                     "kind": kind, "canvasGroupAlpha": effective_alpha,
+                     "canvasGroupInteractable": effective_interactable,
+                     "canvasGroupBlocksRaycasts": effective_blocks_raycasts,
+                     **rect, **_control_metadata(kind, data, control_id)})
     children_markup = "".join(_node_markup(child, objects, transforms, components, children,
                                              controls, css, sprite_resolver, hidden_name_contains,
-                                             active, depth + 1, False)
+                                             active, effective_alpha, effective_interactable,
+                                             effective_blocks_raycasts, depth + 1, False)
                                for child in children.get(key, ()))
     safe_name = html.escape(go.data.get("m_Name", owner), quote=True)
     if kind == "text":
@@ -197,14 +225,17 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
         if source:
             resolved = sprite_resolver(sprite) if sprite_resolver is not None else None
             if resolved:
-                src = resolved if "://" in resolved else "assets:/" + resolved
+                # RmlUi opens image sources relative to the document directory.
+                # Keep explicit URI schemes intact, while using a relocatable
+                # filename for exported sprites inside the package assets root.
+                src = resolved
             else:
                 src = f"unity://{source}"
             return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":
         metadata = _control_metadata(kind, data, control_id)
-        disabled = " disabled" if not metadata["interactable"] else ""
+        disabled = " disabled" if not metadata["interactable"] or not effective_interactable else ""
         # A Unity button name is an editor label, not authored visible text.
         # Keep empty button shells clickable without leaking internal names into the HUD.
         return (f'<button id="{control_id}" class="unity-button" '
@@ -239,7 +270,7 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
                              ".unity-button{box-sizing:border-box;background-color:transparent;border:0;padding:0;font-family:LatoLatin}"]
         body = _node_markup(root, objects, transforms, components, children, controls, css,
                             sprite_resolver, hidden_name_contains,
-                            canvas_enabled.get(owner, True), 0, True)
+                            canvas_enabled.get(owner, True), 1.0, True, True, 0, True)
         stem = f"unity-canvas-{index:03d}-{owner}"
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",

@@ -149,3 +149,26 @@ CTest dispatch `14792` 的 `GameUiRenderer`、`GameUi`、`AnimationGraph` 和
 本轮仍未宣称完整可玩收尾。`audioStarts` 仍为 0，装饰槽位、场景转场和计时动作
 仍需要原生服务消费统一数据契约，四时段与 OriginalGameCapture 的 NPR、天空和
 曝光差异也继续登记在 `A1-ENGINE-NEEDS.json`。
+
+
+## HUD Sprite 路径复拍
+
+复拍 dispatch `14794` 发现先前 `assets:/ui-sprite-*.png` 在 RmlUi 文件接口中被
+当作操作系统路径，造成白色纹理占位。导入器现将 Canvas 图片写为相对同目录的
+Sprite 文件名，关卡级资产仍继续使用 `assets:/`。新截图位于
+`tmp/runtime-contract-evidence/day2/capture/frame_000000.png`，报告为 562 个动画、
+348 帧、18 个活动骨骼、104 个移动顶点、48,551 个变化像素、0 个脚本错误和 0 个
+呈现错误。`audioStarts` 仍为 0，音频播放桥接继续登记为原生消费项。
+
+
+## CanvasGroup 状态继承与最终回归
+
+导入器现按父子层级继承 CanvasGroup 的透明度、`m_Interactable` 和
+`m_BlocksRaycasts`，公开夹具新增继承测试。完整 Unity Python 回归 dispatch `14801`
+通过 163 项，定向 CTest dispatch `14802` 的四项测试全部通过，日志位于
+`tmp/ctest-canvasgroup-final.log`。
+
+Sprite 相对路径修复后的固定包截图位于
+`tmp/runtime-contract-evidence/day4/capture/frame_000000.png`。截图仍显示源工程
+运行时脚本尚未关闭的设置面板，这属于通用运行时状态服务缺口，不能通过聪音专用
+名称过滤伪装为导入完成。

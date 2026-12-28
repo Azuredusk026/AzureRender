@@ -63,6 +63,32 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertIn('id="unity-7" class="unity-container"', rml)
             self.assertEqual([item["kind"] for item in controls["controls"]], ["container", "container"])
 
+    def test_canvas_group_state_is_inherited_by_children(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("CanvasGroup", {"m_GameObject": {"fileID": "1"}, "m_Alpha": "0.25",
+                                         "m_Interactable": "0", "m_BlocksRaycasts": "0"}),
+            "5": obj("GameObject", {"m_Name": "Action", "m_IsActive": "1"}),
+            "6": obj("RectTransform", {"m_GameObject": {"fileID": "5"}, "m_Father": {"fileID": "2"}}),
+            "7": obj("Button", {"m_GameObject": {"fileID": "5"}, "m_Interactable": "1"}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output)
+            controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text(encoding="utf-8"))["controls"]
+            button = controls[1]
+            self.assertAlmostEqual(button["canvasGroupAlpha"], .25)
+            self.assertFalse(button["canvasGroupInteractable"])
+            self.assertFalse(button["canvasGroupBlocksRaycasts"])
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertIn('id="unity-5" class="unity-button"', rml)
+            self.assertIn(" disabled>", rml)
+            css = (output / "unity-canvas-000-1.rcss").read_text(encoding="utf-8")
+            self.assertIn("opacity:0.25000", css)
+            self.assertIn("pointer-events:none", css)
+
     def test_declarative_hidden_name_filter_omits_runtime_overlay(self):
         docs = {
             "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
@@ -130,7 +156,7 @@ class UnityUiCompilerTests(unittest.TestCase):
                     self.assertEqual(rule.count("}"), 1)
                     self.assertTrue(rule.endswith("}"))
 
-    def test_sprite_paths_use_relocatable_asset_uri(self):
+    def test_sprite_paths_use_relocatable_document_path(self):
         docs = {
             "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
             "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
@@ -144,7 +170,7 @@ class UnityUiCompilerTests(unittest.TestCase):
             output = Path(directory)
             compile_canvases(docs, output, lambda reference: "ui-sprite-test.png")
             rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
-            self.assertIn('src="assets:/ui-sprite-test.png"', rml)
+            self.assertIn('src="ui-sprite-test.png"', rml)
 
 
 if __name__ == "__main__":
