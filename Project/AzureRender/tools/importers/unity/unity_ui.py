@@ -190,7 +190,10 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
                  f' data-unity-alpha="{meta["alpha"]:.5f}"')
         if source:
             resolved = sprite_resolver(sprite) if sprite_resolver is not None else None
-            src = resolved or f"unity://{source}"
+            if resolved:
+                src = resolved if "://" in resolved else "assets:/" + resolved
+            else:
+                src = f"unity://{source}"
             return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":

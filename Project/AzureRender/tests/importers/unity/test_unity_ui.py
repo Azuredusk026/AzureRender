@@ -128,6 +128,22 @@ class UnityUiCompilerTests(unittest.TestCase):
                     self.assertEqual(rule.count("}"), 1)
                     self.assertTrue(rule.endswith("}"))
 
+    def test_sprite_paths_use_relocatable_asset_uri(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "Icon", "m_IsActive": "1"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("Image", {"m_GameObject": {"fileID": "4"},
+                                  "m_Sprite": {"guid": "a" * 32, "fileID": "21300000"}}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output, lambda reference: "ui-sprite-test.png")
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertIn('src="assets:/ui-sprite-test.png"', rml)
+
 
 if __name__ == "__main__":
     unittest.main()
