@@ -49,6 +49,18 @@ def verify(project, library):
         raise ValueError("Missing native camera or audio binding")
     if len({data.view["mixer"]["channels"][slot] for slot in ("stage", "voice", "system")}) != 3:
         raise ValueError("Shared transient audio channels")
+    noise = data.view["mixer"]["noise"]
+    sources = {k["id"]: k["components"] for k in data.scene["nodes"]}
+    clips = {k["key"]: k["asset"] for k in data.master["interaction"]}
+    if len({row["node"] for row in noise.values()}) != 4:
+        raise ValueError("Missing dedicated effect routes")
+    for route in noise.values():
+        node = sources[route["node"]]
+        item = node["azure.audio-source"]["data"]
+        if (item["asset"] != clips[route["sound"]] or "azure.audio-mix" not in node
+                or any(item[k] for k in ("enabled", "loop", "autoplay"))):
+            raise ValueError("Invalid screen sound binding")
+        data.asset(item["asset"])
     for clip in [*data.master["sounds"].values(), *(e["asset"] for e in data.master["system"])]:
         data.asset(clip)
     mounted, = [n for n in data.scene["nodes"] if "azure.screen-blackout" in n["components"]]
@@ -62,7 +74,7 @@ def verify(project, library):
         data.asset(ref)
     result = replay(runtime, data.master, library, native, projection)
     return dict(host="Lua/service", verifiedPublishedScripts=True, results=result, hashes=data.hashes,
-                maps=len(maps), frames=len(native["camera"]["samples"]), states=projection["phases"])
+                maps=len(maps), frames=len(native["camera"]["samples"]), states=projection["phases"], noise=noise)
 
 
 if __name__ == "__main__":

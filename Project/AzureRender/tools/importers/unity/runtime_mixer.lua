@@ -101,6 +101,21 @@ function Mixer.open(graph, catalog, profile, find, setting)
     local function volume(v)
         return math.min(1,math.max(0,tonumber(v) or 1))
     end
+    local noise=graph.noise or {}
+    function api.noise(component,field,value)
+        local route=noise[component]
+        if not route or field~=route.field then return end
+        local n=find(route.node)
+        local gain=volume(value*route.rate)
+        if gain==0 then
+            n:audio_stop()
+            n:set(source,"enabled",false)
+        elseif n:audio_playing() then
+            n:set(source,"volume",graph.groups.interaction*gain)
+        else
+            start(route.node,effects[route.sound].asset,gain,false)
+        end
+    end
     function api.score(name,gain)
         for _,list in ipairs({catalog.direction or {},catalog.music or {}}) do
             for _,row in ipairs(list) do
@@ -180,6 +195,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         local bus = ({event="ambient",direction="music",scenery="ambient",stage="system"})[name] or name
         assign(node,bus)
     end
+    for _,route in pairs(noise) do assign(route.node,"interaction") end
     if graph.score then api.scoreBus=Score.open(graph,find,start,assign) end
     local speech=graph.channels.voice and find(graph.channels.voice)
     if speech and speech.audio_envelope then

@@ -566,3 +566,10 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 - 限时系列按本地时间判断。农历新年的启用标记随系列的显式选择写档。系列入口使用现有章节面板和源公告标题。
 
 测试见[条件提取](../../../tests/importers/unity/test_unity_special.py)和[操作与写档](../../../tests/importers/unity/check_special.lua)。
+
+### 屏幕音效
+
+[音效提取测试](../../../tests/importers/unity/test_unity_defect.py)与[混音测试](../../../tests/importers/unity/check_mixer.lua)
+检查独立音源、重复播放保护、音量截断和逐路停播。场景中故障、单色噪点、画面位移与黑屏四路增益分别为 0.317、1、0.3、0.311。
+源数据与 Lua 服务回放覆盖 30 组演出，415 处中断及对应恢复。四路均有非零输入，退出后再推进 60 秒均保持静音。
+该项检查覆盖命令和混音控制，声卡输出另行核对。

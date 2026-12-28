@@ -139,7 +139,10 @@ function Direction.media(player,cfg,account)
         player:ui_visible(plan.id,name~=nil)
     end
     function owner:find(name) return player:find(name) end
-    function owner:set(group,key,value) player:set(group,key,value) end
+    function owner:set(group,key,value)
+        player:set(group,key,value)
+        if audio.noise and not restoring then audio.noise(group,key,value) end
+    end
     function owner:ui_visible(id,on)
         assert(id==plan.id)
         if restoring then change(on and "loop" or nil)

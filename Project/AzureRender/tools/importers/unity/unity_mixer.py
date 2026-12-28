@@ -95,6 +95,14 @@ def mount_mixer(nodes, options):
         initial[node] = initial[beds[0]]
     for node in graph.get("markers", []):
         initial[node] = master["events"][0]["asset"]
+    effects = {row["key"]: row["asset"] for row in master.get("interaction", ())}
+    noise = []
+    for row in graph.get("noise", {}).values():
+        node = row["node"]
+        if node in busy or node in initial or row["sound"] not in effects or "interaction" not in graph["groups"]:
+            raise ValueError("Invalid stage audio route")
+        initial[node] = effects[row["sound"]]
+        noise.append(node)
     routes.extend((node, asset, False) for node, asset in initial.items())
     by_id = {n["id"]: n for n in nodes}
     for key, asset, loop in routes:
@@ -102,7 +110,7 @@ def mount_mixer(nodes, options):
         node = by_id.get(key, nodes[-1])
         node["components"]["azure.audio-source"]["data"].update(enabled=False, loop=loop)
         by_id[key] = node
-    for key in [*graph["loops"].values(), *graph["channels"].values(), *graph.get("markers", []), *beds[1:]]:
+    for key in [*graph["loops"].values(), *graph["channels"].values(), *graph.get("markers", []), *beds[1:], *noise]:
         node = by_id[key]
         if "azure.audio-source" not in node["components"]:
             raise ValueError("Unbound mixer channel " + key)

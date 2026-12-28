@@ -30,7 +30,14 @@ function host:ui_visible(id,on)
     assert(id==config.directions.projection.id)
     shown=on
 end
+local noise,heard,positive={},{},0
 local audio={}
+function audio.noise(component,field,value)
+    if (field=="opacity" or field=="ratio") and component~="azure.screen-chromatic" then
+        noise[component]=value
+        if value>0 then heard[component]=true positive=positive+1 end
+    end
+end
 function audio.stage(key,loop)
     assert(sounds[key] and not loop)
     starts[#starts+1]=key
@@ -42,12 +49,13 @@ local function clean()
     assert(not shown and not audible)
     for _,active in pairs(styles)do assert(not active)end
     for key,v in pairs(layer)do assert(not v or v==0,key)end
+    for key,v in pairs(noise)do assert(v==0,key)end
     assert(camera.rotation==baseRotation and camera.translation==baseTranslation)
 end
 local count,restored=0,0
 for _,story in ipairs(stories)do
     local function section(restore,limit)
-        local before,previous=#starts,#motion
+        local before,previous,soundsBefore=#starts,#motion,positive
         local track=Direction.media(host,config,account)
         for i=1,limit do
             local cue=story.rows[i]
@@ -55,7 +63,7 @@ for _,story in ipairs(stories)do
             if not restore then track.step((i%4+1)*.037)end
         end
         if restore then
-            assert(before==#starts and previous==#motion)
+            assert(before==#starts and previous==#motion and positive==soundsBefore)
             restored=restored+1
         end
         track.stop()
@@ -73,5 +81,7 @@ local totals={}
 for _,key in ipairs(starts)do totals[key]=true end
 local channels=0
 for _ in pairs(totals)do channels=channels+1 end
-return string.format('{"interrupted":%d,"programs":%d,"restored":%d,"uniqueSounds":%d,"cameraStarts":%d}',
-    count,#stories,restored,channels,#motion)
+local layers=0
+for _ in pairs(heard)do layers=layers+1 end
+return string.format('{"interrupted":%d,"programs":%d,"restored":%d,"uniqueSounds":%d,"cameraStarts":%d,"noiseLayers":%d}',
+    count,#stories,restored,channels,#motion,layers)

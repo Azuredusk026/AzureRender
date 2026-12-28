@@ -41,6 +41,21 @@ class MixerTests(unittest.TestCase):
         self.assertEqual(graph["channels"]["voice"], "mix-voice")
         self.assertFalse(by_id[graph["channels"]["voice"]]["azure.audio-source"]["data"]["loop"])
 
+    def test_screen_power_routes_get_independent_dormant_voices(self):
+        opts = mixer_options(self.options())
+        graph = opts["mixerGraph"]
+        graph["noise"] = {"layer": {"node": "isolated", "sound": "Dial"}}
+        nodes = []
+        mount_mixer(nodes, opts)
+        by_id = {n["id"]: n["components"] for n in nodes}
+        source = by_id["isolated"]["azure.audio-source"]["data"]
+        self.assertEqual(source["asset"], "assets:/Dial.ogg")
+        self.assertFalse(source["enabled"] or source["loop"] or source["autoplay"])
+        self.assertIn("azure.audio-mix", by_id["isolated"])
+        graph["noise"]["layer"]["node"] = graph["channels"]["interaction"]
+        with self.assertRaises(ValueError):
+            mount_mixer([], opts)
+
     def test_orphan_source_unknown_cue_or_foreign_node_is_rejected(self):
         opts = self.options()
         opts["master"]["loops"][0]["key"] = "unknown"

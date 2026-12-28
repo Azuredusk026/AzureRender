@@ -10,7 +10,9 @@ local function get(id)
     if nodes[id] then return nodes[id] end
     local n={starts=0}
     function n:set(c,k,v) self[k]=v end
+    function n:get(c,k) return self[k] or 0 end
     function n:audio_stop() self.playing=false end
+    function n:audio_playing() return self.playing end
     function n:try_audio_play()
         assert(self.enabled and self.asset and self.volume and self.gain and self.master)
         if self.fail then return false end
@@ -36,7 +38,21 @@ local function start()
 end
 graph.channels.stage="presentation"
 data.sounds={project="share.wav"}
+graph.noise={snow={node="s1",field="opacity",rate=.5,sound="Page"},
+             wave={node="s2",field="ratio",rate=3,sound="Page"}}
 local ui,p=start()
+assert(not nodes.s1.enabled and nodes.s2.gain==.8)
+ui.noise("snow","unstable",1)
+assert(not nodes.s1.playing)
+ui.noise("snow","opacity",.2)
+ui.noise("snow","opacity",.5)
+ui.noise("wave","ratio",.9)
+assert(nodes.s1.starts==1 and nodes.s1.volume==.2 and nodes.s2.volume==.8)
+assert(nodes.s1.asset=="page.ogg" and not nodes.s1.loop)
+ui.noise("snow","opacity",0)
+assert(not nodes.s1.playing and not nodes.s1.enabled and nodes.s2.playing)
+ui.noise("wave","ratio",0)
+assert(not nodes.s2.playing)
 assert(ui.stage("Tick",false) and nodes.presentation.asset=="click.wav" and not nodes.presentation.loop)
 assert(ui.cue("click") and ui.stage("project",true) and nodes.presentation.playing and nodes.short.playing)
 assert(nodes.presentation.asset=="share.wav" and nodes.presentation.loop)

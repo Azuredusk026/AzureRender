@@ -199,6 +199,8 @@ def screen_options(project, options, plan, reader, spec):
         raise ValueError("Expected a local scene for screen effects")
     docs = project.objects(path)
     service = _behaviour(docs, "_glitch", "_adjustAllUnstable", "_gameStartCameraDirection")
+    from unity_defect import defect_options
+    noise = defect_options(project, docs, service, options["master"])
     layers, secondary = _layers(project, docs, service, spec["shaders"])
     camera, opening = _camera(project, docs, service, options["master"])
     # The recovered reader advances without touching the voice mixer. Keep the
@@ -216,7 +218,8 @@ def screen_options(project, options, plan, reader, spec):
         raise ValueError("Sharing must target the active HUD")
     clips = {k: external(project, _state(control, name)["m_Motion"], "AnimationClip").data for k, name in states.items()}
     plan["projection"] = dict(owner=local(animator.data["m_GameObject"]), clips=clips, opening=opening)
-    return dict(options, story=dict(options["story"], screenEffects=native))
+    return dict(options, story=dict(options["story"], screenEffects=native),
+                mixerGraph=dict(options["mixerGraph"], noise=noise))
 
 def projection_layer(canvas, writer, spec):
     """Sample the Unity overlay below the speech controls and outside their input path."""
