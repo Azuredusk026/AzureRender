@@ -39,12 +39,14 @@ struct ParticleEmitter {
     int count = 1;
 
     // Rectangular source in the local right/up basis. A zero direction
-    // selects spherical emission. Velocity and acceleration are local.
+    // selects spherical emission. Velocity is local. Both accelerations
+    // default to local space. World forces are independent of orbital spin.
     Vec3 origin{};
     Vec3 extent{};
     Vec3 direction{0, -1, 0};
     Vec3 velocity{};
     Vec3 acceleration{};
+    bool worldAcceleration = false;
     float speedMin = 0.F, speedMax = 0.F, spread = 0.F;
     float drag = 0.F, orbit = 0.F;
     float noise = 0.F, frequency = 1.F;

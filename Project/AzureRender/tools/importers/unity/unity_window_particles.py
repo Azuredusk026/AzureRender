@@ -21,20 +21,28 @@ def plan_particles(project, windows, materials, sequences, config):
     plans, clocks, files = [], {}, {}
     total = 0
     for name, options in config.items():
-        if set(options) - {"duration", "clock", "maximumBurst", "gravity", "materials", "overlays"}:
+        if set(options) - {"duration", "clock", "maximumBurst", "gravity", "gravitySpace", "materials", "overlays"}:
             raise ValueError("Unknown particle window option")
         duration = _number(options["duration"], .001, 86400)
         if options.get("clock") and (name not in sequences or abs(sequences[name]["duration"] - duration) > .00001):
             raise ValueError("Particle clock must match its sound sequence")
         renderers = windows[name]["renderers"]
         rules = options["materials"]
+        # Authored overrides used local axes before gravitySpace existed.
+        # Unity's gravityModifier instead scales global gravity, including
+        # inherited ballistic displacement on end-of-life subemitters.
+        space = options.get("gravitySpace", "local" if "gravity" in options else "world")
+        if space not in ("local", "world"):
+            raise ValueError("Expected local or world gravitySpace")
         gravity = [_number(x, -100, 100) for x in options.get("gravity", [0, -9.81, 0])]
         if len(gravity) != 3 or not isinstance(rules, dict) or not rules:
-            raise ValueError("Expected local gravity and particle material rules")
+            raise ValueError("Expected gravity and particle material rules")
         limit = _positive(options.get("maximumBurst", 256), 4096)
         groups = schedules(renderers, materials, rules, duration, gravity, limit)
         matched, leaves = set(), {}
         for ordinal, (draw, mat, rule, data, slots, rect) in enumerate(groups):
+            if space == "world" and (any(data["acceleration"]) or any(data.get("launchAcceleration", ()))):
+                data["worldAcceleration"] = True
             atlas = layout(draw["particle"]["modules"])
             if atlas:
                 data.update(atlasFrames=atlas["frames"], atlasCycles=atlas["cycles"])

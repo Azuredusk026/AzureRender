@@ -28,6 +28,7 @@ int main() {
     invalid({{"rate",0},{"count",4096},{"cycles",3}});
     invalid({{"rate",0},{"period",2},{"interval",1},{"cycles",3}});
     invalid({{"launches",0}});
+    invalid({{"worldAcceleration","world"}});
     invalid({{"pulse",{1.1,1,1}}});
     invalid({{"clockNode",std::string(257,'x')}});
     invalid({{"upright",true},{"billboard",false}});
@@ -108,6 +109,37 @@ int main() {
             at(.75)->size == 3.F && at(.75)->birth.age == .25, "Subemitter lost its birth pose");
     parent.enabled = false;
     require(!at(1.) && !particle_pose::spawn(child,nullptr,1.,1,8,2), "Orphaned subemitter");
+
+    // Local -Z is up. Translation and non-uniform scale must not affect
+    // gravity, nor should a child's orbital rotation spin the force.
+    const auto model = scene::composeTrs({115,-25,77}, {-90,0,0}, {3,2,.5F});
+    const auto worldPoint = [&](const E& e, double t, unsigned slot, const E* source = nullptr) {
+        AssetPose pose;
+        pose.local.resize(pool.nodes.size());
+        sampleParticlePose(e,pool,pose,t,2,model,{0,0,1},{0,1,0},source);
+        require(pose.nodeWorldOpacities[slot] > 0, "Expected a visible particle");
+        const auto m = internal::multiply(model,pose.jointMatrices[slot]);
+        return E::Vec3{m[12],m[13],m[14]};
+    };
+    const auto within = [](E::Vec3 a, E::Vec3 b) {
+        for (unsigned i = 0; i < 3; ++i)
+            if (!(std::abs(a[i]-b[i]) < .0001F)) return false;
+        return true;
+    };
+    auto rocket = project({{"billboard",false},{"worldAcceleration",true},{"rate",0.},{"lifetime",2.},
+                           {"launchVelocity",{0,0,-75}},{"launchAcceleration",{0,-19.62,0}}});
+    auto sparks = rocket;
+    sparks.flight = sparks.delay = 2.F;
+    sparks.orbit = 1.7F;
+    sparks.acceleration = {0,-1.962F,0};
+    require(within(worldPoint(rocket,1.,0), {115,2.69F,77}) &&
+            within(worldPoint(sparks,2.,0), {115,10.76F,77}) &&
+            within(worldPoint(sparks,3.,0), {115,9.779F,77}), "World-space launch or child gravity drift");
+    parent = project({{"rate",1.},{"lifetime",4.},{"worldAcceleration",true},{"acceleration",{0,-10,0}}});
+    require(within(worldPoint(child,.75,1,&parent), {115,-26.25F,77}), "Birth source gravity drift");
+    const auto local = project({{"acceleration",{0,-10,0}},{"lifetime",4.}});
+    require(!local.worldAcceleration && within(worldPoint(local,.5,0), {115,-25,74.5F}),
+            "Existing accelerations must stay local");
 
     pool.animations.resize(1);
     auto& path = pool.animations[0];

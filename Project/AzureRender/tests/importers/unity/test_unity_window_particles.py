@@ -286,6 +286,22 @@ class ParticleImport(unittest.TestCase):
         gltf = json.loads(next(iter(self.plan()["files"].values())))
         self.assertNotIn("TEXCOORD_1", gltf["meshes"][0]["primitives"][0]["attributes"])
 
+    def test_world_gravity_and_explicit_local_overrides(self):
+        def data():
+            return self.plan()["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertNotIn("worldAcceleration", data())
+        self.modules["InitialModule"]["gravityModifier"] = constant(2)
+        self.assertTrue(data()["worldAcceleration"])
+        self.assertEqual(data()["acceleration"], [0, -19.62, 0])
+        self.rule["gravity"] = [0, 0, 4]
+        self.assertNotIn("worldAcceleration", data())
+        self.assertEqual(data()["acceleration"], [0, 0, 8])
+        self.rule["gravitySpace"] = "world"
+        self.assertTrue(data()["worldAcceleration"])
+        self.rule["gravitySpace"] = "camera"
+        with self.assertRaisesRegex(ValueError, "gravitySpace"):
+            self.plan()
+
     def test_nonuniform_curve_and_end_of_life_children(self):
         curve = {"minMaxState": "1", "scalar": "4", "maxCurve": {"m_Curve": [
             {"time": 0, "value": 0, "outSlope": 1}, {"time": 1, "value": 1, "inSlope": 1}]}}
@@ -303,11 +319,16 @@ class ParticleImport(unittest.TestCase):
         child["particle"]["modules"]["EmissionModule"]["m_Bursts"][0]["countCurve"] = constant(9)
         self.windows["Air"]["renderers"].append(child)
         sub = {"type": "2", "emitProbability": "1", "emitter": {"fileID": "35"}}
+        self.modules["InitialModule"]["gravityModifier"] = constant(2)
         self.modules["SubModule"] = {"enabled": "1", "subEmitters": [sub]}
         plan = self.plan()
         self.assertEqual(plan["slots"], 20)
         data = plan["plans"][-1]["node"]["components"]["azure.particle-emitter"]["data"]
         self.assertEqual((data["delay"], data["flight"], data["count"], data["launches"]), (2, 2, 9, 2))
+        self.assertEqual(data["launchAcceleration"], [0, -19.62, 0])
+        self.assertEqual(data["acceleration"], [0, 0, 0])
+        self.assertTrue(data["worldAcceleration"])
+        self.assertTrue(plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["worldAcceleration"])
         sub["emitter"]["fileID"] = "bad"
         with self.assertRaisesRegex(ValueError, "subemitter"):
             self.plan()

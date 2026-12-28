@@ -37,7 +37,8 @@ struct Spawn {
 };
 
 inline std::optional<Spawn> spawn(const scene::ParticleEmitter& e, const scene::ParticleEmitter* source,
-                                  double time, unsigned slot, unsigned capacity, unsigned tier) {
+                                  double time, unsigned slot, unsigned capacity, unsigned tier,
+                                  const scene::particles::Accelerations* sourceForces = nullptr) {
     namespace p = scene::particles;
     if (e.birthSource.empty()) {
         if (auto b = p::birth(e, time, slot, capacity, tier)) return Spawn{*b};
@@ -50,7 +51,8 @@ inline std::optional<Spawn> spawn(const scene::ParticleEmitter& e, const scene::
     auto child = p::birth(e, parent->age, slot % children, children, tier);
     if (!child) return {};
     parent->age = std::max(0., parent->age - child->age / e.speed);
-    const auto launch = p::evaluate(*source, *parent, {0,0,0,1});
+    const auto launch = sourceForces ? p::evaluate(*source, *parent, {0,0,0,1}, *sourceForces)
+                                     : p::evaluate(*source, *parent, {0,0,0,1});
     child->serial += 2654435761U * parent->serial;
     return Spawn{*child, launch.translation, e.inheritSize ? launch.scale[0] : 1.F};
 }
@@ -73,13 +75,19 @@ inline void sampleParticlePose(const scene::ParticleEmitter& emitter, const Load
                     source->clockNode != emitter.clockNode || source->rate <= 0.F || emitter.speed <= 0.F)))
         throw std::invalid_argument("Incompatible particle pool or birth source");
     const auto* track = particle_pose::displacement(mesh, emitter.displacementClip);
+    // Birth sources share the child model basis. Transform world forces
+    // once per pool, including non-uniform scale but excluding translation.
+    const bool needsInverse = emitter.billboard || emitter.worldAcceleration || (source && source->worldAcceleration);
+    const auto inverse = needsInverse ? scene::inverseAffine(model) : scene::identityMatrix();
+    const auto forces = particles::localAccelerations(emitter, inverse);
+    const auto parentForces = source ? particles::localAccelerations(*source, inverse) : particles::Accelerations{};
     auto billboard = particles::Quat{0,0,0,1};
     if (emitter.billboard) {
         const auto front = emitter.upright ? internal::Vector3{eyeDirection[0],0,eyeDirection[2]} : eyeDirection;
-        billboard = particles::facing(scene::inverseAffine(model), front, emitter.upright ? internal::Vector3{0,1,0} : up);
+        billboard = particles::facing(inverse, front, emitter.upright ? internal::Vector3{0,1,0} : up);
     }
     for (unsigned slot = 0; slot < capacity; ++slot) {
-        const auto birth = particle_pose::spawn(emitter, source, seconds, slot, capacity, tier);
+        const auto birth = particle_pose::spawn(emitter, source, seconds, slot, capacity, tier, &parentForces);
         const unsigned frame = birth ? particles::atlasFrame(emitter, birth->birth) : frames;
         for (unsigned i = 0; i < frames; ++i) {
             const auto root = slot * frames + i;
@@ -90,7 +98,7 @@ inline void sampleParticlePose(const scene::ParticleEmitter& emitter, const Load
         }
         if (!birth) continue;
         auto& local = pose.local.at(slot * frames + frame);
-        auto sample = particles::evaluate(emitter, birth->birth, billboard);
+        auto sample = particles::evaluate(emitter, birth->birth, billboard, forces);
         if (track) particle_pose::displace(sample.translation, *track, float(birth->birth.age / birth->birth.lifetime));
         for (unsigned i = 0; i < 3; ++i) {
             local.translation[i] += birth->origin[i] + sample.translation[i];

@@ -397,6 +397,7 @@ void registerParticleEmitter(ComponentRegistry& registry) {
          field("direction", "发射方向", &T::direction, -1, 1),
          field("velocity", "速度", &T::velocity, -1000, 1000),
          field("acceleration", "加速度", &T::acceleration, -1000, 1000),
+         field("worldAcceleration", "世界空间加速度", &T::worldAcceleration, 0, 1),
          field("speedMin", "最低初速", &T::speedMin, 0, 1000),
          field("speedMax", "最高初速", &T::speedMax, 0, 1000),
          field("spread", "方向随机量", &T::spread, 0, 1),

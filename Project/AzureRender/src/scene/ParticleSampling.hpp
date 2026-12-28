@@ -95,19 +95,29 @@ inline Quat along(const Vec3& direction) {
     return {direction[1] / norm, -direction[0] / norm, 0.F, w / norm};
 }
 
+inline Vec3 localVector(const internal::Matrix4& inverse, const Vec3& v) {
+    Vec3 result{};
+    for (unsigned i = 0; i < 3; ++i)
+        result[i] = inverse[i] * v[0] + inverse[4 + i] * v[1] + inverse[8 + i] * v[2];
+    return result;
+}
+
+struct Accelerations {
+    Vec3 motion, launch;
+};
+
+inline Accelerations localAccelerations(const ParticleEmitter& e, const internal::Matrix4& inverse) {
+    if (!e.worldAcceleration) return {e.acceleration, e.launchAcceleration};
+    return {localVector(inverse, e.acceleration), localVector(inverse, e.launchAcceleration)};
+}
+
 inline Quat facing(const internal::Matrix4& inverse, const Vec3& towardEye, const Vec3& cameraUp) {
     using namespace internal;
-    auto local = [&](const Vec3& v) {
-        Vec3 result{};
-        for (unsigned i = 0; i < 3; ++i)
-            result[i] = inverse[i] * v[0] + inverse[4 + i] * v[1] + inverse[8 + i] * v[2];
-        return result;
-    };
-    const Vec3 front = unit(local(towardEye), {0,0,1});
+    const Vec3 front = unit(localVector(inverse, towardEye), {0,0,1});
     const float yaw = std::atan2(front[0], front[2]);
     const float pitch = -std::asin(std::clamp(front[1], -1.F, 1.F));
     const Vec3 right{std::cos(yaw), 0, -std::sin(yaw)};
-    const auto up = local(cameraUp);
+    const auto up = localVector(inverse, cameraUp);
     const float roll = std::atan2(-dot(up, right), dot(up, cross(front, right)));
     return quaternionProduct(quaternionProduct(turn(1, yaw), turn(0, pitch)), turn(2, roll));
 }
@@ -124,7 +134,8 @@ struct State {
     float opacity = 0.F;
 };
 
-inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basis) {
+inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basis,
+                      const Accelerations& acceleration) {
     using namespace internal;
     const auto seed = std::uint32_t(e.seed) + 2654435761U * b.serial;
     const auto r = [seed](unsigned i) { return random(seed, i); };
@@ -156,9 +167,11 @@ inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basi
     for (unsigned i = 0; i < 3; ++i) {
         const float jitter = (random(parent, 18 + i) * 2.F - 1.F) * e.launchSpread[i];
         const float t = e.flight > 0.F ? e.flight : age;
-        result.translation[i] = origin[i] + (e.launchVelocity[i] + jitter + .5F * t * e.launchAcceleration[i]) * t;
+        result.translation[i] = origin[i] + (e.launchVelocity[i] + jitter + .5F * t * acceleration.launch[i]) * t;
+        const float dv = .5F * age * acceleration.motion[i];
         offset[i] = dx * right[i] + dy * up[i] + dz * forward[i] + speed * distance * dir[i]
-                  + (e.velocity[i] + .5F * age * e.acceleration[i]) * age;
+                  + (e.velocity[i] + (e.worldAcceleration ? 0.F : dv)) * age;
+        if (e.worldAcceleration) result.translation[i] += dv * age;
         if (e.noise > 0.F) {
             const float phase = tau * r(6 + i);
             offset[i] += e.noise * (std::sin(phase + age * tau * e.frequency * (.75F + .5F * r(9 + i)))
@@ -182,5 +195,10 @@ inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basi
                                         quaternionProduct(turn(2, roll), tilt));
     result.opacity = size > 0.F ? ramp(f, e.fadeIn, e.fadeOut) : 0.F;
     return result;
+}
+
+// Standalone sampling uses an identity model transform.
+inline State evaluate(const ParticleEmitter& e, const Birth& b, const Quat& basis) {
+    return evaluate(e, b, basis, {e.acceleration, e.launchAcceleration});
 }
 } // namespace azurerender::scene::particles
