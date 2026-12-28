@@ -55,9 +55,19 @@ std::array<float, 4> linearTint(const std::string& code) {
 }
 
 std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
-    fields(source, {"schemaVersion", "size", "ui", "camera", "ambient", "temperature", "effects", "lights", "items"});
+    fields(source, {"schemaVersion", "size", "ui", "camera", "ambient", "temperature", "effects", "lights", "items", "rules"});
     auto scene = std::make_shared<Layered2DScene>();
     scene->size = tuple<2>(source.at("size"), 1, 8192);
+    if (source.contains("rules")) {
+        const auto& rules = source.at("rules");
+        if (!rules.is_array() || rules.size() > 16) throw std::invalid_argument("Expected up to 16 wipe textures");
+        for (const auto& rule : rules) {
+            const auto file = relativeFile(rule);
+            if (std::find(scene->rules.begin(), scene->rules.end(), file) != scene->rules.end())
+                throw std::invalid_argument("Duplicate wipe texture: " + file);
+            scene->rules.push_back(file);
+        }
+    }
     if (source.contains("ui")) {
         scene->ui = relativeFile(source.at("ui"));
         if (std::filesystem::u8path(scene->ui).extension() != ".rml")
@@ -163,6 +173,7 @@ std::vector<std::string> Scene2D::dependencies() const {
     std::set<std::string> files;
     if (layers_) {
         files.insert(layers_->ui);
+        files.insert(layers_->rules.begin(), layers_->rules.end());
         for (const auto& item : layers_->items) {
             files.insert({item.image, item.normal, item.mask});
             files.insert(item.variants.begin(), item.variants.end());

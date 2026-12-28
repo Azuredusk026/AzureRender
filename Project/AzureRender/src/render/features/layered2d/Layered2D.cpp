@@ -24,11 +24,20 @@ struct LayerPush {
 struct WeatherPush {
     V4 lens, amount, drift;
 };
+struct TransitionPush {
+    WeatherPush before, after;
+    V4 params;
+};
+struct Plate {
+    RenderGraph::ResourceId image;
+    WeatherPush weather;
+};
 struct LightBuffer {
     struct Light { V4 vectorRange, colorIntensity; };
     std::array<Light, 8> lights{};
 };
 static_assert(sizeof(LayerPush) == 112 && sizeof(WeatherPush) == 48 && sizeof(LightBuffer) == 256);
+static_assert(sizeof(TransitionPush) == 112);
 struct Draw {
     LayerPush push;
     VkDescriptorSet set;
@@ -115,20 +124,26 @@ struct Layered2D::Impl {
     std::vector<Slot> frames;
     SampledTextureCache textures;
     FeatureSampler linear;
-    FeatureBindings materials, weather;
-    FeatureColorPass composite;
+    FeatureBindings materials, weather, transition;
+    FeatureColorPass composite, mix;
+    std::map<std::string, SampledTextureBinding> rules;
+    VkFormat format;
     VkRenderPass pass{};
     VkPipeline pipeline{};
 
     Impl(const RenderContext& context, std::shared_ptr<const Layered2DScene> data,
          const std::filesystem::path& directory)
         : backend(*context.rhi), scene(std::move(data)), extent(context.renderExtent), stride(bindingCount(*scene)),
-          frames(context.maxFramesInFlight), textures(backend.allocator(), backend, false), linear(backend, VK_FILTER_LINEAR),
+          frames(2 * context.maxFramesInFlight), textures(backend.allocator(), backend, false), linear(backend, VK_FILTER_LINEAR),
           materials(backend, {{0, sampler, 1, fragment}, {1, sampler, 1, fragment}, {2, sampler, 1, stages},
                               {3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, fragment}},
-                    stride * context.maxFramesInFlight, {stages, sizeof(LayerPush)}),
+                    stride * 2 * context.maxFramesInFlight, {stages, sizeof(LayerPush)}),
           weather(backend, {{0, sampler, 1, fragment}}, context.maxFramesInFlight, {fragment, sizeof(WeatherPush)}),
-          composite(context, "fullscreen_triangle.vert", "layered_weather.frag", weather.layout(), false) {
+          transition(backend, {{0, sampler, 1, fragment}, {1, sampler, 1, fragment}, {2, sampler, 1, fragment}},
+                     context.maxFramesInFlight, {fragment, sizeof(TransitionPush)}),
+          composite(context, "fullscreen_triangle.vert", "layered_weather.frag", weather.layout(), false),
+          mix(context, "fullscreen_triangle.vert", "layered_transition.frag", transition.layout(), false),
+          format(context.sceneColorFormat) {
         try {
             if (!backend.supportsSampledImage(context.sceneColorFormat, true))
                 throw std::runtime_error("2D composite needs linear scene color sampling");
@@ -150,13 +165,16 @@ struct Layered2D::Impl {
             pipeline = backend.createGraphicsPipeline(p);
 
             Sources sources(backend, textures, directory);
+            rules.emplace("", sources.load("", TextureFilterSemantic::Linear));
+            for (const auto& file : scene->rules)
+                rules.emplace(file, sources.load(file, TextureFilterSemantic::Linear));
             for (unsigned index = 0; index < frames.size(); ++index) {
                 auto& slot = frames[index];
-                slot.image = backend.allocator().createImage2D(extent.width, extent.height, context.sceneColorFormat,
-                    VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
-                slot.view = backend.createImageView(slot.image.image, context.sceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-                slot.frame = backend.createFramebuffer({pass, {slot.view}, extent.width, extent.height});
-                weather.image(index, 0, slot.view, linear.get(), sampled);
+                if (index < context.maxFramesInFlight) {
+                    prepare(slot);
+                    weather.image(index, 0, slot.view, linear.get(), sampled);
+                    transition.image(index, 1, slot.view, linear.get(), sampled);
+                }
                 slot.lights = std::make_unique<FeatureBuffer>(backend.allocator(), sizeof(LightBuffer), true);
                 unsigned set = index * stride;
                 for (const auto& item : scene->items) {
@@ -178,6 +196,17 @@ struct Layered2D::Impl {
         } catch (...) { release(); throw; }
     }
     ~Impl() { release(); }
+    // Only allocate an extra FP16 target when this flight slot actually blends.
+    // Swapchain generation and scene retirement also retire these attachments.
+    void prepare(Slot& slot) {
+        if (!slot.image.image)
+            slot.image = backend.allocator().createImage2D(extent.width, extent.height, format,
+                VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+        if (!slot.view)
+            slot.view = backend.createImageView(slot.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        if (!slot.frame)
+            slot.frame = backend.createFramebuffer({pass, {slot.view}, extent.width, extent.height});
+    }
     void release() noexcept {
         for (auto& slot : frames) {
             if (slot.frame) backend.destroyFramebuffer(slot.frame);
@@ -213,9 +242,8 @@ struct Layered2D::Impl {
         backend.allocator().flush(buffer, 0, sizeof(data));
     }
 
-    void schedule(RenderGraph& graph, const SceneGraphResources& resources, unsigned index,
-                  const RenderSettings::Layered& controls, const Layered2DState& state, float seconds) {
-        if (controls.view == 6) return;
+    Plate renderPlate(RenderGraph& graph, unsigned index, const RenderSettings::Layered& controls,
+                      const Layered2DState& state, float seconds, bool outgoing) {
         if (state.seconds) seconds = checked(*state.seconds, 0, 86400);
         if (!std::isfinite(seconds)) throw std::invalid_argument("Invalid layered 2D time");
         const auto& slot = frames.at(index);
@@ -269,9 +297,10 @@ struct Layered2D::Impl {
         if (motions != state.motion.size()) throw std::invalid_argument("Unknown layered 2D motion target");
         rhi::ImageBarrierDesc initial{};
         initial.image = slot.image.image;
-        const auto plate = graph.importImage("layered-2d-radiance", initial, slot.view);
-        const auto lights = slot.lights->import(graph, "layered-2d-lights", true);
-        const auto layerPass = graph.addGraphicsPass("layered-2d-lighting", {pass, slot.frame, extent, {VkClearValue{}}},
+        const auto plate = graph.importImage(outgoing ? "layered-2d-outgoing" : "layered-2d-radiance", initial, slot.view);
+        const auto lights = slot.lights->import(graph, outgoing ? "layered-2d-previous-lights" : "layered-2d-lights", true);
+        const auto layerPass = graph.addGraphicsPass(outgoing ? "layered-2d-previous" : "layered-2d-lighting",
+            {pass, slot.frame, extent, {VkClearValue{}}},
             [this, draws = std::move(draws)](rhi::ICommandRecorder& commands) {
                 commands.setViewport(float(extent.width), float(extent.height));
                 commands.setScissor(extent);
@@ -290,8 +319,42 @@ struct Layered2D::Impl {
             {effect(state.rain.value_or(scene->rain)), effect(state.ripple.value_or(scene->ripple)),
              effect(state.beams.value_or(scene->beams)), effect(state.bokeh.value_or(scene->bokeh))},
             {cameraX / width, cameraY / height, 0, 0}};
-        const auto resolve = composite.schedule(graph, resources, extent, "layered-2d-composite", weather.set(index), fx);
-        graph.use(resolve, plate, RenderGraphUsage::Sampled, false);
+        return {plate, fx};
+    }
+
+    void schedule(RenderGraph& graph, const SceneGraphResources& resources, unsigned index,
+                  const RenderSettings::Layered& controls, const Layered2DState& state, float seconds) {
+        if (controls.view == 6) return;
+        const auto flights = static_cast<unsigned>(frames.size() / 2);
+        if (index >= flights) throw std::invalid_argument("Invalid 2D frame slot");
+        const auto current = renderPlate(graph, index, controls, state, seconds, false);
+        if (!state.transition || controls.view || state.transition->progress == 1.F) {
+            const auto resolve = composite.schedule(graph, resources, extent, "layered-2d-composite",
+                                                    weather.set(index), current.weather);
+            graph.use(resolve, current.image, RenderGraphUsage::Sampled, false);
+            return;
+        }
+        const auto& fx = *state.transition;
+        const auto rule = rules.find(fx.rule);
+        if (!fx.outgoing || fx.outgoing->transition || !fx.outgoing->seconds ||
+            static_cast<unsigned>(fx.mode) >= Layered2DTransition::names.size() || rule == rules.end() ||
+            (fx.mode == Layered2DTransition::Mode::Wipe && fx.rule.empty()))
+            throw std::invalid_argument("Invalid 2D transition source or rule");
+        auto& slot = frames.at(index + flights);
+        prepare(slot);
+        auto beforeControls = controls;
+        const auto& post = fx.outgoing->post;
+        if (post.layeredLight) beforeControls.light = *post.layeredLight;
+        if (post.layeredWeather) beforeControls.weather = *post.layeredWeather;
+        if (post.layeredBlur) beforeControls.blur = *post.layeredBlur;
+        const auto previous = renderPlate(graph, index + flights, beforeControls, *fx.outgoing, seconds, true);
+        transition.image(index, 0, slot.view, linear.get(), sampled);
+        transition.image(index, 2, rule->second.view, rule->second.sampler, sampled);
+        const TransitionPush push{previous.weather, current.weather,
+            {static_cast<float>(fx.mode), checked(fx.progress, 0, 1), checked(fx.amount, 0, 1), checked(fx.softness, .001F, .5F)}};
+        const auto resolve = mix.schedule(graph, resources, extent, "layered-2d-transition", transition.set(index), push);
+        graph.use(resolve, previous.image, RenderGraphUsage::Sampled, false);
+        graph.use(resolve, current.image, RenderGraphUsage::Sampled, false);
     }
 };
 

@@ -13,8 +13,10 @@ namespace azurerender {
 // so a bad pose, light or grade cannot publish a partial frame.
 inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& target,
                                    const nlohmann::json& commands) {
-    if (!commands.is_array() || commands.empty() || commands.size() > 320)
-        throw std::invalid_argument("ui_layers expects 1..320 commands");
+    const bool hasTransition = commands.is_array() && !commands.empty() && commands.back().is_array() &&
+                               !commands.back().empty() && commands.back()[0] == "transition";
+    if (!commands.is_array() || commands.empty() || commands.size() > (hasTransition ? 321u : 320u))
+        throw std::invalid_argument("ui_layers expects up to 320 commands and one optional screen transition");
     auto candidate = target;
     for (const auto& row : commands) {
         if (!row.is_array() || row.empty() || !row[0].is_string())
@@ -37,6 +39,25 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
         if (name == "reset") {
             require(&row == &commands.front() && row.size() == 1);
             candidate = {};
+        } else if (name == "transition") {
+            require(&row == &commands.back() && row.size() == 7 && row[1].is_string() && row[5].is_string());
+            Layered2DTransition fx;
+            fx.mode = Layered2DTransition::parse(row[1].get_ref<const std::string&>());
+            fx.progress = value(2, 0, 1);
+            fx.amount = value(3, 0, 1);
+            fx.softness = value(4, .001, .5);
+            fx.rule = row[5].get<std::string>();
+            require(fx.rule.empty() || std::find(scene.rules.begin(), scene.rules.end(), fx.rule) != scene.rules.end());
+            require(fx.mode != Layered2DTransition::Mode::Wipe || !fx.rule.empty());
+            const auto& before = row[6];
+            require(before.is_array() && !before.empty() && before.size() <= 320 && before[0] == nlohmann::json::array({"reset"}));
+            for (const auto& key : before)
+                require(key.is_array() && !key.empty() && key[0] != "transition");
+            auto snapshot = std::make_shared<Layered2DState>();
+            applyLayered2DCommands(scene, *snapshot, before);
+            require(snapshot->seconds.has_value());
+            fx.outgoing = std::move(snapshot);
+            candidate.transition = std::move(fx);
         } else if (name == "camera") {
             require(row.size() == 3);
             candidate.camera = {value(1, -100000, 100000), value(2, -100000, 100000)};

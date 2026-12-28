@@ -131,6 +131,20 @@ class Replay:
             self.at(base+290, dict(op="assert", name="editor.playing", equals=False),
                     dict(op="assert", name="editor.dirty", equals=False))
             self.shot(base+294, "after-stop")
+            # Hold the shared grade and lens constant. "bypass" is the exact
+            # incoming pose at the midpoint, independent of the screen mix.
+            self.edit(base+298, "workbench.preview", values=dict(
+                bloomEnabled=False, lutContribution=0, exposure=0, lensRain=0, lensRipple=0, lensRadius=0))
+            for i, (label, mode, t) in enumerate([
+                    ("before", "dissolve", 0), ("bypass", "off", .3), ("dissolve", "dissolve", .3),
+                    ("wipe", "wipe", .3), ("black", "black", .3), ("white", "white", .3),
+                    ("chromatic", "chromatic", .3), ("after", "dissolve", .6), ("rewind", "wipe", .3)]):
+                self.edit(base+300+4*i, "workbench.sequence.seek", node="signal", origin="pan",
+                          originTime=1, mode=mode, rule="curtain.png" if mode=="wipe" else "", seconds=t)
+                self.shot(base+302+4*i, "screen-"+label)
+            self.edit(base+338, "workbench.reset")
+            self.edit(base+339, "workbench.sequence.seek", node="signal", origin="", originTime=-1, mode="", rule="", seconds=1)
+            self.shot(base+341, "screen-reset")
         self.at(self.frame, dict(op="assert", name="engine.screenshots",
                                 equals=sum(op["op"]=="screenshot" for op in self.steps)))
 
@@ -274,7 +288,12 @@ def inspect(output, editor, runtime, frames):
             rect = runtime["editorWorkspace"]["image"]
             x, y, w, h = (round(rect[key]) for key in ("x", "y", "width", "height"))
             pixels = pixels[y:y+h, x:x+w]
-        assert pixels.size and pixels.std() > 12, ("Blank viewport", label)
+        assert pixels.size, ("Empty viewport", label)
+        if label == "screen-white":
+            # A full-frame flash should have very little spatial contrast.
+            assert np.percentile(pixels, 10) > 220, ("Missing flash", float(pixels.mean()))
+        else:
+            assert pixels.std() > 12, ("Blank viewport", label)
         assert state["active"] and state["post"]["lutDimension"] == 2 and state["post"]["lut"] == "assets:/sunset.azlut", (label, state)
         images[label] = pixels
     for label, variant in [("start",0), ("talk",2), ("middle",0), ("blink",1), ("end",0)]:
@@ -289,6 +308,8 @@ def inspect(output, editor, runtime, frames):
     assert abs(frames["middle"]["camera"][0] - 40) < .002, frames["middle"]
     assert abs(frames["end"]["camera"][0] - 80) < .002
     transition = frames["transition"]
+    assert transition["transition"]["kind"] == "dissolve" and transition["transition"]["originCamera"] == [80, 0]
+    assert transition["transition"] == frames["resumed"]["transition"]
     f = transition["seconds"] / .6
     assert .4 < f < .6, transition
     f = f*f*(3-2*f)
@@ -347,6 +368,26 @@ def inspect(output, editor, runtime, frames):
         for field in ("camera", "poses", "post", "lights", "view", "layeredLight"):
             assert frames["restored"][field] == frames["after-stop"][field], ("Stop changed", field)
         identical(images["restored"], images["after-stop"], "Stop changed the restored viewport")
+        identical(images["restored"], images["screen-reset"], "Comparison controls leaked into the scene")
+        identical(images["screen-wipe"], images["screen-rewind"], "Rewinding changed the wipe")
+        for kind in ("dissolve", "wipe", "black", "white", "chromatic"):
+            fx = frames["screen-"+kind]["transition"]
+            assert fx["kind"] == kind and abs(fx["progress"] - .5) < 1e-5 and fx["originSeconds"] == 1, fx
+        assert frames["screen-wipe"]["transition"]["rule"] == "curtain.png"
+        assert "transition" not in frames["screen-bypass"] and "transition" not in frames["screen-after"]
+        source, incoming, cross, wipe, dark, flash, fringe = [
+            images["screen-"+label] for label in ("before", "bypass", "dissolve", "wipe", "black", "white", "chromatic")]
+        third = source.shape[1]//3
+        mae = lambda a, b: float(np.abs(a-b).mean())
+        changes["screen"] = dict(before=mae(source, cross), incoming=mae(incoming, cross),
+                                 wipeLeft=mae(wipe[:, :third], incoming[:, :third]),
+                                 wipeRight=mae(wipe[:, -third:], source[:, -third:]),
+                                 black=float(dark.mean()), white=float(flash.mean()), fringe=mae(cross, fringe))
+        assert min(mae(source, cross), mae(incoming, cross)) > 1, changes
+        # Amount 0.85 retains a small dissolve at both edges of the wipe.
+        assert mae(wipe[:, :third], incoming[:, :third]) < .5*mae(cross[:, :third], incoming[:, :third]), changes
+        assert mae(wipe[:, -third:], source[:, -third:]) < .5*mae(cross[:, -third:], source[:, -third:]), changes
+        assert dark.mean() < .65*cross.mean() and flash.mean() > cross.mean()+60 and mae(cross, fringe) > 1, changes
     return dict(scene=measure_scene(images, frames), comparisons=changes)
 
 
@@ -357,17 +398,25 @@ def gpu_passes(output):
     passes = {p["name"]: p for p in timing["gpuPassTimings"]}
     assert all(name in passes and passes[name]["samples"] > 0 for name in required), list(passes)
     orders = {"weatherFirst": 0, "defocusFirst": 0}
+    blends = 0
     with (output/"timing.passes.jsonl").open(encoding="utf-8") as traces:
         for line in traces:
             names = [p["name"] for p in json.loads(line)["passes"] if p["available"]]
+            if "layered-2d-transition" in names:
+                mix = names.index("layered-2d-transition")
+                assert names.index("layered-2d-previous") < mix and names.index("layered-2d-lighting") < mix
+                assert "layered-2d-composite" not in names
+                blends += 1
+                names[mix] = "layered-2d-composite"
             if not all(name in names for name in required):
                 continue
             light, composite, weather, blur, *bloom, grade, display = map(names.index, required)
             assert light < composite < min(weather, blur) < max(weather, blur) < bloom[0], names
             assert bloom == sorted(bloom) and bloom[-1] < grade < display, names
             orders["weatherFirst" if weather < blur else "defocusFirst"] += 1
-    assert all(orders.values()), orders
-    return dict(device=timing["gpu"], orderSamples=orders, passes=[passes[name] for name in required])
+    assert all(orders.values()) and blends > 0, (orders, blends)
+    return dict(device=timing["gpu"], orderSamples=orders, transitionSamples=blends,
+                passes=[passes[name] for name in (*required, "layered-2d-previous", "layered-2d-transition")])
 
 
 def run(executable, output, editor):

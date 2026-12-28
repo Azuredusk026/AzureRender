@@ -84,6 +84,22 @@ def exercise(client, proof):
     proof["undoRedo"] = True
 
     node(1)
+    client.click(slider, offset=offset(.3))
+    client.frames()
+    mid = json.loads(client.query("render.layered2d"))
+    require(mid["transition"]["kind"] == "dissolve" and abs(mid["transition"]["progress"]-.5) < .05, mid)
+    picker = "workbench.layered.transition"
+    client.click(picker)
+    client.click(picker+".wipe")
+    client.frames()
+    wipe = json.loads(client.query("render.layered2d"))
+    require(wipe["transition"]["rule"] == "curtain.png" and wipe["transition"]["kind"] == "wipe", wipe)
+    require(wipe["seconds"] == mid["seconds"], "Mode selection moved the cursor")
+    proof["samples"]["wipe"] = wipe
+    client.capture("viewport-wipe")
+    client.edit("history.undo")
+    client.frames()
+    require(json.loads(client.query("render.layered2d"))["transition"] == mid["transition"], "Undo lost the sample")
     client.click(slider, offset=offset(1))
     capture("slider-signal", "signal", 1, 3)
     client.click("workbench.sequence.node")

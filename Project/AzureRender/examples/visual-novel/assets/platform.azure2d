@@ -1,5 +1,6 @@
 {
   "schemaVersion": 2,
+  "rules": ["curtain.png"],
   "size": [640,360], "ui": "dialog.rml", "ambient": [0.48,0.53,0.72],
   "lights": [
     {"kind":"point","vector":[180,80,380],"range":540,"color":[1,0.77,0.56],"intensity":1.55},

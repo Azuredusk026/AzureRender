@@ -3,6 +3,7 @@
 #include "ui/Widgets.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
+#include "editor/panels/LayeredPreviewControls.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -232,6 +233,7 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
                     seek(it->id, seconds, "workbench.sequence.time");
                 observeWidget("workbench.sequence.time");
                 endDrag();
+                drawLayeredPreviewControls(*session_, [this](const std::string& id) { observeWidget("workbench." + id); });
             }
         }
     }

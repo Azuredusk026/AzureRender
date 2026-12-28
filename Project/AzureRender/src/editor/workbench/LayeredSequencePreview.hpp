@@ -15,7 +15,13 @@ class EditorContext;
 class LayeredSequencePreview final {
 public:
     using Node = story::StoryDocument::Node;
-    struct Cursor { std::string id; double seconds = 0; };
+    struct Cursor {
+        std::string id;
+        double seconds = 0;
+        // An explicit branch wins over outline order. Negative time selects its last key.
+        std::string origin, mode, rule;
+        double originTime = -1;
+    };
     void bind(const EditorContext& context, std::shared_ptr<const Layered2DScene> scene);
     void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json story);
     // Replace authored data while keeping the bound layered scene and cursor.

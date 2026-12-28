@@ -68,14 +68,19 @@ s:tick(0, "vn-choice-1")
 assert(s.ui["dialog/vn-theme-amber"] and not s.ui["dialog/vn-theme-dusk"])
 s:tick(.3, "vn-save")
 assert(s.rows.camera[2]==32 and s.rows.coat[3]==26 and s.rows.face[7]==0)
+assert(s.rows.transition[2]=="dissolve" and s.rows.transition[3]==.5 and s.rows.transition[4]==.85)
+local origin=s.rows.transition[7]
+assert(origin[1][1]=="reset" and origin[#origin][1]=="time" and origin[#origin][2]==1)
 assert(s.rows.lensWeatherFirst[2]==false and s.rows.lensRain[2]==.275)
 assert(s.rows.lensRadius[2]==.8)
 s:tick(.3)
 assert(s.rows.face[7]==3 and s.rows.camera[2]==-16 and s.rows.lensWeatherFirst[2]==true)
 assert(s.rows.lensRadius[2]==1.6)
+assert(not s.rows.transition)
 assert(s.ui["vn-choice-1"]=="Return" and not s.ui["vn-choice-2/visible"])
 s:tick(0, "vn-load")
 assert(s.rows.camera[2]==32 and s.rows.time[2]==.3 and s.ui["vn-status"]=="Loaded")
+assert(s.rows.transition[3]==.5 and s.rows.transition[7][#origin][2]==1)
 s:tick(.32)
 s:tick(0, "vn-choice-1")
 s:tick(1)
@@ -165,6 +170,8 @@ for _,change in ipairs({
     function(d) d.presets.dusk[1]={"pose","face",0,0,1,1,0} end,
     function(d) d.cast.guide.expressions.talk.face=33 end,
     function(d) d.nodes[1].choices[1].link="absent" end,
+    function(d) d.nodes[3].transitionEffect.kind="wipe" end,
+    function(d) d.nodes[3].transitionEffect.softness=0 end,
     function(d) d.presets.dusk[1]={"time",1} end
 }) do
     local bad=fixture()

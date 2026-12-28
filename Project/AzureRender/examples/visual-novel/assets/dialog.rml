@@ -14,7 +14,7 @@ button { font-size: 14dp; margin-right: 7dp; padding: 3dp 9dp; background-color:
 #choices button { display: block; padding: 7dp 14dp; margin: 6dp 0 0 0; text-align: center; background-color: #f3b673; color: #191c36; }
 button:hover, .active { background-color: #545f99; }
 #choices button:hover { background-color: #ffe0bb; }
-#vn-runtime-controls { display: none; }
+#vn-runtime-controls, #vn-transition, #vn-transition-progress, #vn-gallery-count, #vn-backlog-count, #vn-backlog { display: none; }
 </style></head>
 <body>
 <div id="dialog">

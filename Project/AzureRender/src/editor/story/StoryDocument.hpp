@@ -27,6 +27,8 @@ public:
     bool contains(const std::string& id) const { return index_.count(id) != 0; }
     std::string speaker(const Json& line) const;
     Json sample(const std::string& id, double seconds) const;
+    Json sampleFrom(const std::string& id, double seconds, const std::string& origin, double originTime,
+                    const Json& effect) const;
     std::string encode() const;
 
 private:

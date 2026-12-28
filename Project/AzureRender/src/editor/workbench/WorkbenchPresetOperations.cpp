@@ -34,11 +34,24 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
         }, checkpoint);
     registry.addSession({"workbench.sequence.seek", 1, object({
             {"node", {{"type", "string"}, {"maxLength", 256}}},
+            {"origin", {{"type", "string"}, {"maxLength", 256}}},
+            {"originTime", {{"type", "number"}, {"minimum", -1}, {"maximum", 86400}}},
+            {"mode", {{"type", "string"}, {"maxLength", 24}}},
+            {"rule", {{"type", "string"}, {"maxLength", 1024}}},
             {"seconds", {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}}}}, {"node"}),
             false, false, true},
         [&session](EditorContext&, const Json& args) -> Json {
             auto& sequence = session.workbenchPresets().sequence();
-            try { sequence.seek({args.at("node").get<std::string>(), args.value("seconds", 0.)}); }
+            auto cursor = sequence.cursor();
+            const auto node = args.at("node").get<std::string>();
+            if (node != cursor.id) cursor = {};
+            cursor.id = node;
+            cursor.seconds = args.value("seconds", 0.);
+            cursor.mode = args.value("mode", cursor.mode);
+            cursor.rule = args.value("rule", cursor.rule);
+            cursor.origin = args.value("origin", cursor.origin);
+            cursor.originTime = args.value("originTime", cursor.originTime);
+            try { sequence.seek(cursor); }
             catch (const std::exception& e) { throw EditRejection(e.what()); }
             return {{"node", sequence.cursor().id}, {"seconds", sequence.cursor().seconds}};
         }, [&session] {

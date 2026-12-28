@@ -38,7 +38,7 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
               {textureUse::copyDestination, textureUse::colorWrite | textureUse::computeRead});
     batch.commit();
     const auto scene = Scene2D::parse(nlohmann::json::parse(R"({
-        "schemaVersion":2, "size":[96,54], "ambient":[0.15,0.12,0.17],
+        "schemaVersion":2, "size":[96,54], "ambient":[0.15,0.12,0.17], "rules":["stone-orm.png"],
         "lights":[{"kind":"point","vector":[24,26,30],"range":87,"color":[1,0.6,0.3],"intensity":5},
                   {"kind":"directional","vector":[1,-1,0.7],"color":[0.5,0.8,1]}],
         "effects":{"focus":0.25,"aperture":10},
@@ -182,6 +182,46 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
     require(defocus > .00001 && rain > .0001 && difference(lit,read(state,1)) == 0, "Defocus, rain or bypass failed");
     applyLayered2DCommands(*scene,state,{{"reset"},{"camera",6,0},{"pose","surface",0,0,1,1,1}});
     require(difference(lit,read(state)) > .04, "Variant failed");
+    {
+        using Json = nlohmann::json;
+        const auto after = read(state);
+        const auto origin = Json::array({{"reset"}, {"time", 1.5}});
+        auto sample = [&](const char* mode, double progress, const char* rule = "", double amount = 1.) {
+            auto next = state;
+            applyLayered2DCommands(*scene, next, Json::array({
+                Json::array({"transition", mode, progress, amount, .03, rule, origin})}));
+            return read(next);
+        };
+        for (const auto& name : Layered2DTransition::names) {
+            auto rule = name == "wipe" ? "stone-orm.png" : "";
+            require(difference(sample(name.data(), 0, rule), lit) < .00002 &&
+                    difference(sample(name.data(), 1, rule), after) < .00002,
+                    "Transition endpoints changed the source or destination");
+        }
+        const auto dissolve = sample("dissolve", .5);
+        const auto dark = sample("black", .5);
+        const auto flash = sample("white", .5);
+        for (std::size_t i = 0; i < dissolve.size(); ++i) {
+            const float average = (lit[i] + after[i]) * .5F;
+            require(std::abs(dissolve[i] - average) < .002F + .002F * average, "HDR midpoint is not a cross dissolve");
+            require(dark[i] == (i%4 == 3 ? 1.F : 0.F) && flash[i] == (i%4 == 3 ? 1.F : 8.F),
+                    "Black or white midpoint did not cover the whole screen");
+        }
+        require(difference(sample("chromatic", .5), dissolve) > .0001, "RGB displacement missing");
+        require(difference(sample("chromatic", .5, "", 0), dissolve) < .00002, "Zero dispersion changed the plate");
+        require(difference(sample("wipe", .5, "stone-orm.png"), dissolve) > .002, "Rule sampler was ignored");
+        require(difference(sample("blur", .5), dissolve) > .0001, "Transition blur missing");
+        require(difference(sample("dissolve", .5), dissolve) == 0, "Seeking reused the previous flight's plate");
+        for (const auto& bad : {Json::array({"transition", "wipe", .4, 1, .1, "missing", origin}),
+                 Json::array({"transition", "unknown", .4, 1, .1, "", origin}),
+                 Json::array({"transition", "black", 1.1, 1, .1, "", origin}),
+                 Json::array({"transition", "black", .2, 1, .1, "", Json::array({{"reset"}, {"transition"}})})}) {
+            bool rejected = false;
+            try { applyLayered2DCommands(*scene, state, Json::array({{"reset"}, bad})); }
+            catch (const std::invalid_argument&) { rejected = true; }
+            require(rejected && state.camera[0] == 6 && !state.transition, "Invalid transition changed the live plate");
+        }
+    }
     state.post.bloomThreshold = .05F;
     const auto bright = read(state,0,true);
     state.post.bloomThreshold = 8.F;

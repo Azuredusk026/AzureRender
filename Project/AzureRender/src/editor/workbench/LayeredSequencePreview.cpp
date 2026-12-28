@@ -77,15 +77,45 @@ void LayeredSequencePreview::reload(Json value) {
     load(scene_, std::move(value));
     const auto found = std::find_if(nodes().begin(), nodes().end(),
         [&](const auto& node) { return node.id == saved.id; });
-    if (!saved.id.empty() && found != nodes().end()) seek(saved);
+    if (!saved.id.empty() && found != nodes().end()) {
+        if (!saved.origin.empty() && !story_->contains(saved.origin)) seek({saved.id, saved.seconds});
+        else seek(saved);
+    }
 }
 
 void LayeredSequencePreview::seek(const Cursor& position) {
     if (position.id.empty()) { cursor_ = {}; frame_.reset(); return; }
     if (!story_) throw std::invalid_argument("No layered sequence is bound");
-    // A direct seek has no incoming branch. Publish only after every command succeeds.
+    const auto& line = story_->node(position.id);
+    auto effect = line.value("transitionEffect", Json::object());
+    if (!position.mode.empty()) {
+        if (position.mode != "off") Layered2DTransition::parse(position.mode);
+        effect["kind"] = position.mode;
+        if (!effect.contains("duration") && line.value("transition", 0.) == 0) effect["duration"] = 1.;
+    }
+    if (!position.rule.empty()) effect["rule"] = position.rule;
+    if (effect.value("kind", "") == "wipe" && effect.value("rule", "").empty()) {
+        if (scene_->rules.empty()) throw std::invalid_argument("Declare a rule texture before previewing a wipe");
+        effect["rule"] = scene_->rules.front();
+    }
+    if (effect.contains("rule") && effect.at("rule") != "" &&
+        std::find(scene_->rules.begin(), scene_->rules.end(), effect.at("rule").get<std::string>()) == scene_->rules.end())
+        throw std::invalid_argument("Unknown preview rule");
+    const auto target = std::find_if(nodes().begin(), nodes().end(),
+        [&](const auto& n) { return n.id == position.id; });
+    auto before = nodes().end();
+    if (!position.origin.empty()) {
+        before = std::find_if(nodes().begin(), nodes().end(), [&](const auto& n) { return n.id == position.origin; });
+        if (before == nodes().end()) throw std::invalid_argument("Unknown incoming branch");
+    } else if (!effect.empty() && target != nodes().begin() && target != nodes().end()) {
+        before = std::prev(target);
+    }
+    // Always resample both nodes. The order in which the user scrubs is immaterial.
     auto next = std::make_shared<Layered2DState>();
-    applyLayered2DCommands(*scene_, *next, story_->sample(position.id, position.seconds));
+    const auto rows = before == nodes().end() ? story_->sample(position.id, position.seconds) :
+        story_->sampleFrom(position.id, position.seconds, before->id,
+                           position.originTime < 0 ? before->duration : position.originTime, effect);
+    applyLayered2DCommands(*scene_, *next, rows);
     cursor_ = position;
     frame_ = std::move(next);
 }
@@ -114,6 +144,8 @@ Json LayeredSequencePreview::describe() const {
     if (story_ && !cursor_.id.empty() && story_->contains(cursor_.id)) {
         current["id"] = cursor_.id;
         current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
+        current["preview"] = {{"origin", cursor_.origin}, {"originTime", cursor_.originTime},
+                              {"mode", cursor_.mode}, {"rule", cursor_.rule}};
     }
     return {{"nodes", std::move(list)}, {"node", cursor_.id}, {"seconds", cursor_.seconds},
             {"current", std::move(current)}, {"error", error_}};

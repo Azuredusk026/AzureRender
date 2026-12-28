@@ -2,8 +2,11 @@
 
 #include <array>
 #include <map>
+#include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace azurerender {
@@ -14,8 +17,28 @@ struct Layered2DPose {
     unsigned variant = 0; // 0 = base, 1..N = alternate images.
 };
 
+struct Layered2DState;
+
+// A transition owns a frozen, single-generation sample. It never reads a
+// previously presented swapchain image, including after a seek or save restore.
+struct Layered2DTransition {
+    enum class Mode : unsigned { Dissolve, Wipe, Black, White, Chromatic, Blur };
+    static constexpr std::array<std::string_view, 6> names{
+        "dissolve", "wipe", "black", "white", "chromatic", "blur"};
+    static Mode parse(std::string_view name) {
+        for (unsigned i = 0; i < names.size(); ++i)
+            if (names[i] == name) return static_cast<Mode>(i);
+        throw std::invalid_argument("Unknown 2D transition");
+    }
+    Mode mode = Mode::Dissolve;
+    float progress = 0, amount = 1, softness = .06F;
+    std::string rule;
+    std::shared_ptr<const Layered2DState> outgoing;
+};
+
 // Main thread presentation state. Recorders receive immutable draw data only.
 struct Layered2DState {
+    std::optional<Layered2DTransition> transition;
     std::array<float, 2> camera{};
     // Canvas displacement per unit of depth, and the plane that stays fixed.
     std::array<float, 3> projection{};
@@ -56,6 +79,8 @@ struct Layered2DScene {
     float rain = 0, ripple = 0, beams = 0, bokeh = 0;
     std::vector<Light> lights;
     std::vector<Item> items;
+    // Relative asset paths. Commands may only select predeclared rules.
+    std::vector<std::string> rules;
 };
 
 } // namespace azurerender

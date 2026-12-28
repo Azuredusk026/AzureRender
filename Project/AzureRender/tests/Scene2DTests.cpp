@@ -7,7 +7,7 @@ static void layeredScene() {
     using Json = nlohmann::json;
     const auto data = Json::parse(R"({
         "schemaVersion":2,"size":[1366,768],"camera":[15,0],"ambient":[0.4,0.5,0.7],"temperature":4800,
-        "ui":"text/ui.rml","effects":{"rain":0.6,"beams":0.4,"bokeh":0.35,"ripple":0.1,"aperture":8},
+        "ui":"text/ui.rml","rules":["wipes/curtain.png"],"effects":{"rain":0.6,"beams":0.4,"bokeh":0.35,"ripple":0.1,"aperture":8},
         "lights":[{"kind":"point","vector":[42,90,840],"color":[1,0.5,0.2],"range":1100},
                   {"kind":"directional","vector":[1,-1,0.2],"color":[0.3,0.4,1]}],
         "items":[{"id":"actor","kind":"sprite","image":"base.png","variants":["blink.png"],
@@ -17,7 +17,7 @@ static void layeredScene() {
     })");
     const auto source = Scene2D::parse(data);
     const auto scene = Scene2D::parse(Json::parse(source.encode().dump())).layers();
-    if (!scene || source.encode() != data || source.dependencies().size() != 5 ||
+    if (!scene || source.encode() != data || source.dependencies().size() != 6 || scene->rules.at(0) != "wipes/curtain.png" ||
         scene->items.at(0).id != "sky" || scene->items.at(1).id != "actor" || scene->items.at(2).id != "glass" ||
         scene->items[1].parallax != .7F || scene->items[2].parallax != 1.2F ||
         std::abs(scene->items[0].tint[0] - .21586F) > .0001F || scene->lights[1].range != 0)
@@ -30,6 +30,8 @@ static void layeredScene() {
     };
     reject("/schemaVersion", 3);
     reject("/ui", "text/../hidden.rml");
+    reject("/rules/0", "../elsewhere.png");
+    reject("/rules", Json::array({"a.png", "a.png"}));
     reject("/items/0/normal", "https://example.invalid/a");
     reject("/items/0/variants/0", "C:/invalid.png");
     reject("/items/2/id", "actor");

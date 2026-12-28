@@ -1,0 +1,105 @@
+{
+  "run": "build/runs/20261228-135220-vn-render-acceptance-dc7f06",
+  "jobs": [
+    {
+      "id": 14836,
+      "task": "transition-player",
+      "state": "succeeded",
+      "seconds": 83.19
+    },
+    {
+      "id": 14837,
+      "task": "transition-relink",
+      "state": "succeeded",
+      "seconds": 141.23
+    },
+    {
+      "id": 14838,
+      "task": "transition-editor",
+      "state": "succeeded",
+      "seconds": 29.42
+    },
+    {
+      "id": 14842,
+      "task": "transition-workbench",
+      "state": "succeeded",
+      "seconds": 60.67
+    }
+  ],
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "pixelDifferences": {
+    "before": 16.622983932495117,
+    "incoming": 15.576619148254395,
+    "wipeLeft": 1.4860658645629883,
+    "wipeRight": 3.1006340980529785,
+    "black": 25.165307998657227,
+    "white": 255.00083923339844,
+    "fringe": 13.487055778503418
+  },
+  "editor": {
+    "frames": 400,
+    "shots": 33,
+    "transitionPasses": 86,
+    "executableSha256": "4423e3dba959bd0b979c938283f0d425f80d888380f682b9bbf786ad8fe68351"
+  },
+  "player": {
+    "frames": 285,
+    "shots": 9,
+    "transitionPasses": 55,
+    "executableSha256": "0d1d4bd8bba59753dddfd2bfcbefb49af597b54a2488c8a2e0b5ffb57e308d7e"
+  },
+  "workbench": {
+    "passed": true,
+    "actions": 44,
+    "readbacks": 6,
+    "undoRedo": true,
+    "sourceUnchanged": true,
+    "shutdown": {
+      "rendered": 478,
+      "published": 478,
+      "samples": 48
+    }
+  },
+  "frames": {
+    "screen-before": {
+      "file": "transition-editor/captures/screen-before.png",
+      "sha256": "d1f98fd34cb727164d91ffac90f90c31c01c7f30b0c4cc8bcd30a6c4ceac188c"
+    },
+    "screen-bypass": {
+      "file": "transition-editor/captures/screen-bypass.png",
+      "sha256": "5387d790fef78dea88345cc826c987a348ff89c654b251b0983c690ecee4664f"
+    },
+    "screen-dissolve": {
+      "file": "transition-editor/captures/screen-dissolve.png",
+      "sha256": "653d9276e116240e466cf21f376f56e3802c4ee23fa99056ec98632e88e41d77"
+    },
+    "screen-wipe": {
+      "file": "transition-editor/captures/screen-wipe.png",
+      "sha256": "af4a626fcc73ac4b6e2b5931e0fd8a775efaf41c9dba18777a1b2f08f1c4cbd4"
+    },
+    "screen-black": {
+      "file": "transition-editor/captures/screen-black.png",
+      "sha256": "9fbfafdff95b479a37bbc3486cf1153aa10373c8cc05d63d1fa7d12b43b7a263"
+    },
+    "screen-white": {
+      "file": "transition-editor/captures/screen-white.png",
+      "sha256": "d8afb48cd05f0ddfac866263a040bf43b9a39985c642930ec0e464903d863bd4"
+    },
+    "screen-chromatic": {
+      "file": "transition-editor/captures/screen-chromatic.png",
+      "sha256": "6ae79841ec342fd4309971d46b1faf9c2cabda60927836189985cef0ee38bc6d"
+    },
+    "screen-after": {
+      "file": "transition-editor/captures/screen-after.png",
+      "sha256": "3d45574916577629b0d91ec9d5aee3a47aa46e8942aa745ce12d6f71713c0ce8"
+    },
+    "screen-workbench": {
+      "file": "transition-workbench/captures/viewport-wipe.png",
+      "sha256": "705322e5c586b07b93df96d9d34c37d60c013bb279ca75a19853b382ef78a9ea"
+    },
+    "player-dissolve": {
+      "file": "transition-player/captures/transition.png",
+      "sha256": "d8bb17d7a126246ba9249485584818574bd4009631ba750503eee5639baad047"
+    }
+  }
+}

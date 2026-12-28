@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28 视觉小说
+
+- [分层渲染器](docs/architecture/layered-2d.md#双画面转场)在 RenderGraph 中合成离场和入场画面。支持交叉溶解、灰度擦除、黑场、白闪、色差渐变和模糊。
+- [车站示例](examples/visual-novel/README.md)提供工作台分支预览、纹理遮罩和读档复验。
+
 ## 2026-12-27 Unity 场景导入
 
 - [导入器](docs/architecture/unity-import.md)编译多个烘焙时段和外部预制体，按目标 Avatar 重定向人形动画。

@@ -51,6 +51,10 @@ double duration(const Json& line, double speed) {
     const auto glyphs = std::count_if(s.begin(), s.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
     double result = std::max({line.at("duration").get<double>(), line.value("transition", 0.),
                               static_cast<double>(glyphs) / speed});
+    if (line.contains("transitionEffect")) {
+        const auto& fx = line.at("transitionEffect");
+        result = std::max(result, fx.value("start", 0.) + fx.value("duration", line.value("transition", 0.)));
+    }
     if (line.contains("tracks"))
         for (const auto& t : line.at("tracks")) result = std::max(result, t.at("end").get<double>());
     return std::min(86400., result);
@@ -154,7 +158,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(label(name) && rows.is_array() && !rows.empty() && rows.size() < 320, "Invalid visual preset");
         Layered2DState scratch;
         applyLayered2DCommands(scene, scratch, rows);
-        require(!scratch.seconds, "Node time is reserved for the story sampler");
+        require(!scratch.seconds && !scratch.transition, "Time and screen transitions are reserved for the story sampler");
     }
     for (const auto& line : lines) {
         require(label(line.at("id")) && index_.emplace(line.at("id").get<std::string>(), index_.size()).second,
@@ -215,13 +219,16 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                 number(line.value("transition", 0.), 0, 86400), "Invalid line or duration");
         if (line.contains("transitionEffect")) {
             const auto& effect = line.at("transitionEffect");
-            fields(effect, {"kind", "duration", "rule", "amount"});
-            require(effect.value("kind", "") == "dissolve" || effect.value("kind", "") == "wipe" ||
-                    effect.value("kind", "") == "black" || effect.value("kind", "") == "white" ||
-                    effect.value("kind", "") == "chromatic" || effect.value("kind", "") == "blur", "Invalid transition effect kind");
-            require(number(effect.value("duration", line.value("transition", 0.)), 0, 86400) &&
-                    number(effect.value("amount", 1.), 0, 1) && (!effect.contains("rule") || label(effect.at("rule"), 1024, true)),
-                    "Invalid transition effect");
+            fields(effect, {"kind", "start", "duration", "rule", "amount", "softness"});
+            const auto mode = Layered2DTransition::parse(effect.at("kind").get<std::string>());
+            const auto rule = effect.value("rule", "");
+            const auto length = effect.value("duration", line.value("transition", 0.));
+            require(number(length, 0, 86400) && number(effect.value("start", 0.), 0, 86400 - length) &&
+                    number(effect.value("amount", 1.), 0, 1) && number(effect.value("softness", .06), .001, .5),
+                    "Invalid transition timing or intensity");
+            require(rule.empty() ? mode != Layered2DTransition::Mode::Wipe :
+                    std::find(scene.rules.begin(), scene.rules.end(), rule) != scene.rules.end(),
+                    "Wipe textures must be declared in the 2D scene");
         }
         if (line.contains("theme")) {
             const auto& themes = s.at("skin").at("themes");

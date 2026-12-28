@@ -100,6 +100,13 @@ void AzureRenderApp::initializeValidation() {
             {"source", !scene ? "none" : gameUi_ ? "runtime" : "preview"}};
         if (scene && state) {
             result["camera"] = state->camera;
+            if (state->transition) {
+                const auto& fx = *state->transition;
+                result["transition"] = {
+                    {"kind", std::string(Layered2DTransition::names.at(static_cast<unsigned>(fx.mode)))},
+                    {"progress", fx.progress}, {"amount", fx.amount}, {"rule", fx.rule}, {"softness", fx.softness},
+                    {"originSeconds", fx.outgoing->seconds.value_or(0.F)}, {"originCamera", fx.outgoing->camera}};
+            }
             if (state->seconds) result["seconds"] = *state->seconds;
             auto& poses = result["poses"] = nlohmann::json::object();
             for (const auto& [name, pose] : state->poses)

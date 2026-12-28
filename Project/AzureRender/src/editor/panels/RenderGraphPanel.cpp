@@ -1,6 +1,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
+#include "editor/panels/LayeredPreviewControls.hpp"
 #include "editor/workbench/RenderGraphView.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -312,7 +313,7 @@ struct Inspector {
                          [&](Id passId) { return graph.passes.at(passId).name == "post-process-grade"; }));
         if (grade || p.name.rfind("bloom-level-", 0) == 0) postControls(grade);
         if (grade || p.name.rfind("lens-", 0) == 0) lensControls();
-        if (p.name == "layered-2d-lighting" || p.name == "layered-2d-composite") {
+        if (p.name.rfind("layered-2d-", 0) == 0) {
             ImGui::BeginDisabled(session.playing() || session.building());
             const auto channel = [&](const char* name, const char* key, unsigned view) {
                 if (view) ui::nextToolbarItem(ui::buttonWidth(name));
@@ -326,12 +327,13 @@ struct Inspector {
             channel("Mask", "graph.layered.mask", 4);
             channel("Depth", "graph.layered.depth", 5);
             const auto settings = session.workbenchPresets().controls(session.context());
-            if (p.name == "layered-2d-lighting") {
+            if (p.name == "layered-2d-lighting" || p.name == "layered-2d-previous") {
                 effectSlider("layeredLight", "2D Lighting", settings.layered.light);
                 effectSlider("layeredBlur", "Defocus", settings.layered.blur);
             } else {
                 effectSlider("layeredWeather", "Weather", settings.layered.weather);
             }
+            drawLayeredPreviewControls(session, [&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
         field("Type", graphview::passType(p));
@@ -380,6 +382,7 @@ struct Inspector {
             ImGui::BeginDisabled(session.playing() || session.building());
             if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) layeredView = 1;
             observe("graph.layered.preview");
+            drawLayeredPreviewControls(session, [&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
         if (session.renderTelemetry().canPreview(id)) {

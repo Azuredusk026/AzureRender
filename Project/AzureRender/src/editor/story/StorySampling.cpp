@@ -164,4 +164,40 @@ Json StoryDocument::sample(const std::string& id, double seconds) const {
     if (!(seconds >= 0 && seconds <= 86400)) throw std::invalid_argument("Invalid sequence time");
     return Sample(value_, node(id), castLayers_, seconds, nullptr).rows;
 }
+
+Json StoryDocument::sampleFrom(const std::string& id, double seconds, const std::string& origin,
+                               double originTime, const Json& effect) const {
+    auto rows = sample(id, seconds);
+    const auto tween = node(id).value("transition", 0.);
+    const auto duration = effect.value("duration", tween);
+    const auto start = effect.value("start", 0.);
+    const bool blend = duration > 0 && seconds < start + duration && effect.value("kind", "off") != "off";
+    if (!blend && seconds >= tween) return rows;
+    auto previous = sample(origin, originTime);
+    // Match the director's independent pose tween, including discrete fields.
+    if (seconds < tween) {
+        const auto t = seconds / tween;
+        const double ratio = t*t*(3.-2.*t);
+        std::map<std::string, const Json*> byName;
+        for (const auto& row : previous) byName.emplace(identity(row), &row);
+        for (auto& row : rows) {
+            if (row[0] == "reset" || row[0] == "time") continue;
+            const auto it = byName.find(identity(row));
+            if (it == byName.end()) continue;
+            const auto& a = *it->second;
+            if (row[0] == "lensWeatherFirst") { row = a; continue; }
+            const auto first = indexed(row[0].get_ref<const std::string&>()) ? 2u : 1u;
+            for (std::size_t j = first; j < row.size(); ++j) {
+                if (row[0] == "pose" && j == 6) row[j] = a[j];
+                else row[j] = a[j].get<double>() + (row[j].get<double>() - a[j].get<double>()) * ratio;
+            }
+        }
+    }
+    if (blend) {
+        const auto progress = std::clamp((seconds - start) / duration, 0., 1.);
+        rows.push_back(Json::array({"transition", effect.at("kind"), progress, effect.value("amount", 1.),
+                                   effect.value("softness", .06), effect.value("rule", ""), std::move(previous)}));
+    }
+    return rows;
+}
 } // namespace azurerender::story

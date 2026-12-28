@@ -202,9 +202,16 @@ end
 
 local function display()
     local rows = sample(current, elapsed, revealed or skipCurrent or forceFast)
+    local fx = current.transitionEffect
+    local length = fx and (fx.duration or current.transition or 0) or 0
+    local progress = length > 0 and math.min(1, math.max(0, (elapsed - (fx.start or 0)) / length)) or 1
+    local origin
+    if previous and (elapsed < (current.transition or 0) or progress < 1) then
+        origin = sample(previous, originTime, originRevealed)
+    end
     if previous and elapsed < (current.transition or 0) then
         local before = {}
-        for _, row in ipairs(sample(previous, originTime, originRevealed)) do before[identity(row)] = row end
+        for _, row in ipairs(origin) do before[identity(row)] = row end
         local ratio = smooth(elapsed / current.transition)
         for i = 2, #rows do
             local start = before[identity(rows[i])]
@@ -213,6 +220,12 @@ local function display()
     end
     -- Node time is independent of the outgoing transition and freezes on preview.
     if document then rows[#rows+1] = {"time", elapsed} end
+    -- Freeze the actual branch origin, including its pose, light and clock.
+    -- The engine validates both plates in one ui_layers transaction.
+    if origin and progress < 1 then
+        origin[#origin+1] = {"time", originTime}
+        rows[#rows+1] = {"transition", fx.kind, progress, fx.amount or 1, fx.softness or .06, fx.rule or "", origin}
+    end
     if not same(lastCommands, rows) then self:ui_layers(rows); lastCommands = rows end
     local count = textCount(current, elapsed, revealed or skipCurrent or forceFast)
     if document then document.style(story, current, shown) end
@@ -220,7 +233,7 @@ local function display()
     effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0))
     if current.transitionEffect then
         effect("vn-transition", current.transitionEffect.kind or "dissolve")
-        effect("vn-transition-progress", tostring(math.min(1, elapsed / (current.transitionEffect.duration or current.transition or 1))))
+        effect("vn-transition-progress", tostring(previous and progress or 1))
     else
         effect("vn-transition", "")
         effect("vn-transition-progress", "0")
@@ -434,14 +447,19 @@ local function validate()
             assert(type(node.transitionEffect) == "table" and (node.transitionEffect.kind == "dissolve" or node.transitionEffect.kind == "wipe" or
                    node.transitionEffect.kind == "black" or node.transitionEffect.kind == "white" or node.transitionEffect.kind == "chromatic" or
                    node.transitionEffect.kind == "blur"), "Invalid transition effect")
-            assert(number(node.transitionEffect.duration or node.transition or 0, 0, 86400) and number(node.transitionEffect.amount or 1, 0, 1), "Invalid transition effect")
+            local fx = node.transitionEffect
+            local length = fx.duration or node.transition or 0
+            assert(number(length, 0, 86400) and number(fx.start or 0, 0, 86400 - length) and
+                   number(fx.amount or 1, 0, 1) and number(fx.softness or .06, .001, .5) and
+                   (fx.rule == nil or (type(fx.rule) == "string" and #fx.rule <= 1024)) and
+                   (fx.kind ~= "wipe" or (fx.rule and #fx.rule > 0)), "Invalid transition effect")
         end
         local preset = story.presets[node.preset]
         assert(type(preset)=="table" and #preset>0 and #preset<320,"Missing or oversized visual preset")
         local keys, visual = {}, {}
         local function add(row)
             local k = identity(row)
-            assert(not keys[k] and k~="time" and k~="reset","Duplicate or reserved visual target")
+            assert(not keys[k] and k~="time" and k~="reset" and k~="transition","Duplicate or reserved visual target")
             keys[k] = row
             visual[#visual+1] = row
         end

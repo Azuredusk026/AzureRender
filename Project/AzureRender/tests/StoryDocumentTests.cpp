@@ -47,6 +47,17 @@ void inspect(const std::filesystem::path& root) {
             "Smooth, linear or speaking expression sample failed");
     preview.seek({"pan", .7});
     require(preview.frame()->poses.at("face").variant == 1, "Blink override missing");
+    preview.seek({"signal", .3});
+    const auto middle = preview.frame();
+    require(middle->transition && middle->transition->progress == .5F && middle->camera[0] == 32 &&
+            middle->poses.at("coat").offset[0] == 26 && middle->transition->outgoing->camera[0] == 80,
+            "Transition preview lost the outline origin or the separate pose tween");
+    preview.seek({"signal", .3, "quiet", "wipe", "curtain.png", .4});
+    require(preview.frame()->transition->outgoing->poses.at("coat").opacity == 0 &&
+            preview.frame()->transition->rule == "curtain.png", "Explicit branch or rule was ignored");
+    preview.seek({"signal", .3});
+    require(preview.frame()->camera == middle->camera && preview.frame()->transition->outgoing->seconds == 1.F,
+            "Rewinding a transition depended on the last preview");
     preview.seek({"signal", 1});
     const auto& lit = *preview.frame();
     require(lit.poses.at("face").variant == 3 && lit.poses.at("coat").offset[0] == 52 &&
@@ -82,6 +93,10 @@ void inspect(const std::filesystem::path& root) {
     invalid("/nodes/2/choices/0/set/lit", "true");
     invalid("/presets/dusk/9/1", 1);
     invalid("/nodes/2/audio", Json::array({{{"volume", 3}, {"entity", "bus"}}}));
+    invalid("/nodes/2/transitionEffect/kind", "wipe");
+    invalid("/nodes/2/transitionEffect/rule", "unlisted.png");
+    invalid("/nodes/2/transitionEffect/softness", 0);
+    invalid("/nodes/2/transitionEffect/start", 86400);
 
     auto extra = data;
     extra["nodes"][0]["duration"] = .1;

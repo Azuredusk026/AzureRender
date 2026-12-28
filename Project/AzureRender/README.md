@@ -16,6 +16,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 浏览独立渲染图编译 | 打开[渲染图查看器](examples/render-graph/inspect.html)，或参考[无设备示例](examples/render-graph/README.md) |
 | 检查实时渲染图与同像素路径 | [渲染管线工作台](docs/architecture/render-workbench.md)与[独立包启动](docs/runtime/workbench-launch.md) |
 | 预览外观与逐帧动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md) |
+| 编辑和回放视觉小说 | [车站示例](examples/visual-novel/README.md)、[剧本与导演](docs/runtime/visual-novel.md)和[分层渲染](docs/architecture/layered-2d.md) |
 | 将 Unity 文本工程导入独立 Player | [场景、预制体与烘焙时段](docs/architecture/unity-import.md)和[角色骨架与动画图](docs/architecture/unity-animation-binding.md) |
 | 验证真实场景、相机与灯光 | [星轨仪](examples/render-only/create_demo.py)用 Python 标准库生成五种材质和三盏灯 |
 | 复拍海天与浅水观测站 | [海洋浮标](projects/OceanCloudsMesh/README.md)、[分镜验片](tests/ocean/sky-edit.md#连续下潜)与[浅海复拍](docs/acceptance/ocean/2026-12-26-lagoon.md) |

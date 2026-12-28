@@ -393,10 +393,14 @@
           "required":["kind"],
           "properties": {
             "kind":{"enum":["dissolve","wipe","black","white","chromatic","blur"]},
+            "start":{"$ref":"#/$defs/time"},
             "duration":{"$ref":"#/$defs/time"},
+            "softness":{"type":"number","minimum":0.001,"maximum":0.5},
             "rule":{"type":"string","minLength":0,"maxLength":1024},
             "amount":{"type":"number","minimum":0,"maximum":1}
-          }
+          },
+          "if":{"properties":{"kind":{"const":"wipe"}}},
+          "then":{"required":["rule"],"properties":{"rule":{"minLength":1}}}
         },
         "next": {"$ref":"#/$defs/id"},
         "link": {"$ref":"#/$defs/key"},

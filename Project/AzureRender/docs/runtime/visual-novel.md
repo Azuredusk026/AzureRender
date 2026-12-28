@@ -100,9 +100,29 @@
 第二版的 `time` 由采样器写入，预设与轨道须省略该字段。
 图层柔动、天气与镜头使用同一节点时间。
 
+节点的 `transitionEffect` 控制[屏幕转场](../architecture/layered-2d.md#双画面转场)。
+仅需要画面溶解时可省略姿态插值 `transition`，单独设置转场时长。
+两者同时设置时，入场画面使用插值中的姿态。
+导演以离场节点、时刻和逐字状态重算前景与背景。
+
+| 字段 | 约定 |
+| --- | --- |
+| `kind` | `dissolve` 交叉溶解、`wipe` 灰度擦除、`black` 黑场、`white` 白闪、`chromatic` 色差渐变、`blur` 模糊。 |
+| `start`、`duration` | 起点默认 0 秒。时长默认取 `transition`，两者均省略时为 0。终点最多 86,400 秒。 |
+| `rule` | 擦除必填，使用场景 `rules` 中的相对文件名。 |
+| `amount` | 强度取 0 至 1，默认 1。控制曲线平滑度、遮罩混合、闪光、色散或模糊幅度。 |
+| `softness` | 灰度边缘半宽取 0.001 至 0.5，默认 0.06。 |
+
+转场开始前显示离场样本，达到终点后只绘制入场画面。
+时长为零或缺少离场节点时直接显示入场画面。
+工作台默认以章节顺序中的前一节点末帧作为离场样本。
+`workbench.sequence.seek` 可指定 `origin` 与 `originTime` 复现分支。
+`mode` 和 `rule` 只覆盖预览，切换节点时清空。
+
 ```json
 {
   "transition": 0.6,
+  "transitionEffect": {"kind": "wipe", "rule": "curtain.png", "duration": 0.6, "softness": 0.05},
   "tracks": [{
     "from": ["camera", 0, 0], "to": ["camera", 12, -2],
     "start": 0, "end": 5, "ease": "smooth"
@@ -140,7 +160,10 @@ RmlUi 控件的 `data-action` 与项目输入动作同名。
 
 ## 线程与同步
 
-脚本在游戏更新中调用 `self:ui_layers`，一次提交 1 至 320 条命令。
+脚本在游戏更新中调用 `self:ui_layers`，一次提交 1 至 320 条画面命令。
+末尾可追加一条 `["transition", kind, progress, amount, softness, rule, outgoing]`。
+离场数组 `outgoing` 以 `reset` 开头，包含 `time`，最多 320 条。
+进度取 0 至 1，离场数组只接受单层画面命令。
 [命令解析器](../../src/runtime/Layered2DCommands.hpp)校验整批参数后替换状态。
 任一条指令失败时，上一批状态仍然有效。
 [图层资源](../architecture/layered-2d.md#帧状态与图形资源)按在途帧分配，栅栏完成后才更新对应的灯光缓冲。
@@ -262,6 +285,7 @@ Android 的触控、打包与帧时未列入本次验收。
 
 [Lua 契约](../../examples/visual-novel/tests/check_director.py)覆盖两版剧本和交接存档。
 [双端回放](../../examples/visual-novel/tests/test_replay.py)检查读回图像与逐帧采样。
+[屏幕转场验收](../acceptance/visual-novel/2026-12-28-screen-transitions.md)保留端点、同时间参照和中间帧。
 
 按[车站示例](../../examples/visual-novel/README.md#回归入口)运行编辑器和 Player 的 GPU 测试。
 比较相同时刻的曲线、表情与转场，记录调度回执和截图。
