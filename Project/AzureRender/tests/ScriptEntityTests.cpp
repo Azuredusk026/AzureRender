@@ -94,6 +94,10 @@ void checkLayerInputs(const std::filesystem::path& root, AssetDatabase& assets) 
         layer.erase("weightParameter");
         graph["graphLayers"].push_back(layer);
     }
+    graph["eventTracks"] = Json::parse(R"([{"clip":0,"duration":1,"events":[{
+        "name":"entry","seconds":0,"ordinal":0,"sourceSeconds":0,"source":"idle.anim",
+        "intParameter":0,"floatParameter":0,"data":"","objectReferenceParameter":{},"messageOptions":0
+    }]}])");
     std::ofstream(root/"assets/layers.json") << graph;
     std::ofstream(root/"assets/dialogue.lua") << R"(
         local first = true
@@ -145,7 +149,36 @@ void checkLayerInputs(const std::filesystem::path& root, AssetDatabase& assets) 
                              "Dialogue blend shape override");
         }
     }
+    std::ofstream(root/"assets/dialogue.lua") << R"(
+        function update(dt)
+            self:play_animation_state("idle", {{"MotionType",0},{"MouthWeight",0.5}})
+            assert(self:get("azure.animator","state") == "idle")
+            assert(#self:take_animation_events() == 0)
+        end
+    )";
+    scripts.reloadChanged();
+    for (int i = 0; i < 3; ++i) {
+        scripts.update(1./60);
+        presentation.update(1./60);
+        if (!scripts.errors().empty()) throw std::runtime_error(scripts.errors().back());
+        check(presentation.errors().empty() && presentation.animations().size()==2, "State play lost an animator");
+        for (const auto& frame : presentation.animations()) {
+            if (frame.node=="prop") {
+                check(frame.clip==1 && frame.time>.033, "State play leaked to linked actor");
+                continue;
+            }
+            check(frame.clip==0 && frame.blend==1 && std::abs(frame.time-1./60)<1e-7,
+                  "Explicit playback must restart, even on the current state");
+            check(frame.clipLayers.size()==5 && frame.clipLayers[1].state=="smile" &&
+                  frame.clipLayers[2].effectiveWeight()==.5F && frame.clipLayers[4].time>.033,
+                  "Immediate playback reset independent graph layers");
+        }
+    }
+    const auto entry = presentation.takeAnimationEvents(runtime.entity("actor"));
+    check(entry.size()==1 && entry.at(0).at(0)=="entry", "Expected one new entry event");
     for (const auto* invalid : {
+        R"(self:play_animation_state("unknown", {{"LookAt",1}}))",
+        R"(self:play_animation_state("walk", {{"LookAt",1},{"MouthWeight",false}}))",
         R"(self:set_animation_parameters({{"LookAt",1},{"MouthWeight",false}}))",
         R"(self:set_animation_parameters({{"LookAt",0},{"LookAt",1}}))",
         R"(self:set_linked_animation_parameters({"prop","missing"}, {{"LookAt",1}}))",
@@ -163,7 +196,8 @@ void checkLayerInputs(const std::filesystem::path& root, AssetDatabase& assets) 
               presentation.errors().empty() && presentation.animations().size()==2,
               "Malformed animation batches must be rejected without losing the actors");
         for (const auto& frame : presentation.animations())
-            check(frame.clipLayers.at(0).samples.at(0).time==(frame.node=="actor" ? .0625 : 0.),
+            check(frame.clip==(frame.node=="actor" ? 0u : 1u) &&
+                  frame.clipLayers.at(0).samples.at(0).time==(frame.node=="actor" ? .0625 : 0.),
                   "An invalid animation batch mutated a live input");
     }
 }

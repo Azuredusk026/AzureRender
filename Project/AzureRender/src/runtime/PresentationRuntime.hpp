@@ -24,6 +24,7 @@ public:
     void setAnimationParameters(ecs::Entity entity, const nlohmann::json& parameters,
                                 const std::string& expectedType = {});
     void setLinkedAnimationParameters(const std::vector<ecs::Entity>& entities, const nlohmann::json& parameters);
+    void playAnimationState(ecs::Entity entity, const std::string& state, const nlohmann::json& parameters);
     nlohmann::json lookAtObservation(const std::string& node) const;
     nlohmann::json takeAnimationEvents(ecs::Entity entity);
     nlohmann::json footPlantObservation(const std::string& node) const;

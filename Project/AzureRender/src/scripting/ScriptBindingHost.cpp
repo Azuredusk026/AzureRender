@@ -203,9 +203,14 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         return transport_ ? transport_->takeAnimationEvents(entity) : Json::array();
     }
     if (method=="set_animation_parameter" || method=="trigger_animation" ||
-        method=="set_animation_parameters" || method=="set_linked_animation_parameters") {
+        method=="set_animation_parameters" || method=="set_linked_animation_parameters" ||
+        method=="play_animation_state") {
         if (staging_) throw std::logic_error("Animation parameters require a running callback");
         if (!transport_) throw std::logic_error("Animation presentation is unavailable");
+        if (method=="play_animation_state") {
+            transport_->playAnimationState(entity, args[0].get<std::string>(), animationPatch(args[1]));
+            return nullptr;
+        }
         if (method=="set_animation_parameters") {
             transport_->setAnimationParameters(entity, animationPatch(args[0]));
             return nullptr;

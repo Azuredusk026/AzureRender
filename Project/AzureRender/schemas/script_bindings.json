@@ -26,6 +26,7 @@
     {"name":"take_animation_events","managed":"TakeAnimationEvents","parameters":[],"result":"value","mutating":true},
     {"name":"set_animation_parameter","managed":"SetAnimationParameter","parameters":[{"name":"name","type":"string"},{"name":"kind","type":"string"},{"name":"value","type":"value"}],"result":"void","mutating":true},
     {"name":"set_animation_parameters","managed":"SetAnimationParameters","parameters":[{"name":"entries","type":"value"}],"result":"void","mutating":true},
+    {"name":"play_animation_state","managed":"PlayAnimationState","parameters":[{"name":"state","type":"string"},{"name":"entries","type":"value"}],"result":"void","mutating":true},
     {"name":"set_linked_animation_parameters","managed":"SetLinkedAnimationParameters","parameters":[{"name":"nodes","type":"value"},{"name":"entries","type":"value"}],"result":"void","mutating":true},
     {"name":"trigger_animation","managed":"TriggerAnimation","parameters":[{"name":"name","type":"string"}],"result":"void","mutating":true},
     {"name":"audio_position","managed":"AudioPosition","parameters":[],"result":"number","mutating":false},

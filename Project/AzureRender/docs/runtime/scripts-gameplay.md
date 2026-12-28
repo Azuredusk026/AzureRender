@@ -57,6 +57,7 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 | `self:level_load_error()` | 读取关卡会话的最后一条加载错误，空字符串表示当前无错误 |
 | `self:set_animation_parameter(name, kind, value)` | 按声明类型设置当前动画图的参数 |
 | `self:set_animation_parameters(entries)` | 一次提交一组具名动画输入 |
+| `self:play_animation_state(state, entries)` | 提交具名输入并从指定基础状态的起点立即播放 |
 | `self:set_linked_animation_parameters(nodes, entries)` | 同步写入当前动画图与指定节点的动画图 |
 | `self:trigger_animation(name)` | 置位当前动画图的一次性触发器 |
 | `self:audio_play()` | 播放当前实体的音频源 |
@@ -165,6 +166,15 @@ end
 共享动作的道具可通过 `actor:set_linked_animation_parameters({"prop"}, {{"MotionType", motion}})` 同步。
 各图仍独立维护其余参数、事件和时钟。
 托管脚本调用 `SetAnimationParameters` 或 `SetLinkedAnimationParameters`，传入同结构的 JSON 数组。
+
+剧情切入和恢复可调用 `actor:play_animation_state("Reading", {{"MotionType", 2}, {"EnterStory", false}})`。
+托管接口为 `PlayAnimationState(string state, JsonNode? entries)`。状态和输入须由目标动画图声明。
+状态不存在或输入校验失败时，当前状态、事件和参数保持原值。
+
+此操作从零重播基础状态，清除旧基础状态的待取事件、排队过渡和分支信号。
+连续层保留时钟，显式要求随基础状态重启的片段层遵循图配置。
+未在输入中覆盖的触发器仍可驱动下一次过渡，调用者应在同批输入中将过期触发器置为 `false`。
+普通动作继续使用参数驱动的图过渡。
 
 ## 线程与同步
 

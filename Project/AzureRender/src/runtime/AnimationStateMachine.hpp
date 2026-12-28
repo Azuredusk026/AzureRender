@@ -40,6 +40,8 @@ public:
     void bindSkeleton(const std::vector<std::string>& paths);
     void bindLayerModel(const LoadedAsset& model);
     void select(const std::string& state, double blendSeconds = 0);
+    // A cut restarts only the base motion. Layer clocks stay independent.
+    void playFromStart(const std::string& state, const nlohmann::json& parameters);
     // v6 parameter edges publish automatically. A later timed edge sets its own policy.
     bool advance(double delta, double playbackRate = 1, std::optional<double> speed = std::nullopt);
     const std::string& state() const noexcept { return state_; }
@@ -63,7 +65,7 @@ private:
     std::map<std::uint32_t, EventTrack> eventTracks_;
     std::vector<nlohmann::json> eventQueue_;
     bool eventEntry_ = true;
-    void selectState(const std::string& state, double blendSeconds);
+    void selectState(const std::string& state, double blendSeconds, bool restart = false);
     void readGraphLayers(const nlohmann::json&);
     void refreshLayerFrame(std::size_t index);
     bool layered_ = false;

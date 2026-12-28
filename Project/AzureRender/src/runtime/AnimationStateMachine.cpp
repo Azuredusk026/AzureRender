@@ -505,9 +505,20 @@ std::vector<AnimationClipLayerFrame> AnimationStateMachine::presentationClipLaye
     return result;
 }
 
-void AnimationStateMachine::selectState(const std::string& state, double blendSeconds) {
-    if (state_ == state) { pending_.clear(); return; }
-    if (queueInterruptions_ && blend() < 1 && !previous_.empty()) {
+void AnimationStateMachine::playFromStart(const std::string& state, const nlohmann::json& parameters) {
+    if (!graph_.hasState(state)) throw std::invalid_argument("Unknown animation state: " + state);
+    graph_.setParameters(parameters); // Validates the whole batch before changing any inputs.
+    signal_.clear();
+    freshSignal_ = false;
+    pending_.clear();
+    pendingDuration_ = 0;
+    eventQueue_.clear();
+    selectState(state, 0, true);
+}
+
+void AnimationStateMachine::selectState(const std::string& state, double blendSeconds, bool restart) {
+    if (!restart && state_ == state) { pending_.clear(); return; }
+    if (!restart && queueInterruptions_ && blend() < 1 && !previous_.empty()) {
         pending_ = state;
         pendingDuration_ = blendSeconds;
         return;
@@ -520,8 +531,8 @@ void AnimationStateMachine::selectState(const std::string& state, double blendSe
         if (!layered_) blendSeconds = 0;
     }
     graph_.enter(state, blendSeconds);
-    previous_ = state_;
-    previousTime_ = time_;
+    previous_ = restart ? std::string{} : state_;
+    previousTime_ = restart ? 0 : time_;
     duration_ = blendSeconds;
     elapsed_ = 0;
     state_ = state;

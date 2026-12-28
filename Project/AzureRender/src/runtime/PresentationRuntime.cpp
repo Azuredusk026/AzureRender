@@ -132,6 +132,16 @@ void PresentationRuntime::setAnimationParameters(ecs::Entity entity, const nlohm
     machine.setParameters(parameters);
 }
 
+void PresentationRuntime::playAnimationState(ecs::Entity entity, const std::string& state,
+                                             const nlohmann::json& parameters) {
+    auto& machine = requireAnimator(entity);
+    machine.playFromStart(state, parameters);
+    // Keep the component and its last synchronized value in lockstep so
+    // the next presentation update does not request a second transition.
+    animations_.at(entity).state = state;
+    runtime_.world().tryGet<game::Animator>(entity)->state = state;
+}
+
 void PresentationRuntime::setLinkedAnimationParameters(
         const std::vector<ecs::Entity>& entities, const nlohmann::json& parameters) {
     std::vector<std::reference_wrapper<AnimationStateMachine>> group;
