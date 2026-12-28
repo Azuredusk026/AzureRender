@@ -53,7 +53,45 @@ function Dialogue.init(change)
     end
 end
 function Dialogue.disconnected() return room and room.disconnected() or false end
+local guideState,guideAge,pose,sprite
+function Dialogue.guide(showGuide,dt)
+    local guide=view.guide
+    if not guide then return end
+    local nextState
+    if showGuide and Account.actor.inviting() then
+        local series=Account.profile.episodes and Account.profile.episodes.special
+        nextState=series and series.active() and "special" or "normal"
+    end
+    if nextState~=guideState then
+        guideState,guideAge=nextState,0
+        self:ui_visible(guide.id,nextState~=nil)
+    elseif not guideState then return
+    else guideAge=guideAge+(dt or 0) end
+    local style,asset=nil,guideState and guide[guideState]
+    if guideState and guide.loops then
+        if guideAge<guide.delay then
+            local k=Account.actor.ease(guideAge/guide.delay,view.actor.defaultEase)
+            style="show-"..math.floor(k*guide.fadeFrames+.5)
+        else
+            local plan=guide.loops[guideState]
+            local t=(guideAge-guide.delay)%plan.duration
+            local frame=math.min(plan.frames-1,math.floor(t*plan.rate+.00001))
+            for _,key in ipairs(plan.steps) do
+                if key[1]>frame then break end
+                style,asset=key[2],key[3]
+            end
+        end
+    end
+    if pose~=style then
+        if pose then self:ui_class(guide.id,pose,false) end
+        if style then self:ui_class(guide.id,style,true) end
+        pose=style
+    end
+    if asset and asset~=sprite then self:ui_image(guide.image,asset) end
+    sprite=asset
+end
 local function stage(enabled,opening)
+    if enabled then Dialogue.guide(false) end
     self:ui_visible(cfg.stage.id,enabled)
     self:ui_visible(view.actor.trigger,not enabled)
     for _,key in ipairs(cfg.cover) do self:ui_class(key,"modal-covered",enabled) end
@@ -221,6 +259,10 @@ function Dialogue.nextStory()
     local book=sequence and sequence.offer()
     if book and Novel.allowed(book,Account.profile,context) then return book end
     return Dialogue.sceneryOffer()
+end
+function Dialogue.invitation()
+    return view.actor.phases and view.actor.phases.invite and not session and not spoken.book
+        and not arrival and not Dialogue.disconnected() and Dialogue.nextStory()~=nil
 end
 function Dialogue.interact(name)
     if Dialogue.disconnected() then

@@ -180,6 +180,12 @@
         "weighted": true},
       "rest": {"base": "BreakBase002", "controller": "_stateBreakReadBook", "move": "Wild002_FromReportToPc",
         "weighted": true},
+      "invitation": {
+        "controller": "_wantTalk", "scene": "Assets/App/Scenes/RoomScene.unity",
+        "animator": "_talkGuideAnimator",
+        "parameterSource": "Assets/Scripts/Assembly-CSharp/StateActionSelectParameter.cs",
+        "guide": {"image": "_wantTalkImage", "normal": "_wantTalkNormalSprite", "special": "_wantTalkSpecialSprite"}
+      },
       "click": "WantTalk_Base_001_WaveHandShortTime",
       "greeting": ["GameStart_Start", "GameStartDirectionLoop", "GameStart_End"],
       "farewell": "GameEnd_Base_001", "stage": ["Base001", "Story"],

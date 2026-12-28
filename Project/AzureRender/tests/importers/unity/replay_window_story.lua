@@ -75,7 +75,21 @@ for _,i in ipairs(plan.signals.scenery) do
     local book=master.chapters[i]
     local key=book.args[1]
     assert(Dialogue.nextStory()==book and not Account.profile.seen(book.id))
+    if view.guide then
+        local body=data[view.actor.node]["azure.animator"]
+        body.state=view.actor.phases.rest.state
+        click()
+        assert(Account.actor.phase()=="invite" and not visible[view.guide.id])
+        body.state=view.actor.phases.invite.state
+        click()
+        assert(visible[view.guide.id] and classes[view.actor.trigger.."/invite"])
+        click(view.panels.hide)
+        assert(classes[view.guide.id.."/hud-concealed"])
+        click(view.panels.hide)
+        assert(not classes[view.guide.id.."/hud-concealed"])
+    end
     click(view.actor.trigger)
+    if view.guide then assert(not visible[view.guide.id]) end
     local first=true
     local function stage(row)
         for _=1,200 do

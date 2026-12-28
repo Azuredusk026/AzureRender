@@ -87,6 +87,11 @@ def phases(table, config, ai, docs, project):
             result.setdefault("weights", {})[name] = motion_weights(code, source, table, config["input"], part["base"])
         else:
             result["gestures"][name] = [table.gesture(k, source, v) for k, v in part["gestures"].items()]
+    if "invitation" in config:
+        from unity_action_pool import invitation
+        base, pool = invitation(project, config["invitation"], ai, docs, table, config["input"])
+        result["phases"]["invite"] = base
+        result.setdefault("weights", {})["invite"] = pool
     result["click"] = table.motion(config["click"])
     result["farewell"] = table.motion(config["farewell"])
     start, wait, finish = config["greeting"]
@@ -126,7 +131,7 @@ def action_styles(name, rectangles):
         return "".join(f"{k}:{100*x:.6g}%;" for k, x in zip(("left", "top", "width", "height"), area))
     return (f"#{name}{{position:absolute;background-color:transparent;border-width:0;padding:0;"
             f"pointer-events:auto;{css(rectangles['rest'])}}}\n"
-            f"#{name}.work{{{css(rectangles['work'])}}}\n")
+            + "".join(f"#{name}.{key}{{{css(rectangles[key])}}}\n" for key in ("work", "invite") if key in rectangles))
 
 
 def _parts(assembly, ref):

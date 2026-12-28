@@ -360,7 +360,14 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 进入新活动重新初始化权重，冷却按源退出方法决定是否保留。
 没有权重选择器的控制器可指定 `gestures`，按列表轮换并遵守独立冷却。
 [指针区域](../../tools/importers/unity/unity_interaction.py)按相机、图层与 `BoxCollider` 的八个角点计算。
-阅读与书写各使用姿势首帧的投影矩形，位于 Canvas 控件下方，弹窗打开时停止接收角色点击。
+阅读、书写和等待对话各使用姿势首帧的投影矩形，位于 Canvas 控件下方，弹窗打开时停止接收角色点击。
+
+`uiPresentation.director.invitation` 提供等待对话的状态组件、计时参数类型和提示控件引用。
+[动作选择器](../../tools/importers/unity/unity_action_pool.py)解析各动作独立维护的权重和冷却，
+核对分支顺序、整数参数进入与退出路径、视线变化。状态注册时分配初始权重，退出时重置冷却。
+角色有可读的主线、当前系列或窗景剧情且计时器空闲时进入等待，开始工作或进入演出时退出。
+[提示动画](../../tools/importers/unity/unity_sprite_sequence.py)从同一 Canvas 读取初始姿势和两种精灵序列，
+按源采样率合并相同位姿，使用原精灵引用和 RCSS 位移。提示无点击区域，跟随主界面显隐。
 
 `uiPresentation.director.conversation` 指定时段、问候、点击和独白的源选择器。
 [语音条件编译器](../../tools/importers/unity/unity_conversation.py)解析有限的时段分支、概率和工作秒数区间，

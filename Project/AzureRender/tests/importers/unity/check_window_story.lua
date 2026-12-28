@@ -87,3 +87,30 @@ assert(Dialogue.interact("tap") and spoken=="A" and preview=="a")
 press("next")
 press("next")
 assert(not Dialogue.interact("tap") and p.seen("S") and p.seen("A") and not preview and selected=="b")
+
+local seen,sprite,active={},nil,nil
+datasets.canvas.guide={id="hint",image="img",normal="regular",special="guest",delay=.2,fadeFrames=2,
+    loops={normal={duration=1,rate=2,frames=2,steps={{0,"a","start"},{1,"b","second"}}},
+           special={duration=1,rate=2,frames=2,steps={{0,"c","alt"}}}}}
+Account.actor.inviting=function()return true end
+Account.actor.ease=function(t)return t end
+function self:ui_visible(id,value)assert(id=="hint")active=value end
+function self:ui_class(id,key,value)assert(id=="hint")seen[key]=value end
+function self:ui_image(id,value)assert(id=="img")sprite=value end
+Dialogue.guide(true,.1)
+assert(active and seen["show-0"] and sprite=="regular")
+Dialogue.guide(true,.1)
+assert(seen["show-1"] and not seen["show-0"] and sprite=="regular")
+Dialogue.guide(true,.1)
+assert(seen.a and not seen["show-1"] and sprite=="start")
+Dialogue.guide(true,.55)
+assert(seen.b and not seen.a and sprite=="second")
+Dialogue.guide(true,.47)
+assert(seen.a and not seen.b and sprite=="start")
+p.episodes.special={active=function()return true end}
+Dialogue.guide(true,.01)
+assert(not seen.a and sprite=="guest")
+Dialogue.guide(true,.4)
+assert(seen.c and sprite=="alt")
+Dialogue.guide(false)
+assert(not active and not seen.c)

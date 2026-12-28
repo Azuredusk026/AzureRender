@@ -187,6 +187,35 @@ def local_source(order, raw, commit, allowed):
         return mounted_sources(raw, order, zipfile.Path(files), allowed)
 
 
+def invitation_media(data, hud, view):
+    guide = view["guide"]
+    actor = view["actor"]
+    markup = data.raw(hud["asset"]).decode("utf8")
+    css = data.raw(hud["asset"].removesuffix(".rml")+".rcss").decode("utf8")
+    root = guide["id"]
+    if (root not in view["panels"]["groups"] or "invite" not in actor["phases"]
+            or "#"+actor["trigger"]+".invite{" not in css or "invite" not in actor["areas"]
+            or markup.count('id="'+guide["image"]+'"') != 1
+            or not re.search('id="'+re.escape(root)+r'"[^>]*style="display:none"', markup)):
+        raise ValueError("Unbound invitation image or input area")
+    result = {}
+    for kind in ("normal", "special"):
+        track = guide["loops"][kind]
+        media = set()
+        previous = -1
+        for frame, style, uri in track["steps"]:
+            if not previous < frame < track["frames"] or "#"+root+"."+style+" #" not in css:
+                raise ValueError("Missing or unordered guide frame")
+            previous = frame
+            if uri not in media:
+                data.raw(uri)
+                media.add(uri)
+        if track["steps"][0][0] != 0 or track["steps"][-1][2] != guide[kind]:
+            raise ValueError("Incomplete guide loop")
+        result[kind] = dict(frames=track["frames"], poses=len(track["steps"]), sprites=len(media))
+    return result
+
+
 def verify(project, library, prefix=None, commit=None, windows=False):
     manifest = read(project / "unity-import.json")
     data = Package(project / "assets", manifest["outputs"])
@@ -231,6 +260,8 @@ def verify(project, library, prefix=None, commit=None, windows=False):
     if windows:
         actions = (HERE / "replay_window_story.lua").read_text("utf8")
         report["windowStories"] = {}
+        if tables["canvas"].get("guide"):
+            report["invitation"] = invitation_media(data, hud, tables["canvas"])
         guide = tables["canvas"]["novel"]
         master = tables["master"]
         books = [master["chapters"][i-1] for i in guide["signals"]["scenery"]]

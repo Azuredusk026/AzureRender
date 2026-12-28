@@ -84,7 +84,7 @@ def follow(timeline, start, target):
     return result
 
 
-def _motion(table, name, parameter, base):
+def _motion(table, name, parameter, base, *, allow_finite=False):
     item = table.reference(name)
     trigger = item.get("trigger")
     test = dict(parameter=trigger or parameter, op="==", value=True if trigger else item["value"])
@@ -98,7 +98,7 @@ def _motion(table, name, parameter, base):
     # The loop's name can differ from the enum. Identify the inverse transition.
     test["op"] = "!="
     exits = [q for q in graph["transitions"] if q.get("conditions") == [test]
-             and table.states.get(q["from"], {}).get("loop")]
+             and (table.states.get(q["from"], {}).get("loop") or allow_finite and q["from"] == starts[0])]
     if len(exits) != 1:
         raise ValueError("No unique weighted motion loop for " + name)
     state = exits[0]["from"]

@@ -2,6 +2,7 @@
 local view = datasets.canvas
 local open = nil
 local curtain,arrival
+local inputRole="rest"
 local locale = view.locale
 local lastMinute = ""
 
@@ -77,6 +78,7 @@ local function showMenu(nextMenu)
     if view.mixer and (open or nextMenu) then Account.audio.cue(nextMenu and "click" or "cancel") end
     open = nextMenu
     if view.actor then self:ui_visible(view.actor.trigger,not open) end
+    if view.guide and open then Dialogue.guide(false) end
     if open then
         for _,id in ipairs(open.cover or {}) do self:ui_class(id,"modal-covered",true) end
         self:ui_visible(open.id, true)
@@ -243,20 +245,27 @@ function update(dt)
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
     if view.actor then
-        local role=Account.actor.phase()
         local tap=not open and clicked(view.actor.trigger)
         if tap and view.novel then
             local reaction=timerInteraction()
             if Dialogue.interact(reaction) then return end
             if Dialogue.disconnected() then tap=false end
         end
-        if Account.actor.step(dt,timerPhase(),tap) then
+        local invite=view.novel and timerInteraction()=="tap" and not tap and Dialogue.invitation()
+        if Account.actor.step(dt,timerPhase(),tap,invite) then
             if curtain then curtain.leave() else self:request_player_exit() end
             return
         end
-        if view.novel then Dialogue.ambient(dt,timerPhase(),not open and not tap) end
-        local nextRole=Account.actor.phase()
-        if role~=nextRole then self:ui_class(view.actor.trigger,"work",nextRole=="work") end
+        if view.novel then
+            Dialogue.guide(invite and not open,dt)
+            Dialogue.ambient(dt,timerPhase(),not open and not tap and not invite)
+        end
+        local role=Account.actor.phase()
+        if role~=inputRole then
+            self:ui_class(view.actor.trigger,"work",role=="work")
+            if view.actor.phases and view.actor.phases.invite then self:ui_class(view.actor.trigger,"invite",role=="invite") end
+            inputRole=role
+        end
     end
     if view.journal then Desk.step() end
     if view.panels then panelStep(clicked, showMenu, open) end

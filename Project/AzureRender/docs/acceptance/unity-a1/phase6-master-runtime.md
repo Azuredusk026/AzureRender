@@ -742,3 +742,15 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 源服务结果保存在 `core-window-story-source.json`，每种语言购买水母、城市、极光共 3 项，扣除 42,000 点。
 三章分别包含 11、16、9 句对白。合计 252 次正文和语音资源引用检查，21 次首句中断与继续。
 脚本检查覆盖界面、音源选择和保存请求。原生音频解码、像素和设备听感独立验收。
+
+## 等待对话与原图提示
+
+`HeroineAI` 的状态引用指向 `HeroineWantTalk`。基础、挥手和前倾分别关联动画 206、209、212。
+[编译器](../../../tools/importers/unity/unity_action_pool.py)校验参数类型、抽样分支与基础、前倾等待区间。
+[回放](../../../tests/importers/unity/replay_weights.lua)覆盖 5 个循环动作、4 个触发器、1 个有限时长的整数参数动作。
+[切换检查](../../../tests/importers/unity/check_action_pool.lua)验证工作打断、重新进入、权重保留、视线恢复和剧情接管。
+
+`Call` 的普通、特殊两条提示动画各有 161 帧、4 张源精灵、23 个画面变化点。入场时长为 0.2 秒。
+[主画布检查](../../../tests/importers/unity/replay_window_story.lua)依次模拟原图中的阅读和等待状态，
+核对按钮区域、隐藏与恢复 HUD、剧情开启时收起提示。七语均完成三个章节，记录见 `core-invitation-source.json`。
+该记录使用源服务与受控动画状态。提示位置、动作采样和图像混合的原生结果需单独取证。

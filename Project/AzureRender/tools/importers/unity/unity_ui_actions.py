@@ -148,6 +148,12 @@ def compile_menus(canvas, output, stem):
     if "novel" in view:
         if "actorInput" not in view:
             raise ValueError("Dialogue requires a mounted actor")
+        guide = options["director"].get("invitation", {}).get("guide")
+        if guide:
+            from unity_action_pool import mount_guide
+            markup.append(mount_guide(canvas, guide, view, ids))
+            if "panels" in view:
+                view["panels"]["groups"].append(view["guide"]["id"])
         markup.append(dialogue(canvas, ids, view))
     panel_ids = {menu["id"] for menu in view["menus"]}
     triggers = [menu[k] for menu in view["menus"] for k in ("trigger", "alternate") if k in menu]
