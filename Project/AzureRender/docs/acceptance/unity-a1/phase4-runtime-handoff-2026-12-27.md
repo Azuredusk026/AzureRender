@@ -172,3 +172,10 @@ Sprite 相对路径修复后的固定包截图位于
 `tmp/runtime-contract-evidence/day4/capture/frame_000000.png`。截图仍显示源工程
 运行时脚本尚未关闭的设置面板，这属于通用运行时状态服务缺口，不能通过聪音专用
 名称过滤伪装为导入完成。
+
+
+## 最终 HUD 点击复核
+
+Sprite 相对路径和 CanvasGroup 状态发布后，独立 Player 点击回放 dispatch `14803`
+仍通过。`scroll-into-view` 返回 `[393.29, 106.4, 88, 88]`，点击返回
+`clicked: unity-1860`，验证报告为 `tmp/runtime-contract-click/validation.json`。
