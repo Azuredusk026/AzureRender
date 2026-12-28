@@ -386,6 +386,8 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
         report["poses"] = poses(data, level, tables, library, code + before + script, animator)
         from companion_evidence import verify as companions
         report["companions"] = companions(data, level, tables, library, code + before + script, animator)
+        from timeline_evidence import verify as continuous
+        report["timeline"] = continuous(data, level, tables, library, code + before + script, animator)
     if prefix:
         report["native"], saved = recording(prefix, sha256(raw).hexdigest(), json.loads(entry)["id"],
                                             data, level, tables["canvas"], tables["master"])
