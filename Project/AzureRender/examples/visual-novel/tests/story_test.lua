@@ -12,7 +12,7 @@ local function session(data, noLibrary)
         for i=2,#batch do
             local row = batch[i]
             local id = row[1] == "pose" and row[2] or row[1]
-            if id=="motion" or id=="lightColor" then id=id..":"..row[2] end
+            if id=="motion" or id=="deform" or id=="particle" or id=="lightColor" then id=id..":"..row[2] end
             assert(not self.rows[id], "Repeated layer command")
             self.rows[id] = row
         end

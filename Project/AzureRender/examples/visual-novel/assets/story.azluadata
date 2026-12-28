@@ -128,6 +128,13 @@
         ]
       ],
       "gold": [
+        ["motion", "coat", 0, 3.2],
+        ["motion", "face", 0, 3.2],
+        ["deform", "coat", 5.8, 0, 1, 0],
+        ["deform", "canal", 0, 3, 1.4, 0.25],
+        ["particle", "drizzle", 0.40],
+        ["particle", "fireflies", 0.95],
+        ["particle", "maple", 0.95],
         [
           "camera",
           -16,

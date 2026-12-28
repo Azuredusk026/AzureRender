@@ -12,7 +12,8 @@ namespace {
 using Json = nlohmann::json;
 
 bool indexed(std::string_view command) {
-    return command == "pose" || command == "light" || command == "motion" || command == "lightColor";
+    return command == "pose" || command == "light" || command == "motion" ||
+           command == "deform" || command == "particle" || command == "lightColor";
 }
 
 std::string identity(const Json& row) {

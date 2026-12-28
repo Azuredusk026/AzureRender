@@ -116,6 +116,14 @@ void LayeredSequencePreview::seek(const Cursor& position) {
         story_->sampleFrom(position.id, position.seconds, before->id,
                            position.originTime < 0 ? before->duration : position.originTime, effect);
     applyLayered2DCommands(*scene_, *next, rows);
+    next->meshEnabled = position.mesh;
+    next->particlesEnabled = position.particles;
+    if (next->transition && (!position.mesh || !position.particles)) {
+        auto origin = std::make_shared<Layered2DState>(*next->transition->outgoing);
+        origin->meshEnabled = position.mesh;
+        origin->particlesEnabled = position.particles;
+        next->transition->outgoing = std::move(origin);
+    }
     cursor_ = position;
     frame_ = std::move(next);
 }
@@ -145,7 +153,8 @@ Json LayeredSequencePreview::describe() const {
         current["id"] = cursor_.id;
         current["transitionEffect"] = story_->node(cursor_.id).value("transitionEffect", Json::object());
         current["preview"] = {{"origin", cursor_.origin}, {"originTime", cursor_.originTime},
-                              {"mode", cursor_.mode}, {"rule", cursor_.rule}};
+                              {"mode", cursor_.mode}, {"rule", cursor_.rule},
+                              {"mesh", cursor_.mesh}, {"particles", cursor_.particles}};
     }
     return {{"nodes", std::move(list)}, {"node", cursor_.id}, {"seconds", cursor_.seconds},
             {"current", std::move(current)}, {"error", error_}};

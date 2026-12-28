@@ -35,6 +35,7 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
     registry.addSession({"workbench.sequence.seek", 1, object({
             {"node", {{"type", "string"}, {"maxLength", 256}}},
             {"origin", {{"type", "string"}, {"maxLength", 256}}},
+            {"mesh", {{"type", "boolean"}}}, {"particles", {{"type", "boolean"}}},
             {"originTime", {{"type", "number"}, {"minimum", -1}, {"maximum", 86400}}},
             {"mode", {{"type", "string"}, {"maxLength", 24}}},
             {"rule", {{"type", "string"}, {"maxLength", 1024}}},
@@ -47,6 +48,8 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
             if (node != cursor.id) cursor = {};
             cursor.id = node;
             cursor.seconds = args.value("seconds", 0.);
+            cursor.mesh = args.value("mesh", cursor.mesh);
+            cursor.particles = args.value("particles", cursor.particles);
             cursor.mode = args.value("mode", cursor.mode);
             cursor.rule = args.value("rule", cursor.rule);
             cursor.origin = args.value("origin", cursor.origin);

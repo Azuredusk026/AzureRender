@@ -31,6 +31,15 @@
 在调色节点的 `Viewport Output` 中选 `Scene` 可查看镜头和显示变换前的颜色。
 `Bloom`、`Tone`、`Before LUT` 用于检查相应阶段，`Final` 恢复最终输出。
 
+## 对照二维演出
+
+打开[车站示例](../../examples/visual-novel/README.md)，在 `Preview in Viewport` 定位至 `signal`。
+在转场内选择模式并调节进度，检查图中的 `layered-2d-previous`、`layered-2d-lighting` 与 `layered-2d-transition`。
+将时间移至 0.8 秒，分别切换 `Mesh` 和 `Particles`，比较发梢、衣领、水面和人物背后的雨丝、光尘、落叶。
+启用可见粒子时，`layered-2d-particles` 生成实例，`layered-2d-lighting` 按深度穿插绘制。
+取消两项可检查静止图元，重新启用后仍使用同一节点时间。
+各项开关属于当前预览，场景和剧本保持原值。
+
 ## 对比实测耗时
 
 打开 `Live Telemetry`，待当前条件积累稳定样本后选 `Pin Snapshot`。

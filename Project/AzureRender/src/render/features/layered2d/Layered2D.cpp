@@ -1,5 +1,6 @@
 #include "render/features/layered2d/Layered2D.hpp"
 
+#include "render/features/layered2d/LayeredParticles.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/SampledTextureCache.hpp"
@@ -17,9 +18,9 @@ constexpr auto stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BI
 constexpr auto fragment = VK_SHADER_STAGE_FRAGMENT_BIT;
 constexpr auto sampler = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 constexpr auto sampled = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-constexpr unsigned gridVertices = 12 * 20 * 6;
+constexpr unsigned gridVertices = 32 * 40 * 6;
 struct LayerPush {
-    V4 rect, tint, camera, canvas, material, motion, ambient;
+    V4 rect, tint, camera, canvas, material, motion, ambient, deform;
 };
 struct WeatherPush {
     V4 lens, amount, drift;
@@ -36,7 +37,7 @@ struct LightBuffer {
     struct Light { V4 vectorRange, colorIntensity; };
     std::array<Light, 8> lights{};
 };
-static_assert(sizeof(LayerPush) == 112 && sizeof(WeatherPush) == 48 && sizeof(LightBuffer) == 256);
+static_assert(sizeof(LayerPush) == 128 && sizeof(WeatherPush) == 48 && sizeof(LightBuffer) == 256);
 static_assert(sizeof(TransitionPush) == 112);
 struct Draw {
     LayerPush push;
@@ -130,6 +131,7 @@ struct Layered2D::Impl {
     VkFormat format;
     VkRenderPass pass{};
     VkPipeline pipeline{};
+    std::unique_ptr<LayeredParticles> particles;
 
     Impl(const RenderContext& context, std::shared_ptr<const Layered2DScene> data,
          const std::filesystem::path& directory)
@@ -164,6 +166,8 @@ struct Layered2D::Impl {
             p.alphaBlend = p.premultipliedAlpha = true;
             pipeline = backend.createGraphicsPipeline(p);
 
+            if (!scene->particles.empty())
+                particles = std::make_unique<LayeredParticles>(context, pass, 2 * context.maxFramesInFlight, *scene);
             Sources sources(backend, textures, directory);
             rules.emplace("", sources.load("", TextureFilterSemantic::Linear));
             for (const auto& file : scene->rules)
@@ -208,6 +212,7 @@ struct Layered2D::Impl {
             slot.frame = backend.createFramebuffer({pass, {slot.view}, extent.width, extent.height});
     }
     void release() noexcept {
+        particles.reset();
         for (auto& slot : frames) {
             if (slot.frame) backend.destroyFramebuffer(slot.frame);
             if (slot.view) backend.destroyImageView(slot.view);
@@ -261,7 +266,7 @@ struct Layered2D::Impl {
         checked(projection[2], 0, 1);
         std::vector<Draw> draws;
         draws.reserve(scene->items.size());
-        unsigned set = index * stride, matched = 0, motions = 0;
+        unsigned set = index * stride, matched = 0, motions = 0, deformations = 0;
         for (const auto& item : scene->items) {
             Layered2DPose pose;
             if (const auto it = state.poses.find(item.id); it != state.poses.end()) { pose = it->second; ++matched; }
@@ -271,6 +276,15 @@ struct Layered2D::Impl {
                 breath = checked(it->second[1], 0, 128);
                 ++motions;
             }
+            auto deform = item.deform;
+            if (const auto it = state.deform.find(item.id); it != state.deform.end()) {
+                deform = it->second;
+                ++deformations;
+            }
+            checked(deform[0], 0, 128);
+            checked(deform[1], 0, 128);
+            checked(deform[2], 0, 16);
+            checked(deform[3], -1000, 1000);
             if (pose.variant > item.variants.size()) throw std::invalid_argument("Unknown 2D variant: " + item.id);
             const auto descriptor = materials.set(set + pose.variant);
             set += 1 + static_cast<unsigned>(item.variants.size());
@@ -283,34 +297,52 @@ struct Layered2D::Impl {
             }
             if (!tint[3]) continue;
             const float blur = std::abs(item.depth - focus) * aperture * controls.blur;
-            const bool mesh = sway > 0 || breath > 0;
+            const bool mesh = state.meshEnabled && (sway > 0 || breath > 0 || deform[0] > 0 || deform[1] > 0);
+            const float flags = float(unsigned(mesh) | (unsigned(item.flipY) << 1));
             const float distance = item.depth - projection[2];
             draws.push_back({{rect, tint,
                 {cameraX * item.parallax + distance * projection[0], cameraY * item.parallax + distance * projection[1],
                  density / extent.width, density / extent.height},
                 {width, height, item.depth, seconds},
                 {item.rim, item.emission, blur, static_cast<float>(scene->lights.size())},
-                {sway, breath, mesh ? 1.F : 0.F, static_cast<float>(controls.view)}, ambient},
+                {sway, breath, flags, static_cast<float>(controls.view)}, ambient, deform},
                 descriptor, mesh ? gridVertices : 6u});
         }
         if (matched != state.poses.size()) throw std::invalid_argument("Unknown layered 2D pose target");
         if (motions != state.motion.size()) throw std::invalid_argument("Unknown layered 2D motion target");
+        if (deformations != state.deform.size()) throw std::invalid_argument("Unknown 2D deformation target");
+        if (!particles && !state.particleOpacity.empty()) throw std::invalid_argument("No particle emitters in scene");
+        LayeredParticles::Frame effects;
+        if (particles && state.particlesEnabled && controls.view < 2)
+            effects = particles->simulate(graph, index, *scene, state, seconds, outgoing);
         rhi::ImageBarrierDesc initial{};
         initial.image = slot.image.image;
         const auto plate = graph.importImage(outgoing ? "layered-2d-outgoing" : "layered-2d-radiance", initial, slot.view);
         const auto lights = slot.lights->import(graph, outgoing ? "layered-2d-previous-lights" : "layered-2d-lights", true);
         const auto layerPass = graph.addGraphicsPass(outgoing ? "layered-2d-previous" : "layered-2d-lighting",
             {pass, slot.frame, extent, {VkClearValue{}}},
-            [this, draws = std::move(draws)](rhi::ICommandRecorder& commands) {
+            [this, index, density, draws = std::move(draws), batches = std::move(effects.batches)]
+            (rhi::ICommandRecorder& commands) {
                 commands.setViewport(float(extent.width), float(extent.height));
                 commands.setScissor(extent);
-                commands.bindPipeline(pipeline);
+                auto batch = batches.begin();
+                bool bound = false;
+                const auto emit = [&] {
+                    particles->record(commands, index, *batch++, 2 * density / extent.width, 2 * density / extent.height);
+                    bound = false;
+                };
                 for (const auto& draw : draws) {
+                    // Stable back-to-front merge. Emitters follow sprites at the same depth.
+                    while (batch != batches.end() && batch->depth < draw.push.canvas[2]) emit();
+                    if (!bound) commands.bindPipeline(pipeline);
+                    bound = true;
                     commands.bindDescriptorSet(materials.layout(), draw.set);
                     commands.pushConstants(materials.layout(), stages, 0, &draw.push, sizeof(draw.push));
                     commands.draw(draw.count);
                 }
+                while (batch != batches.end()) emit();
             });
+        if (effects.vertices) graph.use(layerPass, *effects.vertices, RenderGraphUsage::VertexStorage, false);
         graph.use(layerPass, lights, RenderGraphUsage::FragmentStorage, false);
         graph.attachment(layerPass, plate, RenderGraphUsage::ColorAttachment, sampled);
         const auto effect = [&](float value) { return controls.view ? 0.F : checked(value, 0, 1) * controls.weather; };

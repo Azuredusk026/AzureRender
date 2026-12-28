@@ -145,6 +145,17 @@ class Replay:
             self.edit(base+338, "workbench.reset")
             self.edit(base+339, "workbench.sequence.seek", node="signal", origin="", originTime=-1, mode="", rule="", seconds=1)
             self.shot(base+341, "screen-reset")
+            self.edit(base+342, "workbench.preview", values=dict(
+                bloomEnabled=False, lensRain=0, lensRipple=0, lensRadius=0))
+            for i, (mesh, particles, label) in enumerate([
+                    (False, False, "rigid"), (True, False, "mesh"), (False, True, "particles"),
+                    (True, True, "combined"), (False, False, "rewind")]):
+                self.edit(base+344+4*i, "workbench.sequence.seek", node="signal", seconds=1,
+                          mesh=mesh, particles=particles)
+                self.shot(base+346+4*i, "layers-"+label)
+            self.edit(base+364, "workbench.sequence.seek", node="signal", seconds=1, mesh=True, particles=True)
+            self.edit(base+365, "workbench.reset")
+            self.shot(base+368, "layers-restored")
         self.at(self.frame, dict(op="assert", name="engine.screenshots",
                                 equals=sum(op["op"]=="screenshot" for op in self.steps)))
 
@@ -322,6 +333,9 @@ def inspect(output, editor, runtime, frames):
     h = round(images["transition"].shape[0]*.66)
     identical(images["transition"][:h], images["resumed"][:h], "Restore changed the scene")
     signal = frames["signal"]
+    assert signal["meshEnabled"] and signal["particlesEnabled"]
+    assert set(signal["deform"]) == {"coat", "canal"} and set(signal["motion"]) == {"face", "coat"}
+    assert set(signal["particleOpacity"]) == {"drizzle", "fireflies", "maple"}
     assert signal["poses"]["face"]["variant"] == 3 and signal["camera"][0] == -16
     assert signal["post"]["bloomLevels"] == 4 and signal["post"]["lensWeatherFirst"]
     assert abs(signal["post"]["lensRadius"] - 1.6) < .001 and abs(signal["post"]["lensRipple"] - .38) < .001
@@ -369,6 +383,10 @@ def inspect(output, editor, runtime, frames):
             assert frames["restored"][field] == frames["after-stop"][field], ("Stop changed", field)
         identical(images["restored"], images["after-stop"], "Stop changed the restored viewport")
         identical(images["restored"], images["screen-reset"], "Comparison controls leaked into the scene")
+        identical(images["layers-rigid"], images["layers-rewind"], "Layer comparison drift")
+        identical(images["restored"], images["layers-restored"], "Mesh or particles leaked into the scene")
+        for label in ("layers-mesh", "layers-particles", "layers-combined"):
+            compare("layers-rigid", label, .05)
         identical(images["screen-wipe"], images["screen-rewind"], "Rewinding changed the wipe")
         for kind in ("dissolve", "wipe", "black", "white", "chromatic"):
             fx = frames["screen-"+kind]["transition"]
@@ -382,7 +400,7 @@ def inspect(output, editor, runtime, frames):
         changes["screen"] = dict(before=mae(source, cross), incoming=mae(incoming, cross),
                                  wipeLeft=mae(wipe[:, :third], incoming[:, :third]),
                                  wipeRight=mae(wipe[:, -third:], source[:, -third:]),
-                                 black=float(dark.mean()), white=float(flash.mean()), fringe=mae(cross, fringe))
+                                 black=float(dark.mean(dtype=np.float64)), white=float(flash.mean(dtype=np.float64)), fringe=mae(cross, fringe))
         assert min(mae(source, cross), mae(incoming, cross)) > 1, changes
         # Amount 0.85 retains a small dissolve at both edges of the wipe.
         assert mae(wipe[:, :third], incoming[:, :third]) < .5*mae(cross[:, :third], incoming[:, :third]), changes
@@ -398,10 +416,13 @@ def gpu_passes(output):
     passes = {p["name"]: p for p in timing["gpuPassTimings"]}
     assert all(name in passes and passes[name]["samples"] > 0 for name in required), list(passes)
     orders = {"weatherFirst": 0, "defocusFirst": 0}
-    blends = 0
+    blends = particle_frames = 0
     with (output/"timing.passes.jsonl").open(encoding="utf-8") as traces:
         for line in traces:
             names = [p["name"] for p in json.loads(line)["passes"] if p["available"]]
+            if "layered-2d-particles" in names:
+                assert names.index("layered-2d-particles") < names.index("layered-2d-lighting")
+                particle_frames += 1
             if "layered-2d-transition" in names:
                 mix = names.index("layered-2d-transition")
                 assert names.index("layered-2d-previous") < mix and names.index("layered-2d-lighting") < mix
@@ -414,9 +435,9 @@ def gpu_passes(output):
             assert light < composite < min(weather, blur) < max(weather, blur) < bloom[0], names
             assert bloom == sorted(bloom) and bloom[-1] < grade < display, names
             orders["weatherFirst" if weather < blur else "defocusFirst"] += 1
-    assert all(orders.values()) and blends > 0, (orders, blends)
-    return dict(device=timing["gpu"], orderSamples=orders, transitionSamples=blends,
-                passes=[passes[name] for name in (*required, "layered-2d-previous", "layered-2d-transition")])
+    assert all(orders.values()) and blends > 0 and particle_frames > 0, (orders, blends, particle_frames)
+    return dict(device=timing["gpu"], orderSamples=orders, transitionSamples=blends, particleFrames=particle_frames,
+                passes=[passes[name] for name in (*required, "layered-2d-particles", "layered-2d-previous", "layered-2d-transition")])
 
 
 def run(executable, output, editor):

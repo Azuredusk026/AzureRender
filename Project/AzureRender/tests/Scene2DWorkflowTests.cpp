@@ -10,6 +10,8 @@ using namespace azurerender;
 static void layeredWorkflow(rhi::NullRhi& backend, const char* shaders) {
     const auto scene = Scene2D::parse(nlohmann::json::parse(R"({
         "schemaVersion":2,"size":[640,360],"effects":{"aperture":6,"focus":0.4},
+        "particles":[{"id":"drizzle","kind":"rain","count":73,"depth":0.3},
+                     {"id":"dust","kind":"dust","count":3,"depth":0.9}],
         "items":[{"id":"back","kind":"rectangle","rect":[0,0,640,360],"color":"#343957"},
                  {"id":"flag","kind":"rectangle","rect":[30,25,90,140],"sway":4,"depth":0.5}]
     })")).layers();
@@ -58,7 +60,7 @@ static void layeredWorkflow(rhi::NullRhi& backend, const char* shaders) {
             for (const auto& call : commands.calls) if (call.name == "draw") draws.push_back(call.detail);
             return draws;
         };
-        if (run(0, 0, 1) != std::vector<std::string>{"6","1440","3"} ||
+        if (run(0, 0, 1) != std::vector<std::string>{"6","438","7680","18","3"} ||
             run(1, 3, 0) != std::vector<std::string>{"6","3"} || !run(0, 6, 1).empty())
             throw std::runtime_error("Layered rendering, pose visibility or bypass did not reach the recorder");
         renderer.reset();

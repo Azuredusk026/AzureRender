@@ -29,7 +29,8 @@ local function record(source)
 end
 
 local function indexed(name)
-    return name == "pose" or name == "motion" or name == "light" or name == "lightColor"
+    return name == "pose" or name == "motion" or name == "deform" or name == "particle"
+        or name == "light" or name == "lightColor"
 end
 
 local function identity(row)

@@ -102,6 +102,35 @@ def exercise(client, proof):
     require(json.loads(client.query("render.layered2d"))["transition"] == mid["transition"], "Undo lost the sample")
     client.click(slider, offset=offset(1))
     capture("slider-signal", "signal", 1, 3)
+    from PIL import ImageChops
+    def switch(key, label, mesh, particles):
+        if key:
+            client.click("workbench.layered." + key)
+        snapshot = observe("signal", 1)
+        state = snapshot["render"]
+        require(state["meshEnabled"] == mesh and state["particlesEnabled"] == particles, state)
+        require(set(state["particleOpacity"]) == {"drizzle", "fireflies", "maple"}, state)
+        require(set(state["deform"]) == {"coat", "canal"}, state)
+        proof["samples"][label] = snapshot
+        view = client.capture(label)
+        # The viewport HUD includes live GPU milliseconds in its top 40 pixels.
+        return view.crop((0, 44, view.width, view.height))
+
+    full = switch(None, "layers-both", True, True)
+    bent = switch("particles", "layers-mesh", True, False)
+    static = switch("mesh", "layers-static", False, False)
+    falling = switch("particles", "layers-particles", False, True)
+    again = switch("mesh", "layers-rewind", True, True)
+    require(ImageChops.difference(again, full).getbbox() is None, "Toggling changed the absolute sample")
+    proof["pixelChanges"] = {}
+    for label, frame in (("mesh", bent), ("particles", falling)):
+        delta = ImageChops.difference(frame, static)
+        r, g, b = delta.split()
+        strongest = ImageChops.lighter(r, ImageChops.lighter(g, b))
+        count = delta.width * delta.height - strongest.histogram()[0]
+        require(count > 150, (label, count))
+        proof["pixelChanges"][label] = count
+
     client.click("workbench.sequence.node")
     client.click("workbench.sequence.clear")
     client.frames()

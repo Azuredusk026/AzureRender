@@ -100,6 +100,11 @@ void AzureRenderApp::initializeValidation() {
             {"source", !scene ? "none" : gameUi_ ? "runtime" : "preview"}};
         if (scene && state) {
             result["camera"] = state->camera;
+            result["meshEnabled"] = state->meshEnabled;
+            result["particlesEnabled"] = state->particlesEnabled;
+            result["motion"] = state->motion;
+            result["deform"] = state->deform;
+            result["particleOpacity"] = state->particleOpacity;
             if (state->transition) {
                 const auto& fx = *state->transition;
                 result["transition"] = {

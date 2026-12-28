@@ -9,7 +9,7 @@ layout(binding = 2) uniform sampler2D maskMap;
 struct Light { vec4 vectorRange, colorIntensity; };
 layout(std430, binding = 3) readonly buffer Lights { Light lights[8]; };
 layout(push_constant) uniform Layer {
-    vec4 rect, tint, camera, canvas, material, motion, ambient;
+    vec4 rect, tint, camera, canvas, material, motion, ambient, deform;
 } p;
 
 vec4 premultiply(vec4 c) { return vec4(c.rgb * c.a, c.a); }
@@ -67,6 +67,9 @@ vec4 defocusedColor(vec2 center, vec2 cell, vec2 pixel, float amount, out vec2 s
 }
 
 vec3 materialSample(sampler2D map, vec2 center, vec2 cell, vec2 shift, vec2 footprint) {
+    // A constant fallback normal or mask has no footprint. Sample the sole
+    // texel directly, independently of the aperture and implicit LOD.
+    if (textureSize(map, 0) == ivec2(1)) return texelFetch(map, ivec2(0), 0).rgb;
     // Match the clipped footprint even when the material and color resolutions differ.
     vec2 margin = 0.5 / vec2(textureSize(map, 0));
     vec2 low = clamp(center - 0.5 * cell, margin, 1.0 - margin);

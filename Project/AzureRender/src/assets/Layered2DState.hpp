@@ -47,6 +47,10 @@ struct Layered2DState {
     std::optional<std::array<float, 3>> ambient;
     std::map<std::string, Layered2DPose> poses;
     std::map<std::string, std::array<float, 2>> motion;
+    // Hair and surface amplitudes in canvas pixels, frequency multiplier, phase in radians.
+    std::map<std::string, std::array<float, 4>> deform;
+    std::map<std::string, float> particleOpacity;
+    bool meshEnabled = true, particlesEnabled = true;
     // Optional per-light vectors in document order. A point uses canvas XYZ.
     std::map<unsigned, std::array<float, 3>> lightVectors;
     std::map<unsigned, std::array<float, 4>> lightColors;
@@ -67,6 +71,16 @@ struct Layered2DScene {
         std::vector<std::string> variants;
         std::array<float, 4> rect{}, tint{1, 1, 1, 1};
         float depth = 0, parallax = 0, rim = 0, emission = 0, sway = 0, breath = 0;
+        std::array<float, 4> deform{0, 0, 1, 0};
+        bool flipY = false;
+    };
+    struct Particle {
+        enum class Kind : unsigned { Rain, Dust, Leaves };
+        std::string id;
+        Kind kind = Kind::Dust;
+        unsigned seed = 0, count = 64;
+        float depth = .5F, parallax = .5F, speed = 10, wind = 0, size = 3;
+        std::array<float, 4> tint{1, 1, 1, 1};
     };
     struct Light {
         std::array<float, 3> vector{}, color{};
@@ -79,6 +93,7 @@ struct Layered2DScene {
     float rain = 0, ripple = 0, beams = 0, bokeh = 0;
     std::vector<Light> lights;
     std::vector<Item> items;
+    std::vector<Particle> particles;
     // Relative asset paths. Commands may only select predeclared rules.
     std::vector<std::string> rules;
 };

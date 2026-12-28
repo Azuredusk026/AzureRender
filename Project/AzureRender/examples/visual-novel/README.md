@@ -2,7 +2,7 @@
 
 > 文档类型：示例指南
 > 状态：生效
-> 更新日期：2026-12-27
+> 更新日期：2026-12-28
 > 适用范围：Last Platform 的编辑、播放与回归验证
 
 [Last Platform](project.azureproject) 是一个最小的 Story v2 项目。
@@ -69,6 +69,15 @@ Player 可通过 `--save-root` 指定独立存档根目录。
 [项目配置](config/engine-settings.json)为共享泛光预留四级缩小纹理。
 各节点控制泛光强度、调色权重和镜头参数。
 
+## 分层动作对照
+
+在工作台 `Draft Presets → Sequence Preview` 中选 `signal`，拖到 1 秒。
+关闭 `Preview in Viewport` 下的 `Mesh` 和 `Particles`，再分别开启。
+观察发梢、呼吸、城市倒影与立绘边缘。倒影复用 `town.png`，沿纵向翻转。
+背景站台深度为 0.36，雨丝、光尘和落叶分别为 0.40、0.43 和 0.48，立绘为 0.55。
+需要隔离屏幕雨滴时，在工作台将 `Lens Rain` 与 `Lens Ripple` 调到 0。
+字段与排序见[网格柔动与粒子分层](../../docs/architecture/layered-2d.md#网格柔动与粒子分层)。
+
 ## 回归入口
 
 [Lua 契约](tests/check_director.py)覆盖两版数据与跨关卡交接。
@@ -86,4 +95,4 @@ Player 测试检查链接库与 CMake 目标的传递依赖，排除编辑器和
 通过 `dispatch.py` 运行，传入 `--executable` 和 `--output`。
 前者指定编辑器，后者指定当前受管任务中尚未创建的子目录。
 脚本隔离项目副本，检查按住滑块时的采样、撤销与重做。
-五张读回图和 `proof.json` 记录操作与关卡姿态恢复结果。
+读回图和 `proof.json` 记录像素变化、工作台开关和关卡姿态恢复结果。

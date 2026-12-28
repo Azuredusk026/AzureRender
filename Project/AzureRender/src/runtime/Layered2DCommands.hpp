@@ -64,12 +64,22 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
         } else if (name == "projection") {
             require(row.size() == 4);
             candidate.projection = {value(1, -100000, 100000), value(2, -100000, 100000), value(3, 0, 1)};
-        } else if (name == "pose" || name == "motion") {
-            require(row.size() == (name == "pose" ? 7u : 4u) && row[1].is_string());
+        } else if (name == "particle") {
+            require(row.size() == 3 && row[1].is_string());
+            const auto& id = row[1].get_ref<const std::string&>();
+            require(std::any_of(scene.particles.begin(), scene.particles.end(),
+                [&](const auto& emitter) { return emitter.id == id; }));
+            candidate.particleOpacity[id] = value(2, 0, 1);
+        } else if (name == "pose" || name == "motion" || name == "deform") {
+            require(row.size() == (name == "pose" ? 7u : name == "motion" ? 4u : 6u) && row[1].is_string());
             const auto& id = row[1].get_ref<const std::string&>();
             const auto found = std::find_if(scene.items.begin(), scene.items.end(),
                 [&](const auto& item) { return item.id == id; });
             require(found != scene.items.end());
+            if (name == "deform") {
+                candidate.deform[id] = {value(2, 0, 128), value(3, 0, 128), value(4, 0, 16), value(5, -1000, 1000)};
+                continue;
+            }
             if (name == "motion") {
                 candidate.motion[id] = {value(2, 0, 128), value(3, 0, 128)};
                 continue;

@@ -4,6 +4,7 @@
 
 - [分层渲染器](docs/architecture/layered-2d.md#双画面转场)在 RenderGraph 中合成离场和入场画面。支持交叉溶解、灰度擦除、黑场、白闪、色差渐变和模糊。
 - [车站示例](examples/visual-novel/README.md)提供工作台分支预览、纹理遮罩和读档复验。
+- [网格与粒子](docs/architecture/layered-2d.md#网格柔动与粒子分层)按绝对时间采样呼吸、发丝和水波，按深度绘制雨丝、光尘与落叶。工作台可单独切换两类效果。
 
 ## 2026-12-27 Unity 场景导入
 

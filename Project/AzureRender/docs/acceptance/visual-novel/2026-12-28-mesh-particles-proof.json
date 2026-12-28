@@ -1,0 +1,415 @@
+{
+  "run": "build/runs/20261228-135220-vn-render-acceptance-dc7f06",
+  "jobs": [
+    {
+      "id": 14871,
+      "task": "mesh-graph",
+      "state": "succeeded",
+      "seconds": 41.78
+    },
+    {
+      "id": 14857,
+      "task": "mesh-player",
+      "state": "succeeded",
+      "seconds": 117.19
+    },
+    {
+      "id": 14877,
+      "task": "mesh-cpu-gpu",
+      "state": "succeeded",
+      "seconds": 94.59
+    },
+    {
+      "id": 14884,
+      "task": "mesh-viewport",
+      "state": "succeeded",
+      "seconds": 52.45
+    },
+    {
+      "id": 14899,
+      "task": "mesh-viewport-final",
+      "state": "succeeded",
+      "seconds": 39.06
+    },
+    {
+      "id": 14903,
+      "task": "mesh-coverage",
+      "state": "succeeded",
+      "seconds": 36.27
+    },
+    {
+      "id": 14905,
+      "task": "mesh-midpoint-trace",
+      "state": "succeeded",
+      "seconds": 37.73
+    },
+    {
+      "id": 14924,
+      "task": "mesh-flat-sampler",
+      "state": "succeeded",
+      "seconds": 80.2
+    },
+    {
+      "id": 14930,
+      "task": "mesh-sample-consistency",
+      "state": "succeeded",
+      "seconds": 85.25
+    },
+    {
+      "id": 14933,
+      "task": "mesh-final-views",
+      "state": "succeeded",
+      "seconds": 69.89
+    }
+  ],
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "configuration": "Debug",
+  "scene": "signal",
+  "seconds": 1,
+  "ctest": {
+    "tests": 9,
+    "failures": 0,
+    "skipped": 0
+  },
+  "depthProof": {
+    "particleOrder": [
+      "rain",
+      "dust",
+      "leaves"
+    ],
+    "actorDepth": 0.6,
+    "behind": 0.4,
+    "front": 0.7,
+    "samples": [
+      {
+        "extent": [
+          96,
+          54
+        ],
+        "behindInside": [
+          0,
+          0,
+          0
+        ],
+        "behindOutside": [
+          612,
+          608,
+          468
+        ],
+        "frontInside": [
+          282,
+          368,
+          141
+        ]
+      },
+      {
+        "extent": [
+          151,
+          85
+        ],
+        "behindInside": [
+          0,
+          0,
+          0
+        ],
+        "behindOutside": [
+          1539,
+          1472,
+          1150
+        ],
+        "frontInside": [
+          710,
+          966,
+          357
+        ]
+      }
+    ],
+    "validationErrors": 0,
+    "resources": 0
+  },
+  "workbench": {
+    "host": "51717d1043b62f5668b8fc44490fc8d36d126ea0ad2fae9257d96bf3e42593e4",
+    "actions": 63,
+    "readbacks": 11,
+    "view": {
+      "height": 564,
+      "width": 968,
+      "x": 214,
+      "y": 164
+    },
+    "excludedTopRows": 44,
+    "pixelChanges": {
+      "mesh": 136130,
+      "particles": 44314
+    },
+    "rewindChanges": 0,
+    "sceneRestored": true,
+    "unchanged": true,
+    "shutdown": {
+      "rendered": 706,
+      "published": 706,
+      "samples": 44
+    }
+  },
+  "player": {
+    "host": "41b6bae45b84b70ba9e8db2888f96161cdccc425c0016ddc76566d69285213b1",
+    "frames": 285,
+    "particleFrames": 90,
+    "compute": {
+      "averageMs": 0.010478933333333341,
+      "maxMs": 0.012288,
+      "minMs": 0.008192,
+      "name": "layered-2d-particles",
+      "samples": 90
+    },
+    "readbacks": 9,
+    "validationSteps": 36,
+    "liveBuffers": 0,
+    "liveImages": 0
+  },
+  "editor": {
+    "host": "51717d1043b62f5668b8fc44490fc8d36d126ea0ad2fae9257d96bf3e42593e4",
+    "frames": 427,
+    "readbacks": 39,
+    "validationSteps": 129,
+    "editorActions": 42,
+    "particleFrames": 188,
+    "transitionFrames": 86,
+    "comparisons": {
+      "end": 34.1933708190918,
+      "transition": 21.242069244384766,
+      "signal": 34.42280960083008,
+      "quiet": 36.277015686035156,
+      "no-light": 58.17364501953125,
+      "normal": 94.46487426757812,
+      "mask": 112.16068267822266,
+      "depth": 61.37428665161133,
+      "no-bloom": 2.1400139331817627,
+      "no-lut": 18.448837280273438,
+      "no-lens": 1.9507949352264404,
+      "layers-mesh": 4.650615215301514,
+      "layers-particles": 0.4593927562236786,
+      "layers-combined": 5.090083122253418,
+      "screen": {
+        "before": 17.097320556640625,
+        "incoming": 15.56612777709961,
+        "wipeLeft": 1.4246975183486938,
+        "wipeRight": 3.226823329925537,
+        "black": 24.989238639828724,
+        "white": 255,
+        "fringe": 13.777002334594727
+      }
+    },
+    "sourceUnchanged": true,
+    "liveBuffers": 0,
+    "liveImages": 0
+  },
+  "repeatViewport": {
+    "job": 14899,
+    "actions": 63,
+    "readbacks": 11,
+    "shutdown": {
+      "rendered": 628,
+      "published": 628,
+      "samples": 41
+    },
+    "pixelChanges": {
+      "mesh": 136130,
+      "particles": 44314
+    }
+  },
+  "loadTrace": {
+    "job": 14905,
+    "states": [
+      "mesh+particles",
+      "mesh",
+      "particles",
+      "static"
+    ],
+    "samplesPerState": 4,
+    "restoreCount": 5,
+    "maxRgbDelta": 0
+  },
+  "opaqueClear": {
+    "job": 14903,
+    "extents": [
+      [
+        96,
+        54
+      ],
+      [
+        151,
+        85
+      ]
+    ],
+    "maxDelta": 0
+  },
+  "stress": {
+    "rendered": 554,
+    "commands": 202,
+    "readbacks": 63,
+    "deltas": {
+      "normal-0 > normal-1": [
+        0,
+        0
+      ],
+      "normal-0 > normal-2": [
+        0,
+        0
+      ],
+      "normal-0 > normal-3": [
+        0,
+        0
+      ],
+      "no-blur-0 > no-blur-1": [
+        0,
+        0
+      ],
+      "no-blur-0 > no-blur-2": [
+        0,
+        0
+      ],
+      "no-blur-0 > no-blur-3": [
+        0,
+        0
+      ],
+      "no-light-0 > no-light-1": [
+        0,
+        0
+      ],
+      "no-light-0 > no-light-2": [
+        0,
+        0
+      ],
+      "no-light-0 > no-light-3": [
+        0,
+        0
+      ],
+      "still-0 > still-1": [
+        0,
+        0
+      ],
+      "still-0 > still-2": [
+        0,
+        0
+      ],
+      "still-0 > still-3": [
+        0,
+        0
+      ],
+      "no-particles-0 > no-particles-1": [
+        0,
+        0
+      ],
+      "no-particles-0 > no-particles-2": [
+        0,
+        0
+      ],
+      "no-particles-0 > no-particles-3": [
+        0,
+        0
+      ],
+      "plate-0 > plate-1": [
+        0,
+        0
+      ],
+      "plate-0 > plate-2": [
+        0,
+        0
+      ],
+      "plate-0 > plate-3": [
+        0,
+        0
+      ],
+      "transition > resumed": [
+        0,
+        0
+      ],
+      "seek-signal > signal": [
+        0,
+        0
+      ],
+      "screen-wipe > screen-rewind": [
+        0,
+        0
+      ],
+      "screen-wipe > normal-0": [
+        0,
+        0
+      ],
+      "screen-after > plate-0": [
+        0,
+        0
+      ],
+      "layers-rigid > layers-rewind": [
+        0,
+        0
+      ]
+    }
+  },
+  "repeatPlayer": {
+    "host": "41b6bae45b84b70ba9e8db2888f96161cdccc425c0016ddc76566d69285213b1",
+    "frames": 285,
+    "readbacks": 9,
+    "validationSteps": 36,
+    "editorActions": 0,
+    "particleFrames": 90,
+    "transitionFrames": 55,
+    "comparisons": {
+      "end": 33.33658218383789,
+      "transition": 20.84922981262207,
+      "signal": 33.39557647705078,
+      "quiet": 35.41715621948242
+    },
+    "sourceUnchanged": true,
+    "liveBuffers": 0,
+    "liveImages": 0
+  },
+  "finalViewport": {
+    "actions": 63,
+    "pixelChanges": {
+      "mesh": 136130,
+      "particles": 44314
+    },
+    "shutdown": {
+      "rendered": 589,
+      "published": 589,
+      "samples": 41
+    },
+    "readbacks": 11
+  },
+  "frames": {
+    "particles-player": {
+      "file": "mesh-player/captures/signal.png",
+      "sha256": "b05e6992f998c2460eeba2919924437f78026abbae433f800ad52e45df47e725"
+    },
+    "layers-static": {
+      "file": "mesh-viewport/captures/layers-static.png",
+      "sha256": "a883fff25ced710a3078f453251e58c37e5ddbab958bf7957ba5b33626f1cf83"
+    },
+    "layers-mesh": {
+      "file": "mesh-viewport/captures/layers-mesh.png",
+      "sha256": "8b228ec6a7747dd66f522afe3b66e36e04a65da57ecb8297cb1f549cd4ee3074"
+    },
+    "layers-particles": {
+      "file": "mesh-viewport/captures/layers-particles.png",
+      "sha256": "d7f39aabd6e4d0d74691e2a50f742e6dea8f34808e8b1bbc67228095ad02c778"
+    },
+    "layers-both": {
+      "file": "mesh-viewport/captures/layers-both.png",
+      "sha256": "65d4dcc1aec24d974dd204dba59a29f6a291a316ffd7b80257d289173ec330d2"
+    },
+    "layers-rewind": {
+      "file": "mesh-viewport/captures/layers-rewind.png",
+      "sha256": "a0fcba72d4500f31651f3813c659219bc4be344113875916133bc09785c29700"
+    },
+    "layers-clean": {
+      "file": "mesh-flat-sampler/captures/layers-combined.png",
+      "sha256": "d04daf7c72bbb04d97faf869aec16a735492ce1bad44954f712acf93ddb02447"
+    },
+    "layers-rigid": {
+      "file": "mesh-flat-sampler/captures/layers-rigid.png",
+      "sha256": "60c5d9b222f0e8a46baa0b189d41b4740f6d8dc592f58e76349be637ccb81087"
+    }
+  }
+}

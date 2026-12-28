@@ -20,6 +20,14 @@ void drawLayeredPreviewControls(EditorSession& session, const Observe& observe) 
     };
     ImGui::PushID("layeredPreview");
     ImGui::SeparatorText("Preview in Viewport");
+    bool mesh = cursor.mesh, particles = cursor.particles;
+    if (ImGui::Checkbox("Mesh", &mesh)) change({{"mesh", mesh}});
+    observe("layered.mesh");
+    ImGui::SameLine();
+    ImGui::BeginDisabled(sequence.scene()->particles.empty());
+    if (ImGui::Checkbox("Particles", &particles)) change({{"particles", particles}});
+    observe("layered.particles");
+    ImGui::EndDisabled();
     ImGui::SetNextItemWidth(-1);
     const char* label = cursor.mode.empty() ? "Transition / authored" : cursor.mode.c_str();
     if (ImGui::BeginCombo("##transition", label)) {

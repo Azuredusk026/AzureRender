@@ -100,6 +100,13 @@
 第二版的 `time` 由采样器写入，预设与轨道须省略该字段。
 图层柔动、天气与镜头使用同一节点时间。
 
+每个图元可在预设中同时使用两行[网格柔动命令](../architecture/layered-2d.md#网格柔动与粒子分层)。
+`["motion","coat",0,2]` 设置摆动和呼吸幅度。
+`["deform","coat",5,0,1,0]` 设置发丝、水波、时间倍率与相位。
+`["particle","maple",0.9]` 将场景内的落叶透明度设为 0.9。
+轨道按命令名与标识配对，每次定位从预设重新计算。
+`mesh` 和 `particles` 可通过 `workbench.sequence.seek` 单独切换，切换结果限于预览。
+
 节点的 `transitionEffect` 控制[屏幕转场](../architecture/layered-2d.md#双画面转场)。
 仅需要画面溶解时可省略姿态插值 `transition`，单独设置转场时长。
 两者同时设置时，入场画面使用插值中的姿态。
@@ -239,7 +246,9 @@ Android 的触控、打包与帧时未列入本次验收。
 删除预览字段后恢复正常演出。
 
 工作台的 [Sequence Preview](workbench-presets.md#预览和保存) 可直接定位节点内时间。
-直接定位使用当前节点的预设，播放时才按实际入口执行过渡。
+节点含屏幕转场时，预览默认以大纲中的上一节点为来源。
+在 `From` 选定离场节点，或用 `workbench.sequence.seek` 的 `originTime` 指定离场时刻。
+播放时使用实际进入当前节点前的画面。
 
 ### 写作工作区
 
@@ -286,6 +295,7 @@ Android 的触控、打包与帧时未列入本次验收。
 [Lua 契约](../../examples/visual-novel/tests/check_director.py)覆盖两版剧本和交接存档。
 [双端回放](../../examples/visual-novel/tests/test_replay.py)检查读回图像与逐帧采样。
 [屏幕转场验收](../acceptance/visual-novel/2026-12-28-screen-transitions.md)保留端点、同时间参照和中间帧。
+[网格柔动与粒子验收](../acceptance/visual-novel/2026-12-28-mesh-particles.md)记录前后遮挡、柔动分量和视口切换结果。
 
 按[车站示例](../../examples/visual-novel/README.md#回归入口)运行编辑器和 Player 的 GPU 测试。
 比较相同时刻的曲线、表情与转场，记录调度回执和截图。

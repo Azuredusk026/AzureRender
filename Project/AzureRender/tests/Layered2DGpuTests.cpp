@@ -235,6 +235,97 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
     for (float v : off) require(v == 0, "Layer bypass modified scene color");
     require(difference(lit,read({})) == 0, "Bypass did not recover the base layer state");
 
+    // Isolate mesh motion from lighting, particle shading and post processing.
+    const auto mesh = Scene2D::parse(nlohmann::json::parse(R"({
+        "schemaVersion":2,"size":[96,54],"items":[
+          {"id":"tile","kind":"sprite","rect":[6,3,84,48],"image":"stone-albedo.png"}]
+    })")).layers();
+    renderer = std::make_unique<Layered2D>(context, mesh, assets);
+    const auto rigidTile = read({});
+    for (const auto& control : {nlohmann::json::array({"motion", "tile", 0, 5}),
+             nlohmann::json::array({"deform", "tile", 7, 0, 1, .05}),
+             nlohmann::json::array({"deform", "tile", 0, 3, 1.4, -.2})}) {
+        Layered2DState deform;
+        applyLayered2DCommands(*mesh, deform, nlohmann::json::array({control}));
+        const auto a = read(deform);
+        require(difference(a, rigidTile) > .0001, "No vertex displacement in one deformation channel");
+        require(difference(a, read(deform, 0, false, .3F)) > .0001, "Frozen deformation");
+        require(difference(a, read(deform)) == 0, "Mesh seek drift");
+        deform.meshEnabled = false;
+        require(difference(rigidTile, read(deform)) == 0, "Disabled mesh changed a pixel");
+    }
+    // Compare the same emitter at the same time, moving only its sort key.
+    // The blocker must be pixel-identical to the empty view only in the rear case.
+    auto layered = Scene2D::parse(nlohmann::json::parse(R"({
+        "schemaVersion":2,"size":[96,54],"items":[
+          {"id":"sky","kind":"rectangle","color":"#0c1830","depth":0.1,"rect":[-1,-1,98,56]},
+          {"id":"actor","kind":"rectangle","color":"#602128","depth":0.6,"rect":[32,0,32,54]}],
+        "particles":[
+          {"id":"rain","kind":"rain","depth":0.4,"parallax":0.4,"count":221,"wind":-35,"size":4,"seed":15,"color":"#bddfff00"},
+          {"id":"dust","kind":"dust","depth":0.4,"parallax":0.4,"count":135,"size":2,"seed":99,"color":"#ffdd8800"},
+          {"id":"leaves","kind":"leaves","depth":0.4,"parallax":0.4,"count":78,"size":3,"seed":45,"color":"#ff997700"}]
+    })")).layers();
+    renderer = std::make_unique<Layered2D>(context, layered, assets);
+    const auto empty = read({});
+    auto regionDelta = [&](const Signal& a, const Signal& b, bool actor) {
+        unsigned changed = 0;
+        for (unsigned y = 0; y < size.height; ++y) {
+            for (unsigned x = 0; x < size.width; ++x) {
+                const float u = (x + .5F) / size.width;
+                if (actor ? (u < .36F || u > .64F) : (u > .3F && u < .7F)) continue;
+                const auto i = 4 * (y * size.width + x);
+                if (a[i] != b[i] || a[i+1] != b[i+1] || a[i+2] != b[i+2]) ++changed;
+            }
+        }
+        return changed;
+    };
+    std::vector<Signal> rear;
+    for (const auto& item : layered->particles) {
+        Layered2DState live;
+        applyLayered2DCommands(*layered, live, nlohmann::json::array({{"particle", item.id, .8}}));
+        const auto a = read(live);
+        const auto outside = regionDelta(empty, a, false);
+        require(outside > 48 && !regionDelta(empty, a, true), "Particles missing or drawn on top of actor");
+        require(difference(a, read(live, 0, false, .25F)) > .0001, "Particles did not animate");
+        require(difference(a, read(live)) == 0, "Particle seek drift");
+        require(a == read(live, 0, false, 1.5F, true), "Particle coverage exposed an opaque backdrop");
+        live.particlesEnabled = false;
+        require(difference(empty, read(live)) == 0, "Disabled particles still visible");
+        rear.push_back(a);
+    }
+    Layered2DState both;
+    applyLayered2DCommands(*layered, both, nlohmann::json::parse(R"([
+        ["reset"], ["time",0.2], ["particle","rain",1],
+        ["transition","dissolve",0.5,1,0.1,"",[["reset"],["time",1.5],["particle","dust",0.8]]]
+    ])"));
+    const auto composite = read(both);
+    require(composite == read(both, 0, false, 1.5F, true), "Opaque transition exposed the 3D scene");
+    both.transition.reset();
+    const auto next = read(both);
+    for (std::size_t i = 0; i < next.size(); ++i)
+        require(std::abs(composite[i] - .5F * (next[i] + rear[1][i])) < .003F, "Plate particle data aliased");
+    auto front = std::make_shared<Layered2DScene>(*layered);
+    for (auto& item : front->particles) item.depth = .7F;
+    renderer = std::make_unique<Layered2D>(context, front, assets);
+    unsigned n = 0;
+    for (const auto& item : front->particles) {
+        Layered2DState live;
+        live.particleOpacity[item.id] = .8F;
+        const auto a = read(live);
+        const auto inside = regionDelta(empty, a, true);
+        require(inside > 24 && !regionDelta(a, rear[n], false), "Depth failed to move identical emitter forward");
+        std::cout << item.id << " rearInside=0 rearOutside=" << regionDelta(rear[n++], empty, false)
+                  << " frontInside=" << inside << '\n';
+    }
+    for (const auto& bad : {nlohmann::json::array({"deform","sky",1,0,-1,0}),
+             nlohmann::json::array({"deform","absent",0,0,1,0}),
+             nlohmann::json::array({"particle","absent",.7}), nlohmann::json::array({"particle","dust",2})}) {
+        bool rejected = false;
+        try { applyLayered2DCommands(*front, both, nlohmann::json::array({{"reset"}, bad})); }
+        catch (const std::exception&) { rejected = true; }
+        require(rejected && both.particleOpacity.at("rain") == 1, "Invalid controls changed the particle frame");
+    }
+
     // The existing 2x2 fixture has contrasting columns and B = A = 128.
     auto optics = std::make_shared<Layered2DScene>();
     optics->size = scene->size;

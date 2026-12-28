@@ -1,0 +1,68 @@
+#version 450
+
+// One row of workgroups per emitter. Absolute time and particle index fully
+// determine a particle, so reverse playback never integrates velocity twice.
+layout(local_size_x = 64) in;
+struct Emitter {
+    vec4 range; // first, count, kind, seed
+    vec4 flow;  // speed, wind, radius, seconds
+    vec4 area;  // width, height, projected camera x/y in canvas pixels
+    vec4 tint;
+};
+struct Particle {
+    vec4 pose;  // center relative to view center, half width, half height
+    vec4 spin;  // sin, cos, kind, variation
+    vec4 tint;
+};
+layout(std430, binding=0) readonly buffer Emitters { Emitter sources[]; };
+layout(std430, binding=1) writeonly buffer Particles { Particle particles[]; };
+
+uint hashBits(uint x) {
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    return x ^ (x >> 16);
+}
+
+float random01(uint x) { return float(hashBits(x) >> 8) / 16777216.0; }
+
+void main() {
+    Emitter e = sources[gl_GlobalInvocationID.y];
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= uint(e.range.y)) return;
+    uint seed = hashBits(index + 65537u * uint(e.range.w));
+    vec2 start = vec2(random01(seed), random01(seed + 1u));
+    float r = random01(seed + 2u);
+    float phase = 6.2831853 * random01(seed + 3u);
+    float t = e.flow.w;
+    float size = e.flow.z * (.68 + .57 * r);
+    float speed = e.flow.x * (.75 + .46 * r);
+    float wind = e.flow.y;
+    vec2 travel, radius;
+    float angle, fade;
+    if (e.range.z < .5) {
+        travel = vec2(wind, speed) * t;
+        radius = vec2(max(.45, size * .058), size);
+        angle = -atan(wind, max(speed, .001));
+        fade = .55 + .45 * r;
+    } else if (e.range.z < 1.5) {
+        travel = vec2(wind, -speed) * t + vec2(9, 5) * sin(vec2(.91, 1.37) * t + phase);
+        radius = vec2(size);
+        angle = 0.0;
+        fade = .54 + .42 * sin(phase + t * (1.7 + r));
+    } else {
+        float wobble = sin(t * (1.45 + r) + phase);
+        travel = vec2(wind, speed) * t + vec2(24 * wobble, 6 * sin(phase + 2.3 * t));
+        radius = vec2(size * (.15 + .45 * abs(cos(phase + t * 2.4))), size);
+        angle = phase + t * (.4 + 1.25 * r) + wobble;
+        fade = .72 + .25 * r;
+    }
+    vec2 span = e.area.xy + 4.0 * size;
+    vec2 pos = (fract(start + (travel - e.area.zw) / span) - .5) * span;
+    Particle particle;
+    particle.pose = vec4(pos, radius);
+    particle.spin = vec4(sin(angle), cos(angle), e.range.z, r);
+    particle.tint = vec4(e.tint.rgb, e.tint.a * fade);
+    particles[uint(e.range.x) + index] = particle;
+}

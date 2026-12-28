@@ -21,6 +21,7 @@ public:
         // An explicit branch wins over outline order. Negative time selects its last key.
         std::string origin, mode, rule;
         double originTime = -1;
+        bool mesh = true, particles = true;
     };
     void bind(const EditorContext& context, std::shared_ptr<const Layered2DScene> scene);
     void load(std::shared_ptr<const Layered2DScene> scene, nlohmann::json story);

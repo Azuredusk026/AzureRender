@@ -212,6 +212,23 @@
           ]
         },
         {
+          "minItems": 6, "maxItems": 6,
+          "prefixItems": [
+            {"const":"deform"}, {"$ref":"#/$defs/key"},
+            {"type":"number","minimum":0,"maximum":128},
+            {"type":"number","minimum":0,"maximum":128},
+            {"type":"number","minimum":0,"maximum":16},
+            {"type":"number","minimum":-1000,"maximum":1000}
+          ]
+        },
+        {
+          "minItems": 3, "maxItems": 3,
+          "prefixItems": [
+            {"const":"particle"}, {"$ref":"#/$defs/key"},
+            {"type":"number","minimum":0,"maximum":1}
+          ]
+        },
+        {
           "minItems": 5,
           "maxItems": 5,
           "prefixItems": [

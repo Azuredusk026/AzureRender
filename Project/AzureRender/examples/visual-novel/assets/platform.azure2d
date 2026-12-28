@@ -7,11 +7,18 @@
     {"kind":"directional","vector":[-1,-0.15,0.6],"color":[0.38,0.57,1],"intensity":0.46}
   ],
   "effects": {"focus":0.55, "aperture":2.8},
+  "particles": [
+    {"id":"drizzle","kind":"rain","seed":411,"count":288,"size":8,"speed":380,"wind":-65,"depth":0.40,"color":"#c0d6ff00"},
+    {"id":"fireflies","kind":"dust","seed":33,"count":86,"size":4,"speed":7,"wind":-12,"depth":0.43,"color":"#ffc87700"},
+    {"id":"maple","kind":"leaves","seed":94,"count":26,"size":6,"speed":37,"wind":-46,"depth":0.48,"color":"#ff8a3a00"}
+  ],
   "items": [
     {"kind":"sprite","id":"sky","rect":[-20,-4,680,368],"image":"sky.png",
      "depth":0.05,"parallax":0.125,"emission":0.42},
     {"kind":"sprite","id":"town","rect":[-32,75,736,230],"image":"town.png",
      "depth":0.24,"parallax":0.25,"emission":0.52},
+    {"kind":"sprite","id":"canal","rect":[-32,197,736,46],"image":"town.png",
+     "depth":0.30,"parallax":0.25,"flipY":true,"color":"#82adee","emission":0.33},
     {"kind":"rectangle","id":"rail","rect":[-100,238,840,13],"depth":0.34,"color":"#212442"},
     {"kind":"rectangle","id":"platform","rect":[-100,248,840,120],"depth":0.36,"color":"#15162f"},
     {"kind":"sprite","id":"coat","rect":[208,8,256,288],"image":"guide.png",

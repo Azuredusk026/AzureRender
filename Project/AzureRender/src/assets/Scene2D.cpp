@@ -55,7 +55,7 @@ std::array<float, 4> linearTint(const std::string& code) {
 }
 
 std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
-    fields(source, {"schemaVersion", "size", "ui", "camera", "ambient", "temperature", "effects", "lights", "items", "rules"});
+    fields(source, {"schemaVersion", "size", "ui", "camera", "ambient", "temperature", "effects", "lights", "items", "rules", "particles"});
     auto scene = std::make_shared<Layered2DScene>();
     scene->size = tuple<2>(source.at("size"), 1, 8192);
     if (source.contains("rules")) {
@@ -108,10 +108,48 @@ std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
     if (!items.is_array() || items.empty() || items.size() > 256)
         throw std::invalid_argument("Expected 1..256 layered 2D items");
     std::set<std::string> ids;
+    if (source.contains("particles")) {
+        const auto& emitters = source.at("particles");
+        if (!emitters.is_array() || emitters.size() > 16)
+            throw std::invalid_argument("Expected up to 16 particle emitters");
+        unsigned budget = 4096;
+        for (const auto& value : emitters) {
+            fields(value, {"id", "kind", "count", "depth", "parallax", "seed", "speed", "wind", "size", "color"});
+            auto& item = scene->particles.emplace_back();
+            item.id = value.at("id").get<std::string>();
+            if (!id(item.id) || !ids.insert(item.id).second)
+                throw std::invalid_argument("Invalid or repeated particle id: " + item.id);
+            using Kind = Layered2DScene::Particle::Kind;
+            const auto& kind = value.at("kind");
+            if (kind == "rain") item.kind = Kind::Rain;
+            else if (kind == "dust") item.kind = Kind::Dust;
+            else if (kind == "leaves") item.kind = Kind::Leaves;
+            else throw std::invalid_argument("Unknown 2D particle kind");
+            const auto integer = [&](const char* field, unsigned fallback, unsigned low, unsigned high) {
+                if (!value.contains(field)) return fallback;
+                const auto& n = value.at(field);
+                if (!n.is_number_integer()) throw std::invalid_argument("Expected an integer emitter parameter");
+                number(n, low, high);
+                return n.get<unsigned>();
+            };
+            item.count = integer("count", 64, 1, 1024);
+            if (item.count > budget) throw std::invalid_argument("2D particle budget exceeded");
+            budget -= item.count;
+            item.seed = integer("seed", 0, 0, 65535);
+            item.depth = scalar(value, "depth", .5F);
+            item.parallax = scalar(value, "parallax", item.depth, -4, 4);
+            item.speed = scalar(value, "speed", item.kind == Kind::Rain ? 440.F : 16.F, 0, 4096);
+            item.wind = scalar(value, "wind", 0, -4096, 4096);
+            item.size = scalar(value, "size", 3, .1F, 128);
+            if (value.contains("color")) item.tint = linearTint(value.at("color").get<std::string>());
+        }
+        std::stable_sort(scene->particles.begin(), scene->particles.end(),
+                         [](const auto& a, const auto& b) { return a.depth < b.depth; });
+    }
     unsigned draws = 0;
     for (const auto& value : items) {
         fields(value, {"kind", "id", "rect", "image", "normal", "mask", "variants", "color",
-                       "depth", "parallax", "rim", "emission", "sway", "breath"});
+                       "depth", "parallax", "rim", "emission", "sway", "breath", "hair", "water", "motionRate", "phase", "flipY"});
         auto& item = scene->items.emplace_back();
         item.id = value.at("id").get<std::string>();
         if (!id(item.id) || !ids.insert(item.id).second)
@@ -138,6 +176,9 @@ std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
         item.emission = scalar(value, "emission", 0, 0, 16);
         item.sway = scalar(value, "sway", 0, 0, 128);
         item.breath = scalar(value, "breath", 0, 0, 128);
+        item.flipY = value.value("flipY", false);
+        item.deform = {scalar(value, "hair", 0, 0, 128), scalar(value, "water", 0, 0, 128),
+                       scalar(value, "motionRate", 1, 0, 16), scalar(value, "phase", 0, -1000, 1000)};
     }
     std::stable_sort(scene->items.begin(), scene->items.end(),
                      [](const auto& a, const auto& b) { return a.depth < b.depth; });
