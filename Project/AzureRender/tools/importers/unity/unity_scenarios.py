@@ -54,21 +54,23 @@ def scenario_lighting(compiler, name):
         return obj
 
     result = {"schemaVersion": 1, "preset": name}
-    if "mainLight" in value:
-        main = record("mainLight", value["mainLight"])
+    for light in ("mainLight", "characterFill"):
+        if light not in value:
+            continue
+        main = record(light, value[light])
         row = {}
         if "direction" in main:
-            row["direction"] = triple("mainLight.direction", main["direction"], -1e6, 1e6)
+            row["direction"] = triple(light + ".direction", main["direction"], -1e6, 1e6)
             if math.hypot(*row["direction"]) < 1e-6:
-                raise ValueError(f"{prefix}.mainLight.direction must be nonzero")
+                raise ValueError(f"{prefix}.{light}.direction must be nonzero")
         if "color" in main:
-            row["color"] = triple("mainLight.color", main["color"], 0, 64)
-        if "replaceDirectional" in main:
+            row["color"] = triple(light + ".color", main["color"], 0, 64)
+        if light == "mainLight" and "replaceDirectional" in main:
             row["replaceDirectional"] = flag("mainLight.replaceDirectional", main["replaceDirectional"])
         for key, low, high in (("colorTemperature", 1000, 40000), ("intensity", 0, 64)):
             if key in main:
-                row[key] = number("mainLight." + key, main[key], low, high)
-        result["mainLight"] = row
+                row[key] = number(light + "." + key, main[key], low, high)
+        result[light] = row
     if "sky" in value:
         sky = record("sky", value["sky"])
         row = {}

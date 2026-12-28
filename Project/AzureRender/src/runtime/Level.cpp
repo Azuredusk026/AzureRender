@@ -1,6 +1,7 @@
 #include "runtime/Level.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/LightingScenario.hpp"
+#include "runtime/LightingVariants.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
 #include "runtime/Prefab.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
@@ -57,7 +58,7 @@ Level Level::load(const std::filesystem::path& path, const AssetDatabase& assets
         document.at("lightingScenario")["preset"] = *scenario;
     auto level = parse(document, assets);
     // Legacy bakes only supply a name. Explicit lighting is authoritative.
-    if (scenario && !document.contains("lightingScenario")) {
+    if (scenario && !document.contains("lightingScenario") && !document.contains("lightingVariants")) {
         if (const auto defaults = lightingScenarioDefaults(*scenario)) {
             auto& settings = level.scene.renderSettings;
             settings.sky.mode = SkyMode::Procedural;
@@ -72,6 +73,7 @@ Level Level::load(const std::filesystem::path& path, const AssetDatabase& assets
 }
 Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,const std::map<std::string,nlohmann::json>& prefabSources) {
     auto expanded = expandPrefabs(document, assets,prefabSources);
+    auto variants = LightingVariants::compile(expanded);
     lighting::expandScenario(expanded);
     Level level; level.document_ = document;
     if (expanded.contains("lightingScenario"))
@@ -86,6 +88,10 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
     if(!lut.asset.empty()){
         resolveColorGradingLutSettings(lut,&assets);
         level.resourceKey+="gradeLut:"+lut.resourceFingerprint;level.reloadKey_+="gradeLut:"+lut.resourceFingerprint;
+    }
+    if (variants) {
+        for (auto& entry : variants->entries) entry.settings.grade.lut = lut;
+        level.lightingVariants = std::move(variants);
     }
     if(expanded.contains("reflectionProbe")){
         level.scene.reflectionProbe=expanded.at("reflectionProbe").get<ReflectionProbe>();

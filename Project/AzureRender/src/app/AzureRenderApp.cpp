@@ -6,6 +6,7 @@
 #include "render/RenderQuality.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include "runtime/InputPreferences.hpp"
+#include "runtime/LightingVariants.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/ProjectSaveStore.hpp"
 #include "app/LocalMediaService.hpp"
@@ -58,12 +59,27 @@ constexpr bool sharedMsaaLightingAvailable = false;
 constexpr bool sharedMsaaLightingAvailable = true;
 #endif
 
-nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame){
-    nlohmann::json samples=nlohmann::json::array();
-    for(const auto& sample:frame.samples)samples.push_back({{"clip",sample.clip},{"time",sample.time},
-        {"weight",sample.weight},{"loop",sample.loop},{"duration",sample.duration}});
-    return {{"node",frame.node},{"clip",frame.clip},{"time",frame.time},{"previousClip",frame.previousClip},
-        {"blend",frame.blend},{"morph",frame.morph},{"samples",std::move(samples)}};
+nlohmann::json animationSamples(const std::vector<azurerender::AnimationClipSample>& samples) {
+    auto result = nlohmann::json::array();
+    for (const auto& sample : samples)
+        result.push_back({{"clip", sample.clip}, {"time", sample.time}, {"weight", sample.weight},
+                          {"loop", sample.loop}, {"duration", sample.duration}});
+    return result;
+}
+
+nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame) {
+    nlohmann::json result = {{"node", frame.node}, {"clip", frame.clip}, {"time", frame.time},
+        {"previousClip", frame.previousClip}, {"blend", frame.blend}, {"morph", frame.morph},
+        {"samples", animationSamples(frame.samples)}};
+    for (const auto& current : frame.clipLayers) {
+        if (!current.layer) continue;
+        const auto& layer = *current.layer;
+        const bool additive = layer.blendMode == azurerender::AnimationClipLayerBlend::Additive;
+        result["layers"].push_back({{"id", layer.id}, {"weight", layer.weight},
+            {"blendMode", additive ? "additive" : "override"}, {"state", current.state},
+            {"time", current.time}, {"samples", animationSamples(current.samples)}});
+    }
+    return result;
 }
 
 }  // namespace
@@ -786,6 +802,13 @@ void AzureRenderApp::buildSceneFrameData(
             gameScene=&*ownedGameScene;
         }
     }
+    const azurerender::LightingVariants::Entry* lighting = nullptr;
+    if (gameScene) {
+        if (const auto* levels = activeServices().levels) {
+            const auto& variants = levels->current().lightingVariants;
+            if (variants) lighting = &variants->apply(*gameScene, *activeRuntime());
+        }
+    }
     finish(3); // Runtime snapshot and interpolation
     std::shared_ptr<const azurerender::scene::SceneDescription> gameDescription;
     bool needsSceneSnapshot=runOptions_.sceneDocument.has_value()&&!runOptions_.editorMode;
@@ -825,6 +848,7 @@ void AzureRenderApp::buildSceneFrameData(
     finish(5); // Camera and pose
     if (game && !runOptions_.runtimeReportPath.empty() && captureReplay_.acceptsRouteFrame()) {
         auto state=observeGameState();
+        if (lighting) state["lightingVariant"] = lighting->name;
         if (gameView) {
             state["viewFovRadians"]=gameView->fov;
             state["targetOpacity"]=frame.targetOpacity;
@@ -855,7 +879,7 @@ void AzureRenderApp::buildSceneFrameData(
     }
     frame.simulationPresentationSeconds=game?std::optional<double>(game->presentationSeconds()):std::nullopt;
     effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
-        engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
+        engineSettings_, lighting ? lighting->settings : renderSettings_, effectiveRenderSettings_.scalePercent);
     postProcessSeconds_ = frame.simulationPresentationSeconds.value_or(frame.timeSeconds);
     applicationFrontend_->applyViewportCamera();
     azurerender::CameraViewDescriptor fallback;

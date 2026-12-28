@@ -1,5 +1,7 @@
 """Lighting controls on two independent Gallery bakes and malformed input."""
 import json
+from copy import deepcopy
+from pathlib import Path
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -7,9 +9,78 @@ from types import SimpleNamespace
 from test_unity_import import compile_project, read
 from test_unity_scenarios import ScenarioFixture
 from unity_scenarios import scenario_lighting
+from bundle_lighting import combine, publish
 
 
 class AuthoredLighting(unittest.TestCase):
+    def test_resident_lighting_preserves_rig_and_excludes_backdrops(self):
+        def panel(key):
+            return {"id": key, "resourceId": key, "components": {"azure.renderable": {
+                "type": "azure.renderable", "version": 1, "data": {"visible": True}}}}
+
+        def bake(name):
+            return {"nodes": [panel("room"), panel("proxy"),
+                              {"id": "rig", "components": {"azure.animator": {"data": {"enabled": True}}}}],
+                    "resources": [{"id": "room", "asset": "assets:/" + name + ".gltf"},
+                                  {"id": "proxy", "asset": "assets:/plane.gltf"}],
+                    "irradianceVolume": {"enabled": True, "asset": "assets:/" + name + ".aziv"},
+                    "lightingScenario": {"schemaVersion": 1, "preset": name, "mainLight": {},
+                                         "sky": {"replaceNodes": ["proxy"]}}}
+
+        levels = [bake("warm"), bake("cool")]
+        original = deepcopy(levels)
+        for initial in (0, 1):
+            resident = combine(levels, initial)
+            self.assertEqual(levels, original)
+            self.assertEqual(len(resident["resources"]), 3)
+            self.assertEqual(sum("azure.animator" in n["components"] for n in resident["nodes"]), 1)
+            variants = resident["lightingVariants"]["entries"]
+            grids = resident["irradianceVolume"]["variants"]
+            for i, variant in enumerate(variants):
+                self.assertEqual(variant["activeNodes"], [grids[i]["activationNode"]])
+                self.assertEqual(grids[i]["asset"], levels[i]["irradianceVolume"]["asset"])
+            visible = [n["id"] for n in resident["nodes"] if n.get("resourceId")
+                       and n["components"]["azure.renderable"]["data"]["visible"]]
+            self.assertEqual(visible, variants[initial]["activeNodes"])
+        levels[1]["irradianceVolume"] = deepcopy(levels[0]["irradianceVolume"])
+        self.assertEqual(combine(levels)["irradianceVolume"], levels[0]["irradianceVolume"])
+        levels[1]["lightingScenario"]["characterFill"] = {}
+        with self.assertRaisesRegex(ValueError, "character fill"):
+            combine(levels)
+        del levels[1]["lightingScenario"]["characterFill"]
+        levels[1]["nodes"][2]["components"]["azure.animator"]["data"]["enabled"] = False
+        with self.assertRaisesRegex(ValueError, "static renderers"):
+            combine(levels)
+
+    def test_publish_resident_input_and_preserve_sources(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "assets").mkdir()
+            names = ["East", "West"]
+            config = {"schemaVersion": 1, "lightingScenarios": {name: {
+                "mainLight": {"direction": [i or -1, -1, 0]}, "sky": {},
+                "characterFill": {"color": [.3, .2, .1], "intensity": i}} for i, name in enumerate(names)}}
+            entries = [{"name": name, "level": "assets:/" + name + ".azurelevel",
+                        "project": name + ".azureproject"} for name in names]
+            (root / "assets/scene.azurelevel").write_text(json.dumps({"lightmapScenarios": [{"variants": entries}]}))
+            for entry in entries:
+                (root / entry["project"]).write_text(json.dumps({"startupScene": entry["level"],
+                                                                "runtime": {"input": {"move": [87]}}}))
+                (root / "assets" / (entry["name"] + ".azurelevel")).write_text('{"nodes": [], "resources": []}')
+            original = {f: f.read_bytes() for f in root.rglob("*") if f.is_file()}
+            with self.assertRaisesRegex(ValueError, "already in use"):
+                publish(root, config, names, 87)
+            with self.assertRaisesRegex(ValueError, "known lighting"):
+                publish(root, config, ["East", "Missing"], 84)
+            result = publish(root, config, names, 84)
+            self.assertEqual(result, read(root / "assets/lighting-resident.azurelevel"))
+            self.assertEqual(read(root / "lighting-resident.azureproject")["runtime"]["input"],
+                             {"move": [87], "lighting-cycle": [84]})
+            self.assertIn("(index + 1) % 2", (root / "assets/lighting-cycle.lua").read_text())
+            self.assertEqual([e["lightingScenario"]["characterFill"]["intensity"]
+                              for e in result["lightingVariants"]["entries"]], [0, 1])
+            self.assertEqual(original, {f: f.read_bytes() for f in original})
+
     def test_gallery_keeps_each_variant_and_the_irradiance_binding(self):
         with tempfile.TemporaryDirectory() as root:
             fixture = ScenarioFixture(root)
@@ -39,6 +110,7 @@ class AuthoredLighting(unittest.TestCase):
     def test_reject_invalid_controls_and_ambiguous_targets(self):
         self.assertIsNone(scenario_lighting(SimpleNamespace(), "Studio"))
         for invalid in ({"mainLight": {"direction": [0, 0, 0]}}, {"sky": {"cloudCoverage": 2}},
+                        {"characterFill": {"direction": [0, 0, 0]}}, {"characterFill": {"intensity": True}},
                         {"sky": {"horizon": float("nan")}}, {"sky": {"starIntensity": -1}},
                         {"sky": {"replaceNodes": ["plane", "plane"]}}, {"sky": {"replaceNodes": [""]}},
                         {"interiorLights": [{"id": "a"}, {"id": "a"}]},

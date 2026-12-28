@@ -14,6 +14,7 @@ namespace azurerender::lighting {
 using Json = nlohmann::json;
 using Rgb = std::array<float, 3>;
 inline constexpr char kRoot[] = "@azure/lighting-scenario";
+inline constexpr char kFill[] = "@azure/character-fill";
 
 inline float number(const Json& value, float lo, float hi) {
     if (!value.is_number() || !std::isfinite(value.get<double>()) || value < lo || value > hi)
@@ -119,22 +120,27 @@ inline void expandScenario(Json& document) {
     Json components = Json::object();
     if (scenario.contains("sky")) applySky(document, components, scenario.at("sky"), preset);
     if (scenario.contains("interiorLights")) applyInteriorLights(document, scenario.at("interiorLights"));
-    if (scenario.contains("mainLight")) {
-        const auto& main = scenario.at("mainLight");
+    for (const bool fill : {false, true}) {
+        const auto* key = fill ? "characterFill" : "mainLight";
+        if (!scenario.contains(key)) continue;
+        const auto& main = scenario.at(key);
+        if (!main.is_object()) throw std::invalid_argument("Expected a directional light");
         auto direction = triple(main.value("direction", Json::array({0, -1, 0})), -1e6F, 1e6F);
         const float length = std::hypot(direction[0], direction[1], direction[2]);
         if (length < 1e-6F) throw std::invalid_argument("Degenerate main light direction");
         for (auto& component : direction) component /= length;
-        if (main.value("replaceDirectional", false))
+        if (!fill && main.value("replaceDirectional", false))
             for (auto& light : document["lights"])
                 if (light.contains("shape") && light.at("shape").value("type", "") == "directional")
                     light["enabled"] = false;
-        document["lights"].push_back({{"id", root}, {"nodeId", root}, {"color", emitterColour(main)},
+        Json shape = {{"type", "directional"}, {"direction", direction}};
+        if (fill) shape["receivers"] = {{"schemaVersion", 1}, {"surfaces", false}, {"characters", true}};
+        document["lights"].push_back({{"id", fill ? kFill : kRoot}, {"nodeId", root}, {"color", emitterColour(main)},
             {"intensity", number(main.value("intensity", Json(1)), 0, 64)},
-            {"shape", {{"type", "directional"}, {"direction", direction}}}});
+            {"shape", std::move(shape)}});
         settings["sceneLighting"] = true;
     }
-    if (scenario.contains("mainLight") || !components.empty()) {
+    if (scenario.contains("mainLight") || scenario.contains("characterFill") || !components.empty()) {
         components["azure.transform"] = {{"type", "azure.transform"}, {"version", 1}, {"data", Json::object()}};
         document.at("nodes").push_back({{"id", root}, {"components", std::move(components)}});
     }

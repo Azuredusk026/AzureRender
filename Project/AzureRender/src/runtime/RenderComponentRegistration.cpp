@@ -6,6 +6,7 @@
 #include "scene/SkyLayer.hpp"
 #include "scene/WaterMediumComponent.hpp"
 #include "ecs/LightControl.hpp"
+#include "ecs/LightingSelector.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "scene/IndirectLightComponents.hpp"
 #include "scene/PlanarReflector.hpp"
@@ -35,6 +36,10 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
     registry.registerComponent<LightControl>(reflection::reflectedType<LightControl>(
         LightControl::kTypeId, 1, {field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)}));
     registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
+    using Selector = ecs::LightingSelector;
+    registry.registerComponent<Selector>(reflection::reflectedType<Selector>(
+        Selector::kTypeId, 1, {field("index", "时段索引", &Selector::index, 0, Selector::kMaxEntries - 1, "", 0)}));
+    registry.setPresentation(Selector::kTypeId, {"光照时段选择", "环境渲染"});
     {
         using PostProcess = ecs::PostProcessVolumeComponent;
         constexpr float maxDistance = (std::numeric_limits<float>::max)();

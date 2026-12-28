@@ -3,9 +3,11 @@
 #include "runtime/ComponentCodec.hpp"
 #include "assets/GltfLoader.hpp"
 namespace azurerender {
+struct LightingVariants;
 class Level {
 public:
     SceneDocument scene;
+    std::shared_ptr<const LightingVariants> lightingVariants;
     std::map<std::string, nlohmann::json> components;
     std::map<std::string,std::shared_ptr<const LoadedAsset>> preparedMeshes;
     std::string resourceKey;

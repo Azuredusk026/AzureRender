@@ -69,6 +69,9 @@
 - `mainLight.direction` 是光线传播的世界方向。引擎将非零向量归一化。
   `color` 使用线性 RGB，优先于 1000 至 40000 K 的色温近似。
   `replaceDirectional` 关闭关卡中其他方向光。窗框投影来自级联阴影。
+- `characterFill` 是角色专用的方向补光。
+  方向、颜色、色温和强度沿用主光字段。
+  接收范围由材质的角色分类决定，室内表面继续接收场景光。
 - `sky` 选择程序化背景。颜色各通道取 0 至 1，亮度取 0 至 32。
   `replaceNodes` 显式停用旧背景网格。重复标识和无效引用会阻止加载。
   窗框和透明玻璃保留自身几何与材质。
@@ -81,3 +84,43 @@
 Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 键名与对应烘焙名称一致。编译器写入版本号和 `preset`。
 独立关卡保留各自的光照贴图与辐照度绑定。
+
+## 常驻切换
+
+需要连续播放角色动画时，在同一关卡内预载多组光照。
+项目提供一份共同的相机、角色、脚本、反射环境和材质绑定。
+烘焙网格按资源差异常驻显存。使用前核对目标机的显存预算。
+
+在引擎目录按切换顺序列出已导出的烘焙名称。
+下例读取 `export` 下的工程，额外发布一份可切换工程。
+
+```powershell
+python -B tools/importers/unity/bundle_lighting.py export profile.json East West --key 84
+```
+
+`profile.json` 的 `lightingScenarios` 需包含 `East` 和 `West`。
+启动 `export/lighting-resident.azureproject`，按 T 循环切换。
+键码可用 65 至 90。已绑定的键位会阻止发布。
+脚本可直接设置 `azure.lighting-selector.index`，索引从 0 开始。
+原始单时段工程保留各自的启动入口。
+
+| 版本 1 的 `lightingVariants` 字段 | 约束 |
+| --- | --- |
+| `selector` | 包含 `azure.lighting-selector` 的节点标识 |
+| `entries` | 2 至 32 项，首帧使用组件的初始索引 |
+| `entries[].lightingScenario` | 每项都有唯一的 `preset`、主光和天空，角色补光统一启用或省略 |
+| `entries[].activeNodes` | 该项可见的受控渲染节点，允许跨项共用 |
+
+受控集合是各项 `activeNodes` 的并集。集合外的节点保留原可见性。
+打包器将 `sky.replaceNodes` 转成各时段的节点可见性。
+切换辐照度网格时，版本 4 的 `irradianceVolume` 引用各项独占的可见节点。
+共享网格沿用原绑定。采样参数必须一致。
+关卡根节点可选择 `lightingScenario` 或 `lightingVariants` 其中一项。
+
+Runtime 在加载时校验并解码各项，随关卡释放。
+Player 在模拟完成后读取索引，将亮度、灯光、天空和可见性写入本帧快照。
+索引越界或控制节点被移除时，使用初始项。
+切换保留实体、动画播放时间和脚本状态。
+开启 `--runtime-report` 可在 `routeFrames` 逐帧检查 `lightingVariant`。
+基础动画样本位于 `animations[].samples`。
+叠加层的状态、权重、混合方式和样本位于 `animations[].layers`。

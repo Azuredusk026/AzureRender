@@ -106,6 +106,7 @@ add_library(AzureRuntime STATIC
     src/runtime/AssetSourceCache.cpp
     src/runtime/AssetGeneration.cpp
     src/runtime/Level.cpp
+    src/runtime/LightingVariants.cpp
     src/runtime/Prefab.cpp
     src/runtime/LevelSession.cpp
     src/runtime/PhysicsWorld.cpp

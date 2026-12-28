@@ -6,6 +6,7 @@
 #include "scene/RenderComponentSet.hpp"
 #include "scene/SkyLayer.hpp"
 #include "runtime/LevelSession.hpp"
+#include "runtime/LightingVariants.hpp"
 #include <fstream>
 #include <iterator>
 #include <future>
@@ -72,6 +73,60 @@ static void testLightingScenario(const AssetDatabase& db, const std::filesystem:
         else scenario["sky"][key] = -1;
         bool rejected = false;
         try { (void)Level::parse(broken, db); } catch (const std::exception&) { rejected = true; }
+        check(rejected);
+    }
+}
+static void testResidentLighting(const AssetDatabase& db) {
+    auto data = nlohmann::json::parse(R"({
+        "schemaVersion":1,"id":"reading-room","sceneType":"character",
+        "resources":[{"id":"panel","asset":"assets:/data.txt"}],
+        "nodes":[{"id":"control","components":{"azure.lighting-selector":
+            {"type":"azure.lighting-selector","version":1,"data":{"index":0}}}},
+            {"id":"a","resourceId":"panel","components":{"azure.renderable":
+                {"type":"azure.renderable","version":1,"data":{"visible":true}}}},
+            {"id":"b","resourceId":"panel","components":{"azure.renderable":
+                {"type":"azure.renderable","version":1,"data":{"visible":true}}}}],
+        "lights":[{"id":"lamp","nodeId":"control","intensity":0.6}],
+        "lightingVariants":{"schemaVersion":1,"selector":"control","entries":[
+            {"activeNodes":["a"],"lightingScenario":{"schemaVersion":1,"preset":"study",
+                "mainLight":{"direction":[-3,-4,0]},"sky":{"cloudCoverage":0.6},
+                "interiorLights":[{"id":"lamp","enabled":false}]}},
+            {"activeNodes":["b"],"lightingScenario":{"schemaVersion":1,"preset":"rest",
+                "mainLight":{"direction":[0,-4,3]},"sky":{"starIntensity":0.8},
+                "renderSettings":{"bloomStrength":0.3},"interiorLights":[{"id":"lamp","intensity":2}]}}
+        ]}})");
+    const auto level = Level::parse(data, db);
+    check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
+    RuntimeLifecycle runtime;
+    runtime.loadScene(level.scene);
+    const auto controller = runtime.entity("control");
+    installComponents(runtime.world(), controller, level.components.at("control"));
+    auto* selector = runtime.world().tryGet<ecs::LightingSelector>(controller);
+    check(selector);
+    auto frame = runtime.snapshotScene();
+    const auto revision = runtime.sceneRevision();
+    for (int index : {0, 1, 0, 1, 7}) {
+        selector->index = index;
+        const auto& entry = level.lightingVariants->apply(frame, runtime);
+        const bool resting = index == 1;
+        check(entry.name == (resting ? "rest" : "study"));
+        check(frame.nodes[1].visible != resting && frame.nodes[2].visible == resting);
+        check(frame.lights[0].enabled == resting && frame.lights[0].intensity == (resting ? 2.F : .6F));
+        check(frame.lights.back().shape.direction[2] == (resting ? .6F : 0.F));
+        check(frame.nodes.back().renderComponents->get<scene::SkyLayer>()->starIntensity == (resting ? .8F : 0.F));
+        if (resting) check(entry.settings.bloom.strength == .3F);
+        check(runtime.sceneRevision() == revision && level.scene.nodes[1].visible && !level.scene.lights[0].enabled);
+    }
+    for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict"}) {
+        auto altered = data;
+        auto& variants = altered["lightingVariants"];
+        if (bad == "entry") variants["entries"][1]["activeNodes"] = {"missing"};
+        if (bad == "duplicate") variants["entries"][1]["activeNodes"] = {"a","a"};
+        if (bad == "selector") variants["selector"] = "absent";
+        if (bad == "index") altered["nodes"][0]["components"]["azure.lighting-selector"]["data"]["index"] = 2;
+        if (bad == "conflict") altered["lightingScenario"] = variants["entries"][0]["lightingScenario"];
+        bool rejected = false;
+        try { (void)Level::parse(altered, db); } catch (const std::exception&) { rejected = true; }
         check(rejected);
     }
 }
@@ -169,6 +224,7 @@ int main() {
   check(sunsetLevel.scene.renderSettings.sky.color[0] > sunsetLevel.scene.renderSettings.sky.color[2] * 4.0F);
   check(sunsetLevel.scene.renderSettings.grade.exposureEv > 0.0F);
   testLightingScenario(db, root);
+  testResidentLighting(db);
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
   // Existing importer-v1 cache keys for "first", empty settings and no dependencies.
   check(db.records().at(id).contentHash == 9932668635479743809ULL);
