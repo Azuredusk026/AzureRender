@@ -133,7 +133,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         local pair=plan and plan.looks and plan.looks[key]
         if pair then api.express(nil,pair[1],nil,pair[2]) end
     end
-    local function selectPhase(name,extra,resume)
+    local function selectPhase(name,extra,resume,restore)
         if name~=phase then lookAt("exit") end
         phase=name
         if not resume then weights=schedule() end
@@ -145,7 +145,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         end
         local row=not resume and weights and weights.enter() or spec.phases[name]
         lookAt(tostring(row.value))
-        trigger(row,extra)
+        if restore then restore(row) else trigger(row,extra) end
     end
     local function start(key,row)
         lookAt("exit")
@@ -290,7 +290,11 @@ function Actor.open(spec,resolve,gear,audio,random)
             start("farewell",spec.farewell)
         end
     end
-    local function expression(fields,face,look,talk,duration,mode)
+    local function submit(fields,state)
+        if state then actor:play_animation_state(state,fields)
+        elseif #fields>0 then actor:set_animation_parameters(fields) end
+    end
+    local function expression(fields,face,look,talk,duration,mode,state)
         if face and face>=0 then fields[#fields+1]={spec.face,face} end
         if look then
             if duration and duration>0 then
@@ -308,7 +312,7 @@ function Actor.open(spec,resolve,gear,audio,random)
                 fields[#fields+1]={spec.mouth,weight}
             end
         end
-        if #fields>0 then actor:set_animation_parameters(fields) end
+        submit(fields,state)
     end
     function api.express(face,look,talk,duration,mode)
         expression({},face,look,talk,duration,mode)
@@ -322,6 +326,24 @@ function Actor.open(spec,resolve,gear,audio,random)
     local function carry(body)
         local eventName=objects.props[tostring(body)]
         if eventName then event({eventName}) end
+    end
+    -- The story starts and ends in a held pose. Later cues still use the graph's transitions.
+    local function motion(fields,body,signal,immediate)
+        local state
+        if immediate then
+            carry(body)
+            if objects.entryStates and actor.play_animation_state then state=objects.entryStates[tostring(body)] end
+        end
+        fields[#fields+1]={spec.input,body}
+        if signal then fields[#fields+1]={signal,not state} end
+        local stage=spec.stage and spec.stage.trigger
+        if state and stage and stage~=signal then fields[#fields+1]={stage,false} end
+        return state
+    end
+    local function restore(row)
+        local fields={}
+        local state=motion(fields,row.value,row.trigger,true)
+        submit(fields,state)
     end
     function api.layout(key)
         if not story or not objects or not objects.modes[key] then return false end
@@ -343,17 +365,12 @@ function Actor.open(spec,resolve,gear,audio,random)
     function api.pose(body,face,look,talk,duration,mode)
         if pending and pending.kind=="farewell" then return end
         story,pending,gesture,requestedClick=true,nil,nil,false
-        local fields={}
+        local fields,state={}
         if body and body>=0 then
-            if prepareProps then
-                carry(body)
-                prepareProps=false
-            end
-            fields[#fields+1]={spec.input,body}
-            local triggerName=(spec.triggers or {})[tostring(body)]
-            if triggerName then fields[#fields+1]={triggerName,true} end
+            state=motion(fields,body,(spec.triggers or {})[tostring(body)],prepareProps)
+            prepareProps=false
         end
-        expression(fields,face,look,talk,duration,mode)
+        expression(fields,face,look,talk,duration,mode,state)
     end
     function api.release()
         if not story then return end
@@ -361,11 +378,11 @@ function Actor.open(spec,resolve,gear,audio,random)
         if previous then
             clearProps()
             if previous~=desk then api.layout(previous) end
-            carry(spec.phases[layout].value)
         end
+        local apply=previous and restore
         previous,prepareProps=nil,false
         story=false
-        selectPhase(layout)
+        selectPhase(layout,nil,false,apply)
     end
     function api.cancelSpeech()
         if api.timing and api.timing.cancel() and not story then selectPhase(layout) end

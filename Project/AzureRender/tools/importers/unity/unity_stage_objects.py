@@ -94,6 +94,21 @@ def add_seeks(patch, parameter, modes):
         raise ValueError("Too many companion transitions")
 
 
+def entry_states(table, props):
+    """Match Animator.Play short names once. Keep unbound motions on graph transitions."""
+    by_name = {}
+    for state in table.states:
+        by_name.setdefault(state.rsplit("/", 1)[-1], []).append(state)
+    result = {}
+    for name, value in table.ids.items():
+        matches = by_name.get(name, ())
+        if name in table.states or len(matches) == 1:
+            result[str(value)] = name if name in table.states else matches[0]
+    if missing := props.keys() - result.keys():
+        raise ValueError("Missing or ambiguous stationary motion " + ", ".join(sorted(missing)))
+    return result
+
+
 def bind_objects(assembly, config, groups, table, actions, master):
     project = assembly.compiler.project
     path = (project.root / config["objectSource"]).resolve(strict=True)
@@ -118,6 +133,7 @@ def bind_objects(assembly, config, groups, table, actions, master):
         patch = assembly.get_rig(dict(node=host, mesh=_one(meshes, "mesh")))
         add_seeks(patch, group["parameter"], modes)
     return dict(group, initial=plan["initial"], targets=plan["targets"], props=plan["props"], ignoredLayouts=ignored,
+                entryStates=entry_states(table, plan["props"]),
                 modes={k: modes[v] for k, v in plan["states"].items()})
 
 def cue_timing(project, table, chapters, config):

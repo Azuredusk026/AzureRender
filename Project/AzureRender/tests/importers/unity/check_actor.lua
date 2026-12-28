@@ -166,6 +166,32 @@ story.layout("Open")
 story.release()
 assert(patch.keyboard.Swap==-1 and patch.note.Swap==-1)
 
+-- Immediate playback cancels a pending story trigger, even on the same tick.
+local plays={}
+function actor:play_animation_state(state,fields)
+    plays[#plays+1]=state
+    self.state=state
+    self:set_animation_parameters(fields)
+end
+spec.objects.entryStates={["1"]="Desk/WRITE",["2"]="IDLE"}
+spec.triggers={["1"]="StartWrite"}
+story.enter()
+story.pose(nil,4)
+story.pose(1,5,.4,true)
+assert(#plays==1 and plays[1]=="Desk/WRITE" and prop.tool)
+assert(patch.body.mode==1 and patch.body.Enter==false and patch.body.StartWrite==false)
+assert(patch.body.expression==5 and patch.body.focus==.4 and patch.body.speaking)
+story.pose(1)
+assert(#plays==1 and patch.body.StartWrite)
+story.release()
+assert(#plays==2 and plays[2]=="IDLE" and prop.cup and not prop.tool)
+story.enter()
+story.pose(9)
+story.pose(1)
+assert(#plays==2 and patch.body.mode==1, "An unbound first cue consumes the immediate entry")
+story.release()
+assert(#plays==3 and plays[3]=="IDLE")
+
 spec.defaultEase=6
 local look=Actor.open(spec,find,{}, {})
 look.pose(nil,0,1,false,1,0)

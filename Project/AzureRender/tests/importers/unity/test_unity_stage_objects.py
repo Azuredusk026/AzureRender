@@ -54,6 +54,16 @@ class StageBindings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 controller(bad, "Movement", {"Hold": 4, "Turn": 5, "Write": 7})
 
+    def test_entry_states_use_exact_or_unambiguous_short_names(self):
+        from types import SimpleNamespace
+        from unity_stage_objects import entry_states
+        table = SimpleNamespace(ids={"Read": 0, "Open": 2, "Wait": 4, "Walk": 6},
+                                states={"Read", "Restart/Read", "Desk/Open", "A/Wait", "B/Wait"})
+        self.assertEqual(entry_states(table, {"2": "ShowBook"}), {"0": "Read", "2": "Desk/Open"})
+        for missing in ("4", "6", "7"):
+            with self.assertRaisesRegex(ValueError, "stationary motion " + missing):
+                entry_states(table, {missing: "Hold"})
+
     def test_immediate_state_uses_end_sample_and_preserves_later_moves(self):
         from unity_stage_objects import add_seeks
         rig = patch()
