@@ -1,5 +1,6 @@
 """Screen input contracts with synthetic source metadata and local PNGs."""
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 import struct
 import sys
@@ -61,6 +62,55 @@ class ScreenOptions(unittest.TestCase):
 
     def objects(self, path):
         return self.content[path]
+
+    def signal(self):
+        keys = [
+            ("_SampleTexture2D_fc3eb9bd20ef4dce869f4b9a4e738241_Texture_1_Texture2D", 32, 32),
+            ("_SampleTexture2D_9a8bbd6350624cb3be701eb31003929d_Texture_1_Texture2D", 32, 18),
+            ("_Texture2DAsset_ebdb0711dd254b3f9f02ff74fe7f610c_Out_0_Texture2D", 64, 1),
+            ("_SampleTexture2D_7fad830e815d41658125945471180497_Texture_1_Texture2D", 32, 32),
+        ]
+        textures = {}
+        for field, w, h in keys:
+            raw = self.images[f"{w}-{h}"].read_bytes() + field.encode()
+            digest = sha256(raw).hexdigest()
+            path = self.root / ("screen-" + digest[:24] + ".png")
+            path.write_bytes(raw)
+            textures[field] = dict(asset="assets:/" + path.name, size=[w, h], sha256=digest)
+        signal = dict(feature="BlackOutAdditive", shader="Shader Graphs/ScreenGlitchNoImage", start=.1, stop=0,
+                      parameters=dict(_Ratio=0, _Unstable=1, _DotScale=29.71, _Length=-.2, _Speed=12),
+                      colors=dict(_Color=[.2, .3, .4, 0], _Color2=[.5, .6, .7, 0]), textures=textures)
+        self.options["directions"] = {"room": {"signal": signal}}
+        return signal
+
+    def test_signal_binds_two_equal_size_ramps_by_field(self):
+        source = self.signal()
+        before = deepcopy(self.options)
+        result = scenario_effect_options(self, self.root, self.options)["storyEffects"]
+        self.assertEqual(self.options, before)
+        data = result["components"]["azure.screen-signal"]["data"]
+        paths = [row["asset"] for row in source["textures"].values()]
+        self.assertEqual(data, dict(ramp=paths[3], ramp2=paths[0], flow=paths[1], timeline=paths[2],
+                                    ratio=0, unstable=1, dotScale=29.71, length=-.2, speed=12,
+                                    color=[.2, .3, .4], color2=[.5, .6, .7]))
+        self.assertFalse(result["components"]["azure.screen-glitch"]["data"]["cameraActive"])
+
+    def test_signal_rejects_wrong_shape_missing_map_and_modified_payload(self):
+        signal = self.signal()
+        textures = signal["textures"]
+        key = next(iter(textures))
+        for field, value in (("feature", "BlackOut"), ("start", 0), ("stop", 1),
+                             ("parameters", dict(signal["parameters"], _Length=-1.1)),
+                             ("colors", dict(signal["colors"], _Color=[1, 2, 3])),
+                             ("textures", {k: v for k, v in textures.items() if k != key}),
+                             ("textures", {**textures, key: dict(textures[key], size=[32, 18])})):
+            options = dict(self.options, directions={"room": {"signal": {**signal, field: value}}})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                scenario_effect_options(self, self.root, options)
+        target = self.root / textures[key]["asset"].removeprefix("assets:/")
+        target.write_bytes(target.read_bytes() + b"x")
+        with self.assertRaises(ValueError):
+            scenario_effect_options(self, self.root, self.options)
 
     def test_six_images_and_source_camera(self):
         before = deepcopy(self.options)

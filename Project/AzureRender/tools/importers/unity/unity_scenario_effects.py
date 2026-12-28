@@ -122,6 +122,54 @@ def _layer(project, kind, path, files):
     return data
 
 
+# Bind the two equal-sized ramps by property, independent of material order.
+_SIGNAL_IMAGES = {
+    "_SampleTexture2D_7fad830e815d41658125945471180497_Texture_1_Texture2D": ("ramp", [32, 32]),
+    "_SampleTexture2D_fc3eb9bd20ef4dce869f4b9a4e738241_Texture_1_Texture2D": ("ramp2", [32, 32]),
+    "_SampleTexture2D_9a8bbd6350624cb3be701eb31003929d_Texture_1_Texture2D": ("flow", [32, 18]),
+    "_Texture2DAsset_ebdb0711dd254b3f9f02ff74fe7f610c_Out_0_Texture2D": ("timeline", [64, 1]),
+}
+
+
+def _room_signal(options, output, components):
+    signal = options.get("directions", {}).get("room", {}).get("signal")
+    if signal is None:
+        return
+    if (signal["feature"] != "BlackOutAdditive" or signal["shader"].split("/")[-1] != "ScreenGlitchNoImage"
+            or set(signal["textures"]) != set(_SIGNAL_IMAGES)):
+        raise ValueError("Unsupported disconnected signal material")
+    props = signal["parameters"]
+    if (_number(props["_Ratio"], 0, 1) != 0 or _number(signal["stop"], 0, 1) != 0
+            or _number(signal["start"], 0, 1) <= 0):
+        raise ValueError("Expected an initially inactive disconnected signal")
+    data = dict(ratio=0., unstable=_number(props["_Unstable"], 0, 1),
+                length=_number(props["_Length"], -1, 1), speed=_number(props["_Speed"], 0, 128),
+                dotScale=_number(props["_DotScale"], 1, 128))
+    for slot, key in (("color", "_Color"), ("color2", "_Color2")):
+        rgba = signal["colors"][key]
+        if not isinstance(rgba, list) or len(rgba) != 4:
+            raise ValueError("Expected RGBA for signal color")
+        # The source colors have alpha zero. Coverage comes from _Ratio.
+        data[slot] = [_number(c, 0, 8) for c in rgba[:3]]
+    for field, (slot, size) in _SIGNAL_IMAGES.items():
+        tex = signal["textures"][field]
+        digest = tex["sha256"]
+        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid signal texture digest")
+        name = "screen-" + digest[:24] + ".png"
+        path = output / name
+        if (tex["size"] != size or tex["asset"] != "assets:/" + name or path.is_symlink()
+                or not path.is_file() or path.stat().st_size > 4 << 20):
+            raise ValueError("Invalid signal binding for " + slot)
+        raw = path.read_bytes()
+        if (sha256(raw).hexdigest() != digest or len(raw) < 33 or not raw.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR")
+                or struct.unpack(">II", raw[16:24]) != tuple(size)):
+            raise ValueError("Unexpected signal image for " + slot)
+        data[slot] = tex["asset"]
+    name = "azure.screen-signal"
+    components[name] = component(name, data)
+
+
 def _opening_blur(options, plan, components):
     projection = options.get("directions", {}).get("projection", {})
     volume = projection.get("opening", {}).get("volume")
@@ -168,6 +216,7 @@ def scenario_effect_options(project, output, options):
     if "sharing" in spec:
         plan["sharing"] = spec["sharing"]
     files, components = {}, {}
+    _room_signal(options, output, components)
     _opening_blur(options, plan, components)
     for key, path in spec["materials"].items():
         model = _layer(project, key, path, files)

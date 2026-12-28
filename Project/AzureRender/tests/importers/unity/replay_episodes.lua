@@ -29,6 +29,10 @@ local function checkRoom(profile,i,canStart)
     if i==room.warning then
         assert(layers["azure.screen-noise.opacity"]==room.opacity)
         assert(layers["azure.screen-chromatic.unstable"]==room.unstable)
+    elseif i==room.lost and room.signal then
+        local key="azure.screen-signal.ratio"
+        assert(layers[key]==room.signal.start and room.signal.start>0 and room.signal.stop==0)
+        for name in pairs(layers) do assert(name==key) end
     else assert(not next(layers)) end
     local book=profile.episodes.next()
     if canStart then assert(book and effects.ready(false)==book) else assert(not effects.ready(false)) end
@@ -38,6 +42,7 @@ local function checkRoom(profile,i,canStart)
     for _,value in pairs(layers)do assert(value==0)end
     effects.resume()
     assert(not effects.ready(false))
+    if i==room.lost and room.signal then assert(layers["azure.screen-signal.ratio"]==room.signal.start) end
     if canStart then assert(effects.ready(true)==book) end
 end
 local cfg=master.episodes

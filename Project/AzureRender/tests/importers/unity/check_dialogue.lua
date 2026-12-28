@@ -179,6 +179,7 @@ p.episodes={next=function()return last,ix end,allowed=function() return permitte
             reconnect=function()return permitted end}
 datasets.canvas.actor.conversation=nil
 spec.directions.room={warning=4,lost=5,opacity=.16,unstable=.19,filters={system=2500}}
+spec.directions.room.signal={start=.1,stop=0}
 local filtered,layer=nil,{}
 function Account.audio.filter(values) filtered=values and values.system end
 function self:set(component,field,value) layer[component.."."..field]=value end
@@ -192,6 +193,7 @@ assert(not filtered and layer["azure.screen-noise.opacity"]==0)
 ix=5
 tick("back")
 assert(Dialogue.disconnected() and filtered==2500 and layer["azure.screen-move.unstable"]==0)
+assert(layer["azure.screen-signal.ratio"]==.1 and layer["azure.screen-noise.opacity"]==0)
 Dialogue.arrive()
 assert(not Dialogue.signal("tap"))
 local function free()return false end
@@ -199,12 +201,15 @@ assert(not Dialogue.step(1,free,false,true))
 permitted=true
 assert(not Dialogue.step(1,free,false,false))
 assert(Dialogue.step(1,free,false,true) and Dialogue.active() and not filtered)
+assert(layer["azure.screen-signal.ratio"]==0)
 assert(Dialogue.step(1,free,true,true) and filtered==2500)
+assert(layer["azure.screen-signal.ratio"]==.1)
 assert(not Dialogue.step(1,free,false,true))
 assert(Dialogue.interact("tap") and Dialogue.active())
 ix=6
 tick("next")
 assert(seen.last and not Dialogue.active() and not filtered and not Dialogue.disconnected())
+assert(layer["azure.screen-signal.ratio"]==0)
 
 -- A first-run source that explicitly skips the greeting starts the tutorial
 -- immediately. Playing the same story in the archive uses the score instead.

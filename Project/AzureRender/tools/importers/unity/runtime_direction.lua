@@ -223,7 +223,8 @@ end
 -- story boundaries. A sustained warning does not drive the one-shot sounds.
 function Direction.room(player,plan,account)
     local sequence=account.profile.episodes
-    local nextBook,warning,declined
+    local nextBook,declined
+    local warning,signal=false,false
     local api={}
     local function sustain(enabled)
         if warning==enabled then return end
@@ -233,12 +234,20 @@ function Direction.room(player,plan,account)
         end
         player:set("azure.screen-noise","opacity",enabled and plan.opacity or 0)
     end
+    local function disconnectedSignal(enabled)
+        if not plan.signal or signal==enabled then return end
+        signal=enabled
+        player:set("azure.screen-signal","ratio",enabled and plan.signal.start or plan.signal.stop)
+    end
     function api.resume()
         local book,i=sequence.next()
+        local filtered=warning or nextBook
         nextBook=i==plan.lost and book or nil
         if not nextBook then declined=nil end
-        if i==plan.warning then sustain(true) end
-        if warning or nextBook then account.audio.filter(plan.filters) end
+        sustain(i==plan.warning)
+        disconnectedSignal(nextBook~=nil)
+        if warning or nextBook then account.audio.filter(plan.filters)
+        elseif filtered then account.audio.filter(nil) end
     end
     function api.disconnected() return nextBook~=nil end
     function api.ready(explicit)
@@ -247,7 +256,8 @@ function Direction.room(player,plan,account)
     function api.pause(book)
         if nextBook and book.id==nextBook.id then declined=true end
         if warning or nextBook then account.audio.filter(nil) end
-        if warning then sustain(false) end
+        sustain(false)
+        disconnectedSignal(false)
         nextBook=nil
     end
     return api
