@@ -421,6 +421,38 @@
       }
     },
     "timers": {
+      "persistence": {
+        "sources": {
+          "data": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroData.cs",
+          "modes": "Assets/Scripts/Assembly-CSharp/Bulbul/TimerMode.cs",
+          "preset": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroPresetData.cs",
+          "service": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroService.cs",
+          "parent": "Assets/Scripts/Assembly-CSharp/Bulbul/TimerParentUI.cs",
+          "panel": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroPresetUI.cs",
+          "editor": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroPresetInstance.cs",
+          "elapsed": "Assets/Scripts/Assembly-CSharp/Bulbul/CountupService.cs"
+        },
+        "properties": {
+          "loops": "LoopCount",
+          "work": "WorkMinutes",
+          "rest": "BreakMinutes"
+        },
+        "modes": {
+          "interval": "Pomodoro",
+          "elapsed": "Countup"
+        },
+        "panel": "_pomodoroPresetUI",
+        "rows": "presets",
+        "labels": {
+          "name": "ui_pomodoro_setting_preset_placeholder",
+          "work": "ui_pomodoro_setting_work",
+          "rest": "ui_pomodoro_setting_break",
+          "loops": "ui_pomodoro_setting_loop",
+          "play": "ui_pomodoro_setting_play",
+          "confirm": "ui_common_confirm",
+          "error": "ui_common_error_body"
+        }
+      },
       "sounds": {"master": "TimerSeMaster", "collection": "TimerSes", "volume": 0.32, "pause": 6,
         "pairs": [{"start": 0, "finish": 3}, {"start": 1, "finish": 4}, {"start": 2, "finish": 5}]},
       "interval": {"controller": "4812", "idle": "90", "run": "3314", "time": "5718",
@@ -429,9 +461,9 @@
       "elapsed": {"controller": "2012", "idle": "420", "run": "4360", "time": "1004",
         "phase": "319", "shade": "4674", "start": "1011", "pause": "853", "reset": "6599"},
       "settings": {
-        "loops": {"text": "4928", "up": "5117", "down": "5445", "min": 1, "max": 99},
-        "work": {"text": "3883", "up": "5500", "down": "5720", "min": 1, "max": 99},
-        "rest": {"text": "4877", "up": "2445", "down": "6757", "min": 1, "max": 99}
+        "loops": {"text": "4928", "up": "5117", "down": "5445"},
+        "work": {"text": "3883", "up": "5500", "down": "5720"},
+        "rest": {"text": "4877", "up": "2445", "down": "6757"}
       },
       "labels": {"work": "ui_pomodoro_work_title", "rest": "ui_pomodoro_break_title",
         "paused": "ui_pomodoro_pause_title", "elapsed": "ui_countup_setting_title"}
@@ -521,14 +553,8 @@
         {"id": "chime-c", "label": {"zh-Hans": "提示音 C", "en": "Chime C"}, "op": "chime", "value": 3},
         {"id": "chime-off", "label": {"zh-Hans": "静音", "en": "Mute"}, "op": "chime", "value": 0}
       ]},
-      {"source": "2425", "trigger": "3745", "edit": "90", "title": "ui_pomodoro_setting_preset_title", "items": [
-        {"id": "preset-25", "label": {"zh-Hans": "创作 25 分钟 · 休息 5 分钟", "en": "Work 25 min · Break 5 min"},
-          "op": "preset", "value": {"work": 25, "rest": 5, "loops": 2}},
-        {"id": "preset-45", "label": {"zh-Hans": "创作 45 分钟 · 休息 10 分钟", "en": "Work 45 min · Break 10 min"},
-          "op": "preset", "value": {"work": 45, "rest": 10, "loops": 2}},
-        {"id": "preset-50", "label": {"zh-Hans": "创作 50 分钟 · 休息 10 分钟", "en": "Work 50 min · Break 10 min"},
-          "op": "preset", "value": {"work": 50, "rest": 10, "loops": 2}}
-      ]}
+      {"source": "2425", "trigger": "3745", "edit": "90", "title": "ui_pomodoro_setting_preset_title",
+        "form": "timerPresets"}
     ],
     "rects": {
       "5281": {"anchoredPosition": [-2.4, 34]},

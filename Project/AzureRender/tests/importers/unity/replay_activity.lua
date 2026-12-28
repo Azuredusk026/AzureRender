@@ -132,6 +132,11 @@ local function elapsedTimer()
         return Account.profile.total()-user.total()
     end
     tracking={}
+    if view.timers.storage then
+        for _,switch in ipairs(view.switches) do
+            if switch.timerMode==view.timers.storage.modes.elapsed then button(switch.trigger,0) end
+        end
+    end
     button(timer.start,45)
     assert(timerInteraction()=="tapWork" and math.abs(activeTime()-45)<1e-5)
     button(timer.pause,40)

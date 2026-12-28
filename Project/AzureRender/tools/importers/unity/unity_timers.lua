@@ -62,9 +62,60 @@ local function updateNumber(row, value)
     self:ui_text(row.summary, tostring(row.value))
 end
 
+local storage, selectors, mode = data.storage, {}
+local pending, submitted
+
+local function checked(key,value)
+    if key=="name" then
+        -- Input and profile strings are UTF-8. The game sandbox only provides the string library.
+        if type(value)~="string" or value:find("%c") then return end
+        local _,length=value:gsub("[^\128-\191]","")
+        if length<=storage.lengths.name then return value end
+    elseif type(value)=="number" and value>=settings[key].min and value<=settings[key].max then
+        return math.tointeger(value)
+    end
+end
+
+local function saved(slot,key,default)
+    local value=Account.profile.get(storage.prefix..slot..key)
+    return checked(key,value) or default
+end
+
+local function save(values)
+    local changes={}
+    for key,value in pairs(values) do
+        local path=storage.prefix..key
+        if Account.profile.get(path)~=value then changes[path]=value end
+    end
+    return not next(changes) or Account.profile.preferences(changes)
+end
+
+local function selectMode(value)
+    mode=value
+    for _,id in ipairs(selectors[mode].hide) do self:ui_visible(id,false) end
+    for _,id in ipairs(selectors[mode].show) do self:ui_visible(id,true) end
+    for key,selector in pairs(selectors) do self:ui_class(selector.trigger,"timer-selected",key==mode) end
+end
+
+function timerSwitch(switch)
+    if current or mode==switch.timerMode then return end
+    if save({mode=switch.timerMode}) then selectMode(switch.timerMode) end
+end
+
 function timerPreset(preset)
-    if current then return end
-    for key, value in pairs(preset) do updateNumber(settings[key], value) end
+    if current then return false end
+    local changes={}
+    for key,value in pairs(preset) do
+        local row=settings[key]
+        local v=math.max(row.min,math.min(row.max,value))
+        if v~=row.value then changes[key]=v end
+    end
+    if storage and not save(changes) then
+        if pending then self:ui_visible(storage.panel.."-error",true) end
+        return false
+    end
+    for key,value in pairs(changes) do updateNumber(settings[key],value) end
+    return true
 end
 
 local function refresh()
@@ -89,6 +140,7 @@ local function reset(finished)
     retryFinish=nil
     if datasets.canvas.novel then Dialogue.offer(false) end
     announce("finish","countFinish",not finished)
+    if storage then self:ui_visible(storage.group,true) end
     self:ui_visible(current.run, false)
     if current == data.interval then
         self:ui_visible(current.summary, true)
@@ -103,6 +155,7 @@ end
 
 local function start(timer)
     current, cycle, paused, skipped, worked = timer, 1, false, false, 0
+    if storage then self:ui_visible(storage.group,false) end
     self:ui_visible(current.idle, false)
     self:ui_visible(current.run, true)
     if timer == data.interval then
@@ -116,6 +169,92 @@ local function start(timer)
     refresh()
     chime("start")
     announce("begin","countBegin")
+end
+
+local function sample()
+    for _,entry in ipairs(pending) do entry.text=self:ui_value(entry.id) end
+end
+
+local function submit(choice,quiet)
+    if not pending then return true end
+    submitted=true
+    if not quiet then sample() end
+    local changes,selected,valid={}, {},true
+    for _,entry in ipairs(pending) do
+        local key,text=entry.key,entry.text
+        local value
+        if key=="name" then
+            value=checked(key,text)
+        elseif #text<=storage.lengths[key] and text:match("^%d+$") then
+            value=checked(key,tonumber(text))
+        end
+        if value==nil then
+            valid=false
+            if not quiet then self:ui_set_value(entry.id,tostring(entry.value)) end
+        else
+            if value~=entry.value then changes[entry.path]=value end
+            if choice==entry.index and key~="name" then
+                selected[key],changes[key]=value,value
+            end
+        end
+    end
+    if choice then changes.mode=storage.modes.interval end
+    local ok=(valid or quiet) and save(changes)
+    if not quiet then self:ui_visible(storage.panel.."-error",not ok) end
+    if not ok then return false end
+    for _,entry in ipairs(pending) do
+        if changes[entry.path]~=nil then entry.value=changes[entry.path] end
+        if not quiet and tostring(entry.value)~=entry.text then
+            self:ui_set_value(entry.id,tostring(entry.value))
+        end
+    end
+    for key,value in pairs(selected) do updateNumber(settings[key],value) end
+    return true
+end
+
+function timerClose(quiet)
+    if not submit(nil,quiet) then return false end
+    pending=nil
+    return true
+end
+
+function timerEditing(clicked)
+    if pending and not submitted then
+        if clicked(storage.panel.."-blur") then submit() else sample() end
+    end
+    submitted=false
+end
+
+function timerSetup(switches,close)
+    for _,switch in ipairs(switches) do
+        if switch.timerMode~=nil then selectors[switch.timerMode]=switch end
+    end
+    local stored=Account.profile.get(storage.prefix.."mode")
+    selectMode(selectors[stored] and stored or storage.mode)
+    for key,row in pairs(settings) do updateNumber(row,saved("",key,row.value)) end
+    function Account.timerPresets(menu,item)
+        if not item then
+            pending={}
+            self:ui_visible(menu.id.."-error",false)
+            for index,slot in ipairs(storage.slots) do
+                for key in pairs(storage.lengths) do
+                    local value=saved(slot.."/",key,key=="name" and "" or settings[key].preset)
+                    local id=menu.id.."-"..slot.."-"..key
+                    pending[#pending+1]={id=id,index=index,key=key,path=slot.."/"..key,value=value,text=tostring(value)}
+                    self:ui_set_value(id,tostring(value))
+                end
+            end
+        elseif not current then
+            local choice=item.op=="start" and item.value or nil
+            if not submit(choice) then return end
+            pending=nil
+            if close(nil)~=false and choice then
+                selectMode(storage.modes.interval)
+                start(data.interval)
+                self:ui_text(current.time,clockText(seconds))
+            end
+        end
+    end
 end
 
 local function advance()
@@ -171,13 +310,14 @@ function timerStep(dt, clicked, closeMenu)
             end
         end
     else
-        for _, entry in pairs(settings) do
-            if clicked(entry.up) then updateNumber(entry, entry.value + 1)
-            elseif clicked(entry.down) then updateNumber(entry, entry.value - 1) end
+        for key, entry in pairs(settings) do
+            if clicked(entry.up) then timerPreset({[key]=entry.value+1})
+            elseif clicked(entry.down) then timerPreset({[key]=entry.value-1}) end
         end
         for _, timer in ipairs({data.interval, data.elapsed}) do
             if clicked(timer.start) then
-                closeMenu(nil)
+                if storage and (timer==data.interval)~=(mode==storage.modes.interval) then return end
+                if closeMenu(nil)==false then return end
                 start(timer)
                 break
             end

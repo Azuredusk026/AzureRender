@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 from unity_music import mount_source, publish_clip
+from unity_timer_presets import bind_storage, timer_contract
 
 
 def timer_options(project, master, output, options):
     """Pair start and end cues by their stable master table codes."""
-    config = (options.get("timers") or {}).get("sounds")
+    timers = options.get("timers") or {}
+    if "persistence" in timers:
+        options = dict(options, timerStorage=timer_contract(project, timers))
+    config = timers.get("sounds")
     if not config:
         return options
     groups = [obj["data"][config["collection"]] for asset in master if asset["name"] == config["master"]
@@ -74,9 +78,19 @@ def bind_timers(canvas, view, ids, buttons, require):
             if timer["summary"] not in ids:
                 raise ValueError("Missing interval summary")
         result[mode] = timer
+    plan = canvas.options.get("timerStorage")
+    if plan:
+        result["storage"] = bind_storage(canvas, config, plan)
+        result["storage"]["group"] = require(result["storage"]["group"], ids)
     result["settings"] = {}
     for name in ("loops", "work", "rest"):
-        row = read_setting(canvas, config["settings"][name])
+        source = config["settings"][name]
+        if plan:
+            field = plan["fields"][name]
+            source = dict(source, min=field["min"], max=field["max"])
+        row = read_setting(canvas, source)
+        if plan:
+            row.update(value=field["value"], preset=field["preset"])
         row["summary"] = "summary-" + row["text"]
         if row["summary"] not in ids:
             raise ValueError("Missing timer summary")

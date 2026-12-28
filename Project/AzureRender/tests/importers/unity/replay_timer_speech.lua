@@ -65,6 +65,11 @@ frame(48)
 frame(60)
 frame(60)
 assert(timerInteraction()=="tap")
+if timer.storage then
+    for _,switch in ipairs(view.switches) do
+        if switch.timerMode==timer.storage.modes.elapsed then timerSwitch(switch) end
+    end
+end
 frame(1,elapsed.start)
 frame(10)
 frame(0,elapsed.pause)

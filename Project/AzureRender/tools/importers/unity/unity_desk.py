@@ -24,11 +24,13 @@ def desk_options(canvas, view):
     view["journal"] = dict(roles, week=config["week"])
 
 
-def _field(w, name, element):
+def _field(w, name, element, blur=None):
     key = w.element(name)
     w.canvas.controls.append({"source": w.key.removeprefix("unity-"), "id": key, "kind": "input",
                               "name": name, "initiallyVisible": False, "menu": w.key})
-    return element.format(key)
+    if blur:
+        w.canvas.controls[-1]["action"] = blur
+    return element.format(key, blur=blur)
 
 
 def calendar_menu(w, view, title):

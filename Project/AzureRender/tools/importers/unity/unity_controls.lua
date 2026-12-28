@@ -61,12 +61,14 @@ local function equip(slot, index)
 end
 
 function shutdown()
+    if open and open.form=="timerPresets" then timerClose(true) end
     if view.journal and Account.profile then Desk.stop() end
     if view.account then Account.stop() end
 end
 
 local function showMenu(nextMenu)
     if open then
+        if open.form=="timerPresets" and not timerClose(false) then return false end
         if view.journal and not Desk.close() then return false end
         self:ui_visible(open.id, false)
         for _,id in ipairs(open.cover or {}) do self:ui_class(id,"modal-covered",false) end
@@ -186,6 +188,7 @@ function update(dt)
         if view.account then Account.start(changeLanguage, function() clock(true) end) end
         if not view.preferences then changeLanguage(locale) end
         if view.journal then Desk.start() end
+        if view.timers and view.timers.storage then timerSetup(view.switches,showMenu) end
         if view.mixer then
             Account.audio = Mixer.open(view.mixer, datasets.master, Account.profile,
                 function(id) return self:find(id) end, Account.setting)
@@ -276,7 +279,8 @@ function update(dt)
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then
-            showMenu(nil)
+            if not showMenu(nil) then return end
+            if switch.timerMode~=nil then timerSwitch(switch) return end
             if view.timers and not timerReset() then return end
             for _, id in ipairs(switch.hide) do self:ui_visible(id, false) end
             for _, id in ipairs(switch.show) do self:ui_visible(id, true) end
@@ -293,4 +297,5 @@ function update(dt)
             if clicked(item.id) then selectItem(item) break end
         end
     end
+    if view.timers and view.timers.storage then timerEditing(clicked) end
 end

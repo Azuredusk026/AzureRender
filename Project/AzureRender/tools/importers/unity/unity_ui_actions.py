@@ -9,6 +9,8 @@ import shutil
 from unity_source import component, write_json
 from unity_music import bind_music
 from unity_timers import bind_timers
+from unity_timer_presets import bind_switches
+from unity_timer_ui import preset_menu
 from unity_ui_panels import bind_panels, panel_body
 from unity_ui_catalog import bind_catalog
 from unity_preferences import assemble_preferences, preference_menu, mount_preferences
@@ -71,6 +73,7 @@ def compile_menus(canvas, output, stem):
         view["switches"].append({"trigger": require(switch["trigger"], buttons),
                                  "show": [require(k, ids) for k in switch["show"]],
                                  "hide": [require(k, ids) for k in switch["hide"]]})
+    bind_switches(view)
     markup = []
     canvas.css.extend([
         ".unity-menu{position:absolute;right:8vw;bottom:11vw;width:17vw;padding:0.8vw;"
@@ -112,7 +115,7 @@ def compile_menus(canvas, output, stem):
         canvas.controls.append({"id": panel, "source": source, "name": canvas.objects[source].data["m_Name"],
                                 "kind": "menu", "initiallyVisible": False, "openButton": trigger})
         if menu.get("form"):
-            handlers = {"preferences": preference_menu, "calendar": calendar_menu,
+            handlers = {"preferences": preference_menu, "calendar": calendar_menu, "timerPresets": preset_menu,
                         "environment": environment_menu, "equipment": equipment_menu,
                         "birthday": lambda w, spec, caption: birthday_menu(w, spec, caption, menu["messages"]),
                         "novel": lambda w, spec, caption: novel_menu(w, spec, caption, menu["shelf"])}
@@ -160,6 +163,8 @@ def compile_menus(canvas, output, stem):
             if "panels" in view:
                 view["panels"]["groups"].append(view["guide"]["id"])
         markup.append(dialogue(canvas, ids, view))
+    if view.get("timers", {}).get("storage") and not any(m.get("form") == "timerPresets" for m in view["menus"]):
+        raise ValueError("Unbound timer template form")
     panel_ids = {menu["id"] for menu in view["menus"]}
     triggers = [menu[k] for menu in view["menus"] for k in ("trigger", "alternate") if k in menu]
     if len(triggers) != len(set(triggers)):
