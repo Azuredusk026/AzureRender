@@ -296,6 +296,7 @@ function Novel.perform(services)
     end
     function api.step(dt)
         if score then score.step(dt) end
+        if gear and gear.step then gear.step(dt,actor and actor.ease) end
         if services.effects then services.effects.step(dt) end
     end
     function api.continue(row)
@@ -304,6 +305,7 @@ function Novel.perform(services)
     end
     function api.command(row,restore)
         local op,args=row.op,row.args or {}
+        if gear and gear.pulse and gear.pulse(row,restore) then return end
         if services.effects and services.effects.command(row,restore) then return end
         if op=="TalkLogOnlyPlayBGM" and not services.archive then return end
         if score and score.command(row,restore,services.playlist) then return end

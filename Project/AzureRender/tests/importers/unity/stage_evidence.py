@@ -34,6 +34,50 @@ def replay(runtime, master, library, native, projection):
     return dict(result, counts=counts)
 
 
+def emissions(data, library, runtime, nodes):
+    equipment = data.view["equipment"]
+    props = [p for p in equipment.get("props", {}).values() if p.get("pulses")]
+    if not props:
+        return {}
+    resources = {x["id"]: x["asset"] for x in data.scene["resources"] if "asset" in x}
+    levels = {n["id"]: n for n in data.scene["nodes"]}
+    events = {p["scenario"] for p in props}
+    lines = {str(r["line"]): r for b in data.master["chapters"] if b["type"] in events for r in b["rows"]}
+    targets, cues = set(), 0
+    for prop in props:
+        for cue in prop["pulses"]:
+            r = lines[str(cue["line"])]
+            spans = [cue[k] for k in ("delay", "rise", "hold", "fall")]
+            if r["op"] != cue["command"] or list(map(float, r["args"])) != spans:
+                raise ValueError("Emission cue drift")
+            cues += 1
+        for target in prop["targets"].values():
+            node, slot = target["node"], target["slot"]
+            control = nodes[target["controller"]]["azure.material-emission"]["data"]
+            if control != dict(slot=slot, targetNode=node, gain=0) or (node, slot) in targets:
+                raise ValueError("Invalid emission controller")
+            targets.add((node, slot))
+            renderer = levels[node]
+            if renderer["materialSlots"][slot] != target["source"]:
+                raise ValueError("Replaced emission source")
+            model = data.load(resources[renderer["resourceId"]])
+            raw, = [m for m in model["materials"] if m.get("extras", {}).get("azureSlotId") == slot]
+            uri = "assets:/material-" + target["source"] + ".azurematerial"
+            bound, = data.load(uri)["surface"]["materials"]
+            for surface in (raw, bound):
+                strength = surface.get("extensions", {}).get("KHR_materials_emissive_strength", {})
+                if ([v * strength.get("emissiveStrength", 1) for v in surface["emissiveFactor"]] != target["rgb"]
+                        or surface.get("alphaMode") != bound.get("alphaMode")):
+                    raise ValueError("Emission or transparency changed")
+    code = runtime + data.runtime("actor") + data.runtime("equipment")
+    for name, value in (("lines", lines), ("equipment", equipment), ("skins", data.master["skins"])):
+        code += "local " + name + "=" + literal(value) + "\n"
+    result = execute(library, code + (HERE / "replay_emission.lua").read_text("utf8"))
+    if result != dict(cues=cues, targets=len(targets), restored=cues, cancelled=cues):
+        raise ValueError("Incomplete pulse playback")
+    return result
+
+
 def verify(project, library):
     data = Catalog(project)
     extra = ("episodes",) if data.master.get("episodes") else ()
@@ -81,6 +125,7 @@ def verify(project, library):
     result = replay(runtime, data.master, library, native, projection)
     if result["noiseLayers"] != len(noise) or result["blurKeys"] != len(volume["keys"]):
         raise ValueError("Incomplete presentation coverage")
+    result["emissions"] = emissions(data, library, runtime, sources)
     return dict(host="Lua/service", verifiedPublishedScripts=True, results=result, hashes=data.hashes,
                 maps=len(maps), frames=len(native["camera"]["samples"]), states=projection["phases"], noise=noise)
 

@@ -1,15 +1,13 @@
-"""Resolve scenario-scoped props, initial material overrides and transient emission cues."""
+"""Resolve scenario-scoped props and slot-local transient emission cues."""
 from __future__ import annotations
 
-from copy import deepcopy
 import re
 import uuid
 
 from unity_costume import _body, _one
 from unity_equipment_assets import material_key, read
 from unity_launch import _code
-from unity_material import sidecar
-from unity_source import _guid_header, local, write_json
+from unity_source import _guid_header, local
 
 
 def event_rule(event, wardrobe, reader):
@@ -50,18 +48,32 @@ def pulses(books, kind, commands):
     return result
 
 
-def unlit_copy(original):
-    """Use the controller's zero emission at setup without altering diffuse colour or alpha."""
-    doc = deepcopy(original)
+def emission_color(doc):
     surface = _one(doc["surface"]["materials"], "prop lens")
-    extension = surface.get("extensions", {}).pop("KHR_materials_emissive_strength", {})
-    if not surface.get("extensions"):
-        surface.pop("extensions", None)
-    color = [x * extension.get("emissiveStrength", 1) for x in surface.pop("emissiveFactor", [])]
+    extension = surface.get("extensions", {}).get("KHR_materials_emissive_strength", {})
+    color = [x * extension.get("emissiveStrength", 1) for x in surface.get("emissiveFactor", [])]
     if len(color) != 3 or any(not 0 <= x <= 65504 for x in color):
         raise ValueError("Invalid prop emission colour")
-    surface.pop("emissiveTexture", None)
-    return doc, color
+    return color
+
+
+def emission_controller(assembly, key, slot, identity):
+    """Keep the renderer and its material unchanged. The equipment reset owns the controller."""
+    kind = "azure.material-emission"
+    name = "emission-" + uuid.uuid5(uuid.NAMESPACE_URL, "unity:emission:" + key + ":" + slot).hex
+    for nodes in assembly.nodes:
+        if nodes[key]["materialSlots"].get(slot) != identity:
+            raise ValueError("Event material changed across levels")
+        for node in nodes.values():
+            control = node.get("components", {}).get(kind, {}).get("data", {})
+            if name == node["id"] or ((control.get("targetNode") or node["id"]) == key and control.get("slot") == slot):
+                raise ValueError("Duplicate emission control on " + key + " " + slot)
+    for level, nodes in zip(assembly.levels, assembly.nodes, strict=True):
+        nodes[name] = dict(id=name, unityEquipmentSource=key, components={
+            "azure.transform": dict(type="azure.transform", version=1, data={}),
+            kind: dict(type=kind, version=1, data=dict(slot=slot, gain=0, targetNode=key))})
+        level["nodes"].append(nodes[name])
+    return name
 
 
 def _surface(assembly, rig, rows, material):
@@ -79,18 +91,9 @@ def _surface(assembly, rig, rows, material):
     key, slot = _one(candidates, "emissive renderer")
     assets = assembly.compiler.output
     source = assets / ("material-" + identity + ".azurematerial")
-    doc, color = unlit_copy(read(source))
-    rest = str(uuid.uuid5(uuid.NAMESPACE_URL, "unity:material:zero-emission:" + identity))
-    path = assets / ("material-" + rest + ".azurematerial")
-    write_json(path, doc)
-    sidecar(path, rest)
-    for level, nodes in zip(assembly.levels, assembly.nodes, strict=True):
-        slots = nodes[key]["materialSlots"]
-        if slots.get(slot) != identity:
-            raise ValueError("Event material changed across levels")
-        level["unityEquipment"].setdefault("materials", {}).setdefault(key, {})[slot] = identity
-        slots[slot] = rest
-    return dict(node=key, slot=slot, source=identity, resting=rest, rgb=color)
+    color = emission_color(read(source))
+    controller = emission_controller(assembly, key, slot, identity)
+    return dict(node=key, slot=slot, source=identity, controller=controller, rgb=color)
 
 
 def event_axis(assembly, rig, master, config, parts, ease):

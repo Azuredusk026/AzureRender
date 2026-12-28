@@ -533,7 +533,13 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 `LimitedTimeEventAprilFool2026` 的角色墨镜和摆件墨镜分别经角色关节 147、148 与独立节点 `mesh-7657`、`mesh-7925` 控制。
 进入剧情时按衣柜方法临时应用 `Grasses_2`，原眼镜选择保持不变。商店奖励 `Glasses_4` 使用另一套节点。
 `day4/core-event-dry.json` 记录 14 种眼镜和初始空存档在常规播放与续读中的 30 组穿戴、退出检查。
-3 个解析用例和 22 份 Lua 检查通过。角色与摆件的独立发光强度随时间变化仍需原生材质接口。
+角色和摆件的材质槽现由 `azure.material-emission` 分别控制。原始透明度与发光色由来源材质提供。
+[组件测试](../../../tests/importers/unity/test_unity_story_props.py)核对 4 项解析、冲突和重复导入条件。
+[时间线测试](../../../tests/importers/unity/check_prop_emission.lua)检查两路并行、同目标延时替换、零时长和中断清理。
+
+[发光回放](../../../tests/importers/unity/replay_emission.lua)通过实际装备和剧情服务驱动模拟节点。
+第 2263、2266、2278 行的延时分别为 0.1、3.5、2.9 秒。前两条驱动角色的 63 号槽，第三条驱动摆件的 0 号槽。
+三条均检查上升中点、保持、下降中点、结束、读档和中断。组件写入结果与独立原生像素验收分开记录。
 
 ## 主线顺序与断线解锁
 

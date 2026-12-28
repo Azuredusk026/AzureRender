@@ -103,9 +103,59 @@ function Equipment.bind(spec, master, profile, resolve)
         end
         return false
     end
+    -- Effects are timed from the reader. Delayed replacements start at their
+    -- scheduled time, even when multiple cues cross in the same frame.
+    local elapsed,byLine,tracks=0,{},{}
+    local function output(track,gain)
+        if track.gain~=gain then
+            track.node:set("azure.material-emission","gain",gain)
+            track.gain=gain
+        end
+    end
+    local function resetEffects()
+        for _,track in pairs(tracks) do output(track,0) end
+        elapsed,byLine,tracks=0,{},{}
+    end
+    function api.pulse(row,restore)
+        local cue=byLine[row.line]
+        if not cue or cue.command~=row.op then return false end
+        if not restore then
+            local queue=tracks[row.op].queue
+            local item={start=elapsed+cue.delay,cue=cue}
+            local pos=#queue+1
+            while pos>1 and item.start<queue[pos-1].start do pos=pos-1 end
+            table.insert(queue,pos,item)
+        end
+        return true
+    end
+    function api.step(dt,ease)
+        elapsed=elapsed+dt
+        for _,track in pairs(tracks) do
+            local q=track.queue
+            while q[1] and q[1].start<=elapsed do track.active=table.remove(q,1) end
+            local active=track.active
+            if active then
+                local t,cue=elapsed-active.start,active.cue
+                local tail=t-cue.rise-cue.hold
+                if t<cue.rise then output(track,ease(t/cue.rise,track.ease))
+                elseif tail<0 then output(track,1)
+                elseif tail<cue.fall then output(track,1-ease(tail/cue.fall,track.ease))
+                else output(track,0) track.active=nil end
+            end
+        end
+    end
     function api.enter(book)
+        resetEffects()
         for command,prop in pairs(spec.props or {}) do
             if prop.scenario and book.type==prop.scenario then
+                for key,target in pairs(prop.targets or {}) do
+                    if target.controller then
+                        tracks[key]={node=assert(resolve(target.controller)),queue={},ease=prop.ease,gain=0}
+                    end
+                end
+                for _,pulse in ipairs(prop.pulses or {}) do
+                    if tracks[pulse.command] then byLine[pulse.line]=pulse end
+                end
                 if prop.preview then assert(api.preview(prop.preview)) end
                 api.visible(command,true)
             end
@@ -133,6 +183,7 @@ function Equipment.bind(spec, master, profile, resolve)
         return true
     end
     function api.restore()
+        resetEffects()
         for command,prop in pairs(spec.props or {}) do
             if prop.active or prop.scenario then api.visible(command,false) end
         end

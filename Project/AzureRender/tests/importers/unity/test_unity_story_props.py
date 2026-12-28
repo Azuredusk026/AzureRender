@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/"tools"/"importers"/"unity"))
-from unity_story_props import event_rule, pulses, unlit_copy
+from unity_story_props import event_rule, pulses, emission_color, emission_controller
 
 
 EVENT = """
@@ -53,11 +53,34 @@ class StoryPropsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             pulses(books, "Spring", {"Light": "one"})
 
-    def test_resting_copy_preserves_transparency_and_other_materials(self):
+    def test_control_does_not_change_source_emission_or_transparency(self):
         original = {"surface": {"materials": [{"alphaMode": "BLEND", "emissiveFactor": [1, .5, .25],
                                                 "extensions": {"KHR_materials_emissive_strength":
                                                                {"emissiveStrength": 2}, "other": {}}}]}}
-        doc, color = unlit_copy(original)
-        self.assertEqual(color, [2, 1, .5])
-        self.assertEqual(doc["surface"]["materials"][0], {"alphaMode": "BLEND", "extensions": {"other": {}}})
+        self.assertEqual(emission_color(original), [2, 1, .5])
+        self.assertEqual(original["surface"]["materials"][0]["alphaMode"], "BLEND")
         self.assertEqual(original["surface"]["materials"][0]["emissiveFactor"], [1, .5, .25])
+
+    def test_emission_is_owned_per_renderer_and_slot_and_reset_is_repeatable(self):
+        from unity_equipment import reset_levels
+        from types import SimpleNamespace
+        from copy import deepcopy
+        group = {"id": "hero", "materialSlots": {"left": "ice", "right": "ice"},
+                 "components": {"azure.renderable": {"data": {"visible": True}}}}
+        original = {"nodes": [group, dict(group, id="other")], "resources": []}
+        levels = [deepcopy(original), deepcopy(original)]
+        state = SimpleNamespace(levels=levels, nodes=[{v["id"]: v for v in level["nodes"]} for level in levels])
+        a = emission_controller(state, "hero", "left", "ice")
+        b = emission_controller(state, "hero", "right", "ice")
+        self.assertNotEqual(a, b)
+        for i, level in enumerate(levels):
+            self.assertEqual(level["nodes"][:2], original["nodes"])
+            self.assertEqual(state.nodes[i][a]["components"]["azure.material-emission"]["data"],
+                             dict(slot="left", targetNode="hero", gain=0))
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            emission_controller(state, "hero", "left", "ice")
+        with self.assertRaisesRegex(ValueError, "material"):
+            emission_controller(state, "other", "right", "other")
+        reset_levels(levels)
+        reset_levels(levels)
+        self.assertEqual(levels, [original, original])

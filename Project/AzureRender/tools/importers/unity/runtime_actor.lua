@@ -82,7 +82,7 @@ local function selector(plan,base,random,ready,clock)
 end
 
 function Actor.open(spec,resolve,gear,audio,random)
-    local api,actor={},resolve(spec.node)
+    local api,actor={ease=ease},resolve(spec.node)
     local layout,phase="rest","rest"
     local pending,gesture,story=nil,nil,false
     local initial=(spec.gestures.rest or {})[1]
