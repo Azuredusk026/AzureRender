@@ -187,11 +187,24 @@ def local_source(order, raw, commit, allowed):
         return mounted_sources(raw, order, zipfile.Path(files), allowed)
 
 
+def stylesheets(data, markup):
+    from xml.etree.ElementTree import fromstring
+
+    header = re.match(r"\s*<rml>\s*(<head>.*?</head>)", markup, re.DOTALL)
+    if not header:
+        raise ValueError("Missing mounted UI header")
+    names = [element.get("href", "") for element in fromstring(header[1]).findall("link")
+             if element.get("type") == "text/rcss"]
+    if not names or len(names) != len(set(names)) or any(not name.endswith(".rcss") for name in names):
+        raise ValueError("Invalid mounted UI stylesheet list")
+    return "\n".join(data.raw("assets:/" + name).decode("utf8") for name in names)
+
+
 def invitation_media(data, hud, view):
     guide = view["guide"]
     actor = view["actor"]
     markup = data.raw(hud["asset"]).decode("utf8")
-    css = data.raw(hud["asset"].removesuffix(".rml")+".rcss").decode("utf8")
+    css = stylesheets(data, markup)
     root = guide["id"]
     if (root not in view["panels"]["groups"] or "invite" not in actor["phases"]
             or "#"+actor["trigger"]+".invite{" not in css or "invite" not in actor["areas"]
@@ -314,6 +327,8 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
             seed = "local case=" + literal(case) + "\n"
             return execute(library, code + seed + before + script + route)
 
+        from calendar_prop_evidence import calendar_props
+        report["calendarProps"] = calendar_props(data, level, tables["canvas"], tables["master"])
         report["calendar"] = calendar_replay(tables["master"], data.raw, observe)
     if prefix:
         report["native"], saved = recording(prefix, project, data, level, tables["canvas"], tables["master"])

@@ -26,6 +26,21 @@ class PublishedArrival(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "digest"):
                 Package(assets, {}).raw("assets:/stub.lua")
 
+    def test_entry_and_content_styles_are_resolved_from_mounted_document_in_order(self):
+        from arrival_evidence import stylesheets
+        with tempfile.TemporaryDirectory() as name:
+            files = {"scene.rcss": b"#hero.invite{}", "overlay.rcss": b"#flow{}"}
+            data = Package(Path(name), {"assets/" + k: sha256(v).hexdigest() for k, v in files.items()})
+            for key, value in files.items():
+                (Path(name) / key).write_bytes(value)
+            markup = ('<rml><head><link type="text/rcss" href="scene.rcss"/>'
+                      '<link type="text/rcss" href="overlay.rcss"/></head><body/></rml>')
+            self.assertEqual(stylesheets(data, markup), "#hero.invite{}\n#flow{}")
+            self.assertEqual(len(data.hashes), 2)
+            for wrong in ("../scene.rcss", "overlay.rcss", "x.lua"):
+                with self.assertRaises(ValueError):
+                    stylesheets(data, markup.replace("scene.rcss", wrong))
+
     def test_even_a_manifest_matching_script_must_match_local_sources_in_order(self):
         local = {"assets:/host.lua": ("host",), "assets:/feature.lua": ("feature", "extra")}
         with tempfile.TemporaryDirectory() as name:

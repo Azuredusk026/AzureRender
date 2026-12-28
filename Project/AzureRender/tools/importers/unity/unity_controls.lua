@@ -236,6 +236,9 @@ function update(dt)
         end
     end
     if view.scenery then Account.scenery.step(dt) end
+    if view.actor and view.equipment and Account.gear.idle and (not view.novel or not Dialogue.active()) then
+        Account.gear.idle(dt,Account.actor.ease,Account.actor.phase()=="invite")
+    end
     local idle=not open and (not view.timers or timerInteraction()=="tap")
     if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close"),idle) then
         if view.music then playlistOpeningStep() end

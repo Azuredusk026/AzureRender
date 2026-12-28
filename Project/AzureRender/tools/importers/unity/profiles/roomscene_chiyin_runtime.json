@@ -355,6 +355,7 @@
         "scene": "ScenarioStart", "buy": "BuyItem", "select": "Select", "special": "SpecialOpening"}
     },
     "inventory": {
+      "visibilitySets": true,
       "preview": ["Headphone_2", "Cup_4A_BearsRestaurant", "Book_1A_BearsRestaurant"],
       "icons": {
         "environments": {"index": "environmentType", "selector": "_mainIconUI", "images": "_usingImage",

@@ -100,7 +100,30 @@ class EquipmentRig:
             group["carry"] = True
 
     def commit(self, host, *, visibility_sets=False):
-        layers = compile_switches(self.model, self.patch["graph"], self.axes.values(), visibility_sets=visibility_sets)
+        batches = [list(self.axes.values())]
+        if visibility_sets:
+            # A glTF clip may have only one weights channel per node. Distinct
+            # targets on a shared mesh use separate masked override layers.
+            batches = [[]]
+            targets, occupied = defaultdict(set), set()
+            for axis in self.axes.values():
+                members = set().union(*axis["choices"])
+                if members & occupied:
+                    raise ValueError("A surface cannot belong to multiple equipment axes")
+                occupied.update(members)
+                depth = 0
+                if shape := axis.get("shape"):
+                    owned = targets[shape["node"]]
+                    if shape["target"] in owned:
+                        raise ValueError("Duplicate equipment morph target")
+                    depth = len(owned)
+                    owned.add(shape["target"])
+                    if depth == len(batches):
+                        batches.append([])
+                batches[depth].append(axis)
+        layers = []
+        for batch in batches:
+            layers.extend(compile_switches(self.model, self.patch["graph"], batch, visibility_sets=visibility_sets))
         return [dict(layer, node=host) for layer in layers]
 
 

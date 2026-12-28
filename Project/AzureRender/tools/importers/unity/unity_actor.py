@@ -265,6 +265,10 @@ def compile_actor(assembly, activity, master, config, target, aspect):
             if axis["scenario"] in axes:
                 raise ValueError("Duplicate event prop")
             axes[axis["scenario"]] = axis
+        if master.get("episodes", {}).get("calendar") and config.get("eventProps"):
+            from unity_calendar_props import room_props
+            sources = {k: _one({o[k] for o in config["eventProps"]}, "shared event "+k) for k in ("wardrobe", "reader")}
+            room_props(assembly, rig, master, sources, axes, _parts)
         objects = bind_objects(assembly, config, groups, table, actions, master)
         if objects:
             spec["objects"] = objects

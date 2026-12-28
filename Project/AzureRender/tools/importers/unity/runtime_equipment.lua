@@ -4,10 +4,19 @@ Equipment = {}
 function Equipment.bind(spec, master, profile, resolve)
     local groups, indices, skins, api = {}, {}, {}, {}
     local held = false
+    local room,mask,prompt
     for _,skin in ipairs(master.skins) do skins[skin.key]=skin end
+    local function shown(slot)
+        local index=indices[slot]
+        if mask and mask.slot==slot then
+            local choice=skins[groups[slot].keys[index]]
+            if not mask.model or choice and choice.model==mask.model then return mask.index end
+        end
+        return index
+    end
     local function draw(group)
         local chosen = {}
-        for _,key in ipairs(group.nodes[indices[group.slot]] or {}) do chosen[key]=true end
+        for _,key in ipairs(group.nodes[shown(group.slot)] or {}) do chosen[key]=true end
         for _,key in ipairs(group.static) do
             local moved = group.carry and held and group.portable[key]
             resolve(key):set("azure.renderable","visible",chosen[key]==true and not moved)
@@ -17,7 +26,7 @@ function Equipment.bind(spec, master, profile, resolve)
         for _,layer in ipairs(spec.layers) do
             local index,total,changed=0,1,not slot
             for i,id in ipairs(layer.axes) do
-                local position=indices[id]
+                local position=shown(id)
                 if groups[id].carry and not held then position=0 end
                 index=index*layer.sizes[i]+position
                 total=total*layer.sizes[i]
@@ -144,8 +153,49 @@ function Equipment.bind(spec, master, profile, resolve)
             end
         end
     end
+    -- A room overlay changes only the rendered selection. Wardrobe purchases
+    -- and the user's chosen skin remain independent of this visit.
+    local function overlay(enabled)
+        if not room then return end
+        mask=enabled and room.swap or nil
+        api.visible(room.role,enabled)
+        draw(groups[room.swap.slot])
+        update(room.swap.slot)
+        if prompt and not enabled then
+            prompt.time,prompt.wake,prompt.inviting,prompt.stopping=nil,nil,false,false
+            output(prompt,0)
+        end
+    end
+    function api.idle(dt,ease,inviting)
+        if not prompt or not mask then return end
+        local cue=prompt.cue
+        if inviting and not prompt.inviting then
+            prompt.time,prompt.wake,prompt.stopping=prompt.time or 0,nil,false
+        elseif prompt.inviting and not inviting then prompt.stopping=true end
+        prompt.inviting=inviting
+        if prompt.wake then
+            prompt.wake=prompt.wake-dt
+            if prompt.wake>0 then return end
+            dt,prompt.time,prompt.wake=-prompt.wake,0,nil
+        end
+        if not prompt.time then return end
+        local t=prompt.time+dt
+        local finish=cue.rise+cue.hold+cue.fall
+        if prompt.stopping and t>=finish then
+            prompt.time=nil
+            output(prompt,0)
+            return
+        end
+        t=t%(finish+cue.interval)
+        prompt.time=t
+        if t<cue.rise then output(prompt,ease(t/cue.rise,prompt.ease))
+        elseif t<cue.rise+cue.hold then output(prompt,1)
+        elseif t<finish then output(prompt,1-ease((t-cue.rise-cue.hold)/cue.fall,prompt.ease))
+        else output(prompt,0) end
+    end
     function api.enter(book)
         resetEffects()
+        if room then overlay(book.id==room.chapter and not room.scenario) end
         for command,prop in pairs(spec.props or {}) do
             if prop.scenario and book.type==prop.scenario then
                 for key,target in pairs(prop.targets or {}) do
@@ -198,12 +248,33 @@ function Equipment.bind(spec, master, profile, resolve)
             update(slot)
         end
         prior={}
+        overlay(true)
     end
     function api.hold(value)
         if held==value then return end
         held=value
         for _,group in ipairs(spec.groups) do
             if group.carry then draw(group) update(group.slot) end
+        end
+    end
+    local calendar=profile.episodes and profile.episodes.calendar
+    local event=calendar and calendar.active()
+    if event then
+        for role,axis in pairs(spec.props or {}) do
+            if axis.calendar and axis.calendar.key==event.key then
+                assert(not room,"Conflicting room overlays")
+                local swap=axis.swap or {skin=axis.preview,slot=skins[axis.preview].slot}
+                local index
+                for i,key in ipairs(groups[swap.slot].keys) do if key==swap.skin then index=i end end
+                room={role=role,chapter=axis.calendar.chapter,scenario=axis.scenario,
+                        swap={slot=swap.slot,model=swap.model,index=assert(index)}}
+                if axis.loop then
+                    prompt={cue=axis.loop,ease=axis.ease,node=assert(resolve(axis.loop.node)),
+                            wake=not profile.seen(room.chapter) and axis.loop.delay or nil}
+                    output(prompt,0)
+                end
+                overlay(true)
+            end
         end
     end
     return api

@@ -38,12 +38,67 @@ if not case.save then
         if field.change=="locale" then assert(seed.preference(field.id,case.language)) end
     end
 end
+local parameters={}
+function Node:set_animation_parameter(key,kind,value)
+    if self.id==view.actor.node and kind=="float" then parameters[key]=value end
+    return true
+end
+local function position(slot)
+    for _,layer in ipairs(view.equipment.layers) do
+        if layer.node==view.actor.node and layer.axes[1]==slot then
+            assert(#layer.axes==1)
+            return math.floor(assert(parameters[layer.parameter],layer.parameter)*layer.sizes[1])
+        end
+    end
+    error("No recording for slot "..slot)
+end
+local function propCheck(active,enabled)
+    for _,prop in pairs(view.equipment.props) do
+        if prop.calendar then
+            local show=enabled and active and prop.calendar.key==active.key or false
+            assert(position(prop.slot)==(show and 1 or 0),prop.calendar.key)
+            for _,key in ipairs(prop.static) do
+                assert(data[key]["azure.renderable"].visible==show,key)
+            end
+        end
+    end
+end
+local function transitions(event)
+    local gear=Account.gear
+    local hat,room
+    for role,axis in pairs(view.equipment.props) do
+        if axis.calendar and axis.calendar.key==event.key then room=axis end
+        if axis.active then hat={role=role,axis=axis} end
+    end
+    if not room then return end
+    local swap=room.swap
+    local key=swap and swap.skin or room.preview
+    local slot,temporary
+    for _,group in ipairs(view.equipment.groups) do
+        for i,name in ipairs(group.keys) do
+            if name==key then slot,temporary=group.slot,i end
+        end
+    end
+    local prior=gear.active(assert(slot))
+    local saved=Account.profile.selected(slot)
+    assert(position(slot)==temporary and prior~=key)
+    gear.enter({id="other",type="unrelated"})
+    propCheck(event,false)
+    assert(position(slot)~=temporary)
+    assert(gear.costume(hat.role,hat.axis.active))
+    assert(position(hat.axis.slot)==1 and position(room.slot)==0)
+    gear.restore()
+    assert(position(hat.axis.slot)==0 and position(slot)==temporary)
+    assert(Account.profile.selected(slot)==saved and gear.active(slot)==prior)
+    propCheck(event,true)
+end
 local body=data[view.actor.node]["azure.animator"]
 body.state=view.actor.phases.rest.state
 datasets.flow=nil
 click()
 local events=Account.profile.episodes.calendar
 assert(view.locale==case.language and events)
+propCheck(events.active(),true)
 if case.form then
     assert(not events.active() and not events.birthday())
     local menu,parent
@@ -88,11 +143,18 @@ if case.mode=="timer" then
 else
     assert(events.active().index==case.index and events.offer(case.mode)==expected)
     if case.save then assert(events.birthday()==cfg.anniversary.leap) end
+    transitions(events.active())
     if case.mode=="tap" then
         assert(Dialogue.nextStory()==expected and Account.actor.phase()=="invite")
         body.state=view.actor.phases.invite.state
         click()
         assert(visible[view.guide.id])
+        for _,axis in pairs(view.equipment.props) do
+            if axis.loop and axis.calendar.key==events.active().key then
+                local lens=data[axis.loop.node]["azure.material-emission"]
+                assert(lens.gain>0 and lens.gain<=1)
+            end
+        end
         click(view.actor.trigger)
     else
         Dialogue.arrive()
@@ -113,6 +175,10 @@ for i=1,2000 do
     click()
 end
 assert(not Dialogue.active() and not visible[stage] and #observed==count,expected.id.."/"..#observed)
+propCheck(events.active(),true)
+for _,axis in pairs(view.equipment.props) do
+    if axis.loop then assert(data[axis.loop.node]["azure.material-emission"].gain==0) end
+end
 local index=0
 for _,row in ipairs(expected.rows) do
     if row.op=="Text" then
