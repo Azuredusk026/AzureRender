@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 
 
-_CLASSES = ("generic", "skin", "hair", "fabric", "metal")
+_CLASSES = ("generic", "skin", "face", "hair", "fabric", "metal")
 _TEXTURES = {"_BaseMap", "_BumpMap", "_Ramp", "_ShadowColorLut", "_MaskMap",
              "_MetallicGlossMap", "_OcclusionMap", "_EmissionMap"}
 _COLORS = {"_BaseColor", "_EmissionColor"}
@@ -74,6 +74,22 @@ def _profile(rule):
     if "radianceScale" in rule:
         _number(rule["radianceScale"], "radianceScale", 0, 16)
         profile["radianceScale"] = rule["radianceScale"]
+    for key, classes, edge, factor, limit in (
+        ("angelRing", ("hair",), "elevation", "anisotropy", 4),
+        ("softShadow", ("skin", "face", "fabric"), "threshold", "occlusion", 1),
+    ):
+        if key not in rule:
+            continue
+        if category not in classes:
+            raise ValueError(f"{key} cannot be applied to {category}")
+        detail = rule[key]
+        _fields(detail, key, ("strength", "width", edge, factor, "color"))
+        _number(detail["strength"], key + ".strength", 0, limit)
+        _number(detail["width"], key + ".width", .01, 1)
+        _number(detail[edge], key + "." + edge, -1, 1)
+        _number(detail[factor], key + "." + factor, 0, 1)
+        _vector(detail["color"], key + ".color", 0, (limit,) * 3)
+        profile[key] = {"schemaVersion": 1, **detail}
     if "hair" in rule:
         if category != "hair":
             raise ValueError("hair parameters require class hair")
@@ -115,7 +131,7 @@ def load_profiles(path):
         try:
             _fields(rule, "rule", ("class",),
                     ("shader", "material", "aliases", "styleParameters", "radianceScale", "emissionScale",
-                     "baseColorTint", "hair", "rim"))
+                     "baseColorTint", "hair", "rim", "angelRing", "softShadow"))
             if ("shader" in rule) == ("material" in rule):
                 raise ValueError("Specify exactly one shader or material identity")
             kind = "material" if "material" in rule else "shader"

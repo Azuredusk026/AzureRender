@@ -51,6 +51,28 @@ class UnityMaterialProfileTests(unittest.TestCase):
             for i, data in enumerate(materials)), encoding="utf-8")
         return SimpleNamespace(project=Project(self.root), output=self.root, materials=[])
 
+    def test_npr_details_survive_material_and_gltf_export(self):
+        ring = dict(strength=.5, width=.14, elevation=-.1, anisotropy=.6, color=[1.4, 1, .8])
+        soft = dict(strength=.7, width=.29, threshold=.34, occlusion=1, color=[.65, .6, .58])
+        for category, field, data in (("hair", "angelRing", ring), ("skin", "softShadow", soft),
+                                      ("face", "softShadow", soft), ("fabric", "softShadow", soft)):
+            with self.subTest(category=category):
+                compiler = self.compiler({"m_SavedProperties": {}})
+                rule = {"shader": SHADER, "class": category, field: data}
+                compiler.project.material_profiles = self.load(rule)
+                model = Model()
+                _, (_, identity) = material_slot(compiler, model, MATERIAL, 0)
+                native = json.loads((self.root / f"material-{identity}.azurematerial").read_text(encoding="utf-8"))
+                profile = native["surface"]["materials"][0]["extras"]["azureRenderMaterial"]
+                self.assertEqual(profile[field], {"schemaVersion": 1, **data})
+                self.assertEqual(model.data["materials"][0]["extras"]["azureRenderMaterial"], profile)
+                for invalid in ({**data, "width": 0}, {**data, "color": [1, 1]}, {**data, "strength": True},
+                                {**data, "other": 0}, {**data, "strength": 5 if category == "hair" else 1.1}):
+                    with self.assertRaises(ValueError):
+                        self.load({**rule, field: invalid})
+                with self.assertRaises(ValueError):
+                    self.load({**rule, "class": "metal"})
+
     def test_hair_and_aliases_survive_native_export_and_model_remapping(self):
         aliases = {"_Tint": "_BaseColor", "_Albedo": "_BaseMap", "_Detail": "_BumpMap",
                    "_Depth": "_BumpScale", "_Steps": "_Ramp", "_Clip": "_AlphaClip", "_Edge": "_Cutoff"}
