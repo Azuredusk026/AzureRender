@@ -14,28 +14,28 @@
       "id": "runtime-decoration-state",
       "owner": "A1 importer -> gameplay runtime",
       "need": "Provide a data contract for script-driven decoration and costume selection so authored variants can be applied after scene load without project-specific glue.",
-      "evidence": "RoomScene retains serialized m_IsActive and m_Enabled states, but the original capture selects cat-ear headphones and one desk cup through runtime services that are not represented by a static scene state.",
+      "evidence": "固定包输出四个装饰槽位、95 条绑定和 runtime-adapters.azluadata。通用规则通过 `hideAncestorNameContains` 过滤祖先层级，并为共享 glTF 子网格及静态批次写入 `AZURE_node_opacity` 与 `extensionsUsed`。Player 日间复核显示默认只保留一个杯子，贝雷帽和猫耳头饰隐藏。运行时切换仍需要原生槽位服务。",
       "consumer": "runtime data-driven decoration service"
     },
     {
       "id": "lighting-scenario-runtime",
       "owner": "A1 importer -> render backend",
       "need": "Consume lightmapScenarios and renderEnvironment per startup project so baked lighting, exposure and sky selection remain distinct for day, sunset, night and cloudy entries.",
-      "evidence": "The fixed export emits four scenario projects and independent Player runs load each without fatal errors, but the source LightingSettings environment rows are identical and the current native path leaves the exterior dark with small inter-scenario luminance separation.",
+      "evidence": "固定包输出四套方向、色温、天空和室内灯光参数。dispatch 14736、14737、14738、14739 分别完成 day、sunset、night、cloudy 的 12 帧 Player 复拍，均为 `Animations: 562`、零脚本/呈现错误。原生 NPR、天空和曝光消费仍造成与 OriginalGameCapture 的亮度差异。",
       "consumer": "native lighting, sky and post-process pipeline"
     },
     {
       "id": "rml-ui-mount",
       "owner": "A1 importer -> UI runtime",
       "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
-      "evidence": "RoomScene export writes 13 deterministic Canvas documents. Independent Player evidence still shows no HUD because the current Player build does not mount these documents.",
+      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 挂载主 HUD。四时段 Player 复拍均报告 96 UI draw calls 且无呈现错误。Button 事件路由仍需要原生输入桥接。",
       "consumer": "native RmlUi/GameUi host"
     },
     {
       "id": "audio-data-mount",
       "owner": "A1 importer -> audio runtime",
       "need": "Resolve audio entries from project-data.azluadata through the project asset mount and expose music, ambient, voice and sfx roles to the playback service.",
-      "evidence": "The fixed project-data table contains 1,554 deterministic audio entries. Five standalone scene projects load successfully, but this smoke run does not start audio because the current Player host has no generic Unity audio bridge.",
+      "evidence": "固定 project-data 表包含 1,554 个确定性音频条目。五个场景入口已经编译，四时段 Player 复拍加载成功，但 runtime 报告 `audioStarts: 0`，当前宿主尚未提供通用 Unity 音频桥接。",
       "consumer": "native audio catalog and playback service"
     }
   ]

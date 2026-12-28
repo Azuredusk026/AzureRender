@@ -4,6 +4,7 @@ import base64
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -12,8 +13,9 @@ import time
 import uuid
 
 import numpy as np
+from PIL import Image
 
-from unity_material import material_slot, sidecar
+from unity_material import image_bytes, material_slot, sidecar, texture_source
 from unity_mesh import Model, euler, mesh, position, rotation, vector
 from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, external, local, write_json
 from unity_environment import environment, transform_matrix
@@ -21,7 +23,9 @@ from unity_source import Object
 from unity_prefabs import PrefabLibrary
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
-                            decoration_manifest, discover_decoration_slots)
+                            apply_decoration_defaults, apply_decoration_state,
+                            apply_decoration_gltf_visibility, decoration_manifest,
+                            discover_decoration_slots)
 from unity_ui import compile_canvases, is_canvas_transform
 
 
@@ -75,6 +79,9 @@ class Compiler:
         self.sky_shell_materials = set()
         self.environment_shell_meshes = set()
         self.ui_documents = []
+        self.ui_sprite_cache = {}
+        self.ui_mount = None
+        self.runtime_config = getattr(project, "runtime_config", {})
         for key, obj in self.docs.items():
             if obj.kind == "GameObject":
                 self.objects[key] = obj
@@ -87,6 +94,51 @@ class Compiler:
             elif "m_GameObject" in obj.data:
                 owner = local(obj.data["m_GameObject"])
                 self.components[owner].setdefault(obj.kind, []).append(obj)
+
+    def ui_sprite(self, reference):
+        """Publish a Sprite crop beside its RML document.
+
+        Unity Canvas documents refer to Sprite sub-assets. RmlUi receives a
+        normal relative file path, so the importer resolves the Sprite's
+        source texture and writes a deterministic PNG crop. A failed crop is
+        reported as a diagnostic and leaves the original symbolic reference
+        available for inspection.
+        """
+        if not isinstance(reference, dict) or local(reference) == "0":
+            return None
+        key = (str(reference.get("guid", "")).lower(), local(reference))
+        if key in self.ui_sprite_cache:
+            return self.ui_sprite_cache[key]
+        try:
+            sprite = external(self.project, reference, "Sprite")
+            texture = sprite.data.get("m_RD", {}).get("texture", {})
+            if not isinstance(texture, dict) or local(texture) == "0":
+                raise ValueError("Sprite has no source texture")
+            raw = texture_source(self.project, texture)
+            with Image.open(io.BytesIO(raw)) as image:
+                image = image.convert("RGBA")
+                rect = sprite.data.get("m_Rect", {})
+                x = max(0, int(float(rect.get("x", 0))))
+                y = max(0, int(float(rect.get("y", 0))))
+                width = max(1, int(float(rect.get("width", image.width))))
+                height = max(1, int(float(rect.get("height", image.height))))
+                # Unity Sprite rectangles use a bottom-left origin.
+                top = max(0, image.height - y - height)
+                crop = image.crop((x, top, min(image.width, x + width),
+                                   min(image.height, top + height)))
+                payload = image_bytes(crop)
+            digest = hashlib.sha256(payload).hexdigest()[:20]
+            filename = f"ui-sprite-{digest}.png"
+            path = self.output / filename
+            if not path.is_file():
+                path.write_bytes(payload)
+            self.ui_sprite_cache[key] = filename
+            return filename
+        except (OSError, TypeError, ValueError, KeyError, IndexError) as error:
+            self.project.warning(self.docs.get(key[1], next(iter(self.docs.values()))),
+                                 "m_Sprite", "ui-sprite-export-failed:" + str(error))
+            self.ui_sprite_cache[key] = None
+            return None
 
     def hierarchy(self):
         stack = [(key, "", True) for key in reversed(self.children["0"])]
@@ -202,7 +254,8 @@ class Compiler:
         except ValueError as error:
             raise ValueError(f"{sources.relative(mesh_obj.path)}#{mesh_obj.source_id} renderer {key}: {error}") from error
         binding = {"source": sources.relative(mesh_obj.path), "fileID": mesh_obj.source_id,
-                   "materialSlots": len(materials), "morphs": shape_names, "skin": bool(renderer.data.get("m_Bones"))}
+                   "materialSlots": len(materials), "morphs": shape_names, "skin": bool(renderer.data.get("m_Bones")),
+                   "transform": key}
         if batch:
             binding["staticBatch"] = {"first": batch[0], "count": count}
         if mesh_obj.kind == "BuiltinMesh":
@@ -266,6 +319,7 @@ class Compiler:
                                               self.children, active)
         self.decoration_slots = discover_decoration_slots(self.docs, self.transforms, self.objects,
                                                           self.children, active)
+        apply_decoration_defaults(self.decoration_slots, self.runtime_config)
         self.environment_meshes = {
             transform
             for variant_set in self.variant_sets
@@ -279,7 +333,16 @@ class Compiler:
         bindings = environment(self, active)
         canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in self.docs.values()
                          if obj.kind == "Canvas"}
-        self.ui_documents = compile_canvases(self.docs, self.output)
+        self.ui_documents = compile_canvases(
+            self.docs, self.output, self.ui_sprite,
+            self.runtime_config.get("uiHiddenNameContains", ()))
+        if self.ui_documents:
+            # Select the largest authored Canvas as the generic primary HUD.
+            # The rule is independent of project-specific object names.
+            self.ui_mount = dict(max(
+                self.ui_documents,
+                key=lambda row: (int(row.get("controlCount", 0)), str(row.get("id", "")))),
+                role="primary", enabled=True)
         self.external_prefabs = self.prefabs.collect(self)
         for obj in self.docs.values():
             if obj.kind == "RenderSettings":
@@ -313,6 +376,9 @@ class Compiler:
             node = {"id": "node-"+key, "name": go.data.get("m_Name", key), "components": components}
             if parent:
                 node["parentId"] = "node-"+parent
+            if self.ui_mount and local(tr["m_GameObject"]) == str(self.ui_mount["id"]):
+                components["azure.game-ui"] = component(
+                    "azure.game-ui", {"asset": self.ui_mount["rml"], "enabled": True})
             self.nodes.append(node)
             parts = self.components[local(tr["m_GameObject"])]
             for camera in parts.get("Camera", []):
@@ -331,12 +397,16 @@ class Compiler:
             for renderer in parts.get("SkinnedMeshRenderer", []):
                 self.render_model(key, renderer, renderer, active[key])
         self.render_avatars()
+        apply_decoration_state(self.nodes, self.decoration_slots, self.bindings)
+        apply_decoration_gltf_visibility(self.output, self.decoration_slots,
+                                         self.bindings, self.nodes)
         return {"schemaVersion": 1, "id": scene.stem, "sceneType": "sample", "resources": self.resources,
                 "renderSettings": self.settings, "nodes": self.nodes, "lights": self.lights,
                 "externalPrefabs": self.external_prefabs,
                 "variantSets": variant_manifest(self.variant_sets),
                 "decorationSlots": decoration_manifest(self.decoration_slots),
-                "uiDocuments": self.ui_documents, **bindings}
+                "uiDocuments": self.ui_documents,
+                "uiMounts": [self.ui_mount] if self.ui_mount else [], **bindings}
 
 
 def register_outputs(candidate, scene_id, workers):
@@ -360,20 +430,44 @@ def register_outputs(candidate, scene_id, workers):
 
     # Only disjoint assets run concurrently. Join registration before hashing,
     # and preserve the exact same output ordering at every worker count.
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    # Registration is dominated by small sidecar writes and bounded hashing.
+    # Keep clip_workers as the caller-facing CPU limit while allowing the
+    # independent filesystem tasks to overlap on the managed export volume.
+    register_workers = min(32, max(1, workers * 4))
+    with ThreadPoolExecutor(max_workers=register_workers) as pool:
         added = list(pool.map(register, sorted(paths)))
         paths.update(p for p in added if p is not None)
         return dict(pool.map(digest, sorted(paths)))
 
 
+def _load_runtime_config(path, max_asset_bytes):
+    if path is None:
+        return {}, None, None
+    path = Path(path).resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > max_asset_bytes:
+        raise ValueError("Expected a bounded runtime adapter manifest")
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    value = json.loads(raw.decode("utf-8-sig"))
+    if not isinstance(value, dict) or value.get("schemaVersion") != 1:
+        raise ValueError("Expected runtime adapter schemaVersion 1")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError("The runtime adapter manifest changed while loading")
+    return value, digest, path.parent
+
+
 def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT_ASSET_BYTES, *,
-                    material_profiles=None, clip_workers=1, preserve_unity_properties=False):
+                    material_profiles=None, clip_workers=1, preserve_unity_properties=False,
+                    runtime_config=None):
     if not isinstance(clip_workers, int) or not 1 <= clip_workers <= 6:
         raise ValueError("Expected 1 to 6 clip workers")
     project = Project(source, max_asset_bytes)
     project.clip_workers = clip_workers
     project.strict = strict
     project.preserve_unity_properties = bool(preserve_unity_properties)
+    project.runtime_config, runtime_hash, runtime_config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    if material_profiles is None and isinstance(project.runtime_config.get("materialProfiles"), str):
+        material_profiles = runtime_config_dir / project.runtime_config["materialProfiles"]
     if material_profiles is not None:
         from unity_material_profiles import load_profiles
         profile_path = Path(material_profiles).resolve(strict=True)
@@ -400,6 +494,20 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         assets.mkdir(parents=True)
         compiler = Compiler(project, path, assets)
         level = compiler.level(path)
+        runtime_adapters = {
+            "schemaVersion": 1,
+            "kind": "AzureRender.UnityRuntimeAdapters",
+            "decorationSlots": decoration_manifest(compiler.decoration_slots),
+            "decorationBindings": [binding for binding in compiler.bindings
+                                   if "visible" in binding],
+            "uiMounts": [compiler.ui_mount] if compiler.ui_mount else [],
+            "scene": {"id": path.stem, "startup": path.stem},
+            "lightingScenarios": [variant.get("name") for scenario in compiler.lightmap_scenarios
+                                   for variant in scenario.get("variants", [])],
+            "audio": {"source": "project-data.azluadata", "routePolicy": "role"},
+        }
+        write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
+        level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
         levels = compiler.scenarios.levels(compiler, level, normalize_sky_settings)
         scene_meta = path.with_suffix(path.suffix + ".meta")
         scene_key = project.relative(path)
@@ -429,9 +537,13 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                   "variantSets": variant_manifest(compiler.variant_sets),
                   "decorationSlots": decoration_manifest(compiler.decoration_slots),
                   "uiDocuments": compiler.ui_documents,
+                  "uiMounts": [compiler.ui_mount] if compiler.ui_mount else [],
+                  "runtimeAdapters": runtime_adapters,
                   "diagnostics": project.warnings, "outputs": outputs}
         if material_profiles is not None:
             report["materialProfiles"] = {"sha256": profile_hash}
+        if runtime_config is not None:
+            report["runtimeConfig"] = {"sha256": runtime_hash}
         if strict and project.warnings:
             raise ValueError("Strict import rejected diagnostics: " + json.dumps(project.warnings, ensure_ascii=False))
         write_json(candidate / "unity-import.json", report)
@@ -457,6 +569,8 @@ if __name__ == "__main__":
     parser.add_argument("--clip-workers", type=int, choices=range(1, 7), default=1,
                         help="Bounded CPU processes for independent Avatar clips")
     parser.add_argument("--material-profiles", type=Path, help="Explicit shader and material profile manifest")
+    parser.add_argument("--runtime-config", type=Path,
+                        help="Declarative runtime adapter manifest for initial slots and mounts")
     parser.add_argument("--preserve-unity-properties", action="store_true",
                         help="Keep otherwise unmapped Unity material properties in a neutral extension")
     parser.add_argument("--max-asset-mib", type=int, default=DEFAULT_ASSET_BYTES // 1048576)
@@ -464,7 +578,8 @@ if __name__ == "__main__":
     try:
         result = compile_project(args.project, args.scene, args.output, args.strict, args.max_asset_mib * 1048576,
                                  material_profiles=args.material_profiles, clip_workers=args.clip_workers,
-                                 preserve_unity_properties=args.preserve_unity_properties)
+                                 preserve_unity_properties=args.preserve_unity_properties,
+                                 runtime_config=args.runtime_config)
     except (ValueError, KeyError, IndexError, TypeError, OSError) as error:
         parser.exit(1, f"Unity import failed: {error}\n")
     print(f"{len(result['bindings'])} mesh bindings, {len(result['diagnostics'])} diagnostics: {args.output}")

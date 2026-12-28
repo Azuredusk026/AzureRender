@@ -3,6 +3,7 @@ from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
+import math
 
 import numpy as np
 
@@ -12,6 +13,79 @@ from unity_probes import irradiance
 from unity_reflections import probe_texture
 from unity_source import Object, local, write_json
 from unity_variants import apply as apply_variants
+
+
+def scenario_lighting(compiler, name):
+    """Validate optional per-scenario native lighting data.
+
+    The importer records this contract even when the current host cannot yet
+    consume every field. This keeps direction, colour temperature, sky and
+    interior-light switches available to the native renderer without baking
+    project names into the compiler.
+    """
+    table = getattr(compiler, "runtime_config", {}).get("lightingScenarios", {})
+    if not isinstance(table, dict) or name not in table:
+        return None
+    value = table[name]
+    if not isinstance(value, dict):
+        raise ValueError(f"lightingScenarios.{name} requires an object")
+
+    def vector_field(parent, key, size):
+        raw = parent.get(key)
+        if not isinstance(raw, list) or len(raw) != size:
+            raise ValueError(f"lightingScenarios.{name}.{key} requires {size} numbers")
+        result = [float(item) for item in raw]
+        if not all(math.isfinite(item) for item in result):
+            raise ValueError(f"lightingScenarios.{name}.{key} contains a non-finite number")
+        return result
+
+    result = {"schemaVersion": 1}
+    main = value.get("mainLight")
+    if main is not None:
+        if not isinstance(main, dict):
+            raise ValueError(f"lightingScenarios.{name}.mainLight requires an object")
+        row = {}
+        if "direction" in main:
+            row["direction"] = vector_field(main, "direction", 3)
+        if "color" in main:
+            row["color"] = vector_field(main, "color", 3)
+        for key, low, high in (("colorTemperature", 1000, 40000), ("intensity", 0, 64)):
+            if key in main:
+                number = float(main[key])
+                if not math.isfinite(number) or not low <= number <= high:
+                    raise ValueError(f"lightingScenarios.{name}.mainLight.{key} is outside its range")
+                row[key] = number
+        result["mainLight"] = row
+    sky = value.get("sky")
+    if sky is not None:
+        if not isinstance(sky, dict):
+            raise ValueError(f"lightingScenarios.{name}.sky requires an object")
+        row = {}
+        if "color" in sky:
+            row["color"] = vector_field(sky, "color", 3)
+        if "intensity" in sky:
+            number = float(sky["intensity"])
+            if not math.isfinite(number) or not 0 <= number <= 32:
+                raise ValueError(f"lightingScenarios.{name}.sky.intensity is outside [0,32]")
+            row["intensity"] = number
+        result["sky"] = row
+    interior = value.get("interiorLights", [])
+    if not isinstance(interior, list):
+        raise ValueError(f"lightingScenarios.{name}.interiorLights requires an array")
+    result["interiorLights"] = []
+    for row in interior:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            raise ValueError(f"lightingScenarios.{name}.interiorLights entries require id")
+        item = {"id": row["id"], "enabled": bool(row.get("enabled", True))}
+        if "intensity" in row:
+            number = float(row["intensity"])
+            if not math.isfinite(number) or not 0 <= number <= 64:
+                raise ValueError(f"lightingScenarios.{name}.interiorLights intensity is outside [0,64]")
+            item["intensity"] = number
+        if "color" in row:
+            item["color"] = vector_field(row, "color", 3)
+        result["interiorLights"].append(item)
+    return result
 
 
 def scenario_environment(compiler, obj, lighting, variant):
@@ -287,6 +361,13 @@ class Scenarios:
                 sky, intensity = normalize_sky(vector(environment["skyColor"], "rgb"),
                                                environment.get("intensityMultiplier", 1))
                 settings.update(skyMode=2, skyColor=sky, skyIntensity=intensity)
+            authored_lighting = scenario_lighting(compiler, v.get("name", ""))
+            if authored_lighting:
+                v["lightingScenario"] = authored_lighting
+                sky = authored_lighting.get("sky", {})
+                if "color" in sky:
+                    normalized, intensity = normalize_sky(sky["color"], sky.get("intensity", 1))
+                    settings.update(skyMode=2, skyColor=normalized, skyIntensity=intensity)
             lights = deepcopy(level["lights"])
             for light in lights:
                 row = bake.lights.get(light["id"])
@@ -302,6 +383,8 @@ class Scenarios:
             # documents through the shallow level dictionary.
             doc = dict(level, resources=resources, lights=lights, renderSettings=settings,
                        nodes=deepcopy(level["nodes"]))
+            if authored_lighting:
+                doc["lightingScenario"] = authored_lighting
             apply_variants(doc, compiler.variant_sets, v.get("name"))
             if "irradianceVolume" in v:
                 doc["irradianceVolume"] = v["irradianceVolume"]

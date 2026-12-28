@@ -6,6 +6,9 @@ exactly one child is active in the authored scene.  The result is data driven
 and can be selected by lighting-scenario name without project-specific glue.
 """
 
+import json
+from pathlib import Path
+
 from unity_source import local
 
 
@@ -191,11 +194,221 @@ def discover_decoration_slots(docs, transforms, objects, children, active):
     return slots
 
 
+def apply_decoration_defaults(slots, config):
+    """Apply declarative initial selections without changing the hierarchy.
+
+    ``config`` is optional project data. Each rule names a slot and either a
+    concrete variant name or a list of name fragments. ``selection: null``
+    represents an intentionally empty slot. Unknown rules are ignored so the
+    same runtime contract remains portable across scenes.
+    """
+    if not isinstance(config, dict):
+        return slots
+    rules = config.get("decorationDefaults", [])
+    if not isinstance(rules, list):
+        raise ValueError("runtime decorationDefaults requires an array")
+    by_slot = {str(row.get("slot")): row for row in slots}
+    for rule in rules:
+        if not isinstance(rule, dict) or "slot" not in rule:
+            raise ValueError("runtime decoration rule requires slot")
+        row = by_slot.get(str(rule["slot"]))
+        if row is None:
+            continue
+        if "selection" in rule:
+            selected = rule["selection"]
+            if selected is not None and not isinstance(selected, str):
+                raise ValueError("runtime decoration selection requires a string or null")
+            if selected is None:
+                row["default"] = None
+            else:
+                matches = [item for item in row["variants"]
+                           if str(item["root"]) == selected or str(item["name"]).casefold() == selected.casefold()]
+                if len(matches) != 1:
+                    raise ValueError(f"Unknown decoration selection {selected} for {row['slot']}")
+                row["default"] = matches[0]["root"]
+            if "hideAncestorNameContains" in rule:
+                row["hideAncestorNameContains"] = _ancestor_name_tokens(rule)
+            continue
+        fragments = rule.get("nameContains", [])
+        excludes = rule.get("nameExcludes", [])
+        if isinstance(fragments, str):
+            fragments = [fragments]
+        if isinstance(excludes, str):
+            excludes = [excludes]
+        if not isinstance(fragments, list) or not isinstance(excludes, list):
+            raise ValueError("runtime decoration name filters require arrays")
+        fragments = [str(value).casefold() for value in fragments]
+        excludes = [str(value).casefold() for value in excludes]
+        matches = [item for item in row["variants"]
+                   if (not fragments or all(token in str(item["name"]).casefold() for token in fragments))
+                   and not any(token in str(item["name"]).casefold() for token in excludes)]
+        if len(matches) != 1:
+            raise ValueError(f"Decoration name filter is not unique for {row['slot']}")
+        row["default"] = matches[0]["root"]
+        if "hideAncestorNameContains" in rule:
+            row["hideAncestorNameContains"] = _ancestor_name_tokens(rule)
+    return slots
+
+
+def _ancestor_name_tokens(rule):
+    """Validate and normalize the optional hierarchy filter for instances."""
+    values = rule.get("hideAncestorNameContains", ())
+    if isinstance(values, str):
+        values = [values]
+    if not isinstance(values, list):
+        raise ValueError("runtime decoration hideAncestorNameContains requires an array")
+    return [str(value).casefold() for value in values if str(value).strip()]
+
+
+def apply_decoration_state(nodes, slots, bindings=()):
+    """Set initial render visibility while retaining every variant for swaps."""
+    if isinstance(nodes, dict):
+        nodes = nodes.get("nodes", [])
+    by_id = {node.get("id"): node for node in nodes}
+    binding_by_transform = {}
+    shared_resources = set()
+    for binding in bindings or ():
+        transform = binding.get("transform") if isinstance(binding, dict) else None
+        node_id = binding.get("node") if isinstance(binding, dict) else None
+        # A meshNode binding addresses a submesh inside a shared glTF.  Its
+        # visibility is persisted on the glTF node, so toggling the shared
+        # level resource would hide the entire character.
+        if transform is not None and node_id and binding.get("meshNode") is None:
+            binding_by_transform.setdefault(str(transform), set()).add(str(node_id))
+        elif node_id and binding.get("meshNode") is not None:
+            shared_resources.add(str(node_id))
+    for node_id in shared_resources:
+        node = by_id.get(node_id)
+        renderable = node.get("components", {}).get("azure.renderable") if node else None
+        if renderable is not None:
+            renderable.setdefault("data", {})["visible"] = True
+    for row in slots:
+        selected = str(row.get("default")) if row.get("default") is not None else None
+        for item in row.get("variants", ()):
+            visible = selected is not None and str(item["root"]) == selected
+            for transform in [item["root"], *item.get("descendants", ())]:
+                node = by_id.get("mesh-" + str(transform))
+                targets = [node] if node else []
+                targets.extend(by_id.get(node_id) for node_id in binding_by_transform.get(str(transform), ())
+                               if by_id.get(node_id) is not None)
+                for target in targets:
+                    renderable = target.get("components", {}).get("azure.renderable")
+                    if renderable is not None:
+                        renderable.setdefault("data", {})["visible"] = visible
+
+
+def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=()):
+    """Persist initial slot visibility on matching glTF node subtrees."""
+    hidden_names = set()
+    for row in slots:
+        selected = str(row.get("default")) if row.get("default") is not None else None
+        for item in row.get("variants", ()):
+            if selected is not None and str(item.get("root")) == selected:
+                continue
+            name = str(item.get("name", "")).strip().casefold()
+            if name:
+                hidden_names.add(name)
+    parent_by_id = {}
+    node_by_id = {}
+    for node in level_nodes or ():
+        if not isinstance(node, dict) or not node.get("id"):
+            continue
+        node_by_id[str(node["id"])] = node
+        if node.get("parentId"):
+            parent_by_id[str(node["id"])] = str(node["parentId"])
+    ancestor_hides = []
+    for row in slots:
+        tokens = row.get("hideAncestorNameContains", ())
+        if not tokens:
+            continue
+        selected = str(row.get("default")) if row.get("default") is not None else None
+        selected_item = next((item for item in row.get("variants", ())
+                              if str(item.get("root")) == selected), None)
+        if selected_item is not None:
+            source_name = str(selected_item.get("name", "")).casefold()
+            ancestor_hides.append((source_name, tuple(str(token).casefold() for token in tokens)))
+    if not hidden_names and not ancestor_hides:
+        return 0
+    changed = 0
+    for path in sorted(Path(assets).glob("*.gltf")):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        nodes = document.get("nodes", [])
+        if not isinstance(nodes, list):
+            continue
+        children = {index: list(node.get("children", ()))
+                    for index, node in enumerate(nodes) if isinstance(node, dict)}
+        matches = [index for index, node in enumerate(nodes)
+                   if isinstance(node, dict) and
+                   str(node.get("name", "")).strip().casefold() in hidden_names]
+        if not matches and not ancestor_hides:
+            continue
+        hide = set(matches)
+        pending = list(matches)
+        while pending:
+            index = pending.pop()
+            for child in children.get(index, ()):
+                if isinstance(child, int) and child not in hide:
+                    hide.add(child)
+                    pending.append(child)
+        for index in sorted(hide):
+            node = nodes[index]
+            node.setdefault("extensions", {})["AZURE_node_opacity"] = {
+                "schemaVersion": 1, "opacity": 0}
+        for binding in bindings or ():
+            mesh_name = str(binding.get("mesh", ""))
+            if Path(mesh_name).name != path.name:
+                continue
+            source_name = Path(str(binding.get("source", ""))).stem.casefold()
+            transform = binding.get("transform")
+            if transform is None:
+                continue
+            level_id = "node-" + str(transform)
+            ancestors = []
+            current = level_id
+            while current in node_by_id:
+                node = node_by_id[current]
+                ancestors.append(str(node.get("name", "")).casefold())
+                current = parent_by_id.get(current, "")
+            for selected_name, tokens in ancestor_hides:
+                normalized_selected = "".join(ch for ch in selected_name if ch.isalnum())
+                level_name = str(node_by_id.get(level_id, {}).get("name", "")).casefold()
+                normalized_source = "".join(ch for ch in (source_name + level_name) if ch.isalnum())
+                if (normalized_selected and normalized_selected not in normalized_source):
+                    continue
+                if any(any(token in ancestor for ancestor in ancestors) for token in tokens):
+                    if binding.get("meshNode") is None:
+                        index = 0
+                    else:
+                        try:
+                            index = int(binding["meshNode"])
+                        except (TypeError, ValueError):
+                            continue
+                    if 0 <= index < len(nodes):
+                        nodes[index].setdefault("extensions", {})["AZURE_node_opacity"] = {
+                            "schemaVersion": 1, "opacity": 0}
+                        hide.add(index)
+                    break
+        if hide:
+            used = document.setdefault("extensionsUsed", [])
+            if "AZURE_node_opacity" not in used:
+                used.append("AZURE_node_opacity")
+            path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def decoration_manifest(slots):
     """Return a compact, stable decoration-choice table for runtime hosts."""
     return [{"slot": row["slot"], "parent": row["parent"], "default": row["default"],
+             **({"hideAncestorNameContains": row["hideAncestorNameContains"]}
+                if row.get("hideAncestorNameContains") else {}),
              "variants": [{"root": item["root"], "name": item["name"],
                            "active": item["active"],
+                           "initial": row.get("default") == item["root"],
                            "descendantCount": len(item["descendants"])}
                           for item in row["variants"]]}
             for row in slots]

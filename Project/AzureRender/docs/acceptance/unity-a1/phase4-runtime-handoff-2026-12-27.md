@@ -31,3 +31,42 @@
 导入器保持通用数据契约，后续以同一固定包复拍并比较四时段截图，不在 `tools/npr_room/` 增加场景专用脚本。
 
 本记录不宣告完整画质和交互收尾，直到原生宿主消费上述契约并通过实机对照。
+
+## 固定包运行时适配复核
+
+本轮继续复用 `20261227-225503-a1-uv-hull-project-6ef6bb`，没有新建导出目录。
+运行时清单 SHA-256 为 `3eb039b19516a585eaa6ded7bdb8e4d29fcdcad1e0e5ad1f94b43643a9734386`。
+固定包现含 42 张 UI Sprite 裁剪图、13 组带 RCSS 链接的 RML、一个主 HUD 挂载、
+4 个装饰槽位默认选择、95 条装饰绑定和四套独立 lightingScenario 参数。
+
+| 项目 | dispatch 号 | 结果 |
+| --- | ---: | --- |
+| 固定包运行时适配封包 | 14570 | 成功，输出哈希全部一致 |
+| Python 导入器回归 | 14564 | 全部通过 |
+| RoomScene Player 日间复核 | 14574 | 12 帧，29 个动画，348 个动画帧，UI draw calls 2088，零脚本/呈现错误 |
+| RoomScene Player 日落、夜晚、阴天 | 14555、14560 | 每个入口 12 帧，29 个动画，348 个动画帧，首尾帧均发生像素变化，零致命错误 |
+
+截图位于固定包的 `tmp/player-evidence-refresh/{day,sunset,night,cloudy}/capture/frame_000000.png`。
+视觉诊断位于 `tmp/player-evidence-refresh/visual-regression-refresh.json`，当前四套时段
+仍与 `OriginalGameCapture` 存在亮度、天空和 NPR 材质差异，相关原生消费需求保留在
+`A1-ENGINE-NEEDS.json`。装饰槽位已进入通用数据契约，SkinnedMeshRenderer 子网格切换、
+音频播放和按钮事件桥接仍需原生宿主继续消费。
+
+## 单杯与共享 glTF 复核
+
+本轮把重复装饰实例规则提升为通用契约。`hideAncestorNameContains` 可按层级祖先过滤
+共享 glTF 子网格和静态批次实例，`AZURE_node_opacity` 写入时同步声明
+`extensionsUsed`，共享角色资源保持可见，子网格由 glTF 节点控制。
+
+| 校验 | dispatch 号 | 结果 |
+| --- | ---: | --- |
+| Python 导入器回归 | 14734、14731、14726、14723、14703 | 最终 159 项通过 |
+| 固定包增量适配 | 14735、14732、14727、14724、14719、14717 | 成功，未创建新目录 |
+| 日间 Player 单杯复核 | 14736 | `Animations: 562`，29 个动画资源，348 帧，12 张截图，49,351 个首尾帧变化像素 |
+| 日落、夜晚、阴天 Player | 14737、14738、14739 | 每个 562/29/348/12，首尾帧变化像素分别 46,998、46,661、45,778 |
+| 定向原生 CTest | 14680 | `GameUiRenderer`、`GameUi`、`AnimationGraph`、`AnimationReplayChecks` 四项通过 |
+
+四时段最新截图位于固定包 `tmp/player-evidence-cssfix/{day,sunset,night,cloudy}/capture/frame_000000.png`。
+四个 `runtime.json` 均为零 `scriptErrors`、零 `presentationErrors`，当前 UI draw calls 为 96，
+`audioStarts` 为 0。画面已消除默认贝雷帽、猫耳头饰和咖啡机重复杯子，仍保留天空、NPR、
+曝光、字体和原生 HUD 事件桥接差异，不能视为完整画质和交互收尾。

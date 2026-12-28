@@ -1,0 +1,207 @@
+"""Apply generic Unity runtime adapters to an existing exported package.
+
+This command keeps the expensive mesh and animation assets intact while
+refreshing data-only contracts such as Canvas mounts, decoration defaults and
+lighting scenario metadata. It is useful when a managed export slice reaches
+the asset write phase before the final report is published.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from compile import Compiler, _load_runtime_config, register_outputs
+from unity_scenarios import scenario_lighting
+from unity_source import Project, component, expand, local, write_json
+from unity_ui import compile_canvases
+from unity_variants import (apply_decoration_defaults, apply_decoration_state,
+                            apply_decoration_gltf_visibility, decoration_manifest,
+                            discover_decoration_slots)
+
+
+def _hash_outputs(package):
+    result = {}
+    for path in sorted(package.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.relative_to(package).as_posix() == "unity-import.json":
+            continue
+        result[path.relative_to(package).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def _binding_transforms(compiler, bindings):
+    """Recover renderer transforms for reports generated before transform keys."""
+    by_asset = {}
+    for key, obj in compiler.docs.items():
+        if obj.kind not in ("MeshFilter", "SkinnedMeshRenderer"):
+            continue
+        ref = obj.data.get("m_Mesh")
+        if not isinstance(ref, dict) or local(ref) == "0":
+            continue
+        try:
+            resolved = compiler.resource_ref(ref)
+            source = compiler.project.relative(compiler.project.resolve(resolved))
+        except (KeyError, OSError, ValueError):
+            continue
+        owner = local(obj.data.get("m_GameObject", {}))
+        transform = compiler.owners.get(owner)
+        if transform is None:
+            continue
+        renderer = next(iter(compiler.components.get(owner, {}).get("MeshRenderer", ())), None)
+        static_first = None
+        if renderer is not None:
+            info = renderer.data.get("m_StaticBatchInfo", {})
+            if int(info.get("subMeshCount", 0)):
+                static_first = int(info.get("firstSubMesh", 0))
+        by_asset.setdefault((source, local(resolved)), []).append((static_first, transform))
+    for binding in bindings:
+        renderer = str(binding.get("renderer", ""))
+        if renderer in compiler.transforms:
+            binding["transform"] = renderer
+            continue
+        key = (binding.get("source"), str(binding.get("fileID", "")))
+        candidates = by_asset.get(key, ())
+        if not candidates:
+            continue
+        first = binding.get("staticBatch", {}).get("first")
+        match = next((transform for value, transform in candidates if value == first), None)
+        binding["transform"] = match or candidates[0][1]
+    return bindings
+
+
+def _decoration_binding_visibility(compiler, slots, bindings):
+    names = {}
+    for key, transform in compiler.transforms.items():
+        owner = local(transform.data.get("m_GameObject", {}))
+        game_object = compiler.objects.get(owner)
+        if game_object is not None:
+            names[key] = str(game_object.data.get("m_Name", "")).casefold()
+    source_to_choice = {}
+    for slot in slots:
+        selected = slot.get("default")
+        selected_names = set()
+        for variant in slot.get("variants", ()):
+            root = str(variant.get("root"))
+            if root == str(selected):
+                selected_names.add(names.get(root, ""))
+        for variant in slot.get("variants", ()):
+            root = str(variant.get("root"))
+            value = root == str(selected) if selected is not None else False
+            for transform in [root, *variant.get("descendants", ())]:
+                source_to_choice[names.get(str(transform), "")] = value
+    for binding in bindings:
+        stem = Path(str(binding.get("source", ""))).stem.casefold()
+        exact = source_to_choice.get(stem)
+        if exact is not None:
+            binding["visible"] = bool(exact)
+            continue
+        matches = [value for name, value in source_to_choice.items()
+                   if name and (name in stem or stem in name)]
+        if len(matches) == 1:
+            binding["visible"] = bool(matches[0])
+
+
+def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024):
+    package = Path(package).resolve(strict=True)
+    source = Path(source).resolve(strict=True)
+    report_path = package / "unity-import.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    config, runtime_hash, config_dir = _load_runtime_config(runtime_config, max_asset_bytes)
+    project = Project(source, max_asset_bytes)
+    scene_path = (project.root / scene).resolve(strict=True)
+    compiler = Compiler(project, scene_path, package / "assets")
+    compiler.runtime_config = config
+    ui_documents = compile_canvases(
+        compiler.docs, package / "assets", compiler.ui_sprite,
+        config.get("uiHiddenNameContains", ()))
+    ui_mount = None
+    if ui_documents:
+        ui_mount = dict(max(ui_documents, key=lambda row: (int(row.get("controlCount", 0)), str(row.get("id", "")))),
+                        role="primary", enabled=True)
+    order, active = compiler.hierarchy()
+    slots = discover_decoration_slots(compiler.docs, compiler.transforms, compiler.objects,
+                                      compiler.children, active)
+    apply_decoration_defaults(slots, config)
+    bindings = _binding_transforms(compiler, report.get("bindings", []))
+    _decoration_binding_visibility(compiler, slots, bindings)
+    decoration_rows = decoration_manifest(slots)
+    runtime_adapters = {
+        "schemaVersion": 1,
+        "kind": "AzureRender.UnityRuntimeAdapters",
+        "decorationSlots": decoration_rows,
+        "decorationBindings": [binding for binding in bindings if "visible" in binding],
+        "uiMounts": [ui_mount] if ui_mount else [],
+        "scene": {"id": scene_path.stem, "startup": scene_path.stem},
+        "lightingScenarios": [name for name in ("day", "sunset", "night", "cloudy")
+                              if scenario_lighting(compiler, name) is not None],
+        "audio": {"source": "project-data.azluadata", "routePolicy": "role"},
+    }
+    write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
+
+    level_map = {}
+    for variant_set in report.get("lightmapScenarios", ()):
+        for variant in variant_set.get("variants", ()):
+            uri = variant.get("level", "")
+            if uri:
+                level_map[Path(uri.removeprefix("assets:/")).name] = variant.get("name")
+    level_nodes = []
+    for path in sorted(package.glob("assets/*.azurelevel")):
+        level = json.loads(path.read_text(encoding="utf-8"))
+        level_nodes.extend(level.get("nodes", ()))
+        level["uiDocuments"] = ui_documents
+        level["uiMounts"] = [ui_mount] if ui_mount else []
+        level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
+        level["decorationSlots"] = decoration_rows
+        if ui_mount:
+            canvas_transform = compiler.owners.get(str(ui_mount["id"]))
+            node = next((row for row in level.get("nodes", ())
+                         if row.get("id") == "node-" + str(canvas_transform)), None)
+            if node is not None:
+                node.setdefault("components", {})["azure.game-ui"] = component(
+                    "azure.game-ui", {"asset": ui_mount["rml"], "enabled": True})
+        apply_decoration_state(level, slots, bindings)
+        scenario_name = level_map.get(path.name)
+        if scenario_name:
+            lighting = scenario_lighting(compiler, scenario_name)
+            if lighting is not None:
+                level["lightingScenario"] = lighting
+                sky = lighting.get("sky", {})
+                if "color" in sky:
+                    level.setdefault("renderSettings", {})["skyColor"] = sky["color"]
+                if "intensity" in sky:
+                    level.setdefault("renderSettings", {})["skyIntensity"] = sky["intensity"]
+        write_json(path, level)
+
+    apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes)
+
+    # Register only after all data-only assets are in place so the fixed
+    # package remains relocatable and every newly emitted file has a sidecar.
+    project_config = json.loads((package / "project.azureproject").read_text(encoding="utf-8"))
+    register_outputs(package, project_config["id"], 6)
+    report["bindings"] = bindings
+    report["uiDocuments"] = ui_documents
+    report["uiMounts"] = [ui_mount] if ui_mount else []
+    report["decorationSlots"] = decoration_rows
+    report["runtimeAdapters"] = runtime_adapters
+    report["runtimeConfig"] = {"sha256": runtime_hash}
+    report["outputs"] = _hash_outputs(package)
+    write_json(report_path, report)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("scene")
+    parser.add_argument("runtime_config", type=Path)
+    args = parser.parse_args()
+    result = augment_package(args.package, args.project, args.scene, args.runtime_config)
+    print(f"{len(result.get('uiDocuments', []))} UI documents, {len(result.get('bindings', []))} bindings")
+
+
+if __name__ == "__main__":
+    main()

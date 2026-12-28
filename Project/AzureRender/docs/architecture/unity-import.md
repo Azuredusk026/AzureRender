@@ -41,8 +41,26 @@ foreach ($scene in "Gallery", "Mechanism") {
 `--clip-workers` 可在同一次导入中使用 1 至 6 个 CPU 进程。
 默认单进程。独立的 Humanoid 文本片段可并行采样。
 主进程按控制器顺序合并依赖、诊断和通道，再分配共享节点。
-资产登记和哈希复核沿用相同并发上限，按输出路径归并。
+资产登记和哈希复核使用受控的独立 I/O 并发，仍按输出路径归并，
+不会改变产物排序和摘要。
 验收后按[产物管理规则](../development/artifact-retention.md)封存任务。
+
+### 运行时适配清单
+
+`--runtime-config` 接受 `schemaVersion: 1` 的 JSON 清单。清单可声明
+`materialProfiles`、装饰槽位的 `selection` 或名称规则、四套
+`lightingScenarios`，以及后续运行时适配项。材质画像路径相对清单所在目录解析，
+导入报告同时记录运行时清单和材质画像的 SHA-256。
+
+最大 Canvas 自动成为通用主 HUD 挂载。关卡节点写入 `azure.game-ui` 组件，
+组件资产指向生成的 RML。RML 头部显式链接同名 RCSS，Image 的 Sprite 子矩形
+按 Unity 底部原点裁剪为确定性的 PNG，避免运行时依赖 Unity 资源路径。
+
+装饰槽位的默认选择在导出时写入 `decorationSlots` 和
+`runtime-adapters.azluadata`，并在 `decorationBindings` 中保留静态合批和
+SkinnedMeshRenderer 的可见性键。节点与网格绑定保留变换键，运行时可以只按槽位
+修改可见性而不丢失候选变体。场景级 `lightingScenario` 记录主方向光、天空和
+室内灯开关，四个入口共用资产挂载并保留各自环境参数。
 
 真实工程需要保留自定义着色器属性时，可同时指定
 `--preserve-unity-properties`。标准 PBR 字段继续进入引擎材质画像，其他
@@ -98,6 +116,9 @@ Transform 的欧拉分解匹配引擎局部矩阵顺序。
 同一父节点下具有多个同族可渲染子节点且仅有一个初始激活项时，导出器会生成
 `decorationSlots`。槽位记录 `headwear`、`headphone`、`eyewear` 或 `cup` 的默认根节点、
 候选名称和初始激活态，运行时可以按槽位切换，不需要为具体工程编写对象脚本。
+规则可选 `hideAncestorNameContains`，用于过滤同一装饰资产在特定祖先层级下的重复实例。
+带 `meshNode` 的共享 glTF 绑定只写入 `AZURE_node_opacity`，不会把整个角色资源设为不可见。
+扩展写入时同步登记 `extensionsUsed`，静态批次和共享角色均可安全加载。
 
 UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，控件清单
 包含来源对象、控件类型、锚点、轴心和尺寸。重复导出使用相同排序和内容，

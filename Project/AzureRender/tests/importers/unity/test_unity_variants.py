@@ -1,11 +1,15 @@
 import unittest
+import json
+import tempfile
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/importers/unity"))
 
 from unity_source import Object
-from unity_variants import apply, discover, manifest, decoration_manifest, discover_decoration_slots
+from unity_variants import (apply, apply_decoration_defaults, apply_decoration_state,
+                            apply_decoration_gltf_visibility, discover, manifest,
+                            decoration_manifest, discover_decoration_slots)
 
 
 class UnityVariantTests(unittest.TestCase):
@@ -76,6 +80,90 @@ class UnityVariantTests(unittest.TestCase):
         headphone = [row for row in slots if row["slot"] == "headphone"]
         self.assertEqual(len(headphone), 1)
         self.assertEqual(decoration_manifest(headphone)[0]["default"], "headphone-a")
+
+    def test_declarative_defaults_select_variant_or_empty_slot(self):
+        self.children["parent"] = ["headphone-a", "headphone-b", "hat-a", "hat-b"]
+        self._add("headphone-a", "m_Headphone", "parent", True)
+        self._add("headphone-b", "m_Headphone_cat", "parent", False)
+        self._add("hat-a", "m_beret", "parent", True)
+        self._add("hat-b", "m_christmashat", "parent", False)
+        docs = dict(self.objects)
+        docs.update(self.transforms)
+        for key in ("headphone-a", "headphone-b", "hat-a", "hat-b"):
+            owner = self.transforms[key].data["m_GameObject"]["fileID"]
+            docs[f"renderer-{key}"] = Object("MeshRenderer", {"m_GameObject": {"fileID": owner},
+                "m_Enabled": "1"}, None, f"renderer-{key}")
+        slots = discover_decoration_slots(docs, self.transforms, self.objects,
+                                          self.children, self.active)
+        apply_decoration_defaults(slots, {"decorationDefaults": [
+            {"slot": "headphone", "nameContains": ["cat"]},
+            {"slot": "headwear", "selection": None},
+        ]})
+        level = {"nodes": [{"id": "mesh-" + key, "components": {"azure.renderable":
+            {"data": {"visible": True}}}} for key in ("headphone-a", "headphone-b", "hat-a", "hat-b")]}
+        apply_decoration_state(level, slots)
+        self.assertIsNone(next(row for row in slots if row["slot"] == "headwear")["default"])
+        visible = {n["id"]: n["components"]["azure.renderable"]["data"]["visible"] for n in level["nodes"]}
+        self.assertTrue(visible["mesh-headphone-b"])
+        self.assertFalse(visible["mesh-headphone-a"])
+        self.assertFalse(visible["mesh-hat-a"])
+
+    def test_declarative_ancestor_filter_hides_duplicate_gltf_instance(self):
+        slots = [{"slot": "cup", "parent": "stuff", "default": "cup-root",
+                  "variants": [{"root": "cup-root", "name": "m_cup", "active": True,
+                                "descendants": []},
+                               {"root": "plate-root", "name": "m_cup_plate", "active": False,
+                                "descendants": []}]}]
+        apply_decoration_defaults(slots, {"decorationDefaults": [
+            {"slot": "cup", "nameContains": ["cup"], "nameExcludes": ["plate"],
+             "hideAncestorNameContains": ["Character_RightHandIndex2", "m_coffeemaker"]},
+        ]})
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mesh-7902.gltf"
+            nodes = [{} for _ in range(325)]
+            nodes[324] = {"name": "m_Cup"}
+            path.write_text(json.dumps({"nodes": nodes}), encoding="utf-8")
+            level_nodes = [
+                {"id": "node-7222", "name": "Character_RightHandIndex2"},
+                {"id": "node-7679", "name": "m_cup", "parentId": "node-7222"},
+                {"id": "node-8361", "name": "m_Cup", "parentId": "node-7679"},
+            ]
+            bindings = [{"source": "Assets/Mesh/m_Cup.asset", "mesh": "mesh-7902.gltf",
+                         "meshNode": 324, "transform": "8361"}]
+            self.assertEqual(apply_decoration_gltf_visibility(folder, slots, bindings,
+                                                               level_nodes), 1)
+            result = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["nodes"][324]["extensions"]["AZURE_node_opacity"]["opacity"], 0)
+            static_path = Path(folder) / "mesh-7346.gltf"
+            static_path.write_text(json.dumps({"nodes": [{"name": "m_Cup"}]}),
+                                   encoding="utf-8")
+            level_nodes.extend([
+                {"id": "node-8019", "name": "m_coffeemaker"},
+                {"id": "node-7346", "name": "m_Cup", "parentId": "node-8019"},
+            ])
+            bindings.append({"source": "Assets/Mesh/Combined Mesh (root_ scene) 5.asset",
+                             "mesh": "mesh-7346.gltf", "transform": "7346"})
+            self.assertEqual(apply_decoration_gltf_visibility(folder, slots, bindings,
+                                                               level_nodes), 2)
+            static = json.loads(static_path.read_text(encoding="utf-8"))
+            self.assertEqual(static["nodes"][0]["extensions"]["AZURE_node_opacity"]["opacity"], 0)
+            self.assertIn("AZURE_node_opacity", static["extensionsUsed"])
+
+    def test_shared_gltf_submesh_binding_does_not_hide_character_resource(self):
+        slots = [{"slot": "headphone", "parent": "character", "default": "cat",
+                  "variants": [{"root": "cat", "name": "m_Headphone_cat", "active": True,
+                                "descendants": []},
+                               {"root": "full", "name": "m_Headphone", "active": False,
+                                "descendants": []}]}]
+        level = {"nodes": [{"id": "mesh-character", "components":
+                             {"azure.renderable": {"data": {"visible": False}}}},
+                            {"id": "mesh-cat", "components":
+                             {"azure.renderable": {"data": {"visible": True}}}}]}
+        bindings = [{"transform": "full", "node": "mesh-character", "meshNode": 3},
+                    {"transform": "cat", "node": "mesh-cat"}]
+        apply_decoration_state(level, slots, bindings)
+        self.assertTrue(level["nodes"][0]["components"]["azure.renderable"]["data"]["visible"])
+        self.assertTrue(level["nodes"][1]["components"]["azure.renderable"]["data"]["visible"])
 
 
 if __name__ == "__main__":
