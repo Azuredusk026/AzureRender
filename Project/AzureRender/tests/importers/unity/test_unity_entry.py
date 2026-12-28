@@ -112,3 +112,29 @@ class LaunchPackage(unittest.TestCase):
         row = read(self.assets / "project-data-manifest.json")["scenes"][-1]
         self.assertNotIn("project", row)
         self.assertEqual(row["level"], self.plan["levels"][-2]["asset"])
+
+
+class LaunchEvidence(unittest.TestCase):
+    def test_validation_cannot_end_on_a_splash_revision(self):
+        from entry_evidence import verify
+        manifest = {"startupScene": "A", "transitions": [{"from": "A", "to": "B"}, {"from": "B", "to": "C"}]}
+        steps = [{"op":"wait-until","name":"game.levelRevision","equals":i} for i in (2, 3, 4)]
+        steps += [{"op":"query", "name":"game.state"}]
+        result = dict(passed=True, completedSteps=4, plannedSteps=4,
+                      steps=[dict(step=k, passed=True, value=v) for k, v in
+                             enumerate([2, 3, 4, json.dumps({"levelRevision":4, "animations":[1]})])])
+        report = dict(scene="C", levelRevision=3, nodes=[1], activeScripts=1, uiDrawCalls=1,
+                      scriptErrors=[], presentationErrors=[])
+        log = "[ok] Level committed: B\n[ok] Level committed: C\n"
+        self.assertEqual(verify(manifest, steps, result, report, log)["committed"], ["A", "B", "C"])
+        for bad in (dict(report, scene="B"), dict(report, levelRevision=2), dict(report, activeScripts=0),
+                    dict(report, scriptErrors=["failure"]), dict(report, presentationErrors=["failure"])):
+            with self.assertRaises(ValueError):
+                verify(manifest, steps, result, bad, log)
+        with self.assertRaises(ValueError):
+            verify(manifest, steps, result, report, log.splitlines()[0])
+        with self.assertRaises(ValueError):
+            verify(manifest, steps, dict(result, completedSteps=3), report, log)
+        with self.assertRaises(ValueError):
+            verify(manifest, steps[:-2]+steps[-1:], dict(result, completedSteps=3, plannedSteps=3,
+                   steps=result["steps"][:2]+[dict(result["steps"][-1], step=2)]), report, log)

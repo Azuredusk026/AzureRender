@@ -323,3 +323,28 @@ Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目
 固定包使用同一 [来源字段编译函数](../../../tools/importers/unity/unity_entry.py) 更新五个关卡。
 `core-entry-migration.json` 记录清单前后摘要与六个修改路径，
 `tmp/core-entry-self-reference.zip` 保存修正前的文件。关卡内容、输入和资源复用关系保持不变。
+
+## 五阶段实机入口
+
+固定包的 `Start-Room.cmd` 默认使用 `project/entry.azureproject`。
+`--direct` 选择 `project/project.azureproject`。两个入口共用项目标识和 `tmp` 下的存档。
+`--check-project` 可单独传入或写在 `--direct` 之后。四种参数组合均已核对解析结果。
+`A1-ROOMSCENE-PACKAGE.json` 的 `runtimePhase` 登记当前清单和入口实拍对应的版本。
+
+[入口复核](../../../tests/importers/unity/entry_evidence.py)交叉核对导出顺序、逐级提交日志、
+最终关卡、脚本状态和画布绘制。观测值 `game.levelRevision` 包含初始世界，首关为 2。
+最终报告的 `levelRevision` 只统计已提交关卡，首关为 1。
+
+| 调度 | 记录 | 结果 |
+| --- | --- | --- |
+| 15335 | `core-loader2` | 脚本的 26 步完成，最后只到 Transition。实拍仍为载入画面。入口复核拒绝此记录 |
+| 15340 | `core-entryflow` | 实时计数依次为 2 至 6。Boot、AssetLoad、Entry、Transition、RoomScene 顺序一致，20 步完成，最终关卡计数为 5 |
+
+15340 使用独立空档案和 960 × 540 画面。Player 总耗时 121.15 秒，首次索引占 59.04 秒。
+房间预加载解码 412 份网格，网格与贴图准备分别耗时 14.55 秒和 13.62 秒。
+进入房间后有 1,986 个节点、1 个活跃脚本，脚本和表现层异常均为空。
+
+`core-entryflow-boot.png` 与 `core-entryflow-transition.png` 记录载入界面。
+`core-entryflow-arrival.png` 至末帧记录首次问候，能看到蓝天、猫耳耳机、单杯、中文和常驻 HUD。
+四张房间图纯黑像素均为零。末帧文件名虽含 `tutorial`，画面仍为问候，未用于教学分支验收。
+旧播放器和着色器组合的动态窗景问题由重建后的代表性样本单独复核。
