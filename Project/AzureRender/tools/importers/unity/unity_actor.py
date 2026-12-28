@@ -199,6 +199,18 @@ def _props(assembly, props, rig, config, actions, events):
     return axes
 
 
+def mouth_control(graph, talk):
+    layer = _one((layer for layer in graph["graphLayers"] if any(
+        c["parameter"] == talk for edge in layer.get("graph", {}).get("transitions", ())
+        for c in edge.get("conditions", ()))), "mouth layer")
+    name = "MouthWeight"
+    if "weightParameter" in layer or name in {p["name"] for p in graph["parameters"]}:
+        raise ValueError("Ambiguous mouth control")
+    layer["weightParameter"] = name
+    graph["parameters"].append({"name": name, "type": "float", "default": 0.})
+    return name
+
+
 def compile_actor(assembly, activity, master, config, target, aspect):
     """Read AI timings and object references from the same serialized controller."""
     compiler = assembly.compiler
@@ -222,6 +234,12 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     root = assembly.nodes[0][host]["parentId"].removeprefix("node-")
     clips = {k: table.states[v["state"]]["clip"] for k, v in spec["phases"].items()}
     areas = collider_rectangles(compiler, rig.model, root, config["layer"], clips, aspect)
+    if "stage" in config:
+        initial, signal = config["stage"]
+        if table.parameters.get(signal) != "trigger":
+            raise ValueError("Missing story entry trigger")
+        spec.update(stage=dict(table.motion(initial), trigger=signal), mouth=mouth_control(graph, spec["talk"]),
+                    clear=[rule["events"][1] for rule in config["joints"].values()] + [config["carry"][1]])
     spec.update(node=host, events=actions, trigger=target, areas=areas)
     return spec, axes
 

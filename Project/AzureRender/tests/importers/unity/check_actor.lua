@@ -75,3 +75,21 @@ active.finish()
 assert(patch.body.mode==6)
 actor.state="BYE"
 assert(not active.step(.2,"work") and active.step(.65,"work"))
+
+spec.mouth="power"
+spec.stage={state="STORY",value=0,trigger="Enter"}
+local service=Actor.open(spec,find,{hold=function(b)prop.cup=b end,visible=function(k,b)prop[k]=b end},
+    {effect=function(name) noise[name]=true end})
+service.express(3,.8,true,.4)
+assert(patch.body.power==1 and patch.body.speaking and not service.busy())
+actor.state="IDLE"
+service.step(.2,"rest")
+assert(patch.body.focus>.3 and patch.body.focus<.5)
+service.step(.2,"rest")
+assert(patch.body.focus==.8)
+service.express(0,0,false)
+assert(patch.body.power==0)
+service.enter()
+assert(patch.body.Enter and patch.body.mode==0 and service.busy())
+service.release()
+assert(not service.busy())

@@ -1,0 +1,101 @@
+dofile("tools/importers/unity/runtime_novel.lua")
+local stored,seen,sounds,moves={}, {}, {}, {}
+local fail=false
+local p={level=function()return 2 end,seen=function(k)return seen[k] end,
+    story=function(k) return stored[k] end,permitted=function(kind,row) return row.key=="Snow" and seen.paid end}
+function p.saveStory(fields)
+    if fail then return false end
+    for k,v in pairs(fields) do stored[k]=v end
+    return true
+end
+function p.complete(key,fields)
+    if not p.saveStory(fields) then return false end
+    seen[key]=true
+    return true
+end
+local host={date=function()return "20260214130500" end,
+    command=function(row,recovering) moves[#moves+1]={row.op,recovering} end,
+    line=function(row) sounds[#sounds+1]=row.text end}
+local book={id="chapter",requires="lead",level=2,rows={
+    {op="ChangeWindowView"},{op="Text",text="hello"},{op="WaitForSeconds",args={"1.5"}},
+    {op="Selection",text="one",to=6},{op="Selection",text="two",to=8},
+    {op="Text",text="path1"},{op="EndScenario"},
+    {op="Text",text="path2"},{op="Jump",to=11},{op="Text",text="excluded"},
+    {op="IfBetweenDateTime",args={"20260214000000~20260214235959"},to=12,otherwise=13},
+    {op="VoiceText",text="date"},{op="EndScenario"}}}
+assert(not Novel.allowed(book,p,{}))
+seen.lead=true
+assert(Novel.allowed(book,p,{}))
+local function start(book,restart) return Novel.start(book,p,host,restart) end
+local s=start(book)
+assert(s.state.kind=="line" and sounds[1]=="hello" and moves[1][1]=="ChangeWindowView")
+s.advance()
+assert(s.state.kind=="wait")
+s.tick(1.4)
+assert(s.state.kind=="wait")
+s.tick(.2)
+assert(s.state.kind=="choice" and #s.state.choices==2)
+assert(not s.choose(3) and s.state.kind=="choice")
+assert(s.choose(2) and s.state.row.text=="path2")
+assert(not seen.chapter)
+s=start(book)
+assert(s.state.row.text=="path2" and moves[#moves][2] and #sounds==3)
+s.advance()
+assert(s.state.row.text=="date")
+fail=true
+s.advance()
+assert(s.state.kind=="error" and not seen.chapter)
+fail=false
+s.advance()
+assert(s.state.kind=="done" and seen.chapter)
+assert(p.story("pick/chapter/4")==2)
+s=start(book)
+s.advance()
+s.advance()
+assert(s.choose(1) and s.state.row.text=="path1")
+s.advance()
+assert(s.state.kind=="done" and p.story("pick/chapter/4")==1)
+
+local intro={id="intro",rows={{op="StartSelectOnce"},
+    {op="TutorialSelection",text="focus",to=4,args={"A","1"}},
+    {op="TutorialSelection",text="done",to=6,args={"B","5"}},
+    {op="Text",text="focus"},{op="Jump",to=2},{op="Text",text="go"}}}
+s=start(intro)
+assert(s.choose(1))
+s.advance()
+assert(s.state.choices[1].used and not s.choose(1))
+s=start(intro)
+assert(s.state.choices[1].used and s.choose(2))
+s.advance()
+assert(seen.intro and s.state.kind=="done")
+local extra={id="night",args={"Snow"},content="PurchaseEnvironment",rows={{op="Text",text="hello"}}}
+local context={environments={Snow={key="Snow"}}}
+assert(not Novel.allowed(extra,p,context))
+seen.paid=true
+assert(Novel.allowed(extra,p,context))
+local loop={id="loop",rows={{op="Jump",to=1}}}
+assert(start(loop).state.kind=="error" and not seen.loop)
+local bad={id="gap",rows={{op="VoiceText"}}}
+assert(not Novel.allowed(bad,p,context))
+local choices={id="repeat",rows={{op="AddTextLoop",text="a"},{op="AddTextLoop",text="b"},
+ {op="StartTextLoop",to=4,args={"1","1","ref",".25"}},{op="Selection",to=5,text="exit"},{op="Text",text="ok"}}}
+s=start(choices)
+assert(s.state.row.text=="a")
+s.advance()
+assert(s.state.row.text=="b")
+s.advance()
+assert(s.state.kind=="choice" and s.choose(1) and s.state.row.text=="ok")
+
+-- A damaged route must fall back to the first line without applying an unrelated row.
+for _,route in ipairs({"10","1,2,6","1,2,3,4,8","1,2,3,5,8,9,10","1,2,3,5,8,9,11,12,13,12",
+                      "1,2,3,5","1,2,3,4,6,7,10","1,,2","1.0,2"}) do
+    stored["route/chapter"]=route
+    s=start(book)
+    assert(s.state.row and s.state.row.text=="hello" and stored["route/chapter"]=="1,2",route)
+end
+local pose
+local director=Novel.perform({actor={pose=function(...) pose={...} end},audio={say=function()return false end}})
+director.command({op="ChangeMotion",body=19,face=3,scale=0.2},true)
+director.continue({op="Text",body=-1,face=13,scale=.5})
+director.line({op="Text",body=-1,face=-1,scale=.3})
+assert(pose[1]==19 and pose[2]==13 and pose[3]==.3 and pose[4]==false)

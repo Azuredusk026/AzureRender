@@ -142,6 +142,7 @@ local function selectItem(item)
     elseif item.op == "exit" then
         if view.actor then
             showMenu(nil)
+            if view.novel then Dialogue.signal("exit") end
             Account.actor.finish()
         else self:request_player_exit() end
     elseif item.op == "toggle" then
@@ -185,6 +186,7 @@ function update(dt)
         if view.actor then
             Account.actor=Actor.open(view.actor,function(id) return self:find(id) end,Account.gear,Account.audio)
         end
+        if view.novel then Dialogue.init(showMenu) end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -206,11 +208,22 @@ function update(dt)
         initialized = true
     end
     clock()
+    if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close")) then
+        Account.actor.step(dt,timerPhase(),false)
+        return
+    end
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
     if view.actor then
         local role=Account.actor.phase()
-        if Account.actor.step(dt,timerPhase(),not open and clicked(view.actor.trigger)) then
+        local tap=not open and clicked(view.actor.trigger)
+        if tap and view.novel then
+            local reaction=timerInteraction()
+            if reaction=="reflect" then
+                if Dialogue.event(reaction,nil,"Break") then return end
+            else Dialogue.signal(reaction) end
+        end
+        if Account.actor.step(dt,timerPhase(),tap) then
             self:request_player_exit()
             return
         end

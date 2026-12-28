@@ -52,3 +52,10 @@ assert(gear.active(4)=="" and gear.active(2)=="blue" and nodes.b)
 assert(profile.complete("first",{}) and gear.active(4)=="")
 gear=Equipment.bind(spec,master,load(),resolve)
 assert(gear.equip(master.skins[3]) and params.swap==1.5/9)
+
+local original=saves.player
+local temp=gear.preview("headset")
+assert(temp and gear.active(4)=="headset" and saves.player==original)
+gear.restore()
+assert(gear.active(4)=="prize" and saves.player==original)
+assert(not gear.preview("wrong"))

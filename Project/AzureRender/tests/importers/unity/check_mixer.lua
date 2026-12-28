@@ -63,3 +63,17 @@ ui,p=start()
 assert(ui.active("waves") and nodes.b.playing and not ui.active("rain") and not ui.active("wind"))
 assert(ui.toggle("wind") and nodes.a.volume==.175 and nodes.b.starts==1)
 assert(ui.toggle("rain") and nodes.c.playing)
+
+data.music={{title="Song",asset="song.ogg"}}
+data.direction={{title="Score",asset="score.ogg"}}
+data.sounds={ring="ring.ogg"}
+graph.channels.direction="score"
+graph.channels.scenery="scene"
+ui,p=start()
+assert(ui.score("Song",.5) and nodes.score.playing and nodes.score.loop and nodes.score.volume==.475)
+assert(ui.score("Score",.6) and nodes.score.asset=="score.ogg")
+assert(ui.scene("wind",.3) and nodes.scene.loop and nodes.scene.volume==.15)
+assert(ui.sound("ring") and nodes.short.asset=="ring.ogg")
+assert(not ui.score("Wrong",1) and not ui.scene("Test",1))
+ui.stop("scenery")
+assert(nodes.b.playing and nodes.c.playing and not nodes.scene.playing)

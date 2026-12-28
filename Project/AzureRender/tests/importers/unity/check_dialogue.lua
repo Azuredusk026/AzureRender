@@ -1,0 +1,63 @@
+dofile("tools/importers/unity/runtime_novel.lua")
+local labels,shown,classes,saves,seen,sound,poses={}, {}, {}, {}, {}, {}, {}
+local shelf={chapters={1,2},title="cat"}
+local stage={id="unity-dialogue",items={}}
+for _,key in ipairs({"next","auto","back","replay"}) do
+    table.insert(stage.items,{id=stage.id.."-"..key,op=key})
+end
+table.insert(stage.items,{id=stage.id.."-choice-1",op="choice",value=1})
+local spec={stage=stage,order={"history"},shelves={history=shelf},cover={"hud"},rows=2,choices=1,
+            messages={locked="locked",failure="error",replay="voice",read="done",next="next",complete="ok",
+                resume="resume",level="level",accept="yes",back="back"},signals={tap={2}},conditionItems={}}
+local data={environments={},skins={},voices={hello="clip",thanks="clip2"},text={title={en="Opening"},
+       cat={en="Contents"},hello={en="Hi"},answer={en="reply"},thanks={en="welcome"}},chapters={
+  {id="a",title="title",type="Opening",episode=1,rows={
+      {op="ChangeLayout",args={"pen","1"}},
+      {op="Text",text="hello",body=15,face=2,scale=1,speed=0,args={"1","0","0"}},
+      {op="Selection",text="answer",to=4},
+      {op="Text",text="thanks",body=0,face=1,scale=.5,args={"0","0","1"}}}},
+  {id="b",type="Touch",requires="a",episode=2,rows={{op="Text",text="thanks",face=4,args={"0","0","0"}}}}
+}}
+datasets={canvas={novel=spec,actor={trigger="tap"},locale="en"},master=data}
+self={}
+function self:ui_text(key,v) assert(type(v)=="string") labels[key]=v end
+function self:ui_visible(key,v) shown[key]=v end
+function self:ui_class(key,name,v) classes[key.."/"..name]=v end
+function self:ui_reset_scroll() end
+function self:local_datetime() return "20261228090000" end
+local p={level=function() return 1 end,story=function(k)return saves[k] end,
+         seen=function(k)return seen[k] end,saveStory=function(v)for k,x in pairs(v)do saves[k]=x end return true end}
+function p.complete(k,fields) seen[k]=true return p.saveStory(fields) end
+Account={profile=p,text=function(key)return data.text[key] and data.text[key].en or key end,
+    audio={stop=function(k)sound[k]=false end,playing=function(k)return sound[k]end,
+        say=function(key)sound.voice=key return true end,cue=function()end},
+    gear={preview=function(k)shown.item=k end,restore=function()shown.item=nil end},
+    actor={pose=function(b,f,l,v)poses[#poses+1]={b,f,l,v}end,
+           release=function()poses.left=true end,express=function(f,l,v)poses.side=v end}}
+dofile("tools/importers/unity/unity_dialogue.lua")
+local menu={id="list",shelf="history"}
+local function tick(item,t)
+    Dialogue.step(t or .1,function(key)return key==stage.id.."-"..(item or "") end)
+end
+Dialogue.init(function(m) shown.menu=m return true end)
+Account.novel(menu)
+assert(labels["list-episode-1"]:find("Opening") and classes["list-episode-2/locked"])
+Account.novel(menu,{op="episode",value=2})
+assert(not shown[stage.id] and not seen.b)
+Account.novel(menu,{op="episode",value=1})
+assert(shown[stage.id] and labels[stage.id.."-text"]=="Hi" and sound.voice=="hello")
+assert(poses[#poses][4] and shown.item=="pen")
+tick("next")
+assert(shown[stage.id.."-replies"] and labels[stage.id.."-choice-1"]=="reply")
+tick("choice-1")
+assert(labels[stage.id.."-text"]=="welcome" and not poses[#poses][4])
+tick("back")
+assert(not shown[stage.id] and poses.left and not shown.item and not seen.a)
+Account.novel(menu,{op="episode",value=1})
+assert(labels[stage.id.."-text"]=="welcome")
+tick("next")
+assert(seen.a and not shown[stage.id] and shown.menu==menu)
+assert(Dialogue.signal("tap") and sound.voice=="thanks" and poses.side)
+sound.voice=false
+tick(nil,4)
+assert(not poses.side and not shown["unity-voice-line"])

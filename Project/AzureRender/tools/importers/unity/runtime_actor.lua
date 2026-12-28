@@ -10,6 +10,7 @@ function Actor.open(spec,resolve,gear,audio)
     local elapsed,nextAction,clock=0,initial and initial.delay or 0,0
     local readyAt,position={},{}
     local last,requestedClick=nil,false
+    local gaze,curve=0,nil
 
     local function trigger(row,extra)
         local fields={{spec.input,row.value}}
@@ -70,6 +71,13 @@ function Actor.open(spec,resolve,gear,audio)
     end
     function api.step(dt,target,clicked)
         clock=clock+dt
+        if curve then
+            curve.time=curve.time+dt
+            local mix=math.min(curve.time/curve.duration,1)
+            gaze=curve.from+(curve.target-curve.from)*mix
+            actor:set_animation_parameters({{spec.look,gaze}})
+            if mix==1 then curve=nil end
+        end
         local state=actor:get("azure.animator","state")
         for _,row in ipairs(actor:take_animation_events()) do event(row) end
         if story then return false end
@@ -125,7 +133,32 @@ function Actor.open(spec,resolve,gear,audio)
             start("farewell",spec.farewell)
         end
     end
-    function api.pose(body,face,look,talk)
+    local function expression(fields,face,look,talk,duration)
+        if face and face>=0 then fields[#fields+1]={spec.face,face} end
+        if look then
+            if duration and duration>0 then
+                curve={from=gaze,target=look,time=0,duration=duration}
+            else
+                gaze,curve=look,nil
+                fields[#fields+1]={spec.look,look}
+            end
+        end
+        if talk~=nil then
+            fields[#fields+1]={spec.talk,talk}
+            if spec.mouth then fields[#fields+1]={spec.mouth,talk and 1.0 or 0.0} end
+        end
+        if #fields>0 then actor:set_animation_parameters(fields) end
+    end
+    function api.express(face,look,talk,duration)
+        expression({},face,look,talk,duration)
+    end
+    function api.enter()
+        if not spec.stage then return end
+        story,pending,gesture,requestedClick=true,nil,nil,false
+        for _,name in ipairs(spec.clear or {}) do event({name}) end
+        trigger(spec.stage)
+    end
+    function api.pose(body,face,look,talk,duration)
         if pending and pending.kind=="farewell" then return end
         story,pending,gesture,requestedClick=true,nil,nil,false
         local fields={}
@@ -134,10 +167,7 @@ function Actor.open(spec,resolve,gear,audio)
             local triggerName=(spec.triggers or {})[tostring(body)]
             if triggerName then fields[#fields+1]={triggerName,true} end
         end
-        if face and face>=0 then fields[#fields+1]={spec.face,face} end
-        if look then fields[#fields+1]={spec.look,look} end
-        if talk~=nil then fields[#fields+1]={spec.talk,talk} end
-        if #fields>0 then actor:set_animation_parameters(fields) end
+        expression(fields,face,look,talk,duration)
     end
     function api.release()
         if not story then return end

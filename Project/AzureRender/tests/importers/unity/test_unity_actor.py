@@ -119,3 +119,17 @@ class ActorCanvas(unittest.TestCase):
         self.assertEqual(markup, "<div>catalog</div>")
         self.assertIn('data-action="ui.click:unity-actor"', root.underlay)
         self.assertEqual(root.controls[-1]["source"], "Volumes")
+
+
+class VoiceWeight(unittest.TestCase):
+    def test_only_the_declared_talk_layer_uses_the_mouth_weight(self):
+        from unity_actor import mouth_control
+        graph = {"parameters": [{"name": "Active", "type": "bool"}], "graphLayers": [
+            {"id": "Face"}, {"id": "Mouth", "graph": {"transitions": [{"conditions": [{"parameter": "Active"}]}]}}]}
+        name = mouth_control(graph, "Active")
+        self.assertEqual(name, "MouthWeight")
+        self.assertNotIn("weightParameter", graph["graphLayers"][0])
+        self.assertEqual(graph["graphLayers"][1]["weightParameter"], name)
+        self.assertEqual(graph["parameters"][-1], {"name": name, "type": "float", "default": 0.})
+        with self.assertRaisesRegex(ValueError, "mouth"):
+            mouth_control(graph, "Active")

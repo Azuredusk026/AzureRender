@@ -79,6 +79,31 @@ function Equipment.bind(spec, master, profile, resolve)
         update(slot)
         return true
     end
+    local prior={}
+    function api.preview(key)
+        local skin=skins[key]
+        if not skin then return false end
+        local slot=skin.slot
+        local group=groups[slot]
+        for i,name in ipairs(group.keys) do
+            if name==key then
+                prior[slot]=prior[slot] or indices[slot]
+                indices[slot]=i
+                draw(group)
+                update(slot)
+                return true
+            end
+        end
+        return false
+    end
+    function api.restore()
+        for slot,position in pairs(prior) do
+            indices[slot]=position
+            draw(groups[slot])
+            update(slot)
+        end
+        prior={}
+    end
     function api.hold(value)
         if held==value then return end
         held=value

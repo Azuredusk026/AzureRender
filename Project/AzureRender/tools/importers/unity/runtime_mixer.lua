@@ -83,6 +83,35 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return false
     end
 
+    local function volume(v)
+        return math.min(1,math.max(0,tonumber(v) or 1))
+    end
+    function api.score(name,gain)
+        for _,list in ipairs({catalog.direction or {},catalog.music or {}}) do
+            for _,row in ipairs(list) do
+                if row.title==name then
+                    api.stop("direction")
+                    return start(graph.channels.direction,row.asset,volume(gain),true)
+                end
+            end
+        end
+        return false
+    end
+    function api.scoreVolume(gain)
+        local id=graph.channels.direction
+        if id then find(id):set(source,"volume",graph.groups.music*volume(gain)) end
+    end
+    function api.scene(key,gain)
+        if events[key] then return play("event",events[key].asset,volume(gain)) end
+        local clip=loops[key]
+        if not clip then return false end
+        api.stop("scenery")
+        return start(graph.channels.scenery,clip.asset,volume(gain),true)
+    end
+    function api.sound(key)
+        return play("system",(catalog.sounds or {})[key])
+    end
+
     local function apply(key,v)
         local id, row = graph.loops[key], loops[key]
         if not id or not row then return false end
@@ -120,7 +149,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
     buses.master = setting("master",50) / 100
     for bus in pairs(graph.groups) do buses[bus] = setting(bus,50) / 100 end
     for name,node in pairs(graph.channels) do
-        local bus = ({event="ambient",direction="music"})[name] or name
+        local bus = ({event="ambient",direction="music",scenery="ambient"})[name] or name
         assign(node,bus)
     end
     for _, entry in ipairs(catalog.environments or {}) do

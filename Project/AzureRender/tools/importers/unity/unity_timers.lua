@@ -9,6 +9,16 @@ function timerPhase()
     return current and not paused and phase ~= "rest" and "work" or "rest"
 end
 
+function timerInteraction()
+    if not current then return "tap" end
+    if phase=="rest" then return "reflect" end
+    return paused and "tapBreak" or "tapWork"
+end
+
+local function announce(interval,elapsed)
+    if datasets.canvas.novel then Dialogue.signal(current==data.interval and interval or elapsed) end
+end
+
 local function chime(name)
     if not data.chimes or sound == 0 then return end
     if datasets.canvas.account and not Account.setting("timerEnabled",true) then return end
@@ -60,6 +70,7 @@ end
 local function reset()
     if not current then return end
     if datasets.canvas.account then Account.commit(true) end
+    announce("finish","countFinish")
     self:ui_visible(current.run, false)
     if current == data.interval then
         self:ui_visible(current.summary, true)
@@ -85,6 +96,7 @@ local function start(timer)
     end
     refresh()
     chime("start")
+    announce("begin","countBegin")
 end
 
 local function advance()
@@ -99,6 +111,7 @@ local function advance()
     end
     paused = false
     refresh()
+    announce(phase=="rest" and "rest" or "begin","countRest")
 end
 
 function timerStep(dt, clicked, closeMenu)
@@ -109,6 +122,7 @@ function timerStep(dt, clicked, closeMenu)
             paused = not paused
             if paused and datasets.canvas.account then Account.commit(false) end
             chime(paused and "pause" or "start")
+            announce((paused or phase=="rest") and "rest" or "begin",paused and "countRest" or "countBegin")
             refresh()
         elseif current.skip and clicked(current.skip) then
             advance()

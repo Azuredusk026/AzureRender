@@ -15,6 +15,7 @@ from unity_preferences import assemble_preferences, preference_menu, mount_prefe
 from unity_widgets import MenuWriter, shared_styles
 from unity_desk import desk_options, calendar_menu
 from unity_inventory_ui import bind_inventory, environment_menu, equipment_menu
+from unity_novel import performance, novel_menu, dialogue
 
 
 def _id(value):
@@ -52,6 +53,9 @@ def compile_menus(canvas, output, stem):
     if options.get("mixerGraph"):
         view["mixer"] = options["mixerGraph"]
     bind_inventory(canvas, view)
+    if "shelves" in options.get("story", {}):
+        view["novel"] = performance(options["master"], options["story"])
+        view["novel"]["cover"] = [require(key, ids) for key in options.get("rootChildren", [])]
     if any(menu.get("form") for menu in options.get("menus", [])):
         shared_styles(canvas)
     if options.get("clock"):
@@ -102,7 +106,8 @@ def compile_menus(canvas, output, stem):
                                 "kind": "menu", "initiallyVisible": False, "openButton": trigger})
         if menu.get("form"):
             handlers = {"preferences": preference_menu, "calendar": calendar_menu,
-                        "environment": environment_menu, "equipment": equipment_menu}
+                        "environment": environment_menu, "equipment": equipment_menu,
+                        "novel": lambda w, spec, caption: novel_menu(w, spec, caption, menu["shelf"])}
             if menu["form"] not in handlers or menu.get("items") or menu.get("panel"):
                 raise ValueError("Expected a single form renderer")
             markup.append(handlers[menu["form"]](MenuWriter(canvas, ids, entry), view, title))
@@ -135,6 +140,10 @@ def compile_menus(canvas, output, stem):
         canvas.controls.append({"id": key, "source": options["director"]["layer"], "name": "actor",
                                 "kind": "button", "initiallyVisible": True, "action": "ui.click:" + key})
         canvas.underlay = f'<button id="{key}" data-action="ui.click:{key}"></button>'
+    if "novel" in view:
+        if "actorInput" not in view:
+            raise ValueError("Dialogue requires a mounted actor")
+        markup.append(dialogue(canvas, ids, view))
     panel_ids = {menu["id"] for menu in view["menus"]}
     triggers = [menu[k] for menu in view["menus"] for k in ("trigger", "alternate") if k in menu]
     if len(triggers) != len(set(triggers)):
@@ -169,6 +178,8 @@ def compile_menus(canvas, output, stem):
                 services.append("runtime_equipment")
         if "actorInput" in view:
             services.append("runtime_actor")
+        if "novel" in view:
+            services.extend(["runtime_novel", "unity_dialogue"])
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)

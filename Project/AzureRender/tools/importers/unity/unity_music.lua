@@ -66,6 +66,17 @@ local function togglePlay()
     end
 end
 
+local suspended=false
+function playlistSuspend(active)
+    if active and not suspended then
+        suspended=playing
+        if suspended then togglePlay() end
+    elseif not active and suspended then
+        suspended=false
+        if paused then togglePlay() end
+    end
+end
+
 function playlistItem(item)
     if item.op == "track" then startTrack(item.value)
     elseif item.op == "page" then drawPage(page + item.value) end

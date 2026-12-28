@@ -20,6 +20,8 @@ def mixer_options(options):
                         ("event", "events"), ("direction", "direction")):
         if master.get(table):
             channels[name] = "mix-" + name
+    if options.get("story", {}).get("shelves") and loops:
+        channels["scenery"] = "mix-scenery"
     if options.get("tracks"):
         channels["music"] = "unity-playlist"
     if options.get("chimes"):
@@ -30,7 +32,7 @@ def mixer_options(options):
         raise ValueError("Duplicate mixer node")
     if not set(spec.get("cues", {}).values()) <= {row["key"] for row in master.get("system", ())}:
         raise ValueError("Unknown system cue")
-    if not (set(channels) - {"event", "direction"}) <= groups.keys() or (loops and "ambient" not in groups):
+    if not (set(channels) - {"event", "direction", "scenery"}) <= groups.keys() or (loops and "ambient" not in groups):
         raise ValueError("Missing audio mix bus")
     return dict(options, mixerGraph={"loops": ids, "channels": channels, "groups": groups,
                                     "cues": spec.get("cues", {}), "effects": spec.get("effects", {})})
@@ -49,7 +51,7 @@ def mount_mixer(nodes, options):
     for bus, node in graph["channels"].items():
         if bus in ("music", "timer"):
             continue
-        table = master[{"voice": "voices", "event": "events"}.get(bus, bus)]
+        table = master[{"voice": "voices", "event": "events", "scenery": "loops"}.get(bus, bus)]
         asset = table[min(table)] if bus == "voice" else table[0]["asset"]
         initial[node] = asset
     routes.extend((node, asset, False) for node, asset in initial.items())

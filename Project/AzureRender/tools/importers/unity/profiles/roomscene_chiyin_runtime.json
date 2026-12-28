@@ -71,7 +71,7 @@
         "gestures": {"BreakBase002_NextPage": "NextPage", "BreakBase002_PreviousPage": "Previous"}},
       "click": "WantTalk_Base_001_WaveHandShortTime",
       "greeting": ["GameStart_Start", "GameStartDirectionLoop", "GameStart_End"],
-      "farewell": "GameEnd_Base_001",
+      "farewell": "GameEnd_Base_001", "stage": ["Base001", "Story"],
       "companions": [
         {"controllers": ["_deskObjectAnimator"], "parameter": "MotionType", "enum": "DeskObjectAnimationType"},
         {"controllers": ["_chairAnimator", "_chairAnimatorMobile"], "parameter": "MotionType",
@@ -99,8 +99,48 @@
     },
     "account": {"slot": "project-progress", "level": "726"},
     "story": {
-      "levelTitle": "ui_level_title",
-      "categories": {"main": ["MainScenario"], "specials": ["Special_*"]}
+      "shelves": {
+        "main": {"title": "ui_talklog_main", "include": ["Tutorial", "MainScenario"]},
+        "extra": {"title": "ui_enviroment_group_title_002", "include": ["ExtraScenario"]},
+        "talk": {"title": {"zh-Hans": "闲聊", "en": "Chat", "ja": "雑談", "ko": "잡담", "zh-Hant": "閒聊", "pt-BR": "Conversa", "ru": "Беседа"}, "include": ["SmallTalk", "ShortConversation", "GameDemo_Talk"]},
+        "specials": {"title": "ui_talklog_special", "include": ["Special_*", "Event_*"]},
+        "greetings": {"title": {"zh-Hans": "问候", "en": "Greetings", "ja": "挨拶", "ko": "인사", "zh-Hant": "問候", "pt-BR": "Saudações", "ru": "Приветствия"}, "include": ["GameStart_*", "GameEnd", "GameLongTimeEnd", "GameShortTimeEnd"]},
+        "work": {"title": "ui_setting_audio_voice", "include": ["SpeakWord_*", "MotionScenario"]},
+        "touch": {"title": {"zh-Hans": "互动", "en": "Interactions", "ja": "交流", "ko": "교류", "zh-Hant": "互動", "pt-BR": "Interações", "ru": "Общение"}, "include": ["HeroineClick*", "HeroineSelf*"]}
+      },
+      "signals": {
+        "tap": ["HeroineClickNormal"],
+        "tapWork": ["HeroineClickWork"],
+        "tapBreak": ["HeroineClickBreak"],
+        "open": ["GameStart_LessTowDays"],
+        "exit": ["GameEnd"],
+        "begin": ["SpeakWord_PomodoroStart"],
+        "rest": ["SpeakWord_PomodoroBreak"],
+        "finish": ["SpeakWord_PomodoroFinish"],
+        "countBegin": ["SpeakWord_CountupStart"],
+        "countRest": ["SpeakWord_CountupBreak"],
+        "countFinish": ["SpeakWord_CountupFinish"],
+        "reflect": ["ShortConversation"],
+        "idle": ["HeroineSelfShortTalkBreak"],
+        "interlude": ["SmallTalk"],
+        "entry": ["Tutorial"],
+        "scenery": ["ExtraScenario"]
+      },
+      "conditionItems": {"SmallTalk_CatHeadphone": "Headphone_2"},
+      "messages": {
+        "auto": "ui_scenario_auto",
+        "back": "ui_back",
+        "replay": "ui_setting_audio_voice",
+        "level": "ui_level_title",
+        "locked": "ui_lock_title",
+        "failure": "ui_common_error_body",
+        "accept": "ui_common_confirm_ok",
+        "resume": "ui_pomodoro_using_unpause",
+        "complete": {"zh-Hans": "本话结束", "en": "Episode complete", "ja": "エピソード終了", "ko": "에피소드 완료", "zh-Hant": "本話結束", "pt-BR": "Episódio concluído", "ru": "Эпизод завершён"},
+        "next": {"zh-Hans": "下一句", "en": "Next", "ja": "次へ", "ko": "다음", "zh-Hant": "下一句", "pt-BR": "Avançar", "ru": "Дальше"},
+        "read": {"zh-Hans": "已读", "en": "Read", "ja": "既読", "ko": "읽음", "zh-Hant": "已讀", "pt-BR": "Lido", "ru": "Прочитано"},
+        "again": {"zh-Hans": "重新开始", "en": "Restart", "ja": "最初から", "ko": "다시 시작", "zh-Hant": "重新開始", "pt-BR": "Reiniciar", "ru": "С начала"}
+      }
     },
     "preferences": {
       "tabs": [
@@ -262,19 +302,9 @@
         {"id": "sounds", "label": "ui_timersound_setting_title", "op": "menu", "value": "unity-5680"}
       ]},
       {"source": "2070", "trigger": "2312", "title": "ui_story_title",
-        "panel": {"kind": "reading", "category": "main"}, "items": [
-          {"id": "log-prev", "label": {"zh-Hans": "上一句", "en": "Previous line"}, "op": "line", "value": -1},
-          {"id": "log-next", "label": {"zh-Hans": "下一句", "en": "Next line"}, "op": "line", "value": 1},
-          {"id": "log-back", "label": {"zh-Hans": "上一话", "en": "Previous episode"}, "op": "chapter", "value": -1},
-          {"id": "log-forward", "label": {"zh-Hans": "下一话", "en": "Next episode"}, "op": "chapter", "value": 1}
-      ]},
+        "form": "novel", "shelf": "main", "items": []},
       {"source": "2796", "trigger": "6996", "title": "ui_special_title",
-        "panel": {"kind": "reading", "category": "specials"}, "items": [
-          {"id": "sp-prev", "label": {"zh-Hans": "上一句", "en": "Previous line"}, "op": "line", "value": -1},
-          {"id": "sp-next", "label": {"zh-Hans": "下一句", "en": "Next line"}, "op": "line", "value": 1},
-          {"id": "sp-back", "label": {"zh-Hans": "上一话", "en": "Previous episode"}, "op": "chapter", "value": -1},
-          {"id": "sp-forward", "label": {"zh-Hans": "下一话", "en": "Next episode"}, "op": "chapter", "value": 1}
-      ]},
+        "form": "novel", "shelf": "specials", "items": []},
       {"source": "2647", "trigger": "441", "title": "ui_guide_note",
         "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
           {"id": "note-prev", "label": "‹", "op": "note", "value": -1},

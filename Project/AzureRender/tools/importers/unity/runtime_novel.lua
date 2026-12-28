@@ -1,0 +1,250 @@
+-- A bounded cursor over one authored chapter. No executable content in Master data.
+Novel = {}
+local lines={Text=true,VoiceText=true,PomodoroVoiceText=true,AddTextLoop=true}
+local choices={Selection=true,TutorialSelection=true}
+
+function Novel.allowed(book,profile,context)
+    if not book or not book.rows or #book.rows==0 then return false,"empty" end
+    local valid=false
+    for _,row in ipairs(book.rows) do
+        if row.text and lines[row.op] then valid=true break end
+    end
+    if not valid then return false,"empty" end
+    if profile.seen(book.id) then return true end
+    if (book.level or 0)>profile.level() then return false,"level" end
+    local need=book.requires
+    if need and need~="" and need~="0" and need~="None" and not profile.seen(need) then return false,"chapter" end
+    if book.content=="PurchaseEnvironment" then
+        local view=context.environments[book.args[1]]
+        if not view or not profile.permitted("environments",view) then return false,"purchase" end
+    elseif book.content and book.content~="None" then
+        if not context.condition or not context.condition(book) then return false,"condition" end
+    end
+    if book.timing and book.timing~="None" and context.timing then
+        if book.timing~=context.timing and book.timing~="GameStartAndBreak" then return false,"timing" end
+    end
+    return true
+end
+
+local function inRange(now,raw)
+    local a,b=raw:match("^(%d+)~(%d+)$")
+    return a and #a==#now and #b==#now and a<=now and now<=b
+end
+
+function Novel.start(book,profile,host,restart)
+    local api={book=book}
+    local rows,pc=book.rows,1
+    local route,used={},{}
+    local resume="route/"..book.id
+    local state,retry,changed=nil,nil,{}
+    local function set(value)
+        state=value
+        api.state=value
+    end
+    local function errorState(reason,again)
+        retry=again
+        set({kind="error",reason=reason,index=pc})
+    end
+    local function checkpoint(value)
+        changed[resume]=table.concat(route,",")
+        local function save()
+            if profile.saveStory(changed) then
+                changed={}
+                set(value)
+                if value.kind=="line" then host.line(value.row) end
+            else errorState("save",save) end
+        end
+        save()
+    end
+    local function finish()
+        changed[resume]=""
+        if profile.complete(book.id,changed) then
+            set({kind="done"})
+        else errorState("save",finish) end
+    end
+    local function usedKey(row)
+        if row.op=="TutorialSelection" then return row.args[2] end
+    end
+    local function display(row)
+        if lines[row.op] and row.text then
+            checkpoint({kind="line",row=row,index=pc})
+            return true
+        end
+        if choices[row.op] then
+            local options={}
+            for i=pc,#rows do
+                local item=rows[i]
+                if item.op~=row.op then break end
+                local key=usedKey(item)
+                options[#options+1]={row=item,used=key and used[key] or false,index=i}
+            end
+            checkpoint({kind="choice",choices=options,index=pc})
+            return true
+        end
+        return false
+    end
+    local function run()
+        for _=1,128 do
+            if pc==#rows+1 then finish() return end
+            local row=rows[pc]
+            if not row or #route>=512 then errorState("route") return end
+            local op=row.op
+            if op=="EndScenario" then finish() return end
+            route[#route+1]=pc
+            if display(row) then return end
+            if op=="Jump" or op=="StartTextLoop" then pc=row.to
+            elseif op=="IfBetweenDateTime" then
+                pc=inRange(host.date(),row.args[1]) and row.to or row.otherwise
+            elseif op=="WaitForSeconds" then
+                local delay=tonumber(row.args[1])
+                if not delay or delay<0 or delay>600 then errorState("duration") return end
+                if delay>0 then set({kind="wait",remaining=delay,index=pc}) return end
+                pc=pc+1
+            else
+                if op=="StartSelectOnce" then used={} end
+                host.command(row,false)
+                pc=pc+1
+            end
+        end
+        errorState("cycle")
+    end
+    function api.advance()
+        if state.kind=="error" and retry then retry() return end
+        if state.kind~="line" and state.kind~="wait" then return end
+        pc=pc+1
+        run()
+    end
+    function api.tick(dt)
+        if state.kind~="wait" then return end
+        state.remaining=state.remaining-dt
+        if state.remaining<=0 then api.advance() end
+    end
+    function api.choose(number)
+        local choice=state.kind=="choice" and state.choices[number]
+        if not choice or choice.used then return false end
+        local key=usedKey(choice.row)
+        if key then used[key]=true end
+        changed["pick/"..book.id.."/"..pc]=number
+        route[#route]=choice.index
+        pc=choice.row.to
+        run()
+        return true
+    end
+    local function restore(trace)
+        if type(trace)~="string" or trace=="" or #trace>4096 then return false end
+        local path,visited={},{}
+        for part in trace:gmatch("[^,]+") do
+            local i=tonumber(part)
+            if not i or not rows[i] or #path>=512 then return false end
+            path[#path+1]=i
+        end
+        if table.concat(path,",")~=trace or trace:find("[^0-9,]") then return false end
+        local last=path[#path]
+        if not last or not (lines[rows[last].op] and rows[last].text or choices[rows[last].op]) then return false end
+        -- Validate the entire recorded path before replaying any side effects. A date
+        -- may have changed since the last session, so either authored edge is valid.
+        local expected=1
+        for k,i in ipairs(path) do
+            local row=rows[i]
+            if not expected or row.op=="EndScenario" then return false end
+            if choices[row.op] then
+                if i<expected or (k==#path and i~=expected) then return false end
+                for j=expected,i do
+                    if not rows[j] or rows[j].op~=row.op then return false end
+                end
+                local key=usedKey(row)
+                if key and k<#path then
+                    if visited[key] then return false end
+                    visited[key]=true
+                end
+                expected=row.to
+            elseif expected~=i then return false
+            elseif row.op=="Jump" or row.op=="StartTextLoop" then expected=row.to
+            elseif row.op=="IfBetweenDateTime" then
+                expected=path[k+1]==row.to and row.to or row.otherwise
+            else
+                if row.op=="StartSelectOnce" then visited={} end
+                expected=i+1
+            end
+        end
+        used=visited
+        for k=1,#path-1 do
+            local row=rows[path[k]]
+            if lines[row.op] then
+                if host.continue then host.continue(row) end
+            elseif not choices[row.op] then host.command(row,true) end
+        end
+        route,pc=path,last
+        return display(rows[pc])
+    end
+    if restart or not restore(profile.story(resume)) then run() end
+    return api
+end
+
+
+function Novel.mouth(row)
+    local args=row.args or {}
+    if row.op=="VoiceText" then return tonumber(args[1])==1 end
+    if row.op=="PomodoroVoiceText" then return tonumber(args[3])~=-1 end
+    return (tonumber(args[3]) or 0)==0
+end
+
+-- The application supplies transport, costume and stage services. Scene effects
+-- are temporary and never write the global playlist or owned equipment.
+function Novel.perform(services)
+    local api={date=services.date}
+    local audio,actor,gear=services.audio,services.actor,services.gear
+    local talking,bgm=false,nil
+    local body,face
+    function api.continue(row)
+        if row.body and row.body>=0 then body=row.body end
+        if row.face and row.face>=0 then face=row.face end
+    end
+    function api.command(row,restore)
+        local op,args=row.op,row.args or {}
+        if op=="ChangeMotion" then
+            if restore then api.continue(row)
+            else actor.pose(row.body,row.face,row.scale,nil,row.speed) end
+        elseif op=="ChangeLayout" or op=="ChangeHat" then
+            if not gear.preview(args[1]) and services.layout then services.layout(args[1]) end
+        elseif op=="ChangeWindowView" then
+            if services.scenery then services.scenery.preview(args[1],tonumber(args[2])==1) end
+        elseif op=="PlayBGM" or op=="PlayMusicServiceBGM" then
+            if bgm~=args[1] then
+                audio.score(args[1],args[2])
+                bgm=args[1]
+            end
+        elseif op=="ChangeVolumeBGM" then audio.scoreVolume(args[2])
+        elseif op=="PlayAmbientBGM" then audio.scene(args[1],args[2])
+        elseif op=="PlaySE" and not restore then audio.sound(args[1])
+        elseif services.direction and not restore then services.direction(row) end
+    end
+    function api.line(row)
+        local ok=audio.say(row.text)
+        talking=ok and Novel.mouth(row)
+        if body or face then
+            api.continue(row)
+            actor.pose(body,face,row.scale,talking,row.speed)
+            body,face=nil,nil
+        else actor.pose(row.body,row.face,row.scale,talking,row.speed) end
+    end
+    function api.quiet()
+        audio.stop("voice")
+        if talking then actor.pose(nil,nil,nil,false) end
+        talking=false
+    end
+    function api.spoken()
+        if audio.playing("voice") then return true end
+        if talking then actor.pose(nil,nil,nil,false) end
+        talking=false
+        return false
+    end
+    function api.stop()
+        api.quiet()
+        for _,name in ipairs({"direction","scenery","event"}) do audio.stop(name) end
+        gear.restore()
+        if services.scenery then services.scenery.restore() end
+        actor.release()
+    end
+    return api
+end
