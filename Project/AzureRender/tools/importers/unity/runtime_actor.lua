@@ -122,10 +122,20 @@ function Actor.open(spec,resolve,gear,audio,random)
         end
     end
 
+    local exclusive={}
+    for _,key in ipairs(spec.resetTriggers or {}) do exclusive[key]=true end
+    local function signalPatch(fields,key,raised,extra)
+        if key and exclusive[key] then
+            for _,other in ipairs(spec.resetTriggers) do
+                if other~=key and other~=extra then fields[#fields+1]={other,false} end
+            end
+        end
+        if key then fields[#fields+1]={key,raised} end
+    end
     local function trigger(row,extra)
         local fields={{spec.input,row.value}}
-        if row.trigger then fields[#fields+1]={row.trigger,true} end
-        if extra then fields[#fields+1]={extra,true} end
+        signalPatch(fields,row.trigger,true,extra)
+        if extra and extra~=row.trigger then fields[#fields+1]={extra,true} end
         actor:set_animation_parameters(fields)
     end
     local function lookAt(key)
@@ -350,8 +360,8 @@ function Actor.open(spec,resolve,gear,audio,random)
             if objects.entryStates and actor.play_animation_state then state=objects.entryStates[tostring(body)] end
         end
         fields[#fields+1]={spec.input,body}
-        if signal then fields[#fields+1]={signal,not state} end
         local stage=spec.stage and spec.stage.trigger
+        signalPatch(fields,signal,not state,state and stage)
         if state and stage and stage~=signal then fields[#fields+1]={stage,false} end
         return state
     end

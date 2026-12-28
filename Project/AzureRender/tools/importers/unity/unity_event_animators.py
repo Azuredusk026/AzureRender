@@ -16,6 +16,30 @@ def _one(matches, description):
     return rows[0]
 
 
+def trigger_plan(source, method, kind, parameter, triggers):
+    """Derive the mutually exclusive signals of an integer-driven Animator method."""
+    code = _code(source)
+    arg = _one(re.findall(r"void"+re.escape(method)+r"\(int(\w+)\)\{", code), method)
+    body = _body(code, method, r"int\w+")
+    enum = re.escape(kind)
+    branch = re.fullmatch(
+        enum+r"(?P<key>\w+)=\("+enum+r"\)"+arg+r";switch\((?P=key)\)\{"
+        r"(?:case"+enum+r"\.\w+:return;)?(?P<cases>(?:case"+enum+r"\.\w+:)+)"
+        r"(?P<reset>\w+)\(\);(?P<owner>\w+)\.SetTrigger\((?P=key)\.ToString\(\)\);break;\}"
+        r'(?P=owner)\.SetInteger\("'+re.escape(parameter)+r'",'+arg+r"\);(?:\w+=(?P=key);)?", body)
+    if not branch:
+        raise ValueError("Unsupported integer animator method " + method)
+    names = re.findall(r"case"+enum+r"\.(\w+):", branch["cases"])
+    clear = _body(code, branch["reset"])
+    pattern = branch["owner"]+r"\.ResetTrigger\("+enum+r"\.(\w+)\.ToString\(\)\);"
+    reset = re.findall(pattern, clear)
+    selected = {k: v for k, v in triggers.items() if v in names}
+    if (re.sub(pattern, "", clear) or len(names) != len(set(names)) or len(names) != len(reset)
+            or len(names) != len(selected) or set(names) != set(reset)):
+        raise ValueError("Animator trigger cases, parameters and reset list disagree")
+    return dict(triggers=selected, resetTriggers=reset)
+
+
 def _switch(code, method, kind):
     arg = _one(re.findall(r"void" + method + r"\(" + kind + r"(\w+)\)\{", code), method)
     body = _body(code, method, kind+r"\w+")

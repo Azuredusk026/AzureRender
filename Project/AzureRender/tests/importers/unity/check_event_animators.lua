@@ -43,3 +43,26 @@ page("turn")
 assert(calls[1][3]==true and calls[2][3]=="turn")
 book.enter()
 assert(calls[3][1]=="journal" and calls[3][3]==false)
+
+spec.resetTriggers={"Joy","Sad"}
+spec.triggers={["10"]="Joy",["11"]="Sad"}
+spec.objects.entryStates={["10"]="smile"}
+local grouped=Actor.open(spec,node,{}, {})
+grouped.enter()
+calls={}
+local function readPose(index,number,joy,sad)
+    local result={}
+    for _,pair in ipairs(calls[index][3]) do
+        assert(result[pair[1]]==nil)
+        result[pair[1]]=pair[2]
+    end
+    assert(result.move==number and result.Joy==joy and result.Sad==sad)
+end
+grouped.pose(10)
+readPose(1,10,false,false)
+grouped.pose(11)
+readPose(2,11,false,true)
+grouped.pose(10)
+readPose(3,10,true,false)
+grouped.pose(20)
+readPose(4,20,nil,nil)

@@ -175,6 +175,7 @@
     "director": {
       "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HeroineService.cs",
       "enum": "AnimationType", "layer": "TouchHeroine",
+      "signalMethod": "ChangeHeroineAnimationForInteger",
       "objectSource": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
       "tweenSettings": "Assets/Resources/DOTweenSettings.asset",
       "objects": "_heroineUseObjectController",

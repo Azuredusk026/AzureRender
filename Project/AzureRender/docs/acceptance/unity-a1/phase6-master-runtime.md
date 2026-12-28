@@ -922,3 +922,10 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 
 `RoomCameraManager.VirtualCameraSwitch` 的相机切换受非 PC 条件保护。
 桌面端保留角色图上 42 个 `OnChangeHeroineLookCamera` 标记，按源码跳过移动端镜头切换。
+
+## 角色互斥触发器
+
+`HeroineService.ChangeHeroineAnimationForInteger` 的分支与 `ResetAllTrigger` 各含 22 项。
+同名枚举和图参数还有 `BreakBase006_DropPen`，该项保留直接动作入口。
+剧情使用其中 12 个受控信号。单元测试覆盖互斥切换、首帧读档、普通整数动作和源方法不一致时停止导入。
+已用四章原生图回放检查触发器组，后续按连续动作单列中途切换和循环状态。

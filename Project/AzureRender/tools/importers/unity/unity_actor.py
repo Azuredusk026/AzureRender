@@ -90,6 +90,10 @@ def phases(table, config, ai, docs, project):
             raise ValueError("Missing actor parameter " + name)
         result[key] = name
     result["triggers"] = table.triggers()
+    if config.get("signalMethod"):
+        from unity_event_animators import trigger_plan
+        code = project.read(project.root / config["source"]).decode("utf-8-sig")
+        result.update(trigger_plan(code, config["signalMethod"], config["enum"], config["input"], result["triggers"]))
     result["phases"], result["gestures"], result["moves"] = {}, {}, {}
     for name in ("rest", "work"):
         part = config[name]

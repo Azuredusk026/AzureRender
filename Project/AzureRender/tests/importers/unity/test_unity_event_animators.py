@@ -77,3 +77,27 @@ class EventAnimatorTests(unittest.TestCase):
                 payload_method(parent,bad,"holder","Page")
         with self.assertRaises(ValueError):
             payload_method(parent.replace("holder.Deactivate();",""),child,"holder","Page")
+
+    def test_exclusive_triggers_follow_the_integer_handler_and_its_reset_list(self):
+        from unity_event_animators import trigger_plan
+        source = """void SetValue(int value){
+            Mode chosen=(Mode)value;
+            switch(chosen){
+                case Mode.None:return;
+                case Mode.Fire:
+                case Mode.Stop: Clear();body.SetTrigger(chosen.ToString());break;
+            }
+            body.SetInteger("Index",value);
+            active=chosen;
+        }
+        void Clear(){body.ResetTrigger(Mode.Stop.ToString());body.ResetTrigger(Mode.Fire.ToString());}"""
+        def parse(code):
+            return trigger_plan(code,"SetValue","Mode","Index",{"10":"Fire","11":"Stop","12":"Direct"})
+        self.assertEqual(parse(source), {"triggers":{"10":"Fire","11":"Stop"}, "resetTriggers":["Stop","Fire"]})
+        for altered in (source.replace("Mode.Stop.ToString", "Mode.Other.ToString"),
+                        source.replace("body.ResetTrigger(Mode.Stop.ToString());",""),
+                        source.replace("body.SetInteger", "other.SetInteger"),
+                        source.replace("chosen.ToString", "active.ToString"),
+                        source.replace("Index","Other")):
+            with self.assertRaises(ValueError):
+                parse(altered)
