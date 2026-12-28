@@ -125,7 +125,8 @@ def _publish_project_data(package, project):
     }
 
 
-def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024, *, scene_cache=None):
+def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 * 1024 * 1024, *,
+                    scene_cache=None, assembly_cache=None, prepare_only=False):
     package = Path(package).resolve(strict=True)
     source = Path(source).resolve(strict=True)
     report_path = package / "unity-import.json"
@@ -157,12 +158,29 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         prime(project, scene_path, scene_cache)
     compiler = Compiler(project, scene_path, package / "assets")
     compiler.runtime_config = config
-    project_data = _publish_project_data(package, project)
+    checkpoint = prepared = None
+    if assembly_cache:
+        from unity_assembly_input import AssemblyInput
+        checkpoint = AssemblyInput(assembly_cache, package, project, {
+            "scene": project.relative(scene_path), "runtime": runtime_hash, "materials": profile_descriptor,
+            "limit": max_asset_bytes})
+        prepared = checkpoint.restore()
+    elif prepare_only:
+        raise ValueError("Preparing Canvas inputs requires an assembly cache")
+    if prepared is None:
+        project_data = _publish_project_data(package, project)
     project_table = json.loads((package / "assets" / "project-data.azluadata").read_text(encoding="utf-8"))
     project_value = project_table.get("value", {})
-    options = presentation_options(project, config, package / "assets", project_value)
-    ui_documents = compile_canvases(
-        compiler.docs, package / "assets", compiler.ui_sprite, config.get("uiHiddenNameContains", ()), options)
+    if prepared is None:
+        options = presentation_options(project, config, package / "assets", project_value)
+        ui_documents = compile_canvases(
+            compiler.docs, package / "assets", compiler.ui_sprite, config.get("uiHiddenNameContains", ()), options)
+        if checkpoint:
+            checkpoint.record(ui_documents, options, project_data)
+    else:
+        ui_documents, options, project_data = prepared
+    if prepare_only:
+        return {"prepared": True, "uiDocuments": ui_documents, "projectData": project_data}
     ui_mount = None
     if ui_documents:
         ui_mount = dict(max(ui_documents, key=lambda row: (int(row.get("controlCount", 0)), str(row.get("id", "")))),
@@ -318,9 +336,15 @@ def main():
     parser.add_argument("scene")
     parser.add_argument("runtime_config", type=Path)
     parser.add_argument("--scene-cache", type=Path)
+    parser.add_argument("--assembly-cache", type=Path)
+    parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
-    result = augment_package(args.package, args.project, args.scene, args.runtime_config, scene_cache=args.scene_cache)
-    print(f"{len(result.get('uiDocuments', []))} UI documents, {len(result.get('bindings', []))} bindings")
+    result = augment_package(args.package, args.project, args.scene, args.runtime_config, scene_cache=args.scene_cache,
+                             assembly_cache=args.assembly_cache, prepare_only=args.prepare_only)
+    if result.get("prepared"):
+        print("Canvas inputs prepared. Assembly and publication still required.")
+    else:
+        print(f"{len(result.get('uiDocuments', []))} UI documents, {len(result.get('bindings', []))} bindings")
 
 
 if __name__ == "__main__":
