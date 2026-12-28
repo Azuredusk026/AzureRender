@@ -1,0 +1,93 @@
+{
+  "player": "16a5729ccb475fa7d02e014733bf2ea1ed3a62baf5ed163b7fd816fbb94f259b",
+  "sizes": {
+    "first": [
+      1280,
+      720
+    ],
+    "fork": [
+      1280,
+      720
+    ],
+    "second": [
+      1280,
+      720
+    ],
+    "first-restored": [
+      1280,
+      720
+    ],
+    "arrival": [
+      1280,
+      720
+    ],
+    "chapters": [
+      1280,
+      720
+    ]
+  },
+  "size": [
+    1280,
+    720
+  ],
+  "route": "long",
+  "clicks": [
+    "vn-start",
+    "vn-next",
+    "vn-next",
+    "vn-next",
+    "vn-option-6",
+    "vn-rollback",
+    "vn-option-6",
+    "vn-next",
+    "vn-next",
+    "vn-open-history"
+  ],
+  "pictures": {
+    "first": "f6b69a50e09cdc1e81ba8c54d61dadd39216eb7e692d1e5db3bedc82b9ae82fd",
+    "fork": "5588dad43a9fab661efc52c197c8ebaa4cf6e3875260cdb064fac7c6dc4bd4c8",
+    "second": "0aa5b57dec54c9ef674e427c2d4be16c9313637b000bc56c7e1103020fc518c5",
+    "first-restored": "5b8e26b866d2e80396e2e1c5478894c243830b0bfcd98359b181c8626223339e",
+    "arrival": "3f2b7f96d5004bb8fc8facddd29f63e6c95116cafb72589576689ac1626fa7bd",
+    "chapters": "89c238b95e4a122dc778069a08c2bed90396a0a5c38d01257014e80c4d6d6902"
+  },
+  "audioStarts": 63,
+  "uiDrawCalls": 9753,
+  "dispatch": 15649,
+  "scale": {
+    "bytes": 4868979,
+    "nodes": 1292,
+    "modules": {
+      "assets:/chapters/night.azluadata": {
+        "bytes": 2428846,
+        "nodes": 644,
+        "sha256": "09e25baa0ee4f20a3f0c3d8cadff261d39fe5ab14441a5f071525c417c5649f7"
+      },
+      "assets:/chapters/answering.azluadata": {
+        "bytes": 2440133,
+        "nodes": 648,
+        "sha256": "cd5fd1d7988fde414dff04f7884b382f42228720fdfba8b761dc5cc825c14fc3"
+      }
+    },
+    "preRead": 1280
+  },
+  "readPages": [
+    512,
+    512,
+    263
+  ],
+  "history": [
+    "call",
+    "charts",
+    "code",
+    "answer",
+    "relay",
+    "lamp",
+    "close"
+  ],
+  "finalValues": {
+    "light": true,
+    "reply": 6,
+    "signals": 1
+  }
+}

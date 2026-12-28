@@ -9,7 +9,11 @@
   "tables": [
     {
       "name": "story",
-      "asset": "assets:/story.azluadata"
+      "asset": "assets:/story.azluadata",
+      "modules": [
+        "assets:/chapters/night.azluadata",
+        "assets:/chapters/answering.azluadata"
+      ]
     },
     {
       "name": "en",

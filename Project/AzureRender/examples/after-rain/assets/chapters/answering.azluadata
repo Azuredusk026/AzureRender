@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "chapters": [
+      {
+        "id": "answering",
+        "title": "第二章　回声",
+        "scenes": [
+          {
+            "id": "light",
+            "title": "远灯",
+            "nodes": [
+              "home",
+              "wind",
+              "position",
+              "diary",
+              "shore",
+              "relay",
+              "lamp",
+              "close"
+            ]
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "home",
+        "preset": "evening",
+        "text": "你按的是我们小时候的暗号。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-home",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 3.95
+          }
+        ],
+        "speakerActor": "lin",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "wind",
+        "preset": "evening",
+        "text": "雨快停了。再过一阵，天边就会亮起来。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-wind",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 3.24
+          }
+        ],
+        "speakerActor": "lin",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "position",
+        "preset": "evening",
+        "text": "他没有报经纬度。耳机里响起港口钟楼的报时声。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "diary",
+        "preset": "evening",
+        "text": "“九月十六日。风力三级。有人在等船回家。”",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "shore",
+        "preset": "evening",
+        "text": "窗外一阵潮声。第二次潮声，从耳机里传来。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "relay",
+        "preset": "evening",
+        "text": "林澈接过话筒。她深吸了一口气。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "lamp"
+      },
+      {
+        "id": "lamp",
+        "preset": "evening",
+        "text": "能听到的话，就回家吧。灯还亮着。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-lamp",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 5.05
+          }
+        ],
+        "speakerActor": "lin",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "close",
+        "transition": 0.4,
+        "transitionEffect": {
+          "kind": "dissolve",
+          "duration": 0.85
+        },
+        "set": {
+          "light": true
+        }
+      },
+      {
+        "id": "close",
+        "preset": "sunrise",
+        "text": "很久以后，我仍然记得那天的海。那是我第一次听见，光也会有回声。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [],
+        "transitionEffect": {
+          "kind": "white",
+          "duration": 1.35
+        }
+      }
+    ]
+  }
+}

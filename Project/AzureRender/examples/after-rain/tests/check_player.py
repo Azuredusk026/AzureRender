@@ -50,6 +50,10 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="long":
+            self.send("start", 42, "@first", "next", 62, "next", 38, "next", 68, "@fork", "option-6",
+                      48, "@second", "rollback", "@first-restored", "option-6", 51, "next", 48, "next",
+                      80, "@arrival", "open-history", "@chapters")
         elif route=="locale":
             self.send("title-settings", "language-next", "@english-settings", "back", "@english-title",
                       "start", 22, "next", "@english-call", "next", 22, "next", "@charts-a", 3,
@@ -89,12 +93,59 @@ class ReaderReplay(Replay):
                                   equals=sum(step["op"]=="screenshot" for step in self.steps)))
 
 
+def expand_chapters(assets):
+    # Exercise the normal oversized project path in an isolated copy. Leave
+    # runtime logic untouched and take the sixth route through both modules.
+    files = read(assets/"story.azlualibs")["tables"][0]["modules"]
+    stats = dict(bytes=0, nodes=0, modules={})
+    known=[]
+    for uri in files:
+        assert uri.startswith("assets:/chapters/")
+        path = assets/uri.removeprefix("assets:/")
+        source = read(path)
+        part = source["value"]
+        chapter = part["chapters"][0]
+        rows = part["nodes"]
+        prefix = chapter["id"]
+        # An alternate branch leads through a long series of authored texts.
+        entry = "charts" if prefix == "night" else "home"
+        line = next(r for r in rows if r["id"]==entry)
+        end = line["next"]
+        for index in range(640):
+            key = prefix+"-"+str(index)
+            known.append(key)
+            chapter["scenes"][0]["nodes"].append(key)
+            rows.append(dict(id=key, text=key+" "+"潮声 " * 510, duration=3.5, speaker="我", preset="evening",
+                             next=prefix+"-"+str(index+1) if index<639 else end))
+        if prefix=="night":
+            answer = next(r for r in rows if r["id"]=="answer")
+            answer["choices"][0]["next"]=prefix+"-0"
+            rows[-1]["next"]="home"
+        else:
+            line["next"]=prefix+"-0"
+        write(path, source)
+        size=path.stat().st_size
+        assert size <= 4*1024**2
+        stats["bytes"]+=size
+        stats["nodes"]+=len(rows)
+        stats["modules"][uri] = dict(bytes=size, nodes=len(rows), sha256=sha(path))
+    assert stats["bytes"] > 4*1024**2 and stats["nodes"] > 1024
+    stats["preRead"]=len(known)
+    write(assets.parent/"chapter-stats.json",stats)
+    # Start with a long existing read history in the fresh scratch profile.
+    save=assets.parent/"profile"/("project-"+read(assets.parent/"project.azureproject")["id"].encode().hex())
+    save.mkdir(parents=True,exist_ok=False)
+    write(save/"save-rain-global.json",dict(schemaVersion=1,payload=[
+        1,"south-of-rain",1,known[:512],[],[],[],[known[512:1024],known[1024:]]]))
+
+
 def run(player, output, route, width, height, profile=None, package=None):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     profile = (profile or output/"profile").resolve()
     captures = output/"captures"
     if package:
+        assert route not in ("long","flat","silent"), "Fixture mutations require a scratch project"
         manifest = read(package/"game-launch.json")
         resources = (package/manifest["resources"]).resolve()
         player = (package/manifest["player"]).resolve()
@@ -107,6 +158,9 @@ def run(player, output, route, width, height, profile=None, package=None):
         shutil.copyfile(HERE/project.name, project)
         for name in ("config","assets"):
             shutil.copytree(HERE/name,output/name,ignore=shutil.ignore_patterns("*.azmeta",".azure"))
+        if route=="long":
+            assert profile==output/"profile"
+            expand_chapters(output/"assets")
         if route in ("silent", "flat"):
             level = output/"assets/lookout.azurelevel"
             scene = read(level)
@@ -179,6 +233,13 @@ def run(player, output, route, width, height, profile=None, package=None):
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="long":
+        assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
+        assert [row[3] for row in slot("auto")[15]]==["call","charts","code","answer","relay","lamp"]
+        data=slot("global")
+        visited=data[3]+[node for page in data[7] for node in page]
+        assert len(visited)==len(set(visited))==1287 and "close" in visited and "dawn" in data[4]
+        assert len(data[3])==512 and list(map(len,data[7]))==[512,263]
     elif route=="locale":
         assert slot("lang")==[1,"south-of-rain","en"]
         assert slot("quick")[3]=="answer" and "Signals received: 1." in slot("quick")[13]
@@ -223,7 +284,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long"],default="read")
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)
     parser.add_argument("--profile",type=Path)

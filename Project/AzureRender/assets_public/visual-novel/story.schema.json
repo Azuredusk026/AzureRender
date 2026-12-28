@@ -5,7 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion","value"],
-  "properties": {"schemaVersion":{"const":1},"value":{"$ref":"#/$defs/story"}},
+  "properties": {"schemaVersion":{"const":1},"value":{"oneOf":[{"$ref":"#/$defs/story"},{"$ref":"#/$defs/chapterFile"}]}},
   "$defs": {
     "key": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9_-]+$"},
     "id": {"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"},
@@ -514,10 +514,17 @@
       "not": {"required":["next","link"]},
       "oneOf": [{"required":["speaker"]},{"required":["speakerActor"]}]
     },
+    "chapterFile": {
+      "type":"object","additionalProperties":false,"required":["chapters","nodes"],
+      "properties":{
+        "chapters":{"type":"array","minItems":1,"maxItems":1,"items":{"$ref":"#/$defs/chapter"}},
+        "nodes":{"type":"array","minItems":1,"maxItems":4096,"items":{"$ref":"#/$defs/node"}}
+      }
+    },
     "story": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id","revision","start","presets","nodes"],
+      "required": ["id","revision","start","presets"],
       "properties": {
         "storyVersion": {"enum":[1,2]},
         "localization":{
@@ -612,8 +619,15 @@
         "nodes": {"type":"array","minItems":1,"maxItems":4096,"items":{"$ref":"#/$defs/node"}}
       },
       "if": {"properties":{"storyVersion":{"const":2}},"required":["storyVersion"]},
-      "then": {"required":["chapters","cast","skin"]},
+      "then": {
+        "required":["cast","skin"],
+        "oneOf":[
+          {"required":["chapters","nodes"]},
+          {"not":{"anyOf":[{"required":["chapters"]},{"required":["nodes"]}]}}
+        ]
+      },
       "else": {
+        "required":["nodes"],
         "not": {"anyOf":[{"required":["chapters"]},{"required":["cast"]},{"required":["skin"]},{"required":["links"]}]}
       }
     }

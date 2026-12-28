@@ -10,12 +10,14 @@
 | `assets/lookout.azurelevel` | 电台场景、窗口设置、音源和导演 |
 | `assets/lookout.azure2d` | 1920 × 1080 舞台、光源、立绘和天气 |
 | `assets/story.azlualibs` | 引擎脚本库与剧情数据的依赖清单 |
-| `assets/story.azluadata` | 章节、角色、演出、分支、鉴赏和玩家配置 |
+| `assets/story.azluadata` | 角色、公共演出预设、鉴赏和玩家配置 |
+| `assets/chapters/night.azluadata` | 第一章的场景目录、对白和六个回答 |
+| `assets/chapters/answering.azluadata` | 第二章的分支回应与日出结尾 |
 | `assets/en.azluadata` | 按节点、角色、选项和页面控件标识组织的英文表 |
 | `assets/intro.mp4` | 由引擎渲染的九秒标题短片，1280 × 720，24 帧每秒，含原创器乐音轨 |
 | `assets/dialog.rml` | 各页面的布局、控件模板与输入动作 |
 
-编辑器内打开 Story Writing，选择章节下的对白节点即可改写。修改演出时可用时间轴定位，保存后从项目试玩进入标题页。发布独立游戏时按[游戏发布流程](../../docs/runtime/game-publishing.md)选择此工程。玩家操作见[游戏说明](GAME-GUIDE.md)，页面接入和存档格式见[玩家界面和阅读进度](../../docs/runtime/visual-novel-player.md)。
+章节的加载、维护与迁移见[分章节工程](../../docs/runtime/story-chapters.md)。编辑器内打开 Story Writing，选择章节下的对白节点即可改写。修改演出时可用时间轴定位，保存后从项目试玩进入标题页。发布独立游戏时按[游戏发布流程](../../docs/runtime/game-publishing.md)选择此工程。玩家操作见[游戏说明](GAME-GUIDE.md)，页面接入和存档格式见[玩家界面和阅读进度](../../docs/runtime/visual-novel-player.md)。
 
 背景和人物为本项目生成的原创插画。`bearing.wav` 为本项目生成的原创器乐片段。工程仅引用运行时素材。
 
@@ -32,3 +34,5 @@
 `call` 示范注音、变色、加粗和停顿，`charts` 示范局部震动，`answer` 按 `{signals}` 插入当前读数。六个回答使用独立的翻译键。读完 `close` 后可在鉴赏室检查日出插画和结尾场景。
 
 `locale` 从空目录开始，使用英文回答、中文回顾和跨语言快读。`locale-resume` 使用相同存档目录再次启动，切回中文并走到日出。`movie` 检查播放、暂停、继续、跳过和自然结束。
+
+`long` 仅在全新测试副本内扩展两章的支线，验证超过 4 MiB 的真实文本、跨章回退和千条以上的全局已读。附加正文与预置已读只存在于运行目录。

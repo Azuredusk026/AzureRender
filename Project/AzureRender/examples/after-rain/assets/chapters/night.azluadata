@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "chapters": [
+      {
+        "id": "night",
+        "title": "第一章　呼号",
+        "scenes": [
+          {
+            "id": "booth",
+            "title": "港口电台",
+            "nodes": [
+              "call",
+              "charts",
+              "code",
+              "answer"
+            ]
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "call",
+        "preset": "evening",
+        "text": "听。[pause=0.22]海上有盏[color=#ffc071][ruby=dēng]灯[/ruby][/color]，[b]三短一长[/b]。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-call",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 5.52
+          }
+        ],
+        "speakerActor": "lin",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "charts",
+        "tracks": [
+          {
+            "from": [
+              "camera",
+              0,
+              0
+            ],
+            "to": [
+              "camera",
+              64,
+              0
+            ],
+            "start": 0,
+            "end": 4.4,
+            "ease": "smooth"
+          }
+        ]
+      },
+      {
+        "id": "charts",
+        "preset": "evening",
+        "text": "海图上没有那座灯塔。[shake=1.4]七年前[/shake]的撤站公告还压在桌角。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "code",
+        "transition": 0.6
+      },
+      {
+        "id": "code",
+        "preset": "evening",
+        "text": "七年了，他还在用我们的呼号。",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-code",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 4.16
+          }
+        ],
+        "speakerActor": "lin",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "next": "answer",
+        "set": {
+          "signals": {
+            "op": "+=",
+            "value": 1
+          }
+        }
+      },
+      {
+        "id": "answer",
+        "preset": "evening",
+        "text": "收到 {signals} 组呼号。我摸到台下的发报键。应该怎样回复？",
+        "duration": 4.8,
+        "audio": [
+          {
+            "entity": "bearing",
+            "channel": "bgm",
+            "volume": 0.24,
+            "fadeSeconds": 0.2
+          }
+        ],
+        "speaker": "我",
+        "actors": [
+          {
+            "actor": "lin",
+            "expression": "quiet",
+            "offset": [
+              -179,
+              0
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "text": "按下熟悉的节奏",
+            "next": "home",
+            "set": {
+              "reply": 1
+            },
+            "id": "home"
+          },
+          {
+            "text": "告诉他今天的天气",
+            "next": "wind",
+            "set": {
+              "reply": 2
+            },
+            "id": "wind"
+          },
+          {
+            "text": "问问他所在的位置",
+            "next": "position",
+            "set": {
+              "reply": 3
+            },
+            "id": "position"
+          },
+          {
+            "text": "给他念一段航海日志",
+            "next": "diary",
+            "set": {
+              "reply": 4
+            },
+            "id": "diary"
+          },
+          {
+            "text": "让他听一听海浪",
+            "next": "shore",
+            "set": {
+              "reply": 5
+            },
+            "id": "shore"
+          },
+          {
+            "text": "把话筒交给林澈",
+            "next": "relay",
+            "set": {
+              "reply": 6
+            },
+            "id": "relay"
+          }
+        ]
+      }
+    ]
+  }
+}

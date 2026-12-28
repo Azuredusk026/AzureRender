@@ -1,6 +1,6 @@
 -- One instance per azure.script entity. Game data enters through a v2 .azlualibs table.
 local story, nodes, variables, variableNames, slot, choiceSlots
-local saveSlots, activeSlot, globalSlot, global
+local saveSlots, activeSlot, globalSlot, global, known
 local current, elapsed, revealed, automatic, previous, originTime, originRevealed
 local timeError = 0
 local shown, choices, lastCommands, audioSources, started = {}, {}, nil, {}, false
@@ -102,15 +102,25 @@ local function globalWrite()
 end
 
 local function globalRead(nodeId)
-    if not global or type(global[4]) ~= "table" then return false end
-    for _, value in ipairs(global[4]) do if value == nodeId then return true end end
-    return false
+    return global and known[global[4]][nodeId] == true
 end
 
+-- Keep the original dense fields readable and continue long read lists in
+-- bounded blocks. The membership index is runtime-only and independent of
+-- chapter order. The binding caps each nested array at 1,024 entries.
 local function addGlobal(bucket, value)
-    if type(bucket) ~= "table" or type(value) ~= "string" then return end
-    for _, item in ipairs(bucket) do if item == value then return end end
-    bucket[#bucket + 1] = value
+    if type(value)~="string" or #value>256 or known[bucket][value] then return end
+    if bucket==global[4] and not nodes[value] then return end
+    local list=bucket
+    if #bucket>=512 then
+        if bucket~=global[4] then return end
+        global[8]=global[8] or {}
+        local pages=global[8]
+        if #pages==0 or #pages[#pages]>=512 then pages[#pages+1]={} end
+        list=pages[#pages]
+    end
+    list[#list+1]=value
+    known[bucket][value]=true
 end
 
 local function markRead(node)
@@ -157,17 +167,33 @@ local function smooth(x)
     return x * x * (3 - 2 * x)
 end
 
-local function prefixEnds(text)
-    local ends = {}
-    for i = 1, #text do
-        local byte = string.byte(text, i + 1)
-        if not byte or byte < 128 or byte >= 192 then ends[#ends+1] = i end
+-- Legacy plain text uses the UTF-8 lead-byte count. Keep only the last
+-- visible prefix, instead of allocating one offset per glyph in the book.
+local function glyphCount(text)
+    local _,count=text:gsub("[^\128-\191]","")
+    return count
+end
+
+local prefixLine, prefixSize, prefixValue
+local function prefix(node,count)
+    if count==0 then return "" end
+    if count>=node.glyphs then return node.text end
+    if prefixLine==node and prefixSize==count then return prefixValue end
+    local bytes=count
+    if node.glyphs~=#node.text then
+        local low,high=count+1,math.min(#node.text,4*count+1)
+        while low<high do
+            local split=math.floor((low+high)/2)
+            if glyphCount(node.text:sub(1,split))>count then high=split else low=split+1 end
+        end
+        bytes=low-1
     end
-    return ends
+    prefixLine,prefixSize,prefixValue=node,count,node.text:sub(1,bytes)
+    return prefixValue
 end
 
 local function totalText(node)
-    return node.glyphs or #node.ends
+    return node.glyphs or 0
 end
 local function textCount(node, seconds, full)
     local speed = reader and reader.config.speed or story.charactersPerSecond or 32
@@ -285,7 +311,7 @@ local function display()
     if document then document.style(story, current, shown) end
     if reader then reader.typewriter(current,count,elapsed,revealed or skipCurrent or forceFast or frozen) end
     effect("vn-speaker", typography and typography.speaker(current) or current.speaker)
-    if not typography then effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0)) end
+    if not typography then effect("vn-text", prefix(current,count)) end
     if current.transitionEffect then
         effect("vn-transition", current.transitionEffect.kind or "dissolve")
         effect("vn-transition-progress", tostring(previous and progress or 1))
@@ -494,8 +520,7 @@ bindReader = function()
         status=function(value) status=value;effect("vn-status",value) end,
         unlocked=function(entry)
             local bucket=entry.type=="bgm" and global[6] or global[5]
-            for _,id in ipairs(bucket) do if id==entry.id then return true end end
-            return false
+            return known[bucket][entry.id]==true
         end,
         interrupted=function(entity)
             local record=audioSources[entity]
@@ -641,6 +666,7 @@ local function validate()
            and math.floor(story.revision)==story.revision, "Invalid story identity")
     assert(story.storyVersion==nil or story.storyVersion==1 or story.storyVersion==2,
            "Unsupported Story Document version")
+    assert(#story.nodes>0 and #story.nodes<=4096,"Invalid story node count")
     if story.storyVersion==2 then
         document = assert(Story, "Story Document v2 requires the story.lua library")
         document.prepare(story)
@@ -730,7 +756,9 @@ local function validate()
             if cue.channel=="voice" then node.voiced=true end
             audio[cue.entity], last = at, at
         end
-        node.ends = story.player and (story.player.richText or story.localization) and {} or prefixEnds(node.text)
+        if not (story.player and (story.player.richText or story.localization)) then
+            node.glyphs=glyphCount(node.text)
+        end
         nodes[node.id] = node
     end
     assert(nodes[story.start],"Missing start node")
@@ -808,6 +836,7 @@ function init()
     globalSlot = story.globalSlot or (slot .. "-global")
     local storedGlobal = story.storyVersion == 2 and self:read_save(globalSlot) or nil
     global = {1, story.id, story.revision, {}, {}, {}, {}}
+    known = {[global[4]]={},[global[5]]={},[global[6]]={},[global[7]]={}}
     if type(storedGlobal)=="table" and storedGlobal[1]==1 and storedGlobal[2]==story.id and storedGlobal[3]==story.revision then
         for i = 4, 7 do
             if type(storedGlobal[i])=="table" then
@@ -815,6 +844,17 @@ function init()
                 -- Accept the early map-shaped draft while writing only dense arrays.
                 for key, value in pairs(storedGlobal[i]) do
                     if type(key) == "string" and value == true then addGlobal(global[i], key) end
+                end
+            end
+        end
+        if type(storedGlobal[8])=="table" then
+            for i,page in ipairs(storedGlobal[8]) do
+                if i>7 then break end
+                if type(page)=="table" then
+                    for j,id in ipairs(page) do
+                        if j>512 then break end
+                        addGlobal(global[4],id)
+                    end
                 end
             end
         end

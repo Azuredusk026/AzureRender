@@ -204,3 +204,28 @@ reopened:tick("vn-continue");reopened:tick(nil,2)
 assert(reopened.labels["vn-text"]=="Chiave 1")
 reopened:tick("vn-settings");reopened:tick("vn-language-next");reopened:tick("vn-back")
 assert(reopened.labels["vn-text"]=="A key under the lamp.")
+
+-- The binding accepts at most 1,024 elements in each dense array. Large
+-- read lists continue in bounded pages, keyed by stable node identity.
+local function longBook(book)
+    local members=book.chapters[1].scenes[1].nodes
+    for i=1,1410 do
+        local key="line"..i
+        members[#members+1]=key
+        book.nodes[#book.nodes+1]={id=key,text=key,duration=.1,preset="dusk",speaker="Me",next="pan"}
+    end
+    book.start="line1410"
+end
+local file={1,"last-platform",2,{},{},{},{},{{},{}}}
+for i=1,512 do file[4][i]="line"..i end
+for i=1,512 do file[8][1][i]="line"..(512+i) end
+for i=1,385 do file[8][2][i]="line"..(1024+i) end
+disk={[prefix.."-global"]=file}
+local long=open(longBook)
+long:tick("vn-start");long:tick(nil,1)
+local progress=disk[prefix.."-global"]
+assert(progress[8] and #progress[4]==512 and #progress[8][1]==512 and progress[8][2][386]=="line1410",
+       "Read flags past the first page were lost")
+local repeated=open(longBook)
+repeated:tick("vn-start");repeated:tick("vn-skip-read");repeated:tick(nil,.2)
+assert(repeated.watch.story.node=="pan","Read-only skip did not find a later page")
