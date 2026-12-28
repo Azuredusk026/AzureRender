@@ -212,6 +212,7 @@ if(BUILD_TESTING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
 endif()
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_game.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_delivery.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_public_assets.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/ai_bridge.py"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/tools")
@@ -298,3 +299,13 @@ if(WIN32)
 endif()
 
 install(DIRECTORY assets_public/brand DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/assets_public")
+if(WIN32)
+    # The editor can open the selection popup without traversing the install tree.
+    install(CODE "
+        set(example_share \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}/AzureRender\")
+        execute_process(COMMAND \"${AZURE_INSTALL_PYTHON_EXECUTABLE}\" -B
+            \"${CMAKE_CURRENT_SOURCE_DIR}/tools/game_public_assets.py\" --catalog \"\${example_share}\"
+            COMMAND_ERROR_IS_FATAL ANY)
+        list(APPEND CMAKE_INSTALL_MANIFEST_FILES \"\${example_share}/tools/public-examples.json\")
+    ")
+endif()

@@ -17,6 +17,7 @@ try:
     from game_delivery import (BuildCancelled, OutputTransaction, Progress, archive_path, digest,
                                inventory, is_reparse, map_files, read_json, test_start, verify_archive,
                                walk_files, write_archive)
+    from game_public_assets import select_examples, verify_examples
 finally:
     sys.path.pop(0)
 
@@ -60,23 +61,32 @@ def project_content_root(directory, mount):
     return root
 
 
-def copy_tree(source, destination, progress, copied=None):
+def _exportable(item, is_dir):
+    key = item.name.casefold()
+    if key in GENERATED_NAMES or key.endswith(".tmp"):
+        return False
+    if key in PRIVATE_NAMES:
+        raise ValueError(f"Private or generated export boundary: {item}")
+    if not is_dir and key.endswith(".azmeta"):
+        asset = item.with_suffix("")
+        return asset.is_file() and asset.suffix.casefold() not in {".tmp", ".azmeta"}
+    return True
+
+
+def copy_tree(source, destination, progress, copied=None, *, omit=()):
     """Compute the first hash of immutable engine files while streaming the copy."""
     if source.name.casefold() in PRIVATE_NAMES:
         raise ValueError(f"Private or generated export boundary: {source}")
     destination.mkdir(parents=True, exist_ok=True)
 
     def include(item, is_dir):
-        key = item.name.casefold()
-        if key in GENERATED_NAMES or key.endswith(".tmp"):
+        if not _exportable(item, is_dir):
             return False
-        if key in PRIVATE_NAMES:
-            raise ValueError(f"Private or generated export boundary: {item}")
         if is_dir:
-            (destination / item.relative_to(source)).mkdir(exist_ok=True)
-        elif key.endswith(".azmeta"):
-            asset = item.with_suffix("")
-            return asset.is_file() and asset.suffix.casefold() not in {".tmp", ".azmeta"}
+            relative = item.relative_to(source)
+            if omit and relative.as_posix() in omit:
+                return False
+            (destination / relative).mkdir(exist_ok=True)
         return True
 
     def copy(row):
@@ -176,6 +186,8 @@ def verify_package(directory, *, archive=False, progress=None):
         pass
     share = directory / "share/AzureRender"
     verify_notices(share, read_json(share / "runtime-build.json"))
+    if "publicExamples" in manifest:
+        verify_examples(manifest["publicExamples"], actual, progress)
     if archive:
         progress.begin("verify-archive")
         verify_archive(archive_path(directory), directory, manifest, directory.name, progress)
@@ -213,7 +225,9 @@ def _install_project(config, roots, project, candidate, progress):
 
 def build_game(project, install, output, replace=False, validator=None, *,
                validation_timeout=DEFAULT_VALIDATION_TIMEOUT_SECONDS, archive=False,
-               test_launch=False, progress=None):
+               test_launch=False, filter_examples=False, keep_examples=(), progress=None):
+    if not filter_examples and keep_examples:
+        raise ValueError("--keep-example requires --filter-examples")
     progress = progress or Progress()
     progress.begin("preflight")
     validation_timeout = _validated_timeout(validation_timeout)
@@ -286,8 +300,11 @@ def build_game(project, install, output, replace=False, validator=None, *,
         if entry != command_launcher:
             shutil.copy2(launcher, candidate / command_launcher)
         copied = {}
+        examples = select_examples(share / "assets_public", game, keep_examples,
+                                   _exportable, progress) if filter_examples else None
         for name in ["shaders", "assets_public", "licenses"]:
-            copy_tree(share / name, candidate / "share/AzureRender" / name, progress, copied)
+            omit = set(examples["omitted"]) if examples and name == "assets_public" else ()
+            copy_tree(share / name, candidate / "share/AzureRender" / name, progress, copied, omit=omit)
         shutil.copy2(share / "runtime-build.json", candidate / "share/AzureRender/runtime-build.json")
         for name in ("GAME-GUIDE.md", "QUALITY.json"):
             document = project.parent / name
@@ -326,6 +343,8 @@ def build_game(project, install, output, replace=False, validator=None, *,
         manifest = {"format": "AzureGame v1", "schemaVersion": 1, "projectId": config["id"], "name": config["name"],
                     "engine": metadata, "entry": entry, "launcher": command_launcher,
                     "project": "game/project.azureproject", "files": files}
+        if examples is not None:
+            manifest["publicExamples"] = examples
         (candidate / "game_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if test_launch:
             progress.preview = test_start(candidate, manifest, progress)
@@ -348,6 +367,8 @@ def build_receipt(directory, manifest, archive=False, preview=None):
         receipt["archive"] = dict(bytes=package.stat().st_size, sha256=digest(package))
     if preview:
         receipt["preview"] = preview
+    if "publicExamples" in manifest:
+        receipt["publicExamples"] = manifest["publicExamples"]
     return receipt
 
 
@@ -360,6 +381,9 @@ def main():
     parser.add_argument("--verify", type=pathlib.Path)
     parser.add_argument("--archive", action="store_true", help="Write or verify the matching sibling ZIP")
     parser.add_argument("--test-launch", action="store_true", help="Run the new native launcher before commit")
+    parser.add_argument("--filter-examples", action="store_true", help="Omit unreferenced public example projects")
+    parser.add_argument("--keep-example", action="append", default=[], metavar="ROOT",
+                        help="Keep an example used by computed paths, relative to assets_public. Repeat as needed")
     parser.add_argument("--cancel-file", type=pathlib.Path, help="Stop before commit if this marker is present")
     parser.add_argument("--events", action="store_true", help="Emit structured stage records for editor clients")
     parser.add_argument("--validation-timeout", type=float, default=DEFAULT_VALIDATION_TIMEOUT_SECONDS,
@@ -375,7 +399,8 @@ def main():
     progress = Progress(stage, args.cancel_file)
     try:
         if args.verify:
-            if args.test_launch or args.replace or args.project or args.install or args.output:
+            if (args.test_launch or args.replace or args.project or args.install or args.output
+                    or args.filter_examples or args.keep_example):
                 parser.error("--verify checks an existing directory and cannot publish or launch")
             directory = args.verify.resolve()
             progress.begin("verify")
@@ -386,7 +411,8 @@ def main():
             directory = args.output.resolve()
             manifest = build_game(args.project, args.install, args.output, args.replace,
                                   validation_timeout=args.validation_timeout, progress=progress,
-                                  archive=args.archive, test_launch=args.test_launch)
+                                  archive=args.archive, test_launch=args.test_launch,
+                                  filter_examples=args.filter_examples, keep_examples=args.keep_example)
         receipt = build_receipt(directory, manifest, args.archive, progress.preview)
         print(json.dumps(receipt, ensure_ascii=args.events), flush=True)
     except BuildCancelled as error:

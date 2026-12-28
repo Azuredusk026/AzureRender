@@ -98,6 +98,28 @@ SHA-256 用于检查一致性。安装树和工程须来自可信来源。
   --archive --test-launch
 ```
 
+### 筛选公共示例
+
+默认发布完整公共资源。需要减少随包示例时，在发布面板勾选「筛选公共示例」。
+「指定保留」列出安装树 `assets_public` 下含 `project.azureproject` 的独立目录。
+内嵌工程跟随最外层工程一起发布。工程挂载、公共脚本、字体、着色器和许可照常随包复制。
+
+[筛选模块](../../tools/game_public_assets.py)从候选工程的实际挂载、公共共享文件与指定保留目录开始，
+沿 `engine:/assets_public/目录/文件` 或 `assets_public/目录/文件` 形式的字面路径追踪直接和间接引用。
+读取时兼容 Windows 分隔符和 JSON 转义。文本中出现路径也可能使对应示例保留。
+脚本拼接、外部数据、目录别名和跨目录相对引用需要作者在「指定保留」中勾选相应目录。
+依赖范围不确定时使用完整公共资源。发布后在独立环境中回放相应路径。
+
+命令行可追加 `--filter-examples`。每个手动保留目录使用一个 `--keep-example`，
+例如 `--filter-examples --keep-example scene_inspector --keep-example third_person/game`。
+名称相对 `assets_public`，使用安装树原始大小写和正斜杠。重复目录、未知目录或越界路径会使发布失败。
+自动化命令 `project.build` 对应布尔字段 `filterExamples` 和字符串数组 `keepExamples`。
+
+启用筛选后，`game_manifest.json` 和成功回执都包含 `publicExamples`。
+`pinned`、`referenced` 和 `omitted` 分别列出指定保留、引用保留和省略的工程。
+`omittedFiles` 与 `omittedBytes` 按源安装树中可发布的文件计数，体积为压缩前字节数。
+独立复核从成品重新追踪引用，核对工程描述和文件范围。省略文件的原始体积需要源安装树才能重算。
+
 ## 发行事务
 
 [发布工具](../../tools/build_game.py)在目标旁建立候选目录。

@@ -607,6 +607,119 @@ class GamePackageRules(unittest.TestCase):
             with self.subTest(path=name), self.assertRaises(ValueError):
                 list(build_game.inventory(changed))
 
+    def example(self, name, data=b"{}"):
+        root = self.install / "share/AzureRender/assets_public" / name
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "project.azureproject").write_bytes(data)
+        return root
+
+    def test_example_selection_is_opt_in_and_full_packages_stay_compatible(self):
+        self.example("standalone")
+        full = self.build()
+        self.assertNotIn("publicExamples", full)
+        self.assertNotIn("publicExamples", build_game.build_receipt(self.output, full))
+        self.assertTrue((self.output / "share/AzureRender/assets_public/standalone/project.azureproject").is_file())
+        selected = self.build(filter_examples=True, replace=True, archive=True)
+        report = dict(schemaVersion=1, pinned=[], referenced=[], omitted=["standalone"], omittedFiles=1, omittedBytes=2)
+        self.assertEqual(selected["publicExamples"], report)
+        self.assertEqual(build_game.build_receipt(self.output, selected, archive=True)["publicExamples"], report)
+        self.assertEqual(build_game.verify_package(self.output, archive=True), selected)
+        self.assertFalse((self.output / "share/AzureRender/assets_public/standalone").exists())
+        self.assertEqual([row for row in full["files"] if "/standalone/" not in row["path"]], selected["files"])
+
+    def test_example_selection_follows_the_mounted_snapshot_shared_assets_and_transitive_cycles(self):
+        self.example("north", b"assets_public/south/game/npc")
+        self.example("south/game", b"engine:/assets_public/north/guide")
+        self.example("south/game/nested")
+        self.example("shared")
+        self.example("other", b"assets_public/unseen/asset")
+        self.example("unseen", b"assets_public/other/asset")
+        self.example("north-west")
+        (self.install / "share/AzureRender/assets_public/common.lua").write_bytes(b"ASSETS_PUBLIC//./shared/a")
+        (self.project.parent / "content/story.lua").write_bytes(b"engine:/assets_public/north/actor")
+        full = self.build()
+        manifest = self.build(filter_examples=True, replace=True)
+        report = manifest["publicExamples"]
+        self.assertEqual(report["referenced"], ["north", "shared", "south/game"])
+        self.assertEqual(report["omitted"], ["north-west", "other", "unseen"])
+        self.assertTrue((self.output / "share/AzureRender/assets_public/south/game/nested/project.azureproject").is_file())
+        self.assertEqual(report["omittedFiles"], len(full["files"]) - len(manifest["files"]))
+        self.assertEqual(report["omittedBytes"], sum(r["size"] for r in full["files"]) -
+                         sum(r["size"] for r in manifest["files"]))
+
+    def test_example_selection_keeps_computed_paths_with_declared_dependencies(self):
+        self.example("第 一站/game", b"engine:/assets_public/leaf/asset")
+        self.example("leaf")
+        self.example("idle")
+        (self.project.parent / "content/script.lua").write_bytes(b'local path="engine:/assets_public/" .. id')
+        report = self.build(filter_examples=True, keep_examples=["第 一站/game"])["publicExamples"]
+        self.assertEqual(report["pinned"], ["第 一站/game"])
+        self.assertEqual(report["referenced"], ["leaf"])
+        self.assertEqual(report["omitted"], ["idle"])
+
+    def test_example_selection_recognizes_json_escapes_case_and_block_boundaries(self):
+        self.example("港口")
+        self.example("rain")
+        self.example("idle")
+        data = json.dumps(["engine:/assets_public/港口/雨", r"ASSETS_PUBLIC\RAIN\Z"]).replace("/", "\\/")
+        (self.project.parent / "content/story.json").write_bytes(b" " * (256 * 1024 - 19) + data.encode())
+        report = self.build(filter_examples=True)["publicExamples"]
+        self.assertEqual(report["referenced"], ["rain", "港口"])
+        self.assertEqual(report["omitted"], ["idle"])
+
+    def test_example_selection_rejects_bad_pins_and_preserves_the_last_delivery(self):
+        self.example("good")
+        previous = self.build(archive=True)
+        for pins in (["unknown"], ["GOOD"], ["../good"], [""], ["good/."], ["/good"], ["a\\b"],
+                     ["c:/good"], ["good", "good"], ["good", "GOOD"], [17], ["good\0"]):
+            with self.subTest(pins=pins), self.assertRaises(ValueError):
+                self.build(filter_examples=True, keep_examples=pins, replace=True, archive=True)
+        with self.assertRaisesRegex(ValueError, "requires --filter-examples"):
+            self.build(keep_examples=["good"], replace=True)
+        self.assertEqual(build_game.verify_package(self.output, archive=True), previous)
+
+    def test_example_selection_rechecks_the_manifest_and_the_files_in_isolation(self):
+        self.example("skip")
+        self.example("keep")
+        package = self.build(filter_examples=True, keep_examples=["keep"])
+        path = self.output / "game_manifest.json"
+        for change in (dict(schemaVersion=2), dict(schemaVersion=True), dict(pinned=[]), dict(omittedFiles=-1),
+                       dict(omitted=["keep"]), dict(omitted=["../skip"]), dict(omittedBytes=False),
+                       dict(referenced=["skip"]), dict(pinned=[], referenced=["keep"]), dict(omitted=["keep/child"])):
+            broken = dict(package, publicExamples=dict(package["publicExamples"], **change))
+            path.write_text(json.dumps(broken))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                build_game.verify_package(self.output)
+        leak = "share/AzureRender/assets_public/SKIP/leak.txt"
+        (self.output / leak).parent.mkdir(parents=True)
+        (self.output / leak).write_bytes(b"unexpected")
+        package["files"].append(dict(path=leak, size=10, sha256=build_game.digest(self.output / leak)))
+        path.write_text(json.dumps(package))
+        with self.assertRaisesRegex(ValueError, "Omitted public example"):
+            build_game.verify_package(self.output)
+
+    def test_example_selection_rejects_a_late_reference_before_commit(self):
+        self.example("skipped")
+
+        def mutate(player, project):
+            if player.parent.parent != self.install:
+                (project.parent / "assets/late.lua").write_bytes(b"engine:/assets_public/skipped/a")
+
+        with self.assertRaisesRegex(ValueError, "references differ"):
+            build_game.build_game(self.project, self.install, self.output, validator=mutate, filter_examples=True)
+        self.assertFalse(self.output.exists())
+
+    def test_example_catalog_is_relative_and_lists_each_outer_project_once(self):
+        from game_public_assets import write_catalog
+        share = self.install / "share/AzureRender"
+        (share / "tools").mkdir()
+        self.example("二号站")
+        self.example("first/game")
+        self.example("first/game/inner")
+        write_catalog(share)
+        self.assertEqual(json.loads((share / "tools/public-examples.json").read_bytes()),
+                         dict(schemaVersion=1, roots=["first/game", "二号站"]))
+
     def test_cli_rejects_nonfinite_validation_budget(self):
         result=subprocess.run([sys.executable,str(pathlib.Path(build_game.__file__)),'--project',str(self.project),
             '--install',str(self.install),'--output',str(self.output),'--validation-timeout','nan'],capture_output=True,text=True)
