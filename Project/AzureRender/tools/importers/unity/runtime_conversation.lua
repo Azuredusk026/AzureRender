@@ -18,6 +18,14 @@ local function counter(v)
     return type(v)=="number" and v>=0 and math.tointeger(v) or 0
 end
 
+function Conversation.motion(plan,enabled,age,random)
+    if plan.cooldown and (not enabled or age<plan.cooldown) then return end
+    random=random or math.random
+    if plan.chance and random()*100>=plan.chance then return end
+    local n=#plan.choices
+    return plan.choices[n==1 and 1 or math.min(n,1+math.floor(random()*n))]
+end
+
 function Conversation.open(spec,profile,random)
     local api={}
     random=random or math.random

@@ -824,3 +824,14 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 增加进程入口保护后，15449 和 15451 分别完成 194 项与 193 项。
 本次 15529 和 15530 分别完成 212 项与 211 项，合并后与发现的 423 个用例标识完全一致，无跳过。
 另有 31 组 Lua 检查通过。各任务等待上一项释放后才提交。
+
+## 动作事件的原声反应
+
+[编译器](../../../tools/importers/unity/unity_motion_speech.py)核对场景组件、随机区间、概率来源和原声章节。
+[切换测试](../../../tests/importers/unity/check_motion_speech.lua)验证开启与关闭自动独白、十秒冷却边界、
+与同帧生活音效并存、起播失败和进入剧情。冷却按最近一次语音成功起播计时。
+
+[事件回放](../../../tests/importers/unity/speech_evidence.py)使用实际导出的动画图、事件数组与声音摘要。
+源服务记录 `core-motion-source.json` 覆盖 11 个方法、20 个候选章节和 15 个状态中的事件实例。
+共享片段按所属状态分别送入控制器，合计 28 次起播，28 次播放中重入均保持原音源。
+20 次无正文时保持字幕隐藏，其余 8 次显示本地化字幕。事件由测试宿主送入，未采集设备音频。

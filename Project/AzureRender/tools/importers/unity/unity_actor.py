@@ -246,6 +246,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     events = {evt["name"] for item in graph.get("eventTracks", ()) for evt in item["events"]}
     effects = [e["key"] for e in master["interaction"]]
     actions = event_actions(events, effects, config.get("effects", {}), groups)
+    if config.get("motionVoices"):
+        from unity_motion_speech import bind_motion_speech
+        bind_motion_speech(compiler, config["motionVoices"], events, master, actions)
     axes = _props(assembly, props, rig, config, actions, events)
     for rule in config.get("costumes", []):
         from unity_costume import costume_axis

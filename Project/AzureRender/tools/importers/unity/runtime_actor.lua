@@ -182,6 +182,7 @@ function Actor.open(spec,resolve,gear,audio,random)
             if objects then desk=objects.targets[row[1]] or desk end
         end
         if action.effect then audio.effect(action.effect) end
+        if action.voice and not story and api.voiceCue then api.voiceCue(action.voice) end
     end
     local function dispatchGesture(dt)
         local list=spec.gestures[phase]

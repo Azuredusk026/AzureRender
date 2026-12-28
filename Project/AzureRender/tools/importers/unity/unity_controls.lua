@@ -226,6 +226,7 @@ function update(dt)
         end
         initialized = true
     end
+    if view.mixer and Account.audio.advance then Account.audio.advance(dt) end
     clock()
     if curtain then
         if curtain.step(dt) then return end

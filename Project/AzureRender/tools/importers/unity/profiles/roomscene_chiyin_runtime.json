@@ -175,6 +175,7 @@
         "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HatChangeService.cs",
         "wardrobe": "Assets/Scripts/Assembly-CSharp/DecorationService.cs"
       }],
+      "motionVoices": "Assets/Scripts/Assembly-CSharp/MotionSoundController.cs",
       "conversation": {
         "controller": "_selfTalkController",
         "source": "Assets/Scripts/Assembly-CSharp/HeroineStateGameStartDirection.cs",

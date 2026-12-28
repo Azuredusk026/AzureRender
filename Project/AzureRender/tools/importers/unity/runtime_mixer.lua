@@ -75,7 +75,14 @@ function Mixer.open(graph, catalog, profile, find, setting)
         api.stop(name)
         return start(graph.channels[name],asset,gain or 1,false)
     end
-    function api.say(key) return play("voice",catalog.voices[key]) end
+    local voiceAge=math.huge
+    function api.advance(dt) voiceAge=voiceAge+dt end
+    function api.voiceAge() return voiceAge end
+    function api.say(key)
+        if not play("voice",catalog.voices[key]) then return false end
+        voiceAge=0
+        return true
+    end
     function api.cue(key)
         local clip = cues[graph.cues[key]]
         return clip and play("system",clip.asset) or false

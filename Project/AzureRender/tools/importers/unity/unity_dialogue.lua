@@ -48,6 +48,14 @@ function Dialogue.init(change)
         room=Direction.room(self,cfg.directions.room,Account)
         room.resume()
     end
+    if Account.actor and Account.audio.voiceAge then
+        Account.actor.voiceCue=function(rule)
+            if session or spoken.book or preparing or arrival or Dialogue.disconnected()
+                    or Account.audio.playing("voice") then return end
+            local id=Conversation.motion(rule,Account.setting("selfTalk",true),Account.audio.voiceAge())
+            if id then Dialogue.signal("motion",id) end
+        end
+    end
     if view.actor.conversation then
         scheduler=Conversation.open(view.actor.conversation,Account.profile)
         for _,id in ipairs(cfg.signals.interlude or {}) do interludes[#interludes+1]=data.chapters[id] end
@@ -199,8 +207,9 @@ local function speak()
             local voiced=Account.audio.say(row.text)
             spoken.index,spoken.elapsed,spoken.talk=n,0,voiced and Novel.mouth(row)
             Account.actor.express(row.face,row.scale,spoken.talk,row.speed,row.ease)
-            self:ui_visible("unity-voice-line",true)
-            self:ui_text("unity-voice-line",caption(row))
+            local line=copyText(row.text)
+            self:ui_visible("unity-voice-line",line:find("%S")~=nil)
+            self:ui_text("unity-voice-line",line)
             return true
         end
     end
