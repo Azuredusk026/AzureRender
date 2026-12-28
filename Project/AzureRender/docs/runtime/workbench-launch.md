@@ -22,6 +22,10 @@
 点击 `Render Pipeline Workbench` 可恢复完整工作台。
 预览控制和项目发布入口位于 `Preview` 菜单。
 
+本机可打开 `dist/npr-workbench/captures/study-ux-20261229/index.html`。
+图解按讲解顺序排列，可切换同一镜头的补光、折痕和路径截图。
+启动帧、逐像素对照和适用范围见[演示界面验收](../acceptance/workbench/study-ux-2026-12-29.md)。
+
 两个演示入口都启用[管线缓存分段预热](pipeline-cache-checkpoints.md)。
 冷启动时允许并发准备场景和材质管线。
 设备、驱动与着色器匹配时可复用已保存的缓存。
