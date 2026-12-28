@@ -68,6 +68,25 @@ class ParticleImport(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "axis"):
             self.plan()
 
+    def test_two_turn_uniform_roll_and_partial_range_guards(self):
+        import math
+        rotation = self.modules["InitialModule"]["startRotation"]
+        rotation.update(minMaxState="3", minScalar="6.283185", scalar="-6.283185")
+        plan = self.plan()
+        props = plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertAlmostEqual(props["randomRoll"], math.pi)
+        self.assertNotIn("rotation", json.loads(next(iter(plan["files"].values())))["nodes"][0])
+        rotation.update(minScalar="5", scalar="5.5")
+        plan = self.plan()
+        q = json.loads(next(iter(plan["files"].values())))["nodes"][0]["rotation"]
+        self.assertAlmostEqual(q[2], math.sin(5.25 / 2))
+        rotation.update(scalar="-5")
+        with self.assertRaisesRegex(ValueError, "multi-turn"):
+            self.plan()
+        rotation.update(scalar="nan")
+        with self.assertRaises(ValueError):
+            self.plan()
+
     def test_pool_clock_and_atomic_installation(self):
         from unity_window_particles import install_particles
         self.rule["clock"] = True

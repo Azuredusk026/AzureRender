@@ -27,6 +27,19 @@ def _positive(value, maximum):
     return int(n)
 
 
+def _roll(curve):
+    """Return the centre and half span of a uniform circular distribution."""
+    lo, hi = _range(curve, -math.tau - 1.e-5, math.tau + 1.e-5)
+    span = (hi - lo) * .5
+    if span > 3.142:
+        # Uniform sampling over two complete revolutions has exactly the
+        # same angular distribution as one. A partial extra turn does not.
+        if not math.isclose(span, math.tau, abs_tol=1.e-5):
+            raise ValueError("Nonuniform multi-turn particle roll")
+        span = math.pi
+    return .5 * (lo + hi), span
+
+
 def _envelope(keys):
     if len(keys) < 2:
         return 0, 0
@@ -109,8 +122,7 @@ def _parameters(emitter, material, rule, gravity):
                 billboard=int(emitter["mode"]) == 0, prewarm=p["prewarm"] == "1")
     data["speedMin"], data["speedMax"] = _range(initial["startSpeed"], 0, 1000)
     data["sizeMin"], data["sizeMax"] = _range(initial["startSize"], .0001, 10000)
-    lo, hi = _range(initial["startRotation"], -3.142, 3.142)
-    data["randomRoll"] = .5 * (hi - lo)
+    _, data["randomRoll"] = _roll(initial["startRotation"])
     data["tilt"] = max(map(abs, _range(initial["startRotationX"], -3.142, 3.142)))
     strength = _number(initial["gravityModifier"]["scalar"], -100, 100)
     data["acceleration"] = [strength * v for v in gravity]

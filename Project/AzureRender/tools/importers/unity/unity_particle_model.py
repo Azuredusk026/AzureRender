@@ -6,7 +6,7 @@ from math import cos, isfinite, sin
 import numpy as np
 
 from unity_mesh import Model, decode_mesh
-from unity_particle_modules import _range
+from unity_particle_modules import _range, _roll
 from unity_window_surfaces import _number, _property, _vector
 
 
@@ -106,8 +106,8 @@ def _bind_transform(initial):
             raise ValueError("Independent size ranges require per-axis sampling")
         width, height, depth = (lo for lo, _ in sizes)
         transform["scale"] = [1, height / width, depth / width]
-    lo, hi = _range(initial["startRotation"], -3.142, 3.142)
-    half = (lo + hi) * .25
+    centre, _ = _roll(initial["startRotation"])
+    half = centre * .5
     if half:
         transform["rotation"] = [0, 0, sin(half), cos(half)]
     return transform
