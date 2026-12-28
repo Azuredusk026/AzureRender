@@ -56,5 +56,20 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             auto request = parameters; request["field"] = "pose";
             return story::patchNode(context, session.workbenchPresets(), request);
         }, checkpoint, {true, true, "node"});
+
+    const auto registerCatalogMutation = [&](const char* id, Json properties, Json required) {
+        registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},
+            [&session, id](EditorContext& context, const Json& parameters) {
+                auto request = parameters;
+                request["operation"] = id;
+                return story::patchNode(context, session.workbenchPresets(), request);
+            }, checkpoint, {false, false, ""});
+    };
+    registerCatalogMutation("cast-add", {{"id", text(64)}, {"actor", Json::object()}}, {"id", "actor"});
+    registerCatalogMutation("cast-patch", {{"id", text(64)}, {"field", text(32)}, {"value", Json::object()}}, {"id", "field", "value"});
+    registerCatalogMutation("cast-delete", {{"id", text(64)}}, {"id"});
+    registerCatalogMutation("variable-set", {{"id", text(64)}, {"value", Json::object()}}, {"id", "value"});
+    registerCatalogMutation("variable-remove", {{"id", text(64)}}, {"id"});
+    registerCatalogMutation("skin-patch", {{"field", text(32)}, {"value", Json::object()}}, {"field", "value"});
 }
 } // namespace azurerender

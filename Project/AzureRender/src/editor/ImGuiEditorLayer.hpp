@@ -148,6 +148,10 @@ private:
     float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
+    std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_, storyVariableId_;
+    float storyTimelineCursor_=0;
+    float storySkinFontScale_=1, storySkinOpacity_=1;
+    std::array<float,4> storySkinDialogMargin_{12,12,12,12};
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;
     void drawCapturePanel(PanelContext& context);

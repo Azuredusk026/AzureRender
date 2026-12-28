@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,10 @@ ui::NodeGraphViewData makeGraph(const Json& document) {
         card.type = node.value("fragment", node.value("chapter", "story"));
         card.badge = nodeSpeaker(document, node);
         card.tone = node.contains("choices") ? ui::GraphTone::Amber : ui::GraphTone::Accent;
+        if ((node.contains("next") && !ids.count(node.at("next").get<std::string>())) ||
+            (node.contains("choices") && std::any_of(node.at("choices").begin(), node.at("choices").end(),
+                [&](const auto& choice) { return choice.contains("next") && !ids.count(choice.at("next").get<std::string>()); })))
+            card.tone = ui::GraphTone::Rose;
         card.inputs.push_back({1, "target"});
         if (node.contains("next")) card.outputs.push_back({1, "next"});
         if (node.contains("link")) card.outputs.push_back({2, "link " + node.at("link").get<std::string>()});
@@ -59,10 +64,12 @@ ui::NodeGraphViewData makeGraph(const Json& document) {
     std::map<std::string, std::size_t> indices;
     for (std::size_t i = 0; i < nodes.size(); ++i) indices.emplace(nodes.at(i).at("id"), i);
     std::uint32_t edgeId = 1000;
+    std::set<std::string> incoming;
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         const auto add = [&](const Json& route, ui::NodeGraphId resource) {
             const auto target = route.value("next", std::string{});
             if (target.empty() || !ids.count(target)) return;
+            incoming.insert(target);
             graph.edges.push_back({edgeId++, static_cast<ui::NodeGraphId>(i + 1), ids.at(target), resource,
                                    ui::GraphEdgeStyle::Explicit, indices.at(target) <= i});
         };
@@ -71,6 +78,10 @@ ui::NodeGraphViewData makeGraph(const Json& document) {
         if (node.contains("choices")) for (std::size_t choiceIndex = 0; choiceIndex < node.at("choices").size(); ++choiceIndex)
             add(node.at("choices").at(choiceIndex), static_cast<ui::NodeGraphId>(100 + choiceIndex));
     }
+    const auto start = document.value("start", std::string{});
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+        if (nodes.at(i).at("id") != start && !incoming.count(nodes.at(i).at("id").get<std::string>()))
+            graph.nodes.at(i).tone = ui::GraphTone::Rose;
     std::map<std::string, std::vector<ui::NodeGraphId>> groups;
     for (std::size_t i = 0; i < nodes.size(); ++i)
         if (nodes.at(i).contains("chapter")) groups[nodes.at(i).at("chapter")].push_back(static_cast<ui::NodeGraphId>(i + 1));
@@ -222,6 +233,28 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         observeWidget("story.play-story");
 
         ImGui::TableNextColumn();
+        ImGui::SeparatorText("Graph tools");
+        if (ui::inputText("Search nodes", storyGraphSearch_)) {
+            storyGraphState_.search = storyGraphSearch_;
+            const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) {
+                const auto id = node.at("id").get<std::string>();
+                return storyGraphSearch_.empty() || id.find(storyGraphSearch_) != std::string::npos ||
+                       nodeSpeaker(document, node).find(storyGraphSearch_) != std::string::npos ||
+                       node.value("text", std::string{}).find(storyGraphSearch_) != std::string::npos;
+            });
+            if (found != nodes.end()) {
+                storyGraphState_.selectedNode = static_cast<ui::NodeGraphId>(std::distance(nodes.begin(), found) + 1);
+                storyDraftNode_ = found->at("id");
+            }
+        }
+        std::size_t diagnostics = 0;
+        for (const auto& node : nodes) {
+            if (node.contains("next") && std::none_of(nodes.begin(), nodes.end(), [&](const auto& target) { return target.at("id") == node.at("next"); })) ++diagnostics;
+            for (const auto& choice : node.value("choices", Json::array()))
+                if (choice.contains("next") && std::none_of(nodes.begin(), nodes.end(), [&](const auto& target) { return target.at("id") == choice.at("next"); })) ++diagnostics;
+        }
+        if (diagnostics) ui::statusText((std::to_string(diagnostics) + " broken route(s)").c_str(), ui::StatusKind::Error);
+        else ui::statusText("Graph routes valid", ui::StatusKind::Success);
         const auto graph = makeGraph(document);
         const auto beforeGraph = storyGraphState_.selectedNode;
         ui::NodeGraphEditHooks graphHooks;
@@ -295,6 +328,61 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 }
             ImGui::EndCombo();
         }
+        ImGui::SeparatorText("UI skin editor");
+        auto& skin = document.at("skin");
+        if (ImGui::BeginCombo("Skin theme", skin.value("theme", "dusk").c_str())) {
+            for (const auto& theme : skin.value("themes", Json::array()))
+                if (ImGui::Selectable(theme.get<std::string>().c_str(), theme == skin.value("theme", "")))
+                    static_cast<void>(session_->edit("skin-patch", {{"field", "theme"}, {"value", theme.get<std::string>()}}, "story.skin.theme"));
+            ImGui::EndCombo();
+        }
+        auto layout = skin.value("layout", Json::object());
+        storySkinFontScale_ = static_cast<float>(layout.value("fontScale", 1.0));
+        storySkinOpacity_ = static_cast<float>(layout.value("panelOpacity", 1.0));
+        bool skinChanged = ImGui::SliderFloat("Font scale", &storySkinFontScale_, .25F, 4.F) ||
+                           ImGui::SliderFloat("Panel opacity", &storySkinOpacity_, 0.F, 1.F);
+        if (skinChanged) {
+            layout["fontScale"] = storySkinFontScale_;
+            layout["panelOpacity"] = storySkinOpacity_;
+            static_cast<void>(session_->edit("skin-patch", {{"field", "layout"}, {"value", layout}}, "story.skin.layout"));
+        }
+        ImGui::SeparatorText("Cast manager");
+        if (document.contains("cast") && !document.at("cast").empty()) {
+            if (storyCastId_.empty()) storyCastId_ = document.at("cast").begin().key();
+            if (ImGui::BeginCombo("Cast actor", storyCastId_.c_str())) {
+                for (const auto& actor : document.at("cast").items())
+                    if (ImGui::Selectable(actor.key().c_str(), actor.key() == storyCastId_)) {
+                        storyCastId_ = actor.key(); storyCastName_ = actor.value().value("name", actor.key()); storyCastColor_ = actor.value().value("color", "");
+                    }
+                ImGui::EndCombo();
+            }
+            const auto& actor = document.at("cast").at(storyCastId_);
+            if (storyCastName_.empty()) storyCastName_ = actor.value("name", storyCastId_);
+            if (storyCastColor_.empty()) storyCastColor_ = actor.value("color", "");
+            if (ui::inputText("Cast name", storyCastName_)) static_cast<void>(session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "name"}, {"value", storyCastName_}}, "story.cast.name"));
+            if (ImGui::BeginCombo("Cast color", storyCastColor_.c_str())) {
+                for (const auto& color : skin.value("colors", Json::object()).items())
+                    if (ImGui::Selectable(color.key().c_str(), color.key() == storyCastColor_)) {
+                        storyCastColor_ = color.key();
+                        static_cast<void>(session_->edit("cast-patch", {{"id", storyCastId_}, {"field", "color"}, {"value", storyCastColor_}}, "story.cast.color"));
+                    }
+                ImGui::EndCombo();
+            }
+            if (ui::button("Duplicate cast", {ui::ButtonVariant::Default})) {
+                auto copy = actor;
+                const auto id = storyCastId_ + "-copy";
+                copy["name"] = storyCastName_ + " Copy";
+                static_cast<void>(session_->edit("cast-add", {{"id", id}, {"actor", copy}}));
+                storyCastId_ = id;
+                storySnapshotRevision_ = 0;
+            }
+        }
+        ImGui::SeparatorText("Global variables");
+        if (ui::inputText("Variable name", storyVariableId_)) {}
+        if (!storyVariableId_.empty() && ui::button("Add string variable", {ui::ButtonVariant::Default})) {
+            static_cast<void>(session_->edit("variable-set", {{"id", storyVariableId_}, {"value", ""}}));
+            storyVariableId_.clear(); storySnapshotRevision_ = 0;
+        }
         ImGui::SetNextItemWidth(-1);
         if (ImGui::SliderFloat("Transition", &storyDraftTransition_, 0.F, 8.F, "%.2f s"))
             patch("transition", storyDraftTransition_, "story.transition");
@@ -354,6 +442,36 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 {"value", {{"text", "New choice"}, {"next", storyDraftNode_}}}}));
             storySnapshotRevision_ = 0;
         }
+        ImGui::SeparatorText("Story Timeline");
+        const auto duration = static_cast<float>(current->value("duration", 1.0));
+        storyTimelineCursor_ = std::clamp(storyTimelineCursor_, 0.F, std::max(duration, 0.01F));
+        if (ImGui::SliderFloat("Time cursor", &storyTimelineCursor_, 0.F, std::max(duration, 0.01F), "%.2f s"))
+            seek(storyDraftNode_, storyTimelineCursor_);
+        ImGui::TextDisabled("Tracks %zu · transition %.2f s · audio %zu", current->value("tracks", Json::array()).size(),
+                           current->value("transition", 0.0), current->value("audio", Json::array()).size());
+        const auto origin = ImGui::GetCursorScreenPos();
+        const float width = std::max(100.F, ImGui::GetContentRegionAvail().x);
+        const float rowHeight = 18.F * dpi_;
+        ImGui::InvisibleButton("story.timeline.canvas", {width, rowHeight * 3.F});
+        auto* draw = ImGui::GetWindowDrawList();
+        draw->AddRectFilled(origin, {origin.x + width, origin.y + rowHeight * 3.F}, IM_COL32(24, 28, 48, 220));
+        auto drawTrack = [&](float y, const char* label, const Json& events, ImU32 color) {
+            draw->AddText({origin.x + 4, origin.y + y + 2}, IM_COL32(210, 216, 235, 255), label);
+            for (const auto& track : events) {
+                const float start = static_cast<float>(track.value("start", 0.0));
+                const float end = static_cast<float>(track.value("end", start + .1));
+                const float x0 = origin.x + 80 + (width - 84) * start / std::max(duration, .01F);
+                const float x1 = origin.x + 80 + (width - 84) * end / std::max(duration, .01F);
+                draw->AddRectFilled({x0, origin.y + y + 3}, {std::max(x0 + 3, x1), origin.y + y + rowHeight - 3}, color, 3);
+            }
+        };
+        drawTrack(0, "Camera / pose", current->value("tracks", Json::array()), IM_COL32(105, 160, 238, 230));
+        Json transitionEvents = Json::array();
+        if (current->contains("transition")) transitionEvents.push_back({{"start", 0}, {"end", current->value("transition", 0.0)}});
+        drawTrack(rowHeight, "Transition", transitionEvents, IM_COL32(238, 160, 95, 230));
+        drawTrack(rowHeight * 2, "Audio", current->value("audio", Json::array()), IM_COL32(148, 208, 142, 230));
+        const float cursorX = origin.x + 80 + (width - 84) * storyTimelineCursor_ / std::max(duration, .01F);
+        draw->AddLine({cursorX, origin.y}, {cursorX, origin.y + rowHeight * 3}, IM_COL32(255, 230, 130, 255), 2);
         ImGui::EndTable();
     }
 }

@@ -61,9 +61,21 @@ void checkValues(const Json& values, const Json& variables) {
     for (const auto& [name, v] : values.items()) {
         require(variables.contains(name), "Unknown story variable: " + name);
         const auto& declared = variables.at(name);
-        require((v.is_number() && declared.is_number() && number(v, -9007199254740991., 9007199254740991.)) ||
-                (v.is_string() && declared.is_string() && label(v, 4096, true)) ||
-                (v.is_boolean() && declared.is_boolean()), "Invalid variable type: " + name);
+        if (v.is_object()) {
+            require(!declared.is_object() && v.size() == 2 && v.contains("op") && v.contains("value"),
+                    "Invalid variable expression: " + name);
+            const auto op = v.at("op").get<std::string>();
+            require(op == "==" || op == "!=" || op == ">=" || op == ">" || op == "<=" || op == "<" || op == "+=" || op == "-=" || op == "+" || op == "-",
+                    "Invalid variable expression: " + name);
+            const auto& value = v.at("value");
+            require((value.is_number() && declared.is_number() && number(value, -9007199254740991., 9007199254740991.)) ||
+                    (value.is_string() && declared.is_string() && label(value, 4096, true)) ||
+                    (value.is_boolean() && declared.is_boolean()), "Invalid variable expression: " + name);
+        } else {
+            require((v.is_number() && declared.is_number() && number(v, -9007199254740991., 9007199254740991.)) ||
+                    (v.is_string() && declared.is_string() && label(v, 4096, true)) ||
+                    (v.is_boolean() && declared.is_boolean()), "Invalid variable type: " + name);
+        }
     }
 }
 
@@ -97,7 +109,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
             "Unsupported Story Document version");
     if (version == 2) {
         fields(s, {"storyVersion", "id", "revision", "start", "nodes", "presets", "chapters", "cast", "skin",
-                   "links", "saveSlot", "variables", "charactersPerSecond", "choiceSlots", "messages", "preview"});
+                   "links", "gallery", "hotspots", "saveSlot", "globalSlot", "saveSlots", "defaultSaveSlot", "backlogLimit",
+                   "variables", "charactersPerSecond", "choiceSlots", "messages", "preview"});
         validateCast(scene);
     } else require(!s.contains("cast") && !s.contains("skin") && !s.contains("links") && !s.contains("chapters"),
                    "Cast, outline, skins and links require Story Document v2");
@@ -110,6 +123,13 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         const auto slot = s.value("saveSlot", "visual-novel");
         require(key(slot) && slot.find_first_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") == std::string::npos &&
                 (!s.contains("links") || slot.size() <= 59), "Invalid save slot");
+        if (s.contains("globalSlot")) {
+            const auto global = s.at("globalSlot").get<std::string>();
+            require(key(global) && global.find_first_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") == std::string::npos, "Invalid global save slot");
+        }
+        if (s.contains("saveSlots")) require(s.at("saveSlots").is_number_integer() && number(s.at("saveSlots"), 1, 16), "Invalid save slot count");
+        if (s.contains("defaultSaveSlot")) require(s.at("defaultSaveSlot").is_number_integer() && number(s.at("defaultSaveSlot"), 1, 16), "Invalid default save slot");
+        if (s.contains("backlogLimit")) require(s.at("backlogLimit").is_number_integer() && number(s.at("backlogLimit"), 1, 512), "Invalid backlog limit");
     }
     if (s.contains("variables")) {
         const auto& vars = s.at("variables");
@@ -119,7 +139,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     }
     if (s.contains("messages")) {
         const auto& messages = s.at("messages");
-        fields(messages, {"saved", "loaded", "saveFailed", "loadFailed", "audioUnavailable", "ending", "linkFailed"});
+        fields(messages, {"saved", "loaded", "saveFailed", "loadFailed", "audioUnavailable", "ending", "linkFailed",
+                          "saveConfirm", "skipReadOn", "skipReadOff", "globalSaveFailed"});
         for (const auto& msg : messages) require(label(msg,1024,true), "Invalid story message");
     }
     if (s.contains("choiceSlots"))
@@ -153,9 +174,36 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                     contains(route.at("resume")), "Invalid activity route: " + id);
         }
     }
+    if (s.contains("gallery")) {
+        const auto& gallery = s.at("gallery");
+        require(gallery.is_array() && gallery.size() <= 512, "Invalid gallery");
+        std::set<std::string> entries;
+        for (const auto& entry : gallery) {
+            fields(entry, {"id", "type", "asset", "title", "unlock"});
+            require(key(entry.at("id").get<std::string>()) && entries.insert(entry.at("id").get<std::string>()).second &&
+                    (entry.at("type") == "cg" || entry.at("type") == "bgm") && label(entry.at("asset"), 1024) &&
+                    (!entry.contains("title") || label(entry.at("title"), 256, true)) &&
+                    (!entry.contains("unlock") || contains(entry.at("unlock"))), "Invalid gallery entry");
+        }
+    }
+    if (s.contains("hotspots")) {
+        const auto& hotspots = s.at("hotspots");
+        require(hotspots.is_array() && hotspots.size() <= 256, "Invalid exploration hotspots");
+        std::set<std::string> ids;
+        for (const auto& hotspot : hotspots) {
+            fields(hotspot, {"id", "rect", "node", "label", "when", "set"});
+            const auto& rect = hotspot.at("rect");
+            require(key(hotspot.at("id").get<std::string>()) && ids.insert(hotspot.at("id").get<std::string>()).second &&
+                    rect.is_array() && rect.size() == 4 && std::all_of(rect.begin(), rect.end(), [](const auto& v) { return number(v, -100000, 100000); }) &&
+                    contains(hotspot.at("node")), "Invalid exploration hotspot");
+            if (hotspot.contains("label")) require(label(hotspot.at("label"), 256, true), "Invalid hotspot label");
+            if (hotspot.contains("when")) checkValues(hotspot.at("when"), s.value("variables", Json::object()));
+            if (hotspot.contains("set")) checkValues(hotspot.at("set"), s.value("variables", Json::object()));
+        }
+    }
     for (const auto& line : lines) {
         if (version == 2)
-            fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "actors",
+            fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "transitionEffect", "actors",
                           "theme", "next", "link", "choices", "set", "audio", "tracks", "blink", "mouth"});
         else require(!line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
                      "Cast and themes require Story Document v2");
@@ -165,6 +213,16 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                                                    "Unknown speaker");
         require(label(line.at("text"), 65536, true) && number(line.at("duration"), 0, 86400) &&
                 number(line.value("transition", 0.), 0, 86400), "Invalid line or duration");
+        if (line.contains("transitionEffect")) {
+            const auto& effect = line.at("transitionEffect");
+            fields(effect, {"kind", "duration", "rule", "amount"});
+            require(effect.value("kind", "") == "dissolve" || effect.value("kind", "") == "wipe" ||
+                    effect.value("kind", "") == "black" || effect.value("kind", "") == "white" ||
+                    effect.value("kind", "") == "chromatic" || effect.value("kind", "") == "blur", "Invalid transition effect kind");
+            require(number(effect.value("duration", line.value("transition", 0.)), 0, 86400) &&
+                    number(effect.value("amount", 1.), 0, 1) && (!effect.contains("rule") || label(effect.at("rule"), 1024, true)),
+                    "Invalid transition effect");
+        }
         if (line.contains("theme")) {
             const auto& themes = s.at("skin").at("themes");
             require(std::find(themes.begin(), themes.end(), line.at("theme")) != themes.end(), "Unknown theme");
@@ -213,7 +271,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
 
 void StoryDocument::validateCast(const Layered2DScene& scene) {
     const auto& skin = value_.at("skin");
-    fields(skin, {"root", "ui", "themes", "theme", "colors"});
+    fields(skin, {"root", "ui", "themes", "theme", "colors", "layout"});
     require(key(skin.at("root")) && !scene.ui.empty() && skin.at("ui") == scene.ui, "Story skin must match the layered UI");
     const auto& themes = skin.at("themes");
     require(themes.is_array() && !themes.empty() && themes.size() <= 32, "Expected available themes");
@@ -226,6 +284,19 @@ void StoryDocument::validateCast(const Layered2DScene& scene) {
         const auto hex = v.get<std::string>();
         require(key(name) && hex.size() == 7 && hex.front() == '#' &&
                 hex.find_first_not_of("abcdefABCDEF0123456789", 1) == std::string::npos, "Invalid nameplate color");
+    }
+    if (skin.contains("layout")) {
+        const auto& layout = skin.at("layout");
+        fields(layout, {"dialogMargin", "nameplateMargin", "choiceMargin", "fontScale", "panelOpacity"});
+        for (const auto* keyName : {"dialogMargin", "nameplateMargin", "choiceMargin"})
+            if (layout.contains(keyName)) {
+                const auto& margin = layout.at(keyName);
+                require(margin.is_array() && margin.size() == 4 &&
+                        std::all_of(margin.begin(), margin.end(), [](const auto& v) { return number(v, -2048, 2048); }),
+                        "Invalid skin margin");
+            }
+        if (layout.contains("fontScale")) require(number(layout.at("fontScale"), .25, 4), "Invalid skin font scale");
+        if (layout.contains("panelOpacity")) require(number(layout.at("panelOpacity"), 0, 1), "Invalid skin opacity");
     }
     const auto& cast = value_.at("cast");
     require(cast.is_object() && cast.size() <= 128, "Invalid cast registry");

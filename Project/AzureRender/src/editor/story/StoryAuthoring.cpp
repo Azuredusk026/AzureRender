@@ -227,6 +227,73 @@ void bindDraft(Json& document, WorkbenchPresetService& workbench, EditorContext&
     bumpRevision(document);
 }
 
+void castAdd(Json& document, const Json& parameters) {
+    const auto id = parameters.at("id").get<std::string>();
+    if (document.at("cast").contains(id)) throw std::invalid_argument("Cast actor already exists: " + id);
+    document["cast"][id] = parameters.at("actor");
+    bumpRevision(document);
+}
+
+void castPatch(Json& document, const Json& parameters) {
+    auto& cast = document.at("cast");
+    const auto id = parameters.at("id").get<std::string>();
+    if (!cast.contains(id)) throw std::invalid_argument("Unknown cast actor: " + id);
+    const auto field = parameters.at("field").get<std::string>();
+    if (field != "name" && field != "color" && field != "expressions" && field != "blink" && field != "mouth" && field != "layers")
+        throw std::invalid_argument("Unknown cast field: " + field);
+    cast[id][field] = parameters.at("value");
+    bumpRevision(document);
+}
+
+void castDelete(Json& document, const Json& parameters) {
+    const auto id = parameters.at("id").get<std::string>();
+    if (!document.at("cast").contains(id)) throw std::invalid_argument("Unknown cast actor: " + id);
+    for (const auto& node : document.at("nodes")) {
+        if (node.value("speakerActor", std::string{}) == id) throw std::invalid_argument("Cast actor is still used as a speaker");
+        for (const auto& actor : node.value("actors", Json::array()))
+            if (actor.value("actor", std::string{}) == id) throw std::invalid_argument("Cast actor is still placed in a node");
+    }
+    document["cast"].erase(id);
+    bumpRevision(document);
+}
+
+void variableSet(Json& document, const Json& parameters) {
+    const auto id = parameters.at("id").get<std::string>();
+    const auto& value = parameters.at("value");
+    if (!value.is_boolean() && !value.is_number() && !value.is_string()) throw std::invalid_argument("Story variable initial value must be scalar");
+    document["variables"][id] = value;
+    bumpRevision(document);
+}
+
+void variableRemove(Json& document, const Json& parameters) {
+    const auto id = parameters.at("id").get<std::string>();
+    if (!document.value("variables", Json::object()).contains(id)) throw std::invalid_argument("Unknown story variable: " + id);
+    for (const auto& node : document.at("nodes")) {
+        for (const auto* field : {"set", "when"}) if (node.contains(field) && node.at(field).contains(id))
+            throw std::invalid_argument("Story variable is still referenced");
+        for (const auto& choice : node.value("choices", Json::array()))
+            for (const auto* field : {"set", "when"}) if (choice.contains(field) && choice.at(field).contains(id))
+                throw std::invalid_argument("Story variable is still referenced");
+    }
+    document["variables"].erase(id);
+    bumpRevision(document);
+}
+
+void skinPatch(Json& document, const Json& parameters) {
+    const auto field = parameters.at("field").get<std::string>();
+    if (field == "theme") {
+        if (!parameters.at("value").is_string()) throw std::invalid_argument("Skin theme requires a string");
+        document["skin"][field] = parameters.at("value");
+    } else if (field == "layout") {
+        if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin layout requires an object");
+        document["skin"][field] = parameters.at("value");
+    } else if (field == "colors") {
+        if (!parameters.at("value").is_object()) throw std::invalid_argument("Skin colors require an object");
+        document["skin"][field] = parameters.at("value");
+    } else throw std::invalid_argument("Unknown skin field: " + field);
+    bumpRevision(document);
+}
+
 void patch(Json& document, const Json& parameters) {
     const auto id = parameters.at("node").get<std::string>();
     auto& nodes = document.at("nodes");
@@ -359,6 +426,12 @@ Json patchNode(EditorContext& context, WorkbenchPresetService& workbench, const 
     else if (operation == "delete") deleteNode(candidate, parameters);
     else if (operation == "reorder") reorderNode(candidate, parameters);
     else if (operation == "bind-draft") bindDraft(candidate, workbench, context, parameters);
+    else if (operation == "cast-add") castAdd(candidate, parameters);
+    else if (operation == "cast-patch") castPatch(candidate, parameters);
+    else if (operation == "cast-delete") castDelete(candidate, parameters);
+    else if (operation == "variable-set") variableSet(candidate, parameters);
+    else if (operation == "variable-remove") variableRemove(candidate, parameters);
+    else if (operation == "skin-patch") skinPatch(candidate, parameters);
     else if (operation == "preview") {
         const auto node = parameters.at("node").get<std::string>();
         nodeById(candidate, node);
