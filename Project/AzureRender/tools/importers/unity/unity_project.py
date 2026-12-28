@@ -10,6 +10,7 @@ from pathlib import Path
 from unity_source import Project, local, write_json
 from unity_ui_text import localization_table
 from unity_music import music_options
+from unity_timers import timer_options
 
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
@@ -98,12 +99,13 @@ def _master_data(project):
 def presentation_options(project, config, output, value=None):
     """Resolve master data once for both a full export and a package refresh."""
     options = config.get("uiPresentation")
-    if not options or ("locale" not in options and "music" not in options):
+    if not options or not any(k in options for k in ("locale", "music", "timers")):
         return options
     master = value["masterData"] if value is not None else _master_data(project)
     if "locale" in options:
         options = dict(options, strings=localization_table(master))
-    return music_options(project, master, output, options)
+    options = music_options(project, master, output, options)
+    return timer_options(project, master, output, options)
 
 
 def export_project_data(source, output):

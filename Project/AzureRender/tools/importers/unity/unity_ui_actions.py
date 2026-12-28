@@ -8,6 +8,7 @@ import shutil
 
 from unity_source import component, write_json
 from unity_music import bind_music
+from unity_timers import bind_timers
 
 
 def _id(value):
@@ -24,7 +25,7 @@ def _item(control_id, text, action, style=""):
 def compile_menus(canvas, output, stem):
     """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
     options = canvas.options
-    if not any(options.get(key) for key in ("menus", "switches", "clock", "music")):
+    if not any(options.get(key) for key in ("menus", "switches", "clock", "music", "timers")):
         return "", {}
     ids = {row["id"] for row in canvas.controls}
     buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
@@ -36,6 +37,7 @@ def compile_menus(canvas, output, stem):
 
     view = {"menus": [], "switches": []}
     bind_music(canvas, view, ids, buttons, require)
+    bind_timers(canvas, view, ids, buttons, require)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
@@ -98,9 +100,10 @@ def compile_menus(canvas, output, stem):
     library = stem + ".azlualibs"
     write_json(output / data, {"schemaVersion": 1, "value": view})
     libraries = []
-    if "music" in view:
-        shutil.copyfile(Path(__file__).with_name("unity_music.lua"), output / "unity-music.lua")
-        libraries.append("assets:/unity-music.lua")
+    for name in ("music", "timers"):
+        if name in view:
+            shutil.copyfile(Path(__file__).with_name(f"unity_{name}.lua"), output / f"unity-{name}.lua")
+            libraries.append(f"assets:/unity-{name}.lua")
     write_json(output / library, {"schemaVersion": 2, "libraries": libraries,
                                   "tables": [{"name": "canvas", "asset": "assets:/" + data}]})
     shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")

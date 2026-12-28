@@ -82,19 +82,23 @@ def music_options(project, master, output, options):
 def mount_music(nodes, options):
     if not options or not options.get("tracks"):
         return
-    node_id = "unity-playlist"
-    volume = float(options["music"].get("volume", .25))
+    mount_source(nodes, "unity-playlist", "Music", "unityPlaylist", options["tracks"][0]["asset"],
+                 options["music"].get("volume", .25))
+
+
+def mount_source(nodes, node_id, title, marker, asset, volume):
+    volume = float(volume)
     if not math.isfinite(volume) or not 0 <= volume <= 1:
-        raise ValueError("Invalid playlist volume")
+        raise ValueError("Invalid audio volume")
     node = next((row for row in nodes if row["id"] == node_id), None)
     if node is None:
-        node = {"id": node_id, "name": "Music", "unityPlaylist": True, "components": {
+        node = {"id": node_id, "name": title, marker: True, "components": {
             "azure.transform": component("azure.transform", {
                 "translation": [0., 0., 0.], "rotation": [0., 0., 0.], "scale": [1., 1., 1.]})}}
         nodes.append(node)
-    elif not node.get("unityPlaylist"):
-        raise ValueError("Playlist node id occupied")
-    data = {"asset": options["tracks"][0]["asset"], "volume": volume, "enabled": True,
+    elif not node.get(marker):
+        raise ValueError("Audio node id occupied")
+    data = {"asset": asset, "volume": volume, "enabled": True,
             "loop": False, "autoplay": False, "gainFadeMs": 25}
     node["components"]["azure.audio-source"] = component("azure.audio-source", data)
 

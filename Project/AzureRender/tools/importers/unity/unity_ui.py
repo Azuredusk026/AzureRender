@@ -135,6 +135,8 @@ class _Canvas:
         self.components, self.children = components, children
         self.layout, self.resolver, self.excluded = layout, resolver, excluded
         self.options = layout.config
+        self.shared_buttons = {k for item in self.options.get("summaries", {}).values()
+                               for k in item.get("buttons", ())}
         self.text = LocalizedText(self.options)
         self.music_icons = music_sprites(self)
         self.controls = []
@@ -156,7 +158,8 @@ class _Canvas:
 
     def active(self, owner, parent_is_root=False):
         go = self.objects.get(owner)
-        if go is None or str(go.data.get("m_IsActive", 1)) == "0":
+        if go is None or (str(go.data.get("m_IsActive", 1)) == "0"
+                          and owner not in self.options.get("initiallyHidden", ())):
             return False
         if parent_is_root and self.options.get("rootChildren") and owner not in self.options["rootChildren"]:
             return False
@@ -200,7 +203,7 @@ class _Canvas:
                   f'src="{html.escape(src, quote=True)}" />')
         return attrs, markup
 
-    def node(self, key, parent=None, inherited=(1., True, True, True), preview=None):
+    def node(self, key, parent=None, inherited=(1., True, True, True), preview=None, owned_hit=False):
         tr = self.transforms[key].data
         owner = local(tr["m_GameObject"])
         root = parent is None
@@ -225,6 +228,12 @@ class _Canvas:
         if not rays or alpha <= .00001:
             style += "pointer-events:none;"
         candidates = {_component_kind(part): part.data for part in parts}
+        # A shared action owns its transparent child hit areas in both views.
+        # Preserve nested controls with their own authored callbacks.
+        if (owned_hit and "button" in candidates and owner not in self.shared_buttons
+                and _color(candidates.get("image", {}).get("m_Color"))[3] <= .00001
+                and not _event_count(candidates["button"].get("m_OnClick"))):
+            candidates.pop("button")
         if preview is not None and owner not in preview.get("buttons", ()):
             candidates.pop("button", None)
         kind = next((k for k in ("button", "text", "image") if k in candidates), "container")
@@ -269,7 +278,8 @@ class _Canvas:
                 if not any(str(p.data.get("m_IgnoreLayout")) == "1" for p in child_parts):
                     group.append((child_owner, tr_child, child_parts))
         self.layout.arrange(parts, group, area[0])
-        content += "".join(self.node(child, area, states, preview) for child in included)
+        own = kind == "button" and owner in self.shared_buttons
+        content += "".join(self.node(child, area, states, preview, own) for child in included)
         collapsed = self.node(key, parent, inherited, summary) if summary is not None else ""
         if kind == "button":
             disabled = " disabled" if not row["interactable"] or not interact or alpha <= .00001 else ""

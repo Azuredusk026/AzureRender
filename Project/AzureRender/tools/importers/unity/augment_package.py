@@ -17,6 +17,7 @@ from compile import (Compiler, _load_runtime_config, _publish_material_profile,
 from unity_material_profiles import load_profiles
 from unity_outfits import publish_outfits
 from unity_music import mount_music
+from unity_timers import mount_chimes
 from unity_project import export_project_data, presentation_options
 from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
@@ -226,6 +227,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                 mount_canvas(node, ui_mount)
         apply_decoration_state(level, slots, bindings)
         mount_music(level["nodes"], options)
+        mount_chimes(level["nodes"], options)
         scenario_name = level_map.get(path.name)
         if scenario_name:
             lighting = scenario_lighting(compiler, scenario_name)

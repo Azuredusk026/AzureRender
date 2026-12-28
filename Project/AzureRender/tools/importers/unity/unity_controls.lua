@@ -24,6 +24,7 @@ local function changeLanguage(language)
         end
     end
     lastMinute = ""
+    if view.timers then timerRefresh() end
 end
 
 local function clicked(id)
@@ -104,6 +105,10 @@ local function selectItem(item)
         playlistItem(item)
     elseif item.op == "lighting" then
         changeLighting(item.value)
+    elseif item.op == "preset" then
+        timerPreset(item.value)
+    elseif item.op == "chime" then
+        timerSound(item.value, true)
     end
 end
 
@@ -114,6 +119,7 @@ function update(dt)
         changeLanguage(locale)
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         if view.music then playlistInit() end
+        if view.timers then timerSound(1, false) end
         if view.lighting then
             local control = self:find(view.lighting.selector)
             if control then lightingSelection(control:get("azure.lighting-selector", "index")) end
@@ -122,10 +128,12 @@ function update(dt)
     end
     clock()
     if view.music then playlistStep(clicked) end
+    if view.timers then timerStep(dt, clicked, showMenu) end
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then
             showMenu(nil)
+            if view.timers then timerReset() end
             for _, id in ipairs(switch.hide) do self:ui_visible(id, false) end
             for _, id in ipairs(switch.show) do self:ui_visible(id, true) end
         end

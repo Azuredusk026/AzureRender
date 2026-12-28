@@ -19,6 +19,22 @@
     "residentLighting": ["day", "sunset", "night", "cloudy"],
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
+    "timers": {
+      "sounds": {"master": "TimerSeMaster", "collection": "TimerSes", "volume": 0.32, "pause": 6,
+        "pairs": [{"start": 0, "finish": 3}, {"start": 1, "finish": 4}, {"start": 2, "finish": 5}]},
+      "interval": {"controller": "4812", "idle": "90", "run": "3314", "time": "5718",
+        "phase": "1307", "counter": "5066", "shade": "2097", "rest": "4944", "base": "1782",
+        "start": "1882", "pause": "6738", "reset": "52", "skip": "4306", "edit": "3745"},
+      "elapsed": {"controller": "2012", "idle": "420", "run": "4360", "time": "1004",
+        "phase": "319", "shade": "4674", "start": "1011", "pause": "853", "reset": "6599"},
+      "settings": {
+        "loops": {"text": "4928", "up": "5117", "down": "5445", "min": 1, "max": 99},
+        "work": {"text": "3883", "up": "5500", "down": "5720", "min": 1, "max": 99},
+        "rest": {"text": "4877", "up": "2445", "down": "6757", "min": 1, "max": 99}
+      },
+      "labels": {"work": "ui_pomodoro_work_title", "rest": "ui_pomodoro_break_title",
+        "paused": "ui_pomodoro_pause_title", "elapsed": "ui_countup_setting_title"}
+    },
     "music": {
       "master": "MusicMaster", "collection": "AudioCollection", "controller": "5918",
       "source": "2632", "trigger": "6133", "heading": "ui_musicplaylist_title", "pageSize": 6,
@@ -33,14 +49,17 @@
       "failure": {"zh-Hans": "音频暂不可用", "en": "Audio unavailable"}
     },
     "fontSizes": {"5281": 20, "4011": 16, "1545": 16, "5382": 15},
-    "initialText": {"4876": {"zh-Hans": "04 月 01 日 周二", "en": "Tuesday, April 01"}},
+    "initialText": {
+      "4876": {"zh-Hans": "04 月 01 日 周二", "en": "Tuesday, April 01"},
+      "1307": "ui_pomodoro_work_title", "319": "ui_countup_setting_title"
+    },
     "rootChildren": ["2386"],
     "exclude": ["3626", "2394", "1864", "2891", "602", "4667", "5539", "3497", "6537"],
-    "initiallyHidden": ["2012"],
-    "summaries": {"90": {"buttons": ["1882"]}},
+    "initiallyHidden": ["2012", "3314", "4360", "1604", "2097", "4674", "4944"],
+    "summaries": {"90": {"buttons": ["1882", "5117", "5445", "5500", "5720", "2445", "6757"]}},
     "switches": [
-      {"trigger": "1842", "show": ["2012"], "hide": ["4812", "1782"]},
-      {"trigger": "3200", "show": ["4812", "1782"], "hide": ["2012"]}
+      {"trigger": "1842", "show": ["2012"], "hide": ["4812", "1782", "3745"]},
+      {"trigger": "3200", "show": ["4812", "1782", "3745"], "hide": ["2012"]}
     ],
     "menus": [
       {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001", "items": [
@@ -62,8 +81,19 @@
         {"id": "hans", "label": {"zh-Hans": "简体中文", "en": "简体中文"}, "op": "locale", "value": "zh-Hans"},
         {"id": "en", "label": "English", "op": "locale", "value": "en"}
       ]},
+      {"source": "5680", "trigger": "2643", "title": "ui_timersound_setting_title", "items": [
+        {"id": "chime-a", "label": {"zh-Hans": "提示音 A", "en": "Chime A"}, "op": "chime", "value": 1},
+        {"id": "chime-b", "label": {"zh-Hans": "提示音 B", "en": "Chime B"}, "op": "chime", "value": 2},
+        {"id": "chime-c", "label": {"zh-Hans": "提示音 C", "en": "Chime C"}, "op": "chime", "value": 3},
+        {"id": "chime-off", "label": {"zh-Hans": "静音", "en": "Mute"}, "op": "chime", "value": 0}
+      ]},
       {"source": "2425", "trigger": "3745", "edit": "90", "title": "ui_pomodoro_setting_preset_title", "items": [
-        {"id": "timer-labels", "label": {"zh-Hans": "显示标签", "en": "Labels"}, "op": "toggle", "value": "unity-5003"}
+        {"id": "preset-25", "label": {"zh-Hans": "创作 25 分钟 · 休息 5 分钟", "en": "Work 25 min · Break 5 min"},
+          "op": "preset", "value": {"work": 25, "rest": 5, "loops": 2}},
+        {"id": "preset-45", "label": {"zh-Hans": "创作 45 分钟 · 休息 10 分钟", "en": "Work 45 min · Break 10 min"},
+          "op": "preset", "value": {"work": 45, "rest": 10, "loops": 2}},
+        {"id": "preset-50", "label": {"zh-Hans": "创作 50 分钟 · 休息 10 分钟", "en": "Work 50 min · Break 10 min"},
+          "op": "preset", "value": {"work": 50, "rest": 10, "loops": 2}}
       ]}
     ],
     "rects": {
