@@ -93,9 +93,24 @@ local function changeLighting(name)
     end
 end
 
+local function statusChoice(index)
+    for id, asset in pairs(view.imageSets.choices[index]) do self:ui_image(id, asset) end
+    for _, menu in ipairs(view.menus) do
+        for _, item in ipairs(menu.items) do
+            if item.op == "look" then self:ui_class(item.id, "selected", item.value == index) end
+        end
+    end
+end
+
 local function selectItem(item)
     if open.panel then
         panelItem(open, item)
+    elseif item.op == "look" then
+        statusChoice(item.value)
+    elseif item.op == "menu" then
+        for _, menu in ipairs(view.menus) do
+            if menu.id == item.value then showMenu(menu) break end
+        end
     elseif item.op == "close" then
         showMenu(nil)
     elseif item.op == "exit" then
@@ -136,6 +151,7 @@ function update(dt)
             end
         end
         if view.music then playlistInit() end
+        if view.imageSets then statusChoice(view.imageSets.initial) end
         if view.timers then timerSound(1, false) end
         if view.lighting then
             local control = self:find(view.lighting.selector)
@@ -157,14 +173,14 @@ function update(dt)
         end
     end
     for _, menu in ipairs(view.menus) do
-        if clicked(menu.trigger) then
+        if clicked(menu.trigger) or (menu.alternate and clicked(menu.alternate)) then
             if open == menu then showMenu(nil) else showMenu(menu) end
             break
         end
     end
     if open then
         for _, item in ipairs(open.items) do
-            if clicked(item.id) then selectItem(item) end
+            if clicked(item.id) then selectItem(item) break end
         end
     end
 end

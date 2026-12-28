@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from unity_ui_catalog import reading_body
 
 
 def bind_panels(canvas, view, ids, buttons, require):
@@ -15,6 +16,7 @@ def bind_panels(canvas, view, ids, buttons, require):
     view["panels"] = {"hide": hide, "groups": groups, "messages": config.get("messages", {})}
     canvas.css.extend([
         ".hud-concealed{display:none;}",
+        ".unity-choice.boundary{opacity:0.4;pointer-events:none;}",
         f"#{hide}.restore{{opacity:0.38;}}#{hide}.restore:hover{{opacity:1;}}",
         ".panel-field,.panel-day,.panel-month,.panel-response{font-family:Noto Sans CJK SC;}",
         ".panel-field{display:block;width:100%;height:2.45vw;margin-top:0.3vw;box-sizing:border-box;"
@@ -40,6 +42,8 @@ def panel_body(canvas, spec, entry, fields):
     kind = spec["kind"]
     panel = entry["panel"] = {"kind": kind}
     rows = []
+    if kind == "reading":
+        return reading_body(canvas, panel, spec["category"], key), rows
     if kind == "month":
         body = f'<div class="panel-month" id="{key}-month"></div>'
         for i, (zh, en) in enumerate(zip("日一二三四五六", ("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"))):

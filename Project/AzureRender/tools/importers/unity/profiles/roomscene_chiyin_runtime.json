@@ -25,6 +25,16 @@
     "residentLighting": ["day", "sunset", "night", "cloudy"],
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
+    "imageSets": {
+      "catalog": {"guid": "233143b59034bbe449dae76fe32cb59a", "fileID": "11400000"},
+      "collection": "_looks", "index": "Type", "choices": ["0", "1", "2"], "initial": 1,
+      "fields": {"5127": "BackgroundActive", "1631": "IconActive"},
+      "fixed": {"4034": "5127", "58": "1631"}
+    },
+    "reading": {
+      "groups": "ScenarioGroupMaster", "entries": "NovelMaster", "command": "0", "level": 12,
+      "categories": {"main": ["1"], "specials": ["50", "51", "52", "53", "54", "55", "56"]}
+    },
     "panels": {
       "hide": "5663",
       "groups": ["427", "2377", "3743", "5108", "5956", "458", "861", "5220", "5918", "609", "3220"],
@@ -70,7 +80,7 @@
       "1307": "ui_pomodoro_work_title", "319": "ui_countup_setting_title"
     },
     "rootChildren": ["2386"],
-    "exclude": ["3626", "2394", "1864", "2891", "602", "4667", "5539", "3497", "6537"],
+    "exclude": ["3626", "2394", "1864", "2891", "602", "4667", "5539", "3497", "6537", "5222", "3686"],
     "initiallyHidden": ["2012", "3314", "4360", "1604", "2097", "4674", "4944"],
     "summaries": {"90": {"buttons": ["1882", "5117", "5445", "5500", "5720", "2445", "6757"]}},
     "switches": [
@@ -78,6 +88,30 @@
       {"trigger": "3200", "show": ["4812", "1782", "3745"], "hide": ["2012"]}
     ],
     "menus": [
+      {"source": "5585", "trigger": "1605", "alternate": "5127", "title": "ui_profile_status_title", "items": [
+        {"id": "active", "label": "ui_profile_status_active", "op": "look", "value": 1},
+        {"id": "away", "label": "ui_profile_status_away", "op": "look", "value": 2},
+        {"id": "focus", "label": "ui_profile_status_deepfocus", "op": "look", "value": 3}
+      ]},
+      {"source": "329", "trigger": "460", "alternate": "4034", "title": "ui_profile_adv_settings", "items": [
+        {"id": "dress", "label": "ui_decoration_title_001", "op": "menu", "value": "unity-3449"},
+        {"id": "surroundings", "label": "ui_enviroment_group_title_001", "op": "menu", "value": "unity-4670"},
+        {"id": "sounds", "label": "ui_timersound_setting_title", "op": "menu", "value": "unity-5680"}
+      ]},
+      {"source": "2070", "trigger": "2312", "title": "ui_story_title",
+        "panel": {"kind": "reading", "category": "main"}, "items": [
+          {"id": "log-prev", "label": {"zh-Hans": "上一句", "en": "Previous line"}, "op": "line", "value": -1},
+          {"id": "log-next", "label": {"zh-Hans": "下一句", "en": "Next line"}, "op": "line", "value": 1},
+          {"id": "log-back", "label": {"zh-Hans": "上一话", "en": "Previous episode"}, "op": "chapter", "value": -1},
+          {"id": "log-forward", "label": {"zh-Hans": "下一话", "en": "Next episode"}, "op": "chapter", "value": 1}
+      ]},
+      {"source": "2796", "trigger": "6996", "title": "ui_special_title",
+        "panel": {"kind": "reading", "category": "specials"}, "items": [
+          {"id": "sp-prev", "label": {"zh-Hans": "上一句", "en": "Previous line"}, "op": "line", "value": -1},
+          {"id": "sp-next", "label": {"zh-Hans": "下一句", "en": "Next line"}, "op": "line", "value": 1},
+          {"id": "sp-back", "label": {"zh-Hans": "上一话", "en": "Previous episode"}, "op": "chapter", "value": -1},
+          {"id": "sp-forward", "label": {"zh-Hans": "下一话", "en": "Next episode"}, "op": "chapter", "value": 1}
+      ]},
       {"source": "2647", "trigger": "441", "title": {"zh-Hans": "笔记", "en": "Notes"},
         "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
           {"id": "note-save", "label": {"zh-Hans": "保存", "en": "Save"}, "op": "save", "value": true}

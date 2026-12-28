@@ -10,6 +10,7 @@ from unity_source import component, write_json
 from unity_music import bind_music
 from unity_timers import bind_timers
 from unity_ui_panels import bind_panels, panel_body
+from unity_ui_catalog import bind_catalog
 
 
 def _id(value):
@@ -26,7 +27,7 @@ def _item(control_id, text, action, style=""):
 def compile_menus(canvas, output, stem):
     """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
     options = canvas.options
-    if not any(options.get(key) for key in ("menus", "switches", "clock", "music", "timers", "panels")):
+    if not any(options.get(key) for key in ("menus", "switches", "clock", "music", "timers", "panels", "imageSets")):
         return "", {}
     ids = {row["id"] for row in canvas.controls}
     buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
@@ -40,6 +41,7 @@ def compile_menus(canvas, output, stem):
     bind_music(canvas, view, ids, buttons, require)
     bind_timers(canvas, view, ids, buttons, require)
     bind_panels(canvas, view, ids, buttons, require)
+    bind_catalog(canvas, view, ids, require)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
@@ -73,6 +75,8 @@ def compile_menus(canvas, output, stem):
         title = canvas.text.bind(panel + "-title", menu["title"])
         items = []
         entry = {"id": panel, "trigger": trigger, "items": items}
+        if "alternate" in menu:
+            entry["alternate"] = require(menu["alternate"], buttons)
         if "edit" in menu:
             entry["edit"] = require(menu["edit"], ids)
             entry["summary"] = "summary-" + menu["edit"]
@@ -98,6 +102,17 @@ def compile_menus(canvas, output, stem):
             style = ' style="display:none"' if item.get("hidden") else ""
             markup.append(_item(key, canvas.text.bind(key, item["label"]), action, style))
         markup.append("</div>")
+    panel_ids = {menu["id"] for menu in view["menus"]}
+    triggers = [menu[k] for menu in view["menus"] for k in ("trigger", "alternate") if k in menu]
+    if len(triggers) != len(set(triggers)):
+        raise ValueError("Menu buttons must have a single owner")
+    looks = len(view.get("imageSets", {}).get("choices", []))
+    for menu in view["menus"]:
+        for item in menu["items"]:
+            if item["op"] == "menu" and item["value"] not in panel_ids:
+                raise ValueError("Unknown linked menu")
+            if item["op"] == "look" and (type(item["value"]) is not int or not 1 <= item["value"] <= looks):
+                raise ValueError("Unknown status choice")
     if output is None:
         return "".join(markup), {}
     data = stem + ".azluadata"

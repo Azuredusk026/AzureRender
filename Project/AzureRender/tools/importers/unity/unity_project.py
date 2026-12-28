@@ -99,11 +99,13 @@ def _master_data(project):
 def presentation_options(project, config, output, value=None):
     """Resolve master data once for both a full export and a package refresh."""
     options = config.get("uiPresentation")
-    if not options or not any(k in options for k in ("locale", "music", "timers")):
+    if not options or not any(k in options for k in ("locale", "music", "timers", "reading", "imageSets")):
         return options
     master = value["masterData"] if value is not None else _master_data(project)
-    if "locale" in options:
+    if "locale" in options or "reading" in options:
         options = dict(options, strings=localization_table(master))
+    from unity_ui_catalog import extra_options
+    options = extra_options(project, master, options)
     options = music_options(project, master, output, options)
     return timer_options(project, master, output, options)
 

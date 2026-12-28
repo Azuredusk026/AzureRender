@@ -44,8 +44,35 @@ local function redraw(menu)
     end
 end
 
+local function reading(menu, action)
+    local panel = menu.panel
+    local chapter = panel.chapter or 1
+    local line = panel.line or 1
+    if action and action.op == "chapter" then
+        chapter = (chapter - 1 + action.value) % #panel.chapters + 1
+        line = 1
+    end
+    local book = panel.chapters[chapter]
+    if action and action.op == "line" then
+        line = math.max(1, math.min(#book.lines, line + action.value))
+    end
+    panel.chapter, panel.line = chapter, line
+    local language = datasets.canvas.locale
+    self:ui_text(menu.id .. "-heading", book.title[language] .. "   " .. book.subtitle[language])
+    self:ui_text(menu.id .. "-text", book.lines[line][language])
+    self:ui_reset_scroll(menu.id .. "-text")
+    self:ui_text(menu.id .. "-counter", string.format("%d / %d", line, #book.lines))
+    for _, item in ipairs(menu.items) do
+        if item.op == "line" then
+            local enabled = line + item.value >= 1 and line + item.value <= #book.lines
+            self:ui_class(item.id, "boundary", not enabled)
+        end
+    end
+end
+
 function panelOpen(menu)
     local panel = menu.panel
+    if panel.kind == "reading" then reading(menu) return end
     if panel.kind == "month" then month(menu, 0) return end
     status(menu, nil)
     if not panel.loaded then
@@ -69,6 +96,7 @@ end
 
 function panelItem(menu, item)
     local panel = menu.panel
+    if panel.kind == "reading" then reading(menu, item) return end
     if item.op == "month" then
         month(menu, item.value == 0 and 0 or panel.offset + item.value)
         return
