@@ -221,6 +221,15 @@ int main(){try{
     {std::ofstream output(metadataPath);output<<conflicting;}
     bool metadataRejected=false;try{static_cast<void>(inspectMaterialSlots(metadataPath));}catch(const std::exception&){metadataRejected=true;}
     require(metadataRejected,"Metadata inspection must reject conflicting explicit identities");
+    auto largeMetadata = absentImage;
+    largeMetadata["extras"]["preview"] = std::string(256 * 1024, 'x');
+    { std::ofstream output(metadataPath, std::ios::binary); output << largeMetadata << "\r\n"; }
+    require(inspectMaterialSlots(metadataPath) == materialSlotIds(loadGltfAsset(cubePath.u8string())),
+            "Bulk glTF inspection must preserve identities independently of unused image data");
+    { std::ofstream output(metadataPath, std::ios::binary | std::ios::app); output << "{}"; }
+    metadataRejected = false;
+    try { (void)inspectMaterialSlots(metadataPath); } catch (const std::exception&) { metadataRejected = true; }
+    require(metadataRejected, "Metadata inspection must validate the whole glTF document");
     const auto binaryPath=std::filesystem::path(metadataPath.u8string()+".glb");auto encoded=cube.dump();encoded.append((4-encoded.size()%4)%4,' ');
     const auto writeWord=[](std::ofstream& output,std::uint32_t value){for(unsigned byte=0;byte<4;++byte)output.put(static_cast<char>((value>>(byte*8U))&255U));};
     {std::ofstream output(binaryPath,std::ios::binary);writeWord(output,0x46546c67U);writeWord(output,2);writeWord(output,static_cast<std::uint32_t>(20+encoded.size()));writeWord(output,static_cast<std::uint32_t>(encoded.size()));writeWord(output,0x4e4f534aU);output<<encoded;}

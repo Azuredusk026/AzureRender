@@ -7,6 +7,7 @@
 #include "scene/SkyLayer.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/LightingVariants.hpp"
+#include "runtime/MaterialDocument.hpp"
 #include <fstream>
 #include <iterator>
 #include <future>
@@ -130,6 +131,42 @@ static void testResidentLighting(const AssetDatabase& db) {
         check(rejected);
     }
 }
+static void testSharedMaterialBindings(const std::filesystem::path& root) {
+    Project::create(root, "Material snapshots");
+    AssetDatabase assets(Project::load(root / "project.azureproject"));
+    const auto material = root / "assets/shared.azurematerial";
+    const auto document = MaterialDocument::defaults("azure.pbr").encode().dump();
+    write(material, document);
+    assets.refresh();
+    const auto uuid = assets.idForPath("assets:/shared.azurematerial");
+    SceneDocument scene;
+    // The same slot may be overridden across independently baked resources.
+    for (int i = 0; i < 18; ++i) {
+        const auto key = "mesh-" + std::to_string(i);
+        const auto path = root / (key + ".gltf");
+        write(path, R"({"asset":{"version":"2.0"},"materials":[{"extras":{"azureSlotId":"shade"}}]})");
+        scene.resources.push_back({key, "gltf", path});
+        auto& node = scene.nodes.emplace_back();
+        node.resourceId = key;
+        node.materialSlots["shade"] = uuid;
+    }
+    scene.nodes.push_back(scene.nodes.front());
+    resolveSceneMaterials(scene, assets);
+    const auto first = scene.nodes.front().resolvedMaterials.at("shade").fingerprint;
+    for (const auto& node : scene.nodes)
+        check(node.resolvedMaterials.at("shade").fingerprint == first);
+
+    write(material, document + "\n");
+    assets.refresh(true);
+    scene.nodes.back().materialSlots["missing"] = uuid;
+    bool rejected = false;
+    try { resolveSceneMaterials(scene, assets); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected && scene.nodes.front().resolvedMaterials.at("shade").fingerprint == first);
+    scene.nodes.back().materialSlots.clear();
+    resolveSceneMaterials(scene, assets);
+    check(scene.nodes.front().resolvedMaterials.at("shade").fingerprint != first);
+    check(scene.nodes.back().resolvedMaterials.empty());
+}
 int main() {
  for (std::size_t n : {1u, 5u, 15u, 16u, 17u, 33u, 313u}) {
   for (std::size_t tail : {0u, 8u}) {
@@ -168,6 +205,7 @@ int main() {
      root=std::filesystem::temp_directory_path()/("azure_asset_level_tests-"+token+"-"+std::to_string(attempt));
  try {
   Project::create(root,"Assets");auto project=Project::load(root/"project.azureproject");
+  testSharedMaterialBindings(root / "materials");
   {
       const auto indexRoot = root / "cold-index";
       Project::create(indexRoot, "Cold index");

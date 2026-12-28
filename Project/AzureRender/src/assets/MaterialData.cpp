@@ -225,7 +225,23 @@ std::vector<std::string> inspectMaterialSlots(const std::filesystem::path& path)
             throw std::invalid_argument("Invalid GLB material metadata header");
         std::string json(word(12),'\0');input.read(json.data(),static_cast<std::streamsize>(json.size()));
         if(!input)throw std::invalid_argument("Truncated GLB material metadata");document=Json::parse(json);
-    }else input>>document;
+    } else {
+        // Slot inspection reads the JSON once, without following any buffer
+        // or image URI. Bound temporary storage even for embedded data URIs.
+        constexpr std::streamoff maxBufferedBytes = 32 * 1024 * 1024;
+        input.seekg(0, std::ios::end);
+        const auto length = static_cast<std::streamoff>(input.tellg());
+        input.seekg(0);
+        if (!input || length < 0) throw std::runtime_error("Cannot size glTF material metadata");
+        if (length > maxBufferedBytes) {
+            document = Json::parse(input);
+        } else {
+            std::string bytes(static_cast<std::size_t>(length), '\0');
+            if (!input.read(bytes.data(), static_cast<std::streamsize>(length)))
+                throw std::invalid_argument("Truncated glTF material metadata");
+            document = Json::parse(bytes);
+        }
+    }
     if(!document.is_object())throw std::invalid_argument("Material metadata requires a glTF object");
     const auto materials=document.value("materials",Json::array());
     if(!materials.is_array())throw std::invalid_argument("Material metadata requires an array");
