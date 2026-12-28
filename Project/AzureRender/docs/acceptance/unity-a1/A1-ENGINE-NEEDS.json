@@ -1,49 +1,56 @@
 {
   "schemaVersion": 1,
   "scope": "RoomScene generic Unity import",
-  "status": "open-consumer-needs",
+  "status": "partially-verified",
   "items": [
     {
       "id": "npr-material-runtime",
       "owner": "A1 importer -> render backend",
-      "need": "Consume the standard azureRenderMaterial fields and the preserved unityImportProperties extension for lilToon/URP NPR outlines, rim, matcap, shadow and emission terms.",
-      "evidence": "Fixed RoomScene export contains 112 material assets, including 8 GUID-matched profiles from roomscene_chiyin_materials.json. The manifest is copied to assets:/material-profiles/roomscene_chiyin_materials.json with ruleCount=8 and its SHA-256 in unity-import.json and runtime-adapters.azluadata. 48075 Unity properties remain preserved. Player loads without fatal errors, while custom NPR terms are not visually reproduced.",
-      "consumer": "native C++ material and post-process pipeline"
+      "need": "复核着色器轮廓、发丝高光、环境光和局部阴影的视觉差异。",
+      "evidence": "固定包发布 11 条匹配规则、11 个匹配材质和 112 个材质资产。镜片通透性和桌面用实拍复核。原版与当前实拍在衣料明暗、发丝和阴影边缘仍有差异。",
+      "consumer": "native C++ material and post-process pipeline",
+      "status": "partial"
     },
     {
       "id": "runtime-decoration-state",
       "owner": "A1 importer -> gameplay runtime",
-      "need": "Provide a data contract for script-driven decoration and costume selection so authored variants can be applied after scene load without project-specific glue.",
-      "evidence": "固定包输出四个装饰槽位、95 条绑定和 runtime-adapters.azluadata。通用规则通过 `hideAncestorNameContains` 过滤祖先层级，并为共享 glTF 子网格及静态批次写入 `AZURE_node_opacity` 与 `extensionsUsed`。Player 日间复核显示默认只保留一个杯子，贝雷帽和猫耳头饰隐藏。运行时切换仍需要原生槽位服务。 固定包只保留一个主 HUD 挂载，避免旧 Canvas 叠加影响运行时命中测试。",
-      "consumer": "runtime data-driven decoration service"
+      "need": "将已验证的装饰控制扩展到其他已导入的原工程槽位和变体。",
+      "evidence": "固定包保留 4 个装饰槽位、95 条绑定。初始为猫耳耳机、透明眼镜、星形发夹和单个绘本杯。耳机由骨架独立图层切换，杯身由互斥渲染节点切换。调度 14969 和 15060 复核普通耳机、摘下、还原、杯身和桌面摆件。",
+      "consumer": "runtime data-driven decoration service",
+      "status": "partial"
     },
     {
       "id": "lighting-scenario-runtime",
       "owner": "A1 importer -> render backend",
-      "need": "Consume lightmapScenarios and renderEnvironment per startup project so baked lighting, exposure and sky selection remain distinct for day, sunset, night and cloudy entries.",
-      "evidence": "固定包输出四套方向、色温、天空和室内灯光参数。dispatch 14736、14737、14738、14739 分别完成 day、sunset、night、cloudy 的 12 帧 Player 复拍，均为 `Animations: 562`、零脚本/呈现错误。原生 NPR、天空和曝光消费仍造成与 OriginalGameCapture 的亮度差异。",
-      "consumer": "native lighting, sky and post-process pipeline"
+      "need": "复核烘焙时段、环境天空与原工程的色调和局部明暗差异。",
+      "evidence": "启动项目使用常驻四时段。调度 15049 在单次会话内从白天切到日落、夜晚、多云，最后回到白天。关卡版本不变，角色动作和本地音乐持续。独立入口保留以供比对。 本包复拍 12 帧和四时段操作 40 帧，完整对照未发现中央区域被 HUD 遮挡。",
+      "consumer": "native lighting, sky and post-process pipeline",
+      "status": "partial"
     },
     {
       "id": "rml-ui-mount",
       "owner": "A1 importer -> UI runtime",
-      "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
-      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 只挂载 runtime-adapters.azluodata 声明的一个主 HUD。Sprite PNG 放在包内 assets 目录，RML 使用相对文档目录的可搬迁文件名，按钮控件输出稳定的 `ui.click:<control-id>` 路由。dispatch 14770、14771、14772、14773 的四时段 Player 复拍均报告 96 UI draw calls、0 个 RCSS Syntax error。固定包增量适配 dispatch 14786 清理了旧挂载，点击回放 dispatch 14790 对 `unity-1860` 返回成功，边界查询和点击均通过。dispatch 14794 复拍显示动画 562、动画帧 348、零脚本错误和零呈现错误，新截图位于 `tmp/runtime-contract-evidence/day2/capture/frame_000000.png`。路由到场景、装饰和计时服务仍需要原生输入桥接。 CanvasGroup 透明度、交互和射线状态已由通用编译器继承到子控件，公开夹具与完整 Unity 回归 dispatch 14801 通过 163 项。 固定包最终点击回放 dispatch 14803 再次对 `unity-1860` 返回成功。 runtime-adapters.azluadata 现登记 uiState 字段名、340 个控件、2 个透明隐藏控件和 7 个不可交互控件。 最新 uiState 固定包点击回放 dispatch 14809 再次通过。",
-      "consumer": "native RmlUi/GameUi host"
+      "need": "单一主画布的挂载、精灵采样、透明混合和按钮路由。",
+      "evidence": "13 份画布文档只挂载主画布。图集按 m_RD.textureRect 采样，逻辑矩形、裁边和打包变换分别处理。调度 15062 的原始日间图与两种底图逐像素比对，中央区域未受遮挡。四种窗口尺寸完成 776 次原生命中检查。 原版客户区的 17 个主界面区域与实拍相比，横纵偏移最多各 1 像素。",
+      "consumer": "native RmlUi/GameUi host",
+      "status": "verified"
     },
     {
       "id": "audio-data-mount",
       "owner": "A1 importer -> audio runtime",
-      "need": "Resolve audio entries from project-data.azluadata through the project asset mount and expose music, ambient, voice and sfx roles to the playback service.",
-      "evidence": "固定包现在把 project-data.azluadata 发布到 `assets:/`，运行时清单登记 5 个场景、4 条转场、1,554 个音频条目和 20 个主数据条目。五个场景入口已经编译，四时段 Player 复拍加载成功，但 runtime 报告 `audioStarts: 0`，当前宿主尚未提供通用 Unity 音频桥接。",
-      "consumer": "native audio catalog and playback service"
+      "need": "覆盖工程索引内尚未接入播放服务的环境声、语音与其他音效。",
+      "evidence": "工程音频索引共 1,554 条。播放列表含 42 首初始曲目，计时器含 7 个提示音。调度 14987 以 48 kHz 原生混音验证 49 项起播，调度 15059 核对播放与计时控制。物理扬声器听感未验。",
+      "consumer": "native audio catalog and playback service",
+      "status": "partial"
     },
     {
       "id": "runtime-ui-default-state",
       "owner": "A1 importer -> gameplay runtime",
-      "need": "Consume generic CanvasGroup and UI state data at scene startup so authored panels that are runtime-hidden remain hidden, and expose declarative transitions without project-specific name filters.",
-      "evidence": "固定包的 RML/RCSS 已正确加载全部 Sprite，dispatch 14800 的截图无缺图错误且 Player 报告 0 个脚本/呈现错误。公开 CanvasGroup 透明度、交互和射线状态已继承，dispatch 14801 通过 163 项。RoomScene 源工程仍有多个初始激活面板由运行时脚本关闭，截图 `tmp/runtime-contract-evidence/day4/capture/frame_000000.png` 与 OriginalGameCapture 的默认 HUD 结构存在差异。该差异需要通用 UI 状态服务消费数据契约，不能通过聪音专用名称硬编码。",
-      "consumer": "native RmlUi/gameplay UI state service"
+      "need": "按层级、CanvasGroup 和启动配置恢复常驻界面，结合主数据和回退字体显示中英文本。",
+      "evidence": "主画布 380 项控件，初始隐藏 191 项，15 个二级菜单按需显示。两种语言绑定 79 项标签，源表含 2,111 个键。实际界面与动态标签覆盖 929 种字符。见 hud-text-layout.json 和 hud-final-audit.json。",
+      "consumer": "native RmlUi/gameplay UI state service",
+      "status": "verified"
     }
-  ]
+  ],
+  "evidence": "phase5-hud-2026-12-28.md"
 }

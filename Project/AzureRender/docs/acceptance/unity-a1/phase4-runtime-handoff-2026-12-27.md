@@ -1,5 +1,9 @@
 # 阶段四 聪音完整运行时联调交接
 
+> 本页保留阶段四的数据和点击证据。该阶段的日间首帧存在大面积深色遮挡，未通过视觉复核。
+> 原始画面和日志已归档至固定包 `tmp/runtime-contract-evidence/day4/hud-before.zip`。
+> 当前操作、实拍和验收范围见[阶段五主界面与时段切换](phase5-hud-2026-12-28.md)。
+
 本记录汇总通用导入器已经交付给运行时宿主的完整数据面，并列出仍需原生引擎消费的接口。
 固定包目录保持 `pinned`，本轮没有创建新的 `a1-uv-*` 目录。
 
@@ -194,7 +198,7 @@ CanvasGroup 透明度/交互/射线字段名，以及 340 个控件、2 个透�
 `clicked: unity-1860`，验证文件保持在 `tmp/runtime-contract-click/validation.json`。
 
 
-## 固定包当前验收摘要
+## 阶段四验收摘要
 
 固定包路径保持为
 `D:/Projects/FYP/Project/AzureRender/build/runs/20261227-225503-a1-uv-hull-project-6ef6bb`，
@@ -203,8 +207,7 @@ CanvasGroup 透明度/交互/射线字段名，以及 340 个控件、2 个透�
 完整 Python 回归 dispatch `14807` 通过 163 项，CTest dispatch `14808` 四项通过，
 独立 Player HUD 点击回放 dispatch `14809` 通过。
 
-日间截图和运行报告分别位于
-`tmp/runtime-contract-evidence/day4/capture/frame_000000.png` 与
-`tmp/runtime-contract-evidence/day4/runtime.json`。该报告为 `Animations: 562`、
+日间截图和运行报告分别位于上述归档内的
+`capture/frame_000000.png` 与 `runtime.json`。该报告为 `Animations: 562`、
 `animationFrames: 348`、18 个活动骨骼、104 个移动顶点、56,580 个变化像素、
 0 个脚本错误和 0 个呈现错误。

@@ -19,6 +19,39 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
 
 
+def _choice_clips(report, host=None):
+    groups = report.get("runtimeAdapters", {}).get("outfits", {})
+    return sum(g["count"] for g in groups.values() if g.get("parameter") and
+               (host is None or g.get("node") == host))
+
+
+def expected_animations(report):
+    authored = {row["mesh"]: row["clips"] for row in report["bindings"]}
+    return sum(authored.values()) + _choice_clips(report)
+
+
+def mounted_avatar(descriptor, report, host):
+    """Resolve the selected runtime graph's glTF before choosing raster vertex offsets."""
+    root = (descriptor.parent / "assets").resolve(strict=True)
+
+    def local(uri, suffix):
+        if not uri.startswith("assets:/"):
+            raise ValueError("Expected an exported asset reference")
+        path = (root / uri.removeprefix("assets:/")).resolve()
+        if not path.is_relative_to(root) or path.suffix != suffix:
+            raise ValueError("Expected a model or level in the selected export")
+        return read(path)
+
+    level = local(read(descriptor)["startupScene"], ".azurelevel")
+    node, = (n for n in level["nodes"] if n["id"] == host)
+    item, = (r for r in level["resources"] if r["id"] == node["resourceId"])
+    model = local(item["asset"], ".gltf")
+    counts = {b["clips"] for b in report["bindings"] if b["node"] == host}
+    if len(counts) != 1 or len(model.get("animations", [])) != counts.pop() + _choice_clips(report, host):
+        raise ValueError("Mounted animation clips disagree with source and choice layers")
+    return model
+
+
 def selection(report, rig, model):
     # Follow the same scene, child and primitive order as GltfGeometry::visitNode.
     resource = rig["resource"]
@@ -85,7 +118,7 @@ def verify(folder, report, rig, count):
             any(str(r.get("severity", r.get("level"))).lower() in ("error", "fatal", "critical") for r in records)
             or "Allocator after unload: buffers=0 images=0" not in log):
         raise ValueError("Player validation or resource unload failed")
-    expected = sum({b["mesh"]: b["clips"] for b in report["bindings"]}.values())
+    expected = expected_animations(report)
     match = re.search(r"Animations:\s*(\d+)", log)
     if not match or not expected or int(match[1]) != expected:
         raise ValueError(f"Player animation count disagrees with {expected} exported clips")
@@ -152,7 +185,7 @@ def main():
     project = public_avatar(folder/"public") if args.fixture else args.project.resolve()
     report = read(project.parent/"unity-import.json")
     rig, = [r for r in report["humanoid"] if args.resource in (None, r["resource"])]
-    model = read(project.parent/"assets"/(rig["resource"]+".gltf"))
+    model = mounted_avatar(project, report, rig["resource"])
     trace = folder/"pose.json"
     write(trace, {"frameLimit": args.frames, "nodes": [selection(report, rig, model)]})
     # A single focus event enables route recording without selecting any animation or state.
