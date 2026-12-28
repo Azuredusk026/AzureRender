@@ -9,6 +9,7 @@ from pathlib import Path
 
 from unity_source import Project, local, write_json
 from unity_ui_text import localization_table
+from unity_music import music_options
 
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
@@ -94,13 +95,15 @@ def _master_data(project):
     return rows
 
 
-def presentation_options(project, config, value=None):
-    """Resolve language columns once for both a full export and a package refresh."""
+def presentation_options(project, config, output, value=None):
+    """Resolve master data once for both a full export and a package refresh."""
     options = config.get("uiPresentation")
-    if not options or "locale" not in options:
+    if not options or ("locale" not in options and "music" not in options):
         return options
     master = value["masterData"] if value is not None else _master_data(project)
-    return dict(options, strings=localization_table(master))
+    if "locale" in options:
+        options = dict(options, strings=localization_table(master))
+    return music_options(project, master, output, options)
 
 
 def export_project_data(source, output):

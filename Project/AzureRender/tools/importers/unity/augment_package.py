@@ -16,6 +16,7 @@ from compile import (Compiler, _load_runtime_config, _publish_material_profile,
                      register_outputs)
 from unity_material_profiles import load_profiles
 from unity_outfits import publish_outfits
+from unity_music import mount_music
 from unity_project import export_project_data, presentation_options
 from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
@@ -137,9 +138,9 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     project_data = _publish_project_data(package, project)
     project_table = json.loads((package / "assets" / "project-data.azluadata").read_text(encoding="utf-8"))
     project_value = project_table.get("value", {})
+    options = presentation_options(project, config, package / "assets", project_value)
     ui_documents = compile_canvases(
-        compiler.docs, package / "assets", compiler.ui_sprite,
-        config.get("uiHiddenNameContains", ()), presentation_options(project, config, project_value))
+        compiler.docs, package / "assets", compiler.ui_sprite, config.get("uiHiddenNameContains", ()), options)
     ui_mount = None
     if ui_documents:
         ui_mount = dict(max(ui_documents, key=lambda row: (int(row.get("controlCount", 0)), str(row.get("id", "")))),
@@ -221,6 +222,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
             if node is not None:
                 mount_canvas(node, ui_mount)
         apply_decoration_state(level, slots, bindings)
+        mount_music(level["nodes"], options)
         scenario_name = level_map.get(path.name)
         if scenario_name:
             lighting = scenario_lighting(compiler, scenario_name)

@@ -22,6 +22,7 @@ from unity_environment import environment, transform_matrix
 from unity_source import Object
 from unity_prefabs import PrefabLibrary
 from unity_outfits import publish_outfits
+from unity_music import mount_music
 from unity_project import presentation_options
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
@@ -337,9 +338,9 @@ class Compiler:
         bindings = environment(self, active)
         canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in self.docs.values()
                          if obj.kind == "Canvas"}
+        options = presentation_options(self.project, self.runtime_config, self.output)
         self.ui_documents = compile_canvases(
-            self.docs, self.output, self.ui_sprite,
-            self.runtime_config.get("uiHiddenNameContains", ()), presentation_options(self.project, self.runtime_config))
+            self.docs, self.output, self.ui_sprite, self.runtime_config.get("uiHiddenNameContains", ()), options)
         if self.ui_documents:
             # Select the largest authored Canvas as the generic primary HUD.
             # The rule is independent of project-specific object names.
@@ -400,6 +401,7 @@ class Compiler:
             for renderer in parts.get("SkinnedMeshRenderer", []):
                 self.render_model(key, renderer, renderer, active[key])
         self.render_avatars()
+        mount_music(self.nodes, options)
         apply_decoration_state(self.nodes, self.decoration_slots, self.bindings)
         apply_decoration_gltf_visibility(self.output, self.decoration_slots,
                                          self.bindings, self.nodes)

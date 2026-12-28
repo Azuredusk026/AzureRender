@@ -7,6 +7,7 @@ import re
 import shutil
 
 from unity_source import component, write_json
+from unity_music import bind_music
 
 
 def _id(value):
@@ -23,7 +24,7 @@ def _item(control_id, text, action, style=""):
 def compile_menus(canvas, output, stem):
     """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
     options = canvas.options
-    if not any(options.get(key) for key in ("menus", "switches", "clock")):
+    if not any(options.get(key) for key in ("menus", "switches", "clock", "music")):
         return "", {}
     ids = {row["id"] for row in canvas.controls}
     buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
@@ -34,6 +35,7 @@ def compile_menus(canvas, output, stem):
         return name
 
     view = {"menus": [], "switches": []}
+    bind_music(canvas, view, ids, buttons, require)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
@@ -48,7 +50,8 @@ def compile_menus(canvas, output, stem):
         ".unity-heading{height:2.2vw;line-height:2.2vw;margin-left:0.45vw;}",
         ".unity-choice{display:block;width:100%;height:2.25vw;margin-top:0.3vw;font-size:1.04vw;"
         "line-height:2.25vw;border-width:0;padding:0;text-align:center;background-color:#454263cc;"
-        "color:#fcfaff;border-radius:0.65vw;box-sizing:border-box;pointer-events:auto;}",
+        "color:#fcfaff;border-radius:0.65vw;box-sizing:border-box;pointer-events:auto;"
+        "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
         ".unity-choice:hover,.unity-choice.selected{background-color:#68649a;color:#ffffff;}",
         ".unity-choice:active{background-color:#57537d;}",
         ".unity-close{position:absolute;top:0.75vw;right:0.8vw;width:2vw;height:2vw;line-height:2vw;"
@@ -85,7 +88,8 @@ def compile_menus(canvas, output, stem):
             items.append({"id": key, "op": item["op"], "value": item["value"]})
             canvas.controls.append({"id": key, "source": source, "name": item["id"], "kind": "button",
                                     "initiallyVisible": False, "action": action, "menu": panel})
-            markup.append(_item(key, canvas.text.bind(key, item["label"]), action))
+            style = ' style="display:none"' if item.get("hidden") else ""
+            markup.append(_item(key, canvas.text.bind(key, item["label"]), action, style))
         markup.append("</div>")
     if output is None:
         return "".join(markup), {}
@@ -93,7 +97,11 @@ def compile_menus(canvas, output, stem):
     view.update(locale=canvas.text.locale, labels=canvas.text.labels)
     library = stem + ".azlualibs"
     write_json(output / data, {"schemaVersion": 1, "value": view})
-    write_json(output / library, {"schemaVersion": 2, "libraries": [],
+    libraries = []
+    if "music" in view:
+        shutil.copyfile(Path(__file__).with_name("unity_music.lua"), output / "unity-music.lua")
+        libraries.append("assets:/unity-music.lua")
+    write_json(output / library, {"schemaVersion": 2, "libraries": libraries,
                                   "tables": [{"name": "canvas", "asset": "assets:/" + data}]})
     shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")
     actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})

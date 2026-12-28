@@ -16,6 +16,19 @@
     "canvas": "5391",
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
+    "music": {
+      "master": "MusicMaster", "collection": "AudioCollection", "controller": "5918",
+      "source": "2632", "trigger": "6133", "heading": "ui_musicplaylist_title", "pageSize": 6,
+      "title": "931", "artist": "6638", "progress": "3559", "rail": "186", "volume": 0.25,
+      "play": "5877", "previous": "214", "next": "4958", "mute": "2461", "shuffle": "3032", "loop": "6398",
+      "icons": {
+        "play": "_playButtonSprite", "pause": "_pauseButtonSprite",
+        "muted": "muteIconSprite", "audible": "nonMuteIconSprite", "skip": "_enableMusicChangeSprite",
+        "repeatOn": "_loopButtonSprite", "repeatOff": "_notLoopButtonSprite",
+        "shuffleOn": "_shuffleButtonSprite", "shuffleOff": "_notShuffleBUttonSprite"
+      },
+      "failure": {"zh-Hans": "音频暂不可用", "en": "Audio unavailable"}
+    },
     "fontSizes": {"5281": 20, "4011": 16, "1545": 16, "5382": 15},
     "initialText": {"4876": {"zh-Hans": "04 月 01 日 周二", "en": "Tuesday, April 01"}},
     "rootChildren": ["2386"],

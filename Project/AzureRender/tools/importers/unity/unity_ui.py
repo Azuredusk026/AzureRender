@@ -13,6 +13,7 @@ from unity_source import local, write_json
 from unity_ui_actions import compile_menus
 from unity_ui_layout import CanvasLayout, ordered_children
 from unity_ui_text import LocalizedText
+from unity_music import music_sprites
 
 
 def _number(value, default=0.0):
@@ -135,6 +136,7 @@ class _Canvas:
         self.layout, self.resolver, self.excluded = layout, resolver, excluded
         self.options = layout.config
         self.text = LocalizedText(self.options)
+        self.music_icons = music_sprites(self)
         self.controls = []
         self.css = [
             "html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;font-family:LatoLatin}",
@@ -178,6 +180,12 @@ class _Canvas:
                      str(data.get("m_FillCenter", 1)) != "0", self.layout.pixels_per_unit / multiplier)
             sprite = dict(sprite, _uiPatch=patch)
         src = self.resolver(sprite) if self.resolver and local(sprite) != "0" else None
+        if self.music_icons:
+            player = self.options["music"]
+            for field, icon in (("play", "play"), ("shuffle", "shuffleOff"), ("loop", "repeatOff"),
+                                ("previous", "skip"), ("next", "skip"), ("mute", "audible")):
+                if control["source"] == player[field] and icon in self.music_icons:
+                    src = self.music_icons[icon]
         if not src:
             return attrs, ""
         meta["texture"] = src

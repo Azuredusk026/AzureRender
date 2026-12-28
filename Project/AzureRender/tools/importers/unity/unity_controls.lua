@@ -16,6 +16,7 @@ end
 
 local function changeLanguage(language)
     locale = language
+    view.locale = language
     for id, values in pairs(view.labels) do self:ui_text(id, values[locale]) end
     for _, menu in ipairs(view.menus) do
         for _, item in ipairs(menu.items) do
@@ -77,6 +78,8 @@ local function selectItem(item)
         changeLanguage(item.value)
     elseif item.op == "equip" then
         equip(item.value.slot, item.value.index)
+    elseif item.op == "track" or item.op == "page" then
+        playlistItem(item)
     end
 end
 
@@ -86,9 +89,11 @@ function update(dt)
     if not initialized then
         changeLanguage(locale)
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
+        if view.music then playlistInit() end
         initialized = true
     end
     clock()
+    if view.music then playlistStep(clicked) end
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then
