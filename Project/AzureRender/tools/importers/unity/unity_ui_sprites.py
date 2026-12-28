@@ -87,10 +87,23 @@ def render_patches(image, sprite, patch):
             if i == j == 1 and not fill:
                 continue
             w, h = x[i+1] - x[i], y[j+1] - y[j]
-            if not w or not h or xs[i] == xs[i+1] or ys[j] == ys[j+1]:
+            if not w or not h:
                 continue
-            part = image.crop((xs[i], ys[j], xs[i+1], ys[j+1]))
             tiled = mode == "tiled"
+            x0, x1, y0, y1 = xs[i], xs[i+1], ys[j], ys[j+1]
+            # A zero-width center in a sliced Unity Sprite still spans the
+            # destination. Both UVs sample the same bilinear seam texel.
+            thin_x, thin_y = x0 == x1, y0 == y1
+            if tiled and (thin_x or thin_y):
+                continue
+            if thin_x:
+                x0, x1 = max(0, x0 - 1), min(image.width, x1 + 1)
+            if thin_y:
+                y0, y1 = max(0, y0 - 1), min(image.height, y1 + 1)
+            part = image.crop((x0, y0, x1, y1))
+            if thin_x or thin_y:
+                part = part.resize((1 if thin_x else part.width, 1 if thin_y else part.height),
+                                   Image.Resampling.BILINEAR)
             tw = max(1, round(part.width * scale)) if tiled and i == 1 else w
             th = max(1, round(part.height * scale)) if tiled and j == 1 else h
             if tw * th > 16777216:

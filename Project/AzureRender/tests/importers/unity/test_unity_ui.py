@@ -39,6 +39,22 @@ class UnityUiCompilerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             render_patches(source, data, ("tiled", 999999, 999999, True, 100))
 
+    def test_collapsed_center_slices_sample_the_seam_without_losing_a_mask(self):
+        from unity_ui_sprites import render_patches
+        mask = Image.new("RGBA", (4, 4), (10, 20, 30, 220))
+        mask.putpixel((3, 0), (255, 255, 255, 0))
+        data = {"m_Border": dict.fromkeys("xyzw", 2), "m_PixelsToUnits": 100}
+        result = render_patches(mask, data, ("sliced", 12, 10, True, 100))
+        self.assertEqual(result.getpixel((11, 0))[3], 0)
+        self.assertEqual(result.getpixel((6, 5))[3], 220)
+        self.assertEqual(result.getpixel((8, 1))[3], 220)
+        self.assertEqual(result.getpixel((11, 7))[3], 220)
+        frame = render_patches(mask, data, ("sliced", 12, 10, False, 100))
+        self.assertEqual(frame.getpixel((6, 5))[3], 0)
+        self.assertEqual(frame.getpixel((11, 7))[3], 220)
+        edge = {"m_Border": {"z": 4}}
+        self.assertEqual(render_patches(mask, edge, ("sliced", 12, 4, True, 100)).getpixel((3, 1))[3], 220)
+
     def test_sprite_uses_atlas_subrect_and_restores_trimmed_alpha(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
