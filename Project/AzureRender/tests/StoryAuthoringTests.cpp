@@ -3,6 +3,7 @@
 #include "runtime/LuaDataset.hpp"
 
 #include <filesystem>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -50,6 +51,45 @@ int main(int argc, char** argv) try {
         require(static_cast<bool>(session.edit("history.redo")), "Story patch redo failed");
         require(readStory(storyPath).at("nodes").at(2).at("text") == "Here it is, editor.",
                 "Story redo did not restore the patch");
+
+        require(static_cast<bool>(session.edit("story.node.insert", {
+            {"id", "draft"}, {"after", "pan"}, {"speakerActor", "guide"},
+            {"text", "Draft line"}, {"duration", 1.0}, {"preset", "dusk"}})),
+                "Story node insertion was rejected");
+        require(readStory(storyPath).at("nodes").size() == 4, "Story node insertion was not persisted");
+        require(static_cast<bool>(session.edit("story.node.patch", {
+            {"node", "draft"}, {"field", "choiceAdd"}, {"value", {{"text", "Continue"}, {"next", "signal"},
+            {"when", {{"lit", false}}}, {"set", {{"lit", true}}}}}})), "Story choice insertion was rejected");
+        require(static_cast<bool>(session.edit("story.node.pose.patch", {
+            {"node", "signal"}, {"actor", "guide"}, {"value", {{"offset", {18, -4}}, {"scale", 1.1}}}})),
+                "Story pose patch was rejected");
+        auto edited = readStory(storyPath);
+        require(edited.at("nodes").at(1).at("id") == "draft", "Story insertion order was not persisted");
+        require(edited.at("nodes").at(1).at("choices").at(0).at("when").at("lit") == false,
+                "Story choice condition was not persisted");
+        const auto signal = std::find_if(edited.at("nodes").begin(), edited.at("nodes").end(),
+            [](const auto& node) { return node.at("id") == "signal"; });
+        require(signal != edited.at("nodes").end() && signal->at("actors").at(0).at("scale") == 1.1,
+                "Story pose scale was not persisted");
+        require(static_cast<bool>(session.edit("story.node.patch", {
+            {"node", "draft"}, {"field", "audioCue"},
+            {"value", {{"entity", "station-hum"}, {"volume", 0.6}, {"fadeSeconds", 0.5}}}})),
+                "Story audio cue patch was rejected");
+        edited = readStory(storyPath);
+        const auto draft = std::find_if(edited.at("nodes").begin(), edited.at("nodes").end(),
+            [](const auto& node) { return node.at("id") == "draft"; });
+        require(draft != edited.at("nodes").end() && draft->at("audio").at(0).at("fadeSeconds") == 0.5,
+                "Story audio fade was not persisted");
+        require(static_cast<bool>(session.edit("story.node.reorder", {{"node", "draft"}})),
+                "Story node reorder was rejected");
+        require(static_cast<bool>(session.edit("story.node.delete", {{"node", "draft"}})),
+                "Story node deletion was rejected");
+        const auto beforePlay = readStory(storyPath);
+        require(static_cast<bool>(session.playStoryPreview("signal")), "Story current-node play was rejected");
+        require(readStory(storyPath).contains("preview"), "Story current-node play did not set a preview override");
+        require(static_cast<bool>(session.execute(EditorCommand::Stop)), "Story current-node stop failed");
+        require(readStory(storyPath) == beforePlay, "Story current-node stop did not restore authored bytes");
+        require(readStory(storyPath).at("nodes").size() == 3, "Story node deletion was not persisted");
     }
     std::filesystem::remove_all(root);
     std::cout << "Story writing patch, validation, undo, redo and reopen passed\n";

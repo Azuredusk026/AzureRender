@@ -158,6 +158,7 @@ public:
         return *context_;
     }
     [[nodiscard]] bool execute(EditorCommand command) noexcept;
+    [[nodiscard]] bool playStoryPreview(const std::string& node) noexcept;
     EditService& edits() noexcept { return *edits_; }
     PanelContext panelContext() { return {*context_,*selection_,*edits_}; }
     void log(std::string message) { context_->log(std::move(message)); }
@@ -274,6 +275,7 @@ private:
     std::string captureLabel_ = "editor_capture";
     struct PlayState;
     std::unique_ptr<PlayState> play_;
+    std::function<void()> storyPlayRestore_;
     bool runtimeReset_ = false;
     bool activatedDocument_=false;
     NprStudy study_;

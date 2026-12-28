@@ -49,6 +49,7 @@ public:
     static bool hasStorage(const EditorContext&);
     const std::string& draftName() const noexcept { return name_; }
     std::vector<std::string> draftNames(const EditorContext&);
+    nlohmann::json draftValues(const EditorContext&, const std::string& name);
 
 private:
     friend void registerWorkbenchPresetOperations(EditRegistry&, EditorSession&);

@@ -2,7 +2,7 @@
 
 > 文档类型：运行时模块
 > 状态：生效
-> 更新日期：2026-12-27
+> 更新日期：2026-12-28
 > 适用范围：Story v2 演出、工作台采样和独立 Player 播放
 > 源码入口：[导演](../../assets_public/visual-novel/director.lua)、[编辑器采样](../../src/editor/story/StorySampling.cpp)
 > 关联测试：[剧本与预览](../../tests/StoryDocumentTests.cpp)、[双端回放](../../examples/visual-novel/tests/test_replay.py)
@@ -233,6 +233,23 @@ Android 的触控、打包与帧时未列入本次验收。
 编辑器历史记录保存原始字节，支持撤销、重做和文档重新打开。
 `Play current node` 会定位当前节点并打开 `Render Pipeline Workbench`。
 工作台可继续检查 2D 法线打光、雨滴、景深、Bloom、LUT 与镜头通道。
+
+写作工作区还提供节点新增、删除、重排、选项增删、`when` 与 `set` 编辑。
+角色库、命名表情、主题、音频淡入淡出和工作台 Draft Preset 由检查器绑定。
+立绘可在视口中拖动位置，按住 Shift 同步调整缩放，操作沿用 `EditRegistry` 历史。
+
+### RmlUi 皮肤契约
+
+对话界面由 `skin.ui` 指定 RmlUi 文档，由 `skin.root` 指定根元素。
+皮肤文档保留 `vn-speaker`、`vn-text`、`vn-status`、`vn-choice-1` 至 `vn-choice-4` 和存读控件。
+主题通过 `skin.themes` 声明可用名称，节点的 `theme` 只选择已声明主题。
+替换 `skin.ui` 与对应样式资产即可换用界面风格，导演仍使用同一组控件契约。
+
+### 跨玩法节点
+
+节点或选项使用 `link` 选择 `links` 中的关卡交接配置。
+导演把变量写入交接存档，目标关卡调用 `Story.arrive`，返回时调用 `Story.finish`。
+最小样例覆盖成功交接、拒绝后继续选择和返回 `resume` 节点，验证见 `story_test.lua`。
 
 ## 诊断与排错
 

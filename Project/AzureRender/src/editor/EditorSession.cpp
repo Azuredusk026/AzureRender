@@ -10,6 +10,7 @@
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "gameplay/SharedSystems.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
+#include "editor/story/StoryAuthoring.hpp"
 
 #include <exception>
 #include <stdexcept>
@@ -60,6 +61,26 @@ struct EditorSession::PlayState {
     }
 };
 EditorSession::~EditorSession()=default;
+bool EditorSession::playStoryPreview(const std::string& node) noexcept {
+    if (playing() || node.empty() || !context_->isProject()) return false;
+    std::function<void()> restore;
+    try {
+        restore = story::checkpoint(*context_);
+        story::patchNode(*context_, workbenchPresets(), {{"operation", "preview"}, {"node", node}, {"seconds", 0.0}});
+        if (!execute(EditorCommand::Play)) {
+            restore();
+            restore = {};
+            return false;
+        }
+        storyPlayRestore_ = std::move(restore);
+        return true;
+    } catch (const std::exception& error) {
+        if (restore) restore();
+        lastError_ = error.what();
+        context_->log("ERROR: " + lastError_);
+        return false;
+    }
+}
 ContentOperationService& EditorSession::content() {
     if(!context_->isProject())throw EditRejection("Content operations require a project");
     if(!content_)content_=std::make_unique<ContentOperationService>(context_->project());
@@ -394,7 +415,7 @@ bool EditorSession::executeInternal(const EditorCommand command) noexcept {
                 context_->detachRenderSettings();play_=std::move(candidate);referenceViews_=std::move(referenceViews);runtimeReset_=true;
                 context_->log(simulating()?"Simulation started":"Play started");
             }
-            else if(command==EditorCommand::Stop){if(!play_)return false;play_.reset();runtimeReset_=true;context_->log("Play stopped; edit state restored");}
+              else if(command==EditorCommand::Stop){if(!play_)return false;play_.reset();if(storyPlayRestore_){storyPlayRestore_();storyPlayRestore_={};}runtimeReset_=true;context_->log("Play stopped; edit state restored");}
             else{if(!play_)return false;if(command==EditorCommand::Pause)play_->runtime.pause();else if(command==EditorCommand::Resume)play_->runtime.resume();else play_->runtime.step();}
             return true;
         }catch(const std::exception& exception){lastError_=exception.what();context_->log("ERROR: "+lastError_);return false;}

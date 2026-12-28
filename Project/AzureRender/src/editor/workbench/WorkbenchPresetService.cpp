@@ -376,6 +376,15 @@ std::vector<std::string> WorkbenchPresetService::draftNames(const EditorContext&
     return names;
 }
 
+nlohmann::json WorkbenchPresetService::draftValues(const EditorContext& context, const std::string& name) {
+    if (!hasStorage(context)) throw EditRejection("Workbench draft storage is unavailable");
+    validateName(name);
+    ensureLoaded(context);
+    const auto found = library_->drafts.find(name);
+    if (found == library_->drafts.end()) throw EditRejection("Unknown draft: " + name);
+    return found->second;
+}
+
 void WorkbenchPresetService::changeDraft(const EditorContext& context, const std::string& name,
                                           bool remove, bool replace) {
     validateName(name);

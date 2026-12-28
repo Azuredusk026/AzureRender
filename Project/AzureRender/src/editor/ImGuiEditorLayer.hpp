@@ -140,6 +140,13 @@ private:
     std::uint64_t storySnapshotRevision_=0;
     std::string storyDraftNode_,storyDraftSpeaker_,storyDraftText_,storyDraftExpression_,storyDraftPreset_,storyDraftTheme_;
     float storyDraftTransition_=0;
+    float storyDraftPoseX_=0, storyDraftPoseY_=0, storyDraftPoseScale_=1;
+    std::string storyDraftPoseActor_;
+    std::string storyDraftAudioEntity_;
+    float storyDraftAudioVolume_=1, storyDraftAudioFade_=0;
+    bool storyViewportPoseDrag_=false;
+    float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
+    float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
     std::string storyError_;
     ui::NodeGraphCanvasState storyGraphState_;

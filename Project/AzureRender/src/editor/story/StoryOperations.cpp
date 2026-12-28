@@ -30,5 +30,31 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         [&session](EditorContext& context, const Json& parameters) {
             return story::patchNode(context, session.workbenchPresets(), parameters);
         }, checkpoint, {true, true, "node"});
+
+    const auto registerMutation = [&](const char* id, Json properties, Json required) {
+        registry.addSession({id, 1, object(std::move(properties), std::move(required)), false, false, true},
+            [&session, id](EditorContext& context, const Json& parameters) {
+                auto request = parameters;
+                if (std::string(id) == "story.node.insert") request["operation"] = "insert";
+                else if (std::string(id) == "story.node.delete") request["operation"] = "delete";
+                else if (std::string(id) == "story.node.reorder") request["operation"] = "reorder";
+                else if (std::string(id) == "story.node.bind-draft") request["operation"] = "bind-draft";
+                return story::patchNode(context, session.workbenchPresets(), request);
+            }, checkpoint, {true, true, "node"});
+    };
+    registerMutation("story.node.insert", {
+        {"id", text(64)}, {"after", text(256)}, {"chapter", text(64)}, {"fragment", text(64)},
+        {"speaker", text(256)}, {"speakerActor", text(64)}, {"text", text(65536)},
+        {"preset", text(256)}, {"theme", text(64)}, {"duration", {{"type", "number"}}},
+        {"next", text(256)}, {"actors", {{"type", "array"}}}}, {"id"});
+    registerMutation("story.node.delete", {{"node", text(256)}}, {"node"});
+    registerMutation("story.node.reorder", {{"node", text(256)}, {"before", text(256)}}, {"node"});
+    registerMutation("story.node.bind-draft", {{"node", text(256)}, {"draft", text(80)}, {"preset", text(256)}}, {"node", "draft"});
+    registry.addSession({"story.node.pose.patch", 1, object({
+            {"node", text(256)}, {"actor", text(64)}, {"value", Json::object()}}, {"node", "actor", "value"}), false, false, true},
+        [&session](EditorContext& context, const Json& parameters) {
+            auto request = parameters; request["field"] = "pose";
+            return story::patchNode(context, session.workbenchPresets(), request);
+        }, checkpoint, {true, true, "node"});
 }
 } // namespace azurerender

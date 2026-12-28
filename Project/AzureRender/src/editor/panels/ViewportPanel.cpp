@@ -267,6 +267,49 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             draw->PopClipRect();
         }
         const bool hovered=ImGui::IsItemHovered();
+        // Story v2 poses use the same production edit operation as the inspector.
+        // Dragging the preview keeps the authored document and its undo history in sync.
+        if (hovered && !session_->playing() && !session_->building() && storySnapshot_.contains("document") &&
+            !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
+            const auto& story = storySnapshot_.at("document");
+            const auto nodes = story.value("nodes", nlohmann::json::array());
+            const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& item) {
+                return item.value("id", std::string{}) == storyDraftNode_; });
+            if (found != nodes.end() && found->contains("actors") && !found->at("actors").empty()) {
+                const auto& actor = found->at("actors").front();
+                const auto actorId = actor.value("actor", std::string{});
+                const auto initialOffset = actor.value("offset", nlohmann::json::array({0.0, 0.0}));
+                const float initialX = initialOffset.is_array() && initialOffset.size() == 2 ? initialOffset[0].get<float>() : 0.F;
+                const float initialY = initialOffset.is_array() && initialOffset.size() == 2 ? initialOffset[1].get<float>() : 0.F;
+                const float initialScale = actor.value("scale", 1.F);
+                if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                    storyViewportPoseDrag_ = true;
+                    storyViewportPoseStartX_ = initialX;
+                    storyViewportPoseStartY_ = initialY;
+                    storyViewportPoseStartScale_ = initialScale;
+                    storyViewportPoseDragX_ = storyViewportPoseDragY_ = 0.F;
+                }
+                if (storyViewportPoseDrag_ && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    const auto& dragIo = ImGui::GetIO();
+                    storyViewportPoseDragX_ += dragIo.MouseDelta.x;
+                    storyViewportPoseDragY_ += dragIo.MouseDelta.y;
+                    const float x = storyViewportPoseStartX_ + storyViewportPoseDragX_ * 2.F;
+                    const float y = storyViewportPoseStartY_ + storyViewportPoseDragY_ * 2.F;
+                    const float scale = ImGui::GetIO().KeyShift
+                        ? std::clamp(storyViewportPoseStartScale_ + storyViewportPoseDragX_ / std::max(imageSize.x, 1.F) * 2.F, .01F, 100.F)
+                        : storyViewportPoseStartScale_;
+                    session_->edit("story.node.pose.patch", {{"node", storyDraftNode_}, {"actor", actorId},
+                        {"value", {{"offset", {x, y}}, {"scale", scale}}}}, "story.viewport.pose");
+                }
+                if (storyViewportPoseDrag_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+                    storyViewportPoseDrag_ = false;
+                    session_->edit("history.end-edit");
+                }
+            }
+        } else if (storyViewportPoseDrag_ && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            storyViewportPoseDrag_ = false;
+            session_->edit("history.end-edit");
+        }
         const bool viewportPointer = hovered && imageSize.x > 0 && imageSize.y > 0
             && glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
         const auto& io = ImGui::GetIO();
