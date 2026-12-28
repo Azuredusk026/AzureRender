@@ -793,6 +793,8 @@ local function validate()
         validateValues(node.set)
         assert(not node.next or nodes[node.next],"Unknown next story node")
         local count = #(node.choices or {})
+        assert(node.ending==nil or (type(node.ending)=="boolean" and
+               (not node.ending or (not node.next and not node.link and count==0))), "Invalid ending")
         assert(count <= 512,"Choice list exceeds the UI row budget")
         choiceSlots = math.max(choiceSlots, count)
         local choiceIds={}

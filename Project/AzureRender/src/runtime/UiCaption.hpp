@@ -11,7 +11,9 @@ namespace azurerender {
 class UiCaption {
 public:
     using Fields = std::unordered_map<std::string, std::string>;
-    UiCaption(std::string_view source, const Fields& fields);
+    // Authoring can collect references (including unresolved names) using the
+    // exact escape and tag rules of the player. Playback always requires a value.
+    UiCaption(std::string_view source, const Fields& fields, std::vector<std::string>* references = nullptr);
     const std::string& text() const { return text_; }
     unsigned size() const { return static_cast<unsigned>(glyphs_.size()); }
     double duration(double speed) const;

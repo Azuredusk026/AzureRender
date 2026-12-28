@@ -8,6 +8,7 @@
 
 namespace azurerender {
 class EditorContext;
+namespace lua_data { struct ModuleBudget; }
 struct ScriptDatasetSnapshot;
 
 namespace story::source {
@@ -45,9 +46,10 @@ struct Files {
 // Background probes operate only on captured physical paths and bytes.
 Binding resolve(const EditorContext&);
 Files read(Binding, const Files* previous = nullptr);
+Bytes readTable(const EditorContext&, const std::string& reference);
 nlohmann::json parse(const std::string& dataset);
 std::string encode(nlohmann::json document, bool formatted);
-nlohmann::json assemble(const Files&);
+nlohmann::json assemble(const Files&, lua_data::ModuleBudget* sharedBudget = nullptr);
 Files distribute(const Files&, nlohmann::json document);
 Files split(const EditorContext&, const Files&, const nlohmann::json& document);
 ScriptDatasetSnapshot snapshot(const Files&, const nlohmann::json& preview);

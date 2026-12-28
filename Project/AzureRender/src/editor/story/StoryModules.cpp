@@ -44,12 +44,13 @@ void validatePart(const Json& part) {
 }
 }
 
-Json assemble(const Files& files) {
+Json assemble(const Files& files, lua_data::ModuleBudget* sharedBudget) {
     auto result=parse(*files.table);
     if (files.modules.empty()) return result;
     if (result.contains("nodes") || result.contains("chapters"))
         throw std::invalid_argument("A modular story stores its outline and nodes in the chapter files");
-    lua_data::ModuleBudget budget;
+    lua_data::ModuleBudget local;
+    auto& budget=sharedBudget ? *sharedBudget : local;
     for (std::size_t i=0; i<files.modules.size(); ++i) {
         try {
             auto part=budget.decode(*files.modules[i]);

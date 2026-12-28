@@ -262,9 +262,16 @@ void patch(Json& document, const Json& parameters) {
     auto& node = *found;
     const auto field = parameters.at("field").get<std::string>();
     const auto& value = parameters.at("value");
+    if (field == "ending") {
+        if (!value.is_boolean()) throw std::invalid_argument("Expected an ending flag");
+        if (value.get<bool>()) node["ending"] = true;
+        else node.erase("ending");
+        return;
+    }
     if (field == "text" || field == "speaker" || field == "speakerActor" || field == "preset" || field == "theme" || field == "next") {
         if (!value.is_string()) throw std::invalid_argument("Story text fields require a string");
-        if (field == "speaker") { node["speaker"] = value; node.erase("speakerActor"); }
+        if (field == "next" && value == "") node.erase("next");
+        else if (field == "speaker") { node["speaker"] = value; node.erase("speakerActor"); }
         else if (field == "speakerActor") { node["speakerActor"] = value; node.erase("speaker"); }
         else node[field] = value;
         return;

@@ -461,6 +461,7 @@
         "preset": {"$ref":"#/$defs/id"},
         "speaker": {"type":"string","minLength":0,"maxLength":256},
         "movie":{"$ref":"#/$defs/movie"},
+        "ending":{"type":"boolean"},
         "speakerActor": {"$ref":"#/$defs/key"},
         "text": {"type":"string","minLength":0,"maxLength":65536},
         "duration": {"$ref":"#/$defs/time"},
@@ -512,6 +513,8 @@
         "audio": {"type":"array","minItems":0,"maxItems":64,"items":{"$ref":"#/$defs/cue"}}
       },
       "not": {"required":["next","link"]},
+      "if": {"required":["ending"],"properties":{"ending":{"const":true}}},
+      "then": {"properties":{"next":false,"link":false,"choices":{"maxItems":0}}},
       "oneOf": [{"required":["speaker"]},{"required":["speakerActor"]}]
     },
     "chapterFile": {

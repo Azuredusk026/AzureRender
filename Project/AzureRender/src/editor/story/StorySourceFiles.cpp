@@ -102,6 +102,10 @@ Files read(Binding binding, const Files* previous) {
     return result;
 }
 
+Bytes readTable(const EditorContext& context, const std::string& reference) {
+    return readBytes(mounted(context,reference),lua_data::dataBudget);
+}
+
 Json parse(const std::string& dataset) {
     if (dataset.size() > lua_data::dataBudget) throw std::invalid_argument("Story exceeds the dataset byte budget");
     auto remaining = lua_data::dataValues;

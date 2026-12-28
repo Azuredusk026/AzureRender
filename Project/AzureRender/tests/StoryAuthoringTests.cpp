@@ -1,4 +1,5 @@
 #include "editor/EditorContext.hpp"
+#include "StoryDiagnosticsCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
 #include "editor/story/StorySourceSession.hpp"
@@ -104,6 +105,14 @@ void chapterFiles(const std::filesystem::path& project) {
         replaceAtSameTime(first,firstBytes);
         require(session.edit("history.undo") && raw(second)==secondBytes && session.edit("history.redo") &&
                 raw(second)==newSecond,"Chapter edit history failed");
+        auto invalid=Json::parse(newSecond);
+        invalid["value"]["nodes"][0]["audio"][0]["entity"]="lost-recording";
+        replaceAtSameTime(second,invalid.dump());
+        const auto report=session.edit("story.check").value;
+        const auto& issues=report.at("issues");
+        require(report.at("errors")==1 && issues[0].at("node")=="signal" && issues[0].at("code")=="missing-audio" &&
+                issues[0].at("file")=="assets:/story.light.azluadata" && issues[0].at("field")=="audio[0].entity" &&
+                raw(second)==invalid.dump(),"Broken recording was not traced to its chapter file");
         replaceAtSameTime(second,"{");
         require(!session.edit("story.source.reload") && source.document()["nodes"][2]["text"]=="New signal",
                 "Invalid chapter displaced last valid document");
@@ -415,6 +424,7 @@ int main(int argc, char** argv) try {
     "lensRipple": 0.2, "lensRadius": 1.2, "lensWeatherFirst": true
   }}]
 })";
+    diagnostics_test::storyGraph(project);
     chapterFiles(project);
     reloadChecks(project);
     sharedStory(project);

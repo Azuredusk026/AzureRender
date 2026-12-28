@@ -234,6 +234,7 @@
       },
       {
         "id": "close",
+        "ending": true,
         "preset": "sunrise",
         "text": "很久以后，我仍然记得那天的海。那是我第一次听见，光也会有回声。",
         "duration": 4.8,

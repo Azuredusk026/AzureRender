@@ -47,7 +47,7 @@ bool combining(unsigned c) {
 std::string escaped(const std::string& text) { return Rml::StringUtilities::EncodeRml(text); }
 }
 
-UiCaption::UiCaption(View source, const Fields& fields) {
+UiCaption::UiCaption(View source, const Fields& fields, std::vector<std::string>* references) {
     require(source.size() <= 65536 && fields.size() <= 256, "Caption input exceeds limits");
     std::vector<std::pair<View, Style>> stack;
     Style style;
@@ -91,6 +91,10 @@ UiCaption::UiCaption(View source, const Fields& fields) {
         i = end+1;
         if (field) {
             auto value = fields.find(std::string(token));
+            if (references) {
+                references->emplace_back(token);
+                if (value == fields.end()) continue;
+            }
             if (value == fields.end()) throw std::invalid_argument("Unknown caption variable: " + std::string(token));
             add(value->second);
             continue;

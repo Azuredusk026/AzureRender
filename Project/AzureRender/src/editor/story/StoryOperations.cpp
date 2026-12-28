@@ -3,6 +3,7 @@
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include "editor/story/StoryAuthoring.hpp"
+#include "editor/story/StoryDiagnostics.hpp"
 #include "editor/story/StorySourceSession.hpp"
 #include "editor/story/StoryStrings.hpp"
 
@@ -21,6 +22,9 @@ Json text(std::size_t maxLength = 65536) {
 }
 
 void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
+    registry.add({"story.check", 1, object(), false, false, false},
+        [](EditorContext& context, const Json&) { return story::checkSources(context); });
+
     registry.add({"story.describe", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return session.storySource().describe(); });
 

@@ -282,9 +282,13 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     for (const auto& line : lines) {
         if (version == 2)
             fields(line, {"id", "preset", "speaker", "speakerActor", "text", "duration", "transition", "transitionEffect", "actors",
-                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth", "movie"});
+                          "theme", "next", "link", "choices", "set", "audio", "tracks", "timeline", "blink", "mouth", "movie", "ending"});
         else require(!line.contains("timeline") && !line.contains("actors") && !line.contains("speakerActor") && !line.contains("theme"),
                      "Cast and themes require Story Document v2");
+        if (line.contains("ending"))
+            require(line.at("ending").is_boolean() &&
+                    (!line.at("ending").get<bool>() || (!line.contains("next") && !line.contains("link") &&
+                     (!line.contains("choices") || line.at("choices").empty()))), "Ending must have no forward route");
         if (line.contains("movie")) {
             require(s.contains("player"), "Movie needs a player");
             validateMovie(line.at("movie"));
