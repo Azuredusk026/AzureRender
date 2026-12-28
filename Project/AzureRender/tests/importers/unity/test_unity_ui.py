@@ -38,6 +38,7 @@ class UnityUiCompilerTests(unittest.TestCase):
             rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
             self.assertIn("unity-4", rml)
             self.assertIn("button", rml)
+            self.assertIn('type="text/rcss" href="unity-canvas-000-1.rcss"', rml)
             controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text(encoding="utf-8"))
             self.assertEqual(controls["controls"][1]["kind"], "button")
 
@@ -62,6 +63,21 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertIn('id="unity-7" class="unity-container"', rml)
             self.assertEqual([item["kind"] for item in controls["controls"]], ["container", "container"])
 
+    def test_declarative_hidden_name_filter_omits_runtime_overlay(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}, "m_Father": {"fileID": "0"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "PomodoroPauseSign", "m_IsActive": "1"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("Image", {"m_GameObject": {"fileID": "4"}, "m_Color": {"a": 1}}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output, hidden_name_contains=("PomodoroPauseSign",))
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertNotIn("PomodoroPauseSign", rml)
+
     def test_image_text_and_button_metadata_are_preserved(self):
         docs = {
             "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),
@@ -74,7 +90,7 @@ class UnityUiCompilerTests(unittest.TestCase):
             "7": obj("GameObject", {"m_Name": "Title", "m_IsActive": "1"}),
             "8": obj("RectTransform", {"m_GameObject": {"fileID": "7"}, "m_Father": {"fileID": "2"}}),
             "9": obj("TextMeshProUGUI", {"m_GameObject": {"fileID": "7"}, "m_text": "Hello", "m_fontSize": "24",
-                                            "m_alignment": "2", "m_fontAsset": {"guid": "b" * 32, "fileID": "11400000"}}),
+                                            "m_alignment": "4", "m_fontAsset": {"guid": "b" * 32, "fileID": "11400000"}}),
             "10": obj("GameObject", {"m_Name": "DisabledButton", "m_IsActive": "1"}),
             "11": obj("RectTransform", {"m_GameObject": {"fileID": "10"}, "m_Father": {"fileID": "2"}}),
             "12": obj("Button", {"m_GameObject": {"fileID": "10"}, "m_Interactable": "0",
@@ -97,6 +113,16 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertIn('data-unity-image-type="sliced"', rml)
             self.assertIn('id="unity-10" class="unity-button"', rml)
             self.assertIn(" disabled>", rml)
+            css = (output / "unity-canvas-000-1.rcss").read_text(encoding="utf-8")
+            self.assertIn("#unity-4{", css)
+            self.assertIn("opacity:0.50000", css)
+            self.assertIn("#unity-7{", css)
+            self.assertIn("font-size:24.000px", css)
+            for rule in css.splitlines():
+                if rule.startswith("#unity-"):
+                    self.assertEqual(rule.count("{"), 1)
+                    self.assertEqual(rule.count("}"), 1)
+                    self.assertTrue(rule.endswith("}"))
 
 
 if __name__ == "__main__":

@@ -42,19 +42,24 @@ def _rect_style(rect):
     pos = _vector(rect.get("m_AnchoredPosition", {}), ("x", "y"), (0, 0))
     size = _vector(rect.get("m_SizeDelta", {}), ("x", "y"), (100, 40))
     pivot = _vector(rect.get("m_Pivot", {}), ("x", "y"), (0.5, 0.5))
+    # Unity stores anchoredPosition/sizeDelta around the RectTransform pivot.
+    # Convert those values to CSS edge offsets so centered and stretched
+    # controls retain their authored placement at every viewport size.
+    offset_min = [pos[axis] - size[axis] * pivot[axis] for axis in (0, 1)]
+    offset_max = [pos[axis] + size[axis] * (1.0 - pivot[axis]) for axis in (0, 1)]
     styles = ["position:absolute"]
     if abs(amax[0] - amin[0]) < 1e-6:
-        styles += [f"left:calc({amin[0] * 100:.5f}% + {pos[0]:.3f}px)",
+        styles += [f"left:calc({amin[0] * 100:.5f}% + {offset_min[0]:.3f}px)",
                    f"width:{max(0, size[0]):.3f}px"]
     else:
-        styles += [f"left:calc({amin[0] * 100:.5f}% + {pos[0]:.3f}px)",
-                   f"right:calc({(1 - amax[0]) * 100:.5f}% - {pos[0]:.3f}px)"]
+        styles += [f"left:calc({amin[0] * 100:.5f}% + {offset_min[0]:.3f}px)",
+                   f"right:calc({(1 - amax[0]) * 100:.5f}% - {offset_max[0]:.3f}px)"]
     if abs(amax[1] - amin[1]) < 1e-6:
-        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {pos[1]:.3f}px)",
+        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {offset_max[1]:.3f}px)",
                    f"height:{max(0, size[1]):.3f}px"]
     else:
-        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {pos[1]:.3f}px)",
-                   f"bottom:calc({amin[1] * 100:.5f}% + {pos[1]:.3f}px)"]
+        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {offset_max[1]:.3f}px)",
+                   f"bottom:calc({amin[1] * 100:.5f}% + {offset_min[1]:.3f}px)"]
     return ";".join(styles) + ";", {"anchorMin": amin, "anchorMax": amax,
                                     "anchoredPosition": pos, "sizeDelta": size,
                                     "pivot": pivot}
@@ -75,6 +80,14 @@ def _color(value, default=(1.0, 1.0, 1.0, 1.0)):
 def _css_color(value):
     color = [max(0.0, min(1.0, number)) for number in _color(value)]
     return "rgba({},{},{},{:.5f})".format(*(int(round(channel * 255)) for channel in color[:3]), color[3])
+
+
+def _append_rule_style(rule, declarations):
+    """Add declarations inside the final brace of a generated CSS rule."""
+    close = rule.rfind("}")
+    if close < 0:
+        return rule + declarations
+    return rule[:close] + declarations + rule[close:]
 
 
 def _event_count(value):
@@ -100,8 +113,16 @@ def _control_metadata(kind, data):
                                         ("x", "y", "z", "w"), (0, 0, 0, 0))}
     if kind == "text":
         alignment = data.get("m_alignment", data.get("m_Alignment", "0"))
-        alignment_names = {"1": "left", "2": "center", "4": "right", "5": "justified",
-                           "6": "flush", "7": "geometry"}
+        # Unity's TextAnchor enum stores nine positions.  RmlUi's text-align
+        # is horizontal, so collapse the vertical component while preserving
+        # the intended left/center/right alignment.
+        alignment_names = {
+            "0": "left", "1": "center", "2": "right",
+            "3": "left", "4": "center", "5": "right",
+            "6": "left", "7": "center", "8": "right",
+            "left": "left", "center": "center", "right": "right",
+            "justified": "justify", "flush": "justify", "geometry": "left",
+        }
         font = data.get("m_fontAsset", data.get("m_FontData", {}))
         font_ref = {key: font.get(key) for key in ("guid", "fileID") if isinstance(font, dict) and key in font}
         return {"fontSize": _number(data.get("m_fontSize", data.get("m_fontSizeBase")), 14),
@@ -115,15 +136,25 @@ def _control_metadata(kind, data):
 
 
 def _node_markup(key, objects, transforms, components, children, controls, css,
-                 inherited_active=True, depth=0):
+                 sprite_resolver=None, hidden_name_contains=(), inherited_active=True,
+                 depth=0, root=False):
     tr = transforms[key]
     owner = local(tr.data["m_GameObject"])
     go = objects.get(owner)
     active = inherited_active and go is not None and go.data.get("m_IsActive", "1") != "0"
+    name = str(go.data.get("m_Name", "")) if go is not None else ""
+    folded_name = name.casefold()
+    if any(token and str(token).casefold() in folded_name for token in hidden_name_contains):
+        active = False
     if not active:
         return ""
     control_id = "unity-" + owner
     style, rect = _rect_style(tr.data)
+    if root:
+        # A Canvas RectTransform often serializes a zero-sized local rect.
+        # Its RML host owns the viewport, so the root must fill that host.
+        style = "position:absolute;left:0;top:0;width:100%;height:100%;"
+    css_index = len(css)
     css.append(f"#{control_id}{{{style}}}")
     parts = [item for item in components.get(owner, ())
              if item.data.get("m_Enabled", "1") != "0"]
@@ -133,23 +164,28 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
     controls.append({"id": control_id, "source": owner, "name": go.data.get("m_Name", owner),
                      "kind": kind, **rect, **_control_metadata(kind, data)})
     children_markup = "".join(_node_markup(child, objects, transforms, components, children,
-                                             controls, css, active, depth + 1)
+                                             controls, css, sprite_resolver, hidden_name_contains,
+                                             active, depth + 1, False)
                                for child in children.get(key, ()))
     safe_name = html.escape(go.data.get("m_Name", owner), quote=True)
     if kind == "text":
-        css[-1] += f"font-size:{max(0, _number(data.get('m_fontSize', data.get('m_fontSizeBase')), 14)):.3f}px;"
-        css[-1] += f"text-align:{_control_metadata(kind, data)['alignment']};color:{_css_color(data.get('m_color', data.get('m_Color')))};"
+        css[css_index] = _append_rule_style(
+            css[css_index],
+            f"font-size:{max(0, _number(data.get('m_fontSize', data.get('m_fontSizeBase')), 14)):.3f}px;"
+            f"text-align:{_control_metadata(kind, data)['alignment']};color:{_css_color(data.get('m_color', data.get('m_Color')))};")
         content = html.escape(_text_value(data))
         return f'<div id="{control_id}" class="unity-text" aria-label="{safe_name}">{content}{children_markup}</div>'
     if kind == "image":
         sprite = data.get("m_Sprite", {})
         source = f'{sprite.get("guid", "")}:{local(sprite)}' if local(sprite) != "0" else ""
         meta = _control_metadata(kind, data)
-        css[-1] += f"opacity:{meta['alpha']:.5f};"
+        css[css_index] = _append_rule_style(css[css_index], f"opacity:{meta['alpha']:.5f};")
         attrs = (f' data-unity-image-type="{meta["imageType"]}"'
                  f' data-unity-alpha="{meta["alpha"]:.5f}"')
         if source:
-            return f'<img id="{control_id}" class="unity-image"{attrs} src="unity://{html.escape(source, quote=True)}" alt="{safe_name}" />{children_markup}'
+            resolved = sprite_resolver(sprite) if sprite_resolver is not None else None
+            src = resolved or f"unity://{source}"
+            return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":
         disabled = " disabled" if not _control_metadata(kind, data)["interactable"] else ""
@@ -157,7 +193,8 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
     return f'<div id="{control_id}" class="unity-container" aria-label="{safe_name}">{children_markup}</div>'
 
 
-def compile_canvases(docs, output: Path | None = None):
+def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
+                     hidden_name_contains=()):
     """Compile every authored Canvas into deterministic RML, RCSS and controls."""
     objects = {key: obj for key, obj in docs.items() if obj.kind == "GameObject"}
     transforms, children, components = {}, {}, {}
@@ -176,18 +213,25 @@ def compile_canvases(docs, output: Path | None = None):
     for index, root in enumerate(roots):
         owner = local(transforms[root].data["m_GameObject"])
         controls, css = [], ["html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}",
-                             ".unity-text{white-space:pre-wrap;box-sizing:border-box}",
+                             ".unity-text{white-space:pre-wrap;box-sizing:border-box;font-family:LatoLatin}",
                              ".unity-image{object-fit:fill;box-sizing:border-box}",
-                             ".unity-button{box-sizing:border-box}"]
+                             ".unity-container{background:transparent}",
+                             ".unity-button{box-sizing:border-box;background:transparent;border:0;padding:0;color:inherit;font-family:LatoLatin}"]
         body = _node_markup(root, objects, transforms, components, children, controls, css,
-                            canvas_enabled.get(owner, True))
+                            sprite_resolver, hidden_name_contains,
+                            canvas_enabled.get(owner, True), 0, True)
         stem = f"unity-canvas-{index:03d}-{owner}"
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",
                       "controls": f"assets:/{stem}.controls.json", "controlCount": len(controls)}
         if output is not None:
             output.mkdir(parents=True, exist_ok=True)
-            (output / f"{stem}.rml").write_text(f"<rml><body id=\"{owner}\">{body}</body></rml>\n", encoding="utf-8")
+            # RmlUi resolves a linked RCSS relative to the document. Keeping
+            # the link in the generated document makes the asset relocatable
+            # and lets the native GameUi host load the complete Canvas output.
+            (output / f"{stem}.rml").write_text(
+                f"<rml><head><link type=\"text/rcss\" href=\"{stem}.rcss\" /></head>"
+                f"<body id=\"{owner}\">{body}</body></rml>\n", encoding="utf-8")
             (output / f"{stem}.rcss").write_text("\n".join(css) + "\n", encoding="utf-8")
             write_json(output / f"{stem}.controls.json", {"schemaVersion": 1, "canvas": owner, "controls": controls})
         result.append(descriptor)

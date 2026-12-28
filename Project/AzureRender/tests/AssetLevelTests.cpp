@@ -99,6 +99,22 @@ int main() {
       check(retry.refresh().empty() && retry.refreshStatistics().sourceBytesRead == 0);
   }
   write(root/"assets/data.txt","first");AssetDatabase db(project);db.refresh();
+  const nlohmann::json scenarioLevel = {
+      {"schemaVersion", 1}, {"id", "scenario-level"}, {"sceneType", "character"},
+      {"resources", nlohmann::json::array()},
+      {"nodes", nlohmann::json::array()},
+      {"lightmapScenarios", {{{"type", "LightmapScenario"}, {"variants", nlohmann::json::array({
+          {{"name", "day"}, {"level", "assets:/scene.azurelevel"}},
+          {{"name", "sunset"}, {"level", "assets:/lighting-sunset.azurelevel"}},
+      })}}}},
+  };
+  write(root / "assets" / "scene.azurelevel", scenarioLevel.dump());
+  write(root / "assets" / "lighting-sunset.azurelevel", scenarioLevel.dump());
+  db.refresh(true);
+  const auto sunsetLevel = Level::load(root / "assets" / "lighting-sunset.azurelevel", db);
+  check(sunsetLevel.scene.renderSettings.sky.mode == SkyMode::Procedural);
+  check(sunsetLevel.scene.renderSettings.sky.color[0] > sunsetLevel.scene.renderSettings.sky.color[2] * 4.0F);
+  check(sunsetLevel.scene.renderSettings.grade.exposureEv > 0.0F);
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
   // Existing importer-v1 cache keys for "first", empty settings and no dependencies.
   check(db.records().at(id).contentHash == 9932668635479743809ULL);

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "run": "20261227-225503-a1-uv-hull-project-6ef6bb",
+  "dispatch": {
+    "releaseCoreContracts": 14605,
+    "nativeLightingPipelineGpu": 14610,
+    "importedMaterialStencilGpu": 14613,
+    "uiImporterContract": 14634,
+    "day": 14579,
+    "sunset": 14582,
+    "night": 14586,
+    "cloudy": 14588,
+    "hudMount": 14635
+  },
+  "meanRgb": {
+    "day": [
+      150.87,
+      162.29,
+      176.8
+    ],
+    "sunset": [
+      157.52,
+      102.99,
+      75.18
+    ],
+    "night": [
+      67.77,
+      61.25,
+      67.56
+    ],
+    "cloudy": [
+      140.95,
+      143.13,
+      147.32
+    ]
+  },
+  "hudMount": {
+    "uiDrawCalls": 174,
+    "presentationErrors": 0,
+    "scriptErrors": 0,
+    "fontWarnings": 0,
+    "visualEvidenceEnabled": false
+  }
+}

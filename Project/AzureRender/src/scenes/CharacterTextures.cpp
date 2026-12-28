@@ -26,6 +26,62 @@
 namespace azurerender {
 using namespace internal;
 
+namespace {
+std::vector<std::uint16_t> makeProceduralEnvironment(std::uint32_t width, std::uint32_t height,
+                                                     const RenderSettings& settings) {
+    constexpr float kPi = 3.14159265358979323846F;
+    std::vector<std::uint16_t> pixels(static_cast<std::size_t>(width) * height * 4U);
+    std::array<float, 3> sky = settings.sky.color;
+    const float skyLuma = sky[0] * 0.2126F + sky[1] * 0.7152F + sky[2] * 0.0722F;
+    if (!(skyLuma > 1e-4F)) sky = {0.12F, 0.20F, 0.34F};
+    const bool night = sky[2] > sky[0] * 1.8F && sky[1] < 0.20F;
+    const bool warm = sky[0] > sky[2] * 1.6F;
+    const std::array<float, 3> horizon = warm ? std::array<float, 3>{1.0F, 0.32F, 0.12F}
+                                               : std::array<float, 3>{0.78F, 0.90F, 1.0F};
+    const std::array<float, 3> ground = night ? std::array<float, 3>{0.008F, 0.015F, 0.035F}
+                                               : std::array<float, 3>{0.025F, 0.040F, 0.060F};
+    const float intensity = std::max(settings.sky.intensity, 0.05F);
+    for (std::uint32_t y = 0; y < height; ++y) {
+        const float v = (static_cast<float>(y) + 0.5F) / static_cast<float>(height);
+        const float theta = v * kPi;
+        const float directionY = std::cos(theta);
+        const float skyAmount = std::clamp(directionY * 0.5F + 0.5F, 0.0F, 1.0F);
+        const float horizonWeight = std::exp(-std::abs(directionY) * 7.0F);
+        for (std::uint32_t x = 0; x < width; ++x) {
+            const float u = (static_cast<float>(x) + 0.5F) / static_cast<float>(width);
+            const float phi = (u - 0.5F) * 2.0F * kPi;
+            const float sun = std::pow(std::max(directionY, 0.0F), 220.0F) *
+                              (0.5F + 0.5F * std::max(std::cos(phi), 0.0F));
+            const std::size_t pixel = (static_cast<std::size_t>(y) * width + x) * 4U;
+            for (std::size_t channel = 0; channel < 3; ++channel) {
+                float color = ground[channel] * (1.0F - skyAmount) + sky[channel] * skyAmount;
+                color = color * (1.0F - horizonWeight) + horizon[channel] * horizonWeight * 0.45F;
+                if (!night) color += sun * (warm ? (channel == 0 ? 0.40F : 0.08F) : 0.18F);
+                if (night && directionY > 0.05F) {
+                    const auto hash = std::sin((static_cast<float>(x) + 17.0F) * 12.9898F +
+                                               (static_cast<float>(y) + 3.0F) * 78.233F);
+                    if (hash > 0.9985F) color += 0.65F;
+                }
+                pixels[pixel + channel] = environmentFloatToHalf(std::clamp(color * intensity, 0.0F, 32.0F));
+            }
+            pixels[pixel + 3] = environmentFloatToHalf(1.0F);
+        }
+    }
+    return pixels;
+}
+
+bool hasEnvironmentSignal(const std::vector<std::uint16_t>& pixels) {
+    for (std::size_t index = 0; index + 2 < pixels.size(); index += 4) {
+        if ((pixels[index] & 0x7FFFU) > 0x0010U ||
+            (pixels[index + 1] & 0x7FFFU) > 0x0010U ||
+            (pixels[index + 2] & 0x7FFFU) > 0x0010U) {
+            return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
 template <typename Pixels>
 void CharacterSceneRenderer::uploadTextureData(const Pixels& pixels, const std::uint32_t width,
                                                const std::uint32_t height, const VkFormat format,
@@ -152,63 +208,35 @@ void CharacterSceneRenderer::createTexture() {
 
     constexpr std::uint32_t kEnvironmentWidth = 512;
     constexpr std::uint32_t kEnvironmentHeight = 256;
-    constexpr float kPi = 3.14159265358979323846F;
     std::vector<std::uint16_t> environmentPixels;
     std::uint32_t environmentWidth = kEnvironmentWidth;
     std::uint32_t environmentHeight = kEnvironmentHeight;
     std::uint32_t authoredEnvironmentMips = 0;
+    bool generatedEnvironment = false;
     if (!environmentSource_.path.empty()) {
-        const EnvironmentImage environment = loadEnvironmentImage(environmentSource_);
-        if (environment.projection == EnvironmentProjection::CubeFaces)
-            throw std::invalid_argument("Global environment requires an equirectangular source");
-        environmentPixels = environment.rgba16f;
-        environmentWidth = environment.width;
-        environmentHeight = environment.height;
-        authoredEnvironmentMips = environment.authoredMipLevels;
-        azurerender::RuntimeDiagnostics::instance().print(
-            "asset", "Environment: " + environment.description + " (" + std::to_string(environmentWidth) + "x" +
-                         std::to_string(environmentHeight) + ")");
-    } else {
-        environmentPixels.resize(static_cast<std::size_t>(kEnvironmentWidth) * kEnvironmentHeight * 4);
+        try {
+            const EnvironmentImage environment = loadEnvironmentImage(environmentSource_);
+            if (environment.projection != EnvironmentProjection::CubeFaces && hasEnvironmentSignal(environment.rgba16f)) {
+                environmentPixels = environment.rgba16f;
+                environmentWidth = environment.width;
+                environmentHeight = environment.height;
+                authoredEnvironmentMips = environment.authoredMipLevels;
+                azurerender::RuntimeDiagnostics::instance().print(
+                    "asset", "Environment: " + environment.description + " (" + std::to_string(environmentWidth) + "x" +
+                                 std::to_string(environmentHeight) + ")");
+            }
+        } catch (const std::exception& error) {
+            azurerender::RuntimeDiagnostics::instance().warning("asset", "Environment fallback: " + std::string(error.what()));
+        }
+    }
+    if (environmentPixels.empty()) {
         environmentWidth = kEnvironmentWidth;
         environmentHeight = kEnvironmentHeight;
-        const Vector3 sunDirection = {0.45F, 0.85F, 0.35F};
-        const float sunLength = std::sqrt(dot(sunDirection, sunDirection));
-        const Vector3 normalizedSun = {
-            sunDirection[0] / sunLength,
-            sunDirection[1] / sunLength,
-            sunDirection[2] / sunLength,
-        };
-        for (std::uint32_t y = 0; y < kEnvironmentHeight; ++y) {
-            const float v = (static_cast<float>(y) + 0.5F) / static_cast<float>(kEnvironmentHeight);
-            const float theta = v * kPi;
-            const float directionY = std::cos(theta);
-            const float ringRadius = std::sin(theta);
-            for (std::uint32_t x = 0; x < kEnvironmentWidth; ++x) {
-                const float u = (static_cast<float>(x) + 0.5F) / static_cast<float>(kEnvironmentWidth);
-                const float phi = (u - 0.5F) * 2.0F * kPi;
-                const Vector3 direction = {
-                    ringRadius * std::cos(phi),
-                    directionY,
-                    ringRadius * std::sin(phi),
-                };
-                const float skyAmount = std::clamp(directionY * 0.5F + 0.5F, 0.0F, 1.0F);
-                const float horizon = std::exp(-std::abs(directionY) * 9.0F);
-                const float sun = std::pow(std::max(dot(direction, normalizedSun), 0.0F), 320.0F);
-                const std::array<float, 3> ground = {0.055F, 0.075F, 0.090F};
-                const std::array<float, 3> zenith = {0.20F, 0.34F, 0.46F};
-                const std::array<float, 3> horizonColor = {0.38F, 0.43F, 0.46F};
-                const float sunIntensity = 24.0F * sun;
-                const std::size_t pixel = (static_cast<std::size_t>(y) * kEnvironmentWidth + x) * 4;
-                for (std::size_t channel = 0; channel < 3; ++channel) {
-                    float color = ground[channel] * (1.0F - skyAmount) + zenith[channel] * skyAmount;
-                    color = color * (1.0F - horizon * 0.55F) + horizonColor[channel] * horizon * 0.55F;
-                    color += sunIntensity * (channel == 2 ? 0.70F : 1.0F);
-                    environmentPixels[pixel + channel] = environmentFloatToHalf(std::clamp(color, 0.0F, 32.0F));
-                }
-                environmentPixels[pixel + 3] = environmentFloatToHalf(1.0F);
-            }
-        }
+        environmentPixels = makeProceduralEnvironment(environmentWidth, environmentHeight,
+                                                      renderSettings_ ? *renderSettings_ : RenderSettings{});
+        generatedEnvironment = true;
+        azurerender::RuntimeDiagnostics::instance().warning(
+            "asset", "Environment fallback: generated procedural sky for missing or zero HDR source");
     }
     uploadTextureData(environmentPixels, environmentWidth, environmentHeight, VK_FORMAT_R16G16B16A16_SFLOAT, true,
                       environmentTexture_,
@@ -242,14 +270,29 @@ void CharacterSceneRenderer::createTexture() {
     } else {
         EnvironmentImage probeImage;
         if (!scene_.reflectionProbe.texture.empty()) {
-            probeImage = loadEnvironmentImage({scene_.reflectionProbe.texture, EnvironmentProjection::Auto});
-            RuntimeDiagnostics::instance().info("render", "Local reflection probe: " + probeImage.description);
+            try {
+                probeImage = loadEnvironmentImage({scene_.reflectionProbe.texture, EnvironmentProjection::Auto});
+                if (!hasEnvironmentSignal(probeImage.rgba16f)) {
+                    throw std::runtime_error("reflection probe contains no nonzero HDR signal");
+                }
+                RuntimeDiagnostics::instance().info("render", "Local reflection probe: " + probeImage.description);
+            } catch (const std::exception& error) {
+                probeImage.width = environmentWidth;
+                probeImage.height = environmentHeight;
+                probeImage.authoredMipLevels = generatedEnvironment ? 0 : authoredEnvironmentMips;
+                probeImage.projection = EnvironmentProjection::Equirectangular;
+                probeImage.rgba16f = environmentPixels;
+                RuntimeDiagnostics::instance().warning(
+                    "render", "Reflection probe fallback: " + std::string(error.what()) +
+                                 "; using shared procedural environment");
+            }
         } else {
-            probeImage.width = probeImage.height = 1;
-            probeImage.authoredMipLevels = 1;
-            probeImage.projection = EnvironmentProjection::CubeFaces;
-            probeImage.rgba16f.resize(24);
-            for (unsigned face = 0; face < 6; ++face) probeImage.rgba16f[face * 4 + 3] = 0x3c00;
+            probeImage.width = environmentWidth;
+            probeImage.height = environmentHeight;
+            probeImage.authoredMipLevels = generatedEnvironment ? 0 : authoredEnvironmentMips;
+            probeImage.projection = EnvironmentProjection::Equirectangular;
+            probeImage.rgba16f = environmentPixels;
+            RuntimeDiagnostics::instance().info("render", "Reflection probe fallback: shared procedural environment");
         }
         reflectionProbeTexture_ = std::make_unique<EnvironmentCubeTexture>(*rhi_, std::move(probeImage));
     }
