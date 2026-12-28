@@ -104,6 +104,8 @@ def _modulation(data, modules, material, rule):
     if _enabled(spin):
         curve = spin["curve"]
         speed = _number(curve["scalar"], -100, 100)
+        if data["billboard"]:
+            speed = -speed
         knots = curve["maxCurve"]["m_Curve"]
         if not knots:
             data["spin"] = speed

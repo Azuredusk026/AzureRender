@@ -117,7 +117,7 @@ def _colors(data, slot, seed):
     return rgba(start["minColor"]) * (1 - t) + rgba(start["maxColor"]) * t
 
 
-def _bind_transform(initial, seed=0, slot=0):
+def _bind_transform(initial, seed=0, slot=0, *, billboard):
     # The sampled scale is the X size. Keep fixed aspect and the centre
     # of a signed roll range on the rigid node so they rotate with the quad.
     transform = {}
@@ -132,7 +132,9 @@ def _bind_transform(initial, seed=0, slot=0):
             width, height, depth = (lo for lo, _ in sizes)
             transform["scale"] = [1, height / width, depth / width]
     centre, _ = _roll(initial["startRotation"])
-    half = centre * .5
+    # The quad's local +Z points towards the eye. Source billboard roll
+    # is measured around the viewing ray, which points the other way.
+    half = centre * (-.5 if billboard else .5)
     if _symmetric_tilt(initial) is None:
         # Unity applies Z, X, Y in that order. Mirror X and Y rotations for
         # the glTF basis and sample each authored axis independently.
@@ -183,7 +185,7 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
         color = _colors(modules, slot, seed)
         if stream is not None:
             color *= stream
-        transform = _bind_transform(modules["InitialModule"], seed, slot)
+        transform = _bind_transform(modules["InitialModule"], seed, slot, billboard=int(renderer["mode"]) in (0, 3))
         for tile in tiles(atlas, seed, slot):
             key = tuple(color.round(4)), tile
             if key not in palettes:

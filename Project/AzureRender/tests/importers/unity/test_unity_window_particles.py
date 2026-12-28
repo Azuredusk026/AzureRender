@@ -58,11 +58,11 @@ class ParticleImport(unittest.TestCase):
         self.assertEqual(props["sizeMin"], .16)
         for node in gltf["nodes"]:
             self.assertEqual(node["scale"], [1, 10, .5])
-            self.assertAlmostEqual(node["rotation"][2], math.sin(-.125))
+            self.assertAlmostEqual(node["rotation"][2], math.sin(.125))
         initial["startRotation"].update(minMaxState="3", minScalar=".75")
         plan = self.plan()
         gltf = json.loads(next(iter(plan["files"].values())))
-        self.assertAlmostEqual(gltf["nodes"][0]["rotation"][2], math.sin(.125))
+        self.assertAlmostEqual(gltf["nodes"][0]["rotation"][2], math.sin(-.125))
         self.assertEqual(plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["randomRoll"], .5)
         initial["startSizeY"].update(minMaxState="3", minScalar=".75")
         varied = self.plan()
@@ -71,6 +71,22 @@ class ParticleImport(unittest.TestCase):
         self.assertEqual(len({s[1] for s in samples}), 6)
         self.assertTrue(all(s[0] == .16 and .75 <= s[1] <= 1.6 and s[2] == .08 for s in samples))
         self.assertEqual(varied["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["sizeMin"], 1)
+
+    def test_view_axis_rotation_is_independent_of_mesh_rotation(self):
+        import math
+        from unity_particle_model import _bind_transform
+        initial = self.modules["InitialModule"]
+        initial["startRotation"] = constant(math.radians(13))
+        self.modules["RotationModule"] = dict(enabled="1", curve=dict(scalar="2", maxCurve={"m_Curve": []}))
+        for mode in ("0", "3"):
+            self.draw["mode"] = mode
+            plan = self.plan()
+            mesh = json.loads(next(iter(plan["files"].values())))
+            z, w = mesh["nodes"][0]["rotation"][2:]
+            self.assertAlmostEqual(2 * math.atan2(z, w), -math.radians(13))
+            self.assertEqual(plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]["spin"], -2)
+        self.assertAlmostEqual(_bind_transform(initial, billboard=False)["rotation"][2],
+                               math.sin(math.radians(6.5)))
 
     def test_two_turn_uniform_roll_and_partial_range_guards(self):
         import math
@@ -83,7 +99,7 @@ class ParticleImport(unittest.TestCase):
         rotation.update(minScalar="5", scalar="5.5")
         plan = self.plan()
         q = json.loads(next(iter(plan["files"].values())))["nodes"][0]["rotation"]
-        self.assertAlmostEqual(q[2], math.sin(5.25 / 2))
+        self.assertAlmostEqual(q[2], math.sin(-5.25 / 2))
         rotation.update(scalar="-5")
         with self.assertRaisesRegex(ValueError, "multi-turn"):
             self.plan()
