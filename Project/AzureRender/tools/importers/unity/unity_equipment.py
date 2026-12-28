@@ -34,6 +34,8 @@ def reset_levels(levels):
         for node in level["nodes"]:
             if node["id"] in originals:
                 _data(node)["visible"] = originals[node["id"]]
+            if node["id"] in old.get("materials", {}):
+                node["materialSlots"].update(old["materials"][node["id"]])
 
 
 class EquipmentRig:

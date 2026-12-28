@@ -77,3 +77,19 @@ assert(gear.remove(4))
 assert(gear.costume("SetCap","Visor") and gear.active(4)=="")
 gear.restore()
 assert(params.head==.25 and gear.active(4)=="")
+
+-- Event-only props cover both a rig and standalone meshes. Exit restores the exact preset.
+assert(gear.equip(master.skins[3]))
+original=saves.player
+spec.props.Spring={slot=7,initial=0,scenario="Spring",preview="headset",static={"frame","lens"}}
+table.insert(spec.layers,{node="actor",parameter="visitor",axes={7},sizes={2}})
+gear=Equipment.bind(spec,master,load(),resolve)
+assert(not nodes.frame and not nodes.lens and params.visitor==.25)
+gear.enter({type="Autumn"})
+assert(not nodes.frame and not nodes.lens and params.visitor==.25 and gear.active(4)=="prize")
+gear.enter({type="Spring"})
+assert(nodes.frame and nodes.lens and params.visitor==.75 and gear.active(4)=="headset")
+gear.enter({type="Spring"})
+gear.restore()
+assert(not nodes.frame and not nodes.lens and params.visitor==.25 and gear.active(4)=="prize")
+assert(saves.player==original)

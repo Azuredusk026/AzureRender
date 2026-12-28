@@ -526,3 +526,10 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 
 10 项角色导入与 22 份 Lua 检查通过。完整数据回放复核 681 条路径、77 个选项和 2,393 个续读点。
 用例见[动作时序](../../../tests/importers/unity/check_novel.lua)和[权重采样](../../../tests/importers/unity/check_actor.lua)。
+
+## 活动道具与临时穿戴
+
+`LimitedTimeEventAprilFool2026` 的角色墨镜和摆件墨镜分别经角色关节 147、148 与独立节点 `mesh-7657`、`mesh-7925` 控制。
+进入剧情时按衣柜方法临时应用 `Grasses_2`，原眼镜选择保持不变。商店奖励 `Glasses_4` 使用另一套节点。
+`day4/core-event-dry.json` 记录 14 种眼镜和初始空存档在常规播放与续读中的 30 组穿戴、退出检查。
+3 个解析用例和 22 份 Lua 检查通过。角色与摆件的独立发光强度随时间变化仍需原生材质接口。

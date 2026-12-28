@@ -121,6 +121,7 @@ function Dialogue.play(book,menu,reset,auto)
     stage(true)
     self:ui_text(prefix.."text","")
     if Account.actor.enter then Account.actor.enter() end
+    if Account.gear.enter then Account.gear.enter(book) end
     session=Novel.start(book,Account.profile,host,reset)
     paint()
     return true

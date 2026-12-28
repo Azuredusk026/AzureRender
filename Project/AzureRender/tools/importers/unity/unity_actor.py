@@ -246,6 +246,12 @@ def compile_actor(assembly, activity, master, config, target, aspect):
         from unity_stage_objects import bind_objects, cue_timing
         if config.get("tweenSettings"):
             spec.update(cue_timing(compiler.project, table, master["chapters"], config))
+        for event in config.get("eventProps", []):
+            from unity_story_props import event_axis
+            axis = event_axis(assembly, rig, master, event, _parts, spec["defaultEase"])
+            if axis["scenario"] in axes:
+                raise ValueError("Duplicate event prop")
+            axes[axis["scenario"]] = axis
         objects = bind_objects(assembly, config, groups, table, actions, master)
         if objects:
             spec["objects"] = objects

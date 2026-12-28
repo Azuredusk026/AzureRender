@@ -150,6 +150,11 @@
       "objectSource": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
       "tweenSettings": "Assets/Resources/DOTweenSettings.asset",
       "objects": "_heroineUseObjectController",
+      "eventProps": [{
+        "source": "Assets/Scripts/Assembly-CSharp/Bulbul/LimitedTimeEventAprilFool2026.cs",
+        "wardrobe": "Assets/Scripts/Assembly-CSharp/DecorationService.cs",
+        "reader": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioReader.cs"
+      }],
       "costumes": [{
         "command": "ChangeHat", "enum": "HatType",
         "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HatChangeService.cs",

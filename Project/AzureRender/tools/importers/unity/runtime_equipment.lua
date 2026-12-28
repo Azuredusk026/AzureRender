@@ -41,6 +41,9 @@ function Equipment.bind(spec, master, profile, resolve)
     end
     for _,axis in pairs(spec.props or {}) do
         groups[axis.slot],indices[axis.slot]=axis,axis.initial
+        for _,node in ipairs(axis.static or {}) do
+            resolve(node):set("azure.renderable","visible",axis.initial~=0)
+        end
     end
     update()
     function api.visible(role,value)
@@ -48,6 +51,9 @@ function Equipment.bind(spec, master, profile, resolve)
         local position=value and 1 or 0
         if indices[slot]~=position then
             indices[slot]=position
+            for _,node in ipairs(groups[slot].static or {}) do
+                resolve(node):set("azure.renderable","visible",value)
+            end
             update(slot)
         end
     end
@@ -96,6 +102,14 @@ function Equipment.bind(spec, master, profile, resolve)
         end
         return false
     end
+    function api.enter(book)
+        for command,prop in pairs(spec.props or {}) do
+            if prop.scenario and book.type==prop.scenario then
+                if prop.preview then assert(api.preview(prop.preview)) end
+                api.visible(command,true)
+            end
+        end
+    end
     local replacements={}
     function api.costume(command,key)
         local prop=(spec.props or {})[command]
@@ -119,7 +133,7 @@ function Equipment.bind(spec, master, profile, resolve)
     end
     function api.restore()
         for command,prop in pairs(spec.props or {}) do
-            if prop.active then api.visible(command,false) end
+            if prop.active or prop.scenario then api.visible(command,false) end
         end
         replacements={}
         for slot,position in pairs(prior) do
