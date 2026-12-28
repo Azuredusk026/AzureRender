@@ -71,6 +71,9 @@ def _profile(rule):
     if "styleParameters" in rule:
         _vector(rule["styleParameters"], "styleParameters", 0, (1, 1, 4, 4))
         profile["styleParameters"] = rule["styleParameters"]
+    if "radianceScale" in rule:
+        _number(rule["radianceScale"], "radianceScale", 0, 16)
+        profile["radianceScale"] = rule["radianceScale"]
     if "hair" in rule:
         if category != "hair":
             raise ValueError("hair parameters require class hair")
@@ -110,7 +113,9 @@ def load_profiles(path):
     profiles = {}
     for index, rule in enumerate(data["rules"]):
         try:
-            _fields(rule, "rule", ("class",), ("shader", "material", "aliases", "styleParameters", "hair", "rim"))
+            _fields(rule, "rule", ("class",),
+                    ("shader", "material", "aliases", "styleParameters", "radianceScale", "emissionScale",
+                     "baseColorTint", "hair", "rim"))
             if ("shader" in rule) == ("material" in rule):
                 raise ValueError("Specify exactly one shader or material identity")
             kind = "material" if "material" in rule else "shader"
@@ -131,7 +136,14 @@ def load_profiles(path):
                 if target in targets:
                     raise ValueError(f"Duplicate property target: {target}")
                 targets.add(target)
-            profiles[key] = (_profile(rule), aliases)
+            adjustments = {}
+            if "emissionScale" in rule:
+                _number(rule["emissionScale"], "emissionScale", 0, 16)
+                adjustments["emissionScale"] = rule["emissionScale"]
+            if "baseColorTint" in rule:
+                _vector(rule["baseColorTint"], "baseColorTint", 0, (1, 1, 1))
+                adjustments["baseColorTint"] = rule["baseColorTint"]
+            profiles[key] = (_profile(rule), aliases, adjustments)
         except ValueError as error:
             raise ValueError(f"Material profiles rules[{index}]: {error}") from error
     return profiles
@@ -145,9 +157,11 @@ def match_profile(profiles, material, shader):
         guid, file_id = _identity(ref)
         entry = profiles.get((kind, guid, file_id))
         if entry is not None:
-            profile, aliases = entry
-            return deepcopy(profile), {"matchedBy": kind, "guid": guid, "fileID": file_id,
-                                       "class": profile["class"], "aliases": aliases.copy()}
+            profile, aliases, adjustments = entry
+            trace = {"matchedBy": kind, "guid": guid, "fileID": file_id,
+                     "class": profile["class"], "aliases": aliases.copy()}
+            trace.update(deepcopy(adjustments))
+            return deepcopy(profile), trace
     return None, None
 
 

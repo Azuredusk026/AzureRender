@@ -113,6 +113,9 @@ def compile_material(project, model, obj, report, reference=None):
     name = data.get("m_Name", "Material")
     color = use(selected(("_BaseColor", "_Color")), "baseColorFactor", {})
     pbr = {"baseColorFactor": vector(color, "rgba", [1]*4)}
+    if match and "baseColorTint" in match:
+        for channel, scale in enumerate(match["baseColorTint"]):
+            pbr["baseColorFactor"][channel] *= scale
     reflection = float(use("_UseReflection", "reflectionEnabled", 1))
     if reflection not in (0, 1):
         raise ValueError("Expected binary _UseReflection on " + name)
@@ -167,6 +170,8 @@ def compile_material(project, model, obj, report, reference=None):
                 mapped[key] = "disabled-emission"
     elif "_EmissionColor" in props:
         rgb = vector(use("_EmissionColor", "emissiveFactor", {}), "rgb")
+        if match and "emissionScale" in match:
+            rgb = [c * match["emissionScale"] for c in rgb]
         strength = max(1, *rgb)
         mat["emissiveFactor"] = [max(0, c)/strength for c in rgb]
         if strength > 1:

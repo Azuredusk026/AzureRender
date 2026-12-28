@@ -120,6 +120,9 @@ GUID 忽略大小写，fileID 接受整数或规范十进制字符串。
 
 | 可选字段 | 约束和用途 |
 | --- | --- |
+| `baseColorTint` | 三个 0 至 1 的线性 RGB 乘数。导入时写入底色因子，保留原始 Alpha。 |
+| `emissionScale` | 取 0 至 16，作用于已启用的自发光颜色。纹理仍控制发光区域。超出单位范围的亮度写入 `KHR_materials_emissive_strength`。 |
+| `radianceScale` | 取 0 至 16，控制材质着色后的辐亮度。缺省值为 1。 |
 | `styleParameters` | 四个数依次控制卡通着色、阴影、高光和边缘光。前两项取 0 至 1，后两项取 0 至 4。缺省时采用原生类别默认值。 |
 | `hair` | 仅限 `hair` 类。提供时须包含 `power`（1 至 2048）、`strength`（0 至 4）、`rampRow`（整数 0 至 9）和 `strandShift`（−1 至 1）。可选 `cameraOffset` 为三个绝对值至多 16 的数，`upperLimit` 大于 0 且至多 16。 |
 | `rim` | 适用于其余四类，写入 `colorAdjustment.rim`。线性 RGB `color` 及 `intensity` 取 0 至 16，`width` 取左闭右开区间 [0, 1)。 |
@@ -128,6 +131,10 @@ GUID 忽略大小写，fileID 接受整数或规范十进制字符串。
 `strandShift` 调整次瓣偏移，`upperLimit` 限制主瓣总量。
 `rampRow` 选择内置高光色带行，`_Ramp` 提供单行漫反射色带。
 发丝边缘光采用 `styleParameters` 第四项，详见[头发高光与边缘光](npr-light-response.md)。
+
+灯罩与灯泡共用图集时，可用 `emissionScale` 调整灯泡亮度。
+照到邻近表面的光线由[关卡灯具](../runtime/lighting-scenarios.md)提供。
+导入报告的 `profile` 记录底色与自发光乘数。
 
 ## 坐标与光照贴图
 

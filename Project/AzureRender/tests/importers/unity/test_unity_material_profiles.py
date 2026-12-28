@@ -55,7 +55,7 @@ class UnityMaterialProfileTests(unittest.TestCase):
         aliases = {"_Tint": "_BaseColor", "_Albedo": "_BaseMap", "_Detail": "_BumpMap",
                    "_Depth": "_BumpScale", "_Steps": "_Ramp", "_Clip": "_AlphaClip", "_Edge": "_Cutoff"}
         rule = {"shader": dict(SHADER, guid="B"*32), "class": "hair", "aliases": aliases,
-                "styleParameters": [1, 1, .4, .8], "hair": HAIR}
+                "styleParameters": [1, 1, .4, .8], "hair": HAIR, "radianceScale": 1.15}
         saved = {"m_TexEnvs": [{"_Albedo": self.swatch(1)}, {"_Detail": self.swatch(2)}, {"_Steps": self.swatch(3)}],
                  "m_Floats": [{"_Depth": .75}, {"_Edge": .35}], "m_Ints": [{"_Clip": 1}],
                  "m_Colors": [{"_Tint": {"r": .2, "g": .3, "b": .5, "a": 1}}]}
@@ -71,7 +71,7 @@ class UnityMaterialProfileTests(unittest.TestCase):
         self.assertEqual((surface["alphaMode"], surface["alphaCutoff"]), ("MASK", .35))
         profile = surface["extras"]["azureRenderMaterial"]
         self.assertEqual(profile, {"schemaVersion": 2, "class": "hair", "hair": HAIR,
-                                   "styleParameters": rule["styleParameters"],
+                                   "styleParameters": rule["styleParameters"], "radianceScale": 1.15,
                                    "features": ["stylized-shadow", "hair-anisotropy", "diffuse-ramp"],
                                    "diffuseRamp": {"schemaVersion": 1, "texture": 2}})
         self.assertEqual(model.data["materials"][0]["extras"]["azureRenderMaterial"], profile)
@@ -103,6 +103,36 @@ class UnityMaterialProfileTests(unittest.TestCase):
         self.assertEqual(second["extras"]["azureRenderMaterial"]["features"], ["stylized-shadow"])
         self.assertNotIn("diffuseRamp", second["extras"]["azureRenderMaterial"])
         self.assertEqual(compiler.project.warnings, [])
+
+    def test_emission_scale_uses_texture_and_respects_disabled_materials(self):
+        saved = {"m_TexEnvs": [{"_EmissionMap": self.swatch(3)}],
+                 "m_Colors": [{"_EmissionColor": {"r": 1.5, "g": .75, "b": .25, "a": 1}}]}
+        compiler = self.compiler({"m_SavedProperties": saved},
+                                 {"m_SavedProperties": dict(saved, m_Floats=[{"_UseEmission": 0}])})
+        compiler.project.material_profiles = self.load({"shader": SHADER, "class": "generic", "emissionScale": 2})
+        model = Model()
+        for i in range(2):
+            material_slot(compiler, model, dict(MATERIAL, fileID=2100000+i), i)
+        lit, dark = model.data["materials"]
+        self.assertEqual(lit["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"], 3)
+        self.assertEqual(lit["emissiveFactor"], [1, .5, 1/6])
+        self.assertIn("emissiveTexture", lit)
+        self.assertNotIn("emissionScale", lit["extras"]["azureRenderMaterial"])
+        self.assertEqual(compiler.materials[0]["profile"]["emissionScale"], 2)
+        self.assertNotIn("emissiveFactor", dark)
+        self.assertNotIn("emissiveTexture", dark)
+
+    def test_base_tint_preserves_coverage_and_source_color(self):
+        saved = {"m_Colors": [{"_Color": {"r": .8, "g": .5, "b": .75, "a": .5}}]}
+        compiler = self.compiler({"m_SavedProperties": saved}, {"m_SavedProperties": saved})
+        compiler.project.material_profiles = self.load({"material": MATERIAL, "class": "hair",
+                                                        "baseColorTint": [.5, .25, 1]})
+        model = Model()
+        for i in range(2):
+            material_slot(compiler, model, dict(MATERIAL, fileID=2100000+i), i)
+        tinted, original = model.data["materials"]
+        self.assertEqual(tinted["pbrMetallicRoughness"]["baseColorFactor"], [.4, .125, .75, .5])
+        self.assertEqual(original["pbrMetallicRoughness"]["baseColorFactor"], [.8, .5, .75, .5])
 
     def test_missing_none_and_unmatched_profiles_keep_legacy_output_and_warnings(self):
         results = []
@@ -140,6 +170,10 @@ class UnityMaterialProfileTests(unittest.TestCase):
                        {"hair": dict(HAIR, power=2049)}, {"hair": dict(HAIR, strandShift=float("nan"))},
                        {"hair": dict(HAIR, rampRow=2.5)}, {"hair": dict(HAIR, upperLimit=0)},
                        {"hair": dict(HAIR, upperLimit=1e-50)}, {"styleParameters": [1, 1, 1, -1]},
+                       {"radianceScale": 16.1}, {"radianceScale": -0.01},
+                       {"emissionScale": 16.1}, {"emissionScale": -1}, {"emissionScale": True},
+                       {"baseColorTint": [1, 1, 1, 1]}, {"baseColorTint": [1, 1.1, 1]},
+                       {"radianceScale": float("nan")}, {"radianceScale": True},
                        {"rim": RIM}, {"class": "skin", "rim": dict(RIM, width=1 - 1e-9)}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.load({**rule, **change})
