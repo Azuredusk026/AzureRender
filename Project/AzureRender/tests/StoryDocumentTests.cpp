@@ -67,6 +67,11 @@ void inspect(const std::filesystem::path& root) {
                                {"node","signal"}, {"unlock","signal"}});
     auto& routes = book["nodes"][0]["choices"];
     for (int i = 0; i < 10; ++i) routes.push_back({{"text", "Another track"}, {"next","quiet"}});
+    book["player"]["blip"] = {{"entity","key"}, {"volume", .1}, {"interval", .06}};
+    book["nodes"][0]["audio"] = Json::array({Json{{"entity","line"}, {"volume",1.},
+                                                 {"duration",2.7}, {"channel","voice"}}});
+    book["cast"]["guide"]["mouth"] = {{"expression","talk"}, {"threshold",.015},
+                                      {"peakExpression","smile"}, {"peak",.09}};
     story::StoryDocument multi(book, *scene);
     remaining = lua_data::dataValues;
     require(lua_data::parseDataset(multi.encode(), remaining) == book, "Player data or long choices changed");
@@ -80,6 +85,9 @@ void inspect(const std::filesystem::path& root) {
     invalidBook([](auto& d) { d["gallery"][2]["node"] = "missing"; });
     invalidBook([](auto& d) { d["gallery"][1].erase("entity"); });
     invalidBook([](auto& d) { d["choiceSlots"] = 4; });
+    invalidBook([](auto& d) { d["cast"]["guide"]["mouth"]["peak"] = .001; });
+    invalidBook([](auto& d) { d["player"]["blip"]["interval"] = 0; });
+    invalidBook([](auto& d) { d["nodes"][0]["audio"][0]["duration"] = -1; });
 
     LayeredSequencePreview preview;
     preview.load(scene, reopened);

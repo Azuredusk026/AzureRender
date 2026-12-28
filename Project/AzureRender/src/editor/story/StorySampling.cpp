@@ -34,6 +34,9 @@ public:
         const auto& text = node.at("text").get_ref<const std::string&>();
         const auto glyphs = std::count_if(text.begin(), text.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
         const bool speaking = seconds * story.value("charactersPerSecond", 32.) < static_cast<double>(glyphs);
+        // A silent seek has no PCM level. Only legacy unvoiced cycles use time.
+        const bool voice = node.contains("audio") && std::any_of(node.at("audio").begin(), node.at("audio").end(),
+            [](const Json& cue) { return cue.value("channel", "") == "voice"; });
         std::map<std::string, Json> poses;
         if (node.contains("actors")) {
             const auto& placements = node.at("actors");
@@ -71,12 +74,12 @@ public:
         if (node.contains("actors")) {
             for (const auto& place : node.at("actors")) {
                 const auto& actor = story.at("cast").at(place.at("actor").get<std::string>());
-                if (speaking && node.contains("speakerActor") && node.at("speakerActor") == place.at("actor"))
+                if (speaking && !voice && node.contains("speakerActor") && node.at("speakerActor") == place.at("actor"))
                     face(actor, "mouth");
                 face(actor, "blink");
             }
         }
-        if (node.contains("mouth")) cycle(node.at("mouth"), false, speaking);
+        if (node.contains("mouth")) cycle(node.at("mouth"), false, speaking && !voice);
         if (node.contains("blink")) cycle(node.at("blink"), true, true);
         sampleTimeline(story, node, seconds, rows);
         if (story.value("storyVersion", 1) == 2) rows.push_back(Json::array({"time", seconds}));
@@ -140,6 +143,7 @@ private:
     void face(const Json& actor, const char* name) {
         if (!actor.contains(name)) return;
         const auto& action = actor.at(name);
+        if (!action.contains("period")) return;
         if (!active(action, std::string_view(name) == "blink")) return;
         const auto& expression = actor.at("expressions").at(action.at("expression").get<std::string>());
         for (const auto& [item, variant] : expression.items()) pose(item).at(6) = variant;

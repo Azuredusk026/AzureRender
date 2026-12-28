@@ -133,7 +133,13 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
                 (!s.contains("links") || slot.size() <= 59), "Invalid save slot");
         if (s.contains("player")) {
             const auto& player = s.at("player");
-            fields(player, {"title", "subtitle", "pageSize"});
+            fields(player, {"title", "subtitle", "pageSize", "blip"});
+            if (player.contains("blip")) {
+                const auto& blip = player.at("blip");
+                fields(blip, {"entity", "volume", "interval"});
+                require(label(blip.at("entity")) && number(blip.value("volume", .25), 0, 1) &&
+                        number(blip.value("interval", .06), .025, 1), "Invalid typewriter sound");
+            }
             require(version == 2 && slot.size() <= 57 && label(player.at("title"),256)
                 && (!player.contains("subtitle") || label(player.at("subtitle"),256,true))
                 && (!player.contains("pageSize") || (player.at("pageSize").is_number_integer()
@@ -262,7 +268,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
             double last = -1;
             std::set<std::string> sources;
             for (const auto& cue : cues) {
-                fields(cue, {"entity", "volume", "fadeSeconds", "start", "channel"});
+                fields(cue, {"entity", "volume", "fadeSeconds", "start", "channel", "duration"});
+                if (cue.contains("duration")) require(number(cue.at("duration"), .001, 86400), "Invalid cue duration");
                 const auto channel = cue.value("channel", "se");
                 require(channel == "voice" || channel == "se" || channel == "bgm", "Unknown audio channel");
                 const double at = cue.value("start", 0.);
@@ -357,12 +364,21 @@ void StoryDocument::validateCast(const Layered2DScene& scene) {
         for (const auto* action : {"blink", "mouth"}) {
             if (!actor.contains(action)) continue;
             const auto& cycle = actor.at(action);
-            fields(cycle, {"period", "expression", "closedFor"});
-            require(expressions.contains(cycle.at("expression").get<std::string>()) &&
-                    number(cycle.at("period"), .001, 86400), "Invalid cast action");
-            if (std::string_view(action) == "blink")
-                require(number(cycle.at("closedFor"), 0, cycle.at("period")), "Invalid blink length");
-            else require(!cycle.contains("closedFor"), "Mouth uses a half cycle");
+            require(expressions.contains(cycle.at("expression").get<std::string>()), "Unknown cast expression");
+            if (std::string_view(action) == "blink") {
+                fields(cycle, {"period", "expression", "closedFor"});
+                require(number(cycle.at("period"), .001, 86400) &&
+                        number(cycle.at("closedFor"), 0, cycle.at("period")), "Invalid blink length");
+            } else {
+                fields(cycle, {"period", "expression", "threshold", "peak", "peakExpression"});
+                const double threshold = cycle.value("threshold", .018);
+                require((!cycle.contains("period") || number(cycle.at("period"), .001, 86400)) &&
+                        number(threshold, .0001, 1) && cycle.contains("peak") == cycle.contains("peakExpression"),
+                        "Invalid speech gate");
+                if (cycle.contains("peak"))
+                    require(number(cycle.at("peak"), .0001, 1) && cycle.at("peak") > threshold &&
+                            expressions.contains(cycle.at("peakExpression").get<std::string>()), "Invalid speech peak");
+            }
         }
     }
     castLayers_.assign(claimed.begin(), claimed.end());

@@ -1,11 +1,12 @@
 -- Drive the mounted reader through the same named actions as a Player project.
 local disk = {}
-local function open()
+local function open(edit)
     local book = fixture()
     book.player = {title="Signal", subtitle="Station", pageSize=3}
     book.saveSlots = 9
     book.gallery[2].entity="last-train"
     book.nodes[1].audio = {{entity="test-voice", channel="voice", volume=.8}}
+    if edit then edit(book) end
     local cmd
     local ui = {labels={},visible={},rows={},classes={},channels={}, bitmaps={},selected={}}
     function ui:pressed(key) return cmd == key end
@@ -30,7 +31,9 @@ local function open()
         function clip:audio_pause(v) self.paused=v end
         function clip:try_audio_play() self.playing=true; self.playCount=self.playCount+1;return true end
         function clip:audio_stop() self.playing=false end
-        function clip:audio_envelope() return .12 end
+        function clip:audio_envelope() return self.level or 0 end
+        function clip:audio_position() return self.position or 0 end
+        function clip:get(_,k) return self[k] or 0 end
         return clip
     end
     function ui:local_datetime() return "20261229063712" end
@@ -118,3 +121,31 @@ local quick=disk[prefix.."-quick"]
 quick[8][1][2]="wrong type"
 third:tick("vn-quickload")
 assert(third.watch.story.node=="pan" and third.watch.variables.clues==0)
+
+-- Identical time samples, different measured RMS. A voiced line keeps talking
+-- past the last glyph. Silence and an ended voice both close the mouth.
+disk={}
+local talk=open(function(book)
+    book.cast.guide.mouth={expression="talk",threshold=.02,peak=.1,peakExpression="smile"}
+    book.player.blip={entity="tick",volume=.32,interval=.05}
+    book.nodes[1].audio[1].duration=5
+end)
+talk:tick("vn-start")
+local function variant()
+    for _,row in ipairs(talk.layers) do
+        if row[1]=="pose" and row[2]=="face" then return row[7] end
+    end
+end
+local voice=talk.channels["test-voice"]
+talk:tick(nil,.22)
+assert(variant()==0 and not talk.channels.tick)
+voice.level=.05; talk:tick(nil,0)
+assert(variant()==2, "Speech gate ignored actual RMS")
+voice.level=.12; talk:tick(nil,2)
+assert(variant()==3, "A loud syllable must still animate after text reveal")
+voice.playing=false;talk:tick()
+assert(variant()==0)
+talk:tick("vn-hotspot-1");talk:tick(nil,.08);talk:tick(nil,.02);talk:tick(nil,.06)
+assert(talk.channels.tick.playCount==2 and math.abs(talk.channels.tick.volume-.32)<.001)
+talk:tick("vn-next")
+assert(talk.channels.tick.playCount==2, "Manual reveal must not emit a blip")

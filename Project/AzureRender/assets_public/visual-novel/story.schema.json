@@ -130,8 +130,15 @@
         "mouth": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["period","expression"],
-          "properties": {"period":{"type":"number","minimum":0.001,"maximum":86400},"expression":{"$ref":"#/$defs/key"}}
+          "required": ["expression"],
+          "dependentRequired": {"peak":["peakExpression"], "peakExpression":["peak"]},
+          "properties": {
+            "period":{"type":"number","minimum":0.001,"maximum":86400},
+            "expression":{"$ref":"#/$defs/key"},
+            "threshold":{"type":"number","minimum":0.0001,"maximum":1},
+            "peak":{"type":"number","minimum":0.0001,"maximum":1},
+            "peakExpression":{"$ref":"#/$defs/key"}
+          }
         }
       }
     },
@@ -392,6 +399,7 @@
         "start": {"$ref":"#/$defs/time"},
         "volume": {"type":"number","minimum":0,"maximum":1},
         "channel": {"enum":["bgm","se","voice"]},
+        "duration": {"type":"number","minimum":0.001,"maximum":86400},
         "fadeSeconds": {"type":"number","minimum":0,"maximum":10}
       }
     },
@@ -502,7 +510,15 @@
           "properties":{
             "title":{"type":"string","minLength":1,"maxLength":256},
             "subtitle":{"type":"string","maxLength":256},
-            "pageSize":{"type":"integer","minimum":1,"maximum":6}
+            "pageSize":{"type":"integer","minimum":1,"maximum":6},
+            "blip":{
+              "type":"object","additionalProperties":false,"required":["entity"],
+              "properties":{
+                "entity":{"$ref":"#/$defs/id"},
+                "volume":{"type":"number","minimum":0,"maximum":1},
+                "interval":{"type":"number","minimum":0.025,"maximum":1}
+              }
+            }
           }
         },
         "id": {"$ref":"#/$defs/id"},

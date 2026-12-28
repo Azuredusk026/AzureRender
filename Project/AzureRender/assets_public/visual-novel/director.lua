@@ -172,6 +172,19 @@ local function textCount(node, seconds, full)
     return math.min(#node.ends, math.floor(seconds * speed))
 end
 
+-- nil selects a legacy unvoiced cycle. A zero level is measured silence,
+-- including a delayed voice, an outgoing plate and a silent editor seek.
+local function voiceLevel(node)
+    if not node.voiced then return nil end
+    local rms = 0
+    for _, record in pairs(audioSources) do
+        if record.node==node and record.cue.channel=="voice" and not record.stop and record.handle:audio_playing() then
+            rms=math.max(rms,record.handle:audio_envelope())
+        end
+    end
+    return rms
+end
+
 -- Each time sample starts from its authored preset. Frame rate and seek history
 -- cannot accumulate drift in sprite poses, camera position, or color grading.
 local function sample(node, seconds, full)
@@ -188,9 +201,10 @@ local function sample(node, seconds, full)
         end
     end
     local speaking = textCount(node,seconds,full) < #node.ends
-    if document then document.face(node, rows, indices, seconds, speaking) end
+    local rms = voiceLevel(node)
+    if document then document.face(node, rows, indices, seconds, speaking, rms) end
     local mouth = node.mouth
-    if mouth and speaking and seconds % mouth.period >= mouth.period * .5 then
+    if mouth and ((rms and rms>=.018) or (not rms and speaking and seconds % mouth.period >= mouth.period * .5)) then
         rows[indices["pose:" .. mouth.item]][7] = mouth.variant
     end
     local blink = node.blink
@@ -258,6 +272,7 @@ local function display()
     if not same(lastCommands, rows) then self:ui_layers(rows); lastCommands = rows end
     local count = textCount(current, elapsed, revealed or skipCurrent or forceFast)
     if document then document.style(story, current, shown) end
+    if reader then reader.typewriter(current,count,elapsed,revealed or skipCurrent or forceFast or frozen) end
     effect("vn-speaker", current.speaker)
     effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0))
     if current.transitionEffect then
@@ -332,7 +347,7 @@ local function sound(node)
             nextCue = cue.start
             break
         end
-        wanted[cue.entity] = cue
+        if not cue.duration or elapsed < (cue.start or 0)+cue.duration then wanted[cue.entity] = cue end
     end
     for id, record in pairs(audioSources) do
         if not wanted[id] and record.stop == nil then
@@ -349,12 +364,15 @@ local function sound(node)
                 local fade = cue.fadeSeconds or 0
                 if reader and record and cue.channel == "voice" then source:audio_stop() end
                 if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
+                local seek = cue.duration and cue.channel=="voice" and math.max(0,elapsed-(cue.start or 0))
+                if seek then source:set("azure.audio-source","startOffsetSeconds",seek) end
                 if not source:audio_playing() and not source:try_audio_play() then
                     status = message("audioUnavailable","Audio unavailable")
                 end
+                if seek then source:set("azure.audio-source","startOffsetSeconds",0) end
                 source:set("azure.audio-source","gainFadeMs",math.floor(fade*1000+.5))
                 source:set("azure.audio-source","volume",gain(cue))
-                audioSources[cue.entity] = {handle=source, fade=fade, cue=cue}
+                audioSources[cue.entity] = {handle=source, fade=fade, cue=cue, node=node}
             else status = message("audioUnavailable","Audio unavailable") end
         end
     end
@@ -446,9 +464,22 @@ bindReader = function()
             for _,id in ipairs(bucket) do if id==entry.id then return true end end
             return false
         end,
+        interrupted=function(entity)
+            local record=audioSources[entity]
+            if record and record.paused and not record.interrupted then
+                record.interrupted=record.handle:audio_position()
+            end
+        end,
         pause=function(paused)
             for _,record in pairs(audioSources) do
-                if record.handle:audio_playing() or record.paused then
+                if not paused and record.interrupted then
+                    local h = record.handle
+                    h:set("azure.audio-source","startOffsetSeconds",record.interrupted)
+                    h:set("azure.audio-source","volume",gain(record.cue))
+                    h:try_audio_play()
+                    h:set("azure.audio-source","startOffsetSeconds",0)
+                    record.paused,record.interrupted=false,nil
+                elseif record.handle:audio_playing() or record.paused then
                     record.handle:audio_pause(paused)
                     record.paused=paused
                 end
@@ -652,6 +683,7 @@ local function validate()
             end
         end
         local audio, last = {}, -1
+        node.voiced = false
         assert(#(node.audio or {}) <= 64, "Too many audio cues")
         for _,cue in ipairs(node.audio or {}) do
             local at = cue.start or 0
@@ -659,6 +691,8 @@ local function validate()
                    and (cue.channel==nil or cue.channel=="voice" or cue.channel=="bgm" or cue.channel=="se")
                    and audio[cue.entity] ~= at and number(cue.volume,0,1)
                    and number(cue.fadeSeconds or 0,0,10),"Invalid audio cue")
+            assert(cue.duration==nil or number(cue.duration,.001,86400), "Invalid cue duration")
+            if cue.channel=="voice" then node.voiced=true end
             audio[cue.entity], last = at, at
         end
         node.ends = prefixEnds(node.text)

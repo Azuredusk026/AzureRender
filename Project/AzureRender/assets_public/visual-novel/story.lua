@@ -17,8 +17,16 @@ end
 local function cycle(actor, name)
     local v = actor[name]
     if not v then return end
-    assert(actor.expressions[v.expression] and bounds(v.period, .001, 86400), "Invalid cast cycle")
-    if name == "blink" then assert(bounds(v.closedFor, 0, v.period), "Invalid cast blink") end
+    assert(actor.expressions[v.expression], "Invalid cast expression")
+    if name == "blink" then
+        assert(bounds(v.period, .001, 86400) and bounds(v.closedFor, 0, v.period), "Invalid cast blink")
+    else
+        local threshold = v.threshold or .018
+        assert((v.period==nil or bounds(v.period, .001, 86400)) and bounds(threshold,.0001,1)
+            and ((v.peak==nil and v.peakExpression==nil) or
+                (bounds(v.peak, .0001, 1) and v.peak>threshold and actor.expressions[v.peakExpression])),
+            "Invalid speech gate")
+    end
 end
 
 -- Expand a semantic cast placement to a pose per layer. Input arrays never get mutated.
@@ -194,17 +202,24 @@ function Story.prepare(s)
     assert(not next(membership), "Unknown outline node")
 end
 
-function Story.face(node, rows, indices, seconds, speaking)
-    local function apply(actor, action)
-        for item, variant in pairs(actor.expressions[action.expression]) do
+function Story.face(node, rows, indices, seconds, speaking, rms)
+    local function apply(actor, expression)
+        for item, variant in pairs(actor.expressions[expression]) do
             rows[indices["pose:" .. item]][7] = variant
         end
     end
     for _, entry in ipairs(node.cycles) do
         local actor = entry[1]
         local m, b = actor.mouth, actor.blink
-        if speaking and entry[2] and m and seconds % m.period >= .5 * m.period then apply(actor, m) end
-        if b and seconds % b.period >= b.period - b.closedFor then apply(actor, b) end
+        if m and entry[2] then
+            if rms~=nil then
+                if m.peak and rms>=m.peak then apply(actor,m.peakExpression)
+                elseif rms>=(m.threshold or .018) then apply(actor,m.expression) end
+            elseif speaking and m.period and seconds % m.period >= .5 * m.period then
+                apply(actor,m.expression)
+            end
+        end
+        if b and seconds % b.period >= b.period - b.closedFor then apply(actor, b.expression) end
     end
 end
 

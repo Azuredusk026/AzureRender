@@ -97,6 +97,28 @@ function Reader.open(story, nodes, slot, journal, hooks)
     local category = "cg"
     local quickKey, autoKey = slot.."-quick", slot.."-auto"
 
+    local blip=spec.blip
+    if blip then
+        assert(type(blip.entity)=="string" and #blip.entity>0 and
+            (blip.volume or .25)>=0 and (blip.volume or .25)<=1 and
+            (blip.interval or .06)>=.025 and (blip.interval or .06)<=1,"Invalid typewriter sound")
+    end
+    local typing, glyph, nextTick, tickSource
+    function api.typewriter(node,shown,seconds,skip)
+        if not blip then return end
+        if typing~=node or seconds==0 or shown<glyph then
+            typing,glyph,nextTick=node,0,0
+        end
+        local changed=shown>glyph
+        glyph=shown
+        if skip or node.voiced or not changed or page~="play" or seconds<nextTick or config.se==0 then return end
+        nextTick=seconds+(blip.interval or .06)
+        tickSource=tickSource or self:find(blip.entity)
+        if tickSource and tickSource:has("azure.audio-source") then
+            tickSource:set("azure.audio-source","volume",(blip.volume or .25)*config.se/10)
+            tickSource:try_audio_play()
+        end
+    end
     local function stopAudition()
         if audition then audition:audio_stop(); audition=nil end
     end
@@ -106,6 +128,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
         if not source or not source:has("azure.audio-source") then
             text("notice","找不到音频");return
         end
+        hooks.interrupted(entity)
         source:audio_stop()
         source:set("azure.audio-source","gainFadeMs",0)
         source:set("azure.audio-source","volume",(gain or 1)*config[channel]/10)
@@ -271,7 +294,10 @@ function Reader.open(story, nodes, slot, journal, hooks)
         switch("title")
     end
     function api.play() switch("play") end
-    function api.shutdown() stopAudition() end
+    function api.shutdown()
+        stopAudition()
+        if tickSource then tickSource:audio_stop() end
+    end
     function api.input(dt)
         if capture then captured();return true end
         if page=="play" then
