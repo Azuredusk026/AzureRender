@@ -564,7 +564,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             }
             ImGui::PopID();
         }
-        if (storyChoiceDrafts_.size() < document.value("choiceSlots", 4u) && ui::button("Add choice", {ui::ButtonVariant::Default})) {
+        if (storyChoiceDrafts_.size() < document.value("choiceSlots", 512u) && ui::button("Add choice", {ui::ButtonVariant::Default})) {
             static_cast<void>(session_->edit("story.node.patch", {{"node", storyDraftNode_}, {"field", "choiceAdd"},
                 {"value", {{"text", "New choice"}, {"next", storyDraftNode_}}}}));
             storySnapshotRevision_ = 0;

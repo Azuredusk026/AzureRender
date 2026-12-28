@@ -45,9 +45,14 @@
       "type":"object",
       "additionalProperties":false,
       "required":["id","type","asset"],
+      "if":{"properties":{"type":{"const":"scene"}}},
+      "then":{"required":["node"]},
       "properties": {
         "id":{"$ref":"#/$defs/key"},
-        "type":{"enum":["cg","bgm"]},
+        "type":{"enum":["cg","bgm","scene"]},
+        "node":{"$ref":"#/$defs/id"},
+        "entity":{"$ref":"#/$defs/id"},
+        "volume":{"type":"number","minimum":0,"maximum":1},
         "asset":{"type":"string","minLength":1,"maxLength":1024},
         "title":{"type":"string","minLength":0,"maxLength":256},
         "unlock":{"$ref":"#/$defs/id"}
@@ -386,6 +391,7 @@
         "entity": {"$ref":"#/$defs/id"},
         "start": {"$ref":"#/$defs/time"},
         "volume": {"type":"number","minimum":0,"maximum":1},
+        "channel": {"enum":["bgm","se","voice"]},
         "fadeSeconds": {"type":"number","minimum":0,"maximum":10}
       }
     },
@@ -454,7 +460,7 @@
         "next": {"$ref":"#/$defs/id"},
         "link": {"$ref":"#/$defs/key"},
         "set": {"$ref":"#/$defs/updates"},
-        "choices": {"type":"array","minItems":0,"maxItems":4,"items":{"$ref":"#/$defs/choice"}},
+        "choices": {"type":"array","minItems":0,"maxItems":512,"items":{"$ref":"#/$defs/choice"}},
         "actors": {"type":"array","minItems":0,"maxItems":128,"items":{"$ref":"#/$defs/placement"}},
         "theme": {"$ref":"#/$defs/key"},
         "timeline": {"$ref":"#/$defs/timeline"},
@@ -491,17 +497,25 @@
       "required": ["id","revision","start","presets","nodes"],
       "properties": {
         "storyVersion": {"enum":[1,2]},
+        "player": {
+          "type":"object","additionalProperties":false,"required":["title"],
+          "properties":{
+            "title":{"type":"string","minLength":1,"maxLength":256},
+            "subtitle":{"type":"string","maxLength":256},
+            "pageSize":{"type":"integer","minimum":1,"maximum":6}
+          }
+        },
         "id": {"$ref":"#/$defs/id"},
         "revision": {"type":"integer","minimum":1,"maximum":2147483647},
         "start": {"$ref":"#/$defs/id"},
         "saveSlot": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[a-z0-9_-]+$"},
         "globalSlot": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[a-z0-9_-]+$"},
-        "saveSlots": {"type":"integer","minimum":1,"maximum":16},
-        "defaultSaveSlot": {"type":"integer","minimum":1,"maximum":16},
+        "saveSlots": {"type":"integer","minimum":1,"maximum":96},
+        "defaultSaveSlot": {"type":"integer","minimum":1,"maximum":96},
         "backlogLimit": {"type":"integer","minimum":1,"maximum":512},
         "variables": {"$ref":"#/$defs/values"},
         "charactersPerSecond": {"type":"number","minimum":0.1,"maximum":1000},
-        "choiceSlots": {"type":"integer","minimum":0,"maximum":4},
+        "choiceSlots": {"type":"integer","minimum":0,"maximum":512},
         "messages": {
           "type": "object",
           "additionalProperties": false,

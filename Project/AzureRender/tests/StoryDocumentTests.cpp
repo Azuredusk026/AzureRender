@@ -59,6 +59,28 @@ void inspect(const std::filesystem::path& root) {
     const auto reopened = lua_data::parseDataset(doc.encode(), remaining);
     require(reopened == data, "Reopening changed authored story data");
 
+    auto book = data;
+    book["player"] = {{"title", "Last train"}, {"pageSize", 6}};
+    book["saveSlots"] = 30;
+    book["gallery"][1]["entity"] = "last-train";
+    book["gallery"].push_back({{"id","signal-scene"}, {"type","scene"}, {"asset","assets:/town.png"},
+                               {"node","signal"}, {"unlock","signal"}});
+    auto& routes = book["nodes"][0]["choices"];
+    for (int i = 0; i < 10; ++i) routes.push_back({{"text", "Another track"}, {"next","quiet"}});
+    story::StoryDocument multi(book, *scene);
+    remaining = lua_data::dataValues;
+    require(lua_data::parseDataset(multi.encode(), remaining) == book, "Player data or long choices changed");
+    const auto invalidBook = [&](auto edit) {
+        auto draft = book;
+        edit(draft);
+        reject([&]{ story::StoryDocument invalid(draft, *scene); }, "Invalid player document was accepted");
+    };
+    invalidBook([](auto& d) { d["player"]["pageSize"] = 0; });
+    invalidBook([](auto& d) { d["defaultSaveSlot"] = 31; });
+    invalidBook([](auto& d) { d["gallery"][2]["node"] = "missing"; });
+    invalidBook([](auto& d) { d["gallery"][1].erase("entity"); });
+    invalidBook([](auto& d) { d["choiceSlots"] = 4; });
+
     LayeredSequencePreview preview;
     preview.load(scene, reopened);
     require(preview.nodes().at(1).id == "signal", "Workbench did not use chapter order");

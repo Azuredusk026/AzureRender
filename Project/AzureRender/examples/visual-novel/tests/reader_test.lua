@@ -1,0 +1,120 @@
+-- Drive the mounted reader through the same named actions as a Player project.
+local disk = {}
+local function open()
+    local book = fixture()
+    book.player = {title="Signal", subtitle="Station", pageSize=3}
+    book.saveSlots = 9
+    book.gallery[2].entity="last-train"
+    book.nodes[1].audio = {{entity="test-voice", channel="voice", volume=.8}}
+    local cmd
+    local ui = {labels={},visible={},rows={},classes={},channels={}, bitmaps={},selected={}}
+    function ui:pressed(key) return cmd == key end
+    function ui:ui_text(id,text) self.labels[id] = text end
+    function ui:ui_visible(id,show) self.visible[id] = show end
+    function ui:ui_class(id,name,value) self.classes[id.."/"..name] = value end
+    function ui:ui_layers(value) self.layers = value end
+    function ui:ui_repeat(id,n) self.rows[id] = n end
+    function ui:ui_row(id) return self.selected[id] or 0 end
+    function ui:ui_request_preview() return true end
+    function ui:ui_preview() return "pixels@station" end
+    function ui:ui_bitmap(id,data) self.bitmaps[id]=data; return true end
+    function ui:try_ui_image(id,path) self.labels[id]=path; return true end
+    function ui:ui_reset_scroll() end
+    function ui:has() return false end
+    function ui:find(name)
+        local clip = self.channels[name] or {playCount=0}
+        self.channels[name]=clip
+        function clip:has(k) return k == "azure.audio-source" end
+        function clip:set(_,k,v) self[k]=v end
+        function clip:audio_playing() return self.playing end
+        function clip:audio_pause(v) self.paused=v end
+        function clip:try_audio_play() self.playing=true; self.playCount=self.playCount+1;return true end
+        function clip:audio_stop() self.playing=false end
+        function clip:audio_envelope() return .12 end
+        return clip
+    end
+    function ui:local_datetime() return "20261229063712" end
+    function ui:read_save(id) return disk[id] end
+    function ui:try_write_save(id,value)
+        if self.denied then return false end
+        disk[id]=value
+        return true
+    end
+    local env = {self=ui,math=math,string=string,table=table,assert=assert,error=error,pairs=pairs,ipairs=ipairs,
+        next=next,select=select,tonumber=tonumber,tostring=tostring,type=type,datasets={story=book},editor_watch={}}
+    for _,code in ipairs(libraries) do assert(load(code,"@reader","t",env))() end
+    env.init()
+    function ui:tick(key,seconds)
+        cmd=key; env.update(seconds or 0); cmd=nil
+    end
+    ui:tick()
+    ui.watch=env.editor_watch
+    return ui
+end
+
+local r=open()
+assert(r.visible["vn-title"] and not r.visible.dialog and not next(disk), "Title must not start a game")
+r:tick("vn-start"); r:tick(nil,2.5)
+assert(r.watch.story.node=="pan" and r.watch.variables.clues==0)
+r:tick("vn-hide-ui")
+r:tick("vn-home",5)
+assert(r.visible["vn-unhide"] and not r.visible.dialog and r.watch.story.seconds==2.5)
+r:tick("vn-next")
+assert(not r.visible["vn-unhide"] and r.visible.dialog)
+r:tick("vn-save-1")
+assert(not disk["last-platform-v2"])
+local plate=r.layers
+r:tick("vn-hotspot-1")
+assert(r.watch.story.node=="quiet" and r.watch.variables.clues==1)
+r:tick("vn-rollback")
+assert(r.watch.story.node=="pan" and r.watch.variables.clues==0 and r.watch.story.seconds==2.5)
+local function compare(a,b)
+    if type(a)~="table" then assert(a==b);return end
+    assert(#a==#b);for i,v in ipairs(a) do compare(v,b[i]) end
+end
+compare(plate,r.layers)
+r:tick("vn-hotspot-1"); r:tick(nil, 2)
+r:tick("vn-quicksave"); r:tick()
+local prefix="last-platform-v2"
+assert(disk[prefix.."-quick"][4]=="quiet" and disk[prefix.."-quick"][15]=="pixels@station")
+r:tick("vn-next");r:tick("vn-hotspot-1")
+assert(r.watch.story.node=="signal" and r.watch.variables.clues==2)
+r:tick("vn-quickload")
+assert(r.watch.story.node=="quiet" and r.watch.variables.clues==1 and not r.watch.variables.lit)
+r:tick("vn-save");r:tick();r:tick("vn-page-next")
+r.selected["vn-slots"]=2
+r:tick("vn-slot")
+local slot=prefix.."-5"
+local saved=disk[slot]
+assert(saved[4]=="quiet" and saved[12]=="20261229063712" and saved[13]=="Last train")
+r:tick("vn-save");r:tick()
+assert(r.bitmaps["vn-photo-2"]=="pixels@station")
+r:tick("vn-slot")
+assert(r.visible["vn-confirm"])
+r:tick("vn-cancel")
+assert(saved==disk[slot] and not r.visible["vn-confirm"])
+r:tick("vn-slot");r.denied=true;r:tick("vn-confirm-yes");r.denied=false
+assert(saved==disk[slot], "Failed overwrite discarded the previous slot")
+r:tick("vn-slot");r:tick("vn-confirm-yes")
+assert(saved~=disk[slot])
+local again=open()
+again:tick("vn-continue")
+assert(again.watch.story.node=="quiet" and again.watch.variables.clues==1)
+again:tick("vn-history")
+assert(again.rows["vn-lines"]==2)
+again.selected["vn-lines"]=2
+again:tick("vn-relisten")
+assert(again.channels["test-voice"].playCount==1)
+again:tick("vn-jump")
+assert(again.watch.story.node=="pan" and again.watch.variables.clues==0)
+again:tick("vn-settings")
+again:tick("vn-voice-less")
+again:tick("vn-back")
+assert(math.abs(again.channels["test-voice"].volume-.72)<.0001)
+local third=open()
+third:tick("vn-start")
+assert(math.abs(third.channels["test-voice"].volume-.72)<.0001)
+local quick=disk[prefix.."-quick"]
+quick[8][1][2]="wrong type"
+third:tick("vn-quickload")
+assert(third.watch.story.node=="pan" and third.watch.variables.clues==0)

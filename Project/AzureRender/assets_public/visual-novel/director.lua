@@ -8,6 +8,8 @@ local status, frozen = "", false
 local document
 local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
 local pendingSaveSlot
+local reader, journal, presentedChoices, finishedAt, lineRead, choiceLine
+local checkpoint, persist, restorePoint, bindReader
 if editor_watch then editor_watch.story = {} end
 
 local function number(v, low, high)
@@ -166,7 +168,8 @@ end
 
 local function textCount(node, seconds, full)
     if full then return #node.ends end
-    return math.min(#node.ends, math.floor(seconds * (story.charactersPerSecond or 32)))
+    local speed = reader and reader.config.speed or story.charactersPerSecond or 32
+    return math.min(#node.ends, math.floor(seconds * speed))
 end
 
 -- Each time sample starts from its authored preset. Frame rate and seek history
@@ -210,7 +213,7 @@ local function available(choice)
 end
 
 local function activeRegion(hotspot)
-    return not hidden and (not hotspot.source or hotspot.source == current.id) and available(hotspot)
+    return not hidden and (not reader or reader.page == "play") and (not hotspot.source or hotspot.source == current.id) and available(hotspot)
 end
 
 local function display()
@@ -270,6 +273,11 @@ local function display()
     end
     choices = {}
     if count == #current.ends then
+        if not finishedAt then finishedAt = elapsed end
+        if reader and not lineRead and not frozen and reader.page == "play" then
+            lineRead = true
+            if not globalRead(current.id) then markRead(current) end
+        end
         for _, choice in ipairs(current.choices or {}) do
             if available(choice) then choices[#choices+1] = choice end
         end
@@ -279,6 +287,15 @@ local function display()
         feedback = (story.messages or {}).ending or "End. Continue to restart."
     end
     effect("vn-status", feedback)
+    if reader then
+        if choiceLine ~= current or presentedChoices ~= #choices then
+            self:ui_repeat("choices", #choices)
+            for i,choice in ipairs(choices) do self:ui_text("vn-option-"..i, choice.text) end
+            choiceLine, presentedChoices = current, #choices
+        end
+        self:ui_visible("choices", #choices>0 and not hidden and reader.page=="play")
+        return
+    end
     for i = 1,choiceSlots do
         local id = "vn-choice-" .. i
         if shown[id .. "-visible"] ~= (choices[i] ~= nil) then
@@ -298,6 +315,15 @@ local function setValues(update)
 end
 
 local nextCue
+local function gain(cue)
+    return cue.volume * (reader and reader.config[cue.channel or "se"] / 10 or 1)
+end
+
+local function stopAll()
+    for _,record in pairs(audioSources) do record.handle:audio_stop() end
+    audioSources, nextCue = {}, nil
+end
+
 local function sound(node)
     local wanted = {}
     nextCue = nil
@@ -321,12 +347,13 @@ local function sound(node)
             local source = record and record.handle or self:find(cue.entity)
             if source and source:has("azure.audio-source") then
                 local fade = cue.fadeSeconds or 0
+                if reader and record and cue.channel == "voice" then source:audio_stop() end
                 if not record and fade > 0 then source:set("azure.audio-source","volume",0) end
                 if not source:audio_playing() and not source:try_audio_play() then
                     status = message("audioUnavailable","Audio unavailable")
                 end
                 source:set("azure.audio-source","gainFadeMs",math.floor(fade*1000+.5))
-                source:set("azure.audio-source","volume",cue.volume)
+                source:set("azure.audio-source","volume",gain(cue))
                 audioSources[cue.entity] = {handle=source, fade=fade, cue=cue}
             else status = message("audioUnavailable","Audio unavailable") end
         end
@@ -340,9 +367,18 @@ local function enter(id, restart)
         setValues(story.variables)
     end
     current, elapsed, revealed, status = nodes[id], 0, false, ""
-    skipCurrent = skipRead and globalRead(id)
+    finishedAt, lineRead, choiceLine = nil,false,nil
+    skipCurrent = skipRead and ((reader and reader.config.skip==2) or globalRead(id))
     timeError = 0
     setValues(current.set)
+    if journal then
+        local point = checkpoint()
+        journal.visit(point,restart)
+        if not persist(slot.."-auto","",point) then status="自动保存失败" end
+        if started then sound(current) end
+        display()
+        return
+    end
     addBacklog(current)
     markRead(current)
     local values = {}
@@ -370,8 +406,91 @@ local function follow(target)
         end
         return
     end
+    if journal then journal.update(checkpoint()) end
     if target ~= current then setValues(target.set) end
     enter(target.next, false)
+end
+
+checkpoint = function()
+    return journal.point(current,elapsed,revealed or skipCurrent or forceFast,automatic,variables,
+                         previous,originTime,originRevealed)
+end
+
+persist = function(key,preview,point)
+    return journal.save(key,point or checkpoint(),preview,current.text)
+end
+
+restorePoint = function(point,patch)
+    stopAll()
+    current, elapsed, revealed, automatic, variables = nodes[point[4]],point[5],point[6],point[7],patch
+    previous,originTime,originRevealed = nodes[point[9]],point[10],point[11]
+    timeError, skipCurrent, skipRead, forceFast, hidden = 0,false,false,false,false
+    status, finishedAt, lineRead, choiceLine, lastCommands = "",nil,false,nil,nil
+    sound(current)
+    if not persist(slot.."-auto","",point) then status="自动保存失败" end
+end
+
+bindReader = function()
+    assert(Reader and Journal, "Player screens require journal.lua and reader.lua")
+    journal = Journal.open(story,nodes,variableNames)
+    local sceneNode
+    return Reader.open(story,nodes,slot,journal,{
+        slot=slotKey,
+        save=persist,
+        restore=restorePoint,
+        redraw=display,
+        transcript=function(line) return line.text end,
+        status=function(value) status=value;effect("vn-status",value) end,
+        unlocked=function(entry)
+            local bucket=entry.type=="bgm" and global[6] or global[5]
+            for _,id in ipairs(bucket) do if id==entry.id then return true end end
+            return false
+        end,
+        pause=function(paused)
+            for _,record in pairs(audioSources) do
+                if record.handle:audio_playing() or record.paused then
+                    record.handle:audio_pause(paused)
+                    record.paused=paused
+                end
+            end
+        end,
+        mix=function()
+            for _,record in pairs(audioSources) do
+                if not record.stop then record.handle:set("azure.audio-source","volume",gain(record.cue)) end
+            end
+        end,
+        title=function()
+            if reader.page=="play" then persist(slot.."-auto","") end
+            stopAll()
+            hidden,automatic,forceFast,skipRead,skipCurrent=false,false,false,false,false
+            self:ui_layers({{"reset"},{"time",0}})
+            lastCommands,choiceLine=nil,nil
+        end,
+        start=function()
+            stopAll()
+            skipRead, forceFast, hidden = false, false, false
+            enter(story.start,true)
+        end,
+        scene=function(node,t)
+            if not node then
+                stopAll();sceneNode=nil
+                self:ui_layers({{"reset"},{"time",0}})
+                return
+            end
+            if sceneNode~=node or t==0 then
+                stopAll();sceneNode=node
+                self:ui_text("vn-scene-title",node.chapter or "")
+                self:ui_text("vn-scene-line",node.speaker.."   "..node.text)
+            end
+            local timeBefore=elapsed
+            elapsed=t
+            if t==0 or (nextCue and t>=nextCue) then sound(node) end
+            elapsed=timeBefore
+            local rows=sample(node,t,false)
+            rows[#rows+1]={"time",t}
+            self:ui_layers(rows)
+        end
+    })
 end
 
 local function snapshotState()
@@ -466,7 +585,9 @@ local function validate()
     slot = story.saveSlot or "visual-novel"
     assert(type(slot)=="string" and #slot <= 64 and slot:match("^[a-z0-9_-]+$"), "Invalid story save slot")
     saveSlots = story.saveSlots or 4
-    assert(number(saveSlots, 1, 16) and math.floor(saveSlots) == saveSlots, "Invalid save slot count")
+    assert(number(saveSlots, 1, 96) and math.floor(saveSlots) == saveSlots, "Invalid save slot count")
+    assert(number(story.defaultSaveSlot or 1,1,saveSlots) and
+           math.floor(story.defaultSaveSlot or 1)==(story.defaultSaveSlot or 1),"Invalid default slot")
     globalSlot = story.globalSlot or (slot .. "-global")
     assert(type(globalSlot)=="string" and #globalSlot <= 64 and globalSlot:match("^[a-z0-9_-]+$"), "Invalid global save slot")
     assert(number(story.charactersPerSecond or 32,.1,1000), "Invalid typewriter speed")
@@ -535,6 +656,7 @@ local function validate()
         for _,cue in ipairs(node.audio or {}) do
             local at = cue.start or 0
             assert(number(at,0,86400) and at >= last and type(cue.entity)=="string" and #cue.entity > 0
+                   and (cue.channel==nil or cue.channel=="voice" or cue.channel=="bgm" or cue.channel=="se")
                    and audio[cue.entity] ~= at and number(cue.volume,0,1)
                    and number(cue.fadeSeconds or 0,0,10),"Invalid audio cue")
             audio[cue.entity], last = at, at
@@ -544,9 +666,15 @@ local function validate()
     end
     assert(nodes[story.start],"Missing start node")
     if document then document.validateLinks(story, nodes) end
+    local galleryIds = {}
+    assert(#(story.gallery or {}) <= 512, "Too many gallery entries")
     for _, entry in ipairs(story.gallery or {}) do
-        assert(type(entry.id)=="string" and entry.id:match("^[a-z0-9_-]+$") and (entry.type=="cg" or entry.type=="bgm")
-               and type(entry.asset)=="string" and #entry.asset>0 and (not entry.unlock or nodes[entry.unlock]), "Invalid gallery entry")
+        assert(type(entry.id)=="string" and entry.id:match("^[a-zA-Z0-9_-]+$") and not galleryIds[entry.id]
+               and (entry.type=="cg" or entry.type=="bgm" or (entry.type=="scene" and nodes[entry.node]))
+               and type(entry.asset)=="string" and #entry.asset>0 and (not entry.unlock or nodes[entry.unlock])
+               and (not story.player or entry.type~="bgm" or (type(entry.entity)=="string" and #entry.entity>0))
+               and number(entry.volume or 1,0,1),"Invalid gallery entry")
+        galleryIds[entry.id]=true
     end
     local hotspotIds = {}
     assert(#(story.hotspots or {}) <= 256, "Too many exploration hotspots")
@@ -568,7 +696,7 @@ local function validate()
         validateValues(node.set)
         assert(not node.next or nodes[node.next],"Unknown next story node")
         local count = #(node.choices or {})
-        assert(count <= 4,"At most four choices fit the story UI")
+        assert(count <= 512,"Choice list exceeds the UI row budget")
         choiceSlots = math.max(choiceSlots, count)
         for _,choice in ipairs(node.choices or {}) do
             assert(type(choice.text)=="string" and (not choice.link or document)
@@ -579,7 +707,7 @@ local function validate()
         end
     end
     if story.choiceSlots then
-        assert(number(story.choiceSlots,choiceSlots,4) and math.floor(story.choiceSlots)==story.choiceSlots,"Invalid choiceSlots")
+        assert(number(story.choiceSlots,choiceSlots,512) and math.floor(story.choiceSlots)==story.choiceSlots,"Invalid choiceSlots")
         choiceSlots = story.choiceSlots
     end
 end
@@ -621,55 +749,12 @@ function init()
     timeError = 0
     setValues(story.variables)
     current = nodes[story.start]
-    setValues(current.set)
+    if not story.player or story.preview then setValues(current.set) end
     -- GameUi becomes available on the first update after initialization commits.
 end
 
-function update(dt)
-    if not started then
-        started = true
-        if story.preview then preview_node(story.preview.node,story.preview.seconds or 0)
-        else
-            -- Save acknowledgements are live effects, unavailable in staged init.
-            if document then
-                local id, values = document.resume(story)
-                if id then
-                    current, variables = nodes[id], values
-                    setValues(current.set)
-                end
-            end
-            markRead(current)
-            addBacklog(current)
-            sound(current)
-            display()
-        end
-    end
-    if frozen then return end
-    -- Carry rounding loss into the next tick so 15 steps at 60 Hz reach
-    -- the same glyph, mouth and discrete track keys as a direct 0.25 s seek.
-    if dt > 0 and elapsed < 86400 then
-        local step = dt - timeError
-        local total = elapsed + step
-        timeError = (total - elapsed) - step
-        elapsed = math.min(86400, total)
-    end
-    if nextCue and elapsed >= nextCue then sound(current) end
-    for id,record in pairs(audioSources) do
-        if record.stop then
-            record.stop = record.stop-dt
-            if record.stop <= 0 then record.handle:audio_stop(); audioSources[id]=nil end
-        end
-    end
-    if self:pressed("vn-hide-ui") then
-        hidden = not hidden
-        self:ui_visible("dialog", not hidden)
-    elseif self:pressed("vn-skip-read") then
-        skipRead = not skipRead
-        status = skipRead and message("skipReadOn", "Skip Read") or message("skipReadOff", "Skip Read Off")
-    elseif self:pressed("vn-fast-forward") then
-        forceFast = not forceFast
-        revealed = forceFast or revealed
-    elseif self:pressed("vn-save-confirm") and pendingSaveSlot then
+local function legacyInput()
+    if self:pressed("vn-save-confirm") and pendingSaveSlot then
         local index = pendingSaveSlot; pendingSaveSlot = nil; writeSlot(index, true)
     elseif self:pressed("vn-load") then restore()
     elseif self:pressed("vn-save") then writeSlot(1, true)
@@ -693,6 +778,89 @@ function update(dt)
             local source = self:find(row.voice)
             if source and source:has("azure.audio-source") then source:try_audio_play() end
         end
+    else return false end
+    return true
+end
+
+local function waitingForVoice()
+    for _,entry in pairs(audioSources) do
+        if not entry.stop and entry.cue.channel=="voice" and entry.handle:audio_playing() then return true end
+    end
+    return false
+end
+
+function update(dt)
+    if not started then
+        started = true
+        if story.player then reader=bindReader() end
+        if story.preview then
+            if reader then reader.play() end
+            preview_node(story.preview.node,story.preview.seconds or 0)
+        else
+            -- Save acknowledgements are live effects, unavailable in staged init.
+            local resumed=false
+            if document then
+                local id, values = document.resume(story)
+                if id then
+                    current, variables, resumed = nodes[id], values, true
+                    setValues(current.set)
+                end
+            end
+            if reader then
+                if not resumed then reader.title();return end
+                reader.play()
+                journal.visit(checkpoint(),true)
+                persist(slot.."-auto","")
+            else
+                markRead(current)
+                addBacklog(current)
+            end
+            sound(current)
+            display()
+        end
+    end
+    if frozen then return end
+    if reader and reader.page=="play" and hidden then
+        if self:pressed("vn-hide-ui") or self:pressed("vn-back") or self:pressed("vn-next") then
+            hidden=false
+            self:ui_visible("vn-unhide",false)
+            self:ui_visible("dialog",true)
+            display()
+        end
+        return
+    end
+    if reader and reader.input(dt) then return end
+    -- Carry rounding loss into the next tick so 15 steps at 60 Hz reach
+    -- the same glyph, mouth and discrete track keys as a direct 0.25 s seek.
+    if dt > 0 and elapsed < 86400 then
+        local step = dt - timeError
+        local total = elapsed + step
+        timeError = (total - elapsed) - step
+        elapsed = math.min(86400, total)
+    end
+    if nextCue and elapsed >= nextCue then sound(current) end
+    for id,record in pairs(audioSources) do
+        if record.stop then
+            record.stop = record.stop-dt
+            if record.stop <= 0 then record.handle:audio_stop(); audioSources[id]=nil end
+        end
+    end
+    if self:pressed("vn-hide-ui") then
+        hidden = not hidden
+        self:ui_visible("dialog", not hidden)
+        if reader then
+            self:ui_visible("vn-unhide",hidden)
+            self:ui_visible("choices",not hidden and #choices>0)
+        end
+    elseif self:pressed("vn-skip-read") then
+        skipRead = not skipRead
+        skipCurrent = skipRead and ((reader and reader.config.skip==2) or globalRead(current.id))
+        status = skipRead and message("skipReadOn", "Skip Read") or message("skipReadOff", "Skip Read Off")
+    elseif self:pressed("vn-fast-forward") then
+        forceFast = not forceFast
+        revealed = forceFast or revealed
+    elseif not reader and legacyInput() then
+        -- The static four-slot skin owns those actions.
     elseif self:pressed("vn-auto") then automatic = not automatic
     else
         local visible = 0
@@ -700,13 +868,18 @@ function update(dt)
             local active = activeRegion(hotspot)
             if active then visible = visible + 1 end
             if active and (self:pressed("ui-region:" .. hotspot.id) or self:pressed("vn-hotspot-" .. visible)) then
+                if journal then journal.update(checkpoint()) end
                 setValues(hotspot.set)
                 enter(hotspot.node, false)
                 return
             end
         end
+        if reader and not hidden and self:pressed("vn-choose") then
+            local selected = choices[self:ui_row("choices")]
+            if selected then follow(selected);return end
+        end
         for i,choice in ipairs(choices) do
-            if self:pressed("vn-choice-" .. i) then
+            if not hidden and self:pressed("vn-choice-" .. i) then
                 follow(choice)
                 return
             end
@@ -714,11 +887,15 @@ function update(dt)
         local manual = self:pressed("vn-next")
         local finished = textCount(current, elapsed, revealed or skipCurrent or forceFast) == #current.ends
         if manual and not finished then revealed = true
-        elseif manual or (automatic and finished and elapsed >= current.duration) then
+        elseif manual or (reader and skipCurrent and elapsed>=.12)
+            or (automatic and finished and ((reader and finishedAt and elapsed>=math.max(current.duration, finishedAt+reader.config.interval/10)
+                and not waitingForVoice())
+                or (not reader and elapsed>=current.duration))) then
             local waiting = false
             for _,choice in ipairs(current.choices or {}) do if available(choice) then waiting = true end end
             if not waiting then
                 if current.next or current.link then follow(current); return
+                elseif reader and manual then reader.title();return
                 elseif manual then enter(story.start,true); return
                 else automatic = false end
             end
@@ -728,5 +905,6 @@ function update(dt)
 end
 
 function shutdown()
-    for _,record in pairs(audioSources) do record.handle:audio_stop() end
+    if reader then reader.shutdown() end
+    stopAll()
 end

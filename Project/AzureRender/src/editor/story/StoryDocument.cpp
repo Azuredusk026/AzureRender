@@ -100,7 +100,7 @@ void checkBranches(const Json& s, const Json& line, const std::map<std::string, 
     check(line, false);
     if (!line.contains("choices")) return;
     const auto& choices = line.at("choices");
-    require(choices.is_array() && choices.size() <= s.value("choiceSlots", 4u), "Too many choices");
+    require(choices.is_array() && choices.size() <= s.value("choiceSlots", 512u), "Too many choices");
     for (const auto& c : choices) {
         fields(c, {"text", "when", "set", "next", "link"});
         require(label(c.at("text"), 4096), "Expected choice text");
@@ -118,7 +118,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     if (version == 2) {
         fields(s, {"storyVersion", "id", "revision", "start", "nodes", "presets", "chapters", "cast", "skin",
                    "links", "gallery", "hotspots", "saveSlot", "globalSlot", "saveSlots", "defaultSaveSlot", "backlogLimit",
-                   "variables", "charactersPerSecond", "choiceSlots", "messages", "preview"});
+                   "variables", "charactersPerSecond", "choiceSlots", "messages", "preview", "player"});
         validateCast(scene);
     } else require(!s.contains("cast") && !s.contains("skin") && !s.contains("links") && !s.contains("chapters"),
                    "Cast, outline, skins and links require Story Document v2");
@@ -131,12 +131,20 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         const auto slot = s.value("saveSlot", "visual-novel");
         require(key(slot) && slot.find_first_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") == std::string::npos &&
                 (!s.contains("links") || slot.size() <= 59), "Invalid save slot");
+        if (s.contains("player")) {
+            const auto& player = s.at("player");
+            fields(player, {"title", "subtitle", "pageSize"});
+            require(version == 2 && slot.size() <= 57 && label(player.at("title"),256)
+                && (!player.contains("subtitle") || label(player.at("subtitle"),256,true))
+                && (!player.contains("pageSize") || (player.at("pageSize").is_number_integer()
+                    && number(player.at("pageSize"),1,6))), "Invalid player settings");
+        }
         if (s.contains("globalSlot")) {
             const auto global = s.at("globalSlot").get<std::string>();
             require(key(global) && global.find_first_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") == std::string::npos, "Invalid global save slot");
         }
-        if (s.contains("saveSlots")) require(s.at("saveSlots").is_number_integer() && number(s.at("saveSlots"), 1, 16), "Invalid save slot count");
-        if (s.contains("defaultSaveSlot")) require(s.at("defaultSaveSlot").is_number_integer() && number(s.at("defaultSaveSlot"), 1, 16), "Invalid default save slot");
+        if (s.contains("saveSlots")) require(s.at("saveSlots").is_number_integer() && number(s.at("saveSlots"), 1, 96), "Invalid save slot count");
+        if (s.contains("defaultSaveSlot")) require(s.at("defaultSaveSlot").is_number_integer() && number(s.at("defaultSaveSlot"), 1, s.value("saveSlots",4)), "Invalid default save slot");
         if (s.contains("backlogLimit")) require(s.at("backlogLimit").is_number_integer() && number(s.at("backlogLimit"), 1, 512), "Invalid backlog limit");
     }
     if (s.contains("variables")) {
@@ -152,7 +160,7 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         for (const auto& msg : messages) require(label(msg,1024,true), "Invalid story message");
     }
     if (s.contains("choiceSlots"))
-        require(s.at("choiceSlots").is_number_integer() && number(s.at("choiceSlots"), 0, 4), "Invalid choice slot count");
+        require(s.at("choiceSlots").is_number_integer() && number(s.at("choiceSlots"), 0, 512), "Invalid choice slot count");
     const double speed = s.value("charactersPerSecond", 32.);
     require(speed >= .1 && speed <= 1000, "Invalid typewriter speed");
     const auto& lines = s.at("nodes");
@@ -188,9 +196,12 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(gallery.is_array() && gallery.size() <= 512, "Invalid gallery");
         std::set<std::string> entries;
         for (const auto& entry : gallery) {
-            fields(entry, {"id", "type", "asset", "title", "unlock"});
+            fields(entry, {"id", "type", "asset", "title", "unlock", "node", "entity", "volume"});
             require(key(entry.at("id").get<std::string>()) && entries.insert(entry.at("id").get<std::string>()).second &&
-                    (entry.at("type") == "cg" || entry.at("type") == "bgm") && label(entry.at("asset"), 1024) &&
+                    (entry.at("type") == "cg" ||
+                     (entry.at("type") == "bgm" && (!s.contains("player") || label(entry.at("entity")))) ||
+                     (entry.at("type") == "scene" && contains(entry.at("node")))) &&
+                    label(entry.at("asset"), 1024) && number(entry.value("volume", 1.), 0, 1) &&
                     (!entry.contains("title") || label(entry.at("title"), 256, true)) &&
                     (!entry.contains("unlock") || contains(entry.at("unlock"))), "Invalid gallery entry");
         }
@@ -251,7 +262,9 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
             double last = -1;
             std::set<std::string> sources;
             for (const auto& cue : cues) {
-                fields(cue, {"entity", "volume", "fadeSeconds", "start"});
+                fields(cue, {"entity", "volume", "fadeSeconds", "start", "channel"});
+                const auto channel = cue.value("channel", "se");
+                require(channel == "voice" || channel == "se" || channel == "bgm", "Unknown audio channel");
                 const double at = cue.value("start", 0.);
                 if (at > last) sources.clear();
                 require(number(at, 0, 86400) && at >= last && label(cue.at("entity")) &&

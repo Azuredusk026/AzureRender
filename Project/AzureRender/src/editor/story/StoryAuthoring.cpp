@@ -295,7 +295,7 @@ void patch(Json& document, const Json& parameters) {
     }
     if (field == "choiceAdd") {
         if (!node.contains("choices")) node["choices"] = Json::array();
-        if (node.at("choices").size() >= document.value("choiceSlots", 4u))
+        if (node.at("choices").size() >= document.value("choiceSlots", 512u))
             throw std::invalid_argument("Story choice slots are full");
         if (!value.is_object() || !value.contains("text") || !value.at("text").is_string())
             throw std::invalid_argument("Choice requires text");

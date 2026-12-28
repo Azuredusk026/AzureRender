@@ -68,7 +68,7 @@
 | `hotspots` | 可选场景热区。每项指定稳定标识、画布矩形、剧情目标和可选条件。 |
 | `charactersPerSecond` | 每秒显示的 Unicode 码点数，默认为 32。 |
 | `saveSlot` | 项目存档槽，默认为 `visual-novel`。 |
-| `choiceSlots` | 可选按钮数，默认为最多的分支数，上限为四个。 |
+| `choiceSlots` | 可选按钮数，默认为最多的分支数。可重复列表按可见分支生成按钮，单节点最多 512 项。静态皮肤需要提供相应的按钮。 |
 | `messages` | 可覆盖 `saved`、`loaded`、`saveFailed`、`loadFailed`、`audioUnavailable` 与 `ending`。 |
 
 节点包含 `id`、`preset`、`text` 和 `duration`。
@@ -163,6 +163,8 @@
 音源不可用时，界面显示状态，剧情仍可前进。
 
 ### 交互与存档
+
+带 `player` 的 v2 工程使用[玩家界面和阅读进度](visual-novel-player.md)。下表列出轻量皮肤的固定控件。
 
 RmlUi 控件的 `data-action` 与项目输入动作同名。
 显示元素须提供 `vn-speaker`、`vn-text` 与 `vn-status`。
