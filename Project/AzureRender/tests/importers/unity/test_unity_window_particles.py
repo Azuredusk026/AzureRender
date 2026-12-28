@@ -87,6 +87,54 @@ class ParticleImport(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan()
 
+    def test_builtin_plane_and_untextured_colored_mesh(self):
+        import math
+        from io import BytesIO
+        from PIL import Image
+        self.draw.update(mode="4", mesh={"fileID": "10210", "guid": "0000000000000000e000000000000000"})
+        self.modules["InitialModule"].update(rotation3D="1", startRotationY=constant(math.pi / 2))
+        props = self.mat["properties"]
+        props["m_TexEnvs"] = [{"_MainTex": {"m_Texture": {
+            "fileID": "10300", "guid": "0000000000000000f000000000000000"}}}]
+        expected = self.plan()
+        mesh = json.loads(next(iter(expected["files"].values())))
+        self.assertEqual(mesh["accessors"][0]["count"], 4)
+        self.assertAlmostEqual(mesh["nodes"][0]["rotation"][1], -math.sqrt(.5))
+        pixel = Image.open(BytesIO(b64decode(mesh["images"][0]["uri"].split(",")[1])))
+        self.assertEqual(pixel.getpixel((0, 0)), (255, 255, 255, 255))
+        props["m_TexEnvs"] = [{"_Other": {"m_Texture": {"fileID": "0"}}}]
+        self.assertEqual(expected, self.plan())
+        props["m_TexEnvs"][0]["_Other"]["m_Texture"]["fileID"] = "123"
+        with self.assertRaisesRegex(ValueError, "_MainTex"):
+            self.plan()
+        self.draw["mesh"]["fileID"] = "42"
+        with self.assertRaisesRegex(ValueError, "built-in"):
+            self.plan()
+
+    def test_variable_leaf_burst_overlap_and_capacity(self):
+        source = self.draw["particle"]
+        source.update(looping="1", lengthInSec="2")
+        self.modules["InitialModule"]["startLifetime"] = constant(5)
+        burst = dict(time=.1, countCurve=constant(1), cycleCount=4, repeatInterval=.25)
+        self.modules["EmissionModule"].update(rateOverTime=constant(0), m_Bursts=[burst])
+        plan = self.plan()
+        self.assertEqual(plan["slots"], 12)
+        fields = [n["node"]["components"]["azure.particle-emitter"]["data"] for n in plan["plans"]]
+        self.assertEqual([n["delay"] for n in fields], [.1, 2.1, 4.1])
+        self.assertTrue(all(n["period"] == 6 and n["cycles"] == 4 and n["interval"] == .25 for n in fields))
+        burst["countCurve"].update(minMaxState="3", minScalar="0")
+        variable = self.plan()
+        self.assertEqual(variable, self.plan())
+        self.assertTrue(0 < variable["slots"] < 12)
+        self.modules["InitialModule"]["maxNumParticles"] = "2"
+        self.assertEqual(self.plan()["slots"], 2)
+        burst["probability"] = "0"
+        silent = self.plan()["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertFalse(silent["enabled"])
+        burst["probability"] = "2"
+        with self.assertRaises(ValueError):
+            self.plan()
+
     def test_pool_clock_and_atomic_installation(self):
         from unity_window_particles import install_particles
         self.rule["clock"] = True

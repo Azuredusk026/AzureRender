@@ -40,6 +40,13 @@ def _roll(curve):
     return .5 * (lo + hi), span
 
 
+def _symmetric_tilt(initial):
+    if initial.get("rotation3D") != "1":
+        return 0
+    x, y = (_roll(initial["startRotation" + k]) for k in "XY")
+    return x[1] if x[0] == 0 and x == y else None
+
+
 def _envelope(keys):
     if len(keys) < 2:
         return 0, 0
@@ -123,7 +130,7 @@ def _parameters(emitter, material, rule, gravity):
     data["speedMin"], data["speedMax"] = _range(initial["startSpeed"], 0, 1000)
     data["sizeMin"], data["sizeMax"] = _range(initial["startSize"], .0001, 10000)
     _, data["randomRoll"] = _roll(initial["startRotation"])
-    data["tilt"] = max(map(abs, _range(initial["startRotationX"], -3.142, 3.142)))
+    data["tilt"] = _symmetric_tilt(initial) or 0
     strength = _number(initial["gravityModifier"]["scalar"], -100, 100)
     data["acceleration"] = [strength * v for v in gravity]
     _shape(data, modules.get("ShapeModule", {}))
@@ -204,6 +211,61 @@ def _count(burst):
     return _positive(high, 4096)
 
 
+def _leaf_bursts(emitter, bursts, data, seed, start):
+    """Flatten independent bursts onto one bounded periodic timeline."""
+    source = emitter["particle"]
+    duration = _number(source["lengthInSec"], .001, 3600)
+    repeat = source.get("looping", "1") == "1"
+    copies = math.ceil(data["lifetime"] / duration) if repeat else 1
+    period = copies * duration if repeat else 0
+    if copies > 32 or period > 86400:
+        raise ValueError("Particle overlap exceeds the schedule budget")
+    maximum = _positive(source["modules"]["InitialModule"]["maxNumParticles"], 1_000_000)
+    events, candidates = [], 0
+    for i, burst in enumerate(bursts):
+        lo, hi = _range(burst["countCurve"], 0, 4096)
+        if int(lo) != lo or int(hi) != hi:
+            raise ValueError("Expected whole particles in a burst")
+        probability = _number(burst.get("probability", 1), 0, 1)
+        cycles = _positive(burst["cycleCount"], 4096)
+        offset = _number(burst["time"], 0, duration)
+        interval = _number(burst["repeatInterval"], .001, 86400)
+        if offset + interval * (cycles - 1) > duration:
+            raise ValueError("Particle train extends beyond its source cycle")
+        candidates += cycles * copies
+        if candidates > 1024:
+            raise ValueError("Too many independent particle bursts")
+        for turn in range(copies):
+            for cycle in range(cycles):
+                v = sha256(f"{seed}:{i}:{turn}:{cycle}".encode()).digest()
+                if int.from_bytes(v[:4], "big") >= probability * 2**32:
+                    continue
+                count = int(lo) + int.from_bytes(v[4:8], "big") % (int(hi-lo) + 1)
+                if count:
+                    events.append((offset + cycle * interval + turn * duration, i, count))
+    # A source maximum bounds allocated slots even when its bursts overlap.
+    events.sort()
+    remaining, i = maximum, 0
+    while i < len(events) and remaining:
+        when, source_index, count = events[i]
+        count = min(count, remaining)
+        step = float(bursts[source_index]["repeatInterval"])
+        # Consecutive deterministic draws share one rigid pool and one
+        # native interval. Gaps from probability tests remain gaps.
+        n = 1
+        while i + n < len(events) and (n+1)*count <= min(remaining, 4096):
+            t, batch, amount = events[i+n]
+            if batch != source_index or amount != count or abs(t - (when + n*step)) > 1.e-6:
+                break
+            n += 1
+        yield dict(data, rate=0, delay=_number(start+when, 0, 86400), seed=seed+i,
+                   period=period, cycles=n, interval=step, launches=1, count=count, scalable=count>1)
+        remaining -= count*n
+        i += n
+    if not events:
+        yield dict(data, enabled=False, rate=0, seed=seed, launches=1, cycles=1, count=1)
+
+
 def _child(data, parent, copies):
     data = dict(data, rate=0, prewarm=False, cycles=parent["cycles"], interval=parent["interval"],
                 launches=parent["launches"], period=parent["period"], seed=parent["seed"],
@@ -278,6 +340,13 @@ def schedules(renderers, materials, rules, duration, gravity, limit):
             yield from expand(key, dict(data, delay=start, seed=seed, rate=rate), 0, set())
         elif not bursts:
             visited.add(key)
+        if bursts and not list(_children(e)) and any(
+                data["lifetime"] > float(e["particle"]["lengthInSec"]) or
+                int(burst["countCurve"].get("minMaxState", 0)) != 0 or
+                float(burst.get("probability", 1)) != 1 for burst in bursts):
+            for index, wave in enumerate(_leaf_bursts(e, bursts, data, seed, start)):
+                yield from expand(key, wave, index, set())
+            continue
         for index, burst in enumerate(bursts):
             cycles = _positive(burst["cycleCount"], 4096)
             train = dict(data, rate=0, delay=start + _number(burst["time"], 0, duration),

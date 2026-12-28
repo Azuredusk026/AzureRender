@@ -5,18 +5,34 @@ from hashlib import sha256
 from math import cos, isfinite, sin
 import numpy as np
 
-from unity_mesh import Model, decode_mesh
-from unity_particle_modules import _range, _roll
+from unity_mesh import Model, builtin_mesh, decode_mesh
+from unity_particle_modules import _range, _roll, _symmetric_tilt
 from unity_window_surfaces import _number, _property, _vector
 
 
-def _texture(project, source, rule):
+def _texture(project, source, rule, *, mesh=False):
+    entries = source["properties"].get("m_TexEnvs", [])
+    absent = mesh and not any(rule["texture"] in row for row in entries) and not any(
+        int(prop.get("m_Texture", {}).get("fileID", 0)) or prop.get("m_Texture", {}).get("guid")
+        for row in entries for prop in row.values())
+    if absent:
+        return _neutral_texel()
     texture = _property(source, "m_TexEnvs", rule["texture"]).get("m_Texture", {})
+    if (texture.get("guid"), str(texture.get("fileID"))) == ("0000000000000000f000000000000000", "10300"):
+        return _neutral_texel()
     path = project.resolve(texture)
     data = project.read(path)
     if path.suffix.lower() != ".png" or not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > 16 << 20:
         raise ValueError("Expected a bounded local particle PNG")
     return {"uri": "data:image/png;base64," + b64encode(data).decode("ascii")}
+
+
+def _neutral_texel():
+    # The layered vertex-color path needs a multiplicative identity.
+    from PIL import Image
+    from unity_material import image_bytes
+    pixel = image_bytes(Image.new("RGBA", (1, 1), (255, 255, 255, 255)))
+    return {"uri": "data:image/png;base64," + b64encode(pixel).decode("ascii")}
 
 
 def _material(source, rule, rect):
@@ -50,6 +66,9 @@ def _geometry(project, renderer):
     if int(renderer["mode"]) != 4:
         raise ValueError("Particle pools support billboard and mesh renderers")
     ref = renderer["mesh"]
+    if ref.get("guid") == "0000000000000000e000000000000000":
+        arrays, triangles = builtin_mesh(str(ref["fileID"]))
+        return arrays, np.concatenate(triangles).reshape(-1)
     path = project.resolve(ref)
     obj = project.objects(path)[str(ref["fileID"])]
     arrays, triangles = decode_mesh(obj, lambda *args: project.warning(obj, "particle mesh", str(args)))
@@ -96,7 +115,7 @@ def _colors(data, slot, seed):
     return rgba(start["minColor"]) * (1 - t) + rgba(start["maxColor"]) * t
 
 
-def _bind_transform(initial):
+def _bind_transform(initial, seed=0, slot=0):
     # The sampled scale is the X size. Keep fixed aspect and the centre
     # of a signed roll range on the rigid node so they rotate with the quad.
     transform = {}
@@ -108,7 +127,19 @@ def _bind_transform(initial):
         transform["scale"] = [1, height / width, depth / width]
     centre, _ = _roll(initial["startRotation"])
     half = centre * .5
-    if half:
+    if _symmetric_tilt(initial) is None:
+        # Unity applies Z, X, Y in that order. Mirror X and Y rotations for
+        # the glTF basis and sample each authored axis independently.
+        def angle(axis):
+            mid, span = _roll(initial["startRotation" + axis])
+            bits = sha256(f"{seed}:{slot}:{axis}".encode()).digest()
+            return -.5 * (mid + span * (int.from_bytes(bits[:4], "little") / 2**31 - 1))
+        x, y = angle("X"), angle("Y")
+        sx, sy, sz = sin(x), sin(y), sin(half)
+        cx, cy, cz = cos(x), cos(y), cos(half)
+        transform["rotation"] = [cy*sx*cz + sy*cx*sz, sy*cx*cz - cy*sx*sz,
+                                 cy*cx*sz - sy*sx*cz, cy*cx*cz + sy*sx*sz]
+    elif half:
         transform["rotation"] = [0, 0, sin(half), cos(half)]
     return transform
 
@@ -121,7 +152,6 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
     if count * slots > 1_000_000 or len(indices) * slots > 3_000_000:
         raise ValueError("Particle pool exceeds vertex or index budget")
     modules = renderer["particle"]["modules"]
-    transform = _bind_transform(modules["InitialModule"])
     custom = modules.get("CustomDataModule", {})
     stream = _custom(custom, 0)
     uv = _custom(custom, 1)
@@ -137,7 +167,7 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
     shape = {"POSITION": "VEC3", "NORMAL": "VEC3", "TEXCOORD_0": "VEC2", "TEXCOORD_1": "VEC2"}
     attributes = {k: model.accessor(values[k], kind) for k, kind in shape.items() if k in values}
     triangles = model.accessor(indices, "SCALAR", 5123)
-    model.data["images"] = [_texture(project, source, rule)]
+    model.data["images"] = [_texture(project, source, rule, mesh=int(renderer["mode"]) == 4)]
     model.data["textures"] = [{"source": 0}]
     model.data["materials"] = [_material(source, rule, rect)]
     palettes = {}
@@ -151,7 +181,8 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
             attrs = dict(attributes, COLOR_0=model.accessor(rgba, "VEC4"))
             palettes[key] = len(model.data["meshes"])
             model.data["meshes"].append({"primitives": [{"attributes": attrs, "indices": triangles, "material": 0}]})
-        model.data["nodes"].append({"mesh": palettes[key], **transform})
+        model.data["nodes"].append({"mesh": palettes[key],
+                                    **_bind_transform(modules["InitialModule"], seed, slot)})
     model.data["scenes"][0]["nodes"] = list(range(slots))
     # A real clip provides a time domain for the graph and enables the rigid
     # joint palette. Native particles supply the root transforms at sample time.
