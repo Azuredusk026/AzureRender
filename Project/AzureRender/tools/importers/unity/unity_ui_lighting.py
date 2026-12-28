@@ -187,9 +187,13 @@ def publish_lighting(package, groups, levels, options, mount):
     control = next(node for node in resident["nodes"] if node["id"] == selector)
     # The Canvas is the sole owner of the selector. No keyboard cycling script.
     control["components"].pop("azure.script", None)
+    surfaces = None
     if "skyViews" in options:
         from unity_window_views import install_sky_views
         view["skyViews"] = install_sky_views(resident, options["skyViews"])
+        if options.get("windowSurfaces"):
+            from unity_window_surfaces import install_surfaces
+            surfaces = install_surfaces(assets, resident, options["windowSurfaces"])
     else:
         view.pop("skyViews", None)
     collapsed = _compact_canvas(resident) if options.get("compactCanvas") else 0
@@ -204,4 +208,5 @@ def publish_lighting(package, groups, levels, options, mount):
     write_json(target, resident)
     write_json(main_path, dict(main, startupScene=HUD_LEVEL))
     return {"project": MAIN, "level": HUD_LEVEL, "selector": selector,
+            **({"windowSurfaces": surfaces} if surfaces else {}),
             "variants": names, "collapsedTransforms": collapsed, "inactiveDraws": inactive}

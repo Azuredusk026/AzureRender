@@ -189,6 +189,9 @@ def publish_scenery(compiler, bindings, options, config_dir, mount):
         item.update(gameObject=root, name=compiler.objects[root].data["m_Name"],
                     renderers=_collect(compiler, root, meshes, surfaces))
         windows[key] = item
+    if "surfaces" in rules:
+        from unity_window_surfaces import plan_surfaces
+        options["windowSurfaces"] = plan_surfaces(compiler.project, windows, surfaces, rules["surfaces"])
     assets = compiler.output
     path = assets / "window-sources.json"
     write_json(path, {"schemaVersion": 1, "component": service, "windows": windows,
