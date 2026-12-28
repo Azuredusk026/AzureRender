@@ -14,11 +14,13 @@ struct SceneUpscalingFrame {
     bool enabled=false,diagnostic=false,replay=false,display=false,easu=false,rcas=false;
     float sharpnessStops=0;
     bool edgeFilter = false;
+    bool ssaaLineFilter = false;
 };
 struct SceneUpscalingHistory {
     SceneUpscalingFrame pending{},last{};
     std::uint64_t frames=0,submission=0,easuFrames=0,rcasFrames=0;
     std::uint64_t edgeFilterFrames = 0;
+    std::uint64_t ssaaLineFilterFrames = 0;
     SceneUpscalingFrame* begin(VkExtent2D scene,VkExtent2D output,std::uint32_t percent,
                                int mode,bool enabled,bool diagnostic) noexcept {
         pending={scene,scene,output,percent,mode,enabled,diagnostic};
@@ -31,6 +33,7 @@ struct SceneUpscalingHistory {
         if (last.easu) ++easuFrames;
         if (last.rcas) ++rcasFrames;
         if (last.edgeFilter) ++edgeFilterFrames;
+        if (last.ssaaLineFilter) ++ssaaLineFilterFrames;
     }
 };
 
@@ -46,7 +49,7 @@ class SpatialAntiAliasing final {
 public:
     static constexpr VkFormat kLinearFormat=VK_FORMAT_R16G16B16A16_SFLOAT;
     SpatialAntiAliasing(rhi::IRhi&,VkExtent2D,const std::string& shaderDirectory,VkRenderPass outputPass,
-        VkExtent2D outputExtent={},bool supersampled=false);
+        VkExtent2D outputExtent={},bool supersampled=false,bool ssaaLineFilter=false);
     ~SpatialAntiAliasing();
     SpatialAntiAliasing(const SpatialAntiAliasing&)=delete;
     SpatialAntiAliasing& operator=(const SpatialAntiAliasing&)=delete;
@@ -64,6 +67,7 @@ private:
     enum class Program { Native, Easu, Rcas };
     SpatialAntiAliasing(rhi::IRhi&,VkExtent2D,const std::string&,VkRenderPass,Program,bool);
     bool supersampled_=false;
+    bool ssaaLineFilter_=false;
     std::unique_ptr<SpatialAntiAliasing> sharpen_, filtered_;
     VkPipeline prefilter_=VK_NULL_HANDLE;
     rhi::IRhi& backend_;

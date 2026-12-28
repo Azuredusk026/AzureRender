@@ -20,6 +20,7 @@ inline nlohmann::json sceneUpscalingReport(const SceneUpscalingHistory& history)
     return {{"path",path},{"enabled",active},{"spatialEnabled",f.enabled},{"scalePercent",f.scalePercent},
         {"easuExecuted",f.easu},{"rcasExecuted",f.rcas},
         {"edgeFilterExecuted",f.edgeFilter},{"edgeFilterFrames",history.edgeFilterFrames},
+        {"ssaaLineFilterExecuted",f.ssaaLineFilter},{"ssaaLineFilterFrames",history.ssaaLineFilterFrames},
         {"renderWidth",f.render.width},{"renderHeight",f.render.height},
         {"inputWidth",f.input.width},{"inputHeight",f.input.height},
         {"outputWidth",f.output.width},{"outputHeight",f.output.height},

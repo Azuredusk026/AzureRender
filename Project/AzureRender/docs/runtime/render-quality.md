@@ -62,6 +62,7 @@
 | `render.compactObjectShadows` | 低档和平衡档按物件阴影实际页数分配深度图集 |
 | `render.bloomPyramidLevels` | 0 使用局部滤波，1 至 6 启用[多级泛光](#多级泛光)并受显存预算约束 |
 | `render.msaaEdgeFilter` | 多样点解析后启用空间边缘过滤，默认关闭 |
+| `render.ssaaLineFilter` | 主视口超采样的[细线过滤](spatial-antialiasing.md#超采样细线过滤)，启动时读取，默认关闭 |
 | `render.reuseMsaaAttachments` | 角色快照与主视图共用多样点颜色和深度图像，默认关闭 |
 | `render.multisampleStencil` | 档位允许多样点模板附件。场景声明模板时才分配 |
 | `render.mainLightShadowQuality` | 0 关闭，1 选 2048 图集，2 选 4096 图集 |

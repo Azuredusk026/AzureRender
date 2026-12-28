@@ -28,6 +28,13 @@ int main()try{
     checkTemporalSetting(roundtrip.antiAliasing==3,"An older partial overlay can inherit the current temporal mode");
     for(unsigned mode=0;mode<3;++mode){RenderSettings legacy;decodeLevelRenderSettings(legacy,{{"antiAliasing",mode}});checkTemporalSetting(legacy.antiAliasing==mode,"Legacy mode meanings are preserved");}
     SettingRegistry registry;registerRenderSettings(registry);const auto description=registry.describe("render.antiAliasing");
+    checkTemporalSetting(registry.get("render.ssaaLineFilter") == false, "SSAA line filtering is opt-in");
+    checkTemporalSetting(!registry.set("render.ssaaLineFilter", 1, SettingSource::CommandLine).passed,
+                         "SSAA line filtering requires a boolean");
+    checkTemporalSetting(registry.set("render.ssaaLineFilter", true, SettingSource::Project).passed,
+                         "SSAA line filtering accepts a project default");
+    registry.applyPending();
+    checkTemporalSetting(registry.get("render.ssaaLineFilter") == true, "Read SSAA option at startup");
     checkTemporalSetting(description.at("render.antiAliasing").at("maximum")==4&&description.at("render.antiAliasing").at("default")==1,
         "Console and UI metadata share the current range and existing default");
     checkTemporalSetting(registry.set("render.antiAliasing",3,SettingSource::Console).passed,"Console accepts temporal AA");
@@ -58,6 +65,18 @@ int main()try{
     const auto diagnostic = sceneUpscalingReport(history);
     checkTemporalSetting(diagnostic.at("edgeFilterFrames") == 1 && diagnostic.at("edgeFilterExecuted") == false,
                          "Do not inherit edge observations from older submissions");
+    auto* ssaa = history.begin({640,360},{320,180},100,2,true,false);
+    ssaa->ssaaLineFilter = true;
+    checkTemporalSetting(sceneUpscalingReport(history).at("ssaaLineFilterFrames") == 0,
+                         "Line filter observation requires a submitted frame");
+    history.submitted(9);
+    const auto lines = sceneUpscalingReport(history);
+    checkTemporalSetting(lines.at("ssaaLineFilterExecuted") == true && lines.at("ssaaLineFilterFrames") == 1
+                         && lines.at("edgeFilterFrames") == 1, "Separate SSAA and post-resolve observations");
+    history.begin({640,360},{320,180},100,2,true,true);
+    history.submitted(10);
+    checkTemporalSetting(sceneUpscalingReport(history).at("ssaaLineFilterExecuted") == false,
+                         "Do not inherit line filtering into a diagnostic view");
     checkTemporalSetting(registry.set("render.antiAliasing",4,SettingSource::Console).passed,"Console accepts multisample mode");
     std::cout<<"Temporal settings version, migration, overlays and metadata passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

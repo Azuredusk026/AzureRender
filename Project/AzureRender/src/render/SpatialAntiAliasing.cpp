@@ -6,8 +6,9 @@
 
 namespace azurerender {
 SpatialAntiAliasing::SpatialAntiAliasing(rhi::IRhi& backend,VkExtent2D extent,
-    const std::string& shaders,VkRenderPass outputPass,VkExtent2D output,bool ssaa)
+    const std::string& shaders,VkRenderPass outputPass,VkExtent2D output,bool ssaa,bool ssaaLineFilter)
     : SpatialAntiAliasing(backend,extent,shaders,outputPass,Program::Native,ssaa) {
+    ssaaLineFilter_ = ssaa && ssaaLineFilter;
     if (!output.width && !output.height) return;
     if (!output.width || !output.height || (ssaa && ((extent.width | extent.height) & 1U)))
         throw std::invalid_argument("Invalid display or supersampling extent");
@@ -85,6 +86,7 @@ std::uint32_t SpatialAntiAliasing::prepareDisplay(RenderGraph& graph,std::uint32
             commands.draw(3);
             commands.endRenderPass();
             if (trace && !easu && options[0] == 1.F) trace->edgeFilter = true;
+            if (trace && !easu && options[3] > .5F) trace->ssaaLineFilter = true;
             if (trace && easu) {
                 trace->input=sampled;
                 trace->output=size;
@@ -96,7 +98,7 @@ std::uint32_t SpatialAntiAliasing::prepareDisplay(RenderGraph& graph,std::uint32
         input=result;
     };
     if (mode!=0)
-        append("spatial-prefilter",*filtered_,prefilter_,layout_,set_,{float(mode),0,0,0});
+        append("spatial-prefilter",*filtered_,prefilter_,layout_,set_,{float(mode),0,0,ssaaLineFilter_?1.F:0.F});
     append("fsr1-easu",*sharpen_,filtered_->pipeline_,filtered_->layout_,mode==0 ? set_ : filtered_->set_,
         {float(sharpen_->image_.width),float(sharpen_->image_.height),0,0});
     return input;
@@ -118,12 +120,14 @@ void SpatialAntiAliasing::resolve(rhi::ICommandRecorder& commands,int mode,bool 
         }
         return;
     }
-    const std::array<float,4> parameters{float(mode),encodeSrgb?1.F:0.F,bypassEdge?1.F:0.F,0};
+    const bool filterLines = mode == 2 && ssaaLineFilter_ && !bypassEdge;
+    const std::array<float,4> parameters{float(mode),encodeSrgb?1.F:0.F,bypassEdge?1.F:0.F,filterLines?1.F:0.F};
     commands.bindPipeline(pipeline_);commands.bindDescriptorSet(layout_,set_);
     commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,parameters.data(),sizeof(parameters));commands.draw(3);
     if (trace) {
         trace->display = true;
         trace->edgeFilter = mode == 1 && !bypassEdge;
+        trace->ssaaLineFilter = filterLines;
     }
 }
 }

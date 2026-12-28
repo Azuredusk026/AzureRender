@@ -293,7 +293,8 @@ void AzureRenderApp::createSpatialAntiAliasingResources(){
         spatialAntiAliasing_.push_back(std::make_unique<azurerender::SpatialAntiAliasing>(
             *rhi_,sceneRenderExtent_,shaders,postProcessRenderPass_,
             spatialUpscaling_ ? renderExtent_ : VkExtent2D{},
-            effectiveRenderSettings_.antiAliasing==2));
+            effectiveRenderSettings_.antiAliasing==2,
+            engineSettings_ && engineSettings_->get("render.ssaaLineFilter").get<bool>()));
 }
 
 void AzureRenderApp::createEditorUiFramebuffers() {

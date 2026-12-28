@@ -279,6 +279,8 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.antiAliasing","Anti-aliasing: off, edge adaptive, supersampling, temporal, multisampling",1,0.,4.,false,true,false});
     r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
     r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});
+    r.add({"render.ssaaLineFilter", "Stabilize fine high-contrast lines in the primary supersampling resolve",
+           false, {}, {}, false, true, true});
     r.add({"render.multisampleStencil","Allow multisampled depth-stencil attachments",false,{},{},false,true,true});
     r.add({"render.reuseMsaaAttachments", "Reuse primary color and depth for a preceding opaque snapshot",
            false, {}, {}, false, true, true});
