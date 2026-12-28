@@ -297,8 +297,8 @@ def apply_decoration_state(nodes, slots, bindings=()):
                         renderable.setdefault("data", {})["visible"] = visible
 
 
-def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=()):
-    """Persist initial slot visibility on matching glTF node subtrees."""
+def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=(), *, generated=()):
+    """Enforce opacity and count affected sources, including ones already up to date."""
     hidden_names = set()
     for row in slots:
         selected = str(row.get("default")) if row.get("default") is not None else None
@@ -329,8 +329,13 @@ def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=())
             ancestor_hides.append((source_name, tuple(str(token).casefold() for token in tokens)))
     if not hidden_names and not ancestor_hides:
         return 0
-    changed = 0
+    by_mesh = {}
+    for row in bindings or ():
+        by_mesh.setdefault(Path(str(row.get("mesh", ""))).name, []).append(row)
+    affected = 0
     for path in sorted(Path(assets).glob("*.gltf")):
+        if path.name in generated and path.name not in by_mesh:
+            continue
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -338,29 +343,22 @@ def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=())
         nodes = document.get("nodes", [])
         if not isinstance(nodes, list):
             continue
-        children = {index: list(node.get("children", ()))
-                    for index, node in enumerate(nodes) if isinstance(node, dict)}
         matches = [index for index, node in enumerate(nodes)
                    if isinstance(node, dict) and
                    str(node.get("name", "")).strip().casefold() in hidden_names]
-        if not matches and not ancestor_hides:
+        if not matches and (not ancestor_hides or path.name not in by_mesh):
             continue
         hide = set(matches)
         pending = list(matches)
         while pending:
             index = pending.pop()
-            for child in children.get(index, ()):
-                if isinstance(child, int) and child not in hide:
+            for child in nodes[index].get("children", ()):
+                if type(child) is not int or not 0 <= child < len(nodes):
+                    raise ValueError("Invalid glTF child binding")
+                if child not in hide:
                     hide.add(child)
                     pending.append(child)
-        for index in sorted(hide):
-            node = nodes[index]
-            node.setdefault("extensions", {})["AZURE_node_opacity"] = {
-                "schemaVersion": 1, "opacity": 0}
-        for binding in bindings or ():
-            mesh_name = str(binding.get("mesh", ""))
-            if Path(mesh_name).name != path.name:
-                continue
+        for binding in by_mesh.get(path.name, ()) if ancestor_hides else ():
             source_name = Path(str(binding.get("source", ""))).stem.casefold()
             transform = binding.get("transform")
             if transform is None:
@@ -368,7 +366,11 @@ def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=())
             level_id = "node-" + str(transform)
             ancestors = []
             current = level_id
+            visited = set()
             while current in node_by_id:
+                if current in visited:
+                    raise ValueError("Cyclic decoration ancestor")
+                visited.add(current)
                 node = node_by_id[current]
                 ancestors.append(str(node.get("name", "")).casefold())
                 current = parent_by_id.get(current, "")
@@ -387,18 +389,22 @@ def apply_decoration_gltf_visibility(assets, slots, bindings=(), level_nodes=())
                         except (TypeError, ValueError):
                             continue
                     if 0 <= index < len(nodes):
-                        nodes[index].setdefault("extensions", {})["AZURE_node_opacity"] = {
-                            "schemaVersion": 1, "opacity": 0}
                         hide.add(index)
                     break
         if hide:
+            affected += 1
+            name = "AZURE_node_opacity"
             used = document.setdefault("extensionsUsed", [])
-            if "AZURE_node_opacity" not in used:
-                used.append("AZURE_node_opacity")
+            value = {"schemaVersion": 1, "opacity": 0}
+            if name in used and all(nodes[i].get("extensions", {}).get(name) == value for i in hide):
+                continue
+            for i in sorted(hide):
+                nodes[i].setdefault("extensions", {})[name] = value
+            if name not in used:
+                used.append(name)
             path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
-            changed += 1
-    return changed
+    return affected
 
 
 def decoration_manifest(slots):

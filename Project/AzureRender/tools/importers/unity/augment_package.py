@@ -16,7 +16,7 @@ from compile import (Compiler, _load_runtime_config, _publish_material_profile,
                      register_outputs)
 from unity_material_profiles import load_profiles
 from unity_bound_materials import refresh_materials
-from unity_outfits import publish_outfits
+from unity_outfits import publish_outfits, published_rigs
 from unity_music import mount_music
 from unity_timers import mount_chimes
 from unity_mixer import mount_mixer
@@ -283,7 +283,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                     level.setdefault("renderSettings", {})["skyIntensity"] = sky["intensity"]
         levels[path] = level
 
-    apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes)
+    apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes,
+                                     generated=published_rigs(levels.values()))
     outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
     if outfits:
         runtime_adapters["outfits"] = outfits

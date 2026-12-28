@@ -1,6 +1,7 @@
 import unittest
 import json
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 import sys
 
@@ -148,6 +149,50 @@ class UnityVariantTests(unittest.TestCase):
             static = json.loads(static_path.read_text(encoding="utf-8"))
             self.assertEqual(static["nodes"][0]["extensions"]["AZURE_node_opacity"]["opacity"], 0)
             self.assertIn("AZURE_node_opacity", static["extensionsUsed"])
+
+    def test_previous_rig_requires_generated_motion_and_geometry_on_the_same_binding(self):
+        from unity_outfits import published_rigs
+        def rig(resource, motion):
+            return dict(resourceId=resource, components={"azure.animator": {"data": {"asset": "assets:/"+motion}}})
+        level = dict(resources=[dict(id="a", asset="assets:/choices-a.gltf"),
+                                dict(id="b", asset="assets:/choices-b.gltf"),
+                                dict(id="c", asset="assets:/c.gltf")],
+                     nodes=[rig("a", "choices-a.json"), rig("b", "b.json"), rig("c", "choices-c.json")])
+        self.assertEqual(published_rigs([level, level]), {"choices-a.gltf"})
+
+    def test_bad_child_index_and_cyclic_parent_do_not_patch_a_model(self):
+        slots = [{"default": "a", "hideAncestorNameContains": ["hidden"],
+                  "variants": [{"root": "a", "name": "cup"}, {"root": "b", "name": "other"}]}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "prop.gltf"
+            path.write_text(json.dumps({"nodes": [{"name": "other", "children": [-1]}]}), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "child"):
+                apply_decoration_gltf_visibility(folder, slots)
+            path.write_text(json.dumps({"nodes": [{"name": "cup"}]}), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Cyclic"):
+                apply_decoration_gltf_visibility(folder, slots, [{"mesh": path.name, "transform": "1"}],
+                                                 [{"id": "node-1", "name": "cup", "parentId": "node-1"}])
+            self.assertNotIn("extensions", path.read_text("utf8"))
+
+    def test_gltf_refresh_skips_generated_rig_and_preserves_identical_sources(self):
+        slots = [{"default": "a", "variants": [{"root": "b", "name": "Hidden"}]}]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            base, copy = root / "rig.gltf", root / "choices-rig.gltf"
+            raw = json.dumps({"nodes": [{"name": "Hidden", "children": [1]}, {"name": "Held"}]})
+            base.write_text(raw, encoding="utf8")
+            copy.write_text(raw, encoding="utf8")
+            # A generated skin owns its own opacity track, independent of the source.
+            self.assertEqual(apply_decoration_gltf_visibility(root, slots, generated={copy.name}), 1)
+            self.assertEqual(copy.read_text("utf8"), raw)
+            for node in json.loads(base.read_bytes())["nodes"]:
+                self.assertEqual(node["extensions"]["AZURE_node_opacity"]["opacity"], 0)
+            with patch.object(Path, "write_text", side_effect=AssertionError("unchanged model rewritten")):
+                self.assertEqual(apply_decoration_gltf_visibility(root, slots, generated={copy.name}), 1)
+            # An explicit source binding takes precedence even for a colliding name.
+            bound = [{"mesh": "assets:/" + copy.name}]
+            self.assertEqual(apply_decoration_gltf_visibility(root, slots, bound, generated={copy.name}), 2)
+            self.assertNotEqual(copy.read_text("utf8"), raw)
 
     def test_shared_gltf_submesh_binding_does_not_hide_character_resource(self):
         slots = [{"slot": "headphone", "parent": "character", "default": "cat",

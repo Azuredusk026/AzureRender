@@ -106,6 +106,21 @@ def apply_skins(nodes, options):
     return ids
 
 
+def published_rigs(levels):
+    """Return the previous rig products only when mesh and Animator agree."""
+    result = set()
+    for level in levels:
+        rigs = set()
+        for node in level.get("nodes", ()):
+            animator = node.get("components", {}).get("azure.animator", {}).get("data", {})
+            if node.get("resourceId") and str(animator.get("asset")).startswith("assets:/choices-"):
+                rigs.add(node["resourceId"])
+        for row in level.get("resources", ()):
+            if row.get("id") in rigs and str(row.get("asset")).startswith("assets:/choices-"):
+                result.add(row["asset"].removeprefix("assets:/"))
+    return result
+
+
 def _rig(assets, nodes, anchor, rigs):
     host = anchor["node"]
     if host not in rigs:
