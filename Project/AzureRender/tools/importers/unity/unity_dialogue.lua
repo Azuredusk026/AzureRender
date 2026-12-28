@@ -4,7 +4,8 @@ local view,data=datasets.canvas,datasets.master
 local cfg=view.novel
 local session,host,owner,show,elapsed,automatic
 local spoken,history={},{}
-local arrival
+local arrival,scheduler
+local interludes={}
 local context={environments={}}
 local prefix=cfg.stage.id.."-"
 local function label(key) return Account.text(cfg.messages[key]) end
@@ -42,6 +43,10 @@ function Dialogue.init(change)
     show,automatic=change,false
     for _,e in ipairs(data.environments) do context.environments[e.key]=e end
     context.condition=condition
+    if view.actor.conversation then
+        scheduler=Conversation.open(view.actor.conversation,Account.profile)
+        for _,id in ipairs(cfg.signals.interlude or {}) do interludes[#interludes+1]=data.chapters[id] end
+    end
 end
 local function stage(enabled)
     self:ui_visible(cfg.stage.id,enabled)
@@ -54,6 +59,11 @@ local function close(finished)
     host.stop()
     session,host,owner=nil,nil,nil
     stage(false)
+    if finished and not previous and cfg.conditionItems[book.content] then
+        for _,skin in ipairs(data.skins) do
+            if skin.key==cfg.conditionItems[book.content] then Account.gear.equip(skin) break end
+        end
+    end
     if previous then
         show(previous)
         if finished then self:ui_text(previous.id.."-prompt",label("complete")) end
@@ -139,21 +149,58 @@ local function speak()
     quiet()
     return false
 end
-function Dialogue.signal(name)
+function Dialogue.signal(name,requested)
     if session then return false end
-    local book=selectBook(name)
+    local id=requested or scheduler and scheduler.reaction(name,self:local_datetime())
+    local candidate=id and data.chapters[id]
+    local book=candidate and Novel.allowed(candidate,Account.profile,context) and candidate or selectBook(name)
     if not book then return false end
+    if scheduler and name~="idle" then scheduler.restart() end
     quiet()
     spoken={book=book,index=0}
     return speak()
 end
 function Dialogue.active() return session~=nil end
+local function interlude(timing)
+    if not scheduler then return false end
+    context.timing=timing
+    local book=scheduler.interlude(interludes,function(row) return Novel.allowed(row,Account.profile,context) end)
+    local ok=book and Dialogue.play(book,nil,false)
+    context.timing=nil
+    if ok then
+        scheduler.started(book)
+        local skin=cfg.conditionItems[book.content]
+        if skin then Account.gear.preview(skin) end
+    end
+    return ok or false
+end
+function Dialogue.offer(enabled)
+    if scheduler then scheduler.offer(enabled and Account.profile.pending() or 0) end
+end
+function Dialogue.interact(name)
+    if name=="tap" and interlude("Break") then return true end
+    if name=="tapBreak" and scheduler and scheduler.reflect() and Dialogue.event("reflect",nil,"Break") then
+        scheduler.accept()
+        return true
+    end
+    Dialogue.signal(name)
+    return false
+end
+function Dialogue.ambient(dt,phase,available)
+    if scheduler then
+        scheduler.step(dt,phase,available and not spoken.book and not session and not arrival
+            and not Account.actor.busy() and Account.setting("selfTalk",true),
+            function() return Dialogue.signal("idle") end)
+    end
+end
 function Dialogue.arrive()
     local function unseen(book) return not Account.profile.seen(book.id) end
     local first=selectBook("entry",unseen)
-    arrival={book=first}
-    Account.actor.greet()
-    Dialogue.signal(first and "firstOpen" or "open")
+    local id,touch=nil,true
+    if scheduler then id,touch=scheduler.welcome(self:local_datetime(),first~=nil) end
+    arrival={book=first,touch=touch}
+    if touch then Account.actor.greet() end
+    Dialogue.signal(first and "firstOpen" or "open",id)
 end
 local function input(item)
     local op=item.op
@@ -189,9 +236,10 @@ function Dialogue.step(dt,clicked,escape)
         if arrival then
             if escape then arrival=nil quiet() return true end
             if spoken.book or Account.actor.busy() then return true end
-            local book=arrival.book
+            local book,touch=arrival.book,arrival.touch
             arrival=nil
             if book then return Dialogue.play(book,nil,false) end
+            if touch then return interlude("GameStart") end
         end
         return false
     end

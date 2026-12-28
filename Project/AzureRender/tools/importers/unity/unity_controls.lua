@@ -242,14 +242,13 @@ function update(dt)
         local tap=not open and clicked(view.actor.trigger)
         if tap and view.novel then
             local reaction=timerInteraction()
-            if reaction=="reflect" then
-                if Dialogue.event(reaction,nil,"Break") then return end
-            else Dialogue.signal(reaction) end
+            if Dialogue.interact(reaction) then return end
         end
         if Account.actor.step(dt,timerPhase(),tap) then
             if curtain then curtain.leave() else self:request_player_exit() end
             return
         end
+        if view.novel then Dialogue.ambient(dt,timerPhase(),not open and not tap) end
         local nextRole=Account.actor.phase()
         if role~=nextRole then self:ui_class(view.actor.trigger,"work",nextRole=="work") end
     end

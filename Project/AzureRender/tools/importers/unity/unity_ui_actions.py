@@ -184,7 +184,13 @@ def compile_menus(canvas, output, stem):
             services.extend(["runtime_novel", "unity_dialogue"])
         for name in services:
             asset = name.replace("_", "-") + ".lua"
-            shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)
+            source = Path(__file__).with_name(name + ".lua")
+            if name == "runtime_novel" and options.get("director", {}).get("conversation"):
+                # The native library set has 16 slots, including the optional scene flow.
+                companion = source.with_name("runtime_conversation.lua")
+                (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
+            else:
+                shutil.copyfile(source, output / asset)
             libraries.append("assets:/" + asset)
     tables = [{"name": "canvas", "asset": "assets:/" + data}]
     if "masterCatalog" in options:

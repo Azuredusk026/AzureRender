@@ -47,6 +47,15 @@ def _economy(source):
             "after": number(experience["nextLevelNecessaryExpBase"], "base", 1)}
 
 
+def _work_talk(source):
+    probability = float(source["maxTalkProbability"])
+    if not 0 <= probability <= 1:
+        raise ValueError("Invalid choice conversation probability")
+    seconds = number(source["_pomodoroChoiceTalkAvailableTimeMinutes"], "choice duration", 0, 1440) * 60
+    return {"ramp": number(source["maxWorkedMinutes"], "worked minutes", 1, 1440) * 60,
+            "seconds": seconds, "maximum": probability}
+
+
 def _translations(index, clips):
     strings = index.read("strings")
     values = localization_table([{"objects": [{"data": {"rows": strings}}]}])
@@ -115,6 +124,12 @@ def compile_catalog(project, value, spec, output):
             catalog[key] = _mix_volumes(index, key)
     if "economy" in tables:
         catalog["economy"] = _economy(index.read("economy"))
+    if "smallTalk" in tables:
+        catalog["talkInterval"] = number(index.read("smallTalk")["intervalMinutes"], "talk interval", 0, 1440) * 60
+    if "farewell" in tables:
+        catalog["farewell"] = index.read("farewell")
+    if "workTalk" in tables:
+        catalog["choiceTalk"] = _work_talk(index.read("workTalk"))
     text, voices, missing = _translations(index, clips) if "strings" in tables else ({}, {}, {})
     languages = [lan for lan in LOCALES.values() if any(lan in t for t in text.values())]
     if "languages" in index.enums:

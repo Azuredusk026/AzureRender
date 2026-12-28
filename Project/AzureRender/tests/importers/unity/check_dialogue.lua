@@ -90,3 +90,42 @@ tick(nil,2)
 sound.voice=false
 tick(nil,2)
 assert(not Dialogue.active())
+
+-- Exercise actual menu/voice callbacks with a serialized visit record.
+dofile("tools/importers/unity/runtime_progress.lua")
+dofile("tools/importers/unity/runtime_conversation.lua")
+local config={idle={lo=1,hi=1,reset=2,limit=2,chance=100},reactions={},interval=100,
+    choice={ramp=1,seconds=5,maximum=1},welcome={first="first",same="return",milestone=100,
+    pools={first={2},["return"]={2}}}}
+datasets.canvas.actor.conversation=config
+data.chapters[3]={id="talk",type="Small",timing="Break",rows={{op="Text",text="thanks"}},args={"100","100"}}
+spec.signals.interlude={3}
+spec.signals.idle={2}
+spec.signals.reflect={1}
+function p.pending()return 8 end
+local enabled=false
+function Account.setting(key) return key=="selfTalk" and enabled end
+saves["login/stamp"]=self:local_datetime()
+Dialogue.init(function(m)shown.menu=m return true end)
+Dialogue.arrive()
+assert(not busy and sound.voice=="thanks" and saves["login/count"]==1)
+sound.voice=false
+tick(nil,2)
+Dialogue.ambient(7,"rest",true)
+assert(not sound.voice)
+enabled=true
+Dialogue.ambient(3,"work",true)
+Dialogue.ambient(2,"rest",false)
+assert(not sound.voice)
+Dialogue.ambient(.1,"rest",true)
+assert(sound.voice=="thanks" and not Dialogue.active())
+sound.voice=false
+tick(nil,2)
+assert(Dialogue.interact("tap") and Dialogue.active())
+tick("next")
+assert(seen.talk and not Dialogue.active())
+assert(not Dialogue.interact("tap"))
+Dialogue.offer(true)
+assert(Dialogue.interact("tapBreak"))
+tick("back")
+assert(not Dialogue.interact("tapBreak"))

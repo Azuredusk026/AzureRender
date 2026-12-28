@@ -223,6 +223,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     ai = _one((o.data for o in compiler.docs.values() if o.kind == "MonoBehaviour"
                and all(k in o.data for k in required)), "activity controller")
     spec = phases(table, config, ai, compiler.docs)
+    if config.get("conversation"):
+        from unity_conversation import bind_conversation
+        spec["conversation"] = bind_conversation(compiler, config["conversation"], ai, master)
     if spec["phases"]["rest"]["state"] != graph["initial"]:
         raise ValueError("Rest phase must match the initial activity")
     props = compiler.docs[local(ai[config["objects"]])].data

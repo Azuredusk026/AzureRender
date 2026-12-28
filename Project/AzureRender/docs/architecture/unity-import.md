@@ -324,6 +324,15 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 [指针区域](../../tools/importers/unity/unity_interaction.py)按相机、图层与 `BoxCollider` 的八个角点计算。
 阅读与书写各使用姿势首帧的投影矩形，位于 Canvas 控件下方，弹窗打开时停止接收角色点击。
 
+`uiPresentation.director.conversation` 指定时段、问候、点击和独白的源选择器。
+[语音条件编译器](../../tools/importers/unity/unity_conversation.py)解析有限的时段分支、概率和工作秒数区间，
+逐项关联主表中的有效章节。主表还提供闲聊间隔、长短会话告别和工后选择的参数。
+[会话服务](../../tools/importers/unity/runtime_conversation.lua)与剧情服务合并为同一发布库。
+登录时刻、次数和上一条问候随档案保存。会话期间，按时段分别抽取普通和分时回应。
+工作结束后按实际工时计算选项概率。选择生效或时限结束后，关闭该轮机会。
+未读闲聊按解锁条件优先，冷却从实际起播开始，自动独白遵循休息状态、设置和每轮次数。
+交互、弹窗和角色忙碌期间暂停自动发声。
+
 ### 工程主数据
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，

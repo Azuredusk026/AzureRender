@@ -33,6 +33,9 @@
       "chapters": "ScenarioGroupMaster.Items",
       "commands": "NovelMaster.Items",
       "economy": "GameParameterMaster",
+      "smallTalk": "GameParameterMaster.SmallTalkData",
+      "farewell": "GameParameterMaster.GameEndTalkData",
+      "workTalk": "GameParameterMaster.PomodoroTalkData",
       "mix": "AllVolumeMaster",
       "effectVolume": "AmbientSeVolumeMaster"
     },
@@ -98,6 +101,15 @@
       "enum": "AnimationType", "layer": "TouchHeroine",
       "objectSource": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
       "objects": "_heroineUseObjectController",
+      "conversation": {
+        "controller": "_selfTalkController",
+        "source": "Assets/Scripts/Assembly-CSharp/HeroineStateGameStartDirection.cs",
+        "clock": "Assets/Scripts/Assembly-CSharp/Bulbul/TimeOfDayProvider.cs",
+        "reactionSource": "Assets/Scripts/Assembly-CSharp/ReactionTalkSelector.cs",
+        "reactions": {"tapWork": "GetNextWorkClickShortTalkSelection",
+          "tapBreak": "GetNextBreakClickShortTalkSelection", "idle": "GetNextBreakHeroineSelfShortTalkSelection"},
+        "current": "CurrentTimeSelfTalkSelector", "worked": "WorkedTimeSelfTalkSelector", "exit": "GameEndTalkSelector"
+      },
       "input": "MotionType", "face": "Facial", "talk": "Enable_Talk", "look": "LookScale",
       "work": {"base": "WorkBase003", "controller": "_stateWorkReport", "move": "Wild002_FromPcToReport",
         "gestures": {"WorkBase003_DrinkTea": "DrinkTea", "WorkBase003_BrushAwayTrash": "BrushAwayTrash"}},

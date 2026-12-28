@@ -62,8 +62,13 @@ function Actor.open(spec,resolve,gear,audio)
         elapsed=elapsed+dt
         if elapsed<nextAction then return end
         local i=position[phase] or 1
+        for _=1,#list do
+            local option=list[i]
+            if elapsed>=option.delay and (readyAt[option.value] or 0)<=clock then break end
+            i=i%#list+1
+        end
         local row=list[i]
-        if readyAt[row.value] and readyAt[row.value]>clock then return end
+        if elapsed<row.delay or (readyAt[row.value] or 0)>clock then return end
         readyAt[row.value]=clock+row.cooldown
         position[phase]=i%#list+1
         gesture={time=0,entered=false}

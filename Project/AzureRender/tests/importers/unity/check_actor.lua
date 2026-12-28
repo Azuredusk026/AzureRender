@@ -93,3 +93,22 @@ service.enter()
 assert(patch.body.Enter and patch.body.mode==0 and service.busy())
 service.release()
 assert(not service.busy())
+
+-- A cooling action must not block the next eligible gesture.
+spec.gestures.rest={{value=11,delay=.2,cooldown=20},{value=12,delay=.2,cooldown=1}}
+actor.state="IDLE"
+local rotation=Actor.open(spec,find,{},{})
+rotation.step(.25,"rest")
+assert(patch.body.mode==11)
+local function landed()
+    actor.state="GESTURE"
+    rotation.step(.2,"rest")
+    actor.state="IDLE"
+    rotation.step(.2,"rest")
+    rotation.step(.25,"rest")
+end
+landed()
+assert(patch.body.mode==12)
+landed()
+rotation.step(1,"rest")
+assert(patch.body.mode==12)
