@@ -1,4 +1,5 @@
 """A small two-bake gallery exercises the fixed-view replay contract."""
+import copy
 import json
 import tempfile
 import unittest
@@ -93,6 +94,49 @@ class LightingReplayTests(unittest.TestCase):
             frame["animations"][0]["layers"][0]["samples"][0]["time"] = .4
         with self.assertRaisesRegex(ValueError, "Frozen"):
             self.run_review()
+
+    def test_reference_may_keep_one_bake_and_run_longer(self):
+        for frame in self.runtime["routeFrames"]:
+            frame["animations"].append(dict(frame["animations"][0], node="fountain"))
+        control = copy.deepcopy(self.runtime)
+        for frame in control["routeFrames"]:
+            frame["lightingVariant"] = "warm"
+            frame["animations"].reverse()
+        control["routeFrames"].append(dict(control["routeFrames"][-1], frame=10))
+        result = review(self.runtime, self.folder, self.spec, control)
+        self.assertEqual(result["animationComparison"], {
+            "frames": 9, "differentLightingFrames": 3, "differentLightingActiveFrames": 3, "animatorFrames": 18})
+
+    def test_reference_detects_discontinuity_outside_selected_layers(self):
+        for frame in self.runtime["routeFrames"]:
+            frame["animations"].append(dict(frame["animations"][0], node="fountain"))
+        control = copy.deepcopy(self.runtime)
+        step = control["routeFrames"][3]
+        step["lightingVariant"] = "warm"
+        step["animations"][1]["time"] = 0
+        with self.assertRaisesRegex(ValueError, "frame 4 on fountain"):
+            review(self.runtime, self.folder, self.spec, control)
+        del step["animations"][1]["time"]
+        step["animations"][0]["layers"][0]["weight"] = .6
+        with self.assertRaisesRegex(ValueError, "frame 4 on statue"):
+            review(self.runtime, self.folder, self.spec, control)
+
+    def test_rejects_uninformative_or_invalid_reference(self):
+        control = copy.deepcopy(self.runtime)
+        control["routeFrames"][0]["lightingVariant"] = "cool"
+        with self.assertRaisesRegex(ValueError, "different lighting"):
+            review(self.runtime, self.folder, self.spec, control)
+        step = control["routeFrames"][3]
+        step["lightingVariant"] = "warm"
+        for key, invalid in [("loading", True), ("frame", 5), ("levelReference", "park"),
+                             ("animations", []), ("animations", step["animations"] * 2), ("camera", [9, 9, 9])]:
+            saved, step[key] = step[key], invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                review(self.runtime, self.folder, self.spec, control)
+            step[key] = saved
+        control["routeFrames"].pop()
+        with self.assertRaisesRegex(ValueError, "shorter"):
+            review(self.runtime, self.folder, self.spec, control)
 
 
 if __name__ == "__main__":

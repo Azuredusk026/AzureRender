@@ -52,7 +52,38 @@ def pose(frame, spec, times):
     return active, signatures
 
 
-def review(runtime, capture, spec):
+def compare_animations(trace, reference, first_active):
+    """Compare every animator at identical steps with a different lighting schedule."""
+    other = reference["routeFrames"]
+    require(len(other) >= len(trace), "Reference replay is shorter than the capture")
+    require(not reference["scriptErrors"] and not reference["presentationErrors"], "Reference Player errors")
+    different, settled, compared = 0, 0, 0
+    for frame, control in zip(trace, other):
+        n = frame["frame"]
+        require(not any(control[k] for k in ("loading", "loadError", "scriptErrors", "presentationErrors")),
+                f"Reference Player error at frame {n}")
+        for key in ("frame", "levelReference", "levelRevision", "camera", "target", "viewFovRadians"):
+            require(frame[key] == control[key], f"Reference {key} differs at frame {n}")
+        require(control["lightingVariant"], f"Missing reference lighting at frame {n}")
+        if frame["lightingVariant"] != control["lightingVariant"]:
+            different += 1
+            settled += n >= first_active
+        # Node order is immaterial. Layer order, state, blend weights and the
+        # complete set of clip samples on each node are part of the comparison.
+        actors = {a["node"]: a for a in frame["animations"]}
+        baseline = {a["node"]: a for a in control["animations"]}
+        require(len(actors) == len(frame["animations"]) and len(baseline) == len(control["animations"]),
+                f"Duplicate animator at frame {n}")
+        require(actors.keys() == baseline.keys(), f"Animator set differs at frame {n}")
+        for node, actor in actors.items():
+            require(actor == baseline[node], f"Animation differs at frame {n} on {node}")
+        compared += len(actors)
+    require(settled, "Expected different lighting during active animation")
+    return {"frames": len(trace), "differentLightingFrames": different,
+            "differentLightingActiveFrames": settled, "animatorFrames": compared}
+
+
+def review(runtime, capture, spec, reference=None):
     require(type(spec["schemaVersion"]) is int and spec["schemaVersion"] == 1, "Unsupported replay specification")
     for key in ("frames", "firstActiveFrame"):
         require(type(spec[key]) is int, f"Expected an integer for {key}")
@@ -136,18 +167,26 @@ def review(runtime, capture, spec):
     require(switches == spec["transitions"] and len(first) > 1, "Unexpected transition schedule")
     require(active.keys() == first.keys() and pairs, "Missing settled lighting state")
     require(all(len(v) > 1 for v in times.values()), "Frozen animation sample times")
-    return {"passed": not events, "events": events, "transitions": switches, "activeFrames": active,
-            "samePeriodPairs": pairs, "peakChannelDelta": peaks, "peakMeanStep": largest_mean_delta,
-            "sampleTimeCounts": {k: len(v) for k, v in times.items()}, "longestRepeat": longest}
+    result = {"passed": not events, "events": events, "transitions": switches, "activeFrames": active,
+              "samePeriodPairs": pairs, "peakChannelDelta": peaks, "peakMeanStep": largest_mean_delta,
+              "sampleTimeCounts": {k: len(v) for k, v in times.items()}, "longestRepeat": longest}
+    if reference is not None:
+        result["animationComparison"] = compare_animations(trace, reference, start)
+    return result
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime", "capture", "spec"):
         cli.add_argument(name, type=Path)
+    cli.add_argument("--reference-runtime", type=Path,
+                     help="Same scene and fixed steps, different lighting schedule. Compare every animator.")
     args = cli.parse_args()
     try:
-        result = review(read(args.runtime), args.capture, read(args.spec))
+        reference = read(args.reference_runtime) if args.reference_runtime else None
+        if args.reference_runtime:
+            require(isinstance(reference, dict), "Invalid reference runtime report")
+        result = review(read(args.runtime), args.capture, read(args.spec), reference)
     except (ValueError, KeyError, OSError, TypeError, OverflowError) as error:
         result = {"passed": False, "error": str(error)}
     print(json.dumps(result, ensure_ascii=False, indent=2))

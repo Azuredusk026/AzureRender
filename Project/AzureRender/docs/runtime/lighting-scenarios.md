@@ -175,3 +175,23 @@ python tools/native_render/lighting_replay.py runtime.json capture spec.json
 回到先前时段时保留其首帧基准。`maxMeanStep` 限制相邻帧全图平均亮度差。
 切换边界独立核对，至少一个区域的平均绝对差须达到 `minSwitchDelta`。
 结果仅覆盖指定回放、采样频率、区域和阈值。
+
+### 光照切换与动画连续性
+
+在同一关卡以相同固定步长回放两次，保持相机、角色和动作输入一致。
+改变第二次的切换时间，或让第二次始终停留在同一时段。
+第二次可关闭截图回读，只需保留运行报告。
+
+```powershell
+python tools/native_render/lighting_replay.py runtime.json capture spec.json --reference-runtime control.json
+```
+
+对照报告至少要覆盖主报告的全部帧。超出部分不参与逐帧比较。
+动作稳定后至少有一帧的光照状态须有差异，避免同一份报告自我比对。
+核对两份报告的帧号、关卡、修订号、视角和全部动画节点。
+按节点标识配对，逐项比较动作状态、层次顺序、混合权重与采样时间。
+任何差异均会指出出错帧。动作差异还会列出节点标识。
+
+报告的 `animationComparison` 记录帧数、时段不同的帧数、
+动作稳定后时段不同的帧数，以及逐帧核对的动画器总数。
+该检查覆盖 Player 上报的动画状态。角色顶点和像素表现需结合实拍核验。
