@@ -14,6 +14,7 @@ from unity_ui_catalog import bind_catalog
 from unity_preferences import assemble_preferences, preference_menu, mount_preferences
 from unity_widgets import MenuWriter, shared_styles
 from unity_desk import desk_options, calendar_menu
+from unity_profile_date import profile_menus, birthday_menu
 from unity_inventory_ui import bind_inventory, environment_menu, equipment_menu
 from unity_novel import performance, novel_menu, dialogue
 
@@ -61,7 +62,8 @@ def compile_menus(canvas, output, stem):
                 plan["sharing"] = require(plan["sharing"], ids)
             view["novel"]["screenEffects"] = plan
         view["novel"]["cover"] = [require(key, ids) for key in options.get("rootChildren", [])]
-    if any(menu.get("form") for menu in options.get("menus", [])):
+    menus = list(profile_menus(canvas))
+    if any(menu.get("form") for menu in menus):
         shared_styles(canvas)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
@@ -87,7 +89,7 @@ def compile_menus(canvas, output, stem):
         "color:#ffffff;border-radius:1vw;pointer-events:auto;}",
     ])
     fields = set()
-    for menu in options.get("menus", []):
+    for menu in menus:
         source = str(menu["source"])
         panel = _id(source)
         if source not in canvas.objects or panel in ids:
@@ -112,6 +114,7 @@ def compile_menus(canvas, output, stem):
         if menu.get("form"):
             handlers = {"preferences": preference_menu, "calendar": calendar_menu,
                         "environment": environment_menu, "equipment": equipment_menu,
+                        "birthday": lambda w, spec, caption: birthday_menu(w, spec, caption, menu["messages"]),
                         "novel": lambda w, spec, caption: novel_menu(w, spec, caption, menu["shelf"])}
             if menu["form"] not in handlers or menu.get("items") or menu.get("panel"):
                 raise ValueError("Expected a single form renderer")
@@ -129,6 +132,8 @@ def compile_menus(canvas, output, stem):
             ids.add(key)
             action = "ui.click:" + key
             items.append({"id": key, "op": item["op"], "value": item["value"]})
+            if item["op"] == "menu":
+                buttons.add(key)
             canvas.controls.append({"id": key, "source": source, "name": item["id"], "kind": "button",
                                     "initiallyVisible": False, "action": action, "menu": panel})
             style = ' style="display:none"' if item.get("hidden") else ""

@@ -251,7 +251,7 @@ function update(dt)
             if Dialogue.interact(reaction) then return end
             if Dialogue.disconnected() then tap=false end
         end
-        local invite=view.novel and timerInteraction()=="tap" and not tap and Dialogue.invitation()
+        local invite=view.novel and not tap and Dialogue.invitation(timerInteraction())
         if Account.actor.step(dt,timerPhase(),tap,invite) then
             if curtain then curtain.leave() else self:request_player_exit() end
             return

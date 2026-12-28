@@ -4,7 +4,7 @@ local view,data=datasets.canvas,datasets.master
 local cfg=view.novel
 local session,host,owner,show,elapsed,automatic,direction,quietTime
 local spoken,history={},{}
-local arrival,scheduler,room
+local arrival,scheduler,room,calendar,preparing
 local interludes={}
 local context={environments={}}
 local prefix=cfg.stage.id.."-"
@@ -41,6 +41,7 @@ local function condition(book)
 end
 function Dialogue.init(change)
     show,automatic=change,false
+    calendar=Account.profile.episodes and Account.profile.episodes.calendar
     for _,e in ipairs(data.environments) do context.environments[e.key]=e end
     context.condition=condition
     if cfg.directions and cfg.directions.room and Account.profile.episodes then
@@ -166,7 +167,7 @@ function Dialogue.play(book,menu,reset,auto,opening)
                         playlist=view.music and function(index)playlistItem({op="track",value=index}) end})
     stage(true,opening)
     self:ui_text(prefix.."text","")
-    if Account.actor.enter then Account.actor.enter() end
+    if Account.actor.enter and not preparing then Account.actor.enter() end
     if Account.gear.enter then Account.gear.enter(book) end
     session=Novel.start(book,Account.profile,host,reset)
     paint()
@@ -219,7 +220,7 @@ function Dialogue.signal(name,requested)
 end
 function Dialogue.active() return session~=nil end
 local function interlude(timing)
-    if not scheduler then return false end
+    if not scheduler or timing=="GameStart" and calendar and calendar.active() then return false end
     context.timing=timing
     local book=scheduler.interlude(interludes,function(row) return Novel.allowed(row,Account.profile,context) end)
     local ok=book and Dialogue.play(book,nil,false)
@@ -254,20 +255,32 @@ function Dialogue.sceneryOffer(key)
                 and Novel.allowed(book,saved,context) then return book end
     end
 end
+local function eventOffer(mode)
+    local book=calendar and calendar.offer(mode)
+    if book and Novel.allowed(book,Account.profile,context) then return book end
+end
 function Dialogue.nextStory()
+    local invitation=eventOffer("tap")
+    if invitation then return invitation end
     local sequence=Account.profile.episodes
     local book=sequence and sequence.offer()
     if book and Novel.allowed(book,Account.profile,context) then return book end
     return Dialogue.sceneryOffer()
 end
-function Dialogue.invitation()
-    return view.actor.phases and view.actor.phases.invite and not session and not spoken.book
-        and not arrival and not Dialogue.disconnected() and Dialogue.nextStory()~=nil
+function Dialogue.invitation(reaction)
+    if not view.actor.phases or not view.actor.phases.invite or session or spoken.book
+            or arrival or Dialogue.disconnected() then return false end
+    if reaction=="tapBreak" then return eventOffer("tap")~=nil end
+    return reaction=="tap" and Dialogue.nextStory()~=nil
 end
 function Dialogue.interact(name)
     if Dialogue.disconnected() then
         local book=name=="tap" and room.ready(true)
         return book and Dialogue.play(book,nil,false) or false
+    end
+    if name=="tap" or name=="tapBreak" then
+        local event=eventOffer("tap")
+        if event then return Dialogue.play(event,nil,false,true) end
     end
     if name=="tap" then
         local book=Dialogue.nextStory()
@@ -298,6 +311,8 @@ function Dialogue.arrive()
     if first and plan and plan.tutorial and plan.tutorial.chapter==first.id then
         return Dialogue.play(first,nil,false,true,plan.tutorial)
     end
+    local opening=eventOffer("arrival")
+    if opening then return Dialogue.play(opening,nil,false,true) end
     arrival={book=first,touch=touch}
     if touch then Account.actor.greet() end
     Dialogue.signal(first and "firstOpen" or "open",id)
@@ -327,8 +342,26 @@ local function input(item)
         paint()
     end
 end
+local function scheduled()
+    if not calendar or arrival or Dialogue.disconnected() then return false end
+    local op,book=calendar.tick(preparing and Account.actor.staged())
+    if not op then return false end
+    if op=="arm" then
+        if not show(nil) then calendar.disarm() return false end
+        quiet()
+        Dialogue.guide(false)
+        Account.actor.enter()
+        preparing=true
+    elseif op=="cancel" or op=="play" then
+        local started=book and Dialogue.play(book,nil,false,true)
+        if not started and preparing then Account.actor.release() end
+        preparing=false
+    end
+    return true
+end
 function Dialogue.step(dt,clicked,escape,idle)
     if not session then
+        if scheduled() then return true end
         if room and idle and not escape then
             local book=room.ready(false)
             if book then return Dialogue.play(book,nil,false) end

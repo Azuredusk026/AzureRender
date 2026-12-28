@@ -77,4 +77,8 @@ def episode_plan(index, master):
         raw = project.read(path)
         index.inputs[project.relative(path)] = sha256(raw).hexdigest()
         sources[name] = raw.decode("utf-8-sig")
-    return progression(sources, master)
+    plan = progression(sources, master)
+    if index.spec.get("calendarEvents"):
+        from unity_calendar_events import calendar_plan
+        plan["calendar"] = calendar_plan(index, master, plan)
+    return plan

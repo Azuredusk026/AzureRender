@@ -327,6 +327,9 @@ function Actor.open(spec,resolve,gear,audio,random)
         clearProps()
         trigger(spec.stage)
     end
+    function api.staged()
+        return story and spec.stage and actor:get("azure.animator","state")==spec.stage.state
+    end
     function api.pose(body,face,look,talk,duration,mode)
         if pending and pending.kind=="farewell" then return end
         story,pending,gesture,requestedClick=true,nil,nil,false

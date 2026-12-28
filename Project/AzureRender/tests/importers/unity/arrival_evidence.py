@@ -216,7 +216,37 @@ def invitation_media(data, hud, view):
     return result
 
 
-def verify(project, library, prefix=None, commit=None, windows=False):
+def calendar_replay(master, raw, run):
+    plan = master["episodes"]["calendar"]
+    timer, recurring = plan["countdown"], plan["anniversary"]
+    entries = [*plan["ordered"], dict(index=timer["index"], mode="timer")]
+    result = {}
+    for entry in entries:
+        book = master["chapters"][entry["index"]-1]
+        lines = [row["text"] for row in book["rows"] if row["op"] == "Text"]
+        for key in lines:
+            raw(master["voices"][key])
+        if not lines or book["id"] in result:
+            raise ValueError("Empty or duplicate calendar story")
+        report = result[book["id"]] = dict(mode=entry["mode"], lines=len(lines), locales=[])
+        for tag in master["languages"]:
+            case = dict(index=entry["index"], mode=entry["mode"], language=tag, after=entry.get("after", 0))
+            if entry.get("annual"):
+                year = recurring["reference"]
+                case["save"] = run(dict(form=True, language=tag, after=0, stamp=year+"0102090000"))
+                case["stamp"] = str(int(year)+1)+recurring["fallback"]+"090000"
+            elif "period" in entry:
+                case["stamp"] = entry["period"][0]+"100000"
+            else:
+                case["stamp"] = timer["arm"]
+            observed = run(case)
+            if observed != dict(lines=len(lines), auto=True, recorded=True):
+                raise ValueError("Incomplete calendar capture for " + book["id"] + "/" + tag)
+            report["locales"].append(tag)
+    return result
+
+
+def verify(project, library, prefix=None, commit=None, windows=False, events=False):
     manifest = read(project / "unity-import.json")
     data = Package(project / "assets", manifest["outputs"])
     flow = data.load("assets:/runtime-adapters.azluadata")["sceneFlow"]
@@ -277,6 +307,14 @@ def verify(project, library, prefix=None, commit=None, windows=False):
                     or result["restored"] != len(books) or result["voices"] != count or not count):
                 raise ValueError("Incomplete unlocked window dialogue for " + tag)
             report["windowStories"][tag] = result
+    if events:
+        route = (HERE / "replay_calendar.lua").read_text("utf8")
+
+        def observe(case):
+            seed = "local case=" + literal(case) + "\n"
+            return execute(library, code + seed + before + script + route)
+
+        report["calendar"] = calendar_replay(tables["master"], data.raw, observe)
     if prefix:
         report["native"], saved = recording(prefix, project, data, level, tables["canvas"], tables["master"])
         seed = "local saved=" + literal(saved) + "\n"
@@ -291,5 +329,6 @@ if __name__ == "__main__":
     parser.add_argument("--native", type=Path, help="Native capture path before the -summary.json suffix")
     parser.add_argument("--source-commit", help="Trusted local source revision at the time of publication")
     parser.add_argument("--windows", action="store_true", help="Buy and read the window unlocks in each locale")
+    parser.add_argument("--events", action="store_true", help="Replay source calendar triggers in each locale")
     args = parser.parse_args()
-    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit, args.windows), indent=2))
+    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit, args.windows, args.events), indent=2))

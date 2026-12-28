@@ -22,6 +22,15 @@
       "defines": "Assets/Scripts/Assembly-CSharp/Bulbul/MyDefine.cs",
       "messages": "Assets/Scripts/Assembly-CSharp/SlideFadeAnnounceDirection.cs"
     },
+    "calendarEvents": {
+      "scene": "Assets/App/Scenes/RoomScene.unity",
+      "collection": "limitedTimeEvents", "tutorial": "Tutorial",
+      "opening": "_stateGameStartDirection", "countdown": "_stateEventNewYearCountdown",
+      "utility": "Assets/Scripts/Assembly-CSharp/Bulbul/BirthdayUtility.cs",
+      "settings": "Assets/Scripts/Assembly-CSharp/Bulbul/SettingBirthdayService.cs",
+      "room": "Assets/Scripts/Assembly-CSharp/Bulbul/RoomGameManager.cs",
+      "interaction": "Assets/Scripts/Assembly-CSharp/Bulbul/FacilityClickHeroine.cs"
+    },
     "episodes": {
       "progress": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioProgressData.cs",
       "timer": "Assets/Scripts/Assembly-CSharp/Bulbul/TimerCoreService.cs",
@@ -433,7 +442,16 @@
         {"id": "away", "label": "ui_profile_status_away", "op": "look", "value": 2},
         {"id": "focus", "label": "ui_profile_status_deepfocus", "op": "look", "value": 3}
       ]},
-      {"source": "329", "trigger": "460", "alternate": "4034", "title": "ui_profile_adv_settings", "items": [
+      {"source": "329", "trigger": "460", "alternate": "4034", "title": "ui_profile_adv_settings",
+        "anniversary": {
+          "dialog": "setBirthdayDialog", "confirmation": "setBirthdayConfirmDialog",
+          "messages": {
+            "title": "ui_profile_birthday_setting_title", "body": "ui_profile_birthday_setting_body",
+            "month": "ui_label_month", "day": "ui_label_day", "question": "ui_profile_birthday_setting_comfirm",
+            "warning": "ui_profile_birthday_setting_warning", "review": "ui_common_confirm_ok",
+            "edit": "ui_back", "save": "ui_profile_birthday_setting_confirmed", "error": "ui_common_error_body"
+          }
+        }, "items": [
         {"id": "dress", "label": "ui_decoration_title_001", "op": "menu", "value": "unity-3449"},
         {"id": "surroundings", "label": "ui_enviroment_group_title_001", "op": "menu", "value": "unity-4670"},
         {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},

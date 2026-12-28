@@ -109,6 +109,60 @@ function Account.preferences(menu, item)
     self:ui_text(menu.id .. "-hint",Account.text(hint))
 end
 
+-- The confirmation freezes the validated pair, so editing a hidden input or
+-- reopening the form can never submit a different date.
+function Account.birthday(menu,item)
+    local calendar=Account.profile.episodes.calendar
+    local k=menu.id.."-"
+    local function caption(name)return Account.text(menu.messages[name]) end
+    local format=caption("question")
+    local firstDay=format:find("{1}",1,true)<format:find("{0}",1,true)
+    local error=""
+    if not item then
+        menu.pending=nil
+        self:ui_set_value(k.."first","")
+        self:ui_set_value(k.."second","")
+    elseif not calendar.birthday() then
+        if item.op=="edit" then
+            menu.pending=nil
+        elseif item.op=="review" and not menu.pending then
+            local function number(field)
+                local raw=self:ui_value(k..field) or ""
+                if raw:match("^%d%d?$") then return tonumber(raw) end
+            end
+            local month,day=number("first"),number("second")
+            if firstDay then month,day=day,month end
+            if month and day and calendar.valid(month,day) then
+                menu.pending={month,day}
+            else error=caption("error") end
+        elseif item.op=="save" and menu.pending then
+            if calendar.register(menu.pending[1],menu.pending[2]) then menu.pending=nil
+            else error=caption("error") end
+        end
+    end
+    local saved=calendar.birthday()
+    local edit=not saved and not menu.pending
+    self:ui_visible(k.."fields",edit)
+    self:ui_visible(k.."review",edit)
+    self:ui_visible(k.."save",menu.pending~=nil)
+    self:ui_visible(k.."edit",menu.pending~=nil)
+    self:ui_visible(k.."warning",not saved)
+    local names={caption("month"),caption("day")}
+    if firstDay then names[1],names[2]=names[2],names[1] end
+    self:ui_text(k.."label1",names[1])
+    self:ui_text(k.."label2",names[2])
+    local body=caption("body")
+    if saved then
+        local month,day=saved:sub(1,2),saved:sub(3,4)
+        if firstDay then month,day=day,month end
+        body=names[1].."  "..month.."      "..names[2].."  "..day
+    elseif menu.pending then
+        body=format:gsub("{0}",tostring(menu.pending[1])):gsub("{1}",tostring(menu.pending[2]))
+    end
+    if error~="" then body=error.."\n"..body end
+    self:ui_text(k.."body",body)
+end
+
 function Account.stop()
     if Account.profile then Account.profile.settle() end
 end
