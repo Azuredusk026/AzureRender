@@ -15,6 +15,7 @@ from pathlib import Path
 from compile import (Compiler, _load_runtime_config, _publish_material_profile,
                      register_outputs)
 from unity_material_profiles import load_profiles
+from unity_outfits import publish_outfits
 from unity_project import export_project_data, presentation_options
 from unity_scenarios import scenario_lighting
 from unity_source import Project, local, write_json
@@ -189,7 +190,6 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     }
     if profile_descriptor is not None:
         runtime_adapters["materialProfiles"] = profile_descriptor
-    write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
 
     level_map = {}
     for variant_set in report.get("lightmapScenarios", ()):
@@ -197,7 +197,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
             uri = variant.get("level", "")
             if uri:
                 level_map[Path(uri.removeprefix("assets:/")).name] = variant.get("name")
-    level_nodes = []
+    level_nodes, levels = [], {}
     for path in sorted(package.glob("assets/*.azurelevel")):
         level = json.loads(path.read_text(encoding="utf-8"))
         level_nodes.extend(level.get("nodes", ()))
@@ -231,9 +231,15 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                     level.setdefault("renderSettings", {})["skyColor"] = sky["color"]
                 if "intensity" in sky:
                     level.setdefault("renderSettings", {})["skyIntensity"] = sky["intensity"]
-        write_json(path, level)
+        levels[path] = level
 
     apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes)
+    outfits = publish_outfits(compiler, slots, bindings, list(levels.values()), ui_mount)
+    if outfits:
+        runtime_adapters["outfits"] = outfits
+    write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
+    for path, level in levels.items():
+        write_json(path, level)
 
     # Register only after all data-only assets are in place so the fixed
     # package remains relocatable and every newly emitted file has a sidecar.

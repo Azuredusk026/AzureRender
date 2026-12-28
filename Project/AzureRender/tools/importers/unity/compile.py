@@ -21,6 +21,7 @@ from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, 
 from unity_environment import environment, transform_matrix
 from unity_source import Object
 from unity_prefabs import PrefabLibrary
+from unity_outfits import publish_outfits
 from unity_project import presentation_options
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
@@ -523,9 +524,13 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         }
         if profile_descriptor is not None:
             runtime_adapters["materialProfiles"] = profile_descriptor
-        write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
         levels = compiler.scenarios.levels(compiler, level, normalize_sky_settings)
+        outfits = publish_outfits(compiler, compiler.decoration_slots, compiler.bindings,
+                                  [item[2] for item in levels], compiler.ui_mount)
+        if outfits:
+            runtime_adapters["outfits"] = outfits
+        write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         scene_meta = path.with_suffix(path.suffix + ".meta")
         scene_key = project.relative(path)
         if scene_meta.is_file():

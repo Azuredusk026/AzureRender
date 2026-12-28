@@ -8,6 +8,10 @@
     {"slot": "cup", "nameContains": ["cup"], "nameExcludes": ["plate"],
       "hideAncestorNameContains": ["Character_RightHandIndex2", "m_coffeemaker"]}
   ],
+  "decorationControls": [
+    {"slot": "headphone", "kind": "rig", "parameter": "WearHeadphones", "choices": ["7260", "8520", null]},
+    {"slot": "cup", "kind": "skin", "renderer": "8082", "choices": ["1004001", "0"], "default": "1004001"}
+  ],
   "uiPresentation": {
     "canvas": "5391",
     "locale": "zh-Hans",
@@ -23,6 +27,13 @@
       {"trigger": "3200", "show": ["4812", "1782"], "hide": ["2012"]}
     ],
     "menus": [
+      {"source": "3449", "trigger": "2159", "title": "ui_decoration_title_001", "items": [
+        {"id": "cat", "label": {"zh-Hans": "猫耳耳机", "en": "Cat-ear headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 1}},
+        {"id": "studio", "label": {"zh-Hans": "头戴耳机", "en": "Studio headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 2}},
+        {"id": "unwear", "label": {"zh-Hans": "摘下耳机", "en": "Remove headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 3}},
+        {"id": "storybook", "label": {"zh-Hans": "绘本杯", "en": "Picture book mug"}, "op": "equip", "value": {"slot": "cup", "index": 1}},
+        {"id": "classic", "label": {"zh-Hans": "经典杯", "en": "Classic mug"}, "op": "equip", "value": {"slot": "cup", "index": 2}}
+      ]},
       {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "items": [
         {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},
         {"id": "profile", "label": {"zh-Hans": "显示头像", "en": "Profile"}, "op": "toggle", "value": "unity-5296"},

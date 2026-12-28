@@ -29,6 +29,27 @@ local function clicked(id)
     return self:pressed("ui.click:" .. id)
 end
 
+local worn = {}
+
+local function equip(slot, index)
+    local group = view.outfits[slot]
+    if group.parameter then
+        self:find(group.node):set_animation_parameter(group.parameter, "int", index)
+    else
+        for i, id in ipairs(group.nodes) do
+            self:find(id):set("azure.renderable", "visible", i == index)
+        end
+    end
+    worn[slot] = index
+    for _, menu in ipairs(view.menus) do
+        for _, item in ipairs(menu.items) do
+            if item.op == "equip" and item.value.slot == slot then
+                self:ui_class(item.id, "selected", item.value.index == index)
+            end
+        end
+    end
+end
+
 local function showMenu(nextMenu)
     if open then
         self:ui_visible(open.id, false)
@@ -54,6 +75,8 @@ local function selectItem(item)
         self:ui_class(item.id, "selected", not item.hidden)
     elseif item.op == "locale" then
         changeLanguage(item.value)
+    elseif item.op == "equip" then
+        equip(item.value.slot, item.value.index)
     end
 end
 
@@ -62,6 +85,7 @@ local initialized = false
 function update(dt)
     if not initialized then
         changeLanguage(locale)
+        for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         initialized = true
     end
     clock()
