@@ -57,12 +57,12 @@ function Equipment.bind(spec, master, profile, resolve)
     function api.optional(slot)
         return groups[slot].optional
     end
-    function api.equip(skin)
+    function api.equip(skin,buy)
         local group=groups[skin.slot]
         if not group or skins[skin.key]~=skin then return false end
         for i,key in ipairs(group.keys) do
             if key==skin.key then
-                if not profile.equip(skin) then return false end
+                if not profile.equip(skin,buy) then return false end
                 indices[group.slot]=i
                 draw(group)
                 update(group.slot)

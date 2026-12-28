@@ -99,7 +99,7 @@ local function unlock(bucket,item)
         blocked=true
         if bucket=="environments" then
             assert(not scene.select(item,true,true) and not scene.audible(item) and not scene.current())
-        else assert(not profile.purchase(bucket,item)) end
+        else assert(not gear.equip(item,true)) end
         blocked=false
         assert(not profile.permitted(bucket,item) and profile.points()==before)
         stats.rollbacks=stats.rollbacks+1
@@ -107,7 +107,10 @@ local function unlock(bucket,item)
             assert(scene.select(item,true,true) and scene.current()==item.key)
             assert(not scene.select(item,true,true))
             assert(scene.select(item,true) and not scene.current())
-        else assert(profile.purchase(bucket,item)) end
+        else
+            local rev=store.payload[2]
+            assert(gear.equip(item,true) and profile.selected(item.slot)==item.key and store.payload[2]==rev+1)
+        end
         assert(profile.purchase(bucket,item) and profile.points()==before-rule.price)
         stats.purchases=stats.purchases+1
         stats.debited=stats.debited+rule.price
@@ -240,7 +243,7 @@ for _,skin in ipairs(master.skins)do
     assert(gear.active(slot)==before and store.payload==paid)
     unlock("skins",skin)
     blocked=true
-    assert(not gear.equip(skin) and gear.active(slot)==before)
+    assert(not gear.equip(skin) and gear.active(slot)==(skin.access.kind=="purchase" and skin.key or before))
     blocked=false
     assert(gear.equip(skin) and gear.active(slot)==skin.key)
     verifyOutfit(false)

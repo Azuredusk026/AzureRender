@@ -3,7 +3,13 @@ dofile("tools/importers/unity/runtime_progress.lua")
 local saved={}
 self={}
 function self:read_save(k) return saved[k] end
-function self:try_write_save(k,v) saved[k]=v return true end
+local writes,blocked=0,false
+function self:try_write_save(k,v)
+    if blocked then return false end
+    writes=writes+1
+    saved[k]=v
+    return true
+end
 local text,selected={},{}
 function self:ui_text(k,s) text[k]=s end
 function self:ui_class(k,c,v) selected[k..c]=v end
@@ -85,8 +91,15 @@ assert(profile.tick("20261221",120) and profile.settle())
 local before=profile.points()
 action("select",2)
 assert(Account.gear.active(9)=="basic" and profile.points()==before)
+local transactions=writes
+blocked=true
+action("accept",1)
+assert(Account.gear.active(9)=="basic" and profile.selected(9)=="basic" and not profile.permitted("skins",skins[2]))
+assert(text["shop-detail"]:match("failed") and profile.points()==before)
+blocked=false
 action("accept",1)
 assert(Account.gear.active(9)=="paid" and profile.points()==before-30)
+assert(writes==transactions+1 and profile.selected(9)=="paid")
 action("accept",1)
 assert(profile.points()==before-30)
 action("remove",1)

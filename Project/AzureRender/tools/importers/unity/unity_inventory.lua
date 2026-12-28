@@ -215,10 +215,14 @@ function Account.equipment(menu,item)
         elseif target and item.op=="remove" and gear.optional(target.id) then
             if gear.remove(target.id) then choice=nil Account.audio.cue("select") else message=label("failure") end
         elseif target and item.op=="accept" and choice then
-            if not profile.permitted("skins",choice) then message=Inventory.buy("skins",choice) end
             if profile.permitted("skins",choice) then
                 if not gear.equip(choice) then message=label("failure") end
-            end
+            elseif choice.access.kind~="purchase" then message=label("locked")
+            elseif profile.points()<choice.access.price then message=label("insufficient")
+            elseif gear.equip(choice,true) then
+                Account.audio.cue("buy")
+                message=label("success")
+            else message=label("failure") end
         end
     end
     menu.group,menu.choice=target,choice
