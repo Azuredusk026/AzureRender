@@ -68,7 +68,17 @@ def performance(master, spec):
             raise ValueError("No playable chapters in " + key)
         shelves[key] = {"title": rule["title"], "chapters": refs}
     pools = {key: members(names, "signal") for key, names in spec.get("signals", {}).items()}
+    windows = {item["key"] for item in master.get("environments", ())
+               if item.get("window") is not None and item["access"]["kind"] == "purchase"}
+    unlocks = {}
+    for index in pools.get("scenery", ()):
+        chapter = master["chapters"][index-1]
+        args = chapter.get("args")
+        if chapter.get("content") != "PurchaseEnvironment" or not args or args[0] not in windows:
+            raise ValueError("Unbound purchasable window for " + chapter["id"])
+        unlocks.setdefault(args[0], []).append(index)
     return {"shelves": shelves, "order": list(shelves), "signals": pools, "excluded": excluded,
+            "windowStories": unlocks,
             "choices": maximum, "messages": spec["messages"], "rows": 7,
             "conditionItems": spec.get("conditionItems", {}), "projections": spec.get("projections", {})}
 

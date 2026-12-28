@@ -187,7 +187,7 @@ def local_source(order, raw, commit, allowed):
         return mounted_sources(raw, order, zipfile.Path(files), allowed)
 
 
-def verify(project, library, prefix=None, commit=None):
+def verify(project, library, prefix=None, commit=None, windows=False):
     manifest = read(project / "unity-import.json")
     data = Package(project / "assets", manifest["outputs"])
     flow = data.load("assets:/runtime-adapters.azluadata")["sceneFlow"]
@@ -228,6 +228,24 @@ def verify(project, library, prefix=None, commit=None):
     observed = execute(library, code + before + script + after)
     report = dict(verifiedPublishedScripts=True, source=commit or "workspace", host="Lua/controller",
                   libraries=len(libs["libraries"]), nodes=len(nodes), hashes=data.hashes, results=observed)
+    if windows:
+        actions = (HERE / "replay_window_story.lua").read_text("utf8")
+        report["windowStories"] = {}
+        guide = tables["canvas"]["novel"]
+        master = tables["master"]
+        books = [master["chapters"][i-1] for i in guide["signals"]["scenery"]]
+        count = sum(r["op"] == "Text" for book in books for r in book["rows"])
+        for book in books:
+            for row in book["rows"]:
+                if row["op"] == "Text":
+                    data.raw(master["voices"][row["text"]])
+        for tag in master["languages"]:
+            seed = "local language=" + literal(tag) + "\n"
+            result = execute(library, code + seed + before + script + actions)
+            if (result["purchases"] != len(guide["windowStories"]) or result["finished"] != len(books)
+                    or result["restored"] != len(books) or result["voices"] != count or not count):
+                raise ValueError("Incomplete unlocked window dialogue for " + tag)
+            report["windowStories"][tag] = result
     if prefix:
         report["native"], saved = recording(prefix, project, data, level, tables["canvas"], tables["master"])
         seed = "local saved=" + literal(saved) + "\n"
@@ -241,5 +259,6 @@ if __name__ == "__main__":
     parser.add_argument("lua", type=Path, help="Trusted engine Lua shared library")
     parser.add_argument("--native", type=Path, help="Native capture path before the -summary.json suffix")
     parser.add_argument("--source-commit", help="Trusted local source revision at the time of publication")
+    parser.add_argument("--windows", action="store_true", help="Buy and read the window unlocks in each locale")
     args = parser.parse_args()
-    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit), indent=2))
+    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit, args.windows), indent=2))

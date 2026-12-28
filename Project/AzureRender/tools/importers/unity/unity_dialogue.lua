@@ -196,15 +196,40 @@ end
 function Dialogue.offer(enabled)
     if scheduler then scheduler.offer(enabled and Account.profile.pending() or 0) end
 end
+-- The purchase notice and the idle interaction use the same catalog and eligibility.
+function Dialogue.sceneryOffer(key)
+    local saved=Account.profile
+    local sequence=saved.episodes
+    if sequence then
+        if sequence.special and sequence.special.active() then return end
+        local rule=cfg.directions and cfg.directions.room
+        if rule then
+            local _,nextIndex=sequence.next()
+            if nextIndex and (nextIndex==rule.warning or nextIndex==rule.lost) then return end
+        end
+    end
+    local pool=cfg.signals.scenery
+    if key and cfg.windowStories then pool=cfg.windowStories[key] end
+    for _,index in ipairs(pool or {}) do
+        local book=data.chapters[index]
+        if not saved.seen(book.id) and (not key or book.args[1]==key)
+                and Novel.allowed(book,saved,context) then return book end
+    end
+end
+function Dialogue.nextStory()
+    local sequence=Account.profile.episodes
+    local book=sequence and sequence.offer()
+    if book and Novel.allowed(book,Account.profile,context) then return book end
+    return Dialogue.sceneryOffer()
+end
 function Dialogue.interact(name)
     if Dialogue.disconnected() then
         local book=name=="tap" and room.ready(true)
         return book and Dialogue.play(book,nil,false) or false
     end
     if name=="tap" then
-        local sequence=Account.profile.episodes
-        local book=sequence and sequence.offer()
-        if book and Dialogue.play(book,nil,false) then return true end
+        local book=Dialogue.nextStory()
+        if book then return Dialogue.play(book,nil,false) end
         if interlude("Break") then return true end
     end
     if name=="tapBreak" and scheduler and scheduler.reflect() and Dialogue.event("reflect",nil,"Break") then

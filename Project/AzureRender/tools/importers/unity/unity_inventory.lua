@@ -123,15 +123,8 @@ function Account.environment(menu,item)
                     elseif scene.select(chosen,true,true) then
                         audio.cue("buy")
                         message=label("success")
-                        if view.novel then
-                            for _,i in ipairs(view.novel.signals.scenery or {}) do
-                                local book=data.chapters[i]
-                                if book.content=="PurchaseEnvironment" and book.args[1]==chosen.key then
-                                    message=message.."   "..Account.text(book.title).."  "..Account.text(book.subtitle)
-                                    break
-                                end
-                            end
-                        end
+                        local book=view.novel and Dialogue.sceneryOffer(chosen.key)
+                        if book then message=message.."   "..chapter(book.id) end
                     else message=label("failure") end
                 else message=Inventory.buy("environments",chosen) end
             elseif allowed and (item.op=="select" or item.op=="accept") then

@@ -27,6 +27,19 @@ class PerformanceIndex(unittest.TestCase):
         self.assertEqual(result["choices"], 2)
         self.assertEqual(result["excluded"], ["empty"])
 
+    def test_scenery_unlock_index_follows_master_order_and_real_purchases(self):
+        from unity_novel import performance
+        self.config["signals"]["scenery"] = ["Side*"]
+        self.data["environments"] = [{"key": "river", "access": {"kind": "purchase"}, "window": 9}]
+        book = self.data["chapters"][1]
+        book.update(content="PurchaseEnvironment", args=["river"])
+        self.data["chapters"].append(dict(book, id="later"))
+        self.assertEqual(performance(self.data, self.config)["windowStories"], {"river": [2, 5]})
+        for change in ({"key": "other"}, {"access": {"kind": "free"}}, {"window": None}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "window"):
+                self.data["environments"] = [dict(key="river", access={"kind": "purchase"}, window=9) | change]
+                performance(self.data, self.config)
+
     def test_source_aliases_fail_before_a_button_is_registered(self):
         from unity_novel import performance
         self.config["signals"]["start"] = ["NotPresent"]
