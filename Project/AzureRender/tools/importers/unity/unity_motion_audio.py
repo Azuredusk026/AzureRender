@@ -189,7 +189,16 @@ def audio_plan(index, catalog):
             linked.update(model["keys"])
             if "otherwise" in model:
                 linked.add(model["otherwise"])
+    drinks = source(spec["drinks"])
+    state = drink_plan(drinks, index.read("drinks"))
+    extra = {}
+    if spec.get("awaited"):
+        from unity_awaited_audio import refill, sequences
+        state["interval"] = refill(drinks, state["full"])
+        chains, predicates = sequences(controller, rules, keys)
+        linked.update(row["key"] for steps in chains.values() for row in steps)
+        linked.update(key for query in predicates.values() for key in query["sounds"])
+        extra = dict(sequences=chains, predicates=predicates)
     if not linked or linked-keys:
         raise ValueError("Unresolved interaction sounds " + str(sorted(linked-keys)))
-    return dict(levels=levels, events=rules, sounds=sorted(linked),
-                drink=drink_plan(source(spec["drinks"]), index.read("drinks")))
+    return dict(levels=levels, events=rules, sounds=sorted(linked), drink=state, **extra)

@@ -23,6 +23,7 @@
       "messages": "Assets/Scripts/Assembly-CSharp/SlideFadeAnnounceDirection.cs"
     },
     "motionAudio": {
+      "awaited": true,
       "controller": "Assets/Scripts/Assembly-CSharp/MotionSoundController.cs",
       "volumes": "Assets/Scripts/Assembly-CSharp/Bulbul/AmbientSeVolumeMaster.cs",
       "objects": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",

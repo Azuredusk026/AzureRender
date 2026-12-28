@@ -142,8 +142,46 @@ local _,warm=mounted(false)
 for key,sample in pairs(byEvent) do
     if plan.events[key].ice then assert(#warm(sample)==0) end
 end
+local sequences,steps,total=0,0,0
+for name,rows in pairs(plan.sequences or {}) do
+    local watch
+    for key,condition in pairs(plan.predicates) do
+        for _,trigger in ipairs(condition.sequences) do
+            if name==trigger then watch=key end
+        end
+    end
+    assert(watch and #rows>0)
+    reset()
+    local audio=mounted(false)
+    observed={}
+    local start=time
+    assert(audio.motion(name) and audio.waiting(watch) and not audio.motion(name))
+    local previous=0
+    local dt=1/60
+    for i,row in ipairs(rows) do
+        local earliest=previous+row.delay
+        while #observed<i and time-start<earliest+1 do
+            assert(audio.waiting(watch))
+            time=time+dt
+            audio.advance(dt)
+        end
+        assert(observed[i]==row.key and #observed==i,name)
+        local now=time-start
+        assert(now+1.e-6>=earliest and now<=earliest+2.01*dt,name)
+        previous=now+assert(clips[byKey[row.key].asset])
+        steps=steps+1
+    end
+    while audio.waiting(watch) and time-start<previous+1 do
+        time=time+dt
+        audio.advance(dt)
+    end
+    assert(not audio.waiting(watch) and time-start+1.e-6>=previous and #observed==#rows)
+    total=total+time-start
+    sequences=sequences+1
+end
 math.random=random
 local distinct=0
 for _ in pairs(tested) do distinct=distinct+1 end
-return string.format('{"events":%d,"assets":%d,"swaps":%d,"explicit":%d,"layers":%d,"blocked":%d,"stops":%d}',
-    count,distinct,changes,explicit,overlays,blocked,stops)
+return string.format('{"events":%d,"assets":%d,"swaps":%d,"explicit":%d,"layers":%d,"blocked":%d,"stops":%d,'
+    ..'"sequences":%d,"steps":%d,"elapsed":%.4f}',
+    count,distinct,changes,explicit,overlays,blocked,stops,sequences,steps,total)

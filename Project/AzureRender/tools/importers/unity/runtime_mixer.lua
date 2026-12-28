@@ -7,14 +7,83 @@ local function index(rows)
     return t
 end
 
+-- Scripted sequences retain their source ownership through inter-clip pauses.
+local function soundSchedule(plan,active,play)
+    local jobs={}
+    local function step(job,dt)
+        if job.source then
+            if active(job.source) then return true end
+            job.source=nil
+            job.index=job.index+1
+            job.delay=nil
+            dt=0
+        end
+        local row=job.rows[job.index]
+        if not row then return false end
+        job.delay=(job.delay or row.delay)-dt
+        if job.delay<=0 then
+            play(row.key)
+            -- Leave at least one host update for the native source even if the device is absent.
+            job.source=row.key
+        end
+        return true
+    end
+    local function advance(dt)
+        for name,job in pairs(jobs) do
+            if not step(job,dt) then jobs[name]=nil end
+        end
+    end
+    local function start(name)
+        if jobs[name] then return false end
+        jobs[name]={rows=plan.sequences[name],index=1}
+        return step(jobs[name],0)
+    end
+    local function waiting(name)
+        local rule=assert(plan.predicates[name])
+        for _,key in ipairs(rule.sequences) do if jobs[key] then return true end end
+        for _,key in ipairs(rule.sounds) do if active(key) then return true end end
+        return false
+    end
+    return start,advance,waiting
+end
+
+local function beverage(drink)
+    local amount=drink.low+math.floor(math.random()*(drink.high-drink.low))
+    local ice,cooldown,choice=0,0,nil
+    local function draw() return math.random()*100<drink.chance and "cold" or "hot" end
+    local function fill(kind)
+        amount,choice=drink.full,nil
+        ice=kind=="cold" and drink.seconds or 0
+        cooldown=drink.interval or 0
+    end
+    if amount>=drink.full then fill(draw()) end
+    local function decide(kind)
+        if amount>0 or cooldown>0 or ice>0 then return end
+        choice=choice or draw()
+        if not kind then return choice end
+        if kind~=choice then return false end
+        fill(kind)
+        return true
+    end
+    local function change(command)
+        if command=="consume" then amount=math.max(0,amount-1)
+        elseif command=="hot" and amount==0 then fill(command) end
+    end
+    local function advance(dt)
+        ice=math.max(0,ice-dt)
+        cooldown=math.max(0,cooldown-dt)
+    end
+    return advance,change,decide,function()return ice>0 end
+end
+
 -- Model-dependent one-shots are isolated by cue. The selected model may be a temporary story override.
 local function motionAudio(plan,active,play,stop)
     local pending,bags={},{}
-    local drink=plan.drink
-    local amount=drink.low+math.floor(math.random()*(drink.high-drink.low))
-    local ice=amount>=drink.full and math.random()*100<drink.chance and drink.seconds or 0
+    local stepDrink,change,refill,iced=beverage(plan.drink)
+    local sequence,stepSequence,waiting=soundSchedule(plan,active,play)
     local function advance(dt)
-        ice=math.max(0,ice-dt)
+        stepDrink(dt)
+        stepSequence(dt)
         for slot,watch in pairs(pending) do
             if watch.gear.model(slot)~=watch.model then
                 stop(watch.keys)
@@ -38,13 +107,10 @@ local function motionAudio(plan,active,play,stop)
         return pool[math.min(#pool,1+math.floor(math.random()*#pool))]
     end
     local function run(event,arg,gear)
+        if plan.sequences and plan.sequences[event] then return sequence(event) end
         local rule=assert(plan.events[event])
-        if rule.ice and ice<=0 then return false end
-        if rule.change then
-            if rule.change=="consume" then amount=math.max(0,amount-1)
-            elseif rule.change=="hot" and amount==0 then amount,ice=drink.full,0 end
-            return true
-        end
+        if rule.ice and not iced() then return false end
+        if rule.change then change(rule.change) return true end
         local group=rule
         if rule.models then
             advance(0)
@@ -67,7 +133,7 @@ local function motionAudio(plan,active,play,stop)
         if rule.overlay then run(rule.overlay,arg,gear) end
         return ok
     end
-    return run,advance
+    return run,advance,waiting,refill
 end
 
 function Mixer.open(graph, catalog, profile, find, setting)
@@ -166,7 +232,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return play("interaction",clip.asset,gain)
     end
     if catalog.motionAudio then
-        api.motion,stepMotion=motionAudio(catalog.motionAudio,
+        api.motion,stepMotion,api.waiting,api.refill=motionAudio(catalog.motionAudio,
             function(key)return find(graph.effectNodes[key]):audio_playing() end,
             api.effect,function(keys)
                 for _,key in ipairs(keys) do
