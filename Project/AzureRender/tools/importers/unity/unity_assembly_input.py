@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 
 
@@ -26,6 +27,33 @@ def _revision():
     folder = Path(__file__).parent
     files = [p for p in folder.iterdir() if p.suffix in (".py", ".lua")]
     return {f.name: _digest(f) for f in sorted(files)}
+
+
+def _producers(revision):
+    # Record late imports after the whole Canvas has been assembled. Modules
+    # loaded earlier in a long-running host are treated conservatively as inputs.
+    loaded = set()
+    for module in tuple(sys.modules.values()):
+        file = vars(module).get("__file__") if isinstance(module, type(sys)) else None
+        if isinstance(file, str):
+            name = Path(file).name
+            if name in revision:
+                loaded.add(name)
+    return sorted(k for k in revision if k.endswith(".lua") or k in loaded)
+
+
+def _compatible(expected, actual, producers):
+    if not isinstance(expected, dict) or expected.keys() != actual.keys():
+        return False
+    # Legacy checkpoints have no producer list and must match every file.
+    if producers is None:
+        return expected == actual
+    mandatory = {k for k in expected if k.endswith(".lua")}
+    mandatory.add(Path(__file__).name)
+    if (not isinstance(producers, list) or not all(isinstance(k, str) for k in producers)
+            or not mandatory <= set(producers) <= expected.keys()):
+        return False
+    return all(expected[k] == actual[k] for k in producers)
 
 
 class AssemblyInput:
@@ -89,8 +117,12 @@ class AssemblyInput:
             audio = json.loads(self._file("master-index.json").read_bytes())["audio"]
             for clip in audio.values():
                 outputs[clip["asset"].removeprefix("assets:/")] = clip["sha256"]
-        data = {"stamp": self.stamp, "sources": self.project.dependencies, "outputs": outputs, "initial": mutable,
-                "arguments": [ui, options, catalog]}
+        revision = self.stamp["compiler"]
+        producers = _producers(revision)
+        if not _compatible(revision, _revision(), producers):
+            raise ValueError("Compiler changed while preparing the Canvas")
+        data = {"stamp": self.stamp, "producers": producers, "sources": self.project.dependencies,
+                "outputs": outputs, "initial": mutable, "arguments": [ui, options, catalog]}
         raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf8")
         header = _MAGIC + sha256(raw).hexdigest().encode("ascii") + b"\n"
         if len(raw) + len(header) > _MAX:
@@ -108,7 +140,12 @@ class AssemblyInput:
         if not self.path.exists():
             return None
         data = self._payload()
-        if not data or data.get("stamp") != self.stamp:
+        if not data:
+            return None
+        previous = data.get("stamp", {})
+        compiler = self.stamp["compiler"]
+        if (not isinstance(previous, dict) or dict(previous, compiler=compiler) != self.stamp
+                or not _compatible(previous.get("compiler", {}), compiler, data.get("producers"))):
             return None
         sources = data["sources"]
 

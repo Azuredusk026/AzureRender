@@ -1,6 +1,7 @@
 """Check boundaries between a prepared source Canvas and package assembly."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import sys
 import unittest
 
@@ -70,6 +71,44 @@ class AssemblyInput(unittest.TestCase):
         self.assertIsNone(self.cache().restore())
         self.assertEqual(self.table.read_bytes(), b"old")
 
+    def test_only_deferred_modules_can_change_between_stages(self):
+        # A second phase may introduce new behavior without changing any
+        # input to the original compilation. Runtime source is always input.
+        revision = {"unity_assembly_input.py": "1", "unity_source.py": "2",
+                    "deferred_backend.py": "3", "test.lua": "4"}
+        with patch("unity_assembly_input._revision", side_effect=lambda: revision.copy()):
+            inputs = self.cache()
+            inputs.record([self.doc], {"original": True}, {})
+            revision["deferred_backend.py"] = "x"
+            self.assertTrue(self.cache().restore()[1]["original"])
+            for key in ("unity_source.py", "test.lua", "added.py"):
+                with self.subTest(key=key):
+                    before = revision.copy()
+                    revision[key] = "new"
+                    self.table.write_bytes(b"partial")
+                    self.assertIsNone(self.cache().restore())
+                    self.assertEqual(self.table.read_bytes(), b"partial")
+                    revision.clear()
+                    revision.update(before)
+            del revision["deferred_backend.py"]
+            self.assertIsNone(self.cache().restore())
+
+    def test_legacy_and_incomplete_manifests_cannot_skip_input_validation(self):
+        from unity_assembly_input import _compatible
+        old = {"unity_assembly_input.py": "1", "backend.py": "2", "stage.lua": "3"}
+        new = {**old, "backend.py": "4"}
+        self.assertTrue(_compatible(old, old, None))
+        for producers in (None, [], ["unity_assembly_input.py"], ["stage.lua"], [None], ["missing.py"]):
+            with self.subTest(producers=producers):
+                self.assertFalse(_compatible(old, new, producers))
+
+    def test_changed_compiler_during_preparation_fails_closed(self):
+        state = self.cache()
+        state.stamp["compiler"]["unity_source.py"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "changed"):
+            state.record([self.doc], {}, {})
+        self.assertFalse(self.state.exists())
+
     def test_never_follows_external_targets_or_replaces_an_unrelated_file(self):
         state = self.cache()
         with self.assertRaises(ValueError):
@@ -83,7 +122,6 @@ class AssemblyInput(unittest.TestCase):
             self.cache()
 
     def test_full_scene_assembly_resumes_without_recompiling_and_preserves_the_manifest(self):
-        from unittest.mock import patch
         from augment_package import augment_package
         from compile import compile_project
         source = Path(__file__).resolve().parent / "fixture"
