@@ -247,6 +247,9 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 每个预设对应一个菜单按钮。导出器检查节点、资源、反射环境以及预设和按钮的一一对应关系。
 `project.azureproject` 启动 `assets:/lighting-hud.azurelevel`，主界面写入
 `azure.lighting-selector.index`。切换时保留相机、角色、脚本和音源实例。
+`uiPresentation.residentLightReceivers` 可按灯光标识限定常驻关卡的受光对象。
+`surfaces` 只照场景表面，`characters` 只照角色。未列出的灯光保留原受光分组。
+每个标识必须唯一对应一盏灯。分组随常驻关卡写入，四时段共用，独立烘焙入口保留源设置。
 `compactCanvas` 允许常驻关卡省略已进入 RML 的纯布局子树。挂载点及被场景引用的节点和祖先保留。
 `compactStatic` 可省略所有时段均不可见、无引用且只有渲染组件的静态叶节点。
 任一外部脚本存在时保留全部静态节点。时段列表、装饰菜单和场景组件引用的节点始终保留。

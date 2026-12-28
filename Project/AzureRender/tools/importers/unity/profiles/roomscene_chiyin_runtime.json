@@ -24,6 +24,7 @@
     "compactCanvas": true,
     "compactStatic": true,
     "residentLighting": ["day", "sunset", "night", "cloudy"],
+    "residentLightReceivers": {"node-8039-light-9420": "surfaces"},
     "locale": "zh-Hans",
     "clock": {"date": "4876", "time": "4116"},
     "imageSets": {
@@ -187,7 +188,7 @@
         {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.925,0.32], "intensity": 4.32, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
         {"id": "node-8252-light-9467", "enabled": false, "color": [1,0.52,0.1], "intensity": 0, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
         {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.035},
-        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.13}
+        {"id": "node-8039-light-9420", "enabled": true, "color": [1,0.94,0.556], "intensity": 0.671, "radius": 2.063, "falloff": "range-power", "falloffExponent": 1.855, "specularScale": 0.074}
       ],
       "renderSettings": {"exposure": 0.185, "shadowDistance": 7.5, "shadowRadius": 7, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 1.055, "bloomStrength": 0.075, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.206, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.004,0.009,0.031], "gradeGamma": [1,1,1.02], "tint": [0.967,1,1.052], "contrast": 1.065, "saturation": 1.04},
       "characterFill": {"direction": [0.67,-0.38,0.67], "color": [0.4,0.63,1], "intensity": 0.48}
@@ -199,7 +200,7 @@
         {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.771,0.117], "intensity": 3.86, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
         {"id": "node-8252-light-9467", "enabled": true, "color": [1,0.52,0.1], "intensity": 0.52, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
         {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.028},
-        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.054}
+        {"id": "node-8039-light-9420", "enabled": true, "color": [1,0.798,0.075], "intensity": 0.428, "radius": 2.092, "falloff": "range-power", "falloffExponent": 1.94, "specularScale": 0.054}
       ],
       "renderSettings": {"exposure": -0.061, "shadowDistance": 7.5, "shadowRadius": 9, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 0.73, "bloomStrength": 0.136, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.21, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.048,0.022,0.0165], "gradeGamma": [1.054,1.005,0.973], "tint": [1.116,0.743,0.654], "contrast": 1.018, "saturation": 1.019},
       "characterFill": {"direction": [0.67,-0.38,0.67], "color": [1,0.507,0.325], "intensity": 0.305}
@@ -211,7 +212,7 @@
         {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.86,0.185], "intensity": 4.96, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
         {"id": "node-8252-light-9467", "enabled": true, "color": [1,0.51,0.08], "intensity": 2.24, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
         {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.085},
-        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.07}
+        {"id": "node-8039-light-9420", "enabled": true, "color": [0.874,1,0.284], "intensity": 0.702, "radius": 2.037, "falloff": "range-power", "falloffExponent": 2.079, "specularScale": 0.045}
       ],
       "renderSettings": {"exposure": -0.425, "shadowDistance": 7.5, "shadowRadius": 11, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 0.556, "bloomStrength": 0.207, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.208, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.018,0.025,0.023], "gradeGamma": [1,1.012,1], "tint": [0.868,1,1.005], "contrast": 1.006, "saturation": 0.984},
       "characterFill": {"direction": [0.67,-0.38,0.67], "color": [0.45,0.73,1], "intensity": 0.22}

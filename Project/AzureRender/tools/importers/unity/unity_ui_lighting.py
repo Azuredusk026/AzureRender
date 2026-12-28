@@ -39,6 +39,19 @@ def _update_catalog(groups, primary, lighting):
             variant["lightingScenario"] = lighting[variant["name"]]
 
 
+def _light_receivers(level, rules):
+    """Scope a local fill light to the room or to the character in the combined level."""
+    if not isinstance(rules, dict):
+        raise ValueError("Expected a map of resident light receivers")
+    for key, target in rules.items():
+        lights = [light for light in level.get("lights", []) if light.get("id") == key]
+        if not key or len(lights) != 1 or target not in ("surfaces", "characters"):
+            raise ValueError("Expected one known resident light and a receiver group")
+        shape = lights[0].setdefault("shape", {})
+        shape["receivers"] = {"schemaVersion": 1, "surfaces": target == "surfaces",
+                              "characters": target == "characters"}
+
+
 def _compact_canvas(level):
     """Detach only redundant layout leaves already fully represented by the mounted RML."""
     nodes = {n["id"]: n for n in level["nodes"]}
@@ -169,6 +182,7 @@ def publish_lighting(package, groups, levels, options, mount):
         raise ValueError("Independent lighting descriptor already occupied")
     from bundle_lighting import combine
     resident = combine(bakes)
+    _light_receivers(resident, options.get("residentLightReceivers", {}))
     selector = resident["lightingVariants"]["selector"]
     control = next(node for node in resident["nodes"] if node["id"] == selector)
     # The Canvas is the sole owner of the selector. No keyboard cycling script.

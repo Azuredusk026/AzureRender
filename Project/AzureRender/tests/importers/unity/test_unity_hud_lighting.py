@@ -87,6 +87,40 @@ class ResidentHudTests(unittest.TestCase):
         self.assertIsNone(self.publish())
         self.assertEqual(read(self.package / "project.azureproject")["startupScene"], "assets:/scene.azurelevel")
 
+    def test_resident_light_receivers_do_not_change_source_bakes_or_spot_geometry(self):
+        for level in self.levels.values():
+            level["lights"] = [{"id": "desk", "nodeId": "floor", "shape": {"type": "spot", "outerCone": 1.4}},
+                               {"id": "rim", "nodeId": "canvas"}, {"id": "sun", "nodeId": "floor"}]
+        self.options["residentLightReceivers"] = {"desk": "surfaces", "rim": "characters"}
+        self.publish()
+        path = self.package / "assets/lighting-hud.azurelevel"
+        desk, rim, sun = read(path)["lights"]
+        self.assertEqual(desk["shape"], {"type": "spot", "outerCone": 1.4, "receivers": {
+            "schemaVersion": 1, "surfaces": True, "characters": False}})
+        self.assertEqual(rim["shape"]["receivers"], {
+            "schemaVersion": 1, "surfaces": False, "characters": True})
+        self.assertNotIn("shape", sun)
+        for level in self.levels.values():
+            self.assertNotIn("receivers", level["lights"][0]["shape"])
+        del self.options["residentLightReceivers"]
+        self.publish()
+        self.assertEqual(read(path)["lights"], self.levels["assets:/scene.azurelevel"]["lights"])
+
+    def test_reject_unknown_or_ambiguous_receivers_before_writing(self):
+        for level in self.levels.values():
+            level["lights"] = [{"id": "desk", "nodeId": "floor"}]
+        for spec in (["desk"], {"missing": "characters"}, {"desk": True}, {"desk": "unknown"}):
+            self.options["residentLightReceivers"] = spec
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                self.publish()
+        for level in self.levels.values():
+            level["lights"].append({"id": "desk", "nodeId": "canvas"})
+        self.options["residentLightReceivers"] = {"desk": "surfaces"}
+        with self.assertRaises(ValueError):
+            self.publish()
+        self.assertFalse((self.package / "assets/lighting-hud.azurelevel").exists())
+        self.assertEqual(read(self.package / "project.azureproject")["startupScene"], "assets:/scene.azurelevel")
+
     def test_compaction_keeps_non_ui_nodes_and_referenced_paths_in_original_bakes(self):
         self.options["compactCanvas"] = True
         for bake in self.levels.values():
