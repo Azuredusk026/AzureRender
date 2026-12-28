@@ -135,6 +135,100 @@ void checkScriptLibraries(Project project) {
     scripts->reloadChanged();
     check(translation()==12 && scripts->activeCount()==2);
 }
+void checkWatch(Project project) {
+    const auto& assets = project.mounts.at("assets");
+    const auto file = assets / "watch.lua";
+    write(assets / "watch.azurelevel", R"({"schemaVersion":1,"id":"watch","resources":[],"nodes":[
+        {"id":"north","components":{"azure.script":{"type":"azure.script","version":1,"data":{"asset":"assets:/watch.lua"}}}},
+        {"id":"south","components":{"azure.script":{"type":"azure.script","version":1,"data":{"asset":"assets:/watch.lua"}}}}
+    ]})");
+    project.startupScene = "assets:/watch.azurelevel";
+    write(file, "assert(editor_watch == nil)");
+    RuntimeLifecycle runtime;
+    runtime.start();
+    LevelSession levels(project, runtime);
+    GameRuntime game(runtime, application::systems(), application::configuration(project));
+    auto make = [&] {
+        auto scripts = application::scripts(project, runtime, game, levels.assets());
+        scripts->setLevelSession(levels);
+        return scripts;
+    };
+
+    auto player = make();
+    player->fixedStep(0);
+    auto& disabled = dynamic_cast<IScriptWatch&>(*player);
+    check(!disabled.captureWatch().enabled && !disabled.pinWatchReference());
+    check(player->activeCount() == 2 && player->errors().empty());
+    try { disabled.enableWatch(); throw std::runtime_error("Late inspector accepted"); }
+    catch (const std::logic_error&) {}
+    player->shutdown();
+
+    write(file, R"(
+        local private = "invisible"
+        local bag = {coins=9007199254740993, found=false, ratio=2.5, title="\xE8\xB4\xA7\xE7\x89\xA9"}
+        bag.nested = bag
+        editor_watch.bag = bag
+        editor_watch["bag.coins"] = "top"
+        editor_watch.missing = function() error("observed a function") end
+        editor_watch.invalid = 0/0
+        editor_watch.infinity = math.huge
+        editor_watch.binary = "\255"
+        editor_watch.nul = "before\0after"
+        editor_watch.oversize = string.rep("a",257)
+        editor_watch[1] = "no numeric keys"
+        editor_watch[string.rep("a",65)] = "no long keys"
+        editor_watch.proxy = self
+        function update()
+            bag.coins = bag.coins + 1
+            bag.found = not bag.found
+        end
+    )");
+    auto scripts = make();
+    auto& inspect = dynamic_cast<IScriptWatch&>(*scripts);
+    inspect.enableWatch();
+    check(!inspect.pinWatchReference());
+    scripts->fixedStep(0.01);
+    check(scripts->errors().empty() && scripts->activeCount() == 2 && inspect.pinWatchReference());
+    const auto& first = *inspect.watchReference();
+    check(first.enabled && !first.truncated && first.fields.size() == 10 && first.skipped == 18);
+    for (const auto* node : {"north", "south"}) {
+        const auto value = [&](const std::string& name) -> const auto& {
+            return first.fields.at({node, "assets:/watch.lua", "bag", name});
+        };
+        check(std::get<std::int64_t>(value("coins")) == 9007199254740994LL);
+        check(std::get<bool>(value("found")) && std::get<double>(value("ratio")) == 2.5);
+        check(std::get<std::string>(value("title")) == "\xE8\xB4\xA7\xE7\x89\xA9");
+        check(std::get<std::string>(first.fields.at({node, "assets:/watch.lua", "", "bag.coins"})) == "top");
+    }
+    const ScriptWatchKey key{"north", "assets:/watch.lua", "bag", "coins"};
+    for (int i = 0; i < 100; ++i) check(inspect.captureWatch().fields.at(key) == first.fields.at(key));
+    check(scripts->errors().empty());
+    scripts->fixedStep(0.01);
+    check(std::get<std::int64_t>(inspect.captureWatch().fields.at(key)) == 9007199254740995LL);
+    check(std::get<std::int64_t>(first.fields.at(key)) == 9007199254740994LL);
+    write(file, "error('incomplete source')");
+    scripts->reloadChanged();
+    check(!scripts->errors().empty() && inspect.captureWatch().fields.size() == 10);
+    write(file, "for i=1,400 do editor_watch['v'..tostring(i)] = i end");
+    scripts->reloadChanged();
+    for (int i = 0; i < 16; ++i) {
+        const auto captured = inspect.captureWatch();
+        check(captured.truncated && captured.fields.size() == 256);
+    }
+    check(!inspect.pinWatchReference() && inspect.watchReference()->fields.count(key));
+    write(file, "editor_watch = false");
+    scripts->reloadChanged();
+    check(inspect.captureWatch().skipped == 2 && inspect.captureWatch().fields.empty());
+    write(file, "editor_watch.value = 'ready'");
+    scripts->reloadChanged();
+    check(inspect.captureWatch().fields.size() == 2);
+    inspect.clearWatchReference();
+    check(!inspect.watchReference() && inspect.pinWatchReference());
+    scripts->shutdown();
+    check(!inspect.watchReference() && !inspect.captureWatch().enabled);
+    runtime.stop();
+}
+
 void checkDataLibraries(Project project) {
     const auto& assets=project.mounts.at("assets");
     const auto manifest=assets/"catalog.azlualibs";
@@ -547,6 +641,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
   checkLayeredCommands(project);
   checkScriptLibraries(project);
   checkDataLibraries(project);
+  checkWatch(project);
   if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");
   write(root/"assets/good.lua",R"(function update(dt) self:set('azure.transform','translation',{3,4,5}) end
 function trigger(other, entered) if entered then self:load_level('assets:/startup.azscene') end end)");

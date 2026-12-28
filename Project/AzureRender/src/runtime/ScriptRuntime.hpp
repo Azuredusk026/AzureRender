@@ -1,11 +1,12 @@
 #pragma once
 #include "runtime/IScriptRuntime.hpp"
+#include "runtime/IScriptWatch.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/GameRuntime.hpp"
 #include <functional>
 #include <memory>
 namespace azurerender {
-class ScriptRuntime final:public IScriptRuntime {
+class ScriptRuntime final:public IScriptRuntime, public IScriptWatch {
 public:
     ScriptRuntime(RuntimeLifecycle& runtime, GameRuntime& game, AssetDatabase& assets);
     ~ScriptRuntime() override;
@@ -28,6 +29,8 @@ public:
     void setLevelSession(LevelSession&) override;
     void setUiProvider(std::function<GameUi*()>) override;
     bool setPreviewDataset(ScriptDatasetSnapshot) override;
+    void enableWatch() override;
+    ScriptWatchFrame captureWatch() const override;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

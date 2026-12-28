@@ -8,6 +8,7 @@
 #pragma warning(pop)
 #endif
 #include "runtime/ScriptRuntime.hpp"
+#include "scripting/lua/ScriptWatchReader.hpp"
 #include "runtime/LuaLibrarySet.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "scripting/GeneratedBindings.hpp"
@@ -125,6 +126,7 @@ struct ScriptRuntime::Impl {
     };
     std::map<ecs::Entity,Entry> entries;
     std::optional<Chunk> previewDataset;
+    bool watchEnabled = false;
     bool synchronized = false;
     std::vector<std::string> errors;
     std::vector<StructuredDiagnostic> diagnostics;
@@ -188,6 +190,7 @@ struct ScriptRuntime::Impl {
     }
     sol::environment environment(const ScriptObject& object) {
         sol::environment env(lua,sol::create);
+        if (watchEnabled) env["editor_watch"] = lua.create_table();
         for(const char* name:{"assert","error","ipairs","pairs","next","select","tonumber","tostring","type"})env[name]=lua[name];
         for(const char* library:{"math","string","table"}) {
             auto copy=lua.create_table();const sol::table source=lua[library];
@@ -390,7 +393,27 @@ void ScriptRuntime::dispatchInteraction(const InteractionTarget& event) {
     const auto found=impl_->entries.find(event.target);
     if(found!=impl_->entries.end() && found->second.active)impl_->call(found->second,"interact",event.actorNode);
 }
-void ScriptRuntime::shutdown() noexcept {impl_->shutdown();}
+void ScriptRuntime::shutdown() noexcept {
+    clearWatchReference();
+    impl_->shutdown();
+}
+void ScriptRuntime::enableWatch() {
+    impl_->requireOpen();
+    if (impl_->synchronized) throw std::logic_error("Enable watch before running scripts");
+    impl_->watchEnabled = true;
+}
+ScriptWatchFrame ScriptRuntime::captureWatch() const {
+    ScriptWatchFrame frame;
+    if (impl_->closed || !impl_->watchEnabled) return frame;
+    frame.enabled = true;
+    lua_watch::Reader reader(frame);
+    for (const auto& pair : impl_->entries) {
+        const auto& entry = pair.second;
+        if (!entry.active || !impl_->host.valid(entry.object)) continue;
+        if (!reader.inspect(impl_->lua.lua_state(), entry.environment, entry.object.node, entry.asset)) break;
+    }
+    return frame;
+}
 void ScriptRuntime::setLevelHandler(std::function<void(std::string)> handler){impl_->host.setLevelHandler(std::move(handler));}
 void ScriptRuntime::setLevelSession(LevelSession& levels){impl_->host.setLevelSession(levels);}
 void ScriptRuntime::setAudioHandler(std::function<void(ecs::Entity)> handler){impl_->host.setAudioHandler(std::move(handler));}

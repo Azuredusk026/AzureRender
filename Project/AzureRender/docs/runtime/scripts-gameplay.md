@@ -256,6 +256,43 @@ Lua 后端校验已有文件、扩展名、数据版本、数值和容量。
 第一关修改导航选项后，第二关从原始数据读取起始值。
 另一个脚本触发错误时，导航脚本继续运行。
 
+## 脚本变量观察
+
+[IScriptWatch](../../src/runtime/IScriptWatch.hpp) 是可选接口。宿主在脚本所属线程上调用。
+需要观察时，在首次更新或重载前调用 `enableWatch()`。
+Lua 后端为每个脚本环境建立独立的 `editor_watch` 表。独立 Player 默认关闭观察，脚本可以通过表是否存在判断。
+
+下例使用项目已绑定的 `collect` 动作，并公开同一组背包变量。
+
+```lua
+local bag = { coins = 4, opened = false }
+if editor_watch then editor_watch.inventory = bag end
+
+function update()
+    if self:pressed("collect") then bag.coins = bag.coins + 1 end
+end
+```
+
+脚本可直接公开布尔值、有符号 64 位整数、有限浮点数和 UTF-8 字符串，也可将一组字段放入子表。
+脚本替换状态表时应更新公开引用。
+[Lua 读取器](../../src/scripting/lua/ScriptWatchReader.hpp)只读取表内已有的键值。
+读取过程跳过函数、深层表和不支持的键，保留忽略数量。读取代理表时不会触发元方法。
+关闭观察时，宿主获取的快照标记为 `enabled=false`。
+
+| 单次读取范围 | 上限 |
+| --- | --- |
+| 活跃脚本实例 | 64 |
+| 访问的键值对 | 512 |
+| 输出字段 | 256 |
+| 组名或字段名 | 64 字节，非空 |
+| 字符串值 | 256 字节 |
+
+名称和值采用单行 UTF-8 文本，排除 ASCII 控制字符。
+达到上限且仍有待处理内容时，结果标记为 `truncated`。此时可以查看已有值，更新参考值的请求会被拒绝。
+`captureWatch()` 返回独立副本，按节点、脚本资源、组和字段名排序。
+`pinWatchReference()` 固定当前实例的非空快照，`clearWatchReference()` 清除参考值。
+运行时关闭时释放快照。字段与参考值均不进入关卡、用户存档或编辑历史。
+
 ## 平台行为
 
 Windows Player 在项目运行中启用脚本，W/A/S/D 和空格由动作系统提供。P 控制暂停，O 控制单步。Android 为 Deferred。
