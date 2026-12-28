@@ -4,6 +4,11 @@
 #include <stdexcept>
 namespace azurerender {
 namespace {
+// A complete project layer may carry standalone startup values as well as
+// preset members. Individual restart edits are still limited to presets.
+bool projectStartup(const SettingDescriptor& field) noexcept {
+    return field.startupOnly && field.persistent && !field.readOnly;
+}
 std::size_t index(SettingSource source) {
     const auto value=static_cast<std::size_t>(source);
     if(value>=6)throw std::invalid_argument("Unknown setting source");
@@ -22,7 +27,7 @@ void SettingRegistry::checkThread() const { if(owner_!=std::this_thread::get_id(
 void SettingRegistry::validate(const Entry& entry, const Json& value, SettingSource source, bool stageProjectPresets) const {
     index(source);
     const auto& d=entry.descriptor;const auto& base=d.defaultValue;
-    const bool staging = stageProjectPresets && source == SettingSource::Project && entry.projectRestart();
+    const bool staging = stageProjectPresets && source == SettingSource::Project && projectStartup(d);
     if (source != SettingSource::Default && (d.readOnly || (d.startupOnly && started_ && !staging)))
         throw std::invalid_argument("Setting is immutable in this lifecycle: " + d.name);
     const bool match=base.is_boolean()?value.is_boolean():base.is_string()?value.is_string():base.is_number_integer()?value.is_number_integer():base.is_number_float()?value.is_number():false;
@@ -139,7 +144,7 @@ void SettingRegistry::applyPending() {
     checkThread();
     bool changed = false;
     for (auto& [name, entry] : entries_) {
-        if (started_ && entry.projectRestart()) continue;
+        if (started_ && projectStartup(entry.descriptor)) continue;
         if (entry.layers != entry.pending) {
             entry.layers = entry.pending;
             changed = true;
@@ -196,7 +201,7 @@ void SettingRegistry::saveLayer(const std::filesystem::path& path,SettingSource 
     checkThread();const auto layer=index(source);if(source!=SettingSource::Project&&source!=SettingSource::UserFile)throw std::invalid_argument("Only persistent settings layers can be saved");
     Json values = Json::object();
     for (const auto& [name, e] : entries_) {
-        const bool staged = started_ && source == SettingSource::Project && e.projectRestart();
+        const bool staged = started_ && source == SettingSource::Project && projectStartup(e.descriptor);
         const auto& value = staged ? e.pending[layer] : e.layers[layer];
         if (e.descriptor.persistent && !e.descriptor.readOnly && value) values[name] = *value;
     }

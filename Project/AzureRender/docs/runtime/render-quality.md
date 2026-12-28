@@ -253,6 +253,8 @@ UI 保持原输出清晰度。
 空值清除项目层选择，当前管线持续使用进程启动时的资源。
 保存项目层时仅写入需要保留的显式值。
 切换项目时，`loadProjectSettings` 整体替换下一次启动的项目配置。
+独立的可持久化启动项也按目标项目取值，例如 `render.bloomPyramidLevels`。
+当前视口保留已分配资源，重新启动编辑器或从目标项目单独启动 Player 后读取新值。
 校验失败时，运行值和待保存的项目层均保持原值。
 
 设置分层、保存重开与拒绝路径见 [SettingRegistryTests](../../tests/SettingRegistryTests.cpp)。

@@ -109,6 +109,42 @@ void testPresetDefaults(const std::filesystem::path& file) {
           Json::parse(std::ifstream(file)).at("values").empty(), "Project switch cannot leak previous startup values");
 }
 
+void testProjectSwitch(const std::filesystem::path& file) {
+    SettingRegistry registry;
+    registry.add({"runtime.workers", "Workers", 2, 1., 8., false, true, true});
+    registry.add({"runtime.pause", "Pause", false, {}, {}, false, true, false});
+    registry.add({"runtime.locked", "Device", 1, {}, {}, true, true, true});
+    const auto project = SettingSource::Project;
+    const Json first{{"runtime.workers", 4}};
+    check(registry.replaceLayer(first, project).passed, "Initial project configuration");
+    registry.start();
+    const auto revision = registry.revision();
+    check(registry.replaceLayer(first, project, true).passed, "Switch between identical startup layers");
+    check(registry.replaceLayer({{"runtime.workers", 5}}, project, true).passed, "Stage independent startup setting");
+    registry.applyPending();
+    const auto staged = registry.descriptionSnapshot();
+    check(registry.revision() == revision && registry.get("runtime.workers") == 4 &&
+          staged->at("runtime.workers").at("pending") == 5, "Switch cannot resize live resources");
+    check(!registry.replaceLayer({{"runtime.workers", 6}}, project).passed &&
+          !registry.replaceLayer({{"runtime.workers", 6}}, SettingSource::UserFile, true).passed &&
+          !registry.stageProjectRestart("runtime.workers", 6).passed &&
+          !registry.set("runtime.workers", 3, project).passed, "Only a complete project switch can stage this value");
+    for (const Json invalid : {Json{{"runtime.workers", 0}}, Json{{"runtime.workers", false}},
+                               Json{{"runtime.workers", 3}, {"runtime.locked", 2}}})
+        check(!registry.replaceLayer(invalid, project, true).passed && registry.descriptionSnapshot() == staged,
+              "Invalid project configuration replaced a staged value");
+    registry.saveLayer(file, project);
+    check(Json::parse(std::ifstream(file)).at("values") == Json{{"runtime.workers", 5}},
+          "Save the destination's settings, not the active process configuration");
+    check(registry.replaceLayer({{"runtime.pause", true}}, project, true).passed, "Remove pending startup setting");
+    registry.applyPending();
+    registry.saveLayer(file, project);
+    check(registry.get("runtime.workers") == 4 && registry.get("runtime.pause") == true &&
+          registry.describe().at("runtime.workers").at("pending") == 2 &&
+          Json::parse(std::ifstream(file)).at("values") == Json{{"runtime.pause", true}},
+          "A project without the setting must not inherit the previous project's startup value");
+}
+
 int main(){try{
     SettingRegistry settings;
     settings.add({"quality.samples","Sample count",4,1.,64.,false,true,false});
@@ -152,6 +188,7 @@ int main(){try{
     const auto folder=std::filesystem::temp_directory_path()/"azure settings source";
     std::filesystem::create_directories(folder);const auto file=folder/"settings.json";
     testPresetDefaults(folder / "preset.json");
+    testProjectSwitch(folder / "switch.json");
     settings.saveUser(file);
     const auto saved=Json::parse(std::ifstream(file));
     check(saved.at("values").at("quality.samples")==6,"Persistence saves user layer");

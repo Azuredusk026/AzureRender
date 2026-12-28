@@ -35,6 +35,8 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
     require(!fs::exists(root / "first-story/tests") && !fs::exists(root / "first-story/README.md"),
             "Sample tests and documentation do not belong to an authored project");
     EditorSession session(created);
+    session.setRecentProjectsPath(root / "recent-templates.json");
+    session.settings().start();
     auto templates = session.edit("project.templates");
     require(templates && templates.value == catalog.describe() && templates.value == projects.templates(),
             "The command registry and both pickers require one catalog");
@@ -53,6 +55,24 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
             bool(session.edit("document.save")) && created->canRedo() &&
             bool(session.edit("history.redo")) && load(root / "first-story" / story) == changed,
             "Template edits must undo and redo across level saves");
+
+    const auto switchTo = [&](const Project& next) {
+        require(bool(session.edit("project.open", {{"path", next.file.u8string()}})), "Cannot schedule project open");
+        session.pollTasks();
+        require(session.context().project().id == next.id, "Open rejected the project's startup configuration");
+    };
+    const std::string bloom = "render.bloomPyramidLevels";
+    const auto active = session.settings().get(bloom);
+    switchTo(second->project());
+    require(!session.context().canUndo() && session.settings().get(bloom) == active,
+            "Switching identical templates must isolate edits and preserve live pipelines");
+    const auto settingsPath = root / "first-story/config/engine-settings.json";
+    const auto options = load(settingsPath);
+    std::ofstream(settingsPath) << Json{{"schemaVersion", 1}, {"values", Json{{bloom, 2}}}};
+    switchTo(created->project());
+    require(session.settings().get(bloom) == active && session.settings().describe().at(bloom).at("pending") == 2,
+            "Destination project must stage its own bloom configuration");
+    std::ofstream(settingsPath) << options;
 
     int polls = 0;
     bool cancelled = false;
