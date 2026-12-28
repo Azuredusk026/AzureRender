@@ -6,6 +6,11 @@
 同一窗景使用网格粒子后，天空中对应的程序粒子类型归零。
 未配置的窗景沿用天空预设。
 
+原生粒子数据和采样由 `AzureRenderCore` 提供。
+[`ParticleEmitter.hpp`](../../src/scene/ParticleEmitter.hpp) 定义发射器，[`ParticleSampling.hpp`](../../src/scene/ParticleSampling.hpp) 计算出生时间、弹道和图集帧。
+[`ParticlePose.hpp`](../../src/scene/ParticlePose.hpp) 读取网格和曲线，把当前时刻的采样写入姿态。
+`AzureSceneRenderers` 提供渲染时钟、相机基向量和模型变换，运行时组件注册独立维护。
+
 ```json
 {
   "Winter": {

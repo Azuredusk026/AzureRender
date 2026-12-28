@@ -220,3 +220,13 @@ Release Lua 运行 `check_dialogue.lua` 与 `episode_evidence.verify`，使用 A
 以第 32 帧左上角为原点，取树冠内部横向 [540,643)、纵向 [27,107) 区域。受光、非受光、分时段三种材质的 RGB 中位数分别为 (69,76,135)、(200,177,192)、(190,194,222)。原图 `original-sakura-night-room-1280.png` 相应区域 [481,573) × [53,125) 为 (184,199,255)。蓝通道仍低 33 个色阶，局部色彩对照不代表整帧等价。
 
 第 22 和 32 帧左侧 322 列与 15495 同帧完全一致。第 22 与 32 帧间仍有 3,520 个像素改变，花瓣持续运动。摘要和统计见 `20261229-044012-a2-native-light-b15200/petal-proof.json`。验收范围为通用引擎能力和固定包导入，正式运行配置由 A1 合入可选规则后重新发布。
+
+## 粒子姿态的模块边界
+
+调度 15519 发现 `CharacterInstances.cpp` 引入了归属 `AzureRuntime` 的头文件。
+粒子姿态现归属 `AzureRenderCore` 的 [scene 目录](../../src/scene/ParticlePose.hpp)，与发射器和弹道采样共用一层。
+移动前后的命名空间内实现逐字节相同，场景渲染和粒子测试使用同一头文件。
+
+调度 15545 使用 Release 构建目录的 CMake 模型运行原有 `tools/check_module_boundaries.py`，检查 41 个目标、56,058 次包含关系，违规数为零。
+调度 15546 通过 `AzureEngine.ParticleEmitter`。15547 编译 `CharacterInstances.cpp` 并重链 `AzureSceneRenderers` 和 `AzurePlayer`。
+报告存于 `20261229-044012-a2-native-light-b15200/pose-boundaries.json` 和 `pose-particles.xml`。

@@ -4,6 +4,11 @@
 #include "scene/ParticleSampling.hpp"
 #include "scene/TransformEditing.hpp"
 
+#include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <stdexcept>
+
 namespace azurerender {
 
 namespace particle_pose {

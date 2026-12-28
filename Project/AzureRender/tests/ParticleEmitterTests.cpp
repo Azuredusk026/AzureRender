@@ -1,5 +1,5 @@
-#include "animation/ParticlePose.hpp"
 #include "runtime/ComponentRegistry.hpp"
+#include "scene/ParticlePose.hpp"
 #include "scene/RenderComponentSet.hpp"
 
 using namespace azurerender;
