@@ -11,6 +11,7 @@ from unity_source import Project, local, write_json
 from unity_ui_text import localization_table
 from unity_music import music_options
 from unity_timers import timer_options
+from unity_catalog import compile_catalog
 
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
@@ -99,15 +100,23 @@ def _master_data(project):
 def presentation_options(project, config, output, value=None):
     """Resolve master data once for both a full export and a package refresh."""
     options = config.get("uiPresentation")
-    if not options or not any(k in options for k in ("locale", "music", "timers", "reading", "imageSets")):
+    spec = config.get("masterCatalog")
+    if not spec and (not options or not any(k in options for k in ("locale", "music", "timers", "reading", "imageSets"))):
         return options
+    options = options or {}
     master = value["masterData"] if value is not None else _master_data(project)
     if "locale" in options or "reading" in options:
         options = dict(options, strings=localization_table(master))
     from unity_ui_catalog import extra_options
     options = extra_options(project, master, options)
     options = music_options(project, master, output, options)
-    return timer_options(project, master, output, options)
+    options = timer_options(project, master, output, options)
+    if spec is not None:
+        value = value if value is not None else {"masterData": master, "audio": _audio(project)}
+        report = compile_catalog(project, value, spec, output)
+        options = dict(options, masterCatalog={"table": report["table"], "index": "assets:/master-index.json",
+                                               "counts": report["counts"]})
+    return options
 
 
 def export_project_data(source, output):

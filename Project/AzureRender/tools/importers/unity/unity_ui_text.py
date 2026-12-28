@@ -1,7 +1,16 @@
-"""Select bilingual UI strings from exported ScriptableObject records."""
+"""Resolve localized strings from named columns of ScriptableObject records."""
 from __future__ import annotations
 
 import re
+
+
+LOCALES = {"Ja": "ja", "En": "en", "ZhHans": "zh-Hans", "ZhHant": "zh-Hant",
+           "Pt": "pt-BR", "Ko": "ko", "Ru": "ru"}
+
+
+def translated(row, lang):
+    order = (lang, "zh-Hans", "en") if lang.startswith("zh-") else (lang, "en", "zh-Hans")
+    return next((row[key] for key in order if row.get(key)), next((v for v in row.values() if v), ""))
 
 
 def localization_table(master_data):
@@ -16,9 +25,9 @@ def localization_table(master_data):
                     if not isinstance(row, dict):
                         continue
                     key = row.get("ID")
-                    if not isinstance(key, str) or not key or not ("ZhHans" in row or "En" in row):
+                    if not isinstance(key, str) or not key or not LOCALES.keys() & row.keys():
                         continue
-                    values = {"zh-Hans": row.get("ZhHans", ""), "en": row.get("En", "")}
+                    values = {lang: row[field] for field, lang in LOCALES.items() if field in row}
                     if not all(isinstance(v, str) for v in values.values()):
                         raise ValueError("Expected localizable text for " + key)
                     if key in table and values != table[key]:
@@ -31,9 +40,13 @@ class LocalizedText:
     def __init__(self, options):
         self.enabled = "strings" in options or "locale" in options
         self.locale = options.get("locale", "zh-Hans")
-        if self.locale not in ("zh-Hans", "en"):
+        if self.locale not in LOCALES.values():
             raise ValueError("Unsupported UI locale")
         self.table = options.get("strings", {})
+        locales = {self.locale, "en", "zh-Hans"}
+        for row in self.table.values():
+            locales.update(row)
+        self.locales = [lang for lang in LOCALES.values() if lang in locales]
         self.labels = {}
         self.missing = set()
 
@@ -48,8 +61,8 @@ class LocalizedText:
         else:
             return text
         localized = {}
-        for lang in ("zh-Hans", "en"):
-            value = row.get(lang, "") or row.get("zh-Hans", "") or row.get("en", "")
+        for lang in self.locales:
+            value = translated(row, lang)
             if not isinstance(value, str):
                 raise ValueError("Invalid UI translation for " + target)
             localized[lang] = value.replace("\\n", "\n").strip()

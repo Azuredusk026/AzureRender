@@ -205,6 +205,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     }
     if profile_descriptor is not None:
         runtime_adapters["materialProfiles"] = profile_descriptor
+    if options and "masterCatalog" in options:
+        runtime_adapters["masterCatalog"] = options["masterCatalog"]
 
     level_map = {}
     for variant_set in report.get("lightmapScenarios", ()):

@@ -19,6 +19,49 @@
     {"slot": "headphone", "kind": "rig", "parameter": "WearHeadphones", "choices": ["7260", "8520", null]},
     {"slot": "cup", "kind": "skin", "renderer": "8082", "choices": ["1004001", "0"], "default": "1004001"}
   ],
+  "masterCatalog": {
+    "schemaVersion": 1,
+    "tables": {
+      "slots": "DecorationMaster.DecorationCategories",
+      "models": "DecorationMaster.DecorationModels",
+      "skins": "DecorationMaster.DecorationSkins",
+      "skinAccess": "UnlockDecorationMaster.Items",
+      "environments": "EnvironmentMaster.Environments",
+      "environmentAccess": "UnlockEnvironmentMaster.Items",
+      "ambient": "AmbientMaster.AmbientSounds",
+      "interaction": "AmbientSeMaster.AmbientSeSounds",
+      "system": "SystemSeMaster.SystemSes",
+      "timer": "TimerSeMaster.TimerSes",
+      "music": "MusicMaster.AudioCollection",
+      "direction": "DirectionMusicMaster.AudioCollection",
+      "strings": "LocalizationMaster.Items",
+      "chapters": "ScenarioGroupMaster.Items",
+      "commands": "NovelMaster.Items",
+      "economy": "GameParameterMaster",
+      "mix": "AllVolumeMaster",
+      "effectVolume": "AmbientSeVolumeMaster"
+    },
+    "enums": {
+      "slots": ["Assets/Scripts/Assembly-CSharp/DecorationService.cs", "DecorationCategoryType"],
+      "models": ["Assets/Scripts/Assembly-CSharp/DecorationService.cs", "DecorationModelType"],
+      "skins": ["Assets/Scripts/Assembly-CSharp/DecorationService.cs", "DecorationSkinType"],
+      "environments": ["Assets/Scripts/Assembly-CSharp/Bulbul/EnvironmentType.cs", "EnvironmentType"],
+      "windows": ["Assets/Scripts/Assembly-CSharp/Bulbul/WindowViewType.cs", "WindowViewType"],
+      "ambient": ["Assets/Scripts/Assembly-CSharp/Bulbul/AmbientSoundType.cs", "AmbientSoundType"],
+      "system": ["Assets/Scripts/Assembly-CSharp/Bulbul/SystemSeType.cs", "SystemSeType"],
+      "interaction": ["Assets/Scripts/Assembly-CSharp/Bulbul/AmbientSeType.cs", "AmbientSeType"],
+      "timer": ["Assets/Scripts/Assembly-CSharp/Bulbul/TimerSeType.cs", "TimerSeType"],
+      "chapters": ["Assets/Scripts/Assembly-CSharp/Bulbul/MasterData/ScenarioType.cs", "ScenarioType"],
+      "commands": ["Assets/Scripts/Assembly-CSharp/Bulbul/MasterData/CommandType.cs", "CommandType"],
+      "languages": ["Assets/Scripts/Assembly-CSharp/Bulbul/GameLanguageType.cs", "GameLanguageType"]
+    },
+    "settings": [
+      {"source": "Assets/Scripts/Assembly-CSharp/Bulbul/SettingData.cs",
+       "ignore": ["AmbientBGMVolumeBeforeStory", "AmbientSEVolumeBeforeStory", "IsAppliedTimerSeMigrationOnStartup"]},
+      {"source": "Assets/Scripts/Assembly-CSharp/Bulbul/AllPlatformSettingData.cs"}
+    ],
+    "sequences": {"Fireworks": ["Fireworks_First", "Fireworks_Second"]}
+  },
   "uiPresentation": {
     "canvas": "5391",
     "compactCanvas": true,

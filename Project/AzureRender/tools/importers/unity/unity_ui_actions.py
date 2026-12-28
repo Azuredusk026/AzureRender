@@ -125,8 +125,10 @@ def compile_menus(canvas, output, stem):
         if name in view:
             shutil.copyfile(Path(__file__).with_name(f"unity_{name}.lua"), output / f"unity-{name}.lua")
             libraries.append(f"assets:/unity-{name}.lua")
-    write_json(output / library, {"schemaVersion": 2, "libraries": libraries,
-                                  "tables": [{"name": "canvas", "asset": "assets:/" + data}]})
+    tables = [{"name": "canvas", "asset": "assets:/" + data}]
+    if "masterCatalog" in options:
+        tables.append({"name": "master", "asset": options["masterCatalog"]["table"]})
+    write_json(output / library, {"schemaVersion": 2, "libraries": libraries, "tables": tables})
     shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")
     actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})
     return "".join(markup), {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,

@@ -298,6 +298,27 @@ Player 管理的 `.azure/cache` 属于可变缓存，排除在导出清单之外
 五个 Unity 场景可以分别输出独立 `.azureproject`，场景表使用 Build Settings 的顺序，
 运行时按索引加载入口并继续复用统一资产挂载。
 
+### 业务主表与发布索引
+
+`masterCatalog` 版本 1 通过 `tables` 声明源资产名和字段。
+`enums` 指向工程内的 C# 声明，按名称读取整数、序号和别名。
+导入器只读取声明数据，不执行源脚本。重复键、缺少的外键或不支持的表达式会中止编译。
+`settings` 指定公开设置声明及排除的内部字段，`sequences` 声明分段音效。
+
+[主表编译器](../../tools/importers/unity/unity_catalog.py)生成两份文件。
+`master-index.json` 保留来源、枚举、资源摘要及未绑定项。
+`master-runtime.azluadata` 将实际用到的表以 `datasets.master` 挂入画布脚本。
+原始工程表、源文件路径及校验信息留在脚本数据预算之外。
+
+装饰按外观、模型、槽位的稳定标识关联。条件表按枚举名连接。
+窗景和声音分别连接环境。分段音效独立于循环音源。
+同名音频按 GUID 区分，只有内容相同的音频可以共用发布文件。
+本地化表保留源列和缺译情况。语音以准确的音源名称解析。
+
+[剧情编译器](../../tools/importers/unity/unity_story.py)按源顺序保留同名命令。
+分支在同一剧情组内定位，目标必须唯一。目标序号从 1 起算，源行号从 0 起算。
+空组、缺失文本和未归组行进入索引。发布检查见[主表与运行时验收](../acceptance/unity-a1/phase6-master-runtime.md)。
+
 ## 光照与动画
 
 Lightmap 的线性 RGB 图集与 UV1 绑定在网格源材质。
