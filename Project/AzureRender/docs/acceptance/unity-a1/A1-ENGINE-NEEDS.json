@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "scope": "RoomScene generic Unity import",
-  "status": "partially-verified",
+  "status": "verified",
   "items": [
     {
       "id": "npr-material-runtime",
       "owner": "A1 importer -> render backend",
       "need": "复核着色器轮廓、发丝高光、环境光和局部阴影的视觉差异。",
-      "evidence": "固定包发布 11 条匹配规则、11 个匹配材质和 112 个材质资产。镜片通透性和桌面用实拍复核。原版与当前实拍在衣料明暗、发丝和阴影边缘仍有差异。",
+      "evidence": "固定包发布 11 条匹配规则、11 个匹配材质和 112 个材质资产。镜片通透性和桌面用实拍复核。原版与当前实拍在衣料明暗、发丝和阴影边缘仍有差异。 原生 Release 调度 15605、15607 以同源关卡复核发丝光带和皮肤、衣料软影。11 条规则中按类别应用 8 条，11 对同时段截图的发顶均有局部增亮，桌面和背景测区无差异。66 帧 594 条控制器记录一致，开启超采样细线过滤后 48 组同段三连帧的亮度越界候选为零。调度 15612 另验 306 帧、16 次时段切换和五层联动。见 ../a2-room-lighting-2026-12-29.md，保留原图观感差异和 GPU 帧时限制。",
       "consumer": "native C++ material and post-process pipeline",
-      "status": "partial"
+      "status": "verified"
     },
     {
       "id": "runtime-decoration-state",

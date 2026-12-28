@@ -150,6 +150,19 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 日间用偏暖的定向光照亮室内，日落降低环境强度并保留窗外亮度。夜间和多云分别设置灯具范围、泛光阈值和边缘暗角。
 夜空采用固定种子和分组星点，四个基础窗景以外的天气、动画和前景配置由原表控制。
 
+`materials` 按已有规则的材质类别覆盖[角色材质参数](character-material-profile.md)。
+`hair.hair` 调节发丝高光指数与强度，`hair.angelRing` 设置随视角变化的光带。
+`skin.softShadow` 与 `fabric.softShadow` 分别控制皮肤和衣料的明暗交界。省略的字段沿用每条规则自身的取值。
+示例保留材质标识、发束偏移、色带行号和通用材质，允许多条规则共用同一组参数。
+
+复查[四时段与运动轮廓](../acceptance/a2-room-lighting-2026-12-29.md)时，在 Player 启动参数中追加以下设置。
+细线过滤由主视口超采样合成阶段执行，默认关闭。它能抑制高反差细边的帧间跳动，也会降低局部锐度。
+
+```text
+--set render.mainLightShadowQuality=1 --set render.mainLightShadowFilter=4 --set render.bloomPyramidLevels=4
+--set render.antiAliasing=2 --set render.ssaaLineFilter=true
+```
+
 ## 常驻切换
 
 需要连续播放角色动画时，在同一关卡内预载多组光照。

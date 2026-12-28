@@ -88,6 +88,27 @@ class LightingProfileTests(unittest.TestCase):
                 row.setdefault("sky", {}).update(changes["skyViews"][row["name"]])
         self.assertEqual(json.loads((self.destination / window).read_bytes()), expected)
 
+    def test_room_materials_target_only_character_shading(self):
+        tools = Path(__file__).resolve().parent
+        source = tools / "importers/unity/profiles/roomscene_chiyin_runtime.json"
+        preset = tools / "native_render/roomscene-lighting.json"
+        adjustments = json.loads(preset.read_bytes())["materials"]
+        material = json.loads(source.read_bytes())["materialProfiles"]
+        expected = json.loads((source.parent / material).read_bytes())
+        self.assertEqual(set(adjustments), {"hair", "skin", "fabric"})
+        self.assertEqual(set(adjustments["hair"]), {"hair", "angelRing"})
+        self.assertEqual(set(adjustments["hair"]["hair"]), {"strength", "power"})
+        for kind in ("skin", "fabric"):
+            self.assertEqual(set(adjustments[kind]), {"softShadow"})
+        publish(source, preset, self.destination)
+        actual = json.loads((self.destination / material).read_bytes())
+        changed = [a["class"] for a, b in zip(expected["rules"], actual["rules"]) if a != b]
+        self.assertCountEqual(changed, ["hair"] + ["skin"] * 2 + ["fabric"] * 5)
+        for rule in expected["rules"]:
+            for field, values in adjustments.get(rule["class"], {}).items():
+                rule.setdefault(field, {}).update(values)
+        self.assertEqual(actual, expected)
+
     def test_duplicate_json_member_is_rejected_before_publication(self):
         self.source.write_text('{"schemaVersion":1,"schemaVersion":1}', encoding="utf-8")
         self.preset.write_text('{"schemaVersion":1}', encoding="utf-8")

@@ -372,5 +372,38 @@
       "cloudDepth": 0.802,
       "cloudSoftness": 3.64
     }
+  },
+  "materials": {
+    "hair": {
+      "angelRing": {
+        "strength": 0.183,
+        "width": 0.147,
+        "elevation": 0.488,
+        "anisotropy": 0.731,
+        "color": [0.31, 0.743, 2.254]
+      },
+      "hair": {
+        "power": 112,
+        "strength": 0.27
+      }
+    },
+    "skin": {
+      "softShadow": {
+        "strength": 0.586,
+        "width": 0.349,
+        "threshold": 0.078,
+        "occlusion": 0.705,
+        "color": [0.448, 0.55, 0.861]
+      }
+    },
+    "fabric": {
+      "softShadow": {
+        "strength": 0.649,
+        "width": 0.322,
+        "threshold": 0.222,
+        "occlusion": 0.752,
+        "color": [0.861, 0.784, 0.371]
+      }
+    }
   }
 }
