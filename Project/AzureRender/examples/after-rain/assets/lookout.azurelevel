@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "lookout",
+  "sceneType": "sample",
+  "renderSettings": {
+    "antiAliasing": 0,
+    "bloomEnabled": true
+  },
+  "resources": [],
+  "nodes": [
+    {
+      "id": "operator",
+      "components": {
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {
+            "asset": "assets:/lookout.azure2d"
+          }
+        },
+        "azure.window-presentation": {
+          "type": "azure.window-presentation",
+          "version": 1,
+          "data": {
+            "mode": 0,
+            "resolution": 3
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "engine:/assets_public/visual-novel/director.lua",
+            "librarySet": "assets:/story.azlualibs"
+          }
+        }
+      }
+    },
+    {
+      "id": "bearing",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/bearing.wav",
+            "volume": 0.38,
+            "loop": true
+          }
+        }
+      }
+    }
+  ]
+}

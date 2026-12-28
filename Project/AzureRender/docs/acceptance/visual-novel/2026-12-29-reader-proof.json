@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "run": "20261229-061044-vn-player-19325a",
+  "configuration": "Release",
+  "runs": [
+    {
+      "id": 15567,
+      "folder": "reader-rows",
+      "frames": 329,
+      "playerSha256": "0588f6e0b5a9fe5a212fc964510cecc3819e5089b3521eae879c524e4187e055",
+      "clicks": 33,
+      "audioStarts": 5,
+      "sizes": {
+        "all": [
+          1280,
+          720
+        ]
+      },
+      "captureSha256": {
+        "title": "d622e5fe39930e4f5eca9200f84683b4299d1985bb03b3ee2303e92df21927cb",
+        "opening": "6eb210cdec4ca3d0676e4711983e0d3b82bd60ddd252597d6a5837dd10694c8f",
+        "empty": "0e85e1e831fb4dda58c68d5d5f55cba6f1e5f2a3a0b3f48dc193448059a1e677",
+        "second": "90edfc1bbd98ebe1a7f522a182babc833d4e0ca6d22a732711d769f4184c3fb0",
+        "stored": "f5cc62b5eb41461e944974ebb2d5eacb90933efae7d8cafad09e8b38ebfe2fbd",
+        "replace": "4850fffaaae361ca49793a41e157062c01b4a4e03ec886a09b74abdf091ca902",
+        "charts": "3b842cfe07f6ce59bb6c43bd085f4ba4d64d212a46cf28af84c19ffb17aff61c",
+        "lines": "c080b62a43a920b96fb51060fd8bcd8a4369bc7c01e85fa4b497aaec22e34707",
+        "jump": "38e16e96b2cb7b11b5020f1c474ff72e947ba394632742bfa4ff192a6a0eb458",
+        "preferences": "7d3a7c20a5bae0009db6159058cb8bf924d44703354fae5e55db5f7ed5de3d93",
+        "pictures": "9f642ed1d4996b08a7c8bb1f9f969fe89ca5c9c1a097d25a0c5e751531fbcd6a",
+        "full": "75f77c0c9ab7d20b9909ba2b5be06f57f37eb6637e02ec267901a1d81701719f",
+        "music": "a24fc4b796cbecb6a37d86b81f9de560d2708e92163cb4311033ac7d0df1af08",
+        "scenes": "9fcf7afd9d0fd5c50544f30b60afe9ec167df8c797d9edb5d320b3f48c493afb",
+        "replay": "767d466dc1897980a6ec0e81287125ee613c4df518ca70dea399521fe12ea938",
+        "load": "11505c01da34457bd2d8096657cbe247655017e3a11be406bea6349762275218",
+        "restored": "6b4cf88cae09e221efad39afe6edad7796057fa22e92cd2bd3b835614b140027"
+      }
+    },
+    {
+      "id": 15569,
+      "folder": "reader-continue",
+      "frames": 314,
+      "playerSha256": "0588f6e0b5a9fe5a212fc964510cecc3819e5089b3521eae879c524e4187e055",
+      "clicks": 14,
+      "audioStarts": 3,
+      "sizes": {
+        "all": [
+          960,
+          540
+        ]
+      },
+      "captureSha256": {
+        "resume-title": "b1a11f9bd02fa39f44a141e83250e3fee065338038ecb9fb0a13c67d91555ae3",
+        "resumed": "b72b2b157cb2205f4cabd6ee603e7bb1f078c467bac5df66ddad79120298427a",
+        "persisted": "07e52668feec6c2d7f29f5ae647c405e01259273298d7af36fee270fae2c5f8d",
+        "routes": "db65a9b7025ed9458252b5af8cfa405de4ae9926dee7cfbb5a83d279a068c957",
+        "choice": "e15b592b26b119ff50bf4ca742c2b188ae77ec5aadb51851c043cb520440ca60",
+        "undo-choice": "8d2fc1250acdea98ca84f1baf3f9d41ed525628ef30203e266e2aa549f602e01",
+        "quick-read": "77e034eb55110cc958712107ac692649518fce7d6d040a61eb0dc421ec554fd5"
+      }
+    },
+    {
+      "id": 15575,
+      "folder": "reader-display",
+      "frames": 145,
+      "playerSha256": "4d6e276d951c46de3654ae2c6ab8a5d10efc1f328308c48f9c9174f50ac2cccb",
+      "clicks": 10,
+      "audioStarts": 1,
+      "sizes": {
+        "original": [
+          960,
+          540
+        ],
+        "hd": [
+          1280,
+          720
+        ],
+        "wide": [
+          1600,
+          900
+        ],
+        "borderless": [
+          2560,
+          1440
+        ],
+        "window": [
+          1600,
+          900
+        ],
+        "small": [
+          1280,
+          720
+        ],
+        "artwork": [
+          1280,
+          720
+        ],
+        "visible": [
+          1280,
+          720
+        ]
+      },
+      "captureSha256": {
+        "original": "5b8664c340d1145870b62540a925defc3ff426db9b74dc098b0c57c9c0725a9c",
+        "hd": "89f283a109fc5577362dbeae179bbcead7e03f0309e98c4a617122e1fb832fd7",
+        "wide": "cb6ecc2e754f944b4b8d15c5138005c79ba01e92b40b637244b0b1a42cb3604e",
+        "borderless": "6c7caa746533bacda635b2f4182f80a0ba9ea5532880e246f8cc5f39c322c0b5",
+        "window": "cb6ecc2e754f944b4b8d15c5138005c79ba01e92b40b637244b0b1a42cb3604e",
+        "small": "89f283a109fc5577362dbeae179bbcead7e03f0309e98c4a617122e1fb832fd7",
+        "artwork": "76535d1b3b1f5e8924cf3ce1c50b78b761b7098d7c35acf2eb90bb964ffb6a58",
+        "visible": "d7f4b345ea44b92f6db7110aa263c0120c3cba7fcf6c2a69a961b0f9b7978c1b"
+      }
+    }
+  ],
+  "projectFlow": 15577
+}

@@ -1,0 +1,232 @@
+<rml>
+<head><title>雨线以南</title><style>
+div { display: block; }
+body { margin: 0; width: 100%; height: 100%; color: #fbf2e4; font-family: AzureGame; font-size: 2.55vh; }
+button { display: block; color: #ecf0fa; font-size: 2.45vh; text-align: center; cursor: pointer; }
+button:hover { color: #ffca83; background-color: #ffffff14; }
+button:active, button.active { color: #ffb865; }
+button.unavailable { color: #8892a8; }
+button.primary { background-color: #f9b769; color: #161e31; }
+button.primary:hover { background-color: #ffd7a5; }
+.faint { color: #a3afc8; }
+.accent { color: #f8b872; }
+.screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#vn-title { background-color: #08102a19; }
+#vn-title .shade { position: absolute; left: 0; top: 0; width: 37%; height: 100%; background-color: #09132a94; border-right: 1px #ffffff20; }
+#brand { position: absolute; left: 6vw; top: 11vh; width: 32vw; height: 26vh; }
+#band { display: flex; align-items: center; font-size: 1.85vh; color: #f4c58b; }
+.frequency { display: inline-block; width: 1.1vh; height: 1.1vh; border-radius: 1vh; background-color: #ffb05a; margin-right: 1.4vh; }
+#vn-book { margin-top: 2.1vh; font-size: 8.5vh; letter-spacing: .5vh; line-height: 1.25; }
+#vn-subtitle { font-size: 2vh; letter-spacing: .46vh; color: #b9c8e4; margin-top: 1.25vh; }
+#titles { position: absolute; top: 40vh; left: 6vw; width: 25vw; }
+#titles button { text-align: left; padding-left: 1.5vw; width: 23vw; height: 6.65vh; line-height: 6.65vh; margin-bottom: .7vh; border-bottom: 1px #f9fbff28; }
+#titles .english { float: right; font-size: 1.72vh; color: #bdcce2; padding-right: 1.4vw; }
+#titles .primary .english { color: #593516; }
+#titles button:hover { border-bottom-color: #ffc37a; }
+#titles .primary { border-radius: .65vh; }
+#vn-continue-detail { position: absolute; left: 6vw; top: 86.5vh; font-size: 1.98vh; color: #b5c3db; }
+#vn-exit { position: absolute; right: 4vw; bottom: 5vh; background-color: #121c32bf; padding: .85vh 1.1vw; font-size: 2vh; }
+#dialog { position: absolute; bottom: 0; left: 0; width: 100%; height: 26%; background-color: #0b142bed; border-top: .24vh #ffc17d; }
+#vn-speaker { position: absolute; left: 6%; top: 8%; color: #ffc779; font-size: 3vh; }
+#vn-text { position: absolute; left: 6%; top: 28%; width: 88%; font-size: 3.1vh; line-height: 1.5; white-space: pre-wrap; }
+#vn-status { position: absolute; top: 11%; right: 6%; color: #c1cde5; font-size: 2vh; }
+#nav { display: flex; align-items: center; justify-content: space-between; position: absolute; left: 5.6%; bottom: 6%; width: 88.8%; height: 5vh; }
+#nav button { font-size: 2.05vh; padding: .8vh .7vw; color: #c1cfe4; }
+#nav button:hover, #nav button.active { color: #ffc576; }
+#nav .primary { padding-left: 1.75vw; padding-right: 1.75vw; border-radius: .45vh; color: #12223b; }
+#nav .primary:hover { color: #432216; }
+#choices { position: absolute; right: 4vw; top: 13vh; width: 30vw; max-height: 57vh; overflow-y: auto; }
+.option { width: 94%; padding: 1.55vh .6vw; margin-bottom: 1vh; background-color: #0f1b35ed; border-left: .42vh #f7b567; font-size: 2.45vh; }
+.option:hover { background-color: #f7b567; color: #111c36; }
+.azure-region { border: 1px #ffc78090; border-radius: 2vh; color: #fff2cd; font-size: 2vh; text-align: center; }
+.azure-region:hover { background-color: #ffcb712c; }
+.azure-region-label { background-color: #111c36db; }
+#vn-panel { background-color: #060e21c9; }
+#sheet { position: absolute; left: 6vw; top: 6vh; width: 88vw; height: 88vh; border: 1px #8296b866; background-color: #101b32f8; border-radius: 1.4vh; }
+#vn-heading { position: absolute; left: 4%; top: 4%; font-size: 3.8vh; color: #ffe0ad; letter-spacing: .25vh; }
+#vn-back, .return { position: absolute; top: 4%; right: 4%; padding: .55vh 1.3vw; border: 1px #7a88a5; border-radius: .55vh; font-size: 2.25vh; }
+#vn-notice { position: absolute; left: 30%; top: 5.6%; width: 40%; text-align: center; font-size: 2vh; color: #ffc477; }
+.rule { position: absolute; left: 4%; top: 13%; width: 92%; height: 1px; background-color: #a0b2d852; }
+.pane { position: absolute; left: 4%; top: 16%; width: 92%; height: 72%; }
+#vn-pager { position: absolute; top: 89%; left: 32%; display: flex; align-items: center; justify-content: space-between; width: 36%; height: 7%; }
+#vn-page { color: #f6c089; font-size: 2vh; }
+#vn-pager button { padding: .8vh 1.3vw; font-size: 2.15vh; }
+.grid { display: flex; flex-wrap: wrap; width: 100%; height: 100%; align-content: flex-start; }
+.card, .entry { display: block; position: relative; width: 31.8%; margin-right: 1.2%; margin-bottom: 1.7vh; background-color: #1c2c4a; border: 1px #7286ad66; border-radius: .6vh; text-align: left; overflow: hidden; }
+.card { height: 29vh; }
+.card:hover, .entry:hover { border-color: #ffc779; background-color: #293958; }
+.empty { background-color: #16243d; color: #95a6c1; }
+.card .photo { display: block; position: absolute; top: 5%; left: 4%; width: 61%; height: 53%; }
+.card .number { position: absolute; right: 5%; top: 4%; font-size: 4.7vh; color: #f6be7a; }
+.card .chapter { position: absolute; top: 62%; left: 4%; font-size: 2.3vh; }
+.card .stamp { position: absolute; right: 4%; top: 65%; font-size: 1.62vh; color: #b0c0de; }
+.card .excerpt { position: absolute; left: 4%; top: 80%; width: 92%; white-space: nowrap; overflow: hidden; color: #becbe4; font-size: 2vh; }
+#vn-confirm { background-color: #050917c9; }
+#question { position: absolute; top: 36%; left: 31%; width: 38%; height: 28%; background-color: #162640; border: 1px #efc68f; border-radius: .85vh; }
+#vn-confirm-text { text-align: center; font-size: 3.1vh; margin-top: 5vh; }
+#question button { position: absolute; bottom: 18%; width: 34%; padding: 1.15vh 0; border: 1px #b5bcd888; border-radius: .6vh; }
+#vn-cancel { left: 12%; }
+#vn-confirm-yes { right: 12%; }
+#vn-lines { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow-y: auto; }
+.line { display: flex; align-items: center; width: 98%; min-height: 10vh; border-bottom: 1px #7386aa55; padding: 1.2vh 0; }
+.who { width: 15%; color: #ffc281; }
+.said { width: 63%; font-size: 2.42vh; line-height: 1.45; }
+.line button { margin-left: auto; width: 9%; padding: .9vh 0; border: 1px #a6bfd559; font-size: 2.1vh; }
+#vn-settings { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.setting { position: relative; width: 47.4%; height: 15.35vh; margin-right: 2.3%; margin-bottom: 1.25vh; background-color: #1a2944; border-radius: .7vh; }
+.setting .label { position: absolute; top: 12%; left: 6%; font-size: 2.32vh; color: #dfb482; }
+.setting .value { position: absolute; top: 52%; left: 6%; font-size: 2.75vh; }
+.setting button { position: absolute; top: 40%; width: 13%; padding: .6vh 0; border: 1px #9ab0d277; border-radius: .5vh; font-size: 3vh; }
+.less { right: 22%; }
+.more { right: 6%; }
+#tabs { display: flex; align-items: center; width: 100%; height: 6.8vh; margin-bottom: 1.4vh; }
+#tabs button { padding: .8vh 2.1vw; margin-right: 1vw; font-size: 2.35vh; }
+#tabs button.active { color: #ffcd89; background-color: #293750; border-bottom: .22vh #ffcd89; }
+#vn-stop { margin-left: auto; }
+#vn-shelf { height: 55vh; }
+.entry { height: 25.6vh; }
+.cover { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 73%; }
+.catalog { position: absolute; top: 6%; left: 4%; font-size: 1.7vh; color: #ffc37f; background-color: #091428cb; padding: .45vh .68vw; }
+.album { position: absolute; bottom: 5%; left: 4%; font-size: 2.35vh; }
+#vn-art { background-color: #08132b; }
+#vn-full { display: block; width: 100%; height: 100%; }
+#vn-caption,.scene-line { position: absolute; left: 4%; bottom: 6%; padding: 1.6vh 1.8vw; background-color: #0c172bdf; }
+.return { background-color: #091428e0; }
+#vn-scene-restart { top: 14%; }
+#vn-scene-title { position: absolute; top: 4%; left: 4%; color: #ffd397; background-color: #121c33d9; padding: .7vh 1vw; }
+</style></head>
+<body data-action-on-escape="vn-back">
+  <div id="dialog" style="display:none">
+    <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
+    <div id="nav">
+      <button id="vn-home" data-action="vn-home">标题</button>
+      <button id="vn-save" data-action="vn-save">存档</button>
+      <button id="vn-load" data-action="vn-load">读档</button>
+      <button id="vn-quicksave" data-action="vn-quicksave">快存</button>
+      <button id="vn-quickload" data-action="vn-quickload">快读</button>
+      <button id="vn-rollback" data-action="vn-rollback">回退</button>
+      <button id="vn-open-history" data-action="vn-history">历史</button>
+      <button id="vn-auto" data-action="vn-auto">自动</button>
+      <button id="vn-skip-read" data-action="vn-skip-read">跳过</button>
+      <button id="vn-hide-ui" data-action="vn-hide-ui">隐藏</button>
+      <button id="vn-open-settings" data-action="vn-settings">设置</button>
+      <button id="vn-next" data-action="vn-next" class="primary">继续  ›</button>
+    </div>
+    <div style="display:none"><span id="vn-transition"></span><span id="vn-transition-progress"></span><span id="vn-gallery-count"></span></div>
+  </div>
+  <div id="choices" style="display:none"><button id="vn-option" class="option" data-action="vn-choose"></button></div>
+  <button id="vn-unhide" class="screen" style="display:none; background-color:transparent" data-action="vn-hide-ui"></button>
+  <div class="screen" id="vn-title" style="display:none">
+    <div class="shade"></div>
+    <div id="brand">
+      <div id="band"><span class="frequency"></span><span>ON AIR 　 / 　 N 31° 17′　 E 122° 08′</span></div>
+      <div id="vn-book"></div>
+      <div id="vn-subtitle"></div>
+    </div>
+    <div id="titles">
+      <button id="vn-start" data-action="vn-start" class="primary"><span class="english">START</span>开始故事</button>
+      <button id="vn-continue" data-action="vn-continue"><span class="english">CONTINUE</span>继续游戏</button>
+      <button id="vn-title-load" data-action="vn-load"><span class="english">LOAD</span>读取存档</button>
+      <button id="vn-title-gallery" data-action="vn-gallery"><span class="english">GALLERY</span>鉴赏室</button>
+      <button id="vn-title-settings" data-action="vn-settings"><span class="english">SETTINGS</span>游戏设置</button>
+    </div>
+    <div id="vn-continue-detail"></div>
+    <button id="vn-exit" data-action="vn-exit">退出游戏</button>
+  </div>
+  <div class="screen" id="vn-panel" style="display:none">
+    <div id="sheet">
+      <div id="vn-heading"></div><div id="vn-notice"></div>
+      <button id="vn-back" data-action="vn-back">返回　×</button>
+      <div class="rule"></div>
+      <div id="vn-slots-page" class="pane">
+        <div class="grid" id="vn-slots"><button class="card" id="vn-card" data-action="vn-slot">
+          <azure-bitmap class="photo" id="vn-photo"></azure-bitmap>
+          <div class="number" id="vn-number"></div>
+          <div class="chapter" id="vn-chapter"></div><div class="stamp" id="vn-stamp"></div>
+          <div class="excerpt" id="vn-excerpt"></div>
+        </button></div>
+      </div>
+      <div id="vn-history" class="pane">
+        <div id="vn-lines"><div class="line">
+          <div class="who" id="vn-who"></div><div class="said" id="vn-said"></div>
+          <button id="vn-listen" data-action="vn-relisten">重听</button>
+          <button id="vn-jump" data-action="vn-jump">跳转</button>
+        </div></div>
+      </div>
+      <div id="vn-settings" class="pane">
+        <div class="setting" id="vn-control-bgm">
+          <div class="label">背景音乐</div><div class="value" id="vn-bgm-value"></div>
+          <button id="vn-bgm-less" class="less" data-action="vn-bgm-less">−</button>
+          <button id="vn-bgm-more" class="more" data-action="vn-bgm-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-se">
+          <div class="label">音效</div><div class="value" id="vn-se-value"></div>
+          <button id="vn-se-less" class="less" data-action="vn-se-less">−</button>
+          <button id="vn-se-more" class="more" data-action="vn-se-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-voice">
+          <div class="label">语音</div><div class="value" id="vn-voice-value"></div>
+          <button id="vn-voice-less" class="less" data-action="vn-voice-less">−</button>
+          <button id="vn-voice-more" class="more" data-action="vn-voice-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-speed">
+          <div class="label">文字速度</div><div class="value" id="vn-speed-value"></div>
+          <button id="vn-speed-less" class="less" data-action="vn-speed-less">−</button>
+          <button id="vn-speed-more" class="more" data-action="vn-speed-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-interval">
+          <div class="label">自动间隔</div><div class="value" id="vn-interval-value"></div>
+          <button id="vn-interval-less" class="less" data-action="vn-interval-less">−</button>
+          <button id="vn-interval-more" class="more" data-action="vn-interval-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-skip">
+          <div class="label">跳过模式</div><div class="value" id="vn-skip-value"></div>
+          <button id="vn-skip-less" class="less" data-action="vn-skip-less">−</button>
+          <button id="vn-skip-more" class="more" data-action="vn-skip-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-mode">
+          <div class="label">显示模式</div><div class="value" id="vn-mode-value"></div>
+          <button id="vn-mode-less" class="less" data-action="vn-mode-less">−</button>
+          <button id="vn-mode-more" class="more" data-action="vn-mode-more">+</button>
+        </div>
+        <div class="setting" id="vn-control-resolution">
+          <div class="label">窗口分辨率</div><div class="value" id="vn-resolution-value"></div>
+          <button id="vn-resolution-less" class="less" data-action="vn-resolution-less">−</button>
+          <button id="vn-resolution-more" class="more" data-action="vn-resolution-more">+</button>
+        </div>
+      </div>
+      <div id="vn-gallery" class="pane">
+        <div id="tabs"><button id="vn-tab-cg" data-action="vn-tab-cg">插画</button>
+          <button id="vn-tab-bgm" data-action="vn-tab-bgm">音乐</button>
+          <button id="vn-tab-scene" data-action="vn-tab-scene">场景</button>
+          <button id="vn-stop" data-action="vn-stop">停止播放</button>
+        </div>
+        <div class="grid" id="vn-shelf"><button class="entry" id="vn-entry" data-action="vn-entry">
+          <img class="cover" id="vn-cover"/><div class="catalog" id="vn-catalog"></div>
+          <div class="album" id="vn-album"></div>
+        </button></div>
+      </div>
+      <div id="vn-pager">
+        <button id="vn-prev" data-action="vn-page-prev">‹　上一页</button>
+        <div id="vn-page"></div>
+        <button id="vn-next-page" data-action="vn-page-next">下一页　›</button>
+      </div>
+    </div>
+  </div>
+  <div class="screen" id="vn-confirm" style="display:none">
+    <div id="question">
+      <div id="vn-confirm-text"></div>
+      <button id="vn-cancel" data-action="vn-cancel">取消</button>
+      <button id="vn-confirm-yes" class="primary" data-action="vn-confirm-yes">确认覆盖</button>
+    </div>
+  </div>
+  <div id="vn-art" class="screen" style="display:none">
+    <img id="vn-full"/><div id="vn-caption"></div>
+    <button class="return" id="vn-close-art" data-action="vn-close-art">返回鉴赏室　×</button>
+  </div>
+  <div id="vn-scene" class="screen" style="display:none">
+    <div id="vn-scene-title"></div><div class="scene-line" id="vn-scene-line"></div>
+    <button class="return" id="vn-close-scene" data-action="vn-back">返回鉴赏室　×</button>
+    <button class="return" id="vn-scene-restart" data-action="vn-scene-restart">重新播放</button>
+  </div>
+</body></rml>

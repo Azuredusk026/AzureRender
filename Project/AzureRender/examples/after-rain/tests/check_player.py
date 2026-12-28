@@ -1,0 +1,165 @@
+"""Windowed Release replay. Resolve actual RML bounds, send pointer clicks and verify persistent slots."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE.parent / "visual-novel/tests"))
+from test_replay import Replay, read, write, sha
+
+
+class ReaderReplay(Replay):
+    def __init__(self):
+        super().__init__()
+        self.cursor = 8
+
+    def send(self, *targets):
+        for target in targets:
+            if isinstance(target, int):
+                self.cursor += target
+            elif target.startswith("@"):
+                self.shot(self.cursor, target[1:])
+                self.cursor += 4
+            else:
+                if target.startswith(("jump-","listen-","option-")):
+                    self.at(self.cursor, dict(op="input",domain="game-ui", event=dict(
+                        action="scroll-into-view", target="vn-"+target)))
+                    self.cursor += 3
+                self.click(self.cursor, "vn-" + target)
+                self.cursor += 4
+
+    def schedule(self, route):
+        if route == "read":
+            self.send("@title", "start", 32, "@opening", "quicksave", "save", "@empty",
+                         "next-page", "@second", "card-2", "save", "@stored", "card-2", "@replace",
+                         "cancel", "card-2", "confirm-yes", "next", 74, "@charts", "open-history",
+                         "@lines", "jump-2", "@jump", "open-settings", "voice-less", "bgm-less",
+                         "speed-more", "interval-more", "skip-more", "@preferences", "back",
+                         "home", "title-gallery", "@pictures", "entry-1", "@full", "close-art",
+                         "tab-bgm", "entry-1", "@music", "stop", "tab-scene", "@scenes",
+                         "entry-1", 12, "@replay", "close-scene", "back", "title-load",
+                         "@load", "card-2", "@restored")
+        elif route == "continue":
+            self.send("@resume-title", "continue", 6, "@resumed", "open-settings", "@persisted",
+                         "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
+                         "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
+                         "quickload", "@quick-read", "save", "card-2")
+        elif route == "display":
+            self.send("title-settings", "@original", "resolution-more", 9, "@hd",
+                      "resolution-more", 9, "@wide", "mode-more", 10, "@borderless",
+                      "mode-less", 9, "@window", "resolution-less", 8, "@small", "back",
+                      "start", 20, "hide-ui", "@artwork", "unhide", "@visible")
+        elif route == "look":
+            self.send("@title", "start", 34, "@opening", "open-settings", "@preferences")
+        else:
+            raise ValueError(route)
+        self.at(self.cursor, dict(op="assert", name="engine.screenshots",
+                                  equals=sum(step["op"]=="screenshot" for step in self.steps)))
+
+
+def run(player, output, route, width, height, profile=None, package=None):
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    profile = (profile or output/"profile").resolve()
+    captures = output/"captures"
+    if package:
+        manifest = read(package/"game-launch.json")
+        resources = (package/manifest["resources"]).resolve()
+        player = (package/manifest["player"]).resolve()
+        project = (package/manifest["project"]).resolve()
+        assert all(f.is_relative_to(package.resolve()) for f in (player, resources, project))
+        captures = resources/"captures"
+    else:
+        resources = output
+        project = output/"project.azureproject"
+        shutil.copyfile(HERE/project.name, project)
+        for name in ("config","assets"):
+            shutil.copytree(HERE/name,output/name,ignore=shutil.ignore_patterns("*.azmeta",".azure"))
+    replay = ReaderReplay()
+    replay.schedule(route)
+    write(output/"steps.json",dict(schemaVersion=1,steps=replay.steps))
+    labels = [step["label"] for step in replay.steps if step["op"]=="screenshot"]
+    assert all(not (captures/(name+".png")).exists() for name in labels)
+    cmd = [player.resolve(), "--project", project, "--resource-root", resources, "--save-root", profile,
+           "--width", str(width), "--height", str(height), "--game-ui-scale", "1", "--fixed-frame-step",
+           "--capture-fps", "30", "--smoke-frames", "1", "--runtime-report", output/"runtime.json",
+           "--validation-script", output/"steps.json", "--validation-report", output/"validation.json",
+           "--gpu-pass-timing", "--gpu-timing-output", output/"timing.json"]
+    write(output/"command.json",list(map(str,cmd)))
+    startup = None
+    if os.name=="nt":
+        startup=subprocess.STARTUPINFO()
+        startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup.wShowWindow=0
+    with (output/"host.log").open("wb") as log:
+        result = subprocess.run(cmd, cwd=output, stdout=log, stderr=subprocess.STDOUT, timeout=104,
+                                startupinfo=startup, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    data = (output/"host.log").read_text(encoding="utf8",errors="replace")
+    assert result.returncode == 0 and not any(word in data for word in
+        ("VUID-", "Validation Error", "[error]", "[warning][script]")), data[-2100:]
+    assert "Allocator after unload: buffers=0 images=0" in data, data[-1200:]
+    runtime = read(output/"runtime.json")
+    assert runtime["activeScripts"] == 1 and runtime["uiDrawCalls"] and "editorWorkspace" not in runtime
+    assert not runtime["scriptErrors"] and not runtime["presentationErrors"]
+    receipt = read(output/"validation.json")
+    assert receipt["passed"] and len(receipt["steps"])==len(replay.steps), receipt["steps"][-2:]
+    pictures, clicked, sizes = {}, [], {}
+    for step,obs in zip(replay.steps,receipt["steps"]):
+        if step["op"]=="input":
+            if step["event"]["action"] == "scroll-into-view":
+                assert obs["value"]["target"] == step["event"]["target"]
+                continue
+            assert obs["value"]["clicked"] == step["event"]["target"]
+            clicked.append(obs["value"]["clicked"])
+        elif step["op"]=="screenshot":
+            label = step["label"]
+            assert obs["value"]["scheduled"]
+            path = captures/(label+".png")
+            sizes[label] = Image.open(path).size
+            if route!="display":
+                assert sizes[label] == (width,height)
+            pictures[label] = sha(path)
+    def slot(name):
+        return read(next(profile.glob("project-*/save-rain-"+name+".json")))["payload"]
+    if route=="read":
+        manual = slot("8")
+        assert manual[3]=="call" and manual[12]=="第一章　呼号" and len(manual[11])==14
+        assert len(manual[14])==82949 and manual[14].startswith("rgb1:")
+        assert slot("quick")[3]=="call" and slot("prefs")[2:5]==[9,10,9]
+        assert pictures["empty"]!=pictures["stored"] and pictures["replace"]!=pictures["stored"]
+    elif route=="continue":
+        first = read(next(profile.glob("project-*/save-rain.json")))["payload"]
+        second = slot("2")
+        assert first[3]=="answer" and dict(first[7])["reply"]==0
+        assert second[3]=="relay" and dict(second[7])["reply"]==6
+        assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="display":
+        print(sizes,flush=True)
+        assert sizes["original"]==(width,height)
+        assert sizes["hd"]==sizes["small"]==sizes["visible"]==(1280,720)
+        assert sizes["wide"]==sizes["window"]==(1600,900)
+        assert min(sizes["borderless"])>=540 and slot("prefs")[8:10]==[0,0]
+        assert pictures["artwork"]!=pictures["visible"]
+    summary = dict(player=sha(player),sizes=sizes,size=[width,height],route=route,clicks=clicked,pictures=pictures,
+                   audioStarts=runtime["audioStarts"],uiDrawCalls=runtime["uiDrawCalls"])
+    write(output/"evidence.json",summary)
+    print(route,len(clicked),"clicks",len(pictures),"readbacks",runtime["audioStarts"],"audio starts")
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("player",type=Path)
+    parser.add_argument("output",type=Path)
+    parser.add_argument("--route",choices=["read","continue","look","display"],default="read")
+    parser.add_argument("--width",type=int,default=1280)
+    parser.add_argument("--height",type=int,default=720)
+    parser.add_argument("--profile",type=Path)
+    parser.add_argument("--package",type=Path)
+    options=parser.parse_args()
+    run(**vars(options))

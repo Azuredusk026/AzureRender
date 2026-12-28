@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "b2866c26-d076-4909-b941-65454e4d53e3",
+  "name": "South of Rain",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/lookout.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "systems": [],
+    "input": {
+      "vn-next": [
+        32,
+        257
+      ],
+      "vn-back": [
+        256
+      ],
+      "vn-rollback": [
+        259
+      ],
+      "vn-auto": [
+        65
+      ],
+      "vn-hide-ui": [
+        72
+      ],
+      "vn-skip-read": [
+        82
+      ],
+      "vn-history": [
+        66
+      ],
+      "vn-save": [
+        83
+      ],
+      "vn-load": [
+        76
+      ],
+      "vn-quicksave": [
+        294
+      ],
+      "vn-quickload": [
+        298
+      ],
+      "vn-start": [
+        257
+      ],
+      "vn-home": [],
+      "vn-settings": [],
+      "vn-choose": [],
+      "vn-continue": [],
+      "vn-gallery": [],
+      "vn-exit": [],
+      "vn-slot": [],
+      "vn-relisten": [],
+      "vn-jump": [],
+      "vn-bgm-less": [],
+      "vn-bgm-more": [],
+      "vn-se-less": [],
+      "vn-se-more": [],
+      "vn-voice-less": [],
+      "vn-voice-more": [],
+      "vn-speed-less": [],
+      "vn-speed-more": [],
+      "vn-interval-less": [],
+      "vn-interval-more": [],
+      "vn-skip-less": [],
+      "vn-skip-more": [],
+      "vn-mode-less": [],
+      "vn-mode-more": [],
+      "vn-resolution-less": [],
+      "vn-resolution-more": [],
+      "vn-tab-cg": [],
+      "vn-tab-bgm": [],
+      "vn-tab-scene": [],
+      "vn-stop": [],
+      "vn-entry": [],
+      "vn-page-prev": [],
+      "vn-page-next": [],
+      "vn-cancel": [],
+      "vn-confirm-yes": [],
+      "vn-close-art": [],
+      "vn-scene-restart": [],
+      "vn-choice-1": [
+        49
+      ],
+      "vn-choice-2": [
+        50
+      ],
+      "vn-choice-3": [
+        51
+      ],
+      "vn-choice-4": [
+        52
+      ],
+      "vn-choice-5": [
+        53
+      ],
+      "vn-choice-6": [
+        54
+      ],
+      "vn-choice-7": [
+        55
+      ],
+      "vn-choice-8": [
+        56
+      ],
+      "vn-choice-9": [
+        57
+      ]
+    }
+  }
+}

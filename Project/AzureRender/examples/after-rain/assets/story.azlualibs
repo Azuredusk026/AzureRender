@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "libraries": [
+    "engine:/assets_public/visual-novel/story.lua",
+    "engine:/assets_public/visual-novel/journal.lua",
+    "engine:/assets_public/visual-novel/reader.lua"
+  ],
+  "tables": [
+    {
+      "name": "story",
+      "asset": "assets:/story.azluadata"
+    }
+  ]
+}

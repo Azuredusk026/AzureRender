@@ -7,6 +7,13 @@
       "description": "从可编辑的车站短篇开始，编排对白、分层演出、调查热区和分支。",
       "labelEn": "Visual novel",
       "descriptionEn": "Start with a short station story. Edit dialogue, layered scenes, investigation areas and branches."
+    },
+    {
+      "id": "after-rain",
+      "label": "雨线以南",
+      "description": "从港口电台短篇开始，制作带标题、分页存读、鉴赏室和设置页的视觉小说。",
+      "labelEn": "South of Rain",
+      "descriptionEn": "Build a visual novel with a title screen, illustrated saves, gallery and settings in a coastal radio station."
     }
   ]
 }

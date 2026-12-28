@@ -25,6 +25,18 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
     const auto origin = load(entry.directory / "project.azureproject");
     const auto story = fs::path("assets/story.azluadata");
     const auto initial = load(entry.directory / story);
+    {
+        const auto& reader = catalog.require("after-rain");
+        const auto copy = projects.create(reader.id, root / "radio", "雨线");
+        EditorSession radio(copy);
+        auto bound = radio.edit("story.describe");
+        require(bound && bound.value.at("bound").get<bool>() &&
+                bound.value.at("document").at("player").at("pageSize") == 6 &&
+                fs::is_regular_file(root / "radio/assets/lin.png") &&
+                fs::is_regular_file(root / "radio/assets/bearing.wav") &&
+                copy->project().id != load(reader.directory / "project.azureproject").at("id"),
+                "A reader template must include its presentation assets and open for editing");
+    }
     const auto created = projects.create(entry.id, root / "first-story", "新故事");
     const auto second = projects.create(entry.id, root / "second-story", "Another story");
     require(created->project().id != second->project().id && created->project().id != origin.at("id") &&

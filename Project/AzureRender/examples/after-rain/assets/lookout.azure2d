@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 2,
+  "size": [
+    1920,
+    1080
+  ],
+  "ui": "dialog.rml",
+  "ambient": [
+    0.66,
+    0.7,
+    0.81
+  ],
+  "lights": [
+    {
+      "kind": "point",
+      "vector": [
+        1430,
+        380,
+        660
+      ],
+      "range": 1520,
+      "color": [
+        1,
+        0.76,
+        0.53
+      ],
+      "intensity": 1.06
+    },
+    {
+      "kind": "directional",
+      "vector": [
+        -0.85,
+        -0.4,
+        0.9
+      ],
+      "color": [
+        0.36,
+        0.5,
+        1
+      ],
+      "intensity": 0.38
+    }
+  ],
+  "effects": {
+    "focus": 0.62,
+    "aperture": 1.5
+  },
+  "particles": [
+    {
+      "id": "squall",
+      "kind": "rain",
+      "seed": 312,
+      "count": 412,
+      "size": 19,
+      "speed": 615,
+      "wind": -54,
+      "depth": 0.36,
+      "color": "#c0d6ff30"
+    },
+    {
+      "id": "ember",
+      "kind": "dust",
+      "seed": 118,
+      "count": 57,
+      "size": 5,
+      "speed": 15,
+      "wind": -7,
+      "depth": 0.42,
+      "color": "#ffc776a0"
+    }
+  ],
+  "items": [
+    {
+      "kind": "sprite",
+      "id": "harbour",
+      "rect": [
+        -48,
+        -27,
+        2016,
+        1134
+      ],
+      "image": "radio.png",
+      "depth": 0.09,
+      "parallax": 0.13,
+      "emission": 0.25
+    },
+    {
+      "kind": "sprite",
+      "id": "lin",
+      "rect": [
+        630,
+        -35,
+        1024,
+        1536
+      ],
+      "image": "lin.png",
+      "rim": 0.4,
+      "emission": 0.05,
+      "depth": 0.62,
+      "parallax": 0.42
+    }
+  ]
+}
