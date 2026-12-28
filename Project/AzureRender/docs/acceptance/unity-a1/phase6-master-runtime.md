@@ -417,3 +417,31 @@ Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目
   [编译测试](../../../tests/importers/unity/test_unity_score.py)覆盖越界、缺项和重名冲突。
 
 上述回放使用 Lua 模拟音频宿主，核对播放调用及参数。原生解码、实际听感与画面同步需在 Player 中另行确认。
+
+## 窗景、混音和装饰服务回放
+
+[核验工具](../../../tests/importers/unity/catalog_evidence.py)读取发布包挂载的主表、画布与常驻关卡，
+比对选择器顺序、受控渲染节点和源服务。Lua 使用独立的内存存档和音频宿主替身。
+完整检查使用本机构建的 Lua 库，在引擎目录执行以下命令。
+
+```powershell
+python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-release/lua.dll
+```
+
+`$project` 指向包含 `project.azureproject` 的项目目录。
+发布前加 `--source` 可检查源服务与旧数据的兼容性，此时结果明确标记为未核对已发布脚本。
+运行时只执行仓库服务代码。项目中的 Lua 文件仅用于比对。
+
+`day4/core-catalog-source.json` 记录源服务回放。旧包的严格检查因 `runtime-progress.lua` 未刷新而拒绝通过。
+[回放断言](../../../tests/importers/unity/replay_catalog.lua)覆盖以下范围。
+
+| 范围 | 检查结果 |
+| --- | --- |
+| 窗景 | 四个基础时段各叠加 25 个独立窗景，100 次重载恢复当前时段和选择 |
+| 剧情 | 52 组共 71 条临时切换，演出结束恢复用户选择，存档写次数不变 |
+| 声音 | 28 条循环同时启用，分别设定增益，重载并逐一关闭。两轮共 90 个标记次序一致 |
+| 装饰 | 99 项、29 模型、12 槽位。逐件预览、穿戴、手持、放回和重载，四个可选槽位单独清空 |
+| 交易 | 85 项先阻断写入，再正常购买与重复购买。共扣 1,915,500 点，失败时选择和余额保持不变 |
+
+测试按主表费率模拟工时。剧情锁用进度服务记录指定章节已读，剧情分支和语音另行回放。
+这些断言不涉及实体输入、光栅化效果、物理扬声器输出和跨进程磁盘保存。
