@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "configuration": "Release",
+  "platform": "Windows x64",
+  "revision": {
+    "runtime": "ccaa30ab2aa99563ffc01462d648821a5a9656b2",
+    "editor": "744c1e1d0f516152efdf68b9ee1125b9c76daab0"
+  },
+  "run": "20261228-214735-editor-publish-08b1df",
+  "installation": {
+    "job": 15469,
+    "linkReceipt": "live-release-g3ui-1-fresh.json",
+    "runtimeSha256": "2aa1e77a102a10588802da2b4d3ba7f6a49fe927d9846a9c24a23abed2bf3810",
+    "installedCount": 2982,
+    "bytes": 480762415,
+    "inventorySha256": "493ee74ccda5cb5729c12de23010792b4436035ca86341781c4d561e31188a5f",
+    "resourceCheck": "7e2d396133ff7c8aaf2b25bc77155033516ac8932a7462debeebf5b9615e63aa",
+    "linkedObjects": 46,
+    "passed": true,
+    "editorSha256": "da11e8297a19833679d07d4211c74c41040180b693d8b14b14b4c6b26e54afd2",
+    "playerSha256": "27853ad1498d5ce0e4a3054b0605d27db5c62dadcc452bc216119e43d06cfa41"
+  },
+  "tests": [
+    {
+      "job": 15462,
+      "passed": [
+        "AzureEditor.ProjectFlow",
+        "AzureRender.EditorSession",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.ScriptRuntime",
+        "AzureUi.Localization"
+      ]
+    },
+    {
+      "job": 15464,
+      "failed": [
+        "AzureEngine.ModuleBoundaries"
+      ],
+      "passed": [
+        "AzureEngine.ModuleBoundaryFixtures"
+      ],
+      "unrelatedInclude": "src/scenes/CharacterInstances.cpp -> animation/ParticlePose.hpp"
+    },
+    {
+      "job": 15467,
+      "passed": [
+        "AzureRender.EditorSession",
+        "AzureEditor.StoryAuthoring"
+      ]
+    }
+  ],
+  "input": {
+    "physicalInput": false,
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  "watch": {
+    "job": 15470,
+    "source": "live-release-watch-r2/watch.json",
+    "storySha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+    "stepSeconds": 0.016666666666666663,
+    "clicks": [
+      {
+        "id": "inspect-beacon",
+        "point": [
+          1162.927978515625,
+          232.52029418945312
+        ]
+      },
+      {
+        "id": "vn-next",
+        "point": [
+          40,
+          644
+        ]
+      },
+      {
+        "id": "vn-next",
+        "point": [
+          40,
+          644
+        ]
+      },
+      {
+        "id": "light-beacon",
+        "point": [
+          1192.5262451171875,
+          232.52029418945312
+        ]
+      }
+    ],
+    "panel": [
+      241,
+      836,
+      1357,
+      220
+    ],
+    "fields": [
+      {
+        "path": "story.frozen",
+        "type": "boolean"
+      },
+      {
+        "path": "story.node",
+        "type": "string"
+      },
+      {
+        "path": "story.seconds",
+        "type": "number"
+      },
+      {
+        "path": "variables.clues",
+        "type": "integer"
+      },
+      {
+        "path": "variables.lit",
+        "type": "boolean"
+      }
+    ],
+    "samples": [
+      {
+        "step": "reference",
+        "image": "watch-049878e4-reference.png",
+        "sha256": "5a1d25118b57a7d74b36b80ec4ec54e3cb1d380ae1bc180f41d5e4287d1a954d",
+        "values": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "reference": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "changed": []
+      },
+      {
+        "step": "step",
+        "image": "watch-049878e4-step.png",
+        "sha256": "07c7fd340aab9ab2dfeac110383bbcd24357919fcd59d967d70234d306958bbd",
+        "values": [
+          false,
+          "pan",
+          0.21666666666666667,
+          0,
+          false
+        ],
+        "reference": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "changed": [
+          "seconds"
+        ]
+      },
+      {
+        "step": "inspect",
+        "image": "watch-049878e4-inspect.png",
+        "sha256": "5d03f1e55850d7856a019ac26ade7b1342c3085781da492233776e373e202376",
+        "values": [
+          false,
+          "quiet",
+          0.13333333333333333,
+          1,
+          false
+        ],
+        "reference": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "changed": [
+          "node",
+          "seconds",
+          "clues"
+        ]
+      },
+      {
+        "step": "filtered",
+        "image": "watch-049878e4-filtered.png",
+        "sha256": "b9de26a402830457f3dec0259ea6e1686116f8dd904a134003cfff6fc3ce216e",
+        "values": [
+          false,
+          "quiet",
+          0.13333333333333333,
+          1,
+          false
+        ],
+        "reference": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "changed": [
+          "node",
+          "seconds",
+          "clues"
+        ]
+      },
+      {
+        "step": "signal",
+        "image": "watch-049878e4-signal.png",
+        "sha256": "2ecae3413d7c436e0a5994f3fc828db32c55139ea68c263e90616aa38e674227",
+        "values": [
+          false,
+          "signal",
+          0.15,
+          2,
+          true
+        ],
+        "reference": [
+          false,
+          "pan",
+          0.2,
+          0,
+          false
+        ],
+        "changed": [
+          "node",
+          "seconds",
+          "clues",
+          "lit"
+        ]
+      },
+      {
+        "step": "repin",
+        "image": "watch-049878e4-repin.png",
+        "sha256": "995498ebd1a42ab1a032e4e5cf97f2a4e5ff45b4de80cbb3c4027bdce60523ac",
+        "values": [
+          false,
+          "signal",
+          0.15,
+          2,
+          true
+        ],
+        "reference": [
+          false,
+          "signal",
+          0.15,
+          2,
+          true
+        ],
+        "changed": []
+      }
+    ]
+  },
+  "jointReplay": {
+    "job": 15471,
+    "source": "live-release-source-watch/reload.json",
+    "script": {
+      "frozen": true,
+      "node": "signal",
+      "seconds": 0.78
+    },
+    "cursor": {
+      "node": "signal",
+      "seconds": 0.78
+    },
+    "renderer": {
+      "source": "runtime",
+      "seconds": 0.7799999713897705
+    },
+    "afterStop": "preview",
+    "differentPixels": {
+      "camera": 236217,
+      "lighting": 784363,
+      "partial": 0,
+      "layout": 0,
+      "manualRestore": 0
+    },
+    "captures": [
+      {
+        "step": "original",
+        "image": "reload-a583b675-original.png",
+        "sha256": "1f5959d6ba5d8e55c4c2445cb204792a5f39c28de273b1c5e1b2217808e0a2c1"
+      },
+      {
+        "step": "camera",
+        "image": "reload-a583b675-camera.png",
+        "sha256": "7f97ff2f1483e0f0db7394fd683f3854bdd64ace2f8890709d078f4d62dbbec8"
+      },
+      {
+        "step": "lighting",
+        "image": "reload-a583b675-lighting.png",
+        "sha256": "bb7d3ff1046c7a5cbe5ee3f1bbe846a50ffe3252122ae0ef68cb26e4d18c7402"
+      },
+      {
+        "step": "partial",
+        "image": "reload-a583b675-partial.png",
+        "sha256": "03027f86bc034a84cd24968eca06e223764e2fb853bc71c47555d38e932c5241"
+      },
+      {
+        "step": "layout",
+        "image": "reload-a583b675-layout.png",
+        "sha256": "b034301cb148ddaa56fd8d139e4e3dcfddbeb3182f10cec1fad1f5b6cf0bdff6"
+      },
+      {
+        "step": "manual",
+        "image": "reload-a583b675-manual.png",
+        "sha256": "cff10c2490db3165b7bfe7aeb14a63ea900bbbc355e1ed3d05c39d4d477afdc5"
+      },
+      {
+        "step": "play",
+        "image": "reload-a583b675-play.png",
+        "sha256": "e0f5bbe03ac4634a1a4341fa3278474a965aab01e9fbf32a3f8906627a9d7f76"
+      },
+      {
+        "step": "stop",
+        "image": "reload-a583b675-stop.png",
+        "sha256": "0c30204cbe0427907121bfb2cbb11d948df2f1187ccaef1151c99e888e8995bc"
+      }
+    ]
+  },
+  "archive": {
+    "job": 15486,
+    "name": "Script-Watch-Evidence.zip",
+    "bytes": 13317542,
+    "sha256": "cda556a0b2c0996702ecc7315967f5c16b465af93e904880ef97efea08eda142",
+    "files": 18
+  }
+}
