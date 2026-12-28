@@ -112,3 +112,29 @@ assert(patch.body.mode==12)
 landed()
 rotation.step(1,"rest")
 assert(patch.body.mode==12)
+
+-- Source talk flag gates the real envelope. During gaps the animated layer is
+-- suppressed without sending another trigger or interrupting a gaze transition.
+local peak=0
+local metered=Actor.open(spec,find,{}, {voiceEnvelope=function()return peak end})
+metered.pose(8,4,.7,true,.4)
+assert(patch.body.power==0 and patch.body.speaking)
+peak=.2
+metered.step(.1,"rest")
+assert(patch.body.power==1 and patch.body.mode==8 and patch.body.focus>.17)
+peak=.1
+metered.step(.1,"rest")
+assert(patch.body.power>0 and patch.body.power<1 and patch.body.focus>.34)
+peak=0
+metered.step(.1,"rest")
+assert(patch.body.power==0 and patch.body.speaking)
+metered.pose(nil,nil,nil,false)
+peak=.4
+metered.step(.15,"rest")
+assert(patch.body.power==0 and not patch.body.speaking)
+metered.release()
+metered.express(1,.1,true)
+metered.step(.05,"rest")
+assert(patch.body.power==1)
+metered.express(1,.1,false)
+assert(patch.body.power==0)

@@ -77,3 +77,14 @@ assert(ui.sound("ring") and nodes.short.asset=="ring.ogg")
 assert(not ui.score("Wrong",1) and not ui.scene("Test",1))
 ui.stop("scenery")
 assert(nodes.b.playing and nodes.c.playing and not nodes.scene.playing)
+
+-- Meter the speech route only on hosts that publish this optional binding.
+assert(ui.voiceEnvelope==nil and nodes.say.meter==nil)
+function nodes.say:audio_envelope() return self.amplitude or 0 end
+ui,p=start()
+assert(nodes.say.meter==true and ui.voiceEnvelope()==0)
+for name,node in pairs(nodes)do if name~="say" then assert(not node.meter)end end
+assert(ui.say("opening"))
+nodes.say.amplitude=.37
+assert(ui.voiceEnvelope()==.37)
+assert(ui.bus("voice",0) and ui.voiceEnvelope()==.37)

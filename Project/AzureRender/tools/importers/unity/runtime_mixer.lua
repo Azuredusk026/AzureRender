@@ -175,6 +175,11 @@ function Mixer.open(graph, catalog, profile, find, setting)
         local bus = ({event="ambient",direction="music",scenery="ambient"})[name] or name
         assign(node,bus)
     end
+    local speech=graph.channels.voice and find(graph.channels.voice)
+    if speech and speech.audio_envelope then
+        speech:set(mix,"meter",true)
+        function api.voiceEnvelope() return speech:audio_envelope() end
+    end
     for _,id in ipairs(graph.markers or {}) do assign(id,"ambient") end
     for _, entry in ipairs(catalog.environments or {}) do
         if entry.loop then gates[entry.loop]=entry end

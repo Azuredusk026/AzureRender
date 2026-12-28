@@ -11,6 +11,20 @@ function Actor.open(spec,resolve,gear,audio)
     local readyAt,position={},{}
     local last,requestedClick=nil,false
     local gaze,curve=0,nil
+    local meter=spec.mouth and audio and audio.voiceEnvelope
+    local speaking,weight,peak=false,0,0
+    -- The native meter already applies attack and release. Normalize per
+    -- utterance with a -24 dBFS floor to avoid amplifying quiet room noise.
+    local function mouth()
+        if not speaking or not meter then return end
+        local rms=math.min(1,math.max(0,meter()))
+        peak=math.max(peak,rms)
+        local nextWeight=rms/math.max(10^(-24/20),peak)
+        if weight~=nextWeight then
+            weight=nextWeight
+            actor:set_animation_parameters({{spec.mouth,weight}})
+        end
+    end
 
     local function trigger(row,extra)
         local fields={{spec.input,row.value}}
@@ -75,6 +89,7 @@ function Actor.open(spec,resolve,gear,audio)
         trigger(row)
     end
     function api.step(dt,target,clicked)
+        mouth()
         clock=clock+dt
         if curve then
             curve.time=curve.time+dt
@@ -150,7 +165,10 @@ function Actor.open(spec,resolve,gear,audio)
         end
         if talk~=nil then
             fields[#fields+1]={spec.talk,talk}
-            if spec.mouth then fields[#fields+1]={spec.mouth,talk and 1.0 or 0.0} end
+            if spec.mouth then
+                speaking,peak,weight=talk,0,talk and not meter and 1.0 or 0.0
+                fields[#fields+1]={spec.mouth,weight}
+            end
         end
         if #fields>0 then actor:set_animation_parameters(fields) end
     end
