@@ -1,0 +1,601 @@
+{
+  "schemaVersion": 1,
+  "platform": "Windows x64 Release",
+  "source": {
+    "packaging": "7ae097c78d2a8f5f85a1c6d90e83f1a8725a3852",
+    "editor": "aed30d1a40ccac186c48566e14a40f5dcd77ab40"
+  },
+  "run": "20261228-214735-editor-publish-08b1df",
+  "jobs": [
+    {
+      "id": 15481,
+      "task": "live-release-g4-1",
+      "state": "succeeded",
+      "seconds": 65.23
+    },
+    {
+      "id": 15484,
+      "task": "live-release-delivery-scope",
+      "state": "succeeded",
+      "seconds": 67.84
+    },
+    {
+      "id": 15489,
+      "task": "live-release-g4-2",
+      "state": "succeeded",
+      "seconds": 88.27
+    },
+    {
+      "id": 15492,
+      "task": "live-release-g4-3",
+      "state": "succeeded",
+      "seconds": 36.33
+    },
+    {
+      "id": 15494,
+      "task": "live-release-g4-4",
+      "state": "succeeded",
+      "seconds": 60.47
+    },
+    {
+      "id": 15496,
+      "task": "live-release-g4-5",
+      "state": "succeeded",
+      "seconds": 57.44
+    },
+    {
+      "id": 15499,
+      "task": "live-release-g4-6",
+      "state": "succeeded",
+      "seconds": 42.28
+    },
+    {
+      "id": 15500,
+      "task": "live-release-g4-7",
+      "state": "succeeded",
+      "seconds": 60.7
+    },
+    {
+      "id": 15502,
+      "task": "live-release-examples-install",
+      "state": "succeeded",
+      "seconds": 118.73
+    },
+    {
+      "id": 15505,
+      "task": "live-release-game-final",
+      "state": "succeeded",
+      "seconds": 114.14
+    },
+    {
+      "id": 15507,
+      "task": "live-release-unpack-final",
+      "state": "succeeded",
+      "seconds": 38.12
+    },
+    {
+      "id": 15509,
+      "task": "live-release-dist-entry",
+      "state": "succeeded",
+      "seconds": 40.3
+    },
+    {
+      "id": 15510,
+      "task": "live-release-editor-check",
+      "state": "succeeded",
+      "seconds": 44.33
+    },
+    {
+      "id": 15513,
+      "task": "live-release-prepare",
+      "state": "succeeded",
+      "seconds": 35.34
+    },
+    {
+      "id": 15514,
+      "task": "live-release-deploy",
+      "state": "succeeded",
+      "seconds": 10.94
+    },
+    {
+      "id": 15515,
+      "task": "live-release-exploration-pin",
+      "state": "succeeded",
+      "seconds": 59.56
+    },
+    {
+      "id": 15518,
+      "task": "live-release-station-gallery",
+      "state": "succeeded",
+      "seconds": 18.34
+    },
+    {
+      "id": 15519,
+      "task": "live-release-boundaries-final",
+      "state": "failed",
+      "seconds": 25.92
+    }
+  ],
+  "regression": {
+    "packaging": {
+      "id": 15484,
+      "passed": [
+        "AzureEngine.GamePackageRules",
+        "AzureEditor.WorkbenchPackageRules",
+        "AzureTools.ManagedWorkflowCleanup",
+        "AzureEngine.DistributionNotices"
+      ],
+      "pythonCases": [
+        50,
+        16,
+        6
+      ]
+    },
+    "editor": {
+      "id": 15500,
+      "passed": [
+        "AzureEditor.ProjectFlow",
+        "AzureRender.EditorSession",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.ScriptRuntime",
+        "AzureUi.Localization",
+        "AzureEditor.EditTransaction"
+      ]
+    },
+    "boundaries": {
+      "id": 15519,
+      "targets": 41,
+      "includes": 56058,
+      "fixtureCasesPassed": 28,
+      "passed": [
+        "AzureEngine.ModuleBoundaryFixtures"
+      ],
+      "failed": [
+        "AzureEngine.ModuleBoundaries"
+      ],
+      "violations": [
+        {
+          "entry": "src/scenes/CharacterInstances.cpp",
+          "line": 3,
+          "include": "animation/ParticlePose.hpp",
+          "from": "AzureSceneRenderers",
+          "to": "AzureRuntime",
+          "revision": "e8b9fa5ba"
+        }
+      ]
+    }
+  },
+  "installation": {
+    "executableSha256": "02bf39b53d68a10f87b5ec10bc6ffc2bd571cca4dcb8dd50d899f7c092e9b090",
+    "installedFiles": 2985,
+    "installBytes": 480872268,
+    "startupFrames": 18,
+    "inventorySha256": "e847893a95b1125190e1365409780c4edd946df1b5a26ad434db452fde27a5c4",
+    "captureSize": [
+      1744,
+      1184
+    ],
+    "scale": 1.25,
+    "configuration": "Release",
+    "publishMs": 77727.8429,
+    "verifyMs": 9066.8399,
+    "verifyWithChangedForm": true,
+    "filterWhileVerifying": false,
+    "watchStepSeconds": 0.01666666666666669,
+    "cursor": {
+      "frozen": true,
+      "node": "signal",
+      "seconds": 0.78
+    },
+    "changes": {
+      "camera": 236217,
+      "lighting": 784363,
+      "partial": 0,
+      "layout": 0,
+      "manualRestore": 0
+    },
+    "keyFiles": 42,
+    "linkedObjects": 48,
+    "publicRoots": [
+      "exploration",
+      "gameplay",
+      "physics_arm",
+      "physics_door",
+      "platformer",
+      "resource_validation/game",
+      "scene_inspector",
+      "third_person/game"
+    ],
+    "resourceCheckSha256": "7e2d396133ff7c8aaf2b25bc77155033516ac8932a7462debeebf5b9615e63aa",
+    "project": "ef903046-557d-4531-9c23-eac3e9ffdbe5",
+    "addedAfterLaunch": []
+  },
+  "game": {
+    "title": "Last Platform",
+    "entry": "Last Platform.exe",
+    "project": "7de7c5b4-2551-42da-8852-ec8375dc168c",
+    "entrySha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "zipBytes": 151949374,
+    "zipSha256": "3fd3f93fe0d69b214a92a6dad27595c0170ac083fe860afae3154350ab8b7d36",
+    "entries": 1199,
+    "fileBytes": 407520273,
+    "manifestSha256": "6506e10e30dd337c3d0532e778e468e110e5e1ad505b0cc95f9a3c2434555756",
+    "selection": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "kept": {
+      "public": 55,
+      "shaders": 952,
+      "licenses": 87
+    },
+    "playerSha256": "58b4f1a954620bb155af2f2aa668b692937039a5401e6a6baa1579f6efa07df4",
+    "selfTest": {
+      "frames": 4,
+      "width": 960,
+      "height": 540,
+      "previewSha256": "c091cff0ac2fc9bd9e1801998d896d515b401ec926ca63177a1f4c2deb3b8003"
+    },
+    "files": 1198,
+    "sourceStory": {
+      "assets/story.azluadata": {
+        "sha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+        "originalSha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc"
+      },
+      "assets/platform.azure2d": {
+        "sha256": "0c85b05433aebb7367e3b9ccad5b92fd36ef507df7e5f6adea9ab5fc216c7eca",
+        "originalSha256": "0c85b05433aebb7367e3b9ccad5b92fd36ef507df7e5f6adea9ab5fc216c7eca"
+      },
+      "assets/platform.azurelevel": {
+        "sha256": "0ad11045af63c69f5bcb0169ea86bb17f636ca9e46c4ab2022b72a71797c305d",
+        "originalSha256": "6796736c76e4ba6e390d42393ad56726ee3c39c851c15b2e629b7bcf458a322b"
+      },
+      "assets/dialog.rml": {
+        "sha256": "31641d3860d972d38d8d40b82332cf2fd82a820ff1b4115d747827330b7640db",
+        "originalSha256": "31641d3860d972d38d8d40b82332cf2fd82a820ff1b4115d747827330b7640db"
+      }
+    },
+    "screen": {
+      "rect": [
+        1416,
+        938,
+        1576,
+        1028
+      ],
+      "meanAbsoluteError": [
+        4.331458333333333,
+        3.635,
+        2.758958333333333
+      ]
+    },
+    "observedPublishStages": [
+      "starting",
+      "validate-project",
+      "runtime",
+      "index",
+      "startup",
+      "verify",
+      "archive",
+      "verify-archive",
+      "commit"
+    ],
+    "observedVerifyStages": [
+      "starting",
+      "verify",
+      "verify-archive"
+    ],
+    "filters": {
+      "atPublish": true,
+      "atVerify": false
+    },
+    "manifestSameAfterVerify": true,
+    "archiveSameAfterVerify": true
+  },
+  "playback": {
+    "windowsInput": [
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 45,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 63,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 109,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 120,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 134,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 146,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 191,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 209,
+        "client": [
+          741,
+          200
+        ]
+      }
+    ],
+    "physicalInput": false,
+    "states": [
+      {
+        "node": "quiet",
+        "variables": {
+          "clues": 1,
+          "lit": false
+        },
+        "fromNode": "pan",
+        "slotSha256": "f6faa478fe7a82b966e67a55a8c3414b80a11d955039fff96871f2d84b73d371"
+      },
+      {
+        "node": "signal",
+        "variables": {
+          "clues": 2,
+          "lit": true
+        },
+        "fromNode": "pan",
+        "slotSha256": "910ada898db3a46688d3ad215f2bb75f4d47f0c9413f49c574306de39daf8db1"
+      }
+    ],
+    "frames": 292,
+    "audioStarts": 2,
+    "validationScript": false,
+    "pressedDelta": [
+      6.290123456790123,
+      6.290123456790123
+    ],
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "liveBuffers": 0,
+    "liveImages": 0
+  },
+  "localProject": {
+    "id": 15515,
+    "localOnly": true,
+    "entry": "Azure Exploration.exe",
+    "projectId": "7f971748-131f-4764-9aac-221848014a37",
+    "files": 1303,
+    "preview": {
+      "frames": 4,
+      "width": 1920,
+      "height": 1080,
+      "previewSha256": "0eb6af0df3c2ef5afa46c30b846e4892470d3d37054cca8fee1569645d7b9a43"
+    },
+    "publicExamples": {
+      "schemaVersion": 1,
+      "pinned": [
+        "physics_arm"
+      ],
+      "referenced": [
+        "scene_inspector"
+      ],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "third_person/game"
+      ],
+      "omittedFiles": 239,
+      "omittedBytes": 6410893
+    }
+  },
+  "gallery": {
+    "id": 15518,
+    "archive": "AzureRender-Visual-Novel-Evidence.zip",
+    "files": 175,
+    "png": 147,
+    "sha256": "1884aef21dc9e5c1d229398493ea2a5b74260e017fac945aca3a92b99ae01840",
+    "bytes": 108336372,
+    "homeSha256": "050af44432a15ffc01e95dc603d6829093fa507cc74479d4d2529ad942e10bc2",
+    "viewports": [
+      [
+        1440,
+        970
+      ],
+      [
+        890,
+        1140
+      ],
+      [
+        400,
+        990
+      ],
+      [
+        320,
+        820
+      ]
+    ],
+    "captures": {
+      "ready": {
+        "image": "ready.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "6582a1046b7d284776521bf7cb6235c18d64874505b2951559f9b6c10cab4e8c",
+        "frame": 37
+      },
+      "held": {
+        "image": "held.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "01df4b3a802e1a0caed049ba29be2be36685f373930f4f656de4fdeac3a08c25",
+        "frame": 59
+      },
+      "quiet": {
+        "image": "quiet.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "fcbd50f8cfec31de74793f2164e5297b8cd8b6fc0a670e7c7f422c2cada6f8b1",
+        "frame": 103
+      },
+      "again": {
+        "image": "again.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "3e965748774fd7403e5645033a6c8227f9454af39a171f105de6900735cf54a4",
+        "frame": 181
+      },
+      "active": {
+        "image": "active.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "d06d619123af848cb06d4faa4466998c6024d336108eee5834a64c4943303dc6",
+        "frame": 205
+      },
+      "lit": {
+        "image": "lit.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "383024b7888c51fadffb89de73afe9c9a53b4589ed1c541ac7c248352d0d241d",
+        "frame": 268
+      },
+      "public-example-receipt": {
+        "image": "public-example-receipt.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "b47399fda9ccd92953512b50d1974caf821d1ce7dd80528f2be396fbc25e8328"
+      },
+      "public-examples": {
+        "image": "public-examples.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "387935b38b7757e10bae9c0e2af9c001c06fd57dfd7b4bbf1884c47e2531a2fe"
+      },
+      "publish-progress": {
+        "image": "publish-progress.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "65c166f4e9ba12e1bb6589378d47cd907fcf1840718a704e66a85c52436d7d43"
+      },
+      "publish-result": {
+        "image": "publish-result.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "fe0c4eccb188d5a896b2d0ee2b9d4d5d499c94d643ef6f97b98b3fff551ee15c"
+      },
+      "publish-setup": {
+        "image": "publish-setup.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "900f49368a336ca2b23228c6310ae4efa81e7a4b39fc6cb3b850c477ff991554"
+      },
+      "verify-result": {
+        "image": "verify-result.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "04edd2b8f20e98dd853d5b20eb228080c0f26874849f2445a7b4a9dc83280d83"
+      },
+      "entry": {
+        "image": "entry.png",
+        "size": [
+          960,
+          540
+        ],
+        "sha256": "c091cff0ac2fc9bd9e1801998d896d515b401ec926ca63177a1f4c2deb3b8003"
+      },
+      "editor": {
+        "image": "editor.png",
+        "size": [
+          1744,
+          1184
+        ],
+        "sha256": "5dc8f72d150d2c3c14048401dd1b7adfa3111617c67c676361eae43df646dc17"
+      },
+      "watch": {
+        "image": "watch.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "a59365f4d5d0c9018fccd3a5dd5769913e163fec53903acdf99cf255a2f9efaf"
+      },
+      "reload": {
+        "image": "reload.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "sha256": "e0f5bbe03ac4634a1a4341fa3278474a965aab01e9fbf32a3f8906627a9d7f76"
+      }
+    }
+  }
+}
