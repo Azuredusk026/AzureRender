@@ -76,6 +76,21 @@ function Mixer.open(graph, catalog, profile, find, setting)
         local clip = events[key]
         return clip and play("event",clip.asset) or false
     end
+    function api.marker(key,gain)
+        local clip=events[key]
+        if not clip then return false end
+        for _,id in ipairs(graph.markers or {}) do
+            if not find(id):audio_playing() then return start(id,clip.asset,gain,false) end
+        end
+        return false
+    end
+    function api.markers(gain)
+        for _,id in ipairs(graph.markers or {}) do
+            local n=find(id)
+            if gain then n:set(source,"volume",graph.groups.ambient*gain)
+            else n:audio_stop() n:set(source,"enabled",false) end
+        end
+    end
     function api.direction(id)
         for _, row in ipairs(catalog.direction or {}) do
             if row.id == id then return play("direction",row.asset) end
@@ -112,12 +127,13 @@ function Mixer.open(graph, catalog, profile, find, setting)
         return play("system",(catalog.sounds or {})[key])
     end
 
-    local function apply(key,v)
+    local function apply(key,v,buy)
         local id, row = graph.loops[key], loops[key]
         if not id or not row then return false end
         local n = find(id)
         if v then
-            if not profile.permitted("environments",gates[key]) then return false end
+            if not profile.permitted("environments",gates[key]) and
+                    (not buy or buy~=gates[key] or buy.access.kind~="purchase") then return false end
             if not start(id,row.asset,levels[key] / 100,true) then return false end
         else
             n:audio_stop()
@@ -135,23 +151,31 @@ function Mixer.open(graph, catalog, profile, find, setting)
         find(graph.loops[key]):set(source,"volume",graph.groups.ambient * v / 100)
         return true
     end
-    function api.toggle(key)
-        if not graph.loops[key] then return false end
-        local enabled = not api.active(key)
-        if enabled and not apply(key,true) then return false end
-        if not profile.preference("mix/on/"..key,enabled) then
-            if enabled then apply(key,false) end
+    function api.change(key,enabled,settings,buy)
+        if not graph.loops[key] or (buy and (buy~=gates[key] or profile.permitted("environments",buy))) then
+            return false
+        end
+        local started=enabled and not api.active(key)
+        if started and not apply(key,true,buy) then return false end
+        settings["mix/on/"..key]=enabled
+        local ok
+        if buy then ok=profile.purchase("environments",buy,settings)
+        else ok=profile.preferences(settings) end
+        if not ok then
+            if started then apply(key,false) end
             return false
         end
         if not enabled then apply(key,false) end
         return true
     end
+    function api.toggle(key) return api.change(key,not api.active(key),{}) end
     buses.master = setting("master",50) / 100
     for bus in pairs(graph.groups) do buses[bus] = setting(bus,50) / 100 end
     for name,node in pairs(graph.channels) do
         local bus = ({event="ambient",direction="music",scenery="ambient"})[name] or name
         assign(node,bus)
     end
+    for _,id in ipairs(graph.markers or {}) do assign(id,"ambient") end
     for _, entry in ipairs(catalog.environments or {}) do
         if entry.loop then gates[entry.loop]=entry end
     end

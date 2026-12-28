@@ -176,6 +176,8 @@ def compile_menus(canvas, output, stem):
             services.append("unity_inventory")
             if "skins" in view["inventory"]:
                 services.append("runtime_equipment")
+        if options.get("scenery"):
+            services.append("runtime_scenery")
         if "actorInput" in view:
             services.append("runtime_actor")
         if "novel" in view:

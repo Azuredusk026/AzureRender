@@ -139,7 +139,7 @@ function Progress.open(store, slot, rules)
         if rule.kind == "story" then return api.seen(rule.chapter) end
         return rule.kind == "purchase" and s.bought[kind .. "/" .. item.key] == true
     end
-    function api.purchase(kind, item)
+    function api.purchase(kind, item, preferences)
         if api.permitted(kind, item) then return true end
         local rule = item.access
         if rule.kind ~= "purchase" or not integer(rule.price, 1, s.points) then return false end
@@ -148,6 +148,13 @@ function Progress.open(store, slot, rules)
         local candidate = copy(s)
         candidate.bought = copy(s.bought)
         candidate.bought[key], candidate.points = true, s.points - rule.price
+        if preferences then
+            candidate.settings = copy(s.settings)
+            for name,value in pairs(preferences) do
+                if not validBucket("settings",name,value) then return false end
+                candidate.settings[name]=value
+            end
+        end
         return commit(candidate)
     end
     function api.equip(skin)

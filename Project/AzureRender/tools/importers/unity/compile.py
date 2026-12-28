@@ -341,7 +341,7 @@ class Compiler:
         bindings = environment(self, active)
         canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in self.docs.values()
                          if obj.kind == "Canvas"}
-        options = presentation_options(self.project, self.runtime_config, self.output)
+        options = self.presentation = presentation_options(self.project, self.runtime_config, self.output)
         self.ui_documents = compile_canvases(
             self.docs, self.output, self.ui_sprite, self.runtime_config.get("uiHiddenNameContains", ()), options)
         if self.ui_documents:
@@ -558,8 +558,13 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             bind_actions(config, compiler.ui_mount)
             write_json(candidate / descriptor, config)
         documents = {uri: doc for uri, _, doc, _ in levels}
+        from unity_scenery import publish_scenery
+        scenery = publish_scenery(compiler, compiler.bindings, compiler.presentation, runtime_config_dir,
+                                  compiler.ui_mount)
+        if scenery:
+            runtime_adapters["scenery"] = scenery
         resident = publish_lighting(candidate, compiler.lightmap_scenarios, documents,
-                                    compiler.runtime_config.get("uiPresentation"), compiler.ui_mount)
+                                    compiler.presentation, compiler.ui_mount)
         if resident:
             runtime_adapters["residentLighting"] = resident
         for uri, document in documents.items():

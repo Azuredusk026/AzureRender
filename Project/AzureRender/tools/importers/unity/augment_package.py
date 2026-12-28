@@ -42,7 +42,8 @@ def _binding_transforms(compiler, bindings):
             continue
         try:
             resolved = compiler.resource_ref(ref)
-            source = compiler.project.relative(compiler.project.resolve(resolved))
+            builtin = resolved.get("guid") == "0000000000000000e000000000000000"
+            source = compiler.project.relative(obj.path if builtin else compiler.project.resolve(resolved))
         except (KeyError, OSError, ValueError):
             continue
         owner = local(obj.data.get("m_GameObject", {}))
@@ -55,13 +56,14 @@ def _binding_transforms(compiler, bindings):
             info = renderer.data.get("m_StaticBatchInfo", {})
             if int(info.get("subMeshCount", 0)):
                 static_first = int(info.get("firstSubMesh", 0))
-        by_asset.setdefault((source, local(resolved)), []).append((static_first, transform))
+        identity = source, local(resolved), resolved["guid"] if builtin else None
+        by_asset.setdefault(identity, []).append((static_first, transform))
     for binding in bindings:
         renderer = str(binding.get("renderer", ""))
         if renderer in compiler.transforms:
             binding["transform"] = renderer
             continue
-        key = (binding.get("source"), str(binding.get("fileID", "")))
+        key = binding.get("source"), str(binding.get("fileID", "")), binding.get("builtin")
         candidates = by_asset.get(key, ())
         if not candidates:
             continue
@@ -72,7 +74,7 @@ def _binding_transforms(compiler, bindings):
         node = str(binding.get("node", ""))
         if binding.get("meshNode") is None and node.startswith("mesh-") and node[5:] in matching:
             binding["transform"] = node[5:]
-        elif binding.get("transform") not in matching:
+        elif not binding.get("builtin") and binding.get("transform") not in matching:
             binding["transform"] = matching[0]
     return bindings
 
@@ -276,6 +278,10 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
             bind_actions(descriptor, ui_mount, previous)
             write_json(path, descriptor)
     documents = {"assets:/" + path.name: level for path, level in levels.items()}
+    from unity_scenery import publish_scenery
+    scenery = publish_scenery(compiler, bindings, options, config_dir, ui_mount)
+    if scenery:
+        runtime_adapters["scenery"] = scenery
     resident = publish_lighting(package, report.get("lightmapScenarios", []), documents, options, ui_mount)
     if resident:
         runtime_adapters["residentLighting"] = resident

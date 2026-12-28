@@ -59,6 +59,10 @@
   },
   "uiPresentation": {
     "canvas": "5391",
+    "scenery": {
+      "profile": "roomscene_window_views.json",
+      "markers": {"Fireworks": {"timeline": "Assets/MonoBehaviour/FireworksSoundTimeline.playable", "field": "soundType"}}
+    },
     "director": {
       "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HeroineService.cs",
       "enum": "AnimationType", "layer": "TouchHeroine",
@@ -221,6 +225,7 @@
         "remove": {"zh-Hans": "取下", "en": "Remove", "ja": "外す", "ko": "해제", "zh-Hant": "取下", "pt-BR": "Remover", "ru": "Снять"},
         "locked": "ui_lock_title", "failure": "ui_common_error_body",
         "points": "P", "apply": "ui_common_confirm", "select": "ui_guide_enviroment_list",
+        "picture": "ui_enviroment_group_title_002",
         "unavailable": "ui_tips_temporarly_unavailable", "success": "ui_common_success",
         "insufficient": {"zh-Hans": "点数不足", "en": "Not enough points", "ja": "ポイント不足", "ko": "포인트 부족", "zh-Hant": "點數不足", "pt-BR": "Pontos insuficientes", "ru": "Недостаточно очков"}
       }
@@ -302,9 +307,9 @@
         {"id": "sounds", "label": "ui_timersound_setting_title", "op": "menu", "value": "unity-5680"}
       ]},
       {"source": "2070", "trigger": "2312", "title": "ui_story_title",
-        "form": "novel", "shelf": "main", "items": []},
+        "form": "novel", "shelf": "main", "cover": ["2377", "5296"], "items": []},
       {"source": "2796", "trigger": "6996", "title": "ui_special_title",
-        "form": "novel", "shelf": "specials", "items": []},
+        "form": "novel", "shelf": "specials", "cover": ["2377", "5296"], "items": []},
       {"source": "2647", "trigger": "441", "title": "ui_guide_note",
         "panel": {"kind": "memo", "slot": "desk-note"}, "items": [
           {"id": "note-prev", "label": "‹", "op": "note", "value": -1},

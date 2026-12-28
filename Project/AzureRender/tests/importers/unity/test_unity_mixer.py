@@ -53,3 +53,19 @@ class MixerTests(unittest.TestCase):
         opts = mixer_options(self.options())
         with self.assertRaisesRegex(ValueError, "occupied"):
             mount_mixer([{"id": "mix-voice", "components": {}}], opts)
+
+    def test_pool_size_covers_overlapping_markers_across_timeline_wrap(self):
+        opts = self.options()
+        opts["master"]["events"] = [dict(clip("boom"), seconds=1.4)]
+        opts["sequences"] = {"sun": {"marks": [[.1, "boom"], [.25, "boom"], [2.95, "boom"]], "duration": 3.}}
+        output = mixer_options(opts)
+        ids = output["mixerGraph"]["markers"]
+        self.assertEqual(len(set(ids)), 3)
+        nodes = []
+        mount_mixer(nodes, output)
+        self.assertEqual(len(nodes), 9)
+        for node in nodes:
+            if node["id"] in ids:
+                spec = node["components"]["azure.audio-source"]["data"]
+                self.assertEqual(spec["asset"], "assets:/boom.ogg")
+                self.assertFalse(spec["loop"] or spec["enabled"])

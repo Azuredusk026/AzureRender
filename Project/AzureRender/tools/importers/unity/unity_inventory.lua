@@ -53,6 +53,13 @@ function Inventory.detail(menu,value,action,detail,adjustable)
     for _,id in ipairs({"up","down"}) do self:ui_class(prefix..id,"boundary",not adjustable) end
 end
 
+function Inventory.restricted(menu,row)
+    local op,detail
+    if row then op,detail=Inventory.action("environments",row) end
+    Inventory.detail(menu,"–",op or "–",detail or label("failure"),false)
+    menu.choice=nil
+end
+
 local function setup(menu,category)
     local rows,times={},{}
     for _,id in ipairs(inv.periods) do times[id]=true end
@@ -62,13 +69,26 @@ local function setup(menu,category)
             rows[#rows+1]=item
         end
     end
+    if category=="sound" and Account.scenery then
+        for _,row in ipairs(data.environments) do
+            if row.sequence then rows[#rows+1]=row end
+        end
+    end
     menu.category,menu.rows,menu.page,menu.choice=category,rows,1,nil
     self:ui_class(menu.id.."-windows","selected",category=="windows")
     self:ui_class(menu.id.."-sound","selected",category=="sound")
 end
 
 function Account.environment(menu,item)
-    local profile,audio=Account.profile,Account.audio
+    local profile,audio,scene=Account.profile,Account.audio,Account.scenery
+    local function level(row,v)
+        if scene then return scene.level(row,v) end
+        return audio.level(row.loop,v)
+    end
+    local function audible(row)
+        if scene then return scene.audible(row) end
+        return audio.active(row.loop)
+    end
     if not menu.rows then setup(menu,"sound") end
     local message
     local chosen=menu.choice
@@ -84,23 +104,41 @@ function Account.environment(menu,item)
         end
         if chosen then
             local allowed=profile.permitted("environments",chosen)
-            if item.op=="accept" and not allowed then message=Inventory.buy("environments",chosen)
+            if item.op=="accept" and not allowed then
+                if scene and chosen.window and chosen.access.kind=="purchase" then
+                    if profile.points()<chosen.access.price then message=label("insufficient")
+                    elseif scene.select(chosen,true,true) then
+                        audio.cue("buy")
+                        message=label("success")
+                        if view.novel then
+                            for _,i in ipairs(view.novel.signals.scenery or {}) do
+                                local book=data.chapters[i]
+                                if book.content=="PurchaseEnvironment" and book.args[1]==chosen.key then
+                                    message=message.."   "..Account.text(book.title).."  "..Account.text(book.subtitle)
+                                    break
+                                end
+                            end
+                        end
+                    else message=label("failure") end
+                else message=Inventory.buy("environments",chosen) end
             elseif allowed and (item.op=="select" or item.op=="accept") then
                 if menu.category=="sound" then
-                    if not audio.toggle(chosen.loop) then message=label("failure") end
-                elseif not Account.scenery or not Account.scenery.select(chosen) then
+                    local ok
+                    if scene then ok=scene.sound(chosen) else ok=audio.toggle(chosen.loop) end
+                    if not ok then message=label("failure") end
+                elseif not scene or not scene.select(chosen,item.op=="select") then
                     message=label("unavailable")
                 end
             elseif allowed and item.op=="delta" and menu.category=="sound" then
-                local volume=math.min(100,math.max(0,audio.level(chosen.loop)+item.value*10))
-                if not audio.level(chosen.loop,volume) then message=label("failure") end
+                local volume=math.min(100,math.max(0,level(chosen)+item.value*10))
+                if not level(chosen,volume) then message=label("failure") end
             end
         end
     end
     menu.choice=chosen
     Inventory.draw(menu,menu.rows,chosen,function(row)
-        local on=menu.category=="sound" and audio.active(row.loop)
-            or menu.category=="windows" and Account.scenery and Account.scenery.current()==row.key
+        local on=menu.category=="sound" and audible(row)
+            or menu.category=="windows" and scene and scene.current()==row.key
         local locked=not profile.permitted("environments",row)
         local name=Account.text(row.label)
         if on then name="• "..name end
@@ -109,8 +147,11 @@ function Account.environment(menu,item)
     if not chosen then Inventory.detail(menu,"–","–",label("select"),false) return end
     local op,detail=Inventory.action("environments",chosen)
     local adjustable=not op and menu.category=="sound"
-    local value=adjustable and string.format("%d%%",audio.level(chosen.loop)) or "–"
-    local action=op or (adjustable and label(audio.active(chosen.loop) and "off" or "on") or label("apply"))
+    local value=adjustable and string.format("%d%%",level(chosen)) or "–"
+    local action=op or (adjustable and label(audible(chosen) and "off" or "on") or label("apply"))
+    if not op and scene and not adjustable then
+        action=label("picture").."  "..label(scene.current()==chosen.key and "off" or "on")
+    end
     local text=Account.text(chosen.label)
     if message or detail then text=text.."   "..(message or detail) end
     Inventory.detail(menu,value,action,text,adjustable)

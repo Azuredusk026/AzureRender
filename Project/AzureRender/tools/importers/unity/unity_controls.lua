@@ -103,6 +103,12 @@ end
 local function changeLighting(name)
     local target = view.lighting.targets[name]
     local control = self:find(view.lighting.selector)
+    if view.scenery then
+        local ok,locked=Account.scenery.period(name)
+        if ok then showMenu(nil)
+        elseif open then Inventory.restricted(open,locked) end
+        return
+    end
     if not showMenu(nil) then return end
     if view.account and not Account.profile.preference("presentation/light",name) then return end
     if control then
@@ -196,7 +202,10 @@ function update(dt)
         if view.music then playlistInit() end
         if view.imageSets then statusChoice(view.imageSets.initial) end
         if view.timers then timerSound(view.account and Account.setting("chime",1) or 1, false) end
-        if view.lighting then
+        if view.scenery then
+            Account.scenery=Scenery.open(view,datasets.master,Account.profile,Account.audio,
+                function(id) return self:find(id) end,lightingSelection)
+        elseif view.lighting then
             local control = self:find(view.lighting.selector)
             if control then
                 local saved = view.account and Account.profile.get("presentation/light")
@@ -208,6 +217,7 @@ function update(dt)
         initialized = true
     end
     clock()
+    if view.scenery then Account.scenery.step(dt) end
     if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close")) then
         Account.actor.step(dt,timerPhase(),false)
         return

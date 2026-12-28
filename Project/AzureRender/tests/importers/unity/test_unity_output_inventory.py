@@ -40,3 +40,20 @@ class OutputInventory(unittest.TestCase):
                                             "assets/cache/view.png", "assets/cache/view.png.azmeta"})
             (package / ".azure/cache/pipeline.azpc").write_bytes(b"warm")
             self.assertEqual(outputs, register_outputs(package, identity, 4))
+
+    def test_builtin_windows_match_owner_and_never_fall_back_to_another_primitive(self):
+        from augment_package import _binding_transforms
+        from types import SimpleNamespace
+        guid = "0000000000000000e000000000000000"
+        ref = {"fileID": "10210", "guid": guid}
+        docs = {k: SimpleNamespace(kind="MeshFilter", path="a.unity",
+                                   data={"m_Mesh": ref, "m_GameObject": {"fileID": k}})
+                for k in ("a", "b")}
+        project = SimpleNamespace(relative=lambda path: path, resolve=lambda item: {}[item["guid"]])
+        compiler = SimpleNamespace(docs=docs, project=project, resource_ref=lambda item: item, components={},
+                                   owners={"a": "10", "b": "11"}, transforms={"10": None, "11": None})
+        old = {"source": "a.unity", "fileID": "10210", "builtin": guid}
+        rows = [dict(old, node="mesh-11"), dict(old, node="mesh-10"),
+                dict(old, node="mesh-12"), dict(old, node="mesh-10", fileID="12")]
+        result = _binding_transforms(compiler, rows)
+        self.assertEqual([x.get("transform") for x in result], ["11", "10", None, None])

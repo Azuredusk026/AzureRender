@@ -83,19 +83,21 @@ def dialogue(canvas, ids, view):
     msg = data["messages"]
     if not 0 < len(data["order"]) <= 8:
         raise ValueError("Expected one to eight shelves")
-    width = 60 / len(data["order"]) - .25
+    width = 46 / min(4, len(data["order"])) - .4
     canvas.css.extend([
-        ".unity-form.archive{left:17vw;width:66vw;height:43.5vw;background-color:#0c0d21dd;}",
-        ".archive-tabs,.archive-controls{text-align:center;display:block;height:3.5vw;}",
-        f".archive-tabs .form-tab{{width:{width:.3f}vw;margin:0 .12vw;}}",
-        ".archive-rows{display:block;height:30vw;margin-left:3vw;}",
-        ".archive .entry{display:block;width:60vw;height:3.72vw;line-height:3.45vw;margin-bottom:.48vw;"
-        "padding:0 1.2vw;font-size:1.26vw;text-align:left;background-color:#444562a3;border-color:#79799e73;}",
+        ".unity-form.archive{left:2.1vw;top:.8vw;width:49.6vw;height:43.1vw;"
+        "border-radius:.9vw;background-color:#0c0d21db;}",
+        ".archive-tabs,.archive-controls{text-align:center;display:block;height:3.05vw;}",
+        ".archive-tabs{height:6.55vw;margin-left:1.8vw;width:46vw;white-space:normal;}",
+        f".archive-tabs .form-tab{{width:{width:.3f}vw;margin:0 .16vw .32vw .16vw;}}",
+        ".archive-rows{display:block;height:26.7vw;margin-left:1.9vw;}",
+        ".archive .entry{display:block;width:45.8vw;height:3.32vw;line-height:3.12vw;margin-bottom:.43vw;"
+        "padding:0 1vw;font-size:1.24vw;text-align:left;background-color:#444562a3;border-color:#79799e73;}",
         ".archive .entry.locked{color:#b9b6c9;background-color:#121324bf;}",
         ".archive .entry.read{color:#e3d5fc;}",
         ".archive .entry:hover{background-color:#545577df;}",
         ".archive-total{display:inline-block;line-height:2.4vw;vertical-align:top;width:10vw;font-size:1.15vw;}",
-        ".archive .form-foot{width:62vw;bottom:.52vw;}",
+        ".archive .form-foot{width:45.6vw;bottom:.47vw;}",
         ".dialogue,.voice-line{position:absolute;font-family:Noto Sans CJK SC;color:#ffffff;z-index:22;}",
         ".dialogue{left:0;top:0;width:100%;height:100%;pointer-events:auto;background-color:transparent;}",
         ".speech,.replies,.voice-line{background-color:#121429dc;border-radius:.95vw;}",

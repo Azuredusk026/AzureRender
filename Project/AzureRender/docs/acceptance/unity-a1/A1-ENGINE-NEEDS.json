@@ -14,8 +14,8 @@
     {
       "id": "runtime-decoration-state",
       "owner": "A1 importer -> gameplay runtime",
-      "need": "将已验证的装饰控制扩展到其他已导入的原工程槽位和变体。",
-      "evidence": "固定包保留 4 个装饰槽位、95 条绑定。初始为猫耳耳机、透明眼镜、星形发夹和单个绘本杯。耳机由骨架独立图层切换，杯身由互斥渲染节点切换。调度 14969 和 15060 复核普通耳机、摘下、还原、杯身和桌面摆件。",
+      "need": "核验多槽位装饰、手持杯与书页的同步和遮挡。",
+      "evidence": "23 个组件关联 99 项外观、29 模型、12 类槽位。调度 15250 修复道具时间轴后重新发布，15255 实拍可见猫耳耳机和单个绘本杯。",
       "consumer": "runtime data-driven decoration service",
       "status": "partial"
     },
@@ -38,18 +38,101 @@
     {
       "id": "audio-data-mount",
       "owner": "A1 importer -> audio runtime",
-      "need": "覆盖工程索引内尚未接入播放服务的环境声、语音与其他音效。",
-      "evidence": "工程音频索引共 1,554 条。播放列表含 42 首初始曲目，计时器含 7 个提示音。调度 14987 以 48 kHz 原生混音验证 49 项起播，调度 15059 核对播放与计时控制。物理扬声器听感未验。",
+      "need": "补齐逐声部音高、对白滤波和振幅口型。",
+      "evidence": "索引 1,554 条音频，含 28 条环境循环声和两种烟花事件。15204 核验双轨独立增益，15255、15256 核验主线配乐、原声和分支语音。物理扬声器听感未验。",
       "consumer": "native audio catalog and playback service",
       "status": "partial"
     },
     {
       "id": "runtime-ui-default-state",
       "owner": "A1 importer -> gameplay runtime",
-      "need": "按层级、CanvasGroup 和启动配置恢复常驻界面，结合主数据和回退字体显示中英文本。",
-      "evidence": "主画布 380 项控件，初始隐藏 191 项，15 个二级菜单按需显示。两种语言绑定 79 项标签，源表含 2,111 个键。实际界面与动态标签覆盖 929 种字符。见 hud-text-layout.json 和 hud-final-audit.json。",
+      "need": "按层级、CanvasGroup 和启动配置恢复常驻界面，用主表及字体回退呈现七语文本。",
+      "evidence": "15184 切换七种语言，15186 复核重启。书架与回复界面三档宽度共 900 次原生命中，3,249 种字符未缺字。15255、15256 和 15258 核验中英文台词。",
       "consumer": "native RmlUi/gameplay UI state service",
       "status": "verified"
+    },
+    {
+      "id": "window-particles",
+      "owner": "A1 importer -> A2A3",
+      "need": "接入源粒子模块、透明材质、网格及自定义顶点数据。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。",
+      "consumer": "native sky, renderer and particle pipeline",
+      "status": "partial",
+      "shaders": [
+        "Universal Render Pipeline/Particles/Unlit",
+        "RecoveryFallback/Shader Graphs/EnvUnlit_Alpha",
+        "RecoveryFallback/Shader Graphs/TreeShader",
+        "RecoveryFallback/Shader Graphs/JellyfishShader"
+      ],
+      "inputs": [
+        "Snow/9583 的 mt_env_snow_powder 发射率 11，寿命 26，初速 0.3。保留窗霜层。",
+        "Sakura/9566 的 mt_env_sakuraeffect 发射率 10，寿命 10，初速 3。启用 SizeModule、RotationModule、NoiseModule，_MainTex、_Speed=10、_Length=0.5、_DotScale=32。",
+        "Jellyfish/9519 网格模式 4，寿命 50，发射率 0.6，_Speed=2。保留 VelocityModule、CustomDataModule。",
+        "Fireworks/1665 的 10 个发射器与 60 秒内 45 个音效标记共用时钟。"
+      ],
+      "checks": [
+        "夜晚樱花采样两秒，对比树枝、花瓣轨迹及透明边缘。",
+        "多云雪景运行 30 秒，检查窗霜及关闭后的残留。",
+        "水母切烟花再回日间，核查网格粒子、并发音效和关停。"
+      ]
+    },
+    {
+      "id": "window-rain-glass",
+      "owner": "A1 importer -> A2A3",
+      "need": "绑定两层窗面纹理、雨滴运动、雨线和雷电。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。",
+      "consumer": "native sky, renderer and particle pipeline",
+      "status": "partial",
+      "shaders": [
+        "RecoveryFallback/Shader Graphs/RaindropShader",
+        "Universal Render Pipeline/Particles/Unlit"
+      ],
+      "inputs": [
+        "LightRain/9556 和 HeavyRain/9542 的 mt_env_rain 寿命 1，初速 15，发射率分别为 100、1000。",
+        "mt_env_raindrop 和 mt_env_raindropheavy 使用 _Drop、_Suputter、_Tiling=(5,5,0,0)、_FlapOffset=-0.2、_FlapSpeed=6、_Recoil=0.02。_DropSpeed 分别为 0.1、0.2，_SuputterSpeed 分别为 5、13。",
+        "ThunderRain/9530 的 mt_env_thunder 寿命 0.3，依赖 UVModule 和 ColorModule。"
+      ],
+      "checks": [
+        "多云下依次切小雨、大雨、雷雨，核对 WindowDrop、WindowDrop_NoMove 两层与远景。",
+        "只关闭大雨画面再关声音，检查人物、镜片和 HUD 无雨滴覆盖。"
+      ]
+    },
+    {
+      "id": "window-sky-materials",
+      "owner": "A1 importer -> A2A3",
+      "need": "区分极光带、行星光晕、月面和前景遮挡。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。",
+      "consumer": "native sky, renderer and particle pipeline",
+      "status": "partial",
+      "shaders": [
+        "RecoveryFallback/Shader Graphs/Aurora",
+        "Universal Render Pipeline/Unlit",
+        "RecoveryFallback/Shader Graphs/EnvUnlit_ColorLinear_Space"
+      ],
+      "inputs": [
+        "Aurora/4050 的 mt_env_aurora 使用 _TimeScale=0.1、_CellDensity=0.3、_NoiseScale=1.71、_Scale=2.74、_Center=-0.74、_Contrast=0.61、_TopScale=14.58、_BottomScale=-10.24。",
+        "SpaceB/6343 的 mt_env_dioneaura 使用 _Scale=0.59、_Center=-0.63、_Contrast=0.52、_TopScale=30.69、_BottomScale=-23.97。分别读取各自的 HDR _TopColor 和 _BottomColor。",
+        "Space/5226 使用 mt_env_moon_001 的 _BaseMap。SpaceB 桌面分支为 m_env_dione_pc，移动分支按时段写入 _Env=0、1、2、3。"
+      ],
+      "checks": [
+        "夜晚进入 extra_03 后检查极光动画，退出后还原。",
+        "相同时段切 Space 和 SpaceB 核对月面、行星轮廓、光晕和前景。"
+      ]
+    },
+    {
+      "id": "scenario-effects",
+      "owner": "A1 importer -> A2A3",
+      "need": "将镜头、后处理、滤波与特殊演出命令映射到原生服务。",
+      "evidence": "assets:/master-runtime.azluadata 中的 chapters[].rows 保留源行和参数。",
+      "consumer": "native camera, audio and post-process pipeline",
+      "status": "partial",
+      "inputs": [
+        "教学首段依次读取 VoiceDefectRatio、DirectionChromaticAberration、DirectionMonochromeNoise、DirectionBlackOut、SetDirectionDelaySeconds、DirectionGlitch1、DirectionScreenMove 及各自 args。",
+        "保留 ScreenSharing_1_Play、ScreenSharing_1_End、StartEndCredits 和 FinishEndCredits 的源顺序。"
+      ],
+      "checks": [
+        "教学开场核对接通转场与语音失真。检查 main_32 的循环台词、选项、音量变化及结束清理。"
+      ]
     }
   ],
   "evidence": "phase5-hud-2026-12-28.md"
