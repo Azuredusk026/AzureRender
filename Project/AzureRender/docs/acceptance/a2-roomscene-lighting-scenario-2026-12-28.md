@@ -32,7 +32,7 @@
 
 ## HUD 与装饰槽位状态
 
-固定包保留 13 组 RML 文档和 4 个装饰槽位元数据。调度 `14635` 以 HUD 挂载运行独立 Player，`uiDrawCalls` 为 174，脚本与呈现错误为空，字体缺失警告为 0。当前 authored Canvas 仍含源工程调试面板和不完整的交互纹理布局，挂载时会遮挡前景画面，因此没有把该帧作为画质验收证据，也没有宣称 HUD 视觉联调完成。
+固定包保留 13 组 RML 文档和 4 个装饰槽位元数据。调度 `14635` 以完整 HUD 挂载运行独立 Player，`uiDrawCalls` 为 174，脚本与呈现错误为空，字体缺失警告为 0。随后用通用 `uiHiddenNameContains` 回退过滤源工程未激活的模态面板，调度 `14691` 实机复核前景合成无遮挡。该帧验证的是安全回退路径，未把源工程全部交互面板标记为视觉等价。
 
 ## 调度与回归
 
@@ -42,6 +42,7 @@
 | Release `NativeLightingPipelineGpu` | `14610` 中首项通过 |
 | Release `ImportedMaterialStencilGpu` | `14613` |
 | Unity UI 导出契约 | `14634` |
+| HUD 安全回退实机复核 | `14691` |
 | day / sunset / night / cloudy 画质截图 | `14579` / `14582` / `14586` / `14588` |
 
 所有构建、CTest 和 GPU 任务均经 `D:/Projects/FYP-coordination/tools/dispatch.py` 提交。没有重启历史 Debug/Release GPU 矩阵。

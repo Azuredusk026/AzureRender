@@ -10,7 +10,8 @@
     "sunset": 14582,
     "night": 14586,
     "cloudy": 14588,
-    "hudMount": 14635
+    "hudMount": 14635,
+    "hudSafeFallback": 14691
   },
   "meanRgb": {
     "day": [
