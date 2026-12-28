@@ -114,3 +114,7 @@ CTest dispatch `14775` 的 `GameUiRenderer`、`GameUi`、`AnimationGraph` 和
 
 最新截图和报告仍位于 `tmp/material-profile-evidence/`，其中
 `visual-regression-material-profile.json` 已按本次 URI 修复后的帧更新。
+最新平均绝对 RGB 差值为 day `74.918/78.110/64.932`、sunset
+`66.462/52.134/49.224`、night `59.752/44.500/52.442`、cloudy
+`72.907/64.862/66.364`。这些数值仍反映原生 NPR、天空和曝光消费差异，
+不作为完整画质收尾声明。
