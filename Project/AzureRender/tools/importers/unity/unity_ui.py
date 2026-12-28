@@ -9,6 +9,8 @@ import html
 import json
 from pathlib import Path
 
+from PIL import Image
+
 from unity_source import local, write_json
 
 
@@ -21,6 +23,48 @@ def _number(value, default=0.0):
 
 def _vector(value, fields, defaults):
     return [_number(value.get(field), default) for field, default in zip(fields, defaults)]
+
+
+def crop_sprite(atlas, sprite):
+    """Restore the untrimmed sprite from Unity's bottom-left render rectangle."""
+    logical = sprite.get("m_Rect", {})
+    render = sprite.get("m_RD", {})
+    packed = render.get("textureRect", {})
+    if not all(float(packed.get(dim, 0)) > 0 for dim in ("width", "height")):
+        packed = None
+    rect = packed or logical
+    width, height = (round(float(logical.get(k, default)))
+                     for k, default in zip(("width", "height"), atlas.size))
+    if not (0 < width <= 8192 and 0 < height <= 8192):
+        raise ValueError("Invalid Sprite dimensions")
+    x, y = (float(rect.get(k, 0)) for k in ("x", "y"))
+    right = round(x + float(rect.get("width", width)))
+    top = round(y + float(rect.get("height", height)))
+    x, y = round(x), round(y)
+    if not (0 <= x < right <= atlas.width and 0 <= y < top <= atlas.height):
+        raise ValueError("Sprite rectangle outside source texture")
+    crop = atlas.crop((x, atlas.height - top, right, atlas.height - y))
+    if not packed:
+        return crop
+    settings = int(render.get("settingsRaw", 0))
+    if settings & 1:
+        rotation = (settings >> 2) & 15
+        transforms = {1: Image.Transpose.FLIP_LEFT_RIGHT, 2: Image.Transpose.FLIP_TOP_BOTTOM,
+                      3: Image.Transpose.ROTATE_180, 4: Image.Transpose.ROTATE_90}
+        if rotation not in (0, *transforms):
+            raise ValueError("Unsupported Sprite packing rotation")
+        if rotation:
+            crop = crop.transpose(transforms[rotation])
+    offset = render.get("textureRectOffset", {})
+    left, bottom = (round(float(offset.get(k, 0))) for k in ("x", "y"))
+    if left < 0 or bottom < 0 or left + crop.width > width or bottom + crop.height > height:
+        raise ValueError("Invalid Sprite trim offset")
+    if crop.size == (width, height):
+        return crop
+    result = Image.new("RGBA", (width, height))
+    # Paste straight RGBA once. GameUiRenderer premultiplies before upload.
+    result.paste(crop, (left, height - bottom - crop.height))
+    return result
 
 
 def _component_kind(obj):
@@ -217,20 +261,12 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
         return f'<div id="{control_id}" class="unity-text" aria-label="{safe_name}">{content}{children_markup}</div>'
     if kind == "image":
         sprite = data.get("m_Sprite", {})
-        source = f'{sprite.get("guid", "")}:{local(sprite)}' if local(sprite) != "0" else ""
         meta = _control_metadata(kind, data)
         css[css_index] = _append_rule_style(css[css_index], f"opacity:{meta['alpha']:.5f};")
         attrs = (f' data-unity-image-type="{meta["imageType"]}"'
                  f' data-unity-alpha="{meta["alpha"]:.5f}"')
-        if source:
-            resolved = sprite_resolver(sprite) if sprite_resolver is not None else None
-            if resolved:
-                # RmlUi opens image sources relative to the document directory.
-                # Keep explicit URI schemes intact, while using a relocatable
-                # filename for exported sprites inside the package assets root.
-                src = resolved
-            else:
-                src = f"unity://{source}"
+        src = sprite_resolver(sprite) if sprite_resolver and local(sprite) != "0" else None
+        if src:
             return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":
@@ -265,7 +301,7 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
         owner = local(transforms[root].data["m_GameObject"])
         controls, css = [], ["html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}",
                              ".unity-text{white-space:pre-wrap;box-sizing:border-box;font-family:LatoLatin}",
-                             ".unity-image{box-sizing:border-box}",
+                             ".unity-image{box-sizing:border-box;background-color:transparent}",
                              ".unity-container{background-color:transparent}",
                              ".unity-button{box-sizing:border-box;background-color:transparent;border:0;padding:0;font-family:LatoLatin}"]
         body = _node_markup(root, objects, transforms, components, children, controls, css,

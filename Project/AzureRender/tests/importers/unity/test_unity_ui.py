@@ -4,10 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
+
+from PIL import Image
 
 TOOLS = Path(__file__).resolve().parents[3] / "tools" / "importers" / "unity"
 sys.path.insert(0, str(TOOLS))
 
+from compile import Compiler
 from unity_ui import compile_canvases
 
 
@@ -16,6 +20,56 @@ def obj(kind, data):
 
 
 class UnityUiCompilerTests(unittest.TestCase):
+    def test_sprite_uses_atlas_subrect_and_restores_trimmed_alpha(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            texture = root / "atlas.png"
+            image = Image.new("RGBA", (12, 8), (6, 7, 14, 255))
+            image.paste((230, 70, 40, 96), (6, 1, 9, 3))
+            image.putpixel((7, 1), (0, 0, 0, 0))
+            image.save(texture)
+            ref = {"guid": "a" * 32, "fileID": "21300000"}
+            sprite = obj("Sprite", {
+                "m_Rect": {"x": 0, "y": 0, "width": 6, "height": 5},
+                "m_RD": {"texture": {"guid": "b" * 32, "fileID": "2800000"},
+                         "textureRect": {"x": "6.076", "y": 5, "width": "2.848", "height": 2},
+                         "textureRectOffset": {"x": "1.076", "y": 1}, "settingsRaw": "67"}})
+            project = Mock()
+            project.resolve.return_value = texture
+            project.objects.return_value = {"21300000": sprite}
+            project.read.return_value = texture.read_bytes()
+            compiler = Compiler.__new__(Compiler)
+            compiler.project, compiler.output = project, root
+            compiler.ui_sprite_cache = {}
+            first = compiler.ui_sprite(ref)
+            with Image.open(root / first) as crop:
+                self.assertEqual(crop.size, (6, 5))
+                self.assertEqual(crop.getchannel("A").getbbox(), (1, 2, 4, 4))
+                self.assertEqual(crop.getpixel((2, 2))[3], 0)
+                self.assertEqual(crop.getpixel((1, 3)), (230, 70, 40, 96))
+            # A second sprite of the same size must not alias the first crop.
+            sprite.data["m_RD"].pop("textureRect")
+            second = compiler.ui_sprite(dict(ref, guid="c" * 32))
+            self.assertNotEqual(first, second)
+            with Image.open(root / second) as crop:
+                self.assertEqual(crop.getpixel((0, 0)), (6, 7, 14, 255))
+
+    def test_missing_sprite_retains_hit_box_without_broken_texture(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Empty"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("Image", {"m_GameObject": {"fileID": "1"},
+                               "m_Sprite": {"guid": "a" * 32, "fileID": "1"}}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            compile_canvases(docs, root, lambda ref: None)
+            rml = (root / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertIn('id="unity-1"', rml)
+            self.assertNotIn("<img", rml)
+            self.assertNotIn("unity://", rml)
+
     def test_canvas_exports_rml_css_and_control_manifest(self):
         docs = {
             "1": obj("GameObject", {"m_Name": "Hud", "m_IsActive": "1"}),

@@ -57,9 +57,12 @@ foreach ($scene in "Gallery", "Mechanism") {
 GUID 画像，而不依赖导出机的绝对路径。
 
 最大 Canvas 自动成为通用主 HUD 挂载。关卡节点写入 `azure.game-ui` 组件，
-组件资产指向生成的 RML。RML 头部显式链接同名 RCSS，Image 的 Sprite 子矩形
-按 Unity 底部原点裁剪为确定性的 PNG，图片源使用相对 RML 所在 `assets` 目录的
-文件名，避免 RmlUi 文件接口把引擎资产 URI 当作操作系统路径。
+组件资产指向生成的 RML。RML 头部显式链接同名 RCSS。
+Sprite 以 `m_RD.textureRect` 的左下原点坐标裁取图集区域。
+导入器按 `textureRectOffset` 还原逻辑尺寸和透明留边。
+未提供渲染矩形时使用 `m_Rect`。越界或缺失纹理保留透明容器与来源诊断。
+PNG 保留直通 Alpha，渲染器上传前执行一次预乘。
+图片路径相对 RML 所在的 `assets` 目录解析。
 RectTransform 锚点导出为百分比定位，轴心偏移使用边距声明，生成的 RCSS
 不依赖 RmlUi 未实现的 `calc()`、`object-fit` 或继承色值语法。
 

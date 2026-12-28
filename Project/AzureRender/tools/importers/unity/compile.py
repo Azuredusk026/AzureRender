@@ -26,7 +26,7 @@ from unity_variants import (discover as discover_variants, manifest as variant_m
                             apply_decoration_defaults, apply_decoration_state,
                             apply_decoration_gltf_visibility, decoration_manifest,
                             discover_decoration_slots)
-from unity_ui import compile_canvases, is_canvas_transform
+from unity_ui import compile_canvases, crop_sprite, is_canvas_transform
 
 
 def normalize_sky_settings(color, intensity):
@@ -80,6 +80,7 @@ class Compiler:
         self.environment_shell_meshes = set()
         self.ui_documents = []
         self.ui_sprite_cache = {}
+        self._ui_atlas = None
         self.ui_mount = None
         self.runtime_config = getattr(project, "runtime_config", {})
         for key, obj in self.docs.items():
@@ -101,8 +102,7 @@ class Compiler:
         Unity Canvas documents refer to Sprite sub-assets. RmlUi receives a
         normal relative file path, so the importer resolves the Sprite's
         source texture and writes a deterministic PNG crop. A failed crop is
-        reported as a diagnostic and leaves the original symbolic reference
-        available for inspection.
+        reported as a diagnostic. The original GUID remains in the manifest.
         """
         if not isinstance(reference, dict) or local(reference) == "0":
             return None
@@ -114,19 +114,15 @@ class Compiler:
             texture = sprite.data.get("m_RD", {}).get("texture", {})
             if not isinstance(texture, dict) or local(texture) == "0":
                 raise ValueError("Sprite has no source texture")
-            raw = texture_source(self.project, texture)
-            with Image.open(io.BytesIO(raw)) as image:
-                image = image.convert("RGBA")
-                rect = sprite.data.get("m_Rect", {})
-                x = max(0, int(float(rect.get("x", 0))))
-                y = max(0, int(float(rect.get("y", 0))))
-                width = max(1, int(float(rect.get("width", image.width))))
-                height = max(1, int(float(rect.get("height", image.height))))
-                # Unity Sprite rectangles use a bottom-left origin.
-                top = max(0, image.height - y - height)
-                crop = image.crop((x, top, min(image.width, x + width),
-                                   min(image.height, top + height)))
-                payload = image_bytes(crop)
+            # Many UI sprites share a large atlas. Bound the decoded cache
+            # to one texture for the lifetime of this compilation.
+            texture_key = (texture.get("guid"), local(texture))
+            atlas = getattr(self, "_ui_atlas", None)
+            if atlas is None or atlas[0] != texture_key:
+                raw = texture_source(self.project, texture)
+                with Image.open(io.BytesIO(raw)) as image:
+                    self._ui_atlas = atlas = (texture_key, image.convert("RGBA"))
+            payload = image_bytes(crop_sprite(atlas[1], sprite.data))
             digest = hashlib.sha256(payload).hexdigest()[:20]
             filename = f"ui-sprite-{digest}.png"
             path = self.output / filename
@@ -134,7 +130,7 @@ class Compiler:
                 path.write_bytes(payload)
             self.ui_sprite_cache[key] = filename
             return filename
-        except (OSError, TypeError, ValueError, KeyError, IndexError) as error:
+        except (OSError, TypeError, ValueError, KeyError, IndexError, OverflowError) as error:
             self.project.warning(self.docs.get(key[1], next(iter(self.docs.values()))),
                                  "m_Sprite", "ui-sprite-export-failed:" + str(error))
             self.ui_sprite_cache[key] = None
