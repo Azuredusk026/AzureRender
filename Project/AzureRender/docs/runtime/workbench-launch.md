@@ -17,7 +17,10 @@
 该入口直接打开角色视口和 `NPR Study` 面板。
 工作台入口可从右侧标签栏选择同一面板。
 两个入口均使用包内的 clip 0 和纯灰墙地与白色弧线背景。
-各自布局分别存入 `defense-editor` 和 `workbench-editor`。
+两个入口分别将布局存入 `defense-editor/study-focus` 和 `workbench-editor/study-focus`。
+点击 `Study Focus` 可只保留视口和研究面板。
+点击 `Render Pipeline Workbench` 可恢复完整工作台。
+预览控制和项目发布入口位于 `Preview` 菜单。
 
 两个演示入口都启用[管线缓存分段预热](pipeline-cache-checkpoints.md)。
 冷启动时允许并发准备场景和材质管线。
@@ -41,16 +44,17 @@
 草稿预览在当前文档内生效。`Apply to Level` 会产生可撤销的关卡编辑。
 仅做比较时可以直接关闭预览。路径分组与计时范围见[工作台设计](../architecture/render-workbench.md)。
 
-## 对照角色姿态
+## 研究镜头与阶段
 
-打开右侧 `NPR Study`，在 `Scene` 选择 `Material detail`。
-特写定格在 0.700 秒。三个镜头默认启用 `Portrait Balance`。
-取消勾选可恢复原始姿态，也可以用撤销与重做对照同一帧。
-选择 `Portrait` 后切换该项，可确认待机动作仍在播放。
+启动时直接进入 `Portrait`。点击 `Pause Anim` 后可拖动 `Pose Time`。
+`Detail` 与 `Path Compare` 均从 0.700 秒定格开始。
+`Reset Camera & Pose` 只恢复当前镜头的机位、播放状态和时间。
+三个镜头均内置[姿态校正](../../projects/npr-study/config/expression-PortraitBalance.json)。
 
-每份文档独立保存本次会话的选择。演示副本默认播放 clip 0。
-校正数据见[表情预设](../../projects/npr-study/config/expression-PortraitBalance.json)。
-已有形态键覆盖优先。需要重新观察预设时，先在动画面板清除时间轴。
+选择渲染阶段可退出外部诊断。切换镜头时保留阶段和所选路径。
+`Local Lighting` 在着色输出和局部补光阶段可调，范围为 0 至 2。
+`Inner Crease Outlines` 在法线和深度视图中禁用。
+展开 `Live Timings` 后可点击 `Live Telemetry ↗` 打开计时历史。
 
 ## 许可与来源
 
@@ -91,11 +95,10 @@ python -B tools/package_render_workbench.py verify
 
 打包需要 Vulkan SDK 的 `glslc.exe`。
 工具调用[预览配置](../../experiments/thesis/tools/npr_study/presentation_preview.py)处理副本。
-它只在包内切换动作、设置三景背景并编译四个背景着色器变体。
+它在包内写入待机动作、姿态和三景背景，编译四个背景着色器变体。
 清单以 `presentation: upright-lines` 标记演示包。
-两个入口都通过 `project/config/presentation.json` 初始化三景预览。
-另行传入 `--editor-actions` 会替换这组启动操作。
-原始研究工程的动作校验仍要求 clip 9。
+启动时直接读取三景关卡中的动画表情和 0.85 折痕强度。
+原始研究工程使用 clip 9 和 0.48 折痕强度。
 
 工具仅复制清单指定的工程文件。原工程的缓存、偏好和草稿保留在原处。
 工具拒绝链接、越界路径和不匹配的输入。
@@ -105,7 +108,17 @@ python -B tools/package_render_workbench.py verify
 已有工作台仍在使用时，在打包命令末尾追加 `--stage-only`。
 候选包生成在当前任务的 `npr-workbench/` 下。生成前确认该目录尚未创建。
 该选项保留现有工作台及其工程。移动与自检使用新的候选包。
-发布前关闭现有工作台，核对并保留用户文件，确认正式目标空缺。
+
+## 更新现有工作台
+
+更新已有工作台时，先关闭编辑器并将受检候选放回任务的 `npr-workbench/`。
+以下操作复核两份清单，保留截图、布局和未登记的项目文件。
+已登记文件被外部修改时，更新停止。替换失败时工具回滚本轮写入。
+
+```powershell
+python -B $queue run --owner $owner --task workbench-refresh --run $name --kind build --estimate 90 --timeout 120 --command python -B tools/package_render_workbench.py refresh --run $run
+python -B tools/package_render_workbench.py verify
+```
 
 ## 移动与自检
 
@@ -135,10 +148,41 @@ python -B tools/package_render_workbench.py check-launch --package $package --ou
 
 调度时限允许时，`smoke` 可在一次调用内完成这两步。
 
-检查完成后确认正式目标空缺，将整包移回 `dist/npr-workbench/`。
+首次安装时确认正式目标空缺，将整包移回 `dist/npr-workbench/`。
+已有安装按[更新现有工作台](#更新现有工作台)处理。
 再次运行 `python -B tools/package_render_workbench.py verify` 核对交付文件。
 显式保存的关卡内容若已变化，核验会报告文件差异。
 保留编辑成果后再决定新包的位置和保留期限。
+
+## 研究面板交互验收
+
+在更新正式包前，对任务内的候选包执行输入回放。
+使用独立配置目录，以 1600×900 窗口和 0.82 界面缩放运行。
+首次启动可先执行上述自检，等待材质管线完成预热。
+每次只提交一项检查。超时后先检查启动日志和回放记录。
+
+```powershell
+$candidate = Join-Path $run 'npr-workbench'
+python -B $queue run --owner $owner --task study-ui --run $name --kind gpu --estimate 135 --timeout 145 --command python -B tools/test_editor_workbench.py --mode study --exe "$candidate/bin/AzureRender.exe" --project "$candidate/project/project.azureproject" --output "$run/study-ui" --width 1600 --height 900 --dpi 1.5 --english --timeout 132
+```
+
+`study-ui/run.json` 记录六个阶段的按钮颜色、拖动读数和变化像素数。
+三条路径使用相同镜头与姿态，逐像素比较视口内的 RGB。
+界面检查包括暂停、禁用态、草稿覆盖、计时、滚动范围和独立 HUD。
+复测时使用新的输出目录。去掉 `--english` 可检查默认中文界面。
+
+完成六个阶段的画面对照后，可用 `--study-layout-only` 复核另一种语言。
+该选项保留镜头切换、覆盖释放、三路对照、展开计时和工作台检查。
+结果中的 `studyLayoutOnly` 标记这一范围。
+
+启动耗时见 `firstFramesSeconds`，交互耗时见 `interactionSeconds`。
+尚未取得端点时，查看 `editor.log` 的场景准备时间和管线缓存命中数。
+分段预热期间只统计已写入的缓存。完成绘制和正常卸载后再验收界面。
+
+姿态检查使用 `--mode pose`，默认覆盖清单中的全部镜头。
+单次预算不足时，用 `--pose-shot 3` 单独核验第三个镜头。
+同次检查可重复指定该参数选择多个镜头，编号从 1 开始。
+核对各次记录中的 `pose.completed`，确保覆盖同一副本的全部镜头。
 
 ## 离线规则测试
 

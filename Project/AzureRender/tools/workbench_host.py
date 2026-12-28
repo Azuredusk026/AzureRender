@@ -52,13 +52,20 @@ def prepare(args):
     build = run.parent.parent
     with database(build) as db:
         require(rows(db).get(run.name, {}).get("status") == "active", "Unmanaged or inactive task")
-    if args.mode in ("full", "host", "pose"):
+    if args.mode in ("full", "host", "pose", "study"):
         require(run in root.parents, "Use an isolated project copy in this same task")
+    if args.mode == "pose" and args.pose_shots:
+        require(max(args.pose_shots) <= len(read(root / "npr-study.json")["scenes"]), "Pose shot not in this project")
+    if args.mode == "study":
+        manifest = read(root / "npr-study.json")
+        require(manifest.get("editorChrome") == "study" and manifest.get("preservePathAcrossScenes") is True
+                and manifest.get("posePreset", {}).get("showToggle") is False,
+                "Use the prepared presentation copy for study checks")
     if args.mode == "full":
         config = real_path(root / "config")
         for name in ("workbench-presets.json", "expression-WorkbenchTest.json"):
             require(not real_path(config / name).exists(), "Use a fresh isolated project without test sidecars")
-    captures = {"full": 18, "layout": 6, "paths": 4, "graph": 2, "host": 2, "pose": 24}
+    captures = {"full": 18, "layout": 6, "paths": 4, "graph": 2, "host": 2, "pose": 24, "study": 42}
     planned = 64 * 2**20 + args.width * args.height * 4 * captures[args.mode]
     budget = artifact_budget.check(build, run=run, planned=planned)
     require(budget["allowed"], budget["reasons"])
@@ -217,11 +224,12 @@ class WorkbenchClient:
     def click(self, target, **fields):
         self.input("click", target=target, **fields)
 
-    def capture(self, label):
+    def capture(self, label, *, keep_hover=False, allow_flat=False):
         from PIL import Image
 
         # Move hover hints off the framebuffer before comparing viewport pixels.
-        self.input("mouse", target="viewport.image", down=False, offset=[-9000, -9000])
+        if not keep_hover:
+            self.input("mouse", target="viewport.image", down=False, offset=[-9000, -9000])
         ws = self.workspace()
         write_json(self.out / f"{label}-workspace.json", ws)
         count = self.query("engine.screenshots")
@@ -235,7 +243,7 @@ class WorkbenchClient:
             require(x >= 0 and y >= 0 and w > 4 and h > 4 and x+w <= image.width and y+h <= image.height,
                     (rect, image.size))
             view = image.crop((x, y, x + w, y + h)).convert("RGB")
-        require(any(lo != hi for lo, hi in view.getextrema()), f"Empty viewport {label}")
+        require(allow_flat or any(lo != hi for lo, hi in view.getextrema()), f"Empty viewport {label}")
         self.receipt["captures"][label] = dict(image=rect, sha256=digest(path))
         return view
 
@@ -266,6 +274,14 @@ def editor(args, receipt, deadline):
                "--runtime-report", str(out / "runtime.json")]
     if args.english:
         command += ["--set", "editor.language=1"]
+    # Keep packaged checks on the same startup and cache path as both launchers.
+    if args.mode == "study" or (args.exe.parent.parent / "workbench-manifest.json").is_file():
+        env.update(AZURERENDER_PIPELINE_CHECKPOINTS="1", AZURERENDER_PARALLEL_SCENE_PREPARATION="1",
+                   AZURERENDER_PARALLEL_MATERIAL_PIPELINES="1")
+    if args.mode == "study":
+        command += ["--set", "editor.scale=0.82"]
+        if not args.profile:
+            command.append("--gpu-timing")
     if args.profile:
         command += ["--gpu-timing", "--gpu-pass-timing", "--gpu-timing-output", str(out / "timing.json")]
     receipt.update(command=command, editorSha256=digest(args.exe), validation=args.validation, dpi=args.dpi)
@@ -274,6 +290,7 @@ def editor(args, receipt, deadline):
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = 0
     with (out / "editor.log").open("wb") as log:
+        launched = time.monotonic()
         process = subprocess.Popen(command, cwd=out, env=env, startupinfo=startup,
                                    stdout=log, stderr=subprocess.STDOUT)
         receipt["pid"] = process.pid
@@ -281,12 +298,19 @@ def editor(args, receipt, deadline):
             # Building the initial pipeline set with synchronization validation
             # can consume most of a batch. Keep the shutdown allowance intact.
             endpoint = wait_for_endpoint(out / "endpoint.json", process, max(1, deadline - time.monotonic() - 10))
+            receipt["endpointSeconds"] = round(time.monotonic() - launched, 3)
             require(endpoint.get("schemaVersion") == 1 and endpoint.get("address") == "127.0.0.1"
                     and 0 < endpoint.get("port", 0) <= 65535, "Expected a loopback validation endpoint")
             client = WorkbenchClient(args, endpoint, token, receipt, deadline - 10)
             client.frames()
-            yield client
+            ready = time.monotonic()
+            receipt["firstFramesSeconds"] = round(ready - launched, 3)
+            try:
+                yield client
+            finally:
+                receipt["interactionSeconds"] = round(time.monotonic() - ready, 3)
         finally:
+            receipt["beforeShutdownSeconds"] = round(time.monotonic() - launched, 3)
             try:
                 if process.poll() is None:
                     window = NativeWindow(process.pid)

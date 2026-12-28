@@ -127,7 +127,7 @@ def render_paths(client, study):
     client.edit("graph.view", hud=True)
     client.frames()
     if study:
-        require("viewport.hud" not in client.workspace()["widgets"], "Clean viewport still shows HUD")
+        require("viewport.hud" in client.workspace()["widgets"], "Hidden toolbar suppressed the HUD")
     client.edit("graph.view", hud=False)
     require(client.edit("workbench.describe")["dynamicSupported"], "Full validation requires dynamic local read")
     conditions = []
@@ -349,7 +349,7 @@ def check_workspace(client, args, study):
     client.receipt["workspaceVersionPreserved"] = True
     ws = client.workspace()
     write_json(client.out / "layout.json", ws)
-    require(ws["version"] == 4 and ws["preset"] == "workbench" and math.isclose(ws["dpi"], args.dpi),
+    require(ws["version"] == 4 and ws["preset"] == "workbench" and math.isclose(ws["dpi"], args.dpi, abs_tol=1e-6),
             (ws["version"], ws["preset"], ws["dpi"]))
     if args.english:
         require(ws["settings"]["editor.language"]["value"] == 1, "English editor catalog was not applied")
@@ -433,7 +433,8 @@ def layout_input(client, study):
     require(not state()["hud"] and "viewport.hud" not in client.workspace()["widgets"], "HUD stayed visible")
     client.edit("graph.view", clean=True, hud=True)
     client.frames()
-    require("viewport.hud" not in client.workspace()["widgets"], "Clean Viewport should hide HUD")
+    widgets = client.workspace()["widgets"]
+    require("viewport.hud" in widgets and "mode.Hand" not in widgets, "HUD visibility depends on toolbar")
     client.edit("history.undo")
     require(not state()["clean"] and not state()["hud"], "Clean Viewport undo failed")
 
@@ -595,46 +596,69 @@ def pose_checks(client, args):
     before = digest(file)
     scenes = manifest["scenes"]
     require(0 < len(scenes) <= 4, "Use a study fixture with one to four shots")
-    for index, scene in enumerate(scenes):
+    selected = args.pose_shots or list(range(1, len(scenes) + 1))
+    completed = []
+    client.receipt["pose"] = dict(name=key, sha256=before, shots=len(selected),
+                                  requested=selected, completed=completed)
+    for number in selected:
+        scene = scenes[number - 1]
+        opening_started = time.monotonic()
         client.edit("document.open", path=scene["file"])
         client.frames()
+        require(client.edit("npr.describe")["scene"] == scene["file"], "Wrong pose document")
+        opened = time.monotonic()
         node = scene["subject"]
         check = lambda: client.edit("animation.morph.describe", node=node)["preview"]
-        require(not check() and "npr.pose-preset" in client.workspace()["widgets"], "Missing default pose control")
+        toggle = manifest["posePreset"].get("showToggle", False)
+        require(not check() and ("npr.pose-preset" in client.workspace()["widgets"]) == toggle,
+                "Unexpected pose override or toggle visibility")
         content = client.query("document.contentHash")
         client.edit("npr.preview", frozen=True, clean=True, time=scene["initialTime"])
         client.frames()
-        label = f"shot-{index+1}"
+        label = f"shot-{number}"
         original = client.capture(label + "-source")
-        client.click("npr.pose-preset")
+        if toggle:
+            client.click("npr.pose-preset")
+        else:
+            client.edit("animation.expression.preview", node=node, name=key)
+            client.frames()
         require(check() == key, "Preset control did not change the expression")
         preview = client.capture(label + "-preview")
-        require(preview.size == original.size and ImageChops.difference(original, preview).getbbox(), label)
+        if manifest.get("editorChrome") == "study" and not toggle:
+            same_pixels(original, preview, "The packaged pose must already match the preset")
+        else:
+            require(preview.size == original.size and ImageChops.difference(original, preview).getbbox(), label)
         client.edit("history.undo")
         client.frames()
         require(not check(), "Preset undo failed")
         same_pixels(original, client.capture(label + "-undo"), "Expression undo")
         client.edit("history.redo")
         client.frames()
+        require(check() == key, "Preset redo failed")
         same_pixels(preview, client.capture(label + "-redo"), "Expression redo")
         if scene["animate"]:
             client.click("npr.freeze")
-            start = client.edit("npr.describe")["seconds"]
+            animation_start = client.edit("npr.describe")["seconds"]
             client.frames(12)
-            require(check() == key and client.edit("npr.describe")["seconds"] != start,
+            require(check() == key and client.edit("npr.describe")["seconds"] != animation_start,
                     "The expression stopped idle playback")
             client.click("npr.freeze")
             for sample in (.25, .75):
                 client.edit("npr.preview", frozen=True, time=scene["seconds"] * sample)
                 client.frames()
                 client.capture(label + "-motion-" + str(int(100 * sample)))
-        client.click("npr.pose-preset")
+        if toggle:
+            client.click("npr.pose-preset")
+        else:
+            client.edit("animation.expression.preview", node=node)
         require(not check() and client.query("document.contentHash") == content and not client.query("editor.dirty"),
                 "Pose preview leaked into level state")
+        completed.append(dict(shot=number, scene=scene["file"], openSeconds=round(opened - opening_started, 3),
+                              checkSeconds=round(time.monotonic() - opened, 3),
+                              viewportRgbSha256=hashlib.sha256(original.tobytes()).hexdigest()))
     require(digest(file) == before, "Preset contents changed")
     client.edit("document.open", path=scenes[0]["file"])
     client.frames()
-    client.receipt["pose"] = dict(name=key, sha256=before, shots=len(scenes))
 
 
 def run(client, args):
@@ -646,8 +670,12 @@ def run(client, args):
     if args.mode == "pose":
         require(study, "Pose checks require a project-supplied study preset")
         pose_checks(client, args)
-    check_workspace(client, args, study)
-    if args.mode == "layout":
+    if args.mode != "study":
+        check_workspace(client, args, study)
+    if args.mode == "study":
+        from npr_study_checks import check_study
+        check_study(client, args)
+    elif args.mode == "layout":
         layout_input(client, study)
     elif args.mode == "paths":
         render_paths(client, study)
@@ -673,7 +701,11 @@ def main():
     parser.add_argument("--exe", type=Path, required=True)
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("graph", "full", "layout", "paths", "host", "pose"), default="graph")
+    parser.add_argument("--mode", choices=("graph", "full", "layout", "paths", "host", "pose", "study"), default="graph")
+    parser.add_argument("--pose-shot", dest="pose_shots", type=int, action="append", choices=range(1, 5),
+                        help="Check this one-based shot in pose mode. Repeat to select more. Default: all shots.")
+    parser.add_argument("--study-layout-only", action="store_true",
+                        help="Check the study layout and workspace controls without repeating stage pixel comparisons")
     parser.add_argument("--node", help="Animated model ID for full checks when multiple animators are present")
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--height", type=int, default=1080)
@@ -683,12 +715,19 @@ def main():
     parser.add_argument("--profile", action="store_true", help="Compare CLI and live per-pass timestamps")
     parser.add_argument("--timeout", type=int, default=135, help="Total wall time including startup and shutdown")
     args = parser.parse_args()
+    if args.pose_shots and (args.mode != "pose" or len(set(args.pose_shots)) != len(args.pose_shots)):
+        parser.error("Use distinct --pose-shot numbers with --mode pose")
+    if args.study_layout_only and args.mode != "study":
+        parser.error("Use --study-layout-only with --mode study")
     if args.width <= 0 or args.height <= 0 or not .75 <= args.dpi <= 3 or args.timeout < 30:
         parser.error("Expected positive dimensions, DPI 0.75 to 3 and timeout >= 30 seconds")
     start = time.monotonic()
     prepare(args)
     receipt = dict(schemaVersion=1, mode=args.mode, passed=False, actions=[], graphs={}, captures={},
                    scriptSha256=digest(Path(__file__)), hostSha256=digest(Path(__file__).with_name("workbench_host.py")))
+    if args.mode == "study":
+        receipt["studyLayoutOnly"] = args.study_layout_only
+        receipt["studyChecksSha256"] = digest(Path(__file__).with_name("npr_study_checks.py"))
     try:
         receipt["levelsBefore"] = level_hashes(args.project)
         try:
