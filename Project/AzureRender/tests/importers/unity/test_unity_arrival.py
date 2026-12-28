@@ -1,0 +1,94 @@
+"""Guard the first-run replay against drift between the package and the trusted implementation."""
+from hashlib import sha256
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from arrival_evidence import Package, mounted_sources, node_inputs
+
+
+class PublishedArrival(unittest.TestCase):
+    def test_refuses_unrecorded_or_changed_payloads_and_parent_paths(self):
+        with tempfile.TemporaryDirectory() as name:
+            assets = Path(name) / "assets"
+            assets.mkdir()
+            file = assets / "stub.lua"
+            file.write_bytes(b"good")
+            data = Package(assets, {"assets/stub.lua": sha256(b"good").hexdigest()})
+            self.assertEqual(data.raw("assets:/stub.lua"), b"good")
+            with self.assertRaisesRegex(ValueError, "reference"):
+                data.raw("assets:/../assets/stub.lua")
+            file.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                data.raw("assets:/stub.lua")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                Package(assets, {}).raw("assets:/stub.lua")
+
+    def test_even_a_manifest_matching_script_must_match_local_sources_in_order(self):
+        local = {"assets:/host.lua": ("host",), "assets:/feature.lua": ("feature", "extra")}
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            for key in ("host", "feature", "extra"):
+                (root / (key + ".lua")).write_bytes(("return '" + key + "'\r\n").encode())
+            published = {"assets:/host.lua": b"return 'host'\n",
+                         "assets:/feature.lua": b"return 'feature'\n\nreturn 'extra'\n"}
+            script = mounted_sources(published.__getitem__, list(reversed(local)), root, local)
+            self.assertLess(script.index("'extra'"), script.index("'host'"))
+            with self.assertRaisesRegex(ValueError, "library"):
+                mounted_sources(published.__getitem__, [*local, *local], root, local)
+            with self.assertRaisesRegex(ValueError, "library"):
+                mounted_sources(published.__getitem__, ["assets:/unknown.lua"], root, local)
+            published["assets:/feature.lua"] = b"return 'extra'\n\nreturn 'feature'\n"
+            with self.assertRaisesRegex(ValueError, "source"):
+                mounted_sources(published.__getitem__, list(local), root, local)
+
+    def test_component_projection_keeps_pose_and_rejects_ambiguous_owners(self):
+        node = dict(id="root", components={
+            "azure.transform": {"data": {"translation": [1, 2, 3], "rotation": [0, 0, 0, 1]}},
+            "azure.script": {"data": {"enabled": True, "asset": "assets:/main.lua"}},
+            "azure.audio-source": {"data": {"loop": False, "gain": .5}}
+        })
+        rows, host = node_inputs([node])
+        self.assertEqual(host, node)
+        self.assertEqual(rows["root"]["azure.transform"]["translation"], [1, 2, 3])
+        self.assertFalse(rows["root"]["azure.audio-source"]["loop"])
+        with self.assertRaisesRegex(ValueError, "node"):
+            node_inputs([node, node])
+        with self.assertRaisesRegex(ValueError, "owner"):
+            node_inputs([node, dict(node, id="second")])
+
+    def test_voice_must_stop_after_return_while_playlist_keeps_advancing(self):
+        from arrival_evidence import observed_mix
+        channels = {"voice": "speaker", "music": "record"}
+
+        def channel(t):
+            return {"playing": t > 0, "enabled": t > 0, "muted": False, "target": .2, "position": t}
+
+        tracks = [dict(speaker=channel(v), record=channel(i+1)) for i, v in enumerate((.2, .1, 0))]
+        self.assertEqual(observed_mix(channels, tracks)["music"], [1, 2, 3])
+        tracks[-1]["speaker"] = channel(.3)
+        with self.assertRaisesRegex(ValueError, "voice"):
+            observed_mix(channels, tracks)
+        tracks[-1]["speaker"] = channel(0)
+        tracks[-1]["record"] = channel(1)
+        with self.assertRaisesRegex(ValueError, "music"):
+            observed_mix(channels, tracks)
+        tracks[-1]["record"] = dict(channel(3), muted=True)
+        with self.assertRaisesRegex(ValueError, "music"):
+            observed_mix(channels, tracks)
+
+    def test_rest_animation_must_return_and_advance(self):
+        from arrival_evidence import observed_clips
+
+        def frame(clip, t):
+            return {"animations": [dict(node="body", clip=clip, samples=[dict(time=t, clip=clip)])]}
+
+        observations = [frame(9, 0), frame(3, 1), frame(9, 1), frame(9, 2)]
+        self.assertEqual(observed_clips("body", 9, observations), [9, 3, 9, 9])
+        for index, replacement in ((1, frame(9, 1)), (2, frame(5, 1)), (3, frame(9, 1))):
+            sample = observations.copy()
+            sample[index] = replacement
+            with self.assertRaisesRegex(ValueError, "animation"):
+                observed_clips("body", 9, sample)

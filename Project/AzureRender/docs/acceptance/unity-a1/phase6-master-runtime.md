@@ -669,3 +669,63 @@ python -B tests/importers/unity/route_evidence.py $project $lua
 [时序回放](../../../tests/importers/unity/check_motion_weights.lua)核对低权重动作、冷却期的剩余权重、无关动画返回、工作切换和剧情接管。
 [动作回放](../../../tests/importers/unity/replay_weights.lua)逐项取选中区间的中点，核对 4 个触发器和 4 个循环动作。
 饮茶归还写字前经过 3 个状态。动作回放使用模拟 Animator 状态，检查导入图和服务调用。
+
+## 五阶段入口与首次教学实拍
+
+固定包的默认启动器为 `Start-Room.cmd`，直接进房间用 `Start-Room.cmd --direct`。
+两份项目使用相同标识。以下首次教学用隔离空档，原有六份保存文件的摘要均未变化。
+原图继续使用 `OriginalGameCapture/original-day-room-1280.png`。
+[阶段五](phase5-hud-2026-12-28.md)的 `capture/frame_000000.png` 保留在原位，供同帧底图复验。
+
+| 调度 | 核对结果 |
+| --- | --- |
+| 15475、15476 | 固定包分批编译并发布 6,078 份输出。脚本数据 1,684,698 字节。详见 `core-pack3-summary.json` |
+| 15478 | 启动器的 `--check-project` 读取 571 个模型。检查用时 104.28 秒 |
+| 15479 | 过渡场景提交后，房间资源准备约 23 秒，图形管线创建 32.42 秒，另有材质上传。等待第六个实时版本用时 63.24 秒，超过单步 60 秒上限。未生成图片或进度 |
+| 15482 | 预热拆为 4 次各 230 帧，最后等待 58.93 秒。32 步通过，播放器用时 105.41 秒，调度占用 126.44 秒 |
+
+两次运行的 Player、天空着色器和项目清单摘要相同。
+期间 `signal_noise.frag.spv` 变化，第二次启动加载的管线缓存为空，首次创建图形管线仍耗时 33.52 秒。
+15482 运行前后 1,068 份着色器二进制、播放器及清单均未变。
+`core-release-*` 保存超时记录，`core-arrival-*` 保存成功记录。
+实时版本依次为 2、3、4、5、6，关卡提交顺序为 Boot、AssetLoad、Entry、Transition、RoomScene。
+最终关卡计数为 5。导出 2,189 个节点，运行时另建 `@azure/lighting-scenario`。
+四次状态查询的主要动作片段依次为 167、1、167、167，返回阅读后采样时间继续增加。
+
+| 图片 | 目视核对 |
+| --- | --- |
+| `core-arrival-tutorial.png` | 日落、近身动作、清透镜片、中文第二句、只显示当前对白栏 |
+| `core-arrival-room.png` | 返回日间。蓝天白云、猫耳耳机、单只绘本杯、时钟、计时环、工具栏和播放条可见。弹窗收起 |
+| `core-arrival-concealed.png` | 常驻画布收起，仅留淡色恢复按钮，角色继续阅读 |
+
+日间实拍 SHA-256 为 `391e7967e14e87d95bfbf6da86a147788febbeafdcde54f32e609280d046b9b0`。
+`core-arrival-visual.json` 记录 17 个界面定位区域，相对原图 854 × 481 客户区的横纵偏移最多各 1 像素。
+日间窗区取横向 30% 至 45%、纵向 7.5% 至 24%。按 RGB 三通道加权得到原图 182.315、实拍 181.786。
+教学近景会遮住部分区域，另取横向 19% 至 25.5% 的共同天空区域，日落为 135.35，日间为 177.745。
+三张图片的纯黑像素和旧故障色像素均为 0。
+日间画面中 183 个深色平坦候选像素均可由底栏透明度解释，最大通道误差 0.499 色阶以内。
+脸、杯子、书本和桌面区域均无新增深色实心块。两张日间图相隔 4 帧，角色有动作。
+容许每通道相差 1 个色阶时，一致像素占 76.08518%。该值只记录帧间差异。
+原图的存档等级、工作时长、曲目、发丝高光和桌面暖色仍与本次新档不同。
+
+[首次进入回放](../../../tests/importers/unity/arrival_evidence.py)按发布清单核验资源及脚本，按实际挂载顺序运行仓库中的 16 个库和主控制器。
+[控制器测试](../../../tests/importers/unity/replay_arrival.lua)用模拟主机检查对白、预览窗景、音轨、退出和 11 组界面显隐。
+在 `--native` 模式下另行读取引擎记录、音源、图片及隔离存档。核对结果为 `core-arrival-receipt.json`。
+
+- 两句教学语音均有原始音源解码记录，播放位置为 0.18 秒、0.22 秒，退出后停止。
+- 开场曲只有一次对应的流式播放记录。三次位置为 0.47 秒、1.65 秒、3.38 秒。听感未复核。
+- 第 25 条指令处保存未完成路线。独立 Lua 实例加载这份实机进度后从第二句恢复，未重播首句。此项仅覆盖脚本恢复。
+
+在引擎根目录执行下列命令，`$run` 指向本页的固定包。历史回放使用实拍时对应的仓库提交，需保持同一发布清单。
+
+```powershell
+$day = Join-Path $run 'tmp/runtime-contract-evidence/day4'
+python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-msvc-release/lua.dll `
+  --native "$day/core-arrival" --source-commit af328279d73ce865c026cd8b8dab747c5ec79d73
+```
+
+同一发布清单的服务核验见 `core-routes-release.json`、`core-episodes-release.json`、
+`core-catalog-release.json` 和 `core-screen-release.json`。
+682 条路线、36 集主线、14 集联动、29 个窗景和 30 组画面演出通过数据回放。
+特殊演出另核对 67 个配乐指令、36 次帽饰切换、92 次布置切换、30 次眼镜状态恢复。
+两处发光材质共 3 条指令，退出和续读各检查 3 次。各窗景的完整像素与逐章原声听感另计。

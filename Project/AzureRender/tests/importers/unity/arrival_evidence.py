@@ -1,0 +1,245 @@
+"""Replay a fresh entry to the mounted room controller with simulated host I/O."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+from catalog_evidence import HERE, IMPORTER, execute, literal, read
+
+
+class Package:
+    def __init__(self, assets, outputs):
+        self.assets = assets.resolve(strict=True)
+        self.outputs = outputs
+        self.hashes = {}
+
+    def raw(self, uri):
+        if not re.fullmatch(r"assets:/[a-zA-Z0-9_-]+\.[a-z0-9]+", uri):
+            raise ValueError("Invalid asset reference " + uri)
+        path = (self.assets / uri[8:]).resolve(strict=True)
+        if path.parent != self.assets or path.name != uri[8:] or not path.is_file():
+            raise ValueError("External asset reference " + uri)
+        raw = path.read_bytes()
+        digest = sha256(raw).hexdigest()
+        if self.outputs.get("assets/" + path.name) != digest:
+            raise ValueError("Unexpected asset digest for " + uri)
+        self.hashes[uri] = digest
+        return raw
+
+    def load(self, uri):
+        return json.loads(self.raw(uri))
+
+
+def mounted_sources(fetch, order, root, allowed):
+    """The package determines order. Only verified repository code is executed."""
+    if len(order) != len(set(order)) or set(order) != allowed.keys():
+        raise ValueError("Unexpected library inventory")
+    chunks = []
+    for uri in order:
+        code = "\n".join((root / (name + ".lua")).read_text("utf8") for name in allowed[uri])
+        if fetch(uri).replace(b"\r\n", b"\n") != code.encode("utf8"):
+            raise ValueError("Published controller differs from local source " + uri)
+        chunks.append("do\n" + code + "\nend\n")
+    return "".join(chunks)
+
+
+def node_inputs(nodes):
+    result, owners = {}, []
+    for node in nodes:
+        if node["id"] in result:
+            raise ValueError("Duplicate node " + node["id"])
+        groups = result[node["id"]] = {}
+        for name, item in node["components"].items():
+            if name == "azure.script" and item["data"].get("enabled"):
+                owners.append(node)
+            groups[name] = {key: v for key, v in item["data"].items()
+                            if isinstance(v, (str, float, int))
+                            or name == "azure.transform" and key in ("rotation", "translation")}
+    if len(owners) != 1:
+        raise ValueError("Expected one active controller owner")
+    return result, owners[0]
+
+
+def observed_mix(channels, samples):
+    def live(track):
+        return (track["enabled"] and track["playing"] and track["position"] > 0
+                and not track["muted"] and track["target"] > 0)
+
+    voice, music = ([s[channels[k]] for s in samples] for k in ("voice", "music"))
+    if (len(samples) != 3 or not all(map(live, voice[:2])) or voice[-1]["enabled"]
+            or voice[-1]["playing"] or voice[-1]["position"] != 0):
+        raise ValueError("Expected two voice samples and release on return")
+    positions = [item["position"] for item in music]
+    if not all(map(live, music)) or not positions[0] < positions[1] < positions[2]:
+        raise ValueError("Expected uninterrupted music across tutorial exit")
+    return dict(voice=[v["position"] for v in voice], music=positions)
+
+
+def observed_clips(actor, rest, samples):
+    def body(state):
+        row, = [a for a in state["animations"] if a["node"] == actor]
+        point, = [x for x in row["samples"] if x["clip"] == row["clip"]]
+        return row["clip"], point["time"]
+
+    clips, times = zip(*map(body, samples))
+    if (len(clips) != 4 or clips[0] != rest or clips[1] == rest or clips[2:] != (rest, rest)
+            or times[2] >= times[3]):
+        raise ValueError("Expected a story animation and a moving rest pose on return")
+    return list(clips)
+
+
+def recording(prefix, project, data, level, view, master):
+    """Bind native observations to the exact publication, source dialogue, media and isolated save."""
+    from entry_evidence import verify as verify_entry
+
+    def file(tag):
+        return prefix.with_name(prefix.name + "-" + tag)
+
+    def load(tag):
+        return read(file(tag + ".json"))
+
+    summary, integrity = load("summary"), load("integrity")
+    if (summary["status"] or summary["before"] or summary["uiWarnings"] or integrity["changed"]
+            or not integrity["savesUnchanged"]
+            or summary["project"] != sha256((project / "unity-import.json").read_bytes()).hexdigest()):
+        raise ValueError("Stale or contaminated first-run evidence")
+    files = {Path(k).name: v for k, v in integrity["before"].items()}
+    if files["AzurePlayer.exe"] != summary["exe"] or files["unity-import.json"] != summary["project"]:
+        raise ValueError("Launch inputs do not match the recording")
+    steps, results, runtime = load("steps")["steps"], load("validation"), load("runtime")
+    log = file("player.log").read_text("utf8", errors="replace")
+    report = verify_entry(data.load("assets:/project-data-manifest.json"), steps, results, runtime, log)
+    observations = list(zip(steps, results["steps"]))
+    ids = {n["id"] for n in level["nodes"]}
+    actual = {n["id"] for n in runtime["nodes"]}
+    if not ids <= actual or len(actual) != len(runtime["nodes"]):
+        raise ValueError("Missing or duplicate native node")
+    report["extraNodes"] = sorted(actual - ids)
+    report["steps"] = len(observations)
+    controls = {item["op"]: item["id"] for item in view["novel"]["stage"]["items"]}
+    expected = [controls[k] for k in ("auto", "next", "back")] + [view["panels"]["hide"]]*2
+    accepted = [res["value"]["clicked"] for op, res in observations if op["op"] == "input"]
+    if expected != accepted:
+        raise ValueError("Wrong first-run controls")
+
+    def queries(name):
+        return [json.loads(res["value"]) for op, res in observations
+                if op["op"] == "query" and op["name"] == "game." + name]
+
+    actor = view["actor"]
+    body, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(body["components"]["azure.animator"]["data"]["asset"])
+    rest, = [s["clip"] for s in graph["states"] if s["name"] == actor["phases"]["rest"]["state"]]
+    report["clips"] = observed_clips(actor["node"], rest, queries("state"))
+    report["positions"] = observed_mix(view["mixer"]["channels"], queries("audioMix"))
+    guide = view["novel"]["directions"]["room"]["tutorial"]
+    book, = [item for item in master["chapters"] if item["id"] == guide["chapter"]]
+    speech = [(i, row["text"]) for i, row in enumerate(book["rows"], 1) if row["op"] == "Text"][:2]
+    music = view["music"]["tracks"][guide["track"]-1]["asset"]
+    media = [music, *(master["voices"][key] for _, key in speech)]
+    cursor = 0
+    for i, uri in enumerate(media):
+        data.raw(uri)
+        action = "Streaming" if i == 0 else "Decoded"
+        line = re.search(action + r" source: [^\r\n]*[/\\]" + re.escape(uri[8:]) + r"(?=\r?\n|$)", log[cursor:])
+        if not line:
+            raise ValueError("Missing or out-of-order playback for " + uri)
+        cursor += line.end()
+    report["assets"] = media
+    if log.count(music[8:]) != 1:
+        raise ValueError("Opening track was restarted")
+    marks = [row["value"]["label"] for op, row in observations if op["op"] == "screenshot"]
+    if marks != [prefix.name + "-" + tag for tag in ("tutorial", "room", "concealed")]:
+        raise ValueError("Incomplete image sequence")
+    for tag in ("tutorial", "room", "concealed"):
+        if sha256(file(tag + ".png").read_bytes()).hexdigest() != summary["views"][tag]["sha256"]:
+            raise ValueError("Capture digest mismatch")
+    project_id = read(project / "entry.azureproject")["id"].encode().hex()
+    slot = view["account"]["slot"]
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", slot):
+        raise ValueError("Invalid save slot")
+    save = prefix.parent / "captures" / ("project-" + project_id) / f"save-{slot}.json"
+    if summary["after"] != {save.name: sha256(save.read_bytes()).hexdigest()}:
+        raise ValueError("Unexpected test save")
+    payload = read(save)["payload"]
+    route = dict(payload[8])["route/" + book["id"]]
+    cursor = [int(n) for n in route.split(",")]
+    if (cursor != list(range(1, speech[-1][0]+1)) or book["id"] in dict(payload[3])
+            or dict(payload[6])["playlist/asset"] != music or payload[2][0] != 1):
+        raise ValueError("Preview must checkpoint the second line without marking the chapter complete")
+    report.update(chapter=book["id"], cursor=cursor[-1], manifest=summary["project"], player=summary["exe"])
+    return report, payload
+
+
+def local_source(order, raw, commit, allowed):
+    if commit is None:
+        return mounted_sources(raw, order, IMPORTER, allowed)
+    # Allow historical evidence to be reviewed while the shared source tree advances.
+    import io
+    import subprocess
+    import zipfile
+
+    if not re.fullmatch("[0-9a-f]{9,40}", commit):
+        raise ValueError("Expected a trusted local commit id")
+    archive = subprocess.check_output(["git", "archive", "--format=zip", commit, "--", "*.lua"], cwd=IMPORTER)
+    with zipfile.ZipFile(io.BytesIO(archive)) as files:
+        return mounted_sources(raw, order, zipfile.Path(files), allowed)
+
+
+def verify(project, library, prefix=None, commit=None):
+    manifest = read(project / "unity-import.json")
+    data = Package(project / "assets", manifest["outputs"])
+    flow = data.load("assets:/runtime-adapters.azluadata")["sceneFlow"]
+    last = flow["levels"][-1]
+    level = data.load(last["asset"])
+    if (last["stage"] != "content" or last["name"] != flow["activation"][-1]
+            or level["unitySource"]["name"] != last["name"]):
+        raise ValueError("Missing content stage")
+    nodes, owner = node_inputs(level["nodes"])
+    hud = owner["components"]["azure.game-ui"]["data"]
+    if not hud["enabled"] or b'id="flow-canvas"' not in data.raw(hud["asset"]):
+        raise ValueError("Missing entry curtain")
+    mount = owner["components"]["azure.script"]["data"]
+    libs = data.load(mount["librarySet"])
+    sources = ("unity_music", "unity_timers", "unity_panels", "runtime_progress", "runtime_preferences",
+               "unity_account", "runtime_journal", "unity_desk", "runtime_mixer", "unity_inventory",
+               "runtime_equipment", "runtime_scenery", "runtime_actor", "runtime_novel", "unity_dialogue",
+               "runtime_scene_flow", "unity_controls")
+    companions = {"runtime_mixer": ("runtime_score",),
+                  "runtime_novel": ("runtime_episodes", "runtime_special", "runtime_conversation",
+                                    "runtime_direction", "runtime_scenario_effects")}
+    allowed = {"assets:/" + k.replace("_", "-") + ".lua": (k, *companions.get(k, ())) for k in sources}
+    if mount["asset"] != "assets:/unity-controls.lua":
+        raise ValueError("Unexpected controller entry")
+    script = local_source([*libs["libraries"], mount["asset"]], data.raw, commit, allowed)
+    names = [row["name"] for row in libs["tables"]]
+    if sorted(names) != ["canvas", "flow", "master"]:
+        raise ValueError("Incomplete or ambiguous data tables")
+    code = "datasets={}\n"
+    tables = {}
+    for row in libs["tables"]:
+        value = tables[row["name"]] = data.load(row["asset"])["value"]
+        code += "datasets[" + literal(row["name"]) + "]=(function() return " + literal(value) + " end)()\n"
+    clips = {v["asset"]: v["seconds"] for v in data.load("assets:/master-index.json")["audio"].values()}
+    code += "local data=(function() return " + literal(nodes) + " end)()\n"
+    code += "local clips=" + literal(clips) + "\nlocal owner=" + literal(owner["id"]) + "\n"
+    before, after = (HERE / "replay_arrival.lua").read_text("utf8").split("-- INSERT MOUNTED SOURCES")
+    observed = execute(library, code + before + script + after)
+    report = dict(verifiedPublishedScripts=True, source=commit or "workspace", host="Lua/controller",
+                  libraries=len(libs["libraries"]), nodes=len(nodes), hashes=data.hashes, results=observed)
+    if prefix:
+        report["native"], saved = recording(prefix, project, data, level, tables["canvas"], tables["master"])
+        seed = "local saved=" + literal(saved) + "\n"
+        report["restart"] = execute(library, code + seed + before + script + after)
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("lua", type=Path, help="Trusted engine Lua shared library")
+    parser.add_argument("--native", type=Path, help="Native capture path before the -summary.json suffix")
+    parser.add_argument("--source-commit", help="Trusted local source revision at the time of publication")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit), indent=2))
