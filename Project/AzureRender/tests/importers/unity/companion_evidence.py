@@ -9,7 +9,9 @@ def _program(graph, actions, samples):
     clips = {q["name"]: q["clip"] for q in graph["states"] if "clip" in q}
     paths, via = {}, {}
     for name, action in actions.items():
-        if action.get("state"):
+        if action.get("payload"):
+            paths[name] = []
+        elif action.get("state"):
             paths[name] = [(initial, action["state"])]
         else:
             key, = [k for k, value in action["fields"] if value is True]
@@ -21,6 +23,12 @@ def _program(graph, actions, samples):
                     if edge["from"] == dst:
                         via[edge["to"]] = name
     for name, action in actions.items():
+        if names := action.get("payload"):
+            if set(names) != {event[6] for event in samples[name]}:
+                raise ValueError("Incomplete animator state payloads for " + name)
+            for event in samples[name]:
+                yield dict(event=event, state=event[6], clip=clips[event[6]], direct=True, transient=True)
+            continue
         targets = [pair for pair in paths[name] if pair[0] == initial]
         if not targets:
             targets = [pair for pair in paths[name] if pair[0] in via]

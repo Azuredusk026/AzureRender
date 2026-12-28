@@ -61,3 +61,19 @@ class EventAnimatorTests(unittest.TestCase):
                          {"Flip":{"left":False,"right":True}})
         with self.assertRaises(ValueError):
             visibility_methods(source.replace("true", "choose()"), {"Flip"}, {"left","right"})
+
+    def test_string_event_payloads_are_states_not_executable_content(self):
+        from unity_event_animators import payload_method
+        parent = """void Page(string value){ holder.Show(value); }
+        void DeactivateAllObject(){ holder.Deactivate(); }"""
+        child = """void Show(string name) {
+            if(!part.gameObject.activeSelf){part.gameObject.SetActive(value:true);}
+            part.Play(name,0,0f);
+        }
+        void Deactivate(){part.gameObject.SetActive(value:false);}"""
+        self.assertEqual(payload_method(parent,child,"holder","Page"), "part")
+        for bad in (child.replace("part.Play","other.Play"),child.replace("value:false","value:true")):
+            with self.assertRaises(ValueError):
+                payload_method(parent,bad,"holder","Page")
+        with self.assertRaises(ValueError):
+            payload_method(parent.replace("holder.Deactivate();",""),child,"holder","Page")

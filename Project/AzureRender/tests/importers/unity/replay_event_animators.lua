@@ -73,6 +73,13 @@ for _,item in ipairs(program) do
         end
     end
     assert(state==item.state and clip==item.clip,item.event[1].." "..state.." -> "..item.state)
+    if item.transient then
+        local renderer=data[subject]["azure.renderable"]
+        assert(renderer.visible)
+        Account.actor.release()
+        assert(not renderer.visible)
+        Account.actor.enter()
+    end
     rows=rows+1
 end
 local interrupts=0

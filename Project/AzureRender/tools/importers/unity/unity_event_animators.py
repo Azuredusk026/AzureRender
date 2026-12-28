@@ -125,7 +125,23 @@ def _graph(assembly, node):
     return json.loads(path.read_bytes())
 
 
-def bind_companions(assembly, props, config, events, actions, parts):
+def payload_method(parent, source, field, event):
+    """Accept a serialized forwarder only when activation and cleanup target the same animator."""
+    code = _code(parent)
+    method = _one(re.findall(r"void" + re.escape(event) + r"\(string(\w+)\)\{" + re.escape(field)
+                            + r"\.(\w+)\(\1\);\}", code), event)[1]
+    if field+".Deactivate();" not in _body(code, "DeactivateAllObject"):
+        raise ValueError("Missing story prop cleanup")
+    child = _code(source)
+    animator = _one(re.findall(r"void" + method + r"\(string(\w+)\)\{if\(!(\w+)\.gameObject\.activeSelf\)"
+                               r"\{\2\.gameObject\.SetActive\(value:true\);\}\2\.Play\(\1,0,0f\);\}", child),
+                    "dynamic prop state")[1]
+    if _body(child, "Deactivate") != animator+".gameObject.SetActive(value:false);":
+        raise ValueError("Mismatched story prop cleanup")
+    return animator
+
+
+def bind_companions(assembly, props, config, events, actions, parts, graph):
     compiler = assembly.compiler
     project = compiler.project
 
@@ -179,3 +195,25 @@ def bind_companions(assembly, props, config, events, actions, parts):
                 if field in values:
                     key = "shown" if values[field] else "hidden"
                     event[key] = sorted(set(event.get(key, [])) | set(nodes))
+
+    hidden = set()
+    for name, _, field in re.findall(r"void(\w+)\(string(\w+)\)\{(\w+)\.\w+\(\2\);\}", code):
+        if name not in events or field not in props:
+            continue
+        owner = compiler.docs[local(props[field])].data
+        child = source(project.resolve(owner["m_Script"]))
+        animator = payload_method(script, child, field, name)
+        states = {e["data"] for track in graph["eventTracks"] for e in track["events"] if e["name"] == name}
+        targets = sorted({r["node"] for r in parts(assembly, owner[animator])})
+        if not targets or not states or not all(isinstance(s, str) and s for s in states):
+            raise ValueError("Invalid string event binding " + name)
+        for node in targets:
+            companion = _graph(assembly, assembly.nodes[0][node])
+            if states - {r["name"] for r in companion["states"] if "clip" in r}:
+                raise ValueError("Missing clip for event payload " + name)
+            assembly.remember(node, False)
+            hidden.add(node)
+        if name in actions:
+            raise ValueError("Ambiguous story prop binding " + name)
+        actions[name] = dict(shown=targets, animator=dict(nodes=targets, fields=[], payload=dict.fromkeys(sorted(states), True)))
+    return sorted(hidden)

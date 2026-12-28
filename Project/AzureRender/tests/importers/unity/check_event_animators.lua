@@ -25,3 +25,21 @@ assert(calls[1][1]=="seat" and calls[1][2]=="forward" and calls[1][3][2][2]==10)
 assert(calls[2][1]=="tool" and calls[2][2]=="state" and calls[2][3]=="rolling")
 assert(calls[3][1]=="a" and calls[3][2]=="linked" and calls[3][3][1][2]==true)
 assert(calls[3][3][2][2]==false and table.concat(calls[3][4],",")=="b,c")
+
+spec.events.read={animator={nodes={"journal"},fields={},payload={turn=true}},shown={"journal"}}
+spec.clear={}
+spec.hidden={"journal"}
+spec.stage={value=0,state="entry"}
+spec.objects={initial="idle",targets={},props={}}
+local book=Actor.open(spec,node,{}, {})
+local function page(state)
+    events={{"read",0,0,0,0,0,state}}
+    book.step(.01,"rest",false)
+end
+calls={}
+page("missing")
+assert(#calls==0)
+page("turn")
+assert(calls[1][3]==true and calls[2][3]=="turn")
+book.enter()
+assert(calls[3][1]=="journal" and calls[3][3]==false)

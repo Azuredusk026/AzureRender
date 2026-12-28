@@ -910,3 +910,15 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 按 7 个目标节点展开为 50 次核验。椅子的第二段从第一段转入等待状态后再触发。
 4 个窗框及玻璃节点共用关联参数。转笔时切换独立模型，插入剧情再退出时确认模型已隐藏。
 验证覆盖源代码绑定和动画状态。画面、声音输出与接触遮挡另验。
+
+## 特殊章节的绘本事件
+
+`HeroineUseObjectController` 把字符串参数转给 `BearsRestaurantBookForStory`。
+组件引用指向独立的 `mesh-8308`，片段 249 至 254 各有一个零秒事件。
+导入所有 6 个状态名，核对图中实际片段和清理函数。未知载荷不能启用模型。
+原生单项测试逐个切入、显示并退出，模型均已隐藏。加上绘本后共有 8 个关联图，43 个方法和 50 个原始标记。
+两章连续回放在 30 Hz 下共 5,258 帧，12 次绘本事件包含全部 6 个状态。循环片段的零秒事件可重复出现。
+检查覆盖可见标记和选中的动画片段，隐藏时同名循环的相位及手指接触仍需画面对照。
+
+`RoomCameraManager.VirtualCameraSwitch` 的相机切换受非 PC 条件保护。
+桌面端保留角色图上 42 个 `OnChangeHeroineLookCamera` 标记，按源码跳过移动端镜头切换。

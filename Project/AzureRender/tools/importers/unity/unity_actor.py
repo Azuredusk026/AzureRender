@@ -278,7 +278,7 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     axes = _props(assembly, props, rig, config, actions, events)
     if config.get("eventAnimators"):
         from unity_event_animators import bind_companions
-        bind_companions(assembly, props, config, events, actions, _parts)
+        spec["hidden"] = bind_companions(assembly, props, config, events, actions, _parts, graph)
     for rule in config.get("costumes", []):
         from unity_costume import costume_axis
         if rule["command"] in axes:

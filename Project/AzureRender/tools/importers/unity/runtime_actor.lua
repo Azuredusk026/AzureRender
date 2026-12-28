@@ -159,13 +159,14 @@ function Actor.open(spec,resolve,gear,audio,random)
     local function groupMotion(group,value)
         local head=resolve(group.nodes[1])
         local values=group.fields or {{group.parameter,value}}
-        if group.state then
+        local state=group.payload and value or group.state
+        if state then
             for _,id in ipairs(group.nodes) do
                 local target=resolve(id)
                 if #values>0 and target.play_animation_state then
-                    target:play_animation_state(group.state,values)
+                    target:play_animation_state(state,values)
                 else
-                    target:set("azure.animator","state",group.state)
+                    target:set("azure.animator","state",state)
                     if #values>0 then target:set_animation_parameters(values) end
                 end
             end
@@ -182,11 +183,13 @@ function Actor.open(spec,resolve,gear,audio,random)
         if api.timing and not story then api.timing.event(row) end
         local action=spec.events[row[1]]
         if not action then return end
+        local payload=action.animator and action.animator.payload
+        if payload and not payload[row[7]] then return end
         if action.carry~=nil then gear.hold(action.carry) end
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
         for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
-        if action.animator then groupMotion(action.animator) end
+        if action.animator then groupMotion(action.animator,row[7]) end
         local group=action.group
         if group then
             groupMotion(group,group.value)
@@ -333,6 +336,7 @@ function Actor.open(spec,resolve,gear,audio,random)
     end
     local function clearProps()
         for _,name in ipairs(spec.clear or {}) do event({name}) end
+        for _,node in ipairs(spec.hidden or {}) do resolve(node):set("azure.renderable","visible",false) end
     end
     local function carry(body)
         local eventName=objects.props[tostring(body)]
