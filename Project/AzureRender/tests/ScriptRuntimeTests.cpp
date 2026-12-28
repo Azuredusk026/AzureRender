@@ -215,6 +215,46 @@ void checkDataLibraries(Project project) {
     write(table,R"({"schemaVersion":1,"value":[4,5.25]})"+std::string(1024*1024,' '));
     scripts->reloadChanged();
     verify(9.25f);
+    // A preview belongs to a single backend instance. Only its exact mounted
+    // table is frozen. Other tables and library code keep reloading.
+    constexpr auto costs = "assets:/costs.azluadata";
+    const std::string sample = R"({"schemaVersion":1,"value":[10,2.5]})";
+    const auto rejectPreview = [&](const std::string& name, const std::string& bytes) {
+        try {
+            scripts->setPreviewDataset({name, bytes});
+        } catch (const std::exception&) { return; }
+        throw std::runtime_error("Invalid or late dataset preview accepted");
+    };
+    rejectPreview(costs, sample);
+    scripts.reset();
+    scripts = application::scripts(project, runtime, game, levels.assets());
+    scripts->setLevelSession(levels);
+    rejectPreview("assets:/client.lua", sample);
+    rejectPreview("assets:/missing.azluadata", sample);
+    rejectPreview("costs.azluadata", sample);
+    rejectPreview(costs, R"({"schemaVersion":1,"value":[9223372036854775808]})");
+    rejectPreview(costs, R"({"schemaVersion":1,"value":{"a":2,"a":1}})");
+    rejectPreview(costs, sample + std::string(4*1024*1024, ' '));
+    const auto stamp = std::filesystem::last_write_time(table);
+    check(scripts->setPreviewDataset({costs, sample}));
+    rejectPreview(costs, sample);
+    verify(12.5f);
+    check(std::filesystem::last_write_time(table) == stamp);
+    write(table, R"({"schemaVersion":1,"value":[3,4]})");
+    scripts->reloadChanged();
+    verify(12.5f);
+    write(assets/"prices.lua", R"(function total() return datasets.prices[1] + datasets.labels.extra end)");
+    write(assets/"labels.azluadata", R"({"schemaVersion":1,"value":{"extra":7}})");
+    scripts->reloadChanged();
+    verify(17.f);
+    write(assets/"labels.azluadata", R"({"schemaVersion":1,"value":{"extra":5}})");
+    scripts->reloadChanged();
+    verify(15.f);
+    check(scripts->errors().empty());
+    scripts.reset();
+    scripts = application::scripts(project, runtime, game, levels.assets());
+    scripts->setLevelSession(levels);
+    verify(8.f);
     std::cout<<"Lua data libraries, dependency records, independent state and transactional reload passed\n";
 }
 class RoomUiRenderer final : public Rml::RenderInterface {

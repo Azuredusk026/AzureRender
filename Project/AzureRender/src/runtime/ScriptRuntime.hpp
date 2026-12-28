@@ -27,6 +27,7 @@ public:
     void setMediaService(std::shared_ptr<IMediaLibraryService>) override;
     void setLevelSession(LevelSession&) override;
     void setUiProvider(std::function<GameUi*()>) override;
+    bool setPreviewDataset(ScriptDatasetSnapshot) override;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

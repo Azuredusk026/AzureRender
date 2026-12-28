@@ -15,11 +15,14 @@
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <map>
+#include <optional>
 #include <regex>
 #include <set>
+#include <utility>
 namespace azurerender {
 namespace {
 using Json=nlohmann::json;
@@ -121,6 +124,8 @@ struct ScriptRuntime::Impl {
         bool active=true;
     };
     std::map<ecs::Entity,Entry> entries;
+    std::optional<Chunk> previewDataset;
+    bool synchronized = false;
     std::vector<std::string> errors;
     std::vector<StructuredDiagnostic> diagnostics;
     std::uint64_t diagnosticSequence=0;
@@ -205,6 +210,23 @@ struct ScriptRuntime::Impl {
             throw std::runtime_error("Lua asset changed during read: "+reference);
         return {reference,path.generic_string(),std::move(result)};
     }
+    void installPreview(ScriptDatasetSnapshot snapshot) {
+        requireOpen();
+        if (synchronized || previewDataset)
+            throw std::logic_error("A dataset preview must be installed once before script evaluation");
+        const auto& asset = snapshot.reference;
+        if (asset.find(":/") == std::string::npos || asset.find('\0') != std::string::npos ||
+            std::filesystem::u8path(asset).extension() != kLuaDataExtension)
+            throw std::invalid_argument("Expected a mounted Lua dataset for preview");
+        const auto path = assets.resolveReference(asset);
+        if (path.extension() != kLuaDataExtension || !std::filesystem::is_regular_file(path))
+            throw std::invalid_argument("Preview requires an existing Lua dataset");
+        if (snapshot.bytes.size() > lua_data::dataBudget)
+            throw std::invalid_argument("Lua preview exceeds the dataset byte budget");
+        std::size_t remaining = lua_data::dataValues;
+        lua_data::parseDataset<lua_Integer>(snapshot.bytes, remaining);
+        previewDataset = Chunk{std::move(snapshot.reference), path.generic_u8string(), std::move(snapshot.bytes)};
+    }
     Program source(const std::string& asset,const std::string& librarySet) {
         Program result;
         std::size_t bytes=0;
@@ -214,7 +236,12 @@ struct ScriptRuntime::Impl {
             const auto set=parseLuaLibrarySet(Json::parse(result.manifest));
             std::size_t remaining=lua_data::dataBudget;
             for(const auto& table:set.tables) {
-                auto data=readChunk(table.asset,kLuaDataExtension,remaining);
+                // Only a declared data table may opt into the frozen bytes.
+                // Libraries, the entry script and other tables keep their normal reload path.
+                auto data = previewDataset && table.asset == previewDataset->reference
+                    ? *previewDataset : readChunk(table.asset, kLuaDataExtension, remaining);
+                if (data.code.size() > remaining)
+                    throw std::runtime_error("Lua library set exceeds the dataset byte budget: " + librarySet);
                 remaining-=data.code.size();
                 result.tables.emplace(table.name,std::move(data));
             }
@@ -288,6 +315,7 @@ struct ScriptRuntime::Impl {
     }
     void synchronize() {
         requireOpen();
+        synchronized = true;
         if(sceneRevision!=runtime.sceneRevision()){entries.clear();sceneRevision=runtime.sceneRevision();}
         for(auto it=entries.begin();it!=entries.end();) {
             const auto* component=runtime.world().tryGet<game::Script>(it->first);
@@ -336,6 +364,10 @@ ScriptRuntime::ScriptRuntime(RuntimeLifecycle& runtime,GameRuntime& game,AssetDa
     :impl_(std::make_unique<Impl>(runtime,game,assets)) {initialize();}
 ScriptRuntime::~ScriptRuntime(){shutdown();}
 void ScriptRuntime::initialize(){impl_->requireOpen();}
+bool ScriptRuntime::setPreviewDataset(ScriptDatasetSnapshot data) {
+    impl_->installPreview(std::move(data));
+    return true;
+}
 void ScriptRuntime::fixedStep(double delta) {
     if(!std::isfinite(delta) || delta<0)throw std::invalid_argument("Script step requires a finite nonnegative delta");
     impl_->synchronize();const auto now=std::chrono::steady_clock::now();

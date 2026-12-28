@@ -18,6 +18,12 @@ struct ScriptRuntimeCapabilities {
     bool hotReload=false;
     bool trustedCompiledExtension=false;
 };
+// Host-owned, immutable data for a single runtime. A snapshot cannot supply
+// executable script source or change a project's library declarations.
+struct ScriptDatasetSnapshot {
+    std::string reference;
+    std::string bytes;
+};
 class IScriptRuntime {
 public:
     virtual ~IScriptRuntime()=default;
@@ -40,5 +46,7 @@ public:
     virtual void setLevelSession(LevelSession&)=0;
     virtual void setUiProvider(std::function<GameUi*()>)=0;
     virtual void setAudioTransport(PresentationRuntime&)=0;
+    // Optional backend capability. Install once, before the first update or reload.
+    virtual bool setPreviewDataset(ScriptDatasetSnapshot) { return false; }
 };
 }
