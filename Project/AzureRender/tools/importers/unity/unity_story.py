@@ -12,6 +12,28 @@ def _number(value, fallback):
     return result
 
 
+def validate_loops(rows):
+    """Only complete, contiguous voice groups can own a selection loop."""
+    count = 0
+    for row in rows:
+        if row["op"] == "AddTextLoop":
+            if not row.get("text"):
+                raise ValueError("Loop voice requires localized text")
+            count += 1
+        elif row["op"] == "StartTextLoop":
+            target = row["to"]
+            if not count or not 1 <= target <= len(rows) or rows[target - 1]["op"] != "Selection":
+                raise ValueError("Missing loop text or exit selection")
+            low, high, show = (_number(row["args"][n], -1) for n in (0, 1, 3))
+            if not 0 <= low <= high <= 600 or not 0 <= show <= 600:
+                raise ValueError("Invalid dialogue loop delay")
+            count = 0
+        elif count:
+            raise ValueError("Incomplete dialogue loop")
+    if count:
+        raise ValueError("Missing loop entry")
+
+
 def compile_story(index, strings):
     groups = index.read("chapters")
     unique(groups, "ID", "chapters")
@@ -70,5 +92,6 @@ def compile_story(index, strings):
                     raise ValueError(f"{error} branch in {key} at {row['line']}: {target}")
                 row[name] = labels[target][0]
                 branches += 1
+        validate_loops(group["rows"])
     return {"chapters": list(chapters.values()), "branches": branches, "unassigned": unmapped,
             "missingText": missing, "normalizedKeys": repaired}

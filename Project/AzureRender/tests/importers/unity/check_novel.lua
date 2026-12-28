@@ -79,12 +79,39 @@ local bad={id="gap",rows={{op="VoiceText"}}}
 assert(not Novel.allowed(bad,p,context))
 local choices={id="repeat",rows={{op="AddTextLoop",text="a"},{op="AddTextLoop",text="b"},
  {op="StartTextLoop",to=4,args={"1","1","ref",".25"}},{op="Selection",to=5,text="exit"},{op="Text",text="ok"}}}
-s=start(choices)
-assert(s.state.row.text=="a")
+local function cycle()
+    host.random=function()return 0 end
+    return start(choices)
+end
+stored["route/repeat"]="1,2"
+s=cycle()
+assert(stored["route/repeat"]=="1,2,3,4")
+local length=#sounds
+assert(s.state.kind=="choice" and s.state.loop and not s.state.ready and not s.choose(1))
+s.tick(.9,false)
+assert(#sounds==length)
+s.tick(.11,false)
+assert(s.state.row.text=="a" and sounds[#sounds]=="a")
+s.tick(3,true)
+assert(not s.state.ready)
+s.tick(.26,false)
+assert(s.state.ready and #sounds==length+1)
+s.tick(.8,false)
+s.tick(1,false)
+assert(s.state.ready and sounds[#sounds]=="b" and #sounds==length+2)
+assert(stored["route/repeat"]=="1,2,3,4")
+s=cycle()
+assert(not s.choose(1))
+s.tick(1,false)
+s.tick(.3,false)
+assert(s.choose(1) and s.state.row.text=="ok")
+length=#sounds
+s.tick(15,false)
+assert(#sounds==length)
 s.advance()
-assert(s.state.row.text=="b")
-s.advance()
-assert(s.state.kind=="choice" and s.choose(1) and s.state.row.text=="ok")
+assert(seen["repeat"] and stored["pick/repeat/4"]==1)
+assert(start({id="empty-loop",rows={{op="StartTextLoop",to=2,args={"1","2","ref","0"}},
+        {op="Selection",to=3,text="exit"},{op="EndScenario"}}}).state.kind=="error")
 
 -- A damaged route must fall back to the first line without applying an unrelated row.
 for _,route in ipairs({"10","1,2,6","1,2,3,4,8","1,2,3,5,8,9,10","1,2,3,5,8,9,11,12,13,12",

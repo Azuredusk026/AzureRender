@@ -72,3 +72,16 @@ class StoryMenus(unittest.TestCase):
         self.assertIn('style="display:none"', stage)
         self.assertFalse(any(q["initiallyVisible"] for q in canvas.controls))
         self.assertEqual(len({q["id"] for q in canvas.controls}), len(canvas.controls))
+
+    def test_loop_requires_local_text_and_an_authored_selection(self):
+        from unity_story import validate_loops
+        rows = [{"op": "AddTextLoop", "text": "a"},
+                {"op": "StartTextLoop", "args": ["2","4","choice","0.25"], "to": 3},
+                {"op": "Selection", "text": "choice", "to": 4}, {"op": "EndScenario"}]
+        validate_loops(rows)
+        for bad in (rows[1:], rows[:1], [{**rows[0], "text": ""}, *rows[1:]],
+                    [rows[0], {**rows[1], "to": 4}, *rows[2:]],
+                    [rows[0], dict(rows[1], args=["3","1","choice","1"]), *rows[2:]],
+                    [rows[0], dict(rows[1], args=["0","1","choice","nan"]), *rows[2:]]):
+            with self.assertRaises(ValueError):
+                validate_loops(bad)

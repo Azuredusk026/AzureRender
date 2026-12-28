@@ -34,6 +34,43 @@ local function inRange(now,raw)
     return a and #a==#now and #b==#now and a<=now and now<=b
 end
 
+-- Registered lines form a shuffled bag. The authored selection remains clickable
+-- while the next voice is waiting or playing. Repeats never grow the saved route.
+local function repeatChoice(rows,index,host)
+    local start=rows[index]
+    if not start or start.op~="StartTextLoop" then return end
+    local a,b,show=tonumber(start.args[1]),tonumber(start.args[2]),tonumber(start.args[4])
+    if not a or not b or not show or not (0<=a and a<=b and b<=600 and 0<=show and show<=600) then
+        return false
+    end
+    local first=index
+    while first>1 and rows[first-1].op=="AddTextLoop" do first=first-1 end
+    if first==index then return false end
+    local bag,wait,elapsed={},a,nil
+    local random=host.random or math.random
+    local function draw()
+        if #bag==0 then
+            for k=first,index-1 do bag[#bag+1]=k end
+        end
+        return rows[table.remove(bag,1+math.floor(random()*#bag))]
+    end
+    return function(state,dt,voiced)
+        if voiced then return end
+        if state.row then
+            if not state.ready then
+                elapsed=(elapsed or 0)+dt
+                if elapsed>=show then state.ready=true end
+            end
+            if not wait then wait=a+random()*(b-a)+a end
+        end
+        wait=wait-dt
+        if wait<=0 then
+            state.row,wait=draw(),nil
+            host.line(state.row)
+        end
+    end
+end
+
 function Novel.start(book,profile,host,restart)
     local api={book=book}
     local rows,pc=book.rows,1
@@ -69,6 +106,7 @@ function Novel.start(book,profile,host,restart)
         if row.op=="TutorialSelection" then return row.args[2] end
     end
     local function display(row)
+        if row.op=="AddTextLoop" then return false end
         if lines[row.op] and row.text then
             checkpoint({kind="line",row=row,index=pc})
             return true
@@ -81,7 +119,9 @@ function Novel.start(book,profile,host,restart)
                 local key=usedKey(item)
                 options[#options+1]={row=item,used=key and used[key] or false,index=i}
             end
-            checkpoint({kind="choice",choices=options,index=pc})
+            local loop=repeatChoice(rows,route[#route-1],host)
+            if loop==false then errorState("loop") return true end
+            checkpoint({kind="choice",choices=options,index=pc,loop=loop,ready=not loop})
             return true
         end
         return false
@@ -117,13 +157,14 @@ function Novel.start(book,profile,host,restart)
         pc=pc+1
         run()
     end
-    function api.tick(dt)
+    function api.tick(dt,voiced)
+        if state.loop then state.loop(state,dt,voiced) return end
         if state.kind~="wait" then return end
         state.remaining=state.remaining-dt
         if state.remaining<=0 then api.advance() end
     end
     function api.choose(number)
-        local choice=state.kind=="choice" and state.choices[number]
+        local choice=state.kind=="choice" and state.ready and state.choices[number]
         if not choice or choice.used then return false end
         local key=usedKey(choice.row)
         if key then used[key]=true end
@@ -173,11 +214,19 @@ function Novel.start(book,profile,host,restart)
         used=visited
         for k=1,#path-1 do
             local row=rows[path[k]]
-            if lines[row.op] then
+            if row.op=="AddTextLoop" then
+                -- No side effects until the referenced selection is active.
+            elseif lines[row.op] then
                 if host.continue then host.continue(row) end
             elseif not choices[row.op] then host.command(row,true) end
         end
         route,pc=path,last
+        if rows[pc].op=="AddTextLoop" then
+            -- A legacy save may point to a registered voice before the choice.
+            pc=pc+1
+            run()
+            return true
+        end
         return display(rows[pc])
     end
     if restart or not restore(profile.story(resume)) then run() end

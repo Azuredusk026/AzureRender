@@ -74,11 +74,12 @@ local function paint()
     elapsed=0
     if s.kind=="done" then close(true) return end
     local choose=s.kind=="choice"
-    self:ui_visible(prefix.."replies",choose)
+    self:ui_visible(prefix.."replies",choose and s.ready)
     self:ui_visible(prefix.."next",not choose)
     self:ui_visible(prefix.."replay",s.kind=="line")
     self:ui_text(prefix.."title",title(session.book,false))
     if choose then
+        if s.loop then self:ui_text(prefix.."text",s.row and caption(s.row) or "") end
         for n=1,cfg.choices do
             local key=prefix.."choice-"..n
             local item=s.choices[n]
@@ -215,7 +216,10 @@ local function input(item)
         host.line(s.row)
         elapsed=0
     elseif op=="choice" and s.kind=="choice" then
-        if session.choose(item.value) then paint() end
+        if s.ready and s.choices[item.value] and not s.choices[item.value].used then
+            host.quiet()
+            if session.choose(item.value) then paint() end
+        end
     elseif op=="next" and s.kind~="choice" then
         host.quiet()
         session.advance()
@@ -249,13 +253,16 @@ function Dialogue.step(dt,clicked,escape)
     end
     elapsed=elapsed+dt
     local state=session.state
-    if state.kind=="wait" then
+    if state.loop then
+        local before,ready=state.row,state.ready
+        session.tick(dt,host.spoken())
+        if before~=state.row or ready~=state.ready then paint() end
+    elseif state.kind=="wait" then
         session.tick(dt)
         if state~=session.state then paint() end
     elseif state.kind=="line" then
         local hasVoice=host.spoken()
-        local repeatLine=state.row.op=="AddTextLoop"
-        if (automatic or repeatLine) and not hasVoice and elapsed>=(repeatLine and .4 or 1.65) then
+        if automatic and not hasVoice and elapsed>=1.65 then
             session.advance()
             paint()
         end
