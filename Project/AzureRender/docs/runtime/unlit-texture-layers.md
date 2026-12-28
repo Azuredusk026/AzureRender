@@ -71,6 +71,10 @@
 表面使用 `submission=transparent`，省略时采用此默认值。
 首层省去 `texture`、`uv`，表面省去基色纹理和 `baseUvDistortion`。
 峰值换算为单精度坐标后须位于两沿之间。
+Unity 窗景规则 `uiPresentation.scenery.surfaces.band.heightSpace` 默认为 `world`。
+源参数按网格局部高度定义时使用 `local`。导入器沿父链依次应用纵向缩放和平移，
+保留相对峰值、颜色、噪声和运行时相位。局部转换适用于水平带和正向纵轴，
+允许绕纵轴旋转。倾斜、反向缩放和父链循环会触发诊断。
 加载时拒绝未知字段、资源冲突和越界值。
 完整材质文档保存光带参数和时钟，无需占位图像。
 替换为图像层时，材质诊断报告丢失的 `surface.layers[0].noise-band`。

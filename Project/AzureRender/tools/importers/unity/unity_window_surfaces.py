@@ -115,7 +115,9 @@ def plan_surfaces(project, windows, materials, config):
         raise ValueError("Unknown window surface family")
     routes = {}
     for family, rule in config.items():
-        if not isinstance(rule, dict) or set(rule) != fields[family]:
+        optional = {"heightSpace"} if family == "band" else set()
+        if (not isinstance(rule, dict) or set(rule) - optional != fields[family]
+                or rule.get("heightSpace", "world") not in ("world", "local")):
             raise ValueError("Invalid surface rule for " + family)
         shader = rule["shader"]
         if not isinstance(shader, str) or not shader or shader in routes:
@@ -144,10 +146,34 @@ def plan_surfaces(project, windows, materials, config):
                         raise ValueError("Light band requires one original mesh")
                     cache[key] = _band(material, config[kind])
                 plans.append({"view": name, "kind": kind, "parent": "node-" + draw["transform"],
-                              "binding": draw["nodes"], "value": cache[key]})
+                              "binding": draw["nodes"], "value": cache[key],
+                              "heightSpace": config[kind].get("heightSpace", "world")})
     if {p["kind"] for p in plans} != set(config):
         raise ValueError("No match for configured window material")
     return plans
+
+
+def _world_band(material, nodes, parent):
+    """Lift horizontal local height planes into the native world-Y domain."""
+    result = deepcopy(material)
+    layer = result["extras"]["azureRenderMaterial"]["surface"]["layers"][0]
+    low, high = layer["heights"]
+    seen = set()
+    while parent:
+        if parent in seen or parent not in nodes:
+            raise ValueError("Invalid light band hierarchy")
+        seen.add(parent)
+        node = nodes[parent]
+        data = node.get("components", {}).get("azure.transform", {}).get("data", {})
+        rotation = data.get("rotation", [0, 0, 0])
+        if any(abs((_number(rotation[i], -1e6, 1e6) + 180) % 360 - 180) > 1e-4 for i in (0, 2)):
+            raise ValueError("Local light band requires horizontal height planes")
+        scale = _number(data.get("scale", [1, 1, 1])[1], 1e-7, 1e6)
+        origin = _number(data.get("translation", [0, 0, 0])[1], -1e6, 1e6)
+        low, high = origin + scale * low, origin + scale * high
+        parent = node.get("parentId")
+    layer["heights"] = [_number(v, -1e6, 1e6) for v in (low, high)]
+    return result
 
 
 def _band_model(assets, nodes, resources, plan):
@@ -163,6 +189,8 @@ def _band_model(assets, nodes, resources, plan):
         raise ValueError("Expected one local band model")
     model = json.loads(path.read_bytes())
     material = plan["value"]
+    if plan.get("heightSpace") == "local":
+        material = _world_band(material, nodes, plan["parent"])
     primitives = [p for mesh in model["meshes"] for p in mesh["primitives"]]
     if (len(model["materials"]) != 1 or model["materials"][0].get("name") != material["name"]
             or not primitives or any(p.get("material") != 0 or "COLOR_0" not in p["attributes"] for p in primitives)):

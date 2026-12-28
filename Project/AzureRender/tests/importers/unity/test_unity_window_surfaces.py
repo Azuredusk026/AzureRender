@@ -88,6 +88,39 @@ class WindowSurfaces(unittest.TestCase):
         self.assertEqual(surface["layers"][0]["peak"], .25)
         self.assertEqual(self.model, json.loads((self.assets / "glow.gltf").read_bytes()))
 
+    def test_local_planes_follow_ancestors_without_mutating_the_material(self):
+        from unity_window_surfaces import install_surfaces
+        self.settings["band"]["heightSpace"] = "local"
+        plans = self.prepare()
+        parent = next(n for n in self.level["nodes"] if n["id"] == "node-4")
+        parent["components"]["azure.transform"] = {"data": {
+            "translation": [9, 32, 2], "rotation": [0, 27, 0], "scale": [1, 5, 2]}}
+        parent["parentId"] = "root"
+        self.level["nodes"].append({"id": "root", "components": {
+            "azure.transform": {"data": {"translation": [0, 3, 0], "scale": [1, 2, 1]}}}})
+        install_surfaces(self.assets, self.level, plans)
+        key = next(n["resourceId"] for n in self.level["nodes"] if n["id"] == "window-band-node-4")
+        output = json.loads((self.assets / (key + ".gltf")).read_bytes())
+        def layer(material):
+            return material["extras"]["azureRenderMaterial"]["surface"]["layers"][0]
+        original = layer(next(plan["value"] for plan in plans if plan["kind"] == "band"))
+        transformed = layer(output["materials"][0])
+        self.assertEqual(original["heights"], [-5, 7])
+        self.assertEqual(transformed["heights"], [17, 137])
+        self.assertEqual(dict(original, heights=[17, 137]), transformed)
+
+    def test_local_planes_reject_cycles_and_tilt(self):
+        from unity_window_surfaces import install_surfaces
+        self.settings["band"]["heightSpace"] = "local"
+        parent = next(n for n in self.level["nodes"] if n["id"] == "node-4")
+        parent["parentId"] = "node-4"
+        with self.assertRaisesRegex(ValueError, "hierarchy"):
+            install_surfaces(self.assets, self.level, self.prepare())
+        parent.pop("parentId")
+        parent["components"]["azure.transform"] = {"data": {"rotation": [12, 0, 0]}}
+        with self.assertRaisesRegex(ValueError, "horizontal"):
+            install_surfaces(self.assets, self.level, self.prepare())
+
     def test_invalid_source_and_partial_binding_roll_back(self):
         from unity_window_surfaces import install_surfaces
         for bad in ("nan", 65):
