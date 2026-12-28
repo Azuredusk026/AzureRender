@@ -168,12 +168,27 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     project_data = _publish_project_data(package, source)
     project_table = json.loads((package / "assets" / "project-data.azluadata").read_text(encoding="utf-8"))
     project_value = project_table.get("value", {})
+    ui_state = None
+    if ui_mount:
+        controls_path = package / "assets" / Path(ui_mount["controls"].removeprefix("assets:/"))
+        controls = json.loads(controls_path.read_text(encoding="utf-8")).get("controls", [])
+        ui_state = {
+            "source": ui_mount["controls"],
+            "visibilityField": "canvasGroupAlpha",
+            "interactableField": "canvasGroupInteractable",
+            "blocksRaycastsField": "canvasGroupBlocksRaycasts",
+            "actionField": "action",
+            "controlCount": len(controls),
+            "hiddenCount": sum(float(row.get("canvasGroupAlpha", 1.0)) <= 0.00001 for row in controls),
+            "nonInteractiveCount": sum(not row.get("canvasGroupInteractable", True) for row in controls),
+        }
     runtime_adapters = {
         "schemaVersion": 1,
         "kind": "AzureRender.UnityRuntimeAdapters",
         "decorationSlots": decoration_rows,
         "decorationBindings": [binding for binding in bindings if "visible" in binding],
         "uiMounts": [ui_mount] if ui_mount else [],
+        "uiState": ui_state,
         "scene": {"id": scene_path.stem, "startup": scene_path.stem},
         "lightingScenarios": [name for name in ("day", "sunset", "night", "cloudy")
                               if scenario_lighting(compiler, name) is not None],
@@ -243,6 +258,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report["bindings"] = bindings
     report["uiDocuments"] = ui_documents
     report["uiMounts"] = [ui_mount] if ui_mount else []
+    report["uiState"] = ui_state
     report["decorationSlots"] = decoration_rows
     report["runtimeAdapters"] = runtime_adapters
     report["projectData"] = project_data

@@ -138,6 +138,11 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(adapters["masterData"]["table"], "masterData")
         self.assertTrue((output / "assets" / "project-data.azluadata").is_file())
         self.assertTrue((output / "assets" / "project-data-manifest.json").is_file())
+        if adapters["uiState"] is not None:
+            self.assertEqual(adapters["uiState"]["visibilityField"], "canvasGroupAlpha")
+            self.assertEqual(adapters["uiState"]["actionField"], "action")
+            self.assertEqual(adapters["uiState"]["controlCount"],
+                             adapters["uiMounts"][0]["controlCount"] if adapters["uiMounts"] else 0)
         level = read(output / "assets" / "scene.azurelevel")
         mounts = [node for node in level["nodes"]
                   if "azure.game-ui" in node.get("components", {})]
