@@ -1,10 +1,14 @@
 -- One instance per azure.script entity. Game data enters through a v2 .azlualibs table.
 local story, nodes, variables, variableNames, slot, choiceSlots
+local saveSlots, activeSlot, globalSlot, global
 local current, elapsed, revealed, automatic, previous, originTime, originRevealed
 local timeError = 0
 local shown, choices, lastCommands, audioSources, started = {}, {}, nil, {}, false
 local status, frozen = "", false
 local document
+local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
+local hotspotSlots = 0
+local pendingSaveSlot
 
 local function number(v, low, high)
     return type(v) == "number" and v >= low and v <= high
@@ -40,6 +44,89 @@ local function same(a, b)
         for j, value in ipairs(row) do if value ~= b[i][j] then return false end end
     end
     return true
+end
+
+local function slotKey(index)
+    if index == 1 then return slot end
+    return slot .. "-" .. tostring(index)
+end
+
+local function now()
+    if self.time then
+        local ok, value = pcall(function() return self:time() end)
+        if ok and number(value, 0, 2147483647) then return value end
+    end
+    return elapsed
+end
+
+local function valueMatches(actual, condition)
+    if type(condition) ~= "table" then return actual == condition end
+    local op, expected = condition.op or "==", condition.value
+    if expected == nil then return false end
+    if op == "==" then return actual == expected end
+    if op == "!=" then return actual ~= expected end
+    if type(actual) ~= "number" or type(expected) ~= "number" then return false end
+    if op == ">=" then return actual >= expected end
+    if op == ">" then return actual > expected end
+    if op == "<=" then return actual <= expected end
+    if op == "<" then return actual < expected end
+    return false
+end
+
+local function applyValue(currentValue, value)
+    if type(value) ~= "table" then return value end
+    local op, amount = value.op, value.value
+    if (op == "+=" or op == "-=" or op == "+" or op == "-") and type(currentValue) == "number" and type(amount) == "number" then
+        return currentValue + ((op == "+=" or op == "+") and amount or -amount)
+    end
+    return currentValue
+end
+
+local function globalWrite()
+    if not story or story.storyVersion ~= 2 then return true end
+    if not global or not self:try_write_save(globalSlot, global) then
+        status = "Global progress unavailable"
+        return false
+    end
+    return true
+end
+
+local function globalRead(nodeId)
+    if not global or type(global[4]) ~= "table" then return false end
+    for _, value in ipairs(global[4]) do if value == nodeId then return true end end
+    return false
+end
+
+local function addGlobal(bucket, value)
+    if type(bucket) ~= "table" or type(value) ~= "string" then return end
+    for _, item in ipairs(bucket) do if item == value then return end end
+    bucket[#bucket + 1] = value
+end
+
+local function markRead(node)
+    if not global or not node then return end
+    addGlobal(global[4], node.id)
+    for _, entry in ipairs(story.gallery or {}) do
+        if entry.unlock == node.id then
+            local bucket = entry.type == "bgm" and global[6] or global[5]
+            addGlobal(bucket, entry.id)
+        end
+    end
+    globalWrite()
+    if self.ui_text then self:ui_text("vn-gallery-count", tostring(#(story.gallery or {}))) end
+end
+
+local function addBacklog(node)
+    if not node or node.text == "" then return end
+    local voice = nil
+    if node.audio and node.audio[1] then voice = node.audio[1].entity end
+    backlog[#backlog + 1] = {speaker=node.speaker, text=node.text, voice=voice}
+    if #backlog > (story.backlogLimit or 128) then table.remove(backlog, 1) end
+    backlogCursor = #backlog
+    if self.ui_text then
+        self:ui_text("vn-backlog-count", tostring(#backlog))
+        self:ui_text("vn-backlog", node.speaker .. "\n" .. node.text)
+    end
 end
 
 local function interpolate(a, b, f)
@@ -109,12 +196,12 @@ local function effect(key, value)
 end
 
 local function available(choice)
-    for k, value in pairs(choice.when or {}) do if variables[k] ~= value then return false end end
+    for k, value in pairs(choice.when or {}) do if not valueMatches(variables[k], value) then return false end end
     return true
 end
 
 local function display()
-    local rows = sample(current, elapsed, revealed)
+    local rows = sample(current, elapsed, revealed or skipCurrent or forceFast)
     if previous and elapsed < (current.transition or 0) then
         local before = {}
         for _, row in ipairs(sample(previous, originTime, originRevealed)) do before[identity(row)] = row end
@@ -127,10 +214,17 @@ local function display()
     -- Node time is independent of the outgoing transition and freezes on preview.
     if document then rows[#rows+1] = {"time", elapsed} end
     if not same(lastCommands, rows) then self:ui_layers(rows); lastCommands = rows end
-    local count = textCount(current, elapsed, revealed)
+    local count = textCount(current, elapsed, revealed or skipCurrent or forceFast)
     if document then document.style(story, current, shown) end
     effect("vn-speaker", current.speaker)
     effect("vn-text", string.sub(current.text, 1, current.ends[count] or 0))
+    if current.transitionEffect then
+        effect("vn-transition", current.transitionEffect.kind or "dissolve")
+        effect("vn-transition-progress", tostring(math.min(1, elapsed / (current.transitionEffect.duration or current.transition or 1))))
+    else
+        effect("vn-transition", "")
+        effect("vn-transition-progress", "0")
+    end
     if shown.auto ~= automatic then
         shown.auto = automatic
         self:ui_class("vn-auto", "active", automatic)
@@ -154,6 +248,16 @@ local function display()
         end
         if choices[i] then effect(id, choices[i].text) end
     end
+    hotspotSlots = #(story.hotspots or {})
+    for i, hotspot in ipairs(story.hotspots or {}) do
+        local id = "vn-hotspot-" .. i
+        local visible = available(hotspot)
+        if shown[id .. "-visible"] ~= visible then
+            shown[id .. "-visible"] = visible
+            self:ui_visible(id, visible)
+        end
+        if visible then effect(id, hotspot.label or hotspot.id) end
+    end
 end
 
 local function message(key, fallback)
@@ -161,7 +265,7 @@ local function message(key, fallback)
 end
 
 local function setValues(update)
-    for k,v in pairs(update or {}) do variables[k] = v end
+    for k,v in pairs(update or {}) do variables[k] = applyValue(variables[k], v) end
 end
 
 local function sound(node)
@@ -197,8 +301,16 @@ local function enter(id, restart)
         setValues(story.variables)
     end
     current, elapsed, revealed, status = nodes[id], 0, false, ""
+    skipCurrent = skipRead and globalRead(id)
     timeError = 0
     setValues(current.set)
+    addBacklog(current)
+    markRead(current)
+    local values = {}
+    for i,k in ipairs(variableNames or {}) do values[i] = {k, variables[k]} end
+    local snapshot = {1, story.id, story.revision, current.id, elapsed, revealed, automatic, values,
+                      previous and previous.id or "", originTime or 0, originRevealed or false}
+    if story.storyVersion == 2 and self:try_write_save(slot .. "-auto", snapshot) then end
     if started then sound(current) end
     display()
 end
@@ -219,18 +331,36 @@ local function follow(target)
     enter(target.next, false)
 end
 
-local function writeSlot()
+local function snapshotState()
     local values = {}
     for i,k in ipairs(variableNames) do values[i] = {k, variables[k]} end
     local state = {1,story.id,story.revision,current.id,elapsed,revealed,automatic,values,
                    previous and previous.id or "",originTime or 0,originRevealed or false}
-    if self:try_write_save(slot,state) then status = message("saved","Saved")
+    -- Keep the save payload a dense Lua array so the Player serializer remains portable.
+    state[12], state[13], state[14], state[15] = now(), current.chapter or "", current.text, lastCommands or {}
+    return state
+end
+
+local function writeSlot(index, confirmed)
+    index = index or activeSlot or 1
+    if index < 1 or index > saveSlots then status = message("saveFailed", "Invalid save slot"); return end
+    local key = slotKey(index)
+    if not confirmed and self:read_save(key) ~= nil and index ~= 1 then
+        pendingSaveSlot = index
+        status = message("saveConfirm", "Confirm overwrite")
+        return
+    end
+    activeSlot = index
+    local state = snapshotState()
+    if self:try_write_save(key,state) then status = message("saved","Saved")
     else status = message("saveFailed","Save failed") end
 end
 
-local function restore()
-    local state = self:read_save(slot)
-    if type(state) ~= "table" or #state ~= 11 or state[1] ~= 1 or state[2] ~= story.id or state[3] ~= story.revision
+local function restore(index)
+    index = index or activeSlot or 1
+    local state = self:read_save(slotKey(index))
+    if state == nil and index == 1 then state = self:read_save(slot) end
+    if type(state) ~= "table" or (#state ~= 11 and #state ~= 15) or state[1] ~= 1 or state[2] ~= story.id or state[3] ~= story.revision
        or not nodes[state[4]] or not number(state[5],0,86400) or type(state[6]) ~= "boolean"
        or type(state[7]) ~= "boolean" or type(state[8]) ~= "table" or #state[8] ~= #variableNames
        or (state[9] ~= "" and not nodes[state[9]]) or not number(state[10],0,86400)
@@ -248,6 +378,8 @@ local function restore()
         patch[k] = pair[2]
     end
     current, elapsed, revealed, automatic, variables = nodes[state[4]],state[5],state[6],state[7],patch
+    activeSlot = index
+    skipCurrent = false
     timeError = 0
     previous, originTime, originRevealed = nodes[state[9]],state[10],state[11]
     status = message("loaded","Loaded")
@@ -256,7 +388,14 @@ end
 
 local function validateValues(values)
     for key,v in pairs(values or {}) do
-        assert(type(v) == type((story.variables or {})[key]), "Unknown variable or wrong type: " .. key)
+        local declared = (story.variables or {})[key]
+        assert(declared ~= nil, "Unknown variable or wrong type: " .. key)
+        if type(v) == "table" then
+            assert((v.op == "+=" or v.op == "-=" or v.op == "+" or v.op == "-" or v.op == "==" or v.op == "!=" or v.op == ">=" or v.op == ">" or v.op == "<=" or v.op == "<")
+                   and type(v.value) == type(declared), "Invalid variable expression: " .. key)
+        else
+            assert(type(v) == type(declared), "Unknown variable or wrong type: " .. key)
+        end
     end
 end
 
@@ -274,6 +413,10 @@ local function validate()
     end
     slot = story.saveSlot or "visual-novel"
     assert(type(slot)=="string" and #slot <= 64 and slot:match("^[a-z0-9_-]+$"), "Invalid story save slot")
+    saveSlots = story.saveSlots or 4
+    assert(number(saveSlots, 1, 16) and math.floor(saveSlots) == saveSlots, "Invalid save slot count")
+    globalSlot = story.globalSlot or (slot .. "-global")
+    assert(type(globalSlot)=="string" and #globalSlot <= 64 and globalSlot:match("^[a-z0-9_-]+$"), "Invalid global save slot")
     assert(number(story.charactersPerSecond or 32,.1,1000), "Invalid typewriter speed")
     variableNames, nodes, choiceSlots = {}, {}, 0
     for name,value in pairs(story.variables or {}) do
@@ -287,6 +430,12 @@ local function validate()
         assert(type(node.id)=="string" and #node.id>0 and not nodes[node.id],"Duplicate or empty story node")
         assert(type(node.speaker)=="string" and type(node.text)=="string" and number(node.duration,0,86400),"Invalid story line")
         assert(number(node.transition or 0,0,86400),"Invalid preset transition")
+        if node.transitionEffect then
+            assert(type(node.transitionEffect) == "table" and (node.transitionEffect.kind == "dissolve" or node.transitionEffect.kind == "wipe" or
+                   node.transitionEffect.kind == "black" or node.transitionEffect.kind == "white" or node.transitionEffect.kind == "chromatic" or
+                   node.transitionEffect.kind == "blur"), "Invalid transition effect")
+            assert(number(node.transitionEffect.duration or node.transition or 0, 0, 86400) and number(node.transitionEffect.amount or 1, 0, 1), "Invalid transition effect")
+        end
         local preset = story.presets[node.preset]
         assert(type(preset)=="table" and #preset>0 and #preset<320,"Missing or oversized visual preset")
         local keys, visual = {}, {}
@@ -329,6 +478,18 @@ local function validate()
     end
     assert(nodes[story.start],"Missing start node")
     if document then document.validateLinks(story, nodes) end
+    for _, entry in ipairs(story.gallery or {}) do
+        assert(type(entry.id)=="string" and entry.id:match("^[a-z0-9_-]+$") and (entry.type=="cg" or entry.type=="bgm")
+               and type(entry.asset)=="string" and #entry.asset>0 and (not entry.unlock or nodes[entry.unlock]), "Invalid gallery entry")
+    end
+    local hotspotIds = {}
+    for _, hotspot in ipairs(story.hotspots or {}) do
+        assert(type(hotspot.id)=="string" and hotspot.id:match("^[a-z0-9_-]+$") and not hotspotIds[hotspot.id] and type(hotspot.rect)=="table" and #hotspot.rect==4
+               and nodes[hotspot.node], "Invalid exploration hotspot")
+        hotspotIds[hotspot.id] = true
+        validateValues(hotspot.when)
+        validateValues(hotspot.set)
+    end
     for _,node in ipairs(story.nodes) do
         validateValues(node.set)
         assert(not node.next or nodes[node.next],"Unknown next story node")
@@ -368,6 +529,21 @@ function init()
     for i, node in ipairs(datasets.story.nodes) do story.nodes[i] = record(node) end
     validate()
     variables, elapsed, revealed, automatic = {}, 0, false, false
+    saveSlots, activeSlot = story.saveSlots or 4, story.defaultSaveSlot or 1
+    globalSlot = story.globalSlot or (slot .. "-global")
+    local storedGlobal = story.storyVersion == 2 and self:read_save(globalSlot) or nil
+    global = {1, story.id, story.revision, {}, {}, {}, {}}
+    if type(storedGlobal)=="table" and storedGlobal[1]==1 and storedGlobal[2]==story.id and storedGlobal[3]==story.revision then
+        for i = 4, 7 do
+            if type(storedGlobal[i])=="table" then
+                for _, value in ipairs(storedGlobal[i]) do addGlobal(global[i], value) end
+                -- Accept the early map-shaped draft while writing only dense arrays.
+                for key, value in pairs(storedGlobal[i]) do
+                    if type(key) == "string" and value == true then addGlobal(global[i], key) end
+                end
+            end
+        end
+    end
     timeError = 0
     setValues(story.variables)
     current = nodes[story.start]
@@ -388,6 +564,8 @@ function update(dt)
                     setValues(current.set)
                 end
             end
+            markRead(current)
+            addBacklog(current)
             sound(current)
             display()
         end
@@ -407,10 +585,49 @@ function update(dt)
             if record.stop <= 0 then record.handle:audio_stop(); audioSources[id]=nil end
         end
     end
-    if self:pressed("vn-load") then restore()
-    elseif self:pressed("vn-save") then writeSlot()
+    if self:pressed("vn-hide-ui") then
+        hidden = not hidden
+        self:ui_visible("dialog", not hidden)
+        self:ui_visible("vn-ui-hidden", hidden)
+    elseif self:pressed("vn-skip-read") then
+        skipRead = not skipRead
+        status = skipRead and message("skipReadOn", "Skip Read") or message("skipReadOff", "Skip Read Off")
+    elseif self:pressed("vn-fast-forward") then
+        forceFast = not forceFast
+        revealed = forceFast or revealed
+    elseif self:pressed("vn-save-confirm") and pendingSaveSlot then
+        local index = pendingSaveSlot; pendingSaveSlot = nil; writeSlot(index, true)
+    elseif self:pressed("vn-load") then restore()
+    elseif self:pressed("vn-save") then writeSlot(1, true)
+    elseif self:pressed("vn-save-1") then writeSlot(1)
+    elseif self:pressed("vn-save-2") then writeSlot(2)
+    elseif self:pressed("vn-save-3") then writeSlot(3)
+    elseif self:pressed("vn-save-4") then writeSlot(4)
+    elseif self:pressed("vn-load-1") then restore(1)
+    elseif self:pressed("vn-load-2") then restore(2)
+    elseif self:pressed("vn-load-3") then restore(3)
+    elseif self:pressed("vn-load-4") then restore(4)
+    elseif self:pressed("vn-backlog-up") then
+        backlogCursor = math.max(1, backlogCursor - 1)
+        local row = backlog[backlogCursor]; if row then effect("vn-backlog", row.speaker .. "\n" .. row.text) end
+    elseif self:pressed("vn-backlog-down") then
+        backlogCursor = math.min(#backlog, backlogCursor + 1)
+        local row = backlog[backlogCursor]; if row then effect("vn-backlog", row.speaker .. "\n" .. row.text) end
+    elseif self:pressed("vn-backlog-replay") then
+        local row = backlog[backlogCursor]
+        if row and row.voice and self.find then
+            local source = self:find(row.voice)
+            if source and source:has("azure.audio-source") then source:try_audio_play() end
+        end
     elseif self:pressed("vn-auto") then automatic = not automatic
     else
+        for i, hotspot in ipairs(story.hotspots or {}) do
+            if self:pressed("vn-hotspot-" .. i) and available(hotspot) then
+                setValues(hotspot.set)
+                enter(hotspot.node, false)
+                return
+            end
+        end
         for i,choice in ipairs(choices) do
             if self:pressed("vn-choice-" .. i) then
                 follow(choice)
@@ -418,7 +635,7 @@ function update(dt)
             end
         end
         local manual = self:pressed("vn-next")
-        local finished = textCount(current, elapsed, revealed) == #current.ends
+        local finished = textCount(current, elapsed, revealed or skipCurrent or forceFast) == #current.ends
         if manual and not finished then revealed = true
         elseif manual or (automatic and finished and elapsed >= current.duration) then
             local waiting = false

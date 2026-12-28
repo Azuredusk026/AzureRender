@@ -16,8 +16,8 @@ local function session(story)
         assert(rows[1][1]=="reset")
         frames[#frames+1]=rows
     end
-    function self:read_save() return store end
-    function self:try_write_save(_,v) if denySave then return false end; store=v;return true end
+    function self:read_save(slot) if slot and slot ~= "visual-novel" then return nil end; return store end
+    function self:try_write_save(slot,v) if denySave then return false end; if not slot or slot == "visual-novel" then store=v end; return true end
     function self:pressed(id) if keys[id] then keys[id]=nil;return true end;return false end
     local env={math=math,string=string,table=table,assert=assert,error=error,ipairs=ipairs,pairs=pairs,next=next,
                select=select,tonumber=tonumber,tostring=tostring,type=type,self=self,datasets={story=story}}

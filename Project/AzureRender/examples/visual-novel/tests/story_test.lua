@@ -37,6 +37,11 @@ local function session(data, noLibrary)
 end
 
 local authored = fixture()
+authored.gallery = {
+    {id="platform-cg", type="cg", asset="assets:/town.png", unlock="signal"},
+    {id="last-train-bgm", type="bgm", asset="assets:/sunset.azlut", unlock="signal"}
+}
+authored.saveSlots = 4
 local s = session(authored)
 assert(not authored.nodes[1].speaker and not authored.nodes[1].visual and not authored.nodes[1].poses)
 assert(session(authored))
@@ -77,6 +82,27 @@ s:tick(1)
 s:tick(0, "vn-choice-2")
 s:tick(.5)
 assert(s.rows.coat[5]==0 and s.rows.face[5]==0 and not s.ui["vn-speaker/vn-color-sky"])
+assert(s.ui["vn-backlog-count"] and tonumber(s.ui["vn-backlog-count"]) >= 3)
+local function contains(list, value)
+    for _, item in ipairs(list or {}) do if item == value then return true end end
+    return false
+end
+assert(saves["last-platform-global"] and contains(saves["last-platform-global"][4], "pan"))
+assert(contains(saves["last-platform-global"][5], "platform-cg") and contains(saves["last-platform-global"][6], "last-train-bgm"))
+s:tick(0, "vn-hide-ui")
+assert(s.ui["dialog/visible"] == false)
+s:tick(0, "vn-hide-ui")
+assert(s.ui["dialog/visible"] == true)
+s:tick(0, "vn-save-2")
+assert(s.ui["vn-status"] == "Saved")
+s:tick(0, "vn-save-2")
+assert(s.ui["vn-status"] == "Confirm overwrite")
+s:tick(0, "vn-save-confirm")
+assert(s.ui["vn-status"] == "Saved")
+s:tick(0, "vn-skip-read")
+assert(s.ui["vn-status"] == "Skip Read enabled")
+s:tick(0, "vn-fast-forward")
+assert(s.rows.time[2] >= 0)
 local preview = fixture()
 preview.preview = {node="pan",seconds=.25}
 local p = session(preview)
