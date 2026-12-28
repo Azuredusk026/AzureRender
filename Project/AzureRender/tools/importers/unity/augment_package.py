@@ -207,6 +207,13 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         level["uiMounts"] = [ui_mount] if ui_mount else []
         level["runtimeAdapters"] = "assets:/runtime-adapters.azluadata"
         level["decorationSlots"] = decoration_rows
+        # A package may have been compiled before the primary Canvas was
+        # selected. Remove stale mounts so the Player cannot bind an arbitrary
+        # overlay instead of the deterministic primary HUD.
+        for node in level.get("nodes", ()):
+            components = node.get("components", {})
+            if isinstance(components, dict):
+                components.pop("azure.game-ui", None)
         if ui_mount:
             canvas_transform = compiler.owners.get(str(ui_mount["id"]))
             node = next((row for row in level.get("nodes", ())

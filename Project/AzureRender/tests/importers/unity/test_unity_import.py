@@ -138,6 +138,13 @@ class UnityImportTests(unittest.TestCase):
         self.assertEqual(adapters["masterData"]["table"], "masterData")
         self.assertTrue((output / "assets" / "project-data.azluadata").is_file())
         self.assertTrue((output / "assets" / "project-data-manifest.json").is_file())
+        level = read(output / "assets" / "scene.azurelevel")
+        mounts = [node for node in level["nodes"]
+                  if "azure.game-ui" in node.get("components", {})]
+        self.assertEqual(len(mounts), len(adapters["uiMounts"]))
+        if mounts:
+            self.assertEqual(mounts[0]["components"]["azure.game-ui"]["data"]["asset"],
+                             adapters["uiMounts"][0]["rml"])
 
     def test_bind_skin_weights_and_graphs(self):
         output, level, report = self.compile("Mechanism")

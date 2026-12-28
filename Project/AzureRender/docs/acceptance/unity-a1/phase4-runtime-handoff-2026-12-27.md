@@ -131,3 +131,21 @@ HUD 控件路由单测 dispatch `14777` 通过，工程级适配单测 dispatch 
 全套 Unity Python 回归 dispatch `14781` 通过 162 项，定向原生 CTest dispatch
 `14782` 的四项测试全部通过。按钮 RML 已写入稳定的 `ui.click:<control-id>`
 动作属性，场景切换、装饰切换和音频播放仍需要原生宿主消费这些数据契约。
+
+## 主 HUD 挂载与点击回放复核
+
+固定包增量适配 dispatch `14786` 清理了历史导出残留的 `azure.game-ui` 组件，
+关卡现在只保留 `runtime-adapters.azluadata` 声明的一个主 HUD 挂载，避免 Player
+随机加载旧 Canvas。完整 Unity Python 回归 dispatch `14791` 通过 162 项，定向
+CTest dispatch `14792` 的 `GameUiRenderer`、`GameUi`、`AnimationGraph` 和
+`AnimationReplayChecks` 四项通过。
+
+独立 Player 点击回放 dispatch `14790` 使用固定包的 `unity-1860` 叶按钮。
+`scroll-into-view` 返回边界 `[393.29, 106.4, 88, 88]`，随后点击步骤通过并返回
+`clicked: unity-1860`。按钮 RML 的 `data-action="ui.click:unity-1860"` 已被
+通用宿主命中。被后续 Canvas 层覆盖的按钮会按 RmlUi 命中测试返回不可交互，
+这属于源层级遮挡诊断，不能伪造为点击成功。
+
+本轮仍未宣称完整可玩收尾。`audioStarts` 仍为 0，装饰槽位、场景转场和计时动作
+仍需要原生服务消费统一数据契约，四时段与 OriginalGameCapture 的 NPR、天空和
+曝光差异也继续登记在 `A1-ENGINE-NEEDS.json`。

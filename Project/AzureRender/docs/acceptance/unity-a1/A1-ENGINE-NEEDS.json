@@ -14,7 +14,7 @@
       "id": "runtime-decoration-state",
       "owner": "A1 importer -> gameplay runtime",
       "need": "Provide a data contract for script-driven decoration and costume selection so authored variants can be applied after scene load without project-specific glue.",
-      "evidence": "固定包输出四个装饰槽位、95 条绑定和 runtime-adapters.azluadata。通用规则通过 `hideAncestorNameContains` 过滤祖先层级，并为共享 glTF 子网格及静态批次写入 `AZURE_node_opacity` 与 `extensionsUsed`。Player 日间复核显示默认只保留一个杯子，贝雷帽和猫耳头饰隐藏。运行时切换仍需要原生槽位服务。",
+      "evidence": "固定包输出四个装饰槽位、95 条绑定和 runtime-adapters.azluadata。通用规则通过 `hideAncestorNameContains` 过滤祖先层级，并为共享 glTF 子网格及静态批次写入 `AZURE_node_opacity` 与 `extensionsUsed`。Player 日间复核显示默认只保留一个杯子，贝雷帽和猫耳头饰隐藏。运行时切换仍需要原生槽位服务。 固定包只保留一个主 HUD 挂载，避免旧 Canvas 叠加影响运行时命中测试。",
       "consumer": "runtime data-driven decoration service"
     },
     {
@@ -28,7 +28,7 @@
       "id": "rml-ui-mount",
       "owner": "A1 importer -> UI runtime",
       "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
-      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 挂载主 HUD。Sprite 使用包内 `assets:/` URI，按钮控件输出稳定的 `ui.click:<control-id>` 路由。dispatch 14770、14771、14772、14773 的四时段 Player 复拍均报告 96 UI draw calls、0 个 RCSS Syntax error，日间截图中的黑色 Sprite 占位已消失且无呈现错误。路由到场景、装饰和计时服务仍需要原生输入桥接。",
+      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 只挂载 runtime-adapters.azluodata 声明的一个主 HUD。Sprite 使用包内 `assets:/` URI，按钮控件输出稳定的 `ui.click:<control-id>` 路由。dispatch 14770、14771、14772、14773 的四时段 Player 复拍均报告 96 UI draw calls、0 个 RCSS Syntax error。固定包增量适配 dispatch 14786 清理了旧挂载，点击回放 dispatch 14790 对 `unity-1860` 返回成功，边界查询和点击均通过。路由到场景、装饰和计时服务仍需要原生输入桥接。",
       "consumer": "native RmlUi/GameUi host"
     },
     {
