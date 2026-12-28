@@ -55,6 +55,58 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def emitter_coverage(windows, periods, entries, nodes, roots):
+    """Validate source identities independently of the reported particle counts."""
+    def silent(draw):
+        # A grouping root may own a renderer with zero emission. Require both
+        # rates to be constant zero and an explicitly empty burst schedule.
+        data = draw.get("particle", {}).get("modules", {}).get("EmissionModule", {})
+        rates = [data.get(k, {}) for k in ("rateOverTime", "rateOverDistance")]
+        return (int(data.get("m_BurstCount", -1)) == 0 and data.get("m_Bursts") == []
+                and all(int(r.get("minMaxState", -1)) == 0 and float(r.get("scalar", -1)) == 0 for r in rates))
+
+    expected, silent_ids = {}, {}
+    for key, window in windows.items():
+        if key in periods:
+            continue
+        expected[key], silent_ids[key] = set(), set()
+        for draw in window["renderers"]:
+            if draw.get("enabled") and draw.get("emitter"):
+                target = silent_ids[key] if silent(draw) else expected[key]
+                target.add(str(draw["emitter"]))
+    eligible = {key for key, ids in expected.items() if ids}
+    occupied, summary = set(), {}
+    for entry in entries:
+        key = entry["name"]
+        pools = {n for n in entry["activeNodes"] if "azure.particle-emitter" in nodes[n]["components"]}
+        if (len(entry["activeNodes"]) != len(set(entry["activeNodes"])) or pools & occupied
+                or bool(pools) != (key in eligible)):
+            raise ValueError("Incorrect view ownership for " + key)
+        if not pools:
+            continue
+        sources, count = set(), 0
+        for node in pools:
+            match = re.fullmatch(r"particle-(-?\d+)-\d+", node)
+            if not match:
+                raise ValueError("Missing source identity for " + node)
+            sources.add(match[1])
+            data = nodes[node]["components"]["azure.particle-emitter"]["data"]
+            for ref in ("birthSource", "clockNode"):
+                if ref in data and data[ref] not in pools:
+                    raise ValueError("Cross-view particle dependency in " + key)
+            count += roots(nodes[node]["resourceId"])
+        if sources != expected[key] or count < len(pools):
+            raise ValueError("Incorrect source coverage for " + key)
+        occupied.update(pools)
+        summary[key] = dict(emitters=len(sources), pools=len(pools), slots=count)
+        if silent_ids[key]:
+            summary[key]["zeroEmission"] = sorted(silent_ids[key])
+    all_nodes = {k for k, n in nodes.items() if "azure.particle-emitter" in n["components"]}
+    if occupied != all_nodes or summary.keys() != eligible:
+        raise ValueError("Unmatched particle nodes or groups")
+    return summary
+
+
 class Catalog:
     def __init__(self, project):
         self.assets = (project / "assets").resolve(strict=True)
@@ -88,6 +140,36 @@ class Catalog:
             raise ValueError("Outdated or unmounted library " + ref)
         self.hashes[ref] = sha256(text.encode("utf8")).hexdigest()
         return "do\n" + text + "\nend\n"
+
+    def particles(self):
+        adapter = self.load("assets:/runtime-adapters.azluadata")
+        scenery = adapter["scenery"]
+        source = self.load(scenery["source"])
+        if self.hashes[scenery["source"]] != scenery["sha256"]:
+            raise ValueError("Window sources differ from the assembly")
+        assets = {row["id"]: row["asset"] for row in self.scene["resources"]}
+        nodes = {row["id"]: row for row in self.scene["nodes"]}
+        counts = {}
+
+        def roots(key):
+            if key not in counts:
+                doc = self.load(assets[key])
+                active = doc["scenes"][doc.get("scene", 0)]["nodes"]
+                if active != list(range(len(doc["nodes"]))):
+                    raise ValueError("Incomplete particle palette")
+                counts[key] = len(active)
+            return counts[key]
+
+        stats = emitter_coverage(source["windows"], self.view["scenery"]["periods"],
+                                 self.scene["lightingVariants"]["skyViews"]["entries"], nodes, roots)
+        observed = scenery["emittersByShader"]
+        if observed["pending"] or sorted(stats) != observed["groups"]:
+            raise ValueError("Incomplete particle group inventory")
+        report = adapter["residentLighting"]["windowParticles"]
+        for key in ("pools", "slots"):
+            if report[key] != sum(row[key] for row in stats.values()):
+                raise ValueError("Incorrect particle totals")
+        return stats
 
     def bindings(self):
         view, master = self.view, self.master
@@ -129,7 +211,7 @@ def replay(data, library, published):
         program += "local " + name + "=" + literal(value) + "\n"
     result = execute(library, program + (HERE / "replay_catalog.lua").read_text("utf8"))
     return {"verifiedPublishedScripts": published, "host": "Lua/service", "results": result,
-            "hashes": data.hashes}
+            "particleGroups": data.particles() if published else {}, "hashes": data.hashes}
 
 
 if __name__ == "__main__":

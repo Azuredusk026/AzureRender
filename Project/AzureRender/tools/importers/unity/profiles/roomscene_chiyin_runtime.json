@@ -147,12 +147,7 @@
           "lilToon": {"texture": "_MainTex"}
         },
         "overlayShaders": ["RecoveryFallback/Shader Graphs/EnvUnlit_Alpha"],
-        "maximumBurst": 48,
-        "pending": {
-          "Balloon": "Particle tile animation requires an animated atlas",
-          "BlueButterfly": "Only deterministic end-of-life subemitters are supported",
-          "Horizon": "Expected a sphere, cone or rectangular emitter"
-        }
+        "maximumBurst": 48
       }
     },
     "director": {
