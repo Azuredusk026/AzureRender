@@ -36,7 +36,8 @@ def replay(runtime, master, library, native, projection):
 
 def verify(project, library):
     data = Catalog(project)
-    runtime = data.runtime("novel", "conversation", "direction", "scenario_effects")
+    extra = ("episodes",) if data.master.get("episodes") else ()
+    runtime = data.runtime("novel", *extra, "conversation", "direction", "scenario_effects")
     view = data.view["novel"]
     projection, native = view["directions"]["projection"], view["screenEffects"]
     components = data.bindings()

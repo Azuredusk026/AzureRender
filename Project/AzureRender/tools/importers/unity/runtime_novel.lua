@@ -18,6 +18,10 @@ function Novel.allowed(book,profile,context)
         return true
     end
     if (book.level or 0)>profile.level() then return false,"level" end
+    if profile.episodes then
+        local ok,why,first=profile.episodes.allowed(book)
+        if not ok then return false,why,first end
+    end
     local need=book.requires
     if need and need~="" and need~="0" and need~="None" and not profile.seen(need) then return false,"chapter" end
     if book.content=="PurchaseEnvironment" then
@@ -88,7 +92,7 @@ function Novel.start(book,profile,host,restart)
     local function checkpoint(value)
         changed[resume]=table.concat(route,",")
         local function save()
-            if profile.saveStory(changed) then
+            if profile.saveStory(changed,book.id) then
                 changed={}
                 set(value)
                 if value.kind=="line" then

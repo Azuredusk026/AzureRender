@@ -258,7 +258,7 @@ function update(dt)
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then
             showMenu(nil)
-            if view.timers then timerReset() end
+            if view.timers and not timerReset() then return end
             for _, id in ipairs(switch.hide) do self:ui_visible(id, false) end
             for _, id in ipairs(switch.show) do self:ui_visible(id, true) end
         end

@@ -189,7 +189,12 @@ function Dialogue.offer(enabled)
     if scheduler then scheduler.offer(enabled and Account.profile.pending() or 0) end
 end
 function Dialogue.interact(name)
-    if name=="tap" and interlude("Break") then return true end
+    if name=="tap" then
+        local sequence=Account.profile.episodes
+        local book=sequence and sequence.next()
+        if book and Dialogue.play(book,nil,false) then return true end
+        if interlude("Break") then return true end
+    end
     if name=="tapBreak" and scheduler and scheduler.reflect() and Dialogue.event("reflect",nil,"Break") then
         scheduler.accept()
         return true
@@ -307,10 +312,14 @@ function Account.novel(menu,item)
     if item and item.op=="episode" then
         local book=data.chapters[chapters[start+item.value]]
         if not book then return end
-        local allowed,reason=Novel.allowed(book,saved,context)
+        local allowed,reason,first=Novel.allowed(book,saved,context)
         if allowed then Dialogue.play(book,menu) return end
         prompt=label("locked")
         if reason=="level" then prompt=prompt.."   "..label("level").."  "..book.level
+        elseif reason=="order" then prompt=prompt.."   "..title(first,false)
+        elseif reason=="session" then
+            local n=math.ceil(saved.episodes.remaining())
+            prompt=label("session")..string.format("   %02d:%02d",n//60,n%60)
         elseif reason=="chapter" then
             for _,q in ipairs(data.chapters) do
                 if q.id==book.requires then prompt=prompt.."   "..title(q,false) break end

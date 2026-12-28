@@ -30,11 +30,11 @@ function Account.refresh()
     self:ui_text(config.level, string.format("%d",p.level()))
 end
 
-function Account.commit(finish)
+function Account.commit(finish,result)
     local p = Account.profile
     local ok
     local before = p.level()
-    if finish then ok = p.settle() else ok = p.checkpoint() end
+    if finish then ok = p.settle(result) else ok = p.checkpoint() end
     if ok and Account.audio and p.level() > before then Account.audio.cue("level") end
     if ok then dirtySeconds = 0 end
     if finish then Account.refresh() end
@@ -52,6 +52,7 @@ end
 
 function Account.start(language, resetClock)
     Account.profile = Progress.open(self,config.slot,data.economy)
+    if view.novel and data.episodes then Account.profile.episodes=Episodes.open(data,Account.profile) end
     if Account.profile.pending() > 0 then Account.commit(true) end
     Account.refresh()
     if not form then return end

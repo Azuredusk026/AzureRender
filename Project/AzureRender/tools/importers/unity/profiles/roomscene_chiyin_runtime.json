@@ -16,6 +16,13 @@
   ],
   "masterCatalog": {
     "schemaVersion": 1,
+    "episodes": {
+      "progress": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioProgressData.cs",
+      "timer": "Assets/Scripts/Assembly-CSharp/Bulbul/TimerCoreService.cs",
+      "countup": "Assets/Scripts/Assembly-CSharp/Bulbul/CountupService.cs",
+      "defect": "Assets/Scripts/Assembly-CSharp/GamePlayingDefectDirection.cs",
+      "reader": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioReader.cs"
+    },
     "tables": {
       "slots": "DecorationMaster.DecorationCategories",
       "models": "DecorationMaster.DecorationModels",
@@ -257,6 +264,7 @@
         "failure": "ui_common_error_body",
         "accept": "ui_common_confirm_ok",
         "resume": "ui_pomodoro_using_unpause",
+        "session": {"zh-Hans": "完整计时一次，或继续累计创作", "en": "Finish a session or keep working", "ja": "タイマーを完了するか、作業を続ける", "ko": "타이머를 완료하거나 계속 작업하세요", "zh-Hant": "完整計時一次，或繼續累計創作", "pt-BR": "Conclua uma sessão ou continue a trabalhar", "ru": "Завершите сеанс или продолжайте работу"},
         "complete": {"zh-Hans": "本话结束", "en": "Episode complete", "ja": "エピソード終了", "ko": "에피소드 완료", "zh-Hant": "本話結束", "pt-BR": "Episódio concluído", "ru": "Эпизод завершён"},
         "next": {"zh-Hans": "下一句", "en": "Next", "ja": "次へ", "ko": "다음", "zh-Hant": "下一句", "pt-BR": "Avançar", "ru": "Дальше"},
         "read": {"zh-Hans": "已读", "en": "Read", "ja": "既読", "ko": "읽음", "zh-Hant": "已讀", "pt-BR": "Lido", "ru": "Прочитано"},

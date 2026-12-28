@@ -1,7 +1,7 @@
 -- A single fixed-step clock drives interval and elapsed-time views.
 local data = datasets.canvas.timers
 local settings = data.settings
-local current, phase, last, cycle
+local current, phase, last, cycle, skipped, retryFinish
 local seconds, paused = 0, false
 local sound = 1
 
@@ -67,10 +67,15 @@ local function refresh()
     last = nil
 end
 
-local function reset()
-    if not current then return end
+local function reset(finished)
+    if not current then return true end
+    local result = current == data.elapsed and "elapsed" or (finished and not skipped and "interval" or "skipped")
+    if datasets.canvas.account and not Account.commit(true,result) then
+        retryFinish=finished==true
+        return false
+    end
+    retryFinish=nil
     if datasets.canvas.novel then Dialogue.offer(false) end
-    if datasets.canvas.account then Account.commit(true) end
     announce("finish","countFinish")
     self:ui_visible(current.run, false)
     if current == data.interval then
@@ -81,10 +86,11 @@ local function reset()
         self:ui_visible(current.idle, true)
     end
     current, seconds, paused = nil, 0, false
+    return true
 end
 
 local function start(timer)
-    current, cycle, paused = timer, 1, false
+    current, cycle, paused, skipped = timer, 1, false, false
     self:ui_visible(current.idle, false)
     self:ui_visible(current.run, true)
     if timer == data.interval then
@@ -107,7 +113,7 @@ local function advance()
     elseif cycle < settings.loops.value then
         phase, seconds, cycle = "work", settings.work.value * 60, cycle + 1
     else
-        reset()
+        reset(true)
         return
     end
     paused = false
@@ -118,7 +124,9 @@ end
 
 function timerStep(dt, clicked, closeMenu)
     if current then
-        if clicked(current.reset) then
+        if retryFinish~=nil then
+            reset(retryFinish)
+        elseif clicked(current.reset) then
             reset()
         elseif clicked(current.pause) then
             paused = not paused
@@ -128,6 +136,7 @@ function timerStep(dt, clicked, closeMenu)
             announce((paused or phase=="rest") and "rest" or "begin",paused and "countRest" or "countBegin")
             refresh()
         elseif current.skip and clicked(current.skip) then
+            if phase=="work" then skipped=true end
             advance()
         elseif not paused then
             if datasets.canvas.account and phase ~= "rest" then
@@ -167,5 +176,5 @@ function timerRefresh()
 end
 
 function timerReset()
-    reset()
+    return reset(retryFinish)
 end

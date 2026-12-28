@@ -30,11 +30,12 @@ function Equipment.bind(spec, master, profile, resolve)
     end
     for _,group in ipairs(spec.groups) do
         local id = group.slot
-        local saved = profile.selected(id)
+        local automatic=profile.episodes and profile.episodes.outfit(id)
+        local saved = automatic or profile.selected(id)
         local index = group.initial
         if saved=="" and group.optional then index=0 end
         for i,key in ipairs(group.keys) do
-            if key==saved and profile.permitted("skins",skins[key]) then index=i end
+            if key==saved and (automatic==key or profile.permitted("skins",skins[key])) then index=i end
         end
         groups[id],indices[id]=group,index
         draw(group)
@@ -137,6 +138,10 @@ function Equipment.bind(spec, master, profile, resolve)
         end
         replacements={}
         for slot,position in pairs(prior) do
+            local automatic=profile.episodes and profile.episodes.outfit(slot)
+            if automatic then
+                for i,key in ipairs(groups[slot].keys) do if key==automatic then position=i break end end
+            end
             indices[slot]=position
             draw(groups[slot])
             update(slot)

@@ -533,3 +533,14 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 进入剧情时按衣柜方法临时应用 `Grasses_2`，原眼镜选择保持不变。商店奖励 `Glasses_4` 使用另一套节点。
 `day4/core-event-dry.json` 记录 14 种眼镜和初始空存档在常规播放与续读中的 30 组穿戴、退出检查。
 3 个解析用例和 22 份 Lua 检查通过。角色与摆件的独立发光强度随时间变化仍需原生材质接口。
+
+## 主线顺序与断线解锁
+
+`day4/core-episodes-source.json` 记录[主线进度回放](../../../tests/importers/unity/episode_evidence.py)在 Release Lua 中的结果。
+全程从 1 级推进到 37 级，完成 36 集主线，520 处停点重载后继续，30 次书本布局在恢复和完成时均符合原始指令。
+普通进度与高等级存档各拒绝 630 次越集，已读回放允许 630 次。测试为每次结算分配独立日期，避免超出自然日上限。
+
+- 第 32 集按源规则要求结算前达到 33 级。断线后完成一次未跳过工作的番茄钟，或结束至少 60 秒的正计时，均可重连。
+- 达到等级后，完成本集前累计创作 50 分钟也可重连。累计差 1 秒时仍锁定。
+- 手动终止和跳过工作阶段计入累计，跳过休息阶段保留完整工作记录。写档失败时保留原结算原因并在下一次更新重试。
+- 进度表和计时器用例见[规则提取](../../../tests/importers/unity/test_unity_episodes.py)与[失败重试](../../../tests/importers/unity/check_episodes.lua)。

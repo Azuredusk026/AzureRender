@@ -98,13 +98,14 @@ function Progress.open(store, slot, rules)
         s, api.dirty = nextState, false
         return true
     end
-    local function set(name, changes)
+    local function set(name, changes, chapter)
         local candidate = copy(s)
         candidate[name] = copy(s[name])
         for k,v in pairs(changes) do
             if not validBucket(name, k, v) then return false end
             candidate[name][k] = v
         end
+        if chapter and api.episodes then api.episodes.checkpoint(candidate.story,chapter) end
         return commit(candidate)
     end
 
@@ -127,7 +128,7 @@ function Progress.open(store, slot, rules)
     end
     function api.preferences(values) return set("settings", values) end
     function api.story(key) return s.story[key] end
-    function api.saveStory(values) return set("story", values) end
+    function api.saveStory(values,chapter) return set("story", values, chapter) end
     function api.complete(chapter, updates)
         if not validBucket("seen", chapter, true) then return false end
         local candidate = copy(s)
@@ -138,6 +139,7 @@ function Progress.open(store, slot, rules)
             if not validBucket("story", k, v) then return false end
             candidate.story[k] = v
         end
+        if api.episodes then api.episodes.checkpoint(candidate.story,chapter) end
         local cursor="route/"..chapter
         if candidate.story[cursor]=="" then candidate.story[cursor]=nil end
         return commit(candidate)
@@ -213,12 +215,16 @@ function Progress.open(store, slot, rules)
         if not api.dirty then return not api.blocked end
         return commit(copy(s))
     end
-    function api.settle()
+    function api.settle(result)
         if s.pending == 0 then return api.checkpoint() end
         local function reward(rate)
             return math.min(s.pending, rate.hours * 3600) * rate.award / (rate.minutes * 60)
         end
         local candidate = copy(s)
+        if api.episodes then
+            candidate.story=copy(s.story)
+            api.episodes.settle(candidate.story,result)
+        end
         local xp = reward(rules.xp)
         if s.level == 1 then xp = math.max(xp, rules.thresholds[1]) end
         candidate.xp = s.xp + xp
