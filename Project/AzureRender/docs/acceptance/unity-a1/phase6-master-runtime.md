@@ -614,3 +614,33 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 
 原生音源修改循环字段会重建播放句柄。教学期间按曲末重播，结束时保留当前播放位置。
 源字段提取与 25 组 Lua 检查通过。原生入口实拍按对应发布清单独立登记。
+
+## 发布包的剧情与目录回放
+
+调度 15441 准备画布，调度 15445 使用同一检查点完成装配。
+装配命令耗时 117.06 秒，登记 6,078 项输出。五个关卡的资源引用、脚本挂载和下一关卡均通过校验。
+发布摘要为 `core-pack2-summary.json`。本节回放读取该包的挂载表和脚本，声音、存档和画面调用使用测试宿主。
+
+在引擎根目录运行以下命令。参数依次为固定工程包与本机构建的 Lua 库。
+
+```powershell
+$project = "build/runs/20261227-225503-a1-uv-hull-project-6ef6bb/project"
+$lua = "build/ninja-msvc-release/lua.dll"
+python -B tests/importers/unity/route_evidence.py $project $lua
+```
+
+| 检查 | 结果 | 本机记录 |
+| --- | --- | --- |
+| [剧情路径](../../../tests/importers/unity/route_evidence.py) | 603 组、682 条路径、2,282 行、77 个选项、2,403 次续读 | `core-routes-published.json` |
+| [主线和联动](../../../tests/importers/unity/episode_evidence.py) | 36 集主线和 14 集联动分别恢复 520、176 次。630 次越序尝试均被拒绝 | `core-episodes-published.json` |
+| [演出](../../../tests/importers/unity/stage_evidence.py) | 30 组、415 次中断和恢复、4 路噪声、7 个模糊采样点 | `core-replay-screen-published.json` |
+| [目录](../../../tests/importers/unity/catalog_evidence.py) | 99 个装饰、29 个窗景、17 组粒子与 28 条循环音轨。100 次窗景和 99 次装饰恢复 | `core-catalog-published.json` |
+
+[路径回放](../../../tests/importers/unity/replay_routes.lua)剔除联动系列的导航快捷入口，保留各集。
+每个日期条件检查起止时刻、开始前一秒和结束后一秒。教学走过 32 条路径，主线走过 37 条路径。
+已读标记共 603 个。完整路径结束后保留 28 个剧情字段，片尾 15 页均被触发。
+命令行覆盖按源行去重，播放与恢复次数按执行计数。
+
+- 7 组排除项中，3 组无命令行，4 组没有可显示台词。其中第 1963 行为空引用，其余 3 行找不到对应键。
+- 1,436 行台词有语音映射。第 2188、2211、2214 行在七种语言下均为省略号，原表没有语音绑定。
+- 目录中无归属的两行保留在源索引里。校验遇到缺失的文字语音映射、不可达行、跳转环和路径漏项均会失败。
