@@ -46,6 +46,8 @@ public:
                     if (!frame.samples.empty()) {
                         auto& record = layers.back();
                         record["state"] = frame.state;
+                        for (std::size_t i = 0; i < layer.visibilitySets.size(); ++i)
+                            record["selections"][layer.visibilitySets[i].parameter] = frame.selections.at(i);
                         record["blendMode"] = layer.blendMode == AnimationClipLayerBlend::Additive ? "additive" : "override";
                         const auto* dominant = &frame.samples.front();
                         for (const auto& sample : frame.samples) {

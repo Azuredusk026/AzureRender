@@ -259,14 +259,49 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
     return machine;
 }
 
+namespace {
+AnimationVisibilitySet readVisibilitySet(const nlohmann::json& row, std::set<std::uint32_t>& claimed) {
+    requireFields(row, {"parameter", "choices", "encoding"});
+    const auto& choices = row.at("choices");
+    if (!choices.is_array() || choices.size() < 2 || choices.size() > 32)
+        throw std::invalid_argument("Expected two to 32 visibility choices");
+    AnimationVisibilitySet set;
+    set.parameter = row.at("parameter").get<std::string>();
+    set.choiceCount = static_cast<std::uint32_t>(choices.size());
+    std::map<std::uint32_t, std::uint32_t> members;
+    for (std::uint32_t i = 0; i < set.choiceCount; ++i) {
+        const auto& group = choices[i];
+        if (!group.is_array() || group.size() > 4096)
+            throw std::invalid_argument("Invalid visibility group: " + set.parameter);
+        const auto bit = std::uint32_t{1} << i;
+        for (const auto& node : group) {
+            if (!node.is_number_integer() || node.get<std::uint64_t>() > std::numeric_limits<std::uint32_t>::max())
+                throw std::invalid_argument("Invalid visibility node: " + set.parameter);
+            auto& mask = members[node.get<std::uint32_t>()];
+            if ((mask & bit) || members.size() > 4096)
+                throw std::invalid_argument("Duplicate or excessive visibility nodes: " + set.parameter);
+            mask |= bit;
+        }
+    }
+    if (members.empty()) throw std::invalid_argument("Empty visibility set: " + set.parameter);
+    for (const auto& member : members) {
+        if (!claimed.insert(member.first).second)
+            throw std::invalid_argument("Overlapping visibility sets: " + set.parameter);
+        set.members.push_back(member);
+    }
+    return set;
+}
+}
+
 void AnimationStateMachine::readGraphLayers(const nlohmann::json& document) {
     const auto& rows = document.at("graphLayers");
     if (!rows.is_array() || rows.empty() || rows.size() >= maxClipLayers)
         throw std::invalid_argument("Expected one to seven graphs above the base graph");
     std::set<std::string> ids;
+    std::set<std::uint32_t> claimed;
     for (const auto& row : rows) {
         requireFields(row, {"id", "weight", "weightParameter", "blendMode", "referenceSeconds",
-                            "mask", "morphChannels", "graph"});
+                            "mask", "morphChannels", "visibilitySets", "graph"});
         auto layer = std::make_shared<StateMachineClipLayer>();
         layer->id = row.at("id").get<std::string>();
         if (layer->id.empty() || layer->id.size() > 128 || !ids.insert(layer->id).second)
@@ -288,6 +323,24 @@ void AnimationStateMachine::readGraphLayers(const nlohmann::json& document) {
                 throw std::invalid_argument("Invalid additive reference: " + layer->id);
         } else if (mode != "override" || row.contains("referenceSeconds"))
             throw std::invalid_argument("Invalid blend mode or reference: " + layer->id);
+        if (row.contains("visibilitySets")) {
+            const auto& sets = row.at("visibilitySets");
+            if (mode != "override" || !sets.is_array() || sets.empty() || sets.size() > 32)
+                throw std::invalid_argument("Expected one to 32 visibility sets on an override layer: " + layer->id);
+            for (const auto& item : sets) {
+                auto set = readVisibilitySet(item, claimed);
+                const auto encoding = item.value("encoding", std::string("index"));
+                if ((encoding != "index" && encoding != "normalized") ||
+                    !graph_.parameterMatches(set.parameter, encoding == "index" ? "int" : "float"))
+                    throw std::invalid_argument("Invalid visibility selector type or encoding: " + set.parameter);
+                auto& input = graph_.parameters_.at(set.parameter);
+                if (input.choiceCount)
+                    throw std::invalid_argument("Repeated visibility parameter: " + set.parameter);
+                input.choiceCount = set.choiceCount;
+                std::visit([&](auto value) { input.checked(set.parameter, value); }, input.value);
+                layer->visibilitySets.push_back(std::move(set));
+            }
+        }
         if (row.contains("mask")) {
             const auto& mask = row.at("mask");
             if (!mask.is_array() || mask.empty() || mask.size() > 4096)
@@ -340,7 +393,9 @@ void AnimationStateMachine::setLinkedParameters(
             const auto& input = source.parameter(name);
             if (graph.parameter(name).type != input.type)
                 throw std::invalid_argument("Linked animation parameter type mismatch: " + name);
-            copies.emplace_back(&graph.parameters_.at(name), &input);
+            auto& target = graph.parameters_.at(name);
+            if (target.choiceCount) target.checked(name, value);
+            copies.emplace_back(&target, &input);
         }
     }
     source.setParameters(values);
@@ -353,6 +408,9 @@ void AnimationStateMachine::refreshLayerFrame(std::size_t index) {
     const auto& input = static_cast<const StateMachineClipLayer&>(*frame.layer).weightParameter;
     if (!input.empty())
         frame.gain = std::clamp(std::get<float>(graph_.parameter(input).value), 0.F, 1.F);
+    frame.selections.clear();
+    for (const auto& set : frame.layer->visibilitySets)
+        frame.selections.push_back(graph_.parameter(set.parameter).selection());
     frame.time = child.time();
     frame.state = child.state();
     frame.samples = child.samples();

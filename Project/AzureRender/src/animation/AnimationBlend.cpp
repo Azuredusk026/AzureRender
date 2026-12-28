@@ -218,6 +218,10 @@ void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<A
             if (layer.nodeWeights.size() != asset.nodes.size())
                 throw std::invalid_argument("Unbound animation graph mask: " + layer.id);
             for (const auto& sample : layer.graphClips) checkLayerClip(asset, layer, sample);
+            for (const auto& set : layer.visibilitySets)
+                for (const auto& member : set.members)
+                    if (member.first >= asset.nodes.size() || layer.nodeWeights[member.first] == 0.F)
+                        throw std::invalid_argument("Visibility set targets an absent or masked node: " + set.parameter);
             for (const auto& [key, bits] : layer.morphChannels) {
                 const auto& channels = asset.animations.at(key.first).channels;
                 if (key.second >= asset.defaultMorphWeights.size() || std::none_of(channels.begin(),channels.end(),
@@ -313,6 +317,21 @@ void applyAnimationGraphLayer(const LoadedAsset& asset, AssetPose& pose, const A
                 break;
             }
             }
+        }
+    }
+    // Select from the incoming pose once, even if a clip in this layer also
+    // keyed opacity. The other channels, phases and sibling layers keep running.
+    if (frame.selections.size() != layer.visibilitySets.size())
+        throw std::invalid_argument("Missing visibility selections: " + layer.id);
+    for (std::size_t i = 0; i < frame.selections.size(); ++i) {
+        const auto& set = layer.visibilitySets[i];
+        if (frame.selections[i] >= set.choiceCount || frame.selections[i] >= 32)
+            throw std::invalid_argument("Invalid visibility selection: " + set.parameter);
+        const auto bit = std::uint32_t{1} << frame.selections[i];
+        for (const auto& [index, mask] : set.members) {
+            const float target = (mask & bit) ? 1.F : 0.F;
+            const float start = incoming.at(index).opacity;
+            pose.local[index].opacity = start + (target - start) * (layerWeight * layer.nodeWeights[index]);
         }
     }
     for (std::size_t n = 0; n < incoming.size(); ++n) {

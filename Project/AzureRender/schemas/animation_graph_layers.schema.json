@@ -129,6 +129,21 @@
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "weight": {"$ref": "#/$defs/weight"},
         "weightParameter": {"$ref": "#/$defs/inputName"},
+        "visibilitySets": {
+          "type": "array", "minItems": 1, "maxItems": 32,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["parameter", "choices"],
+            "properties": {
+              "parameter": {"$ref": "#/$defs/inputName"},
+              "encoding": {"enum": ["index", "normalized"], "default": "index"},
+              "choices": {
+                "type": "array", "minItems": 2, "maxItems": 32,
+                "items": {"type": "array", "maxItems": 4096, "uniqueItems": true,
+                  "items": {"type": "integer", "minimum": 0, "maximum": 4294967295}}
+              }
+            }
+          }
+        },
         "blendMode": {"enum": ["override", "additive"], "default": "override"},
         "referenceSeconds": {"type": "number", "minimum": 0, "default": 0},
         "morphChannels": {
@@ -160,8 +175,12 @@
           }
         }
       },
-      "if": {"required": ["referenceSeconds"]},
-      "then": {"required": ["blendMode"], "properties": {"blendMode": {"const": "additive"}}}
+      "allOf": [
+        {"if": {"required": ["referenceSeconds"]},
+         "then": {"required": ["blendMode"], "properties": {"blendMode": {"const": "additive"}}}},
+        {"if": {"required": ["visibilitySets"]},
+         "then": {"properties": {"blendMode": {"const": "override"}}}}
+      ]
     }
   }
 }

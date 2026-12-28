@@ -15,6 +15,13 @@ namespace azurerender {
 
 enum class AnimationClipLayerBlend : std::uint8_t { Override, Additive };
 
+// A node shared by several choices has one record and multiple bits.
+struct AnimationVisibilitySet {
+    std::string parameter;
+    std::uint32_t choiceCount = 0;
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> members;
+};
+
 struct AnimationClipLayer {
     std::string id;
     std::vector<std::string> bones;
@@ -29,6 +36,7 @@ struct AnimationClipLayer {
     std::vector<AnimationClipSample> graphClips;
     // glTF stores all shape weights together; imported clips may key a subset.
     std::map<std::pair<std::uint32_t, std::uint32_t>, std::uint64_t> morphChannels;
+    std::vector<AnimationVisibilitySet> visibilitySets;
 };
 
 struct AnimationClipLayerFrame {
@@ -40,6 +48,7 @@ struct AnimationClipLayerFrame {
     double interruptionSeconds = 0;
     // Live inputs belong to a sampled frame. The bound mask stays immutable.
     float gain = 1.F;
+    std::vector<std::uint32_t> selections;
     float effectiveWeight() const noexcept { return layer->weight * gain; }
 };
 

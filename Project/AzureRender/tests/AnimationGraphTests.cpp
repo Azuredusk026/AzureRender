@@ -959,6 +959,96 @@ void parallelGraphs() {
     near(shapes(voiced)[1],.425,"Layer gain saturates at unity");
     check(voiced.clipLayers[1].layer == held.clipLayers[1].layer, "Gain changes must reuse the mask");
     near(shapes(held)[0],.3,"Changing live inputs mutated a retained frame");
+    auto slots = sparse;
+    slots["parameters"].push_back({{"name","Frames"},{"type","int"},{"default",0}});
+    slots["parameters"].push_back({{"name","Hat"},{"type","int"},{"default",0}});
+    auto& slotLayer = slots["graphLayers"].back();
+    slotLayer["blendMode"] = "override";
+    slotLayer["visibilitySets"] = Json::parse(R"([
+        {"parameter":"Frames","choices":[[0,1],[0],[]]},
+        {"parameter":"Hat","choices":[[],[2]]}])");
+    auto costume = bind(slots);
+    const auto snapshot = [&](auto& animator) {
+        animator.advance(0.);
+        NodeAnimationFrame frame;
+        frame.samples = animator.samples();
+        frame.clipLayers = animator.presentationClipLayers(nullptr);
+        return frame;
+    };
+    const auto opacities = [&](const NodeAnimationFrame& frame, float a, float b, float c) {
+        const auto out = samplePresentedAnimationPose(asset,frame,&prepared);
+        near(out.local[0].opacity,a,"Shared visibility member");
+        near(out.local[1].opacity,b,"Exclusive visibility member");
+        near(out.local[2].opacity,c,"Independent visibility set");
+    };
+    costume.trigger("pulse");
+    costume.advance(.125);
+    const auto original = snapshot(costume);
+    costume.setParameters({{"Frames",1},{"Hat",1}});
+    auto switched = snapshot(costume);
+    opacities(switched,1,0,1);
+    near(shapes(switched)[0],.6,"A costume change must preserve expression crossfades");
+    near(shapes(switched)[1],.3125,"A costume change must preserve independent blink weights");
+    opacities(original,1,1,0);
+    check(switched.clipLayers.size()==5 && switched.clipLayers.back().layer == original.clipLayers.back().layer,
+          "Selections must share their bound tables without allocating new layers");
+    rejects([&]{ costume.set("Frames",-1); });
+    rejects([&]{ costume.setParameters({{"Frames",2},{"Hat",2}}); });
+    auto limited = slots;
+    limited["graphLayers"].back()["visibilitySets"][0]["choices"].erase(2);
+    auto other = bind(limited);
+    rejects([&]{ AnimationStateMachine::setLinkedParameters({costume,other},{{"Frames",2},{"Hat",1}}); });
+    opacities(snapshot(costume),1,0,1);
+    opacities(snapshot(other),1,1,0);
+    AnimationStateMachine::setLinkedParameters({costume,other},{{"Frames",1},{"Hat",0}});
+    opacities(snapshot(other),1,0,0);
+    costume.set("Frames",2);
+    opacities(snapshot(costume),0,0,0);
+    auto normalized = slots;
+    normalized["parameters"][2] = {{"name","Frames"},{"type","float"},{"default",1./6.}};
+    auto& control = normalized["graphLayers"].back()["visibilitySets"][0];
+    rejects([&]{ bind(normalized); });
+    control["encoding"] = "normalized";
+    auto slider = bind(normalized);
+    opacities(snapshot(slider),1,1,0);
+    slider.set("Frames",.5F);
+    opacities(snapshot(slider),1,0,0);
+    slider.set("Frames",1.F);
+    opacities(snapshot(slider),0,0,0);
+    rejects([&]{ slider.setParameters({{"Frames",1.01},{"Hat",1}}); });
+    rejects([&]{ slider.set("Frames",-.01F); });
+    opacities(snapshot(slider),0,0,0);
+    normalized["parameters"][2]["default"] = 1.01;
+    rejects([&]{ bind(normalized); });
+    control["encoding"] = "unknown";
+    normalized["parameters"][2]["default"] = .5;
+    rejects([&]{ bind(normalized); });
+    auto edge = slots;
+    auto& last = edge["graphLayers"].back();
+    last["weight"] = .5;
+    auto& groups = last["visibilitySets"][0]["choices"];
+    while (groups.size() < 32) groups.push_back(Json::array());
+    groups.back().push_back(1);
+    auto many = bind(edge);
+    many.set("Frames",31);
+    opacities(snapshot(many),.5,1,.5);
+    groups.push_back(Json::array());
+    rejects([&]{ bind(edge); });
+    for (const auto& [path, value] : std::vector<std::pair<std::string,Json>>{
+        {"/parameters/2/default",3},{"/graphLayers/4/blendMode","additive"},
+        {"/graphLayers/4/visibilitySets",Json::array()},
+        {"/graphLayers/4/visibilitySets/0/parameter","allow"},
+        {"/graphLayers/4/visibilitySets/0/parameter","Hat"},
+        {"/graphLayers/4/visibilitySets/1/choices",Json::parse("[[],[]]")},
+        {"/graphLayers/4/visibilitySets/1/choices/1",Json::array({0})},
+        {"/graphLayers/4/visibilitySets/1/choices/1",Json::array({2,2})},
+        {"/graphLayers/4/visibilitySets/1/choices/1",Json::array({-1})},
+        {"/graphLayers/4/visibilitySets/1/choices/1",Json::array({3})},
+        {"/graphLayers/4/mask",slots["graphLayers"][0]["mask"]}}) {
+        auto bad = slots;
+        bad[Json::json_pointer(path)] = value;
+        rejects([&]{ bind(bad); });
+    }
     for (const auto& bad : {Json::array({1,1}), Json::array({2}), Json::array({64}), Json::array()}) {
         auto invalid = sparse;
         invalid["graphLayers"].back()["morphChannels"][0]["targets"] = bad;

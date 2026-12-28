@@ -129,11 +129,25 @@ const AnimationGraph::Parameter& AnimationGraph::parameter(const std::string& na
     return it->second;
 }
 
+AnimationGraph::Value AnimationGraph::Parameter::checked(const std::string& name, const nlohmann::json& input) const {
+    auto parsed = readValue(name, type, input);
+    if (choiceCount && (type == Type::Int ? static_cast<unsigned>(std::get<int>(parsed)) >= choiceCount
+                                         : input < 0 || input > 1))
+        throw std::invalid_argument("Visibility choice is outside the declared table: " + name);
+    return parsed;
+}
+
+unsigned AnimationGraph::Parameter::selection() const {
+    if (type == Type::Int) return static_cast<unsigned>(std::get<int>(value));
+    // Normalized cell centres are also used by imported stepped curves.
+    return std::min(choiceCount - 1U, static_cast<unsigned>(std::get<float>(value) * static_cast<float>(choiceCount)));
+}
+
 void AnimationGraph::set(const std::string& name, const nlohmann::json& value) {
     const auto type = parameter(name).type;
     if ((type == Type::Float && !value.is_number_float()) || type == Type::Trigger)
         throw std::invalid_argument("Animation setter does not match parameter type: " + name);
-    parameters_.at(name).value = readValue(name, type, value);
+    parameters_.at(name).value = parameter(name).checked(name, value);
 }
 
 void AnimationGraph::setParameters(const nlohmann::json& values) {
@@ -143,8 +157,8 @@ void AnimationGraph::setParameters(const nlohmann::json& values) {
     // Validate the whole patch before publishing even one input.
     std::vector<std::pair<Parameter*, Value>> patches;
     for (const auto& [name, value] : values.items()) {
-        const auto type = parameter(name).type;
-        patches.emplace_back(&parameters_.at(name), readValue(name, type, value));
+        const auto parsed = parameter(name).checked(name, value);
+        patches.emplace_back(&parameters_.at(name), parsed);
     }
     for (const auto& patch : patches) patch.first->value = patch.second;
 }

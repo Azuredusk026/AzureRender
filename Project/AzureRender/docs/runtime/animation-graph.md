@@ -175,6 +175,39 @@
 例如机械臂挂钩切换工具时，工具可跟随手臂运动。
 角色头饰也可在同一骨架上通过阶梯曲线切换。
 
+## 同层显隐选择
+
+版本 7 的覆盖层可用 `visibilitySets` 把互相独立的装饰选项附到现有姿态。
+每组有一个根图参数和一张节点表。选项从零开始，空列表表示整组隐藏。
+以下为覆盖层片段。模型上第 12、13、14 号节点组成一组，第 21 号节点组成另一组。
+
+```json
+{
+  "blendMode": "override",
+  "visibilitySets": [
+    {"parameter": "Frames", "choices": [[], [12, 13], [12, 14]]},
+    {"parameter": "Badge", "encoding": "normalized", "choices": [[], [21]]}
+  ]
+}
+```
+
+`encoding` 默认是 `index`，读取根图的 `int` 参数。
+`normalized` 读取闭区间 [0, 1] 内的 `float` 参数，区间等分为选项数份，1 选中最后一项。
+控制器可用 `(i + 0.5) / n` 指向第 `i` 个区间的中心。上例中可同时更新两组。
+
+```lua
+self:set_animation_parameters({{"Frames", 2}, {"Badge", 0.75}})
+```
+
+此时节点 12、14 和 21 显示，13 隐藏。有效层权重和节点权重决定混合强度。
+输入类型或范围错误时整批拒绝，关联动画器使用各自的选项表逐项检查。
+运行报告在 `layers[].selections` 中按参数名记录解码后的下标。
+
+Unity 发布配置可在 `uiPresentation.inventory` 内设置 `visibilitySets` 为 `true`。
+每个有装备的动画器预留一个覆盖层，各槽位独立使用归一化参数。
+控制器继续读写已发布的槽位键和选项序号。关闭时使用已有的阶梯曲线。
+启用该选项的项目需使用支持 `visibilitySets` 的 Player。
+
 ## 调用与检查
 
 以下示例使用步态配置，`model` 为已加载的模型。

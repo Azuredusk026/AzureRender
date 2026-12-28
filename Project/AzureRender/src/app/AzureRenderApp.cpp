@@ -78,6 +78,8 @@ nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame
         result["layers"].push_back({{"id", layer.id}, {"weight", current.effectiveWeight()},
             {"blendMode", additive ? "additive" : "override"}, {"state", current.state},
             {"time", current.time}, {"samples", animationSamples(current.samples)}});
+        for (std::size_t i = 0; i < layer.visibilitySets.size(); ++i)
+            result["layers"].back()["selections"][layer.visibilitySets[i].parameter] = current.selections.at(i);
     }
     return result;
 }

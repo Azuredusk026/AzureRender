@@ -139,6 +139,12 @@ std::uint64_t sceneFingerprint(const scene::SceneDescription& scene,const std::v
             if (!frame.samples.empty()) {
                 text(frame.state);
                 for (float weight : layer.boneWeights) bytes(weight);
+                bytes(frame.selections.size());
+                for (auto selection : frame.selections) bytes(selection);
+                for (const auto& set : layer.visibilitySets) {
+                    text(set.parameter); bytes(set.choiceCount); bytes(set.members.size());
+                    for (const auto& [node, mask] : set.members) { bytes(node); bytes(mask); }
+                }
                 for (const auto& [key, targets] : layer.morphChannels) {
                     bytes(key.first); bytes(key.second); bytes(targets);
                 }

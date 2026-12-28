@@ -50,6 +50,10 @@ private:
     struct Parameter {
         Type type;
         Value value;
+        // Nonzero only for a typed visibility selector.
+        unsigned choiceCount = 0;
+        Value checked(const std::string& name, const nlohmann::json& input) const;
+        unsigned selection() const;
     };
     struct Condition {
         std::string parameter;

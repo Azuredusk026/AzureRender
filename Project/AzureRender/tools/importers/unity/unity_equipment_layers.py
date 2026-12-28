@@ -2,7 +2,8 @@
 
 An axis is a list of sets of rigid or skinned surfaces. Each cell occupies a
 half-open interval of a one-second stepped clip. The midpoint avoids rounding
-to a neighbour. Packing several small axes leaves the authored layers intact.
+to a neighbour. Native visibility sets consume the same midpoint per axis
+and share a single layer, without enumerating the Cartesian product.
 """
 from __future__ import annotations
 
@@ -44,6 +45,13 @@ def _compile(rig, graph, axes):
     first = 0
     for axis, size in zip(axes, sizes):
         first = first * size + axis["initial"]
+    _layer(rig, graph, name, cells, first)
+    parameters.append({"name": name, "type": "float", "default": (first + .5) / total})
+    return {"parameter": name, "axes": [a["slot"] for a in axes], "sizes": sizes}
+
+
+def _layer(rig, graph, name, cells, first):
+    total = len(cells)
     model = Model()
     model.data = rig
     base = len(rig["bufferViews"])
@@ -62,29 +70,73 @@ def _compile(rig, graph, axes):
         view["buffer"] = len(rig["buffers"])
     data = base64.b64encode(model.buffer).decode("ascii")
     rig["buffers"].append({"uri": "data:application/octet-stream;base64," + data, "byteLength": len(model.buffer)})
-    state = {"name": name, "clip": len(rig["animations"]), "loop": False, "timeParameter": name, "duration": 1.0}
+    state = {"name": name, "clip": len(rig["animations"]), "loop": not cells, "duration": 1.0}
+    if cells:
+        state["timeParameter"] = name
     rig["animations"].append(clip)
-    parameters.append({"name": name, "type": "float", "default": (first + .5) / total})
     graph["schemaVersion"] = 7
     graph.setdefault("inertialization", {"schemaVersion": 1})
     graph["graphLayers"].append({"id": name, "weight": 1., "blendMode": "override",
                                  "graph": {"schemaVersion": 6, "initial": name,
                                            "states": [state], "transitions": []}})
-    return {"parameter": name, "axes": [a["slot"] for a in axes], "sizes": sizes}
+    return graph["graphLayers"][-1]
 
 
-def compile_switches(rig, graph, axes):
+def _native(rig, graph, axes):
+    layer = "EquipmentVisibility"
+    layers = graph.get("graphLayers", [])
+    params = {p["name"] for p in graph.get("parameters", [])}
+    occupied = {row["id"] for row in layers} | params
+    if len(layers) >= 7 or layer in occupied or len(axes) > 32 or len(params) + len(axes) > 128:
+        raise ValueError("No space for equipment visibility sets")
+    used = {node for row in layers for group in row.get("visibilitySets", [])
+            for choice in group["choices"] for node in choice}
+    selectors, controls, inputs = [], [], []
+    for axis in axes:
+        count = len(axis["choices"])
+        key = "Equipment" + str(axis["slot"])
+        if not 2 <= count <= 32 or key in occupied or len(key) > 64:
+            raise ValueError("Invalid visibility selector or choice count")
+        choices = [sorted(set(nodes)) for nodes in axis["choices"]]
+        members = set().union(*choices)
+        if len(members) > 4096 or members & used:
+            raise ValueError("Visibility sets require disjoint node lists of at most 4096 members")
+        used.update(members)
+        selectors.append({"parameter": key, "encoding": "normalized", "choices": choices})
+        inputs.append({"name": key, "type": "float", "default": (axis["initial"] + .5) / count})
+        controls.append({"parameter": key, "axes": [axis["slot"]], "sizes": [count]})
+    # Keep the initial offline pose and live selector in agreement.
+    for axis in axes:
+        visible = set(axis["choices"][axis["initial"]])
+        for index in set().union(*axis["choices"]):
+            ext = rig["nodes"][index].setdefault("extensions", {})
+            ext["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": int(index in visible)}
+    if "AZURE_node_opacity" not in rig.setdefault("extensionsUsed", []):
+        rig["extensionsUsed"].append("AZURE_node_opacity")
+    graph.setdefault("parameters", []).extend(inputs)
+    graph.setdefault("graphLayers", [])
+    _layer(rig, graph, layer, [], 0)["visibilitySets"] = selectors
+    return controls
+
+
+def compile_switches(rig, graph, axes, *, visibility_sets=False):
+    if type(visibility_sets) is not bool:
+        raise ValueError("Expected boolean visibilitySets")
+    axes = list(axes)
     used, names = set(), set()
     for axis in axes:
-        if (not 0 <= axis["initial"] < len(axis["choices"]) or type(axis["slot"]) is not int
+        if (type(axis["initial"]) is not int or not 0 <= axis["initial"] < len(axis["choices"])
+                or type(axis["slot"]) is not int
                 or axis["slot"] in names):
             raise ValueError("Invalid equipment axis")
         names.add(axis["slot"])
         targets = set().union(*axis["choices"])
-        if not targets or any(not 0 < n < len(rig["nodes"]) for n in targets):
+        if not targets or any(type(n) is not int or not 0 < n < len(rig["nodes"]) for n in targets):
             raise ValueError("Missing equipment surface")
         if targets & used:
             raise ValueError("A surface cannot belong to multiple equipment axes")
         used.update(targets)
+    if visibility_sets:
+        return _native(rig, graph, axes) if axes else []
     free = 7 - len(graph.setdefault("graphLayers", []))
     return [_compile(rig, graph, group) for group in _partition(axes, free)]

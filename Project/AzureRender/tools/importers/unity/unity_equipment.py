@@ -97,8 +97,8 @@ class EquipmentRig:
         if carry:
             group["carry"] = True
 
-    def commit(self, host):
-        layers = compile_switches(self.model, self.patch["graph"], self.axes.values())
+    def commit(self, host, *, visibility_sets=False):
+        layers = compile_switches(self.model, self.patch["graph"], self.axes.values(), visibility_sets=visibility_sets)
         return [dict(layer, node=host) for layer in layers]
 
 
@@ -148,6 +148,9 @@ class Assembly:
         self.lib = SurfaceLibrary(compiler)
         self.compiler, self.rows, self.levels = compiler, rows, levels
         self.rigs, self.get_rig = {}, get_rig
+        self.visibility_sets = config.get("visibilitySets", False)
+        if type(self.visibility_sets) is not bool:
+            raise ValueError("Expected boolean visibilitySets")
         self.groups = _groups(master, config.get("preview", []))
         self.nodes = [{n["id"]: n for n in level["nodes"]} for level in levels]
         self.resources = [{n["id"]: n for n in level["resources"]} for level in levels]
@@ -282,6 +285,7 @@ class Assembly:
                 else:
                     for nodes in self.nodes:
                         _data(nodes[key])["visible"] = key in selected
-        layers = [layer for host, rig in self.rigs.items() for layer in rig.commit(host)]
+        layers = [layer for host, rig in self.rigs.items()
+                  for layer in rig.commit(host, visibility_sets=self.visibility_sets)]
         return {"groups": list(self.groups.values()), "layers": layers, "changers": len(self.jobs),
                 "bound": len(self.bound), "materials": len(self.lib.materials), "meshes": len(self.lib.geometry)}

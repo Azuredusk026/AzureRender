@@ -63,6 +63,45 @@ class EquipmentLayerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "multiple"):
             compile_switches(*self.fixture(), axes)
 
+    def test_native_sets_keep_four_authored_layers_and_one_visibility_layer(self):
+        model, graph = self.fixture(4)
+        axes = [{"slot": 1, "initial": 0, "choices": [[], [1, 2], [2]]},
+                {"slot": 8, "initial": 1, "choices": [[], [3]]},
+                {"slot": 2, "initial": 2, "choices": [[]] * 2 + [[4]] * 30}]
+        # 192 combinations would overflow a stepped clip. The native table has 37 entries.
+        controls = compile_switches(model, graph, iter(axes), visibility_sets=True)
+        self.assertEqual([c["axes"] for c in controls], [[1], [8], [2]])
+        self.assertEqual([c["sizes"] for c in controls], [[3], [2], [32]])
+        self.assertEqual(len(graph["graphLayers"]), 5)
+        layer = graph["graphLayers"][-1]
+        self.assertEqual(len(model["animations"]), 1)
+        self.assertNotIn("extensions", model["animations"][0])
+        self.assertEqual(len(model["animations"][0]["channels"]), 1)
+        self.assertEqual(model["animations"][0]["channels"][0]["target"]["path"], "scale")
+        self.assertNotIn("timeParameter", layer["graph"]["states"][0])
+        self.assertIn("AZURE_node_opacity", model["extensionsUsed"])
+        for source, selector, dest, parameter in zip(axes, layer["visibilitySets"], controls, graph["parameters"]):
+            self.assertEqual(selector["choices"], source["choices"])
+            self.assertEqual(selector["encoding"], "normalized")
+            self.assertEqual(selector["parameter"], dest["parameter"])
+            self.assertEqual(dest["parameter"], parameter["name"])
+            self.assertEqual(parameter["type"], "float")
+            self.assertEqual(parameter["default"], (source["initial"] + .5) / len(source["choices"]))
+        self.assertEqual([n["extensions"]["AZURE_node_opacity"]["opacity"] for n in model["nodes"][1:5]],
+                         [0, 0, 1, 1])
+
+    def test_invalid_native_axis_rolls_back_before_writing_any_nodes(self):
+        for count, flag, second in [
+                (7, True, [[], [3]]), (4, 1, [[], [2]]), (4, True, [[], [1]]),
+                (4, True, [[2]]), (4, True, [[], [2]] + [[]] * 31), (4, True, [[], [7]])]:
+            model, graph = self.fixture(count)
+            original = json.dumps([model, graph])
+            with self.assertRaises(ValueError):
+                compile_switches(model, graph, [{"slot": 1, "initial": 1, "choices": [[], [1]]},
+                                                {"slot": 2, "initial": 0, "choices": second}],
+                                 visibility_sets=flag)
+            self.assertEqual(json.dumps([model, graph]), original)
+
     def test_reused_surface_between_choices_and_no_draw_option(self):
         model, graph = self.fixture()
         layers = compile_switches(model, graph, [{"slot": 3, "initial": 2, "choices": [[1, 2], [2, 3], []]}])
