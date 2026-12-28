@@ -544,3 +544,11 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 - 达到等级后，完成本集前累计创作 50 分钟也可重连。累计差 1 秒时仍锁定。
 - 手动终止和跳过工作阶段计入累计，跳过休息阶段保留完整工作记录。写档失败时保留原结算原因并在下一次更新重试。
 - 进度表和计时器用例见[规则提取](../../../tests/importers/unity/test_unity_episodes.py)与[失败重试](../../../tests/importers/unity/check_episodes.lua)。
+
+## 窗景合并复核
+
+`day4/core-pane-dry.json` 使用固定包的四套烘焙、原始窗景清单和当前主配置在内存合并。
+14 组粒子进入 170 个池，另有 3 个覆盖层，总计 8,430 个槽位。
+8 片流动折射面、2 条发光带和 2 张天空图均有资源绑定，8 个被替换的隐藏窗片已裁剪。
+`Jet` 与 `DeepSea` 必须成功导入。待接入项为 `Balloon` 的图集、`BlueButterfly` 的出生子发射器和 `Horizon` 的发射形状。
+该检查覆盖资源、层次与控制目标，粒子外观另行验收。

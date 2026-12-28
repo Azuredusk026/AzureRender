@@ -69,8 +69,8 @@
         "Sakura/9566 的 mt_env_sakuraeffect 发射率 10，寿命 10，初速 3。启用 SizeModule、RotationModule、NoiseModule，_MainTex、_Speed=10、_Length=0.5、_DotScale=32。",
         "Jellyfish/9519 网格模式 4，寿命 50，发射率 0.6，_Speed=2。保留 VelocityModule、CustomDataModule。",
         "Fireworks/1665 的 10 个发射器与 60 秒内 45 个音效标记共用时钟。",
-        "DeepSea/9567 的 Lightshaft 为网格模式 4，引用内置几何 fileID 10210。原生网格路径按外部 GUID 查找时失败。9508、9529 的 FishShader 还需支持无主贴图的网格。",
-        "Jet/9581、9537 使用 Universal Render Pipeline/Particles/Simple Lit。startRotation 的两端为正负 2π，导入器当前接受正负 π。",
+        "DeepSea/9567 的 Lightshaft 为网格模式 4，引用内置几何 fileID 10210。9508、9529 的 FishShader 使用无主贴图网格。回归需保留三个发射器与顶点色。",
+        "Jet/9581、9537 使用 Universal Render Pipeline/Particles/Simple Lit。startRotation 的两端为正负 2π，回归检查完整角分布与 600 个槽位。",
         "Balloon/9512 使用 lilToon、网格模式 4，UVModule.cycles 为 1，需随寿命更新图集帧。",
         "BlueButterfly/9561 使用 BirdShader、形状 5、出生子发射器类型 0、概率 1。9594 的光晕为渲染模式 3，当前支持模式 0 和 4。",
         "Horizon/9562 的 BirdShader 使用发射形状 5。当前形状处理覆盖 0、4、18。"
