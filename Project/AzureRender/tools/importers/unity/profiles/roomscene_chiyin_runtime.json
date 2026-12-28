@@ -113,46 +113,52 @@
   },
   "lightingScenarios": {
     "day": {
-      "mainLight": {"direction": [-0.34,-0.82,-0.46], "color": [1,0.89,0.704], "colorTemperature": 6500, "intensity": 1.32, "replaceDirectional": true},
-      "sky": {"color": [0.18,0.56,1], "intensity": 1.25, "cloudCoverage": 0.26, "horizon": -0.073, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-8547", "mesh-7561", "mesh-8007", "mesh-8362", "mesh-7472", "mesh-8330"]},
+      "mainLight": {"direction": [-1,-2.12,-1.575], "color": [1,0.91,0.67], "intensity": 2.18, "colorTemperature": 6200, "replaceDirectional": true},
+      "sky": {"color": [0.207,0.442,1], "intensity": 1.27, "cloudCoverage": 0.411, "horizon": -0.123, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-7472", "mesh-8330", "mesh-8547", "mesh-7561", "mesh-8007", "mesh-8362"]},
       "interiorLights": [
-        {"id": "node-7703-light-9424", "enabled": false, "intensity": 0},
-        {"id": "node-8252-light-9467", "enabled": false},
-        {"id": "node-8039-light-9420", "enabled": false}
+        {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.925,0.32], "intensity": 4.32, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
+        {"id": "node-8252-light-9467", "enabled": false, "color": [1,0.52,0.1], "intensity": 0, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
+        {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.035},
+        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.13}
       ],
-      "characterFill": {"direction": [0.41,-0.265,0.88], "color": [1,0.945,0.914], "intensity": 0.39},
-      "renderSettings": {"tint": [1.084,0.974,1.01], "contrast": 1.038, "saturation": 1.035, "exposure": 0.13, "gradeLift": [0.02,0.028,0.069], "gradeGamma": [1,1,1.025]}
+      "renderSettings": {"exposure": 0.185, "shadowDistance": 7.5, "shadowRadius": 7, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 1.055, "bloomStrength": 0.075, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.206, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.004,0.009,0.031], "gradeGamma": [1,1,1.02], "tint": [0.967,1,1.052], "contrast": 1.065, "saturation": 1.04},
+      "characterFill": {"direction": [0.67,-0.38,0.67], "color": [0.4,0.63,1], "intensity": 0.48}
     },
     "sunset": {
-      "mainLight": {"direction": [0.26,-0.68,-0.68], "color": [1,0.56,0.34], "colorTemperature": 3900, "intensity": 1.04, "replaceDirectional": true},
-      "sky": {"color": [1,0.27,0.19], "intensity": 0.95, "cloudCoverage": 0.3, "horizon": -0.067, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-7111", "mesh-7355", "mesh-7492", "mesh-8189", "mesh-7259", "mesh-8418"]},
+      "mainLight": {"direction": [-1,-0.615,-0.108], "color": [1,0.377,0.117], "intensity": 1.41, "colorTemperature": 3800, "replaceDirectional": true},
+      "sky": {"color": [1,0.123,0.079], "intensity": 1.142, "cloudCoverage": 0.452, "horizon": -0.137, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-7259", "mesh-8418", "mesh-7111", "mesh-7355", "mesh-7492", "mesh-8189"]},
       "interiorLights": [
-        {"id": "node-8491-light-9461", "enabled": true, "intensity": 0.55, "color": [1,0.68,0.38]},
-        {"id": "node-8252-light-9467", "enabled": false},
-        {"id": "node-8039-light-9420", "enabled": false}
+        {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.771,0.117], "intensity": 3.86, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
+        {"id": "node-8252-light-9467", "enabled": true, "color": [1,0.52,0.1], "intensity": 0.52, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
+        {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.028},
+        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.054}
       ],
-      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [1,0.596,0.39], "intensity": 0.32},
-      "renderSettings": {"tint": [1.15,0.737,0.623], "contrast": 1.035, "saturation": 1.032, "exposure": -0.057, "gradeLift": [0.073,0.034,0.034], "gradeGamma": [1.074,0.919,0.926]}
+      "renderSettings": {"exposure": -0.061, "shadowDistance": 7.5, "shadowRadius": 9, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 0.73, "bloomStrength": 0.136, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.21, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.048,0.022,0.0165], "gradeGamma": [1.054,1.005,0.973], "tint": [1.116,0.743,0.654], "contrast": 1.018, "saturation": 1.019},
+      "characterFill": {"direction": [0.67,-0.38,0.67], "color": [1,0.507,0.325], "intensity": 0.305}
     },
     "night": {
-      "mainLight": {"direction": [0.12,-0.42,-0.9], "color": [0.34,0.46,0.82], "colorTemperature": 9000, "intensity": 0.4, "replaceDirectional": true},
-      "sky": {"color": [0.115,0.176,0.295], "intensity": 0.34, "cloudCoverage": 0.128, "horizon": -0.069, "starIntensity": 0.12, "replaceNodes": ["mesh-8445", "mesh-8390", "mesh-7587", "mesh-8225", "mesh-8535", "mesh-7612", "mesh-7890"]},
+      "mainLight": {"direction": [-0.78,-0.62,-0.42], "color": [0.32,0.55,1], "intensity": 0.126, "colorTemperature": 9100, "replaceDirectional": true},
+      "sky": {"color": [0.078,0.152,0.214], "intensity": 0.46, "cloudCoverage": 0.292, "horizon": -0.142, "starIntensity": 0.402, "replaceNodes": ["mesh-8445", "mesh-7612", "mesh-7890", "mesh-8390", "mesh-7587", "mesh-8225", "mesh-8535"]},
       "interiorLights": [
-        {"id": "node-7682-light-9422", "enabled": true, "intensity": 1.15, "color": [1,0.56,0.25]},
-        {"id": "node-8252-light-9467", "enabled": false},
-        {"id": "node-8039-light-9420", "enabled": false}
+        {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.86,0.185], "intensity": 4.96, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
+        {"id": "node-8252-light-9467", "enabled": true, "color": [1,0.51,0.08], "intensity": 2.24, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
+        {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.085},
+        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.07}
       ],
-      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [0.84,0.83,1], "intensity": 0.24},
-      "renderSettings": {"tint": [0.8,0.858,0.96], "contrast": 1.02, "saturation": 0.922, "exposure": -0.515, "gradeLift": [0.0185,0.026,0.032], "gradeGamma": [1,1,1.012]}
+      "renderSettings": {"exposure": -0.425, "shadowDistance": 7.5, "shadowRadius": 11, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 0.556, "bloomStrength": 0.207, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.208, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.018,0.025,0.023], "gradeGamma": [1,1.012,1], "tint": [0.868,1,1.005], "contrast": 1.006, "saturation": 0.984},
+      "characterFill": {"direction": [0.67,-0.38,0.67], "color": [0.45,0.73,1], "intensity": 0.22}
     },
     "cloudy": {
-      "mainLight": {"direction": [-0.18,-0.76,-0.62], "color": [0.72,0.8,0.92], "colorTemperature": 7200, "intensity": 0.89, "replaceDirectional": true},
-      "sky": {"color": [0.39,0.558,0.66], "intensity": 0.6, "cloudCoverage": 0.97, "horizon": -0.091, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-8396", "mesh-7292", "mesh-7866", "mesh-8510", "mesh-7345", "mesh-8316"]},
+      "mainLight": {"direction": [-0.77,-0.72,-0.43], "color": [0.62,0.85,0.94], "intensity": 0.23, "colorTemperature": 7100, "replaceDirectional": true},
+      "sky": {"color": [0.323,0.46,0.477], "intensity": 0.523, "cloudCoverage": 0.94, "horizon": -0.117, "starIntensity": 0, "replaceNodes": ["mesh-8445", "mesh-8510", "mesh-7345", "mesh-8316", "mesh-8396", "mesh-7292", "mesh-7866"]},
       "interiorLights": [
-        {"id": "node-8252-light-9467", "enabled": true, "intensity": 0.32, "color": [1,0.72,0.48]}
+        {"id": "node-7141-light-9451", "enabled": true, "color": [1,0.835,0.25], "intensity": 2.76, "radius": 0.82, "falloff": "range-power", "falloffExponent": 3.6, "specularScale": 0.13},
+        {"id": "node-8252-light-9467", "enabled": true, "color": [1,0.52,0.1], "intensity": 1.41, "radius": 1.12, "falloff": "range-power", "falloffExponent": 2.9, "specularScale": 0.26},
+        {"id": "node-8228-light-9436", "enabled": true, "color": [0.8,0.81,1], "intensity": 0.053},
+        {"id": "node-8039-light-9420", "enabled": true, "color": [0.53,0.67,1], "intensity": 0.15}
       ],
-      "characterFill": {"direction": [0.35,-0.32,0.8], "color": [0.87,0.92,1], "intensity": 0.2},
-      "renderSettings": {"tint": [0.845,0.93,0.861], "contrast": 1.015, "saturation": 0.886, "exposure": -0.294, "gradeLift": [0.018,0.037,0.037], "gradeGamma": [1,1.035,1]}
+      "renderSettings": {"exposure": -0.32, "shadowDistance": 7.5, "shadowRadius": 12, "faceSoftness": 0.105, "bloomEnabled": true, "bloomThreshold": 0.847, "bloomStrength": 0.106, "bloomSoftKnee": 0.46, "bloomScatter": 0.62, "vignetteStrength": 0.177, "vignetteInner": 0.51, "vignetteOuter": 1.24, "gradeLift": [0.027,0.044,0.052], "gradeGamma": [1,1,1], "tint": [0.824,0.975,0.908], "contrast": 0.993, "saturation": 0.79},
+      "characterFill": {"direction": [0.67,-0.38,0.67], "color": [0.54,0.84,0.88], "intensity": 0.22}
     }
   }
 }
