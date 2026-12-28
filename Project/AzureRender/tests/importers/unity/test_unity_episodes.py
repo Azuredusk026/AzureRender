@@ -55,3 +55,32 @@ class EpisodeRulesTest(unittest.TestCase):
         self.master["skins"][0]["slot"] = 2
         with self.assertRaises(ValueError):
             progression(SOURCES, self.master)
+
+
+class SerialInputs(unittest.TestCase):
+    def test_keep_activity_ids_and_rows_when_replaying_only_main_progress(self):
+        from episode_evidence import serial_inputs
+        calendar = {"countdown": {"index": 3}, "ordered": [{"index": 2}]}
+        books = [{"id": key, "rows": [{"op": "Text"}]} for key in ("serial", "birthday", "midnight")]
+        master = dict(episodes=dict(main=[1], calendar=calendar), chapters=books, economy={}, skins=[], environments=[])
+        self.assertEqual(serial_inputs(master)["chapters"], books)
+        for empty in ({}, {"id": "midnight"}, {"id": "serial", "rows": [{"op": "Text"}]}):
+            with self.assertRaises(ValueError):
+                serial_inputs(dict(master, chapters=books[:2]+[empty]))
+
+    def test_require_same_owner_and_signal_parameters(self):
+        from episode_evidence import current_signal
+        keys = ("flow", "ramp", "ramp2", "timeline")
+        signal = dict(parameters={"_Ratio": 0., "_DotScale": 1.}, colors={"_Color": [1., 0., 0., 1.]},
+                      stop=0., textures={k: {"asset": k} for k in keys})
+        fields = dict(ratio=0., dotScale=1., color=[1., 0., 0.], **{k: k for k in keys})
+        parts = {"azure.script": {"data": {"enabled": True}}, "azure.screen-signal": {"data": fields}}
+        scene = {"nodes": [{"id": "hud", "components": parts}]}
+        self.assertEqual(current_signal(scene, signal)["node"], "hud")
+        for key, value in (("ratio", 1.), ("timeline", "ramp"), ("color", [0., 0., 0.])):
+            parts["azure.screen-signal"]["data"] = dict(fields, **{key: value})
+            with self.assertRaisesRegex(ValueError, "Mismatched"):
+                current_signal(scene, signal)
+        del parts["azure.screen-signal"]
+        with self.assertRaisesRegex(ValueError, "owner"):
+            current_signal(scene, signal)

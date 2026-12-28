@@ -8,21 +8,50 @@ import re
 from catalog_evidence import HERE, IMPORTER, execute, literal, read
 
 
+def read_snapshot(archive, manifest_hash):
+    """Read prior script and scene inputs in memory. Unchanged media can stay in the live package."""
+    import zipfile
+
+    with zipfile.ZipFile(archive) as source:
+        names = source.namelist()
+        if len(names) != len(set(names)) or sum(v.file_size for v in source.infolist()) > 128 * 1024 * 1024:
+            raise ValueError("Ambiguous or oversized capture snapshot")
+        raw = source.read("project/unity-import.json")
+        if sha256(raw).hexdigest() != manifest_hash:
+            raise ValueError("Capture snapshot manifest mismatch")
+        expected = json.loads(raw)["outputs"]
+        files = {"unity-import.json": raw}
+        for path in names:
+            if not path.startswith("project/") or path == "project/unity-import.json":
+                continue
+            key = path[len("project/"):]
+            data = source.read(path)
+            if expected.get(key) != sha256(data).hexdigest():
+                raise ValueError("Unexpected capture snapshot payload " + path)
+            files[key] = data
+        return files
+
+
 class Package:
-    def __init__(self, assets, outputs):
+    def __init__(self, assets, outputs, snapshot=None):
         self.assets = assets.resolve(strict=True)
         self.outputs = outputs
         self.hashes = {}
+        self.snapshot = snapshot or {}
 
     def raw(self, uri):
         if not re.fullmatch(r"assets:/[a-zA-Z0-9_-]+\.[a-z0-9]+", uri):
             raise ValueError("Invalid asset reference " + uri)
-        path = (self.assets / uri[8:]).resolve(strict=True)
-        if path.parent != self.assets or path.name != uri[8:] or not path.is_file():
-            raise ValueError("External asset reference " + uri)
-        raw = path.read_bytes()
+        key = "assets/" + uri[8:]
+        if key in self.snapshot:
+            raw = self.snapshot[key]
+        else:
+            path = (self.assets / uri[8:]).resolve(strict=True)
+            if path.parent != self.assets or path.name != uri[8:] or not path.is_file():
+                raise ValueError("External asset reference " + uri)
+            raw = path.read_bytes()
         digest = sha256(raw).hexdigest()
-        if self.outputs.get("assets/" + path.name) != digest:
+        if self.outputs.get(key) != digest:
             raise ValueError("Unexpected asset digest for " + uri)
         self.hashes[uri] = digest
         return raw
@@ -89,7 +118,7 @@ def observed_clips(actor, rest, samples):
     return list(clips)
 
 
-def recording(prefix, project, data, level, view, master):
+def recording(prefix, manifest_hash, project_id, data, level, view, master):
     """Bind native observations to the exact publication, source dialogue, media and isolated save."""
     from entry_evidence import verify as verify_entry
 
@@ -102,7 +131,7 @@ def recording(prefix, project, data, level, view, master):
     summary, integrity = load("summary"), load("integrity")
     if (summary["status"] or summary["before"] or summary["uiWarnings"] or integrity["changed"]
             or not integrity["savesUnchanged"]
-            or summary["project"] != sha256((project / "unity-import.json").read_bytes()).hexdigest()):
+            or summary["project"] != manifest_hash):
         raise ValueError("Stale or contaminated first-run evidence")
     files = {Path(k).name: v for k, v in integrity["before"].items()}
     if files["AzurePlayer.exe"] != summary["exe"] or files["unity-import.json"] != summary["project"]:
@@ -155,7 +184,7 @@ def recording(prefix, project, data, level, view, master):
     for tag in ("tutorial", "room", "concealed"):
         if sha256(file(tag + ".png").read_bytes()).hexdigest() != summary["views"][tag]["sha256"]:
             raise ValueError("Capture digest mismatch")
-    project_id = read(project / "entry.azureproject")["id"].encode().hex()
+    project_id = project_id.encode().hex()
     slot = view["account"]["slot"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", slot):
         raise ValueError("Invalid save slot")
@@ -259,9 +288,22 @@ def calendar_replay(master, raw, run):
     return result
 
 
-def verify(project, library, prefix=None, commit=None, windows=False, events=False):
-    manifest = read(project / "unity-import.json")
-    data = Package(project / "assets", manifest["outputs"])
+def verify(project, library, prefix=None, commit=None, windows=False, events=False, snapshot=None):
+    if snapshot:
+        if not prefix or not commit:
+            raise ValueError("A snapshot requires a native receipt and source commit")
+        expected = read(prefix.with_name(prefix.name + "-summary.json"))["project"]
+        files = read_snapshot(snapshot, expected)
+        raw = files["unity-import.json"]
+        entry = files["entry.azureproject"]
+    else:
+        files = {}
+        raw = (project / "unity-import.json").read_bytes()
+        entry = (project / "entry.azureproject").read_bytes()
+    manifest = json.loads(raw)
+    if manifest["outputs"].get("entry.azureproject") != sha256(entry).hexdigest():
+        raise ValueError("Entry project digest mismatch")
+    data = Package(project / "assets", manifest["outputs"], files)
     flow = data.load("assets:/runtime-adapters.azluadata")["sceneFlow"]
     last = flow["levels"][-1]
     level = data.load(last["asset"])
@@ -331,7 +373,8 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
         report["calendarProps"] = calendar_props(data, level, tables["canvas"], tables["master"])
         report["calendar"] = calendar_replay(tables["master"], data.raw, observe)
     if prefix:
-        report["native"], saved = recording(prefix, project, data, level, tables["canvas"], tables["master"])
+        report["native"], saved = recording(prefix, sha256(raw).hexdigest(), json.loads(entry)["id"],
+                                            data, level, tables["canvas"], tables["master"])
         seed = "local saved=" + literal(saved) + "\n"
         report["restart"] = execute(library, code + seed + before + script + after)
     return report
@@ -345,5 +388,7 @@ if __name__ == "__main__":
     parser.add_argument("--source-commit", help="Trusted local source revision at the time of publication")
     parser.add_argument("--windows", action="store_true", help="Buy and read the window unlocks in each locale")
     parser.add_argument("--events", action="store_true", help="Replay source calendar triggers in each locale")
+    parser.add_argument("--snapshot", type=Path, help="Prior input archive tied to the native capture")
     args = parser.parse_args()
-    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit, args.windows, args.events), indent=2))
+    print(json.dumps(verify(args.project, args.lua, args.native, args.source_commit,
+                            args.windows, args.events, args.snapshot), indent=2))

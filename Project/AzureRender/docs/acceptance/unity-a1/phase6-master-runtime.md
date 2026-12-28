@@ -8,6 +8,8 @@
 
 本机固定包为 `build/runs/20261227-225503-a1-uv-hull-project-6ef6bb`。
 文中的实拍与报告相对 `tmp/runtime-contract-evidence/day4/`。
+[当前包复核](#限时活动接入后的固定包复核)对应第 15526 次装配。
+[五阶段实拍](#五阶段入口与首次教学实拍)对应调度 15482，两份清单分别保存。
 源工程、台词、音频、生成资产和个人存档只在本机使用。
 调度 15150 将阶段五的可变输入和清单保存到 `tmp/core-phase5.zip`，共 761 项。
 
@@ -591,7 +593,7 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 - 进入剧情前恢复原滤波和画面，取消时按已读进度恢复房间状态。
 - 计时与弹窗结束后检查重连。主动退出本集时保留点击续读，避免连续弹出同一段。
 - 回放覆盖 36 集和 14 集联动，确认跨重启后 59 秒未达标、60 秒达标、累计时长达标和完整工作结算。
-- [断线材质](A1-ENGINE-NEEDS.json)保留原始四张图、两组颜色和浮点参数。独立的断线画面通道待引擎支持。
+- [断线材质](A1-ENGINE-NEEDS.json)保留四张图、两组颜色和浮点参数。`azure.screen-signal` 挂载在主控制器所在节点，重连时将 `ratio` 复位到 0。
 
 ### 装配耗时与模型写入
 
@@ -716,11 +718,14 @@ python -B tests/importers/unity/route_evidence.py $project $lua
 - 开场曲只有一次对应的流式播放记录。三次位置为 0.47 秒、1.65 秒、3.38 秒。听感未复核。
 - 第 25 条指令处保存未完成路线。独立 Lua 实例加载这份实机进度后从第二句恢复，未重播首句。此项仅覆盖脚本恢复。
 
-在引擎根目录执行下列命令，`$run` 指向本页的固定包。历史回放使用实拍时对应的仓库提交，需保持同一发布清单。
+历史回放使用实拍时的仓库提交和归档清单。归档含 133 个文件，未归档音源须继续匹配原始摘要。
+调度 15491 核对 6,078 个输出和 3,036 个唯一资产标识。重新装配后，以下命令的输出仍与旧回执逐字段相同。
 
 ```powershell
+$run = 'build/runs/20261227-225503-a1-uv-hull-project-6ef6bb'
 $day = Join-Path $run 'tmp/runtime-contract-evidence/day4'
 python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-msvc-release/lua.dll `
+  --snapshot "$run/tmp/core-arrival-inputs.zip" `
   --native "$day/core-arrival" --source-commit af328279d73ce865c026cd8b8dab747c5ec79d73
 ```
 
@@ -775,7 +780,7 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 
 ### 活动物件与装饰通道
 
-调度 15524 和 15526 在原固定包内依次完成画布编译和装配。入口脚本回放见 `day4/core-arrival-pack4.json`。
+调度 15524 和 15526 在原固定包内依次完成画布编译和装配。入口脚本回放见 `core-arrival-pack4.json`。
 [模型检查](../../../tests/importers/unity/calendar_prop_evidence.py)读取挂载角色的 glTF 和动画图。
 七个原生可见性选择器与两层形变共控制 50 个节点。逐个向上遍历到根，未发现透明度为零的父级。
 
@@ -793,3 +798,29 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 首次回放检查只读取与入口 RML 同名的转场样式表，误报角色邀请样式缺失。
 [入口复核](../../../tests/importers/unity/arrival_evidence.py)按文档顺序解析两份样式表并分别核对清单摘要。
 七语各完成三次窗景购买、三次中断续读和四次活动演出。使用合成日期，正式档保持原状。
+
+## 限时活动接入后的固定包复核
+
+当前发布使用导入器提交 `d6ecfca1e`，清单摘要为
+`94203b35b275cd8e074aff1f1fa41ce98888332d79a3ddd9215046c4f19bedbd`。
+调度 15524 和 15526 串行编译并装配 6,092 份输出。挂载数据表合计 1,699,447 字节。
+五阶段入口最终加载 2,193 个房间节点、16 个脚本库和 3 张表。
+调度 15527 运行 `Start-Room.cmd --check-project`，124.60 秒内检查 571 个模型，解码缓存命中 622 次。
+原有七份存档前后摘要相同。当前包未追加图形采集，实拍仍绑定原归档。
+
+| 本机报告 | 当前包的验证范围 |
+| --- | --- |
+| `core-catalog-pack4.json` | 99 项外观恢复，85 次购买与失败回滚。四时段合计 100 次窗景重载、28 条循环声、17 组粒子、181 个发射池和 8,676 个粒子槽 |
+| `core-episodes-pack4.json` | 36 集主线、14 集联动、520 次主线续读、176 次联动续读和 6 项奖励。两个入口的 `node-19690` 挂载相同断线参数和纹理 |
+| `core-screen-pack4.json` | 30 组画面演出，415 次打断后恢复。核对四路噪声、七个模糊采样点和三条材质发光指令 |
+| `core-routes-pack4.json` | 610 组中 603 组可读，682 条路径、2,282 条命令行、77 个选项和 2,403 次续读。三组无命令，四组无可用正文 |
+| `core-arrival-pack4.json` | 主画布七语回放完成 21 次窗景故事续读和 28 次活动演出，核对邀请动画、形变通道和临时穿戴 |
+
+五份报告共核对 181 个不同资源摘要。执行 `arrival_evidence.py` 时加 `--windows --events` 可复核当前入口。
+[主线检查](../../../tests/importers/unity/episode_evidence.py)最初裁掉了非主线、非联动的章节，活动注册读到空编号。
+回放现保留全部章节表，校验编号唯一、日期活动指向有效正文，再逐一执行主线和联动用例。
+
+导入器回归采用互斥分片。调度 15448 因测试入口在子进程内再次启动而中止。
+增加进程入口保护后，15449 和 15451 分别完成 194 项与 193 项。
+本次 15529 和 15530 分别完成 212 项与 211 项，合并后与发现的 423 个用例标识完全一致，无跳过。
+另有 31 组 Lua 检查通过。各任务等待上一项释放后才提交。

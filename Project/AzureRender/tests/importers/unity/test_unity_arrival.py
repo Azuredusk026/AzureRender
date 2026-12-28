@@ -26,6 +26,39 @@ class PublishedArrival(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "digest"):
                 Package(assets, {}).raw("assets:/stub.lua")
 
+    def test_snapshot_requires_native_manifest_and_unchanged_live_media(self):
+        from arrival_evidence import read_snapshot
+        import json
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as name:
+            assets = Path(name)
+            archive = assets / "record.zip"
+            outputs = {"assets/script.lua": sha256(b"first").hexdigest(), "assets/media.wav": sha256(b"a").hexdigest()}
+            raw = json.dumps({"outputs": outputs}).encode()
+            digest = sha256(raw).hexdigest()
+
+            def write(script):
+                with zipfile.ZipFile(archive, "w") as target:
+                    target.writestr("project/unity-import.json", raw)
+                    target.writestr("project/assets/script.lua", script)
+
+            write(b"first")
+            media = assets / "media.wav"
+            media.write_bytes(b"a")
+            (assets / "script.lua").write_bytes(b"later")
+            package = Package(assets, outputs, read_snapshot(archive, digest))
+            self.assertEqual(package.raw("assets:/script.lua"), b"first")
+            self.assertEqual(package.raw("assets:/media.wav"), b"a")
+            media.write_bytes(b"b")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                package.raw("assets:/media.wav")
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                read_snapshot(archive, "mismatch")
+            write(b"modified")
+            with self.assertRaisesRegex(ValueError, "payload"):
+                read_snapshot(archive, digest)
+
     def test_entry_and_content_styles_are_resolved_from_mounted_document_in_order(self):
         from arrival_evidence import stylesheets
         with tempfile.TemporaryDirectory() as name:
