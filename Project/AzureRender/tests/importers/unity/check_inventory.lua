@@ -93,3 +93,8 @@ action("remove",1)
 assert(Account.gear.active(9)=="")
 action("back",1)
 assert(text["shop-choice-1-name"]=="Equipment")
+
+master.chapters[2]={id="unnamed",title="0",subtitle="0",episode=7}
+datasets.canvas.novel={shelves={aside={title="Meeting",chapters={2}}}}
+local _,hint=Inventory.action("skins",{key="story-gift",access={kind="story",chapter="unnamed"}})
+assert(hint=="Meeting  7" and not hint:find("0  0"))

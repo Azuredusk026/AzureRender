@@ -3,8 +3,21 @@ local view, data = datasets.canvas, datasets.master
 local inv = view.inventory
 local function label(key) return Account.text(inv.messages[key]) end
 local function chapter(id)
-    for _,g in ipairs(data.chapters) do
-        if g.id==id then return Account.text(g.title).."  "..Account.text(g.subtitle) end
+    for index,g in ipairs(data.chapters) do
+        if g.id==id then
+            local fields={}
+            for _,key in ipairs({g.title or "",g.subtitle or ""}) do
+                if key~="" and key~="0" and key~="None" and (not data.text or data.text[key]) then
+                    fields[#fields+1]=Account.text(key)
+                end
+            end
+            if #fields>0 then return table.concat(fields,"  ") end
+            for _,shelf in pairs(view.novel and view.novel.shelves or {}) do
+                for _,i in ipairs(shelf.chapters) do
+                    if i==index then return Account.text(shelf.title).."  "..tostring(g.episode) end
+                end
+            end
+        end
     end
     return label("locked")
 end
