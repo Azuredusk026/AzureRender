@@ -1,0 +1,405 @@
+{
+  "replays": [
+    {
+      "player": "8dbe7b1d369bc34ebecfc8c555be962a544b3f126554c04c75586f26429fd29c",
+      "sizes": {
+        "movie-first": [
+          1280,
+          720
+        ],
+        "paused": [
+          1280,
+          720
+        ],
+        "held": [
+          1280,
+          720
+        ],
+        "movie-second": [
+          1280,
+          720
+        ],
+        "after-skip": [
+          1280,
+          720
+        ],
+        "movie-third": [
+          1280,
+          720
+        ],
+        "after-end": [
+          1280,
+          720
+        ],
+        "after-play": [
+          1280,
+          720
+        ]
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "route": "movie",
+      "clicks": [
+        "vn-trailer",
+        "vn-video-toggle",
+        "vn-video-toggle",
+        "vn-video-skip",
+        "vn-trailer",
+        "vn-start"
+      ],
+      "pictures": {
+        "movie-first": "47f0b62416d8dd47c988a87f00f39c36882b55264c7578377f2fc20947d9e275",
+        "paused": "7727d457fb9a348d317a95c1bf8744168137b58da74a954e556b42ac3720f27e",
+        "held": "7727d457fb9a348d317a95c1bf8744168137b58da74a954e556b42ac3720f27e",
+        "movie-second": "ed379823de78b275cd914135cc391ec5349f3b7bfa65794da89e33794a1fb5aa",
+        "after-skip": "6c9eca156e2f54ef357feea26041c1b298eeb1a0803fedd0243cd1c1830c3002",
+        "movie-third": "d9ee0aa8b26dcbe6601d8561f8ab39ccaab874626dacdcf0f0196e565b5bc5cb",
+        "after-end": "6c9eca156e2f54ef357feea26041c1b298eeb1a0803fedd0243cd1c1830c3002",
+        "after-play": "11554da40591f34e7767d659fcf5a6f1570f4bdc42d25448585b645ffbdd05ac"
+      },
+      "audioStarts": 4,
+      "uiDrawCalls": 3603,
+      "dispatch": 15606
+    },
+    {
+      "player": "f41ac2cafcc8dabb02e6b6130da637ebec9855f8a5223be4f65ebe9d0f090b5e",
+      "sizes": {
+        "title": [
+          1280,
+          720
+        ],
+        "opening": [
+          1280,
+          720
+        ],
+        "preferences": [
+          1280,
+          720
+        ]
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "route": "look",
+      "clicks": [
+        "vn-start",
+        "vn-open-settings"
+      ],
+      "pictures": {
+        "title": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+        "opening": "23e5029658fd837f9a1de2fffebf61760cf1ee1c6680a1049f3bd5bfad99f39a",
+        "preferences": "23c80aad1acaaddc87f537c7e842202aa4803df91305b9020475f5104207090c"
+      },
+      "audioStarts": 2,
+      "uiDrawCalls": 1777,
+      "dispatch": 15614
+    },
+    {
+      "player": "f41ac2cafcc8dabb02e6b6130da637ebec9855f8a5223be4f65ebe9d0f090b5e",
+      "sizes": {
+        "english-settings": [
+          1280,
+          720
+        ],
+        "english-title": [
+          1280,
+          720
+        ],
+        "english-call": [
+          1280,
+          720
+        ],
+        "charts-a": [
+          1280,
+          720
+        ],
+        "charts-b": [
+          1280,
+          720
+        ],
+        "english-choices": [
+          1280,
+          720
+        ],
+        "native-choices": [
+          1280,
+          720
+        ],
+        "native-log": [
+          1280,
+          720
+        ],
+        "translation-log": [
+          1280,
+          720
+        ],
+        "translation-slot": [
+          1280,
+          720
+        ],
+        "translation-restore": [
+          1280,
+          720
+        ]
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "route": "locale",
+      "clicks": [
+        "vn-title-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-quicksave",
+        "vn-open-settings",
+        "vn-language-prev",
+        "vn-back",
+        "vn-open-history",
+        "vn-back",
+        "vn-open-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-option-6",
+        "vn-next",
+        "vn-open-history",
+        "vn-back",
+        "vn-save",
+        "vn-card-2",
+        "vn-load",
+        "vn-back",
+        "vn-quickload"
+      ],
+      "pictures": {
+        "english-settings": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+        "english-title": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+        "english-call": "207252356ea22845849c5005a95772db947971ac4c2398109bc82ab3e86f5161",
+        "charts-a": "4016279ce604418055a3574fa2c6eb8b24eff4da1cc2c7f368f093b5ad5851e6",
+        "charts-b": "4acbf8d3b13f4f028e3b5085d869d608965432ad64d28d0c4e92ac4bb7251766",
+        "english-choices": "9dbe08c959ff6ef937831152d57a151bdf2e8ad87138ff69c1297d5fdb65b008",
+        "native-choices": "2aa8d1230b837b39f4a3baad49b2097d2f7c97514ede54a3d32db32375b2a507",
+        "native-log": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+        "translation-log": "c44cb90dd876ac4765974961f5fdf8c9384a2726782a9923f06f47374cb2feab",
+        "translation-slot": "0939812b704a3a32c0953db3e6e2632866aaaf8372c43e307bdb411ed119170c",
+        "translation-restore": "ec39d76adce1328b86c272d421fb1dfdcc8f0f580abb0bad7af599d3f136150b"
+      },
+      "audioStarts": 26,
+      "uiDrawCalls": 7385,
+      "dispatch": 15616
+    },
+    {
+      "player": "f41ac2cafcc8dabb02e6b6130da637ebec9855f8a5223be4f65ebe9d0f090b5e",
+      "sizes": {
+        "boot": [
+          960,
+          540
+        ],
+        "restarted": [
+          960,
+          540
+        ],
+        "cross-language": [
+          960,
+          540
+        ],
+        "dawn": [
+          960,
+          540
+        ],
+        "completed": [
+          960,
+          540
+        ],
+        "unlocked": [
+          960,
+          540
+        ]
+      },
+      "size": [
+        960,
+        540
+      ],
+      "route": "locale-resume",
+      "clicks": [
+        "vn-continue",
+        "vn-open-settings",
+        "vn-language-prev",
+        "vn-back",
+        "vn-quickload",
+        "vn-option-6",
+        "vn-next",
+        "vn-next",
+        "vn-home",
+        "vn-title-gallery",
+        "vn-entry-2"
+      ],
+      "pictures": {
+        "boot": "6bb70d6e76145af23890b0d0490f738dff8fb0513262c6993692315a57a76627",
+        "restarted": "9fd6074a916a1c3cf3f6ffeabe0e6a7c0d4ada3fbc38d67e367876c364dfc1f5",
+        "cross-language": "9412f31edd17b3b3df5cc9edfcf57edfe23c5cfd813c5722fe43f0f4560e6239",
+        "dawn": "cde5c689cdba732bb167ef88e8c14f46190d287f2fed814cdba15fb93d79672b",
+        "completed": "f714cbc8d9ad1c05877ca974f03563d51b7a8a7c56beb5d2ad9b8b9043b30527",
+        "unlocked": "ccc75a1b012199e909f79decbbc9956cda9c84fde2ee8f3cbca423e336c167e9"
+      },
+      "audioStarts": 27,
+      "uiDrawCalls": 5461,
+      "dispatch": 15617
+    },
+    {
+      "player": "94464ec6f7bbc5ec107f85b4b699e7b793a8d0871750b469d587c44970e8c764",
+      "sizes": {
+        "english-settings": [
+          1280,
+          720
+        ],
+        "english-title": [
+          1280,
+          720
+        ],
+        "english-call": [
+          1280,
+          720
+        ],
+        "charts-a": [
+          1280,
+          720
+        ],
+        "charts-b": [
+          1280,
+          720
+        ],
+        "english-choices": [
+          1280,
+          720
+        ],
+        "native-choices": [
+          1280,
+          720
+        ],
+        "native-log": [
+          1280,
+          720
+        ],
+        "translation-log": [
+          1280,
+          720
+        ],
+        "translation-slot": [
+          1280,
+          720
+        ],
+        "translation-restore": [
+          1280,
+          720
+        ]
+      },
+      "size": [
+        1280,
+        720
+      ],
+      "route": "locale",
+      "clicks": [
+        "vn-title-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-next",
+        "vn-quicksave",
+        "vn-open-settings",
+        "vn-language-prev",
+        "vn-back",
+        "vn-open-history",
+        "vn-back",
+        "vn-open-settings",
+        "vn-language-next",
+        "vn-back",
+        "vn-option-6",
+        "vn-next",
+        "vn-open-history",
+        "vn-back",
+        "vn-save",
+        "vn-card-2",
+        "vn-load",
+        "vn-back",
+        "vn-quickload"
+      ],
+      "pictures": {
+        "english-settings": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+        "english-title": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+        "english-call": "207252356ea22845849c5005a95772db947971ac4c2398109bc82ab3e86f5161",
+        "charts-a": "4016279ce604418055a3574fa2c6eb8b24eff4da1cc2c7f368f093b5ad5851e6",
+        "charts-b": "4acbf8d3b13f4f028e3b5085d869d608965432ad64d28d0c4e92ac4bb7251766",
+        "english-choices": "9dbe08c959ff6ef937831152d57a151bdf2e8ad87138ff69c1297d5fdb65b008",
+        "native-choices": "2aa8d1230b837b39f4a3baad49b2097d2f7c97514ede54a3d32db32375b2a507",
+        "native-log": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+        "translation-log": "c44cb90dd876ac4765974961f5fdf8c9384a2726782a9923f06f47374cb2feab",
+        "translation-slot": "512b21429037f54fdf583a797549b54c277a10671b8648bad842cd09acc81c49",
+        "translation-restore": "ec39d76adce1328b86c272d421fb1dfdcc8f0f580abb0bad7af599d3f136150b"
+      },
+      "audioStarts": 26,
+      "uiDrawCalls": 7385,
+      "dispatch": 15626
+    }
+  ],
+  "outcome": {
+    "quick": {
+      "node": "answer",
+      "reply": 0,
+      "signals": 1
+    },
+    "manual2": {
+      "node": "relay",
+      "reply": 6,
+      "signals": 1
+    },
+    "ending": {
+      "node": "close",
+      "reply": 6,
+      "signals": 1,
+      "light": true
+    }
+  },
+  "shake": {
+    "dispatch": 15626,
+    "captures": [
+      "charts-a",
+      "charts-b"
+    ],
+    "area": [
+      0,
+      585,
+      1280,
+      621
+    ],
+    "difference": "abs RGB converted to L > 100",
+    "changed": 382,
+    "bounds": [
+      579,
+      598,
+      734,
+      613
+    ]
+  },
+  "assets": {
+    "dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+    "intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+    "en.azluadata": "b3f60783be1d6bf152f107107e38895c76cd3f610086b9a517d6b2c80e4d4552"
+  }
+}

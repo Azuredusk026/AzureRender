@@ -112,7 +112,12 @@
       ],
       "vn-choice-9": [
         57
-      ]
+      ],
+      "vn-trailer": [],
+      "vn-video-toggle": [],
+      "vn-video-skip": [],
+      "vn-language-next": [],
+      "vn-language-prev": []
     }
   }
 }

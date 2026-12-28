@@ -50,6 +50,23 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="locale":
+            self.send("title-settings", "language-next", "@english-settings", "back", "@english-title",
+                      "start", 22, "next", "@english-call", "next", 22, "next", "@charts-a", 3,
+                      "@charts-b", "next", 20, "next", "next", 34, "next", "@english-choices",
+                      "quicksave", "open-settings", "language-prev", "back", "@native-choices",
+                      "open-history", "@native-log", "back", "open-settings", "language-next",
+                      "back", "option-6", 16, "next", "open-history", "@translation-log", "back",
+                      "save", "card-2", "load", "@translation-slot", "back", "quickload",
+                      "@translation-restore")
+        elif route=="locale-resume":
+            self.send("@boot", "continue", "open-settings", "@restarted", "language-prev", "back",
+                      "quickload", "@cross-language", "option-6", 52, "next", 48, "next", 98,
+                      "@dawn", "home", "title-gallery", "@completed", "entry-2", "@unlocked")
+        elif route=="movie":
+            self.send("trailer", 37, "@movie-first", "video-toggle", 5, "@paused", 22, "@held",
+                      "video-toggle", 85, "@movie-second", "video-skip", "@after-skip",
+                      "trailer", 214, "@movie-third", 99, "@after-end", "start", "@after-play")
         elif route in ("voice","silent","flat"):
             self.send("start", 6, "@onset", 7, "@gap", 7, "@out", 10, "@sea", 10, "@quiet",
                       9, "@three", 9, "@short", 9, "@flash", 6, "@blink", 19, "@one", 12, "@tail")
@@ -162,6 +179,29 @@ def run(player, output, route, width, height, profile=None, package=None):
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="locale":
+        assert slot("lang")==[1,"south-of-rain","en"]
+        assert slot("quick")[3]=="answer" and "Signals received: 1." in slot("quick")[13]
+        assert slot("2")[3]=="relay" and dict(slot("2")[7])["reply"]==6
+        assert dict(slot("quick")[7])["reply"]==0
+        assert pictures["english-choices"]!=pictures["native-choices"]
+        if (width,height)==(1280,720):
+            # Isolate the high-contrast ink in the dialogue strip. Only the
+            # three words with a shake tag should change after a full reveal.
+            from PIL import ImageChops
+            with Image.open(captures/"charts-a.png") as first, Image.open(captures/"charts-b.png") as second:
+                diff=ImageChops.difference(first.convert("RGB"),second.convert("RGB"))
+                ink=diff.crop((0,585,1280,621)).convert("L").point(lambda v: 255 if v>100 else 0)
+                box=ink.getbbox()
+                assert box and 540<=box[0]<box[2]<=775, box
+    elif route=="locale-resume":
+        assert slot("lang")==[1,"south-of-rain","zh-CN"]
+        assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
+    elif route=="movie":
+        assert pictures["paused"]==pictures["held"]
+        assert len({pictures["movie-"+k] for k in ("first","second","third")})==3
+        assert pictures["after-end"]==pictures["after-skip"]
+        assert slot("auto")[3]=="call" and runtime["audioStarts"]>=4
     elif route=="voice":
         assert runtime["audioStarts"]>=12, runtime["audioStarts"]
         assert slot("auto")[3]=="call" and dict(slot("auto")[7])["signals"]==0
@@ -183,7 +223,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume"],default="read")
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)
     parser.add_argument("--profile",type=Path)

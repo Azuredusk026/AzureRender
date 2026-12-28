@@ -20,6 +20,9 @@ button.primary:hover { background-color: #ffd7a5; }
 #band { display: flex; align-items: center; font-size: 1.85vh; color: #f4c58b; }
 .frequency { display: inline-block; width: 1.1vh; height: 1.1vh; border-radius: 1vh; background-color: #ffb05a; margin-right: 1.4vh; }
 #vn-book { margin-top: 2.1vh; font-size: 8.5vh; letter-spacing: .5vh; line-height: 1.25; }
+#vn-title.translated #vn-book { font-size: 5.8vh; letter-spacing: .12vh; }
+#vn-title.translated #vn-subtitle { letter-spacing: .12vh; }
+#vn-title.translated .english { display: none; }
 #vn-subtitle { font-size: 2vh; letter-spacing: .46vh; color: #b9c8e4; margin-top: 1.25vh; }
 #titles { position: absolute; top: 40vh; left: 6vw; width: 25vw; }
 #titles button { text-align: left; padding-left: 1.5vw; width: 23vw; height: 6.65vh; line-height: 6.65vh; margin-bottom: .7vh; border-bottom: 1px #f9fbff28; }
@@ -63,7 +66,7 @@ button.primary:hover { background-color: #ffd7a5; }
 .card .number { position: absolute; right: 5%; top: 4%; font-size: 4.7vh; color: #f6be7a; }
 .card .chapter { position: absolute; top: 62%; left: 4%; font-size: 2.3vh; }
 .card .stamp { position: absolute; right: 4%; top: 65%; font-size: 1.62vh; color: #b0c0de; }
-.card .excerpt { position: absolute; left: 4%; top: 80%; width: 92%; white-space: nowrap; overflow: hidden; color: #becbe4; font-size: 2vh; }
+.card .excerpt { position: absolute; left: 4%; top: 75%; width: 92%; height: 23%; white-space: normal; overflow: hidden; color: #becbe4; font-size: 1.92vh; line-height: 1.35; }
 #vn-confirm { background-color: #050917c9; }
 #question { position: absolute; top: 36%; left: 31%; width: 38%; height: 28%; background-color: #162640; border: 1px #efc68f; border-radius: .85vh; }
 #vn-confirm-text { text-align: center; font-size: 3.1vh; margin-top: 5vh; }
@@ -76,6 +79,8 @@ button.primary:hover { background-color: #ffd7a5; }
 .said { width: 63%; font-size: 2.42vh; line-height: 1.45; }
 .line button { margin-left: auto; width: 9%; padding: .9vh 0; border: 1px #a6bfd559; font-size: 2.1vh; }
 #vn-settings { display: flex; flex-wrap: wrap; align-content: flex-start; }
+#vn-language-switch { position: absolute; left: 31%; top: 102.5%; width: 38%; height: 9.5%; display: flex; align-items: center; justify-content: space-between; color: #ffca83; font-size: 2.25vh; }
+#vn-language-switch button { width: 20%; font-size: 2.75vh; color: #ffca83; }
 .setting { position: relative; width: 47.4%; height: 15.35vh; margin-right: 2.3%; margin-bottom: 1.25vh; background-color: #1a2944; border-radius: .7vh; }
 .setting .label { position: absolute; top: 12%; left: 6%; font-size: 2.32vh; color: #dfb482; }
 .setting .value { position: absolute; top: 52%; left: 6%; font-size: 2.75vh; }
@@ -97,6 +102,12 @@ button.primary:hover { background-color: #ffd7a5; }
 .return { background-color: #091428e0; }
 #vn-scene-restart { top: 14%; }
 #vn-scene-title { position: absolute; top: 4%; left: 4%; color: #ffd397; background-color: #121c33d9; padding: .7vh 1vw; }
+#vn-trailer { position:absolute; bottom:5vh; right:16vw; background-color:#0a1429d8; padding:.85vh 1.2vw; color:#ffd195; font-size:2vh; }
+#vn-cinema { background-color:#050812; }
+#vn-movie { display:block; width:100vw; height:100vh; }
+#vn-cinema button { position:absolute; bottom:1.1vh; padding:.4vh .8vw; font-size:1.95vh; color:#dce3f5; }
+#vn-video-skip { right:3vw; }
+#vn-video-toggle { left:3vw; }
 </style></head>
 <body data-action-on-escape="vn-back">
   <div id="dialog" style="display:none">
@@ -127,13 +138,14 @@ button.primary:hover { background-color: #ffd7a5; }
       <div id="vn-subtitle"></div>
     </div>
     <div id="titles">
-      <button id="vn-start" data-action="vn-start" class="primary"><span class="english">START</span>开始故事</button>
-      <button id="vn-continue" data-action="vn-continue"><span class="english">CONTINUE</span>继续游戏</button>
-      <button id="vn-title-load" data-action="vn-load"><span class="english">LOAD</span>读取存档</button>
-      <button id="vn-title-gallery" data-action="vn-gallery"><span class="english">GALLERY</span>鉴赏室</button>
-      <button id="vn-title-settings" data-action="vn-settings"><span class="english">SETTINGS</span>游戏设置</button>
+      <button id="vn-start" data-action="vn-start" class="primary"><span class="english">START</span><span id="vn-label-start">开始故事</span></button>
+      <button id="vn-continue" data-action="vn-continue"><span class="english">CONTINUE</span><span id="vn-label-continue">继续游戏</span></button>
+      <button id="vn-title-load" data-action="vn-load"><span class="english">LOAD</span><span id="vn-label-title-load">读取存档</span></button>
+      <button id="vn-title-gallery" data-action="vn-gallery"><span class="english">GALLERY</span><span id="vn-label-title-gallery">鉴赏室</span></button>
+      <button id="vn-title-settings" data-action="vn-settings"><span class="english">SETTINGS</span><span id="vn-label-title-settings">游戏设置</span></button>
     </div>
     <div id="vn-continue-detail"></div>
+    <button id="vn-trailer" data-action="vn-trailer">播放短片　›</button>
     <button id="vn-exit" data-action="vn-exit">退出游戏</button>
   </div>
   <div class="screen" id="vn-panel" style="display:none">
@@ -158,44 +170,49 @@ button.primary:hover { background-color: #ffd7a5; }
       </div>
       <div id="vn-settings" class="pane">
         <div class="setting" id="vn-control-bgm">
-          <div class="label">背景音乐</div><div class="value" id="vn-bgm-value"></div>
+          <div class="label" id="vn-label-bgm">背景音乐</div><div class="value" id="vn-bgm-value"></div>
           <button id="vn-bgm-less" class="less" data-action="vn-bgm-less">−</button>
           <button id="vn-bgm-more" class="more" data-action="vn-bgm-more">+</button>
         </div>
         <div class="setting" id="vn-control-se">
-          <div class="label">音效</div><div class="value" id="vn-se-value"></div>
+          <div class="label" id="vn-label-se">音效</div><div class="value" id="vn-se-value"></div>
           <button id="vn-se-less" class="less" data-action="vn-se-less">−</button>
           <button id="vn-se-more" class="more" data-action="vn-se-more">+</button>
         </div>
         <div class="setting" id="vn-control-voice">
-          <div class="label">语音</div><div class="value" id="vn-voice-value"></div>
+          <div class="label" id="vn-label-voice">语音</div><div class="value" id="vn-voice-value"></div>
           <button id="vn-voice-less" class="less" data-action="vn-voice-less">−</button>
           <button id="vn-voice-more" class="more" data-action="vn-voice-more">+</button>
         </div>
         <div class="setting" id="vn-control-speed">
-          <div class="label">文字速度</div><div class="value" id="vn-speed-value"></div>
+          <div class="label" id="vn-label-speed">文字速度</div><div class="value" id="vn-speed-value"></div>
           <button id="vn-speed-less" class="less" data-action="vn-speed-less">−</button>
           <button id="vn-speed-more" class="more" data-action="vn-speed-more">+</button>
         </div>
         <div class="setting" id="vn-control-interval">
-          <div class="label">自动间隔</div><div class="value" id="vn-interval-value"></div>
+          <div class="label" id="vn-label-interval">自动间隔</div><div class="value" id="vn-interval-value"></div>
           <button id="vn-interval-less" class="less" data-action="vn-interval-less">−</button>
           <button id="vn-interval-more" class="more" data-action="vn-interval-more">+</button>
         </div>
         <div class="setting" id="vn-control-skip">
-          <div class="label">跳过模式</div><div class="value" id="vn-skip-value"></div>
+          <div class="label" id="vn-label-skip">跳过模式</div><div class="value" id="vn-skip-value"></div>
           <button id="vn-skip-less" class="less" data-action="vn-skip-less">−</button>
           <button id="vn-skip-more" class="more" data-action="vn-skip-more">+</button>
         </div>
         <div class="setting" id="vn-control-mode">
-          <div class="label">显示模式</div><div class="value" id="vn-mode-value"></div>
+          <div class="label" id="vn-label-mode">显示模式</div><div class="value" id="vn-mode-value"></div>
           <button id="vn-mode-less" class="less" data-action="vn-mode-less">−</button>
           <button id="vn-mode-more" class="more" data-action="vn-mode-more">+</button>
         </div>
         <div class="setting" id="vn-control-resolution">
-          <div class="label">窗口分辨率</div><div class="value" id="vn-resolution-value"></div>
+          <div class="label" id="vn-label-resolution">窗口分辨率</div><div class="value" id="vn-resolution-value"></div>
           <button id="vn-resolution-less" class="less" data-action="vn-resolution-less">−</button>
           <button id="vn-resolution-more" class="more" data-action="vn-resolution-more">+</button>
+        </div>
+        <div id="vn-language-switch">
+          <button id="vn-language-prev" data-action="vn-language-prev">‹</button>
+          <div id="vn-language-value"></div>
+          <button id="vn-language-next" data-action="vn-language-next">›</button>
         </div>
       </div>
       <div id="vn-gallery" class="pane">
@@ -231,5 +248,10 @@ button.primary:hover { background-color: #ffd7a5; }
     <div id="vn-scene-title"></div><div class="scene-line" id="vn-scene-line"></div>
     <button class="return" id="vn-close-scene" data-action="vn-back">返回鉴赏室　×</button>
     <button class="return" id="vn-scene-restart" data-action="vn-scene-restart">重新播放</button>
+  </div>
+  <div id="vn-cinema" class="screen" style="display:none">
+    <azure-bitmap id="vn-movie"></azure-bitmap>
+    <button id="vn-video-toggle" data-action="vn-video-toggle">暂停</button>
+    <button id="vn-video-skip" data-action="vn-video-skip">跳过　›</button>
   </div>
 </body></rml>

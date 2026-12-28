@@ -82,7 +82,10 @@
       "image": "radio.png",
       "depth": 0.09,
       "parallax": 0.13,
-      "emission": 0.25
+      "emission": 0.25,
+      "variants": [
+        "dawn.png"
+      ]
     },
     {
       "kind": "sprite",

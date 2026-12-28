@@ -168,6 +168,20 @@
           }
         }
       }
+    },
+    {
+      "id": "prologue",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/intro.mp4",
+            "volume": 0.46,
+            "loop": false
+          }
+        }
+      }
     }
   ]
 }

@@ -22,7 +22,13 @@
         "entity": "key-tap",
         "volume": 0.29,
         "interval": 0.086
-      }
+      },
+      "trailer": {
+        "asset": "assets:/intro.mp4",
+        "entity": "prologue",
+        "volume": 0.54
+      },
+      "richText": true
     },
     "chapters": [
       {
@@ -193,13 +199,114 @@
           0.9,
           0
         ]
+      ],
+      "sunrise": [
+        [
+          "camera",
+          0,
+          0
+        ],
+        [
+          "light",
+          0,
+          980,
+          460,
+          720
+        ],
+        [
+          "lightScale",
+          1
+        ],
+        [
+          "bloomThreshold",
+          0.9
+        ],
+        [
+          "bloomStrength",
+          0.16
+        ],
+        [
+          "bloomSoftKnee",
+          0.36
+        ],
+        [
+          "lensRain",
+          0
+        ],
+        [
+          "lensRipple",
+          0
+        ],
+        [
+          "lensWeatherFirst",
+          true
+        ],
+        [
+          "exposure",
+          -0.14
+        ],
+        [
+          "lensRadius",
+          0.8
+        ],
+        [
+          "deform",
+          "lin",
+          4,
+          0,
+          0.9,
+          0
+        ],
+        [
+          "particle",
+          "squall",
+          0
+        ],
+        [
+          "particle",
+          "ember",
+          0.42
+        ],
+        [
+          "deform",
+          "lips",
+          4,
+          0,
+          0.9,
+          0
+        ],
+        [
+          "deform",
+          "eyelids",
+          4,
+          0,
+          0.9,
+          0
+        ],
+        [
+          "pose",
+          "harbour",
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          "deform",
+          "harbour",
+          0,
+          0,
+          1.2,
+          1.7
+        ]
       ]
     },
     "nodes": [
       {
         "id": "call",
         "preset": "evening",
-        "text": "听。海上有盏灯，三短一长。",
+        "text": "听。[pause=0.22]海上有盏[color=#ffc071][ruby=dēng]灯[/ruby][/color]，[b]三短一长[/b]。",
         "duration": 4.8,
         "audio": [
           {
@@ -248,7 +355,7 @@
       {
         "id": "charts",
         "preset": "evening",
-        "text": "海图上没有那座灯塔。七年前的撤站公告还压在桌角。",
+        "text": "海图上没有那座灯塔。[shake=1.4]七年前[/shake]的撤站公告还压在桌角。",
         "duration": 4.8,
         "audio": [
           {
@@ -313,7 +420,7 @@
       {
         "id": "answer",
         "preset": "evening",
-        "text": "我摸到台下的发报键。应该怎样回复？",
+        "text": "收到 {signals} 组呼号。我摸到台下的发报键。应该怎样回复？",
         "duration": 4.8,
         "audio": [
           {
@@ -340,42 +447,48 @@
             "next": "home",
             "set": {
               "reply": 1
-            }
+            },
+            "id": "home"
           },
           {
             "text": "告诉他今天的天气",
             "next": "wind",
             "set": {
               "reply": 2
-            }
+            },
+            "id": "wind"
           },
           {
             "text": "问问他所在的位置",
             "next": "position",
             "set": {
               "reply": 3
-            }
+            },
+            "id": "position"
           },
           {
             "text": "给他念一段航海日志",
             "next": "diary",
             "set": {
               "reply": 4
-            }
+            },
+            "id": "diary"
           },
           {
             "text": "让他听一听海浪",
             "next": "shore",
             "set": {
               "reply": 5
-            }
+            },
+            "id": "shore"
           },
           {
             "text": "把话筒交给林澈",
             "next": "relay",
             "set": {
               "reply": 6
-            }
+            },
+            "id": "relay"
           }
         ]
       },
@@ -589,7 +702,7 @@
       },
       {
         "id": "close",
-        "preset": "evening",
+        "preset": "sunrise",
         "text": "很久以后，我仍然记得那天的海。那是我第一次听见，光也会有回声。",
         "duration": 4.8,
         "audio": [
@@ -603,8 +716,8 @@
         "speaker": "我",
         "actors": [],
         "transitionEffect": {
-          "kind": "black",
-          "duration": 0.75
+          "kind": "white",
+          "duration": 1.35
         }
       }
     ],
@@ -641,11 +754,117 @@
       {
         "id": "returning",
         "type": "scene",
-        "node": "lamp",
-        "asset": "assets:/radio.png",
+        "node": "close",
+        "asset": "assets:/dawn.png",
         "title": "归航",
-        "unlock": "lamp"
+        "unlock": "close"
+      },
+      {
+        "id": "dawn",
+        "type": "cg",
+        "asset": "assets:/dawn.png",
+        "title": "日出时分",
+        "unlock": "close"
       }
-    ]
+    ],
+    "localization": {
+      "source": "zh-CN",
+      "languages": [
+        {
+          "id": "zh-CN",
+          "name": "简体中文"
+        },
+        {
+          "id": "en",
+          "name": "English",
+          "table": "en"
+        }
+      ],
+      "labels": {
+        "vn-home": "标题",
+        "vn-save": "存档",
+        "vn-load": "读档",
+        "vn-quicksave": "快存",
+        "vn-quickload": "快读",
+        "vn-rollback": "回退",
+        "vn-open-history": "历史",
+        "vn-auto": "自动",
+        "vn-skip-read": "跳过",
+        "vn-hide-ui": "隐藏",
+        "vn-open-settings": "设置",
+        "vn-next": "继续  ›",
+        "vn-label-start": "开始故事",
+        "vn-label-continue": "继续游戏",
+        "vn-label-title-load": "读取存档",
+        "vn-label-title-gallery": "鉴赏室",
+        "vn-label-title-settings": "游戏设置",
+        "vn-trailer": "播放短片　›",
+        "vn-exit": "退出游戏",
+        "vn-back": "返回　×",
+        "vn-label-bgm": "背景音乐",
+        "vn-label-se": "音效",
+        "vn-label-voice": "语音",
+        "vn-label-speed": "文字速度",
+        "vn-label-interval": "自动间隔",
+        "vn-label-skip": "跳过模式",
+        "vn-label-mode": "显示模式",
+        "vn-label-resolution": "窗口分辨率",
+        "vn-tab-cg": "插画",
+        "vn-tab-bgm": "音乐",
+        "vn-tab-scene": "场景",
+        "vn-stop": "停止播放",
+        "vn-prev": "‹　上一页",
+        "vn-next-page": "下一页　›",
+        "vn-cancel": "取消",
+        "vn-confirm-yes": "确认覆盖",
+        "vn-close-art": "返回鉴赏室　×",
+        "vn-close-scene": "返回鉴赏室　×",
+        "vn-scene-restart": "重新播放",
+        "vn-video-skip": "跳过　›"
+      },
+      "phrases": {
+        "speedUnit": " 字 / 秒",
+        "secondsUnit": " 秒",
+        "readOnly": "仅读过的内容",
+        "all": "全部文字",
+        "borderless": "无边框全屏",
+        "window": "窗口",
+        "host": "由宿主控制",
+        "custom": "自定义",
+        "monitor": "跟随显示器",
+        "tempSettings": "设置暂时只在本次游戏中生效",
+        "missingAudio": "找不到音频",
+        "playing": "正在播放",
+        "noAudio": "无法播放音频",
+        "noProgress": "尚无进度",
+        "save": "保存进度",
+        "load": "读取进度",
+        "settings": "游戏设置",
+        "history": "对话回顾",
+        "gallery": "鉴赏室",
+        "version": "版本不兼容",
+        "empty": "空白存档",
+        "locked": "尚未解锁",
+        "nothing": "暂无内容",
+        "noQuick": "没有可用的快速存档",
+        "noResume": "尚无兼容进度",
+        "invalid": "存档为空或与当前剧本不兼容",
+        "loaded": "已读取",
+        "quickFailed": "快速保存失败",
+        "denied": "保存失败，原存档已保留",
+        "quickSaved": "已快速保存",
+        "saved": "已保存",
+        "noVideo": "无法播放视频",
+        "pause": "暂停",
+        "resume": "继续",
+        "earliest": "已到最早记录",
+        "confirm": "覆盖第 {slot} 号存档？",
+        "progress": "在剧情中解锁后可浏览",
+        "noImage": "图片不可用",
+        "listen": "重听",
+        "jump": "跳转",
+        "autosaveFailed": "自动保存失败"
+      }
+    }
   }
 }

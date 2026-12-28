@@ -3,12 +3,17 @@
   "libraries": [
     "engine:/assets_public/visual-novel/story.lua",
     "engine:/assets_public/visual-novel/journal.lua",
+    "engine:/assets_public/visual-novel/localization.lua",
     "engine:/assets_public/visual-novel/reader.lua"
   ],
   "tables": [
     {
       "name": "story",
       "asset": "assets:/story.azluadata"
+    },
+    {
+      "name": "en",
+      "asset": "assets:/en.azluadata"
     }
   ]
 }
