@@ -49,6 +49,125 @@
           }
         }
       }
+    },
+    {
+      "id": "vox-call",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/call.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        },
+        "azure.audio-mix": {
+          "type": "azure.audio-mix",
+          "version": 1,
+          "data": {
+            "meter": true
+          }
+        }
+      }
+    },
+    {
+      "id": "vox-code",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/code.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        },
+        "azure.audio-mix": {
+          "type": "azure.audio-mix",
+          "version": 1,
+          "data": {
+            "meter": true
+          }
+        }
+      }
+    },
+    {
+      "id": "vox-home",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/home.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        },
+        "azure.audio-mix": {
+          "type": "azure.audio-mix",
+          "version": 1,
+          "data": {
+            "meter": true
+          }
+        }
+      }
+    },
+    {
+      "id": "vox-wind",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/wind.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        },
+        "azure.audio-mix": {
+          "type": "azure.audio-mix",
+          "version": 1,
+          "data": {
+            "meter": true
+          }
+        }
+      }
+    },
+    {
+      "id": "vox-lamp",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/lamp.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        },
+        "azure.audio-mix": {
+          "type": "azure.audio-mix",
+          "version": 1,
+          "data": {
+            "meter": true
+          }
+        }
+      }
+    },
+    {
+      "id": "key-tap",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {
+            "asset": "assets:/tick.wav",
+            "volume": 0.95,
+            "loop": false
+          }
+        }
+      }
     }
   ]
 }

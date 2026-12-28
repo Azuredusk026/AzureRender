@@ -50,6 +50,15 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route in ("voice","silent","flat"):
+            self.send("start", 6, "@onset", 7, "@gap", 7, "@out", 10, "@sea", 10, "@quiet",
+                      9, "@three", 9, "@short", 9, "@flash", 6, "@blink", 19, "@one", 12, "@tail")
+            if route=="voice":
+                self.send("next", 60, "next", 45, "open-history", "@voiced-lines",
+                          "listen-3", 8, "@first-listen", "listen-1", 9, "@second-listen",
+                          "back", "next", 53, "option-6", 35, "next", 55, "next", 85,
+                          "open-history", "@scroll-top", "listen-7", "@scroll-early",
+                          "jump-7", "@jump-earliest")
         elif route == "display":
             self.send("title-settings", "@original", "resolution-more", 9, "@hd",
                       "resolution-more", 9, "@wide", "mode-more", 10, "@borderless",
@@ -81,6 +90,20 @@ def run(player, output, route, width, height, profile=None, package=None):
         shutil.copyfile(HERE/project.name, project)
         for name in ("config","assets"):
             shutil.copytree(HERE/name,output/name,ignore=shutil.ignore_patterns("*.azmeta",".azure"))
+        if route in ("silent", "flat"):
+            level = output/"assets/lookout.azurelevel"
+            scene = read(level)
+            for node in scene["nodes"]:
+                if "azure.audio-mix" in node["components"]:
+                    node["components"]["azure.audio-mix"]["data"]["meter"]=False
+            write(level,scene)
+        if route=="flat":
+            level = output/"assets/lookout.azure2d"
+            scene = read(level)
+            for item in scene["items"]:
+                item.pop("normal",None)
+                item.pop("mask",None)
+            write(level,scene)
     replay = ReaderReplay()
     replay.schedule(route)
     write(output/"steps.json",dict(schemaVersion=1,steps=replay.steps))
@@ -139,6 +162,10 @@ def run(player, output, route, width, height, profile=None, package=None):
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="voice":
+        assert runtime["audioStarts"]>=12, runtime["audioStarts"]
+        assert slot("auto")[3]=="call" and dict(slot("auto")[7])["signals"]==0
+        assert pictures["scroll-top"]!=pictures["scroll-early"]
     elif route=="display":
         print(sizes,flush=True)
         assert sizes["original"]==(width,height)
@@ -156,7 +183,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat"],default="read")
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)
     parser.add_argument("--profile",type=Path)

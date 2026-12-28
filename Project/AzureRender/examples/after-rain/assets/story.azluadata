@@ -17,7 +17,12 @@
     "player": {
       "title": "雨线以南",
       "subtitle": "SOUTH OF RAIN",
-      "pageSize": 6
+      "pageSize": 6,
+      "blip": {
+        "entity": "key-tap",
+        "volume": 0.29,
+        "interval": 0.086
+      }
     },
     "chapters": [
       {
@@ -62,12 +67,34 @@
         "name": "林澈",
         "color": "sun",
         "layers": [
-          "lin"
+          "lin",
+          "lips",
+          "eyelids"
         ],
         "expressions": {
           "quiet": {
             "lin": 0
+          },
+          "soft": {
+            "lips": 1
+          },
+          "open": {
+            "lips": 2
+          },
+          "blink": {
+            "eyelids": 1
           }
+        },
+        "blink": {
+          "expression": "blink",
+          "period": 3.7,
+          "closedFor": 0.145
+        },
+        "mouth": {
+          "expression": "soft",
+          "threshold": 0.018,
+          "peakExpression": "open",
+          "peak": 0.081
         }
       }
     },
@@ -149,6 +176,22 @@
           "particle",
           "ember",
           0.76
+        ],
+        [
+          "deform",
+          "lips",
+          4,
+          0,
+          0.9,
+          0
+        ],
+        [
+          "deform",
+          "eyelids",
+          4,
+          0,
+          0.9,
+          0
         ]
       ]
     },
@@ -162,8 +205,14 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-call",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 5.52
           }
         ],
         "speakerActor": "lin",
@@ -205,7 +254,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -232,8 +281,14 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-code",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 4.16
           }
         ],
         "speakerActor": "lin",
@@ -264,7 +319,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -333,8 +388,14 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-home",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 3.95
           }
         ],
         "speakerActor": "lin",
@@ -359,8 +420,14 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-wind",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 3.24
           }
         ],
         "speakerActor": "lin",
@@ -385,7 +452,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -411,7 +478,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -437,7 +504,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -463,7 +530,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],
@@ -489,8 +556,14 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
+          },
+          {
+            "entity": "vox-lamp",
+            "volume": 0.96,
+            "channel": "voice",
+            "duration": 5.05
           }
         ],
         "speakerActor": "lin",
@@ -523,7 +596,7 @@
           {
             "entity": "bearing",
             "channel": "bgm",
-            "volume": 0.36,
+            "volume": 0.24,
             "fadeSeconds": 0.2
           }
         ],

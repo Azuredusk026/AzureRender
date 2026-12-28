@@ -94,10 +94,53 @@
         1536
       ],
       "image": "lin.png",
-      "rim": 0.4,
-      "emission": 0.05,
+      "rim": 0.47,
+      "emission": 0.1,
       "depth": 0.62,
-      "parallax": 0.42
+      "parallax": 0.42,
+      "normal": "lin-normal.png",
+      "mask": "lin-material.png"
+    },
+    {
+      "kind": "sprite",
+      "id": "lips",
+      "rect": [
+        630,
+        -35,
+        1024,
+        1536
+      ],
+      "image": "still.png",
+      "rim": 0.47,
+      "emission": 0.1,
+      "depth": 0.62,
+      "parallax": 0.42,
+      "normal": "lin-normal.png",
+      "mask": "lin-material.png",
+      "variants": [
+        "half.png",
+        "speak.png"
+      ]
+    },
+    {
+      "kind": "sprite",
+      "id": "eyelids",
+      "rect": [
+        630,
+        -35,
+        1024,
+        1536
+      ],
+      "image": "still.png",
+      "rim": 0.47,
+      "emission": 0.1,
+      "depth": 0.62,
+      "parallax": 0.42,
+      "normal": "lin-normal.png",
+      "mask": "lin-material.png",
+      "variants": [
+        "eyes.png"
+      ]
     }
   ]
 }

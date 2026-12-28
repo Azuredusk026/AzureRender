@@ -1,0 +1,309 @@
+{
+  "run": "20261229-061044-vn-player-19325a",
+  "configuration": "Release",
+  "sources": {
+    "voice-lines": {
+      "playerSha256": "4d6e276d951c46de3654ae2c6ab8a5d10efc1f328308c48f9c9174f50ac2cccb",
+      "clicks": [
+        "vn-start",
+        "vn-next",
+        "vn-next",
+        "vn-open-history",
+        "vn-listen-3",
+        "vn-listen-1",
+        "vn-back",
+        "vn-next",
+        "vn-option-6",
+        "vn-next",
+        "vn-next",
+        "vn-open-history",
+        "vn-listen-7",
+        "vn-jump-7"
+      ],
+      "audioStarts": 55,
+      "png": {
+        "onset": "e6cb42d356179c2156486f4260c7ded0fb9fbd514f66a31ee3831b8fc5aadb63",
+        "gap": "bc66042233e191a57b340d9296e02a3e4d40c4331537e589cb331166ad9c811f",
+        "out": "adfb3eba1221316699f88d6f4b0a492ad71beb04d57ef686782b95509507d1c3",
+        "sea": "df7bbd803c957d3d9e05d142a9d98b1863bc2d058c5a29cc379ffccbe428a8f9",
+        "quiet": "6429dc0d87fa721347add48f73c0a906854d623057fffd4f6808dc940a958ec1",
+        "three": "363c1a0bdf5359d45a34863c936ffb26d38dad033eac8b67a54a0d79e5b31696",
+        "short": "56bbe3a9be8c01019f6dad7b23e5f55f781e301c38705de1e52a66fcec63aa1b",
+        "flash": "bdce749945f6e915d304db8b2d043bd92f51c8fd24976d855e01639b32b77389",
+        "blink": "74f731946f7d72af1f49fd5513f079e3ed8314143d716dd8347edd9f31d91c8a",
+        "one": "70eaef2edf1259bb66e8f7abfd3a0c32b4dcda6855179f4d688fe7a7df78d4ba",
+        "tail": "02234262db5c268baa7cd5bf21488a4f9648cc3d5e5d98fd9c82504414948144",
+        "voiced-lines": "8e5eb2484931d3fa0989f7968c553c079a91f72497bf32311185ca1a4fd5361c",
+        "first-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+        "second-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+        "scroll-top": "e593e14bfc564b28bf8c718157ffc4127d00cda5e3cc9b6071fe156ae01b12f0",
+        "scroll-early": "63aa0cce1623c69f341f2992cab1abbb167075e4cb2d9b1cdf65f32a2f420678",
+        "jump-earliest": "08b0a2aeb6271837ad77a828f85e11e0489959b58756a2e67a01e8786b312acb"
+      }
+    },
+    "reference-silent": {
+      "playerSha256": "4d6e276d951c46de3654ae2c6ab8a5d10efc1f328308c48f9c9174f50ac2cccb",
+      "clicks": [
+        "vn-start"
+      ],
+      "audioStarts": 2,
+      "png": {
+        "onset": "e6cb42d356179c2156486f4260c7ded0fb9fbd514f66a31ee3831b8fc5aadb63",
+        "gap": "1ffedee71e0882aa7518da7677adb7abd1884e226c431aa526fe7f1dd9c3d18d",
+        "out": "adfb3eba1221316699f88d6f4b0a492ad71beb04d57ef686782b95509507d1c3",
+        "sea": "d7f21afd4e522f42005b76a748bbd7e21e43201cee86ee089d3b045a699fd7f6",
+        "quiet": "b3265afae60862cd05f0235f2fb2fe658cba8b14552adfd8fceea6031f65ff10",
+        "three": "363c1a0bdf5359d45a34863c936ffb26d38dad033eac8b67a54a0d79e5b31696",
+        "short": "38b2960dcf639ce17a7d5c8fc99045383446d1d88da4c6b0b03c56fee3a58a90",
+        "flash": "50349fa17d8fda773657020295c85bac78222c2dec7726f2a05933d15a19baf5",
+        "blink": "514f884baf9818e101f86462d4c5252beef0e1c710c3753ae83ed3aebf55e096",
+        "one": "70eaef2edf1259bb66e8f7abfd3a0c32b4dcda6855179f4d688fe7a7df78d4ba",
+        "tail": "ac4c87355ac198ebd2c0df402b09f597ba639a8d0aa7df276d061fefdfb813f0"
+      }
+    },
+    "reference-flat": {
+      "playerSha256": "4d6e276d951c46de3654ae2c6ab8a5d10efc1f328308c48f9c9174f50ac2cccb",
+      "clicks": [
+        "vn-start"
+      ],
+      "audioStarts": 2,
+      "png": {
+        "onset": "ec30dc3b8fa715e786da3a31cdeb6b7e38277032f1e8a1b26011c1b1be59eddf",
+        "gap": "5a94304bec357deca6aeb1487c50cd4957e3d03a508c8f12545c498fc32c5fb2",
+        "out": "445ba0f1e75149e6630494cef38d3e5a84de582ae7e1cd9dde9dde8b39af556c",
+        "sea": "6252ae0b36509223f24097d50f7f5fe3b17224c71ef16464f9a2b7c92d62f651",
+        "quiet": "098600d2ecf983371a83cc6c1ecfaa439441775096a5475b3275bba0e4786159",
+        "three": "15f3f5dbf242f75515c1aaeb539f4565fd195cccfc9b784bf0196e58d1dd4ebe",
+        "short": "920e53beffb628d1c2ffcda1cc9ab4454cfd32a7ac45776c85e4b2c068b00976",
+        "flash": "6695c3d9fabeb91da9e413d49def7c8c7429725b90bcc944414da8402416c777",
+        "blink": "eb898851e7e788bb150b110ead6f235a03dc360b62e87a84dd92bbad206a2d65",
+        "one": "af7ffaeacf6df0c56d0cdbb109a52eab7be628ccd597d4014a48dccfd4b9754a",
+        "tail": "c3cc80ea0c8ba1368d39ef7c953e33c06b87e694527b306493e267217c568a1e"
+      }
+    }
+  },
+  "samples": {
+    "blink": {
+      "speech": {
+        "pixels": 540,
+        "bounds": [
+          611,
+          220,
+          648,
+          241
+        ],
+        "peak": 155
+      },
+      "relief": {
+        "pixels": 215075,
+        "bounds": [
+          393,
+          20,
+          843,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "flash": {
+      "speech": {
+        "pixels": 533,
+        "bounds": [
+          613,
+          213,
+          650,
+          241
+        ],
+        "peak": 154
+      },
+      "relief": {
+        "pixels": 214742,
+        "bounds": [
+          394,
+          18,
+          843,
+          720
+        ],
+        "peak": 34
+      }
+    },
+    "gap": {
+      "speech": {
+        "pixels": 328,
+        "bounds": [
+          627,
+          222,
+          663,
+          234
+        ],
+        "peak": 144
+      },
+      "relief": {
+        "pixels": 214774,
+        "bounds": [
+          407,
+          22,
+          853,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "one": {
+      "speech": {
+        "pixels": 0,
+        "bounds": null,
+        "peak": 0
+      },
+      "relief": {
+        "pixels": 215449,
+        "bounds": [
+          391,
+          22,
+          838,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "onset": {
+      "speech": {
+        "pixels": 0,
+        "bounds": null,
+        "peak": 0
+      },
+      "relief": {
+        "pixels": 214679,
+        "bounds": [
+          410,
+          18,
+          853,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "out": {
+      "speech": {
+        "pixels": 0,
+        "bounds": null,
+        "peak": 0
+      },
+      "relief": {
+        "pixels": 215357,
+        "bounds": [
+          403,
+          20,
+          856,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "quiet": {
+      "speech": {
+        "pixels": 524,
+        "bounds": [
+          619,
+          220,
+          658,
+          241
+        ],
+        "peak": 155
+      },
+      "relief": {
+        "pixels": 215059,
+        "bounds": [
+          388,
+          19,
+          853,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "sea": {
+      "speech": {
+        "pixels": 536,
+        "bounds": [
+          623,
+          214,
+          660,
+          241
+        ],
+        "peak": 155
+      },
+      "relief": {
+        "pixels": 215515,
+        "bounds": [
+          404,
+          19,
+          854,
+          720
+        ],
+        "peak": 34
+      }
+    },
+    "short": {
+      "speech": {
+        "pixels": 529,
+        "bounds": [
+          615,
+          214,
+          652,
+          246
+        ],
+        "peak": 154
+      },
+      "relief": {
+        "pixels": 214454,
+        "bounds": [
+          399,
+          21,
+          849,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "tail": {
+      "speech": {
+        "pixels": 532,
+        "bounds": [
+          610,
+          220,
+          647,
+          241
+        ],
+        "peak": 154
+      },
+      "relief": {
+        "pixels": 214759,
+        "bounds": [
+          392,
+          20,
+          839,
+          720
+        ],
+        "peak": 35
+      }
+    },
+    "three": {
+      "speech": {
+        "pixels": 0,
+        "bounds": null,
+        "peak": 0
+      },
+      "relief": {
+        "pixels": 214451,
+        "bounds": [
+          401,
+          19,
+          852,
+          720
+        ],
+        "peak": 35
+      }
+    }
+  }
+}

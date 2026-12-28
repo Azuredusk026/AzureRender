@@ -1,6 +1,9 @@
 <rml>
 <head><title>雨线以南</title><style>
 div { display: block; }
+scrollbarvertical { width: 1vh; background-color: #202e4b; }
+scrollbarvertical sliderbar { background-color: #efba7f; border-radius: .45vh; }
+scrollbarvertical sliderbar:hover { background-color: #ffe0ad; }
 body { margin: 0; width: 100%; height: 100%; color: #fbf2e4; font-family: AzureGame; font-size: 2.55vh; }
 button { display: block; color: #ecf0fa; font-size: 2.45vh; text-align: center; cursor: pointer; }
 button:hover { color: #ffca83; background-color: #ffffff14; }
