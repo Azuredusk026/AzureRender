@@ -24,6 +24,31 @@ class EquipmentLayerTests(unittest.TestCase):
                  "animations": [], "buffers": [], "bufferViews": [], "accessors": []}
         return model, graph
 
+    def test_hidden_container_only_yields_to_exclusive_equipment_surfaces(self):
+        for native in (False, True):
+            for protection in ("none", "sibling", "animated", "mesh", "partial"):
+                with self.subTest(native=native, protection=protection):
+                    model, graph = self.fixture()
+                    root, group, one, two, other = model["nodes"]
+                    root["children"] = [1]
+                    group["children"] = [2, 3, 4]
+                    one["mesh"], two["mesh"] = 0, 1
+                    opacity = dict(schemaVersion=1, opacity=.25 if protection == "partial" else 0)
+                    group["extensions"] = {"AZURE_node_opacity": opacity, "other": {"keep": True}}
+                    if protection == "sibling":
+                        other["mesh"] = 2
+                    if protection == "mesh":
+                        group["mesh"] = 2
+                    if protection == "animated":
+                        track = dict(channels=[dict(node=1, sampler=0)])
+                        model["animations"].append(dict(extensions={"AZURE_node_opacity": track}))
+                    compile_switches(model, graph, [dict(slot=1, initial=0, choices=[[], [2, 3]])],
+                                     visibility_sets=native)
+                    self.assertEqual("AZURE_node_opacity" in group["extensions"], protection != "none")
+                    self.assertTrue(group["extensions"]["other"]["keep"])
+                    for item in (one, two):
+                        self.assertEqual(item["extensions"]["AZURE_node_opacity"]["opacity"], 0)
+
     def test_independent_slots_share_one_normalized_step_track(self):
         model, graph = self.fixture()
         layers = compile_switches(model, graph, [

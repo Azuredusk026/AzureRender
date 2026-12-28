@@ -140,6 +140,36 @@ def _native(rig, graph, axes):
     return controls
 
 
+def _unmask_containers(rig, graph, selected):
+    """Delegate an otherwise permanently hidden group to its equipment leaves."""
+    nodes = rig["nodes"]
+    parents = {child: i for i, row in enumerate(nodes) for child in row.get("children", [])}
+    locked = {track["node"] for clip in rig.get("animations", [])
+              for track in clip.get("extensions", {}).get("AZURE_node_opacity", {}).get("channels", [])}
+    locked.update(i for layer in graph.get("graphLayers", []) for selection in layer.get("visibilitySets", [])
+                  for option in selection["choices"] for i in option)
+    candidates, other = set(), set()
+    for i, row in enumerate(nodes):
+        if i not in selected and "mesh" not in row:
+            continue
+        # A mesh on a sibling branch outside this selector must stay hidden.
+        bucket = candidates if i in selected else other
+        chain = set()
+        while i in parents:
+            i = parents[i]
+            if i in chain:
+                raise ValueError("Cycle in equipment hierarchy")
+            chain.add(i)
+            bucket.add(i)
+    for i in candidates - other - locked - selected - {0}:
+        node = nodes[i]
+        ext = node.get("extensions", {})
+        if "mesh" not in node and ext.get("AZURE_node_opacity", {}).get("opacity") == 0:
+            del ext["AZURE_node_opacity"]
+            if not ext:
+                del node["extensions"]
+
+
 def compile_switches(rig, graph, axes, *, visibility_sets=False):
     if type(visibility_sets) is not bool:
         raise ValueError("Expected boolean visibilitySets")
@@ -172,5 +202,6 @@ def compile_switches(rig, graph, axes, *, visibility_sets=False):
     sampled = [a for a in axes if not visibility_sets or "shape" in a]
     free = 7 - len(graph.setdefault("graphLayers", [])) - bool(direct)
     groups = _partition(sampled, free)
+    _unmask_containers(rig, graph, used)
     controls = _native(rig, graph, direct) if direct else []
     return controls + [_compile(rig, graph, group) for group in groups]
