@@ -34,6 +34,15 @@ int main(int argc, char** argv) try {
     std::filesystem::copy(fixture, root, std::filesystem::copy_options::recursive);
     const auto project = root / "project.azureproject";
     const auto storyPath = root / "assets" / "story.azluadata";
+    std::filesystem::create_directories(root / "config");
+    std::ofstream(root / "config" / "workbench-presets.json") << R"({
+  "schemaVersion": 1,
+  "drafts": [{"name": "Gold Draft", "values": {
+    "layeredLight": 1.0, "bloomStrength": 0.9, "bloomThreshold": 0.5,
+    "bloomSoftKnee": 0.4, "lutContribution": 0.8, "lensRain": 0.3,
+    "lensRipple": 0.2, "lensRadius": 1.2, "lensWeatherFirst": true
+  }}]
+})";
     const auto original = readStory(storyPath);
     {
         auto context = EditorContext::openProject(project);
@@ -71,6 +80,11 @@ int main(int argc, char** argv) try {
             [](const auto& node) { return node.at("id") == "signal"; });
         require(signal != edited.at("nodes").end() && signal->at("actors").at(0).at("scale") == 1.1,
                 "Story pose scale was not persisted");
+        require(static_cast<bool>(session.edit("story.node.bind-draft", {
+            {"node", "signal"}, {"draft", "Gold Draft"}})), "Workbench Draft binding was rejected");
+        edited = readStory(storyPath);
+        require(edited.at("nodes").at(3).at("preset") == "Gold Draft" && edited.at("presets").at("Gold Draft").size() >= 4,
+                "Workbench Draft was not bound to the Story preset");
         require(static_cast<bool>(session.edit("story.node.patch", {
             {"node", "draft"}, {"field", "audioCue"},
             {"value", {{"entity", "station-hum"}, {"volume", 0.6}, {"fadeSeconds", 0.5}}}})),
