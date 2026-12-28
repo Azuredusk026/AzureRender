@@ -11,6 +11,7 @@
 - [分层渲染器](docs/architecture/layered-2d.md#双画面转场)在 RenderGraph 中合成离场和入场画面。支持交叉溶解、灰度擦除、黑场、白闪、色差渐变和模糊。
 - [车站示例](examples/visual-novel/README.md)提供工作台分支预览、纹理遮罩和读档复验。
 - [网格与粒子](docs/architecture/layered-2d.md#网格柔动与粒子分层)按绝对时间采样呼吸、发丝和水波，按深度绘制雨丝、光尘与落叶。工作台可单独切换两类效果。
+- [景深覆盖](docs/acceptance/visual-novel/2026-12-28-coverage.md)在光圈完全落入画面时保持完整不透明度，按裁切比例衰减边缘。
 - [Story Timeline](docs/runtime/visual-novel.md#story-timeline)支持镜头、姿态、表情、转场和音频五条轨道。拖动时重算视口，松手时提交一次，可撤销并试听。
 
 ## 2026-12-27 Unity 场景导入

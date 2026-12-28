@@ -94,7 +94,9 @@ vec4 plate(out vec3 mask, out vec3 normal) {
     vec2 low = min(center, spread);
     vec2 high = min(1.0 - center, spread);
     vec2 halfSpan = 0.5 * (low + high);
-    vec2 coverage = halfSpan / spread;
+    // Divide only to weight clipped axes. A reciprocal approximation for
+    // span / span can shade an opaque interior as translucent in FP16.
+    vec2 coverage = mix(halfSpan / spread, vec2(1.0), equal(halfSpan, spread));
     // World XY is in canvas pixels. Fade out subpixel blur when zoomed out.
     float amount = smoothstep(0.35, 1.0, radius / max(1.0, fwidth(world.x)));
     center += 0.5 * (high - low) * amount;

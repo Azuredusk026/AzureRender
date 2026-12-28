@@ -326,6 +326,35 @@ void verify(test::VulkanComputeFixture& gpu, char** argv, VkExtent2D size) {
         require(rejected && both.particleOpacity.at("rain") == 1, "Invalid controls changed the particle frame");
     }
 
+    // A fully covered opaque pixel keeps its FP16 value at every aperture.
+    // Include long horizontal and vertical plates with non-binary radii.
+    for (const auto& spec : {std::array<float, 3>{736,230,.24F}, {736,46,.30F}, {16,380,.9F}}) {
+        const auto [width, height, depth] = spec;
+        auto plate = std::make_shared<Layered2DScene>();
+        plate->size = scene->size;
+        plate->focus = .55F;
+        auto& item = plate->items.emplace_back();
+        item.id = "opaque";
+        item.depth = depth;
+        item.rect = {(plate->size[0]-width)*.5F, (plate->size[1]-height)*.5F, width, height};
+        item.tint = {1.F,.5F,.25F,1.F};
+        renderer = std::make_unique<Layered2D>(context, plate, assets);
+        const auto center = 4 * ((size.height / 2) * size.width + size.width / 2);
+        const auto reference = read({},2);
+        require(reference[center] == 1.F && reference[center+3] == 1.F, "Missing opaque tile");
+        for (const float aperture : {2.8F,3.1F,4.7F,5.5F,6.2F,7.9F,9.3F,11.6F,13.4F,16.5F}) {
+            Layered2DState test;
+            test.aperture = aperture;
+            for (bool colored : {false,true}) {
+                const auto values = read(test,2,false,1.5F,colored);
+                for (unsigned channel = 0; channel < 4; ++channel) {
+                    require(values[center+channel] == reference[center+channel],
+                            "An unclipped aperture changed an opaque pixel");
+                }
+            }
+        }
+    }
+
     // The existing 2x2 fixture has contrasting columns and B = A = 128.
     auto optics = std::make_shared<Layered2DScene>();
     optics->size = scene->size;
