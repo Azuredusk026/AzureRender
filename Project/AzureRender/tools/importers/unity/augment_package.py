@@ -227,6 +227,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         if "assets:/" + path.name == HUD_LEVEL or path.name == "lighting-resident.azurelevel":
             continue
         level = json.loads(path.read_text(encoding="utf-8"))
+        if level.get("unitySceneFlow") is True:
+            continue
         level_nodes.extend(level.get("nodes", ()))
         level["uiDocuments"] = ui_documents
         level["uiMounts"] = [ui_mount] if ui_mount else []
@@ -287,6 +289,10 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         runtime_adapters["residentLighting"] = resident
     for path, level in levels.items():
         write_json(path, level)
+    from unity_entry import publish_entry
+    launch = publish_entry(package, compiler, scene_path, options, ui_mount)
+    if launch:
+        runtime_adapters["sceneFlow"] = launch
     write_json(package / "assets" / "runtime-adapters.azluadata", runtime_adapters)
     outputs = register_outputs(package, project_config["id"], 6)
     outputs.pop("unity-import.json", None)

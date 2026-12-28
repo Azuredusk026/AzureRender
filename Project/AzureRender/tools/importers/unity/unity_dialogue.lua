@@ -4,6 +4,7 @@ local view,data=datasets.canvas,datasets.master
 local cfg=view.novel
 local session,host,owner,show,elapsed,automatic
 local spoken,history={},{}
+local arrival
 local context={environments={}}
 local prefix=cfg.stage.id.."-"
 local function label(key) return Account.text(cfg.messages[key]) end
@@ -29,7 +30,7 @@ end
 local function condition(book)
     local item=cfg.conditionItems[book.content]
     -- An unseen meeting at entry can be the prerequisite of the reward itself.
-    if item and context.timing=="GameStart" then return true end
+    if item and context.timing=="GameStart" then return not Account.profile.seen(book.id) end
     if item then
         for _,skin in ipairs(data.skins) do
             if skin.key==item then return Account.gear.active(skin.slot)==item and Account.profile.seen(book.id) end
@@ -147,6 +148,13 @@ function Dialogue.signal(name)
     return speak()
 end
 function Dialogue.active() return session~=nil end
+function Dialogue.arrive()
+    local function unseen(book) return not Account.profile.seen(book.id) end
+    local first=selectBook("entry",unseen)
+    arrival={book=first}
+    Account.actor.greet()
+    Dialogue.signal(first and "firstOpen" or "open")
+end
 local function input(item)
     local op=item.op
     if op=="back" then close(false) return end
@@ -177,6 +185,13 @@ function Dialogue.step(dt,clicked,escape)
                 spoken.talk=false
             end
             if (not playing and spoken.elapsed>=1.65) or spoken.elapsed>=90 then speak() end
+        end
+        if arrival then
+            if escape then arrival=nil quiet() return true end
+            if spoken.book or Account.actor.busy() then return true end
+            local book=arrival.book
+            arrival=nil
+            if book then return Dialogue.play(book,nil,false) end
         end
         return false
     end

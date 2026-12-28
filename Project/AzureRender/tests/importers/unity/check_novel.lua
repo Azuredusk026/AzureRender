@@ -99,3 +99,12 @@ director.command({op="ChangeMotion",body=19,face=3,scale=0.2},true)
 director.continue({op="Text",body=-1,face=13,scale=.5})
 director.line({op="Text",body=-1,face=-1,scale=.3})
 assert(pose[1]==19 and pose[2]==13 and pose[3]==.3 and pose[4]==false)
+
+local example={id="read",timing="Break",rows={{op="Text",text="a"}}}
+local played={seen=function() return true end}
+assert(Novel.allowed(example,played,{}))
+assert(not Novel.allowed(example,played,{timing="GameStart"}))
+example.timing="GameStartAndBreak"
+example.content="Hat"
+assert(not Novel.allowed(example,played,{timing="Break",condition=function() return false end}))
+assert(Novel.allowed(example,played,{timing="Break",condition=function() return true end}))

@@ -10,7 +10,13 @@ function Novel.allowed(book,profile,context)
         if row.text and lines[row.op] then valid=true break end
     end
     if not valid then return false,"empty" end
-    if profile.seen(book.id) then return true end
+    if context.timing and book.timing and book.timing~="None"
+            and book.timing~=context.timing and book.timing~="GameStartAndBreak" then return false,"timing" end
+    if profile.seen(book.id) then
+        if context.timing and book.content and book.content~="None" and book.content~="PurchaseEnvironment"
+                and (not context.condition or not context.condition(book)) then return false,"condition" end
+        return true
+    end
     if (book.level or 0)>profile.level() then return false,"level" end
     local need=book.requires
     if need and need~="" and need~="0" and need~="None" and not profile.seen(need) then return false,"chapter" end
@@ -19,9 +25,6 @@ function Novel.allowed(book,profile,context)
         if not view or not profile.permitted("environments",view) then return false,"purchase" end
     elseif book.content and book.content~="None" then
         if not context.condition or not context.condition(book) then return false,"condition" end
-    end
-    if book.timing and book.timing~="None" and context.timing then
-        if book.timing~=context.timing and book.timing~="GameStartAndBreak" then return false,"timing" end
     end
     return true
 end

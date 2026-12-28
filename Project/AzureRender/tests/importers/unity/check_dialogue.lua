@@ -61,3 +61,32 @@ assert(Dialogue.signal("tap") and sound.voice=="thanks" and poses.side)
 sound.voice=false
 tick(nil,4)
 assert(not poses.side and not shown["unity-voice-line"])
+
+-- Fresh entry speaks first, then restores the unfinished route. Subsequent visits skip onboarding.
+seen.a=nil
+spec.signals.entry={1}
+spec.signals.firstOpen={1}
+spec.signals.open={1}
+local busy=false
+function Account.actor.greet() busy=true end
+function Account.actor.busy() return busy end
+Dialogue.arrive()
+assert(busy and sound.voice=="hello" and not Dialogue.active())
+sound.voice=false
+tick(nil,2)
+sound.voice=false
+tick(nil,2)
+assert(not Dialogue.active())
+busy=false
+tick(nil,2)
+assert(Dialogue.active() and labels[stage.id.."-text"]=="Hi")
+tick("back")
+assert(not Dialogue.active())
+seen.a=true
+Dialogue.arrive()
+busy=false
+sound.voice=false
+tick(nil,2)
+sound.voice=false
+tick(nil,2)
+assert(not Dialogue.active())

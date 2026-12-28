@@ -174,6 +174,7 @@ local function selectItem(item)
 end
 
 local initialized = false
+local curtain,arrival
 
 function update(dt)
     if not initialized then
@@ -214,9 +215,21 @@ function update(dt)
                 lightingSelection(control:get("azure.lighting-selector", "index"))
             end
         end
+        if datasets.flow then
+            curtain=SceneFlow.room(self,datasets.flow,Account.profile)
+            arrival=true
+        end
         initialized = true
     end
     clock()
+    if curtain then
+        if curtain.step(dt) then return end
+        if arrival then
+            arrival=false
+            if view.novel then Dialogue.arrive()
+            elseif view.actor then Account.actor.greet() end
+        end
+    end
     if view.scenery then Account.scenery.step(dt) end
     if view.novel and Dialogue.step(dt,clicked,self:pressed("ui.close")) then
         Account.actor.step(dt,timerPhase(),false)
@@ -234,7 +247,7 @@ function update(dt)
             else Dialogue.signal(reaction) end
         end
         if Account.actor.step(dt,timerPhase(),tap) then
-            self:request_player_exit()
+            if curtain then curtain.leave() else self:request_player_exit() end
             return
         end
         local nextRole=Account.actor.phase()

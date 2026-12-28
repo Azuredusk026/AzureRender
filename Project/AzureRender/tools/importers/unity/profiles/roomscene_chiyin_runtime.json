@@ -59,6 +59,36 @@
   },
   "uiPresentation": {
     "canvas": "5391",
+    "launchFlow": {
+      "sources": {
+        "start": "Assets/Scripts/Assembly-CSharp/Bulbul/BootBehavior.cs",
+        "entry": "Assets/Scripts/Assembly-CSharp/Bulbul/EntryBehavior.cs",
+        "handle": "Assets/Scripts/Assembly-CSharp/Bulbul/SceneLoadHandle.cs"
+      },
+      "splash": {
+        "canvas": "canvasStandalone",
+        "animator": "directionAnimatorStandalone",
+        "triggers": {
+          "loop": "DirectionStartTrigger",
+          "finish": "DirectionFinishTrigger",
+          "error": "DirectionErrorFinishTrigger",
+          "reveal": "DirectionFadeInTrigger",
+          "errorReveal": "DirectionErrorFadeInTrigger",
+          "exit": "DirectionGameEndTrigger"
+        },
+        "background": "Image"
+      },
+      "special": {
+        "field": "NextEpisodeNumber",
+        "value": "Error",
+        "category": "MainScenario"
+      },
+      "messages": {
+        "problem": "ui_common_error_body",
+        "accept": "ui_common_confirm_ok",
+        "exit": "ui_common_confirm_cancel"
+      }
+    },
     "scenery": {
       "profile": "roomscene_window_views.json",
       "markers": {"Fireworks": {"timeline": "Assets/MonoBehaviour/FireworksSoundTimeline.playable", "field": "soundType"}}
@@ -116,6 +146,7 @@
         "tap": ["HeroineClickNormal"],
         "tapWork": ["HeroineClickWork"],
         "tapBreak": ["HeroineClickBreak"],
+        "firstOpen": ["GameStart_First_CameraTouch"],
         "open": ["GameStart_LessTowDays"],
         "exit": ["GameEnd"],
         "begin": ["SpeakWord_PomodoroStart"],

@@ -242,3 +242,20 @@ Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目
 剧情锁定、眼镜翻页和移除桌上绘本。关闭面板后手中读物仍在。这三次回放的脚本与表现错误均为零。
 第二次拍摄中，未命名剧情的解锁提示显示两个占位数字。
 [商店回放](../../../tests/importers/unity/check_inventory.lua)增加了按本地化书架与集数显示的回归用例。
+
+## 启动编译与回放
+
+场景构建顺序和请求顺序为 `Boot → AssetLoad → Entry → RoomScene → Transition`。
+原工程加载句柄先激活过渡场景，再让房间进入预载。实际激活顺序为
+`Boot → AssetLoad → Entry → Transition → RoomScene`。
+入口抽取到最短等待 2 秒、完成演出后至少等待 0.5 秒的条件。
+实际激活还要满足原生预载就绪及演出结束。第 32 章的特殊演出与资源错误分开处理。
+
+[源调用测试](../../../tests/importers/unity/test_unity_launch.py)核对错序、缺失门槛和歧义。
+[发布测试](../../../tests/importers/unity/test_unity_entry.py)核对挂载、重复刷新和文件保护。
+[加载回放](../../../tests/importers/unity/check_scene_flow.lua)覆盖延迟就绪、取消、重试、特殊章节与退出。
+桌面控制器的六段动画共用 11 个可寻址层，移动端专有路径 `PhoneEntity/Idle` 未在桌面挂载。
+
+调度 15272 在刷新角色资源时触发预算上限，发布清单未完成。该批产物不用于验收。
+调度 15273 通过 290 项导入测试。15 组原生 Lua 回放通过。
+完整入口的实际关卡切换另以 Player 调度、截图与场景修订号为准。

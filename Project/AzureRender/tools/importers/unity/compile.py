@@ -569,6 +569,10 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             runtime_adapters["residentLighting"] = resident
         for uri, document in documents.items():
             write_json(assets / uri.removeprefix("assets:/"), document)
+        from unity_entry import publish_entry
+        launch = publish_entry(candidate, compiler, path, compiler.presentation, compiler.ui_mount)
+        if launch:
+            runtime_adapters["sceneFlow"] = launch
         write_json(assets / "runtime-adapters.azluadata", runtime_adapters)
         outputs = register_outputs(candidate, scene_id, clip_workers)
         report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),
