@@ -6,6 +6,7 @@ from math import cos, isfinite, sin
 import numpy as np
 
 from unity_mesh import Model, builtin_mesh, decode_mesh
+from unity_particle_motion import displacement_clip
 from unity_particle_modules import _range, _roll, _symmetric_tilt
 from unity_window_surfaces import _number, _property, _vector
 
@@ -190,6 +191,7 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
     origin = model.accessor([[0, 0, 0], [0, 0, 0]], "VEC3")
     model.data["animations"] = [{"name": "Cycle", "samplers": [{"input": times, "output": origin}],
                                   "channels": [{"sampler": 0, "target": {"node": 0, "path": "translation"}}]}]
+    displacement_clip(model, modules)
     return model.finish()
 
 

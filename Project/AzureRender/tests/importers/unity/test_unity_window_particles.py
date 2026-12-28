@@ -135,6 +135,32 @@ class ParticleImport(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan()
 
+    def test_volume_and_integrated_axis_curves(self):
+        self.modules["ShapeModule"] = dict(enabled="1", type="5", m_Scale=dict(x=3, y=4, z=5),
+            m_Position=dict(x=1, y=2, z=3), m_Rotation=dict(x=0, y=0, z=0))
+        def curve(start, end, slope):
+            return dict(minMaxState="1", scalar=1, maxCurve={"m_Curve": [
+                dict(time=0, value=start, outSlope=slope), dict(time=1, value=end, inSlope=slope)]})
+        velocity = dict(enabled="1", x=curve(0, 2, 2), y=constant(1), z=curve(1, 0, "Infinity"),
+                        orbitalY=constant(0))
+        self.modules["VelocityModule"] = velocity
+        plan = self.plan()
+        props = plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertEqual(props["origin"], [1, 2, -3])
+        self.assertEqual(props["extent"], [3, 4, 5])
+        self.assertEqual(props["displacementClip"], 1)
+        self.assertNotIn("velocity", props)
+        mesh = json.loads(next(iter(plan["files"].values())))
+        sampler = mesh["animations"][1]["samplers"][0]
+        a = mesh["accessors"][sampler["output"]]
+        raw = b64decode(mesh["buffers"][0]["uri"].split(",")[1])
+        offset = mesh["bufferViews"][a["bufferView"]]["byteOffset"] + a.get("byteOffset", 0)
+        self.assertEqual(struct.unpack_from("<3f", raw, offset + 12 * (a["count"]//2)), (.5, 1, -1))
+        self.assertEqual(struct.unpack_from("<3f", raw, offset + 12 * (a["count"]-1)), (2, 2, -2))
+        velocity["x"]["maxCurve"]["m_Curve"][1]["time"] = 0
+        with self.assertRaisesRegex(ValueError, "increasing"):
+            self.plan()
+
     def test_pool_clock_and_atomic_installation(self):
         from unity_window_particles import install_particles
         self.rule["clock"] = True

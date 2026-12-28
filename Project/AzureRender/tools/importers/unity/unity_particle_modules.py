@@ -59,13 +59,17 @@ def _shape(data, shape):
     if not _enabled(shape):
         return
     kind = int(shape["type"])
-    if kind not in (0, 4, 18):
-        raise ValueError("Expected a sphere, cone or rectangular emitter")
+    if kind not in (0, 4, 5, 18):
+        raise ValueError("Expected a sphere, cone, box or rectangular emitter")
     data["origin"] = position(shape["m_Position"])
     x, y = [math.radians(_number(shape["m_Rotation"][k], -36000, 36000)) for k in "xy"]
     data["direction"] = [math.sin(y) * math.cos(x), -math.sin(x), -math.cos(y) * math.cos(x)]
     data["spread"] = _number(shape.get("randomDirectionAmount", 0), 0, 1)
-    if kind == 18:
+    if kind == 5:
+        if abs(_number(shape["m_Rotation"].get("z", 0), -36000, 36000)) > .0001:
+            raise ValueError("Rolled emitter boxes require an explicit local basis")
+        data["extent"] = [_number(shape["m_Scale"][k], 0, 10000) for k in "xyz"]
+    elif kind == 18:
         data["extent"] = [_number(shape["m_Scale"][k], 0, 10000) for k in "xy"] + [0]
     elif kind == 0:
         data["direction"] = [0, 0, 0]
@@ -104,7 +108,10 @@ def _modulation(data, modules, material, rule):
     velocity = modules.get("VelocityModule", {})
     if _enabled(velocity):
         data["orbit"] = -_number(velocity["orbitalY"]["scalar"], -100, 100)
-        data["velocity"] = position({k: velocity[k]["scalar"] for k in "xyz"})
+        if any(int(velocity[k].get("minMaxState", 0)) == 1 for k in "xyz"):
+            data["displacementClip"] = 1
+        else:
+            data["velocity"] = position({k: velocity[k]["scalar"] for k in "xyz"})
     limit = modules.get("ClampVelocityModule", {})
     if _enabled(limit):
         data["drag"] = -math.log1p(-_number(limit["dampen"], 0, .999)) * 60
@@ -134,6 +141,9 @@ def _parameters(emitter, material, rule, gravity):
     strength = _number(initial["gravityModifier"]["scalar"], -100, 100)
     data["acceleration"] = [strength * v for v in gravity]
     _shape(data, modules.get("ShapeModule", {}))
+    if (int(emitter["mode"]) == 4 and _enabled(modules.get("ShapeModule", {}))
+            and modules["ShapeModule"].get("alignToDirection") == "1"):
+        data["alignDirection"] = True
     _modulation(data, modules, material, rule)
     return data
 
