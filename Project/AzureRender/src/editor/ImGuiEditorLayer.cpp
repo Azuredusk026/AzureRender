@@ -124,12 +124,12 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("animation", "Animation Preview", [this](PanelContext& context) { drawAnimationPanel(context); });
     addPanel("render-graph", "Render Graph", [this](PanelContext&) {
         ImGui::SetNextWindowSize({860 * dpi_, 380 * dpi_}, ImGuiCond_FirstUseEver);
-        ui::WindowScope window("Render Graph###render-graph", workspace_.open("render-graph"));
+        ui::WindowScope window(ui::tr("Render Graph###render-graph"), workspace_.open("render-graph"));
         if (window) drawRenderGraphPanel();
     });
     addPanel("workbench-presets", "Draft Presets", [this](PanelContext&) {
         ImGui::SetNextWindowSize({360 * dpi_, 650 * dpi_}, ImGuiCond_FirstUseEver);
-        ui::WindowScope window("Draft Presets###workbench-presets", workspace_.open("workbench-presets"));
+        ui::WindowScope window(ui::tr("Draft Presets###workbench-presets"), workspace_.open("workbench-presets"));
         if (window) drawWorkbenchPresetsPanel();
     });
     workspace_.registerPanel("story-writing", "Story Writing", true);

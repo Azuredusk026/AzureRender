@@ -9,6 +9,7 @@
 #include "ui/TelemetryPlots.hpp"
 #include "ui/UiScopes.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/localization/Localization.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -708,8 +709,8 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
         if (ImGui::IsItemDeactivatedAfterEdit()) session_->edit("history.end-edit");
         first = false;
     }
-    if (action("graph.freeze", current.frozen ? "Resume" : "Freeze",
-               current.frozen ? "Resume graph capture and timing histories" : "Pause graph capture and timing histories",
+    if (action("graph.freeze", current.frozen ? ui::tr("Resume Graph") : ui::tr("Freeze Graph"),
+               current.frozen ? ui::tr("Resume graph capture and timing histories") : ui::tr("Pause graph capture and timing histories"),
                current.frozen, !frame && !current.frozen)) changes["frozen"] = !current.frozen;
     const auto mode = session_->workbenchPresets().layeredView().value_or(session_->context().renderSettings().layered.view);
     const bool inspectingLayer = mode > 0 && mode < 6;
@@ -748,8 +749,8 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
             tooltip("Show hazard colors and barrier details. Dependencies remain connected.");
             toggle("groups", "Pass Groups", filters.groups);
             ImGui::Separator();
-            bool clean = current.clean;
-            toggle("clean", "Clean Viewport", clean);
+            bool clean = session_->projectCleanViewport(current.clean);
+            toggle("clean", ui::tr("Hide Viewport Toolbar"), clean);
             ImGui::EndPopup();
         }
         if (frame && (filters.buffers != current.buffers || filters.transients != current.transients ||
@@ -763,13 +764,10 @@ void ImGuiEditorLayer::drawRenderGraphPanel() {
             else canvas.focus = Focus::Selected;
         }
     }
-    const bool projectClean = session_->projectCleanViewport();
-    if (action("graph.hud", "HUD", projectClean ? "Turn off Clean Viewport in the project panel" :
-               current.clean ? "Turn off Clean Viewport in Filters" : "Show the viewport status bar",
-               current.hud && !current.clean && !projectClean, projectClean || current.clean))
+    if (action("graph.hud", ui::tr("HUD"), ui::tr("Show viewport resolution, render path and GPU timings"), current.hud))
         changes["hud"] = !current.hud;
-    if (action("graph.telemetry", current.telemetry ? "Render Graph" : "Live Telemetry",
-               "Switch between graph inspection and frame history")) changes["telemetry"] = !current.telemetry;
+    if (action("graph.telemetry", current.telemetry ? ui::tr("Render Graph") : ui::tr("Live Telemetry"),
+               ui::tr("Switch between graph inspection and frame history"))) changes["telemetry"] = !current.telemetry;
     if (current.telemetry || width >= 800 * dpi)
         pin = action("graph.pin", "Pin Snapshot", t.pins().size() >= 4 ? "Remove a pin before adding another" :
                      "Pin this condition and compare median and P95 in Live Telemetry", false, !frame || t.pins().size() >= 4);

@@ -27,9 +27,10 @@ std::array<float, 4> renderStatus(const FrameRenderTelemetry& frame, bool frozen
         return std::string(text);
     };
     char scene[512], timingText[160];
-    std::snprintf(scene, sizeof(scene), "%s%u x %u  |  Vulkan  |  %s / %s",
-        frozen ? "Frozen  |  " : "", frame.width, frame.height, frame.pipeline.c_str(), frame.path.c_str());
-    std::snprintf(timingText, sizeof(timingText), "FOV %.1f°  |  GPU %s ms  |  Local %s ms",
+    std::snprintf(scene, sizeof(scene), "%s%s%u x %u  |  Vulkan  |  %s / %s",
+        frozen ? ui::tr("Frozen") : "", frozen ? "  |  " : "",
+        frame.width, frame.height, frame.pipeline.c_str(), frame.path.c_str());
+    std::snprintf(timingText, sizeof(timingText), ui::tr("FOV %.1f°  |  GPU %s ms  |  Local %s ms"),
         frame.fovDegrees, timing(frame.frameMs).c_str(), timing(frame.localMs).c_str());
     std::string text = std::string(scene) + "  |  " + timingText;
     const auto margin = 9.F * scale, pad = 7.F * scale;
@@ -73,7 +74,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     // Dock titles use the shared padding; compact controls only affect panel contents.
     if(compact)ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{metrics.padding,0});
     const auto* graph = workspace_.visible("render-graph") ? &session_->renderTelemetry() : nullptr;
-    const bool presentation=session_->projectCleanViewport() || (graph && graph->state().clean);
+    const bool presentation = session_->projectCleanViewport(graph && graph->state().clean);
     if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
     // A sampled canvas owns its framing. Return to 3D tools at the level pose
     // or when the workbench explicitly bypasses the layer stack.
@@ -355,7 +356,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         if(!presentation && sceneTools)drawViewportOverlays(itemMin,imageSize);
         const bool orientationOver=!presentation&&sceneTools&&drawViewportOrientation(itemMin,imageSize);
         const bool gizmoOver=orientationOver||(!presentation&&sceneTools&&drawViewportGizmo(itemMin,imageSize));
-        if (!presentation && graph && graph->state().hud && graph->latest() && !sceneResourcesPending_) {
+        if (graph && graph->state().hud && graph->latest() && !sceneResourcesPending_) {
             const auto rect = renderStatus(*graph->latest(), graph->state().frozen, itemMin, imageSize, dpi_);
             if (rect[2] > 0) observeWidget("viewport.hud", rect);
         }

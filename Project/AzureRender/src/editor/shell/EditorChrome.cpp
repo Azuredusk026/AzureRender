@@ -30,6 +30,16 @@ bool EditorChrome::enabled(EditorSession& s,EditorCommand command) {
 }
 void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,const Observer& observe) {
     const auto* vp=ImGui::GetMainViewport();const auto layout=EditorWorkspace::layout(vp->Size.x,vp->Size.y,dpi,s.settings().get("editor.compact").get<bool>());
+    const bool studyChrome = s.study().studyChrome();
+    const auto resetLayout = [&] {
+        if (studyChrome && workspace.presetId() != "custom")
+            s.edit("workspace.preset", {{"id", workspace.presetId()}});
+        else static_cast<void>(s.execute(EditorCommand::ResetLayout));
+    };
+    const auto publishPanel = [&] {
+        if (!workspace.visible("build")) s.edit("workspace.panel", {{"id", "build"}, {"visible", true}});
+        ImGui::SetWindowFocus(ui::tr("发布项目###build"));
+    };
     ImGui::SetNextWindowPos(vp->Pos);ImGui::SetNextWindowSize({vp->Size.x,layout.menu});
     ImGui::Begin(ui::tr("Menu###editor-menu"),nullptr,barFlags|ImGuiWindowFlags_MenuBar);
     if(ImGui::BeginMenuBar()) {
@@ -37,7 +47,10 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
         auto item=[&](const char* label,const char* shortcut,EditorCommand command){
             const std::map<std::string,const char*> names={{"Save",ui::tr("保存")},{"Reload",ui::tr("重新加载场景")},{"Undo",ui::tr("撤销")},{"Redo",ui::tr("重做")},{"Reload Assets",ui::tr("重新加载资源")},{"Reset Layout",ui::tr("重置布局")}};
             const auto name=names.find(label);
-            if(ImGui::MenuItem(name==names.end()?label:name->second,shortcut,false,enabled(s,command)))static_cast<void>(s.execute(command));
+            if (ImGui::MenuItem(name == names.end() ? ui::tr(label) : name->second, shortcut, false, enabled(s, command))) {
+                if (command == EditorCommand::ResetLayout) resetLayout();
+                else static_cast<void>(s.execute(command));
+            }
             observe(std::string("menu.")+label);
         };
         if(ImGui::BeginMenu(ui::tr("文件"))){if(ImGui::MenuItem(ui::tr("项目中心…")))workspace.setVisible("projects",true);observe("menu.Projects");item("Save","Ctrl+S",EditorCommand::Save);item("Reload",nullptr,EditorCommand::Reload);ImGui::EndMenu();}observe("menu.File");
@@ -46,6 +59,21 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             if(ImGui::MenuItem(ui::tr("项目设置…"))){workspace.settingsCategory=1;workspace.setVisible("settings",true);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.project-settings");
             if(ImGui::MenuItem(ui::tr("个人偏好…"))){workspace.settingsCategory=0;workspace.setVisible("settings",true);ImGui::SetWindowFocus(ui::tr("设置###settings"));}observe("menu.preferences");
             ImGui::EndMenu();}observe("menu.Edit");
+        if (studyChrome) {
+            if (ImGui::BeginMenu(ui::tr("Preview"))) {
+                item("Play", nullptr, EditorCommand::Play);
+                item("Simulate", nullptr, EditorCommand::Simulate);
+                if (enabled(s, EditorCommand::Resume)) item("Resume", nullptr, EditorCommand::Resume);
+                else item("Pause", nullptr, EditorCommand::Pause);
+                item("Step", nullptr, EditorCommand::Step);
+                item("Stop", nullptr, EditorCommand::Stop);
+                ImGui::Separator();
+                if (ImGui::MenuItem(ui::tr("发布项目"))) publishPanel();
+                observe("menu.Publish");
+                ImGui::EndMenu();
+            }
+            observe("menu.Preview");
+        }
         if(ImGui::BeginMenu(ui::tr("窗口"))){
             for(auto& panel:workspace.panels()) {
                 std::string title=panel.title.substr(0,panel.title.find("###"));
@@ -55,7 +83,7 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             }
             ImGui::Separator();
             for (const auto* preset : {"authoring", "debugging", "workbench"}) {
-                const auto label = std::string_view(preset) == "workbench" ? "Render Pipeline Workbench" : ui::tr(preset);
+                const auto label = ui::tr(std::string_view(preset) == "workbench" ? "Render Pipeline Workbench" : preset);
                 if (ImGui::MenuItem(label, nullptr, workspace.presetId() == preset))
                     s.edit("workspace.preset", {{"id", preset}});
                 observe(std::string("layout.") + preset);
@@ -73,16 +101,44 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
     }ImGui::End();
     ImGui::SetNextWindowPos({vp->Pos.x,vp->Pos.y+layout.menu});ImGui::SetNextWindowSize({vp->Size.x,layout.toolbar});
     ImGui::Begin(ui::tr("Toolbar###editor-toolbar"),nullptr,barFlags);
-    auto button=[&](const char* title,const char* id,EditorCommand command){
+    auto button=[&](const char* title,const char* id,EditorCommand command,bool selected=false){
         ui::ButtonOptions options;options.variant=ui::ButtonVariant::Toolbar;options.disabled=!enabled(s,command);options.tooltip=options.disabled?ui::tr("当前运行或构建状态下不可用"):title;
+        options.selected = selected;
         if(ui::button(title,options))static_cast<void>(s.execute(command));observe(id);
         if(!enabled(s,command)&&ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))ImGui::SetTooltip(ui::tr("当前运行或构建状态下不可用"));
         ImGui::SameLine();
     };
-    button(ui::tr("保存"),"save",EditorCommand::Save);
-    auto& context=s.context();
-    const bool paused=s.runtime()&&s.runtime()->state()==RuntimeLifecycle::State::Paused;
+    const bool studyToolbar = studyChrome && !s.playing();
+    button(ui::tr("保存"),"save",EditorCommand::Save,studyToolbar && s.context().dirty());
     const auto gap=ImGui::GetStyle().ItemSpacing.x;
+    if (studyToolbar) {
+        const char* focus = ui::tr("Study Focus");
+        const char* workbench = ui::tr("Render Pipeline Workbench");
+        const char* reset = ui::tr("重置布局");
+        const auto width = ImGui::GetWindowWidth();
+        const auto right = ImGui::GetStyle().WindowPadding.x + ui::buttonWidth(reset);
+        const auto group = ui::buttonWidth(focus) + gap + ui::buttonWidth(workbench);
+        const auto start = ui::toolbarGroupStart(width, ImGui::GetCursorPosX(), group, right + gap);
+        const bool focused = workspace.presetId() == "custom" &&
+            std::all_of(workspace.panels().begin(), workspace.panels().end(), [&](const auto& panel) {
+                return panel.visible == (panel.id == "viewport" || workspace.projectDetail(panel.id));
+            });
+        const bool pipeline = workspace.presetId() == "workbench" && workspace.visible("render-graph");
+        ImGui::SameLine(start);
+        if (ui::button(focus, {ui::ButtonVariant::Toolbar, focused}))
+            static_cast<void>(s.execute(EditorCommand::ResetLayout));
+        observe("toolbar.study-focus");
+        ImGui::SameLine();
+        if (ui::button(workbench, {ui::ButtonVariant::Toolbar, pipeline}))
+            s.edit("workspace.preset", {{"id", "workbench"}});
+        observe("toolbar.workbench");
+        ImGui::SameLine(std::max(start + group + gap, width - right));
+        if (ui::button(reset, {ui::ButtonVariant::Toolbar})) resetLayout();
+        observe("toolbar.reset-layout");
+        ImGui::End();
+        return;
+    }
+    const bool paused=s.runtime()&&s.runtime()->state()==RuntimeLifecycle::State::Paused;
     const auto runWidth=ui::buttonWidth(ui::tr("运行"))+ui::buttonWidth(paused?ui::tr("继续"):ui::tr("暂停"))+ui::buttonWidth(ui::tr("停止"))+3*gap;
     const auto fullWidth=runWidth+ui::buttonWidth(ui::tr("模拟"))+ui::buttonWidth(ui::tr("单步"))+2*gap;
     const auto rightWidth=ui::buttonWidth(ui::tr("发布项目"))+ui::buttonWidth(ui::tr("更多"))+3*gap;
@@ -95,7 +151,8 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
     button(paused?ui::tr("继续"):ui::tr("暂停"),paused?"resume":"pause",paused?EditorCommand::Resume:EditorCommand::Pause);
     if(full)button(ui::tr("单步"),"step",EditorCommand::Step);
     button(ui::tr("停止"),"stop",EditorCommand::Stop);
-    if(ui::button(ui::tr("发布项目"))){workspace.setVisible("build",true);ImGui::SetWindowFocus(ui::tr("发布项目###build"));}observe("build");
+    if (ui::button(ui::tr("发布项目"))) publishPanel();
+    observe("build");
     if(!full){ui::nextToolbarItem(ui::buttonWidth(ui::tr("更多")));if(ui::button(ui::tr("更多")))ImGui::OpenPopup("toolbar-more");observe("toolbar.more");
         if(ImGui::BeginPopup("toolbar-more")){
             if(ImGui::MenuItem(ui::tr("模拟"),nullptr,false,enabled(s,EditorCommand::Simulate)))static_cast<void>(s.execute(EditorCommand::Simulate));observe("simulate");
@@ -103,7 +160,6 @@ void EditorChrome::draw(EditorSession& s,EditorWorkspace& workspace,float dpi,co
             ImGui::EndPopup();
         }
     }
-    static_cast<void>(context);
     ImGui::End();
 }
 void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,const Observer& openTask) {
