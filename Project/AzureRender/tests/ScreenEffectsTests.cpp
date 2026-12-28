@@ -1,6 +1,8 @@
 #include "support/Check.hpp"
 #include "runtime/ScreenEffects.hpp"
 #include "runtime/ScreenBlur.hpp"
+#include "runtime/GameRuntime.hpp"
+#include "scene/MaterialEmission.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "ecs/World.hpp"
@@ -16,6 +18,44 @@ namespace {
 
 using namespace azurerender;
 namespace fs = std::filesystem;
+
+void checkEmissionPublication() {
+    using Control = scene::MaterialEmission;
+    const auto& registry = runtimeComponentRegistry();
+    auto envelope = registry.defaults(Control::kTypeId);
+    envelope["data"] = {{"targetNode", "fixture"}, {"slot", "lens"}, {"gain", 0.F}};
+    SceneDocument authored;
+    auto& node = authored.nodes.emplace_back();
+    node.id = "owner";
+    node.renderComponents = registry.projectRenderComponents({{Control::kTypeId, envelope}});
+    RuntimeLifecycle runtime;
+    runtime.loadScene(authored);
+    auto& world = runtime.world();
+    const auto entity = runtime.entity("owner");
+    registry.install(Control::kTypeId, world, entity, envelope);
+    runtime.start();
+    GameRuntime game(runtime);
+    RuntimeSceneSnapshotCache cache;
+    SceneDocument frame;
+    game.renderScene(frame, cache);
+    const auto before = frame.nodes.front().renderComponents;
+    AZURE_TEST_CHECK(before->get<Control>()->gain == 0.F);
+    world.tryGet<Control>(entity)->gain = .75F;
+    game.renderScene(frame, cache);
+    const auto updated = frame.nodes.front().renderComponents;
+    AZURE_TEST_CHECK(updated != before && updated->get<Control>()->gain == .75F);
+    AZURE_TEST_CHECK(updated->envelopes.at(Control::kTypeId).at("data").at("gain") == .75F);
+    AZURE_TEST_CHECK(game.renderScene().nodes.front().renderComponents->get<Control>()->gain == .75F);
+    game.renderScene(frame, cache);
+    AZURE_TEST_CHECK(frame.nodes.front().renderComponents == updated);
+    world.tryGet<Control>(entity)->gain = 0.F;
+    game.renderScene(frame, cache);
+    AZURE_TEST_CHECK(frame.nodes.front().renderComponents->get<Control>()->gain == 0.F);
+    registry.remove(Control::kTypeId, world, entity);
+    game.renderScene(frame, cache);
+    AZURE_TEST_CHECK(!frame.nodes.front().renderComponents->get<Control>());
+    AZURE_TEST_CHECK(before->get<Control>()->gain == 0.F && updated->get<Control>()->gain == .75F);
+}
 
 void checkSceneBlur() {
     const auto& registry = runtimeComponentRegistry();
@@ -174,6 +214,7 @@ void checkNoise() {
 } // namespace
 
 int main() try {
+    checkEmissionPublication();
     checkSceneBlur();
     checkSelection();
     checkNoise();

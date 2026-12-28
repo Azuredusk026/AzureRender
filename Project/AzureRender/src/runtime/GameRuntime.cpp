@@ -1,12 +1,49 @@
 #include "scene/SceneDescription.hpp"
 #include "runtime/GameRuntime.hpp"
+#include "runtime/ComponentRegistry.hpp"
 #include "runtime/GameComponents.hpp"
 #include "runtime/physics/MovementBlackboard.hpp"
+#include "scene/MaterialEmission.hpp"
 #include <chrono>
 #include <ctime>
 #include <stdexcept>
 #include <utility>
 namespace azurerender {
+namespace {
+// Level projections are immutable. Only republish a changed control, retaining
+// unrelated render components and all snapshots still owned by recording jobs.
+void synchronizeEmission(RuntimeLifecycle& runtime, SceneDocument& frame) {
+    using Control = scene::MaterialEmission;
+    const auto& world = runtime.world();
+    const auto* controls = world.findComponentArray<Control>();
+    if (!controls) return;
+    std::map<std::string, ecs::Entity> owners;
+    for (const auto entity : controls->entities()) {
+        auto id = runtime.nodeId(entity);
+        if (!id.empty()) owners.emplace(std::move(id), entity);
+    }
+    for (auto& node : frame.nodes) {
+        auto& fields = node.renderComponents;
+        const auto* stored = fields ? fields->get<Control>() : nullptr;
+        const auto owner = owners.find(node.id);
+        const auto* live = owner == owners.end() ? nullptr : controls->tryGet(owner->second);
+        if ((!live && !stored) || (live && stored && live->gain == stored->gain &&
+            live->slot == stored->slot && live->targetNode == stored->targetNode)) continue;
+        auto next = fields ? std::make_shared<scene::RenderComponentSet>(*fields)
+                           : std::make_shared<scene::RenderComponentSet>();
+        if (live) {
+            next->values[Control::kTypeId] = *live;
+            next->envelopes[Control::kTypeId] =
+                runtimeComponentRegistry().encode(Control::kTypeId, world, owner->second);
+        } else {
+            next->values.erase(Control::kTypeId);
+            next->envelopes.erase(Control::kTypeId);
+        }
+        fields = std::move(next);
+    }
+}
+} // namespace
+
 std::string GameRuntime::localDateTime() const {
     if (localDateTimePinned()) return localStamp_;
     const auto now = std::time(nullptr);
@@ -154,6 +191,7 @@ void GameRuntime::renderScene(SceneDocument& scene,RuntimeSceneSnapshotCache& sn
     runtime_.snapshotScene(scene,snapshots);interpolateScene(scene);
 }
 void GameRuntime::interpolateScene(SceneDocument& scene) const {
+    synchronizeEmission(runtime_, scene);
     const float alpha=renderAlpha();
     if(alpha>=1.0F)return;
     for(auto& node:scene.nodes){const auto* previous=previousTransforms_.find(node.id);if(!previous)continue;
