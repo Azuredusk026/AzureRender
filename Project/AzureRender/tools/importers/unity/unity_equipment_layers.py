@@ -45,12 +45,23 @@ def _compile(rig, graph, axes):
     first = 0
     for axis, size in zip(axes, sizes):
         first = first * size + axis["initial"]
-    _layer(rig, graph, name, cells, first)
+    shapes = []
+    for i, axis in enumerate(axes):
+        if shape := axis.get("shape"):
+            stride = prod(sizes[i+1:])
+            samples = [shape["values"][n // stride % sizes[i]] for n in range(total)]
+            shapes.append((shape["node"], shape["target"], samples))
+    _layer(rig, graph, name, cells, first, shapes)
     parameters.append({"name": name, "type": "float", "default": (first + .5) / total})
     return {"parameter": name, "axes": [a["slot"] for a in axes], "sizes": sizes}
 
 
-def _layer(rig, graph, name, cells, first):
+def _weights(rig, node):
+    item = rig["nodes"][node]
+    return item.get("weights") or rig["meshes"][item["mesh"]].get("weights", [])
+
+
+def _layer(rig, graph, name, cells, first, shapes=()):
     total = len(cells)
     model = Model()
     model.data = rig
@@ -66,6 +77,14 @@ def _layer(rig, graph, name, cells, first):
         target["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": int(index in cells[first])}
         values = np.array([float(index in cell) for cell in [*cells, cells[-1]]])
         Channel(index, "opacity", times, values, "STEP").write(model, clip)
+    masks = []
+    for node, target, samples in shapes:
+        values = np.tile(np.array(_weights(rig, node), dtype="<f4"), (total+1, 1))
+        values[:, target] = [*samples, samples[-1]]
+        # Other active facial or prop layers retain ownership of their targets.
+        rig["nodes"][node]["weights"] = values[first].tolist()
+        Channel(node, "weights", times, values, "STEP").write(model, clip)
+        masks.append({"clip": len(rig["animations"]), "node": node, "targets": [target]})
     for view in rig["bufferViews"][base:]:
         view["buffer"] = len(rig["buffers"])
     data = base64.b64encode(model.buffer).decode("ascii")
@@ -79,6 +98,8 @@ def _layer(rig, graph, name, cells, first):
     graph["graphLayers"].append({"id": name, "weight": 1., "blendMode": "override",
                                  "graph": {"schemaVersion": 6, "initial": name,
                                            "states": [state], "transitions": []}})
+    if masks:
+        graph["graphLayers"][-1]["morphChannels"] = masks
     return graph["graphLayers"][-1]
 
 
@@ -123,20 +144,33 @@ def compile_switches(rig, graph, axes, *, visibility_sets=False):
     if type(visibility_sets) is not bool:
         raise ValueError("Expected boolean visibilitySets")
     axes = list(axes)
-    used, names = set(), set()
+    used, names, shapes = set(), set(), set()
     for axis in axes:
         if (type(axis["initial"]) is not int or not 0 <= axis["initial"] < len(axis["choices"])
                 or type(axis["slot"]) is not int
                 or axis["slot"] in names):
             raise ValueError("Invalid equipment axis")
         names.add(axis["slot"])
+        if "shape" in axis:
+            shape = axis["shape"]
+            node, target, values = shape["node"], shape["target"], shape["values"]
+            if (type(node) is not int or not 0 < node < len(rig["nodes"]) or node in shapes
+                    or "mesh" not in rig["nodes"][node] or type(target) is not int
+                    or not 0 <= target < min(64, len(_weights(rig, node)))
+                    or len(values) != len(axis["choices"])
+                    or any(type(v) not in (int, float) or not 0 <= v <= 1 for v in values)):
+                raise ValueError("Invalid or duplicate equipment morph")
+            shapes.add(node)
         targets = set().union(*axis["choices"])
         if not targets or any(type(n) is not int or not 0 < n < len(rig["nodes"]) for n in targets):
             raise ValueError("Missing equipment surface")
         if targets & used:
             raise ValueError("A surface cannot belong to multiple equipment axes")
         used.update(targets)
-    if visibility_sets:
-        return _native(rig, graph, axes) if axes else []
-    free = 7 - len(graph.setdefault("graphLayers", []))
-    return [_compile(rig, graph, group) for group in _partition(axes, free)]
+    # Morph channels use the normal stepped sampler even with native visibility sets.
+    direct = [a for a in axes if visibility_sets and "shape" not in a]
+    sampled = [a for a in axes if not visibility_sets or "shape" in a]
+    free = 7 - len(graph.setdefault("graphLayers", [])) - bool(direct)
+    groups = _partition(sampled, free)
+    controls = _native(rig, graph, direct) if direct else []
+    return controls + [_compile(rig, graph, group) for group in groups]

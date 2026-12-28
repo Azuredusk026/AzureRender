@@ -285,6 +285,7 @@ function Novel.perform(services)
         if op=="ChangeMotion" then
             if restore then api.continue(row)
             else actor.pose(row.body,row.face,row.scale,nil,row.speed) end
+        elseif gear.costume and gear.costume(op,args[1]) then return
         elseif op=="ChangeLayout" or op=="ChangeHat" then
             if not gear.preview(args[1]) and services.layout then services.layout(args[1]) end
         elseif op=="ChangeWindowView" then

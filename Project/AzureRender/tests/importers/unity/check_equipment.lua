@@ -59,3 +59,21 @@ assert(temp and gear.active(4)=="headset" and saves.player==original)
 gear.restore()
 assert(gear.active(4)=="prize" and saves.player==original)
 assert(not gear.preview("wrong"))
+
+-- Story-only costume overlays drive both the attached prop and its shape.
+master.skins[3].model,master.skins[4].model=30,31
+spec.props.SetCap={slot=6,initial=0,active="Visor",inactive="Bare",swap={slot=4,model=30,skin="headset"}}
+table.insert(spec.layers,{node="actor",parameter="head",axes={6},sizes={2}})
+gear=Equipment.bind(spec,master,load(),resolve)
+assert(params.head==.25 and gear.active(4)=="prize")
+assert(not gear.costume("SetCap","Missing"))
+assert(gear.costume("SetCap","Visor") and params.head==.75 and gear.active(4)=="headset")
+assert(gear.costume("SetCap","Visor") and saves.player==original)
+assert(gear.costume("SetCap","Bare") and params.head==.25 and gear.active(4)=="prize")
+assert(gear.costume("SetCap","Visor"))
+gear.restore()
+assert(params.head==.25 and gear.active(4)=="prize" and saves.player==original)
+assert(gear.remove(4))
+assert(gear.costume("SetCap","Visor") and gear.active(4)=="")
+gear.restore()
+assert(params.head==.25 and gear.active(4)=="")

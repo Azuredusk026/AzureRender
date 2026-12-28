@@ -96,7 +96,32 @@ function Equipment.bind(spec, master, profile, resolve)
         end
         return false
     end
+    local replacements={}
+    function api.costume(command,key)
+        local prop=(spec.props or {})[command]
+        if not prop or not prop.active or (key~=prop.active and key~=prop.inactive) then return false end
+        local on=key==prop.active
+        local swap=prop.swap
+        if swap then
+            local slot=swap.slot
+            local current=skins[api.active(slot)]
+            if on and current and current.model==swap.model then
+                replacements[command]=indices[slot]
+                assert(api.preview(swap.skin))
+            elseif not on and replacements[command] then
+                indices[slot],replacements[command]=replacements[command],nil
+                draw(groups[slot])
+                update(slot)
+            end
+        end
+        api.visible(command,on)
+        return true
+    end
     function api.restore()
+        for command,prop in pairs(spec.props or {}) do
+            if prop.active then api.visible(command,false) end
+        end
+        replacements={}
         for slot,position in pairs(prior) do
             indices[slot]=position
             draw(groups[slot])

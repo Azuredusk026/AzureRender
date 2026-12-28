@@ -234,6 +234,11 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     effects = [e["key"] for e in master["interaction"]]
     actions = event_actions(events, effects, config.get("effects", {}), groups)
     axes = _props(assembly, props, rig, config, actions, events)
+    for rule in config.get("costumes", []):
+        from unity_costume import costume_axis
+        if rule["command"] in axes:
+            raise ValueError("Conflicting actor prop command")
+        axes[rule["command"]] = costume_axis(assembly, rig, master, rule, _parts)
     root = assembly.nodes[0][host]["parentId"].removeprefix("node-")
     clips = {k: table.states[v["state"]]["clip"] for k, v in spec["phases"].items()}
     areas = collider_rectangles(compiler, rig.model, root, config["layer"], clips, aspect)

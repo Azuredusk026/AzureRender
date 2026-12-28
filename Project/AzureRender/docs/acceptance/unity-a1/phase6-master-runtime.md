@@ -452,3 +452,15 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 阻断存档写入后，点数、所有权、原槽位和模型保持原值。
 再次确认购买时只写入一次。全表回放中 78 项可购买装饰逐项检查存档版本只增加一次。
 重复确认已拥有的外观时余额不变。
+
+### 特殊剧情配件
+
+两段特殊章节各含一条 `ChangeHat`。
+源服务 `HatChangeService` 对应贝雷帽和星饰两个蒙皮节点，
+`Hair1` 的 `blendShape5.Hair_magicalShape` 使用下标 1，启用权重 100，关闭权重 0。
+衣柜服务仅在当前外观属于 `Headphone_2` 模型时临时切换到 `Headphone_1`。
+
+`day4/core-costume.json` 记录两条指令各用八种耳机和空槽，分别按起播和续读执行的 36 次服务检查。
+[组件测试](../../../tests/importers/unity/test_unity_costume.py)核对源方法、形变范围和替换保存标志。
+[轨道测试](../../../tests/importers/unity/test_unity_equipment.py)解码阶梯采样并核对遮罩。
+[运行时测试](../../../tests/importers/unity/check_equipment.lua)核对关闭、重复执行、无耳机和退出恢复，不改动长期穿戴。

@@ -101,6 +101,11 @@
       "enum": "AnimationType", "layer": "TouchHeroine",
       "objectSource": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
       "objects": "_heroineUseObjectController",
+      "costumes": [{
+        "command": "ChangeHat", "enum": "HatType",
+        "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HatChangeService.cs",
+        "wardrobe": "Assets/Scripts/Assembly-CSharp/DecorationService.cs"
+      }],
       "conversation": {
         "controller": "_selfTalkController",
         "source": "Assets/Scripts/Assembly-CSharp/HeroineStateGameStartDirection.cs",

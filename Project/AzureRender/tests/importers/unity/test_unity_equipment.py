@@ -55,6 +55,39 @@ class EquipmentLayerTests(unittest.TestCase):
                 1: [1, 1, 0, 0, 0], 2: [1, 1, 0, 0, 0], 3: [0, 0, 1, 1, 1], 4: [0, 1, 0, 1, 1]}[target])
             self.assertEqual(model["nodes"][target]["extensions"]["AZURE_node_opacity"]["opacity"], int(target == 3))
 
+    def test_authored_shape_and_costume_share_the_same_cell(self):
+        model, graph = self.fixture()
+        model["nodes"][4].update(mesh=0, weights=[.25, 0.])
+        model["meshes"] = [{"weights": [0., 0.]}]
+        layers = compile_switches(model, graph, [
+            {"slot": 1, "initial": 1, "choices": [[], [1]]},
+            {"slot": 2, "initial": 0, "choices": [[], [2, 3]],
+             "shape": {"node": 4, "target": 1, "values": [0., 1.]}}])
+        self.assertEqual(layers[0]["sizes"], [2, 2])
+        self.assertEqual(graph["graphLayers"][-1]["morphChannels"], [{"clip": 0, "node": 4, "targets": [1]}])
+        clip = model["animations"][0]
+        channel, = [c for c in clip["channels"] if c["target"]["path"] == "weights"]
+        sampler = clip["samplers"][channel["sampler"]]
+        self.assertEqual(channel["target"]["node"], 4)
+        raw = base64.b64decode(model["buffers"][-1]["uri"].split(",", 1)[1])
+        acc = model["accessors"][sampler["output"]]
+        view = model["bufferViews"][acc["bufferView"]]
+        values = np.frombuffer(raw, "<f4", acc["count"], offset=view["byteOffset"])
+        np.testing.assert_array_equal(values.reshape(-1, 2), [[.25, v] for v in (0, 1, 0, 1, 1)])
+
+    def test_duplicate_morph_driver_and_invalid_weights_fail_before_assembly(self):
+        for values in ([0], [0, float("nan")], [0, 2], [0, 1]):
+            model, graph = self.fixture()
+            model["nodes"][4].update(mesh=0, weights=[0.])
+            axis = {"slot": 2, "initial": 0, "choices": [[], [1]],
+                    "shape": {"node": 4, "target": 0, "values": values}}
+            items = [axis]
+            if values == [0, 1]:
+                items.append(dict(axis, slot=3, choices=[[], [2]]))
+            with self.assertRaisesRegex(ValueError, "morph"):
+                compile_switches(model, graph, items, visibility_sets=True)
+            self.assertFalse(model["animations"])
+
     def test_grouping_is_bounded_and_rejects_cross_slot_conflicts(self):
         axes = [{"slot": i, "initial": 0, "choices": [[], [i]]} for i in (1, 2)]
         with self.assertRaisesRegex(ValueError, "layer"):
