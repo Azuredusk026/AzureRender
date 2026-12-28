@@ -133,3 +133,21 @@ class VoiceWeight(unittest.TestCase):
         self.assertEqual(graph["parameters"][-1], {"name": name, "type": "float", "default": 0.})
         with self.assertRaisesRegex(ValueError, "mouth"):
             mouth_control(graph, "Active")
+
+
+class CueTiming(unittest.TestCase):
+    def test_configured_ease_and_authored_motion_duration(self):
+        from unity_stage_objects import cue_timing
+        from types import SimpleNamespace as Stub
+        source = Stub(assets=Path(__file__).resolve().parent, root=Path(__file__).resolve().parent)
+        source.objects = lambda _: {"1": Stub(kind="MonoBehaviour", data={"defaultEaseType": "6"})}
+        path = next((source.assets / "fixture/Assets").rglob("*.asset"))
+        config = {"tweenSettings": path.relative_to(source.root).as_posix()}
+        table = Stub(ids={"Rest": 7}, motion=lambda _: {"duration": 8.5})
+        row = dict(op="ChangeMotion", body=7, ease=2, args=[".5", "-1"])
+        chapters = [{"rows": [row]}]
+        result = cue_timing(source, table, chapters, config)
+        self.assertEqual(result, {"defaultEase": 6, "motionSeconds": {"7": 8.5}})
+        for field, value in (("body", 70), ("ease", 199), ("args", [0, -3])):
+            with self.assertRaises(ValueError):
+                cue_timing(source, table, [{"rows": [dict(row, **{field: value})]}], config)

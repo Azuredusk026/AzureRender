@@ -260,8 +260,27 @@ function Novel.mouth(row)
     return (tonumber(args[3]) or 0)==0
 end
 
--- The application supplies transport, costume and stage services. Scene effects
--- are temporary and never write the global playlist or owned equipment.
+-- A skip applies the pose exactly once, even if the lead-in has not expired.
+local function motionCue(actor,row,args)
+    local lead,tail=tonumber(args[1] or 0),tonumber(args[2] or 0)
+    if tail==-1 and actor.motionSeconds then tail=actor.motionSeconds(row.body) end
+    if not lead or not tail or not (lead>=0 and lead<=600 and tail>=0 and tail<=600) then
+        return {kind="error",reason="duration"}
+    end
+    local sent=false
+    local function send()
+        if sent then return end
+        actor.pose(row.body,row.face,row.scale,nil,row.speed,row.ease)
+        sent=true
+    end
+    if lead==0 then send() end
+    if lead+tail>0 then
+        local state={kind="wait",motion=true,remaining=lead+tail,finish=send}
+        state.update=function() if state.remaining<=tail+1e-8 then send() end end
+        return state
+    end
+end
+
 function Novel.perform(services)
     local api={date=services.date}
     local audio,actor,gear=services.audio,services.actor,services.gear
@@ -286,7 +305,7 @@ function Novel.perform(services)
         if score and score.command(row,restore,services.playlist) then return end
         if op=="ChangeMotion" then
             if restore then api.continue(row)
-            else actor.pose(row.body,row.face,row.scale,nil,row.speed) end
+            else return motionCue(actor,row,args) end
         elseif gear.costume and gear.costume(op,args[1]) then return
         elseif op=="ChangeLayout" or op=="ChangeHat" then
             if not gear.preview(args[1]) and services.layout then services.layout(args[1]) end
@@ -311,9 +330,9 @@ function Novel.perform(services)
     local function pose(row,moving)
         if body or face then
             api.continue(row)
-            actor.pose(body,face,row.scale,moving,row.speed)
+            actor.pose(body,face,row.scale,moving,row.speed,row.ease)
             body,face=nil,nil
-        else actor.pose(row.body,row.face,row.scale,moving,row.speed) end
+        else actor.pose(row.body,row.face,row.scale,moving,row.speed,row.ease) end
     end
     function api.prepare(row)
         if not services.direction or row.op~="Text" then return end

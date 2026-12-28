@@ -148,6 +148,7 @@
       "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HeroineService.cs",
       "enum": "AnimationType", "layer": "TouchHeroine",
       "objectSource": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
+      "tweenSettings": "Assets/Resources/DOTweenSettings.asset",
       "objects": "_heroineUseObjectController",
       "costumes": [{
         "command": "ChangeHat", "enum": "HatType",

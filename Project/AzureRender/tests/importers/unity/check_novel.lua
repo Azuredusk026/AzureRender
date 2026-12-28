@@ -135,3 +135,41 @@ example.timing="GameStartAndBreak"
 example.content="Hat"
 assert(not Novel.allowed(example,played,{timing="Break",condition=function() return false end}))
 assert(Novel.allowed(example,played,{timing="Break",condition=function() return true end}))
+
+-- Delayed motion must not be replaced by the next line until the trailing wait elapses.
+local commands={
+    {op="ChangeMotion",body=15,face=2,args={"0.5","2"},ease=2},
+    {op="Text",text="second",body=-1,face=-1},
+    {op="ChangeMotion",body=16,face=3,args={"1","0"}},
+    {op="Text",text="last",body=-1,face=-1}}
+local stages={}
+local function queued(reset)
+    local voice={say=function()return false end}
+    local host=Novel.perform({actor={pose=function(...)stages[#stages+1]={...}end},audio=voice})
+    return Novel.start({id="timed",rows=commands},p,host,reset)
+end
+local timed=queued(true)
+assert(timed.state.motion and timed.state.remaining==2.5 and #stages==0)
+timed.tick(.25)
+assert(#stages==0)
+timed.tick(.25)
+assert(#stages==1 and stages[1][1]==15 and stages[1][6]==2)
+timed.tick(1.75)
+assert(#stages==1)
+timed.tick(.25)
+assert(#stages==2 and timed.state.kind=="line")
+timed=queued(false)
+assert(timed.state.kind=="line" and #stages==3 and stages[3][1]==15)
+timed.advance()
+assert(timed.state.motion and timed.state.remaining==1)
+timed.advance()
+assert(#stages==5 and stages[4][1]==16 and timed.state.row.text=="last")
+timed=queued(true)
+timed.tick(3)
+assert(timed.state.kind=="line" and #stages==7)
+
+local instant=Novel.perform({actor={pose=function()end,motionSeconds=function(id)assert(id==19) return 2.4 end},
+    audio={}})
+local held=instant.command({op="ChangeMotion",body=19,args={"0","-1"}})
+assert(held.motion and held.remaining==2.4)
+assert(instant.command({op="ChangeMotion",args={"0","-3"}}).reason=="duration")

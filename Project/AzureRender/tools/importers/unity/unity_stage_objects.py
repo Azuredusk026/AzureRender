@@ -119,3 +119,28 @@ def bind_objects(assembly, config, groups, table, actions, master):
         add_seeks(patch, group["parameter"], modes)
     return dict(group, initial=plan["initial"], targets=plan["targets"], props=plan["props"], ignoredLayouts=ignored,
                 modes={k: modes[v] for k, v in plan["states"].items()})
+
+def cue_timing(project, table, chapters, config):
+    """Read the tween default and resolve an explicit end-of-clip wait against the graph."""
+    source = (project.root / config["tweenSettings"]).resolve(strict=True)
+    if not source.is_relative_to(project.assets) or source.suffix != ".asset":
+        raise ValueError("Expected a tween settings asset under Assets")
+    default = _one((int(q.data["defaultEaseType"]) for q in project.objects(source).values()
+                    if q.kind == "MonoBehaviour" and "defaultEaseType" in q.data), "default easing")
+    supported = set(range(1, 8))  # linear, sine and quadratic, in/out/in-out
+    if default not in supported:
+        raise ValueError("Unsupported default easing")
+    seconds = {}
+    for chapter in chapters:
+        for row in chapter["rows"]:
+            if row.get("ease", 0) and row["ease"] not in supported:
+                raise ValueError("Unsupported look easing")
+            if row["op"] != "ChangeMotion":
+                continue
+            lead, tail = map(float, row["args"][:2])
+            if not 0 <= lead <= 600 or not (tail == -1 or 0 <= tail <= 600):
+                raise ValueError("Invalid motion duration")
+            if tail == -1:
+                name = _one((name for name, n in table.ids.items() if n == row["body"]), "motion to await")
+                seconds[str(row["body"])] = min(30., table.motion(name)["duration"])
+    return dict(defaultEase=default, motionSeconds=seconds)

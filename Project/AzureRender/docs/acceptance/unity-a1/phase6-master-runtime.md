@@ -516,3 +516,13 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 - `main_14` 的共享画面按源顺序加载 5 张图。进场 80 帧，循环 60 帧，退场 70 帧。播放音效 2 秒，按钮音轨保持独立。
 - 20 条 `VoiceDefectRatio` 在源读取器中只推进游标，当前绑定保持源音高和通带。原生滤波的独立测试见[屏幕效果实测](../a2-window-contracts-2026-12-29.md)。
 - 中断试验在 0.2 秒得到 2.0000000000000018 度。角度容差为 1e-10 度，布尔值和归零结果精确比较。
+
+## 动作等待和注视曲线
+
+44 条 `ChangeMotion` 中 2 条有前置等待，41 条有后置等待。两者取并集为 42 条，按源行累计 70.35 秒。
+跳过时只送出一次姿态。续读按已验证路径恢复末次体态与表情，后续语音使用当前行的注视参数。
+项目的 `DOTweenSettings.asset` 默认缓动为 6，眼神按二次缓出插值。
+`smalltalk_03` 覆盖一条正弦缓入。打断后以当前权重为新起点。
+
+10 项角色导入与 22 份 Lua 检查通过。完整数据回放复核 681 条路径、77 个选项和 2,393 个续读点。
+用例见[动作时序](../../../tests/importers/unity/check_novel.lua)和[权重采样](../../../tests/importers/unity/check_actor.lua)。

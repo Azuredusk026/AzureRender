@@ -90,7 +90,7 @@ local function paint()
                 self:ui_class(key,"used",item.used)
             end
         end
-    else
+    elseif not s.motion then
         local text=s.kind=="error" and label("failure") or s.kind=="line" and caption(s.row) or "…"
         self:ui_text(prefix.."text",text)
         self:ui_reset_scroll(prefix.."text")
@@ -150,7 +150,7 @@ local function speak()
         if row.text and (row.op=="Text" or row.op=="VoiceText" or row.op=="PomodoroVoiceText") then
             local voiced=Account.audio.say(row.text)
             spoken.index,spoken.elapsed,spoken.talk=n,0,voiced and Novel.mouth(row)
-            Account.actor.express(row.face,row.scale,spoken.talk,row.speed)
+            Account.actor.express(row.face,row.scale,spoken.talk,row.speed,row.ease)
             self:ui_visible("unity-voice-line",true)
             self:ui_text("unity-voice-line",caption(row))
             return true

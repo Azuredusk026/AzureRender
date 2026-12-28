@@ -2,6 +2,17 @@
 -- as the clock for prop ownership, companion animators and one-shot transitions.
 Actor = {}
 
+local function ease(t,mode)
+    if t>=1 then return 1 end
+    if mode==2 then return 1-math.cos(math.pi*t*.5) end
+    if mode==3 then return math.sin(math.pi*t*.5) end
+    if mode==4 then return .5-.5*math.cos(math.pi*t) end
+    if mode==5 then return t*t end
+    if mode==6 then return t*(2-t) end
+    if mode==7 then return t<.5 and 2*t*t or 1-2*(1-t)^2 end
+    return t
+end
+
 function Actor.open(spec,resolve,gear,audio)
     local api,actor={},resolve(spec.node)
     local layout,phase="rest","rest"
@@ -101,7 +112,7 @@ function Actor.open(spec,resolve,gear,audio)
         if curve then
             curve.time=curve.time+dt
             local mix=math.min(curve.time/curve.duration,1)
-            gaze=curve.from+(curve.target-curve.from)*mix
+            gaze=curve.from+(curve.target-curve.from)*ease(mix,curve.ease)
             actor:set_animation_parameters({{spec.look,gaze}})
             if mix==1 then curve=nil end
         end
@@ -160,11 +171,12 @@ function Actor.open(spec,resolve,gear,audio)
             start("farewell",spec.farewell)
         end
     end
-    local function expression(fields,face,look,talk,duration)
+    local function expression(fields,face,look,talk,duration,mode)
         if face and face>=0 then fields[#fields+1]={spec.face,face} end
         if look then
             if duration and duration>0 then
-                curve={from=gaze,target=look,time=0,duration=duration}
+                curve={from=gaze,target=look,time=0,duration=duration,
+                       ease=mode and mode~=0 and mode or spec.defaultEase}
             else
                 gaze,curve=look,nil
                 fields[#fields+1]={spec.look,look}
@@ -179,8 +191,11 @@ function Actor.open(spec,resolve,gear,audio)
         end
         if #fields>0 then actor:set_animation_parameters(fields) end
     end
-    function api.express(face,look,talk,duration)
-        expression({},face,look,talk,duration)
+    function api.express(face,look,talk,duration,mode)
+        expression({},face,look,talk,duration,mode)
+    end
+    function api.motionSeconds(id)
+        return (spec.motionSeconds or {})[tostring(id)]
     end
     local function clearProps()
         for _,name in ipairs(spec.clear or {}) do event({name}) end
@@ -202,7 +217,7 @@ function Actor.open(spec,resolve,gear,audio)
         clearProps()
         trigger(spec.stage)
     end
-    function api.pose(body,face,look,talk,duration)
+    function api.pose(body,face,look,talk,duration,mode)
         if pending and pending.kind=="farewell" then return end
         story,pending,gesture,requestedClick=true,nil,nil,false
         local fields={}
@@ -215,7 +230,7 @@ function Actor.open(spec,resolve,gear,audio)
             local triggerName=(spec.triggers or {})[tostring(body)]
             if triggerName then fields[#fields+1]={triggerName,true} end
         end
-        expression(fields,face,look,talk,duration)
+        expression(fields,face,look,talk,duration,mode)
     end
     function api.release()
         if not story then return end

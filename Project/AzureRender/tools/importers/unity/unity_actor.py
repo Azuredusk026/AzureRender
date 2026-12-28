@@ -243,7 +243,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
     clips = {k: table.states[v["state"]]["clip"] for k, v in spec["phases"].items()}
     areas = collider_rectangles(compiler, rig.model, root, config["layer"], clips, aspect)
     if "stage" in config:
-        from unity_stage_objects import bind_objects
+        from unity_stage_objects import bind_objects, cue_timing
+        if config.get("tweenSettings"):
+            spec.update(cue_timing(compiler.project, table, master["chapters"], config))
         objects = bind_objects(assembly, config, groups, table, actions, master)
         if objects:
             spec["objects"] = objects
