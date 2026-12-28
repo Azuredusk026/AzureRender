@@ -318,6 +318,21 @@ void CharacterSceneRenderer::createOutlinePipelines(const PipelineBuild& build, 
 void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, const Description& base) {
     auto& pending = build.output;
     pending.background = build.registry.createBackground(base);
+    // Refraction samples the opaque snapshot, including rays which miss all
+    // geometry. Do not write coverage, linear depth or any radiance payload.
+    const bool refractive = std::any_of(build.sources.begin(), build.sources.end(), [](const auto* mesh) {
+        return std::any_of(mesh->materials.begin(), mesh->materials.end(), [](const auto& material) {
+            return (material.materialFeatures & MaterialFeatureSceneRefraction) != 0;
+        });
+    });
+    if (refractive) {
+        auto sky = build.opaque;
+        sky.renderPass = snapshotPass();
+        sky.colorAttachmentCount = snapshotColorAttachmentCount();
+        sky.colorWriteMasks.assign(sky.colorAttachmentCount, 0);
+        sky.colorWriteMasks[0] = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
+        pending.snapshotBackground = build.registry.createBackground(sky);
+    }
     if (singlePassOpaquePrepared_ && opaqueSsrResolveLayout_) {
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(std::uint32_t)};
         pending.resolveLayout = rhi_->createPipelineLayout(opaqueSsrResolveLayout_, &push);

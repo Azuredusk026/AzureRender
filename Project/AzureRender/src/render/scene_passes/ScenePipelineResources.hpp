@@ -56,7 +56,7 @@ public:
         Depth depth;
         Outline outline;
         Shadows shadows;
-        VkPipeline background{}, resolve{};
+        VkPipeline background{}, snapshotBackground{}, resolve{};
     };
 
     ScenePipelineResources() = default;

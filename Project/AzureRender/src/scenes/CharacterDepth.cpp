@@ -24,6 +24,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
                                                 const SceneInstanceSnapshot& snapshot,
                                                 rhi::ICommandRecorder& commands) {
     bool depthShell = false;
+    bool refractive = false;
     bool compositeReceiver = false;
     bool colorRequired = screenSpaceReflectionActive(snapshot.settings.screenSpaceReflection,
                                                      snapshot.settings.sceneLightingEnabled, qaIsolationMode_,
@@ -43,6 +44,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
     for (const auto& span : snapshot.visibleSpans) {
         const auto& mesh = sceneMeshes_.at(span.meshKey);
         for (const auto& material : mesh.materials) {
+            refractive |= (material.materialFeatures & MaterialFeatureSceneRefraction) != 0;
             sampled |= material.nprDiffuse.screenLightingNormal;
             colorRequired |= material.nprDiffuse.screenLightingNormal;
             sampled |= (material.materialFeatures &
@@ -57,6 +59,21 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
     }
     if (!sampled && !compositeReceiver && !depthShell && !snapshot.singlePassOpaqueActive) return;
     colorRequired |= compositeReceiver || snapshot.singlePassOpaqueActive;
+    if (refractive && snapshot.settings.characterPresentation.backgroundEnabled) {
+        const auto& pipelines = graphics_.view();
+        const auto index = bindlessTextures_ ? context.currentFrame : context.currentFrame * totalMaterialCount();
+        commands.setViewport(static_cast<float>(context.renderExtent.width),
+                             static_cast<float>(context.renderExtent.height));
+        commands.setScissor(context.renderExtent);
+        commands.bindPipeline(pipelines.snapshotBackground);
+        commands.bindDescriptorSet(pipelines.layout, sceneBindings_.sets().at(index));
+        commands.draw(3);
+        if (auto* counters = context.submissionCounters) {
+            ++counters->pipelineBinds;
+            ++counters->descriptorSetBinds;
+            ++counters->drawCalls;
+        }
+    }
     if (colorRequired && context.depthTestEnabled)
         recordDepthCoverage(context, snapshot, commands, DepthCoverageMode::SnapshotPrefill);
     recordDepthCoverage(context, snapshot, commands,
