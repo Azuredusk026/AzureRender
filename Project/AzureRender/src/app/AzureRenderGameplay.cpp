@@ -254,7 +254,14 @@ void AzureRenderApp::synchronizeGameUi(){
                 }else if(action=="player-exit"){
                     if(!applicationFrontend_->supportsEditorUi())frontend_->requestClose();
                 }else if(auto* game=activeGame()){
-                    game->input().activate(action);
+                    if(action.rfind("ui-region:", 0) == 0 && gameUi_){
+                        for (const auto& row : gameUi_->layeredState().regions) {
+                            if (row.id == action.substr(10)) {
+                                game->input().activateRegion(row.id);
+                                break;
+                            }
+                        }
+                    }else game->input().activate(action);
                 }
             });
         }
@@ -278,7 +285,10 @@ void AzureRenderApp::updateGameUi(double delta){
                     runOptions_.gameUiScale.value_or(frontend_->contentScale()));
     if(!applicationFrontend_->hasDocumentSession())
     {
-        const auto pointer = frontend_->pointerState();
+        // Replayed button edges go through the same per-frame scaling and
+        // RmlUi ownership checks as the native window's pointer state.
+        const auto pointer = replayPointer_ ? *replayPointer_ : frontend_->pointerState();
+        if (replayPointer_ && !pointer.leftDown) replayPointer_.reset();
         gameUi_->pointer(
             static_cast<int>(pointer.x * renderExtent_.width / std::max(pointer.width, 1)),
             static_cast<int>(pointer.y * renderExtent_.height / std::max(pointer.height, 1)),

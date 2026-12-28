@@ -7,11 +7,15 @@ local shown, choices, lastCommands, audioSources, started = {}, {}, nil, {}, fal
 local status, frozen = "", false
 local document
 local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
-local hotspotSlots = 0
 local pendingSaveSlot
 
 local function number(v, low, high)
     return type(v) == "number" and v >= low and v <= high
+end
+
+local function scalar(value)
+    return type(value) == "boolean" or number(value, -9007199254740991, 9007199254740991)
+        or (type(value) == "string" and #value <= 4096 and not value:find("\0", 1, true))
 end
 
 local function copy(row)
@@ -78,7 +82,9 @@ local function applyValue(currentValue, value)
     if type(value) ~= "table" then return value end
     local op, amount = value.op, value.value
     if (op == "+=" or op == "-=" or op == "+" or op == "-") and type(currentValue) == "number" and type(amount) == "number" then
-        return currentValue + ((op == "+=" or op == "+") and amount or -amount)
+        local result = currentValue + ((op == "+=" or op == "+") and amount or -amount)
+        assert(number(result, -9007199254740991, 9007199254740991), "Story arithmetic out of range")
+        return result
     end
     return currentValue
 end
@@ -202,6 +208,10 @@ local function available(choice)
     return true
 end
 
+local function activeRegion(hotspot)
+    return not hidden and (not hotspot.source or hotspot.source == current.id) and available(hotspot)
+end
+
 local function display()
     local rows = sample(current, elapsed, revealed or skipCurrent or forceFast)
     local fx = current.transitionEffect
@@ -222,6 +232,14 @@ local function display()
     end
     -- Node time is independent of the outgoing transition and freezes on preview.
     if document then rows[#rows+1] = {"time", elapsed} end
+    local regions = {"regions"}
+    for _, hotspot in ipairs(story.hotspots or {}) do
+        if activeRegion(hotspot) then
+            local r = hotspot.rect
+            regions[#regions+1] = {hotspot.id, hotspot.label or hotspot.id, r[1], r[2], r[3], r[4], hotspot.layer or ""}
+        end
+    end
+    if #regions > 1 then rows[#rows+1] = regions end
     -- Freeze the actual branch origin, including its pose, light and clock.
     -- The engine validates both plates in one ui_layers transaction.
     if origin and progress < 1 then
@@ -262,16 +280,6 @@ local function display()
             self:ui_visible(id, choices[i] ~= nil)
         end
         if choices[i] then effect(id, choices[i].text) end
-    end
-    hotspotSlots = #(story.hotspots or {})
-    for i, hotspot in ipairs(story.hotspots or {}) do
-        local id = "vn-hotspot-" .. i
-        local visible = available(hotspot)
-        if shown[id .. "-visible"] ~= visible then
-            shown[id .. "-visible"] = visible
-            self:ui_visible(id, visible)
-        end
-        if visible then effect(id, hotspot.label or hotspot.id) end
     end
 end
 
@@ -344,7 +352,11 @@ local function follow(target)
     if target.link then
         local candidate = {}
         for k,v in pairs(variables) do candidate[k] = v end
-        for k,v in pairs(target.set or {}) do candidate[k] = v end
+        -- Node entry already applied the node's updates. A linked choice
+        -- applies its own arithmetic to a copy, so a failed handoff can retry.
+        if target ~= current then
+            for k,v in pairs(target.set or {}) do candidate[k] = applyValue(candidate[k], v) end
+        end
         automatic = false
         if not document.leave(story, target.link, candidate) then
             status = message("linkFailed","Link failed")
@@ -396,7 +408,8 @@ local function restore(index)
     local patch = {}
     for i,k in ipairs(variableNames) do
         local pair = state[8][i]
-        if type(pair) ~= "table" or #pair ~= 2 or pair[1] ~= k or type(pair[2]) ~= type(story.variables[k]) then
+        if type(pair) ~= "table" or #pair ~= 2 or pair[1] ~= k or not scalar(pair[2])
+           or type(pair[2]) ~= type(story.variables[k]) then
             status = message("loadFailed","No compatible save")
             return
         end
@@ -411,15 +424,23 @@ local function restore(index)
     sound(current)
 end
 
-local function validateValues(values)
+local function validateValues(values, condition)
     for key,v in pairs(values or {}) do
         local declared = (story.variables or {})[key]
         assert(declared ~= nil, "Unknown variable or wrong type: " .. key)
         if type(v) == "table" then
-            assert((v.op == "+=" or v.op == "-=" or v.op == "+" or v.op == "-" or v.op == "==" or v.op == "!=" or v.op == ">=" or v.op == ">" or v.op == "<=" or v.op == "<")
-                   and type(v.value) == type(declared), "Invalid variable expression: " .. key)
+            local arithmetic = v.op == "+=" or v.op == "-=" or v.op == "+" or v.op == "-"
+            local relation = v.op == ">=" or v.op == ">" or v.op == "<=" or v.op == "<"
+            local equality = v.op == "==" or v.op == "!="
+            for field in pairs(v) do
+                assert(field == "op" or field == "value", "Unknown field in variable expression: " .. key)
+            end
+            assert(scalar(v.value) and type(v.value) == type(declared) and
+                   ((condition and (equality or (relation and type(declared) == "number"))) or
+                   (not condition and arithmetic and type(declared) == "number")),
+                   "Invalid variable expression: " .. key)
         else
-            assert(type(v) == type(declared), "Unknown variable or wrong type: " .. key)
+            assert(scalar(v) and type(v) == type(declared), "Unknown variable or wrong type: " .. key)
         end
     end
 end
@@ -445,7 +466,11 @@ local function validate()
     assert(number(story.charactersPerSecond or 32,.1,1000), "Invalid typewriter speed")
     variableNames, nodes, choiceSlots = {}, {}, 0
     for name,value in pairs(story.variables or {}) do
-        assert(type(value)=="boolean" or type(value)=="string" or type(value)=="number","Expected scalar story variable")
+        assert(scalar(value), "Expected scalar story variable")
+        if document then
+            assert(type(name)=="string" and #name <= 64 and name:match("^[a-zA-Z0-9_-]+$")
+                   and #variableNames < 256, "Invalid story variable name or count")
+        end
         variableNames[#variableNames+1] = name
     end
     table.sort(variableNames)
@@ -471,7 +496,7 @@ local function validate()
         local keys, visual = {}, {}
         local function add(row)
             local k = identity(row)
-            assert(not keys[k] and k~="time" and k~="reset" and k~="transition","Duplicate or reserved visual target")
+            assert(not keys[k] and k~="time" and k~="reset" and k~="transition" and k~="regions","Duplicate or reserved visual target")
             keys[k] = row
             visual[#visual+1] = row
         end
@@ -518,11 +543,19 @@ local function validate()
                and type(entry.asset)=="string" and #entry.asset>0 and (not entry.unlock or nodes[entry.unlock]), "Invalid gallery entry")
     end
     local hotspotIds = {}
+    assert(#(story.hotspots or {}) <= 256, "Too many exploration hotspots")
     for _, hotspot in ipairs(story.hotspots or {}) do
-        assert(type(hotspot.id)=="string" and hotspot.id:match("^[a-z0-9_-]+$") and not hotspotIds[hotspot.id] and type(hotspot.rect)=="table" and #hotspot.rect==4
-               and nodes[hotspot.node], "Invalid exploration hotspot")
+        local r = hotspot.rect
+        assert(type(hotspot.id)=="string" and #hotspot.id <= 64 and hotspot.id:match("^[a-zA-Z0-9_-]+$")
+               and not hotspotIds[hotspot.id] and type(r)=="table" and #r==4
+               and number(r[1],0,100000) and number(r[2],0,100000) and number(r[3],0,100000)
+               and number(r[4],0,100000) and r[3]>0 and r[4]>0 and nodes[hotspot.node]
+               and (not hotspot.source or nodes[hotspot.source])
+               and (not hotspot.layer or (type(hotspot.layer)=="string" and #hotspot.layer>0))
+               and (not hotspot.label or (type(hotspot.label)=="string" and #hotspot.label<=256)),
+               "Invalid exploration hotspot")
         hotspotIds[hotspot.id] = true
-        validateValues(hotspot.when)
+        validateValues(hotspot.when, true)
         validateValues(hotspot.set)
     end
     for _,node in ipairs(story.nodes) do
@@ -535,7 +568,7 @@ local function validate()
             assert(type(choice.text)=="string" and (not choice.link or document)
                    and (nodes[choice.next] or (document and choice.link)),
                    "Invalid branch target")
-            validateValues(choice.when)
+            validateValues(choice.when, true)
             validateValues(choice.set)
         end
     end
@@ -624,7 +657,6 @@ function update(dt)
     if self:pressed("vn-hide-ui") then
         hidden = not hidden
         self:ui_visible("dialog", not hidden)
-        self:ui_visible("vn-ui-hidden", hidden)
     elseif self:pressed("vn-skip-read") then
         skipRead = not skipRead
         status = skipRead and message("skipReadOn", "Skip Read") or message("skipReadOff", "Skip Read Off")
@@ -657,8 +689,11 @@ function update(dt)
         end
     elseif self:pressed("vn-auto") then automatic = not automatic
     else
-        for i, hotspot in ipairs(story.hotspots or {}) do
-            if self:pressed("vn-hotspot-" .. i) and available(hotspot) then
+        local visible = 0
+        for _, hotspot in ipairs(story.hotspots or {}) do
+            local active = activeRegion(hotspot)
+            if active then visible = visible + 1 end
+            if active and (self:pressed("ui-region:" .. hotspot.id) or self:pressed("vn-hotspot-" .. visible)) then
                 setValues(hotspot.set)
                 enter(hotspot.node, false)
                 return

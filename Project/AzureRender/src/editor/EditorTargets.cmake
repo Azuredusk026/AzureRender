@@ -30,6 +30,7 @@ add_library(AzureEditor STATIC
     src/editor/panels/WorkbenchPresetsPanel.cpp
     src/editor/panels/StoryWritingPanel.cpp
     src/editor/panels/StoryTimelinePanel.cpp
+    src/editor/panels/StoryHotspotPanel.cpp
     src/editor/scripts/ScriptAuthoringRegistry.cpp
     src/editor/scripts/ScriptAuthoringOperations.cpp
     src/editor/documents/EditorDocumentSession.cpp

@@ -40,7 +40,8 @@ def launch(executable, root, name, size, dpi, actions=(), capture=True, config=N
     assert 'Allocator after unload: buffers=0 images=0' in result.stdout
     data=json.loads(report.read_text(encoding='utf-8'))['editorWorkspace']
     required={'viewport','outliner','inspector','assets','capture','console','build','animation',
-              'gameplay-debug','settings','projects','environment','render-graph','workbench-presets'}
+              'gameplay-debug','settings','projects','environment','render-graph','workbench-presets',
+              'story-writing'}
     extensions={'scripts','problems','assistance','prefabs','ui-catalog','npr-study'}
     panels=set(data['panels'])
     assert data['version']==4, data['version']

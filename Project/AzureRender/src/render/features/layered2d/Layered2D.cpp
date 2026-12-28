@@ -2,6 +2,7 @@
 
 #include "render/features/layered2d/LayeredParticles.hpp"
 #include "assets/image/ImageCodec.hpp"
+#include "assets/Layered2DProjection.hpp"
 #include "render/RenderSettings.hpp"
 #include "render/SampledTextureCache.hpp"
 #include "render/features/FeatureColorPass.hpp"
@@ -254,7 +255,8 @@ struct Layered2D::Impl {
         const auto& slot = frames.at(index);
         uploadLights(slot, state);
         const float width = scene->size[0], height = scene->size[1];
-        const float density = std::max(extent.width / width, extent.height / height) * checked(state.zoom, .01F, 100);
+        const float density = Layered2DProjection::density(*scene, checked(state.zoom, .01F, 100),
+            static_cast<float>(extent.width), static_cast<float>(extent.height));
         const float cameraX = scene->camera[0] + checked(state.camera[0], -100000, 100000);
         const float cameraY = scene->camera[1] + checked(state.camera[1], -100000, 100000);
         const auto ambient = ambientLight(*scene, state, checked(state.lightScale, 0, 8) * controls.light);
@@ -299,9 +301,9 @@ struct Layered2D::Impl {
             const float blur = std::abs(item.depth - focus) * aperture * controls.blur;
             const bool mesh = state.meshEnabled && (sway > 0 || breath > 0 || deform[0] > 0 || deform[1] > 0);
             const float flags = float(unsigned(mesh) | (unsigned(item.flipY) << 1));
-            const float distance = item.depth - projection[2];
+            const auto delta = Layered2DProjection::shift(*scene, state, item);
             draws.push_back({{rect, tint,
-                {cameraX * item.parallax + distance * projection[0], cameraY * item.parallax + distance * projection[1],
+                {delta[0], delta[1],
                  density / extent.width, density / extent.height},
                 {width, height, item.depth, seconds},
                 {item.rim, item.emission, blur, static_cast<float>(scene->lights.size())},

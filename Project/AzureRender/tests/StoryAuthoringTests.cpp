@@ -52,7 +52,7 @@ int main(int argc, char** argv) try {
         auto context = EditorContext::openProject(project);
         EditorSession session(context);
         const auto description = session.edit("story.describe");
-        require(description && description.value.at("document").at("nodes").size() == 3,
+        require(description && description.value.at("bound").get<bool>() && description.value.at("document").at("nodes").size() == 3,
                 "Story description did not expose the authored outline");
         auto& sequence = session.workbenchPresets().sequence();
         sequence.load(Scene2D::load(root / "assets" / "platform.azure2d").layers(),original);
@@ -95,6 +95,25 @@ int main(int argc, char** argv) try {
         require(!session.edit("story.timeline.key", bad) && sequence.frame()->camera == moved,
                 "Duplicate key changed live data");
         require(bool(session.edit("history.undo")) && readStory(storyPath) == original, "Invalid edit entered history");
+        const auto firstRegion = original.at("hotspots").at(0);
+        auto shiftedRegion = firstRegion;
+        shiftedRegion["rect"] = {40,70,130,60};
+        const Json gesture = {{"action","set"}, {"id","inspect-beacon"}, {"expected",firstRegion}, {"value",shiftedRegion}};
+        require(bool(session.edit("story.hotspot.edit", gesture)), "Cannot move hotspot");
+        require(!session.edit("story.hotspot.edit", gesture) && readStory(storyPath)["hotspots"][0] == shiftedRegion,
+                "Stale drag overwrote another edit");
+        require(!session.edit("variable-remove", {{"id","clues"}}), "Removed referenced variable");
+        require(bool(session.edit("history.undo")) && readStory(storyPath) == original, "Hotspot undo leaked");
+        Json extra = firstRegion;
+        extra["id"] = "exit";
+        require(bool(session.edit("story.hotspot.edit", {{"action","add"}, {"id","exit"}, {"value",extra}})),
+                "Hotspot creation failed");
+        require(!session.edit("story.hotspot.edit", {{"action","add"}, {"id","exit"}, {"value",extra}}),
+                "Duplicate hotspot identifier");
+        require(bool(session.edit("story.hotspot.edit", {{"action","remove"}, {"id","exit"}, {"expected",extra}})) &&
+                readStory(storyPath)["hotspots"] == original["hotspots"], "Removing wrong hotspot");
+        require(bool(session.edit("history.undo")) && bool(session.edit("history.undo")) && readStory(storyPath) == original,
+                "Undo after deletion lost previous revision");
         const auto changed = session.edit("story.node.patch", {
             {"node", "signal"}, {"field", "text"}, {"value", "Here it is, editor."}});
         require(static_cast<bool>(changed), "Story text patch was rejected");
@@ -149,6 +168,22 @@ int main(int argc, char** argv) try {
         require(static_cast<bool>(session.execute(EditorCommand::Stop)), "Story current-node stop failed");
         require(readStory(storyPath) == beforePlay, "Story current-node stop did not restore authored bytes");
         require(readStory(storyPath).at("nodes").size() == 3, "Story node deletion was not persisted");
+    }
+    {
+        auto context = EditorContext::openProject(project);
+        EditorSession session(context);
+        const auto set = root / "assets" / "story.azlualibs";
+        auto manifest = Json::parse(std::ifstream(set));
+        manifest["tables"][0]["name"] = "dialogue";
+        std::ofstream(set) << manifest;
+        const auto absent = session.edit("story.describe");
+        require(absent && !absent.value.at("bound").get<bool>() && !absent.value.contains("document") &&
+                session.lastError().empty(), "An unbound writing panel reported a project error");
+        require(!session.edit("story.node.delete", {{"node", "pan"}}),
+                "An unbound story accepted a mutation");
+        manifest["tables"][0] = {{"name", "story"}, {"asset", "assets:/missing.azluadata"}};
+        std::ofstream(set) << manifest;
+        require(!session.edit("story.describe"), "A missing declared story was treated as unbound");
     }
     std::filesystem::remove_all(root);
     std::cout << "Story writing patch, validation, undo, redo and reopen passed\n";

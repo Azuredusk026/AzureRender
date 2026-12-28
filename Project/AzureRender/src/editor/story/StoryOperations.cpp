@@ -31,6 +31,18 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
         {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"volume", {{"type", "number"}}},
         {"fadeSeconds", {{"type", "number"}}}}, {"time"});
+    const auto region = object({
+        {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
+        {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},
+        {"when", Json::object()}, {"set", Json::object()}}, {"id", "node", "rect"});
+    registry.addSession({"story.hotspot.edit", 1, object({
+            {"action", text(12)}, {"id", text(64)}, {"expected", region}, {"value", region}}, {"action", "id"}),
+            false, false, true},
+        [&session](EditorContext& context, const Json& parameters) {
+            auto request = parameters;
+            request["operation"] = "hotspot";
+            return story::patchNode(context, session.workbenchPresets(), request);
+        }, checkpoint, {false, false, ""});
     registry.addSession({"story.timeline.key", 1, object({
             {"node", text(256)}, {"lane", text(16)}, {"actor", text(64)}, {"action", text(16)},
             {"index", {{"type", "integer"}, {"minimum", 0}, {"maximum", 319}}},

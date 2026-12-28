@@ -1,10 +1,12 @@
 #include "assets/Scene2D.hpp"
+#include "assets/Layered2DProjection.hpp"
 #include "editor/story/StoryDocument.hpp"
 #include "editor/story/StoryTimeline.hpp"
 #include "editor/workbench/LayeredSequencePreview.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -44,7 +46,8 @@ void inspect(const std::filesystem::path& root) {
     preview.seek({"pan", .25});
     const auto first = preview.frame();
     require(first->camera[0] == 12.5F && first->lightVectors.at(0)[0] == 260 &&
-            first->poses.at("face").variant == 2 && first->poses.at("coat").opacity == 1,
+            first->poses.at("face").variant == 2 && first->poses.at("coat").opacity == 1 &&
+            first->poses.at("lamp").opacity == .12F,
             "Smooth, linear or speaking expression sample failed");
     preview.seek({"pan", .7});
     require(preview.frame()->poses.at("face").variant == 1, "Blink override missing");
@@ -63,7 +66,7 @@ void inspect(const std::filesystem::path& root) {
     const auto& lit = *preview.frame();
     require(lit.poses.at("face").variant == 3 && lit.poses.at("coat").offset[0] == 52 &&
             lit.post.bloomStrength == .85F && lit.post.lutContribution == .82F &&
-            lit.post.lensRain == .55F, "A seek must sample the requested node without an incoming transition");
+            lit.post.lensRain == .55F && lit.poses.at("lamp").opacity == 1, "A seek must sample the requested node without an incoming transition");
     preview.seek({"signal", .78});
     const auto timelineFrame = preview.frame();
     require(timelineFrame->camera == std::array<float, 2>{9.F,3.F} && timelineFrame->poses.at("face").variant == 2 &&
@@ -92,6 +95,19 @@ void inspect(const std::filesystem::path& root) {
         require(preview.frame() == published && preview.cursor().id == "pan", "Bad input replaced a valid preview");
     };
     invalid("/storyVersion", 3);
+    invalid("/presets/unused", Json::array({Json::array({"reset"}), Json::array({"regions"})}));
+    invalid("/hotspots/0/source", "missing");
+    invalid("/hotspots/0/node", "missing");
+    invalid("/hotspots/0/layer", "missing");
+    invalid("/hotspots/0/rect", {0, 0, 0, 50});
+    invalid("/hotspots/0/rect", {-1, 0, 3, 50});
+    invalid("/hotspots/0/rect", {638, 16, 3, 50});
+    invalid("/hotspots/1/id", "inspect-beacon");
+    invalid("/hotspots/0/when/clues", {{"op","+="},{"value",1}});
+    invalid("/hotspots/0/when/lit", {{"op",">"},{"value",false}});
+    invalid("/hotspots/0/set/clues", {{"op","=="},{"value",1}});
+    invalid("/hotspots/0/set/lit", {{"op","-="},{"value",true}});
+    invalid("/hotspots/0/when/ghost", 2);
     invalid("/chapters/0/scenes/0/nodes/1", "pan");
     invalid("/cast/guide/expressions/smile/face", 4);
     invalid("/nodes/0/actors/0/expression", "absent");
@@ -104,7 +120,15 @@ void inspect(const std::filesystem::path& root) {
     invalid("/presets/gold/1", Json::array({"pose", "face", 0, 0, 1, 1, 0}));
     invalid("/skin/ui", "other.rml");
     invalid("/nodes/2/choices/0/set/lit", "true");
-    invalid("/presets/dusk/9/1", 1);
+    // Pose rows may be inserted before post effects. Locate the boolean
+    // command by name so changing a numeric ripple to 1 stays a valid edit.
+    const auto& dusk = data.at("presets").at("dusk");
+    const auto weather = std::find_if(dusk.begin(), dusk.end(), [](const auto& row) {
+        return row.at(0) == "lensWeatherFirst";
+    });
+    require(weather != dusk.end() && weather->at(1).is_boolean(), "Missing lens weather switch");
+    const auto switchPath = "/presets/dusk/" + std::to_string(weather - dusk.begin()) + "/1";
+    invalid(switchPath.c_str(), 1);
     invalid("/nodes/2/audio", Json::array({{{"volume", 3}, {"entity", "bus"}}}));
     invalid("/nodes/2/audio/0/start", -1);
     invalid("/nodes/2/timeline/camera/1/time", .6);
@@ -117,6 +141,41 @@ void inspect(const std::filesystem::path& root) {
     invalid("/nodes/2/transitionEffect/rule", "unlisted.png");
     invalid("/nodes/2/transitionEffect/softness", 0);
     invalid("/nodes/2/transitionEffect/start", 86400);
+
+    Layered2DState hit;
+    const Json regions = Json::parse(R"([["reset"],["camera",80,5],["zoom",1.25],
+        ["projection",4,-2,0.4],["pose","beacon",15,-2,1,1.2,0],
+        ["regions",["inspect","<Lamp>",534,72,80,122,"beacon"]]])");
+    applyLayered2DCommands(*scene,hit,regions);
+    const auto projection = Layered2DProjection::make(*scene, hit, {1220,720}, "beacon");
+    const auto rect = projection.project(hit.regions.at(0).rect);
+    const auto originalPoint = projection.unproject({rect[0], rect[1]});
+    require(std::abs(originalPoint[0]-534)<.001F && std::abs(originalPoint[1]-72)<.001F &&
+            std::abs(rect[2]-240)<.001F && projection.visible, "Hotspot inverse projection drift");
+    require(std::abs(rect[0] - (610.F + 2.5F*(534-8+15-80-4*.51F-320)))<.001F,
+            "Hotspot lost camera, depth projection or actor pivot");
+    hit.poses.at("beacon").opacity = 0;
+    require(!Layered2DProjection::make(*scene, hit, {1220,720}, "beacon").visible, "Hidden hotspot");
+    for (const auto& field : {0,2,4,6}) {
+        auto bad = regions;
+        bad[1][1] = 100;
+        bad[5][1][field] = field == 0 || field == 6 ? Json("not.a.layer") : Json(-5);
+        reject([&]{ applyLayered2DCommands(*scene,hit,bad); }, "Invalid region accepted");
+        require(hit.camera[0] == 80 && hit.regions.at(0).id == "inspect", "Region command partially committed");
+    }
+    auto duplicateRegion = regions;
+    duplicateRegion[5].push_back(regions[5][1]);
+    reject([&]{ applyLayered2DCommands(*scene,hit,duplicateRegion); }, "Duplicate region accepted");
+    auto renderOnly = *scene;
+    renderOnly.ui.clear();
+    reject([&]{ applyLayered2DCommands(renderOnly,hit,regions); }, "A render-only scene accepted pointer targets");
+    require(hit.regions.size() == 1 && hit.poses.at("beacon").opacity == 0,
+            "A region without a host mutated the active frame");
+    applyLayered2DCommands(renderOnly,hit,Json::array({Json::array({"regions"})}));
+    require(hit.regions.empty() && hit.camera[0] == 80, "Clearing regions changed the camera");
+    applyLayered2DCommands(*scene,hit,regions);
+    applyLayered2DCommands(*scene,hit,Json::array({{"reset"}}));
+    require(hit.regions.empty(), "Stale regions survived reset");
 
     auto converted = data;
     auto& pan = converted.at("nodes").at(0);

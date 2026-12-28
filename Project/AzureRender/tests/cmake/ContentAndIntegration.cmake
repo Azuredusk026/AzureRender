@@ -458,7 +458,10 @@ if(BUILD_TESTING)
             "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/test_replay.py" --executable "$<TARGET_FILE:AzurePlayer>")
         add_test(NAME AzureEditor.VisualNovelGpu COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/test_replay.py" --editor --executable "$<TARGET_FILE:AzureRender>")
-        set_tests_properties(AzurePlayer.VisualNovelGpu AzureEditor.VisualNovelGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+        add_test(NAME AzurePlayer.VisualNovelExplorationGpu COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/visual-novel/tests/check_exploration.py" --executable "$<TARGET_FILE:AzurePlayer>")
+        set_tests_properties(AzurePlayer.VisualNovelGpu AzureEditor.VisualNovelGpu AzurePlayer.VisualNovelExplorationGpu
+            PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
     endif()
     target_link_libraries(AzureEditorDocumentManagerTests PRIVATE AzureEditor)
     add_test(NAME AzureEditor.DocumentManager COMMAND AzureEditorDocumentManagerTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector")

@@ -100,6 +100,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storySnapshot_ = nullptr;
         storyTimeline_ = {};
         storyMode_ = StoryMode::Writing;
+        storyHotspot_ = {};
         storyDraftNode_.clear();
         storyDraftSpeaker_.clear();
         storyDraftText_.clear();
@@ -110,7 +111,10 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     const auto refresh = [&] {
         const auto result = session_->edit("story.describe");
         if (!result) {
-            storySnapshot_ = {};
+            // Cache a failed read for this revision. Retry explicitly or on
+            // the next project change instead of emitting feedback per frame.
+            storySnapshot_ = Json::object();
+            storySnapshotRevision_ = session_->context().revision();
             storyError_ = session_->lastError();
             return false;
         }
@@ -121,7 +125,9 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     };
     if (storySnapshot_.is_null() || storySnapshotRevision_ != session_->context().revision()) refresh();
     if (storySnapshot_.is_null() || !storySnapshot_.contains("document")) {
-        ui::statusText(storyError_.empty() ? "No Story v2 document is bound" : storyError_.c_str(), ui::StatusKind::Warning);
+        if (storyError_.empty()) ImGui::TextDisabled("No Story v2 document is bound");
+        else ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
+        if (ui::button("Refresh story", {ui::ButtonVariant::Default})) refresh();
         return;
     }
     const auto& document = storySnapshot_.at("document");
@@ -205,6 +211,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         if (ui::button(label, {style}) && storyMode_ != page) {
             if (storyTimeline_.preview) session_->workbenchPresets().sequence().reload(document);
             storyTimeline_ = {};
+            storyHotspot_ = {};
             storyMode_ = page;
             storyError_.clear();
             storyViewportPoseDrag_ = false;
@@ -216,14 +223,17 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
     mode(StoryMode::Writing, "Writing", "story.mode.writing");
     ImGui::SameLine();
     mode(StoryMode::Timeline, "Story Timeline", "story.mode.timeline");
+    ImGui::SameLine();
+    mode(StoryMode::Explore, "Explore", "story.mode.explore");
     if (storyMode_ != StoryMode::Writing) {
-        ImGui::SameLine();
+        if (ImGui::GetContentRegionAvail().x > 440.F*dpi_) ImGui::SameLine();
         ImGui::SetNextItemWidth(120.F * dpi_);
         if (ImGui::BeginCombo("##storyNode", storyDraftNode_.c_str())) {
             for (const auto& item : nodes) {
                 const auto id = item.at("id").get<std::string>();
                 if (ImGui::Selectable(id.c_str(), id == storyDraftNode_) && id != storyDraftNode_) {
                     storyTimeline_ = {};
+                    storyHotspot_ = {};
                     select(id);
                 }
                 observeWidget("story.node." + id);
@@ -237,6 +247,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
             return;
         }
         if (storyMode_ == StoryMode::Timeline) drawStoryTimeline(document, *current);
+        else if (storyMode_ == StoryMode::Explore) drawStoryHotspots(document);
         if (!storyError_.empty()) ui::statusText(storyError_.c_str(), ui::StatusKind::Error);
         return;
     }

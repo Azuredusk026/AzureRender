@@ -105,6 +105,13 @@ void AzureRenderApp::initializeValidation() {
             result["motion"] = state->motion;
             result["deform"] = state->deform;
             result["particleOpacity"] = state->particleOpacity;
+            result["regions"] = nlohmann::json::array();
+            if (gameUi_) {
+                for (const auto& row : state->regions) {
+                    result["regions"].push_back({{"id", row.id}, {"layer", row.layer}, {"rect", row.rect},
+                        {"bounds", gameUi_->bounds("azure-region-" + row.id)}});
+                }
+            }
             if (state->transition) {
                 const auto& fx = *state->transition;
                 result["transition"] = {
@@ -158,6 +165,22 @@ void AzureRenderApp::initializeValidation() {
         }
         if(domain=="game-ui"){
             if(!gameUi_)throw std::logic_error("Game UI input requires an active document");
+            if(event.at("action")=="pointer"){
+                if (applicationFrontend_->hasDocumentSession() || runOptions_.validationScript.empty() ||
+                    !runOptions_.validationTokenEnvironment.empty() || !runOptions_.fixedFrameStep)
+                    throw std::logic_error("Pointer replay requires a fixed-step Player script");
+                if (event.size() != 4 || !event.at("down").is_boolean() ||
+                    !event.at("x").is_number_integer() || !event.at("y").is_number_integer() ||
+                    event.at("x") < 0 || event.at("x") >= renderExtent_.width ||
+                    event.at("y") < 0 || event.at("y") >= renderExtent_.height)
+                    throw std::invalid_argument("Expected an in-bounds game UI pointer coordinate");
+                const int x = event.at("x").get<int>(), y = event.at("y").get<int>();
+                const bool down = event.at("down").get<bool>();
+                replayPointer_ = HostPointerState{static_cast<double>(x), static_cast<double>(y),
+                    static_cast<int>(renderExtent_.width), static_cast<int>(renderExtent_.height), true, down, false};
+                return nlohmann::json{{"domain",domain},{"x",x},{"y",y},{"down",down},
+                    {"owned",gameUi_->wantsPointer(x,y)}};
+            }
             if(event.at("action")=="character"){
                 if(!gameUi_->wantsKeyboard())throw std::logic_error("Game UI field requires focus");
                 const auto value=event.at("value").get<std::int64_t>();

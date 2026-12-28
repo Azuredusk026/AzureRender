@@ -3,11 +3,12 @@
   "value": {
     "storyVersion": 2,
     "id": "last-platform",
-    "revision": 1,
+    "revision": 2,
     "start": "pan",
     "charactersPerSecond": 24,
-    "saveSlot": "last-platform",
+    "saveSlot": "last-platform-v2",
     "variables": {
+      "clues": 0,
       "lit": false
     },
     "chapters": [
@@ -74,6 +75,7 @@
     },
     "presets": {
       "dusk": [
+        ["pose", "lamp", 0, 0, 0.12, 1, 0],
         [
           "camera",
           0,
@@ -128,6 +130,7 @@
         ]
       ],
       "gold": [
+        ["pose", "lamp", 0, 0, 1, 1, 0],
         ["motion", "coat", 0, 3.2],
         ["motion", "face", 0, 3.2],
         ["deform", "coat", 5.8, 0, 1, 0],
@@ -259,7 +262,7 @@
         "id": "quiet",
         "preset": "dusk",
         "speaker": "Platform 04",
-        "text": "The city sleeps.",
+        "text": "A key under the lamp.",
         "duration": 1,
         "transition": 0.4,
         "next": "pan"
@@ -323,7 +326,7 @@
       }
     ],
     "saveSlots": 4,
-    "globalSlot": "last-platform-global",
+    "globalSlot": "last-platform-v2-global",
     "backlogLimit": 128,
     "messages": {
       "saveConfirm": "Confirm overwrite",
@@ -348,15 +351,24 @@
     ],
     "hotspots": [
       {
-        "id": "inspect-town",
-        "rect": [
-          320,
-          120,
-          180,
-          120
-        ],
+        "id": "inspect-beacon",
+        "source": "pan",
+        "layer": "beacon",
+        "rect": [534,72,80,122],
+        "node": "quiet",
+        "label": "Inspect lamp",
+        "when": {"clues":{"op":"<","value":1}},
+        "set": {"clues":{"op":"+=","value":1}}
+      },
+      {
+        "id": "light-beacon",
+        "source": "pan",
+        "layer": "beacon",
+        "rect": [534,72,80,122],
         "node": "signal",
-        "label": "Inspect signal"
+        "label": "Light signal",
+        "when": {"clues":{"op":">=","value":1}},
+        "set": {"clues":{"op":"+=","value":1},"lit":true}
       }
     ]
   }

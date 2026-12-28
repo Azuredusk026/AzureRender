@@ -182,6 +182,7 @@ private:
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
     std::string gameUiPath_;
+    std::optional<azurerender::HostPointerState> replayPointer_;
     std::uint64_t layeredUiRevision_ = 0;
     std::unique_ptr<azurerender::Layered2D> layered2D_;
     std::unique_ptr<azurerender::ScreenLens> screenLens_;

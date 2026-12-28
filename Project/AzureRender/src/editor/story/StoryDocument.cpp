@@ -1,4 +1,5 @@
 #include "editor/story/StoryDocument.hpp"
+#include "assets/Layered2DProjection.hpp"
 #include "editor/story/StoryTimeline.hpp"
 
 #include "runtime/LuaDataset.hpp"
@@ -61,7 +62,7 @@ double duration(const Json& line, double speed) {
     return std::min(86400., std::max(result, lastTimelineKey(line)));
 }
 
-void checkValues(const Json& values, const Json& variables) {
+void checkValues(const Json& values, const Json& variables, bool condition = false) {
     require(values.is_object(), "Expected story variables");
     for (const auto& [name, v] : values.items()) {
         require(variables.contains(name), "Unknown story variable: " + name);
@@ -70,8 +71,10 @@ void checkValues(const Json& values, const Json& variables) {
             require(!declared.is_object() && v.size() == 2 && v.contains("op") && v.contains("value"),
                     "Invalid variable expression: " + name);
             const auto op = v.at("op").get<std::string>();
-            require(op == "==" || op == "!=" || op == ">=" || op == ">" || op == "<=" || op == "<" || op == "+=" || op == "-=" || op == "+" || op == "-",
-                    "Invalid variable expression: " + name);
+            const bool arithmetic = op == "+=" || op == "-=" || op == "+" || op == "-";
+            const bool relation = op == ">=" || op == ">" || op == "<=" || op == "<";
+            require(condition ? (op == "==" || op == "!=" || (relation && declared.is_number()))
+                              : (arithmetic && declared.is_number()), "Invalid variable expression: " + name);
             const auto& value = v.at("value");
             require((value.is_number() && declared.is_number() && number(value, -9007199254740991., 9007199254740991.)) ||
                     (value.is_string() && declared.is_string() && label(value, 4096, true)) ||
@@ -92,7 +95,7 @@ void checkBranches(const Json& s, const Json& line, const std::map<std::string, 
             require(s.contains("links") && s.at("links").contains(row.at("link").get<std::string>()), "Unknown story link");
         } else require(!choice, "Expected a choice target");
         for (const auto* field : {"when", "set"})
-            if (row.contains(field)) checkValues(row.at(field), s.at("variables"));
+            if (row.contains(field)) checkValues(row.at(field), s.at("variables"), std::string_view(field) == "when");
     };
     check(line, false);
     if (!line.contains("choices")) return;
@@ -159,7 +162,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(label(name) && rows.is_array() && !rows.empty() && rows.size() < 320, "Invalid visual preset");
         Layered2DState scratch;
         applyLayered2DCommands(scene, scratch, rows);
-        require(!scratch.seconds && !scratch.transition, "Time and screen transitions are reserved for the story sampler");
+        require(!scratch.seconds && !scratch.transition && rows.back().at(0) != "regions",
+                "Time, UI regions and transitions are reserved for the story sampler");
     }
     for (const auto& line : lines) {
         require(label(line.at("id")) && index_.emplace(line.at("id").get<std::string>(), index_.size()).second,
@@ -196,13 +200,19 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
         require(hotspots.is_array() && hotspots.size() <= 256, "Invalid exploration hotspots");
         std::set<std::string> ids;
         for (const auto& hotspot : hotspots) {
-            fields(hotspot, {"id", "rect", "node", "label", "when", "set"});
+            fields(hotspot, {"id", "rect", "node", "label", "source", "layer", "when", "set"});
             const auto& rect = hotspot.at("rect");
             require(key(hotspot.at("id").get<std::string>()) && ids.insert(hotspot.at("id").get<std::string>()).second &&
                     rect.is_array() && rect.size() == 4 && std::all_of(rect.begin(), rect.end(), [](const auto& v) { return number(v, -100000, 100000); }) &&
-                    contains(hotspot.at("node")), "Invalid exploration hotspot");
+                    Layered2DProjection::valid(rect.get<Layered2DProjection::Rect>(), scene.size) &&
+                    contains(hotspot.at("node")) && (!hotspot.contains("source") || contains(hotspot.at("source"))),
+                    "Invalid exploration hotspot");
+            if (hotspot.contains("layer"))
+                require(std::any_of(scene.items.begin(), scene.items.end(), [&](const auto& layer) {
+                    return layer.id == hotspot.at("layer");
+                }), "Unknown exploration layer");
             if (hotspot.contains("label")) require(label(hotspot.at("label"), 256, true), "Invalid hotspot label");
-            if (hotspot.contains("when")) checkValues(hotspot.at("when"), s.value("variables", Json::object()));
+            if (hotspot.contains("when")) checkValues(hotspot.at("when"), s.value("variables", Json::object()), true);
             if (hotspot.contains("set")) checkValues(hotspot.at("set"), s.value("variables", Json::object()));
         }
     }

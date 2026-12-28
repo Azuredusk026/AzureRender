@@ -1,4 +1,5 @@
 #include "runtime/GameUi.hpp"
+#include "runtime/InputActions.hpp"
 #include "foundation/NativeFilePath.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <iostream>
@@ -247,6 +248,69 @@ static void testVerticalNavigation(const std::filesystem::path& folder,
     std::cout << "GameUi vertical navigation passed four focus and action checks\n";
 }
 
+static void testLayeredRegions(const std::filesystem::path& folder, const std::filesystem::path& font,
+                               TestRenderer& renderer) {
+    std::ofstream(folder/"investigation.rml") << R"(<rml><head><style>
+        body { margin: 0; width:100%; height:100%; }
+        #modal { position:absolute; left:122px; top:60px; width:25px; height:30px; }
+        </style></head><body><button id="modal" data-action="accept">OK</button></body></rml>)";
+    std::ofstream(folder/"office.azure2d") << R"({
+        "schemaVersion":2, "size":[640,360], "ui":"investigation.rml",
+        "items":[{"kind":"rectangle","id":"safe","parallax":0.5,"rect":[100,50,80,60],"color":"#222233"}]
+    })";
+    azurerender::GameUi ui(folder/"office.azure2d",font,renderer);
+    azurerender::InputActions actions;
+    actions.configure({{"accept",{32}}});
+    ui.setActionHandler([&](const std::string& name) {
+        if (name=="ui-region:safe") actions.activateRegion("safe");
+        else if (!actions.activate(name)) throw std::runtime_error("Unknown scene action");
+    });
+    ui.resize(640,360,1);
+    auto& state=ui.layeredState();
+    state.regions.push_back({"safe", "<button id='fake'>A & B</button>", "safe", {100,50,80,60}});
+    ui.update(.016);
+    bool escaped=false;
+    try { (void)ui.bounds("fake"); } catch (const std::invalid_argument&) { escaped=true; }
+    if (!escaped || ui.wantsPointer(210,60)) throw std::runtime_error("Region label inserted a control");
+    const auto click=[&](int x,int y) { ui.pointer(x,y,true); ui.pointer(x,y,false); ui.update(.016); };
+    click(136,76);
+    if (!actions.pressed("accept") || actions.pressed("ui-region:safe"))
+        throw std::runtime_error("A dialogue control did not occlude a region");
+    actions.endStep();
+    ui.pointer(114,76,true);
+    state.camera[0]=4;
+    ui.update(.016);
+    ui.pointer(114,76,false);
+    if (!actions.pressed("ui-region:safe") || actions.down("ui-region:safe"))
+        throw std::runtime_error("A moving region lost its pointer capture");
+    actions.endStep();
+    if (actions.pressed("ui-region:safe")) throw std::runtime_error("A region survived a fixed step");
+    ui.pointer(114,76,true);
+    state.camera[0]=160;
+    ui.update(.016);
+    ui.pointer(114,76,false);
+    if (actions.pressed("ui-region:safe") || ui.wantsPointer(114,76))
+        throw std::runtime_error("Released over a stale location");
+    ui.resize(1280,720,2);
+    ui.update(.016);
+    const auto rect=ui.bounds("azure-region-safe");
+    if (rect!=std::array<float,4>{40,100,160,120}) throw std::runtime_error("Region scaled twice at 2x DPI");
+    click(70,130);
+    if (!actions.pressed("ui-region:safe")) throw std::runtime_error("Resized region missed");
+    actions.endStep();
+    state.poses["safe"].opacity=0;
+    ui.update(.016);
+    if (ui.wantsPointer(70,130)) throw std::runtime_error("Invisible layer captured input");
+    state.poses.clear();
+    ui.update(.016);
+    ui.pointer(70,130,true);
+    state.regions.clear();
+    ui.update(.016);
+    ui.pointer(70,130,false);
+    if (ui.wantsPointer(70,130) || actions.pressed("ui-region:safe"))
+        throw std::runtime_error("Removed region activated on release");
+}
+
 int main(int argc,char** argv){
  if(argc!=3)return 2;
  try{TestRenderer renderer;azurerender::GameUi ui(argv[1],argv[2],renderer);
@@ -267,6 +331,7 @@ int main(int argc,char** argv){
   std::ofstream(folder/"scene.azure2d")<<u8R"({"schemaVersion":1,"size":[640,360],"items":[{"id":"tile","kind":"sprite","rect":[0,0,16,16],"image":"精灵.svg"}]})";
   {azurerender::GameUi sprites(folder/"scene.azure2d",font,renderer);sprites.update(.016);sprites.render();}
   if(renderer.imageLoads!=1||std::filesystem::u8path(renderer.lastImage)!=image)throw std::runtime_error("Windows 2D documents must resolve relative Unicode textures against their own directory");
+  testLayeredRegions(folder,font,renderer);
   const auto form=folder/"notes.rml";
   std::ofstream(form)<<"<rml><head></head><body><div id='note'><textarea id='body'></textarea></div><img id='preview' width='16' height='16'/></body></rml>";
   {

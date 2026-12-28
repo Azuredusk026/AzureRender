@@ -105,8 +105,8 @@ local function contains(list, value)
     for _, item in ipairs(list or {}) do if item == value then return true end end
     return false
 end
-assert(saves["last-platform-global"] and contains(saves["last-platform-global"][4], "pan"))
-assert(contains(saves["last-platform-global"][5], "platform-cg") and contains(saves["last-platform-global"][6], "last-train-bgm"))
+assert(saves["last-platform-v2-global"] and contains(saves["last-platform-v2-global"][4], "pan"))
+assert(contains(saves["last-platform-v2-global"][5], "platform-cg") and contains(saves["last-platform-v2-global"][6], "last-train-bgm"))
 s:tick(0, "vn-hide-ui")
 assert(s.ui["dialog/visible"] == false)
 s:tick(0, "vn-hide-ui")
@@ -121,6 +121,26 @@ s:tick(0, "vn-skip-read")
 assert(s.ui["vn-status"] == "Skip Read enabled")
 s:tick(0, "vn-fast-forward")
 assert(s.rows.time[2] >= 0)
+local explore = session(fixture())
+explore:tick(1)
+assert(#explore.rows.regions==2 and explore.rows.regions[2][1]=="inspect-beacon")
+explore:tick(0, "ui-region:light-beacon")
+assert(explore.rows.regions[2][1]=="inspect-beacon")
+explore:tick(0, "vn-hide-ui")
+assert(not explore.rows.regions)
+explore:tick(0, "ui-region:inspect-beacon")
+explore:tick(0, "vn-hide-ui")
+assert(explore.rows.regions[2][1]=="inspect-beacon")
+explore:tick(0, "ui-region:inspect-beacon")
+assert(not explore.rows.regions)
+local key = "last-platform-v2-auto"
+assert(saves[key][4]=="quiet" and saves[key][8][1][2]==1)
+explore:tick(1)
+explore:tick(0,"vn-next")
+explore:tick(1)
+assert(explore.rows.regions[2][1]=="light-beacon")
+explore:tick(0,"ui-region:light-beacon")
+assert(saves[key][4]=="signal" and saves[key][8][1][2]==2 and saves[key][8][2][2])
 local preview = fixture()
 preview.preview = {node="pan",seconds=.25}
 local p = session(preview)
@@ -171,6 +191,9 @@ local data = fixture()
 data.links = {route={level="assets:/game.azurelevel",returnLevel="assets:/main.azurelevel",resume="signal"}}
 local pick = data.nodes[1].choices[1]
 pick.link, pick.next = "route", nil
+data.nodes[1].set = {clues={op="+=",value=2}}
+pick.when = {clues={op=">=",value=2}}
+pick.set.clues = {op="+=",value=3}
 local linked = session(data)
 linked:tick(1)
 linked.deny=true
@@ -180,7 +203,7 @@ linked.deny=false
 linked:tick(0, "vn-choice-1")
 assert(linked.path=="assets:/game.azurelevel")
 local route, vars=linked.env.Story.arrive(data)
-assert(route=="route" and vars.lit and linked.env.Story.finish(data,route,vars))
+assert(route=="route" and vars.lit and vars.clues==5 and linked.env.Story.finish(data,route,vars))
 assert(linked.path=="assets:/main.azurelevel")
 local function reload()
     local copy=fixture()
@@ -194,9 +217,29 @@ local again=reload()
 again:tick(1)
 assert(again.ui["vn-choice-1"]=="Send signal")
 
+-- The node update belongs to entry, including for a direct level link.
+local edge = fixture()
+edge.links=data.links
+edge.nodes[1].choices=nil
+edge.nodes[1].link="route"
+edge.nodes[1].set={clues={op="+=",value=2}}
+local direct=session(edge)
+direct:tick(1)
+direct:tick(0,"vn-next")
+local id, values=direct.env.Story.arrive(edge)
+assert(id=="route" and values.clues==2)
+
 assert(not pcall(session,fixture(),true))
 for _,change in ipairs({
     function(d) d.storyVersion=3 end,
+    function(d) d.hotspots[1].when={lit={op=">",value=true}} end,
+    function(d) d.variables.clues=9007199254740992 end,
+    function(d) d.variables.clues={op="+=",value=1} end,
+    function(d) d.hotspots[1].when={clues={op="<",value=1,extra=3}} end,
+    function(d) d.hotspots[1].set={clues={op="-=",value=9007199254740992}} end,
+    function(d) d.hotspots[1].set={clues={op=">=",value=1}} end,
+    function(d) d.hotspots[1].when={clues={op=">=",value="1"}} end,
+    function(d) d.hotspots[1].set={lit={op="+=",value=true}} end,
     function(d) d.chapters[1].scenes[1].nodes[1]="signal" end,
     function(d) d.nodes[1].actors[1].expression="absent" end,
     function(d) d.nodes[1].speaker="ambiguous" end,

@@ -225,10 +225,10 @@ def capture(executable, output, editor, configuration):
         assert runtime["editStateRestored"] and runtime["editorPlaySteps"] > 0 and not runtime["editorPlaying"]
     else:
         assert "editorWorkspace" not in runtime and runtime["activeScripts"] == 1
-        saves = list((output/"profile").glob("*/save-last-platform.json"))
+        saves = list((output/"profile").glob("*/save-last-platform-v2.json"))
         assert len(saves) == 1
         payload = read(saves[0])["payload"]
-        assert payload[:4] == [1, "last-platform", 1, "signal"] and payload[7:9] == [[["lit", True]], "pan"], payload
+        assert payload[:4] == [1, "last-platform", 2, "signal"] and payload[7:9] == [[["clues", 0], ["lit", True]], "pan"], payload
     frames = {}
     clicks = []
     for i, (step, result) in enumerate(zip(replay.steps, receipt["steps"])):
@@ -300,11 +300,14 @@ def inspect(output, editor, runtime, frames):
     for label, state in frames.items():
         path = output/"captures"/(label+".png")
         with Image.open(path) as image:
-            pixels = np.array(image.convert("RGB"), dtype=np.float32)
-        if editor:
-            rect = runtime["editorWorkspace"]["image"]
-            x, y, w, h = (round(rect[key]) for key in ("x", "y", "width", "height"))
-            pixels = pixels[y:y+h, x:x+w]
+            if editor:
+                rect = runtime["editorWorkspace"]["image"]
+                x, y, w, h = (round(rect[key]) for key in ("x", "y", "width", "height"))
+                assert 0 <= x < x+w <= image.width and 0 <= y < y+h <= image.height, (rect, image.size)
+                image = image.crop((x, y, x+w, y+h))
+            # Keep only the viewport, not a view retaining the full editor.
+            # Signed 16-bit samples represent every RGB8 subtraction exactly.
+            pixels = np.asarray(image.convert("RGB"), dtype=np.int16)
         assert pixels.size, ("Empty viewport", label)
         if label == "screen-white":
             # A full-frame flash should have very little spatial contrast.
@@ -360,7 +363,10 @@ def inspect(output, editor, runtime, frames):
     assert signal["post"]["bloomLevels"] == 4 and signal["post"]["lensWeatherFirst"]
     assert abs(signal["post"]["lensRadius"] - 1.6) < .001 and abs(signal["post"]["lensRipple"] - .38) < .001
     assert abs(signal["post"]["lutContribution"] - .82) < .001 and abs(signal["post"]["lensRain"] - .55) < .001
-    assert all(p["opacity"] == 0 for p in frames["quiet"]["poses"].values()) and frames["quiet"]["post"]["lensRain"] == 0
+    quiet = frames["quiet"]
+    assert all(quiet["poses"][layer]["opacity"] == 0 for layer in ("face", "coat"))
+    assert quiet["post"]["lensRain"] == 0 and abs(quiet["poses"]["lamp"]["opacity"]-.12) < .0001
+    assert frames["signal"]["poses"]["lamp"]["opacity"] == 1
     changes = {}
     def compare(a, b, minimum):
         # Exclude the dialogue panel. A text or button change cannot satisfy a visual check.
@@ -388,6 +394,20 @@ def inspect(output, editor, runtime, frames):
             # 3D tools, camera warnings and animation drift all change the readback.
             a = images["seek-"+label][:h]
             b = images[label][:h]
+            if live["regions"]:
+                # The runtime adds a one-pixel border and a text label. Compare
+                # the interior of the clickable area as well as the surrounding scene.
+                keep = np.ones(b.shape[:2], dtype=bool)
+                for region in live["regions"]:
+                    left, top, width, height = [round(v) for v in region["bounds"]]
+                    assert region["id"] == "inspect-beacon" and width > 20 and height > 40
+                    x0, x1 = max(0, left-2), min(b.shape[1], left+width+2)
+                    y0, y1 = max(0, top-2), min(b.shape[0], top+height+2)
+                    keep[y0:y1, x0:x1] = False
+                    keep[max(0, top+25):max(0, top+height-5), max(0, left+6):max(0, left+width-6)] = True
+                assert keep.mean() > .97 and np.any(a[~keep] != b[~keep]), (label, float(keep.mean()))
+                changes.setdefault("regionUiPixels", {})[label] = int((~keep).sum())
+                a, b = a[keep][:, None], b[keep][:, None]
             identical(a, b, "Preview and Play pixels differ at "+label)
         assert frames["normal"]["view"] == 3 and frames["mask"]["view"] == 4 and frames["depth"]["view"] == 5
         assert frames["no-bloom"]["post"]["bloomLevels"] == 0

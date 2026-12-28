@@ -1,0 +1,3785 @@
+{
+  "run": "build/runs/20261228-135220-vn-render-acceptance-dc7f06",
+  "jobs": [
+    {
+      "task": "explore-release-accept",
+      "id": 15146,
+      "seconds": 57.937,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-ui-draw",
+      "id": 15076,
+      "seconds": 60.031,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-hotspots-dpi",
+      "id": 15085,
+      "seconds": 51.109,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-coordinates",
+      "id": 15063,
+      "seconds": 52.829,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-edited",
+      "id": 15096,
+      "seconds": 29.157,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-aspect",
+      "id": 15088,
+      "seconds": 24.203,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-release-install",
+      "id": 15125,
+      "seconds": 112.969,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-stage-verify",
+      "id": 15139,
+      "seconds": 29.031,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-numeric-link",
+      "id": 15007,
+      "seconds": 8.187,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-controls-check",
+      "id": 14976,
+      "seconds": 39.718,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-live-schema",
+      "id": 15035,
+      "seconds": 17.516,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-windows-real",
+      "id": 15089,
+      "seconds": 33.547,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-windows-drawn",
+      "id": 15107,
+      "seconds": 38.062,
+      "state": "succeeded"
+    },
+    {
+      "task": "explore-branches",
+      "id": 15067,
+      "seconds": 57.516,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.GameUi",
+        "AzureEngine.GameplayPresentation",
+        "AzureRender.Layered2DGpu",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.VisualNovelLua"
+      ]
+    },
+    {
+      "task": "explore-debug-hosts-player",
+      "id": 15078,
+      "seconds": 93.86,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzurePlayer.HeadlessReplay",
+        "AzureEngine.ScriptPlayer",
+        "AzureEngine.PlayerCli",
+        "AzurePlayer.VisualNovelGpu",
+        "AzurePlayer.VisualNovelExplorationGpu",
+        "AzureEngine.UnicodeOutputsAzurePlayer"
+      ]
+    },
+    {
+      "task": "explore-debug-scripts",
+      "id": 15079,
+      "seconds": 100.984,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.ScriptRuntime"
+      ]
+    },
+    {
+      "task": "explore-debug-domain",
+      "id": 15080,
+      "seconds": 28.219,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.EditorWorkflow",
+        "AzureEngine.ScriptBackendContract",
+        "AzureEngine.ScriptInterop",
+        "AzureEngine.ScriptBackendParity.lua",
+        "AzureEngine.ScriptEntities",
+        "AzureEngine.ProjectSaveStore",
+        "AzureGame.ExplorationDesign",
+        "AzureRender.Renderer2D",
+        "AzureEngine.UnicodeOutputsAzureRender"
+      ]
+    },
+    {
+      "task": "explore-debug-unit-suite",
+      "id": 15092,
+      "seconds": 58.687,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureHost.FrameExecution",
+        "AzureHost.CaptureReplay",
+        "AzureHost.GraphResources",
+        "AzureRender.CommandLine",
+        "AzureRender.RenderGraphBlackboard",
+        "AzureRender.RenderGraph",
+        "AzureRender.RenderGraphGroups",
+        "AzureTools.ScriptBindings",
+        "AzureRender.CaptureWriteQueue",
+        "AzureTools.ValidationProtocol",
+        "AzureEngine.GameUiRenderer",
+        "AzureEngine.GameUi",
+        "AzureEditor.RenderGraphView",
+        "AzureEngine.GameplayPresentation",
+        "AzureEngine.LayeredRigPresentation",
+        "AzureEngine.PhysicsInput",
+        "AzureEngine.GamePackageRules",
+        "AzureEditor.WorkbenchPackageRules",
+        "AzureEditor.GizmoController",
+        "AzureRender.EditorInputRouter",
+        "AzureEditor.NativeInputFocus",
+        "AzureRender.EditorSession",
+        "AzureRender.Layered2DGpu",
+        "AzureAssets.Scene2DDependencies",
+        "AzureEngine.Scene2DWorkflow",
+        "AzureRuntime.AudioDeviceShutdown",
+        "AzureRuntime.AudioNotificationQueue",
+        "AzureAssets.Scene2D",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.VisualNovelLua",
+        "AzureEngine.LayeredPipelineLua",
+        "AzureEditor.PreviewSimulation",
+        "AzureEditor.EditorProjection",
+        "AzureEditor.ViewportOverlays",
+        "AzureAssets.CompressedAudioFormats",
+        "AzureAssets.AudioFormats",
+        "AzureEditor.AudioWorkflow"
+      ]
+    },
+    {
+      "task": "explore-debug-boundary",
+      "id": 15093,
+      "seconds": 27.704,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.ModuleBoundaryFixtures",
+        "AzureEngine.ModuleBoundaries",
+        "AzureEngine.DistributionNotices"
+      ]
+    },
+    {
+      "task": "explore-debug-story",
+      "id": 15095,
+      "seconds": 39.531,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEditor.VisualNovelGpu"
+      ]
+    },
+    {
+      "task": "explore-debug-live-complete",
+      "id": 15108,
+      "seconds": 63,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.LiveGameState",
+        "AzureGame.ExplorationCompletion"
+      ]
+    },
+    {
+      "task": "explore-debug-sequence",
+      "id": 15109,
+      "seconds": 122.485,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureGame.GameSequence"
+      ]
+    },
+    {
+      "task": "explore-debug-story-binding",
+      "id": 15119,
+      "seconds": 41.906,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring"
+      ]
+    },
+    {
+      "task": "coverage-debug-hosts",
+      "id": 15112,
+      "seconds": 44.109,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureRender.Layered2DGpu"
+      ]
+    },
+    {
+      "task": "explore-debug-sound-bound",
+      "id": 15121,
+      "seconds": 90.11,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEditor.CompressedAudioGpu"
+      ]
+    },
+    {
+      "task": "explore-debug-final-player-editor",
+      "id": 15128,
+      "seconds": 123.375,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzurePlayer.VisualNovelGpu",
+        "AzureEditor.VisualNovelGpu",
+        "AzurePlayer.VisualNovelExplorationGpu"
+      ]
+    },
+    {
+      "task": "explore-release-core-tests",
+      "id": 15091,
+      "seconds": 133.031,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureHost.FrameExecution",
+        "AzureHost.CaptureReplay",
+        "AzureHost.GraphResources",
+        "AzureRender.CommandLine",
+        "AzureRender.RenderGraphBlackboard",
+        "AzureRender.RenderGraph",
+        "AzureRender.RenderGraphGroups",
+        "AzureTools.ScriptBindings",
+        "AzureRender.CaptureWriteQueue",
+        "AzureTools.ValidationProtocol",
+        "AzureEngine.ModuleBoundaryFixtures",
+        "AzureEngine.ModuleBoundaries",
+        "AzureEngine.GameUiRenderer",
+        "AzureEngine.GameUi",
+        "AzureEditor.RenderGraphView",
+        "AzureEngine.GameplayPresentation",
+        "AzureEngine.LayeredRigPresentation",
+        "AzureEngine.PhysicsInput",
+        "AzureEngine.GamePackageRules",
+        "AzureEditor.WorkbenchPackageRules",
+        "AzureEditor.GizmoController",
+        "AzureRender.EditorInputRouter",
+        "AzureEditor.NativeInputFocus",
+        "AzureRender.EditorSession",
+        "AzureRender.Layered2DGpu",
+        "AzureAssets.Scene2DDependencies",
+        "AzureEngine.Scene2DWorkflow",
+        "AzureRuntime.AudioDeviceShutdown",
+        "AzureRuntime.AudioNotificationQueue",
+        "AzureAssets.Scene2D",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring",
+        "AzureEngine.VisualNovelLua",
+        "AzureEngine.LayeredPipelineLua",
+        "AzureEditor.PreviewSimulation",
+        "AzureEditor.EditorProjection",
+        "AzureEditor.ViewportOverlays",
+        "AzureAssets.CompressedAudioFormats",
+        "AzureAssets.AudioFormats",
+        "AzureEditor.AudioWorkflow",
+        "AzureEngine.DistributionNotices"
+      ]
+    },
+    {
+      "task": "explore-release-domain-host",
+      "id": 15094,
+      "seconds": 30.047,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEngine.EditorWorkflow",
+        "AzureEngine.ScriptBackendContract",
+        "AzureEngine.ScriptInterop",
+        "AzureEngine.ScriptBackendParity.lua",
+        "AzureEngine.ScriptRuntime",
+        "AzureEngine.ScriptEntities",
+        "AzureEngine.ProjectSaveStore",
+        "AzureGame.ExplorationDesign",
+        "AzureRender.Renderer2D",
+        "AzureEngine.UnicodeOutputsAzureRender"
+      ]
+    },
+    {
+      "task": "explore-release-story-binding",
+      "id": 15118,
+      "seconds": 26.328,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEditor.StoryDocument",
+        "AzureEditor.StoryAuthoring"
+      ]
+    },
+    {
+      "task": "coverage-release-hosts",
+      "id": 15111,
+      "seconds": 30.094,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureRender.Layered2DGpu"
+      ]
+    },
+    {
+      "task": "explore-release-sound-standalone",
+      "id": 15120,
+      "seconds": 44.39,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzureEditor.CompressedAudioGpu"
+      ]
+    },
+    {
+      "task": "explore-release-final-player-editor",
+      "id": 15127,
+      "seconds": 102.219,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzurePlayer.VisualNovelGpu",
+        "AzureEditor.VisualNovelGpu",
+        "AzurePlayer.VisualNovelExplorationGpu"
+      ]
+    },
+    {
+      "task": "explore-release-host-programs",
+      "id": 15129,
+      "seconds": 96.172,
+      "state": "succeeded",
+      "failures": 0,
+      "skips": 0,
+      "tests": [
+        "AzurePlayer.HeadlessReplay",
+        "AzureEngine.ScriptPlayer",
+        "AzureEngine.PlayerCli",
+        "AzureEngine.UnicodeOutputsAzurePlayer"
+      ]
+    },
+    {
+      "task": "coverage-release-stable",
+      "id": 15113,
+      "seconds": 42.313,
+      "state": "succeeded"
+    },
+    {
+      "task": "coverage-debug-stable",
+      "id": 15114,
+      "seconds": 40.766,
+      "state": "succeeded"
+    },
+    {
+      "task": "coverage-release-timeline",
+      "id": 15115,
+      "seconds": 47.219,
+      "state": "succeeded"
+    },
+    {
+      "task": "coverage-debug-timeline",
+      "id": 15117,
+      "seconds": 47.313,
+      "state": "succeeded"
+    },
+    {
+      "task": "coverage-release-preview",
+      "id": 15116,
+      "seconds": 31.907,
+      "state": "succeeded"
+    }
+  ],
+  "jobAlias": {
+    "explore-package-launch": "explore-release-accept",
+    "explore-native-package": "explore-release-accept",
+    "explore-release-check": "explore-release-accept"
+  },
+  "editors": [
+    {
+      "task": "explore-ui-draw",
+      "editorSha256": "3aa7938c3e5789ae7c8408af53e134ecf506d9c857e2c417d0fe596b1bb105fb",
+      "documentSha256": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+      "size": [
+        1744,
+        1184
+      ],
+      "dpi": 1,
+      "actions": 116,
+      "rendered": [
+        1182,
+        178
+      ],
+      "cancelled": true,
+      "deletedAndRestored": true,
+      "branchLabels": {
+        "inspect-beacon": [
+          1116.622314453125,
+          292.20001220703125,
+          118,
+          18
+        ],
+        "light-beacon": [
+          1116.622314453125,
+          583.7889404296875,
+          108,
+          18
+        ]
+      },
+      "gestures": {
+        "hotspots-new": {
+          "before": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+          "after": "d4f02e6c032235d8f22fec27eebdf267337b1e86d76cb7296a79bdf0cf05788f",
+          "rect": [
+            169.75,
+            110,
+            80,
+            90.25
+          ],
+          "undoRedo": true,
+          "start": [
+            512.3333333333333,
+            398.05555555555554
+          ],
+          "stop": [
+            682.5555555555555,
+            589.5555555555555
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              512,
+              398
+            ],
+            [
+              682,
+              398
+            ],
+            [
+              512,
+              590
+            ],
+            [
+              682,
+              590
+            ]
+          ]
+        },
+        "hotspots-created": {
+          "before": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+          "after": "ea3c06c29c23c9292a69d58f017eadf4fffdb4d8fccb524d9a61849847829295",
+          "rect": [
+            214.5,
+            86,
+            104.5,
+            79
+          ],
+          "undoRedo": true,
+          "start": [
+            659.15,
+            515.0833333333334
+          ],
+          "stop": [
+            437.8611111111111,
+            346.9888888888889
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              437,
+              347
+            ],
+            [
+              659,
+              347
+            ],
+            [
+              437,
+              515
+            ],
+            [
+              659,
+              515
+            ]
+          ]
+        },
+        "hotspots-moved": {
+          "before": "ea3c06c29c23c9292a69d58f017eadf4fffdb4d8fccb524d9a61849847829295",
+          "after": "8760851ed760a9d1a8469aaaf416a680e21015821968cc8f13e9fcc38eb9046a",
+          "rect": [
+            256,
+            103.75,
+            104.5,
+            79
+          ],
+          "undoRedo": true,
+          "start": [
+            547.9736175537109,
+            431.0361328125
+          ],
+          "stop": [
+            635.2125064425999,
+            469.3361328125
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              525,
+              385
+            ],
+            [
+              747,
+              385
+            ],
+            [
+              525,
+              553
+            ],
+            [
+              747,
+              553
+            ]
+          ]
+        },
+        "hotspots-resized": {
+          "before": "8760851ed760a9d1a8469aaaf416a680e21015821968cc8f13e9fcc38eb9046a",
+          "after": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+          "rect": [
+            256,
+            103.75,
+            122.5,
+            102
+          ],
+          "undoRedo": true,
+          "start": [
+            747.4527587890625,
+            552.8514404296875
+          ],
+          "stop": [
+            785.7527587890625,
+            601.7903293185764
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              525,
+              385
+            ],
+            [
+              786,
+              385
+            ],
+            [
+              525,
+              602
+            ],
+            [
+              786,
+              602
+            ]
+          ]
+        },
+        "hotspots-corner-0": {
+          "before": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+          "after": "aac517b75823c90cd58fd812597b78f592e82daacf6dc1d22c98b18d98347a52",
+          "rect": [
+            244.75,
+            95,
+            133.75,
+            110.75
+          ],
+          "undoRedo": true,
+          "start": [
+            525.0999755859375,
+            384.7569580078125
+          ],
+          "stop": [
+            501.69442003038193,
+            365.6069580078125
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              501,
+              366
+            ],
+            [
+              786,
+              366
+            ],
+            [
+              501,
+              602
+            ],
+            [
+              786,
+              602
+            ]
+          ]
+        },
+        "hotspots-corner-1": {
+          "before": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+          "after": "0694e595052950ffa4ac679cd531f9acbf500e251c241a57694062de87308c66",
+          "rect": [
+            256,
+            95,
+            133.75,
+            110.75
+          ],
+          "undoRedo": true,
+          "start": [
+            785.7527465820312,
+            384.7569580078125
+          ],
+          "stop": [
+            809.1583021375868,
+            365.6069580078125
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              525,
+              366
+            ],
+            [
+              810,
+              366
+            ],
+            [
+              525,
+              602
+            ],
+            [
+              810,
+              602
+            ]
+          ]
+        },
+        "hotspots-corner-2": {
+          "before": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+          "after": "50f56fcf393d32f1fc03f6038b33e3645bc92f9e6dbab054911924e1b78cd134",
+          "rect": [
+            244.75,
+            103.75,
+            133.75,
+            111
+          ],
+          "undoRedo": true,
+          "start": [
+            525.0999755859375,
+            601.790283203125
+          ],
+          "stop": [
+            501.69442003038193,
+            620.940283203125
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              501,
+              385
+            ],
+            [
+              786,
+              385
+            ],
+            [
+              501,
+              621
+            ],
+            [
+              786,
+              621
+            ]
+          ]
+        }
+      },
+      "final": {
+        "id": "area-1",
+        "label": "Inspect lamp",
+        "layer": "beacon",
+        "node": "quiet",
+        "rect": [
+          256,
+          103.75,
+          122.5,
+          102
+        ],
+        "set": {
+          "clues": {
+            "op": "+=",
+            "value": 1
+          }
+        },
+        "source": "pan",
+        "when": {
+          "clues": {
+            "op": "<",
+            "value": 1
+          }
+        }
+      },
+      "edited": {
+        "id": "area-1",
+        "label": "Inspect lamp",
+        "layer": "beacon",
+        "node": "quiet",
+        "rect": [
+          256,
+          103.75,
+          122.5,
+          102
+        ],
+        "set": {
+          "clues": {
+            "op": "-=",
+            "value": 1
+          }
+        },
+        "source": "pan",
+        "when": {
+          "clues": {
+            "op": ">=",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "task": "explore-hotspots-dpi",
+      "editorSha256": "7336f64901bdfe2048c8ffe4f4f9631e43cdb9528db4463ab639ab0324a25a76",
+      "documentSha256": "42b87e3dddba3f6e300351d44a316493070871f5af5d6326a8a93bc9f1fd91b2",
+      "size": [
+        2180,
+        1410
+      ],
+      "dpi": 1.25,
+      "actions": 116,
+      "rendered": [
+        1060,
+        163
+      ],
+      "cancelled": true,
+      "deletedAndRestored": true,
+      "branchLabels": {
+        "inspect-beacon": [
+          1371.14990234375,
+          348.45001220703125,
+          151.5,
+          23
+        ],
+        "light-beacon": [
+          1371.14990234375,
+          690.9000244140625,
+          138.5,
+          23
+        ]
+      },
+      "gestures": {
+        "hotspots-new": {
+          "before": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+          "after": "6405778de7e4cefce06fb62512714157e1225fa302b566c0da2079a234b26e8b",
+          "rect": [
+            170,
+            110,
+            80,
+            90
+          ],
+          "undoRedo": true,
+          "start": [
+            668.25,
+            474.25
+          ],
+          "stop": [
+            866.25,
+            697
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              668,
+              474
+            ],
+            [
+              866,
+              474
+            ],
+            [
+              668,
+              697
+            ],
+            [
+              866,
+              697
+            ]
+          ]
+        },
+        "hotspots-created": {
+          "before": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+          "after": "3a3879590ec57b08791669757a1efa3d6eec26c089e0a67a61f08cc722ef6ec6",
+          "rect": [
+            214.75,
+            85.75,
+            104.25,
+            79
+          ],
+          "undoRedo": true,
+          "start": [
+            839.025,
+            610.375
+          ],
+          "stop": [
+            581.625,
+            414.85
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              581,
+              414
+            ],
+            [
+              839,
+              414
+            ],
+            [
+              581,
+              610
+            ],
+            [
+              839,
+              610
+            ]
+          ]
+        },
+        "hotspots-moved": {
+          "before": "3a3879590ec57b08791669757a1efa3d6eec26c089e0a67a61f08cc722ef6ec6",
+          "after": "4c3107d7eef46fee5002d183c97b6863b4196cdf6b83aecd157fe984d52facf9",
+          "rect": [
+            255.75,
+            104,
+            104.25,
+            79
+          ],
+          "undoRedo": true,
+          "start": [
+            710.0155944824219,
+            511.9937438964844
+          ],
+          "stop": [
+            811.4905944824219,
+            556.5437438964843
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              682,
+              459
+            ],
+            [
+              940,
+              459
+            ],
+            [
+              682,
+              655
+            ],
+            [
+              940,
+              655
+            ]
+          ]
+        },
+        "hotspots-resized": {
+          "before": "4c3107d7eef46fee5002d183c97b6863b4196cdf6b83aecd157fe984d52facf9",
+          "after": "42b87e3dddba3f6e300351d44a316493070871f5af5d6326a8a93bc9f1fd91b2",
+          "rect": [
+            255.75,
+            104,
+            122.5,
+            102
+          ],
+          "undoRedo": true,
+          "start": [
+            940.4999389648438,
+            654.925048828125
+          ],
+          "stop": [
+            985.0499389648437,
+            711.850048828125
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              682,
+              459
+            ],
+            [
+              986,
+              459
+            ],
+            [
+              682,
+              712
+            ],
+            [
+              986,
+              712
+            ]
+          ]
+        },
+        "hotspots-corner-0": {
+          "before": "42b87e3dddba3f6e300351d44a316493070871f5af5d6326a8a93bc9f1fd91b2",
+          "after": "9988aeea62405f152a78bac6fb1ef2a0d7c9bc11a472a8afa7e043f7310501d1",
+          "rect": [
+            245,
+            95.25,
+            133.25,
+            110.75
+          ],
+          "undoRedo": true,
+          "start": [
+            682.481201171875,
+            459.4000244140625
+          ],
+          "stop": [
+            655.256201171875,
+            437.1250244140625
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              656,
+              438
+            ],
+            [
+              986,
+              438
+            ],
+            [
+              656,
+              712
+            ],
+            [
+              986,
+              712
+            ]
+          ]
+        },
+        "hotspots-corner-1": {
+          "before": "42b87e3dddba3f6e300351d44a316493070871f5af5d6326a8a93bc9f1fd91b2",
+          "after": "37a9326cccf74996bc3e705d83cc16d8a197b9141bd920726fd154aff6ada0a0",
+          "rect": [
+            255.75,
+            95.25,
+            133.5,
+            110.75
+          ],
+          "undoRedo": true,
+          "start": [
+            985.668701171875,
+            459.4000244140625
+          ],
+          "stop": [
+            1012.893701171875,
+            437.1250244140625
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              682,
+              438
+            ],
+            [
+              1013,
+              438
+            ],
+            [
+              682,
+              712
+            ],
+            [
+              1013,
+              712
+            ]
+          ]
+        },
+        "hotspots-corner-2": {
+          "before": "42b87e3dddba3f6e300351d44a316493070871f5af5d6326a8a93bc9f1fd91b2",
+          "after": "51eb57ae601c7e38351f2b3ca638acb893bed2a1f66d6e3770b9ecabde655e6e",
+          "rect": [
+            245,
+            104,
+            133.25,
+            111.25
+          ],
+          "undoRedo": true,
+          "start": [
+            682.481201171875,
+            711.8500366210938
+          ],
+          "stop": [
+            655.256201171875,
+            734.1250366210937
+          ],
+          "deferredWrite": true,
+          "handleCenters": [
+            [
+              656,
+              459
+            ],
+            [
+              986,
+              459
+            ],
+            [
+              656,
+              735
+            ],
+            [
+              986,
+              735
+            ]
+          ]
+        }
+      },
+      "final": {
+        "id": "area-1",
+        "label": "Inspect lamp",
+        "layer": "beacon",
+        "node": "quiet",
+        "rect": [
+          255.75,
+          104,
+          122.5,
+          102
+        ],
+        "set": {
+          "clues": {
+            "op": "+=",
+            "value": 1
+          }
+        },
+        "source": "pan",
+        "when": {
+          "clues": {
+            "op": "<",
+            "value": 1
+          }
+        }
+      },
+      "edited": {
+        "id": "area-1",
+        "label": "Inspect lamp",
+        "layer": "beacon",
+        "node": "quiet",
+        "rect": [
+          255.75,
+          104,
+          122.5,
+          102
+        ],
+        "set": {
+          "clues": {
+            "op": "-=",
+            "value": 1
+          }
+        },
+        "source": "pan",
+        "when": {
+          "clues": {
+            "op": ">=",
+            "value": 1
+          }
+        }
+      }
+    }
+  ],
+  "players": [
+    {
+      "job": "explore-coordinates",
+      "entry": "AzurePlayer.exe",
+      "playerSha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+      "entrySha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+      "resolution": [
+        960,
+        540
+      ],
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 173,
+      "fixedSteps": 344,
+      "liveBuffers": 0,
+      "liveImages": 0,
+      "audioStarts": 2,
+      "pointerEvents": [
+        {
+          "x": 861,
+          "y": 200,
+          "down": true,
+          "owned": false
+        },
+        {
+          "x": 861,
+          "y": 200,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 861,
+          "y": 200,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": false,
+          "owned": true
+        }
+      ],
+      "states": [
+        {
+          "node": "quiet",
+          "variables": {
+            "clues": 1,
+            "lit": false
+          },
+          "fromNode": "pan"
+        },
+        {
+          "node": "signal",
+          "variables": {
+            "clues": 2,
+            "lit": true
+          },
+          "fromNode": "pan"
+        }
+      ],
+      "bulb": {
+        "probe-ready": 167.8800048828125,
+        "probe-quiet": 159.3333282470703,
+        "probe-lit": 227.75999450683594
+      },
+      "pressedDelta": [
+        6.290123462677002,
+        6.290123462677002
+      ],
+      "actualBounds": {
+        "probe-moving": [
+          {
+            "bounds": [
+              795.1688842773438,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-ready": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-miss": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-cancel": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-click": [],
+        "probe-quiet": [],
+        "probe-second": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held-again": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-dissolve": [],
+        "probe-lit": []
+      },
+      "difference": 34.24452590942383,
+      "steps": 55,
+      "scriptErrors": [],
+      "presentationErrors": [],
+      "unchanged": true
+    },
+    {
+      "job": "explore-aspect",
+      "entry": "AzurePlayer.exe",
+      "playerSha256": "4ee80d705cc4e32f7fc537d58d57aac002a657a78727cdb69e5ec2d7d4d839ee",
+      "entrySha256": "4ee80d705cc4e32f7fc537d58d57aac002a657a78727cdb69e5ec2d7d4d839ee",
+      "resolution": [
+        1200,
+        720
+      ],
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 173,
+      "fixedSteps": 344,
+      "liveBuffers": 0,
+      "liveImages": 0,
+      "audioStarts": 2,
+      "pointerEvents": [
+        {
+          "x": 1108,
+          "y": 266,
+          "down": true,
+          "owned": false
+        },
+        {
+          "x": 1108,
+          "y": 266,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 948,
+          "y": 266,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 1108,
+          "y": 266,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 948,
+          "y": 266,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 948,
+          "y": 266,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 702,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 702,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 702,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 702,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 948,
+          "y": 266,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 948,
+          "y": 266,
+          "down": false,
+          "owned": true
+        }
+      ],
+      "states": [
+        {
+          "node": "quiet",
+          "variables": {
+            "clues": 1,
+            "lit": false
+          },
+          "fromNode": "pan"
+        },
+        {
+          "node": "signal",
+          "variables": {
+            "clues": 2,
+            "lit": true
+          },
+          "fromNode": "pan"
+        }
+      ],
+      "bulb": {
+        "probe-ready": 167.9199981689453,
+        "probe-quiet": 159.3333282470703,
+        "probe-lit": 228.00999450683594
+      },
+      "pressedDelta": [
+        6.309670925140381,
+        6.309670925140381
+      ],
+      "actualBounds": {
+        "probe-moving": [
+          {
+            "bounds": [
+              1020.2251586914062,
+              144,
+              160,
+              244
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-ready": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-miss": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-cancel": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-click": [],
+        "probe-quiet": [],
+        "probe-second": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held-again": [
+          {
+            "bounds": [
+              868,
+              144,
+              160,
+              244
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-dissolve": [],
+        "probe-lit": []
+      },
+      "difference": 34.385353088378906,
+      "steps": 55,
+      "scriptErrors": [],
+      "presentationErrors": [],
+      "unchanged": true,
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "orderSamples": {
+          "weatherFirst": 17,
+          "defocusFirst": 18
+        },
+        "transitionSamples": 18,
+        "particleFrames": 35,
+        "passes": [
+          {
+            "averageMs": 0.30878039306358396,
+            "maxMs": 1.0045439999999999,
+            "minMs": 0.191488,
+            "name": "layered-2d-lighting",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.02482043870967741,
+            "maxMs": 0.041984,
+            "minMs": 0.016384,
+            "name": "layered-2d-composite",
+            "samples": 155
+          },
+          {
+            "averageMs": 0.09432502857142853,
+            "maxMs": 0.099328,
+            "minMs": 0.089088,
+            "name": "lens-weather",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.09868434285714288,
+            "maxMs": 0.119808,
+            "minMs": 0.041984,
+            "name": "lens-defocus",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.03176120231213872,
+            "maxMs": 0.052224,
+            "minMs": 0.019455999999999998,
+            "name": "bloom-level-0",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.009517872832369946,
+            "maxMs": 0.021504,
+            "minMs": 0.0051199999999999996,
+            "name": "bloom-level-1",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.005528416184971095,
+            "maxMs": 0.014336,
+            "minMs": 0.003072,
+            "name": "bloom-level-2",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.004806289017341042,
+            "maxMs": 0.015359999999999999,
+            "minMs": 0.002048,
+            "name": "bloom-level-3",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.12714765317919083,
+            "maxMs": 0.21606399999999998,
+            "minMs": 0.078848,
+            "name": "post-process-grade",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.023356670520231233,
+            "maxMs": 0.047104,
+            "minMs": 0.014336,
+            "name": "post-process-hud",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.008279771428571432,
+            "maxMs": 0.009216,
+            "minMs": 0.006144,
+            "name": "layered-2d-particles",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.5180302222222222,
+            "maxMs": 0.53248,
+            "minMs": 0.492544,
+            "name": "layered-2d-previous",
+            "samples": 18
+          },
+          {
+            "averageMs": 0.05171200000000001,
+            "maxMs": 0.053248,
+            "minMs": 0.051199999999999996,
+            "name": "layered-2d-transition",
+            "samples": 18
+          }
+        ]
+      }
+    },
+    {
+      "job": "explore-edited",
+      "entry": "AzurePlayer.exe",
+      "playerSha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+      "entrySha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+      "resolution": [
+        960,
+        540
+      ],
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 173,
+      "fixedSteps": 344,
+      "liveBuffers": 0,
+      "liveImages": 0,
+      "audioStarts": 2,
+      "pointerEvents": [
+        {
+          "x": 192,
+          "y": 180,
+          "down": true,
+          "owned": false
+        },
+        {
+          "x": 192,
+          "y": 180,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 356,
+          "y": 232,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 192,
+          "y": 180,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 356,
+          "y": 232,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 356,
+          "y": 232,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": false,
+          "owned": true
+        }
+      ],
+      "states": [
+        {
+          "node": "quiet",
+          "variables": {
+            "clues": 1,
+            "lit": false
+          },
+          "fromNode": "pan"
+        },
+        {
+          "node": "signal",
+          "variables": {
+            "clues": 2,
+            "lit": true
+          },
+          "fromNode": "pan"
+        }
+      ],
+      "bulb": {
+        "probe-ready": 167.8800048828125,
+        "probe-quiet": 159.3333282470703,
+        "probe-lit": 227.75999450683594
+      },
+      "pressedDelta": [
+        12.9218111038208,
+        6.290123462677002
+      ],
+      "actualBounds": {
+        "probe-moving": [
+          {
+            "bounds": [
+              795.1688842773438,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          },
+          {
+            "bounds": [
+              378.16888427734375,
+              155.625,
+              183.75,
+              153
+            ],
+            "id": "area-1",
+            "layer": "beacon",
+            "rect": [
+              256,
+              103.75,
+              122.5,
+              102
+            ]
+          }
+        ],
+        "probe-ready": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          },
+          {
+            "bounds": [
+              264,
+              155.625,
+              183.75,
+              153
+            ],
+            "id": "area-1",
+            "layer": "beacon",
+            "rect": [
+              256,
+              103.75,
+              122.5,
+              102
+            ]
+          }
+        ],
+        "probe-miss": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          },
+          {
+            "bounds": [
+              264,
+              155.625,
+              183.75,
+              153
+            ],
+            "id": "area-1",
+            "layer": "beacon",
+            "rect": [
+              256,
+              103.75,
+              122.5,
+              102
+            ]
+          }
+        ],
+        "probe-cancel": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          },
+          {
+            "bounds": [
+              264,
+              155.625,
+              183.75,
+              153
+            ],
+            "id": "area-1",
+            "layer": "beacon",
+            "rect": [
+              256,
+              103.75,
+              122.5,
+              102
+            ]
+          }
+        ],
+        "probe-held": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          },
+          {
+            "bounds": [
+              264,
+              155.625,
+              183.75,
+              153
+            ],
+            "id": "area-1",
+            "layer": "beacon",
+            "rect": [
+              256,
+              103.75,
+              122.5,
+              102
+            ]
+          }
+        ],
+        "probe-click": [],
+        "probe-quiet": [],
+        "probe-second": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held-again": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-dissolve": [],
+        "probe-lit": []
+      },
+      "difference": 34.24452590942383,
+      "steps": 55,
+      "scriptErrors": [],
+      "presentationErrors": [],
+      "unchanged": true,
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "orderSamples": {
+          "weatherFirst": 17,
+          "defocusFirst": 18
+        },
+        "transitionSamples": 18,
+        "particleFrames": 35,
+        "passes": [
+          {
+            "averageMs": 0.14344286705202322,
+            "maxMs": 0.161792,
+            "minMs": 0.108544,
+            "name": "layered-2d-lighting",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.013906580645161272,
+            "maxMs": 0.021504,
+            "minMs": 0.010239999999999999,
+            "name": "layered-2d-composite",
+            "samples": 155
+          },
+          {
+            "averageMs": 0.026741028571428578,
+            "maxMs": 0.031744,
+            "minMs": 0.024576,
+            "name": "lens-weather",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.027296914285714274,
+            "maxMs": 0.038911999999999995,
+            "minMs": 0.014336,
+            "name": "lens-defocus",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.016709549132948,
+            "maxMs": 0.018432,
+            "minMs": 0.013312,
+            "name": "bloom-level-0",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.0054869826589595445,
+            "maxMs": 0.006144,
+            "minMs": 0.003072,
+            "name": "bloom-level-1",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.0034804161849710962,
+            "maxMs": 0.004096,
+            "minMs": 0.002048,
+            "name": "bloom-level-2",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.003042404624277461,
+            "maxMs": 0.004096,
+            "minMs": 0.002048,
+            "name": "bloom-level-3",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.06101382658959537,
+            "maxMs": 0.065536,
+            "minMs": 0.049152,
+            "name": "post-process-grade",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.012891745664739876,
+            "maxMs": 0.015359999999999999,
+            "minMs": 0.009216,
+            "name": "post-process-hud",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.004271542857142857,
+            "maxMs": 0.006144,
+            "minMs": 0.003072,
+            "name": "layered-2d-particles",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.13511111111111107,
+            "maxMs": 0.150528,
+            "minMs": 0.115712,
+            "name": "layered-2d-previous",
+            "samples": 18
+          },
+          {
+            "averageMs": 0.01422222222222222,
+            "maxMs": 0.016384,
+            "minMs": 0.011264,
+            "name": "layered-2d-transition",
+            "samples": 18
+          }
+        ]
+      }
+    },
+    {
+      "job": "explore-package-launch",
+      "entry": "Last Platform.exe",
+      "playerSha256": "4ee80d705cc4e32f7fc537d58d57aac002a657a78727cdb69e5ec2d7d4d839ee",
+      "entrySha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+      "resolution": [
+        960,
+        540
+      ],
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "frames": 173,
+      "fixedSteps": 344,
+      "liveBuffers": 0,
+      "liveImages": 0,
+      "audioStarts": 2,
+      "pointerEvents": [
+        {
+          "x": 861,
+          "y": 200,
+          "down": true,
+          "owned": false
+        },
+        {
+          "x": 861,
+          "y": 200,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 861,
+          "y": 200,
+          "down": false,
+          "owned": false
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 140,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 43,
+          "y": 522,
+          "down": false,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": true,
+          "owned": true
+        },
+        {
+          "x": 741,
+          "y": 200,
+          "down": false,
+          "owned": true
+        }
+      ],
+      "states": [
+        {
+          "node": "quiet",
+          "variables": {
+            "clues": 1,
+            "lit": false
+          },
+          "fromNode": "pan"
+        },
+        {
+          "node": "signal",
+          "variables": {
+            "clues": 2,
+            "lit": true
+          },
+          "fromNode": "pan"
+        }
+      ],
+      "bulb": {
+        "probe-ready": 167.8800048828125,
+        "probe-quiet": 159.3333282470703,
+        "probe-lit": 227.75999450683594
+      },
+      "pressedDelta": [
+        6.290123462677002,
+        6.290123462677002
+      ],
+      "actualBounds": {
+        "probe-moving": [
+          {
+            "bounds": [
+              795.1688842773438,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-ready": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-miss": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-cancel": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "inspect-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-click": [],
+        "probe-quiet": [],
+        "probe-second": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-held-again": [
+          {
+            "bounds": [
+              681,
+              108,
+              120,
+              183
+            ],
+            "id": "light-beacon",
+            "layer": "beacon",
+            "rect": [
+              534,
+              72,
+              80,
+              122
+            ]
+          }
+        ],
+        "probe-dissolve": [],
+        "probe-lit": []
+      },
+      "difference": 34.247657775878906,
+      "steps": 55,
+      "scriptErrors": [],
+      "presentationErrors": [],
+      "unchanged": true,
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "orderSamples": {
+          "weatherFirst": 17,
+          "defocusFirst": 18
+        },
+        "transitionSamples": 18,
+        "particleFrames": 35,
+        "passes": [
+          {
+            "averageMs": 0.11992046242774575,
+            "maxMs": 0.13824,
+            "minMs": 0.106496,
+            "name": "layered-2d-lighting",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.011330064516129033,
+            "maxMs": 0.017408,
+            "minMs": 0.010239999999999999,
+            "name": "layered-2d-composite",
+            "samples": 155
+          },
+          {
+            "averageMs": 0.024810057142857136,
+            "maxMs": 0.025599999999999998,
+            "minMs": 0.023552,
+            "name": "lens-weather",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.025892571428571414,
+            "maxMs": 0.030719999999999997,
+            "minMs": 0.011264,
+            "name": "lens-defocus",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.01387431213872831,
+            "maxMs": 0.017408,
+            "minMs": 0.013312,
+            "name": "bloom-level-0",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.004818127167630062,
+            "maxMs": 0.0051199999999999996,
+            "minMs": 0.004096,
+            "name": "bloom-level-1",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.003018543352601161,
+            "maxMs": 0.004096,
+            "minMs": 0.002048,
+            "name": "bloom-level-2",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.0026576647398843943,
+            "maxMs": 0.003072,
+            "minMs": 0.002048,
+            "name": "bloom-level-3",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.05016416184971113,
+            "maxMs": 0.053248,
+            "minMs": 0.049152,
+            "name": "post-process-grade",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.01118113294797687,
+            "maxMs": 0.012288,
+            "minMs": 0.009216,
+            "name": "post-process-hud",
+            "samples": 173
+          },
+          {
+            "averageMs": 0.0038326857142857145,
+            "maxMs": 0.004096,
+            "minMs": 0.003072,
+            "name": "layered-2d-particles",
+            "samples": 35
+          },
+          {
+            "averageMs": 0.11952355555555554,
+            "maxMs": 0.119808,
+            "minMs": 0.118784,
+            "name": "layered-2d-previous",
+            "samples": 18
+          },
+          {
+            "averageMs": 0.012856888888888883,
+            "maxMs": 0.013312,
+            "minMs": 0.012288,
+            "name": "layered-2d-transition",
+            "samples": 18
+          }
+        ]
+      }
+    }
+  ],
+  "regression": {
+    "Debug": {
+      "invocations": 76,
+      "distinct": 63,
+      "tests": [
+        "AzureAssets.AudioFormats",
+        "AzureAssets.CompressedAudioFormats",
+        "AzureAssets.Scene2D",
+        "AzureAssets.Scene2DDependencies",
+        "AzureEditor.AudioWorkflow",
+        "AzureEditor.CompressedAudioGpu",
+        "AzureEditor.EditorProjection",
+        "AzureEditor.GizmoController",
+        "AzureEditor.NativeInputFocus",
+        "AzureEditor.PreviewSimulation",
+        "AzureEditor.RenderGraphView",
+        "AzureEditor.StoryAuthoring",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.ViewportOverlays",
+        "AzureEditor.VisualNovelGpu",
+        "AzureEditor.WorkbenchPackageRules",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEngine.DistributionNotices",
+        "AzureEngine.EditorWorkflow",
+        "AzureEngine.GamePackageRules",
+        "AzureEngine.GameUi",
+        "AzureEngine.GameUiRenderer",
+        "AzureEngine.GameplayPresentation",
+        "AzureEngine.LayeredPipelineLua",
+        "AzureEngine.LayeredRigPresentation",
+        "AzureEngine.LiveGameState",
+        "AzureEngine.ModuleBoundaries",
+        "AzureEngine.ModuleBoundaryFixtures",
+        "AzureEngine.PhysicsInput",
+        "AzureEngine.PlayerCli",
+        "AzureEngine.ProjectSaveStore",
+        "AzureEngine.Scene2DWorkflow",
+        "AzureEngine.ScriptBackendContract",
+        "AzureEngine.ScriptBackendParity.lua",
+        "AzureEngine.ScriptEntities",
+        "AzureEngine.ScriptInterop",
+        "AzureEngine.ScriptPlayer",
+        "AzureEngine.ScriptRuntime",
+        "AzureEngine.UnicodeOutputsAzurePlayer",
+        "AzureEngine.UnicodeOutputsAzureRender",
+        "AzureEngine.VisualNovelLua",
+        "AzureGame.ExplorationCompletion",
+        "AzureGame.ExplorationDesign",
+        "AzureGame.GameSequence",
+        "AzureHost.CaptureReplay",
+        "AzureHost.FrameExecution",
+        "AzureHost.GraphResources",
+        "AzurePlayer.HeadlessReplay",
+        "AzurePlayer.VisualNovelExplorationGpu",
+        "AzurePlayer.VisualNovelGpu",
+        "AzureRender.CaptureWriteQueue",
+        "AzureRender.CommandLine",
+        "AzureRender.EditorInputRouter",
+        "AzureRender.EditorSession",
+        "AzureRender.Layered2DGpu",
+        "AzureRender.RenderGraph",
+        "AzureRender.RenderGraphBlackboard",
+        "AzureRender.RenderGraphGroups",
+        "AzureRender.Renderer2D",
+        "AzureRuntime.AudioDeviceShutdown",
+        "AzureRuntime.AudioNotificationQueue",
+        "AzureTools.ScriptBindings",
+        "AzureTools.ValidationProtocol"
+      ],
+      "ids": [
+        15067,
+        15078,
+        15079,
+        15080,
+        15092,
+        15093,
+        15095,
+        15108,
+        15109,
+        15119,
+        15112,
+        15121,
+        15128
+      ]
+    },
+    "Release": {
+      "invocations": 63,
+      "distinct": 60,
+      "tests": [
+        "AzureAssets.AudioFormats",
+        "AzureAssets.CompressedAudioFormats",
+        "AzureAssets.Scene2D",
+        "AzureAssets.Scene2DDependencies",
+        "AzureEditor.AudioWorkflow",
+        "AzureEditor.CompressedAudioGpu",
+        "AzureEditor.EditorProjection",
+        "AzureEditor.GizmoController",
+        "AzureEditor.NativeInputFocus",
+        "AzureEditor.PreviewSimulation",
+        "AzureEditor.RenderGraphView",
+        "AzureEditor.StoryAuthoring",
+        "AzureEditor.StoryDocument",
+        "AzureEditor.ViewportOverlays",
+        "AzureEditor.VisualNovelGpu",
+        "AzureEditor.WorkbenchPackageRules",
+        "AzureEditor.WorkbenchPresetService",
+        "AzureEngine.DistributionNotices",
+        "AzureEngine.EditorWorkflow",
+        "AzureEngine.GamePackageRules",
+        "AzureEngine.GameUi",
+        "AzureEngine.GameUiRenderer",
+        "AzureEngine.GameplayPresentation",
+        "AzureEngine.LayeredPipelineLua",
+        "AzureEngine.LayeredRigPresentation",
+        "AzureEngine.ModuleBoundaries",
+        "AzureEngine.ModuleBoundaryFixtures",
+        "AzureEngine.PhysicsInput",
+        "AzureEngine.PlayerCli",
+        "AzureEngine.ProjectSaveStore",
+        "AzureEngine.Scene2DWorkflow",
+        "AzureEngine.ScriptBackendContract",
+        "AzureEngine.ScriptBackendParity.lua",
+        "AzureEngine.ScriptEntities",
+        "AzureEngine.ScriptInterop",
+        "AzureEngine.ScriptPlayer",
+        "AzureEngine.ScriptRuntime",
+        "AzureEngine.UnicodeOutputsAzurePlayer",
+        "AzureEngine.UnicodeOutputsAzureRender",
+        "AzureEngine.VisualNovelLua",
+        "AzureGame.ExplorationDesign",
+        "AzureHost.CaptureReplay",
+        "AzureHost.FrameExecution",
+        "AzureHost.GraphResources",
+        "AzurePlayer.HeadlessReplay",
+        "AzurePlayer.VisualNovelExplorationGpu",
+        "AzurePlayer.VisualNovelGpu",
+        "AzureRender.CaptureWriteQueue",
+        "AzureRender.CommandLine",
+        "AzureRender.EditorInputRouter",
+        "AzureRender.EditorSession",
+        "AzureRender.Layered2DGpu",
+        "AzureRender.RenderGraph",
+        "AzureRender.RenderGraphBlackboard",
+        "AzureRender.RenderGraphGroups",
+        "AzureRender.Renderer2D",
+        "AzureRuntime.AudioDeviceShutdown",
+        "AzureRuntime.AudioNotificationQueue",
+        "AzureTools.ScriptBindings",
+        "AzureTools.ValidationProtocol"
+      ],
+      "ids": [
+        15091,
+        15094,
+        15118,
+        15111,
+        15120,
+        15127,
+        15129
+      ]
+    }
+  },
+  "finalEditors": [],
+  "distribution": {
+    "manifestSha256": "3641c7be844e3d108d878747598a54895c76894c487b8aa1199ff300f7c92aba",
+    "verifiedFiles": 1453,
+    "name": "Last Platform",
+    "typicalFiles": {
+      "bin/AzurePlayer.exe": "4ee80d705cc4e32f7fc537d58d57aac002a657a78727cdb69e5ec2d7d4d839ee",
+      "Last Platform.exe": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+      "GAME-GUIDE.md": "aeb943bc04880079717d92d2fec45a21bcf8912b6cbd7b7ee13e7cebfb810929",
+      "share/AzureRender/assets_public/visual-novel/director.lua": "568a53c842d26d72eb16cddb02a4e5965886ad4f35dcbc42f108b7143e373c8c",
+      "share/AzureRender/assets_public/visual-novel/story.lua": "7c619b1cc259304c8ea20e05f5107d159fba02f2f65bdc04eff81d8664764070",
+      "share/AzureRender/assets_public/visual-novel/story.schema.json": "0d44e567d5456a0aa44d59bb4322ce99c272092b8e5e2ceae1d9e67e5ad20c7b",
+      "game/assets/platform.azure2d": "0c85b05433aebb7367e3b9ccad5b92fd36ef507df7e5f6adea9ab5fc216c7eca",
+      "game/assets/story.azluadata": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+      "game/assets/platform.azurelevel": "6796736c76e4ba6e390d42393ad56726ee3c39c851c15b2e629b7bcf458a322b",
+      "game/assets/dialog.rml": "31641d3860d972d38d8d40b82332cf2fd82a820ff1b4115d747827330b7640db",
+      "game/assets/curtain.png": "f53a511e882d5119cc3bc413d1847694ff853939e3228213c1edf82531367ce3",
+      "game/assets/relay.wav": "8125215ef9ec9ae04af0f3e0886bf5eba097db33a4313c221cdaffcabdb5eeea",
+      "game/assets/last-train.wav": "5e59a4933e42e77dd5c57f42d51d7ff438f54a7fffefb89e288aa8921cd559b5",
+      "share/AzureRender/shaders/layered_transition.frag.spv": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517",
+      "share/AzureRender/shaders/layered_particles.comp.spv": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263",
+      "share/AzureRender/shaders/layered_particles.vert.spv": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d",
+      "share/AzureRender/shaders/layered_particles.frag.spv": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03",
+      "share/AzureRender/shaders/layered_2d.vert.spv": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300",
+      "share/AzureRender/shaders/layered_2d.frag.spv": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06",
+      "share/AzureRender/shaders/layered_weather.frag.spv": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255"
+    },
+    "packagedBytes": 407584736,
+    "notices": [
+      "share/AzureRender/licenses/ImGuizmo-LICENSE.txt",
+      "share/AzureRender/licenses/ImGuizmo-source.json",
+      "share/AzureRender/licenses/imgui-LICENSE.txt"
+    ],
+    "binaries": [
+      "AzureGameLauncher.exe",
+      "Last Platform.exe",
+      "bin/AzurePlayer.exe",
+      "bin/DirectXTex.dll",
+      "bin/FLAC++.dll",
+      "bin/FLAC.dll",
+      "bin/Iex-3_4.dll",
+      "bin/IlmThread-3_4.dll",
+      "bin/Imath-3_2.dll",
+      "bin/OpenEXR-3_4.dll",
+      "bin/OpenEXRCore-3_4.dll",
+      "bin/OpenEXRUtil-3_4.dll",
+      "bin/assimp-vc143-mt.dll",
+      "bin/brotlicommon.dll",
+      "bin/brotlidec.dll",
+      "bin/brotlienc.dll",
+      "bin/bz2.dll",
+      "bin/concrt140.dll",
+      "bin/deflate.dll",
+      "bin/freetype.dll",
+      "bin/glfw3.dll",
+      "bin/hwloc-15.dll",
+      "bin/jpeg62.dll",
+      "bin/ktx.dll",
+      "bin/kubazip.dll",
+      "bin/liblzma.dll",
+      "bin/libmp3lame.dll",
+      "bin/libpng16.dll",
+      "bin/libsharpyuv.dll",
+      "bin/libwebp.dll",
+      "bin/libwebpdecoder.dll",
+      "bin/libwebpdemux.dll",
+      "bin/libwebpmux.dll",
+      "bin/lua.dll",
+      "bin/manifold.dll",
+      "bin/manifoldc.dll",
+      "bin/minizip.dll",
+      "bin/msvcp140.dll",
+      "bin/msvcp140_1.dll",
+      "bin/msvcp140_2.dll",
+      "bin/msvcp140_atomic_wait.dll",
+      "bin/msvcp140_codecvt_ids.dll",
+      "bin/ogg.dll",
+      "bin/openjph.0.31.dll",
+      "bin/opus.dll",
+      "bin/pkgconf-8.dll",
+      "bin/poly2tri.dll",
+      "bin/pugixml.dll",
+      "bin/rmlui.dll",
+      "bin/tbb12.dll",
+      "bin/tbbmalloc.dll",
+      "bin/tbbmalloc_proxy.dll",
+      "bin/tiff.dll",
+      "bin/turbojpeg.dll",
+      "bin/vccorlib140.dll",
+      "bin/vcruntime140.dll",
+      "bin/vcruntime140_1.dll",
+      "bin/vcruntime140_threads.dll",
+      "bin/vorbis.dll",
+      "bin/vorbisenc.dll",
+      "bin/vorbisfile.dll",
+      "bin/z.dll",
+      "bin/zstd.dll"
+    ],
+    "imports": {
+      "Last Platform.exe": [
+        "KERNEL32.dll",
+        "SHELL32.dll",
+        "USER32.dll",
+        "ole32.dll"
+      ],
+      "bin/AzurePlayer.exe": [
+        "COMCTL32.dll",
+        "DirectXTex.dll",
+        "FLAC.dll",
+        "Imath-3_2.dll",
+        "KERNEL32.dll",
+        "MFPlat.DLL",
+        "MFReadWrite.dll",
+        "MSVCP140.dll",
+        "MSVCP140_2.dll",
+        "OpenEXR-3_4.dll",
+        "SHELL32.dll",
+        "USER32.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "assimp-vc143-mt.dll",
+        "glfw3.dll",
+        "ktx.dll",
+        "libmp3lame.DLL",
+        "libwebp.dll",
+        "lua.dll",
+        "ogg.dll",
+        "ole32.dll",
+        "opus.dll",
+        "pugixml.dll",
+        "rmlui.dll",
+        "tiff.dll",
+        "vorbis.dll",
+        "vorbisenc.dll",
+        "vulkan-1.dll",
+        "z.dll",
+        "zstd.dll"
+      ]
+    }
+  },
+  "compiledShaders": {
+    "layered_transition.frag": {
+      "glsl": "f96930e6cbdd398b905d0656d140d3cbdf1cffd01cf68643f32fe947cc4a5e31",
+      "spirv": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517",
+      "copies": {
+        "debug": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517",
+        "release": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517",
+        "dist": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517",
+        "install": "00d7d0959f5242e200a37d30cb8a68294d5b408910d1071d23706f7f2b7b2517"
+      }
+    },
+    "layered_particles.comp": {
+      "glsl": "c47553e395aab7f4c0991202ec77271b1f4dbeb5f73ca7d166ceb06a6cbc2b74",
+      "spirv": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263",
+      "copies": {
+        "debug": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263",
+        "release": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263",
+        "dist": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263",
+        "install": "a401914fe8c3afc36ee2b178896c07a9741e83c32688a5b28d0f5210ed176263"
+      }
+    },
+    "layered_particles.vert": {
+      "glsl": "a7febb3df05770337e1b3b4ff23d15b000dd8488ffd920a8cd1088485af5c120",
+      "spirv": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d",
+      "copies": {
+        "debug": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d",
+        "release": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d",
+        "dist": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d",
+        "install": "0b3df874f2fa5f0a5483998957705df31dd64f3492d7b6441eb48d090f54064d"
+      }
+    },
+    "layered_particles.frag": {
+      "glsl": "3e2905445258115e7081bca554b9d6914f79a3afbf1534f2e1aee7fb083bb44a",
+      "spirv": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03",
+      "copies": {
+        "debug": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03",
+        "release": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03",
+        "dist": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03",
+        "install": "718ebe68c66cb2566f94e5ad72f09ee3e5c248788e60abdfdfe47da77ef5aa03"
+      }
+    },
+    "layered_2d.vert": {
+      "glsl": "b9a1bcb2a369cab3b5c3ff882af29e5bfd24320d3cd4f99b5d582bba04f44388",
+      "spirv": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300",
+      "copies": {
+        "debug": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300",
+        "release": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300",
+        "dist": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300",
+        "install": "474a68f3de8f6a29ad5946320eafb9a724568033e4761f42b131d60738b50300"
+      }
+    },
+    "layered_2d.frag": {
+      "glsl": "876c9ca2247bd12e537015ad96e36f205b792d2d0ebb3c332a4b5d2c7dceb1d4",
+      "spirv": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06",
+      "copies": {
+        "debug": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06",
+        "release": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06",
+        "dist": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06",
+        "install": "f586402381beb2e9c9aad18dce5ed0cfe953a6cbfc15a2d31d7fcfe2e6814e06"
+      }
+    },
+    "layered_weather.frag": {
+      "glsl": "3204eaa6ece01c733fedd5336cc323ec80909aefc0cd4bb719148018924035f2",
+      "spirv": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255",
+      "copies": {
+        "debug": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255",
+        "release": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255",
+        "dist": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255",
+        "install": "baf23b27805fde2a5a11ed8907e7cd8ebe394861224efc5733323ae0be529255"
+      }
+    }
+  },
+  "debugNative": {
+    "job": "explore-windows-real",
+    "playerSha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "frames": 292,
+    "packaged": false,
+    "validationScript": false,
+    "window": "GLFW / Win32",
+    "size": [
+      960,
+      540
+    ],
+    "messages": [
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 45,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 63,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 109,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 120,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 134,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 146,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 191,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 209,
+        "client": [
+          741,
+          200
+        ]
+      }
+    ],
+    "states": [
+      {
+        "node": "quiet",
+        "variables": {
+          "clues": 1,
+          "lit": false
+        },
+        "fromNode": "pan",
+        "slotSha256": "f6faa478fe7a82b966e67a55a8c3414b80a11d955039fff96871f2d84b73d371"
+      },
+      {
+        "node": "signal",
+        "variables": {
+          "clues": 2,
+          "lit": true
+        },
+        "fromNode": "pan",
+        "slotSha256": "910ada898db3a46688d3ad215f2bb75f4d47f0c9413f49c574306de39daf8db1"
+      }
+    ],
+    "liveBuffers": 0,
+    "liveImages": 0,
+    "audioStarts": 2,
+    "pressedDelta": [
+      6.290123456790123,
+      6.290123456790123
+    ],
+    "samples": {
+      "ready": 37,
+      "held": 59,
+      "quiet": 103,
+      "again": 181,
+      "active": 205,
+      "lit": 268
+    },
+    "gpu": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "orderSamples": {
+        "weatherFirst": 63,
+        "defocusFirst": 18
+      },
+      "transitionSamples": 18,
+      "particleFrames": 81,
+      "passes": [
+        {
+          "averageMs": 0.12432832876712335,
+          "maxMs": 0.15872,
+          "minMs": 0.105472,
+          "name": "layered-2d-lighting",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.011749839416058417,
+          "maxMs": 0.020479999999999998,
+          "minMs": 0.010239999999999999,
+          "name": "layered-2d-composite",
+          "samples": 274
+        },
+        {
+          "averageMs": 0.025928691358024673,
+          "maxMs": 0.031744,
+          "minMs": 0.023552,
+          "name": "lens-weather",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.02913975308641976,
+          "maxMs": 0.036864,
+          "minMs": 0.010239999999999999,
+          "name": "lens-defocus",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.020518684931506867,
+          "maxMs": 0.61952,
+          "minMs": 0.012288,
+          "name": "bloom-level-0",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.007009753424657544,
+          "maxMs": 0.6318079999999999,
+          "minMs": 0.004064,
+          "name": "bloom-level-1",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.005015561643835613,
+          "maxMs": 0.5816319999999999,
+          "minMs": 0.002048,
+          "name": "bloom-level-2",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0027174794520547943,
+          "maxMs": 0.004096,
+          "minMs": 0.001504,
+          "name": "bloom-level-3",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.06444942465753423,
+          "maxMs": 1.50528,
+          "minMs": 0.048128,
+          "name": "post-process-grade",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.017541260273972605,
+          "maxMs": 0.658432,
+          "minMs": 0.009216,
+          "name": "post-process-hud",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0041493333333333295,
+          "maxMs": 0.0051199999999999996,
+          "minMs": 0.003072,
+          "name": "layered-2d-particles",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.1187662222222222,
+          "maxMs": 0.129024,
+          "minMs": 0.114688,
+          "name": "layered-2d-previous",
+          "samples": 18
+        },
+        {
+          "averageMs": 0.012743111111111106,
+          "maxMs": 0.014336,
+          "minMs": 0.011264,
+          "name": "layered-2d-transition",
+          "samples": 18
+        }
+      ]
+    }
+  },
+  "authoredNative": {
+    "job": "explore-windows-drawn",
+    "playerSha256": "2f06075ba9b81b54721e47d39f53da7fdfb134fa4162d13a8f41e220df932003",
+    "storySha256": "99fb5fc7e7adb97204dd385ec125222c82a41bc024199ca349ec4e85d4b91820",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "frames": 292,
+    "packaged": false,
+    "validationScript": false,
+    "window": "GLFW / Win32",
+    "size": [
+      960,
+      540
+    ],
+    "messages": [
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 45,
+        "client": [
+          356,
+          232
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 63,
+        "client": [
+          356,
+          232
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 109,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 120,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 134,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 146,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 191,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 209,
+        "client": [
+          741,
+          200
+        ]
+      }
+    ],
+    "states": [
+      {
+        "node": "quiet",
+        "variables": {
+          "clues": 1,
+          "lit": false
+        },
+        "fromNode": "pan",
+        "slotSha256": "d9120a18c02bc1e31992ed3534cb51eb193a7897e90bf6afd80b0027a1b3f2d3"
+      },
+      {
+        "node": "signal",
+        "variables": {
+          "clues": 2,
+          "lit": true
+        },
+        "fromNode": "pan",
+        "slotSha256": "1300fd578e47af361bb0faf33897cefcca99aad8e702a0367933a87ef9990373"
+      }
+    ],
+    "liveBuffers": 0,
+    "liveImages": 0,
+    "audioStarts": 2,
+    "pressedDelta": [
+      12.921810699588477,
+      6.290123456790123
+    ],
+    "samples": {
+      "ready": 37,
+      "held": 59,
+      "quiet": 103,
+      "again": 181,
+      "active": 205,
+      "lit": 268
+    },
+    "gpu": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "orderSamples": {
+        "weatherFirst": 63,
+        "defocusFirst": 18
+      },
+      "transitionSamples": 18,
+      "particleFrames": 81,
+      "passes": [
+        {
+          "averageMs": 0.17226695890410929,
+          "maxMs": 1.3312,
+          "minMs": 0.106496,
+          "name": "layered-2d-lighting",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0158832116788321,
+          "maxMs": 0.048128,
+          "minMs": 0.010239999999999999,
+          "name": "layered-2d-composite",
+          "samples": 274
+        },
+        {
+          "averageMs": 0.025448296296296285,
+          "maxMs": 0.029696,
+          "minMs": 0.023552,
+          "name": "lens-weather",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.028520296296296276,
+          "maxMs": 0.034816,
+          "minMs": 0.012288,
+          "name": "lens-defocus",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.05396230136986318,
+          "maxMs": 1.256448,
+          "minMs": 0.012288,
+          "name": "bloom-level-0",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.006042958904109603,
+          "maxMs": 0.016384,
+          "minMs": 0.003072,
+          "name": "bloom-level-1",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.006221150684931498,
+          "maxMs": 0.7557119999999999,
+          "minMs": 0.002048,
+          "name": "bloom-level-2",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0031666849315068507,
+          "maxMs": 0.007168,
+          "minMs": 0.002048,
+          "name": "bloom-level-3",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.07758553424657534,
+          "maxMs": 0.648192,
+          "minMs": 0.048128,
+          "name": "post-process-grade",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.017625424657534163,
+          "maxMs": 0.9922559999999999,
+          "minMs": 0.009216,
+          "name": "post-process-hud",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0039822222222222195,
+          "maxMs": 0.006144,
+          "minMs": 0.003072,
+          "name": "layered-2d-particles",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.12504177777777775,
+          "maxMs": 0.139264,
+          "minMs": 0.115712,
+          "name": "layered-2d-previous",
+          "samples": 18
+        },
+        {
+          "averageMs": 0.013255111111111108,
+          "maxMs": 0.015359999999999999,
+          "minMs": 0.011264,
+          "name": "layered-2d-transition",
+          "samples": 18
+        }
+      ]
+    }
+  },
+  "nativePointer": {
+    "job": "explore-native-package",
+    "playerSha256": "4ee80d705cc4e32f7fc537d58d57aac002a657a78727cdb69e5ec2d7d4d839ee",
+    "storySha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "frames": 292,
+    "packaged": true,
+    "validationScript": false,
+    "window": "GLFW / Win32",
+    "size": [
+      960,
+      540
+    ],
+    "messages": [
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 45,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 63,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 109,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 120,
+        "client": [
+          140,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 134,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 146,
+        "client": [
+          43,
+          522
+        ]
+      },
+      {
+        "name": "WM_LBUTTONDOWN",
+        "lastWritten": 192,
+        "client": [
+          741,
+          200
+        ]
+      },
+      {
+        "name": "WM_LBUTTONUP",
+        "lastWritten": 209,
+        "client": [
+          741,
+          200
+        ]
+      }
+    ],
+    "states": [
+      {
+        "node": "quiet",
+        "variables": {
+          "clues": 1,
+          "lit": false
+        },
+        "fromNode": "pan",
+        "slotSha256": "f6faa478fe7a82b966e67a55a8c3414b80a11d955039fff96871f2d84b73d371"
+      },
+      {
+        "node": "signal",
+        "variables": {
+          "clues": 2,
+          "lit": true
+        },
+        "fromNode": "pan",
+        "slotSha256": "910ada898db3a46688d3ad215f2bb75f4d47f0c9413f49c574306de39daf8db1"
+      }
+    ],
+    "liveBuffers": 0,
+    "liveImages": 0,
+    "audioStarts": 2,
+    "pressedDelta": [
+      6.290123456790123,
+      6.290123456790123
+    ],
+    "samples": {
+      "ready": 37,
+      "held": 59,
+      "quiet": 103,
+      "again": 181,
+      "active": 205,
+      "lit": 268
+    },
+    "gpu": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "orderSamples": {
+        "weatherFirst": 63,
+        "defocusFirst": 18
+      },
+      "transitionSamples": 18,
+      "particleFrames": 81,
+      "passes": [
+        {
+          "averageMs": 0.1202744109589042,
+          "maxMs": 0.142336,
+          "minMs": 0.10751999999999999,
+          "name": "layered-2d-lighting",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.011234102189781058,
+          "maxMs": 0.017408,
+          "minMs": 0.010239999999999999,
+          "name": "layered-2d-composite",
+          "samples": 274
+        },
+        {
+          "averageMs": 0.0323128888888889,
+          "maxMs": 0.602112,
+          "minMs": 0.023552,
+          "name": "lens-weather",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.028305382716049356,
+          "maxMs": 0.032768,
+          "minMs": 0.011264,
+          "name": "lens-defocus",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.014009863013698646,
+          "maxMs": 0.016384,
+          "minMs": 0.013312,
+          "name": "bloom-level-0",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.004793863013698648,
+          "maxMs": 0.0051199999999999996,
+          "minMs": 0.004096,
+          "name": "bloom-level-1",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.003082520547945194,
+          "maxMs": 0.004096,
+          "minMs": 0.002048,
+          "name": "bloom-level-2",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.0027002739726027384,
+          "maxMs": 0.003072,
+          "minMs": 0.002048,
+          "name": "bloom-level-3",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.05751583561643852,
+          "maxMs": 0.703488,
+          "minMs": 0.049152,
+          "name": "post-process-grade",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.011488438356164395,
+          "maxMs": 0.019455999999999998,
+          "minMs": 0.009216,
+          "name": "post-process-hud",
+          "samples": 292
+        },
+        {
+          "averageMs": 0.004184493827160489,
+          "maxMs": 0.009216,
+          "minMs": 0.003072,
+          "name": "layered-2d-particles",
+          "samples": 81
+        },
+        {
+          "averageMs": 0.11980799999999997,
+          "maxMs": 0.128,
+          "minMs": 0.118784,
+          "name": "layered-2d-previous",
+          "samples": 18
+        },
+        {
+          "averageMs": 0.012743111111111108,
+          "maxMs": 0.013312,
+          "minMs": 0.012288,
+          "name": "layered-2d-transition",
+          "samples": 18
+        }
+      ]
+    },
+    "positionQueries": [
+      2,
+      1,
+      2,
+      1,
+      2,
+      1,
+      2,
+      1
+    ]
+  },
+  "splitSuites": [],
+  "frames": {
+    "hotspots-overview": {
+      "file": "explore-ui-draw/captures/hotspots-overview.png",
+      "sha256": "93b32c7366a4ed09c41d696c7137d59ed8a2cb8647d88a32975909d9264bfdf9"
+    },
+    "hotspots-pan": {
+      "file": "explore-ui-draw/captures/hotspots-pan.png",
+      "sha256": "e55fc96d418217de87e8e3273459461bf1a5c9c5f805dd1eab38d347971a019c"
+    },
+    "hotspots-layered": {
+      "file": "explore-ui-draw/captures/hotspots-layered.png",
+      "sha256": "8638a8d06c16108274d0869cbd49af09e5f4c01c999cb3d4694ddebd66473260"
+    },
+    "hotspots-new": {
+      "file": "explore-ui-draw/captures/hotspots-new.png",
+      "sha256": "cce1fe41a43dad506301cb46bb8fdfb1aed84439ce4f8c87862622c8bc0edbf3"
+    },
+    "hotspots-created-held": {
+      "file": "explore-ui-draw/captures/hotspots-created-held.png",
+      "sha256": "624922e53c8cdeebb7221165eef4106fdda97b3c3270521f38f8f90306d7adb8"
+    },
+    "hotspots-created": {
+      "file": "explore-ui-draw/captures/hotspots-created.png",
+      "sha256": "cd7569e6aad3b1617ff394b9fc0a2a17a478a41b9d06eb29fa74c39b8df03054"
+    },
+    "hotspots-moved": {
+      "file": "explore-ui-draw/captures/hotspots-moved.png",
+      "sha256": "a70fae5ae20a50dd641c49dae5ccf9ddd8ee4febdd831f7ae00b701070ff2825"
+    },
+    "hotspots-resized": {
+      "file": "explore-ui-draw/captures/hotspots-resized.png",
+      "sha256": "33f0009821ab29850c41c18e94e3f479654c6fa5767d14b5a902ca8ecde28349"
+    },
+    "hotspots-corner-0": {
+      "file": "explore-ui-draw/captures/hotspots-corner-0.png",
+      "sha256": "7987305d1bb864ecf5ae6865cd8eb347512390ee610d2a637d5a966cb70a9e7f"
+    },
+    "hotspots-corner-1": {
+      "file": "explore-ui-draw/captures/hotspots-corner-1.png",
+      "sha256": "3207f1735b617536738aa429ba195b224bddbd3628374fbb7eaa70affeadaeb7"
+    },
+    "hotspots-corner-2": {
+      "file": "explore-ui-draw/captures/hotspots-corner-2.png",
+      "sha256": "3c1165cfd7aee8b5a930bddb8ef8bc03d711711f5ca88af0111a562ee61d94ae"
+    },
+    "hotspots-conditions": {
+      "file": "explore-ui-draw/captures/hotspots-conditions.png",
+      "sha256": "6424dbe162d4ac1404655b68822f0b9644b2199b7eec922807cc901ce02792b1"
+    },
+    "hotspots-reopened": {
+      "file": "explore-ui-draw/reopened/captures/hotspots-reopened.png",
+      "sha256": "0a4f7e695ff0a2e800cfad1c867cf8e6be821f9e82d6b9f1a98c9a0b3288ca66"
+    },
+    "hotspots-dpi": {
+      "file": "explore-hotspots-dpi/captures/hotspots-resized.png",
+      "sha256": "35083cb69df22013a83de297a75e74c4d9132698a218fabaadb3b9f8d8152334"
+    },
+    "explore-moving": {
+      "file": "explore-package-launch/captures/probe-moving.png",
+      "sha256": "3e894340ae375cd7aeeb807a5c4dc2baeab2a44e9acf14434cf67a3df4006bb1"
+    },
+    "explore-ready": {
+      "file": "explore-package-launch/captures/probe-ready.png",
+      "sha256": "6582a1046b7d284776521bf7cb6235c18d64874505b2951559f9b6c10cab4e8c"
+    },
+    "explore-cancel": {
+      "file": "explore-package-launch/captures/probe-cancel.png",
+      "sha256": "961116fba54f46744b2dd7f51a79543ec41682c96ebca7dea86bfa77bd70eeb7"
+    },
+    "explore-held": {
+      "file": "explore-package-launch/captures/probe-held.png",
+      "sha256": "01df4b3a802e1a0caed049ba29be2be36685f373930f4f656de4fdeac3a08c25"
+    },
+    "explore-click": {
+      "file": "explore-package-launch/captures/probe-click.png",
+      "sha256": "74f0c3d589e31b61418228a675bcab085270779a8f25cddd3caabe3a1d4dec2b"
+    },
+    "explore-quiet": {
+      "file": "explore-package-launch/captures/probe-quiet.png",
+      "sha256": "fcbd50f8cfec31de74793f2164e5297b8cd8b6fc0a670e7c7f422c2cada6f8b1"
+    },
+    "explore-second": {
+      "file": "explore-package-launch/captures/probe-second.png",
+      "sha256": "e2fd8a652f4d016440735518976c0e053616b12d0824e5e68b1f134ff30fe700"
+    },
+    "explore-held-again": {
+      "file": "explore-package-launch/captures/probe-held-again.png",
+      "sha256": "d06d619123af848cb06d4faa4466998c6024d336108eee5834a64c4943303dc6"
+    },
+    "explore-dissolve": {
+      "file": "explore-package-launch/captures/probe-dissolve.png",
+      "sha256": "d8a4e90a9480b663d6e62d038ea75b10acca661dc03425608fdc55942f30e9e2"
+    },
+    "explore-lit": {
+      "file": "explore-package-launch/captures/probe-lit.png",
+      "sha256": "e4d095661d7593cb172cfa849d9f33d1c82ccb14605d2d115e60bdd15baed32f"
+    },
+    "explore-authored": {
+      "file": "explore-edited/captures/probe-held.png",
+      "sha256": "1de148b5bbd7c92dc8e7828f4416f0f08d45a12db9dde5e6c7f1f49b48116fed"
+    },
+    "explore-authored-result": {
+      "file": "explore-edited/captures/probe-quiet.png",
+      "sha256": "2c87af83669c764a510a0a4f3b9516c5dd5a26254b4aa56dc3acee8d78e16a8a"
+    },
+    "explore-aspect": {
+      "file": "explore-aspect/captures/probe-held.png",
+      "sha256": "7228c588dc80c3fd22ed751fa46686919eff6ce169b49b1a849184af3c3107bd"
+    },
+    "debug-held": {
+      "file": "explore-coordinates/captures/probe-held.png",
+      "sha256": "2fc251f719fa5ff2ab9ad59ebbae8a1538cabab27c559323da64abecac9dff7f"
+    },
+    "debug-quiet": {
+      "file": "explore-coordinates/captures/probe-quiet.png",
+      "sha256": "2c87af83669c764a510a0a4f3b9516c5dd5a26254b4aa56dc3acee8d78e16a8a"
+    },
+    "debug-lit": {
+      "file": "explore-coordinates/captures/probe-lit.png",
+      "sha256": "aea5fac538ff8d80988eb601ac5a20a29c997f65b04bc00e90047de34eb16d71"
+    },
+    "native-ready": {
+      "file": "explore-native-package/raw/frame_000037.png",
+      "sha256": "6582a1046b7d284776521bf7cb6235c18d64874505b2951559f9b6c10cab4e8c"
+    },
+    "native-held": {
+      "file": "explore-native-package/raw/frame_000059.png",
+      "sha256": "01df4b3a802e1a0caed049ba29be2be36685f373930f4f656de4fdeac3a08c25"
+    },
+    "native-quiet": {
+      "file": "explore-native-package/raw/frame_000103.png",
+      "sha256": "fcbd50f8cfec31de74793f2164e5297b8cd8b6fc0a670e7c7f422c2cada6f8b1"
+    },
+    "native-again": {
+      "file": "explore-native-package/raw/frame_000181.png",
+      "sha256": "3e965748774fd7403e5645033a6c8227f9454af39a171f105de6900735cf54a4"
+    },
+    "native-active": {
+      "file": "explore-native-package/raw/frame_000205.png",
+      "sha256": "d06d619123af848cb06d4faa4466998c6024d336108eee5834a64c4943303dc6"
+    },
+    "native-lit": {
+      "file": "explore-native-package/raw/frame_000268.png",
+      "sha256": "383024b7888c51fadffb89de73afe9c9a53b4589ed1c541ac7c248352d0d241d"
+    },
+    "windows-held": {
+      "file": "explore-windows-real/raw/frame_000059.png",
+      "sha256": "2fc251f719fa5ff2ab9ad59ebbae8a1538cabab27c559323da64abecac9dff7f"
+    },
+    "windows-quiet": {
+      "file": "explore-windows-real/raw/frame_000103.png",
+      "sha256": "2c87af83669c764a510a0a4f3b9516c5dd5a26254b4aa56dc3acee8d78e16a8a"
+    },
+    "windows-active": {
+      "file": "explore-windows-real/raw/frame_000205.png",
+      "sha256": "52821dd2848d1d401d41eb6662d6c60c443fb85e865dae9891c2a2234599e55a"
+    },
+    "windows-lit": {
+      "file": "explore-windows-real/raw/frame_000268.png",
+      "sha256": "84b4066ad408d5d44cdc3291a06da0e3b19192494d6155ffc1c4dd0b618eb2d8"
+    },
+    "windows-drawn-held": {
+      "file": "explore-windows-drawn/raw/frame_000059.png",
+      "sha256": "eb20af7b193a78f1800e8def994103a63d84a7619c56e6e00def52b66c7bc686"
+    },
+    "windows-drawn-quiet": {
+      "file": "explore-windows-drawn/raw/frame_000103.png",
+      "sha256": "fcbd50f8cfec31de74793f2164e5297b8cd8b6fc0a670e7c7f422c2cada6f8b1"
+    },
+    "windows-drawn-active": {
+      "file": "explore-windows-drawn/raw/frame_000205.png",
+      "sha256": "d06d619123af848cb06d4faa4466998c6024d336108eee5834a64c4943303dc6"
+    },
+    "windows-drawn-lit": {
+      "file": "explore-windows-drawn/raw/frame_000268.png",
+      "sha256": "383024b7888c51fadffb89de73afe9c9a53b4589ed1c541ac7c248352d0d241d"
+    }
+  }
+}

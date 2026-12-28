@@ -267,6 +267,14 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             draw->PopClipRect();
         }
         const bool hovered=ImGui::IsItemHovered();
+        if (sampling && storyMode_ == StoryMode::Explore && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&
+            storyDocumentId_ == context_->documentId() && !session_->building() && storySnapshot_.contains("document") &&
+            !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
+            drawStoryHotspotOverlay(hovered);
+        } else if (storyHotspot_.drag >= 0) {
+            storyHotspot_.drag = -1;
+            storyHotspot_.create = false;
+        }
         // Story v2 poses use the same production edit operation as the inspector.
         // Dragging the preview keeps the authored document and its undo history in sync.
         if (hovered && storyMode_ == StoryMode::Writing && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&

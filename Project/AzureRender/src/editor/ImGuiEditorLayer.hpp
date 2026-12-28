@@ -150,7 +150,7 @@ private:
     float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
     std::vector<std::string> storyChoiceDrafts_,storyChoiceTargets_,storyChoiceWhenDrafts_,storyChoiceSetDrafts_;
     std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_, storyVariableId_;
-    enum class StoryMode { Writing, Timeline };
+    enum class StoryMode { Writing, Timeline, Explore };
     StoryMode storyMode_ = StoryMode::Writing;
     std::string storyDocumentId_;
     int storyActiveFrame_ = -2;
@@ -164,6 +164,14 @@ private:
         double time = 0, duration = 1, mouseX = 0, start = 0, requested = -1;
         nlohmann::json original, draft;
     } storyTimeline_;
+    struct StoryHotspotState {
+        nlohmann::json original, draft, drawn;
+        std::string selected, node;
+        int drag = -1; // -1 idle, 0 move, 1..4 corners, 5 draw.
+        bool create = false;
+        std::array<float, 2> start{};
+        std::array<float, 4> rect{};
+    } storyHotspot_;
     float storySkinFontScale_=1, storySkinOpacity_=1;
     std::array<float,4> storySkinDialogMargin_{12,12,12,12};
     std::string storyError_;
@@ -175,6 +183,9 @@ private:
     void drawWorkbenchPresetsPanel();
     void drawStoryWritingPanel();
     void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
+    void drawStoryHotspots(const nlohmann::json& document);
+    void drawStoryHotspotOverlay(bool hovered);
+    void commitStoryHotspot(const char* action, const nlohmann::json& value);
     void drawRenderGraphPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);

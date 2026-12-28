@@ -1,5 +1,6 @@
 #include "runtime/GameUi.hpp"
 #include "assets/Scene2D.hpp"
+#include "assets/Layered2DProjection.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/ElementText.h>
@@ -55,6 +56,66 @@ struct GameUi::Impl: Rml::EventListener {
     std::function<void(std::string)> action;
     std::optional<Rml::ObserverPtr<Rml::Element>> releaseOwner;
     Rml::String releaseAction;
+
+    struct RegionView {
+        std::string id, label;
+        Rml::Element* element;
+        std::array<float, 4> bounds{};
+        bool visible = true;
+    };
+    std::vector<RegionView> views;
+
+    void updateRegions() {
+        const auto& regions = layeredState.regions;
+        if (!layers || (regions.empty() && views.empty())) return;
+        // Keep the same DOM elements across consecutive samples. RmlUi can
+        // then cancel a press if the pointer leaves a moving target.
+        const bool same = regions.size() == views.size() &&
+            std::equal(regions.begin(), regions.end(), views.begin(), [](const auto& row, const auto& view) {
+                return row.id == view.id && row.label == view.label;
+            });
+        if (!same) {
+            for (auto& view : views) document->RemoveChild(view.element);
+            views.clear();
+            auto* first = document->GetFirstChild();
+            for (const auto& row : regions) {
+                auto box = document->CreateElement("div");
+                box->SetId("azure-region-" + row.id);
+                box->SetClass("azure-region", true);
+                box->SetProperty("position", "absolute");
+                box->SetProperty("box-sizing", "border-box");
+                box->SetAttribute("data-action", "ui-region:" + row.id);
+                if (!row.label.empty()) {
+                    auto caption = document->CreateElement("span");
+                    caption->SetClass("azure-region-label", true);
+                    caption->SetProperty("pointer-events", "none");
+                    caption->SetInnerRML(Rml::StringUtilities::EncodeRml(row.label));
+                    box->AppendChild(std::move(caption));
+                }
+                // Normal dialogue and modal controls remain above the scene.
+                auto* element = first ? document->InsertBefore(std::move(box), first)
+                                      : document->AppendChild(std::move(box));
+                views.push_back({row.id, row.label, element});
+            }
+        }
+        const auto size = context->GetDimensions();
+        for (std::size_t i = 0; i < regions.size(); ++i) {
+            auto& view = views[i];
+            const auto p = Layered2DProjection::make(*layers, layeredState,
+                {static_cast<float>(size.x), static_cast<float>(size.y)}, regions[i].layer);
+            if (view.visible != p.visible) {
+                if (p.visible) view.element->RemoveProperty("display");
+                else view.element->SetProperty("display", "none");
+                view.visible = p.visible;
+            }
+            const auto rect = p.project(regions[i].rect);
+            static constexpr const char* properties[] = {"left", "top", "width", "height"};
+            for (unsigned j = 0; j < 4; ++j)
+                if (!same || view.bounds[j] != rect[j])
+                    view.element->SetProperty(properties[j], std::to_string(rect[j]) + "px");
+            view.bounds = rect;
+        }
+    }
 
     static bool acceptsRelease(const Rml::Element& target) {
         return target.IsVisible(true) && !target.HasAttribute("disabled") && !target.IsPseudoClassSet("disabled");
@@ -278,6 +339,7 @@ void GameUi::update(double delta){
     if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");
     if (!impl_->context) return;
     systemInterface.time+=delta;
+    impl_->updateRegions();
     impl_->context->Update();
 }
 void GameUi::render(){if (impl_->context) impl_->context->Render();}

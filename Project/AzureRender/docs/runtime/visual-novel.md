@@ -61,6 +61,7 @@
 | `start`、`nodes` | 起始节点标识与节点数组。节点标识在剧本内唯一。 |
 | `presets` | 名称对应完整的图层命令数组。 |
 | `variables` | 可选变量初值。类型可为布尔、数字或字符串。 |
+| `hotspots` | 可选场景热区。每项指定稳定标识、画布矩形、剧情目标和可选条件。 |
 | `charactersPerSecond` | 每秒显示的 Unicode 码点数，默认为 32。 |
 | `saveSlot` | 项目存档槽，默认为 `visual-novel`。 |
 | `choiceSlots` | 可选按钮数，默认为最多的分支数，上限为四个。 |
@@ -83,7 +84,12 @@
 }
 ```
 
-`when` 中所有变量都相等时显示该项。
+`when` 中全部条件成立时显示选项或调查点。标量直接表示相等条件。
+表达式包含 `op` 与 `value`，比较值与声明类型一致。所有类型支持 `==` 和 `!=`。
+数值还可使用 `<`、`<=`、`>`、`>=`。例如 `{"clues":{"op":">=","value":1}}` 要求至少一条线索。
+`set` 接受标量赋值，数值可用 `+=` 和 `-=` 调整。也可用 `+` 和 `-` 表示相同操作。
+数值和运算结果限制在 ±9,007,199,254,740,991 内。节点的 `set` 只在进入时执行一次。
+跨关卡选项在当前变量的副本上计算。关卡交接失败时保留原值，重试时从同一初值计算。
 选定分支先应用选项的 `set`，再应用目标节点的 `set`。
 变量赋值保持声明类型。自动播放会等待读者选择。
 没有可用选项时按 `next` 行进。
@@ -169,6 +175,7 @@ RmlUi 控件的 `data-action` 与项目输入动作同名。
 ## 线程与同步
 
 脚本在游戏更新中调用 `self:ui_layers`，一次提交 1 至 320 条画面命令。
+其后可以依次追加一条 `regions` 和一条 `transition`。离场画面省略两者。
 末尾可追加一条 `["transition", kind, progress, amount, softness, rule, outgoing]`。
 离场数组 `outgoing` 以 `reset` 开头，包含 `time`，最多 320 条。
 进度取 0 至 1，离场数组只接受单层画面命令。
@@ -254,6 +261,8 @@ Android 的触控、打包与帧时未列入本次验收。
 ### 写作工作区
 
 编辑器的 `Story Writing` 面板把章节、片段和节点显示为同一份大纲。
+`story.describe` 读取绑定状态。未配置剧本时返回 `bound = false`，面板显示空状态，写入操作保持禁用。
+已配置的表无法读取时，面板显示错误。修复文件后点击 `Refresh story` 重新读取。
 节点检查器编辑说话人、台词、表情差分、氛围预设和过渡时长。
 选择节点会调用 `LayeredSequencePreview`，视口立即采样该节点的时间零点。
 
@@ -261,7 +270,7 @@ Android 的触控、打包与帧时未列入本次验收。
 图卡显示节点关系，输出端口显示 `when` 条件和 `set` 赋值。
 点击图卡会同步大纲、检查器和分层视口。
 
-写作操作通过 `story.node.patch`、`story.timeline.key` 等命令进入 `EditRegistry`。
+写作操作通过 `story.node.patch`、`story.timeline.key`、`story.hotspot.edit` 等命令进入 `EditRegistry`。
 操作先校验 `StoryDocument`，再写回现有 `.azluadata` 数据表。
 编辑器历史记录保存原始字节，支持撤销、重做和文档重新打开。
 `Play current node` 会定位当前节点并打开 `Render Pipeline Workbench`。
@@ -323,6 +332,41 @@ Android 的触控、打包与帧时未列入本次验收。
 }
 ```
 
+### 视口热区
+
+在剧本面板选择 `Explore` 和来源节点。移动时间游标可检查镜头运动中的位置。
+按 `Draw new` 后在视口拖出矩形，`Draw copy` 沿用所选热区的触发条件、图层与目标。
+拖动矩形内部可平移，拖动四个角可缩放，支持反向框选。
+按 Esc 取消，松开鼠标提交一项 `story.hotspot.edit`。撤销和重做同时恢复文件与工作台。
+同一矩形可对应多个条件分支。视口按剧本顺序排布标签，点击标签可直接切换到该分支。
+面积不足以显示的标签可从下拉框选择。编辑时可查看所选节点上的所有条件分支。
+
+`Caption` 设置标题，`On node` 指定来源，`Go to` 指定目标，`Follow` 指定跟随图层。
+`Conditions` 和 `On click` 分别编辑显示条件与点击后的变量修改。按 `Apply` 提交，`Reset` 还原未提交的字段。
+`Delete` 删除所选热区。使用中的变量须先解除引用。
+
+```json
+{
+  "id": "light-beacon", "source": "pan", "node": "signal", "layer": "beacon",
+  "label": "Light signal", "rect": [534, 72, 80, 122],
+  "when": {"clues": {"op": ">=", "value": 1}},
+  "set": {"clues": {"op": "+=", "value": 1}, "lit": true}
+}
+```
+
+`hotspots` 最多有 256 项。`rect` 依次填写左、上、宽、高，均使用场景设计像素。
+矩形须完全位于设计画布内，宽高为正数。`source` 省略时对所有节点生效。
+省略 `layer` 时按画布居中覆盖和镜头缩放计算位置。
+指定图层时，矩形跟随镜头、图层视差、深度投影、位移和绕图元中心的缩放。
+局部网格柔动保留刚性点击区。图层全透明时，跟随它的点击区不接收指针。
+[共享投影](../../src/assets/Layered2DProjection.hpp)为编辑器提供逆变换，也用于 Player 的点击布局。
+
+运行中导演筛选当前节点和变量允许的热区，在 `ui_layers` 的可选转场指令前发送 `regions`。
+[GameUi](../../src/runtime/GameUi.cpp)在对话控件下方放置 RmlUi 元素，按实际渲染尺寸更新矩形。
+类名为 `azure-region` 和 `azure-region-label`，标题按纯文本转义。
+指针在同一控件上按下与释放后，点击动作进入下一次固定更新，导演读取 `ui-region:<id>`，复查条件并应用 `set`。
+可选快捷键 `vn-hotspot-1` 触发当前列表中第一个可用热区。
+
 ### RmlUi 皮肤契约
 
 对话界面由 `skin.ui` 指定 RmlUi 文档，由 `skin.root` 指定根元素。
@@ -349,6 +393,8 @@ Android 的触控、打包与帧时未列入本次验收。
 [双端回放](../../examples/visual-novel/tests/test_replay.py)检查读回图像与逐帧采样。
 [屏幕转场验收](../acceptance/visual-novel/2026-12-28-screen-transitions.md)保留端点、同时间参照和中间帧。
 [网格柔动与粒子验收](../acceptance/visual-novel/2026-12-28-mesh-particles.md)记录前后遮挡、柔动分量和视口切换结果。
+
+[调查与发行验收](../acceptance/visual-novel/2026-12-28-exploration.md)覆盖视口框选、四角缩放、跨帧指针命中、变量存档和中文路径发行包。
 
 [多轨时间轴验收](../acceptance/visual-novel/2026-12-28-timeline.md)记录拖动时取样、单步撤销、重新打开与播放比较。
 

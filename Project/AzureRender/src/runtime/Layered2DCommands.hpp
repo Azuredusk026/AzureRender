@@ -1,6 +1,7 @@
 #pragma once
 
-#include "assets/Layered2DState.hpp"
+#include "assets/Layered2DProjection.hpp"
+#include <set>
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -15,9 +16,13 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
                                    const nlohmann::json& commands) {
     const bool hasTransition = commands.is_array() && !commands.empty() && commands.back().is_array() &&
                                !commands.back().empty() && commands.back()[0] == "transition";
-    if (!commands.is_array() || commands.empty() || commands.size() > (hasTransition ? 321u : 320u))
-        throw std::invalid_argument("ui_layers expects up to 320 commands and one optional screen transition");
+    const auto count = commands.size() - (hasTransition ? 1u : 0u);
+    const bool regionBatch = commands.is_array() && count && commands[count-1].is_array() &&
+                             !commands[count-1].empty() && commands[count-1][0] == "regions";
+    if (!commands.is_array() || commands.empty() || count > (regionBatch ? 321u : 320u))
+        throw std::invalid_argument("Expected up to 320 commands, optional regions and screen transition");
     auto candidate = target;
+    bool hasRegions = false;
     for (const auto& row : commands) {
         if (!row.is_array() || row.empty() || !row[0].is_string())
             throw std::invalid_argument("ui_layers requires a command name");
@@ -39,6 +44,29 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
         if (name == "reset") {
             require(&row == &commands.front() && row.size() == 1);
             candidate = {};
+        } else if (name == "regions") {
+            require(!hasRegions && regionBatch && &row == &commands[count-1] && row.size() <= 257);
+            // A render-only scene has no RmlUi document to own pointer targets.
+            require(row.size() == 1 || !scene.ui.empty());
+            hasRegions = true;
+            candidate.regions.clear();
+            std::set<std::string> ids;
+            for (std::size_t i = 1; i < row.size(); ++i) {
+                const auto& r = row[i];
+                require(r.is_array() && r.size() == 7 && r[0].is_string() && r[1].is_string() && r[6].is_string());
+                Layered2DRegion region{r[0].get<std::string>(), r[1].get<std::string>(), r[6].get<std::string>()};
+                require(!region.id.empty() && region.id.size() <= 64 && ids.insert(region.id).second &&
+                        region.id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == std::string::npos &&
+                        region.label.size() <= 256 && region.label.find('\0') == std::string::npos);
+                require(region.layer.empty() || std::any_of(scene.items.begin(), scene.items.end(),
+                    [&](const auto& item) { return item.id == region.layer; }));
+                for (unsigned j = 0; j < 4; ++j) {
+                    require(r[j+2].is_number());
+                    region.rect[j] = r[j+2].get<float>();
+                }
+                require(Layered2DProjection::valid(region.rect, scene.size));
+                candidate.regions.push_back(std::move(region));
+            }
         } else if (name == "transition") {
             require(&row == &commands.back() && row.size() == 7 && row[1].is_string() && row[5].is_string());
             Layered2DTransition fx;
@@ -52,7 +80,7 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
             const auto& before = row[6];
             require(before.is_array() && !before.empty() && before.size() <= 320 && before[0] == nlohmann::json::array({"reset"}));
             for (const auto& key : before)
-                require(key.is_array() && !key.empty() && key[0] != "transition");
+                require(key.is_array() && !key.empty() && key[0] != "transition" && key[0] != "regions");
             auto snapshot = std::make_shared<Layered2DState>();
             applyLayered2DCommands(scene, *snapshot, before);
             require(snapshot->seconds.has_value());

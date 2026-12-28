@@ -39,6 +39,8 @@ public:
         activated_.insert(action);
         return true;
     }
+    // Regions are created by the UI document, independently of key mappings.
+    void activateRegion(const std::string& id) { activated_.insert("ui-region:" + id); }
     bool pressed(const std::string& action) const { return activated_.count(action) != 0 || active(action, pressed_); }
     void endStep() { pressed_.clear(); activated_.clear(); }
     void release() { down_.clear(); endStep(); }

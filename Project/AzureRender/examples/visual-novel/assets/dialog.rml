@@ -2,7 +2,11 @@
 <head><title>Last Platform</title>
 <style>
 body { width: 100%; height: 100%; margin: 0; font-family: AzureGame; font-size: 16dp; color: #fdf6ee; }
-#dialog { position: absolute; bottom: 0; left: 0; width: 100%; height: 100dp; background-color: #13162cf1; border-top: 2dp #91b4eb; }
+.azure-region { border: 1dp #ffcc8fbb; border-radius: 6dp; color: #fff1d2; text-align: center; overflow: hidden; }
+.azure-region:hover { border-color: #ffdfac; background-color: #ffad4417; }
+.azure-region:active { background-color: #ffb55040; }
+.azure-region-label { display: block; background-color: #181635e6; font-size: 13dp; padding: 2dp 0; }
+#dialog { position: absolute; bottom: 0; left: 0; width: 100%; height: 100dp; min-height: 19%; background-color: #13162cf1; border-top: 2dp #91b4eb; }
 #dialog.vn-theme-amber { background-color: #291c30f2; border-top-color: #ffae59; }
 #vn-speaker { position: absolute; left: 22dp; top: 9dp; font-size: 17dp; font-weight: bold; }
 .vn-color-sky { color: #a5d5ff; }
@@ -41,7 +45,6 @@ button:hover, .active { background-color: #545f99; }
     <button id="vn-backlog-up" data-action="vn-backlog-up"></button>
     <button id="vn-backlog-down" data-action="vn-backlog-down"></button>
     <button id="vn-backlog-replay" data-action="vn-backlog-replay"></button>
-    <button id="vn-hotspot-1" data-action="vn-hotspot-1"></button>
   </div>
 </div>
 </body></rml>

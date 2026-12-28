@@ -38,7 +38,8 @@ def story_fixture(project):
     elements = {e.get("id") for e in panel.iter()}
     assert {story["skin"]["root"], "vn-text", "vn-speaker", "vn-status"} <= elements
     actions = {e.attrib["data-action"] for e in panel.iter() if "data-action" in e.attrib}
-    assert actions == data["runtime"]["input"].keys()
+    assert actions | {"vn-hotspot-1"} == data["runtime"]["input"].keys()
+    assert not any(name.startswith("vn-hotspot-") for name in actions)
     return story
 
 

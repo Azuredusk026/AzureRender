@@ -53,7 +53,7 @@ std::shared_ptr<const Layered2DScene> layeredScene(const EditorContext& context)
     throw std::invalid_argument("Story editing requires a layered 2D scene");
 }
 
-StorySource findSource(const EditorContext& context) {
+std::optional<StorySource> findSource(const EditorContext& context) {
     for (const auto& node : context.scene().nodes) {
         const auto script = context.componentData(node.id, "azure.script");
         if (!script.is_object() || !script.value("enabled", true)) continue;
@@ -67,10 +67,10 @@ StorySource findSource(const EditorContext& context) {
             auto bytes = readFile(path, lua_data::dataBudget + 1024);
             std::size_t remaining = lua_data::dataValues;
             auto value = lua_data::parseDataset(bytes, remaining);
-            return {path, Json::parse(bytes), std::move(value), std::move(bytes)};
+            return StorySource{path, Json::parse(bytes), std::move(value), std::move(bytes)};
         }
     }
-    throw std::invalid_argument("The project has no Story data table");
+    return std::nullopt;
 }
 
 void replaceSource(const std::filesystem::path& path, const std::string& expected, const std::string& bytes) {
@@ -128,6 +128,26 @@ std::size_t nodeIndex(const Json& document, const std::string& id) {
 
 void bumpRevision(Json& document) {
     document["revision"] = document.value("revision", 0u) + 1u;
+}
+
+void editHotspot(Json& document, const Json& parameters) {
+    const auto id = parameters.at("id").get<std::string>();
+    const auto action = parameters.at("action").get<std::string>();
+    if (!document.contains("hotspots")) document["hotspots"] = Json::array();
+    auto& rows = document.at("hotspots");
+    const auto it = std::find_if(rows.begin(), rows.end(), [&](const auto& row) { return row.at("id") == id; });
+    if (action == "add") {
+        if (it != rows.end() || parameters.contains("expected") || parameters.at("value").at("id") != id)
+            throw std::invalid_argument("Expected a new hotspot with a unique identifier");
+        rows.push_back(parameters.at("value"));
+    } else {
+        if (it == rows.end() || !parameters.contains("expected") || *it != parameters.at("expected"))
+            throw std::invalid_argument("Hotspot changed while editing. Reload the selected region.");
+        if (action == "remove") rows.erase(it);
+        else if (action == "set" && parameters.at("value").at("id") == id) *it = parameters.at("value");
+        else throw std::invalid_argument("Expected a hotspot update or deletion");
+    }
+    bumpRevision(document);
 }
 
 void insertNode(Json& document, const Json& parameters) {
@@ -292,6 +312,9 @@ void variableRemove(Json& document, const Json& parameters) {
             for (const auto* field : {"set", "when"}) if (choice.contains(field) && choice.at(field).contains(id))
                 throw std::invalid_argument("Story variable is still referenced");
     }
+    for (const auto& row : document.value("hotspots", Json::array()))
+        for (const auto* field : {"set", "when"}) if (row.contains(field) && row.at(field).contains(id))
+            throw std::invalid_argument("Story variable is still used in an exploration hotspot");
     document["variables"].erase(id);
     bumpRevision(document);
 }
@@ -416,22 +439,29 @@ void patch(Json& document, const Json& parameters) {
 
 StorySource loadSource(const EditorContext& context) {
     if (!context.isProject()) throw std::invalid_argument("Story editing requires a project");
-    return findSource(context);
+    auto source = findSource(context);
+    if (!source) throw std::invalid_argument("The project has no Story data table");
+    return std::move(*source);
 }
 
 Json describeSource(const EditorContext& context) {
-    const auto source = findSource(context);
-    return {{"path", source.path.u8string()}, {"document", source.value}};
+    // The panel is registered for every workspace. A project without a story
+    // has an empty panel. A declared but unreadable table is still an error.
+    if (!context.isProject()) return {{"bound", false}};
+    auto source = findSource(context);
+    if (!source) return {{"bound", false}};
+    return {{"bound", true}, {"path", source->path.u8string()}, {"document", std::move(source->value)}};
 }
 
 Json patchNode(EditorContext& context, WorkbenchPresetService& workbench, const Json& parameters) {
-    const auto source = findSource(context);
+    const auto source = loadSource(context);
     auto candidate = source.value;
     const auto operation = parameters.value("operation", std::string("patch"));
     if (operation == "insert") {
         try { insertNode(candidate, parameters); }
         catch (const std::exception& error) { throw std::invalid_argument(std::string("Story insert: ") + error.what()); }
     }
+    else if (operation == "hotspot") editHotspot(candidate, parameters);
     else if (operation == "timeline") {
         auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
         editTimeline(node, parameters);
@@ -467,10 +497,10 @@ Json patchNode(EditorContext& context, WorkbenchPresetService& workbench, const 
 }
 
 std::function<void()> checkpoint(EditorContext& context, WorkbenchPresetService* workbench) {
-    const auto source = findSource(context);
+    const auto source = loadSource(context);
     const auto cursor = workbench ? workbench->sequence().cursor() : LayeredSequencePreview::Cursor{};
     return [&context, workbench, path = source.path, bytes = source.bytes, cursor] {
-        const auto current = findSource(context);
+        const auto current = loadSource(context);
         if (current.path != path) throw std::invalid_argument("Story asset binding changed");
         auto* preview = workbench ? &workbench->sequence() : nullptr;
         if (current.bytes != bytes && preview && preview->value() && *preview->value() != current.value)

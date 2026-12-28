@@ -17,6 +17,11 @@ struct Layered2DPose {
     unsigned variant = 0; // 0 = base, 1..N = alternate images.
 };
 
+struct Layered2DRegion {
+    std::string id, label, layer;
+    std::array<float, 4> rect{};
+};
+
 struct Layered2DState;
 
 // A transition owns a frozen, single-generation sample. It never reads a
@@ -39,6 +44,7 @@ struct Layered2DTransition {
 // Main thread presentation state. Recorders receive immutable draw data only.
 struct Layered2DState {
     std::optional<Layered2DTransition> transition;
+    std::vector<Layered2DRegion> regions;
     std::array<float, 2> camera{};
     // Canvas displacement per unit of depth, and the plane that stays fixed.
     std::array<float, 3> projection{};

@@ -11,31 +11,35 @@
     "id": {"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"},
     "time": {"type":"number","minimum":0,"maximum":86400},
     "coord": {"type":"number","minimum":-100000,"maximum":100000},
-    "values": {
-      "type": "object",
-      "minProperties": 0,
-      "maxProperties": 256,
-      "propertyNames": {"$ref":"#/$defs/key"},
-      "additionalProperties": {
-        "anyOf": [
-          {"type":"boolean"},
-          {"type":"number","minimum":-9007199254740991,"maximum":9007199254740991},
-          {"type":"string","minLength":0,"maxLength":4096},
-          {"$ref":"#/$defs/expression"}
-        ]
-      }
+    "numericValue": {"type":"number","minimum":-9007199254740991,"maximum":9007199254740991},
+    "scalar": {
+      "anyOf": [
+        {"type":"boolean"},
+        {"$ref":"#/$defs/numericValue"},
+        {"type":"string","maxLength":4096,"pattern":"^[^\\u0000]*$"}
+      ]
     },
-    "expression": {
-      "type":"object",
-      "additionalProperties":false,
-      "required":["op","value"],
-      "properties": {
-        "op":{"enum":["==","!=",">=",">","<=","<","+=","-=","+","-"]},
-        "value":{"anyOf":[
-          {"type":"number","minimum":-9007199254740991,"maximum":9007199254740991},
-          {"type":"boolean"},{"type":"string","minLength":0,"maxLength":4096}
-        ]}
-      }
+    "values": {
+      "type":"object", "maxProperties":256, "propertyNames":{"$ref":"#/$defs/key"},
+      "additionalProperties":{"$ref":"#/$defs/scalar"}
+    },
+    "conditions": {
+      "type":"object", "maxProperties":256, "propertyNames":{"$ref":"#/$defs/key"},
+      "additionalProperties":{"anyOf":[
+        {"$ref":"#/$defs/scalar"},
+        {"type":"object","additionalProperties":false,"required":["op","value"],
+         "properties":{"op":{"enum":["==","!="]},"value":{"$ref":"#/$defs/scalar"}}},
+        {"type":"object","additionalProperties":false,"required":["op","value"],
+         "properties":{"op":{"enum":[">=",">","<=","<"]},"value":{"$ref":"#/$defs/numericValue"}}}
+      ]}
+    },
+    "updates": {
+      "type":"object", "maxProperties":256, "propertyNames":{"$ref":"#/$defs/key"},
+      "additionalProperties":{"anyOf":[
+        {"$ref":"#/$defs/scalar"},
+        {"type":"object","additionalProperties":false,"required":["op","value"],
+         "properties":{"op":{"enum":["+=","-=","+","-"]},"value":{"$ref":"#/$defs/numericValue"}}}
+      ]}
     },
     "galleryEntry": {
       "type":"object",
@@ -55,11 +59,16 @@
       "required":["id","rect","node"],
       "properties": {
         "id":{"$ref":"#/$defs/key"},
-        "rect":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"number","minimum":-100000,"maximum":100000}},
+        "source":{"$ref":"#/$defs/id"},
+        "layer":{"$ref":"#/$defs/id"},
+        "rect":{"type":"array","minItems":4,"maxItems":4,"prefixItems":[
+          {"type":"number","minimum":0},{"type":"number","minimum":0},
+          {"type":"number","exclusiveMinimum":0},{"type":"number","exclusiveMinimum":0}
+        ]},
         "node":{"$ref":"#/$defs/id"},
         "label":{"type":"string","minLength":0,"maxLength":256},
-        "when":{"$ref":"#/$defs/values"},
-        "set":{"$ref":"#/$defs/values"}
+        "when":{"$ref":"#/$defs/conditions"},
+        "set":{"$ref":"#/$defs/updates"}
       }
     },
     "chapter": {
@@ -388,8 +397,8 @@
         "text": {"type":"string","minLength":1,"maxLength":4096},
         "next": {"$ref":"#/$defs/id"},
         "link": {"$ref":"#/$defs/key"},
-        "when": {"$ref":"#/$defs/values"},
-        "set": {"$ref":"#/$defs/values"}
+        "when": {"$ref":"#/$defs/conditions"},
+        "set": {"$ref":"#/$defs/updates"}
       },
       "oneOf": [{"required":["next"]},{"required":["link"]}]
     },
@@ -444,7 +453,7 @@
         },
         "next": {"$ref":"#/$defs/id"},
         "link": {"$ref":"#/$defs/key"},
-        "set": {"$ref":"#/$defs/values"},
+        "set": {"$ref":"#/$defs/updates"},
         "choices": {"type":"array","minItems":0,"maxItems":4,"items":{"$ref":"#/$defs/choice"}},
         "actors": {"type":"array","minItems":0,"maxItems":128,"items":{"$ref":"#/$defs/placement"}},
         "theme": {"$ref":"#/$defs/key"},
