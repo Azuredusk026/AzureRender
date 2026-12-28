@@ -2,13 +2,83 @@
   "schemaVersion": 1,
   "id": "7de7c5b4-2551-42da-8852-ec8375dc168c",
   "name": "Last Platform",
-  "mounts": [{"name":"assets","path":"assets"}],
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
   "startupScene": "assets:/platform.azurelevel",
   "runtime": {
-    "schemaVersion": 1, "systems": [],
+    "schemaVersion": 1,
+    "systems": [],
     "input": {
-      "vn-next": [32], "vn-auto": [65], "vn-save": [83], "vn-load": [76],
-      "vn-choice-1": [49], "vn-choice-2": [50]
+      "vn-next": [
+        32
+      ],
+      "vn-auto": [
+        65
+      ],
+      "vn-save": [
+        83
+      ],
+      "vn-load": [
+        76
+      ],
+      "vn-choice-1": [
+        49
+      ],
+      "vn-choice-2": [
+        50
+      ],
+      "vn-hide-ui": [
+        72
+      ],
+      "vn-skip-read": [
+        82
+      ],
+      "vn-fast-forward": [
+        70
+      ],
+      "vn-save-confirm": [
+        67
+      ],
+      "vn-save-1": [
+        49
+      ],
+      "vn-save-2": [
+        50
+      ],
+      "vn-save-3": [
+        51
+      ],
+      "vn-save-4": [
+        52
+      ],
+      "vn-load-1": [
+        74
+      ],
+      "vn-load-2": [
+        75
+      ],
+      "vn-load-3": [
+        77
+      ],
+      "vn-load-4": [
+        78
+      ],
+      "vn-backlog-up": [
+        265
+      ],
+      "vn-backlog-down": [
+        264
+      ],
+      "vn-backlog-replay": [
+        86
+      ],
+      "vn-hotspot-1": [
+        69
+      ]
     }
   }
 }
