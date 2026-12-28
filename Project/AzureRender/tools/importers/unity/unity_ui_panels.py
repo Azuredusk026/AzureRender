@@ -19,6 +19,7 @@ def bind_panels(canvas, view, ids, buttons, require):
         ".unity-choice.boundary{opacity:0.4;pointer-events:none;}",
         f"#{hide}.restore{{opacity:0.38;}}#{hide}.restore:hover{{opacity:1;}}",
         ".panel-field,.panel-day,.panel-month,.panel-response{font-family:Noto Sans CJK SC;}",
+        ".panel-month,.panel-response{display:block;}",
         ".panel-field{display:block;width:100%;height:2.45vw;margin-top:0.3vw;box-sizing:border-box;"
         "background-color:#282640;color:#ffffff;font-size:1.05vw;line-height:1.42vw;pointer-events:auto;"
         "border:1px #78799e;border-radius:0.45vw;padding:0.36vw;overflow:hidden;}",

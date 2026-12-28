@@ -108,7 +108,9 @@ def bind_catalog(canvas, view, ids, require):
 def reading_body(canvas, panel, name, key):
     panel["chapters"] = canvas.options["chapters"][name]
     canvas.css.extend([
-        f"#{key}-heading{{font-size:1.12vw;line-height:1.64vw;color:#d4dbfe;word-break:break-word;}}",
+        f"#{key}-heading,#{key}-text,#{key}-counter{{display:block;width:100%;box-sizing:border-box;}}",
+        f"#{key}-heading{{margin-top:0.4vw;font-size:1.12vw;line-height:1.64vw;"
+        "color:#d4dbfe;white-space:normal;word-break:break-word;}",
         f"#{key}-text{{height:8.3vw;margin-top:0.5vw;font-size:1.13vw;line-height:1.63vw;"
         "white-space:pre-wrap;word-break:break-word;overflow:auto;}",
         f"#{key}-counter{{height:1.7vw;line-height:1.7vw;font-size:0.96vw;text-align:center;color:#c1bde3;}}",

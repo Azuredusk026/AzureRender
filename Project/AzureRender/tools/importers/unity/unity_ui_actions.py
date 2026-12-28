@@ -53,7 +53,8 @@ def compile_menus(canvas, output, stem):
         ".unity-menu{position:absolute;right:8vw;bottom:11vw;width:17vw;padding:0.8vw;"
         "background-color:#19182ef2;border:1px #c3c6ee88;border-radius:1vw;pointer-events:auto;"
         "color:#f6f5ff;font-size:1.16vw;z-index:10;}",
-        ".unity-heading{height:2.2vw;line-height:2.2vw;margin-left:0.45vw;}",
+        ".unity-heading{display:block;min-height:2.2vw;line-height:2.2vw;margin-left:0.45vw;"
+        "margin-right:2.35vw;white-space:normal;word-break:break-word;}",
         ".unity-choice{display:block;width:100%;height:2.25vw;margin-top:0.3vw;font-size:1.04vw;"
         "line-height:2.25vw;border-width:0;padding:0;text-align:center;background-color:#454263cc;"
         "color:#fcfaff;border-radius:0.65vw;box-sizing:border-box;pointer-events:auto;"

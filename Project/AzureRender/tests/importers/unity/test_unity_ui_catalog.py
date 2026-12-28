@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "importers" / "unity"))
-from unity_ui_catalog import bind_catalog, catalog_sprites, extra_options, reading_views
+from unity_ui_catalog import bind_catalog, catalog_sprites, extra_options, reading_body, reading_views
 
 
 class CatalogTests(unittest.TestCase):
@@ -40,6 +40,18 @@ class CatalogTests(unittest.TestCase):
         self.groups.clear()
         with self.assertRaisesRegex(ValueError, "Empty reading category"):
             reading_views(self.master, self.spec, self.labels)
+
+    def test_chapter_heading_has_its_own_wrapping_row(self):
+        chapters = reading_views(self.master, self.spec, self.labels)
+        canvas = SimpleNamespace(css=[], options={"chapters": chapters})
+        panel = {}
+        html = reading_body(canvas, panel, "regular", "unity-log")
+        self.assertEqual(panel["chapters"], chapters["regular"])
+        self.assertIn('id="unity-log-heading"', html)
+        self.assertIn("display:block;width:100%", canvas.css[0])
+        self.assertIn("#unity-log-heading", canvas.css[0])
+        self.assertIn("word-break:break-word", canvas.css[1])
+        self.assertIn("overflow:auto", canvas.css[2])
 
     def test_fixed_badges_are_derived_from_initial_choice(self):
         spec = {"catalog": {}, "collection": "items", "index": "key", "choices": ["2", "1"], "initial": 2,
