@@ -96,6 +96,12 @@
       "profile": "roomscene_window_views.json",
       "markers": {"Fireworks": {"timeline": "Assets/MonoBehaviour/FireworksSoundTimeline.playable", "field": "soundType"}},
       "surfaces": {
+        "flow": {
+          "shader": "RecoveryFallback/Shader Graphs/RaindropShader",
+          "opacity": 0.72,
+          "secondaryStrength": 0.75,
+          "oscillationAxis": "u"
+        },
         "band": {
           "shader": "RecoveryFallback/Shader Graphs/Aurora",
           "heightSpace": "bounds",
