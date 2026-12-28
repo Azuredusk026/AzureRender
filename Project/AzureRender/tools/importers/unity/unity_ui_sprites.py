@@ -1,0 +1,103 @@
+"""Resolve packed Sprite rectangles and UGUI patch images in reference pixels."""
+
+from PIL import Image
+
+
+def crop_sprite(atlas, sprite):
+    """Restore the untrimmed sprite from Unity's bottom-left render rectangle."""
+    logical = sprite.get("m_Rect", {})
+    render = sprite.get("m_RD", {})
+    packed = render.get("textureRect", {})
+    if not all(float(packed.get(dim, 0)) > 0 for dim in ("width", "height")):
+        packed = None
+    rect = packed or logical
+    width, height = (round(float(logical.get(k, default)))
+                     for k, default in zip(("width", "height"), atlas.size))
+    if not (0 < width <= 8192 and 0 < height <= 8192):
+        raise ValueError("Invalid Sprite dimensions")
+    x, y = (float(rect.get(k, 0)) for k in ("x", "y"))
+    right = round(x + float(rect.get("width", width)))
+    top = round(y + float(rect.get("height", height)))
+    x, y = round(x), round(y)
+    if not (0 <= x < right <= atlas.width and 0 <= y < top <= atlas.height):
+        raise ValueError("Sprite rectangle outside source texture")
+    crop = atlas.crop((x, atlas.height - top, right, atlas.height - y))
+    if not packed:
+        return crop
+    settings = int(render.get("settingsRaw", 0))
+    if settings & 1:
+        rotation = (settings >> 2) & 15
+        transforms = {1: Image.Transpose.FLIP_LEFT_RIGHT, 2: Image.Transpose.FLIP_TOP_BOTTOM,
+                      3: Image.Transpose.ROTATE_180, 4: Image.Transpose.ROTATE_90}
+        if rotation not in (0, *transforms):
+            raise ValueError("Unsupported Sprite packing rotation")
+        if rotation:
+            crop = crop.transpose(transforms[rotation])
+    offset = render.get("textureRectOffset", {})
+    left, bottom = (round(float(offset.get(k, 0))) for k in ("x", "y"))
+    if left < 0 or bottom < 0 or left + crop.width > width or bottom + crop.height > height:
+        raise ValueError("Invalid Sprite trim offset")
+    if crop.size == (width, height):
+        return crop
+    result = Image.new("RGBA", (width, height))
+    # Paste straight RGBA once. GameUiRenderer premultiplies before upload.
+    result.paste(crop, (left, height - bottom - crop.height))
+    return result
+
+
+def _patch_edges(size, length, near, far, scale):
+    near, far = round(near), round(far)
+    if min(near, far) < 0 or near + far > size:
+        raise ValueError("Invalid Sprite border")
+    factor = min(scale, length / max(near + far, 1))
+    first = round(near * factor)
+    return (0, near, size - far, size), (0, first, max(first, length - round(far * factor)), length)
+
+
+def _tile(part, width, height):
+    # UGUI starts at the bottom left and clips the final partial tile.
+    result = Image.new("RGBA", (width, height))
+    result.paste(part, (0, height - part.height))
+    x, y = part.size
+    while x < width:
+        result.paste(result.crop((0, 0, min(x, width-x), height)), (x, 0))
+        x *= 2
+    while y < height:
+        top = max(height - 2*y, 0)
+        result.paste(result.crop((0, y+top, width, height)), (0, top))
+        y *= 2
+    return result
+
+
+def render_patches(image, sprite, patch):
+    """Rebuild a nine-sliced or tiled image without stretching its corners."""
+    mode, width, height, fill, units = patch
+    if not (0 < width <= 8192 and 0 < height <= 8192 and width * height <= 16777216):
+        raise ValueError("Invalid UGUI patch size")
+    pixels = float(sprite.get("m_PixelsToUnits", 100))
+    if not (0 < pixels and 0 < units and 0 < units / pixels <= 128):
+        raise ValueError("Invalid Sprite pixels per unit")
+    scale = units / pixels
+    left, bottom, right, top = (float(sprite.get("m_Border", {}).get(key, 0)) for key in "xyzw")
+    xs, x = _patch_edges(image.width, width, left, right, scale)
+    ys, y = _patch_edges(image.height, height, top, bottom, scale)
+    result = Image.new("RGBA", (width, height))
+    for j in range(3):
+        for i in range(3):
+            if i == j == 1 and not fill:
+                continue
+            w, h = x[i+1] - x[i], y[j+1] - y[j]
+            if not w or not h or xs[i] == xs[i+1] or ys[j] == ys[j+1]:
+                continue
+            part = image.crop((xs[i], ys[j], xs[i+1], ys[j+1]))
+            tiled = mode == "tiled"
+            tw = max(1, round(part.width * scale)) if tiled and i == 1 else w
+            th = max(1, round(part.height * scale)) if tiled and j == 1 else h
+            if tw * th > 16777216:
+                raise ValueError("Oversize UGUI tile")
+            if part.size != (tw, th):
+                part = part.resize((tw, th), Image.Resampling.BILINEAR)
+            if part.size != (w, h):
+                part = _tile(part, w, h)
+            result.paste(part, (x[i], y[j]))
+    return result

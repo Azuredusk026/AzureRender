@@ -13,6 +13,7 @@ sys.path.insert(0, str(TOOLS))
 
 from compile import Compiler
 from unity_ui import compile_canvases
+from unity_ui_actions import bind_actions, mount_canvas
 
 
 def obj(kind, data):
@@ -20,6 +21,24 @@ def obj(kind, data):
 
 
 class UnityUiCompilerTests(unittest.TestCase):
+    def test_tiled_and_sliced_sprites_keep_borders_and_transparency(self):
+        from unity_ui_sprites import render_patches
+        source = Image.new("RGBA", (4, 3), (0, 0, 0, 0))
+        source.paste((0, 45, 80, 190), (0, 0, 4, 1))
+        source.putpixel((1, 1), (250, 230, 220, 95))
+        source.putpixel((3, 2), (80, 70, 120, 255))
+        data = {"m_Border": dict.fromkeys("xyzw", 1), "m_PixelsToUnits": 100}
+        tiled = render_patches(source, data, ("tiled", 7, 4, True, 100))
+        self.assertEqual(tiled.size, (7, 4))
+        self.assertEqual([tiled.getpixel((x, 1))[3] for x in range(7)], [0, 95, 0, 95, 0, 95, 0])
+        self.assertEqual(tiled.getpixel((6, 3))[3], 255)
+        self.assertEqual(tiled.getpixel((4, 0))[3], 190)
+        frame = render_patches(source, data, ("sliced", 8, 9, False, 100))
+        self.assertIsNone(frame.crop((1, 1, 7, 8)).getbbox())
+        self.assertEqual(frame.getpixel((7, 8))[3], 255)
+        with self.assertRaises(ValueError):
+            render_patches(source, data, ("tiled", 999999, 999999, True, 100))
+
     def test_sprite_uses_atlas_subrect_and_restores_trimmed_alpha(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -142,6 +161,101 @@ class UnityUiCompilerTests(unittest.TestCase):
             css = (output / "unity-canvas-000-1.rcss").read_text(encoding="utf-8")
             self.assertIn("opacity:0.25000", css)
             self.assertIn("pointer-events:none", css)
+
+    def test_scaled_canvas_orders_layout_and_keeps_button_graphic(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Root"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"},
+                                         "m_Children": [{"fileID": "9"}, {"fileID": "5"}]}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "Right"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"},
+                                         "m_SizeDelta": {"x": 100, "y": 80}}),
+            "6": obj("Image", {"m_GameObject": {"fileID": "4"}, "m_Color": {"a": .5},
+                               "m_Sprite": {"guid": "a" * 32, "fileID": "1"}}),
+            "7": obj("Button", {"m_GameObject": {"fileID": "4"}, "m_OnClick": {}}),
+            "8": obj("GameObject", {"m_Name": "Left"}),
+            "9": obj("RectTransform", {"m_GameObject": {"fileID": "8"}, "m_Father": {"fileID": "2"},
+                                         "m_SizeDelta": {"x": 100, "y": 80}}),
+            "10": obj("CanvasGroup", {"m_GameObject": {"fileID": "1"}, "m_Alpha": ".5",
+                                       "m_Interactable": "1", "m_BlocksRaycasts": "1"}),
+            "11": obj("CanvasScaler", {"m_GameObject": {"fileID": "1"}, "m_UiScaleMode": 1,
+                                        "m_ReferenceResolution": {"x": 1000, "y": 600}}),
+            "12": obj("HorizontalLayoutGroup", {"m_GameObject": {"fileID": "1"}, "m_Spacing": 10,
+                                                  "m_ChildForceExpandWidth": 0}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output, lambda ref: "tile.png")
+            controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text())["controls"]
+            self.assertEqual([v["source"] for v in controls], ["1", "8", "4"])
+            self.assertEqual(controls[0]["kind"], "container")
+            self.assertEqual(controls[-1]["kind"], "button")
+            self.assertEqual(controls[-1]["graphic"]["alpha"], .5)
+            css = (output / "unity-canvas-000-1.rcss").read_text()
+            self.assertIn("width:10.00000vw", css)
+            self.assertIn("margin-left:11.00000vw", css)
+            rml = (output / "unity-canvas-000-1.rml").read_text()
+            self.assertRegex(rml, '<button id="unity-4"[^>]*><img [^>]*src="tile.png"')
+
+    def test_initial_menu_and_canvas_group_do_not_steal_input(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Bar"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "Menu"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("CanvasGroup", {"m_GameObject": {"fileID": "4"}, "m_BlocksRaycasts": "0",
+                                       "m_Interactable": "1"}),
+            "7": obj("GameObject", {"m_Name": "Choice"}),
+            "8": obj("RectTransform", {"m_GameObject": {"fileID": "7"}, "m_Father": {"fileID": "5"}}),
+            "9": obj("Button", {"m_GameObject": {"fileID": "7"}}),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            compile_canvases(docs, output, presentation={"canvas": "1", "initiallyHidden": ["4"]})
+            controls = json.loads((output / "unity-canvas-000-1.controls.json").read_text())["controls"]
+            self.assertFalse(controls[-1]["initiallyVisible"])
+            self.assertFalse(controls[-1]["canvasGroupBlocksRaycasts"])
+            rml = (output / "unity-canvas-000-1.rml").read_text()
+            self.assertRegex(rml, 'id="unity-4"[^>]*style="display:none"')
+            self.assertIn("pointer-events:none", (output / "unity-canvas-000-1.rcss").read_text())
+
+    def test_keyless_actions_and_inactive_menu_use_project_script(self):
+        docs = {
+            "1": obj("GameObject", {"m_Name": "Root"}),
+            "2": obj("RectTransform", {"m_GameObject": {"fileID": "1"}}),
+            "3": obj("Canvas", {"m_GameObject": {"fileID": "1"}}),
+            "4": obj("GameObject", {"m_Name": "Help"}),
+            "5": obj("RectTransform", {"m_GameObject": {"fileID": "4"}, "m_Father": {"fileID": "2"}}),
+            "6": obj("Button", {"m_GameObject": {"fileID": "4"}}),
+            "7": obj("GameObject", {"m_Name": "HelpMenu", "m_IsActive": "0"}),
+            "8": obj("RectTransform", {"m_GameObject": {"fileID": "7"}, "m_Father": {"fileID": "2"}}),
+        }
+        panel = {"source": "7", "trigger": "4", "title": "Help & FAQ", "items": [
+            {"id": "hint", "label": "Toggle", "op": "toggle", "value": "unity-4"}]}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            mount = compile_canvases(docs, output, presentation={"menus": [panel]})[0]
+            rml = (output / "unity-canvas-000-1.rml").read_text(encoding="utf-8")
+            self.assertIn('id="unity-7" class="unity-menu" style="display:none"', rml)
+            self.assertIn("Help &amp; FAQ", rml)
+            project = {"runtime": {"schemaVersion": 1, "input": {"move": [65], "ui.close": [256]}}}
+            bind_actions(project, mount)
+            actions = project["runtime"]["input"]
+            self.assertEqual(actions["ui.click:unity-4"], [])
+            self.assertEqual(actions["ui.close"], [256])
+            self.assertEqual(actions["move"], [65])
+            node = {}
+            mount_canvas(node, mount)
+            script = node["components"]["azure.script"]
+            self.assertEqual(script["version"], 2)
+            self.assertTrue((output / Path(script["data"]["librarySet"]).name).is_file())
+            self.assertTrue((output / "unity-controls.lua").is_file())
+            bind_actions(project, {}, mount["actions"])
+            self.assertEqual(actions, {"move": [65], "ui.close": [256]})
+            with self.assertRaisesRegex(ValueError, "Unbound UI control"):
+                compile_canvases(docs, output, presentation={"menus": [dict(panel, trigger="99")]})
 
     def test_declarative_hidden_name_filter_omits_runtime_overlay(self):
         docs = {

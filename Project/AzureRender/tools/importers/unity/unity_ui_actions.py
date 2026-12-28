@@ -1,0 +1,122 @@
+"""Bind optional Canvas menus to the existing GameUi and Lua action interfaces."""
+from __future__ import annotations
+
+import html
+from pathlib import Path
+import re
+import shutil
+
+from unity_source import component, write_json
+
+
+def _id(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", value):
+        raise ValueError("Expected a stable UI source id")
+    return "unity-" + value
+
+
+def _item(control_id, text, action, style=""):
+    return (f'<button id="{control_id}" class="unity-choice" data-action="{action}"{style}>'
+            f'{html.escape(text)}</button>')
+
+
+def compile_menus(canvas, output, stem):
+    """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
+    options = canvas.options
+    if not options.get("menus") and not options.get("switches"):
+        return "", {}
+    ids = {row["id"] for row in canvas.controls}
+    buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
+    def require(key, choices):
+        name = _id(key)
+        if name not in choices:
+            raise ValueError(f"Unbound UI control {name}")
+        return name
+
+    view = {"menus": [], "switches": []}
+    for switch in options.get("switches", []):
+        view["switches"].append({"trigger": require(switch["trigger"], buttons),
+                                 "show": [require(k, ids) for k in switch["show"]],
+                                 "hide": [require(k, ids) for k in switch["hide"]]})
+    markup = []
+    canvas.css.extend([
+        ".unity-menu{position:absolute;right:8vw;bottom:11vw;width:17vw;padding:0.8vw;"
+        "background-color:#19182ef2;border:1px #c3c6ee88;border-radius:1vw;pointer-events:auto;"
+        "color:#f6f5ff;font-size:1.16vw;z-index:10;}",
+        ".unity-heading{height:2.2vw;line-height:2.2vw;margin-left:0.45vw;}",
+        ".unity-choice{display:block;width:100%;height:2.25vw;margin-top:0.3vw;font-size:1.04vw;"
+        "line-height:2.25vw;border-width:0;padding:0;text-align:center;background-color:#454263cc;"
+        "color:#fcfaff;border-radius:0.65vw;box-sizing:border-box;pointer-events:auto;}",
+        ".unity-choice:hover,.unity-choice.selected{background-color:#68649a;color:#ffffff;}",
+        ".unity-choice:active{background-color:#57537d;}",
+        ".unity-close{position:absolute;top:0.75vw;right:0.8vw;width:2vw;height:2vw;line-height:2vw;"
+        "border-width:0;padding:0;text-align:center;font-size:1.5vw;background-color:#454263;"
+        "color:#ffffff;border-radius:1vw;pointer-events:auto;}",
+    ])
+    for menu in options.get("menus", []):
+        source = str(menu["source"])
+        panel = _id(source)
+        if source not in canvas.objects or panel in ids:
+            raise ValueError(f"Expected an unmounted menu source {panel}")
+        ids.add(panel)
+        trigger = require(menu["trigger"], buttons)
+        title = menu["title"]
+        items = []
+        entry = {"id": panel, "trigger": trigger, "items": items}
+        if "edit" in menu:
+            entry["edit"] = require(menu["edit"], ids)
+            entry["summary"] = "summary-" + menu["edit"]
+            if entry["summary"] not in ids:
+                raise ValueError("An editable panel needs a collapsed summary")
+        view["menus"].append(entry)
+        canvas.controls.append({"id": panel, "source": source, "name": canvas.objects[source].data["m_Name"],
+                                "kind": "menu", "initiallyVisible": False, "openButton": trigger})
+        markup.append(f'<div id="{panel}" class="unity-menu" style="display:none">'
+                      f'<div id="{panel}-title" class="unity-heading">{html.escape(title)}</div>'
+                      f'<button id="{panel}-close" class="unity-close" data-action="ui.close">×</button>')
+        for item in menu["items"]:
+            key = _id(item["id"])
+            if key in ids:
+                raise ValueError(f"Duplicate UI item {key}")
+            ids.add(key)
+            action = "ui.click:" + key
+            items.append({"id": key, "op": item["op"], "value": item["value"]})
+            canvas.controls.append({"id": key, "source": source, "name": item["id"], "kind": "button",
+                                    "initiallyVisible": False, "action": action, "menu": panel})
+            markup.append(_item(key, item["label"], action))
+        markup.append("</div>")
+    if output is None:
+        return "".join(markup), {}
+    data = stem + ".azluadata"
+    library = stem + ".azlualibs"
+    write_json(output / data, {"schemaVersion": 1, "value": view})
+    write_json(output / library, {"schemaVersion": 2, "libraries": [],
+                                  "tables": [{"name": "canvas", "asset": "assets:/" + data}]})
+    shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")
+    actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})
+    return "".join(markup), {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,
+                             "table": "assets:/" + data, "actions": actions}
+
+
+def bind_actions(project, mount, previous=()):
+    """RmlUi pointer actions need registered, keyless InputActions bindings."""
+    actions = (mount or {}).get("actions", ())
+    if not actions and not previous:
+        return
+    runtime = project.setdefault("runtime", {"schemaVersion": 1, "systems": []})
+    bindings = runtime.setdefault("input", {})
+    for key in previous:
+        if key not in actions and bindings.get(key) == []:
+            del bindings[key]
+    for key in actions:
+        bindings.setdefault(key, [])
+
+
+def mount_canvas(node, mount):
+    components = node.setdefault("components", {})
+    components["azure.game-ui"] = component("azure.game-ui", {"asset": mount["rml"], "enabled": True})
+    if mount.get("script"):
+        data = {"asset": mount["script"], "librarySet": mount["librarySet"], "enabled": True}
+        if components.get("azure.script", {}).get("data", {}).get("asset", data["asset"]) != data["asset"]:
+            raise ValueError("A Canvas menu cannot replace another script")
+        components["azure.script"] = component("azure.script", data, version=2)

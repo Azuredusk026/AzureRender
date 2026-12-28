@@ -26,7 +26,9 @@ from unity_variants import (discover as discover_variants, manifest as variant_m
                             apply_decoration_defaults, apply_decoration_state,
                             apply_decoration_gltf_visibility, decoration_manifest,
                             discover_decoration_slots)
-from unity_ui import compile_canvases, crop_sprite, is_canvas_transform
+from unity_ui import compile_canvases, is_canvas_transform
+from unity_ui_sprites import crop_sprite, render_patches
+from unity_ui_actions import bind_actions, mount_canvas
 
 
 def normalize_sky_settings(color, intensity):
@@ -106,7 +108,8 @@ class Compiler:
         """
         if not isinstance(reference, dict) or local(reference) == "0":
             return None
-        key = (str(reference.get("guid", "")).lower(), local(reference))
+        patch = reference.get("_uiPatch")
+        key = (str(reference.get("guid", "")).lower(), local(reference), patch)
         if key in self.ui_sprite_cache:
             return self.ui_sprite_cache[key]
         try:
@@ -122,7 +125,10 @@ class Compiler:
                 raw = texture_source(self.project, texture)
                 with Image.open(io.BytesIO(raw)) as image:
                     self._ui_atlas = atlas = (texture_key, image.convert("RGBA"))
-            payload = image_bytes(crop_sprite(atlas[1], sprite.data))
+            image = crop_sprite(atlas[1], sprite.data)
+            if patch:
+                image = render_patches(image, sprite.data, patch)
+            payload = image_bytes(image)
             digest = hashlib.sha256(payload).hexdigest()[:20]
             filename = f"ui-sprite-{digest}.png"
             path = self.output / filename
@@ -331,7 +337,7 @@ class Compiler:
                          if obj.kind == "Canvas"}
         self.ui_documents = compile_canvases(
             self.docs, self.output, self.ui_sprite,
-            self.runtime_config.get("uiHiddenNameContains", ()))
+            self.runtime_config.get("uiHiddenNameContains", ()), self.runtime_config.get("uiPresentation"))
         if self.ui_documents:
             # Select the largest authored Canvas as the generic primary HUD.
             # The rule is independent of project-specific object names.
@@ -373,8 +379,7 @@ class Compiler:
             if parent:
                 node["parentId"] = "node-"+parent
             if self.ui_mount and local(tr["m_GameObject"]) == str(self.ui_mount["id"]):
-                components["azure.game-ui"] = component(
-                    "azure.game-ui", {"asset": self.ui_mount["rml"], "enabled": True})
+                mount_canvas(node, self.ui_mount)
             self.nodes.append(node)
             parts = self.components[local(tr["m_GameObject"])]
             for camera in parts.get("Camera", []):
@@ -536,6 +541,7 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
                 config["materialStencil"] = True
             if render_environment:
                 config["renderEnvironment"] = render_environment
+            bind_actions(config, compiler.ui_mount)
             write_json(candidate / descriptor, config)
         outputs = register_outputs(candidate, scene_id, clip_workers)
         report = {"schemaVersion": 1, "generatorVersion": 2, "scene": project.relative(path),

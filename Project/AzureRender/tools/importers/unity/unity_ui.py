@@ -9,9 +9,9 @@ import html
 import json
 from pathlib import Path
 
-from PIL import Image
-
 from unity_source import local, write_json
+from unity_ui_actions import compile_menus
+from unity_ui_layout import CanvasLayout, ordered_children
 
 
 def _number(value, default=0.0):
@@ -25,54 +25,15 @@ def _vector(value, fields, defaults):
     return [_number(value.get(field), default) for field, default in zip(fields, defaults)]
 
 
-def crop_sprite(atlas, sprite):
-    """Restore the untrimmed sprite from Unity's bottom-left render rectangle."""
-    logical = sprite.get("m_Rect", {})
-    render = sprite.get("m_RD", {})
-    packed = render.get("textureRect", {})
-    if not all(float(packed.get(dim, 0)) > 0 for dim in ("width", "height")):
-        packed = None
-    rect = packed or logical
-    width, height = (round(float(logical.get(k, default)))
-                     for k, default in zip(("width", "height"), atlas.size))
-    if not (0 < width <= 8192 and 0 < height <= 8192):
-        raise ValueError("Invalid Sprite dimensions")
-    x, y = (float(rect.get(k, 0)) for k in ("x", "y"))
-    right = round(x + float(rect.get("width", width)))
-    top = round(y + float(rect.get("height", height)))
-    x, y = round(x), round(y)
-    if not (0 <= x < right <= atlas.width and 0 <= y < top <= atlas.height):
-        raise ValueError("Sprite rectangle outside source texture")
-    crop = atlas.crop((x, atlas.height - top, right, atlas.height - y))
-    if not packed:
-        return crop
-    settings = int(render.get("settingsRaw", 0))
-    if settings & 1:
-        rotation = (settings >> 2) & 15
-        transforms = {1: Image.Transpose.FLIP_LEFT_RIGHT, 2: Image.Transpose.FLIP_TOP_BOTTOM,
-                      3: Image.Transpose.ROTATE_180, 4: Image.Transpose.ROTATE_90}
-        if rotation not in (0, *transforms):
-            raise ValueError("Unsupported Sprite packing rotation")
-        if rotation:
-            crop = crop.transpose(transforms[rotation])
-    offset = render.get("textureRectOffset", {})
-    left, bottom = (round(float(offset.get(k, 0))) for k in ("x", "y"))
-    if left < 0 or bottom < 0 or left + crop.width > width or bottom + crop.height > height:
-        raise ValueError("Invalid Sprite trim offset")
-    if crop.size == (width, height):
-        return crop
-    result = Image.new("RGBA", (width, height))
-    # Paste straight RGBA once. GameUiRenderer premultiplies before upload.
-    result.paste(crop, (left, height - bottom - crop.height))
-    return result
-
-
 def _component_kind(obj):
     data = obj.data
     if obj.kind == "Image" or "m_Sprite" in data:
         return "image"
-    if obj.kind == "Button" or "m_OnClick" in data or "m_Interactable" in data:
+    if obj.kind == "Button" or "m_OnClick" in data:
         return "button"
+    if "m_TextComponent" in data and local(data["m_TextComponent"]) != "0":
+        # TMP_InputField stores its backing value alongside a child text renderer.
+        return None
     if obj.kind in ("Text", "TextMeshProUGUI", "TextMeshPro"):
         return "text"
     if "m_text" in data or "m_Text" in data or "m_FontData" in data:
@@ -80,44 +41,9 @@ def _component_kind(obj):
     return None
 
 
-def _rect_style(rect):
-    amin = _vector(rect.get("m_AnchorMin", {}), ("x", "y"), (0, 0))
-    amax = _vector(rect.get("m_AnchorMax", {}), ("x", "y"), (0, 0))
-    pos = _vector(rect.get("m_AnchoredPosition", {}), ("x", "y"), (0, 0))
-    size = _vector(rect.get("m_SizeDelta", {}), ("x", "y"), (100, 40))
-    pivot = _vector(rect.get("m_Pivot", {}), ("x", "y"), (0.5, 0.5))
-    # Unity stores anchoredPosition/sizeDelta around the RectTransform pivot.
-    # Convert those values to CSS edge offsets so centered and stretched
-    # controls retain their authored placement at every viewport size.
-    offset_min = [pos[axis] - size[axis] * pivot[axis] for axis in (0, 1)]
-    offset_max = [pos[axis] + size[axis] * (1.0 - pivot[axis]) for axis in (0, 1)]
-    styles = ["position:absolute"]
-    if abs(amax[0] - amin[0]) < 1e-6:
-        styles += [f"left:{amin[0] * 100:.5f}%",
-                   f"margin-left:{offset_min[0]:.3f}px",
-                   f"width:{max(0, size[0]):.3f}px"]
-    else:
-        styles += [f"left:{amin[0] * 100:.5f}%",
-                   f"margin-left:{offset_min[0]:.3f}px",
-                   f"right:{(1 - amax[0]) * 100:.5f}%",
-                   f"margin-right:{-offset_max[0]:.3f}px"]
-    if abs(amax[1] - amin[1]) < 1e-6:
-        styles += [f"top:{(1 - amax[1]) * 100:.5f}%",
-                   f"margin-top:{-offset_max[1]:.3f}px",
-                   f"height:{max(0, size[1]):.3f}px"]
-    else:
-        styles += [f"top:{(1 - amax[1]) * 100:.5f}%",
-                   f"margin-top:{-offset_max[1]:.3f}px",
-                   f"bottom:{amin[1] * 100:.5f}%",
-                   f"margin-bottom:{offset_min[1]:.3f}px"]
-    return ";".join(styles) + ";", {"anchorMin": amin, "anchorMax": amax,
-                                    "anchoredPosition": pos, "sizeDelta": size,
-                                    "pivot": pivot}
-
-
 def _text_value(data):
     value = data.get("m_text", data.get("m_Text", ""))
-    return str(value).replace("\\n", "\n")
+    return str(value).replace("\\n", "\n").rstrip("\u200b")
 
 
 def _color(value, default=(1.0, 1.0, 1.0, 1.0)):
@@ -127,17 +53,11 @@ def _color(value, default=(1.0, 1.0, 1.0, 1.0)):
             zip(("r", "g", "b", "a"), default)]
 
 
-def _css_color(value):
-    color = [max(0.0, min(1.0, number)) for number in _color(value)]
-    return "rgba({},{},{},{:.5f})".format(*(int(round(channel * 255)) for channel in color[:3]), color[3])
-
-
-def _append_rule_style(rule, declarations):
-    """Add declarations inside the final brace of a generated CSS rule."""
-    close = rule.rfind("}")
-    if close < 0:
-        return rule + declarations
-    return rule[:close] + declarations + rule[close:]
+def _css_color(value, opaque=False):
+    color = [round(max(0., min(1., n))*255) for n in _color(value)]
+    if opaque:
+        color[3] = 255
+    return "#" + "".join(f"{channel:02x}" for channel in color)
 
 
 def _canvas_group_state(parts):
@@ -177,6 +97,8 @@ def _control_metadata(kind, data, control_id=None):
                                         ("x", "y", "z", "w"), (0, 0, 0, 0))}
     if kind == "text":
         alignment = data.get("m_alignment", data.get("m_Alignment", "0"))
+        if "m_HorizontalAlignment" in data:
+            alignment = {"1": "left", "2": "center", "4": "right"}.get(str(data["m_HorizontalAlignment"]), "left")
         # Unity's TextAnchor enum stores nine positions.  RmlUi's text-align
         # is horizontal, so collapse the vertical component while preserving
         # the intended left/center/right alignment.
@@ -205,83 +127,143 @@ def _control_metadata(kind, data, control_id=None):
     return {}
 
 
-def _node_markup(key, objects, transforms, components, children, controls, css,
-                 sprite_resolver=None, hidden_name_contains=(), inherited_active=True,
-                 inherited_alpha=1.0, inherited_interactable=True,
-                 inherited_blocks_raycasts=True, depth=0, root=False):
-    tr = transforms[key]
-    owner = local(tr.data["m_GameObject"])
-    go = objects.get(owner)
-    active = inherited_active and go is not None and go.data.get("m_IsActive", "1") != "0"
-    name = str(go.data.get("m_Name", "")) if go is not None else ""
-    folded_name = name.casefold()
-    if any(token and str(token).casefold() in folded_name for token in hidden_name_contains):
-        active = False
-    if not active:
-        return ""
-    control_id = "unity-" + owner
-    style, rect = _rect_style(tr.data)
-    if root:
-        # A Canvas RectTransform often serializes a zero-sized local rect.
-        # Its RML host owns the viewport, so the root must fill that host.
-        style = "position:absolute;left:0;top:0;width:100%;height:100%;"
-    css_index = len(css)
-    css.append(f"#{control_id}{{{style}}}")
-    parts = [item for item in components.get(owner, ())
-             if item.data.get("m_Enabled", "1") != "0"]
-    group_alpha, group_interactable, group_blocks_raycasts = _canvas_group_state(parts)
-    effective_alpha = inherited_alpha * group_alpha
-    effective_interactable = inherited_interactable and group_interactable
-    effective_blocks_raycasts = inherited_blocks_raycasts and group_blocks_raycasts
-    if effective_alpha < 0.99999:
-        declarations = f"opacity:{max(0.0, min(1.0, effective_alpha)):.5f};"
-        if effective_alpha <= 0.00001 or not effective_blocks_raycasts:
-            declarations += "pointer-events:none;"
-        css[css_index] = _append_rule_style(css[css_index], declarations)
-    kind = next((item for item in (_component_kind(obj) for obj in parts) if item), None)
-    data = next((obj.data for obj in parts if _component_kind(obj) == kind), {})
-    kind = kind or "container"
-    controls.append({"id": control_id, "source": owner, "name": go.data.get("m_Name", owner),
-                     "kind": kind, "canvasGroupAlpha": effective_alpha,
-                     "canvasGroupInteractable": effective_interactable,
-                     "canvasGroupBlocksRaycasts": effective_blocks_raycasts,
-                     **rect, **_control_metadata(kind, data, control_id)})
-    children_markup = "".join(_node_markup(child, objects, transforms, components, children,
-                                             controls, css, sprite_resolver, hidden_name_contains,
-                                             active, effective_alpha, effective_interactable,
-                                             effective_blocks_raycasts, depth + 1, False)
-                               for child in children.get(key, ()))
-    safe_name = html.escape(go.data.get("m_Name", owner), quote=True)
-    if kind == "text":
-        css[css_index] = _append_rule_style(
-            css[css_index],
-            f"font-size:{max(0, _number(data.get('m_fontSize', data.get('m_fontSizeBase')), 14)):.3f}px;"
-            f"text-align:{_control_metadata(kind, data)['alignment']};color:{_css_color(data.get('m_color', data.get('m_Color')))};")
-        content = html.escape(_text_value(data))
-        return f'<div id="{control_id}" class="unity-text" aria-label="{safe_name}">{content}{children_markup}</div>'
-    if kind == "image":
+class _Canvas:
+    def __init__(self, objects, transforms, components, children, layout, resolver, excluded):
+        self.objects, self.transforms = objects, transforms
+        self.components, self.children = components, children
+        self.layout, self.resolver, self.excluded = layout, resolver, excluded
+        self.options = layout.config
+        self.controls = []
+        self.css = [
+            "html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;font-family:LatoLatin}",
+            ".unity-text{white-space:nowrap;box-sizing:border-box;pointer-events:none;}",
+            ".unity-image,.unity-container{box-sizing:border-box;background-color:transparent;pointer-events:none}",
+            ".unity-graphic{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}",
+            ".unity-button{box-sizing:border-box;background-color:transparent;border:0;padding:0;pointer-events:auto}",
+            ".unity-button:hover{opacity:0.86}",
+            ".unity-button:active{opacity:0.68}",
+        ]
+
+    def parts(self, owner):
+        return [part for part in self.components.get(owner, ()) if str(part.data.get("m_Enabled", 1)) != "0"]
+
+    def active(self, owner, parent_is_root=False):
+        go = self.objects.get(owner)
+        if go is None or str(go.data.get("m_IsActive", 1)) == "0":
+            return False
+        if parent_is_root and self.options.get("rootChildren") and owner not in self.options["rootChildren"]:
+            return False
+        if owner in self.options.get("exclude", ()):
+            return False
+        name = str(go.data.get("m_Name", "")).casefold()
+        return not any(token and str(token).casefold() in name for token in self.excluded)
+
+    def graphic(self, control, data, scale, size):
         sprite = data.get("m_Sprite", {})
-        meta = _control_metadata(kind, data)
-        css[css_index] = _append_rule_style(css[css_index], f"opacity:{meta['alpha']:.5f};")
+        meta = _control_metadata("image", data)
+        if control["kind"] == "button":
+            control["graphic"] = meta
         attrs = (f' data-unity-image-type="{meta["imageType"]}"'
                  f' data-unity-alpha="{meta["alpha"]:.5f}"')
-        src = sprite_resolver(sprite) if sprite_resolver and local(sprite) != "0" else None
-        if src:
-            return f'<img id="{control_id}" class="unity-image"{attrs} src="{html.escape(src, quote=True)}" alt="{safe_name}" />{children_markup}'
-        return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
-    if kind == "button":
-        metadata = _control_metadata(kind, data, control_id)
-        disabled = " disabled" if not metadata["interactable"] or not effective_interactable else ""
-        # A Unity button name is an editor label, not authored visible text.
-        # Keep empty button shells clickable without leaking internal names into the HUD.
-        return (f'<button id="{control_id}" class="unity-button" '
-                f'data-unity-source="{owner}" data-action="{metadata["action"]}"{disabled}>'
-                f'{children_markup}</button>')
-    return f'<div id="{control_id}" class="unity-container" aria-label="{safe_name}">{children_markup}</div>'
+        if meta["imageType"] in ("sliced", "tiled") and min(size) >= .5:
+            multiplier = _number(data.get("m_PixelsPerUnitMultiplier"), 1.)
+            if multiplier <= 0:
+                raise ValueError("Invalid UGUI pixels per unit multiplier")
+            patch = (meta["imageType"], round(size[0]), round(size[1]),
+                     str(data.get("m_FillCenter", 1)) != "0", self.layout.pixels_per_unit / multiplier)
+            sprite = dict(sprite, _uiPatch=patch)
+        src = self.resolver(sprite) if self.resolver and local(sprite) != "0" else None
+        if not src:
+            return attrs, ""
+        meta["texture"] = src
+        if control["kind"] == "image":
+            control["texture"] = src
+        style = f"opacity:{meta['alpha']:.5f};"
+        if min(scale) < 0:
+            style += f"transform:scale({-1 if scale[0]<0 else 1},{-1 if scale[1]<0 else 1});"
+        if meta["color"][:3] != [1., 1., 1.]:
+            style += f"image-color:{_css_color(data.get('m_Color'), opaque=True)};"
+        markup = (f'<img id="{control["id"]}-graphic" class="unity-graphic" style="{style}" '
+                  f'src="{html.escape(src, quote=True)}" />')
+        return attrs, markup
+
+    def node(self, key, parent=None, inherited=(1., True, True, True), preview=None):
+        tr = self.transforms[key].data
+        owner = local(tr["m_GameObject"])
+        root = parent is None
+        if not self.active(owner):
+            return ""
+        name = self.objects[owner].data.get("m_Name", owner)
+        control_id = ("summary-" if preview is not None else "unity-") + owner
+        style, rect, area = self.layout.geometry(owner, tr, parent, root)
+        parts = self.parts(owner)
+        local_alpha, interact, rays = _canvas_group_state(parts)
+        ignore = any(p.kind == "CanvasGroup" and str(p.data.get("m_IgnoreParentGroups")) == "1"
+                     for p in parts)
+        alpha = local_alpha * inherited[0]
+        interact = interact and (ignore or inherited[1])
+        rays = rays and (ignore or inherited[2])
+        summary = self.options.get("summaries", {}).get(owner) if preview is None else None
+        hidden = (owner in self.options.get("initiallyHidden", ()) or summary is not None) and preview is None
+        visible = inherited[3] and not hidden and alpha > .00001
+        states = (alpha, interact, rays, visible)
+        if local_alpha < .99999:
+            style += f"opacity:{local_alpha:.5f};"
+        if not rays or alpha <= .00001:
+            style += "pointer-events:none;"
+        candidates = {_component_kind(part): part.data for part in parts}
+        if preview is not None and owner not in preview.get("buttons", ()):
+            candidates.pop("button", None)
+        kind = next((k for k in ("button", "text", "image") if k in candidates), "container")
+        data = candidates.get(kind, {})
+        row = {"id": control_id, "source": owner, "name": name, "kind": kind,
+               "initiallyVisible": visible, "canvasGroupAlpha": alpha,
+               "canvasGroupInteractable": interact, "canvasGroupBlocksRaycasts": rays,
+               **rect, **_control_metadata(kind, data, control_id)}
+        if preview is not None:
+            row["summaryOf"] = "unity-" + owner
+            if kind == "button":
+                row["action"] = "ui.click:unity-" + owner
+        self.controls.append(row)
+        attrs = ' style="display:none"' if hidden else ""
+        content = ""
+        if kind == "text":
+            font_size = max(0., row["fontSize"] * area[1][1])
+            color = data.get("m_fontColor", data.get("m_color", data.get("m_Color")))
+            style += (f"font-size:{self.layout.length(font_size)};text-align:{row['alignment']};"
+                      f"color:{_css_color(color)};")
+            if str(data.get("m_VerticalAlignment")) == "512" and area[0][1] > 0:
+                style += f"line-height:{self.layout.length(area[0][1]*area[1][1])};"
+            content = html.escape(_text_value(data))
+        elif "image" in candidates:
+            graphic_attrs, content = self.graphic(row, candidates["image"], rect["scale"], area[0])
+            attrs += graphic_attrs
+            if not content and kind == "image" and not self.children.get(key) and local_alpha == 1:
+                style += f"opacity:{row['alpha']:.5f};"
+        self.css.append(f"#{control_id}{{{style}}}")
+        group, included = [], []
+        for child in self.children.get(key, ()):
+            tr_child = self.transforms[child].data
+            child_owner = local(tr_child["m_GameObject"])
+            if self.active(child_owner, root):
+                included.append(child)
+                child_parts = self.parts(child_owner)
+                if not any(str(p.data.get("m_IgnoreLayout")) == "1" for p in child_parts):
+                    group.append((child_owner, tr_child, child_parts))
+        self.layout.arrange(parts, group, area[0])
+        content += "".join(self.node(child, area, states, preview) for child in included)
+        collapsed = self.node(key, parent, inherited, summary) if summary is not None else ""
+        if kind == "button":
+            disabled = " disabled" if not row["interactable"] or not interact or alpha <= .00001 else ""
+            return (f'<button id="{control_id}" class="unity-button"{attrs} '
+                    f'data-unity-source="{owner}" data-action="{row["action"]}"{disabled}>'
+                    f'{content}</button>{collapsed}')
+        return (f'<div id="{control_id}" class="unity-{kind}"{attrs} '
+                f'aria-label="{html.escape(name, quote=True)}">{content}</div>{collapsed}')
 
 
 def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
-                     hidden_name_contains=()):
+                     hidden_name_contains=(), presentation=None):
     """Compile every authored Canvas into deterministic RML, RCSS and controls."""
     objects = {key: obj for key, obj in docs.items() if obj.kind == "GameObject"}
     transforms, children, components = {}, {}, {}
@@ -291,6 +273,7 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
             children.setdefault(local(obj.data.get("m_Father", {})), []).append(key)
         if "m_GameObject" in obj.data:
             components.setdefault(local(obj.data["m_GameObject"]), []).append(obj)
+    ordered_children(transforms, children)
     canvas_owners = {local(obj.data.get("m_GameObject", {})) for obj in docs.values() if obj.kind == "Canvas"}
     canvas_enabled = {local(obj.data.get("m_GameObject", {})): obj.data.get("m_Enabled", "1") != "0"
                       for obj in docs.values() if obj.kind == "Canvas"}
@@ -299,26 +282,26 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
     result = []
     for index, root in enumerate(roots):
         owner = local(transforms[root].data["m_GameObject"])
-        controls, css = [], ["html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}",
-                             ".unity-text{white-space:pre-wrap;box-sizing:border-box;font-family:LatoLatin}",
-                             ".unity-image{box-sizing:border-box;background-color:transparent}",
-                             ".unity-container{background-color:transparent}",
-                             ".unity-button{box-sizing:border-box;background-color:transparent;border:0;padding:0;font-family:LatoLatin}"]
-        body = _node_markup(root, objects, transforms, components, children, controls, css,
-                            sprite_resolver, hidden_name_contains,
-                            canvas_enabled.get(owner, True), 1.0, True, True, 0, True)
+        options = presentation if presentation and str(presentation.get("canvas", owner)) == owner else {}
+        layout = CanvasLayout(components.get(owner, ()), options)
+        canvas = _Canvas(objects, transforms, components, children, layout, sprite_resolver, hidden_name_contains)
+        body = canvas.node(root) if canvas_enabled.get(owner, True) else ""
+        controls, css = canvas.controls, canvas.css
         stem = f"unity-canvas-{index:03d}-{owner}"
+        menus, adapters = compile_menus(canvas, output, stem) if body else ("", {})
+        body += menus
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",
-                      "controls": f"assets:/{stem}.controls.json", "controlCount": len(controls)}
+                      "controls": f"assets:/{stem}.controls.json", "controlCount": len(controls), **adapters}
         if output is not None:
             output.mkdir(parents=True, exist_ok=True)
             # RmlUi resolves a linked RCSS relative to the document. Keeping
             # the link in the generated document makes the asset relocatable
             # and lets the native GameUi host load the complete Canvas output.
+            escape = ' data-action-on-escape="ui.close"' if menus else ""
             (output / f"{stem}.rml").write_text(
                 f"<rml><head><link type=\"text/rcss\" href=\"{stem}.rcss\" /></head>"
-                f"<body id=\"{owner}\">{body}</body></rml>\n", encoding="utf-8")
+                f"<body id=\"{owner}\"{escape}>{body}</body></rml>\n", encoding="utf-8")
             (output / f"{stem}.rcss").write_text("\n".join(css) + "\n", encoding="utf-8")
             write_json(output / f"{stem}.controls.json", {"schemaVersion": 1, "canvas": owner, "controls": controls})
         result.append(descriptor)

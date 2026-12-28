@@ -10,8 +10,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
-import tempfile
 from pathlib import Path
 
 from compile import (Compiler, _load_runtime_config, _publish_material_profile,
@@ -19,22 +17,12 @@ from compile import (Compiler, _load_runtime_config, _publish_material_profile,
 from unity_material_profiles import load_profiles
 from unity_project import export_project_data
 from unity_scenarios import scenario_lighting
-from unity_source import Project, component, expand, local, write_json
+from unity_source import Project, local, write_json
 from unity_ui import compile_canvases
+from unity_ui_actions import bind_actions, mount_canvas
 from unity_variants import (apply_decoration_defaults, apply_decoration_state,
                             apply_decoration_gltf_visibility, decoration_manifest,
                             discover_decoration_slots)
-
-
-def _hash_outputs(package):
-    result = {}
-    for path in sorted(package.rglob("*")):
-        if not path.is_file():
-            continue
-        if path.relative_to(package).as_posix() == "unity-import.json":
-            continue
-        result[path.relative_to(package).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return result
 
 
 def _binding_transforms(compiler, bindings):
@@ -109,15 +97,9 @@ def _decoration_binding_visibility(compiler, slots, bindings):
             binding["visible"] = bool(matches[0])
 
 
-def _publish_project_data(package, source):
+def _publish_project_data(package, project):
     """Publish the project-level scene, audio and master-data table in assets."""
-    with tempfile.TemporaryDirectory(prefix="unity-project-data-", dir=package.parent) as staging:
-        manifest = export_project_data(source, Path(staging))
-        assets = package / "assets"
-        table = assets / "project-data.azluadata"
-        index = assets / "project-data-manifest.json"
-        shutil.copyfile(Path(staging) / "project-data.azluadata", table)
-        shutil.copyfile(Path(staging) / "project-data-manifest.json", index)
+    manifest = export_project_data(project, package / "assets")
     return {
         "table": "assets:/project-data.azluadata",
         "manifest": "assets:/project-data-manifest.json",
@@ -153,7 +135,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     compiler.runtime_config = config
     ui_documents = compile_canvases(
         compiler.docs, package / "assets", compiler.ui_sprite,
-        config.get("uiHiddenNameContains", ()))
+        config.get("uiHiddenNameContains", ()), config.get("uiPresentation"))
     ui_mount = None
     if ui_documents:
         ui_mount = dict(max(ui_documents, key=lambda row: (int(row.get("controlCount", 0)), str(row.get("id", "")))),
@@ -165,7 +147,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     bindings = _binding_transforms(compiler, report.get("bindings", []))
     _decoration_binding_visibility(compiler, slots, bindings)
     decoration_rows = decoration_manifest(slots)
-    project_data = _publish_project_data(package, source)
+    project_data = _publish_project_data(package, project)
     project_table = json.loads((package / "assets" / "project-data.azluadata").read_text(encoding="utf-8"))
     project_value = project_table.get("value", {})
     ui_state = None
@@ -179,7 +161,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
             "blocksRaycastsField": "canvasGroupBlocksRaycasts",
             "actionField": "action",
             "controlCount": len(controls),
-            "hiddenCount": sum(float(row.get("canvasGroupAlpha", 1.0)) <= 0.00001 for row in controls),
+            "initialVisibilityField": "initiallyVisible",
+            "hiddenCount": sum(not row.get("initiallyVisible", True) for row in controls),
             "nonInteractiveCount": sum(not row.get("canvasGroupInteractable", True) for row in controls),
         }
     runtime_adapters = {
@@ -229,13 +212,14 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
             components = node.get("components", {})
             if isinstance(components, dict):
                 components.pop("azure.game-ui", None)
+                if components.get("azure.script", {}).get("data", {}).get("asset") == "assets:/unity-controls.lua":
+                    components.pop("azure.script")
         if ui_mount:
             canvas_transform = compiler.owners.get(str(ui_mount["id"]))
             node = next((row for row in level.get("nodes", ())
                          if row.get("id") == "node-" + str(canvas_transform)), None)
             if node is not None:
-                node.setdefault("components", {})["azure.game-ui"] = component(
-                    "azure.game-ui", {"asset": ui_mount["rml"], "enabled": True})
+                mount_canvas(node, ui_mount)
         apply_decoration_state(level, slots, bindings)
         scenario_name = level_map.get(path.name)
         if scenario_name:
@@ -254,7 +238,14 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     # Register only after all data-only assets are in place so the fixed
     # package remains relocatable and every newly emitted file has a sidecar.
     project_config = json.loads((package / "project.azureproject").read_text(encoding="utf-8"))
-    register_outputs(package, project_config["id"], 6)
+    previous = [key for old in report.get("uiMounts", ()) for key in old.get("actions", ())]
+    for path in sorted(package.glob("*.azureproject")):
+        descriptor = json.loads(path.read_text(encoding="utf-8"))
+        if descriptor["id"] == project_config["id"] and (previous or (ui_mount or {}).get("actions")):
+            bind_actions(descriptor, ui_mount, previous)
+            write_json(path, descriptor)
+    outputs = register_outputs(package, project_config["id"], 6)
+    outputs.pop("unity-import.json", None)
     report["bindings"] = bindings
     report["uiDocuments"] = ui_documents
     report["uiMounts"] = [ui_mount] if ui_mount else []
@@ -265,7 +256,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
     report["runtimeConfig"] = {"sha256": runtime_hash}
     if profile_descriptor is not None:
         report["materialProfiles"] = profile_descriptor
-    report["outputs"] = _hash_outputs(package)
+    report["outputs"] = outputs
     write_json(report_path, report)
     return report
 

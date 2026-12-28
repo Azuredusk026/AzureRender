@@ -135,15 +135,38 @@ Transform 的欧拉分解匹配引擎局部矩阵顺序。
 带 `meshNode` 的共享 glTF 绑定只写入 `AZURE_node_opacity`，不会把整个角色资源设为不可见。
 扩展写入时同步登记 `extensionsUsed`，静态批次和共享角色均可安全加载。
 
-UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，控件清单
-包含来源对象、控件类型、锚点、轴心和尺寸。重复导出使用相同排序和内容，
-可直接做哈希幂等验收。父子层级继承 `m_IsActive`，`m_Enabled=0` 的控件保留为
-容器以维持子树结构，不会错误输出为可见图片、文本或按钮。图片清单记录九宫格、
-透明度、填充量和精灵引用，文本清单记录字号、对齐、颜色和字体槽，按钮清单记录
-交互开关、持久化事件数量和稳定的 `ui.click:<control-id>` 动作路由。
-按钮 RML 同时写入 `data-action`，宿主可按控件标识接入场景、装饰或计时服务，
-无需为某个 Unity 工程复制脚本。CanvasGroup 的透明度、`m_Interactable` 和
-`m_BlocksRaycasts` 按父子层级继承到控件清单和 RCSS，隐藏面板不会截获默认输入。 `runtime-adapters.azluadata.uiState` 同时登记这些字段名、控件数量、隐藏数量和不可交互数量，供通用宿主在启动时应用初始状态。
+### 画布布局与初始状态
+
+`unity_ui.py` 为每个 Canvas 写入 RML、RCSS 和控件清单。
+清单包含来源、控件类型、锚点、轴心及尺寸。
+同一节点的图片与按钮共享定位，图片透明度独立于子控件。
+九宫格按原始边距保留四角，平铺图按参考尺寸从左下铺排。
+平铺末端裁切，图集裁边还原的透明像素参与布局。
+输入框使用其引用的文本子节点呈现内容。
+
+`unity_ui_layout.py` 按序列化的 `m_Children` 恢复绘制顺序。
+画布按参考宽度或高度缩放。未配置缩放器时使用像素。
+横纵布局组支持固定子项、间距、填充及对齐。
+布局计算遵循轴心与父级缩放。非端点匹配权重按就近轴处理。
+
+对象继承 `m_IsActive`。禁用组件保留所在节点的子树。
+CanvasGroup 分别控制透明度、交互开关和射线命中。
+`uiState` 记录 `initiallyVisible` 等字段及控件数量。
+初始隐藏的菜单使用 `display:none`，由脚本响应输入后显示。
+
+可选的 `uiPresentation` 按源对象标识配置画布。
+`rootChildren` 选择主分支，`exclude` 过滤非运行内容。
+`rects` 补充运行时布局，`initiallyHidden` 定义初始隐藏组。
+`summaries` 保留折叠读数和指定按钮。编辑控件仅在展开后接收输入。
+
+`menus` 关联入口按钮、面板和菜单项，`switches` 声明互斥状态。
+`unity_ui_actions.py` 为所选画布发布脚本、库清单和数据表。
+`runtime.input` 登记无键位的按钮动作，保留已有键位绑定。
+脚本通过 `ui.click:<control-id>` 消费实际输入。
+关闭按钮与 Escape 共用 `ui.close`。
+缺少目标、重复菜单或已占用脚本槽时拒绝装配。
+
+### 工程主数据
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，
 扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，

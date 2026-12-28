@@ -8,7 +8,30 @@
     {"slot": "cup", "nameContains": ["cup"], "nameExcludes": ["plate"],
       "hideAncestorNameContains": ["Character_RightHandIndex2", "m_coffeemaker"]}
   ],
-  "uiHiddenNameContains": ["PomodoroPauseSign"],
+  "uiPresentation": {
+    "canvas": "5391",
+    "rootChildren": ["2386"],
+    "exclude": ["3626", "2394", "1864", "2891", "602", "4667", "5539", "3497", "6537"],
+    "initiallyHidden": ["2012"],
+    "summaries": {"90": {"buttons": ["1882"]}},
+    "switches": [
+      {"trigger": "1842", "show": ["2012"], "hide": ["4812", "1782"]},
+      {"trigger": "3200", "show": ["4812", "1782"], "hide": ["2012"]}
+    ],
+    "menus": [
+      {"source": "2693", "trigger": "3220", "title": "Settings", "items": [
+        {"id": "clock", "label": "Clock", "op": "toggle", "value": "unity-2377"},
+        {"id": "profile", "label": "Profile", "op": "toggle", "value": "unity-5296"}
+      ]},
+      {"source": "2425", "trigger": "3745", "edit": "90", "title": "Pomodoro", "items": [
+        {"id": "timer-labels", "label": "Labels", "op": "toggle", "value": "unity-5003"}
+      ]}
+    ],
+    "rects": {
+      "2521": {"sizeDelta": [0, 0]},
+      "861": {"anchoredPosition": [-14.9, -407]}
+    }
+  },
   "lightingScenarios": {
     "day": {
       "mainLight": {"direction": [-0.34, -0.82, -0.46], "color": [1.0, 0.93, 0.82], "colorTemperature": 6500, "intensity": 1.15},
