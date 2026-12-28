@@ -88,6 +88,12 @@ class MasterTests(unittest.TestCase):
                            {"ItemType": "Meadow", "ConditionsType": "Scenario", "Arg1": "None"}]}
         index = MasterIndex(project, [{"name": "Scene", "objects": [{"data": master}]}], spec)
         clips = publish_audio(project, audio, self.output)
+        self.assertEqual(clips, publish_audio(Project(self.root), audio, self.output, workers=1))
+        self.assertEqual(list(clips), [e["guid"] for e in audio])
+        with self.assertRaisesRegex(ValueError, "Duplicate audio GUID"):
+            publish_audio(project, audio + audio, self.output, workers=3)
+        with self.assertRaises(ValueError):
+            publish_audio(project, audio, self.output, workers=0)
         self.assertEqual(clips["3"*32]["seconds"], .005)
         corrected = self.output / clips["3"*32]["asset"].split(":/")[1]
         self.assertEqual(corrected.read_bytes()[44:], original[44:])

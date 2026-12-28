@@ -1,6 +1,8 @@
 """Publish a GUID-keyed catalog of verified, local, relocatable audio assets."""
 from __future__ import annotations
 
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import io
 import struct
@@ -34,37 +36,61 @@ def _duration(data, extension):
     raise ValueError("Unsupported mounted audio format " + extension)
 
 
-def publish_audio(project, audio, output):
-    """Bind by GUID. Deduplicate equal bytes, even across previously mounted playlists."""
-    result = {}
-    by_digest = {}
+def _prepare(project, entry, existing):
+    path = project.resolve(entry)
+    if project.relative(path) != entry["source"]:
+        raise ValueError("Source and GUID disagree for AudioClip " + entry["guid"])
+    data = project.read(path)
+    source_hash = project.dependencies[entry["source"]]
+    suffix = path.suffix.lower()
+    if suffix == ".wav":
+        data = _wave_size(data)
+    digest = sha256(data).hexdigest() if suffix == ".wav" else source_hash
+    duration = _duration(data, suffix)
+    basename = digest[:24] + suffix
+    filename = next((prefix + basename for prefix in ("music-", "chime-")
+                     if prefix + basename in existing), "clip-" + basename)
+    info = {"asset": "assets:/" + filename, "seconds": duration, "name": entry["name"],
+            "role": entry["role"], "source": entry["source"], "sourceSha256": source_hash,
+            "sha256": digest, "bytes": len(data)}
+    if filename in existing:
+        target = existing[filename]
+        if (target.is_symlink() or target.stat().st_size != len(data)
+                or sha256(target.read_bytes()).hexdigest() != digest):
+            raise ValueError("Conflicting local clip " + filename)
+        data = None
+    return entry["guid"], filename, info, data
+
+
+def publish_audio(project, audio, output, *, workers=6):
+    """Bound the in-flight buffers. Only the ordered consumer writes a new clip."""
+    if type(workers) is not int or not 1 <= workers <= 16:
+        raise ValueError("Expected 1..16 audio workers")
+    seen = set()
     for entry in audio:
-        guid = entry["guid"]
-        if guid in result:
-            raise ValueError("Duplicate audio GUID " + guid)
-        path = project.resolve(entry)
-        if project.relative(path) != entry["source"]:
-            raise ValueError("Source and GUID disagree for AudioClip " + guid)
-        data = project.read(path)
-        suffix = path.suffix.lower()
-        if suffix == ".wav":
-            data = _wave_size(data)
-        digest = sha256(data).hexdigest()
-        if digest not in by_digest:
-            duration = _duration(data, suffix)
-            target = output / ("clip-" + digest[:24] + suffix)
-            for prefix in ("music-", "chime-"):
-                existing = output / (prefix + digest[:24] + suffix)
-                if existing.is_file():
-                    target = existing
-                    break
-            if target.exists():
-                if target.is_symlink() or sha256(target.read_bytes()).hexdigest() != digest:
-                    raise ValueError("Conflicting local clip " + target.name)
-            else:
-                target.write_bytes(data)
-            by_digest[digest] = {"asset": "assets:/" + target.name, "seconds": duration}
-        result[guid] = dict(by_digest[digest], name=entry["name"], role=entry["role"],
-                            source=entry["source"], sourceSha256=project.dependencies[entry["source"]],
-                            sha256=digest, bytes=len(data))
+        if entry["guid"] in seen:
+            raise ValueError("Duplicate audio GUID " + entry["guid"])
+        seen.add(entry["guid"])
+    existing = {p.name: p for p in output.iterdir() if p.suffix in (".ogg", ".wav")}
+    result, digests = {}, {}
+    todo, pending = iter(audio), deque()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        def enqueue():
+            entry = next(todo, None)
+            if entry is not None:
+                pending.append(pool.submit(_prepare, project, entry, existing))
+        for _ in range(workers):
+            enqueue()
+        while pending:
+            guid, name, info, data = pending.popleft().result()
+            if name in digests:
+                if digests[name] != info["sha256"]:
+                    raise ValueError("Conflicting local clip " + name)
+            elif data is not None:
+                with (output / name).open("xb") as stream:
+                    stream.write(data)
+            digests[name] = info["sha256"]
+            result[guid] = info
+            del data
+            enqueue()
     return result
