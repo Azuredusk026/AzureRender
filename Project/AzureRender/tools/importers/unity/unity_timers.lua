@@ -5,6 +5,10 @@ local current, phase, last, cycle
 local seconds, paused = 0, false
 local sound = 1
 
+function timerPhase()
+    return current and not paused and phase ~= "rest" and "work" or "rest"
+end
+
 local function chime(name)
     if not data.chimes or sound == 0 then return end
     if datasets.canvas.account and not Account.setting("timerEnabled",true) then return end

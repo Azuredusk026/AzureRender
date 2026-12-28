@@ -59,7 +59,7 @@ def rows(folder, model, key, expected):
         if Path(uri).name != uri or path.parent != folder.resolve() or path.suffix != ".bin":
             raise ValueError("Expected local prop geometry")
         raw = path.read_bytes()
-    count = row["count"] * {"MAT4": 16, "VEC4": 4, "VEC3": 3}[expected]
+    count = row["count"] * {"MAT4": 16, "VEC4": 4, "VEC3": 3, "SCALAR": 1}[expected]
     start = view.get("byteOffset", 0)
     offset = row.get("byteOffset", 0)
     if (len(raw) != buf["byteLength"] or min(start, offset) < 0
@@ -113,7 +113,7 @@ def _append_clip(clip, prop, animation, mapping, offset):
         clip["channels"].append(item)
 
 
-def attach_prop(folder, rig, path, prop, materials, clip, animation):
+def attach_prop(folder, rig, path, prop, materials, clip, animation, *, events=(), binding=None):
     """Extend one skin in place, retaining all previous joint and node indices."""
     mapping = _bind_nodes(rig["nodes"], path, prop)
     index = _one((i for i, n in enumerate(prop["nodes"]) if "mesh" in n), "skinned prop")
@@ -150,6 +150,20 @@ def attach_prop(folder, rig, path, prop, materials, clip, animation):
         attrs["JOINTS_0"] = remapped[key]
     body["joints"].extend(palette)
     body["inverseBindMatrices"] = writer.accessor(np.concatenate(matrices), "MAT4")
+    for event_clip, name, delay in events:
+        if not 0 <= delay < 600:
+            raise ValueError("Invalid prop event time")
+        start = len(event_clip["samplers"])
+        _append_clip(event_clip, prop, name, mapping, offset)
+        shifted = {}
+        for sampler in event_clip["samplers"][start:]:
+            key = sampler["input"] - offset
+            if key not in shifted:
+                times = rows(folder, prop, key, "SCALAR").ravel()
+                shifted[key] = writer.accessor(times + delay, "SCALAR")
+            sampler["input"] = shifted[key]
+    if binding is not None:
+        binding["joint"] = mapping[index]
     for view in rig["bufferViews"][first:]:
         view["buffer"] = len(rig["buffers"])
     data = base64.b64encode(writer.buffer).decode("ascii")

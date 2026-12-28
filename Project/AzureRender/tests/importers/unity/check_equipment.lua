@@ -21,14 +21,18 @@ local master={skins={
     {key="prize",id=10,slot=4,access={kind="story",chapter="first"}},
     {key="headset",id=11,slot=4,access={kind="free"}}
 }}
-local spec={groups={
+local spec={props={book={slot=5,initial=1}},groups={
     {slot=2,keys={"plain","blue"},initial=1,carry=true,portable={a=true,b=true},static={"a","b","c"},nodes={{"a"},{"b","c"}}},
     {slot=4,keys={"prize","headset"},initial=1,optional=true,static={},nodes={{},{}}}},
-    layers={{node="actor",parameter="swap",axes={2,4},sizes={3,3}}}}
+    layers={{node="actor",parameter="swap",axes={2,4},sizes={3,3}},
+            {node="actor",parameter="book",axes={5},sizes={2}}}}
 local profile=load()
 local gear=Equipment.bind(spec,master,profile,resolve)
 assert(nodes.a and not nodes.b and not nodes.c and params.swap==1.5/9)
 assert(gear.active(4)=="prize" and not profile.permitted("skins",master.skins[3]))
+assert(params.book==.75)
+gear.visible("book",false)
+assert(params.book==.25 and params.swap==1.5/9)
 assert(not gear.equip(master.skins[2]) and gear.active(2)=="plain")
 assert(gear.equip(master.skins[4]) and params.swap==2.5/9)
 assert(not gear.equip(master.skins[3]))

@@ -1,0 +1,77 @@
+dofile("tools/importers/unity/runtime_actor.lua")
+local patch,events,writes,prop,noise={},{},{},{},{}
+local actors={}
+local function find(id)
+    if actors[id] then return actors[id] end
+    local node={state="IDLE"}
+    function node:get(_,field) assert(field=="state") return node.state end
+    function node:set(_,field,value) writes[id.."/"..field]=value end
+    function node:take_animation_events() local q=events events={} return q end
+    function node:set_animation_parameters(values)
+        patch[id]=patch[id] or {}
+        for _,q in ipairs(values) do patch[id][q[1]]=q[2] end
+    end
+    function node:set_linked_animation_parameters(nodes,values)
+        node:set_animation_parameters(values)
+        for _,entry in ipairs(nodes) do find(entry):set_animation_parameters(values) end
+    end
+    actors[id]=node
+    return node
+end
+local spec={node="body",input="mode",phases={work={value=1,state="WRITE"},rest={value=2,state="IDLE"}},
+ moves={work={value=3,state="MOVE",duration=.4},rest={value=4,state="BACK",duration=.6}},
+ gestures={work={{trigger="Sip",value=7,delay=.5,cooldown=5}},rest={{trigger="Page",value=8,delay=4,cooldown=5}}},
+ click={value=5,state="WAVE",duration=.7},farewell={value=6,state="BYE",duration=.8},
+ greeting={value=9,state="HELLO",trigger="Start",duration=1,finish="Done"},
+ events={take={carry=true},put={carry=false},pen={hidden={"room"},joint={role="tool",visible=true}},
+         layout={group={nodes={"keyboard","note"},parameter="Swap",value=3}},drink={effect="sip"}},
+ face="expression",look="focus",talk="speaking"}
+local active=Actor.open(spec,find,{hold=function(b)prop.cup=b end,visible=function(k,b)prop[k]=b end},
+    {effect=function(name) noise[name]=true end})
+local actor=find("body")
+active.step(.1,"rest")
+assert(patch.body==nil, "Delay the first gesture until its source cooldown")
+active.step(.1,"work")
+assert(patch.body.mode==3)
+actor.state="MOVE"
+events={{"layout"}}
+active.step(.45,"work")
+assert(patch.keyboard.Swap==3 and patch.note.Swap==3 and patch.body.mode==1)
+actor.state="WRITE"
+events={{"pen"}}
+active.step(.6,"work")
+assert(prop.tool and writes["room/visible"]==false and patch.body.Sip and patch.body.mode==7)
+events={{"take"},{"drink"}}
+actor.state="SIP"
+active.step(.1,"work")
+assert(prop.cup and noise.sip)
+events={{"put"}}
+active.step(.1,"work")
+assert(not prop.cup)
+actor.state="WRITE"
+active.step(.1,"work")
+assert(patch.body.mode==1)
+active.step(.1,"rest")
+assert(patch.body.mode==4)
+actor.state="BACK"
+active.step(.7,"rest")
+assert(patch.body.mode==2)
+actor.state="IDLE"
+active.step(.1,"rest",true)
+assert(patch.body.mode==5)
+actor.state="WAVE"
+active.step(.8,"rest")
+assert(patch.body.mode==2)
+active.pose(13,4,.7,true)
+active.step(.2,"work")
+assert(patch.body.mode==13 and patch.body.speaking and patch.body.expression==4 and patch.body.focus==.7)
+active.release()
+assert(not patch.body.speaking)
+active.greet()
+actor.state="HELLO"
+active.step(1.1,"rest")
+assert(patch.body.Start and patch.body.Done and patch.body.mode==2)
+active.finish()
+assert(patch.body.mode==6)
+actor.state="BYE"
+assert(not active.step(.2,"work") and active.step(.65,"work"))

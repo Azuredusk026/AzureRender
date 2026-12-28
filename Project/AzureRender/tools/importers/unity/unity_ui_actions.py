@@ -124,6 +124,17 @@ def compile_menus(canvas, output, stem):
             style = ' style="display:none"' if item.get("hidden") else ""
             markup.append(_item(key, canvas.text.bind(key, item["label"]), action, style))
         markup.append("</div>")
+    if "director" in options:
+        w, h = canvas.layout.extent
+        key = _id("actor")
+        if ("skins" not in view.get("inventory", {}) or "timers" not in view or "mixer" not in view
+                or min(w, h) <= 0 or key in ids):
+            raise ValueError("Actor input requires a scaled Canvas, equipment, clock and sound services")
+        ids.add(key)
+        view["actorInput"] = {"trigger": key, "aspect": w / h}
+        canvas.controls.append({"id": key, "source": options["director"]["layer"], "name": "actor",
+                                "kind": "button", "initiallyVisible": True, "action": "ui.click:" + key})
+        canvas.underlay = f'<button id="{key}" data-action="ui.click:{key}"></button>'
     panel_ids = {menu["id"] for menu in view["menus"]}
     triggers = [menu[k] for menu in view["menus"] for k in ("trigger", "alternate") if k in menu]
     if len(triggers) != len(set(triggers)):
@@ -156,6 +167,8 @@ def compile_menus(canvas, output, stem):
             services.append("unity_inventory")
             if "skins" in view["inventory"]:
                 services.append("runtime_equipment")
+        if "actorInput" in view:
+            services.append("runtime_actor")
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)

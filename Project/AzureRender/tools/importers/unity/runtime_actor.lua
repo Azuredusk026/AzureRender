@@ -1,0 +1,151 @@
+-- Stateful adapter over an imported Animator. Use its current state and clip events
+-- as the clock for prop ownership, companion animators and one-shot transitions.
+Actor = {}
+
+function Actor.open(spec,resolve,gear,audio)
+    local api,actor={},resolve(spec.node)
+    local layout,phase="rest","rest"
+    local pending,gesture,story=nil,nil,false
+    local initial=(spec.gestures.rest or {})[1]
+    local elapsed,nextAction,clock=0,initial and initial.delay or 0,0
+    local readyAt,position={},{}
+    local last,requestedClick=nil,false
+
+    local function trigger(row,extra)
+        local fields={{spec.input,row.value}}
+        if row.trigger then fields[#fields+1]={row.trigger,true} end
+        if extra then fields[#fields+1]={extra,true} end
+        actor:set_animation_parameters(fields)
+    end
+    local function selectPhase(name,extra)
+        phase=name
+        elapsed=0
+        local options=spec.gestures[phase] or {}
+        if #options>0 then
+            position[name]=position[name] or 1
+            nextAction=options[position[name]].delay
+        end
+        trigger(spec.phases[name],extra)
+    end
+    local function start(key,row)
+        pending={kind=key,row=row,elapsed=0,waiting=0}
+        gesture=nil
+        trigger(row)
+    end
+    local function event(row)
+        local action=spec.events[row[1]]
+        if not action then return end
+        if action.carry~=nil then gear.hold(action.carry) end
+        if action.joint then gear.visible(action.joint.role,action.joint.visible) end
+        for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
+        for _,n in ipairs(action.shown or {}) do resolve(n):set("azure.renderable","visible",true) end
+        local group=action.group
+        if group then
+            local head=resolve(group.nodes[1])
+            local values={{group.parameter,group.value}}
+            if group.state then
+                for _,node in ipairs(group.nodes) do resolve(node):set("azure.animator","state",group.state) end
+            end
+            if #group.nodes==1 then head:set_animation_parameters(values)
+            else
+                local tail={}
+                for n=2,#group.nodes do tail[#tail+1]=group.nodes[n] end
+                head:set_linked_animation_parameters(tail,values)
+            end
+        end
+        if action.effect then audio.effect(action.effect) end
+    end
+    local function dispatchGesture(dt)
+        local list=spec.gestures[phase]
+        if not list or #list==0 then return end
+        elapsed=elapsed+dt
+        if elapsed<nextAction then return end
+        local i=position[phase] or 1
+        local row=list[i]
+        if readyAt[row.value] and readyAt[row.value]>clock then return end
+        readyAt[row.value]=clock+row.cooldown
+        position[phase]=i%#list+1
+        gesture={time=0,entered=false}
+        trigger(row)
+    end
+    function api.step(dt,target,clicked)
+        clock=clock+dt
+        local state=actor:get("azure.animator","state")
+        for _,row in ipairs(actor:take_animation_events()) do event(row) end
+        if story then return false end
+        if clicked and not pending then requestedClick=true end
+        if pending then
+            local task=pending
+            if state==task.row.state then task.elapsed=task.elapsed+dt
+            else task.waiting=task.waiting+dt end
+            if task.elapsed<task.row.duration and task.waiting<(task.row.timeout or 30) then return false end
+            pending=nil
+            if task.kind=="farewell" then return true end
+            if task.kind=="move" then layout=task.destination end
+            selectPhase(layout,task.row.finish)
+            last=state
+            return false
+        end
+        if gesture then
+            gesture.time=gesture.time+dt
+            if state~=spec.phases[phase].state then gesture.entered=true end
+            if not (gesture.entered and state==spec.phases[phase].state) and gesture.time<30 then
+                return false
+            end
+            gesture=nil
+            selectPhase(phase)
+        end
+        if target~=layout then
+            if spec.moves[target] then
+                start("move",spec.moves[target])
+                pending.destination=target
+            else
+                layout=target
+                selectPhase(target)
+            end
+        elseif requestedClick then
+            requestedClick=false
+            start("click",spec.click)
+        elseif state==spec.phases[phase].state then
+            if state~=last then elapsed=0 end
+            dispatchGesture(dt)
+        end
+        last=state
+        return false
+    end
+    function api.greet()
+        if not pending or pending.kind~="farewell" then
+            story,requestedClick=false,false
+            start("greeting",spec.greeting)
+        end
+    end
+    function api.finish()
+        if not pending or pending.kind~="farewell" then
+            story,requestedClick=false,false
+            start("farewell",spec.farewell)
+        end
+    end
+    function api.pose(body,face,look,talk)
+        if pending and pending.kind=="farewell" then return end
+        story,pending,gesture,requestedClick=true,nil,nil,false
+        local fields={}
+        if body and body>=0 then
+            fields[#fields+1]={spec.input,body}
+            local triggerName=(spec.triggers or {})[tostring(body)]
+            if triggerName then fields[#fields+1]={triggerName,true} end
+        end
+        if face and face>=0 then fields[#fields+1]={spec.face,face} end
+        if look then fields[#fields+1]={spec.look,look} end
+        if talk~=nil then fields[#fields+1]={spec.talk,talk} end
+        if #fields>0 then actor:set_animation_parameters(fields) end
+    end
+    function api.release()
+        if not story then return end
+        api.pose(nil,0,0,false)
+        story=false
+        selectPhase(layout)
+    end
+    function api.busy() return pending~=nil or gesture~=nil or story end
+    function api.phase() return phase end
+    return api
+end

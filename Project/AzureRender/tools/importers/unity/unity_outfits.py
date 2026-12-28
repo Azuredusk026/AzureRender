@@ -171,6 +171,7 @@ def _activity(assets, nodes, rows, rule, rigs):
     patch = _rig(assets, nodes, anchor, rigs)
     if "state" in patch:
         raise ValueError("Only one initial state is allowed for an activity rig")
+    patch["host"] = anchor["node"]
     patch["state"] = rule["state"]
     clip = initial_clip(patch["model"], patch["graph"], rule["state"], rule.get("parameters"))
     for key, visible in _activity_visibility(rule, rows).items():
@@ -204,8 +205,14 @@ def _activity(assets, nodes, rows, rule, rigs):
         root = nodes[owner["parentId"]]
         joint = nodes[root["parentId"]]
         item = _read(_asset(assets, row["mesh"]))
+        events, binding = [], {}
+        if "events" in part:
+            from unity_actor import prop_events
+            graph = _read(_asset(assets, owner["components"]["azure.animator"]["data"]["asset"]))
+            events = prop_events(patch, part["events"], item, graph)
         slots = attach_prop(assets, patch["model"], [joint["name"], root["name"]], item,
-                            owner["materialSlots"], clip, part["clip"])
+                            owner["materialSlots"], clip, part["clip"], events=events, binding=binding)
+        patch.setdefault("attachments", {})[part["renderer"]] = binding["joint"]
         patch["slots"].update(slots)
         patch["hidden"].append(row["node"])
 
@@ -273,6 +280,11 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
         else:
             raise ValueError("Unknown decoration binding type")
     for activity in activities:
+        if "actorInput" in view["value"]:
+            from unity_actor import actor_initial
+            actor = compiler.runtime_config["uiPresentation"]["director"]
+            patch = _rig(assets, nodes, rows[activity["anchor"]], rigs)
+            activity = actor_initial(compiler, patch, actor, activity)
         _activity(assets, nodes, rows, activity, rigs)
     if equipment:
         library = _read(_asset(assets, mount["librarySet"]))
@@ -280,7 +292,17 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
         master = _read(_asset(assets, source))["value"]
         options = compiler.runtime_config["uiPresentation"]["inventory"]
         assembly = Assembly(compiler, master, rows, levels, lambda row: _rig(assets, nodes, row, rigs), options)
-        view["value"]["equipment"] = assembly.build()
+        props = {}
+        if "actorInput" in view["value"]:
+            from unity_actor import action_styles, compile_actor
+            actor = compiler.runtime_config["uiPresentation"]["director"]
+            tap = view["value"].pop("actorInput")
+            activity = _one(activities, "actor rig")
+            spec, props = compile_actor(assembly, activity, master, actor, tap["trigger"], tap["aspect"])
+            view["value"]["actor"] = spec
+            with _asset(assets, mount["rcss"]).open("a", encoding="utf-8") as sheet:
+                sheet.write(action_styles(spec["trigger"], spec["areas"]))
+        view["value"]["equipment"] = dict(assembly.build(), props=props)
     for patch in rigs.values():
         patch["slotNames"] = {str(m["extras"]["azureSlotId"]) for m in patch["model"]["materials"]
                               if "azureSlotId" in m.get("extras", {})}

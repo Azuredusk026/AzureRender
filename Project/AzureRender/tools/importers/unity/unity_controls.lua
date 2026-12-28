@@ -75,6 +75,7 @@ local function showMenu(nextMenu)
     end
     if view.mixer and (open or nextMenu) then Account.audio.cue(nextMenu and "click" or "cancel") end
     open = nextMenu
+    if view.actor then self:ui_visible(view.actor.trigger,not open) end
     if open then
         for _,id in ipairs(open.cover or {}) do self:ui_class(id,"modal-covered",true) end
         self:ui_visible(open.id, true)
@@ -139,7 +140,10 @@ local function selectItem(item)
     elseif item.op == "close" then
         showMenu(nil)
     elseif item.op == "exit" then
-        self:request_player_exit()
+        if view.actor then
+            showMenu(nil)
+            Account.actor.finish()
+        else self:request_player_exit() end
     elseif item.op == "toggle" then
         item.hidden = not item.hidden
         self:ui_visible(item.value, not item.hidden)
@@ -178,6 +182,9 @@ function update(dt)
             Account.gear=Equipment.bind(view.equipment,datasets.master,Account.profile,
                 function(id) return self:find(id) end)
         end
+        if view.actor then
+            Account.actor=Actor.open(view.actor,function(id) return self:find(id) end,Account.gear,Account.audio)
+        end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -201,6 +208,15 @@ function update(dt)
     clock()
     if view.music then playlistStep(clicked) end
     if view.timers then timerStep(dt, clicked, showMenu) end
+    if view.actor then
+        local role=Account.actor.phase()
+        if Account.actor.step(dt,timerPhase(),not open and clicked(view.actor.trigger)) then
+            self:request_player_exit()
+            return
+        end
+        local nextRole=Account.actor.phase()
+        if role~=nextRole then self:ui_class(view.actor.trigger,"work",nextRole=="work") end
+    end
     if view.journal then Desk.step() end
     if view.panels then panelStep(clicked, showMenu, open) end
     if self:pressed("ui.close") then showMenu(nil) end

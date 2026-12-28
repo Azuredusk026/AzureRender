@@ -39,7 +39,18 @@ function Equipment.bind(spec, master, profile, resolve)
         groups[id],indices[id]=group,index
         draw(group)
     end
+    for _,axis in pairs(spec.props or {}) do
+        groups[axis.slot],indices[axis.slot]=axis,axis.initial
+    end
     update()
+    function api.visible(role,value)
+        local slot=spec.props[role].slot
+        local position=value and 1 or 0
+        if indices[slot]~=position then
+            indices[slot]=position
+            update(slot)
+        end
+    end
     function api.active(slot)
         return groups[slot].keys[indices[slot]] or ""
     end

@@ -332,7 +332,7 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
         controls, css = canvas.controls, canvas.css
         stem = f"unity-canvas-{index:03d}-{owner}"
         menus, adapters = compile_menus(canvas, output, stem) if body else ("", {})
-        body += menus
+        body = getattr(canvas, "underlay", "") + body + menus
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",
                       "controls": f"assets:/{stem}.controls.json", "controlCount": len(controls), **adapters}

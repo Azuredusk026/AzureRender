@@ -108,6 +108,20 @@ class NestedProp(unittest.TestCase):
             self.assertAlmostEqual(float(rows(path, rig, clip["samplers"][0]["output"], "VEC3")[1, 1]), .1)
             self.assertEqual(len(rig["animations"]), 1)
 
+    def test_prop_events_delay_bone_keys_and_keep_a_single_skin(self):
+        from unity_activity import attach_prop, rows
+        rig, prop, _ = example()
+        entry = {"name": "Turn", "channels": [], "samplers": []}
+        rig["animations"].append(entry)
+        bound = {}
+        attach_prop(Path("."), rig, ["Hand", "Case"], prop, {"unity-slot-0": "page"}, rig["animations"][0],
+                    "Held", events=[(entry, "Held", .35)], binding=bound)
+        self.assertEqual(bound["joint"], 3)
+        self.assertEqual(entry["channels"][0]["target"], {"node": 4, "path": "translation"})
+        times = rows(Path("."), rig, entry["samplers"][0]["input"], "SCALAR")
+        np.testing.assert_allclose(times.ravel(), [.35, .45])
+        self.assertEqual(len(rig["skins"]), 1)
+
     def test_ambiguous_paths_and_unknown_states_fail(self):
         from unity_activity import attach_prop, initial_clip
         rig, prop, graph = example()
