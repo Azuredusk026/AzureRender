@@ -140,7 +140,7 @@ UGUI 编译器位于 `unity_ui.py`。每个 Canvas 输出三个同名文件，�
 交互开关、持久化事件数量和稳定的 `ui.click:<control-id>` 动作路由。
 按钮 RML 同时写入 `data-action`，宿主可按控件标识接入场景、装饰或计时服务，
 无需为某个 Unity 工程复制脚本。CanvasGroup 的透明度、`m_Interactable` 和
-`m_BlocksRaycasts` 按父子层级继承到控件清单和 RCSS，隐藏面板不会截获默认输入。
+`m_BlocksRaycasts` 按父子层级继承到控件清单和 RCSS，隐藏面板不会截获默认输入。 `runtime-adapters.azluadata.uiState` 同时登记这些字段名、控件数量、隐藏数量和不可交互数量，供通用宿主在启动时应用初始状态。
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，
 扫描可寻址音频并按公开路径语义标记 `music`、`ambient`、`voice` 和 `sfx`，

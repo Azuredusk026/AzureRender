@@ -179,3 +179,12 @@ Sprite 相对路径修复后的固定包截图位于
 Sprite 相对路径和 CanvasGroup 状态发布后，独立 Player 点击回放 dispatch `14803`
 仍通过。`scroll-into-view` 返回 `[393.29, 106.4, 88, 88]`，点击返回
 `clicked: unity-1860`，验证报告为 `tmp/runtime-contract-click/validation.json`。
+
+
+## UI 状态契约
+
+固定包的 `runtime-adapters.azluadata.uiState` 现在登记主 HUD 控件清单、
+CanvasGroup 透明度/交互/射线字段名，以及 340 个控件、2 个透明隐藏控件和 7 个
+不可交互控件的数量。工程级适配单测 dispatch `14805`、完整 Python 回归 dispatch
+`14807` 通过，CTest dispatch `14808` 四项通过。原生宿主可按该契约恢复默认面板
+状态，当前尚未消费该状态的运行时脚本仍登记为开放需求。
