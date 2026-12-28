@@ -94,7 +94,49 @@
     },
     "scenery": {
       "profile": "roomscene_window_views.json",
-      "markers": {"Fireworks": {"timeline": "Assets/MonoBehaviour/FireworksSoundTimeline.playable", "field": "soundType"}}
+      "markers": {"Fireworks": {"timeline": "Assets/MonoBehaviour/FireworksSoundTimeline.playable", "field": "soundType"}},
+      "surfaces": {
+        "band": {
+          "shader": "RecoveryFallback/Shader Graphs/Aurora",
+          "heightSpace": "bounds",
+          "phaseSpeeds": [1,1,1]
+        }
+      },
+      "images": {
+        "Space": {
+          "materials": ["mt_env_moon_001"],
+          "shader": "Universal Render Pipeline/Unlit",
+          "texture": "_BaseMap"
+        },
+        "SpaceB": {
+          "materials": ["mt_env_dione","mt_env_dionelight"],
+          "shader": "Universal Render Pipeline/Unlit",
+          "texture": "_BaseMap"
+        }
+      },
+      "sourceParticles": {
+        "shaders": {
+          "Universal Render Pipeline/Particles/Unlit": {"texture": "_BaseMap"},
+          "Universal Render Pipeline/Particles/Simple Lit": {"texture": "_BaseMap"},
+          "RecoveryFallback/Shader Graphs/TreeShader": {"texture": "_MainTex", "bend": true},
+          "RecoveryFallback/Shader Graphs/EnvUnlit_Alpha": {"texture": "_MainTex"},
+          "RecoveryFallback/Shader Graphs/JellyfishShader": {"texture": "_MainTex", "pulseProperty": "_Scale"},
+          "RecoveryFallback/Shader Graphs/BirdShader": {"texture": "_MainTex"},
+          "RecoveryFallback/Shader Graphs/EnvUnlit": {"texture": "_MainTex"},
+          "RecoveryFallback/Shader Graphs/BookShader": {"texture": "_MainTex"},
+          "RecoveryFallback/Shader Graphs/FishShader": {"texture": "_MainTex"},
+          "lilToon": {"texture": "_MainTex"}
+        },
+        "overlayShaders": ["RecoveryFallback/Shader Graphs/EnvUnlit_Alpha"],
+        "maximumBurst": 48,
+        "pending": {
+          "DeepSea": "Unresolved Unity GUID 0000000000000000e000000000000000, fileID 10210",
+          "Jet": "Window parameter outside [-3.142, 3.142]",
+          "Balloon": "Particle tile animation requires an animated atlas",
+          "BlueButterfly": "Only deterministic end-of-life subemitters are supported",
+          "Horizon": "Expected a sphere, cone or rectangular emitter"
+        }
+      }
     },
     "director": {
       "source": "Assets/Scripts/Assembly-CSharp/Bulbul/HeroineService.cs",

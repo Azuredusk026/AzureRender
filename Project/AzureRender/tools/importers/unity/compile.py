@@ -562,6 +562,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
         scenery = publish_scenery(compiler, compiler.bindings, compiler.presentation, runtime_config_dir,
                                   compiler.ui_mount)
         if scenery:
+            from unity_emitters import bind_emitters
+            bind_emitters(compiler, compiler.presentation, scenery)
             runtime_adapters["scenery"] = scenery
         resident = publish_lighting(candidate, compiler.lightmap_scenarios, documents,
                                     compiler.presentation, compiler.ui_mount)

@@ -464,3 +464,23 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 [组件测试](../../../tests/importers/unity/test_unity_costume.py)核对源方法、形变范围和替换保存标志。
 [轨道测试](../../../tests/importers/unity/test_unity_equipment.py)解码阶梯采样并核对遮罩。
 [运行时测试](../../../tests/importers/unity/check_equipment.lua)核对关闭、重复执行、无耳机和退出恢复，不改动长期穿戴。
+
+## 原生窗景与粒子分组
+
+`day4/core-emitters-dry.json` 记录四份烘焙关卡的内存试装。
+输入为 `window-sources.json`，执行选择器安装、原生表面、图像、粒子、画布裁剪和静态裁剪。
+核对每个父节点、受控渲染器和模型引用。此项不申请 GPU。
+
+| 对象 | 结果 |
+| --- | --- |
+| 独立窗景发射器 | 17 组中 12 组接入，152 个池，7,716 个槽位和 3 片窗霜 |
+| 启用组 | 书本、烟花、大雨、温泉、水母、小雨、火车、樱花、雪、雷雨、情人节甜点、鲸鱼 |
+| 月面与行星 | 桌面分支两份图像模型，保留行星的附加材质 |
+| 光带 | 极光及行星外缘各一份，按网格高度衰减，颜色和时钟取自源材质 |
+| 待支持 | 深海、喷气机、热气球、蓝蝶、地平线的发射器，另有 8 个已绑定的折射四边形 |
+
+主配置使用每组爆发上限 48，水母三轴脉动幅值读取 `_Scale`。
+光带三个相位速率系数均设为 1，使用源 `_TimeScale`。
+这些数值对应引擎近似规则，恢复工程的 Shader Graph 只提供属性声明。
+[原生分项实测](../a2-window-contracts-2026-12-29.md)和本包的全房间验收分别记录。
+[已知输入限制](A1-ENGINE-NEEDS.json)列出原编号、参数和复核条件。

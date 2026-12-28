@@ -68,12 +68,18 @@
         "Snow/9583 的 mt_env_snow_powder 发射率 11，寿命 26，初速 0.3。保留窗霜层。",
         "Sakura/9566 的 mt_env_sakuraeffect 发射率 10，寿命 10，初速 3。启用 SizeModule、RotationModule、NoiseModule，_MainTex、_Speed=10、_Length=0.5、_DotScale=32。",
         "Jellyfish/9519 网格模式 4，寿命 50，发射率 0.6，_Speed=2。保留 VelocityModule、CustomDataModule。",
-        "Fireworks/1665 的 10 个发射器与 60 秒内 45 个音效标记共用时钟。"
+        "Fireworks/1665 的 10 个发射器与 60 秒内 45 个音效标记共用时钟。",
+        "DeepSea/9567 的 Lightshaft 为网格模式 4，引用内置几何 fileID 10210。原生网格路径按外部 GUID 查找时失败。9508、9529 的 FishShader 还需支持无主贴图的网格。",
+        "Jet/9581、9537 使用 Universal Render Pipeline/Particles/Simple Lit。startRotation 的两端为正负 2π，导入器当前接受正负 π。",
+        "Balloon/9512 使用 lilToon、网格模式 4，UVModule.cycles 为 1，需随寿命更新图集帧。",
+        "BlueButterfly/9561 使用 BirdShader、形状 5、出生子发射器类型 0、概率 1。9594 的光晕为渲染模式 3，当前支持模式 0 和 4。",
+        "Horizon/9562 的 BirdShader 使用发射形状 5。当前形状处理覆盖 0、4、18。"
       ],
       "checks": [
         "夜晚樱花采样两秒，对比树枝、花瓣轨迹及透明边缘。",
         "多云雪景运行 30 秒，检查窗霜及关闭后的残留。",
-        "水母切烟花再回日间，核查网格粒子、并发音效和关停。"
+        "水母切烟花再回日间，核查网格粒子、并发音效和关停。",
+        "用固定包的 window-sources.json 和主配置逐组复核 emittersByShader.pending。仅原生导入成功的组进入合并计数，关闭后检查无残留。"
       ]
     },
     {
@@ -90,11 +96,13 @@
       "inputs": [
         "LightRain/9556 和 HeavyRain/9542 的 mt_env_rain 寿命 1，初速 15，发射率分别为 100、1000。",
         "mt_env_raindrop 和 mt_env_raindropheavy 使用 _Drop、_Suputter、_Tiling=(5,5,0,0)、_FlapOffset=-0.2、_FlapSpeed=6、_Recoil=0.02。_DropSpeed 分别为 0.1、0.2，_SuputterSpeed 分别为 5、13。",
-        "ThunderRain/9530 的 mt_env_thunder 寿命 0.3，依赖 UVModule 和 ColorModule。"
+        "ThunderRain/9530 的 mt_env_thunder 寿命 0.3，依赖 UVModule 和 ColorModule。",
+        "固定包的 LightRain、HeavyRain、ThunderRain、HotSpring 共八个内置四边形分别绑定 mesh-7813、mesh-8536、mesh-7280、mesh-8236、mesh-7276、mesh-7852、mesh-7427、mesh-8290。plan_surfaces 在裁剪前拒绝非空 nodes，报 Flow requires an unbound built-in quad。最终裁剪时这八个隐藏叶节点均会移除。"
       ],
       "checks": [
         "多云下依次切小雨、大雨、雷雨，核对 WindowDrop、WindowDrop_NoMove 两层与远景。",
-        "只关闭大雨画面再关声音，检查人物、镜片和 HUD 无雨滴覆盖。"
+        "只关闭大雨画面再关声音，检查人物、镜片和 HUD 无雨滴覆盖。",
+        "在带绑定的四套烘焙关卡上验证隐藏静态四边形的替换，保留父变换和窗景选择器。可见或受其他选择器控制的节点仍需拒绝冲突。"
       ]
     },
     {
