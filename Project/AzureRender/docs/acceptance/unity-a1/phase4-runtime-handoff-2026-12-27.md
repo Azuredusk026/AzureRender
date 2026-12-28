@@ -78,3 +78,25 @@
 最新像素诊断保存在 `tmp/player-evidence-cssfix/visual-regression-final.json`，四时段
 Player 与 `OriginalGameCapture` 的平均绝对 RGB 差值分别为 day `75.060/78.218/65.048`、
 sunset `66.635/52.206/49.320`、night `59.896/44.526/52.547`、cloudy `73.104/65.005/66.530`。
+
+## 材质画像与 RmlUi 最终复核
+
+`feat(material-profile): 发布可搬迁材质画像清单`（`d9ba170df`）将 8 条 GUID 规则的
+`roomscene_chiyin_materials.json` 发布为包内资产，SHA-256 为
+`76906d198ac3ef2036052b0a80146467c0afef9a32c2ac13664f7b1192748d89`。
+公开夹具自动画像测试和 160 项 Python 导入器回归由 dispatch `14744`、`14749`、
+`14763` 完成。`feat(ui): 输出 RmlUi 兼容的锚点样式`（`c235b625e`）将锚点偏移改为
+百分比和边距声明，移除 RmlUi 不支持的 `calc()`、`object-fit` 和继承色值语法。
+
+| 场景 | dispatch 号 | Animations | 动画帧 | UI draw calls | 首尾帧变化像素 | RCSS Syntax error |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| day | 14759 | 562 | 348 | 96 | 48,130 | 0 |
+| sunset | 14760 | 562 | 348 | 96 | 45,851 | 0 |
+| night | 14761 | 562 | 348 | 96 | 45,566 | 0 |
+| cloudy | 14762 | 562 | 348 | 96 | 44,596 | 0 |
+
+四时段截图位于 `tmp/material-profile-evidence/{day,sunset,night,cloudy}/capture/`，
+运行报告为同目录的 `runtime.json`，像素诊断为
+`tmp/material-profile-evidence/visual-regression-material-profile.json`。
+定向 CTest dispatch `14764` 的四项测试全部通过。音频播放仍报告 `audioStarts: 0`，
+该项继续登记为原生音频服务需求。
