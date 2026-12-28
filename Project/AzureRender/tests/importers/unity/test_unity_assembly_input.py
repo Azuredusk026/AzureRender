@@ -47,6 +47,15 @@ class AssemblyInput(unittest.TestCase):
         (self.out / "scene.rml").write_bytes(b"different")
         self.assertIsNone(self.cache().restore())
 
+    def test_screen_textures_are_verified_before_canvas_restore(self):
+        png = self.out / "screen-0902.png"
+        png.write_bytes(b"timeline")
+        self.cache().record([self.doc], {}, {})
+        self.table.write_bytes(b"published")
+        png.write_bytes(b"wrong curve")
+        self.assertIsNone(self.cache().restore())
+        self.assertEqual(self.table.read_bytes(), b"published")
+
     def test_source_hash_configuration_and_manifest_invalidate_before_restore(self):
         state = self.cache()
         state.record([self.doc], {}, {})

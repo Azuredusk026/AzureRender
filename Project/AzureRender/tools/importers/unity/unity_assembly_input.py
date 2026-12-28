@@ -80,7 +80,7 @@ class AssemblyInput:
                     outputs[name] = _digest(path)
         for path in self.assets.iterdir():
             name = path.name
-            if name.startswith(("ui-sprite-", "unity-", "runtime-")) and path.suffix in (".png", ".lua"):
+            if name.startswith(("ui-sprite-", "unity-", "runtime-", "screen-")) and path.suffix in (".png", ".lua"):
                 outputs[name] = _digest(self._file(name))
             if name in ("master-index.json", "master-runtime.azluadata", "project-data-manifest.json",
                         "project-data.azluadata"):

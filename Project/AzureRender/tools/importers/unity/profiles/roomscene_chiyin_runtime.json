@@ -229,7 +229,17 @@
       "conditionItems": {"SmallTalk_CatHeadphone": "Headphone_2"},
       "directions": {
         "reader": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioReader.cs",
-        "focus": "Assets/Scripts/Assembly-CSharp/TutorialFocusUI.cs"
+        "focus": "Assets/Scripts/Assembly-CSharp/TutorialFocusUI.cs",
+        "screen": {
+          "scene": "Assets/App/Scenes/RoomScene.unity",
+          "shaders": {
+            "chromatic": "RecoveryFallback/Shader Graphs/ScreenColorGlitch",
+            "noise": "RecoveryFallback/Shader Graphs/NoiseShader",
+            "glitch": "RecoveryFallback/Shader Graphs/ScreenGlitch",
+            "move": "RecoveryFallback/Shader Graphs/ScreenMoveGlitch",
+            "blackout": "RecoveryFallback/Shader Graphs/ScreenBlackout"
+          }
+        }
       },
       "messages": {
         "auto": "ui_scenario_auto",

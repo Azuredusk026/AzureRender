@@ -501,3 +501,18 @@ python -B tests/importers/unity/catalog_evidence.py "$project" build/ninja-msvc-
 六种普通转换继续使用原来的起点。手持表从控制器取得 12 个体态与笔、书和杯子的对应关系。
 [导入检查](../../../tests/importers/unity/test_unity_stage_objects.py)覆盖冲突、缺项、循环片段和原过渡保留。
 [运行时检查](../../../tests/importers/unity/check_actor.lua)覆盖双实例联动、后续释放事件以及返回原姿态。
+
+## 屏幕演出和镜头复位
+
+`day4/core-screen.json` 保存桌面镜头及共享画面的试编译结果。5 份材质复用 6 张纹理。
+`anim_startcamera_pc` 从主镜头所在层级解析出 121 个采样点。源脚本同时触发动作 400 和 `GameStartCameraNoise`。
+开场的额外模糊权重已导入，原生支持见[引擎需求](A1-ENGINE-NEEDS.json)。
+
+[回放入口](../../../tests/importers/unity/stage_evidence.py)检查主包中镜头、画布、6 个屏幕组件和 3 条独立声部的绑定。
+`day4/core-replay-screen-source.json` 使用导入器源码与实际主表，在 Lua 层逐条执行 30 组剧情的 415 个指令前缀及其续读路径。
+每次中断后继续推进 60 秒，检查镜头复位、音效停止、共享画面隐藏、画面保持解除、屏幕强度和扰动归零。
+统计含 139 次延时设置和 1 次 `PlaySE`。片尾字幕另由章节回放覆盖。
+
+- `main_14` 的共享画面按源顺序加载 5 张图。进场 80 帧，循环 60 帧，退场 70 帧。播放音效 2 秒，按钮音轨保持独立。
+- 20 条 `VoiceDefectRatio` 在源读取器中只推进游标，当前绑定保持源音高和通带。原生滤波的独立测试见[屏幕效果实测](../a2-window-contracts-2026-12-29.md)。
+- 中断试验在 0.2 秒得到 2.0000000000000018 度。角度容差为 1e-10 度，布尔值和归零结果精确比较。

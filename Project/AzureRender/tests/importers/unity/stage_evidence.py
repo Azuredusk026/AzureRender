@@ -1,0 +1,70 @@
+"""Verify published stage cues against the package, without using a game save or GPU."""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+from catalog_evidence import Catalog, HERE, execute, literal
+
+
+def select_programs(master):
+    actions = {"SetDirectionDelaySeconds", "CameraStop_1", "PlaySE", "VoiceDefectRatio"}
+    programs, counts = [], Counter()
+    for chapter in master["chapters"]:
+        rows = [r for r in chapter["rows"] if r["op"] in actions or r["op"].startswith(("Direction", "ScreenSharing_"))]
+        if rows:
+            counts.update(r["op"] for r in rows)
+            programs.append(dict(name=chapter["id"], rows=rows))
+    return programs, counts
+
+
+def replay(runtime, master, library, native, projection):
+    programs, counts = select_programs(master)
+    sounds = {**master["sounds"], **{e["key"]: e["asset"] for e in master["system"]}}
+    source = runtime
+    for key, value in (("config", dict(screenEffects=native, directions=dict(projection=projection))),
+                       ("stories", programs), ("sounds", sounds)):
+        source += "local " + key + "=" + literal(value) + "\n"
+    result = execute(library, source + (HERE / "replay_stage.lua").read_text("utf8"))
+    if (result["programs"] != len(programs) or result["interrupted"] != sum(counts.values())
+            or result["restored"] != result["interrupted"]):
+        raise ValueError("Did not exercise every stage command")
+    return dict(result, counts=counts)
+
+
+def verify(project, library):
+    data = Catalog(project)
+    runtime = data.runtime("novel", "conversation", "direction", "scenario_effects")
+    view = data.view["novel"]
+    projection, native = view["directions"]["projection"], view["screenEffects"]
+    components = data.bindings()
+    if ("azure.camera" not in components[native["camera"]["node"]] or
+            any("azure.audio-source" not in components[data.view["mixer"]["channels"][slot]]
+                for slot in ("stage", "voice", "system"))):
+        raise ValueError("Missing native camera or audio binding")
+    if len({data.view["mixer"]["channels"][slot] for slot in ("stage", "voice", "system")}) != 3:
+        raise ValueError("Shared transient audio channels")
+    for clip in [*data.master["sounds"].values(), *(e["asset"] for e in data.master["system"])]:
+        data.asset(clip)
+    mounted, = [n for n in data.scene["nodes"] if "azure.screen-blackout" in n["components"]]
+    maps = set()
+    for name in ("glitch", "chromatic", "noise", "frame-hold", "blackout", "move"):
+        item = mounted["components"]["azure.screen-" + name]["data"]
+        if any(item.get(field) for field in ("active", "blind", "cameraActive", "opacity", "ratio", "unstable")):
+            raise ValueError("Active screen state on launch")
+        maps.update(v for v in item.values() if isinstance(v, str) and v.startswith("assets:/"))
+    for ref in maps:
+        data.asset(ref)
+    result = replay(runtime, data.master, library, native, projection)
+    return dict(host="Lua/service", verifiedPublishedScripts=True, results=result, hashes=data.hashes,
+                maps=len(maps), frames=len(native["camera"]["samples"]), states=projection["phases"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("lua", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(verify(args.project, args.lua), indent=2))

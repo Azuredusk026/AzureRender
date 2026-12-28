@@ -134,7 +134,12 @@ def dialogue(canvas, ids, view):
     markup.append('</div>')
     if getattr(canvas, "options", {}).get("directions"):
         from unity_directions import stage_layers
-        data["directions"], layers = stage_layers(canvas, w, canvas.options["directions"])
+        plan = canvas.options["directions"]
+        data["directions"], layers = stage_layers(canvas, w, plan)
+        if plan.get("projection"):
+            from unity_stage_media import projection_layer
+            data["directions"]["projection"], images = projection_layer(canvas, w, plan["projection"])
+            markup.insert(1, images)
         markup.append(layers)
     markup.append('</div><div id="unity-voice-line" class="voice-line" style="display:none"></div>')
     return "".join(markup)

@@ -123,6 +123,11 @@ function Mixer.open(graph, catalog, profile, find, setting)
         api.stop("scenery")
         return start(graph.channels.scenery,clip.asset,volume(gain),true)
     end
+    function api.stage(key,loop)
+        api.stop("stage")
+        local asset=(catalog.sounds or {})[key] or cues[key] and cues[key].asset
+        return start(graph.channels.stage,asset,1,loop==true)
+    end
     function api.sound(key)
         return play("system",(catalog.sounds or {})[key])
     end
@@ -172,7 +177,7 @@ function Mixer.open(graph, catalog, profile, find, setting)
     buses.master = setting("master",50) / 100
     for bus in pairs(graph.groups) do buses[bus] = setting(bus,50) / 100 end
     for name,node in pairs(graph.channels) do
-        local bus = ({event="ambient",direction="music",scenery="ambient"})[name] or name
+        local bus = ({event="ambient",direction="music",scenery="ambient",stage="system"})[name] or name
         assign(node,bus)
     end
     if graph.score then api.scoreBus=Score.open(graph,find,start,assign) end

@@ -136,10 +136,14 @@
       "status": "partial",
       "inputs": [
         "教学首段依次读取 VoiceDefectRatio、DirectionChromaticAberration、DirectionMonochromeNoise、DirectionBlackOut、SetDirectionDelaySeconds、DirectionGlitch1、DirectionScreenMove 及各自 args。",
-        "保留 ScreenSharing_1_Play、ScreenSharing_1_End、StartEndCredits 和 FinishEndCredits 的源顺序。"
+        "保留 ScreenSharing_1_Play、ScreenSharing_1_End、StartEndCredits 和 FinishEndCredits 的源顺序。",
+        "A1 由 DirectionService 绑定 5 份材质与 6 张纹理，沿桌面 Animator 读取 121 个镜头采样。源 ScenarioReader 的 VoiceDefectRatio 直接调用 ReadNext，主配置保留原声。独立滤波能力另见调度 15393。",
+        "GameStartCameraDirection._gameStartDirectionVolumeObject 引用对象 14。Volume_startscene.asset 指向 Beautify_3.asset，blurIntensity 为 2.6。anim_startvolume.anim 的 weight 轨道存入 canvas.novel.directions.projection.opening.volume，含 7 个关键帧和阶跃切线。原生后处理仍需可逐帧调整的全场景模糊权重。"
       ],
       "checks": [
-        "教学开场核对接通转场与语音失真。检查 main_32 的循环台词、选项、音量变化及结束清理。"
+        "教学开场核对接通转场与语音失真。检查 main_32 的循环台词、选项、音量变化及结束清理。",
+        "在 tutorial_01 和 main_32 的 DirectionGameStartCamera 起点、0.5833、0.9167、1.35、1.8 和 3 秒检查权重依次为 0.6、0.4、0.8、0.5、0.8、0。模糊只影响场景，取消后清零，HUD 与字幕保持清晰。",
+        "main_14 先显示 5 张原始 Sprite，再触发独立音效，退出动画结束后全部隐藏。day4/core-replay-screen-source.json 覆盖 30 组中的 415 条屏幕、镜头及音效指令逐项取消和续读。"
       ]
     }
   ],

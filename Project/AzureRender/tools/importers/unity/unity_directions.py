@@ -79,9 +79,12 @@ def direction_options(project, options, audio=None):
     missing = {op for op in enabled if op.startswith("TutorialFocus")} - cues.keys()
     if missing:
         raise ValueError("Unbound focus command: " + ", ".join(sorted(missing)))
-    return dict(options, directions={"focus": {k: v for k, v in cues.items() if k in enabled},
-                                     "prompt": "ReadNextForScript" in enabled,
-                                     "credits": "StartEndCredits" in enabled})
+    plan = {"focus": {k: v for k, v in cues.items() if k in enabled}, "prompt": "ReadNextForScript" in enabled,
+            "credits": "StartEndCredits" in enabled}
+    if paths.get("screen"):
+        from unity_stage_media import screen_options
+        options = screen_options(project, options, plan, reader, paths["screen"])
+    return dict(options, directions=plan)
 
 
 def screen_box(layout, transforms, key):

@@ -34,7 +34,17 @@ local function start()
     local p=Progress.open(store,"audio",{thresholds={1},after=3000})
     return Mixer.open(graph,data,p,get,function(role) return role=="master" and 40 or 80 end),p
 end
+graph.channels.stage="presentation"
+data.sounds={project="share.wav"}
 local ui,p=start()
+assert(ui.stage("Tick",false) and nodes.presentation.asset=="click.wav" and not nodes.presentation.loop)
+assert(ui.cue("click") and ui.stage("project",true) and nodes.presentation.playing and nodes.short.playing)
+assert(nodes.presentation.asset=="share.wav" and nodes.presentation.loop)
+ui.bus("system",45)
+assert(nodes.presentation.gain==.45 and nodes.short.gain==.45)
+ui.stop("stage")
+assert(not nodes.presentation.playing and nodes.short.playing)
+assert(not ui.stage("missing.ogg") and not nodes.presentation.enabled)
 assert(not next(values) and not ui.active("wind"))
 assert(ui.toggle("wind") and ui.toggle("waves"))
 assert(nodes.a.playing and nodes.b.playing and nodes.a.loop and nodes.b.loop)

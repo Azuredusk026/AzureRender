@@ -109,9 +109,13 @@ function Dialogue.play(book,menu,reset,auto)
     quiet()
     owner,automatic=menu,auto==true
     if cfg.directions then direction=Direction.open(self,cfg,view.actor.trigger) end
+    local effects
+    if cfg.screenEffects then
+        effects=cfg.directions and cfg.directions.projection and Direction.media(self,cfg,Account)
+                or ScenarioEffects.open(self,cfg.screenEffects)
+    end
     host=Novel.perform({audio=Account.audio,actor=Account.actor,gear=Account.gear,scenery=Account.scenery,
-                        effects=cfg.screenEffects and ScenarioEffects.open(self,cfg.screenEffects),
-                        layout=Account.actor.layout,
+                        effects=effects,layout=Account.actor.layout,
                         archive=owner~=nil,direction=direction,date=function()return self:local_datetime() end,
                         playlist=view.music and function(index)playlistItem({op="track",value=index}) end})
     stage(true)

@@ -97,7 +97,9 @@ def _pose(target, values, length):
     return result
 
 
-def sample(clip, stage, targets, length):
+def sample(clip, stage, targets, length, *, root="flow-canvas"):
+    if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]{0,90}", root):
+        raise ValueError("Invalid presentation container")
     seconds = float(clip["m_AnimationClipSettings"]["m_StopTime"])
     fps = float(clip["m_SampleRate"])
     if not 0 < seconds <= 15 or not 1 <= fps <= 120 or not re.fullmatch("[a-zA-Z]+", stage):
@@ -112,7 +114,7 @@ def sample(clip, stage, targets, length):
             values = {axis: float(interpolate(rows, t)[1]) for axis, rows in channels.items()}
             target = targets[path]
             pose = _pose(target, values, length)
-            rules.append(f'#flow-canvas.{stage}-{index} #{target["id"]}{{{pose}}}')
+            rules.append(f'#{root}.{stage}-{index} #{target["id"]}{{{pose}}}')
         styles.append("".join(rules))
     return {"name": clip["m_Name"], "duration": seconds, "frames": frames, "unused": unused}, styles
 
