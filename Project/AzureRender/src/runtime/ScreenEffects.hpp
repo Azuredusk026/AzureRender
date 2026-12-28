@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ecs/GameComponents.hpp"
+#include "runtime/ScreenSignal.hpp"
 
 #include <array>
 #include <cstdint>
@@ -20,6 +21,7 @@ struct ScreenEffectView {
     const game::ScreenChromatic* chromatic = nullptr;
     const game::ScreenMove* move = nullptr;
     const game::ScreenGlitch* glitch = nullptr;
+    const ScreenSignal* signal = nullptr;
     float noiseOpacity = 0;
     bool frameHold = false;
 };

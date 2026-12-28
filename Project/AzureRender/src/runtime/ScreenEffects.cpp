@@ -40,6 +40,7 @@ ScreenEffectView ScreenEffectResolver::resolve(const ecs::World* world, const As
     view.chromatic = strongest<game::ScreenChromatic>(*world);
     view.move = strongest<game::ScreenMove>(*world);
     view.glitch = strongest<game::ScreenGlitch>(*world);
+    view.signal = strongest<ScreenSignal>(*world);
     if (const auto* holds = world->findComponentArray<game::ScreenFrameHold>()) {
         const auto& values = holds->dense();
         view.frameHold = std::any_of(values.begin(), values.end(), [](const auto& hold) { return hold.active; });

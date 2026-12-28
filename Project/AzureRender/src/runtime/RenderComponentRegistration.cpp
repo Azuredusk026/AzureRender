@@ -3,6 +3,7 @@
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
 #include "runtime/ScreenBlur.hpp"
+#include "runtime/ScreenSignal.hpp"
 #include "scene/MaterialEmission.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
@@ -65,6 +66,30 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
         {field("radius", "场景模糊半径", &ScreenBlur::radius, 0, 12, "px"),
          field("weight", "混合权重", &ScreenBlur::weight, 0, 1)}));
     registry.setPresentation(ScreenBlur::kTypeId, {"场景模糊", "呈现"});
+    using Signal = ScreenSignal;
+    const auto texture = [](const char* name, const char* label, std::string Signal::* member) {
+        return reflection::withReference(field(name, label, member, 0, 0), "asset", {"texture"});
+    };
+    registry.registerComponent<Signal>(reflection::reflectedType<Signal>(
+        Signal::kTypeId, 1,
+        {field("ratio", "覆盖率", &Signal::ratio, 0, 1),
+         field("unstable", "时间线调制", &Signal::unstable, 0, 1),
+         field("length", "横向比例", &Signal::length, -1, 1),
+         field("dotScale", "纵向格数", &Signal::dotScale, 1, 128),
+         field("speed", "更新频率", &Signal::speed, 0, 128, "Hz"),
+         field("color", "主色", &Signal::color, 0, 8),
+         field("color2", "副色", &Signal::color2, 0, 8),
+         texture("ramp", "主色带", &Signal::ramp),
+         texture("ramp2", "副色带", &Signal::ramp2),
+         texture("flow", "位移纹理", &Signal::flow),
+         texture("timeline", "时间线", &Signal::timeline)}));
+    registry.setPresentation(Signal::kTypeId, {"叠加信号干扰", "呈现"});
+    registry.addValidation(Signal::kTypeId, [](const Json& data) {
+        if (data.at("ratio").get<float>() > 0.F)
+            for (const char* field : {"ramp", "ramp2", "flow", "timeline"})
+                if (data.at(field).get_ref<const std::string&>().empty())
+                    throw std::invalid_argument("Active screen signal requires all four maps");
+    });
     using Emission = scene::MaterialEmission;
     registry.registerRenderComponent<Emission>(reflection::reflectedType<Emission>(
         Emission::kTypeId, 1,

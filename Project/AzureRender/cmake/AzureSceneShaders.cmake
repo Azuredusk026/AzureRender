@@ -265,6 +265,7 @@ compile_shader(
 # Composition, UI and standalone scenes
 compile_shader("${SHADER_SOURCE_DIR}/monochrome_screen_noise.frag")
 compile_shader("${SHADER_SOURCE_DIR}/opening_blackout.frag")
+compile_shader("${SHADER_SOURCE_DIR}/signal_noise.frag")
 compile_shader("${SHADER_SOURCE_DIR}/opening_chromatic.frag")
 compile_shader("${SHADER_SOURCE_DIR}/opening_screen_move.frag")
 compile_shader("${SHADER_SOURCE_DIR}/opening_glitch.frag")

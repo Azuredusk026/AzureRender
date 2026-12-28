@@ -4,12 +4,13 @@
 #include "render/FullscreenTriangle.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace azurerender {
 
 ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkFormat format, VkExtent2D extent,
                                 std::uint32_t frames, VkSampler screenSampler, const std::filesystem::path& shader,
-                                std::initializer_list<ScreenEffectTexture> textures, bool blendExternalInput)
+                                std::initializer_list<ScreenEffectTexture> textures, InputMode mode)
     : backend_(backend), textures_(backend.allocator(), backend), screenSampler_(screenSampler), inputs_(frames) {
     try {
         std::vector<SampledTextureBinding> boundTextures;
@@ -21,21 +22,23 @@ ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkForm
         textures_.seal();
         constexpr auto sampler = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         constexpr auto stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-        const auto screenBinding = static_cast<std::uint32_t>(boundTextures.size());
+        const bool additive = mode == InputMode::AdditiveTextures;
+        const auto bindingCount = static_cast<std::uint32_t>(boundTextures.size()) + (additive ? 0U : 1U);
+        if (!bindingCount) throw std::invalid_argument("A texture-only overlay requires a texture");
         std::vector<rhi::DescriptorBindingDesc> bindings;
-        for (std::uint32_t binding = 0; binding <= screenBinding; ++binding)
+        for (std::uint32_t binding = 0; binding < bindingCount; ++binding)
             bindings.push_back({binding, sampler, 1, stage});
         descriptors_ = backend_.createDescriptorSetLayout(bindings);
-        pool_ = backend_.createDescriptorPool({{{sampler, frames * (screenBinding + 1)}}, frames});
+        pool_ = backend_.createDescriptorPool({{{sampler, frames * bindingCount}}, frames});
         const auto sets = backend_.allocateDescriptorSets(pool_, descriptors_, frames);
         for (std::uint32_t i = 0; i < frames; ++i) {
             auto& input = inputs_[i];
             input.set = sets[i];
-            for (std::uint32_t binding = 0; binding < screenBinding; ++binding) {
+            for (std::uint32_t binding = 0; binding < boundTextures.size(); ++binding) {
                 const auto& texture = boundTextures[binding];
                 backend_.writeDescriptorImage({input.set, binding, sampler, texture.view, texture.sampler});
             }
-            if (!blendExternalInput) {
+            if (mode == InputMode::CaptureDisplay) {
                 input.image = backend_.allocator().createImage2D(extent.width, extent.height, format,
                     VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
                 input.view = backend_.createImageView(input.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
@@ -46,7 +49,8 @@ ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkForm
         layout_ = backend_.createPipelineLayout(descriptors_, &range);
         const FullscreenTriangle triangle(backend_, shader.parent_path());
         auto desc = triangle.target(layout_, target);
-        desc.alphaBlend = blendExternalInput;
+        desc.alphaBlend = mode != InputMode::CaptureDisplay;
+        if (additive) desc.primaryColorBlend = rhi::PrimaryColorBlend::Additive;
         pipeline_ = triangle.create(shader.filename(), desc);
     } catch (...) {
         release();

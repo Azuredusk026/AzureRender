@@ -589,11 +589,29 @@ void AzureRenderApp::recordCommandBuffer(
         if (!screenGlitch_ || !screenGlitch_->matches(textures)) {
             auto effect = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
                 gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight), screenAttachmentSampler_,
-                resourceLocator_.shaderDirectory() / "opening_glitch.frag.spv", textures, true);
+                resourceLocator_.shaderDirectory() / "opening_glitch.frag.spv", textures,
+                azurerender::ScreenEffectGpu::InputMode::ExternalBlend);
             if (screenGlitch_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen glitch)");
             screenGlitch_ = std::move(effect);
         }
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
+    }
+    if (effects.signal) {
+        if (!assets) throw std::logic_error("Screen signal requires the active asset database");
+        const auto& layer = *effects.signal;
+        const std::initializer_list<azurerender::ScreenEffectTexture> textures{
+            {assets->resolveReference(layer.ramp), {32, 32}, VK_FILTER_NEAREST},
+            {assets->resolveReference(layer.ramp2), {32, 32}, VK_FILTER_NEAREST},
+            {assets->resolveReference(layer.flow), {32, 18}, VK_FILTER_NEAREST, VK_FORMAT_R8G8B8A8_SRGB, true},
+            {assets->resolveReference(layer.timeline), {64, 1}, VK_FILTER_LINEAR}};
+        if (!screenSignal_ || !screenSignal_->matches(textures)) {
+            auto effect = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
+                gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight),
+                screenAttachmentSampler_, resourceLocator_.shaderDirectory() / "signal_noise.frag.spv",
+                textures, azurerender::ScreenEffectGpu::InputMode::AdditiveTextures);
+            if (screenSignal_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen signal)");
+            screenSignal_ = std::move(effect);
+        }
     }
     const auto layers = gameUi_ ? gameUi_->layers() : layeredPreview_;
     const bool flat = layers && effectiveRenderSettings_.layered.view != 6;
@@ -853,6 +871,8 @@ void AzureRenderApp::recordCommandBuffer(
         }
         if (effects.noiseOpacity > 0)
             displayPipelines_->recordNoise(commandRecorder, effects.noiseOpacity, seconds, renderExtent_);
+        if (effects.signal)
+            screenSignal_->record(commandRecorder, sceneContext.currentFrame, effects.signal->parameters(seconds));
         if (!captureHold) {
             const auto slot = gpu_.sync().slot();
             if ((hudEnabled_ || runOptions_.technicalSequence) && hudVertexCounts_[slot] > 0)

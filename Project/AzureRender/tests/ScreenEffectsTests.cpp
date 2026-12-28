@@ -93,6 +93,59 @@ void checkSceneBlur() {
     AZURE_TEST_CHECK(applyScreenBlur(&world, frame) && frame.radius == 1.6F);
 }
 
+void checkSignal() {
+    const auto& registry = runtimeComponentRegistry();
+    constexpr const auto* type = ScreenSignal::kTypeId;
+    auto envelope = registry.defaults(type);
+    registry.validate(type, envelope);
+    registry.validateWrite(type, "ratio", .1F);
+    auto& data = envelope.at("data");
+    data["ratio"] = .1F;
+    for (const auto* slot : {"ramp", "ramp2", "flow", "timeline"})
+        data[slot] = std::string("assets:/") + slot + ".png";
+    registry.validate(type, envelope);
+    auto invalid = [&](const char* field, const auto& value) {
+        auto bad = envelope;
+        bad.at("data").at(field) = value;
+        try { registry.validate(type, bad); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    for (const auto* slot : {"ramp", "ramp2", "flow", "timeline"})
+        AZURE_TEST_CHECK(invalid(slot, ""));
+    AZURE_TEST_CHECK(invalid("ratio", 1.01F) && invalid("unstable", -.1F) &&
+                     invalid("length", -1.01F) && invalid("dotScale", 0) && invalid("speed", 129));
+
+    ecs::World world;
+    ScreenEffectResolver resolver;
+    auto a = world.createEntity(), b = world.createEntity();
+    ScreenSignal value;
+    value.unstable = 1;
+    value.length = -.2F;
+    value.dotScale = 29.71F;
+    value.color = {.2F, .3F, .4F};
+    value.color2 = {.5F, .6F, .7F};
+    world.addComponent(a, value);
+    AZURE_TEST_CHECK(!resolver.resolve(&world, nullptr, 0).signal);
+    world.tryGet<ScreenSignal>(a)->ratio = .1F;
+    value.ratio = .1F;
+    value.length = .8F;
+    world.addComponent(b, value);
+    game::ScreenBlackout blackout;
+    blackout.ratio = .8F;
+    world.addComponent(b, blackout);
+    const auto selected = resolver.resolve(&world, nullptr, 3.F);
+    const std::array<float, 12> expected{3.F, .1F, 1.F, -.2F, 29.71F, 12.F, .2F, .3F, .4F, .5F, .6F, .7F};
+    AZURE_TEST_CHECK(selected.blackout && !selected.glitch && !selected.frameHold);
+    AZURE_TEST_CHECK(selected.signal && selected.signal->parameters(3.F) == expected);
+    world.tryGet<ScreenSignal>(b)->ratio = .2F;
+    AZURE_TEST_CHECK(resolver.resolve(&world, nullptr, 3.F).signal == world.tryGet<ScreenSignal>(b));
+    world.removeComponent<ScreenSignal>(b);
+    world.tryGet<ScreenSignal>(a)->ratio = 0.F;
+    AZURE_TEST_CHECK(!resolver.resolve(&world, nullptr, 4.F).signal);
+    AZURE_TEST_CHECK(!resolver.resolve(nullptr, nullptr, 4.F).signal);
+}
+
 void checkSelection() {
     ecs::World world;
     ScreenEffectResolver resolver;
@@ -216,6 +269,7 @@ void checkNoise() {
 int main() try {
     checkEmissionPublication();
     checkSceneBlur();
+    checkSignal();
     checkSelection();
     checkNoise();
     return 0;

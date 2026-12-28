@@ -442,6 +442,7 @@ private:
     bool heldScreenReady_ = false;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenChromatic_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenMove_;
+    std::unique_ptr<azurerender::ScreenEffectGpu> screenSignal_;
     bool screenMovePrecedingBand_ = false;
     std::unique_ptr<azurerender::RenderViewService> roomGlitchViews_;
     azurerender::RenderViewHandle roomGlitchView_ = 0;

@@ -161,6 +161,7 @@ void AzureRenderApp::cleanupEditorViewportResources(
     screenGlitch_.reset();
     screenChromatic_.reset();
     screenMove_.reset();
+    screenSignal_.reset();
     if (postProcessDescriptorPool_ != VK_NULL_HANDLE) {
         vkDestroyDescriptorPool(gpu_.info().device, postProcessDescriptorPool_, nullptr);
         postProcessDescriptorPool_ = VK_NULL_HANDLE;

@@ -19,9 +19,10 @@ struct ScreenEffectTexture {
 
 class ScreenEffectGpu final {
 public:
+    enum class InputMode { CaptureDisplay, ExternalBlend, AdditiveTextures };
     ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkFormat format, VkExtent2D extent,
                     std::uint32_t frames, VkSampler screenSampler, const std::filesystem::path& shader,
-                    std::initializer_list<ScreenEffectTexture> textures, bool blendExternalInput = false);
+                    std::initializer_list<ScreenEffectTexture> textures, InputMode mode = InputMode::CaptureDisplay);
     ~ScreenEffectGpu();
     ScreenEffectGpu(const ScreenEffectGpu&) = delete;
     ScreenEffectGpu& operator=(const ScreenEffectGpu&) = delete;
