@@ -189,7 +189,9 @@ def _node_markup(key, objects, transforms, components, children, controls, css,
         return f'<div id="{control_id}" class="unity-image"{attrs} aria-label="{safe_name}">{children_markup}</div>'
     if kind == "button":
         disabled = " disabled" if not _control_metadata(kind, data)["interactable"] else ""
-        return f'<button id="{control_id}" class="unity-button" data-unity-source="{owner}"{disabled}>{children_markup or safe_name}</button>'
+        # A Unity button name is an editor label, not authored visible text.
+        # Keep empty button shells clickable without leaking internal names into the HUD.
+        return f'<button id="{control_id}" class="unity-button" data-unity-source="{owner}"{disabled}>{children_markup}</button>'
     return f'<div id="{control_id}" class="unity-container" aria-label="{safe_name}">{children_markup}</div>'
 
 
