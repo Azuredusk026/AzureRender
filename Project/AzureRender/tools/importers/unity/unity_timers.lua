@@ -4,6 +4,9 @@ local settings = data.settings
 local current, phase, last, cycle, skipped, retryFinish
 local seconds, paused = 0, false
 local sound = 1
+local plan = datasets.master and datasets.master.timerSpeech
+local speak, started, ended
+local timerClock, worked = 0, 0
 
 function timerPhase()
     return current and not paused and phase ~= "rest" and "work" or "rest"
@@ -15,8 +18,17 @@ function timerInteraction()
     return "tapWork"
 end
 
-local function announce(interval,elapsed)
-    if datasets.canvas.novel then Dialogue.signal(current==data.interval and interval or elapsed) end
+local function announce(interval,elapsed,midway)
+    if not datasets.canvas.novel then return end
+    local mode=current==data.interval and "interval" or "elapsed"
+    local id
+    if plan then
+        speak=speak or Conversation.timer(plan,datasets.master.chapters)
+        if interval=="begin" then started=timerClock else ended=timerClock end
+        id=speak(interval,mode,{cycle=cycle,midway=midway,total=worked,span=timerClock-started,
+            gap=ended and timerClock-ended,planned=settings.work.value*settings.loops.value*60})
+    end
+    Dialogue.signal(mode=="interval" and interval or elapsed,id)
 end
 
 local function chime(name)
@@ -76,7 +88,7 @@ local function reset(finished)
     end
     retryFinish=nil
     if datasets.canvas.novel then Dialogue.offer(false) end
-    announce("finish","countFinish")
+    announce("finish","countFinish",not finished)
     self:ui_visible(current.run, false)
     if current == data.interval then
         self:ui_visible(current.summary, true)
@@ -90,7 +102,7 @@ local function reset(finished)
 end
 
 local function start(timer)
-    current, cycle, paused, skipped = timer, 1, false, false
+    current, cycle, paused, skipped, worked = timer, 1, false, false, 0
     self:ui_visible(current.idle, false)
     self:ui_visible(current.run, true)
     if timer == data.interval then
@@ -108,6 +120,10 @@ end
 
 local function advance()
     chime("finish")
+    if plan and plan.finishOnLastWork and cycle>=settings.loops.value then
+        reset(true)
+        return
+    end
     if phase == "work" then
         phase, seconds = "rest", settings.rest.value * 60
     elseif cycle < settings.loops.value then
@@ -123,6 +139,7 @@ local function advance()
 end
 
 function timerStep(dt, clicked, closeMenu)
+    timerClock=timerClock+dt
     if current then
         if retryFinish~=nil then
             reset(retryFinish)
@@ -133,14 +150,18 @@ function timerStep(dt, clicked, closeMenu)
             if paused and datasets.canvas.account then Account.commit(false) end
             if current==data.elapsed and datasets.canvas.novel then Dialogue.offer(paused) end
             chime(paused and "pause" or "start")
-            announce((paused or phase=="rest") and "rest" or "begin",paused and "countRest" or "countBegin")
+            if not plan or current==data.elapsed then
+                announce((paused or phase=="rest") and "rest" or "begin",paused and "countRest" or "countBegin")
+            end
             refresh()
         elseif current.skip and clicked(current.skip) then
             if phase=="work" then skipped=true end
             advance()
         elseif not paused then
-            if datasets.canvas.account and phase ~= "rest" then
-                Account.work(current == data.interval and math.min(dt, seconds) or dt)
+            if phase ~= "rest" then
+                local delta=current==data.interval and math.min(dt,seconds) or dt
+                worked=worked+delta
+                if datasets.canvas.account then Account.work(delta) end
             end
             if current == data.interval then
                 seconds = seconds - dt

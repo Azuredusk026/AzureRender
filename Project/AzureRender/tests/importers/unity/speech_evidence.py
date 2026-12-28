@@ -43,6 +43,22 @@ def replay(data, level, tables, library, setup):
     return dict(methods=len(motions), choices=sum(len(q["choices"]) for q in motions.values()), **result)
 
 
+def timer(data, tables, library, setup):
+    master = tables["master"]
+    plan = master["timerSpeech"]
+    pools = [row[mode] for phase in ("begin", "rest", "finish") for row in plan[phase]
+             for mode in ("interval", "elapsed") if mode in row]
+    ids = [i for pool in pools for i in pool]
+    assets = {master["voices"][master["chapters"][i-1]["rows"][0]["text"]] for i in ids}
+    for asset in sorted(assets):
+        data.raw(asset)
+    result = execute(library, setup + (HERE / "replay_timer_speech.lua").read_text("utf8"))
+    if (len(set(ids)) != len(ids) or result["groups"] != len(pools)
+            or result["instructions"] != len(ids) or result["assets"] != len(assets)):
+        raise ValueError("Incomplete or duplicated timer voice selection")
+    return result
+
+
 def native_replay(executable, library, graph, code):
     from hashlib import sha256
     import os

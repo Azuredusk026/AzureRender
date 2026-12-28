@@ -22,6 +22,11 @@
       "defines": "Assets/Scripts/Assembly-CSharp/Bulbul/MyDefine.cs",
       "messages": "Assets/Scripts/Assembly-CSharp/SlideFadeAnnounceDirection.cs"
     },
+    "timerSelectors": {
+      "source": "Assets/Scripts/Assembly-CSharp/PomodoroVoiceSelector.cs",
+      "actor": "Assets/Scripts/Assembly-CSharp/HeroineAI.cs",
+      "service": "Assets/Scripts/Assembly-CSharp/Bulbul/PomodoroService.cs"
+    },
     "calendarEvents": {
       "scene": "Assets/App/Scenes/RoomScene.unity",
       "collection": "limitedTimeEvents", "tutorial": "Tutorial",
@@ -58,6 +63,7 @@
       "smallTalk": "GameParameterMaster.SmallTalkData",
       "farewell": "GameParameterMaster.GameEndTalkData",
       "workTalk": "GameParameterMaster.PomodoroTalkData",
+      "timerSpeech": "GameParameterMaster.PomodoroVoiceData",
       "mix": "AllVolumeMaster",
       "effectVolume": "AmbientSeVolumeMaster"
     },

@@ -78,6 +78,55 @@ function Conversation.motion(plan,enabled,age,random)
     return plan.choices[n==1 and 1 or math.min(n,1+math.floor(random()*n))]
 end
 
+-- RandomList pools are consumed without replacement. The two modes share localization IDs.
+function Conversation.timer(plan,books,random)
+    random=random or math.random
+    local bags,previous={},{}
+    local function key(id) return books[id].rows[1].text end
+    local function fill(pool)
+        local bag=bags[pool]
+        if not bag or #bag==0 then
+            bag={}
+            for i,id in ipairs(pool) do bag[i]=id end
+            bags[pool]=bag
+        end
+        return bag
+    end
+    local function draw(rule,mode)
+        local bag=fill(rule[mode])
+        local n=math.min(#bag,math.floor(random()*#bag)+1)
+        if #bag>1 and key(bag[n])==previous[rule] then n=n%#bag+1 end
+        local id=table.remove(bag,n)
+        previous[rule]=key(id)
+        local peer=rule[mode=="elapsed" and "interval" or "elapsed"]
+        if peer then
+            local pending=fill(peer)
+            for i,other in ipairs(pending) do
+                if key(other)==previous[rule] then table.remove(pending,i) break end
+            end
+        end
+        return id
+    end
+    local function matches(rule,v)
+        local kind,limit=rule.when,rule.seconds
+        if kind=="plannedMin" then return v.cycle==1 and v.planned>=limit end
+        if kind=="gapMax" then return v.cycle==1 and v.gap and v.gap<=limit end
+        if kind=="spanMin" then return v.span>=limit end
+        if kind=="spanMax" then return v.span<=limit end
+        if kind=="totalMin" then return v.total>=limit end
+        if kind=="totalMax" then return v.total<=limit end
+        if kind=="midway" then return v.midway end
+        return kind==nil
+    end
+    return function(phase,mode,v)
+        for _,rule in ipairs(plan[phase]) do
+            if rule[mode] and matches(rule,v) and (not rule.chance or random()*100<rule.chance) then
+                return draw(rule,mode)
+            end
+        end
+    end
+end
+
 function Conversation.open(spec,profile,random)
     local api={}
     random=random or math.random

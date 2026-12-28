@@ -145,6 +145,9 @@ def compile_catalog(project, value, spec, output):
         if rule["kind"] == "story" and rule["chapter"] not in chapters:
             raise ValueError("Unknown story requirement " + rule["chapter"])
     catalog["chapters"] = entries
+    if spec.get("timerSelectors"):
+        from unity_timer_speech import timer_plan
+        catalog["timerSpeech"] = timer_plan(index, catalog)
     if spec.get("episodes"):
         from unity_episodes import episode_plan
         catalog["episodes"] = episode_plan(index, catalog)
