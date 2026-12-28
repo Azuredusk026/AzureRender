@@ -49,17 +49,23 @@ def _rect_style(rect):
     offset_max = [pos[axis] + size[axis] * (1.0 - pivot[axis]) for axis in (0, 1)]
     styles = ["position:absolute"]
     if abs(amax[0] - amin[0]) < 1e-6:
-        styles += [f"left:calc({amin[0] * 100:.5f}% + {offset_min[0]:.3f}px)",
+        styles += [f"left:{amin[0] * 100:.5f}%",
+                   f"margin-left:{offset_min[0]:.3f}px",
                    f"width:{max(0, size[0]):.3f}px"]
     else:
-        styles += [f"left:calc({amin[0] * 100:.5f}% + {offset_min[0]:.3f}px)",
-                   f"right:calc({(1 - amax[0]) * 100:.5f}% - {offset_max[0]:.3f}px)"]
+        styles += [f"left:{amin[0] * 100:.5f}%",
+                   f"margin-left:{offset_min[0]:.3f}px",
+                   f"right:{(1 - amax[0]) * 100:.5f}%",
+                   f"margin-right:{-offset_max[0]:.3f}px"]
     if abs(amax[1] - amin[1]) < 1e-6:
-        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {offset_max[1]:.3f}px)",
+        styles += [f"top:{(1 - amax[1]) * 100:.5f}%",
+                   f"margin-top:{-offset_max[1]:.3f}px",
                    f"height:{max(0, size[1]):.3f}px"]
     else:
-        styles += [f"top:calc({(1 - amax[1]) * 100:.5f}% - {offset_max[1]:.3f}px)",
-                   f"bottom:calc({amin[1] * 100:.5f}% + {offset_min[1]:.3f}px)"]
+        styles += [f"top:{(1 - amax[1]) * 100:.5f}%",
+                   f"margin-top:{-offset_max[1]:.3f}px",
+                   f"bottom:{amin[1] * 100:.5f}%",
+                   f"margin-bottom:{offset_min[1]:.3f}px"]
     return ";".join(styles) + ";", {"anchorMin": amin, "anchorMax": amax,
                                     "anchoredPosition": pos, "sizeDelta": size,
                                     "pivot": pivot}
@@ -216,9 +222,9 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
         owner = local(transforms[root].data["m_GameObject"])
         controls, css = [], ["html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}",
                              ".unity-text{white-space:pre-wrap;box-sizing:border-box;font-family:LatoLatin}",
-                             ".unity-image{object-fit:fill;box-sizing:border-box}",
+                             ".unity-image{box-sizing:border-box}",
                              ".unity-container{background:transparent}",
-                             ".unity-button{box-sizing:border-box;background:transparent;border:0;padding:0;color:inherit;font-family:LatoLatin}"]
+                             ".unity-button{box-sizing:border-box;background:transparent;border:0;padding:0;font-family:LatoLatin}"]
         body = _node_markup(root, objects, transforms, components, children, controls, css,
                             sprite_resolver, hidden_name_contains,
                             canvas_enabled.get(owner, True), 0, True)

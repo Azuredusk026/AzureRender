@@ -118,6 +118,9 @@ class UnityUiCompilerTests(unittest.TestCase):
             self.assertIn("opacity:0.50000", css)
             self.assertIn("#unity-7{", css)
             self.assertIn("font-size:24.000px", css)
+            self.assertNotIn("calc(", css)
+            self.assertNotIn("object-fit:", css)
+            self.assertNotIn("color:inherit", css)
             for rule in css.splitlines():
                 if rule.startswith("#unity-"):
                     self.assertEqual(rule.count("{"), 1)

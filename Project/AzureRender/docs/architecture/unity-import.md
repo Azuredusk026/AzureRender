@@ -59,6 +59,8 @@ GUID 画像，而不依赖导出机的绝对路径。
 最大 Canvas 自动成为通用主 HUD 挂载。关卡节点写入 `azure.game-ui` 组件，
 组件资产指向生成的 RML。RML 头部显式链接同名 RCSS，Image 的 Sprite 子矩形
 按 Unity 底部原点裁剪为确定性的 PNG，避免运行时依赖 Unity 资源路径。
+RectTransform 锚点导出为百分比定位，轴心偏移使用边距声明，生成的 RCSS
+不依赖 RmlUi 未实现的 `calc()`、`object-fit` 或继承色值语法。
 
 装饰槽位的默认选择在导出时写入 `decorationSlots` 和
 `runtime-adapters.azluadata`，并在 `decorationBindings` 中保留静态合批和
