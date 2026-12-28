@@ -76,7 +76,8 @@ def check(executable, directory, workflow, observe_only, install_for_cancel=None
     fake_python.touch()
     log_path = project.parent / ".azure/game-build.log"
     observations = []
-    with EditorHost(executable, project, directory / "editor") as host:
+    # Cold 3D material pipelines can take over 50 s before the editor publishes its endpoint.
+    with EditorHost(executable, project, directory / "editor", startup_timeout=75) as host:
         host.click("save")
         baseline = host.query("document.contentHash")
         history = host.workspace()["undoCount"]

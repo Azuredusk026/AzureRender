@@ -11,7 +11,8 @@ from test_validation_protocol import exchange
 from validation_endpoint import wait_for_endpoint
 
 class EditorHost:
-    def __init__(self, executable, project, output):
+    def __init__(self, executable, project, output, *, startup_timeout=45):
+        self.startup_timeout = startup_timeout
         self.executable=Path(executable)
         self.output=Path(output);self.output.mkdir(parents=True,exist_ok=True)
         self.token=secrets.token_hex(32);self.evidence=[]
@@ -24,7 +25,7 @@ class EditorHost:
         self.process=subprocess.Popen(command,cwd=self.output,env=env,startupinfo=startup,stdout=self.logs[0],stderr=self.logs[1])
     def __enter__(self):
         try:
-            self.endpoint = wait_for_endpoint(self.endpoint_file, self.process, 45)
+            self.endpoint = wait_for_endpoint(self.endpoint_file, self.process, self.startup_timeout)
             self.frames()
             return self
         except BaseException:

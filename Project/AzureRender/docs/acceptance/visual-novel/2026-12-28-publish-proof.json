@@ -1,0 +1,798 @@
+{
+  "schemaVersion": 1,
+  "configuration": "Release x64",
+  "physicalInput": false,
+  "editorSha256": "581c573e8c473772e60184db50a90570cafe5482b7860ba19f668143b82feeae",
+  "switchEditorSha256": "261056976d6d90154edb159124d9199ab195032ff08f2ce86548648b6d692ee4",
+  "startupImageJob": 15271,
+  "recoveryBinaries": {
+    "exploration": "581c573e8c473772e60184db50a90570cafe5482b7860ba19f668143b82feeae",
+    "inspector": "581c573e8c473772e60184db50a90570cafe5482b7860ba19f668143b82feeae"
+  },
+  "editRegistry": {
+    "count": 228,
+    "sha256": "109a088f2c4cef95ae4af82d698ca5383ba1bd761d449f636630f884b5aeebc9",
+    "preSplitEditor": "9a525b15d915a1f94de853796c707ccf536bce26f66c9a8ca5749f66cd0db040",
+    "preSplitJob": 15338
+  },
+  "files": 1452,
+  "archiveBytes": 157637070,
+  "entry": "新建游戏.exe",
+  "publication": {
+    "action": "publish",
+    "archiveBytes": 157637070,
+    "archiveSha256": "5e1d79ebec66baaecf992037b44ccadbed3a2bace56b7a4c8181d3951f081b3f",
+    "bytes": 413847727,
+    "cancelled": false,
+    "entry": "新建游戏.exe",
+    "files": 1452,
+    "manifestSha256": "72134fc3753026cccc5db1cb59752015de510b1a40998f6795bf8b0cb8f86733",
+    "passed": true,
+    "previewFrames": 4,
+    "previewSha256": "42000697cffd24b49b2c452e7550d8d731fb8105a22254f7a325503c1d416b2f",
+    "projectId": "ef903046-557d-4531-9c23-eac3e9ffdbe5",
+    "observedStages": [
+      "starting",
+      "validate-project",
+      "runtime",
+      "validate-package",
+      "index",
+      "startup",
+      "verify",
+      "archive",
+      "verify-archive",
+      "commit"
+    ],
+    "thumbnail": {
+      "rect": [
+        1416,
+        938,
+        1576,
+        1028
+      ],
+      "meanAbsoluteError": [
+        4.3469444444444445,
+        3.652222222222222,
+        2.7736805555555555
+      ]
+    },
+    "panelRect": [
+      241.0,
+      836.0,
+      1357.0,
+      220.0
+    ]
+  },
+  "story": {
+    "path": "assets/story.azluadata",
+    "node": "pan",
+    "text": "末班车还在等你。",
+    "originalSha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+    "editedSha256": "d58800dda2fdc245fc733db133391889605e3bd767832de46b9ad9264ba238ee",
+    "undoRedo": true,
+    "fieldRect": [
+      1266.0,
+      964.0,
+      246.0,
+      88.0
+    ],
+    "panelRect": [
+      241.0,
+      836.0,
+      1357.0,
+      220.0
+    ]
+  },
+  "dialoguePixels": {
+    "boxes": {
+      "original": [
+        1270,
+        967,
+        1507,
+        1048
+      ],
+      "edited": [
+        1270,
+        967,
+        1507,
+        1048
+      ],
+      "undo": [
+        1270,
+        967,
+        1507,
+        1048
+      ],
+      "redo": [
+        1270,
+        967,
+        1507,
+        1048
+      ]
+    },
+    "rgbSha256": {
+      "original": "10040de6a6774cdd783e86df9f5f5ad789f74560fd967a59fa4beca1d165651b",
+      "edited": "cfa85a652f7cb4a6b3cc7a05480a6bb793f486d119f3d07f0ab9641de690e586",
+      "undo": "10040de6a6774cdd783e86df9f5f5ad789f74560fd967a59fa4beca1d165651b",
+      "redo": "cfa85a652f7cb4a6b3cc7a05480a6bb793f486d119f3d07f0ab9641de690e586"
+    },
+    "changedPixels": 554,
+    "undoDifference": 0,
+    "redoDifference": 0
+  },
+  "projectIds": [
+    "ef903046-557d-4531-9c23-eac3e9ffdbe5",
+    "e03b1b3d-b92d-4326-810f-9324f121f4f3"
+  ],
+  "recovery": {
+    "publish": {
+      "action": "publish",
+      "archiveBytes": 0,
+      "archiveSha256": "",
+      "bytes": 413337253,
+      "cancelled": false,
+      "entry": "Scene Inspector.exe",
+      "files": 1425,
+      "manifestSha256": "a0861b0c8f2f9549f8036fd38083bc0daf09442067d5d20b417fb8b48193aea5",
+      "passed": true,
+      "previewFrames": 0,
+      "previewSha256": "",
+      "projectId": "98793b70-80e1-4a13-a487-5d8b2c3d4876",
+      "observedStages": [
+        "starting",
+        "runtime",
+        "validate-package",
+        "index",
+        "verify",
+        "commit"
+      ],
+      "panelRect": [
+        241.0,
+        836.0,
+        1357.0,
+        220.0
+      ]
+    },
+    "reject": {
+      "action": "play",
+      "archiveBytes": 0,
+      "archiveSha256": "",
+      "bytes": 413337253,
+      "cancelled": false,
+      "entry": "Scene Inspector.exe",
+      "files": 1425,
+      "manifestSha256": "a0861b0c8f2f9549f8036fd38083bc0daf09442067d5d20b417fb8b48193aea5",
+      "passed": false,
+      "previewFrames": 0,
+      "previewSha256": "",
+      "projectId": "98793b70-80e1-4a13-a487-5d8b2c3d4876",
+      "observedStages": [
+        "starting",
+        "verify"
+      ],
+      "panelRect": [
+        241.0,
+        836.0,
+        1357.0,
+        220.0
+      ]
+    },
+    "verify": {
+      "action": "verify",
+      "archiveBytes": 0,
+      "archiveSha256": "",
+      "bytes": 413337253,
+      "cancelled": false,
+      "entry": "Scene Inspector.exe",
+      "files": 1425,
+      "manifestSha256": "a0861b0c8f2f9549f8036fd38083bc0daf09442067d5d20b417fb8b48193aea5",
+      "passed": true,
+      "previewFrames": 0,
+      "previewSha256": "",
+      "projectId": "98793b70-80e1-4a13-a487-5d8b2c3d4876",
+      "observedStages": [
+        "starting",
+        "verify"
+      ],
+      "panelRect": [
+        241.0,
+        836.0,
+        1357.0,
+        220.0
+      ]
+    },
+    "play": {
+      "action": "play",
+      "archiveBytes": 0,
+      "archiveSha256": "",
+      "bytes": 413337253,
+      "cancelled": false,
+      "entry": "Scene Inspector.exe",
+      "files": 1425,
+      "manifestSha256": "a0861b0c8f2f9549f8036fd38083bc0daf09442067d5d20b417fb8b48193aea5",
+      "passed": true,
+      "previewFrames": 0,
+      "previewSha256": "",
+      "projectId": "98793b70-80e1-4a13-a487-5d8b2c3d4876",
+      "playedFrames": 62,
+      "observedStages": [
+        "starting",
+        "verify",
+        "playing"
+      ],
+      "panelRect": [
+        241.0,
+        836.0,
+        1357.0,
+        220.0
+      ]
+    }
+  },
+  "cancelStages": [
+    "starting",
+    "preflight",
+    "validate-project"
+  ],
+  "replay": {
+    "playerSha256": "e25d66502c62e91891424d80da3137500c81f5dad7c17de8b98a3e5ab446d125",
+    "story": {
+      "path": "assets/story.azluadata",
+      "node": "pan",
+      "text": "末班车还在等你。",
+      "originalSha256": "c410c0f36e972ab3ec704ab2e20f5be575fb6e0d212516681260ef59c415b8bc",
+      "editedSha256": "d58800dda2fdc245fc733db133391889605e3bd767832de46b9ad9264ba238ee",
+      "undoRedo": true,
+      "fieldRect": [
+        1266.0,
+        964.0,
+        246.0,
+        88.0
+      ],
+      "panelRect": [
+        241.0,
+        836.0,
+        1357.0,
+        220.0
+      ]
+    },
+    "states": [
+      {
+        "node": "quiet",
+        "variables": {
+          "clues": 1,
+          "lit": false
+        },
+        "fromNode": "pan",
+        "slotSha256": "f6faa478fe7a82b966e67a55a8c3414b80a11d955039fff96871f2d84b73d371"
+      },
+      {
+        "node": "signal",
+        "variables": {
+          "clues": 2,
+          "lit": true
+        },
+        "fromNode": "pan",
+        "slotSha256": "910ada898db3a46688d3ad215f2bb75f4d47f0c9413f49c574306de39daf8db1"
+      }
+    ],
+    "audioStarts": 2,
+    "frames": 292,
+    "windowsMessages": 8,
+    "pressedDelta": [
+      6.290123456790123,
+      6.290123456790123
+    ]
+  },
+  "jobs": {
+    "failure": 15368,
+    "create": 15359,
+    "zip": 15363,
+    "inspector": 15375,
+    "extract": 15367,
+    "panel": 15389,
+    "adventure": 15372
+  },
+  "steps": [
+    {
+      "group": "新建与改写",
+      "file": "template.png",
+      "width": 1280,
+      "height": 720,
+      "short": "选中模板",
+      "title": "新建视觉小说",
+      "note": "这张项目中心原图取自较早的创建回放（调度 15271）。该次创建成功，后续历史检查失败。复测核对了模板控件和配置，下一张开始展示复测原帧。",
+      "sha256": "60050c8c1de7b71e777ac9e40fe467db4076c497b3e89c6993e0abf55468e2bd",
+      "details": [
+        [
+          "模板",
+          "visual-novel"
+        ],
+        [
+          "模板文件",
+          20
+        ]
+      ]
+    },
+    {
+      "group": "新建与改写",
+      "file": "workspace.png",
+      "width": 1280,
+      "height": 720,
+      "short": "进入编辑器",
+      "title": "打开新工程",
+      "note": "新工程保留启动场景、脚本、游戏界面和本地配置。在编辑器里打开 Story Writing 即可修改开场。",
+      "sha256": "549cd64fb16d624a699ae19430de56fb9e75aa4abf0dbed3d6cae0d89792c0a3",
+      "details": [
+        [
+          "工程",
+          "新建游戏"
+        ],
+        [
+          "工程标识",
+          "ef903046"
+        ]
+      ]
+    },
+    {
+      "group": "新建与改写",
+      "file": "original.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "原始对白",
+      "title": "打开对白框",
+      "note": "重新打开刚创建的工程。取第一条对白的屏幕区域和剧情文件作对照。",
+      "sha256": "fffddc4f9d8629b457c6a69f7125e166d7e19b00c2be6d630d1b60dd19930a23",
+      "details": [
+        [
+          "节点",
+          "pan"
+        ],
+        [
+          "剧情摘要",
+          "c410c0f36e97"
+        ]
+      ],
+      "rect": [
+        1051.5,
+        700.3125,
+        675,
+        379.6875
+      ],
+      "zoomLabel": "放大对白"
+    },
+    {
+      "group": "新建与改写",
+      "file": "edited.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "修改并保存",
+      "title": "改写第一句",
+      "note": "在 Dialogue 输入框里写入“末班车还在等你。”，再点击保存。此时对白框有 554 个像素发生变化。",
+      "sha256": "418fa1bd0551dd9c685c137f70bb89f944aeaf6d0bde52ad1575fad76729b8da",
+      "details": [
+        [
+          "节点",
+          "pan"
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ],
+      "rect": [
+        1051.5,
+        700.3125,
+        675,
+        379.6875
+      ],
+      "zoomLabel": "放大对白"
+    },
+    {
+      "group": "新建与改写",
+      "file": "undo.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "撤销",
+      "title": "撤销到原文",
+      "note": "从编辑菜单撤销这次修改。剧情文件按字节还原，输入框里的像素与改写前完全相同。",
+      "sha256": "0f87aa073a6b4bac73b828a502689a36941fb541323d439040dd320b1b07741f",
+      "details": [
+        [
+          "节点",
+          "pan"
+        ],
+        [
+          "剧情摘要",
+          "c410c0f36e97"
+        ]
+      ],
+      "rect": [
+        1051.5,
+        700.3125,
+        675,
+        379.6875
+      ],
+      "zoomLabel": "放大对白"
+    },
+    {
+      "group": "新建与改写",
+      "file": "redo.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "重做",
+      "title": "重做并保存",
+      "note": "从编辑菜单重做并保存。剧情文件与改写后的版本一致，输入框与保存后的画面相差 0 个像素。",
+      "sha256": "b9e57582f3904011de3e0047a0995d1558bafd43f61c5c2ad1bc12341960555f",
+      "details": [
+        [
+          "节点",
+          "pan"
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ],
+      "rect": [
+        1051.5,
+        700.3125,
+        675,
+        379.6875
+      ],
+      "zoomLabel": "放大对白"
+    },
+    {
+      "group": "生成与试玩",
+      "file": "options.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "选择发布项",
+      "title": "选择 ZIP 和启动自检",
+      "note": "重新打开已保存工程的独立副本，指定空的中文输出目录。发布流程会在候选目录完成校验，再提交最终文件。",
+      "sha256": "3dad86f4e4533c0ba4beb6749b598d65b0e309c5ae59d0ce6b27b1aebcc78774",
+      "details": [
+        [
+          "格式",
+          "Windows x64"
+        ],
+        [
+          "入口",
+          "新建游戏.exe"
+        ]
+      ],
+      "rect": [
+        156.0,
+        573.75,
+        900,
+        506.25
+      ]
+    },
+    {
+      "group": "生成与试玩",
+      "file": "progress.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "查看进度",
+      "title": "生成独立游戏",
+      "note": "进度条的每一段对应一个真实阶段。自检从新游戏入口启动，使用隔离存档，读回四帧。",
+      "sha256": "52b4e7692cf61cc42d9a08bfd531dbcbf3a115d893ba4d7ce67a86dde46e2fdd",
+      "details": [
+        [
+          "自检帧数",
+          4
+        ]
+      ],
+      "rect": [
+        239.0,
+        504.0,
+        1024,
+        576.0
+      ]
+    },
+    {
+      "group": "生成与试玩",
+      "file": "published.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "查看回执",
+      "title": "确认发布结果",
+      "note": "面板列出本次输出的文件数、大小与摘要，右侧是独立游戏的启动截图。修改下一次输出路径不会改变本次回执。",
+      "sha256": "7ee45b4487362a5b21f78aa52d93a275bfcbed02e225706085e7a8832990b74f",
+      "details": [
+        [
+          "文件",
+          1452
+        ],
+        [
+          "ZIP 摘要",
+          "5e1d79ebec66"
+        ]
+      ],
+      "rect": [
+        207.0,
+        468.0,
+        1088,
+        612.0
+      ]
+    },
+    {
+      "group": "生成与试玩",
+      "file": "published.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "核对缩略图",
+      "title": "核对自检缩略图",
+      "note": "取缩略图所在屏幕区域，与启动原帧缩放后的 RGB 逐通道比较。下方数值是三个通道中最大的平均绝对误差。",
+      "sha256": "7ee45b4487362a5b21f78aa52d93a275bfcbed02e225706085e7a8832990b74f",
+      "details": [
+        [
+          "通道误差",
+          "4.35 / 255"
+        ]
+      ],
+      "rect": [
+        1276.0,
+        832.5,
+        440,
+        247.5
+      ],
+      "zoomLabel": "放大缩略图"
+    },
+    {
+      "group": "生成与试玩",
+      "file": "first-boot.png",
+      "width": 960,
+      "height": 540,
+      "short": "独立启动",
+      "title": "读回游戏画面",
+      "note": "这是候选游戏原生入口启动后的第 4 帧。独立存档、启动日志和这张自检图均未写进 ZIP。",
+      "sha256": "42000697cffd24b49b2c452e7550d8d731fb8105a22254f7a325503c1d416b2f",
+      "details": [
+        [
+          "入口",
+          "新建游戏.exe"
+        ],
+        [
+          "自检帧",
+          4
+        ]
+      ]
+    },
+    {
+      "group": "解压与分支",
+      "file": "game-ready.png",
+      "width": 960,
+      "height": 540,
+      "short": "核对新对白",
+      "title": "从解压目录运行",
+      "note": "逐项解压并核对清单，将系统搜索路径限制在 System32。随包 Player 显示保存后的开场文字。",
+      "sha256": "5d8e1da5e0027d6beb8e8a2decd4710873179526c5f04e0853e967e68959c15d",
+      "details": [
+        [
+          "帧号",
+          37
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ]
+    },
+    {
+      "group": "解压与分支",
+      "file": "game-held.png",
+      "width": 960,
+      "height": 540,
+      "short": "按下调查",
+      "title": "第一次按下热区",
+      "note": "窗口收到鼠标按下消息，热区切换到按下状态。回放未启用剧情验证脚本。",
+      "sha256": "3c4abacd75124357fea5e8850cd49448b2142a2bceadceeebbaf7d06bb8abd2f",
+      "details": [
+        [
+          "帧号",
+          59
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ]
+    },
+    {
+      "group": "解压与分支",
+      "file": "game-quiet.png",
+      "width": 960,
+      "height": 540,
+      "short": "第一次分支",
+      "title": "调查得到线索",
+      "note": "点击进入第一条分支。手动存档里 clues 为 1，lit 为 false。",
+      "sha256": "fcbd50f8cfec31de74793f2164e5297b8cd8b6fc0a670e7c7f422c2cada6f8b1",
+      "details": [
+        [
+          "帧号",
+          103
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ]
+    },
+    {
+      "group": "解压与分支",
+      "file": "game-lit.png",
+      "width": 960,
+      "height": 540,
+      "short": "第二次分支",
+      "title": "再次调查后点亮信号",
+      "note": "回到站台再次点击。自动存档里 clues 为 2，lit 为 true，数值条件选择了另一条剧情。",
+      "sha256": "383024b7888c51fadffb89de73afe9c9a53b4589ed1c541ac7c248352d0d241d",
+      "details": [
+        [
+          "帧号",
+          268
+        ],
+        [
+          "剧情摘要",
+          "d58800dda2fd"
+        ]
+      ]
+    },
+    {
+      "group": "异常与恢复",
+      "file": "tamper.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "拒绝异常文件",
+      "title": "拦截被改动的游戏",
+      "note": "第二个工程使用场景检查器。验收在临时发行目录改动入口脚本，面板拒绝试玩，未启动 Player。",
+      "sha256": "a7e2de570e7b28abb6edbcdcce1111f493b1e8922183904a48add2918bfa889e",
+      "details": [
+        [
+          "清单摘要",
+          "a0861b0c8f2f"
+        ]
+      ],
+      "rect": [
+        235.0,
+        538.875,
+        962,
+        541.125
+      ]
+    },
+    {
+      "group": "异常与恢复",
+      "file": "verify.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "还原与复核",
+      "title": "修复后复核",
+      "note": "还原原始文件，再点复核文件。编辑器重新读取目录清单与摘要，然后恢复试玩入口。",
+      "sha256": "654e2410e2ba28ed2f71b0aa9e3ba6f4e2b306347cc28e767c04265479122813",
+      "details": [
+        [
+          "清单摘要",
+          "a0861b0c8f2f"
+        ]
+      ],
+      "rect": [
+        235.0,
+        538.875,
+        962,
+        541.125
+      ]
+    },
+    {
+      "group": "异常与恢复",
+      "file": "playing.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "启动试玩",
+      "title": "从发布回执启动游戏",
+      "note": "编辑器从已检查的原目录启动游戏。启动日志报告初始化完成后读取这张编辑器画面。",
+      "sha256": "b2f296903a847cbbae043bd078b6ada23b1ef3ec2ecf457d775a365998841e3e",
+      "details": [
+        [
+          "工程",
+          "Scene Inspector.exe"
+        ],
+        [
+          "系统",
+          "Windows x64"
+        ]
+      ],
+      "rect": [
+        243.0,
+        573.75,
+        900,
+        506.25
+      ]
+    },
+    {
+      "group": "异常与恢复",
+      "file": "play.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "结束试玩",
+      "title": "通过面板结束试玩",
+      "note": "从发行包启动第二个工程。点击结束试玩后，给该任务持有的游戏窗口发送关闭请求，核对实际渲染帧数和资源释放记录。",
+      "sha256": "7a67a7d8f25e6922243cf13e8f586198c6619f79c56a3f0706b2f056563c1591",
+      "details": [
+        [
+          "渲染帧数",
+          62
+        ]
+      ],
+      "rect": [
+        235.0,
+        538.875,
+        962,
+        541.125
+      ]
+    },
+    {
+      "group": "异常与恢复",
+      "file": "cancel.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "取消与继续编辑",
+      "title": "取消进行中的任务",
+      "note": "场景检查器取消发布后，候选目录和停止标记已清理。两个工程都验证了打包失败后新建对象和撤销，文档内容恢复。",
+      "sha256": "8a5ba8c785162978c6e1970319baab09f33bc3e7cae4a48c6540e61e2a19d026",
+      "details": [
+        [
+          "失败场景",
+          4
+        ],
+        [
+          "工程",
+          2
+        ]
+      ],
+      "rect": [
+        229.0,
+        545.625,
+        950,
+        534.375
+      ]
+    },
+    {
+      "group": "切换项目",
+      "file": "browser.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "从工程内新建",
+      "title": "在编辑器内新建项目",
+      "note": "从已有工程打开项目中心，使用同一模板创建另一个独立项目。原工程已设置发布目录并勾选了覆盖。",
+      "sha256": "f09b828f88ac78176762c575f229d6434fc526f94a3818bb9ad0ea6b8ef1fc50",
+      "details": [
+        [
+          "模板",
+          "visual-novel"
+        ]
+      ]
+    },
+    {
+      "group": "切换项目",
+      "file": "new-target.png",
+      "width": 1920,
+      "height": 1080,
+      "short": "核对目标清空",
+      "title": "新项目的输出目标",
+      "note": "创建后重新打开发布面板。旧目标、覆盖许可和回执路径都已清空，原发布目录未被创建。此组采用修复启动项切换后的编辑器。",
+      "sha256": "d8dbce415f33e230d97faa5e1a5f6408586bbc9ad95327cf7be70c4d199897e0",
+      "details": [
+        [
+          "新工程标识",
+          "e03b1b3d"
+        ]
+      ],
+      "rect": [
+        236.0,
+        483.75,
+        1060,
+        596.25
+      ]
+    }
+  ]
+}
