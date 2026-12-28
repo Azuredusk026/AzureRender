@@ -1,3 +1,4 @@
+#include "animation/ExpressionPose.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/projects/ProjectOpenService.hpp"
 #include "render/RenderContext.hpp"
@@ -37,15 +38,30 @@ int main() {
         detail["label"]="Second";
         detail["animate"]=false;
         const auto manifest=folder/"npr-study.json";
-        const auto write=[&](const Json& scenes,int version=1) {
+        const auto write=[&](const Json& scenes,int version=1,const Json& options={}) {
             std::ofstream output(manifest);
-            output << Json{{"schemaVersion",version},{"preload",true},{"resolution",{1600,900}},{"scenes",scenes}};
+            Json data={{"schemaVersion",version},{"preload",true},{"resolution",{1600,900}},{"scenes",scenes}};
+            if (!options.is_null()) data.update(options);
+            output << data;
         };
         write(Json::array({scene,detail}));
         {
             EditorSession session(EditorContext::openProject(file));
             auto& study=session.study();
             expect(study.active() && study.scenes().size()==2 && !study.frozen(),"Initial scene");
+            expect(!study.showPoseToggle() && !study.preservePathAcrossScenes() &&
+                   !study.studyChrome() && study.editorChrome()=="standard","Version 1 defaults");
+            expect(study.strength()==1.F,"Neutral lighting by default");
+            for (unsigned layer=0; layer<6; ++layer) {
+                study.preview({{"layer",layer},{"outline",true}});
+                expect(study.showsLocalLighting()==(layer==0 || layer==3) &&
+                       study.showsCreases()==(layer!=2 && layer!=4) &&
+                       study.usesCreaseStrength()==(layer==0 || layer==1 || layer==3),
+                       "Stage controls and draft sliders must agree");
+            }
+            study.preview({{"layer",0},{"outline",false}});
+            expect(!study.usesCreaseStrength(),"No strength slider when creases are off");
+            study.preview({{"outline",true}});
             expect(study.renderWidth()==1600 && study.renderHeight()==900,"Fixed render extent");
             expect(session.documents().size()==2 && !session.documents().find(second).empty(),"Study tabs ready before first frame");
             const auto& other=session.documents().at(session.documents().find(second)).context;
@@ -60,6 +76,18 @@ int main() {
             expect(!session.edit("npr.preview",{{"path",4294967296ULL}}),"Reject wrapped path");
             expect(!session.edit("npr.preview",{{"layer",4294967297ULL}}),"Reject wrapped layer");
             expect(!session.edit("npr.preview",{{"other",1}}),"Unknown preview field");
+            for(const float strength : {0.F,1.F,1.75F,2.F}) {
+                expect(bool(session.edit("npr.preview",{{"strength",strength}})) &&
+                       study.strength()==strength,"Full lighting range is available");
+                auto settings=session.viewScene().renderSettings;
+                settings.pipeline=RenderPipelineSelection{"character.npr",{}};
+                study.apply(settings,{});
+                expect(settings.localLightStrength==strength,"Lighting reaches render settings");
+                validateRenderSettings(settings);
+            }
+            for(const double invalid : {-.01,2.00000001,3.0})
+                expect(!session.edit("npr.preview",{{"strength",invalid},{"path",1}}) &&
+                       study.strength()==2.F && study.path()==0,"Invalid lighting leaves the preview intact");
             expect(bool(session.edit("npr.preview",{{"path",1},{"frozen",true},{"strength",0.5}})),"Valid preview");
             study.advance(.5);
             expect(std::abs(study.time()-.25)<1.e-9 && session.edits().version()==before,"Frozen pose is transient");
@@ -81,8 +109,12 @@ int main() {
             expect(!study.cpu().frames,"Do not mix completions from a different path");
             report.complete.serial=report.recorded=2;
             report.complete.path=rhi::LocalReadPath::Subpass;
+            report.complete.width=1600;
+            report.complete.height=900;
             study.apply(settings,report);study.apply(settings,report);
             expect(study.cpu().frames==1 && !study.gpu().frames,"Deduplicate unavailable timestamp");
+            expect(study.sampleWidth()==1600 && study.sampleHeight()==900 && study.sampleFrames()==1,
+                   "Live timing dimensions and frame count include CPU-only reports");
             report.frame={2,rhi::LocalReadPath::Subpass,9.5};
             study.apply(settings,report);
             study.apply(settings,report);
@@ -107,17 +139,106 @@ int main() {
             study.apply(settings, report);
             expect(study.describe()["path"] == 1 && !study.cpu().frames && !study.frameGpu().frames,
                    "Restoring project values starts a separate measurement window");
+            study.apply(settings,report,{},1.5F);
+            report.complete.serial=report.recorded=5;
+            report.complete.path=rhi::LocalReadPath::Subpass;
+            study.apply(settings,report,{},1.5F);
+            expect(study.describe().at("strength")==1.5 && study.describe().at("baseStrength")==.5 &&
+                   study.sampleFrames()==1,"A draft light setting keeps a distinct base value");
+            expect(bool(session.edit("npr.preview",{{"clean",false}})) && study.sampleFrames()==1,
+                   "Reapplying the current visibility preserves timing samples");
+            study.apply(settings,report,{},2.F);
+            expect(!study.sampleFrames() && study.describe().at("strength")==2,
+                   "A new draft light intensity starts a new sample window");
+            study.apply(settings,report);
+            expect(study.describe().at("strength")==.5 && !study.describe().at("strengthOverridden").get<bool>(),
+                   "Releasing a draft restores study lighting");
             expect(bool(session.edit("document.open",{{"path",detail["file"]}})),"Open detail scene");
             session.pollTasks();
-            expect(study.index()==1 && study.frozen() && study.path()==0,"New shot restores declared defaults");
+            expect(study.index()==1 && study.frozen() && study.path()==0 && study.layer()==0 &&
+                   study.strength()==1.F,"New shot restores declared defaults");
             expect(study.cleanView() && study.switchMs()==0 && !study.cpu().frames && !study.gpu().frames && !study.frameGpu().frames,"New scene clears measurements");
             expect(!session.context().dirty(),"Preview does not dirty scene");
             expect(bool(session.edit("document.save")),"Save");
             EditorSession reopened(EditorContext::openProject(file));
             expect(reopened.study().index()==0 && !reopened.study().frozen(),"Reopen startup scene");
         }
-        auto rejects=[&](const Json& scenes,int version=1) {
-            write(scenes,version);
+        const Json pose={{"name","Neutral"},{"label","Neutral Pose"}};
+        write(Json::array({scene}),1,{{"posePreset",pose},{"editorChrome","standard"}});
+        {
+            const auto study=NprStudy::load(*first);
+            expect(study.posePreset()=="Neutral" && !study.showPoseToggle() && !study.studyChrome(),
+                   "Legacy pose metadata does not opt in to a toggle");
+        }
+        {
+            EditorSession author(first);
+            const auto model=loadGltfAsset(first->scene().resources.at(0).path.u8string());
+            const Json preset={{"id","Neutral"},{"schemaVersion",1},
+                               {"skeletonFingerprint",expressionSkeletonFingerprint(model)}};
+            expect(bool(author.edit("component.add",{{"type","azure.animator"}})) &&
+                   bool(author.edit("animation.expression.apply",{{"preset",preset},{"weight",.75}})) &&
+                   bool(author.edit("document.save")),"Author an animator expression on the first shot");
+        }
+        scene["subject"]=detail["subject"]="root";
+        detail["initialTime"]=.7;
+        auto optionalPose=pose;
+        optionalPose["showToggle"]=true;
+        write(Json::array({scene,detail}),1,{{"posePreset",optionalPose},
+              {"preservePathAcrossScenes",true},{"editorChrome","study"}});
+        {
+            EditorSession session(EditorContext::openProject(file));
+            auto& study=session.study();
+            expect(study.showPoseToggle() && study.preservePathAcrossScenes() && study.studyChrome() &&
+                   study.editorChrome()=="study","Opt in to study controls");
+            const auto graph=[&] { return session.edit("graph.describe").value.at("state"); };
+            expect(study.cleanView() && graph().at("clean")==true,"Graph reflects the study toolbar");
+            expect(!session.edit("graph.view",{{"clean",false},{"frozen",true}}) && study.cleanView(),
+                   "Rejected graph freeze leaves the toolbar untouched");
+            expect(bool(session.edit("graph.view",{{"clean",false},{"hud",true}})) && !study.cleanView() &&
+                   graph().at("clean")==false && graph().at("hud")==true,"Graph edits the shared toolbar");
+            expect(bool(session.edit("history.undo")) && study.cleanView() && graph().at("clean")==true,
+                   "Graph undo restores study toolbar visibility");
+            expect(bool(session.edit("graph.view",{{"hud",false}})) &&
+                   bool(session.edit("graph.view",{{"hud",true}})) && study.cleanView() &&
+                   graph().at("hud")==true,"The HUD can be shown without viewport tools");
+            expect(bool(session.edit("npr.preview",{{"clean",false}})) && bool(session.edit("history.undo")) &&
+                   !study.cleanView() && graph().at("clean")==false && graph().at("hud")==false,
+                   "Undoing a HUD-only edit leaves the later study toolbar choice intact");
+            const auto frames=session.animationFrames();
+            expect(frames.size()==1 && frames.front().expression && frames.front().expression->id=="Neutral" &&
+                   frames.front().expressionWeight==.75F && frames.front().time==.25,
+                   "The first idle sample inherits the saved pose and its weight");
+            std::vector<NodeAnimationFrame> timeline(1);
+            timeline.front().node="root";
+            timeline.front().time=1.5;
+            study.pose(timeline);
+            expect(timeline.size()==1 && !timeline.front().expression && timeline.front().time==1.5,
+                   "An explicit animation timeline takes precedence over the study sample");
+            expect(bool(session.edit("npr.preview",{{"path",1},{"strength",2},{"outline",false},
+                          {"clean",false},{"layer",3},{"time",1.25},{"frozen",true}})),"Set preview options");
+            const auto retained=[&] {
+                return study.path()==1 && study.strength()==2.F && !study.outline() &&
+                       !study.cleanView() && study.layer()==3;
+            };
+            expect(bool(session.edit("npr.preview",{{"home",true}})) && retained() &&
+                   !study.frozen() && study.time()==.25,"Reset only the camera and animation");
+            auto settings=session.viewScene().renderSettings;
+            settings.pipeline=RenderPipelineSelection{"character.npr",{}};
+            study.apply(settings,{},RenderSettings::RenderPath::Traditional);
+            expect(study.describe().at("pathOverridden")==true,"First shot has a draft override");
+            expect(bool(session.edit("document.open",{{"path",detail.at("file")}})),"Switch to detail");
+            session.pollTasks();
+            expect(study.index()==1 && retained() && study.frozen() && study.time()==.7 &&
+                   study.describe().at("pathOverridden")==false,"Keep base controls, drop the old draft");
+            expect(!session.animationFrames().at(0).expression,"The second shot has no authored pose");
+            expect(bool(session.edit("document.open",{{"path",scene.at("file")}})),"Switch to portrait");
+            session.pollTasks();
+            expect(study.index()==0 && retained() && !study.frozen() && study.time()==.25 &&
+                   session.animationFrames().at(0).expression && !session.context().dirty(),
+                   "Round trip restores the per-shot pose without writing the level");
+        }
+        auto rejects=[&](const Json& scenes,int version=1,const Json& options={}) {
+            write(scenes,version,options);
             bool failed=false;
             try {EditorSession candidate(EditorContext::openProject(file));}
             catch(const std::exception&) {failed=true;}
@@ -126,6 +247,11 @@ int main() {
         rejects(Json::array({scene}),2);
         rejects(Json::array({scene,scene}));
         rejects(Json::array());
+        rejects(Json::array({scene}),1,{{"editorChrome","minimal"}});
+        rejects(Json::array({scene}),1,{{"editorChrome",true}});
+        rejects(Json::array({scene}),1,{{"preservePathAcrossScenes","true"}});
+        optionalPose["showToggle"]=1;
+        rejects(Json::array({scene}),1,{{"posePreset",optionalPose}});
         scene["file"]="assets:/../other.azurelevel";
         rejects(Json::array({scene}));
         std::filesystem::remove_all(root);

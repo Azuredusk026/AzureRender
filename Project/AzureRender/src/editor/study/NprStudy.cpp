@@ -1,5 +1,6 @@
 #include "editor/study/NprStudy.hpp"
 
+#include "animation/ExpressionPose.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include "render/RenderContext.hpp"
@@ -38,10 +39,16 @@ NprStudy NprStudy::load(const EditorContext& context) {
     if(data.at("schemaVersion")!=1 || !scenes.is_array() || scenes.empty() || scenes.size()>16)
         throw EditRejection("Expected 1 to 16 scenes in a version 1 NPR study");
     result.preload_=data.value("preload",false);
+    result.preservePathAcrossScenes_=data.value("preservePathAcrossScenes",false);
+    const auto chrome=data.value("editorChrome",std::string("standard"));
+    if(chrome!="standard" && chrome!="study")
+        throw EditRejection("Study editorChrome must be standard or study");
+    result.studyChrome_=chrome=="study";
     if (data.contains("posePreset")) {
         const auto& preset = data.at("posePreset");
         result.posePreset_ = preset.at("name").get<std::string>();
         result.poseLabel_ = preset.at("label").get<std::string>();
+        result.showPoseToggle_ = preset.value("showToggle",false);
         if (result.posePreset_.empty() || result.posePreset_.size() > 40 ||
             result.posePreset_.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos ||
             result.poseLabel_.empty() || result.poseLabel_.size() > 64 ||
@@ -78,18 +85,25 @@ NprStudy NprStudy::load(const EditorContext& context) {
 }
 
 bool NprStudy::selectDocument(const EditorContext& context) {
+    const bool preserve=preservePathAcrossScenes_ && active();
     index_=~0u;
+    expression_.reset();
     for(unsigned i=0;i<scenes_.size();++i) {
         if(context.scenePath().lexically_normal()!=scenes_[i].path) continue;
         index_=i;
-        clean_=true;
-        layer_=0;
-        path_=0;
+        if(!preserve) {
+            clean_=true;
+            layer_=0;
+            path_=0;
+            strength_=1;
+            outline_=context.scene().renderSettings.innerOutlineEnabled;
+        }
+        // Workbench overlays and measurement windows belong to the previous document.
         pathOverride_.reset();
+        strengthOverride_.reset();
         frozen_=!current().animate;
         time_=current().initialTime;
-        strength_=1;
-        outline_=context.scene().renderSettings.innerOutlineEnabled;
+        readExpression(context);
         cameraPending_=true;
         switchStart_={};
         switchMs_=0;
@@ -100,9 +114,25 @@ bool NprStudy::selectDocument(const EditorContext& context) {
     return false;
 }
 
+void NprStudy::readExpression(const EditorContext& context) {
+    // The study supplies its own clip and clock, but inherits the authored animator pose.
+    expressionRevision_=context.revision();
+    expression_.reset();
+    expressionWeight_=1.F;
+    const auto animator=context.componentData(current().subject,"azure.animator");
+    if(animator.is_null()) return;
+    const auto encoded=animator.value("expression",std::string());
+    if(encoded.empty()) return;
+    const auto preset=nlohmann::json::parse(encoded);
+    if(preset.size()==1 && preset.contains("clipLayerTimes")) return;
+    expression_=std::make_shared<const ExpressionPose>(expressionPoseFromJson(preset));
+    expressionWeight_=animator.value("expressionWeight",1.F);
+}
+
 void NprStudy::synchronize(EditorSession& session,bool dynamic,unsigned initialPath) {
     dynamicSupported_=dynamic;
     if(!active() || session.playing()) return;
+    if(expressionRevision_!=session.context().revision()) readExpression(session.context());
     if(!initialized_) {
         if(initialPath==2 && !dynamic)
             throw EditRejection("DRLR requested on a device without local read support");
@@ -126,12 +156,14 @@ void NprStudy::advance(double delta) {
 void NprStudy::pose(std::vector<NodeAnimationFrame>& frames) const {
     if(!active()) return;
     const auto& scene=current();
+    // A document's explicit timeline and expression take precedence over an idle pose.
+    if(std::any_of(frames.begin(),frames.end(),[&](const auto& value){return value.node==scene.subject;})) return;
     NodeAnimationFrame frame;
     frame.node=scene.subject;
     frame.time=time_; frame.clip=scene.clip; frame.loop=true;
-    auto old=std::find_if(frames.begin(),frames.end(),[&](const auto& value){return value.node==scene.subject;});
-    // A document's explicit timeline and expression take precedence over an idle pose.
-    if(old==frames.end()) frames.push_back(std::move(frame));
+    frame.expression=expression_;
+    frame.expressionWeight=expressionWeight_;
+    frames.push_back(std::move(frame));
 }
 
 void NprStudy::resetSamples() {
@@ -141,7 +173,8 @@ void NprStudy::resetSamples() {
 }
 
 void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report,
-                     std::optional<RenderSettings::RenderPath> previewPath) {
+                     std::optional<RenderSettings::RenderPath> previewPath,
+                     std::optional<float> previewStrength) {
     if(!active() || !settings.pipeline || settings.pipeline->pipelineId!="character.npr") return;
     const auto now=Clock::now();
     const auto measuredPath = previewPath ? static_cast<unsigned>(*previewPath) : path_;
@@ -149,8 +182,11 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
         switchStart_ = now;
         switchMs_ = 0;
         resetSamples();
+    } else if (previewStrength.value_or(strength_) != strengthOverride_.value_or(strength_)) {
+        resetSamples();
     }
     pathOverride_ = previewPath ? std::optional<unsigned>(measuredPath) : std::nullopt;
+    strengthOverride_ = previewStrength;
     if(reset_) {
         boundary_=report.recorded;
         observed_=observedFrame_=boundary_;
@@ -194,18 +230,20 @@ void NprStudy::preview(const nlohmann::json& args) {
     const auto path=args.value("path",int(path_));
     const auto layer=args.value("layer",int(layer_));
     const auto time=args.value("time",time_);
-    const auto strength=args.value("strength",strength_);
+    const auto strength=args.value("strength",double(strength_));
     if(path<0 || path>2 || (path==2 && !dynamicSupported_)) throw EditRejection("Unavailable read path");
     if(layer<0 || layer>5) throw EditRejection("Unknown lighting layer");
     if(!(time>=0 && time<current().seconds)) throw EditRejection("Pose time outside the animation");
-    if(!(strength>=0 && strength<=1)) throw EditRejection("Light strength must be between zero and one");
+    if(!(strength>=0 && strength<=2)) throw EditRejection("Local lighting must be between zero and two");
     const bool outline=args.value("outline",outline_);
     const bool frozen=args.value("frozen",frozen_);
     const bool clean=args.value("clean",clean_);
     const bool home=args.value("home",false);
-    if(path_!=unsigned(path)) {switchStart_=Clock::now();switchMs_=0;}
+    if(!home && unsigned(path)==path_ && unsigned(layer)==layer_ && time==time_ &&
+       static_cast<float>(strength)==strength_ && outline==outline_ && frozen==frozen_ && clean==clean_) return;
+    if(path_!=unsigned(path) && !pathOverride_) {switchStart_=Clock::now();switchMs_=0;}
     path_=unsigned(path); layer_=unsigned(layer); time_=time;
-    strength_=strength; outline_=outline; frozen_=frozen; clean_=clean;
+    strength_=static_cast<float>(strength); outline_=outline; frozen_=frozen; clean_=clean;
     if(home) {cameraPending_=true;time_=current().initialTime;frozen_=!current().animate;}
     resetSamples();
 }
@@ -214,12 +252,19 @@ NprStudy::Metrics NprStudy::gpu() const {return summarize(gpu_);}
 NprStudy::Metrics NprStudy::frameGpu() const {return summarize(frameGpu_);}
 NprStudy::Metrics NprStudy::cpu() const {return summarize(cpu_);}
 NprStudy::Metrics NprStudy::intervals() const {return summarize(intervals_);}
+unsigned NprStudy::sampleFrames() const noexcept {
+    return static_cast<unsigned>(std::max({gpu_.size(),frameGpu_.size(),cpu_.size()}));
+}
 
 nlohmann::json NprStudy::describe() const {
     if(!active()) return {{"active",false}};
     return {{"active",true},{"scene",current().file},{"path",pathOverride_.value_or(path_)},{"layer",layer_},
+        {"editorChrome",editorChrome()},{"showPoseToggle",showPoseToggle_},
+        {"preservePathAcrossScenes",preservePathAcrossScenes_},
         {"basePath",path_},{"pathOverridden",pathOverride_.has_value()},
-        {"outline",outline_},{"frozen",frozen_},{"seconds",time_},{"strength",strength_},{"clean",clean_},
+        {"strength",strengthOverride_.value_or(strength_)},{"baseStrength",strength_},
+        {"strengthOverridden",strengthOverride_.has_value()},
+        {"outline",outline_},{"frozen",frozen_},{"seconds",time_},{"clean",clean_},
         {"width",width_},{"height",height_},{"dynamicSupported",dynamicSupported_},
         {"gpuFrame",metrics(frameGpu())},{"gpu",metrics(gpu())},{"recording",metrics(cpu())},{"editor",metrics(intervals())},
         {"switchToRetirementMs",switchMs_}};
@@ -228,7 +273,8 @@ nlohmann::json NprStudy::describe() const {
 void registerNprStudyOperations(EditRegistry& registry,EditorSession& session) {
     using Json=nlohmann::json;
     const Json boolean={{"type","boolean"}},number={{"type","number"}},integer={{"type","integer"}};
-    const Json fields={{"path",integer},{"layer",integer},{"outline",boolean},{"strength",number},
+    const Json strength={{"type","number"},{"minimum",0},{"maximum",2}};
+    const Json fields={{"path",integer},{"layer",integer},{"outline",boolean},{"strength",strength},
         {"frozen",boolean},{"time",number},{"clean",boolean},{"home",boolean}};
     registry.add({"npr.preview",1,{{"type","object"},{"properties",fields}},false,false,true},
         [&session](EditorContext&,const Json& args)->Json {

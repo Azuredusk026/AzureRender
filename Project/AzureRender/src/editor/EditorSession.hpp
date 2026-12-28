@@ -147,7 +147,7 @@ public:
 
     NprStudy& study() noexcept {return study_;}
     const NprStudy& study() const noexcept {return study_;}
-    bool projectCleanViewport() const noexcept { return !playing() && study_.cleanView(); }
+    bool projectCleanViewport(bool fallback = false) const noexcept { return !playing() && study_.active() ? study_.cleanView() : fallback; }
     bool consumeDocumentActivation() noexcept {
         const bool changed=activatedDocument_;
         activatedDocument_=false;

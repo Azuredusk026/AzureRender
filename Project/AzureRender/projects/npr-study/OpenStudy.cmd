@@ -15,7 +15,7 @@ set "VK_LOADER_LAYERS_DISABLE=~implicit~"
 set "AZURERENDER_PIPELINE_CHECKPOINTS=1"
 set "AZURERENDER_PARALLEL_SCENE_PREPARATION=1"
 set "AZURERENDER_PARALLEL_MATERIAL_PIPELINES=1"
-"%WB%\bin\AzureRender.exe" --editor-project "%WB%\project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 --gpu-timing --editor-actions "%WB%\project\config\presentation.json" %*
+"%WB%\bin\AzureRender.exe" --editor-project "%WB%\project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 --gpu-timing %*
 exit /b %errorlevel%
 
 :baseline

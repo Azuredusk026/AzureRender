@@ -16,52 +16,56 @@
 原工程保留 clip 9。设置环境变量 `AZURE_STUDY_BASELINE=1` 后，
 再运行 `OpenStudy.cmd` 可打开原工程。
 演示读数仅用于现场说明，正式计时按原实验清单复验。
-在 `NPR Study` 面板选 `Material detail`，切换 `Portrait Balance`。
-
-答辩副本在三个镜头启用姿态校正。原工程默认关闭。
-每个镜头单独保存本次会话的选择。
-校正保留原待机时间，减小歪头与左右嘴角的高低差，并展开上眼睑轮廓。
-取消勾选或撤销即可恢复。原模型、动作和关卡保存原始姿态。
+三个镜头的校正姿态随演示关卡加载。角色保留原待机时间。
+姿态预设调整头部角度、嘴角高度和上眼睑轮廓。
 测量范围与三机位实测见[待机与表情预览](../../docs/acceptance/workbench/portrait-balance.md)。
 
 ## 三个镜头
 
-| Scene | 文件 | 现场操作 |
+点击顶部 `Study Focus` 可恢复研究布局。右侧 `Shot` 提供三个镜头。
+
+| 镜头 | 文件 | 现场操作 |
 | --- | --- | --- |
-| Portrait | [01-portrait](assets/01-portrait.azurelevel) | 展示待机、脸部阴影和发丝高光。用 Freeze 定格，再用 Play idle 继续 |
-| Material detail | [02-details](assets/02-details.azurelevel) | 特写固定在 0.700 秒。对照 Material、Normals、Light bands、Depth 和 Contours |
-| Path comparison | [03-paths](assets/03-paths.azurelevel) | 保持 Final 和定格姿势，依次选择三条 Vulkan 路径 |
+| Portrait | [01-portrait](assets/01-portrait.azurelevel) | 观察脸部阴影和发丝高光。用 `Pause Anim` 定格，拖动 `Pose Time`，再按 `Play Anim`。 |
+| Detail | [02-details](assets/02-details.azurelevel) | 特写固定在 0.700 秒。切换 `Render Stage View` 查看材质、补光、法线、深度和折痕。 |
+| Path Compare | [03-paths](assets/03-paths.azurelevel) | 保持 `Shaded Output` 和定格姿势，依次选择三条 Vulkan 路径。 |
 
-在第三景保持姿态、相机、描边和光照不变。
-切换路径后，脸部、头发和衣领的最终颜色应一致。
-需要展示屏幕空间轮廓的作用时，再单独切换 Screen-space outlines。
-路径和描边同时变化的帧不能用于单因素比较。
+`Reset Camera & Pose` 恢复当前场景的机位、播放状态和起始时间。
+切换镜头保留所选路径、观察阶段、折痕、补光和工具栏设置。
+各文档的草稿预览独立生效。`Release Override` 可单独解除路径覆盖。
+选择任一观察阶段或点击 `Reset` 可清除视口诊断和后处理截面。
 
-Reset shot 恢复该场景的机位、播放状态和起始时间。
-拖动 Pose 可以检查定格姿势。关闭 Clean viewport 后可用场景工具。
+## 阶段控制
 
-通过窗口菜单可找回 NPR Study 或打开 Inspector。
-面板的临时观察选项不会写入关卡。普通编辑与保存仍走引擎文档流程。
+- `Local Lighting` 在 `Shaded Output` 和 `Pass 2: Local Lighting` 中生效。
+  0 关闭补光，1 为基准，2 放大补光增量。路径比较前恢复 1。
+- `Inner Crease Outlines` 控制内部折痕。法线与深度视图禁用此项。
+  在 `Crease Mask` 中关闭后只显示遮罩背景。
+- `Hide Viewport Toolbar` 控制视口编辑工具。渲染图的 `HUD` 可独立开启。
+- 点击 `Render Pipeline Workbench` 打开工作台。通过窗口菜单可找回研究面板。
+  预览和发布命令位于 `Preview` 菜单。
+
+比较路径时保持姿态、相机、描边和光照不变。
+观察脸部、头发和衣领的最终颜色。路径和描边同时变化的帧不用于单因素比较。
 
 ## 读数
 
-展开 Live measurements 查看最近至多 180 帧的中位数和第 95 百分位。
+展开 `Live Timings` 查看最近至多 180 帧的中位数和第 95 百分位。
+悬停在指标名上可查看范围。点击 `Live Telemetry ↗` 查看工作台计时历史。
 
 | 面板项 | 观察范围 |
 | --- | --- |
-| GPU frame | 从帧命令起点到编辑器界面绘制结束，含阴影、不透明快照和后处理 |
-| GPU local | 角色主绘制和同像素色阶光照的 GPU 时间戳差 |
-| CPU rec. | 上述局部命令的 CPU 录制时间 |
-| Editor | 编辑循环两次应用预览设置的主机间隔 |
+| GPU Frame | 从帧命令起点到编辑器界面绘制结束，含阴影、不透明快照和后处理 |
+| GPU Local (P1+P2) | 角色主绘制与同像素补光的 GPU 时间戳差 |
+| CPU Record (local) | 上述局部命令的 CPU 录制时间 |
+| Last switch | 从选择路径到新路径首帧回收的时间，未计显示延迟 |
 
-启动脚本通过 `--gpu-timing` 开启整帧计时。缺少查询结果时显示双短横线。
-换场景、图层或路径后，面板等待新条件下的在途帧回收。
-切换读数从选择路径时开始，计至新条件下的帧回收。录制截图或抓帧时请单独排练。
-
-三个场景的内部渲染尺寸固定为 1920 × 1080。窗口缩放只改变展示尺寸。
+启动器通过 `--gpu-timing` 开启整帧计时。缺少结果时显示双短横线。
+切换场景、图层或路径后，面板等待新条件下的在途帧回收。
+三个镜头内部渲染尺寸固定为 1920 × 1080。
 答辩副本采用 1600 × 900 窗口和英文界面。
+
 原工程入口按当前主屏工作区和 DPI 选择窗口与界面比例。
-切换显示器后可以最大化，再在面板内滚动查看下方设置。
 项目使用垂直同步，宿主帧率上限为 120。现场流畅度目标为每秒 60 帧。
 设备缺少局部读取支持时，面板会禁用 DRLR。
 
@@ -96,6 +100,11 @@ python -B projects/npr-study/verify.py --local
 ## 复核
 
 [项目清单](npr-study.json) 定义镜头顺序、角色节点、镜头、动作片段和分辨率。
+版本 1 清单可选 `editorChrome`，默认值为 `standard`。
+`study` 模式在编辑时显示精简工具栏。
+`preservePathAcrossScenes` 和 `posePreset.showToggle` 默认关闭。
+前者保留跨镜头设置，后者显示可选姿态预览控件。
+
 启用预加载后，各关卡从启动时已发布的项目资源索引取得快照。
 每份文档独立保存编辑状态、选择和撤销记录。
 兼容文档切换时复用材质管线，资源或渲染设置不兼容时走完整装载。

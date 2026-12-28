@@ -5,10 +5,14 @@
 
 #include <chrono>
 #include <filesystem>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
+
+struct ExpressionPose;
 
 namespace azurerender {
 class EditorSession;
@@ -39,9 +43,16 @@ public:
     unsigned index() const noexcept {return index_;}
     unsigned path() const noexcept {return path_;}
     unsigned layer() const noexcept {return layer_;}
+    bool showsLocalLighting() const noexcept {return layer_==0 || layer_==3;}
+    bool showsCreases() const noexcept {return layer_!=2 && layer_!=4;}
+    bool usesCreaseStrength() const noexcept {return showsCreases() && layer_!=5 && outline_;}
     bool preload() const noexcept {return preload_;}
     const std::string& posePreset() const noexcept {return posePreset_;}
     const std::string& poseLabel() const noexcept {return poseLabel_;}
+    bool showPoseToggle() const noexcept {return showPoseToggle_;}
+    bool preservePathAcrossScenes() const noexcept {return preservePathAcrossScenes_;}
+    bool studyChrome() const noexcept {return studyChrome_;}
+    std::string_view editorChrome() const noexcept {return studyChrome_ ? "study" : "standard";}
     unsigned renderWidth() const noexcept {return renderWidth_;}
     unsigned renderHeight() const noexcept {return renderHeight_;}
     bool frozen() const noexcept {return frozen_;}
@@ -55,24 +66,33 @@ public:
     void advance(double delta);
     void pose(std::vector<NodeAnimationFrame>&) const;
     void apply(RenderSettings&,const rhi::LocalReadReport&,
-               std::optional<RenderSettings::RenderPath> previewPath = {});
+               std::optional<RenderSettings::RenderPath> previewPath = {},
+               std::optional<float> previewStrength = {});
     void preview(const nlohmann::json&);
     nlohmann::json describe() const;
     Metrics gpu() const;
     Metrics frameGpu() const;
     Metrics cpu() const;
     Metrics intervals() const;
+    unsigned sampleWidth() const noexcept {return width_;}
+    unsigned sampleHeight() const noexcept {return height_;}
+    unsigned sampleFrames() const noexcept;
     double switchMs() const noexcept {return switchMs_;}
 private:
     using Clock=std::chrono::steady_clock;
     std::vector<Scene> scenes_;
     std::string posePreset_, poseLabel_;
+    bool showPoseToggle_=false, preservePathAcrossScenes_=false, studyChrome_=false;
+    std::shared_ptr<const ExpressionPose> expression_;
+    float expressionWeight_=1.F;
+    std::uint64_t expressionRevision_=0;
     unsigned renderWidth_=1920, renderHeight_=1080;
     unsigned index_=~0u;
     bool cameraPending_=false, initialized_=false, preload_=false;
     bool frozen_=true,outline_=true,clean_=true,dynamicSupported_=false;
     unsigned path_=0,layer_=0;
     std::optional<unsigned> pathOverride_;
+    std::optional<float> strengthOverride_;
     float strength_=1;
     double time_=0,switchMs_=0;
     std::uint64_t observed_=0,observedFrame_=0,boundary_=0;
@@ -81,6 +101,7 @@ private:
     bool reset_=true;
     Clock::time_point previous_{},switchStart_{};
     void resetSamples();
+    void readExpression(const EditorContext&);
 };
 
 void registerNprStudyOperations(EditRegistry&,EditorSession&);

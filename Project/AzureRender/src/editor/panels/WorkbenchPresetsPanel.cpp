@@ -1,6 +1,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "ui/Widgets.hpp"
+#include "ui/localization/Localization.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
 #include "editor/panels/LayeredPreviewControls.hpp"
@@ -112,8 +113,21 @@ void ImGuiEditorLayer::drawWorkbenchPresetsPanel() {
     choice("renderPath", "Render Path", static_cast<unsigned>(settings.renderPath), paths, true);
     choice("antiAliasing", "Anti-Aliasing", settings.antiAliasing, sampling);
     ImGui::SeparatorText("Appearance");
-    slider("localLightStrength", "Local Light", settings.localLightStrength, "%.2f");
-    slider("outline", "Outline", settings.outline.strength, "%.2f");
+    const auto& study = session_->study();
+    const bool studyView = study.active() && settings.pipeline && settings.pipeline->pipelineId == "character.npr";
+    const bool external = session_->viewportDiagnosticMode().has_value() || service.postView() != "output";
+    const auto studySlider = [&](const char* key, const char* label, float value, bool available, const char* reason) {
+        const bool disabled = studyView && (external || !available);
+        ImGui::BeginDisabled(disabled);
+        slider(key, ui::tr(label), value, "%.2f");
+        ImGui::EndDisabled();
+        if (disabled && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", ui::tr(external ? "Reset the external diagnostic or select a render stage first." : reason));
+    };
+    studySlider("localLightStrength", "Local Lighting", settings.localLightStrength, study.showsLocalLighting(),
+                "Local lighting only affects Shaded Output and Pass 2: Local Lighting.");
+    studySlider("outline", "Outline", settings.outline.strength, study.usesCreaseStrength(),
+                "Enable inner creases in a shaded view to adjust their strength. The mask uses full strength.");
     slider("shadowRadius", "Shadow Softness", settings.shadow.maximumFilterRadiusTexels, "%.1f texels");
     slider("exposure", "Exposure", settings.grade.exposureEv, "%+.2f EV");
     choice("skyMode", "Sky Mode", static_cast<unsigned>(settings.sky.mode), skies);

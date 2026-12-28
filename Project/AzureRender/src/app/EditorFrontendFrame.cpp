@@ -178,7 +178,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         ecs::applyActivePostProcessVolume(previewVolumes_, settings,
             app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,
             settings.cameraView ? settings.cameraView->position : app_.cameraPosition_);
-        session->study().apply(settings, app_.localReadReport_, preview.renderPath());
+        session->study().apply(settings, app_.localReadReport_, preview.renderPath(), preview.localLightStrength());
         if (app_.layeredPreviewSample_)
             applyLayered2DPost(*app_.layeredPreviewSample_, settings);
         preview.previewFrame(settings, scatter);

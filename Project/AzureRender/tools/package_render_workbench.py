@@ -1,6 +1,7 @@
 """Package and check the private, local-only Windows Render Pipeline Workbench."""
 
 import argparse
+from contextlib import ExitStack
 import json
 import math
 import os
@@ -45,15 +46,17 @@ set "VK_LOADER_LAYERS_DISABLE=~implicit~"
 set "AZURERENDER_PIPELINE_CHECKPOINTS=1"
 set "AZURERENDER_PARALLEL_SCENE_PREPARATION=1"
 set "AZURERENDER_PARALLEL_MATERIAL_PIPELINES=1"
-"%~dp0bin\AzureRender.exe" --editor-project "%~dp0project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 --gpu-timing --editor-actions "%~dp0project\config\presentation.json" %*
+"%~dp0bin\AzureRender.exe" --editor-project "%~dp0project\project.azureproject" --width 1600 --height 900 --set editor.scale=0.82 --set editor.language=1 --gpu-timing %*
 exit /b %errorlevel%
 """.replace("\n", "\r\n").encode("ascii")
 USAGE = """渲染管线工作台
 
 双击 OpenWorkbench.cmd，在本机打开独立的研究工程副本。
 首次启动选择 Workbench 布局。编辑器偏好与缓存保存在 project/.azure/。
-在 NPR Study 选择 Material detail，勾选 Portrait Balance 可查看调整后的姿态。
-再次点击即可恢复原姿态。每个镜头的预览选择单独保存在当前会话中。
+启动后直接进入 Portrait。三个镜头均使用已校正的待机姿态。
+点击 Study Focus 聚焦角色，在 NPR Study 选择 Detail 或 Path Compare。
+切换镜头会保留渲染路径、折痕描边、局部补光强度与视口工具栏设置。
+点击 Render Pipeline Workbench 可返回完整工作台。
 工作台预览和草稿的操作说明见原仓库 docs/runtime/workbench-presets.md。
 
 本目录含私有模型、纹理、动作和材质。仅供项目持有人在本机非商用研究与答辩使用。
@@ -170,20 +173,26 @@ def install_components(cmake, stage):
     return sources
 
 
-def verify_package(directory):
-    root = real_path(directory)
+def checked_inventory(root):
+    """Verify a package against its own inventory, including a previous launcher revision."""
     require("npr-study-live" not in root.as_posix().casefold().split("/"), "Frozen directory")
-    manifest = read_json(real_path(root / MANIFEST))
+    source = real_path(root / MANIFEST)
+    require(regular_file(source).st_nlink == 1, "Shared package manifest")
+    fingerprint = digest(source)
+    manifest = read_json(source)
     require(manifest["schemaVersion"] == 1 and manifest["usage"] == "local-noncommercial"
             and manifest["entry"] == "OpenWorkbench.cmd", "Unsupported workbench manifest")
     inspect_tree(root)  # Include generated editor preferences and cache directories in the link check.
-    paths = set()
+    inventory = {}
     checked_parents = set()
-    project_digests = {}
     for entry in manifest["files"]:
         path = relative(entry["path"])
-        require(path not in paths and entry["source"], f"Duplicate or incomplete entry: {path}")
-        paths.add(path)
+        require(path not in inventory and path != Path(MANIFEST) and entry["source"],
+                f"Duplicate or incomplete entry: {path}")
+        require(path.parts[0] in ("bin", "share", "project") or path in (Path("OpenWorkbench.cmd"), Path("LOCAL-USE.txt")),
+                f"Unexpected package file: {path}")
+        require(not path.is_relative_to(SHARE / "captures") and not path.is_relative_to("project/.azure"),
+                f"User file in package inventory: {path}")
         # The inventory contains hundreds of shaders in one folder. The full tree
         # has just been scanned, so check each parent chain once and every leaf.
         file = root / path
@@ -194,16 +203,28 @@ def verify_package(directory):
         require(info.st_nlink == 1 and info.st_size == entry["size"], f"File changed: {path}")
         actual = digest(file)
         require(actual == entry["sha256"], f"File changed: {path}")
-        if path.parts[0] == "project":
-            project_digests[path.relative_to("project")] = info.st_size, actual
+        inventory[path] = info.st_size, actual
+    require(fingerprint == digest(source), "Package manifest changed during verification")
+    return manifest, inventory, fingerprint
+
+
+def verify_package(directory):
+    root = real_path(directory)
+    manifest, inventory, fingerprint = checked_inventory(root)
+    paths = inventory.keys()
+    project_digests = {path.relative_to("project"): item for path, item in inventory.items()
+                       if path.parts[0] == "project"}
     required = {Path("OpenWorkbench.cmd"), Path("LOCAL-USE.txt"), Path("bin/AzureRender.exe"),
                 Path("bin/msvcp140.dll"), Path("bin/vcruntime140.dll"), Path("bin/glfw3.dll"),
                 SHARE / "runtime-build.json", SHARE / "shaders/editor_ui.frag.spv"}
     required.update(SHARE / "assets_public" / name for name in PUBLIC)
-    required.update(Path("project") / path for path in project_files(root / "project", project_digests, presentation=manifest.get("presentation") == "upright-lines"))
-    if manifest.get("presentation") == "upright-lines":
-        require(STARTUP in paths and read_json(root / STARTUP) ==
-                presentation_actions(read_json(root / "project/npr-study.json")), "Invalid presentation startup")
+    presentation = manifest.get("presentation") == "upright-lines"
+    required.update(Path("project") / path for path in project_files(root / "project", project_digests,
+                                                                   presentation=presentation))
+    require(all(Path("project") / name in required for name in project_digests), "Unexpected managed project file")
+    if presentation:
+        required.update(SHARE / "shaders" / (name + ".frag.spv")
+                        for name in ("inner_outline", "npr_light", "npr_subpass", "npr_dynamic"))
     share = root / SHARE
     metadata = read_json(share / "runtime-build.json")
     require(metadata["schemaVersion"] == 1 and metadata["platform"] == "Windows" and
@@ -221,30 +242,14 @@ def verify_package(directory):
         require({p for p in actual if not p.is_relative_to(SHARE / "captures")} == expected,
                 f"Unexpected files in {folder}")
     return dict(files=len(paths), editorSha256=digest(root / "bin/AzureRender.exe"),
-                manifestSha256=digest(root / MANIFEST), notices=len(metadata["noticeDigests"]),
+                manifestSha256=fingerprint, notices=len(metadata["noticeDigests"]),
                 shaders=sum(p.suffix == ".spv" for p in paths))
-
-
-STARTUP = Path("project/config/presentation.json")
-
-
-def presentation_actions(study):
-    """Document switches finish at the frame boundary. Preview on the next frame."""
-    actions = []
-    for frame, scene in enumerate([*study["scenes"][1:], study["scenes"][0]], start=1):
-        actions.append(dict(frame=frame, command="edit", operation="document.open",
-                            parameters={"path": scene["file"]}))
-        actions.append(dict(frame=frame + 1, command="edit", operation="animation.expression.preview",
-                            parameters={"node": scene["subject"], "name": study["posePreset"]["name"]}))
-    return actions
 
 
 def apply_presentation(stage, run, sources):
     require(os.environ.get("AZURE_DISPATCH_SERIAL") == "1", "Use dispatch for shader compilation")
     preview = runpy.run_path(str(ROOT / "experiments/thesis/tools/npr_study/presentation_preview.py"))
     preview["configure_project"](stage / "project")
-    write_json(stage / STARTUP, presentation_actions(read_json(stage / "project/npr-study.json")))
-    sources[STARTUP] = "tools/package_render_workbench.py"
     shaders = preview["compile_shaders"](stage / SHARE, run / "presentation-shaders")
     for path in sources:
         if ((path.parent == SHARE / "shaders" and path.name in shaders)
@@ -288,6 +293,57 @@ def pack(task, *, stage_only=False):
     require(not real_path(destination).exists(), "Output appeared during packaging")
     stage.rename(destination)
     return dict(output=destination.relative_to(ROOT).as_posix(), **report)
+
+
+def refresh(task):
+    """Install a verified staged package without replacing unlisted user data."""
+    run = active_run(task)
+    stage, live = real_path(run / "npr-workbench"), real_path(DIST)
+    candidate = verify_package(stage)
+    manifest = read_json(stage / MANIFEST)
+    require(manifest.get("presentation") == "upright-lines" and
+            digest(stage / MANIFEST) == candidate["manifestSha256"], "Expected a verified presentation package")
+    new = {relative(row["path"]): (row["size"], row["sha256"]) for row in manifest["files"]}
+    _, old, fingerprint = checked_inventory(live)
+    for path in old.keys() - new.keys():
+        # Retire the previous generated startup, never an additional project asset.
+        require(path.parts[0] in ("bin", "share") or path == Path("project/config/presentation.json"),
+                f"Refusing to remove a project file: {path}")
+    for path in new.keys() - old.keys():
+        require(not (live / path).exists(), f"Refusing to replace an unlisted file: {path}")
+    changed = sorted(path for path in old.keys() | new.keys() if old.get(path) != new.get(path))
+    if not changed and fingerprint == candidate["manifestSha256"]:
+        return dict(updated=0, **verify_package(live))
+    # Prepare all copies before disturbing a live file. The old manifest travels last.
+    index = Path(MANIFEST)
+    old[index] = (live / index).stat().st_size, fingerprint
+    new[index] = (stage / index).stat().st_size, candidate["manifestSha256"]
+    order = [*changed, index]
+    budget(run, sum(new[path][0] for path in order if path in new))
+    transaction = Path(tempfile.mkdtemp(prefix="workbench-refresh-", dir=run))
+    for path in order:
+        if path in new:
+            incoming = transaction / "incoming" / path
+            incoming.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(stage / path, incoming)
+            require(digest(incoming) == new[path][1], f"Staged file changed: {path}")
+    with ExitStack() as rollback:
+        for path in order:
+            target = live / path
+            if path in old:
+                saved = transaction / "before" / path
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                target.rename(saved)
+                rollback.callback(saved.rename, target)
+                require(digest(saved) == old[path][1], f"Live file changed: {path}")
+            if path in new:
+                incoming = transaction / "incoming" / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                incoming.rename(target)
+                rollback.callback(target.rename, incoming)
+        require(verify_package(live) == candidate, "Published inventory differs from candidate")
+        rollback.pop_all()
+    return dict(updated=len(changed), recovery=str(transaction / "before"), **candidate)
 
 
 def launch(directory, output):
@@ -393,6 +449,8 @@ def main():
     packaging.add_argument("--run", type=Path, required=True)
     packaging.add_argument("--stage-only", action="store_true",
                            help="Keep the verified candidate under the active task for a separate launch check")
+    refresh_cmd = commands.add_parser("refresh", help="Update only verified files from the staged candidate")
+    refresh_cmd.add_argument("--run", type=Path, required=True)
     for command in ("verify", "launch", "check-launch", "smoke"):
         sub = commands.add_parser(command)
         sub.add_argument("--package", type=Path, default=DIST)
@@ -403,6 +461,8 @@ def main():
         require(os.name == "nt", "This package targets Windows")
         if args.command == "pack":
             result = pack(args.run, stage_only=args.stage_only)
+        elif args.command == "refresh":
+            result = refresh(args.run)
         elif args.command == "verify":
             result = verify_package(args.package)
         else:

@@ -23,24 +23,52 @@ class StudyInputRules(unittest.TestCase):
             preview["configure_project"](project)
             verify(project, presentation=True)
             study = package.read_json(project / "npr-study.json")
-            actions = package.presentation_actions(study)
-            self.assertEqual([action["frame"] for action in actions], [1, 2, 2, 3, 3, 4])
-            self.assertEqual([action["parameters"]["path"] for action in actions[::2]],
-                             [study["scenes"][i]["file"] for i in (1, 2, 0)])
-            self.assertTrue(all(action["operation"] == "animation.expression.preview"
-                                and action["parameters"] == {"node": "hero", "name": "PortraitBalance"}
-                                for action in actions[1::2]))
+            self.assertEqual([shot["label"] for shot in study["scenes"]], ["Portrait", "Detail", "Path Compare"])
+            self.assertIs(study["posePreset"]["showToggle"], False)
+            self.assertIs(study["preservePathAcrossScenes"], True)
+            self.assertEqual(study["editorChrome"], "study")
+            pose = package.read_json(project / "config/expression-PortraitBalance.json")
             with self.assertRaisesRegex(ValueError, "Animation contract"):
                 verify(project)
             for level in (project / "assets").glob("*.azurelevel"):
-                settings = package.read_json(level)["renderSettings"]
+                doc = package.read_json(level)
+                hero = next(node for node in doc["nodes"] if node["id"] == "hero")
+                animator = hero["components"]["azure.animator"]["data"]
+                self.assertEqual(json.loads(animator["expression"]), pose)
+                self.assertEqual(animator["expressionWeight"], 1.)
+                settings = doc["renderSettings"]
+                self.assertEqual(settings["outline"], .85)
+                self.assertEqual(package.read_json(package.STUDY / "assets" / level.name)["renderSettings"]["outline"], .48)
                 self.assertTrue(settings["background"])
                 self.assertEqual(settings["skyMode"], 2)
                 self.assertEqual(settings["vignetteStrength"], 0)
+            animator["expressionWeight"] = 0.
+            package.write_json(level, doc)
+            with self.assertRaisesRegex(ValueError, "Embedded portrait pose"):
+                verify(project, presentation=True)
             shader = preview["shader_variant"](preview["SHADER_SOURCE"].read_text(encoding="utf-8"))
             self.assertIn("depth < 0.0 ? wall : floorColor", shader)
             self.assertNotIn("softbox", shader)
         self.assertEqual(preview["source_identity"](), original)
+
+    def test_launchers_use_the_startup_scene_without_scripted_document_switches(self):
+        for launcher in (package.LAUNCHER, (package.STUDY / "OpenStudy.cmd").read_bytes()):
+            self.assertNotIn(b"--editor-actions", launcher)
+            self.assertNotIn(b"presentation.json", launcher)
+            self.assertIn(b"--editor-project", launcher)
+            self.assertIn(b"AZURE_STUDY_REPLAY", launcher)
+
+    def test_presentation_refuses_a_shared_timing_level_before_any_write(self):
+        preview = runpy.run_path(str(package.ROOT / "experiments/thesis/tools/npr_study/presentation_preview.py"))
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / "study"
+            shutil.copytree(package.STUDY, project, ignore=shutil.ignore_patterns("local", ".azure"))
+            level = project / "assets/03-paths.azurelevel"
+            (project.parent / "alias").hardlink_to(level)
+            before = {path: package.digest(path) for path in project.rglob("*") if path.is_file()}
+            with self.assertRaisesRegex(ValueError, "private copies"):
+                preview["configure_project"](project)
+            self.assertEqual(before, {path: package.digest(path) for path in before})
 
     def test_verified_files_must_also_match_the_public_study_lock(self):
         inputs = package.read_json(package.STUDY / "inputs.json")["files"]
@@ -72,7 +100,8 @@ class WorkbenchPackageRules(unittest.TestCase):
             self.write(Path("bin") / name, b"fixture")
         for name in package.PUBLIC:
             self.write(package.SHARE / "assets_public" / name, b"asset")
-        self.write(package.SHARE / "shaders/editor_ui.frag.spv", b"shader")
+        for name in ("editor_ui", "inner_outline", "npr_light", "npr_subpass", "npr_dynamic"):
+            self.write(package.SHARE / "shaders" / (name + ".frag.spv"), b"shader")
         notices = {}
         for name in build_game.REQUIRED_LICENSES:
             target = self.write(package.SHARE / "licenses" / name, name.encode())
@@ -105,15 +134,9 @@ class WorkbenchPackageRules(unittest.TestCase):
         self.enterContext(patch.object(package, "budget"))
         self.enterContext(patch.object(package, "install_components", return_value={}))
 
-        def configure(stage, run, sources):
-            study = package.read_json(stage / "project/npr-study.json")
-            package.write_json(stage / package.STARTUP, package.presentation_actions(study))
-            sources[package.STARTUP] = "fixture"
-
-        presentation = self.enterContext(patch.object(package, "apply_presentation", side_effect=configure))
+        presentation = self.enterContext(patch.object(package, "apply_presentation"))
         files = {Path(row["path"]): (self.root / row["path"], "fixture")
                  for row in self.files if row["path"] not in ("OpenWorkbench.cmd", "LOCAL-USE.txt")}
-        files[Path("project/npr-study.json")] = (package.STUDY / "npr-study.json", "fixture")
         self.enterContext(patch.object(package, "release_files", return_value=(None, files)))
         with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
             package.pack(run)
@@ -122,6 +145,7 @@ class WorkbenchPackageRules(unittest.TestCase):
         stage = run / "npr-workbench"
         self.assertEqual(self.root.parent / candidate.pop("output"), stage)
         self.assertEqual(package.verify_package(stage), candidate)
+        self.assertFalse((stage / "project/config/presentation.json").exists())
         self.assertEqual(candidate["editorSha256"], live["editorSha256"])
         with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
             package.pack(run, stage_only=True)
@@ -135,6 +159,77 @@ class WorkbenchPackageRules(unittest.TestCase):
         self.write("bin/unlisted.dll", b"extra")
         with self.assertRaisesRegex(ValueError, "Unexpected files"):
             package.verify_package(self.root)
+
+    def staged_update(self):
+        run = self.output.parent
+        self.enterContext(patch.object(package, "DIST", self.root))
+        self.enterContext(patch.object(package, "active_run", return_value=run))
+        self.enterContext(patch.object(package, "budget"))
+        stage = run / "npr-workbench"
+        shutil.copytree(self.root, stage)
+        (stage / "bin/AzureRender.exe").write_bytes(b"updated editor")
+        (stage / package.SHARE / "shaders/extra.spv").write_bytes(b"added shader")
+        self.write("OpenWorkbench.cmd", b"previous launcher")
+        self.write("project/config/presentation.json", b"obsolete")
+        for directory in (stage, self.root):
+            document = package.read_json(directory / package.MANIFEST)
+            document["presentation"] = "upright-lines"
+            document["files"] = [dict(path=p.relative_to(directory).as_posix(), source="fixture",
+                                      size=p.stat().st_size, sha256=package.digest(p))
+                                 for p in directory.rglob("*") if p.is_file() and p.name != package.MANIFEST]
+            package.write_json(directory / package.MANIFEST, document)
+        return run
+
+    def test_refresh_only_updates_verified_inventory_and_retains_user_files(self):
+        run = self.staged_update()
+        preserved = [self.write(name, b"mine") for name in ("captures/image.png", "project/.azure/layout.ini",
+                                                           "project/assets/my-scene.azurelevel")]
+        unchanged = (self.root / "bin/glfw3.dll").stat()
+        result = package.refresh(run)
+        self.assertEqual(result["updated"], 4)  # editor, launcher, added shader and retired startup
+        self.assertEqual((self.root / "bin/glfw3.dll").stat().st_ino, unchanged.st_ino)
+        self.assertFalse((self.root / "project/config/presentation.json").exists())
+        self.assertTrue(all(path.read_bytes() == b"mine" for path in preserved))
+        self.assertEqual(package.verify_package(self.root), package.verify_package(run / "npr-workbench"))
+        self.assertEqual(package.refresh(run)["updated"], 0)
+
+    def test_refresh_rejects_edited_managed_files_and_unlisted_collisions(self):
+        run = self.staged_update()
+        old = (self.root / "OpenWorkbench.cmd").read_bytes()
+        self.write(package.SHARE / "shaders/extra.spv", b"mine")
+        with self.assertRaisesRegex(ValueError, "unlisted"):
+            package.refresh(run)
+        self.write("bin/AzureRender.exe", b"edited")
+        with self.assertRaisesRegex(ValueError, "File changed"):
+            package.refresh(run)
+        self.assertEqual((self.root / "OpenWorkbench.cmd").read_bytes(), old)
+
+    def test_refresh_cannot_retire_a_user_scene_even_if_listed(self):
+        run = self.staged_update()
+        scene = self.write("project/assets/user.azurelevel", b"my scene")
+        old = package.read_json(self.root / package.MANIFEST)
+        old["files"].append(dict(path=scene.relative_to(self.root).as_posix(), source="fixture",
+                                 size=scene.stat().st_size, sha256=package.digest(scene)))
+        package.write_json(self.root / package.MANIFEST, old)
+        with self.assertRaisesRegex(ValueError, "Refusing to remove a project file"):
+            package.refresh(run)
+        self.assertEqual(scene.read_bytes(), b"my scene")
+
+    def test_refresh_rolls_back_all_changes_if_publication_check_fails(self):
+        run = self.staged_update()
+        before = {path: package.digest(path) for path in self.root.rglob("*") if path.is_file()}
+        verify = package.verify_package
+
+        def fail_after_install(path):
+            if path == self.root:
+                self.assertEqual((path / "bin/AzureRender.exe").read_bytes(), b"updated editor")
+                raise ValueError("simulated failure")
+            return verify(path)
+
+        with patch.object(package, "verify_package", side_effect=fail_after_install):
+            with self.assertRaisesRegex(ValueError, "simulated failure"):
+                package.refresh(run)
+        self.assertEqual(before, {path: package.digest(path) for path in self.root.rglob("*") if path.is_file()})
 
     def test_no_escape_duplicate_or_device_names(self):
         for name in ("../file", "C:/file", "bin//f", "bin/./f", "bin/con.txt", "bin/f.", "bin/f:stream"):

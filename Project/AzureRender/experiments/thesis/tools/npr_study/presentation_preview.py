@@ -1,10 +1,8 @@
 """Build and verify an isolated upright-idle presentation preview.
 
 The source project and the frozen timing editor remain read-only.  The preview
-copies the project and editor into a managed run, switches only the copied
-animation manifest to clip 0, and replaces the copied background shader with a
-flat showcase variant.  The resulting editor capture is therefore
-usable for the demo without changing the fixed-shot timing identity.
+copies the project and editor into a managed run, authors the presentation
+pose on each copied subject and installs a flat showcase background.
 """
 
 from __future__ import annotations
@@ -43,7 +41,7 @@ def write_json(path: Path, value: object) -> None:
 
 
 def source_identity() -> dict[str, str]:
-    names = ["project.azureproject", "npr-study.json", "assets/idle.json"]
+    names = ["project.azureproject", "npr-study.json", "assets/idle.json", "config/expression-PortraitBalance.json"]
     names.extend(f"assets/{path.name}" for path in sorted((PROJECT / "assets").glob("*.azurelevel")))
     return {name: sha(PROJECT / name) for name in names}
 
@@ -106,29 +104,45 @@ def copy_project(destination: Path) -> None:
 
 
 def configure_project(destination: Path) -> None:
+    destination = destination.resolve()
+    if destination == PROJECT.resolve():
+        raise ValueError("Presentation settings require a separate project copy")
     study_path = destination / "npr-study.json"
     study = json.loads(study_path.read_text(encoding="utf-8"))
-    for scene in study["scenes"]:
-        scene["clip"] = 0
-        if scene["label"] != "Portrait":
-            scene["initialTime"] = 0.7
-    write_json(study_path, study)
-    idle_path = destination / "assets" / "idle.json"
-    idle = json.loads(idle_path.read_text(encoding="utf-8"))
-    idle["initial"] = "idle"
-    idle["states"][0]["clip"] = 0
-    write_json(idle_path, idle)
-    for level_path in sorted((destination / "assets").glob("*.azurelevel")):
+    study.update(editorChrome="study", preservePathAcrossScenes=True)
+    study["posePreset"]["showToggle"] = False
+    pose = json.loads((destination / "config/expression-PortraitBalance.json").read_text(encoding="utf-8"))
+    # azure.animator stores its authored expression as a serialized JSON string.
+    expression = json.dumps(pose, ensure_ascii=False, separators=(",", ":"))
+    levels = {}
+    for scene, label in zip(study["scenes"], ("Portrait", "Detail", "Path Compare"), strict=True):
+        scene.update(label=label, clip=0, initialTime=0.0 if scene["animate"] else 0.7)
+        level_path = (destination / "assets" / scene["file"].removeprefix("assets:/")).resolve()
+        if level_path.parent != destination / "assets" or level_path.suffix != ".azurelevel":
+            raise ValueError("Expected a local presentation level")
         level = json.loads(level_path.read_text(encoding="utf-8"))
+        subject, = (node for node in level["nodes"] if node["id"] == scene["subject"])
+        animator = subject["components"]["azure.animator"]["data"]
+        animator.update(expression=expression, expressionWeight=1.0)
         settings = level["renderSettings"]
         settings.update({
+            "outline": 0.85,
             "background": True,
             "skyMode": 2,
             "skyColor": [0.92, 0.95, 0.99],
             "skyIntensity": 0.78,
             "vignetteStrength": 0.0,
         })
-        write_json(level_path, level)
+        levels[level_path] = level
+    idle_path = destination / "assets" / "idle.json"
+    idle = json.loads(idle_path.read_text(encoding="utf-8"))
+    idle["initial"] = "idle"
+    idle["states"][0]["clip"] = 0
+    files = {study_path: study, idle_path: idle, **levels}
+    if any(path.resolve() != path or path.stat().st_nlink != 1 for path in files):
+        raise ValueError("Presentation settings require private copies of all project files")
+    for path, document in files.items():
+        write_json(path, document)
 
 
 def run_preview(run: Path) -> dict[str, object]:
@@ -144,9 +158,6 @@ def run_preview(run: Path) -> dict[str, object]:
     copy_project(project)
     shutil.copytree(FROZEN_EDITOR, editor)
     shader_hashes = compile_shaders(editor, root / "shader-source")
-    actions = [{"frame": 3, "command": "edit", "operation": "document.open",
-                "parameters": {"path": "assets:/01-portrait.azurelevel"}}]
-    write_json(root / "actions.json", actions)
     captures.mkdir()
     exe = editor / "AzureRender.exe"
     env = dict(os.environ)
@@ -158,7 +169,7 @@ def run_preview(run: Path) -> dict[str, object]:
                "--editor-close-policy", "discard", "--width", "1920", "--height", "1080",
                "--set", "editor.language=1",
                "--runtime-report", str(root / "runtime.json"), "--capture-dir", str(captures),
-               "--capture-frames", "36", "--fixed-frame-step", "--editor-actions", str(root / "actions.json")]
+               "--capture-frames", "36", "--fixed-frame-step"]
     with (root / "editor.log").open("w", encoding="utf-8") as log:
         process = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=240)
     if process.returncode:

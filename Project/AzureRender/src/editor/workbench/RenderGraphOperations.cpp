@@ -92,15 +92,23 @@ void registerGraphOperations(EditRegistry& registry, EditorSession& session) {
     const auto viewSchema = schema({{"frozen", toggle}, {"buffers", toggle}, {"transients", toggle},
         {"groups", toggle}, {"barriers", toggle}, {"telemetry", toggle}, {"hud", toggle},
         {"clean", toggle}, {"canvas", canvasSchema()}});
-    const auto viewCheckpoint = [&session] {
+    // A study owns toolbar visibility across shots. Keep only the generic fallback
+    // on the per-document graph, and only undo the toolbar when this edit touched it.
+    const auto studyToolbar = [&session](const Json& fields) {
+        return fields.contains("clean") && !session.playing() && session.study().active();
+    };
+    const auto viewCheckpoint = [&session, studyToolbar](const Json& fields) {
         auto& service = session.renderTelemetry();
         auto key = selectionKey(service.latest(), service.view_.canvas);
-        return [&service, view = service.view_, key = std::move(key)] {
+        const auto clean = studyToolbar(fields) ? std::optional<bool>(session.study().cleanView()) : std::nullopt;
+        return [&session, &service, view = service.view_, key = std::move(key), clean] {
             auto next = view;
             if (key != selectionKey(service.latest(), next.canvas)) {
                 next.canvas.selectedNode = next.canvas.selectedEdge = next.canvas.selectedResource = ui::noGraphId;
                 next.canvas.focus = ui::GraphFocus::FitAll;
             }
+            if (clean && session.study().active() && session.study().cleanView() != *clean)
+                session.study().preview({{"clean", *clean}});
             service.view_ = std::move(next);
         };
     };
@@ -109,13 +117,23 @@ void registerGraphOperations(EditRegistry& registry, EditorSession& session) {
         return [&service, pins = service.pins_] { service.pins_ = pins; };
     };
     registry.add({"graph.describe", 1, schema(), false, false, false},
-        [&session](EditorContext&, const Json&) { return session.renderTelemetry().describe(); });
+        [&session](EditorContext&, const Json&) {
+            const auto& telemetry = session.renderTelemetry();
+            auto report = telemetry.describe();
+            report["state"]["clean"] = session.projectCleanViewport(telemetry.state().clean);
+            return report;
+        });
     registry.addSession({"graph.view", 1, viewSchema, false, false, false},
-        [&session](EditorContext&, const Json& fields) -> Json {
+        [&session, studyToolbar](EditorContext&, const Json& fields) -> Json {
             auto& t = session.renderTelemetry();
-            t.setView(fields);
+            if (studyToolbar(fields)) {
+                auto graphFields = fields;
+                graphFields.erase("clean");
+                if (!graphFields.empty()) t.setView(graphFields);
+                session.study().preview({{"clean", fields.at("clean")}});
+            } else t.setView(fields);
             return fields;
-        }, viewCheckpoint);
+        }, viewCheckpoint, SessionHistoryPolicy{false, true, {}, true});
     // Resolving a fit/search request also happens on redo or on a command from
     // the validation endpoint. Store its transform without a second undo step.
     registry.add({"graph.initialize", 1, schema({{"canvas", canvasSchema()}}, {"canvas"}), false, false, false},

@@ -55,11 +55,13 @@ def layer_matrix():
     return actions
 
 
-def clicks():
-    controls = [(4, "freeze"), (8, "scenes"), (13, "scene.1"),
+def clicks(legacy_menu=False):
+    controls = [(4, "freeze"), (13, "scene.1"),
                 (19, "layer.2"), (23, "layer.3"), (27, "layer.4"), (31, "layer.5"),
-                (35, "layer.0"), (39, "outline"), (43, "scenes"), (48, "scene.2"),
+                (35, "layer.0"), (39, "outline"), (48, "scene.2"),
                 (54, "path.1"), (58, "path.2"), (62, "metrics")]
+    if legacy_menu:
+        controls = sorted([*controls, (8, "scenes"), (43, "scenes")])
     return [{"frame": frame, "action": "click", "target": "npr." + target} for frame, target in controls]
 
 
@@ -167,7 +169,8 @@ def run(args, receipt):
             if mode == "material":
                 actions += [preview(4, layer=1), preview(8, path=1), preview(12, path=2)]
         elif mode == "ui":
-            env["AZURERENDER_EDITOR_UI_ACTIONS"] = str(write(out / "widgets.json", clicks()))
+            archived = (args.exe.parent / "snapshot.json").is_file()
+            env["AZURERENDER_EDITOR_UI_ACTIONS"] = str(write(out / "widgets.json", clicks(legacy_menu=archived)))
         else:
             actions = layer_matrix() if mode == "matrix" else test_sequence()
     elif mode == "trace":

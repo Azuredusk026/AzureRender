@@ -17,8 +17,12 @@ def require(value, message):
         raise ValueError(message)
 
 
-def verify_pose(root, choice):
-    require(choice == {"name": "PortraitBalance", "label": "Portrait Balance"}, "Portrait preview choice")
+def verify_pose(root, choice, *, presentation=False):
+    expected = {"name": "PortraitBalance", "label": "Portrait Balance"}
+    if presentation:
+        expected["showToggle"] = False
+        require(choice.get("showToggle") is False, "Silent portrait pose")
+    require(choice == expected, "Portrait preview choice")
     pose = read(root/"config"/("expression-" + choice["name"] + ".json"))
     require(pose["schemaVersion"] == 1 and pose["id"] == choice["name"]
             and pose["skeletonFingerprint"] == "expression-v1-fnv64:7eda1f0a08fb407e"
@@ -37,6 +41,7 @@ def verify_pose(root, choice):
     require({m["targetId"] for m in pose["morphs"]} ==
             {"S_actor_laevat_eyebrow_01_" + side + "_close" for side in ("L", "R")}
             and all(m["weight"] == 0 for m in pose["morphs"]), "Eye preview weights")
+    return pose
 
 
 def verify(root=ROOT, *, presentation=False):
@@ -50,7 +55,11 @@ def verify(root=ROOT, *, presentation=False):
     require([s["animate"] for s in scenes] == [True, False, False], "Idle and frozen shots")
     require({(s["clip"], s["seconds"]) for s in scenes} == {(clip, 2.5)}, "Animation contract")
     require(scenes[1]["initialTime"] == scenes[2]["initialTime"] == .7, "Reference pose")
-    verify_pose(root, manifest["posePreset"])
+    pose = verify_pose(root, manifest["posePreset"], presentation=presentation)
+    if presentation:
+        require(manifest.get("editorChrome") == "study" and manifest.get("preservePathAcrossScenes") is True,
+                "Study toolbar and persistent path")
+        require([s["label"] for s in scenes] == ["Portrait", "Detail", "Path Compare"], "Presentation shots")
     require(read(root/"assets/idle.json")["states"] == [{"name": "idle", "clip": clip}], "Idle state")
     reference = None
     cameras = set()
@@ -67,7 +76,15 @@ def verify(root=ROOT, *, presentation=False):
         subject = by_id[scene["subject"]]
         require(len(subject["materialSlots"]) == 14, "Full native bindings")
         require(subject["components"]["azure.object-shadow"]["data"]["enabled"], "Object shadow")
+        animator = subject["components"]["azure.animator"]["data"]
+        if presentation:
+            weight = animator.get("expressionWeight")
+            require(isinstance(animator.get("expression"), str) and json.loads(animator["expression"]) == pose
+                    and type(weight) in (int, float) and weight == 1., "Embedded portrait pose")
+        else:
+            require("expression" not in animator and "expressionWeight" not in animator, "Original timing pose")
         settings = doc["renderSettings"]
+        require(settings["outline"] == (.85 if presentation else .48), "Study outline strength")
         require(settings["pipelineId"] == "character.npr" and settings["faceSdf"] and
                 settings["innerOutline"] and settings["nprLighting"]["enabled"], "NPR settings")
         require(settings["antiAliasing"] == 1 and settings["sceneLighting"], "Sampling and lighting")

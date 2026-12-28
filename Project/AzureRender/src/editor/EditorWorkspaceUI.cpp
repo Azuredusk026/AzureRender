@@ -135,8 +135,9 @@ void ImGuiEditorLayer::drawWorkspace() {
             ImGui::DockBuilderSetNodePos(dockspace,hostPos);ImGui::DockBuilderSetNodeSize(dockspace,hostSize);
             ImGuiID center=dockspace;
             const auto workbenchWidth = workspace_.hasProjectDetails() ? 490.F : 408.F;
+            const float projectWidth = session_->study().studyChrome() ? 468.F : 266.F;
             const auto width = workbench ? std::clamp(workbenchWidth * dpi_ / hostSize.x, .20F, .38F) :
-                projectLayout ? std::clamp(266.F*dpi_/hostSize.x,0.18F,0.42F) : layout.right/hostSize.x;
+                projectLayout ? std::clamp(projectWidth*dpi_/hostSize.x,0.18F,0.42F) : layout.right/hostSize.x;
             const auto right=ImGui::DockBuilderSplitNode(center,ImGuiDir_Right,width,nullptr,&center);
             ImGuiID bottom = right, objects = right;
             if (workbench) {
@@ -246,6 +247,7 @@ namespace azurerender {
 void ImGuiEditorLayer::observeWidget(const std::string&){}
 void ImGuiEditorLayer::injectUiEvents(){}
 void ImGuiEditorLayer::queueInputEvent(nlohmann::json) { throw std::logic_error("UI input requires ImGui"); }
+            {"scrollMax",window?nlohmann::json{window->ScrollMax.x,window->ScrollMax.y}:nlohmann::json::array()},
 void ImGuiEditorLayer::drawWorkspace(){}
 nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool) const{return {};}
 }
