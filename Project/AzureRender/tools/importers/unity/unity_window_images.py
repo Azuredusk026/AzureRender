@@ -6,7 +6,7 @@ import json
 
 from unity_particle_model import _texture
 from unity_source import component
-from unity_window_surfaces import _vector, _scalar
+from unity_window_surfaces import _number, _vector, _scalar
 
 
 def _layer(index, role="base", mode="rgba"):
@@ -46,6 +46,32 @@ def _unlit(source, texture, tint, additive, mask=False):
     return result
 
 
+def _period_layer(source, option, mask):
+    if (not isinstance(option, dict) or not isinstance(option.get("tint"), str)
+            or "index" not in option or option.keys() - {"index", "tint", "gain"}):
+        raise ValueError("Expected a palette slot, source tint and optional linear RGB gain")
+    tint = _vector(source, option["tint"], "rgba", 0, 64)
+    gain = option.get("gain", [1, 1, 1])
+    if not isinstance(gain, list) or len(gain) != 3:
+        raise ValueError("Invalid window period RGB gain")
+    for i, value in enumerate(gain):
+        tint[i] *= _number(value, 0, 16)
+    additive = _scalar(source, "_DstBlend", 0, 10) == 1
+    if mask or additive:
+        if max(tint) > 64:
+            raise ValueError("Layer tint exceeds the unlit profile range")
+        return _unlit(source, 0, tint, additive, mask)
+    # glTF base color factors are clamped to one during texture decode.
+    # Keep alpha and its cutout threshold intact while carrying HDR in radiance.
+    scale = max(1, *tint[:3])
+    if scale > 16 or tint[3] > 1:
+        raise ValueError("Window period exceeds the base material range")
+    layer = _unlit(source, 0, [c / scale for c in tint[:3]] + tint[3:], False)
+    if scale > 1:
+        layer["extras"]["azureRenderMaterial"]["radianceScale"] = scale
+    return layer
+
+
 def plan_window_images(project, windows, materials, config):
     if not config or not isinstance(config, dict) or set(config) - windows.keys():
         raise ValueError("Expected image rules for existing windows")
@@ -68,19 +94,21 @@ def plan_window_images(project, windows, materials, config):
         if any(m["shaderName"] != options["shader"] for m in rows) or len(draw["nodes"]) > 1:
             raise ValueError("Ambiguous sky shader or source mesh")
         periods = options.get("periods", {})
-        if (not isinstance(periods, dict) or bool(periods) != bool(options.get("mask"))
+        if (not isinstance(periods, dict) or (options.get("mask") and not periods)
+                or ("maskMode" in options and not options.get("mask"))
                 or (periods and (len(rows) != 1 or len(periods) > 32))):
-            raise ValueError("A period surface requires one masked material")
+            raise ValueError("A period surface requires one material and an optional mask")
         images = [_texture(project, m, {"texture": options["texture"]}) for m in rows]
         layers = {}
         if periods:
-            images.append(_texture(project, rows[0], {"texture": options["mask"]}))
-            mode = options.get("maskMode", "red-as-alpha")
-            if mode not in ("red-as-alpha", "rgba"):
-                raise ValueError("Invalid sky alpha mask mode")
+            mode = False
+            if options.get("mask"):
+                images.append(_texture(project, rows[0], {"texture": options["mask"]}))
+                mode = options.get("maskMode", "red-as-alpha")
+                if mode not in ("red-as-alpha", "rgba"):
+                    raise ValueError("Invalid sky alpha mask mode")
             for period, option in periods.items():
-                tint = _vector(rows[0], option["tint"], "rgba", 0, 64)
-                layers[period] = [_unlit(rows[0], 0, tint, _scalar(rows[0], "_DstBlend", 0, 10) == 1, mode)]
+                layers[period] = [_period_layer(rows[0], option, mode)]
         else:
             layers[None] = [_unlit(m, i, _vector(m, "_BaseColor", "rgba", 0, 64),
                                     _scalar(m, "_DstBlend", 0, 10) == 1) for i, m in enumerate(rows)]

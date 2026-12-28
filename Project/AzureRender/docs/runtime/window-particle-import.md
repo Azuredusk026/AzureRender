@@ -108,8 +108,21 @@
 
 渲染模式 3 生成保持竖直的面片。初始三轴尺寸各自按区间和固定种子取值。面片的宽高比例由绑定姿态保存，运行时缩放作用于该姿态。
 
+## 窗外裁切材质与时段调色
+
+把[分时段配置示例](../../tools/native_render/roomscene-window-images.json)的条目按窗景键合入 `uiPresentation.scenery.images`。
+保留同级的其他窗景。导入器按材质序列和着色器匹配唯一的静态网格，沿用原变换、UV0 和裁切阈值。
+
+`periods` 覆盖全部光照预设，每个时段占用一个独立的 `index`。
+`tint` 指向源颜色属性，`gain` 为可选线性 RGB 乘数，每通道取值 0 至 16，默认均为 1。
+主贴图自带透明度时省略 `mask`。采用独立遮罩时，`mask` 指向另一张纹理，`maskMode` 支持 `red-as-alpha` 和 `rgba`。
+
+无独立遮罩的普通裁切材质将线性颜色拆为基本色和 `radianceScale`。合成倍率最大为 16，透明度保持在 0 至 1。
+运行时只显示当前窗景与当前时段对应的表面。退出和临时预览恢复时，旧表面随选择器关闭。
+
 ## 复核
 
 运行 `tests/importers/unity/test_unity_window_particles.py` 核对发布、故障回滚与二进制顶点属性。
+`tests/importers/unity/test_unity_window_images.py` 核对裁切、分时段线性增益、遮罩和错误回滚。
 `tests/importers/unity/check_particle_clock.lua` 核对视听联动、单独切景、恢复和周期终点。
 实际接入应使用带 `azure.particle-emitter` 的原生运行时，并在发布前确认所有源引用命中。

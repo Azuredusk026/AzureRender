@@ -94,6 +94,37 @@ class WindowImages(unittest.TestCase):
             self.assertEqual(p["tint"][0], 1 if key == "am" else 2)
             self.assertEqual(p["layers"][1]["texture"], 1)
 
+    def test_cutout_period_gain_keeps_clip_and_linear_hdr(self):
+        options = self.mobile["Sky"]
+        del options["mask"]
+        options["periods"]["pm"]["gain"] = [.5, .75, 2]
+        for row in self.materials["disk"]["properties"]["m_Floats"]:
+            if "_AlphaClip" in row:
+                row["_AlphaClip"] = 1
+        self.assertEqual(self.publish(self.mobile), {"nodes": 2, "models": 2, "palettes": 1})
+        self.assertFalse(self.level["lightingVariants"]["skyViews"]["entries"][0]["activeNodes"])
+        for period, slot in self.view["scenery"]["periodSurfaces"]["Sky"].items():
+            model = self.read_slot(slot["id"])
+            self.assertEqual(len(model["images"]), 1)
+            mat, = model["materials"]
+            self.assertEqual((mat["alphaMode"], mat["alphaCutoff"]), ("MASK", .3))
+            profile = mat["extras"]["azureRenderMaterial"]
+            self.assertEqual(profile["features"], ["unlit-surface"])
+            scale = profile.get("radianceScale", 1)
+            r, g, b, a = mat["pbrMetallicRoughness"]["baseColorFactor"]
+            self.assertLessEqual(max(r, g, b), 1)
+            self.assertEqual([r*scale, g*scale, b*scale, a],
+                             [1, .75, 2, 1] if period == "pm" else [1]*4)
+
+    def test_malformed_period_does_not_publish(self):
+        options = self.mobile["Sky"]
+        del options["mask"]
+        for gain in ([True, 1, 1], [1], [1, 1, -1], [1, 1, float("nan")], [9, 1, 1]):
+            with self.subTest(gain=gain), self.assertRaises(ValueError):
+                options["periods"]["pm"]["gain"] = gain
+                self.publish(self.mobile)
+        self.assertFalse(list(self.root.glob("window-image-*")))
+
     def test_invalid_slot_and_ambiguous_source_leave_graph_unchanged(self):
         original = deepcopy(self.level)
         self.mobile["Sky"]["periods"]["pm"]["index"] = 0
