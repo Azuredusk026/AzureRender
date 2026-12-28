@@ -105,3 +105,25 @@ def timed(data, level, tables, library, setup, executable):
             or result["synced"] != len(cases)-immediate-after or [v[0] for v in result["traces"]] != lines):
         raise ValueError("Incomplete Animator timing replay")
     return dict(assets=len(assets), immediate=immediate, after=after, **result)
+
+
+def poses(data, level, tables, library, setup, executable):
+    """Compare mounted actor, gear and checkpoint recovery to the published native body graph."""
+    from route_evidence import catalog_rows, paths
+    master, canvas = tables["master"], tables["canvas"]
+    actor = canvas["actor"]
+    owner, = [n for n in level["nodes"] if n["id"] == actor["node"]]
+    graph = data.load(owner["components"]["azure.animator"]["data"]["asset"])
+    by_name = {q["name"]: q["clip"] for q in graph["states"] if "clip" in q}
+    ids = {b["id"]: i for i, b in enumerate(master["chapters"], 1)}
+    programs = [dict(index=ids[b["id"]], paths=list(paths(b, set(), set())))
+                for b in catalog_rows(master, canvas["novel"])]
+    code = setup + "local programs=" + literal(programs) + "\nlocal clipsByName=" + literal(by_name) + "\n"
+    result = native_replay(executable, library, graph, code + (HERE / "replay_story_pose.lua").read_text("utf8"))
+    if (not programs or result["books"] != len(programs)
+            or result["routes"] != sum(len(q["paths"]) for q in programs)
+            or result["choices"] != sum(len(p["trace"]) for q in programs for p in q["paths"])
+            or result["restored"]+result["routes"] != result["released"]
+            or not 0 < result["withProps"] <= result["posed"] <= result["restored"]):
+        raise ValueError("Incomplete story pose replay")
+    return dict(entries=len(actor["objects"]["entryStates"]), **result)

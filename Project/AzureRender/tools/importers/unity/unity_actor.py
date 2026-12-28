@@ -34,6 +34,24 @@ class MotionTable:
     def triggers(self):
         return {str(index): name for name, index in self.ids.items() if self.parameters.get(name) == "trigger"}
 
+    def story_entries(self, named, parameter, books):
+        """Complete stationary starts from authored, unambiguous integer destinations."""
+        bindings = dict(named)
+        cues = {"Text", "VoiceText", "PomodoroVoiceText", "ChangeMotion", "AddTextLoop"}
+        required = {row["body"] for book in books for row in book["rows"]
+                    if row["op"] in cues and row.get("body", -1) >= 0 and str(row["body"]) not in named}
+        targets = {body: set() for body in sorted(required)}
+        for edge in self.graph.get("transitions", ()):
+            for cond in edge.get("conditions", ()):
+                if (cond["parameter"] == parameter and cond["op"] == "==" and cond["value"] in targets):
+                    targets[cond["value"]].add(edge["to"])
+        for body, matches in targets.items():
+            name = _one(matches, "story motion target " + str(body))
+            if name.startswith("@") or self.states.get(name, {}).get("clip") is None:
+                raise ValueError("Story entry has no clip: " + name)
+            bindings[str(body)] = name
+        return bindings
+
     def reference(self, key):
         if key not in self.ids:
             raise ValueError("Unknown motion " + key)
@@ -278,6 +296,7 @@ def compile_actor(assembly, activity, master, config, target, aspect):
             room_props(assembly, rig, master, sources, axes, _parts)
         objects = bind_objects(assembly, config, groups, table, actions, master)
         if objects:
+            objects["entryStates"] = table.story_entries(objects["entryStates"], config["input"], master["chapters"])
             spec["objects"] = objects
         initial, signal = config["stage"]
         if table.parameters.get(signal) != "trigger":

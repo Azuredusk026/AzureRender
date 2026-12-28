@@ -872,3 +872,19 @@ python -B tests/importers/unity/arrival_evidence.py "$run/project" build/ninja-m
 两轮番茄钟与一次正计时经挂载按钮编号触发 8 次对白。
 [边界用例](../../../tests/importers/unity/check_timer_speech.lua)另验临界秒数、跨模式排重、暂停、跳过与结算重试。
 本节使用 Lua 宿主验证选句和章节引用，动画标记与音源时间另验。
+
+## 剧情动作与选项断点
+
+调度 15551 用 Release 动画库构建 `tmp/core-story-host.exe`，摘要见 `tmp/core-story-build.json`。
+[测试宿主](../../../tests/importers/unity/AnimationReplayProbe.cpp)使用生产的 `playFromStart`、
+`setParameters`、`advance` 与 `takeEvents`。调度 15554 结果见 `core-story-source.json`。
+
+[断点回放](../../../tests/importers/unity/replay_story_pose.lua)读取现有工程数据，使用当前源码重新绑定入口并装载脚本。
+138 个具名入口及 14 个仅有唯一等值目标的动作均可解析。反向条件和虚拟入口不作为候选。
+603 个可读章节共 682 条路径，含不同分支与日期，经过 232 次选项操作。
+逐一重置状态机、重读进度并恢复 2,403 个断点。其中 1,967 个有明确身体指令，覆盖 100 种动作，
+35 个明确要求持笔、持书或持杯。即时切入核对片段编号、零起点和事件清空，按 60 Hz 再推进一帧核对状态。
+3,085 次退出均恢复阅读姿态和持物开关。无身体指令的断点不强制跳转。
+
+另用合成选项断点复现并修复续读时的姿态缺失。回放以独立存储和模拟音频运行，覆盖原生基础动画状态机、
+剧情及装备命令。道具骨骼、顶点遮挡与口型画面另见[持物实测](../a2-room-motion-2026-12-29.md)。

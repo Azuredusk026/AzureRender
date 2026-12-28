@@ -242,7 +242,7 @@ function Novel.start(book,profile,host,restart)
                 if host.continue then host.continue(row) end
             elseif not choices[row.op] then host.command(row,true) end
         end
-        if host.resume then host.resume() end
+        if host.resume then host.resume(rows[last]) end
         route,pc=path,last
         if rows[pc].op=="AddTextLoop" then
             -- A legacy save may point to a registered voice before the choice.
@@ -289,10 +289,14 @@ function Novel.perform(services)
     local api={date=services.date}
     local audio,actor,gear=services.audio,services.actor,services.gear
     local talking,bgm=false,nil
-    local body,face
+    local body,face,previous
     local score=audio.scoreBus
-    function api.resume()
+    function api.resume(row)
         if score then score.resume(services.playlist) end
+        if row and choices[row.op] and previous then
+            actor.pose(body,face,previous.scale,false,0,previous.ease)
+            body,face,previous=nil,nil,nil
+        end
     end
     function api.step(dt)
         if score then score.step(dt) end
@@ -300,6 +304,7 @@ function Novel.perform(services)
         if services.effects then services.effects.step(dt) end
     end
     function api.continue(row)
+        previous=row
         if row.body and row.body>=0 then body=row.body end
         if row.face and row.face>=0 then face=row.face end
     end
@@ -337,7 +342,7 @@ function Novel.perform(services)
         if body or face then
             api.continue(row)
             actor.pose(body,face,row.scale,moving,row.speed,row.ease)
-            body,face=nil,nil
+            body,face,previous=nil,nil,nil
         else actor.pose(row.body,row.face,row.scale,moving,row.speed,row.ease) end
     end
     function api.prepare(row)

@@ -50,6 +50,25 @@ class ActorMotions(unittest.TestCase):
                          {"trigger": "Turn", "value": 42, "delay": 3.5, "cooldown": 10})
         self.assertEqual(table.triggers(), {"42": "Turn"})
 
+    def test_story_pose_uses_one_matching_integer_edge_only_for_unresolved_cues(self):
+        table = self.fixture()
+
+        def edge(target, op="==", body=7, parameter="Mode"):
+            return {"to": target, "conditions": [dict(parameter=parameter, op=op, value=body)]}
+        table.graph["transitions"] = [edge("Write"), edge("Write"), edge("Idle", "!="),
+                                      edge("Idle", parameter="Other"), edge("Idle", body=33),
+                                      edge("Idle", body=9), edge("@entry/12", body=88)]
+        named = {"33": "Base/Read"}
+        books = [{"rows": [dict(op="Text", body=33), dict(op="ChangeMotion", body=7),
+                           dict(op="Text", body=-1), dict(op="WaitForSeconds", body=9)]}]
+        self.assertEqual(table.story_entries(named, "Mode", books), {"33": "Base/Read", "7": "Write"})
+        self.assertEqual(named, {"33": "Base/Read"})
+        with self.assertRaises(ValueError):
+            table.story_entries(named, "Mode", [{"rows": [dict(op="VoiceText", body=88)]}])
+        table.graph["transitions"].append(edge("Idle"))
+        with self.assertRaises(ValueError):
+            table.story_entries(named, "Mode", books)
+
     def test_bad_source_reference_and_delay_fail_before_mount(self):
         table = self.fixture()
         with self.assertRaisesRegex(ValueError, "motion"):

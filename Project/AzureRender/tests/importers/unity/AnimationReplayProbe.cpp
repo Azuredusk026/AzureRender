@@ -65,6 +65,14 @@ struct Probe {
         const auto dt = luaL_checknumber(L, 1);
         if (!(dt > 0 && dt <= 1)) throw std::invalid_argument("Invalid replay time step");
         machine.advance(dt);
+        return sample(L);
+    }
+    int play(lua_State* L) {
+        if (lua_type(L, 2) != LUA_TSTRING) throw std::invalid_argument("Missing start state");
+        machine.playFromStart(lua_tostring(L, 2), inputs(L));
+        return sample(L);
+    }
+    int sample(lua_State* L) {
         lua_pushstring(L, machine.state().c_str());
         lua_pushinteger(L, machine.clip());
         lua_pushnumber(L, machine.time());
@@ -120,6 +128,8 @@ int main() {
         lua_settop(L, 0);
         lua_newtable(L);
         bind<&Probe::patch>(L, instance, "patch");
+        bind<&Probe::play>(L, instance, "play");
+        bind<&Probe::sample>(L, instance, "sample");
         bind<&Probe::reset>(L, instance, "reset");
         bind<&Probe::advance>(L, instance, "advance");
         bind<&Probe::events>(L, instance, "events");

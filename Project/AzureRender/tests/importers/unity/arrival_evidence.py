@@ -379,8 +379,9 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
         if tables["master"].get("timerSpeech"):
             report["timerSpeech"] = timer(data, tables, library, code + before + script)
     if animator:
-        from speech_evidence import timed
+        from speech_evidence import poses, timed
         report["animator"] = timed(data, level, tables, library, code + before + script, animator)
+        report["poses"] = poses(data, level, tables, library, code + before + script, animator)
     if prefix:
         report["native"], saved = recording(prefix, sha256(raw).hexdigest(), json.loads(entry)["id"],
                                             data, level, tables["canvas"], tables["master"])

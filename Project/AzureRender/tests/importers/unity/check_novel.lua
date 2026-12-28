@@ -173,3 +173,18 @@ local instant=Novel.perform({actor={pose=function()end,motionSeconds=function(id
 local held=instant.command({op="ChangeMotion",body=19,args={"0","-1"}})
 assert(held.motion and held.remaining==2.4)
 assert(instant.command({op="ChangeMotion",args={"0","-3"}}).reason=="duration")
+
+-- Restoring a choice before another line must reinstate the preceding pose without replaying speech.
+do
+    local held={}
+    local stage=Novel.perform({audio={say=function()error("replayed previous voice") end},
+        actor={pose=function(...) held[#held+1]=table.pack(...) end},gear={}})
+    local choice={id="held",rows={
+        {op="Text",body=23,face=5,scale=1,text="old"},
+        {op="ChangeMotion",body=41,face=-1,scale=.2,speed=.1},
+        {op="Selection",text="next",to=4},
+        {op="EndScenario"}}}
+    stored["route/held"]="1,2,3"
+    assert(Novel.start(choice,p,stage,false).state.kind=="choice")
+    assert(#held==1 and held[1][1]==41 and held[1][2]==5 and held[1][3]==.2 and held[1][4]==false)
+end
