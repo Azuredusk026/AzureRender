@@ -113,7 +113,13 @@ void EditorChrome::status(EditorSession& s,float dpi,const Observer& observe,con
     ImGui::Begin(ui::tr("Status###editor-status"),nullptr,barFlags);
     const auto& c=s.context();
     ImGui::Text("%s | %s%s",c.isProject()?c.project().name.c_str():"Scene",c.scene().sceneId.c_str(),c.dirty()?ui::tr(" * 未保存"):"");
-    if(s.building()){ImGui::SameLine();ImGui::TextUnformatted(ui::tr("正在发布项目…"));}
+    if (s.building()) {
+        ImGui::SameLine();
+        const auto action = s.buildResult().action;
+        ImGui::TextUnformatted(action == GameBuildAction::Publish ? ui::tr("正在发布项目…") :
+            action == GameBuildAction::Play && s.buildStatus().stage == "playing" ?
+            ui::tr("正在试玩发行包…") : ui::tr("正在复核发行包…"));
+    }
     const auto tasks=s.tasks().report();
     if(!tasks.empty()){
         const auto active=std::find_if(tasks.begin(),tasks.end(),[](const auto& task){return task.at("state")=="running";});

@@ -380,6 +380,17 @@ Android 的触控、打包与帧时未列入本次验收。
 导演把变量写入交接存档，目标关卡调用 `Story.arrive`，返回时调用 `Story.finish`。
 最小样例覆盖成功交接、拒绝后继续选择和返回 `resume` 节点，验证见 `story_test.lua`。
 
+### 发布独立游戏
+
+使用通用[项目发布面板](game-publishing.md#构建游戏)打包当前项目。
+剧本、资源映射、主题和配乐来自所选游戏挂载。
+分层着色器、公共角色库和导演脚本取自同一 Release 安装树。
+自检从项目声明的起始关卡进入游戏。
+
+试玩使用项目 `.azure/playtest` 下的独立存档。
+可检查热区首次点击和重复点击，验证变量分支。
+交付时分发完整目录或校验过的 ZIP。
+
 ## 诊断与排错
 
 预览列表为空时，核对脚本组件的 `librarySet`、`story` 表名和数据表路径。
@@ -395,6 +406,7 @@ Android 的触控、打包与帧时未列入本次验收。
 [网格柔动与粒子验收](../acceptance/visual-novel/2026-12-28-mesh-particles.md)记录前后遮挡、柔动分量和视口切换结果。
 
 [调查与发行验收](../acceptance/visual-novel/2026-12-28-exploration.md)覆盖视口框选、四角缩放、跨帧指针命中、变量存档和中文路径发行包。
+[发布面板验收](../acceptance/visual-novel/2026-12-28-editor-publish.md)记录自检缩略图、文件复核、试玩与失败恢复。
 
 [多轨时间轴验收](../acceptance/visual-novel/2026-12-28-timeline.md)记录拖动时取样、单步撤销、重新打开与播放比较。
 

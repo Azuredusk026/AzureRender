@@ -42,7 +42,7 @@ MODULES = {
     'AzureDevtools': ('AzureNativeProcess',),
     'AzureGeometryProcess': ('AzureNativeProcess', 'AzureProcedural'),
     'AzureAI': ('AzureFoundation', 'AzureNativeProcess'),
-    'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI'),
+    'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI', 'AzureNativeProcess'),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
     'AzureHostValidation': ('AzureValidation',),

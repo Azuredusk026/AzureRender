@@ -23,6 +23,8 @@ public:
     void closeInput() noexcept;
     bool exited(std::uint32_t waitMs) const noexcept;
     std::uint32_t exitCode() const;
+    // Ask top-level windows in this child job to close. No focus change or forced exit.
+    bool requestWindowClose() const noexcept;
     void stop() noexcept;
 
 private:

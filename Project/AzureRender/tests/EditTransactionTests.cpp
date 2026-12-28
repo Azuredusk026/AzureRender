@@ -1,8 +1,10 @@
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditService.hpp"
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
+#include <thread>
 using namespace azurerender;
 namespace {
 void require(bool value,const char* message) { if(!value)throw std::runtime_error(message); }
@@ -182,10 +184,52 @@ int main(int argc,char** argv) {
                 "The registered animation preview must produce a pose");
         require(static_cast<bool>(preview.edit("node.select",{{"index",0}}))&&!project->animationPreview(),
                 "Changing selection must release the old node's animation preview");
-        require(preview.startBuild(projectPath/"missing-install",projectPath/"output"),"Build must start asynchronously");
+        require(!preview.edit("project.build.verify") && !preview.edit("project.build.play") &&
+                !preview.edit("project.build.cancel"), "Delivery actions require an active job or a matching receipt");
+        const auto request = nlohmann::json{{"install",(projectPath/"missing-install").u8string()},
+            {"output",(projectPath/"output").u8string()},{"archive",true},{"testLaunch",true}};
+        require(!preview.edit("project.build",{{"install","x"},{"output","y"},{"archive","invalid"}}),
+                "Archive selection must be a boolean");
+        const auto activeBuildNotices = [&] {
+            int count = 0;
+            for (const auto& entry : preview.feedback().report())
+                if (entry.at("source").get<std::string>().find("project.build") == 0) ++count;
+            return count;
+        };
+        require(activeBuildNotices() > 0, "Rejected publication requests must be visible");
+        require(!preview.edit("node.select", {{"id", "missing-publication-test-node"}}),
+                "Unrelated editor feedback must be available during a retry");
+        const auto otherError = preview.lastError();
+        require(static_cast<bool>(preview.edit("project.build",request)),"Build must start asynchronously");
+        require(!otherError.empty() && preview.lastError() == otherError && activeBuildNotices() == 0,
+                "A retry must clear only previous delivery notices");
         const auto buildDocument=project->documentContent();
         require(preview.edit("node.create",{{"id","during-build"}}).status==EditStatus::Rejected&&project->documentContent()==buildDocument,
                 "Document edits must be rejected during a build");
+        require(!preview.edit("project.build",request) && !preview.edit("project.build.play"),
+                "The same session must not overlap builds or playtests");
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (preview.building() && std::chrono::steady_clock::now() < deadline) {
+            preview.pollBuild();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        const auto& failed = preview.buildResult();
+        require(!preview.building() && !failed.passed && !failed.cancelled &&
+                !failed.receipt.available() && std::filesystem::is_regular_file(failed.logFile) &&
+                failed.outputDirectory == std::filesystem::absolute(projectPath/"output"),
+                "Failed publication must return the attempted destination and a fresh log");
+        require(!preview.edit("project.build.verify") && !preview.edit("project.build.play"),
+                "Failed preflight cannot supply a game to verify or play");
+        preview.setRecentProjectsPath(projectPath / "recent.json");
+        const auto clone = projectPath / "clone";
+        std::filesystem::copy(argv[1], clone, std::filesystem::copy_options::recursive);
+        require(bool(preview.edit("project.open", {{"path",(clone / "project.azureproject").u8string()}})),
+                "Cannot open the second project");
+        preview.pollTasks();
+        require(preview.context().project().file.parent_path() == clone &&
+                preview.context().project().id == project->project().id && preview.buildResult().message.empty() &&
+                preview.buildResult().outputDirectory.empty(), "A copied project inherited an unrelated delivery");
+        require(activeBuildNotices() == 0, "A copied project inherited the previous delivery's failure");
         }
         std::filesystem::remove_all(projectPath);
         std::filesystem::remove(path);std::cout<<"Edit transaction, complete rollback, history and stale rejection passed\n";

@@ -148,6 +148,25 @@ std::uint32_t WindowsProcess::exitCode() const {
     return code;
 }
 
+bool WindowsProcess::requestWindowClose() const noexcept {
+    struct Request { HANDLE job; bool sent; } request{state_->job.value, false};
+    EnumWindows([](HWND window, LPARAM context) -> BOOL {
+        auto& owner = *reinterpret_cast<Request*>(context);
+        if (GetWindow(window, GW_OWNER) || !IsWindowVisible(window)) return TRUE;
+        DWORD pid = 0;
+        if (!GetWindowThreadProcessId(window, &pid) || !pid) return TRUE;
+        Handle process;
+        process.value = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        BOOL member = FALSE;
+        if (!process.value || !IsProcessInJob(process.value, owner.job, &member) || !member) return TRUE;
+        DWORD current = 0;
+        if (GetWindowThreadProcessId(window, &current) && current == pid && PostMessageW(window, WM_CLOSE, 0, 0))
+            owner.sent = true;
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&request));
+    return request.sent;
+}
+
 void WindowsProcess::stop() noexcept {
     TerminateJobObject(state_->job.value, 1);
     exited(5000);

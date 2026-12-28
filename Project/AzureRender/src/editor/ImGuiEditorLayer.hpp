@@ -26,6 +26,7 @@
 namespace azurerender {
 
 class HostFrontend;
+namespace ui { class PreviewImage; }
 namespace story { class TimelineAudition; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
@@ -259,8 +260,9 @@ private:
     int settingSourceIndex_=0;
     std::string settingDiagnostic_;
     bool settingsSaveRequested_=false,compactPreference_=false;
-    bool buildReplace_=false;
+    bool buildReplace_=false, buildArchive_=false, buildTestLaunch_=false;
 #ifdef AZURERENDER_HAS_IMGUI
+    std::unique_ptr<ui::PreviewImage> buildPreview_;
     ImGuiTextFilter consoleFilter_;
 #endif
     int consoleLevel_ = 0;

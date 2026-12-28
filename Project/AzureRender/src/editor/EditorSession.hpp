@@ -142,7 +142,7 @@ public:
     void setPlacementRaycast(PlacementRaycast query){placementRaycast_=std::move(query);}
     std::array<float,3> placementPosition(const nlohmann::json& parameters) const;
     bool building() const noexcept { return build_ != nullptr; }
-    std::string buildProgress() const { return build_ ? build_->progress() : std::string{}; }
+    GameBuildStatus buildStatus() const { return build_ ? build_->status() : GameBuildStatus{}; }
     const GameBuildResult& buildResult() const noexcept { return buildResult_; }
 
     NprStudy& study() noexcept {return study_;}
@@ -221,7 +221,8 @@ private:
     MaterialEditingService materials_;
     friend EditRegistry editorOperations(EditorSession&);
     bool executeInternal(EditorCommand command) noexcept;
-    bool startBuildInternal(const std::filesystem::path& install,const std::filesystem::path& output,bool replace) noexcept;
+    void startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output,
+                            GameBuildOptions options, GameBuildAction action = GameBuildAction::Publish);
     void activatePendingProject();
     bool editEnabled(const EditDescriptor& descriptor) const;
     std::shared_ptr<EditorContext> context_;

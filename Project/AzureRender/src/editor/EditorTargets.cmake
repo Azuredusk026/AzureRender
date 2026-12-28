@@ -1,10 +1,13 @@
 add_library(AzureUi STATIC src/ui/localization/Localization.cpp src/ui/Widgets.cpp src/ui/Feedback.cpp src/ui/Containers.cpp src/ui/BrandMark.cpp src/ui/AppChrome.cpp)
 target_link_libraries(AzureUi PUBLIC imgui::imgui)
-target_sources(AzureUi PRIVATE src/ui/NodeGraphCanvas.cpp src/ui/TelemetryPlots.cpp)
+target_sources(AzureUi PRIVATE src/ui/NodeGraphCanvas.cpp src/ui/TelemetryPlots.cpp src/ui/PreviewImage.cpp)
 if(BUILD_TESTING)
     add_executable(AzureNodeGraphCanvasTests tests/NodeGraphCanvasTests.cpp)
     target_link_libraries(AzureNodeGraphCanvasTests PRIVATE AzureUi)
     add_test(NAME AzureUi.NodeGraphCanvas COMMAND AzureNodeGraphCanvasTests)
+    add_executable(AzurePreviewImageTests tests/PreviewImageTests.cpp)
+    target_link_libraries(AzurePreviewImageTests PRIVATE AzureUi)
+    add_test(NAME AzureUi.PreviewImage COMMAND AzurePreviewImageTests)
 endif()
 target_include_directories(AzureUi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
@@ -61,6 +64,8 @@ add_library(AzureEditor STATIC
     src/editor/properties/PropertyEditorRegistry.cpp
     src/editor/properties/ReferencePickerService.cpp
     src/editor/commands/EditorOperations.cpp
+    src/editor/commands/SceneEditOperations.cpp
+    src/editor/commands/ContentEditOperations.cpp
     src/editor/viewport/SelectionBounds.cpp
     src/editor/viewport/EditorCameraService.cpp
     src/editor/viewport/GizmoController.cpp
@@ -113,7 +118,8 @@ add_library(AzureEditor STATIC
     src/editor/ImGuiEditorLayer.cpp
 )
 target_sources(AzureEditor PRIVATE src/assets/geometry/SurfaceCoverage.cpp)
-target_link_libraries(AzureEditor PUBLIC AzureUi AzureRuntime AzurePlatform AzureProjectRuntime AzureAI PRIVATE manifold::manifold)
+target_link_libraries(AzureEditor PUBLIC AzureUi AzureRuntime AzurePlatform AzureProjectRuntime AzureAI
+    PRIVATE AzureNativeProcess manifold::manifold)
 if(TARGET imgui::imgui)
     target_sources(AzureEditor PRIVATE third_party/ImGuizmo/ImGuizmo.cpp src/editor/viewport/ViewportGizmo.cpp)
     set_source_files_properties(third_party/ImGuizmo/ImGuizmo.cpp PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/wd4245>")

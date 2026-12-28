@@ -34,7 +34,11 @@ void EditorAutomation::advance(std::uint64_t frame,EditorSession& session){
                 if(timeout<1||timeout>60000)throw std::invalid_argument("Query wait exceeds deadline budget");
                 if(query_(action.at("name").get<std::string>())!=action.at("equals"))throw std::runtime_error(command=="wait-until"?"Condition wait timed out":"Observation assertion failed");
             }
-            else if(command=="build") { passed=session.startBuild(action.at("install").get<std::string>(),action.at("output").get<std::string>(),action.value("replace",false));error=session.lastError(); }
+            else if(command=="build") {
+                edit("project.build", {{"install",action.at("install")}, {"output",action.at("output")},
+                    {"replace",action.value("replace",false)}, {"archive",action.value("archive",false)},
+                    {"testLaunch",action.value("testLaunch",false)}});
+            }
             else if(command=="wait-build") { passed=session.buildResult().passed;error=session.buildResult().message; }
             else if(command=="import"){imported_=edit("asset.import",{{"path",action.at("path")}}).get<std::string>();if(action.contains("key"))imports_[action.at("key").get<std::string>()]=imported_;}
             else if(command=="place")edit("node.place",{{"resource",action.contains("resource")?imports_.at(action.at("resource").get<std::string>()):imported_},{"id",action.value("id",std::string())}});

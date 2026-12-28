@@ -18,6 +18,19 @@
 
 namespace azurerender {
 
+namespace {
+// Only unresolved publishing notices belong to the previous attempt. The
+// console log and diagnostics still retain its full failure history.
+void dismissBuildFeedback(EditorFeedback& feedback) {
+    if (feedback.latestError().empty()) return;
+    for (const auto& notice : feedback.report()) {
+        const auto& source = notice.at("source").get_ref<const std::string&>();
+        if (source == "project.build" || source.rfind("project.build.", 0) == 0)
+            feedback.dismiss(notice.at("id").get_ref<const std::string&>());
+    }
+}
+}
+
 struct EditorSession::PlayState {
     bool simulation=false;
     RuntimeLifecycle runtime;
@@ -176,20 +189,42 @@ std::array<float,3> EditorSession::placementPosition(const nlohmann::json& param
     if(std::abs(direction[1])>1e-7F){const auto intersection=(plane-origin[1])/direction[1];if(intersection>0)distance=intersection;}
     return internal::addVectors(origin,internal::scaleVector(direction,distance));
 }
-bool EditorSession::startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output, bool replace) noexcept {
-    try {
-        if (playing() || building() || !context_->isProject()) throw std::runtime_error("Build requires an idle game project in edit mode");
+void EditorSession::startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output,
+                                       GameBuildOptions options, GameBuildAction action) {
+    if (playing() || building() || !context_->isProject() || context_->importing() || dropImporting() ||
+        reimporting_ || creatingProject_ || pendingProject_ || (gizmo_ && gizmo_->active()))
+        throw EditRejection("Publishing requires an idle game project in edit mode");
+    if (action == GameBuildAction::Publish) {
+        if (install.empty() || output.empty()) throw EditRejection("Publishing requires installation and output paths");
+        if (documents_.dirtyExcept(context_->documentId()))
+            throw EditRejection("Save other open levels before publishing this project");
         context_->save();
-        buildResult_ = {}; lastError_.clear();
-        build_ = std::make_unique<GameBuildJob>(context_->project().file, install, output, replace);
-        context_->log("Game build started"); return true;
-    } catch (const std::exception& error) { lastError_ = error.what(); context_->log("ERROR: " + lastError_); return false; }
+        build_ = std::make_unique<GameBuildJob>(context_->project().file, install, output, options);
+    } else {
+        const auto& project = context_->project();
+        const auto& previous = buildResult_.receipt;
+        if (!previous.available() || previous.projectId != project.id)
+            throw EditRejection("No verified delivery for this project");
+        options.archive = !previous.archiveSha256.empty();
+        build_ = std::make_unique<GameBuildJob>(project.file, previous.installation, buildResult_.outputDirectory,
+                                               options, action, previous);
+    }
+    buildResult_ = {};
+    buildResult_.action = action;
+    dismissBuildFeedback(feedback_);
+    lastError_.clear();
+    context_->log("Game delivery started");
 }
 void EditorSession::pollBuild() {
     if (!build_ || !build_->ready()) return;
     buildResult_ = build_->finish(); build_.reset();
-    context_->log((buildResult_.passed ? "Game build completed: " : "ERROR: Game build failed: ") + buildResult_.message);
-    if (!buildResult_.passed) recordError("project.build",buildResult_.message);
+    if (buildResult_.cancelled) {
+        context_->log("Game delivery cancelled");
+    } else if (!buildResult_.passed) {
+        recordError("project.build", buildResult_.message);
+    } else {
+        context_->log("Game delivery completed: " + buildResult_.message);
+    }
 }
 bool EditorSession::playing() const noexcept{return play_!=nullptr;}
 bool EditorSession::simulating() const noexcept{return play_&&play_->simulation;}
@@ -336,6 +371,10 @@ void EditorSession::activatePendingProject() {
         references_.cancel();assetReveal_.clear();content_.reset();contentDirectories_.reset();materials_.clear();prefabs_.clear();context_->detachRenderSettings();proposals_.reset();
         selection_=std::move(selection);gizmo_=std::move(gizmo);edits_=std::move(edits);
         context_=std::move(pendingProject_);referenceViews_=std::move(referenceViews);
+        // Even two folders copied from the same project can share an id. A new
+        // project session must never launch the previous folder's executable.
+        buildResult_ = {};
+        dismissBuildFeedback(feedback_);
         study_=std::move(study);
         viewportDiagnosticMode_.reset();
         proposals_=std::move(proposals);documents_.clear();retainDocument();documentGuard_->reset();runtimeReset_=true;assetReloadRequested_=true;
@@ -470,6 +509,9 @@ bool EditorSession::requestWindowClose(){
 bool EditorSession::pollWindowClose(){
     if(!windowClosePending_)return true;
     references_.cancel();
+    if (build_ && buildResult_.action == GameBuildAction::Play) {
+        if (!build_->closeGame()) build_->cancel();
+    }
     if(gizmo_&&gizmo_->active())gizmo_->cancel();
     if(context_->importing()||dropImporting()||creatingProject_||pendingProject_||reimporting_||building()||
        !pendingDocument_.empty()||!closingDocument_.empty()||documentGuard_->state()!=DocumentActionState::Idle)return true;

@@ -27,6 +27,7 @@
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui.h>
 #include "ui/Containers.hpp"
+#include "ui/PreviewImage.hpp"
 #include "ImGuizmo.h"
 #ifdef IMGUI_HAS_DOCK
 #include <imgui_internal.h>
@@ -112,7 +113,14 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("viewport", "Viewport", [this](PanelContext& context) { drawViewportPanel(context); });
     addPanel("capture", "Capture", [this](PanelContext& context) { drawCapturePanel(context); });
     addPanel("console", "Console", [this](PanelContext& context) { drawConsolePanel(context); });
-    addPanel("build", "Build Game", [this](PanelContext& context) { drawBuildPanel(context); });
+    addPanel("build", "Build Game", [this, project = std::filesystem::path{}](PanelContext& context) mutable {
+        if (context.view().isProject() && session_->context().project().file != project) {
+            project = session_->context().project().file;
+            outputPath_.clear();
+            buildReplace_ = false;
+        }
+        drawBuildPanel(context);
+    });
     addPanel("animation", "Animation Preview", [this](PanelContext& context) { drawAnimationPanel(context); });
     addPanel("render-graph", "Render Graph", [this](PanelContext&) {
         ImGui::SetNextWindowSize({860 * dpi_, 380 * dpi_}, ImGuiCond_FirstUseEver);
@@ -274,6 +282,7 @@ void ImGuiEditorLayer::initialize(
         throw std::runtime_error("ImGui Vulkan backend initialization failed");
     }
     initialized_ = true;
+    buildPreview_ = std::make_unique<ui::PreviewImage>(srgb);
 }
 
 void ImGuiEditorLayer::shutdownVulkan() {
@@ -291,6 +300,7 @@ void ImGuiEditorLayer::shutdownVulkan() {
     for(const auto& entry:previewTextures_)ImGui_ImplVulkan_RemoveTexture(entry.second.texture);
     previewTextures_.clear();
     ImGui_ImplVulkan_Shutdown();
+    buildPreview_.reset();
     if (descriptorPool_ != VK_NULL_HANDLE) {
         vkDestroyDescriptorPool(device_, descriptorPool_, nullptr);
         descriptorPool_ = VK_NULL_HANDLE;

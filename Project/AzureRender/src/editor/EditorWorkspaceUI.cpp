@@ -231,8 +231,18 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     data["settings"]=session_->settings().describe();
     data["project"]=context->isProject()?nlohmann::json{{"id",context->project().id},{"name",context->project().name},{"path",context->project().file.u8string()}}:nlohmann::json::object();
     const auto& receipt=session_->buildResult();
+    const auto status=session_->buildStatus();
+    const auto& package=receipt.receipt;
     data["build"]={{"running",session_->building()},{"passed",receipt.passed},{"message",receipt.message},
-        {"progress",session_->buildProgress()},{"install",installPath_},{"output",outputPath_},
+        {"progress",status.stage},{"install",installPath_},{"output",outputPath_},
+        {"action",receipt.action==GameBuildAction::Publish?"publish":receipt.action==GameBuildAction::Play?"play":"verify"},
+        {"canCancel",status.canCancel},{"cancelRequested",status.cancelRequested},{"cancelled",receipt.cancelled},
+        {"replace",buildReplace_},{"archive",buildArchive_},{"testLaunch",buildTestLaunch_},
+        {"entry",package.entry},{"files",package.files},{"bytes",package.bytes},{"projectId",package.projectId},
+        {"manifestSha256",package.manifestSha256},{"archiveSha256",package.archiveSha256},
+        {"archiveBytes",package.archiveBytes},{"previewSha256",package.previewSha256},
+        {"previewFrames",package.previewFrames},{"previewWidth",package.previewWidth},
+        {"previewHeight",package.previewHeight},{"milliseconds",receipt.milliseconds},
         {"resultOutput",receipt.outputDirectory.u8string()},{"resultLog",receipt.logFile.u8string()}};
     for(const auto& panel:workspace_.panels()) {
         const auto* window=ImGui::FindWindowByName(panel.title.c_str());

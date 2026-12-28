@@ -1,25 +1,60 @@
 #pragma once
+
+#include <cstdint>
 #include <filesystem>
 #include <future>
+#include <memory>
 #include <string>
 
 namespace azurerender {
+
+enum class GameBuildAction { Publish, Verify, Play };
+
+struct GameBuildOptions {
+    bool replace = false;
+    bool archive = false;
+    bool testLaunch = false;
+};
+
+struct GameBuildReceipt {
+    std::filesystem::path installation;
+    std::string projectId, entry, manifestSha256, archiveSha256, previewSha256;
+    std::uint64_t files = 0, bytes = 0, archiveBytes = 0;
+    unsigned previewFrames = 0, previewWidth = 0, previewHeight = 0;
+    bool available() const noexcept { return !manifestSha256.empty(); }
+};
+
 struct GameBuildResult {
-    bool passed = false;
+    GameBuildAction action = GameBuildAction::Publish;
+    bool passed = false, cancelled = false;
     std::string message;
     double milliseconds = 0;
-    std::filesystem::path outputDirectory;
-    std::filesystem::path logFile;
+    std::filesystem::path outputDirectory, logFile;
+    GameBuildReceipt receipt;
 };
+
+struct GameBuildStatus {
+    std::string stage;
+    bool canCancel = false, cancelRequested = false;
+    GameBuildOptions options;
+};
+
 class GameBuildJob final {
 public:
     GameBuildJob(const std::filesystem::path& project, const std::filesystem::path& install,
-                 const std::filesystem::path& output, bool replace);
+                 const std::filesystem::path& output, GameBuildOptions options,
+                 GameBuildAction action = GameBuildAction::Publish, GameBuildReceipt previous = {});
+    ~GameBuildJob();
     bool ready() const;
-    std::string progress() const;
+    GameBuildStatus status() const;
+    bool cancel();
+    bool closeGame();
     GameBuildResult finish();
+
 private:
-    std::filesystem::path log_;
+    struct State;
+    std::shared_ptr<State> state_;
     std::future<GameBuildResult> work_;
 };
-}
+
+} // namespace azurerender

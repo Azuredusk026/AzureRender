@@ -5,7 +5,7 @@
 
 > 文档类型：开发参考
 > 状态：生产接口
-> 更新日期：2026-10-08
+> 更新日期：2026-12-28
 > 适用范围：Windows 编辑器与自动工具
 
 ## 操作入口
@@ -60,7 +60,10 @@
 | 预览切关 | `preview.level` | `value` |
 | 工作区 | `workspace.reset`、`assets.reload`、`viewport.capture` | 空对象 |
 | 视口状态 | `viewport.gizmo-mode`、`viewport.debug-overlay` | `value` 或 `enabled` |
-| 项目 | `project.create`、`project.build` | 发现描述定义的路径与选项 |
+| 项目 | `project.create` | 模板与目标路径 |
+| 发布 | `project.build` | `install`、`output`，可选布尔值 `replace`、`archive`、`testLaunch` |
+| 发行包 | `project.build.verify`、`project.build.play` | 空对象，读取当前项目的上次发布回执 |
+| 任务控制 | `project.build.cancel`、`project.build.stop` | 空对象，分别请求取消当前阶段、关闭试玩窗口 |
 | 导入 | `asset.import`、`asset.import-start` | `path` |
 | 导入控制 | `asset.import-poll`、`asset.import-cancel` | 空对象 |
 | 动画 | `animation.preview`、`animation.clear-preview` | 动画状态与采样参数，或空对象 |
@@ -69,6 +72,16 @@
 参数模式检查类型、必填字段与未知字段。
 数值必须有限，数组与文本具有大小上限。
 文件与纹理流程见[内容事务](content-transactions.md)。
+
+发布前结束预览和导入任务，保存其他关卡。
+发布操作保存当前关卡，生成[独立游戏包](game-publishing.md#发行事务)。
+编辑器在任务期间锁定文档写入。
+复核和试玩使用回执中的安装目录与目标，重新检查清单和归档摘要。
+
+`editor.workspace` 查询中的 `build` 返回动作、阶段、取消状态和上次结果。
+`output` 表示表单内容，`resultOutput` 与 `resultLog` 指向本次结果。
+调用方在 `running` 结束后检查 `passed` 与 `cancelled`。
+试玩中的 `stop` 只请求关闭当前试玩进程树的窗口。
 
 `node.add` 使用空参数，并读取当前选择。
 有选择时创建空子节点，无选择时创建空根节点。
