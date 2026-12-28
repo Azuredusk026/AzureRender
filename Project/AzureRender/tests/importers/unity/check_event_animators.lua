@@ -66,3 +66,31 @@ grouped.pose(10)
 readPose(3,10,true,false)
 grouped.pose(20)
 readPose(4,20,nil,nil)
+
+local hand,position,frame=nil,0,"rest"
+local rig=node("puppet")
+function rig:get() return frame end
+function rig:play_animation_state(state,fields) frame=state end
+local propSpec={node="puppet",gestures={rest={}},input="move",phases=spec.phases,stage=spec.stage,
+    objects={initial="idle",targets={},props={},entryStates={["7"]="bite",["1"]="rest"}},
+    objectPoses={bite={role="box",index=2},again={role="box",index=3}},
+    events={turn={parts={bite=3,again=0}}}}
+local propGear={parts=function(role,nextIndex) hand,position=role,nextIndex end}
+local player=Actor.open(propSpec,node,propGear,{})
+player.enter()
+player.pose(7)
+assert(hand=="box" and position==2)
+events={{[1]="turn",[11]="bite"}}
+player.step(.01,"rest",false)
+assert(position==3)
+player.step(.01,"rest",false)
+assert(position==3)
+frame="again"
+events={{[1]="turn",[11]="again"}}
+player.step(.01,"rest",false)
+assert(position==0)
+frame="bite"
+player.step(.01,"rest",false)
+assert(position==2)
+player.release()
+assert(position==0 and frame=="rest")

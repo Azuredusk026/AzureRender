@@ -43,6 +43,20 @@ function gear.visible(role,on)
     held[role]=on
     visibleProp(role,on)
 end
+local objectLoads=0
+local function checkObject(state)
+    local pose=spec.objectPoses and spec.objectPoses[state]
+    if not pose then return end
+    local slot=view.equipment.props[pose.role].slot
+    for _,layer in ipairs(view.equipment.layers) do
+        if layer.axes[1]==slot and #layer.axes==1 then
+            assert(machine.surfaces(layer.parameter)==pose.index,state)
+            objectLoads=objectLoads+1
+            return
+        end
+    end
+    error("Missing native visibility selector for "..state)
+end
 local function verifyProps(body)
     local name=spec.objects.props[tostring(body)]
     local row=name and spec.events[name]
@@ -98,6 +112,7 @@ local function run(book,path)
                 posed=posed+1
                 if spec.objects.props[tostring(body)] then withProps=withProps+1 end
                 base.state=machine.advance(1/60)
+                checkObject(state)
                 Account.actor.step(1/60,"rest",false)
                 assert(base.state==state,message.." next "..base.state)
             else
@@ -150,5 +165,5 @@ end
 local count=0
 for _ in pairs(bodies) do count=count+1 end
 return string.format('{"books":%d,"routes":%d,"choices":%d,"restored":%d,"released":%d,"bodies":%d,'
-    ..'"plays":%d,"props":%d,"posed":%d,"withProps":%d}',#programs,first,choices,restored,released,
-    count,changes,carried,posed,withProps)
+    ..'"plays":%d,"props":%d,"posed":%d,"withProps":%d,"objectLoads":%d}',#programs,first,choices,restored,released,
+    count,changes,carried,posed,withProps,objectLoads)

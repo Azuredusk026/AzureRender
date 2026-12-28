@@ -5,6 +5,14 @@ local body=data[spec.node]["azure.animator"]
 local dt=1/30
 local frames,lines,played,offers,moves,hits,shown,beats=0,0,0,0,0,0,0,0
 local errors,program={},{}
+local controls,pending,swaps={},nil,0
+for role,prop in pairs(view.equipment.props) do
+    if prop.count then
+        for _,layer in ipairs(view.equipment.layers) do
+            if #layer.axes==1 and layer.axes[1]==prop.slot then controls[role]=layer.parameter end
+        end
+    end
+end
 local focus,goal,entered,first,requested,observed
 local function stateLabel(value)
     assert(not value:find('[%c\\"]'))
@@ -58,6 +66,11 @@ function Node:take_animation_events()
     local batch=machine.events()
     for _,event in ipairs(batch) do
         local action=spec.events[event[1]]
+        if action and action.parts and action.parts[event[11]] then
+            local pose=assert(spec.objectPoses[event[11]])
+            assert(not pending)
+            pending={key=assert(controls[pose.role]),index=action.parts[event[11]]}
+        end
         if action and action.animator and action.animator.payload then
             program[#program+1]={name=event[1],state=event[7],frame=frames}
         end
@@ -118,7 +131,7 @@ local function run(item)
     for i=1,54000 do
         local s=session.state
         if s.kind=="done" then
-            assert(trace==#item.trace+1 and not focus and not Dialogue.active())
+            assert(trace==#item.trace+1 and not focus and not Dialogue.active() and not pending)
             assert(not visible[view.novel.stage.id] and not Account.profile.story("route/"..book.id))
             for _,id in ipairs(spec.hidden or {}) do assert(not data[id]["azure.renderable"].visible) end
             assert(body.state==spec.phases.rest.state,book.id.." exit "..body.state)
@@ -145,6 +158,11 @@ local function run(item)
         frames=frames+1
         local cursor=#program
         body.state=machine.advance(dt)
+        if pending then
+            assert(machine.surfaces(pending.key)==pending.index,book.id)
+            pending=nil
+            swaps=swaps+1
+        end
         sample()
         update(dt)
         pressed=false
@@ -165,6 +183,6 @@ for _,row in ipairs(program) do
 end
 assert(utterances==played+silent)
 return string.format('{"paths":%d,"frames":%d,"lines":%d,"voices":%d,"choices":%d,"moves":%d,'
-    ..'"matched":%d,"events":%d,"shown":%d,"silent":%d,"missed":[%s],"payloads":[%s],"records":[%s]}',
-    #scenarios,frames,lines,played,offers,moves,hits,beats,shown,silent,table.concat(errors,","),
+    ..'"matched":%d,"events":%d,"shown":%d,"silent":%d,"swaps":%d,"missed":[%s],"payloads":[%s],"records":[%s]}',
+    #scenarios,frames,lines,played,offers,moves,hits,beats,shown,silent,swaps,table.concat(errors,","),
     table.concat(changes,","),table.concat(records,","))

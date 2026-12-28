@@ -314,6 +314,9 @@ def compile_actor(assembly, activity, master, config, target, aspect):
             raise ValueError("Missing story entry trigger")
         spec.update(stage=dict(table.motion(initial), trigger=signal), mouth=mouth_control(graph, spec["talk"]),
                     clear=[rule["events"][1] for rule in config["joints"].values()] + [config["carry"][1]])
+    if config.get("eventSurfaces"):
+        from unity_event_surfaces import bind_surfaces
+        spec["objectPoses"] = bind_surfaces(assembly, rig, props, config, events, actions, axes, _parts)
     spec.update(node=host, events=actions, trigger=target, areas=areas)
     return spec, axes
 

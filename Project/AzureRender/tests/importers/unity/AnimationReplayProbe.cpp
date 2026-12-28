@@ -4,6 +4,7 @@
 
 #include <lua.hpp>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <iterator>
 #include <memory>
@@ -83,6 +84,30 @@ struct Probe {
         lua_pushnumber(L, machine.time());
         return 3;
     }
+    int surfaces(lua_State* L) {
+        const std::string parameter = luaL_checkstring(L, 1);
+        for (const auto& frame : machine.clipLayers()) {
+            if (!frame.layer) continue;
+            const auto& sets = frame.layer->visibilitySets;
+            for (std::size_t i = 0; i < sets.size(); ++i) {
+                const auto& set = sets[i];
+                if (parameter != set.parameter) continue;
+                const auto position = frame.selections.at(i);
+                if (position >= set.choiceCount || position >= 32)
+                    throw std::out_of_range("Invalid visibility index");
+                lua_pushinteger(L, position);
+                lua_newtable(L);
+                lua_Integer size = 0;
+                for (const auto& [node, mask] : set.members) {
+                    if ((mask & (std::uint32_t{1} << position)) == 0) continue;
+                    lua_pushinteger(L, node);
+                    lua_rawseti(L, -2, ++size);
+                }
+                return 2;
+            }
+        }
+        throw std::invalid_argument("Missing visibility input: " + parameter);
+    }
     int events(lua_State* L) {
         const auto events = machine.takeEvents();
         lua_createtable(L, static_cast<int>(events.size()), 0);
@@ -139,6 +164,7 @@ int main() {
         bind<&Probe::reset>(L, instance, "reset");
         bind<&Probe::advance>(L, instance, "advance");
         bind<&Probe::events>(L, instance, "events");
+        bind<&Probe::surfaces>(L, instance, "surfaces");
         lua_setglobal(L, "machine");
         if (luaL_loadbufferx(L, code.data(), code.size(), "replay", "t") || lua_pcall(L, 0, 1, 0)) {
             const char* detail = lua_tostring(L, -1);

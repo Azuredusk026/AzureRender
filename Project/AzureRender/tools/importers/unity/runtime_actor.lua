@@ -189,12 +189,22 @@ function Actor.open(spec,resolve,gear,audio,random)
             head:set_linked_animation_parameters(tail,values)
         end
     end
+    local parts
+    local function objectPose(state)
+        local pose=spec.objectPoses and spec.objectPoses[state]
+        if pose==parts then return end
+        if parts and (not pose or parts.role~=pose.role) then gear.parts(parts.role,0) end
+        parts=pose
+        if pose then gear.parts(pose.role,pose.index) end
+    end
     local function event(row)
         if api.timing and not story then api.timing.event(row) end
         local action=spec.events[row[1]]
         if not action then return end
         local payload=action.animator and action.animator.payload
         if payload and not payload[row[7]] then return end
+        local value=action.parts and action.parts[row[11]]
+        if value and parts and spec.objectPoses[row[11]]==parts then gear.parts(parts.role,value) end
         if action.carry~=nil then gear.hold(action.carry) end
         if action.joint then gear.visible(action.joint.role,action.joint.visible) end
         for _,n in ipairs(action.hidden or {}) do resolve(n):set("azure.renderable","visible",false) end
@@ -238,6 +248,7 @@ function Actor.open(spec,resolve,gear,audio,random)
             if mix==1 then curve=nil end
         end
         local state=actor:get("azure.animator","state")
+        objectPose(state)
         for _,row in ipairs(actor:take_animation_events()) do event(row) end
         if story then return false end
         if api.timing and api.timing.active() then
@@ -345,6 +356,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         return (spec.motionSeconds or {})[tostring(id)]
     end
     local function clearProps()
+        objectPose(nil)
         for _,name in ipairs(spec.clear or {}) do event({name}) end
         for _,node in ipairs(spec.hidden or {}) do resolve(node):set("azure.renderable","visible",false) end
     end
@@ -358,6 +370,7 @@ function Actor.open(spec,resolve,gear,audio,random)
         if immediate then
             carry(body)
             if objects.entryStates and actor.play_animation_state then state=objects.entryStates[tostring(body)] end
+            objectPose(state)
         end
         fields[#fields+1]={spec.input,body}
         local stage=spec.stage and spec.stage.trigger

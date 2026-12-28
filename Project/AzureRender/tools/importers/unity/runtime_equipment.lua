@@ -67,6 +67,14 @@ function Equipment.bind(spec, master, profile, resolve)
             update(slot)
         end
     end
+    function api.parts(role,position)
+        local axis=assert(spec.props[role])
+        assert(position>=0 and position<axis.count and position%1==0)
+        if indices[axis.slot]~=position then
+            indices[axis.slot]=position
+            update(axis.slot)
+        end
+    end
     function api.active(slot)
         return groups[slot].keys[indices[slot]] or ""
     end
