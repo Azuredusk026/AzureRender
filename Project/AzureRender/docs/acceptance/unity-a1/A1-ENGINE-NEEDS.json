@@ -28,7 +28,7 @@
       "id": "rml-ui-mount",
       "owner": "A1 importer -> UI runtime",
       "need": "Mount uiDocuments RML/RCSS/control manifests into the Player HUD layer and route Button events through the generic input bridge.",
-      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 挂载主 HUD。四时段 Player 复拍均报告 96 UI draw calls 且无呈现错误。Button 事件路由仍需要原生输入桥接。",
+      "evidence": "RoomScene 输出 13 组确定性 Canvas RML/RCSS，并通过 `azure.game-ui` 挂载主 HUD。dispatch 14759、14760、14761、14762 的四时段 Player 复拍均报告 96 UI draw calls、0 个 RCSS Syntax error 且无呈现错误。Button 事件路由仍需要原生输入桥接。",
       "consumer": "native RmlUi/GameUi host"
     },
     {
