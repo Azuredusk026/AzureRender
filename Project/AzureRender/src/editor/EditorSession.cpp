@@ -1,4 +1,5 @@
 #include "EditorSession.hpp"
+#include "runtime/IScriptWatch.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 #include "EditorWorkspace.hpp"
 #include "AssetImportJob.hpp"
@@ -94,6 +95,7 @@ void EditorSession::beginPreview(bool simulate, std::optional<ScriptDatasetSnaps
     if (play_ || building()) throw EditRejection("Finish the active preview or build first");
     auto referenceViews = context_->isProject() ? loadProjectReferenceViews(context_->project()) : ProjectReferenceViews{};
     auto candidate = std::make_unique<PlayState>(*context_, referenceViews, simulate);
+    if (auto* watch = dynamic_cast<IScriptWatch*>(candidate->scripts.get())) watch->enableWatch();
     if (dataset && (!candidate->scripts || !candidate->scripts->setPreviewDataset(std::move(*dataset))))
         throw EditRejection("The script backend cannot preview a dataset");
     context_->closeEditMerge();

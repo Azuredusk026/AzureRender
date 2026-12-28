@@ -8,6 +8,7 @@ local status, frozen = "", false
 local document
 local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
 local pendingSaveSlot
+if editor_watch then editor_watch.story = {} end
 
 local function number(v, low, high)
     return type(v) == "number" and v >= low and v <= high
@@ -213,6 +214,11 @@ local function activeRegion(hotspot)
 end
 
 local function display()
+    if editor_watch then
+        local playhead = editor_watch.story
+        playhead.node, playhead.seconds, playhead.frozen = current.id, elapsed, frozen
+        editor_watch.variables = variables
+    end
     local rows = sample(current, elapsed, revealed or skipCurrent or forceFast)
     local fx = current.transitionEffect
     local length = fx and (fx.duration or current.transition or 0) or 0

@@ -45,6 +45,75 @@ void replaceAtSameTime(const std::filesystem::path& path, const std::string& byt
     require(raw(path) == bytes && std::filesystem::last_write_time(path) == stamp, "Invalid test fixture");
 }
 
+void scriptWatch(const std::filesystem::path& project) {
+    const auto level = project.parent_path() / "assets" / "platform.azurelevel";
+    const auto bytes = raw(level);
+    auto scene = Json::parse(bytes);
+    scene["nodes"][0]["components"]["azure.script"] = {
+        {"type","azure.script"}, {"version",1}, {"data",{{"asset","assets:/counter.lua"}}}};
+    std::ofstream(level) << scene;
+    std::ofstream(level.parent_path() / "counter.lua") << R"(
+        local step = 0
+        function update()
+            step = step + 1
+            editor_watch.count = step
+            if step == 1 then
+                editor_watch.first = false
+                editor_watch.precision = 1
+            else
+                editor_watch.first = nil
+                editor_watch.precision = 1.0
+                editor_watch.bag = {name="key"}
+            end
+        end
+    )";
+    {
+        auto context = EditorContext::openProject(project);
+        EditorSession session(context);
+        const auto state = [&] {
+            const auto request = session.edit("script.watch");
+            require(bool(request), "Watch query failed");
+            return request.value;
+        };
+        require(!state().at("enabled").get<bool>() && !session.edit("script.watch.pin"),
+                "Idle editor exposed live fields");
+        require(session.execute(EditorCommand::Play) && !session.edit("script.watch.pin"),
+                "Empty watch accepted a reference");
+        const auto undo = context->canUndo(), redo = context->canRedo();
+        session.advance(1.0/60);
+        require(session.execute(EditorCommand::Pause) && session.edit("script.watch.pin"),
+                "Cannot pin the first fixed step");
+        const auto pinned = state();
+        require(pinned.at("paused").get<bool>() && pinned.at("pinned").get<bool>() && pinned.at("fields").size() == 3,
+                "Pin did not retain three fields");
+        session.advance(0.4);
+        require(state() == pinned && session.execute(EditorCommand::Step), "Paused watch drifted");
+        session.advance(0.4);
+        const auto delta = state();
+        const auto& fields = delta.at("fields");
+        require(fields.size() == 4 && fields[0].at("name") == "count" &&
+                fields[0].at("reference") == 1 && fields[0].at("value") == 2 && fields[0].at("change") == "changed",
+                "Step did not advance exactly once");
+        require(fields[1].at("name") == "first" && fields[1].at("change") == "removed" &&
+                fields[1].at("value").is_null() && fields[1].at("reference") == false,
+                "Missing boolean confused with false");
+        require(fields[2].at("name") == "precision" && fields[2].at("change") == "changed" &&
+                fields[2].at("referenceType") == "integer" && fields[2].at("type") == "number",
+                "Type-only change hidden");
+        require(fields[3].at("group") == "bag" && fields[3].at("name") == "name" &&
+                fields[3].at("change") == "added" && fields[3].at("value") == "key",
+                "New group missing");
+        require(session.edit("script.watch.clear") && !state().at("pinned").get<bool>() &&
+                session.edit("script.watch.pin") && context->canUndo() == undo && context->canRedo() == redo,
+                "Watch polluted the undo stack");
+        require(session.execute(EditorCommand::Stop) && !state().at("pinned").get<bool>() &&
+                state().at("fields").empty(), "Stopped instance leaked its fields");
+        require(session.execute(EditorCommand::Play) && !state().at("pinned").get<bool>() &&
+                session.execute(EditorCommand::Stop), "Reference crossed a play session");
+    }
+    std::ofstream(level, std::ios::binary) << bytes;
+}
+
 void sharedStory(const std::filesystem::path& project) {
     const auto assets = project.parent_path() / "assets";
     const auto table = assets / "story.azluadata";
@@ -385,6 +454,7 @@ int main(int argc, char** argv) try {
                 "Stopping a preview clobbered external bytes");
         require(readStory(storyPath).at("nodes").size() == 3, "Story node deletion was not persisted");
     }
+    scriptWatch(project);
     {
         auto context = EditorContext::openProject(project);
         EditorSession session(context);

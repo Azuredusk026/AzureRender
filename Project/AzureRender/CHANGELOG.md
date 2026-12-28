@@ -3,6 +3,7 @@
 ## 2026-12-29 脚本调试
 
 - [脚本变量观察](docs/runtime/scripts-gameplay.md#脚本变量观察)提供按节点和脚本实例读取的类型化快照。Lua 脚本可主动公开字段，独立 Player 默认关闭观察。
+- [运行诊断](docs/runtime/visual-novel.md#试玩时观察变量)支持暂停、单步、固定参考值和筛选变化。脚本作者可以通过[编辑命令](docs/runtime/edit-operations.md#脚本观察)读取相同的字段与比较结果。
 
 ## 2026-12-29 剧本编辑与预览
 

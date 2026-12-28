@@ -184,12 +184,18 @@ def exercise(host, table, layers, receipt):
     running = sample(host)
     require(running["source"] == "runtime" and running["camera"] == camera["camera"] and
             abs(running["seconds"] - second) < 1.e-5, running)
+    watch = host.edit("script.watch")
+    playhead = {field["name"]: field["value"] for field in watch["fields"] if field["group"] == "story"}
+    require(watch["enabled"] and not watch["pinned"] and not watch["truncated"] and
+            playhead["node"] == ident and playhead["frozen"] is True and
+            abs(playhead["seconds"] - second) < 1.e-5, watch)
     capture(host, receipt, "play")
     require(fingerprint(table) == before, "Preview wrote to the authored story")
     click(host, "stop")
     host.frames(8)
     require(fingerprint(table) == before and sample(host) == camera, "Stop affected the asset or cursor")
-    receipt.update(playback={"table": before, "sample": running}, cursor=position,
+    require(not host.edit("script.watch")["fields"], "A frozen playhead survived Stop")
+    receipt.update(playback={"table": before, "sample": running, "watch": playhead}, cursor=position,
                    final=host.edit("story.source.status"))
     capture(host, receipt, "stop")
 

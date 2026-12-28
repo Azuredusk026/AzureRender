@@ -15,7 +15,7 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 | --- | --- | --- |
 | 渲染核心与图编译 | 帧图依赖调度、通道分组、分簇光照与同像素路径切换 | [一帧执行路径](architecture/frame-walkthrough.md)、[源码审阅](acceptance/render-core/2026-12-20-source-review.md) |
 | 渲染管线工作台 | 实时节点画布、逐通道计时对比、草稿预设、姿态预览与独立包 | [工作台架构](architecture/render-workbench.md)、[工作台验收](acceptance/workbench/render-workbench.md) |
-| 视觉小说与分层演出 | Windows 车站示例的双画面转场、网格柔动、分层粒子、五轨编辑、场景调查与[外部修改预览](runtime/visual-novel.md#外部修改与试玩) | [屏幕转场](acceptance/visual-novel/2026-12-28-screen-transitions.md)、[网格与粒子](acceptance/visual-novel/2026-12-28-mesh-particles.md)、[时间轴](acceptance/visual-novel/2026-12-28-timeline.md)、[独立发行](acceptance/visual-novel/2026-12-28-exploration.md) |
+| 视觉小说与分层演出 | Windows 车站示例的双画面转场、网格柔动、分层粒子、五轨编辑、场景调查、[外部修改预览](runtime/visual-novel.md#外部修改与试玩)与[变量观察](runtime/visual-novel.md#试玩时观察变量) | [屏幕转场](acceptance/visual-novel/2026-12-28-screen-transitions.md)、[网格与粒子](acceptance/visual-novel/2026-12-28-mesh-particles.md)、[时间轴](acceptance/visual-novel/2026-12-28-timeline.md)、[独立发行](acceptance/visual-novel/2026-12-28-exploration.md)、[热重载](acceptance/visual-novel/2026-12-29-reload.md) |
 | Windows 游戏发行 | 挂载副本校验、独立启动自检、目录与 ZIP 复核、编辑器内发起试玩 | [发布指南](runtime/game-publishing.md)、[发行事务](acceptance/visual-novel/2026-12-28-publish-pipeline.md)、[发布面板](acceptance/visual-novel/2026-12-28-editor-publish.md) |
 | 项目模板 | 启动窗口和编辑器共用模板目录。视觉小说项目支持改写、撤销、重做与发布 | [新建工程](tutorials/project-center.md#新建视觉小说)、[模板验收](acceptance/visual-novel/2026-12-28-template.md) |
 | 环境与海洋水体 | 物理大气、三维云、浅水传播、礁石阻流、双向穿水与焦散 | [观测站验收](acceptance/ocean/2026-12-24-observatory.md)、[浅海复拍](acceptance/ocean/2026-12-26-lagoon.md) |

@@ -110,6 +110,13 @@ Player 可通过 `--save-root` 指定独立存档根目录。
 按 `Stop` 返回写作。试玩只使用内存中的数据表副本。
 [重载说明](../../docs/runtime/visual-novel.md#外部修改与试玩)列出了外部修改和撤销记录的处理规则。
 
+## 变量与调查条件
+
+从头运行站台，打开 `窗口 → 运行诊断`，选择暂停和固定参考值。
+继续运行并点击站台灯，观察 `variables.clues` 从 0 增加到 1。
+选择 `Next` 完成对白并返回，再次点击站台灯。`story.node` 变为 `signal`，`variables.lit` 变为真。
+使用单步或只看变化逐项比较。[观察说明](../../docs/runtime/visual-novel.md#试玩时观察变量)列出脚本公开的字段。
+
 ## 分层动作对照
 
 在工作台 `Draft Presets → Sequence Preview` 中选 `signal`，拖到 1 秒。

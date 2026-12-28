@@ -360,7 +360,9 @@ void ImGuiEditorLayer::drawPanels() {
     for (const std::unique_ptr<IEditorPanel>& panel : panels_) {
         if(!workspace_.visible(std::string(panel->id())))continue;
         if(focusHierarchy && panel->id()=="outliner")ImGui::SetNextWindowFocus();
-        const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" || panel->id()=="render-graph";
+        const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
+        const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" ||
+                            panel->id()=="render-graph" || watchControls;
         ImGui::BeginDisabled((session_->playing() || session_->building()) && !editable && panel->id()!="build" && panel->id()!="settings");auto panelContext=session_->panelContext();panel->draw(panelContext);ImGui::EndDisabled();
         const std::string id(panel->id());
         if (!workspace_.visible(id)) {

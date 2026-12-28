@@ -67,6 +67,7 @@
 | 导入 | `asset.import`、`asset.import-start` | `path` |
 | 导入控制 | `asset.import-poll`、`asset.import-cancel` | 空对象 |
 | 动画 | `animation.preview`、`animation.clear-preview` | 动画状态与采样参数，或空对象 |
+| [变量观察](#脚本观察) | `script.watch`、`script.watch.pin`、`script.watch.clear` | 空对象 |
 | 项目脚本 | `script.write` | `path`、`value` |
 
 参数模式检查类型、必填字段与未知字段。
@@ -194,6 +195,22 @@
 `discardedHistory` 累计已移除的作用域记录。
 `bindingReuses` 在渲染器接收兼容的分层参数时递增。
 具体恢复方法见[外部修改与试玩](visual-novel.md#外部修改与试玩)。
+
+### 脚本观察
+
+三项操作均使用空参数对象。编辑器从当前试玩会话读取数据。
+`script.watch` 返回 `playing`、`enabled`、`paused`、`pinned`、`truncated`、`skipped` 和 `fields`。
+编辑态返回空字段列表。启用方式和读取上限见[脚本变量观察](scripts-gameplay.md#脚本变量观察)。
+
+字段使用 `node`、`asset`、`group`、`name` 四列定位。顶层字段的组名为空。
+`type` 和 `value` 表示当前值，`referenceType` 和 `reference` 表示参考值。
+类型采用 `boolean`、`integer`、`number` 或 `string`。缺失值记为 `null`，对应类型为空。
+`change` 取 `current`、`equal`、`added`、`changed`、`removed` 或 `unavailable`。
+整数与浮点数按不同类型比较。缺少的字段可能在读取时已被跳过，无法确定增删时显示 `unavailable`。
+
+`script.watch.pin` 用当前实例的非空且未截断的取样建立或更新参考，拒绝超出容量的取样。
+`script.watch.clear` 清除参考。这两项操作只影响临时观察状态。
+`preview.pause`、`preview.step` 和 `preview.resume` 控制取样的游戏时钟。
 
 ## 选择与连续变换
 
