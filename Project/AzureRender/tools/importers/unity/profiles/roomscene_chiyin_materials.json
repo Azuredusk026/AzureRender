@@ -3,6 +3,8 @@
   "rules": [
     {
       "class": "skin",
+      "styleParameters": [0.9, 0.42, 0.27, 0.3],
+      "radianceScale": 0.93,
       "material": {
         "guid": "075876dbc91612e429a6767579be8cd1",
         "fileID": "2100000"
@@ -10,6 +12,8 @@
     },
     {
       "class": "skin",
+      "styleParameters": [0.9, 0.42, 0.27, 0.3],
+      "radianceScale": 0.93,
       "material": {
         "guid": "d6756007633f2a449afaf7794fd8afa7",
         "fileID": "2100000"
@@ -17,16 +21,35 @@
     },
     {
       "class": "hair",
+      "styleParameters": [0.97, 0.55, 0.34, 0.72],
+      "radianceScale": 0.74,
+      "baseColorTint": [0.54, 0.74, 1.0],
       "material": {
         "guid": "8cb0d3df0cd5dfd42bf647c18f874503",
         "fileID": "2100000"
       },
       "hair": {
-        "power": 96,
-        "strength": 0.65,
+        "power": 72,
+        "strength": 0.83,
         "rampRow": 3,
-        "strandShift": 0.02
+        "strandShift": -0.045
       }
+    },
+    {
+      "class": "generic",
+      "emissionScale": 3.8,
+      "material": {"guid": "ce7f19c719a26ae4da25ad813d1450c6", "fileID": "2100000"}
+    },
+    {
+      "class": "generic",
+      "emissionScale": 2.3,
+      "material": {"guid": "f8792d9b0aff3da438927b9be8f97bc8", "fileID": "2100000"}
+    },
+    {
+      "class": "generic",
+      "radianceScale": 0.47,
+      "baseColorTint": [0.58, 0.76, 1.0],
+      "material": {"guid": "55b1666633ed80d49960e1ac7c1caf94", "fileID": "2100000"}
     },
     {
       "class": "fabric",

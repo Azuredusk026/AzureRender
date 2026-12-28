@@ -13,6 +13,38 @@ from bundle_lighting import combine, publish
 
 
 class AuthoredLighting(unittest.TestCase):
+    def test_resident_profile_preserves_hud_bakes_and_controls(self):
+        profiles = Path(__file__).resolve().parents[3] / "tools/importers/unity/profiles"
+        profile = read(profiles / "roomscene_chiyin_runtime.json")
+        names = profile["uiPresentation"]["residentLighting"]
+        scenarios = profile["lightingScenarios"]
+        self.assertEqual(profile["schemaVersion"], 1)
+        self.assertCountEqual(names, ["day", "sunset", "night", "cloudy"])
+        self.assertCountEqual(scenarios, names)
+        day, night = scenarios["day"], scenarios["night"]
+        self.assertGreater(day["sky"]["cloudCoverage"], 0)
+        self.assertGreater(night["sky"]["starIntensity"], day["sky"]["starIntensity"])
+        self.assertGreater(day["mainLight"]["intensity"], night["mainLight"]["intensity"])
+        self.assertGreater(night["renderSettings"]["bloomStrength"], day["renderSettings"]["bloomStrength"])
+        # Each bake owns its backdrop, while the window frame stays renderable.
+        backdrops = {frozenset(row["sky"]["replaceNodes"]) for row in scenarios.values()}
+        self.assertEqual(len(backdrops), len(names))
+        compiler = SimpleNamespace(runtime_config=profile)
+        for name in names:
+            with self.subTest(preset=name):
+                preset = scenario_lighting(compiler, name)
+                expected = scenarios[name]
+                self.assertEqual(preset, {"schemaVersion": 1, "preset": name, **expected})
+                hidden = preset["sky"]["replaceNodes"]
+                self.assertTrue(hidden)
+                self.assertEqual(len(hidden), len(set(hidden)))
+                self.assertTrue({"mesh-7133", "mesh-7176"}.isdisjoint(hidden))
+                self.assertTrue(preset["mainLight"]["replaceDirectional"])
+                self.assertGreater(preset["characterFill"]["intensity"], 0)
+                self.assertTrue(preset["renderSettings"]["bloomEnabled"])
+                self.assertTrue(any(lamp["enabled"] and lamp["intensity"] > 0
+                                    for lamp in preset["interiorLights"]))
+
     def test_interior_light_distance_response(self):
         lamp = {"id": "desk", "enabled": True, "colorTemperature": 3300, "radius": .9,
                 "falloff": "range-power", "falloffExponent": 2.8, "specularScale": .25}

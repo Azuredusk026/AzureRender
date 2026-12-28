@@ -25,6 +25,8 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 
 - [Unity 导入器](architecture/unity-import.md)可编译外部预制体、离散烘焙时段与人形动画。[独立 Player 验收](acceptance/unity-a1/2026-12-27.md)覆盖四个时段与角色逐帧蒙皮。自定义脚本与材质兼容范围见导入诊断。
 - 原生 NPR、Volume 后期混合、Lightmap 与 SH 探针按模块进行实机验收。
+- [常驻光照切换](runtime/lighting-scenarios.md)支持程序化云层、星空、局部灯具与分时段调色。
+  [RoomScene 验收](acceptance/a2-roomscene-lighting-2026-12-28.md)覆盖四时段切换、五层动画、窗框遮光与界面合成。
 - [多层动画图](architecture/animation-layers.md)已验证五层融合、遮罩、转场和模型重绑。多网格联动仍需单独验收。
 - [二维内容](runtime/scene-2d.md)的分层视差、实时打光与共享后期正在进行双端验收。
 - **部分实机帧预算待复核**：观测站水下机位与中庭部分轮次受热降频影响，需在稳定温度余量下复测。

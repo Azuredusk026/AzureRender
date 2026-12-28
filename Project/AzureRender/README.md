@@ -18,7 +18,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 预览外观与逐帧动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md) |
 | 编辑和回放视觉小说 | [车站示例](examples/visual-novel/README.md)、[剧本与导演](docs/runtime/visual-novel.md)和[分层渲染](docs/architecture/layered-2d.md) |
 | 将 Unity 文本工程导入独立 Player | [场景、预制体与烘焙时段](docs/architecture/unity-import.md)和[角色骨架与动画图](docs/architecture/unity-animation-binding.md) |
-| 配置分时段灯光、程序化云层与星光 | [关卡光照与窗外天空](docs/runtime/lighting-scenarios.md) |
+| 配置分时段灯光、程序化云层与星光 | [关卡光照与窗外天空](docs/runtime/lighting-scenarios.md)、[RoomScene 实拍与五层动画](docs/acceptance/a2-roomscene-lighting-2026-12-28.md) |
 | 验证真实场景、相机与灯光 | [星轨仪](examples/render-only/create_demo.py)用 Python 标准库生成五种材质和三盏灯 |
 | 复拍海天与浅水观测站 | [海洋浮标](projects/OceanCloudsMesh/README.md)、[分镜验片](tests/ocean/sky-edit.md#连续下潜)与[浅海复拍](docs/acceptance/ocean/2026-12-26-lagoon.md) |
 | 只审阅渲染引擎 | [导出源码包](docs/development/build-scopes.md#导出渲染源码)，按[独立工程说明](examples/render-only/README.md)编译 |
