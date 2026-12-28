@@ -238,8 +238,14 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
         return {}
     table = _asset(compiler.output, mount["table"])
     view = _read(table)
+    equipment = "skins" in view["value"].get("inventory", {})
+    if equipment:
+        from unity_equipment import Assembly, reset_levels
+        if rules:
+            raise ValueError("Select one source of equipment bindings")
+        reset_levels(levels)
     prop_defaults(levels, view["value"])
-    if not (rules or activities):
+    if not (rules or activities or equipment):
         return {}
     assets = compiler.output
     nodes = {n["id"]: n for n in levels[0]["nodes"]}
@@ -268,7 +274,16 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
             raise ValueError("Unknown decoration binding type")
     for activity in activities:
         _activity(assets, nodes, rows, activity, rigs)
+    if equipment:
+        library = _read(_asset(assets, mount["librarySet"]))
+        source = _one((t["asset"] for t in library["tables"] if t["name"] == "master"), "equipment catalog")
+        master = _read(_asset(assets, source))["value"]
+        options = compiler.runtime_config["uiPresentation"]["inventory"]
+        assembly = Assembly(compiler, master, rows, levels, lambda row: _rig(assets, nodes, row, rigs), options)
+        view["value"]["equipment"] = assembly.build()
     for patch in rigs.values():
+        patch["slotNames"] = {str(m["extras"]["azureSlotId"]) for m in patch["model"]["materials"]
+                              if "azureSlotId" in m.get("extras", {})}
         write_json(assets / patch["mesh"], patch.pop("model"))
         write_json(assets / patch["motion"], patch.pop("graph"))
     for level in levels:
@@ -277,6 +292,9 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
             target = by_id[host]
             resource = _one((r for r in level["resources"] if r["id"] == target["resourceId"]), "rig resource")
             resource["asset"] = "assets:/" + patch["mesh"]
+            if equipment:
+                target["materialSlots"] = {key: value for key, value in target["materialSlots"].items()
+                                           if key in patch["slotNames"]}
             target["materialSlots"].update(patch["slots"])
             target["components"]["azure.animator"]["data"]["asset"] = "assets:/" + patch["motion"]
             if "state" in patch:

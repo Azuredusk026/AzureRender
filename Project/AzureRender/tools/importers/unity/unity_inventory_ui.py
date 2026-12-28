@@ -119,3 +119,41 @@ def environment_menu(w, view, title):
         body.append(_icon(w, "time-"+name, "lighting", name, times[name.casefold()]))
     body += ["</div>", grid(w, next(iter(icons.values())))]
     return "".join(body)
+
+def equipment_icons(master, models, resolver):
+    names = {item["id"]: item["key"] for item in master["models"]}
+    icons = {}
+    for skin in master["skins"]:
+        icon = models[names[skin["model"]]]
+        if skin.get("thumbnail"):
+            asset = resolver({"guid": skin["thumbnail"], "fileID": skin["fileID"]})
+            if not asset:
+                raise ValueError("Missing equipment thumbnail " + skin["key"])
+            icon = "assets:/" + asset
+        icons[skin["key"]] = icon
+    return icons
+
+
+def equipment_menu(w, view, title):
+    inv = view["inventory"]
+    if "skins" in inv:
+        raise ValueError("Only one equipment menu is allowed")
+    w.entry["form"] = "equipment"
+    icons = inv["skins"] = equipment_icons(w.canvas.options["master"], inv["models"], w.canvas.resolver)
+    w.canvas.css.extend([
+        ".inv-sub{display:block;text-align:center;height:3.12vw;}",
+        ".inv-sub .form-button{width:10vw;margin:0 0.6vw;}",
+        ".inv-sub .inv-caption{display:inline-block;width:16vw;height:2.55vw;line-height:2.45vw;"
+        "vertical-align:top;font-size:1.16vw;}",
+        ".inventory .inv-sub .boundary{opacity:0;pointer-events:none;}",
+        ".inventory .inv-change .boundary{opacity:0;pointer-events:none;}",
+        ".inventory .inv-change .form-key{margin:0 0.3vw;}",
+        ".inventory .inv-tile.active{border-color:#e9afdf;}",
+        ".inventory .inv-tile.selected{border-color:#63e5ed #f277c2 #b77fe5 #69e7f5;}",
+    ])
+    return "".join([w.begin("unity-form inventory", title), '<div class="inv-sub">',
+                    w.button("back", "‹", "form-key", "back", True),
+                    w.label("slot", "", "inv-caption", "span"),
+                    w.button("remove", inv["messages"]["remove"], "form-button", "remove", True),
+                    '</div><div class="inv-sub">',
+                    w.label("current", "", "inv-caption", "span"), "</div>", grid(w, next(iter(icons.values())))])

@@ -14,7 +14,7 @@ from unity_ui_catalog import bind_catalog
 from unity_preferences import assemble_preferences, preference_menu, mount_preferences
 from unity_widgets import MenuWriter, shared_styles
 from unity_desk import desk_options, calendar_menu
-from unity_inventory_ui import bind_inventory, environment_menu
+from unity_inventory_ui import bind_inventory, environment_menu, equipment_menu
 
 
 def _id(value):
@@ -42,6 +42,7 @@ def compile_menus(canvas, output, stem):
         return name
 
     view = {"menus": [], "switches": []}
+    canvas.css.append(".modal-covered{display:none;}")
     bind_music(canvas, view, ids, buttons, require)
     bind_timers(canvas, view, ids, buttons, require)
     bind_panels(canvas, view, ids, buttons, require)
@@ -87,6 +88,8 @@ def compile_menus(canvas, output, stem):
         title = canvas.text.bind(panel + "-title", menu["title"])
         items = []
         entry = {"id": panel, "trigger": trigger, "items": items}
+        if "cover" in menu:
+            entry["cover"] = [require(key, ids) for key in menu["cover"]]
         if "alternate" in menu:
             entry["alternate"] = require(menu["alternate"], buttons)
         if "edit" in menu:
@@ -99,7 +102,7 @@ def compile_menus(canvas, output, stem):
                                 "kind": "menu", "initiallyVisible": False, "openButton": trigger})
         if menu.get("form"):
             handlers = {"preferences": preference_menu, "calendar": calendar_menu,
-                        "environment": environment_menu}
+                        "environment": environment_menu, "equipment": equipment_menu}
             if menu["form"] not in handlers or menu.get("items") or menu.get("panel"):
                 raise ValueError("Expected a single form renderer")
             markup.append(handlers[menu["form"]](MenuWriter(canvas, ids, entry), view, title))
@@ -151,6 +154,8 @@ def compile_menus(canvas, output, stem):
             services.append("runtime_mixer")
         if "inventory" in view:
             services.append("unity_inventory")
+            if "skins" in view["inventory"]:
+                services.append("runtime_equipment")
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)

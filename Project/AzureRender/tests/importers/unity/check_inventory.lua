@@ -53,3 +53,43 @@ click("select",2)
 assert(active.stream14 and text["zone-page"]=="2 / 2")
 click("select",2)
 assert(not active.stream14 and active.stream1)
+
+-- Generated wardrobe uses the same access service, without granting a locked preview.
+dofile("tools/importers/unity/runtime_equipment.lua")
+local skins={
+    {id=31,key="basic",model=30,slot=9,access={kind="free"}},
+    {id=32,key="paid",model=30,slot=9,access={kind="purchase",price=30}},
+    {id=33,key="late",model=31,slot=9,access={kind="story",chapter="epilogue"}}
+}
+local master=datasets.master
+master.skins=skins
+master.slots={{id=9,label="Equipment"}}
+local inv=datasets.canvas.inventory
+inv.skins={basic="A",paid="B",late="C"}
+inv.messages.apply="Equip"
+inv.messages.shop="Shop"
+inv.messages.selectEquipment="Choose"
+inv.messages.remove="Remove"
+Account.gear=Equipment.bind({groups={{slot=9,initial=3,keys={"basic","paid","late"},optional=true,
+    static={},nodes={{},{},{}}}},layers={}},master,profile,function() end)
+local shop={id="shop"}
+Account.equipment(shop)
+assert(text["shop-choice-1-name"]=="Equipment")
+local function action(op,v) Account.equipment(shop,{op=op,value=v}) end
+action("select",1)
+action("select",1)
+assert(Account.gear.active(9)=="basic" and profile.selected(9)=="basic")
+action("select",3)
+assert(text["shop-accept"]=="locked" and Account.gear.active(9)=="basic")
+assert(profile.tick("20261221",120) and profile.settle())
+local before=profile.points()
+action("select",2)
+assert(Account.gear.active(9)=="basic" and profile.points()==before)
+action("accept",1)
+assert(Account.gear.active(9)=="paid" and profile.points()==before-30)
+action("accept",1)
+assert(profile.points()==before-30)
+action("remove",1)
+assert(Account.gear.active(9)=="")
+action("back",1)
+assert(text["shop-choice-1-name"]=="Equipment")

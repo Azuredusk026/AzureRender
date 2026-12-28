@@ -154,6 +154,10 @@ function Progress.open(store, slot, rules)
         if not api.permitted("skins", skin) then return false end
         return set("equipped", {[tostring(skin.slot)] = skin.key})
     end
+    function api.unequip(slot)
+        if not integer(slot, 1, 2147483647) then return false end
+        return set("equipped", {[tostring(slot)] = ""})
+    end
     function api.tick(day, dt)
         if api.blocked or type(dt) ~= "number" or not (dt > 0 and dt <= 86400) then return false end
         if s.days[day] == nil and not Progress.validDay(day) then return false end

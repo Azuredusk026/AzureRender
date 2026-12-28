@@ -1,0 +1,79 @@
+-- One independent selection per Master slot. The scene supplies all bindings.
+Equipment = {}
+
+function Equipment.bind(spec, master, profile, resolve)
+    local groups, indices, skins, api = {}, {}, {}, {}
+    local held = false
+    for _,skin in ipairs(master.skins) do skins[skin.key]=skin end
+    local function draw(group)
+        local chosen = {}
+        for _,key in ipairs(group.nodes[indices[group.slot]] or {}) do chosen[key]=true end
+        for _,key in ipairs(group.static) do
+            local moved = group.carry and held and group.portable[key]
+            resolve(key):set("azure.renderable","visible",chosen[key]==true and not moved)
+        end
+    end
+    local function update(slot)
+        for _,layer in ipairs(spec.layers) do
+            local index,total,changed=0,1,not slot
+            for i,id in ipairs(layer.axes) do
+                local position=indices[id]
+                if groups[id].carry and not held then position=0 end
+                index=index*layer.sizes[i]+position
+                total=total*layer.sizes[i]
+                if id==slot then changed=true end
+            end
+            if changed then
+                resolve(layer.node):set_animation_parameter(layer.parameter,"float",(index+.5)/total)
+            end
+        end
+    end
+    for _,group in ipairs(spec.groups) do
+        local id = group.slot
+        local saved = profile.selected(id)
+        local index = group.initial
+        if saved=="" and group.optional then index=0 end
+        for i,key in ipairs(group.keys) do
+            if key==saved and profile.permitted("skins",skins[key]) then index=i end
+        end
+        groups[id],indices[id]=group,index
+        draw(group)
+    end
+    update()
+    function api.active(slot)
+        return groups[slot].keys[indices[slot]] or ""
+    end
+    function api.optional(slot)
+        return groups[slot].optional
+    end
+    function api.equip(skin)
+        local group=groups[skin.slot]
+        if not group or skins[skin.key]~=skin then return false end
+        for i,key in ipairs(group.keys) do
+            if key==skin.key then
+                if not profile.equip(skin) then return false end
+                indices[group.slot]=i
+                draw(group)
+                update(group.slot)
+                return true
+            end
+        end
+        return false
+    end
+    function api.remove(slot)
+        local group=groups[slot]
+        if not group or not group.optional or not profile.unequip(slot) then return false end
+        indices[slot]=0
+        draw(group)
+        update(slot)
+        return true
+    end
+    function api.hold(value)
+        if held==value then return end
+        held=value
+        for _,group in ipairs(spec.groups) do
+            if group.carry then draw(group) update(group.slot) end
+        end
+    end
+    return api
+end

@@ -1,0 +1,151 @@
+"""Compile source mesh and texture substitutions without modifying the base material."""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import json
+import uuid
+
+from unity_material import material_slot, sidecar, texture_source
+from unity_mesh import Model, mesh
+from unity_source import external, local, write_json
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def _id(kind, name):
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"unity:{kind}:{name}"))
+
+
+def _ref(ref):
+    return ref["guid"] + ":" + local(ref)
+
+
+def material_key(reference):
+    return _id("material", _ref(reference))
+
+
+def placeholder(index):
+    return {"name": "unity-slot-" + str(index), "extras": {"azureSlotId": "unity-slot-" + str(index)}}
+
+
+def _assign(doc, data, key, asset):
+    textures = doc["surface"].setdefault("textures", [])
+    images = doc["textures"]
+    if key in data:
+        index = data[key]["index"]
+        source = str(textures[index]["source"])
+        if images[source]["asset"] == asset:
+            return False
+        # A material can share a single source across normal, colour and emission.
+        # Only replace a slot in place if nothing else depends on it.
+        shared = sum(t["source"] == int(source) for t in textures) > 1
+        material = doc["surface"]["materials"][0]
+        refs = [field["index"] for owner in (material, material.get("pbrMetallicRoughness", {}))
+                for field in owner.values() if isinstance(field, dict) and "index" in field]
+        if not shared and refs.count(index) == 1:
+            images[source]["asset"] = asset
+            return True
+    slot = max(map(int, images), default=-1) + 1
+    images[str(slot)] = {"asset": asset, "usage": "linear"}
+    data[key] = {"index": len(textures)}
+    textures.append({"source": slot})
+    return True
+
+
+class SurfaceLibrary:
+    def __init__(self, compiler):
+        self.compiler = compiler
+        self.root = compiler.output
+        self.materials, self.images, self.geometry = {}, {}, {}
+
+    def image(self, ref):
+        key = _ref(ref)
+        if key not in self.images:
+            raw = texture_source(self.compiler.project, ref)
+            digest = hashlib.sha256(raw).hexdigest()
+            if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+                suffix = ".png"
+            elif raw.startswith(b"\xff\xd8"):
+                suffix = ".jpg"
+            else:
+                raise ValueError("Equipment texture requires PNG or JPEG")
+            path = self.root / ("image-" + digest[:20] + suffix)
+            identity = _id("image", digest)
+            if path.is_file():
+                if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                    raise ValueError("Conflicting equipment texture")
+            else:
+                path.write_bytes(raw)
+                sidecar(path, identity)
+            self.images[key] = identity
+        return self.images[key]
+
+    def material(self, values):
+        ref = values["Material"]
+        identity = material_key(ref)
+        main = self.image(values["MainTex"])
+        emission = values.get("EmissionTex")
+        extra = self.image(emission) if local(emission) != "0" else ""
+        key = identity, main, extra
+        if key in self.materials:
+            return self.materials[key]
+        path = self.root / ("material-" + identity + ".azurematerial")
+        if not path.exists():
+            material_slot(self.compiler, Model(), ref, 0)
+        doc = read(path)
+        surface = doc["surface"]["materials"][0]
+        changed = _assign(doc, surface["pbrMetallicRoughness"], "baseColorTexture", main)
+        if extra:
+            changed |= _assign(doc, surface, "emissiveTexture", extra)
+        if changed:
+            identity = _id("skin", ":".join(key))
+            path = self.root / ("material-" + identity + ".azurematerial")
+            write_json(path, doc)
+            sidecar(path, identity)
+        self.materials[key] = identity
+        return identity
+
+    def model(self, reference):
+        identity = _ref(reference)
+        if identity not in self.geometry:
+            shape = external(self.compiler.project, reference, "Mesh")
+            def warn(field, why):
+                self.compiler.project.warning(shape, field, why)
+            model = Model()
+            mesh(model, shape, [0], warn)
+            if len(model.data["meshes"][0]["primitives"]) != 1:
+                raise ValueError("A single-surface equipment part must have one submesh")
+            model.data["materials"] = [placeholder(0)]
+            model.data["nodes"] = [{"name": shape.data["m_Name"], "mesh": 0}]
+            self.geometry[identity] = model.finish()
+        return self.geometry[identity]
+
+    def publish_static(self, reference):
+        key = "equipment-" + _id("mesh", _ref(reference))
+        path = self.root / (key + ".gltf")
+        write_json(path, self.model(reference))
+        return {"id": key, "asset": "assets:/" + path.name}
+
+
+def copy_shape(rig, model, material):
+    """Append a rigid Mesh once, reusing the rig's existing material slot."""
+    data = deepcopy(model["meshes"][0])
+    offsets = {name: len(rig[name]) for name in ("buffers", "bufferViews", "accessors")}
+    rig["buffers"].extend(model["buffers"])
+    for view in model["bufferViews"]:
+        rig["bufferViews"].append(dict(view, buffer=view["buffer"] + offsets["buffers"]))
+    for accessor in model["accessors"]:
+        rig["accessors"].append(dict(accessor, bufferView=accessor["bufferView"] + offsets["bufferViews"]))
+    for prim in data["primitives"]:
+        if "WEIGHTS_0" in prim["attributes"] or "JOINTS_0" in prim["attributes"]:
+            raise ValueError("A rigid mesh replacement cannot change a skin palette")
+        prim["indices"] += offsets["accessors"]
+        for attrs in [prim["attributes"], *prim.get("targets", [])]:
+            for name in attrs:
+                attrs[name] += offsets["accessors"]
+        prim["material"] = material
+    rig["meshes"].append(data)
+    return len(rig["meshes"])-1

@@ -67,6 +67,7 @@ local function showMenu(nextMenu)
     if open then
         if view.journal and not Desk.close() then return false end
         self:ui_visible(open.id, false)
+        for _,id in ipairs(open.cover or {}) do self:ui_class(id,"modal-covered",false) end
         if open.edit then
             self:ui_visible(open.edit, false)
             self:ui_visible(open.summary, true)
@@ -75,6 +76,7 @@ local function showMenu(nextMenu)
     if view.mixer and (open or nextMenu) then Account.audio.cue(nextMenu and "click" or "cancel") end
     open = nextMenu
     if open then
+        for _,id in ipairs(open.cover or {}) do self:ui_class(id,"modal-covered",true) end
         self:ui_visible(open.id, true)
         if view.journal and Desk.handles(open.id) then Desk.panel(open)
         elseif open.panel then panelOpen(open) end
@@ -171,6 +173,10 @@ function update(dt)
             Account.audio = Mixer.open(view.mixer, datasets.master, Account.profile,
                 function(id) return self:find(id) end, Account.setting)
             Account.mix = Account.audio.bus
+        end
+        if view.equipment then
+            Account.gear=Equipment.bind(view.equipment,datasets.master,Account.profile,
+                function(id) return self:find(id) end)
         end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do

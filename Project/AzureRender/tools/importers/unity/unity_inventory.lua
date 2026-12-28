@@ -115,3 +115,83 @@ function Account.environment(menu,item)
     if message or detail then text=text.."   "..(message or detail) end
     Inventory.detail(menu,value,action,text,adjustable)
 end
+
+local function wardrobe(menu)
+    menu.lists,menu.page,menu.pieces,menu.numbers={},1,{},{}
+    local order={}
+    for _,slot in ipairs(data.slots) do menu.lists[slot.id]={} end
+    for _,skin in ipairs(data.skins) do
+        local list=menu.lists[skin.slot]
+        local series=order[skin.slot]
+        if not series then series={size=0} order[skin.slot]=series end
+        if not series[skin.model] then
+            series.size=series.size+1
+            series[skin.model]={number=series.size,count=0}
+        end
+        local model=series[skin.model]
+        model.count=model.count+1
+        list[#list+1]=skin
+        menu.pieces[skin.key]=skin
+        menu.numbers[skin.key]=string.format("%02d",model.number)..string.char(64+model.count)
+    end
+end
+
+function Account.equipment(menu,item)
+    local profile,gear=Account.profile,Account.gear
+    if not menu.lists then wardrobe(menu) end
+    local p=menu.id.."-"
+    local target,choice,message=menu.group,menu.choice,nil
+    if item then
+        if item.op=="page" then
+            menu.page=menu.page+item.value
+            choice=nil
+        elseif item.op=="back" then
+            menu.page,target,choice=1,nil,nil
+        elseif item.op=="select" then
+            local index=(menu.page-1)*12+item.value
+            if not target then
+                target,menu.page=data.slots[index],1
+                choice=nil
+            else
+                choice=menu.lists[target.id][index]
+                if choice and profile.permitted("skins",choice) then
+                    if gear.equip(choice) then Account.audio.cue("select") else message=label("failure") end
+                end
+            end
+        elseif target and item.op=="remove" and gear.optional(target.id) then
+            if gear.remove(target.id) then choice=nil Account.audio.cue("select") else message=label("failure") end
+        elseif target and item.op=="accept" and choice then
+            if not profile.permitted("skins",choice) then message=Inventory.buy("skins",choice) end
+            if profile.permitted("skins",choice) then
+                if not gear.equip(choice) then message=label("failure") end
+            end
+        end
+    end
+    menu.group,menu.choice=target,choice
+    local current=target and gear.active(target.id)
+    local rows=target and menu.lists[target.id] or data.slots
+    local off=not target or not gear.optional(target.id) or current==""
+    self:ui_class(p.."remove","boundary",off)
+    self:ui_class(p.."back","boundary",not target)
+    self:ui_text(p.."slot",target and Account.text(target.label) or label("shop"))
+    self:ui_text(p.."current",menu.numbers[current] or "")
+    Inventory.draw(menu,rows,choice,function(row)
+        if not target then
+            local skin=menu.pieces[gear.active(row.id)] or menu.lists[row.id][1]
+            return inv.skins[skin.key],Account.text(row.label),false,false
+        end
+        local name=menu.numbers[row.key]
+        local wearing=row.key==current
+        local locked=not profile.permitted("skins",row)
+        if locked and row.access.kind=="purchase" then name=name.."  "..row.access.price..label("points") end
+        return inv.skins[row.key],wearing and "• "..name or name,wearing,locked
+    end)
+    if not choice then
+        Inventory.detail(menu,"–","–",message or label("selectEquipment"),false)
+        return
+    end
+    local op,detail=Inventory.action("skins",choice)
+    local title=Account.text(target.label).."  "..menu.numbers[choice.key]
+    if message or detail then title=title.."    "..(message or detail) end
+    Inventory.detail(menu,menu.numbers[choice.key],op or label("apply"),title,false)
+end

@@ -49,3 +49,14 @@ class InventoryUiTests(unittest.TestCase):
         self.assertIn('data-action="ui.click:unity-room-up"',markup)
         self.assertIn('src="sun.png"',markup)
         self.assertEqual(len(set(v["id"] for v in canvas.controls)),len(canvas.controls))
+
+    def test_equipment_thumbnails_prefer_skin_and_fall_back_to_source_model(self):
+        from unity_inventory_ui import equipment_icons
+        src = {"models": [{"id": 7, "key": "coat"}], "skins": [
+            {"key": "black", "model": 7, "thumbnail": "", "fileID": "0"},
+            {"key": "red", "model": 7, "thumbnail": "rgb", "fileID": "9"}]}
+        icons = equipment_icons(src, {"coat": "assets:/base.png"},
+                                lambda ref: ref["guid"] + ref["fileID"] + ".png")
+        self.assertEqual(icons, {"black": "assets:/base.png", "red": "assets:/rgb9.png"})
+        with self.assertRaisesRegex(ValueError, "thumbnail"):
+            equipment_icons(src, {"coat": "assets:/base.png"}, lambda ref: None)

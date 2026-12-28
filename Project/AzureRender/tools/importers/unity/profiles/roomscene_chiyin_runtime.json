@@ -15,10 +15,6 @@
     {"slot": "cup", "nameContains": ["cup"], "nameExcludes": ["plate"],
       "hideAncestorNameContains": ["Character_RightHandIndex2", "m_coffeemaker"]}
   ],
-  "decorationControls": [
-    {"slot": "headphone", "kind": "rig", "parameter": "WearHeadphones", "choices": ["7260", "8520", null]},
-    {"slot": "cup", "kind": "skin", "renderer": "8082", "choices": ["1004001", "0"], "default": "1004001"}
-  ],
   "masterCatalog": {
     "schemaVersion": 1,
     "tables": {
@@ -147,6 +143,7 @@
         "scene": "ScenarioStart", "buy": "BuyItem", "select": "Select"}
     },
     "inventory": {
+      "preview": ["Headphone_2", "Cup_4A_BearsRestaurant", "Book_1A_BearsRestaurant"],
       "icons": {
         "environments": {"index": "environmentType", "selector": "_mainIconUI", "images": "_usingImage",
           "controller": ["_time", "Controller"]},
@@ -155,6 +152,8 @@
       "windows": "ui_enviroment_group_title_002", "sound": "ui_enviroment_group_title_003",
       "messages": {
         "buy": "ui_decoration_purchase", "on": "ui_global_on", "off": "ui_global_off",
+        "shop": "ui_setting_shop_title", "selectEquipment": "ui_guide_decoration_list",
+        "remove": {"zh-Hans": "取下", "en": "Remove", "ja": "外す", "ko": "해제", "zh-Hant": "取下", "pt-BR": "Remover", "ru": "Снять"},
         "locked": "ui_lock_title", "failure": "ui_common_error_body",
         "points": "P", "apply": "ui_common_confirm", "select": "ui_guide_enviroment_list",
         "unavailable": "ui_tips_temporarly_unavailable", "success": "ui_common_success",
@@ -273,16 +272,9 @@
         {"id": "exit-confirm", "label": "ui_exit_ok", "op": "exit", "value": true}
       ]},
       {"source": "4670", "trigger": "1450", "title": "ui_enviroment_title_001",
-        "form": "environment", "items": []},
-      {"source": "3449", "trigger": "2159", "title": "ui_decoration_title_001", "items": [
-        {"id": "cat", "label": {"zh-Hans": "猫耳耳机", "en": "Cat-ear headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 1}},
-        {"id": "studio", "label": {"zh-Hans": "头戴耳机", "en": "Studio headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 2}},
-        {"id": "unwear", "label": {"zh-Hans": "摘下耳机", "en": "Remove headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 3}},
-        {"id": "storybook", "label": {"zh-Hans": "绘本杯", "en": "Picture book mug"}, "op": "equip", "value": {"slot": "cup", "index": 1}},
-        {"id": "classic", "label": {"zh-Hans": "经典杯", "en": "Classic mug"}, "op": "equip", "value": {"slot": "cup", "index": 2}},
-        {"id": "lantern", "label": {"zh-Hans": "节庆灯笼", "en": "Festival lantern"}, "op": "prop", "value": {"node": "mesh-7642", "visible": false}},
-        {"id": "paper", "label": {"zh-Hans": "桌面纸堆", "en": "Stack of papers"}, "op": "prop", "value": {"node": "mesh-7202", "visible": false}}
-      ]},
+        "form": "environment", "cover": ["2377", "5296"], "items": []},
+      {"source": "3449", "trigger": "2159", "title": "ui_decoration_title_001",
+        "form": "equipment", "cover": ["2377", "5296"], "items": []},
       {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "form": "preferences", "items": []},
       {"source": "5680", "trigger": "2643", "title": "ui_timersound_setting_title", "items": [
         {"id": "chime-a", "label": {"zh-Hans": "提示音 A", "en": "Chime A"}, "op": "chime", "value": 1},
