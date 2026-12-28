@@ -123,7 +123,7 @@ def dialogue(canvas, ids, view):
     w = MenuWriter(canvas, ids, entry)
     data["stage"] = entry
     markup = ['<div id="unity-dialogue" class="dialogue" style="display:none">',
-              '<div class="speech">', w.label("title", "", "speech-title"),
+              '<div id="unity-dialogue-card" class="speech">', w.label("title", "", "speech-title"),
               w.label("text", "", "speech-body"), '<div class="speech-tools">']
     for name in ("auto", "replay", "back"):
         markup.append(w.button(name, msg[name], "form-button", name, True))
@@ -131,5 +131,10 @@ def dialogue(canvas, ids, view):
                    '</div><div id="unity-dialogue-replies" class="replies" style="display:none">'])
     for n in range(1, data["choices"] + 1):
         markup.append(w.button("choice-" + str(n), "", "form-button reply", "choice", n))
-    markup.append('</div></div><div id="unity-voice-line" class="voice-line" style="display:none"></div>')
+    markup.append('</div>')
+    if getattr(canvas, "options", {}).get("directions"):
+        from unity_directions import stage_layers
+        data["directions"], layers = stage_layers(canvas, w, canvas.options["directions"])
+        markup.append(layers)
+    markup.append('</div><div id="unity-voice-line" class="voice-line" style="display:none"></div>')
     return "".join(markup)

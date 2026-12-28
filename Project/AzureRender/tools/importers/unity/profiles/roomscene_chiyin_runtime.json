@@ -174,8 +174,13 @@
         "scenery": ["ExtraScenario"]
       },
       "conditionItems": {"SmallTalk_CatHeadphone": "Headphone_2"},
+      "directions": {
+        "reader": "Assets/Scripts/Assembly-CSharp/Bulbul/ScenarioReader.cs",
+        "focus": "Assets/Scripts/Assembly-CSharp/TutorialFocusUI.cs"
+      },
       "messages": {
         "auto": "ui_scenario_auto",
+        "skip": "ui_scenario_skip",
         "back": "ui_back",
         "replay": "ui_setting_audio_voice",
         "level": "ui_level_title",

@@ -185,10 +185,14 @@ def compile_menus(canvas, output, stem):
         for name in services:
             asset = name.replace("_", "-") + ".lua"
             source = Path(__file__).with_name(name + ".lua")
-            if name == "runtime_novel" and options.get("director", {}).get("conversation"):
-                # The native library set has 16 slots, including the optional scene flow.
-                companion = source.with_name("runtime_conversation.lua")
-                (output / asset).write_bytes(source.read_bytes() + b"\n" + companion.read_bytes())
+            if name == "runtime_novel":
+                # Keep the optional services in the same library slot as the reader.
+                files = [source]
+                if options.get("director", {}).get("conversation"):
+                    files.append(source.with_name("runtime_conversation.lua"))
+                if options.get("directions"):
+                    files.append(source.with_name("runtime_direction.lua"))
+                (output / asset).write_bytes(b"\n".join(path.read_bytes() for path in files))
             else:
                 shutil.copyfile(source, output / asset)
             libraries.append("assets:/" + asset)

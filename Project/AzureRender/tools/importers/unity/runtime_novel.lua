@@ -91,7 +91,12 @@ function Novel.start(book,profile,host,restart)
             if profile.saveStory(changed) then
                 changed={}
                 set(value)
-                if value.kind=="line" then host.line(value.row) end
+                if value.kind=="line" then
+                    local delay=host.prepare and host.prepare(value.row)
+                    if delay then
+                        set({kind="lead",remaining=delay,row=value.row,index=value.index})
+                    else host.line(value.row) end
+                end
             else errorState("save",save) end
         end
         save()
@@ -121,7 +126,8 @@ function Novel.start(book,profile,host,restart)
             end
             local loop=repeatChoice(rows,route[#route-1],host)
             if loop==false then errorState("loop") return true end
-            checkpoint({kind="choice",choices=options,index=pc,loop=loop,ready=not loop})
+            checkpoint({kind="choice",choices=options,index=pc,loop=loop,ready=not loop,
+                        tutorial=row.op=="TutorialSelection"})
             return true
         end
         return false
@@ -145,7 +151,12 @@ function Novel.start(book,profile,host,restart)
                 pc=pc+1
             else
                 if op=="StartSelectOnce" then used={} end
-                host.command(row,false)
+                local cue=host.command(row,false)
+                if cue then
+                    cue.index=pc
+                    set(cue)
+                    return
+                end
                 pc=pc+1
             end
         end
@@ -153,14 +164,21 @@ function Novel.start(book,profile,host,restart)
     end
     function api.advance()
         if state.kind=="error" and retry then retry() return end
-        if state.kind~="line" and state.kind~="wait" then return end
+        if state.kind=="lead" then
+            set({kind="line",row=state.row,index=pc})
+            host.line(state.row,true)
+            return
+        end
+        if state.kind~="line" and state.kind~="wait" and state.kind~="cue" then return end
+        if state.finish then state.finish() end
         pc=pc+1
         run()
     end
     function api.tick(dt,voiced)
         if state.loop then state.loop(state,dt,voiced) return end
-        if state.kind~="wait" then return end
-        state.remaining=state.remaining-dt
+        if state.kind~="wait" and state.kind~="lead" then return end
+        state.remaining=math.max(0,state.remaining-dt)
+        if state.update then state.update(dt) end
         if state.remaining<=0 then api.advance() end
     end
     function api.choose(number)
@@ -261,7 +279,7 @@ function Novel.perform(services)
             if not gear.preview(args[1]) and services.layout then services.layout(args[1]) end
         elseif op=="ChangeWindowView" then
             if services.scenery then services.scenery.preview(args[1],tonumber(args[2])==1) end
-        elseif op=="PlayBGM" or op=="PlayMusicServiceBGM" then
+        elseif op=="PlayBGM" or op=="PlayMusicServiceBGM" or (op=="TalkLogOnlyPlayBGM" and services.archive) then
             if bgm~=args[1] then
                 audio.score(args[1],args[2])
                 bgm=args[1]
@@ -269,16 +287,34 @@ function Novel.perform(services)
         elseif op=="ChangeVolumeBGM" then audio.scoreVolume(args[2])
         elseif op=="PlayAmbientBGM" then audio.scene(args[1],args[2])
         elseif op=="PlaySE" and not restore then audio.sound(args[1])
-        elseif services.direction and not restore then services.direction(row) end
+        elseif services.direction then
+            if op=="FinishEndCredits" then
+                gear.restore()
+                if services.scenery then services.scenery.restore() end
+            end
+            if not restore then return services.direction.command(row) end
+        end
     end
-    function api.line(row)
-        local ok=audio.say(row.text)
-        talking=ok and Novel.mouth(row)
+    local function pose(row,moving)
         if body or face then
             api.continue(row)
-            actor.pose(body,face,row.scale,talking,row.speed)
+            actor.pose(body,face,row.scale,moving,row.speed)
             body,face=nil,nil
-        else actor.pose(row.body,row.face,row.scale,talking,row.speed) end
+        else actor.pose(row.body,row.face,row.scale,moving,row.speed) end
+    end
+    function api.prepare(row)
+        if not services.direction or row.op~="Text" then return end
+        local delay=tonumber((row.args or {})[1])
+        if delay and delay>0 and delay<=600 then
+            pose(row,false)
+            return delay
+        end
+    end
+    function api.line(row,prepared)
+        local ok=audio.say(row.text)
+        talking=ok and Novel.mouth(row)
+        if prepared then actor.pose(nil,nil,nil,talking)
+        else pose(row,talking) end
     end
     function api.quiet()
         audio.stop("voice")
@@ -292,6 +328,7 @@ function Novel.perform(services)
         return false
     end
     function api.stop()
+        if services.direction then services.direction.stop() end
         api.quiet()
         for _,name in ipairs({"direction","scenery","event"}) do audio.stop(name) end
         gear.restore()

@@ -118,8 +118,9 @@ def presentation_options(project, config, output, value=None):
         dataset = json.loads((output / report["table"].removeprefix("assets:/")).read_bytes())["value"]
         options = dict(options, master=dataset, masterCatalog={"table": report["table"], "index": "assets:/master-index.json",
                                                "counts": report["counts"]})
+    from unity_directions import direction_options
     from unity_scenery import sequence_options
-    return mixer_options(sequence_options(project, options))
+    return direction_options(project, mixer_options(sequence_options(project, options)))
 
 
 def export_project_data(source, output):

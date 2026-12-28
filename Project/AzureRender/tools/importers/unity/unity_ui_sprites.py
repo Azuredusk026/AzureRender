@@ -1,6 +1,6 @@
 """Resolve packed Sprite rectangles and UGUI patch images in reference pixels."""
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 def crop_sprite(atlas, sprite):
@@ -71,7 +71,7 @@ def _tile(part, width, height):
 
 def render_patches(image, sprite, patch):
     """Rebuild a nine-sliced or tiled image without stretching its corners."""
-    mode, width, height, fill, units = patch
+    mode, width, height, fill, units, *center = patch
     if not (0 < width <= 8192 and 0 < height <= 8192 and width * height <= 16777216):
         raise ValueError("Invalid UGUI patch size")
     pixels = float(sprite.get("m_PixelsToUnits", 100))
@@ -113,4 +113,20 @@ def render_patches(image, sprite, patch):
             if part.size != (w, h):
                 part = _tile(part, w, h)
             result.paste(part, (x[i], y[j]))
+    if center:
+        return _align_mask(result, *center)
     return result
+
+
+def _align_mask(image, center):
+    """Move the source aperture to a reflowed target, preserving the feathered edge."""
+    x, y = center
+    corners = {image.getpixel((i, j)) for i in (0, image.width-1) for j in (0, image.height-1)}
+    box = ImageOps.invert(image.getchannel("A")).getbbox()
+    if (not box or len(corners) != 1 or image.getpixel((0, 0))[3] != 255
+            or not (0 <= x < image.width and 0 <= y < image.height)):
+        raise ValueError("Invalid focus mask aperture")
+    left, top, right, bottom = box
+    aligned = Image.new("RGBA", image.size, corners.pop())
+    aligned.paste(image, (round(x - (left+right)/2), round(y - (top+bottom)/2)))
+    return aligned

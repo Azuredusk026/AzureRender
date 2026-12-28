@@ -129,3 +129,43 @@ Dialogue.offer(true)
 assert(Dialogue.interact("tapBreak"))
 tick("back")
 assert(not Dialogue.interact("tapBreak"))
+
+-- Click gates must survive automatic playback. A skip can finish a timed hint
+-- but cannot accept the interaction or a branch for the reader.
+dofile("tools/importers/unity/runtime_direction.lua")
+spec.directions={opacitySteps=32,prompt="guide",focus={Hint={id="spot",duration=2,frames=10}}}
+for _,op in ipairs({"skip","approach"}) do
+    table.insert(stage.items,{id=stage.id.."-"..op,op=op})
+end
+local intro={id="intro",episode=1,rows={
+    {op="Text",text="hello",args={"1","1.25","0"}},{op="ReadNextForScript"},
+    {op="Hint"},{op="Text",text="thanks",args={"0","1","0"}}}}
+assert(Dialogue.play(intro,nil,true,true))
+assert(not shown["unity-dialogue-card"] and shown["unity-dialogue-skip"] and not sound.voice)
+tick(nil,1)
+assert(shown["unity-dialogue-card"] and sound.voice=="hello")
+tick(nil,4)
+sound.voice=false
+tick(nil,1)
+assert(not shown.guide)
+tick(nil,.3)
+assert(shown.guide and shown.tap and not shown["unity-dialogue-skip"])
+tick("next")
+tick("skip")
+tick(nil,60)
+assert(shown.guide and not shown.spot)
+Dialogue.step(.1,function(key) return key=="tap" end)
+assert(shown.spot and not shown.guide and not shown.tap)
+tick("skip")
+assert(not shown.spot and sound.voice=="thanks" and shown["unity-dialogue-card"])
+sound.voice=false
+tick(nil,2)
+assert(seen.intro and not Dialogue.active() and shown.tap and not classes["hud/modal-covered"])
+assert(Dialogue.play(intro,menu,true,false))
+tick("skip")
+tick("next")
+assert(shown.guide)
+tick("approach")
+assert(shown.spot)
+Dialogue.step(.1,function() return false end,true)
+assert(not shown[stage.id] and not shown.spot and not classes["hud/modal-covered"] and shown.menu==menu)

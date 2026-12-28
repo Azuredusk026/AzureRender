@@ -183,6 +183,8 @@ class _Canvas:
                 raise ValueError("Invalid UGUI pixels per unit multiplier")
             patch = (meta["imageType"], round(size[0]), round(size[1]),
                      str(data.get("m_FillCenter", 1)) != "0", self.layout.pixels_per_unit / multiplier)
+            if "focusCenter" in control:
+                patch += (control["focusCenter"],)
             sprite = dict(sprite, _uiPatch=patch)
         src = self.resolver(sprite) if self.resolver and local(sprite) != "0" else None
         if control["source"] in self.initial_images:

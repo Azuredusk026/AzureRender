@@ -2,7 +2,7 @@
 Dialogue={}
 local view,data=datasets.canvas,datasets.master
 local cfg=view.novel
-local session,host,owner,show,elapsed,automatic
+local session,host,owner,show,elapsed,automatic,direction,quietTime
 local spoken,history={},{}
 local arrival,scheduler
 local interludes={}
@@ -57,7 +57,7 @@ end
 local function close(finished)
     local book,previous=session.book,owner
     host.stop()
-    session,host,owner=nil,nil,nil
+    session,host,owner,direction=nil,nil,nil,nil
     stage(false)
     if finished and not previous and cfg.conditionItems[book.content] then
         for _,skin in ipairs(data.skins) do
@@ -71,8 +71,9 @@ local function close(finished)
 end
 local function paint()
     local s=session.state
-    elapsed=0
+    elapsed,quietTime=0,0
     if s.kind=="done" then close(true) return end
+    if direction then direction.paint(s) end
     local choose=s.kind=="choice"
     self:ui_visible(prefix.."replies",choose and s.ready)
     self:ui_visible(prefix.."next",not choose)
@@ -103,12 +104,13 @@ local function quiet()
     self:ui_visible("unity-voice-line",false)
     spoken={}
 end
-function Dialogue.play(book,menu,reset)
+function Dialogue.play(book,menu,reset,auto)
     if session or not Novel.allowed(book,Account.profile,context) or not show(nil) then return false end
     quiet()
-    owner=menu
+    owner,automatic=menu,auto==true
+    if cfg.directions then direction=Direction.open(self,cfg,view.actor.trigger) end
     host=Novel.perform({audio=Account.audio,actor=Account.actor,gear=Account.gear,scenery=Account.scenery,
-                        date=function()return self:local_datetime() end})
+                        archive=owner~=nil,direction=direction,date=function()return self:local_datetime() end})
     stage(true)
     self:ui_text(prefix.."text","")
     if Account.actor.enter then Account.actor.enter() end
@@ -214,13 +216,15 @@ local function input(item)
     local s=session.state
     if op=="replay" and s.kind=="line" then
         host.line(s.row)
-        elapsed=0
+        elapsed,quietTime=0,0
     elseif op=="choice" and s.kind=="choice" then
         if s.ready and s.choices[item.value] and not s.choices[item.value].used then
             host.quiet()
             if session.choose(item.value) then paint() end
         end
-    elseif op=="next" and s.kind~="choice" then
+    elseif op=="approach" and s.kind=="cue"
+            or op=="skip" and (s.kind=="lead" or s.kind=="wait")
+            or op=="next" and s.kind~="choice" and s.kind~="cue" then
         host.quiet()
         session.advance()
         paint()
@@ -242,12 +246,16 @@ function Dialogue.step(dt,clicked,escape)
             if spoken.book or Account.actor.busy() then return true end
             local book,touch=arrival.book,arrival.touch
             arrival=nil
-            if book then return Dialogue.play(book,nil,false) end
+            if book then return Dialogue.play(book,nil,false,true) end
             if touch then return interlude("GameStart") end
         end
         return false
     end
     if escape then close(false) return true end
+    if session.state.kind=="cue" and clicked(view.actor.trigger) then
+        input({op="approach"})
+        return true
+    end
     for _,item in ipairs(cfg.stage.items) do
         if clicked(item.id) then input(item) return true end
     end
@@ -257,12 +265,17 @@ function Dialogue.step(dt,clicked,escape)
         local before,ready=state.row,state.ready
         session.tick(dt,host.spoken())
         if before~=state.row or ready~=state.ready then paint() end
-    elseif state.kind=="wait" then
+    elseif state.kind=="wait" or state.kind=="lead" then
         session.tick(dt)
         if state~=session.state then paint() end
     elseif state.kind=="line" then
         local hasVoice=host.spoken()
-        if automatic and not hasVoice and elapsed>=1.65 then
+        quietTime=hasVoice and 0 or quietTime+dt
+        local after=direction and state.row.op=="Text" and tonumber((state.row.args or {})[2])
+        local nextRow=session.book.rows[state.index+1]
+        local choose=nextRow and nextRow.op=="Selection"
+        if not hasVoice and ((choose and direction) or
+                (automatic and ((after and quietTime>=after) or (not after and elapsed>=1.65)))) then
             session.advance()
             paint()
         end
