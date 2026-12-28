@@ -2,6 +2,7 @@
 #include "runtime/LevelSession.hpp"
 #include "ecs/AudioMix.hpp"
 #include "AudioVoiceChecks.hpp"
+#include "AudioMarkerChecks.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -402,10 +403,15 @@ void probeTracks(const nlohmann::json& list) {
 }
 
 int main(int argc,char** argv){
- if(argc==3 && (std::string(argv[1])=="--mix-tracks" || std::string(argv[1])=="--probe-tracks")){
+ if(argc==3 && (std::string(argv[1])=="--mix-tracks" || std::string(argv[1])=="--probe-tracks" ||
+                std::string(argv[1])=="--mix-markers")){
   try {
     std::ifstream input(std::filesystem::u8path(argv[2]));
     const auto list = nlohmann::json::parse(input);
+    if (std::string(argv[1])=="--mix-markers") {
+        marker_checks::playback(list);
+        return 0;
+    }
     if (std::string(argv[1])=="--probe-tracks") {
         probeTracks(list);
         return 0;

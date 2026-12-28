@@ -195,3 +195,9 @@ Release Lua 运行 `check_dialogue.lua` 与 `episode_evidence.verify`，使用 A
 15508 链接播放器，摘要前缀 `f5af1dfa1bd1`。15512 使用原生换算，在 147 帧中与 15503 的独立计算对照，每帧最多 28 个像素相差 1 个色阶。第 21 帧相对原方向有 1,697 个像素相差至少 3 个色阶。记录见 `gravity-published.json` 和 `gravity-evidence.json`。
 
 本次加速取样在 142 次推进中经过整条 60 秒序列，45 个标记顺序均正确。四路设备声源在压缩时间下共启动 19 次，末帧关闭。原时长并发验收单列。
+
+## 烟花标记原时长混音
+
+调度 15517 的 Release `AzureEngine.PresentationRuntime` 通过。使用同一构建的 `AzurePresentationRuntimeTests --mix-markers <清单>`，清单提供 `project`、`duration`、`voices`、按时间排列的 `marks`。每个标记为秒数与本地资源 URI 的二元组，取自运行配置。证据位于 `20261229-033842-a2-room-interfaces-4aca97/audio-markers.json`，摘要前缀 `08be86c0b0dc`。
+
+按 48 kHz 采样时钟推进两轮各 60 秒，共 5,760,000 帧。四路声源按顺序复用空闲通道，保留跨周期尾音，90 次启动全部成功，峰值占用四路。关闭后排空 50 毫秒缓冲，再校验 100 毫秒，累计能量无增长，所有通道停止。该项验证离线混音，窗口时钟、设备起播与切景退出另见 15495 和 15512。
