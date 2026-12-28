@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from unity_source import Project, local, write_json
+from unity_ui_text import localization_table
 
 
 _SCENE_GUID = re.compile(r"guid:\s*([0-9a-fA-F]{32})")
@@ -91,6 +92,15 @@ def _master_data(project):
                      "name": path.stem, "objects": objects,
                      "sha256": hashlib.sha256(project.read(path)).hexdigest()})
     return rows
+
+
+def presentation_options(project, config, value=None):
+    """Resolve language columns once for both a full export and a package refresh."""
+    options = config.get("uiPresentation")
+    if not options or "locale" not in options:
+        return options
+    master = value["masterData"] if value is not None else _master_data(project)
+    return dict(options, strings=localization_table(master))
 
 
 def export_project_data(source, output):

@@ -12,6 +12,7 @@ from pathlib import Path
 from unity_source import local, write_json
 from unity_ui_actions import compile_menus
 from unity_ui_layout import CanvasLayout, ordered_children
+from unity_ui_text import LocalizedText
 
 
 def _number(value, default=0.0):
@@ -133,6 +134,7 @@ class _Canvas:
         self.components, self.children = components, children
         self.layout, self.resolver, self.excluded = layout, resolver, excluded
         self.options = layout.config
+        self.text = LocalizedText(self.options)
         self.controls = []
         self.css = [
             "html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;font-family:LatoLatin}",
@@ -143,6 +145,9 @@ class _Canvas:
             ".unity-button:hover{opacity:0.86}",
             ".unity-button:active{opacity:0.68}",
         ]
+        if self.text.enabled:
+            self.css.extend([".unity-localized,.unity-heading,.unity-choice{font-family:Noto Sans CJK SC;}",
+                             ".unity-text{font-effect:shadow(1px 1px #140f3280);}"])
 
     def parts(self, owner):
         return [part for part in self.components.get(owner, ()) if str(part.data.get("m_Enabled", 1)) != "0"]
@@ -226,15 +231,20 @@ class _Canvas:
                 row["action"] = "ui.click:unity-" + owner
         self.controls.append(row)
         attrs = ' style="display:none"' if hidden else ""
+        classes = "unity-" + kind
         content = ""
         if kind == "text":
+            row["fontSize"] = float(self.options.get("fontSizes", {}).get(owner, row["fontSize"]))
             font_size = max(0., row["fontSize"] * area[1][1])
             color = data.get("m_fontColor", data.get("m_color", data.get("m_Color")))
             style += (f"font-size:{self.layout.length(font_size)};text-align:{row['alignment']};"
                       f"color:{_css_color(color)};")
             if str(data.get("m_VerticalAlignment")) == "512" and area[0][1] > 0:
                 style += f"line-height:{self.layout.length(area[0][1]*area[1][1])};"
-            content = html.escape(_text_value(data))
+            raw = self.options.get("initialText", {}).get(owner, _text_value(data))
+            content = html.escape(self.text.bind(control_id, raw))
+            if control_id in self.text.labels or any(ord(c) > 255 for c in content):
+                classes += " unity-localized"
         elif "image" in candidates:
             graphic_attrs, content = self.graphic(row, candidates["image"], rect["scale"], area[0])
             attrs += graphic_attrs
@@ -258,7 +268,7 @@ class _Canvas:
             return (f'<button id="{control_id}" class="unity-button"{attrs} '
                     f'data-unity-source="{owner}" data-action="{row["action"]}"{disabled}>'
                     f'{content}</button>{collapsed}')
-        return (f'<div id="{control_id}" class="unity-{kind}"{attrs} '
+        return (f'<div id="{control_id}" class="{classes}"{attrs} '
                 f'aria-label="{html.escape(name, quote=True)}">{content}</div>{collapsed}')
 
 
@@ -282,7 +292,9 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
     result = []
     for index, root in enumerate(roots):
         owner = local(transforms[root].data["m_GameObject"])
-        options = presentation if presentation and str(presentation.get("canvas", owner)) == owner else {}
+        options = {k: v for k, v in (presentation or {}).items() if k in ("locale", "strings")}
+        if presentation and str(presentation.get("canvas", owner)) == owner:
+            options = presentation
         layout = CanvasLayout(components.get(owner, ()), options)
         canvas = _Canvas(objects, transforms, components, children, layout, sprite_resolver, hidden_name_contains)
         body = canvas.node(root) if canvas_enabled.get(owner, True) else ""
@@ -293,6 +305,9 @@ def compile_canvases(docs, output: Path | None = None, sprite_resolver=None,
         descriptor = {"id": owner, "name": objects.get(owner).data.get("m_Name", owner),
                       "rml": f"assets:/{stem}.rml", "rcss": f"assets:/{stem}.rcss",
                       "controls": f"assets:/{stem}.controls.json", "controlCount": len(controls), **adapters}
+        if canvas.text.enabled:
+            descriptor["localization"] = {"locale": canvas.text.locale, "keys": len(canvas.text.table),
+                                          "bound": len(canvas.text.labels), "missing": sorted(canvas.text.missing)}
         if output is not None:
             output.mkdir(parents=True, exist_ok=True)
             # RmlUi resolves a linked RCSS relative to the document. Keeping

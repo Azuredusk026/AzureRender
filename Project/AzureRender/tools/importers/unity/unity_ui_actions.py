@@ -23,7 +23,7 @@ def _item(control_id, text, action, style=""):
 def compile_menus(canvas, output, stem):
     """Emit only configured runtime panels. Hidden layers are absent from hit tests."""
     options = canvas.options
-    if not options.get("menus") and not options.get("switches"):
+    if not any(options.get(key) for key in ("menus", "switches", "clock")):
         return "", {}
     ids = {row["id"] for row in canvas.controls}
     buttons = {row["id"] for row in canvas.controls if row["kind"] == "button"}
@@ -34,6 +34,8 @@ def compile_menus(canvas, output, stem):
         return name
 
     view = {"menus": [], "switches": []}
+    if options.get("clock"):
+        view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
         view["switches"].append({"trigger": require(switch["trigger"], buttons),
                                  "show": [require(k, ids) for k in switch["show"]],
@@ -60,7 +62,7 @@ def compile_menus(canvas, output, stem):
             raise ValueError(f"Expected an unmounted menu source {panel}")
         ids.add(panel)
         trigger = require(menu["trigger"], buttons)
-        title = menu["title"]
+        title = canvas.text.bind(panel + "-title", menu["title"])
         items = []
         entry = {"id": panel, "trigger": trigger, "items": items}
         if "edit" in menu:
@@ -83,11 +85,12 @@ def compile_menus(canvas, output, stem):
             items.append({"id": key, "op": item["op"], "value": item["value"]})
             canvas.controls.append({"id": key, "source": source, "name": item["id"], "kind": "button",
                                     "initiallyVisible": False, "action": action, "menu": panel})
-            markup.append(_item(key, item["label"], action))
+            markup.append(_item(key, canvas.text.bind(key, item["label"]), action))
         markup.append("</div>")
     if output is None:
         return "".join(markup), {}
     data = stem + ".azluadata"
+    view.update(locale=canvas.text.locale, labels=canvas.text.labels)
     library = stem + ".azlualibs"
     write_json(output / data, {"schemaVersion": 1, "value": view})
     write_json(output / library, {"schemaVersion": 2, "libraries": [],

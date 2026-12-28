@@ -166,6 +166,14 @@ CanvasGroup 分别控制透明度、交互开关和射线命中。
 关闭按钮与 Escape 共用 `ui.close`。
 缺少目标、重复菜单或已占用脚本槽时拒绝装配。
 
+启用 `uiPresentation.locale` 时，导出器从主数据的记录数组提取
+`ID`、`ZhHans` 和 `En`，支持 `zh-Hans` 与 `en`。
+相同标识的译文须一致。单列为空时使用另一列。
+无法匹配的 `ui_*` 文本留空并登记在画布的 `localization.missing`。
+首帧直接写入转义后的译文，脚本表仅保存用到的双语标签。
+语言项按控件标识更新文本。日期和时间读取会话日历。
+文字控件使用随引擎分发的 `Noto Sans CJK SC` 中文字体与拉丁字体。
+
 ### 工程主数据
 
 `unity_project.py` 负责工程级主数据提取。它按 Build Settings 顺序登记所有场景，

@@ -10,6 +10,10 @@
   ],
   "uiPresentation": {
     "canvas": "5391",
+    "locale": "zh-Hans",
+    "clock": {"date": "4876", "time": "4116"},
+    "fontSizes": {"5281": 20, "4011": 16, "1545": 16, "5382": 15},
+    "initialText": {"4876": {"zh-Hans": "04 月 01 日 周二", "en": "Tuesday, April 01"}},
     "rootChildren": ["2386"],
     "exclude": ["3626", "2394", "1864", "2891", "602", "4667", "5539", "3497", "6537"],
     "initiallyHidden": ["2012"],
@@ -19,15 +23,19 @@
       {"trigger": "3200", "show": ["4812", "1782"], "hide": ["2012"]}
     ],
     "menus": [
-      {"source": "2693", "trigger": "3220", "title": "Settings", "items": [
-        {"id": "clock", "label": "Clock", "op": "toggle", "value": "unity-2377"},
-        {"id": "profile", "label": "Profile", "op": "toggle", "value": "unity-5296"}
+      {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "items": [
+        {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},
+        {"id": "profile", "label": {"zh-Hans": "显示头像", "en": "Profile"}, "op": "toggle", "value": "unity-5296"},
+        {"id": "hans", "label": {"zh-Hans": "简体中文", "en": "简体中文"}, "op": "locale", "value": "zh-Hans"},
+        {"id": "en", "label": "English", "op": "locale", "value": "en"}
       ]},
-      {"source": "2425", "trigger": "3745", "edit": "90", "title": "Pomodoro", "items": [
-        {"id": "timer-labels", "label": "Labels", "op": "toggle", "value": "unity-5003"}
+      {"source": "2425", "trigger": "3745", "edit": "90", "title": "ui_pomodoro_setting_preset_title", "items": [
+        {"id": "timer-labels", "label": {"zh-Hans": "显示标签", "en": "Labels"}, "op": "toggle", "value": "unity-5003"}
       ]}
     ],
     "rects": {
+      "5281": {"anchoredPosition": [-2.4, 34]},
+      "726": {"anchoredPosition": [-2.4, -11]},
       "2521": {"sizeDelta": [0, 0]},
       "861": {"anchoredPosition": [-14.9, -407]}
     }

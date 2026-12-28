@@ -21,6 +21,7 @@ from unity_source import DEFAULT_ASSET_BYTES, GUID, Project, component, expand, 
 from unity_environment import environment, transform_matrix
 from unity_source import Object
 from unity_prefabs import PrefabLibrary
+from unity_project import presentation_options
 from unity_scenarios import Scenarios
 from unity_variants import (discover as discover_variants, manifest as variant_manifest,
                             apply_decoration_defaults, apply_decoration_state,
@@ -337,7 +338,7 @@ class Compiler:
                          if obj.kind == "Canvas"}
         self.ui_documents = compile_canvases(
             self.docs, self.output, self.ui_sprite,
-            self.runtime_config.get("uiHiddenNameContains", ()), self.runtime_config.get("uiPresentation"))
+            self.runtime_config.get("uiHiddenNameContains", ()), presentation_options(self.project, self.runtime_config))
         if self.ui_documents:
             # Select the largest authored Canvas as the generic primary HUD.
             # The rule is independent of project-specific object names.

@@ -1,6 +1,29 @@
 -- One controller per mounted Canvas. All ids and transitions come from its table.
 local view = datasets.canvas
 local open = nil
+local locale = view.locale
+local lastMinute = ""
+
+local function clock()
+    if not view.clock then return end
+    local now = self:local_datetime():sub(1, 12)
+    if now == lastMinute then return end
+    lastMinute = now
+    local date = now:sub(1, 4) .. "/" .. now:sub(5, 6) .. "/" .. now:sub(7, 8)
+    self:ui_text(view.clock.date, date)
+    self:ui_text(view.clock.time, now:sub(9, 10) .. ":" .. now:sub(11, 12))
+end
+
+local function changeLanguage(language)
+    locale = language
+    for id, values in pairs(view.labels) do self:ui_text(id, values[locale]) end
+    for _, menu in ipairs(view.menus) do
+        for _, item in ipairs(menu.items) do
+            if item.op == "locale" then self:ui_class(item.id, "selected", item.value == locale) end
+        end
+    end
+    lastMinute = ""
+end
 
 local function clicked(id)
     return self:pressed("ui.click:" .. id)
@@ -28,11 +51,20 @@ local function selectItem(item)
     if item.op == "toggle" then
         item.hidden = not item.hidden
         self:ui_visible(item.value, not item.hidden)
-        self:ui_class(item.id, "selected", item.hidden)
+        self:ui_class(item.id, "selected", not item.hidden)
+    elseif item.op == "locale" then
+        changeLanguage(item.value)
     end
 end
 
+local initialized = false
+
 function update(dt)
+    if not initialized then
+        changeLanguage(locale)
+        initialized = true
+    end
+    clock()
     if self:pressed("ui.close") then showMenu(nil) end
     for _, switch in ipairs(view.switches) do
         if clicked(switch.trigger) then
