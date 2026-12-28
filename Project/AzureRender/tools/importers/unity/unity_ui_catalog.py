@@ -106,7 +106,11 @@ def bind_catalog(canvas, view, ids, require):
 
 
 def reading_body(canvas, panel, name, key):
-    panel["chapters"] = canvas.options["chapters"][name]
+    if "story" in canvas.options:
+        spec = canvas.options["story"]
+        panel.update(types=spec["categories"][name], level=spec["levelTitle"])
+    else:
+        panel["chapters"] = canvas.options["chapters"][name]
     canvas.css.extend([
         f"#{key}-heading,#{key}-text,#{key}-counter{{display:block;width:100%;box-sizing:border-box;}}",
         f"#{key}-heading{{margin-top:0.4vw;font-size:1.12vw;line-height:1.64vw;"

@@ -1,0 +1,104 @@
+-- Generic Canvas adapter for the project journal and typed presentation preferences.
+local view, data = datasets.canvas, datasets.master
+local config, form = view.account, view.preferences
+local selectedPage, dirtySeconds = nil, 0
+local byRole, byName = {}, {}
+Account = {}
+
+function Account.text(key)
+    if not key then return "" end
+    local row = type(key) == "table" and key or data.text[key]
+    if not row then return key end
+    local caption = row[view.locale]
+    if not caption or caption == "" then caption = row.en or row["zh-Hans"] or "" end
+    return (caption:gsub("\\n","\n"))
+end
+
+function Account.setting(role, default)
+    local field = byRole[role]
+    if field and Account.form then return Account.form.get(field.id) end
+    return default
+end
+
+function Account.set(role, value)
+    local field = byRole[role]
+    return field and Account.form and Account.form.set(field.id, value)
+end
+
+function Account.refresh()
+    local p = Account.profile
+    self:ui_text(config.level, string.format("%d",p.level()))
+end
+
+function Account.commit(finish)
+    local p = Account.profile
+    local ok
+    if finish then ok = p.settle() else ok = p.checkpoint() end
+    if ok then dirtySeconds = 0 end
+    if finish then Account.refresh() end
+    return ok
+end
+
+function Account.work(dt)
+    if Account.profile.tick(self:local_datetime():sub(1,8),dt) then
+        dirtySeconds = dirtySeconds + dt
+        if dirtySeconds >= 15 then
+            if not Account.commit(false) then dirtySeconds = 0 end
+        end
+    end
+end
+
+function Account.start(language, resetClock)
+    Account.profile = Progress.open(self,config.slot,data.economy)
+    if Account.profile.pending() > 0 then Account.commit(true) end
+    Account.refresh()
+    if not form then return end
+    for _, field in ipairs(form.fields) do
+        byRole[field.role], byName[field.id] = field, field
+    end
+    local function changed(name,v,field)
+        if name == "locale" then language(v)
+        elseif name == "clock" then resetClock()
+        elseif name == "chime" and view.timers then timerSound(v,false)
+        elseif name == "volume" and Account.mix then Account.mix(field.bus,v) end
+    end
+    Account.form = Preferences.bind(Account.profile,self,form.fields,self,changed)
+    resetClock()
+end
+
+local function value(field)
+    local v = Account.form.get(field.id)
+    if field.labels then return Account.text(field.labels[Account.form.index(field.id)]) end
+    if type(v) == "number" then return string.format("%d",v) .. (field.suffix or "") end
+    return tostring(v)
+end
+
+local function show(menu, page)
+    selectedPage = page or selectedPage or form.pages[1]
+    local prefix = menu.id .. "-"
+    for _, id in ipairs(form.pages) do
+        self:ui_visible(prefix .. id,selectedPage == id)
+        self:ui_class(prefix .. "tab-" .. id, "selected", selectedPage == id)
+    end
+    for _, row in ipairs(form.fields) do
+        if row.page == selectedPage then self:ui_text(prefix .. row.id .. "-value",value(row)) end
+    end
+    self:ui_text(prefix .. "hint", "")
+end
+
+function Account.preferences(menu, item)
+    if not item or item.op == "tab" then show(menu,item and item.value) return end
+    if item.op ~= "adjust" then return end
+    local field = byName[item.value[1]]
+    if not field or field.page ~= selectedPage then return end
+    local ok = Account.form.change(field.id,item.value[2])
+    show(menu)
+    local hints = form.hints or {}
+    local hint = hints[field.role]
+    if not ok then hint = hints.failure end
+    self:ui_text(menu.id .. "-hint",Account.text(hint))
+end
+
+function Account.stop()
+    if Account.profile then Account.profile.settle() end
+end

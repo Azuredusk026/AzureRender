@@ -11,6 +11,8 @@ from unity_music import bind_music
 from unity_timers import bind_timers
 from unity_ui_panels import bind_panels, panel_body
 from unity_ui_catalog import bind_catalog
+from unity_preferences import assemble_preferences, preference_menu, mount_preferences
+from unity_widgets import MenuWriter, shared_styles
 
 
 def _id(value):
@@ -42,6 +44,9 @@ def compile_menus(canvas, output, stem):
     bind_timers(canvas, view, ids, buttons, require)
     bind_panels(canvas, view, ids, buttons, require)
     bind_catalog(canvas, view, ids, require)
+    assemble_preferences(canvas, view, ids, require)
+    if any(menu.get("form") for menu in options.get("menus", [])):
+        shared_styles(canvas)
     if options.get("clock"):
         view["clock"] = {field: require(options["clock"][field], ids) for field in ("date", "time")}
     for switch in options.get("switches", []):
@@ -86,6 +91,12 @@ def compile_menus(canvas, output, stem):
         view["menus"].append(entry)
         canvas.controls.append({"id": panel, "source": source, "name": canvas.objects[source].data["m_Name"],
                                 "kind": "menu", "initiallyVisible": False, "openButton": trigger})
+        if menu.get("form"):
+            handlers = {"preferences": preference_menu}
+            if menu["form"] not in handlers or menu.get("items") or menu.get("panel"):
+                raise ValueError("Expected a single form renderer")
+            markup.append(handlers[menu["form"]](MenuWriter(canvas, ids, entry), view, title))
+            continue
         markup.append(f'<div id="{panel}" class="unity-menu" style="display:none">'
                       f'<div id="{panel}-title" class="unity-heading">{html.escape(title)}</div>'
                       f'<button id="{panel}-close" class="unity-close" data-action="ui.close">×</button>')
@@ -125,14 +136,23 @@ def compile_menus(canvas, output, stem):
         if name in view:
             shutil.copyfile(Path(__file__).with_name(f"unity_{name}.lua"), output / f"unity-{name}.lua")
             libraries.append(f"assets:/unity-{name}.lua")
+    if "account" in view:
+        for name in ("runtime_progress", "runtime_preferences", "unity_account"):
+            asset = name.replace("_", "-") + ".lua"
+            shutil.copyfile(Path(__file__).with_name(name + ".lua"), output / asset)
+            libraries.append("assets:/" + asset)
     tables = [{"name": "canvas", "asset": "assets:/" + data}]
     if "masterCatalog" in options:
         tables.append({"name": "master", "asset": options["masterCatalog"]["table"]})
     write_json(output / library, {"schemaVersion": 2, "libraries": libraries, "tables": tables})
     shutil.copyfile(Path(__file__).with_name("unity_controls.lua"), output / "unity-controls.lua")
     actions = sorted({row["action"] for row in canvas.controls if row.get("action")} | {"ui.close"})
-    return "".join(markup), {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,
-                             "table": "assets:/" + data, "actions": actions}
+    mount = {"script": "assets:/unity-controls.lua", "librarySet": "assets:/" + library,
+             "table": "assets:/" + data, "actions": actions}
+    if "preferences" in view:
+        mount["presentation"] = [{k: row[k] for k in ("target", "field", "initial")}
+                                 for row in view["preferences"]["fields"] if "target" in row]
+    return "".join(markup), mount
 
 
 def bind_actions(project, mount, previous=()):
@@ -157,3 +177,4 @@ def mount_canvas(node, mount):
         if components.get("azure.script", {}).get("data", {}).get("asset", data["asset"]) != data["asset"]:
             raise ValueError("A Canvas menu cannot replace another script")
         components["azure.script"] = component("azure.script", data, version=2)
+        mount_preferences(node, mount.get("presentation", []))

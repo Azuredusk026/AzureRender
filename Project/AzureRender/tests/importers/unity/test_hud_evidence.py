@@ -101,6 +101,10 @@ class HudPixelTests(unittest.TestCase):
             found = text_audit([path], {"menus": [{"panel": panel}]}, font)
             self.assertEqual(found["rawKeys"], ["ui_invalid", "ui_test"])
             self.assertIn("U+25A1", found["missingGlyphs"])
+            for code in ("ru", "ko", "pt-BR", "ja", "zh-Hant"):
+                audit = text_audit([path], {"labels": {"x": {code: "ui_key□"}}}, font)
+                self.assertIn("ui_key", audit["rawKeys"])
+                self.assertIn("U+25A1", audit["missingGlyphs"])
             self.assertIn("U+10FFFF", text_audit([path], {"labels": {"a": {"en": "\U0010ffff"}}}, font)["missingGlyphs"])
             path.write_text('<input id="ui_internal" placeholder="ui_hint" value="□" />', encoding="utf-8")
             form = text_audit([path], {}, font)

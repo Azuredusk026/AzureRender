@@ -4,14 +4,20 @@ local open = nil
 local locale = view.locale
 local lastMinute = ""
 
-local function clock()
+local function clock(force)
     if not view.clock then return end
     local now = self:local_datetime():sub(1, 12)
-    if now == lastMinute then return end
+    if not force and now == lastMinute then return end
     lastMinute = now
     local date = now:sub(1, 4) .. "/" .. now:sub(5, 6) .. "/" .. now:sub(7, 8)
     self:ui_text(view.clock.date, date)
-    self:ui_text(view.clock.time, now:sub(9, 10) .. ":" .. now:sub(11, 12))
+    local hours, minutes = now:sub(9, 10), now:sub(11, 12)
+    local display = hours .. ":" .. minutes
+    if view.account and Account.setting("clock", 0) == 1 then
+        display = string.format("%02d:%s %s",(tonumber(hours) - 1) % 12 + 1, minutes,
+                                tonumber(hours) >= 12 and "PM" or "AM")
+    end
+    self:ui_text(view.clock.time, display)
 end
 
 local function changeLanguage(language)
@@ -52,6 +58,10 @@ local function equip(slot, index)
     end
 end
 
+function shutdown()
+    if view.account then Account.stop() end
+end
+
 local function showMenu(nextMenu)
     if open then
         self:ui_visible(open.id, false)
@@ -64,6 +74,7 @@ local function showMenu(nextMenu)
     if open then
         self:ui_visible(open.id, true)
         if open.panel then panelOpen(open) end
+        if open.form then Account[open.form](open) end
         if open.edit then
             self:ui_visible(open.edit, true)
             self:ui_visible(open.summary, false)
@@ -103,7 +114,9 @@ local function statusChoice(index)
 end
 
 local function selectItem(item)
-    if open.panel then
+    if open.form then
+        Account[open.form](open, item)
+    elseif open.panel then
         panelItem(open, item)
     elseif item.op == "look" then
         statusChoice(item.value)
@@ -135,7 +148,7 @@ local function selectItem(item)
     elseif item.op == "preset" then
         timerPreset(item.value)
     elseif item.op == "chime" then
-        timerSound(item.value, true)
+        if not view.preferences or Account.set("chime",item.value) then timerSound(item.value, true) end
     end
 end
 
@@ -143,7 +156,8 @@ local initialized = false
 
 function update(dt)
     if not initialized then
-        changeLanguage(locale)
+        if view.account then Account.start(changeLanguage, function() clock(true) end) end
+        if not view.preferences then changeLanguage(locale) end
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
         for _, menu in ipairs(view.menus) do
             for _, item in ipairs(menu.items) do
@@ -152,7 +166,7 @@ function update(dt)
         end
         if view.music then playlistInit() end
         if view.imageSets then statusChoice(view.imageSets.initial) end
-        if view.timers then timerSound(1, false) end
+        if view.timers then timerSound(view.account and Account.setting("chime",1) or 1, false) end
         if view.lighting then
             local control = self:find(view.lighting.selector)
             if control then lightingSelection(control:get("azure.lighting-selector", "index")) end

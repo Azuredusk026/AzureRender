@@ -114,7 +114,8 @@ def presentation_options(project, config, output, value=None):
     if spec is not None:
         value = value if value is not None else {"masterData": master, "audio": _audio(project)}
         report = compile_catalog(project, value, spec, output)
-        options = dict(options, masterCatalog={"table": report["table"], "index": "assets:/master-index.json",
+        dataset = json.loads((output / report["table"].removeprefix("assets:/")).read_bytes())["value"]
+        options = dict(options, master=dataset, masterCatalog={"table": report["table"], "index": "assets:/master-index.json",
                                                "counts": report["counts"]})
     return options
 

@@ -13,6 +13,9 @@ def translated(row, lang):
     return next((row[key] for key in order if row.get(key)), next((v for v in row.values() if v), ""))
 
 
+_TMP = re.compile(r'</(?:link|color)>|<(?:link|color)=[^<>]*>|<sprite\s+name="[^"]+"\s*/?>', re.I)
+
+
 def localization_table(master_data):
     """Recognize ID/locale columns by structure, independent of asset names."""
     table = {}
@@ -30,6 +33,7 @@ def localization_table(master_data):
                     values = {lang: row[field] for field, lang in LOCALES.items() if field in row}
                     if not all(isinstance(v, str) for v in values.values()):
                         raise ValueError("Expected localizable text for " + key)
+                    values = {lang: _TMP.sub("", text.replace("\ufeff", "")) for lang, text in values.items()}
                     if key in table and values != table[key]:
                         raise ValueError("Conflicting localization ID " + key)
                     table[key] = values

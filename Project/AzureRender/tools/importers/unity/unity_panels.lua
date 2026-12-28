@@ -44,8 +44,24 @@ local function redraw(menu)
     end
 end
 
+local function chapters(panel)
+    local result = {}
+    for _, book in ipairs(datasets.master.chapters) do
+        for _, name in ipairs(panel.types) do
+            local prefix = name:sub(-1) == "*" and name:sub(1,-2)
+            if book.type == name or (prefix and book.type:sub(1,#prefix) == prefix) then
+                result[#result+1] = book
+                break
+            end
+        end
+    end
+    return result
+end
+
 local function reading(menu, action)
     local panel = menu.panel
+    if not panel.chapters then panel.chapters = chapters(panel) end
+    if #panel.chapters == 0 then return end
     local chapter = panel.chapter or 1
     local line = panel.line or 1
     if action and action.op == "chapter" then
@@ -53,18 +69,32 @@ local function reading(menu, action)
         line = 1
     end
     local book = panel.chapters[chapter]
-    if action and action.op == "line" then
-        line = math.max(1, math.min(#book.lines, line + action.value))
-    end
-    panel.chapter, panel.line = chapter, line
     local language = datasets.canvas.locale
-    self:ui_text(menu.id .. "-heading", book.title[language] .. "   " .. book.subtitle[language])
-    self:ui_text(menu.id .. "-text", book.lines[line][language])
+    local lines, title, subtitle = book.lines, book.title, book.subtitle
+    if panel.types then
+        title, subtitle, lines = Account.text(title), Account.text(subtitle), {}
+        if book.level > Account.profile.level() or book.requires ~= "None" or book.content ~= "None"
+            or book.timing ~= "None" then
+            lines[1] = Account.text(panel.level) .. "  " .. book.level
+        else
+            for _, row in ipairs(book.rows) do
+                if row.text and datasets.master.text[row.text] then lines[#lines+1] = Account.text(row.text) end
+            end
+        end
+        if #lines == 0 then lines[1] = "–" end
+    else
+        title, subtitle = title[language], subtitle[language]
+    end
+    if action and action.op == "line" then line = line + action.value end
+    line = math.max(1,math.min(#lines,line))
+    panel.chapter, panel.line = chapter, line
+    self:ui_text(menu.id .. "-heading", title .. "   " .. subtitle)
+    self:ui_text(menu.id .. "-text", panel.types and lines[line] or lines[line][language])
     self:ui_reset_scroll(menu.id .. "-text")
-    self:ui_text(menu.id .. "-counter", string.format("%d / %d", line, #book.lines))
+    self:ui_text(menu.id .. "-counter", string.format("%d / %d", line, #lines))
     for _, item in ipairs(menu.items) do
         if item.op == "line" then
-            local enabled = line + item.value >= 1 and line + item.value <= #book.lines
+            local enabled = line + item.value >= 1 and line + item.value <= #lines
             self:ui_class(item.id, "boundary", not enabled)
         end
     end

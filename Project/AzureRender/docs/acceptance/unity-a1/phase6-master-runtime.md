@@ -70,3 +70,18 @@ Lua 5.4 的 [进度测试](../../../tests/importers/unity/check_progress.lua)、
 回归核对单线程与多线程的映射一致性、重复 GUID 和非法并发数。
 调度 15177 重新发布并逐项核验 1,554 条音源记录，耗时 73.30 秒，见 `core-preferences-summary.json`。
 该包包含 5,161 个清单项。
+
+## 主界面和设置绑定
+
+主 Canvas 通过 `account` 读取档案，通过 `preferences` 生成常规、图形、音频和通知页。
+表单绑定 25 个源字段。画中画与平台存档上传间隔留在目录中，未向玩家提供不可执行的服务。
+窗口请求使用 `azure.window-presentation`，场景采样使用 `azure.scene-sampling`。
+帧率以 10 到 250 为有效区间，场景采样为 35% 到 100%。
+画质请求写入独立槽，按[场景画质分级](../../runtime/render-quality.md)在 Player 启动时处理。
+输出时移除文本中的字节顺序标记和已识别的 Unity 文本样式，原始表保留源值。
+
+调度 15177 对应的 `core-preferences-layout.json` 覆盖七语、四个分页及 854、1280、1920 三档宽度。
+每档在原生 RmlUi 文档上逐一核对 665 个按钮中心点，未发现误命中或字段标题超宽。
+主表和界面涉及的 3,247 个不同字符均命中 Noto Sans CJK SC，未检出原始键名。
+[计时回放](../../../tests/importers/unity/check_account.lua)核对工作、暂停、结束结算、重新装载和设置保存失败。
+调度 15178 在冷启动的场景资源上传阶段触发上限，未产出实拍，不计为 Player 通过。

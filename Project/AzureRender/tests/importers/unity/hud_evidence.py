@@ -143,7 +143,7 @@ def text_audit(documents, view, font):
         # Include text reached only after an action, even in nested collections.
         if isinstance(value, dict):
             for key, child in value.items():
-                if key in ("zh-Hans", "en") and isinstance(child, str):
+                if key in ("ja", "en", "zh-Hans", "zh-Hant", "pt-BR", "ko", "ru") and isinstance(child, str):
                     reader.values.append(child)
                 else:
                     translations(child)

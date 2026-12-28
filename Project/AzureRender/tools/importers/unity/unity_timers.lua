@@ -7,6 +7,7 @@ local sound = 1
 
 local function chime(name)
     if not data.chimes or sound == 0 then return end
+    if datasets.canvas.account and not Account.setting("timerEnabled",true) then return end
     local clip = name == "pause" and data.chimes.pause or data.chimes.pairs[sound][name]
     local src = assert(self:find(data.chimes.node))
     src:audio_stop()
@@ -54,6 +55,7 @@ end
 
 local function reset()
     if not current then return end
+    if datasets.canvas.account then Account.commit(true) end
     self:ui_visible(current.run, false)
     if current == data.interval then
         self:ui_visible(current.summary, true)
@@ -101,11 +103,15 @@ function timerStep(dt, clicked, closeMenu)
             reset()
         elseif clicked(current.pause) then
             paused = not paused
+            if paused and datasets.canvas.account then Account.commit(false) end
             chime(paused and "pause" or "start")
             refresh()
         elseif current.skip and clicked(current.skip) then
             advance()
         elseif not paused then
+            if datasets.canvas.account and phase ~= "rest" then
+                Account.work(current == data.interval and math.min(dt, seconds) or dt)
+            end
             if current == data.interval then
                 seconds = seconds - dt
                 if seconds <= 0 then advance() end

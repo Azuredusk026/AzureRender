@@ -76,9 +76,69 @@
       "fields": {"5127": "BackgroundActive", "1631": "IconActive"},
       "fixed": {"4034": "5127", "58": "1631"}
     },
-    "reading": {
-      "groups": "ScenarioGroupMaster", "entries": "NovelMaster", "command": "0", "level": 12,
-      "categories": {"main": ["1"], "specials": ["50", "51", "52", "53", "54", "55", "56"]}
+    "account": {"slot": "project-progress", "level": "726"},
+    "story": {
+      "levelTitle": "ui_level_title",
+      "categories": {"main": ["MainScenario"], "specials": ["Special_*"]}
+    },
+    "preferences": {
+      "tabs": [
+        ["general", "ui_setting_general_title", [
+          ["GameLanguage", "ui_setting_general_language_title", "language"],
+          ["TimeFormat", "ui_setting_general_timeformat_title", "clock"],
+          ["FirstDayInWeek", "ui_setting_general_firstday_title", "weekday"],
+          ["IsAlwaysOnTop", "ui_setting_general_alwaysontop_title", "top"],
+          ["ScreenSleepMode", "ui_setting_sleep_title", "sleep"],
+          ["IsPlaySelfTalk", "ui_setting_audio_selftalk_onoff", "selfTalk"],
+          ["IsPlayPomodoroSe", "ui_setting_audio_pomodoro_se", "timerEnabled"]
+        ]],
+        ["video", "ui_setting_graphics_title", [
+          ["WindowMode", "ui_setting_windowmode_title", "mode"],
+          ["WindowResolution", "ui_setting_window_resolution_title", "size"],
+          ["GraphicQuality", "ui_setting_graphics_quality", "quality"],
+          ["RenderScale", "ui_setting_window_resolution_scale_title", "scale"],
+          ["IsUseVerticalSync", "ui_setting_vertical_sync", "vsync"],
+          ["DeactiveFramerate", "ui_setting_framerate_deactive", "background"],
+          ["ActiveFramerate", "ui_setting_framerate_active", "foreground"]
+        ]],
+        ["audio", "ui_setting_audio_title", [
+          ["MasterVolumeInfo", "ui_setting_audio_master", "master"],
+          ["MusicVolumeInfo", "ui_setting_audio_bgm", "music"],
+          ["SystemSEVolumeInfo", "ui_setting_audio_system_se", "system"],
+          ["VoiceVolumeInfo", "ui_setting_audio_voice", "voice"],
+          ["AmbientBGMVolumeInfo", "ui_setting_audio_ambient_bgm", "ambient"],
+          ["AmbientSEVolumeInfo", "ui_setting_audio_ambient_se", "interaction"],
+          ["TimerSEVolumeInfo", "ui_setting_audio_timer_se", "timer"]
+        ]],
+        ["tools", "ui_setting_notification_title", [
+          ["IsNotificationPomodoro", "ui_setting_notification_title", "timerNotify"],
+          ["IsNotificationReminder", "ui_setting_notification_reminder", "reminderNotify"],
+          ["WallpaperAutoTransitionSec", "ui_setting_general_wallpaper_auto_transition_sec_title", "seconds"],
+          ["TimerSoundSettingData", "ui_timersound_setting_title", "chime"]
+        ]]
+      ],
+      "boolean": ["ui_global_off", "ui_global_on"],
+      "options": {
+        "weekday": ["ui_setting_general_firstday_sunday", "ui_setting_general_firstday_monday",
+          "ui_setting_general_firstday_tuesday", "ui_setting_general_firstday_wednesday",
+          "ui_setting_general_firstday_thursday", "ui_setting_general_firstday_friday",
+          "ui_setting_general_firstday_saturday"],
+        "clock": ["ui_setting_general_timeformat_24Hour", "ui_setting_general_timeformat_12Hour"],
+        "sleep": ["ui_setting_sleep_system", "ui_setting_sleep_disable"],
+        "mode": ["ui_setting_windowmode_windowed", "ui_setting_windowmode_fullscreen"],
+        "size": ["1280 × 720", "1600 × 900", "1920 × 1080", "ui_setting_window_resolution_custom"],
+        "quality": ["Auto", "ui_setting_low", "ui_setting_middle", "ui_setting_high"]
+      },
+      "hints": {
+        "quality": {"zh-Hans": "重启后应用画质档位", "zh-Hant": "重新啟動後套用畫質",
+          "en": "Quality changes take effect on restart.", "ja": "画質は再起動後に適用されます。",
+          "ko": "다시 시작하면 화질 설정이 적용됩니다.", "pt-BR": "A qualidade muda ao reiniciar.",
+          "ru": "Качество изменится после перезапуска."},
+        "failure": {"zh-Hans": "未能保存，已保留原设置", "zh-Hant": "儲存失敗，保留原設定",
+          "en": "Could not save. Previous settings kept.", "ja": "保存できませんでした。前の設定を保持します。",
+          "ko": "저장할 수 없어 이전 설정을 유지합니다.", "pt-BR": "Falha ao salvar. Ajustes anteriores mantidos.",
+          "ru": "Ошибка записи. Прежние настройки сохранены."}
+      }
     },
     "panels": {
       "hide": "5663",
@@ -121,6 +181,7 @@
     },
     "fontSizes": {"5281": 20, "4011": 16, "1545": 16, "5382": 15},
     "initialText": {
+      "726": "1",
       "4876": {"zh-Hans": "04 月 01 日 周二", "en": "Tuesday, April 01"},
       "1307": "ui_pomodoro_work_title", "319": "ui_countup_setting_title"
     },
@@ -141,6 +202,8 @@
       {"source": "329", "trigger": "460", "alternate": "4034", "title": "ui_profile_adv_settings", "items": [
         {"id": "dress", "label": "ui_decoration_title_001", "op": "menu", "value": "unity-3449"},
         {"id": "surroundings", "label": "ui_enviroment_group_title_001", "op": "menu", "value": "unity-4670"},
+        {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},
+        {"id": "profile", "label": {"zh-Hans": "显示头像", "en": "Profile"}, "op": "toggle", "value": "unity-5296"},
         {"id": "sounds", "label": "ui_timersound_setting_title", "op": "menu", "value": "unity-5680"}
       ]},
       {"source": "2070", "trigger": "2312", "title": "ui_story_title",
@@ -195,12 +258,7 @@
         {"id": "lantern", "label": {"zh-Hans": "节庆灯笼", "en": "Festival lantern"}, "op": "prop", "value": {"node": "mesh-7642", "visible": false}},
         {"id": "paper", "label": {"zh-Hans": "桌面纸堆", "en": "Stack of papers"}, "op": "prop", "value": {"node": "mesh-7202", "visible": false}}
       ]},
-      {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "items": [
-        {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},
-        {"id": "profile", "label": {"zh-Hans": "显示头像", "en": "Profile"}, "op": "toggle", "value": "unity-5296"},
-        {"id": "hans", "label": {"zh-Hans": "简体中文", "en": "简体中文"}, "op": "locale", "value": "zh-Hans"},
-        {"id": "en", "label": "English", "op": "locale", "value": "en"}
-      ]},
+      {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "form": "preferences", "items": []},
       {"source": "5680", "trigger": "2643", "title": "ui_timersound_setting_title", "items": [
         {"id": "chime-a", "label": {"zh-Hans": "提示音 A", "en": "Chime A"}, "op": "chime", "value": 1},
         {"id": "chime-b", "label": {"zh-Hans": "提示音 B", "en": "Chime B"}, "op": "chime", "value": 2},
