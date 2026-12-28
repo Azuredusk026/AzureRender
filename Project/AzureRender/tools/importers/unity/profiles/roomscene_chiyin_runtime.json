@@ -1,6 +1,11 @@
 {
   "schemaVersion": 1,
   "materialProfiles": "roomscene_chiyin_materials.json",
+  "rigPresentation": [
+    {"anchor": "7817", "state": "BreakBase_002_ReadBook/BreakBase002", "hide": ["7901", "8308", "7120", "7514"],
+     "parameters": {"MotionType": 650},
+     "props": [{"renderer": "7814", "clip": "anim_item_novel_loop"}]}
+  ],
   "decorationDefaults": [
     {"slot": "eyewear", "nameContains": ["glasses"], "nameExcludes": ["sunglasses"]},
     {"slot": "headphone", "nameContains": ["cat"]},
@@ -73,7 +78,9 @@
         {"id": "studio", "label": {"zh-Hans": "头戴耳机", "en": "Studio headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 2}},
         {"id": "unwear", "label": {"zh-Hans": "摘下耳机", "en": "Remove headphones"}, "op": "equip", "value": {"slot": "headphone", "index": 3}},
         {"id": "storybook", "label": {"zh-Hans": "绘本杯", "en": "Picture book mug"}, "op": "equip", "value": {"slot": "cup", "index": 1}},
-        {"id": "classic", "label": {"zh-Hans": "经典杯", "en": "Classic mug"}, "op": "equip", "value": {"slot": "cup", "index": 2}}
+        {"id": "classic", "label": {"zh-Hans": "经典杯", "en": "Classic mug"}, "op": "equip", "value": {"slot": "cup", "index": 2}},
+        {"id": "lantern", "label": {"zh-Hans": "节庆灯笼", "en": "Festival lantern"}, "op": "prop", "value": {"node": "mesh-7642", "visible": false}},
+        {"id": "paper", "label": {"zh-Hans": "桌面纸堆", "en": "Stack of papers"}, "op": "prop", "value": {"node": "mesh-7202", "visible": false}}
       ]},
       {"source": "2693", "trigger": "3220", "title": "ui_setting_title", "items": [
         {"id": "clock", "label": {"zh-Hans": "显示时钟", "en": "Clock"}, "op": "toggle", "value": "unity-2377"},

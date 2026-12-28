@@ -421,7 +421,10 @@ def register_outputs(candidate, scene_id, workers):
     """Register every generated asset before Player scans it. Keep source UUIDs intact."""
     assets = candidate / "assets"
     namespace = uuid.UUID(scene_id)
-    paths = {p for p in candidate.rglob("*") if p.is_file()}
+    # A previously launched package may contain mutable driver caches, locks
+    # and asset indexes. They are owned by the Player and may change on exit.
+    cache = candidate / ".azure" / "cache"
+    paths = {p for p in candidate.rglob("*") if not p.is_relative_to(cache) and p.is_file()}
 
     def register(path):
         metadata = path.with_suffix(path.suffix + ".azmeta")

@@ -64,8 +64,14 @@ def _binding_transforms(compiler, bindings):
         if not candidates:
             continue
         first = binding.get("staticBatch", {}).get("first")
-        match = next((transform for value, transform in candidates if value == first), None)
-        binding["transform"] = match or candidates[0][1]
+        matching = [tr for value, tr in candidates if value == first] or [tr for _, tr in candidates]
+        # Repeated instances share their source mesh. A standalone resource
+        # carries the original transform even in reports with stale bindings.
+        node = str(binding.get("node", ""))
+        if binding.get("meshNode") is None and node.startswith("mesh-") and node[5:] in matching:
+            binding["transform"] = node[5:]
+        elif binding.get("transform") not in matching:
+            binding["transform"] = matching[0]
     return bindings
 
 

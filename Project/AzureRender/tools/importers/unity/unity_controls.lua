@@ -101,6 +101,11 @@ local function selectItem(item)
         changeLanguage(item.value)
     elseif item.op == "equip" then
         equip(item.value.slot, item.value.index)
+    elseif item.op == "prop" then
+        local source = assert(self:find(item.value.node))
+        local visible = not source:get("azure.renderable", "visible")
+        source:set("azure.renderable", "visible", visible)
+        self:ui_class(item.id, "selected", visible)
     elseif item.op == "track" or item.op == "page" then
         playlistItem(item)
     elseif item.op == "lighting" then
@@ -118,6 +123,11 @@ function update(dt)
     if not initialized then
         changeLanguage(locale)
         for slot, group in pairs(view.outfits or {}) do equip(slot, group.initial) end
+        for _, menu in ipairs(view.menus) do
+            for _, item in ipairs(menu.items) do
+                if item.op == "prop" then self:ui_class(item.id, "selected", item.value.visible) end
+            end
+        end
         if view.music then playlistInit() end
         if view.timers then timerSound(1, false) end
         if view.lighting then

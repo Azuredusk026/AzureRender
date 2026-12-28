@@ -22,6 +22,12 @@ def mount_surface(rig, joint, item, materials):
     source = item["nodes"][0]
     if any(key in source for key in ("translation", "rotation", "scale", "matrix")):
         raise ValueError("Rigid decoration needs local-space vertices")
+    target["mesh"], slots, _ = copy_surface(rig, item, source, materials, skinned=False)
+    return slots
+
+
+def copy_surface(rig, item, source, materials, *, skinned):
+    """Rebase generated geometry and materials. The caller owns the skin palette."""
     mesh = deepcopy(item["meshes"][source["mesh"]])
     offsets = {name: len(rig.setdefault(name, [])) for name in ("buffers", "bufferViews", "accessors")}
     rig["buffers"].extend(deepcopy(item["buffers"]))
@@ -35,8 +41,9 @@ def mount_surface(rig, joint, item, materials):
     model.data = rig
     mapping, slots = {}, {}
     for primitive in mesh["primitives"]:
-        if "targets" in primitive or "JOINTS_0" in primitive["attributes"]:
-            raise ValueError("Decoration must be rigid")
+        attrs = primitive["attributes"]
+        if "targets" in primitive or any((k in attrs) != skinned for k in ("JOINTS_0", "WEIGHTS_0")):
+            raise ValueError("Unexpected morph targets or skin data in decoration")
         primitive["indices"] += offsets["accessors"]
         for name in primitive["attributes"]:
             primitive["attributes"][name] += offsets["accessors"]
@@ -47,9 +54,8 @@ def mount_surface(rig, joint, item, materials):
             mapping[index], (key, value) = bind_slot(model, single, materials[f"unity-slot-{index}"], slot)
             slots[key] = value
         primitive["material"] = mapping[index]
-    target["mesh"] = len(rig["meshes"])
     rig["meshes"].append(mesh)
-    return slots
+    return len(rig["meshes"]) - 1, slots, offsets["accessors"]
 
 
 def add_choice_layer(rig, graph, name, choices, initial):

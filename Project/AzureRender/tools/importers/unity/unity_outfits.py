@@ -9,6 +9,7 @@ import re
 import uuid
 
 from unity_material import sidecar, texture_source
+from unity_activity import attach_prop, initial_clip
 from unity_rig_choices import add_choice_layer, mount_surface
 from unity_source import local, write_json
 
@@ -105,13 +106,8 @@ def apply_skins(nodes, options):
     return ids
 
 
-def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
-    keys = rule["choices"]
-    initial = keys.index(slot["default"]) + 1
-    bound = [by_transform[key] for key in keys if key is not None]
-    hosts = {row["node"] for row in bound if row.get("meshNode") is not None}
-    host = _one(hosts, "shared decoration rig")
-    anchor = next(x for x in bound if x["node"] == host)
+def _rig(assets, nodes, anchor, rigs):
+    host = anchor["node"]
     if host not in rigs:
         file = _asset(assets, anchor["mesh"])
         animator = nodes[host]["components"]["azure.animator"]["data"]
@@ -119,7 +115,17 @@ def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
         rigs[host] = {"model": _read(file), "graph": _read(graph),
                       "mesh": "choices-" + file.name, "motion": "choices-" + graph.name,
                       "slots": {}, "hidden": []}
-    patch = rigs[host]
+    return rigs[host]
+
+
+def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
+    keys = rule["choices"]
+    initial = keys.index(slot["default"]) + 1
+    bound = [by_transform[key] for key in keys if key is not None]
+    hosts = {row["node"] for row in bound if row.get("meshNode") is not None}
+    host = _one(hosts, "shared decoration rig")
+    anchor = next(x for x in bound if x["node"] == host)
+    patch = _rig(assets, nodes, anchor, rigs)
     model = patch["model"]
     parent = _one((n for n in model["nodes"] if anchor["meshNode"] in n.get("children", [])), "rig parent")
     if parent["name"] != nodes["node-" + slot["parent"]]["name"]:
@@ -142,10 +148,79 @@ def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
     return {"node": host, "parameter": rule["parameter"], "initial": initial, "count": len(keys)}
 
 
+def _activity(assets, nodes, rows, rule, rigs):
+    anchor = rows[rule["anchor"]]
+    if anchor.get("meshNode") is None:
+        raise ValueError("Expected a bound activity rig")
+    patch = _rig(assets, nodes, anchor, rigs)
+    if "state" in patch:
+        raise ValueError("Only one initial state is allowed for an activity rig")
+    patch["state"] = rule["state"]
+    clip = initial_clip(patch["model"], patch["graph"], rule["state"], rule.get("parameters"))
+    for key in rule.get("hide", []):
+        row = rows[key]
+        if row.get("meshNode") is None:
+            parent = nodes[row["node"]].get("parentId")
+            root = nodes[anchor["node"]].get("parentId")
+            visited = set()
+            while parent and parent not in visited and parent != root:
+                visited.add(parent)
+                parent = nodes[parent].get("parentId")
+            if not root or parent != root or row["node"] == anchor["node"]:
+                raise ValueError("Hidden prop must belong to the activity rig")
+            patch["hidden"].append(row["node"])
+            continue
+        if row["node"] != anchor["node"]:
+            raise ValueError("Expected a hidden renderer within the activity rig")
+        node = patch["model"]["nodes"][row["meshNode"]]
+        node.setdefault("extensions", {})["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": 0}
+        used = patch["model"].setdefault("extensionsUsed", [])
+        if "AZURE_node_opacity" not in used:
+            used.append("AZURE_node_opacity")
+    for part in rule.get("props", []):
+        row = rows[part["renderer"]]
+        if row.get("meshNode") is not None or row["node"] in patch["hidden"]:
+            raise ValueError("Expected an independent activity prop")
+        owner = nodes[row["node"]]
+        root = nodes[owner["parentId"]]
+        joint = nodes[root["parentId"]]
+        item = _read(_asset(assets, row["mesh"]))
+        slots = attach_prop(assets, patch["model"], [joint["name"], root["name"]], item,
+                            owner["materialSlots"], clip, part["clip"])
+        patch["slots"].update(slots)
+        patch["hidden"].append(row["node"])
+
+
+def prop_defaults(levels, view):
+    """Restore explicitly chosen optional scenery before the first UI update."""
+    targets = {}
+    for menu in view["menus"]:
+        for item in menu["items"]:
+            if item["op"] != "prop":
+                continue
+            spec = item["value"]
+            key = spec["node"]
+            if not isinstance(key, str) or key in targets or type(spec.get("visible")) is not bool:
+                raise ValueError("Invalid or ambiguous scenery toggle")
+            targets[key] = spec["visible"]
+    for level in levels:
+        for key, visible in targets.items():
+            node = _one((n for n in level["nodes"] if n["id"] == key), "scenery renderer")
+            if "azure.renderable" not in node["components"]:
+                raise ValueError("Scenery toggle requires a renderable")
+            node["components"]["azure.renderable"]["data"]["visible"] = visible
+
+
 def publish_outfits(compiler, slots, bindings, levels, mount):
     """Build from the preserved source rig on every refresh. Patch all lighting levels."""
-    rules = compiler.runtime_config.get("decorationControls")
-    if not rules or not mount or "table" not in mount:
+    rules = compiler.runtime_config.get("decorationControls", [])
+    activities = compiler.runtime_config.get("rigPresentation", [])
+    if not mount or "table" not in mount:
+        return {}
+    table = _asset(compiler.output, mount["table"])
+    view = _read(table)
+    prop_defaults(levels, view["value"])
+    if not (rules or activities):
         return {}
     assets = compiler.output
     nodes = {n["id"]: n for n in levels[0]["nodes"]}
@@ -172,6 +247,8 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
             groups[name] = {"initial": skin["initial"], "count": len(keys)}
         else:
             raise ValueError("Unknown decoration binding type")
+    for activity in activities:
+        _activity(assets, nodes, rows, activity, rigs)
     for patch in rigs.values():
         write_json(assets / patch["mesh"], patch.pop("model"))
         write_json(assets / patch["motion"], patch.pop("graph"))
@@ -183,12 +260,12 @@ def publish_outfits(compiler, slots, bindings, levels, mount):
             resource["asset"] = "assets:/" + patch["mesh"]
             target["materialSlots"].update(patch["slots"])
             target["components"]["azure.animator"]["data"]["asset"] = "assets:/" + patch["motion"]
+            if "state" in patch:
+                target["components"]["azure.animator"]["data"]["state"] = patch["state"]
             for node in patch["hidden"]:
                 by_id[node]["components"]["azure.renderable"]["data"]["visible"] = False
         for name, skin in skins.items():
             groups[name]["nodes"] = apply_skins(level["nodes"], skin)
-    table = _asset(assets, mount["table"])
-    view = _read(table)
     for menu in view["value"]["menus"]:
         for item in menu["items"]:
             if item["op"] == "equip":
