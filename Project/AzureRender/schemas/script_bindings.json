@@ -59,6 +59,12 @@
     {"name":"ui_row","managed":"UiRow","parameters":[{"name":"id","type":"string"}],"result":"number","mutating":false},
     {"name":"ui_request_preview","managed":"UiRequestPreview","parameters":[],"result":"boolean","mutating":true},
     {"name":"ui_preview","managed":"UiPreview","parameters":[],"result":"string","mutating":false},
-    {"name":"ui_bitmap","managed":"UiBitmap","parameters":[{"name":"id","type":"string"},{"name":"encoded","type":"string"}],"result":"boolean","mutating":true}
+    {"name":"ui_bitmap","managed":"UiBitmap","parameters":[{"name":"id","type":"string"},{"name":"encoded","type":"string"}],"result":"boolean","mutating":true},
+    {"name":"ui_caption","managed":"UiCaption","parameters":[{"name":"id","type":"string"},{"name":"source","type":"string"},{"name":"fields","type":"value"}],"result":"value","mutating":true},
+    {"name":"ui_reveal","managed":"UiReveal","parameters":[{"name":"id","type":"string"},{"name":"seconds","type":"number"},{"name":"speed","type":"number"}],"result":"number","mutating":true},
+    {"name":"ui_box","managed":"UiBox","parameters":[{"name":"id","type":"string"},{"name":"rect","type":"value"}],"result":"void","mutating":true},
+    {"name":"ui_video","managed":"UiVideo","parameters":[{"name":"id","type":"string"},{"name":"reference","type":"string"}],"result":"boolean","mutating":true},
+    {"name":"ui_video_pause","managed":"UiVideoPause","parameters":[{"name":"id","type":"string"},{"name":"paused","type":"boolean"}],"result":"void","mutating":true},
+    {"name":"ui_video_state","managed":"UiVideoState","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false}
   ]
 }

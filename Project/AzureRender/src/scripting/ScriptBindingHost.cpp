@@ -166,6 +166,40 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         try{return Json::array({true,media_->entries(args[0]),""});}
         catch(const std::exception& error){return Json::array({false,Json::array(),error.what()});}
     }
+    if(method=="ui_caption" || method=="ui_reveal" || method=="ui_box" ||
+       method=="ui_video" || method=="ui_video_pause" || method=="ui_video_state") {
+        if(staging_)throw std::logic_error("Media needs a mounted UI");
+        auto* document=uiDocument_ ? uiDocument_() : nullptr;
+        if(!document) throw std::runtime_error("Game UI document unavailable");
+        const auto& id=args[0].get_ref<const std::string&>();
+        if(method=="ui_caption") {
+            GameUi::TextFields fields;
+            if(!args[2].is_array() || args[2].size()>256) throw std::invalid_argument("Invalid caption fields");
+            for(const auto& row:args[2]){
+                if(!row.is_array() || row.size()!=2 || !row[0].is_string() ||
+                   !(row[1].is_string() || row[1].is_number() || row[1].is_boolean()))
+                    throw std::invalid_argument("Expected caption key and scalar value");
+                auto val=row[1].is_string()?row[1].get<std::string>():row[1].dump();
+                if(!fields.emplace(row[0].get<std::string>(),std::move(val)).second)
+                    throw std::invalid_argument("Repeated caption variable");
+            }
+            const auto result=document->caption(id,args[1].get_ref<const std::string&>(),fields);
+            return Json::array({result.first,result.second});
+        }
+        if(method=="ui_reveal")return document->reveal(id,args[1].get<double>(),args[2].get<double>());
+        if(method=="ui_box"){
+            if(!args[1].is_array() || args[1].size()!=4)throw std::invalid_argument("Expected UI rectangle");
+            document->setBox(id,args[1].get<std::array<double,4>>());
+            return nullptr;
+        }
+        if(method=="ui_video_state")return document->videoState(id);
+        if(method=="ui_video_pause"){document->pauseVideo(id,args[1].get<bool>());return nullptr;}
+        const auto& reference=args[1].get_ref<const std::string&>();
+        if(reference.empty())return document->playVideo(id,{});
+        if(!levels_ || reference.find(":/")==std::string::npos) return false;
+        try{return document->playVideo(id,levels_->assets().resolveReference(reference));}
+        catch(const std::exception&){return false;}
+    }
     if(method=="try_ui_image") {
         if(staging_)throw std::logic_error("Image retry requires a running callback");
         if(!levels_ || !uiDocument_)return false;

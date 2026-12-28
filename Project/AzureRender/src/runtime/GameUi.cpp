@@ -1,5 +1,7 @@
 #include "runtime/GameUi.hpp"
 #include "runtime/UiBitmap.hpp"
+#include "runtime/UiCaption.hpp"
+#include "runtime/VideoPlayback.hpp"
 #include <RmlUi/Core/ElementInstancer.h>
 #include "assets/Scene2D.hpp"
 #include "assets/Layered2DProjection.hpp"
@@ -68,6 +70,26 @@ struct GameUi::Impl: Rml::EventListener {
     std::unordered_map<std::string, Repeater> lists;
     bool previewEnabled = false, requested = false;
     std::string preview;
+    struct CaptionView {
+        UiCaption line;
+        unsigned count = ~0u;
+        int tick = -1;
+    };
+    std::unordered_map<std::string, CaptionView> captions;
+    std::unique_ptr<VideoPlayback> video;
+    std::string videoTarget;
+    bool reportedError = false;
+    void updateVideo(double delta) {
+        if (!video) return;
+        auto* target = dynamic_cast<UiBitmap*>(document->GetElementById(videoTarget));
+        if (!target) { video.reset(); videoTarget.clear(); return; }
+        if (auto frame = video->update(delta))
+            target->setPixels(frame->width,frame->height,std::move(frame->pixels));
+        if (!reportedError && video->state()=="failed") {
+            RuntimeDiagnostics::instance().warning("video",video->error());
+            reportedError=true;
+        }
+    }
     void rememberRow(Rml::Element* element) {
         for (auto* p = element; p; p = p->GetParentNode()) {
             const auto row = p->GetAttribute<int>("data-azure-index", 0);
@@ -217,6 +239,7 @@ struct GameUi::Impl: Rml::EventListener {
         }catch(...){clear();throw;}
     }
     void clear() {
+        video.reset();
         lists.clear();
         releaseOwner.reset();
         if (context) {
@@ -251,6 +274,66 @@ GameUi::GameUi(const std::filesystem::path& document,const std::filesystem::path
 GameUi::~GameUi()=default;
 std::shared_ptr<const Layered2DScene> GameUi::layers() const { return impl_->layers; }
 Layered2DState& GameUi::layeredState() { return impl_->layeredState; }
+std::pair<std::string, unsigned> GameUi::caption(const std::string& id, const std::string& source,
+                                                   const TextFields& fields) {
+    UiCaption line(source,fields);
+    auto result=std::make_pair(line.text(),line.size());
+    if (!id.empty()) {
+        auto* element = impl_->element(id);
+        if (!impl_->captions.count(id) && impl_->captions.size()>=128)
+            throw std::invalid_argument("Too many active UI captions");
+        impl_->captions.insert_or_assign(id,Impl::CaptionView{std::move(line)});
+        element->SetInnerRML("");
+    }
+    return result;
+}
+unsigned GameUi::reveal(const std::string& id, double seconds, double speed) {
+    auto& view=impl_->captions.at(id);
+    const unsigned count=view.line.visible(seconds,speed);
+    const int tick=view.line.animated()?static_cast<int>(seconds*24):0;
+    if (count!=view.count || tick!=view.tick) {
+        impl_->element(id)->SetInnerRML(view.line.markup(count,seconds));
+        view.count=count;
+        view.tick=tick;
+    }
+    return count;
+}
+void GameUi::setBox(const std::string& id, const std::array<double,4>& r) {
+    if (!(r[0]>=0 && r[1]>=0 && r[2]>0 && r[3]>0 && r[0]+r[2]<=1.000001 && r[1]+r[3]<=1.000001))
+        throw std::invalid_argument("Expected a normalized UI rectangle");
+    auto* element=impl_->element(id);
+    element->SetProperty("position","absolute");
+    element->SetProperty("box-sizing","border-box");
+    element->SetProperty("bottom","auto");
+    element->SetProperty("right","auto");
+    element->SetProperty("max-height","none");
+    static constexpr const char* names[]={"left","top","width","height"};
+    for (unsigned i=0;i<4;++i) element->SetProperty(names[i],std::to_string(r[i]*100)+"%");
+}
+bool GameUi::playVideo(const std::string& id,const std::filesystem::path& path) {
+    auto* element=dynamic_cast<UiBitmap*>(impl_->element(id));
+    if (!element || (impl_->video && impl_->videoTarget!=id)) return false;
+    if (path.empty()) {
+        impl_->video.reset();
+        impl_->videoTarget.clear();
+    } else {
+        try { impl_->video=std::make_unique<VideoPlayback>(path); }
+        catch (const std::exception& e) {
+            RuntimeDiagnostics::instance().warning("video",e.what());
+            return false;
+        }
+        impl_->videoTarget=id;
+        impl_->reportedError=false;
+    }
+    element->replace({});
+    return true;
+}
+void GameUi::pauseVideo(const std::string& id,bool paused) {
+    if (impl_->video && impl_->videoTarget==id) impl_->video->pause(paused);
+}
+std::string GameUi::videoState(const std::string& id) const {
+    return impl_->video && impl_->videoTarget==id ? impl_->video->state() : "stopped";
+}
 void GameUi::repeatRows(const std::string& id, unsigned count) {
     if (count > 512) throw std::invalid_argument("UI list exceeds 512 rows");
     auto* parent = impl_->element(id);
@@ -411,6 +494,7 @@ void GameUi::update(double delta){
     if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");
     if (!impl_->context) return;
     systemInterface.time+=delta;
+    impl_->updateVideo(delta);
     impl_->updateRegions();
     impl_->context->Update();
 }

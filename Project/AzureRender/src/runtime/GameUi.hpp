@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <utility>
 namespace Rml {class RenderInterface;}
 namespace azurerender {
 class GameUi {
@@ -19,6 +20,14 @@ public:
     // Apply host values once on mount, before the first script tick and draw.
     void initializeText(const std::unordered_map<std::string, std::string>& values);
     void setText(const std::string& id, const std::string& text);
+    using TextFields = std::unordered_map<std::string, std::string>;
+    // Empty id formats a transcript without touching any onscreen caption.
+    std::pair<std::string, unsigned> caption(const std::string& id, const std::string& source, const TextFields& fields);
+    unsigned reveal(const std::string& id, double seconds, double speed);
+    void setBox(const std::string& id, const std::array<double,4>& normalized);
+    bool playVideo(const std::string& id, const std::filesystem::path& path);
+    void pauseVideo(const std::string& id, bool paused);
+    std::string videoState(const std::string& id) const;
     // Repeat an authored RML child. The control identifiers gain a one-based
     // "-N" suffix. Its action remains bound to the same project input mapping.
     void repeatRows(const std::string& id, unsigned count);

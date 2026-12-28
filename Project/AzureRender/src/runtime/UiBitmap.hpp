@@ -17,12 +17,14 @@ public:
         }
         auto pixels = ui_snapshot::decode(encoded);
         if (pixels.empty()) return false;
-        texture_ = GetRenderManager()->MakeCallbackTexture(
-            [bytes = std::move(pixels)](const Rml::CallbackTextureInterface& output) {
-                return output.GenerateTexture({bytes.data(), bytes.size()},
-                                              {ui_snapshot::width, ui_snapshot::height});
-            });
+        setPixels(ui_snapshot::width, ui_snapshot::height, std::move(pixels));
         return true;
+    }
+    void setPixels(int width, int height, std::vector<std::uint8_t> pixels) {
+        texture_ = GetRenderManager()->MakeCallbackTexture(
+            [width, height, bytes=std::move(pixels)](const Rml::CallbackTextureInterface& output) {
+                return output.GenerateTexture({bytes.data(), bytes.size()}, {width, height});
+            });
     }
 private:
     void OnRender() override {

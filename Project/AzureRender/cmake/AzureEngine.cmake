@@ -115,6 +115,8 @@ add_library(AzureRuntime STATIC
     src/runtime/GameRuntime.cpp
     src/runtime/PreviousTransformSnapshot.cpp
     src/runtime/GameUi.cpp
+    src/runtime/UiCaption.cpp
+    src/runtime/VideoPlayback.cpp
     src/runtime/AnimationStateMachine.cpp
     src/animation/AnimationGraph.cpp
     src/animation/PoseInertializer.cpp
@@ -132,7 +134,7 @@ target_link_libraries(AzureRuntime PRIVATE ozz::ozz_animation ozz::ozz_base)
 target_link_libraries(AzureRuntime PRIVATE zstd::libzstd)
 target_include_directories(AzureRuntime SYSTEM PRIVATE ${MINIAUDIO_INCLUDE_DIR})
 if(WIN32)
-    target_link_libraries(AzureRuntime PRIVATE winmm ole32 uuid)
+    target_link_libraries(AzureRuntime PRIVATE winmm ole32 uuid mfplat mfreadwrite mfuuid)
 endif()
 
 add_custom_target(AzureScriptBindingCheck

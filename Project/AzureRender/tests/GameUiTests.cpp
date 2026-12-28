@@ -26,6 +26,45 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testCaption(const std::filesystem::path& folder, const std::filesystem::path& font,
+                        TestRenderer& renderer) {
+    const auto path = folder / "caption.rml";
+    std::ofstream(path) << R"(<rml><head><style>
+       body { margin: 0; width: 100%; height: 100%; font-family: Lato; }
+       div { display: block; }
+       </style></head><body><div id="line"></div><azure-bitmap id="film"></azure-bitmap></body></rml>)";
+    azurerender::GameUi ui(path, font, renderer);
+    ui.resize(800, 600, 1);
+    const auto check = [](bool valid) { if (!valid) throw std::runtime_error("Caption or layout contract"); };
+    const auto line = ui.caption("line",
+        "[color=#f9a93a][b]海[/b][/color][pause=0.5][ruby=hǎi]海[/ruby][shake=2]{who}[/shake]", {{"who","<b>"}} );
+    check(line.first == "海海<b>" && line.second == 5);
+    check(ui.reveal("line", .1, 10) == 1 && ui.reveal("line", .699, 10) == 1);
+    check(ui.reveal("line", .7, 10) == 2 && ui.reveal("line", 1, 10) == 5);
+    const auto rendered = ui.text("line");
+    check(rendered.find("hǎi") != std::string::npos && rendered.find("&lt;b&gt;") != std::string::npos);
+    check(ui.reveal("line", 0, 0) == 5 && ui.text("line") != rendered);
+    check(ui.reveal("line", .01, 10) == 0);
+    check(ui.caption("", "á🙂[b]{x}[/b]", {{"x","[pause=9]"}}).second == 11);
+    check(ui.caption("", "{{number} [[b]", {}).first == "{number} [b]");
+    for (const auto* bad : {"[color=red]a[/color]", "[b]hi", "[pause=-.2]", "[b]x[/shake]", "{missing}"}) {
+        bool rejected = false;
+        try { ui.caption("line", bad, {}); } catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected && ui.reveal("line", 0, 0) == 5);
+    }
+    ui.setBox("line", {.125, .5, .5, .25});
+    ui.update(.01);
+    auto b = ui.bounds("line");
+    check(b[0] == 100 && b[1] == 300 && b[2] == 400 && b[3] == 150);
+    ui.resize(400, 300, 1);
+    ui.update(.01);
+    check(ui.bounds("line")[2] == 200);
+    bool rejected = false;
+    try { ui.setBox("line", {.75,0,.5,.5}); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected && ui.bounds("line")[2] == 200);
+    check(ui.videoState("film") == "stopped" && !ui.playVideo("film", folder/"missing.mp4"));
+    check(ui.playVideo("film", {}) && ui.videoState("film") == "stopped");
+}
 static void testCards(const std::filesystem::path& folder, const std::filesystem::path& font,
                       TestRenderer& renderer) {
     const auto path = folder / "cards.rml";
@@ -446,6 +485,7 @@ int main(int argc,char** argv){
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
   testVerticalNavigation(folder, font, renderer);
+  testCaption(folder, font, renderer);
   testCards(folder, font, renderer);
   testInitialText(folder, font, renderer);
   testPointerRelease(folder, font, renderer);
