@@ -1,0 +1,150 @@
+"""Build compact, textured glTF rigid pools and normalized clock graphs."""
+
+from base64 import b64encode
+from hashlib import sha256
+from math import isfinite
+import numpy as np
+
+from unity_mesh import Model, decode_mesh
+from unity_window_surfaces import _number, _property, _vector
+
+
+def _texture(project, source, rule):
+    texture = _property(source, "m_TexEnvs", rule["texture"]).get("m_Texture", {})
+    path = project.resolve(texture)
+    data = project.read(path)
+    if path.suffix.lower() != ".png" or not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > 16 << 20:
+        raise ValueError("Expected a bounded local particle PNG")
+    return {"uri": "data:image/png;base64," + b64encode(data).decode("ascii")}
+
+
+def _material(source, rule, rect):
+    opacity = _number(rule.get("opacity", 1), 0, 1)
+    factor = _number(rule.get("intensity", 1), 0, 64)
+    color = _vector(source, rule.get("tint", "_BaseColor"), "rgba", 0, 64)
+    tint = [factor * c for c in color[:3]] + [opacity * color[3]]
+    if rule.get("emission"):
+        emission = _vector(source, "_EmissionColor", "rgb", 0, 64)
+        tint[:3] = [x + y for x, y in zip(tint, emission)]
+    uv = {"set": 0, "scaleOffset": rect, "rotation": [1, 0, 0, 1], "speed": [0, 0]}
+    layer = {"role": "base", "texture": 0, "sampleMode": "rgba", "uv": uv}
+    surface = {"schemaVersion": 2, "lighting": "unlit", "layers": [layer], "vertexColor": True,
+               "tint": tint, "blendTint": [0, 0, 0, 0], "clock": {"rate": 1, "offsetSeconds": 0},
+               "softIntersection": {"enabled": False, "distance": 1, "bias": 0},
+               "highlightExpansion": {"threshold": 1, "gain": 0}, "postExposureWeight": 1,
+               "globalColorWeight": 1, "composite": rule.get("composite", "alpha")}
+    if surface["composite"] not in ("alpha", "additive"):
+        raise ValueError("Unsupported particle blend mode")
+    profile = {"schemaVersion": 2, "class": "generic", "features": ["unlit-surface", "unlit-texture-layers"],
+               "surface": surface}
+    return {"name": source["name"], "alphaMode": "BLEND", "doubleSided": True,
+            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
+            "extras": {"azureRenderMaterial": profile}}
+
+
+def _geometry(project, renderer):
+    if int(renderer["mode"]) == 0:
+        return {"POSITION": np.array([[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]]),
+                "TEXCOORD_0": np.array([[0, 1], [1, 1], [1, 0], [0, 0]])}, np.array([0, 1, 2, 0, 2, 3])
+    if int(renderer["mode"]) != 4:
+        raise ValueError("Particle pools support billboard and mesh renderers")
+    ref = renderer["mesh"]
+    path = project.resolve(ref)
+    obj = project.objects(path)[str(ref["fileID"])]
+    arrays, triangles = decode_mesh(obj, lambda *args: project.warning(obj, "particle mesh", str(args)))
+    if not triangles or "TEXCOORD_0" not in arrays or len(arrays["POSITION"]) > 65535:
+        raise ValueError("Particle mesh requires triangles and primary UVs")
+    return arrays, np.concatenate(triangles).reshape(-1)
+
+
+def _custom(module, index):
+    # The caller explicitly maps a vector to a vertex attribute. Preserve a
+    # disabled stream as absent, even if its serialized curves are populated.
+    mode = int(module.get("mode" + str(index), 0))
+    if not mode or module.get("enabled") != "1":
+        return None
+    if mode != 1:
+        raise ValueError("Custom particle stream requires vector mode")
+    size = int(module["vectorComponentCount" + str(index)])
+    if not 1 <= size <= 4:
+        raise ValueError("Invalid particle vector length")
+    result = []
+    for k in range(size):
+        curve = module[f"vector{index}_{k}"]
+        if int(curve.get("minMaxState", 0)) != 0:
+            raise ValueError("Vertex stream expects constant custom data")
+        result.append(_number(curve["scalar"], -65536, 65536))
+    return result
+
+
+def _colors(data, slot, seed):
+    start = data["InitialModule"]["startColor"]
+    def rgba(value):
+        return np.array([_number(value.get(k, 1), 0, 1) for k in "rgba"])
+    if int(start.get("minMaxState", 0)) == 0:
+        return rgba(start["maxColor"])
+    t = int.from_bytes(sha256(f"{seed}:{slot}".encode()).digest()[:2], "little") / 65535.
+    gradient = start.get("maxGradient", {})
+    count = int(gradient.get("m_NumColorKeys", 0))
+    if count and int(start.get("minMaxState", 0)) == 4:
+        keys = [rgba(gradient["key" + str(i)]) for i in range(count)]
+        times = [int(gradient["ctime" + str(i)]) / 65535. for i in range(count)]
+        value = np.array([np.interp(t, times, v) for v in np.array(keys).T])
+        value[3] = rgba(start["maxColor"])[3]
+        return value
+    return rgba(start["minColor"]) * (1 - t) + rgba(start["maxColor"]) * t
+
+
+def particle_model(project, renderer, source, rule, slots, duration, seed, rect):
+    if not 1 <= slots <= 4096 or not isfinite(duration) or not .001 <= duration <= 86400:
+        raise ValueError("Invalid particle pool capacity or clock duration")
+    values, indices = _geometry(project, renderer)
+    count = len(values["POSITION"])
+    if count * slots > 1_000_000 or len(indices) * slots > 3_000_000:
+        raise ValueError("Particle pool exceeds vertex or index budget")
+    modules = renderer["particle"]["modules"]
+    custom = modules.get("CustomDataModule", {})
+    stream = _custom(custom, 0)
+    uv = _custom(custom, 1)
+    if stream is not None:
+        if any(x < 0 or x > 1 for x in stream):
+            raise ValueError("COLOR_0 requires normalized custom data")
+        stream = np.array(stream + [1] * (4 - len(stream)))
+    if uv is not None:
+        if len(uv) != 2:
+            raise ValueError("TEXCOORD_1 requires two components")
+        values["TEXCOORD_1"] = np.tile(uv, (count, 1))
+    model = Model()
+    shape = {"POSITION": "VEC3", "NORMAL": "VEC3", "TEXCOORD_0": "VEC2", "TEXCOORD_1": "VEC2"}
+    attributes = {k: model.accessor(values[k], kind) for k, kind in shape.items() if k in values}
+    triangles = model.accessor(indices, "SCALAR", 5123)
+    model.data["images"] = [_texture(project, source, rule)]
+    model.data["textures"] = [{"source": 0}]
+    model.data["materials"] = [_material(source, rule, rect)]
+    palettes = {}
+    for slot in range(slots):
+        color = _colors(modules, slot, seed)
+        if stream is not None:
+            color *= stream
+        key = tuple(color.round(4))
+        if key not in palettes:
+            rgba = values.get("COLOR_0", np.ones((count, 4))) * color
+            attrs = dict(attributes, COLOR_0=model.accessor(rgba, "VEC4"))
+            palettes[key] = len(model.data["meshes"])
+            model.data["meshes"].append({"primitives": [{"attributes": attrs, "indices": triangles, "material": 0}]})
+        model.data["nodes"].append({"mesh": palettes[key]})
+    model.data["scenes"][0]["nodes"] = list(range(slots))
+    # A real clip provides a time domain for the graph and enables the rigid
+    # joint palette. Native particles supply the root transforms at sample time.
+    times = model.accessor([0, duration], "SCALAR")
+    origin = model.accessor([[0, 0, 0], [0, 0, 0]], "VEC3")
+    model.data["animations"] = [{"name": "Cycle", "samplers": [{"input": times, "output": origin}],
+                                  "channels": [{"sampler": 0, "target": {"node": 0, "path": "translation"}}]}]
+    return model.finish()
+
+
+def clock_graph(duration):
+    return {"schemaVersion": 6, "initial": "Cycle",
+            "parameters": [{"name": "Phase", "type": "float", "default": 0}],
+            "states": [{"name": "Cycle", "clip": 0, "loop": False, "duration": duration, "timeParameter": "Phase"}],
+            "transitions": []}

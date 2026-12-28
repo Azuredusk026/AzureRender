@@ -55,7 +55,7 @@
       "id": "window-particles",
       "owner": "A1 importer -> A2A3",
       "need": "接入源粒子模块、透明材质、网格及自定义顶点数据。",
-      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。",
+      "evidence": "assets:/window-sources.json 保存 WindowViewService 24628 的 29 组引用、167 个渲染器、76 个发射器和 79 组材质引用。RecoveryFallback 仅证明恢复资源和参数存在。原生天空预设单独验收。 四烘焙源快照按窗景发布 127 个池、3 片窗霜、4,019 个槽位。两轮 7,200 步核对烟花音效，90 个标记顺序与源表一致。自定义顶点属性与冲突回滚通过。原生实拍待验，接入见 docs/runtime/window-particle-import.md。",
       "consumer": "native sky, renderer and particle pipeline",
       "status": "partial",
       "shaders": [

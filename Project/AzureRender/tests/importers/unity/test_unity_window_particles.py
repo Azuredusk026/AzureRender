@@ -1,0 +1,142 @@
+"""Source-driven particle schedules, vertex streams and atomic publication."""
+
+from base64 import b64decode
+from copy import deepcopy
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools/importers/unity"))
+
+
+def constant(value):
+    return {"minMaxState": "0", "scalar": str(value)}
+
+
+class ParticleImport(unittest.TestCase):
+    def setUp(self):
+        self.mat = {"name": "dust", "shaderName": "Example/Unlit", "properties": {
+            "m_Colors": [{"_BaseColor": dict.fromkeys("rgba", "1")}],
+            "m_TexEnvs": [{"_MainTex": {"m_Texture": {"guid": "glow"}}}]}}
+        initial = {"startLifetime": constant(2), "startSize": constant(.16), "startSpeed": constant(3),
+                   "startRotation": constant(0), "startRotationX": constant(0), "gravityModifier": constant(0),
+                   "startColor": {"minMaxState": "0", "maxColor": dict.fromkeys("rgba", "1")},
+                   "maxNumParticles": "60"}
+        self.modules = {"InitialModule": initial, "EmissionModule": {"enabled": "1", "rateOverTime": constant(3)}}
+        self.draw = {"mode": "0", "enabled": True, "emitter": "12", "transform": "34", "materials": ["m"],
+                     "particle": {"lengthInSec": "2", "startDelay": constant(0), "prewarm": "1",
+                                  "simulationSpeed": "1", "modules": self.modules}}
+        self.windows = {"Air": {"renderers": [self.draw]}}
+        self.rule = {"duration": 3, "materials": {"dust": {"shader": "Example/Unlit", "texture": "_MainTex"}}}
+        self.level = {"nodes": [{"id": "node-34", "components": {"azure.transform": {}}}], "resources": [],
+                      "lightingVariants": {"skyViews": {"entries": [
+                          {"name": "Air", "sky": {"particleKind": 2}, "activeNodes": []}]}}}
+
+    def resolve(self, ref):
+        self.assertEqual(ref["guid"], "glow")
+        return Path("image.png")
+
+    def read(self, path):
+        return b"\x89PNG\r\n\x1a\n"
+
+    def plan(self):
+        from unity_window_particles import plan_particles
+        return plan_particles(self, self.windows, {"m": self.mat}, {"Air": {"duration": 3}}, {"Air": self.rule})
+
+    def test_pool_clock_and_atomic_installation(self):
+        from unity_window_particles import install_particles
+        self.rule["clock"] = True
+        expected = self.plan()
+        self.assertEqual(expected["slots"], 6)
+        self.assertEqual(expected["files"], self.plan()["files"])
+        view = {"scenery": {}}
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            conflict = folder / list(expected["files"])[-1]
+            conflict.write_bytes(b"owner")
+            before = deepcopy(self.level)
+            with self.assertRaisesRegex(ValueError, "occupied"):
+                install_particles(folder, self.level, view, expected)
+            self.assertEqual(self.level, before)
+            self.assertEqual(list(folder.iterdir()), [conflict])
+            self.assertEqual(conflict.read_bytes(), b"owner")
+            conflict.unlink()
+            report = install_particles(folder, self.level, view, expected)
+            self.assertEqual(report["clocks"], 1)
+            draw = self.level["nodes"][-1]
+            self.assertEqual(view["scenery"]["particleClocks"]["Air"]["node"], draw["id"])
+            self.assertEqual(draw["components"]["azure.particle-emitter"]["data"]["clockNode"], draw["id"])
+            entry = self.level["lightingVariants"]["skyViews"]["entries"][0]
+            self.assertEqual(entry["sky"]["particleKind"], 0)
+            self.assertEqual(entry["activeNodes"], [draw["id"]])
+
+    def test_vertex_streams_are_written_as_real_accessors(self):
+        custom = {"enabled": "1", "mode0": "1", "mode1": "1", "vectorComponentCount0": "4",
+                  "vectorComponentCount1": "2"}
+        for index, values in enumerate(((.25, .5, .75, .125), (-2., 4.))):
+            for i, value in enumerate(values):
+                custom[f"vector{index}_{i}"] = constant(value)
+        self.modules["CustomDataModule"] = custom
+        gltf = json.loads(next(iter(self.plan()["files"].values())))
+        blob = b64decode(gltf["buffers"][0]["uri"].split(",")[1])
+        attrs = gltf["meshes"][0]["primitives"][0]["attributes"]
+        for name, values in (("COLOR_0", (.25,.5,.75,.125)), ("TEXCOORD_1", (-2.,4.))):
+            accessor = gltf["accessors"][attrs[name]]
+            offset = gltf["bufferViews"][accessor["bufferView"]]["byteOffset"]
+            self.assertEqual(struct.unpack_from("<"+"f"*len(values), blob, offset), values)
+        custom["mode0"] = custom["mode1"] = "0"
+        gltf = json.loads(next(iter(self.plan()["files"].values())))
+        self.assertNotIn("TEXCOORD_1", gltf["meshes"][0]["primitives"][0]["attributes"])
+
+    def test_nonuniform_curve_and_end_of_life_children(self):
+        curve = {"minMaxState": "1", "scalar": "4", "maxCurve": {"m_Curve": [
+            {"time": 0, "value": 0, "outSlope": 1}, {"time": 1, "value": 1, "inSlope": 1}]}}
+        emission = self.modules["EmissionModule"]
+        emission["rateOverTime"] = curve
+        plans = self.plan()["plans"]
+        self.assertEqual(len(plans), 4)
+        fields = [v["node"]["components"]["azure.particle-emitter"]["data"] for v in plans]
+        self.assertAlmostEqual(fields[0]["delay"], 1)
+        self.assertAlmostEqual(fields[-1]["delay"], 2)
+        emission.update(rateOverTime=constant(0), m_Bursts=[
+            dict(time=0, countCurve=constant(2), cycleCount=1, repeatInterval=.1)])
+        child = deepcopy(self.draw)
+        child["emitter"] = "35"
+        child["particle"]["modules"]["EmissionModule"]["m_Bursts"][0]["countCurve"] = constant(9)
+        self.windows["Air"]["renderers"].append(child)
+        sub = {"type": "2", "emitProbability": "1", "emitter": {"fileID": "35"}}
+        self.modules["SubModule"] = {"enabled": "1", "subEmitters": [sub]}
+        plan = self.plan()
+        self.assertEqual(plan["slots"], 20)
+        data = plan["plans"][-1]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertEqual((data["delay"], data["flight"], data["count"], data["launches"]), (2, 2, 9, 2))
+        sub["emitter"]["fileID"] = "bad"
+        with self.assertRaisesRegex(ValueError, "subemitter"):
+            self.plan()
+
+    def test_unknown_shader_missing_binding_and_budget_are_rejected(self):
+        from unity_window_particles import install_particles
+        self.rule["clock"] = True
+        self.rule["duration"] = 4
+        with self.assertRaisesRegex(ValueError, "clock"):
+            self.plan()
+        self.rule["duration"] = 3
+        self.level["nodes"] = []
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError, "binding"):
+                install_particles(Path(temp), self.level, {"scenery": {}}, self.plan())
+            self.assertEqual(list(Path(temp).iterdir()), [])
+        self.modules["InitialModule"]["maxNumParticles"] = "10000"
+        self.modules["EmissionModule"]["rateOverTime"] = constant(3000)
+        with self.assertRaisesRegex(ValueError, "palette"):
+            self.plan()
+        self.mat["shaderName"] = "other"
+        with self.assertRaisesRegex(ValueError, "shader"):
+            self.plan()
+
+
+if __name__ == "__main__":
+    unittest.main()

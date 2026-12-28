@@ -8,6 +8,15 @@ function Scenery.open(view,data,profile,audio,find,highlight)
     local selector="azure.lighting-selector"
     local entries,times,score={},{},{}
     local base,overlay,previewBase,previewWindow
+    local tracks = config.particleClocks or {}
+    local shown, visualTime
+    local function sample(time)
+        local track = tracks[shown]
+        if not track then return end
+        visualTime = time % track.duration
+        local node = assert(find(track.node))
+        node:set_animation_parameter("Phase","float",visualTime/track.duration)
+    end
     for _,row in ipairs(data.environments) do
         entries[row.key]=row
         local period=config.periods[row.key]
@@ -22,11 +31,17 @@ function Scenery.open(view,data,profile,audio,find,highlight)
         local index=assert(sky.targets[key or time])
         light:set(selector,"index",lightIndex)
         window:set(selector,"index",index)
+        if shown ~= (key or time) then
+            shown,visualTime = key or time,0
+            local part = score[shown]
+            sample(part and part.active and not previewBase and part.elapsed or 0)
+        end
         highlight(lightIndex)
     end
     local function reset(key,value)
         local part=score[key]
         part.elapsed,part.index,part.active=0,1,value
+        if key == shown and value then sample(0) end
         if not value then audio.markers(nil) end
     end
     for key,sequence in pairs(config.sequences or {}) do
@@ -120,9 +135,12 @@ function Scenery.open(view,data,profile,audio,find,highlight)
             if part.active and not previewBase then
                 local duration,marks=part.program.duration,part.program.marks
                 part.elapsed=part.elapsed+dt
+                -- A marker at the end of the cycle belongs to this cycle.
+                local epsilon=1.e-9*math.max(1,duration)
+                if math.abs(part.elapsed-duration)<=epsilon then part.elapsed=duration end
                 for _=1,#marks+1 do
                     local mark=marks[part.index]
-                    if mark and part.elapsed>=mark[1] then
+                    if mark and part.elapsed+epsilon>=mark[1] then
                         audio.marker(mark[2],part.level/100)
                         part.index=part.index+1
                     elseif not mark and part.elapsed>=duration then
@@ -130,6 +148,14 @@ function Scenery.open(view,data,profile,audio,find,highlight)
                         part.index=1
                     else break end
                 end
+            end
+        end
+        if tracks[shown] then
+            local part = score[shown]
+            if part.active and not previewBase then
+                sample(part.elapsed)
+            else
+                sample(visualTime + dt)
             end
         end
     end

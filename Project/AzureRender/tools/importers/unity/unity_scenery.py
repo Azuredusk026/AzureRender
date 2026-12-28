@@ -192,6 +192,9 @@ def publish_scenery(compiler, bindings, options, config_dir, mount):
     if "surfaces" in rules:
         from unity_window_surfaces import plan_surfaces
         options["windowSurfaces"] = plan_surfaces(compiler.project, windows, surfaces, rules["surfaces"])
+    if "particles" in rules:
+        from unity_window_particles import plan_particles
+        options["windowParticles"] = plan_particles(compiler.project, windows, surfaces, sequences, rules["particles"])
     assets = compiler.output
     path = assets / "window-sources.json"
     write_json(path, {"schemaVersion": 1, "component": service, "windows": windows,
