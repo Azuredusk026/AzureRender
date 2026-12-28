@@ -161,6 +161,34 @@ class ParticleImport(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "increasing"):
             self.plan()
 
+    def test_atlas_uses_adjacent_roots_and_preserves_a_stable_row(self):
+        uv = dict(enabled="1", tilesX="2", tilesY="2", animationType="1", cycles="1",
+                  rowMode="1", startFrame=constant(0), frameOverTime=dict(minMaxState="3", minScalar=0, scalar=.9999))
+        self.modules["UVModule"] = uv
+        plan = self.plan()
+        props = plan["plans"][0]["node"]["components"]["azure.particle-emitter"]["data"]
+        self.assertEqual((props["atlasFrames"], props["atlasCycles"], plan["slots"]), (2, 1, 12))
+        mesh = json.loads(next(iter(plan["files"].values())))
+        raw = b64decode(mesh["buffers"][0]["uri"].split(",")[1])
+        def origin(i):
+            attrs = mesh["meshes"][mesh["nodes"][i]["mesh"]]["primitives"][0]["attributes"]
+            a = mesh["accessors"][attrs["TEXCOORD_0"]]
+            v = mesh["bufferViews"][a["bufferView"]]
+            return struct.unpack_from("<2f", raw, v["byteOffset"] + a.get("byteOffset", 0))
+        for i in range(0, 12, 2):
+            a, b = origin(i), origin(i+1)
+            self.assertEqual(a[1], b[1])
+            self.assertEqual({a[0], b[0]}, {0, .5})
+        self.assertEqual(plan, self.plan())
+        uv.update(animationType="0", cycles=2)
+        self.assertEqual(self.plan()["slots"], 24)
+        uv.update(tilesX="64", tilesY="64")
+        with self.assertRaisesRegex(ValueError, "atlas"):
+            self.plan()
+        uv.update(tilesX="2", tilesY="2", timeMode="1")
+        with self.assertRaisesRegex(ValueError, "lifetime"):
+            self.plan()
+
     def test_pool_clock_and_atomic_installation(self):
         from unity_window_particles import install_particles
         self.rule["clock"] = True

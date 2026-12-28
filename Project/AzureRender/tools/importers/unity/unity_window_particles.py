@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 
 from unity_particle_model import _material, _texture, clock_graph, particle_model
+from unity_particle_atlas import layout
 from unity_particle_modules import _positive, schedules
 from unity_source import component
 from unity_window_surfaces import _number
@@ -34,7 +35,11 @@ def plan_particles(project, windows, materials, sequences, config):
         groups = schedules(renderers, materials, rules, duration, gravity, limit)
         matched = set()
         for ordinal, (draw, mat, rule, data, slots, rect) in enumerate(groups):
-            total += slots
+            atlas = layout(draw["particle"]["modules"])
+            if atlas:
+                data.update(atlasFrames=atlas["frames"], atlasCycles=atlas["cycles"])
+            roots = slots * data.get("atlasFrames", 1)
+            total += roots
             if total > 16384 or len(plans) >= 1024:
                 raise ValueError("Particle views exceed the resident pool budget")
             matched.add(mat["name"])
@@ -56,7 +61,7 @@ def plan_particles(project, windows, materials, sequences, config):
                 data["clockNode"] = clocks[name]["node"]
             fields["azure.particle-emitter"] = component("azure.particle-emitter", data)
             plans.append({"view": name, "node": {"id": leaf, "parentId": parent, "resourceId": resource,
-                                                 "components": fields}, "slots": slots})
+                                                 "components": fields}, "slots": roots})
         if matched != rules.keys():
             raise ValueError("Unmatched particle material rule")
         overlays = options.get("overlays", {})

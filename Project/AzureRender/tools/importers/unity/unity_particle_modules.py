@@ -154,8 +154,8 @@ def _frame(modules, ordinal):
         return [1, 1, 0, 0]
     x, y = (_positive(uv[key], 64) for key in ("tilesX", "tilesY"))
     low, high = _range(uv["startFrame"], 0, 1)
-    if float(uv["cycles"]) > .001:
-        raise ValueError("Particle tile animation requires an animated atlas")
+    if _number(uv["cycles"], 0, 256) > .001:
+        return [1, 1, 0, 0]
     first, last = min(int(x * y * low), x*y-1), min(int(x * y * high), x*y-1)
     frame = first + ordinal % (last-first+1)
     return [1/x, 1/y, (frame % x)/x, (frame // x)/y]

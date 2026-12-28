@@ -6,6 +6,7 @@ from math import cos, isfinite, sin
 import numpy as np
 
 from unity_mesh import Model, builtin_mesh, decode_mesh
+from unity_particle_atlas import layout, tiles
 from unity_particle_motion import displacement_clip
 from unity_particle_modules import _range, _roll, _symmetric_tilt
 from unity_window_surfaces import _number, _property, _vector
@@ -150,9 +151,11 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
         raise ValueError("Invalid particle pool capacity or clock duration")
     values, indices = _geometry(project, renderer)
     count = len(values["POSITION"])
-    if count * slots > 1_000_000 or len(indices) * slots > 3_000_000:
-        raise ValueError("Particle pool exceeds vertex or index budget")
     modules = renderer["particle"]["modules"]
+    atlas = layout(modules)
+    roots = slots * (atlas["frames"] if atlas else 1)
+    if roots > 4096 or count * roots > 1_000_000 or len(indices) * roots > 3_000_000:
+        raise ValueError("Particle pool exceeds palette, vertex or index budget")
     custom = modules.get("CustomDataModule", {})
     stream = _custom(custom, 0)
     uv = _custom(custom, 1)
@@ -171,20 +174,27 @@ def particle_model(project, renderer, source, rule, slots, duration, seed, rect)
     model.data["images"] = [_texture(project, source, rule, mesh=int(renderer["mode"]) == 4)]
     model.data["textures"] = [{"source": 0}]
     model.data["materials"] = [_material(source, rule, rect)]
-    palettes = {}
+    palettes, coordinates = {}, {}
     for slot in range(slots):
         color = _colors(modules, slot, seed)
         if stream is not None:
             color *= stream
-        key = tuple(color.round(4))
-        if key not in palettes:
-            rgba = values.get("COLOR_0", np.ones((count, 4))) * color
-            attrs = dict(attributes, COLOR_0=model.accessor(rgba, "VEC4"))
-            palettes[key] = len(model.data["meshes"])
-            model.data["meshes"].append({"primitives": [{"attributes": attrs, "indices": triangles, "material": 0}]})
-        model.data["nodes"].append({"mesh": palettes[key],
-                                    **_bind_transform(modules["InitialModule"], seed, slot)})
-    model.data["scenes"][0]["nodes"] = list(range(slots))
+        transform = _bind_transform(modules["InitialModule"], seed, slot)
+        for tile in tiles(atlas, seed, slot):
+            key = tuple(color.round(4)), tile
+            if key not in palettes:
+                rgba = values.get("COLOR_0", np.ones((count, 4))) * color
+                attrs = dict(attributes, COLOR_0=model.accessor(rgba, "VEC4"))
+                if tile is not None:
+                    if tile not in coordinates:
+                        points = (values["TEXCOORD_0"] + tile) / (atlas["width"], atlas["height"])
+                        coordinates[tile] = model.accessor(points, "VEC2")
+                    attrs["TEXCOORD_0"] = coordinates[tile]
+                palettes[key] = len(model.data["meshes"])
+                model.data["meshes"].append({"primitives": [
+                    {"attributes": attrs, "indices": triangles, "material": 0}]})
+            model.data["nodes"].append({"mesh": palettes[key], **transform})
+    model.data["scenes"][0]["nodes"] = list(range(roots))
     # A real clip provides a time domain for the graph and enables the rigid
     # joint palette. Native particles supply the root transforms at sample time.
     times = model.accessor([0, duration], "SCALAR")
