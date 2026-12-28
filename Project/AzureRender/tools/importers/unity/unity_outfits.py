@@ -148,6 +148,22 @@ def _rig_options(assets, nodes, by_transform, variants, rule, slot, rigs):
     return {"node": host, "parameter": rule["parameter"], "initial": initial, "count": len(keys)}
 
 
+def _activity_visibility(rule, rows):
+    """Only bound surfaces may be explicitly shown within a host rig."""
+    values = {}
+    for field, visible in (("hide", False), ("show", True)):
+        keys = rule.get(field, [])
+        if not isinstance(keys, list):
+            raise ValueError("Expected a list of activity renderers")
+        for key in keys:
+            if not isinstance(key, str) or key not in rows or key in values:
+                raise ValueError("Unknown or repeated activity renderer")
+            if visible and rows[key].get("meshNode") is None:
+                raise ValueError("Only bound rig surfaces can be shown")
+            values[key] = visible
+    return values
+
+
 def _activity(assets, nodes, rows, rule, rigs):
     anchor = rows[rule["anchor"]]
     if anchor.get("meshNode") is None:
@@ -157,7 +173,7 @@ def _activity(assets, nodes, rows, rule, rigs):
         raise ValueError("Only one initial state is allowed for an activity rig")
     patch["state"] = rule["state"]
     clip = initial_clip(patch["model"], patch["graph"], rule["state"], rule.get("parameters"))
-    for key in rule.get("hide", []):
+    for key, visible in _activity_visibility(rule, rows).items():
         row = rows[key]
         if row.get("meshNode") is None:
             parent = nodes[row["node"]].get("parentId")
@@ -170,10 +186,13 @@ def _activity(assets, nodes, rows, rule, rigs):
                 raise ValueError("Hidden prop must belong to the activity rig")
             patch["hidden"].append(row["node"])
             continue
-        if row["node"] != anchor["node"]:
-            raise ValueError("Expected a hidden renderer within the activity rig")
-        node = patch["model"]["nodes"][row["meshNode"]]
-        node.setdefault("extensions", {})["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": 0}
+        index = row["meshNode"]
+        model_nodes = patch["model"]["nodes"]
+        if (row["node"] != anchor["node"] or type(index) is not int
+                or not 0 <= index < len(model_nodes) or "mesh" not in model_nodes[index]):
+            raise ValueError("Expected a bound renderer within the activity rig")
+        node = model_nodes[index]
+        node.setdefault("extensions", {})["AZURE_node_opacity"] = {"schemaVersion": 1, "opacity": int(visible)}
         used = patch["model"].setdefault("extensionsUsed", [])
         if "AZURE_node_opacity" not in used:
             used.append("AZURE_node_opacity")

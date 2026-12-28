@@ -35,6 +35,24 @@ def example():
 
 
 class NestedProp(unittest.TestCase):
+    def test_show_surface_preserves_other_accessories_and_rejects_conflicting_targets(self):
+        from unity_outfits import _activity
+        rig, _, graph = example()
+        for index in (1, 3):
+            rig["nodes"][index].update(mesh=0, extensions={"AZURE_node_opacity": {"schemaVersion": 1, "opacity": 0}})
+        rows = {"anchor": {"node": "rig", "meshNode": 1}, "detail": {"node": "rig", "meshNode": 3},
+                "remote": {"node": "other", "meshNode": 3}, "outside": {"node": "item"}}
+        args = {"anchor": "anchor", "state": "Use", "show": ["detail"]}
+        for invalid in ({"hide": ["detail"]}, {"show": ["detail", "detail"]}, {"show": "detail"},
+                        {"show": ["missing"]}, {"show": ["outside"]}, {"show": ["remote"]}):
+            with self.assertRaises(ValueError):
+                _activity(None, {}, rows, dict(args, **invalid), {"rig": {"graph": deepcopy(graph),
+                                                                          "model": deepcopy(rig)}})
+        _activity(None, {}, rows, args, {"rig": {"graph": graph, "model": rig}})
+        self.assertEqual(rig["nodes"][1]["extensions"]["AZURE_node_opacity"]["opacity"], 0)
+        self.assertEqual(rig["nodes"][3]["extensions"]["AZURE_node_opacity"]["opacity"], 1)
+        self.assertIn("AZURE_node_opacity", rig["extensionsUsed"])
+
     def test_activity_defaults_preserve_transitions_and_reject_invalid_types(self):
         from unity_activity import initial_clip
         rig, _, graph = example()
