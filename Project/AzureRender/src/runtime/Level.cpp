@@ -1,5 +1,6 @@
 #include "runtime/Level.hpp"
 #include "runtime/LevelRenderSettings.hpp"
+#include "runtime/LightingScenario.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
 #include "runtime/Prefab.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
@@ -30,8 +31,8 @@ std::optional<LightingScenarioDefaults> lightingScenarioDefaults(const std::stri
     return std::nullopt;
 }
 
-std::optional<std::string> applyLightingScenarioDefaults(Level& level, const nlohmann::json& document,
-                                                         const std::filesystem::path& sourcePath) {
+std::optional<std::string> lightingScenarioName(const nlohmann::json& document,
+                                                 const std::filesystem::path& sourcePath) {
     if (!document.contains("lightmapScenarios") || !document.at("lightmapScenarios").is_array()) return std::nullopt;
     const auto sourceName = sourcePath.filename().generic_u8string();
     for (const auto& scenario : document.at("lightmapScenarios")) {
@@ -41,14 +42,7 @@ std::optional<std::string> applyLightingScenarioDefaults(Level& level, const nlo
             const auto levelReference = variant.value("level", std::string{});
             if (levelReference.empty() ||
                 std::filesystem::u8path(levelReference).filename().generic_u8string() != sourceName) continue;
-            const auto name = variant.value("name", std::string{});
-            const auto defaults = lightingScenarioDefaults(name);
-            if (!defaults) return std::nullopt;
-            level.scene.renderSettings.sky.mode = SkyMode::Procedural;
-            level.scene.renderSettings.sky.color = defaults->skyColor;
-            level.scene.renderSettings.sky.intensity = defaults->skyIntensity;
-            level.scene.renderSettings.grade.exposureEv = defaults->exposureEv;
-            return name;
+            return variant.value("name", std::string{});
         }
     }
     return std::nullopt;
@@ -58,16 +52,30 @@ std::optional<std::string> applyLightingScenarioDefaults(Level& level, const nlo
 Level Level::load(const std::filesystem::path& path, const AssetDatabase& assets) {
     std::ifstream input(path); if (!input) throw std::runtime_error("Cannot open level: " + path.u8string());
     nlohmann::json document; input >> document;
+    const auto scenario = lightingScenarioName(document, path);
+    if (scenario && document.contains("lightingScenario") && !document.at("lightingScenario").contains("preset"))
+        document.at("lightingScenario")["preset"] = *scenario;
     auto level = parse(document, assets);
-    if (const auto scenario = applyLightingScenarioDefaults(level, document, path)) {
+    // Legacy bakes only supply a name. Explicit lighting is authoritative.
+    if (scenario && !document.contains("lightingScenario")) {
+        if (const auto defaults = lightingScenarioDefaults(*scenario)) {
+            auto& settings = level.scene.renderSettings;
+            settings.sky.mode = SkyMode::Procedural;
+            settings.sky.color = defaults->skyColor;
+            settings.sky.intensity = defaults->skyIntensity;
+            settings.grade.exposureEv = defaults->exposureEv;
+        }
         level.resourceKey += "lightingScenario:" + *scenario;
         level.reloadKey_ += "lightingScenario:" + *scenario;
     }
     return level;
 }
 Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,const std::map<std::string,nlohmann::json>& prefabSources) {
-    const auto expanded = expandPrefabs(document, assets,prefabSources);
+    auto expanded = expandPrefabs(document, assets,prefabSources);
+    lighting::expandScenario(expanded);
     Level level; level.document_ = document;
+    if (expanded.contains("lightingScenario"))
+        level.resourceKey = "lightingScenario:" + expanded.at("lightingScenario").dump() + "|";
     level.reloadKey_ = expanded.dump();
     level.scene.sceneId = expanded.at("id").get<std::string>();
     if (level.scene.sceneId.empty()) throw std::runtime_error("Level id must be nonempty");

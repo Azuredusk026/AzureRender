@@ -16,75 +16,109 @@ from unity_variants import apply as apply_variants
 
 
 def scenario_lighting(compiler, name):
-    """Validate optional per-scenario native lighting data.
-
-    The importer records this contract even when the current host cannot yet
-    consume every field. This keeps direction, colour temperature, sky and
-    interior-light switches available to the native renderer without baking
-    project names into the compiler.
-    """
+    """Compile authored light, sky and post controls without inferring a scene from its name."""
     table = getattr(compiler, "runtime_config", {}).get("lightingScenarios", {})
-    if not isinstance(table, dict) or name not in table:
+    if not isinstance(table, dict):
+        raise ValueError("lightingScenarios requires an object")
+    if name not in table:
         return None
+    prefix = f"lightingScenarios.{name}"
     value = table[name]
     if not isinstance(value, dict):
-        raise ValueError(f"lightingScenarios.{name} requires an object")
+        raise ValueError(f"{prefix} requires an object")
 
-    def vector_field(parent, key, size):
-        raw = parent.get(key)
-        if not isinstance(raw, list) or len(raw) != size:
-            raise ValueError(f"lightingScenarios.{name}.{key} requires {size} numbers")
-        result = [float(item) for item in raw]
-        if not all(math.isfinite(item) for item in result):
-            raise ValueError(f"lightingScenarios.{name}.{key} contains a non-finite number")
-        return result
+    def number(key, raw, lo, hi):
+        if type(raw) not in (float, int) or not lo <= raw <= hi or not math.isfinite(raw):
+            raise ValueError(f"{prefix}.{key} requires a number in [{lo},{hi}]")
+        return float(raw)
 
-    result = {"schemaVersion": 1}
-    main = value.get("mainLight")
-    if main is not None:
-        if not isinstance(main, dict):
-            raise ValueError(f"lightingScenarios.{name}.mainLight requires an object")
+    def flag(key, raw):
+        if not isinstance(raw, bool):
+            raise ValueError(f"{prefix}.{key} requires a boolean")
+        return raw
+
+    def triple(key, raw, lo, hi):
+        if not isinstance(raw, list) or len(raw) != 3:
+            raise ValueError(f"{prefix}.{key} requires 3 numbers")
+        return [number(key, item, lo, hi) for item in raw]
+
+    def identifiers(key, raw):
+        if (not isinstance(raw, list) or any(not isinstance(s, str) or not s.strip() for s in raw)
+                or len(set(raw)) != len(raw)):
+            raise ValueError(f"{prefix}.{key} requires unique nonempty node ids")
+        return list(raw)
+
+    def record(key, obj):
+        if not isinstance(obj, dict):
+            raise ValueError(f"{prefix}.{key} requires an object")
+        return obj
+
+    result = {"schemaVersion": 1, "preset": name}
+    if "mainLight" in value:
+        main = record("mainLight", value["mainLight"])
         row = {}
         if "direction" in main:
-            row["direction"] = vector_field(main, "direction", 3)
+            row["direction"] = triple("mainLight.direction", main["direction"], -1e6, 1e6)
+            if math.hypot(*row["direction"]) < 1e-6:
+                raise ValueError(f"{prefix}.mainLight.direction must be nonzero")
         if "color" in main:
-            row["color"] = vector_field(main, "color", 3)
+            row["color"] = triple("mainLight.color", main["color"], 0, 64)
+        if "replaceDirectional" in main:
+            row["replaceDirectional"] = flag("mainLight.replaceDirectional", main["replaceDirectional"])
         for key, low, high in (("colorTemperature", 1000, 40000), ("intensity", 0, 64)):
             if key in main:
-                number = float(main[key])
-                if not math.isfinite(number) or not low <= number <= high:
-                    raise ValueError(f"lightingScenarios.{name}.mainLight.{key} is outside its range")
-                row[key] = number
+                row[key] = number("mainLight." + key, main[key], low, high)
         result["mainLight"] = row
-    sky = value.get("sky")
-    if sky is not None:
-        if not isinstance(sky, dict):
-            raise ValueError(f"lightingScenarios.{name}.sky requires an object")
+    if "sky" in value:
+        sky = record("sky", value["sky"])
         row = {}
         if "color" in sky:
-            row["color"] = vector_field(sky, "color", 3)
-        if "intensity" in sky:
-            number = float(sky["intensity"])
-            if not math.isfinite(number) or not 0 <= number <= 32:
-                raise ValueError(f"lightingScenarios.{name}.sky.intensity is outside [0,32]")
-            row["intensity"] = number
+            row["color"] = triple("sky.color", sky["color"], 0, 1)
+        if "replaceNodes" in sky:
+            row["replaceNodes"] = identifiers("sky.replaceNodes", sky["replaceNodes"])
+        for key, low, high in (("intensity", 0, 32), ("cloudCoverage", 0, 1),
+                               ("starIntensity", 0, 8), ("horizon", -.75, .75)):
+            if key in sky:
+                row[key] = number("sky." + key, sky[key], low, high)
         result["sky"] = row
     interior = value.get("interiorLights", [])
     if not isinstance(interior, list):
-        raise ValueError(f"lightingScenarios.{name}.interiorLights requires an array")
+        raise ValueError(f"{prefix}.interiorLights requires an array")
+    identifiers("interiorLights", [record("interiorLights", row).get("id") for row in interior])
     result["interiorLights"] = []
     for row in interior:
-        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
-            raise ValueError(f"lightingScenarios.{name}.interiorLights entries require id")
-        item = {"id": row["id"], "enabled": bool(row.get("enabled", True))}
+        item = {"id": row["id"], "enabled": flag("interiorLights.enabled", row.get("enabled", True))}
         if "intensity" in row:
-            number = float(row["intensity"])
-            if not math.isfinite(number) or not 0 <= number <= 64:
-                raise ValueError(f"lightingScenarios.{name}.interiorLights intensity is outside [0,64]")
-            item["intensity"] = number
+            item["intensity"] = number("interiorLights.intensity", row["intensity"], 0, 64)
         if "color" in row:
-            item["color"] = vector_field(row, "color", 3)
+            item["color"] = triple("interiorLights.color", row["color"], 0, 64)
         result["interiorLights"].append(item)
+    if "renderSettings" in value:
+        controls = {}
+        scalar = {"exposure": (-8, 8), "shadowDistance": (.01, 5000), "shadowRadius": (1, 16),
+                  "faceSoftness": (.001, .5), "bloomThreshold": (0, 8), "bloomStrength": (0, 2),
+                  "bloomSoftKnee": (0, 1), "bloomScatter": (0, 1), "vignetteStrength": (0, 1),
+                  "vignetteInner": (0, 2), "vignetteOuter": (.05, 3), "saturation": (0, 2),
+                  "contrast": (0, 2)}
+        rgb = {"gradeLift": (-1, 1), "gradeGamma": (.2, 4), "tint": (0, 2)}
+        for key, raw in record("renderSettings", value["renderSettings"]).items():
+            if key in scalar:
+                controls[key] = number(key, raw, *scalar[key])
+            elif key in rgb:
+                controls[key] = triple(key, raw, *rgb[key])
+            elif key in ("bloomEnabled", "toneMapping"):
+                controls[key] = flag(key, raw)
+            elif key == "whiteBalance":
+                if not isinstance(raw, list) or len(raw) != 2:
+                    raise ValueError(f"{prefix}.whiteBalance requires temperature and tint")
+                controls[key] = [number(key, channel, -100, 100) for channel in raw]
+            elif key == "nprLighting":
+                controls[key] = deepcopy(record(key, raw))
+                if type(raw.get("schemaVersion")) is not int or raw["schemaVersion"] != 1:
+                    raise ValueError(f"{prefix}.nprLighting requires schemaVersion 1")
+            else:
+                raise ValueError(f"{prefix}.renderSettings has unsupported field {key}")
+        result["renderSettings"] = controls
     return result
 
 

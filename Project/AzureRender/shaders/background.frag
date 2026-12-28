@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "fragment_sampling.glsl"
 #include "sky.glsl"
+#include "sky_layers.glsl"
 
 layout(binding = 0) uniform CameraData {
 #include "scene_camera_fields.glsl"
@@ -129,6 +130,9 @@ void main() {
         color=camera.skyColor.rgb;
     }else if(camera.skyParameters.x>.5){
         color=texture(AZ_TEX_ENVIRONMENT,directionToEquirectangular(direction)).rgb;
+    }else if(camera.skyRight.w>=1.0){
+        color=azureLayeredSky(direction,camera.skyColor.rgb,camera.skyRight.w-1.0,
+                              camera.skyColor.w,camera.skyUp.w);
     }else{
         color=azureProceduralSky(direction);
     }

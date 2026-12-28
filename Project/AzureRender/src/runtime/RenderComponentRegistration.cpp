@@ -3,6 +3,7 @@
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
 #include "scene/ShorelineComponent.hpp"
+#include "scene/SkyLayer.hpp"
 #include "scene/WaterMediumComponent.hpp"
 #include "ecs/LightControl.hpp"
 #include "ecs/PostProcessVolume.hpp"
@@ -18,6 +19,14 @@ auto field(const char* name, const char* label, Member member, double low, doubl
 }
 
 void registerEnvironmentComponents(ComponentRegistry& registry) {
+    using Sky = scene::SkyLayer;
+    registry.registerRenderComponent<Sky>(reflection::reflectedType<Sky>(
+        Sky::kTypeId, Sky::kVersion,
+        {field("enabled", "启用", &Sky::enabled, 0, 1, "", 0),
+         field("cloudCoverage", "云量", &Sky::cloudCoverage, 0, 1),
+         field("starIntensity", "星光强度", &Sky::starIntensity, 0, 8),
+         field("horizon", "地平线仰角正弦", &Sky::horizon, -.75, .75)}));
+    registry.setPresentation(Sky::kTypeId, {"程序化天空层", "环境渲染"});
     registry.registerRenderComponent<SunOrientation>(reflection::reflectedType<SunOrientation>(
         SunOrientation::kTypeId, 1,
         {field("enabled", "启用节点太阳朝向", &SunOrientation::enabled, 0, 1, "", 0)}));

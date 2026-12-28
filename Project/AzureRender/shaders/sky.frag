@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "sky.glsl"
+#include "sky_layers.glsl"
 layout(binding=0) uniform Sky{vec4 right,up,forward,color,parameters;} camera;
 layout(binding=1) uniform sampler2D environmentTexture;
 layout(location = 0) in vec2 screenUv;
@@ -28,6 +29,9 @@ void main() {
         color=camera.color.rgb;
     }else if(camera.parameters.x>.5){
         color=texture(environmentTexture,directionToEquirectangular(direction)).rgb;
+    }else if(camera.right.w>=1.0){
+        color=azureLayeredSky(direction,camera.color.rgb,camera.right.w-1.0,
+                              camera.color.w,camera.up.w);
     }else{
         color=azureProceduralSky(direction);
     }

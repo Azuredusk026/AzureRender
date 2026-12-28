@@ -8,6 +8,7 @@
 #include "render/RenderMath.hpp"
 #include "render/ViewFogGpu.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
+#include "render/sky/SkyLayerUniform.hpp"
 #include "scene/DirectionalLightSelection.hpp"
 #include "scenes/CharacterViewFogFeature.hpp"
 
@@ -266,6 +267,9 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         for (unsigned axis = 0; axis < 3; ++axis) uniform.skyForward[axis] += shift[axis];
     }
     uniform.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
+    if (settings.sky.mode == SkyMode::Procedural && skyScale > 0.F)
+        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : scene_, uniform.skyRight,
+                      uniform.skyUp, uniform.skyColor);
     uniform.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
                              settings.sky.rotationDegrees * kPi / 180.F,
                              settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};

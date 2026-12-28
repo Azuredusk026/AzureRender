@@ -3,6 +3,8 @@
 #include "render/OctahedralEnvironment.hpp"
 #include "render/FogVolumeData.hpp"
 #include "scene/SceneDescription.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include "scene/SkyLayer.hpp"
 #include "runtime/LevelSession.hpp"
 #include <fstream>
 #include <iterator>
@@ -22,6 +24,57 @@ using namespace azurerender;
 void checkAt(bool value,int line) { if (!value) throw std::runtime_error("Asset/level contract failed at line "+std::to_string(line)); }
 #define check(value) checkAt((value),__LINE__)
 void write(const std::filesystem::path& p,const std::string& data) { std::ofstream(p) << data; }
+static void testLightingScenario(const AssetDatabase& db, const std::filesystem::path& folder) {
+    auto source = nlohmann::json::parse(R"({
+        "schemaVersion":1,"id":"gallery","sceneType":"character","resources":[],
+        "nodes":[{"id":"stand"}],
+        "lights":[{"id":"bulb","nodeId":"stand","intensity":0,"enabled":false},
+                  {"id":"sun","nodeId":"stand","shape":{"type":"directional"}}],
+        "lightingScenario":{"schemaVersion":1,"preset":"night",
+            "sky":{"color":[0.04,0.11,0.24],"intensity":0.6,"cloudCoverage":0.15},
+            "mainLight":{"direction":[-4,-3,0],"intensity":0.25,"colorTemperature":9000,"replaceDirectional":true},
+            "interiorLights":[{"id":"bulb","color":[1,0.4,0.2],"intensity":1.2}],
+            "renderSettings":{"exposure":-0.8,"bloomStrength":0.42,"vignetteStrength":0.2}}
+    })");
+    auto level = Level::parse(source, db);
+    const auto& settings = level.scene.renderSettings;
+    check(settings.sceneLightingEnabled && settings.sky.mode == SkyMode::Procedural);
+    check(settings.sky.color[2] == .24F && settings.sky.intensity == .6F);
+    check(settings.grade.exposureEv == -.8F && settings.grade.vignetteStrength == .2F && settings.bloom.strength == .42F);
+    check(level.scene.lights.size() == 3 && level.scene.lights[0].enabled && !level.scene.lights[1].enabled);
+    check(level.scene.lights[0].color[1] == .4F && level.scene.lights[0].intensity == 1.2F);
+    const auto& main = level.scene.lights.back();
+    check(main.shape.direction[0] == -.8F && main.shape.direction[1] == -.6F && main.color[2] > main.color[0]);
+    const auto& fields = level.scene.nodes.back().renderComponents;
+    check(fields && fields->get<scene::SkyLayer>() && fields->get<scene::SkyLayer>()->starIntensity == 1.F);
+    check(fields->get<scene::SkyLayer>()->cloudCoverage == .15F);
+    const auto path = folder / "gallery.azurelevel";
+    level.save(path);
+    const auto reopened = Level::load(path, db);
+    check(reopened.scene.nodes.size() == 2 && reopened.scene.lights.size() == 3);
+    check(reopened.resourceKey == level.resourceKey && reopened.reloadKey() == level.reloadKey());
+    std::filesystem::remove(path);
+    auto other = source;
+    other["lightingScenario"]["sky"]["cloudCoverage"] = .82;
+    other["lightingScenario"]["interiorLights"][0]["enabled"] = false;
+    auto next = Level::parse(other, db);
+    check(next.resourceKey != level.resourceKey && !next.scene.lights[0].enabled);
+    for (const auto& invalid : {"schemaVersion", "direction", "cloudCoverage", "starIntensity", "replaceNodes",
+                               "interiorLights", "renderSettings"}) {
+        auto broken = source;
+        auto& scenario = broken["lightingScenario"];
+        const std::string key = invalid;
+        if (key == "direction") scenario["mainLight"][key] = {0,0,0};
+        else if (key == "schemaVersion") scenario[key] = 99;
+        else if (key == "interiorLights") scenario[key].push_back(scenario[key][0]);
+        else if (key == "renderSettings") scenario[key]["vignetteStrength"] = 2;
+        else if (key == "replaceNodes") scenario["sky"][key] = {"absent"};
+        else scenario["sky"][key] = -1;
+        bool rejected = false;
+        try { (void)Level::parse(broken, db); } catch (const std::exception&) { rejected = true; }
+        check(rejected);
+    }
+}
 int main() {
  for (std::size_t n : {1u, 5u, 15u, 16u, 17u, 33u, 313u}) {
   for (std::size_t tail : {0u, 8u}) {
@@ -115,6 +168,7 @@ int main() {
   check(sunsetLevel.scene.renderSettings.sky.mode == SkyMode::Procedural);
   check(sunsetLevel.scene.renderSettings.sky.color[0] > sunsetLevel.scene.renderSettings.sky.color[2] * 4.0F);
   check(sunsetLevel.scene.renderSettings.grade.exposureEv > 0.0F);
+  testLightingScenario(db, root);
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
   // Existing importer-v1 cache keys for "first", empty settings and no dependencies.
   check(db.records().at(id).contentHash == 9932668635479743809ULL);
