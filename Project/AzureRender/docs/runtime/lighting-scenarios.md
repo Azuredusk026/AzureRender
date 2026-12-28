@@ -48,7 +48,8 @@
       "replaceNodes": ["old-backdrop"]
     },
     "interiorLights": [
-      {"id": "reading-light", "enabled": true, "intensity": 0.4, "color": [1, 0.65, 0.29]}
+      {"id": "reading-light", "enabled": true, "intensity": 0.4, "colorTemperature": 3300,
+       "radius": 0.9, "falloff": "inverse-square", "specularScale": 0.3}
     ],
     "renderSettings": {
       "exposure": 0.1,
@@ -76,6 +77,12 @@
   `replaceNodes` 显式停用旧背景网格。重复标识和无效引用会阻止加载。
   窗框和透明玻璃保留自身几何与材质。
 - `interiorLights` 按灯光标识调整启用状态、颜色和强度。
+  颜色与色温沿用主光的优先级。`radius` 是局部灯的作用半径，单位为米。
+  `falloff` 沿用灯具的距离衰减模型。
+  可选 `legacy`、`range-power`、`smooth-inverse-square` 和 `inverse-square`。
+  点光源和聚光灯可用 `inverse-square` 表现近处光斑。
+  `range-power` 使用 `falloffExponent` 调整衰减曲线。
+  `specularScale` 独立调节镜面反射。省略的字段取自关卡灯具。
   缺少目标时记录诊断。重复标识会阻止加载。
 - `renderSettings` 复用关卡的曝光、阴影距离、滤波半径和后期控制。
   支持 `faceSoftness` 和版本 1 的 `nprLighting`。

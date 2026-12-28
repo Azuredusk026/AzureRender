@@ -25,6 +25,10 @@ struct LightingVariants {
         float intensity;
         bool enabled;
         std::array<float, 3> direction;
+        float radius;
+        LightFalloff falloff;
+        float falloffExponent;
+        float specularScale;
     };
     struct Entry {
         std::string name;

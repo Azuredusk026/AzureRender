@@ -16,7 +16,7 @@ using Rgb = std::array<float, 3>;
 inline constexpr char kRoot[] = "@azure/lighting-scenario";
 inline constexpr char kFill[] = "@azure/character-fill";
 
-inline float number(const Json& value, float lo, float hi) {
+inline float number(const Json& value, double lo, double hi) {
     if (!value.is_number() || !std::isfinite(value.get<double>()) || value < lo || value > hi)
         throw std::invalid_argument("Invalid lightingScenario number");
     return value.get<float>();
@@ -83,14 +83,23 @@ inline void applyInteriorLights(Json& document, const Json& controls) {
             [&](const auto& light) { return light.at("id") == id; });
         const bool enabled = control.value("enabled", true);
         if (control.contains("intensity")) number(control.at("intensity"), 0, 64);
-        if (control.contains("color")) triple(control.at("color"), 0, 64);
+        if (control.contains("radius")) number(control.at("radius"), .001, 65536);
+        if (control.contains("falloffExponent")) number(control.at("falloffExponent"), .001, 64);
+        if (control.contains("specularScale")) number(control.at("specularScale"), 0, 64);
+        const bool tint = control.contains("color") || control.contains("colorTemperature");
+        const auto color = tint ? emitterColour(control) : Rgb{};
         if (lamp == lights.end()) {
             RuntimeDiagnostics::instance().warning("lighting", "Unbound interior light: " + id);
             continue;
         }
         (*lamp)["enabled"] = enabled;
-        for (const char* field : {"intensity", "color"})
+        if (tint) (*lamp)["color"] = color;
+        for (const char* field : {"intensity", "radius"})
             if (control.contains(field)) (*lamp)[field] = control.at(field);
+        // Reuse the normal shape decoder, including spot, emitter and
+        // character-response restrictions. Leave the light's pose intact.
+        for (const char* field : {"falloff", "falloffExponent", "specularScale"})
+            if (control.contains(field)) (*lamp)["shape"][field] = control.at(field);
     }
 }
 

@@ -13,6 +13,18 @@ from bundle_lighting import combine, publish
 
 
 class AuthoredLighting(unittest.TestCase):
+    def test_interior_light_distance_response(self):
+        lamp = {"id": "desk", "enabled": True, "colorTemperature": 3300, "radius": .9,
+                "falloff": "range-power", "falloffExponent": 2.8, "specularScale": .25}
+        scene = {"interiorLights": [deepcopy(lamp)]}
+        source = SimpleNamespace(runtime_config={"lightingScenarios": {"work": scene}})
+        self.assertEqual(scenario_lighting(source, "work")["interiorLights"], [lamp])
+        for key, bad in (("falloff", "unsupported"), ("falloff", []), ("falloffExponent", 0),
+                         ("radius", 0), ("radius", True), ("specularScale", -1), ("colorTemperature", 900)):
+            scene["interiorLights"] = [{**lamp, key: bad}]
+            with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                scenario_lighting(source, "work")
+
     def test_resident_lighting_preserves_rig_and_excludes_backdrops(self):
         def panel(key):
             return {"id": key, "resourceId": key, "components": {"azure.renderable": {

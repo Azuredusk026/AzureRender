@@ -90,8 +90,14 @@ def scenario_lighting(compiler, name):
     result["interiorLights"] = []
     for row in interior:
         item = {"id": row["id"], "enabled": flag("interiorLights.enabled", row.get("enabled", True))}
-        if "intensity" in row:
-            item["intensity"] = number("interiorLights.intensity", row["intensity"], 0, 64)
+        for key, lo, hi in (("intensity", 0, 64), ("radius", .001, 65536), ("colorTemperature", 1000, 40000),
+                            ("specularScale", 0, 64), ("falloffExponent", .001, 64)):
+            if key in row:
+                item[key] = number("interiorLights." + key, row[key], lo, hi)
+        if "falloff" in row:
+            if row["falloff"] not in ("legacy", "range-power", "inverse-square", "smooth-inverse-square"):
+                raise ValueError(f"{prefix}.interiorLights has an unsupported falloff")
+            item["falloff"] = row["falloff"]
         if "color" in row:
             item["color"] = triple("interiorLights.color", row["color"], 0, 64)
         result["interiorLights"].append(item)

@@ -103,7 +103,8 @@ std::shared_ptr<LightingVariants> LightingVariants::compile(Json& document) {
                 !(replaceSun && shape.type == LightKind::Directional))
                 continue;
             entry.lights.push_back({id, i, light.value("color", std::array<float, 3>{1,1,1}),
-                light.value("intensity", 1.F), light.value("enabled", true), shape.direction});
+                light.value("intensity", 1.F), light.value("enabled", true), shape.direction,
+                light.value("radius", 5.F), shape.falloff, shape.falloffExponent, shape.specularScale});
         }
     }
     document["lightingScenario"] = rows[result->initial].at("lightingScenario");
@@ -127,6 +128,10 @@ const LightingVariants::Entry& LightingVariants::apply(SceneDocument& frame, Run
         target->color = source.color;
         target->intensity = source.intensity;
         target->shape.direction = source.direction;
+        target->radius = source.radius;
+        target->shape.falloff = source.falloff;
+        target->shape.falloffExponent = source.falloffExponent;
+        target->shape.specularScale = source.specularScale;
     }
     return entry;
 }

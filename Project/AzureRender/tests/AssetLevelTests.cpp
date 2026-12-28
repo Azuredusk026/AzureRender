@@ -35,7 +35,8 @@ static void testLightingScenario(const AssetDatabase& db, const std::filesystem:
         "lightingScenario":{"schemaVersion":1,"preset":"night",
             "sky":{"color":[0.04,0.11,0.24],"intensity":0.6,"cloudCoverage":0.15},
             "mainLight":{"direction":[-4,-3,0],"intensity":0.25,"colorTemperature":9000,"replaceDirectional":true},
-            "interiorLights":[{"id":"bulb","color":[1,0.4,0.2],"intensity":1.2}],
+            "interiorLights":[{"id":"bulb","color":[1,0.4,0.2],"colorTemperature":3500,"intensity":1.2,
+                                "radius":0.8,"falloff":"inverse-square","specularScale":0.3}],
             "renderSettings":{"exposure":-0.8,"bloomStrength":0.42,"vignetteStrength":0.2}}
     })");
     auto level = Level::parse(source, db);
@@ -45,6 +46,8 @@ static void testLightingScenario(const AssetDatabase& db, const std::filesystem:
     check(settings.grade.exposureEv == -.8F && settings.grade.vignetteStrength == .2F && settings.bloom.strength == .42F);
     check(level.scene.lights.size() == 3 && level.scene.lights[0].enabled && !level.scene.lights[1].enabled);
     check(level.scene.lights[0].color[1] == .4F && level.scene.lights[0].intensity == 1.2F);
+    check(level.scene.lights[0].radius == .8F && level.scene.lights[0].shape.specularScale == .3F);
+    check(level.scene.lights[0].shape.falloff == LightFalloff::InverseSquare);
     const auto& main = level.scene.lights.back();
     check(main.shape.direction[0] == -.8F && main.shape.direction[1] == -.6F && main.color[2] > main.color[0]);
     const auto& fields = level.scene.nodes.back().renderComponents;
@@ -94,7 +97,9 @@ static void testResidentLighting(const AssetDatabase& db) {
                 "interiorLights":[{"id":"lamp","enabled":false}]}},
             {"activeNodes":["b"],"lightingScenario":{"schemaVersion":1,"preset":"rest",
                 "mainLight":{"direction":[0,-4,3]},"sky":{"starIntensity":0.8},
-                "renderSettings":{"bloomStrength":0.3},"interiorLights":[{"id":"lamp","intensity":2}]}}
+                "renderSettings":{"bloomStrength":0.3},"interiorLights":[{"id":"lamp","intensity":2,
+                    "colorTemperature":2900,"radius":0.7,"falloff":"range-power",
+                    "falloffExponent":3.0,"specularScale":0.2}]}}
         ]}})");
     const auto level = Level::parse(data, db);
     check(level.lightingVariants && level.scene.nodes[1].visible && !level.scene.nodes[2].visible);
@@ -113,14 +118,24 @@ static void testResidentLighting(const AssetDatabase& db) {
         check(entry.name == (resting ? "rest" : "study"));
         check(frame.nodes[1].visible != resting && frame.nodes[2].visible == resting);
         check(frame.lights[0].enabled == resting && frame.lights[0].intensity == (resting ? 2.F : .6F));
+        const auto& lamp = frame.lights[0];
+        check(lamp.radius == (resting ? .7F : 5.F) && (lamp.color[0] > lamp.color[2]) == resting);
+        check(lamp.shape.falloff == (resting ? LightFalloff::RangePower : LightFalloff::Legacy));
+        check(lamp.shape.falloffExponent == (resting ? 3.F : 2.F));
+        check(lamp.shape.specularScale == (resting ? .2F : 1.F));
         check(frame.lights.back().shape.direction[2] == (resting ? .6F : 0.F));
         check(frame.nodes.back().renderComponents->get<scene::SkyLayer>()->starIntensity == (resting ? .8F : 0.F));
         if (resting) check(entry.settings.bloom.strength == .3F);
         check(runtime.sceneRevision() == revision && level.scene.nodes[1].visible && !level.scene.lights[0].enabled);
     }
-    for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict"}) {
+    for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict",
+                                  "radius", "falloff", "falloffExponent", "specularScale", "colorTemperature"}) {
         auto altered = data;
         auto& variants = altered["lightingVariants"];
+        // All variants are checked, including ones not selected on load.
+        auto& lamp = variants["entries"][1]["lightingScenario"]["interiorLights"][0];
+        if (bad == "falloff") lamp[bad] = "unbounded";
+        else if (lamp.contains(bad)) lamp[bad] = -1;
         if (bad == "entry") variants["entries"][1]["activeNodes"] = {"missing"};
         if (bad == "duplicate") variants["entries"][1]["activeNodes"] = {"a","a"};
         if (bad == "selector") variants["selector"] = "absent";
