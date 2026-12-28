@@ -32,6 +32,11 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(len([x for x in canvas.controls if x["kind"]=="input"]),2)
         self.assertIn('id="unity-test-work"',markup)
         self.assertIn('id="unity-test-diary"',markup)
+        rows = markup.split('<div class="date-row">')[1:]
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[0].split("</div>")[0].count('class="date-week"'), 7)
+        self.assertTrue(all(line.split("</div>")[0].count('class="date-cell"') == 7 for line in rows[1:]))
+        self.assertIn(".date-nav,.date-row{display:block", "".join(canvas.css))
 
     def test_reject_missing_weekday_or_shared_slots(self):
         c=self.fixture()

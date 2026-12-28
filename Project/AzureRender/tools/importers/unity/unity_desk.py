@@ -39,7 +39,9 @@ def calendar_menu(w, view, title):
     view["journal"]["calendar"] = w.key
     w.canvas.css.extend([
         ".date-grid{position:absolute;left:1.8vw;top:5vw;width:31.7vw;}",
-        ".date-nav{width:100%;height:4.2vw;text-align:center;}",
+        ".date-nav,.date-row{display:block;width:100%;white-space:nowrap;}",
+        ".date-nav{height:4.2vw;text-align:center;}",
+        ".date-row{line-height:0;}",
         ".date-nav .form-button{width:13vw;margin-left:1.3vw;margin-right:1.3vw;}",
         ".date-week,.date-cell{display:inline-block;box-sizing:border-box;width:4.25vw;margin-right:0.2vw;"
         "text-align:center;vertical-align:top;color:#e8eaff;font-size:1.1vw;white-space:nowrap;overflow:hidden;}",
@@ -66,10 +68,15 @@ def calendar_menu(w, view, title):
            w.button("prev", "‹", "form-key", "month", -1),
            w.button("month", "", "form-button", "month", 0),
            w.button("next", "›", "form-key", "month", 1), "</div>"]
+    out.append('<div class="date-row">')
     for i in range(7):
         out.append(w.label("weekday-" + str(i), "", "date-week", "span"))
-    for i in range(1, 43):
-        out.append(w.button("day-" + str(i), "", "date-cell", "date", i))
+    out.append("</div>")
+    for week in range(6):
+        out.append('<div class="date-row">')
+        for i in range(week * 7 + 1, week * 7 + 8):
+            out.append(w.button("day-" + str(i), "", "date-cell", "date", i))
+        out.append("</div>")
     out.extend([w.button("today", config["today"], "form-button date-today", "month", 0), "</div>",
                 '<div class="date-detail">', w.label("selected", "", "date-heading"),
                 w.label("work-title", config["work"], "date-section"),

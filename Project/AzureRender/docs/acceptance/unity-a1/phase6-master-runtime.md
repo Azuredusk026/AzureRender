@@ -121,3 +121,18 @@ Lua 5.4 的[混音测试](../../../tests/importers/unity/check_mixer.lua)和[目
 调度 15183 编译 Release Player，`SettingsOverlay` 和 `ProjectSaveStore` 两项通过。
 测试覆盖四档选择、未知版本、非法数值、覆盖顺序和源存档保护。
 后续扩大测试范围时，同批调度触及时间上限，扩展回归另行运行。
+
+调度 15189 的七项 Release 回归全部通过，包含设置、项目与存档、Game UI、Lua 运行时与 ScriptPlayer。
+调度 15184 完成 51 帧实拍和两槽写入，Player 退出码为 0。调度器在收尾阶段标记超时。
+`core-settings2-{zh,tw,pt,ko,ru,ja,en}.png` 可逐项核对七种显示语言。
+`core-settings2-summary.json` 的两份输出摘要与 `core-restart1-summary.json` 的输入摘要相同。
+调度 15186 成功，在新的 Player 进程中记录 `Loaded player render quality preference`，共导出 49 帧。
+核对 `core-restart1-language.png` 和 `core-restart1-graphics.png` 可见英文、周一起始、低画质、95% 采样、
+垂直同步和 65 帧上限。该回放使用离屏窗口，窗口系统行为需单验。
+计时、暂停、继续和结束后，月历读取到 4 秒工时，当日存档为 4.47 秒。
+
+### 月历排版记录
+
+`core-restart1-calendar.png` 中星期表头在月份导航旁折行，1 日与星期列错位。
+生成器为导航、表头和六个自然周分别生成独立块。
+[月历结构回归](../../../tests/importers/unity/test_unity_desk.py)核对七个等列区域以及日期按钮与输入控件数量。
