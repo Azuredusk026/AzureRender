@@ -231,6 +231,14 @@ void checkNoise() {
         rejected = true;
     }
     AZURE_TEST_CHECK(rejected);
+    game::ScreenChromatic effect;
+    effect.ratio = .3F;
+    effect.noise = effect.timeline = "assets:/noise.ppm";
+    world.addComponent(node, effect);
+    const auto frozen = resolver.snapshot(&world, &assets, 0);
+    AZURE_TEST_CHECK(frozen.chromatic && frozen.chromatic->noise == assets.resolveReference(effect.noise));
+    world.tryGet<game::ScreenChromatic>(node)->ratio = 0;
+    AZURE_TEST_CHECK(!resolver.snapshot(&world, &assets, 0).chromatic && frozen.chromatic->ratio == .3F);
     auto sample = [&](float seconds) { return resolver.resolve(&world, &assets, seconds).noiseOpacity; };
     rejected = false;
     try {

@@ -68,6 +68,35 @@ ScreenEffectView ScreenEffectResolver::resolve(const ecs::World* world, const As
     return view;
 }
 
+ScreenEffectInputs ScreenEffectResolver::snapshot(const ecs::World* world, const AssetDatabase* assets,
+                                                   float seconds) {
+    const auto view = resolve(world, assets, seconds);
+    const auto path = [assets](const std::string& reference) {
+        if (!assets) throw std::logic_error("Screen texture input requires an asset database");
+        return assets->resolveReference(reference);
+    };
+    ScreenEffectInputs result;
+    result.frameHold = view.frameHold;
+    result.noiseOpacity = view.noiseOpacity;
+    if (const auto* x = view.blackout)
+        result.blackout = ScreenEffectInputs::Blackout{path(x->ramp), path(x->timeline), x->ratio, x->blind,
+            x->unstable, x->length, x->dotScale, x->speed, x->blindTop, x->blindBottom};
+    if (const auto* x = view.chromatic)
+        result.chromatic = ScreenEffectInputs::Chromatic{path(x->noise), path(x->timeline), x->ratio,
+            x->unstable, x->filamentScale, x->rage};
+    if (const auto* x = view.move)
+        result.move = ScreenEffectInputs::Move{path(x->bands), path(x->instability), path(x->flow),
+            path(x->timeline), x->ratio, x->speed, x->unstable};
+    if (const auto* x = view.glitch)
+        result.glitch = ScreenEffectInputs::Glitch{x->ratio > 0 ? path(x->timeline) : std::filesystem::path{},
+            x->ratio, x->length, x->dotScale, x->speed, x->unstable, x->cameraActive, x->fieldOfView,
+            x->nearPlane, x->farPlane};
+    if (const auto* x = view.signal)
+        result.signal = ScreenEffectInputs::Signal{path(x->ramp), path(x->ramp2), path(x->flow),
+            path(x->timeline), x->parameters(seconds)};
+    return result;
+}
+
 float ScreenEffectResolver::modulation(const AssetDatabase& assets, const game::ScreenNoise& noise,
                                        float seconds) {
     if (!std::isfinite(seconds)) throw std::invalid_argument("Screen noise time must be finite");

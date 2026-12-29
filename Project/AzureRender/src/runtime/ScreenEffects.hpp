@@ -2,6 +2,7 @@
 
 #include "ecs/GameComponents.hpp"
 #include "runtime/ScreenSignal.hpp"
+#include "render/features/screen_effects/ScreenEffectInputs.hpp"
 
 #include <array>
 #include <cstdint>
@@ -30,6 +31,7 @@ class ScreenEffectResolver {
   public:
     // A null world disables all effects, including frame hold on diagnostic views.
     [[nodiscard]] ScreenEffectView resolve(const ecs::World* world, const AssetDatabase* assets, float seconds);
+    [[nodiscard]] ScreenEffectInputs snapshot(const ecs::World*, const AssetDatabase*, float seconds);
     void reset() noexcept { curves_.clear(); }
 
   private:
