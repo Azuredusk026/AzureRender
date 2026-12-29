@@ -87,10 +87,14 @@ def session(binary, project, out, evidence, name):
 
         def save(key, *nodes):
             control("vn-save", 83)
-            paths = list(profile.glob("project-*/save-narrative-manual.json"))
+            paths = list(profile.glob("project-*/save-narrative2-*.json"))
             assert len(paths) == 1, (key, list(profile.rglob("*.json")), trace)
             path = paths[0]
-            slot = json.loads(path.read_bytes())["payload"]
+            assert evidence.setdefault("slot", path.name) == path.name
+            envelope = json.loads(path.read_bytes())["payload"]
+            assert envelope["version"] == 2 and envelope["scope"] == dict(
+                director="director", program="counter", slot="manual"), envelope
+            slot = envelope["checkpoint"]
             assert set(slot) == {"version", "story", "signals", "invocations", "work"}, slot
             assert not slot["signals"] and not slot["invocations"], slot
             assert all("ticket" not in row for row in slot["work"]), slot

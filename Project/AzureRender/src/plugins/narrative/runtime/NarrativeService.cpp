@@ -1,5 +1,5 @@
 #include "NarrativeService.hpp"
-#include "runtime/ProjectSaveStore.hpp"
+#include "NarrativeSlot.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 
 #include <stdexcept>
@@ -15,10 +15,9 @@ std::shared_ptr<const NarrativeProgram> compile(const Json& data) {
     return std::make_shared<const NarrativeProgram>(data.at("story"),std::move(catalog));
 }
 
-std::string slot(const Json& request) {
-    const auto id = request.at("slot").get<std::string>();
-    if (id.empty()) throw std::invalid_argument("Expected a slot name");
-    return "narrative-" + id;
+NarrativeSlot slot(const SceneServiceCall& call,const GameplayBridge& game,const Json& request) {
+    return {call.runtime.nodeId(call.receiver.entity),game.player().program().id(),
+            request.at("slot").get<std::string>()};
 }
 } // namespace
 
@@ -59,12 +58,12 @@ void NarrativeService::step(const SceneServiceCall&,const Json& request) {
 
 void NarrativeService::save(const SceneServiceCall& call,const Json& request) {
     if (!call.saves) throw std::logic_error("No save store");
-    call.saves->write(slot(request),playback_->game.save());
+    slot(call,playback_->game,request).write(*call.saves,playback_->game.save());
 }
 
 void NarrativeService::load(const SceneServiceCall& call,const Json& request) {
     if (!call.saves) throw std::logic_error("No save store");
-    const auto snapshot = call.saves->read(slot(request));
+    const auto snapshot = slot(call,playback_->game,request).read(*call.saves);
     if (snapshot.is_null()) return;
     if (snapshot.contains("frames")) {
         // Pure executor checkpoints have no queued deliveries or suspended modules.

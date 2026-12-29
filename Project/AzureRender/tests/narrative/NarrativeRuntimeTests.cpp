@@ -1,5 +1,7 @@
 #include "plugins/narrative/runtime/NarrativeRuntime.hpp"
+#include "narrative/NarrativeExecutor.hpp"
 #include "runtime/GameRuntime.hpp"
+#include "runtime/ProjectSaveStore.hpp"
 #include "runtime/SystemRegistry.hpp"
 
 #include <iostream>
@@ -44,6 +46,43 @@ Json data() {
             {"id":"b","text":"End","duration":1,"ending":true}]},
         "narrativeStage":{"adapter":"probe","skin":{"type":"caption"}}
     })");
+}
+
+void sharedSlots(ISceneService& first, ISceneService& second, SceneServiceCall left, SceneServiceCall right) {
+    ProjectSaveStore store;
+    left.saves=&store;
+    right.saves=&store;
+    const Json slot{{"slot","manual"}}, empty=Json::object();
+    first.call(left,"save",slot);   // Director a at the second line.
+    second.call(right,"save",slot); // Director b at the first line of the same graph.
+    first.call(left,"open",empty);
+    second.call(right,"step",{{"next",true}});
+    check(first.call(left,"load",slot).at("node")=="b","Second director overwrote the first save");
+    check(second.call(right,"load",slot).at("node")=="a","First director leaked into second save");
+    auto another=data();
+    another["story"]["id"]=u8"另一章";
+    first.call(left,"open",{{"tables",another}});
+    check(first.call(left,"load",slot).at("node")=="a","Unrelated graph loaded a save");
+    first.call(left,"save",slot);
+    first.call(left,"open",empty);
+    check(first.call(left,"load",slot).at("node")=="b","Second graph overwrote the first save");
+    reject([&]{first.call(left,"save",{{"slot","../x"}});},"Invalid logical name accepted");
+
+    // Import old project-wide records without consuming them. A different
+    // graph must ignore the legacy slot even when it uses the same node IDs.
+    const auto legacy=NarrativeExecutor(std::make_shared<NarrativeProgram>(data().at("story"),
+                      std::make_shared<NarrativeCommandRegistry>())).save();
+    store.write("narrative-legacy",legacy);
+    const Json old{{"slot","legacy"}};
+    check(first.call(left,"load",old).at("node")=="a","Legacy executor snapshot unreadable");
+    first.call(left,"step",{{"next",true}});
+    first.call(left,"save",old);
+    check(store.read("narrative-legacy")==legacy,"Migration overwrote old slot");
+    first.call(left,"open",{{"tables",another}});
+    first.call(left,"step",{{"next",true}});
+    check(first.call(left,"load",old).at("node")=="b","Loaded a different legacy program");
+    first.call(left,"open",empty);
+    check(first.call(left,"load",old).at("node")=="b","Imported slot shadowed the scoped save");
 }
 
 void exercise() {
@@ -118,6 +157,8 @@ void exercise() {
         const auto next=first->call(left,"step",{{"next",true}});
         check(next.at("node")=="b" && stage=="b" && caption=="End","Failed open replaced active program");
         check(second->call(right,"step",empty).at("node")=="a","Cross-director state leak");
+
+        sharedSlots(*first,*second,left,right);
 
         auto route=data();
         route["story"]["variables"]={{"count",1}};
