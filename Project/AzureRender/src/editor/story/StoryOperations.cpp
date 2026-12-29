@@ -96,6 +96,19 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
             request["operation"]="style";
             return story::patchNode(session,request);
         }, checkpoint, {false,false,"",false,story::historyScope});
+    const Json choiceIndex={{"type","integer"},{"minimum",0},{"maximum",511}};
+    const auto choice=object({
+        {"id",text(64)},{"text",text(4096)},{"next",text(256)},{"link",text(64)},
+        {"when",Json::object()},{"set",Json::object()}},{"text"});
+    registry.addSession({"story.choice.edit",1,object({
+            {"node",text(256)},{"action",text(12)},{"index",choiceIndex},{"to",choiceIndex},
+            {"value",choice},{"expected",choice},{"destination",choice}},{"node","action","index"}),
+            false,false,true},
+        [&session](EditorContext&,const Json& parameters) {
+            auto request=parameters;
+            request["operation"]="choice";
+            return story::patchNode(session,request);
+        },checkpoint,{false,false,"",false,story::historyScope});
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
         {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},
@@ -120,7 +133,7 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         }, checkpoint, {false, false, "", false, story::historyScope});
     registry.addSession({"story.node.patch", 1, object({
             {"node", text(256)}, {"field", text(32)}, {"value", Json::object()},
-            {"choice", {{"type", "integer"}, {"minimum", 0}, {"maximum", 511}}},
+            {"choice", choiceIndex},
             {"actor", text(64)}}, {"node", "field", "value"}), false, false, true},
         [&session](EditorContext&, const Json& parameters) {
             return story::patchNode(session, parameters);

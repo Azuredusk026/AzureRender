@@ -188,6 +188,7 @@
 | `story.source.status` | 空对象 | 检查与重载次数、版本序号、诊断和图形绑定复用次数 |
 | `story.source.reload` | 空对象 | 立即核对两个文件和挂载引用，返回更新后的状态 |
 | `story.source.watch` | 布尔值 `enabled` | 设置当前文档的自动检查开关 |
+| `story.choice.edit` | 节点、原稿位置、动作及[分支参数](story-choices.md#分支编辑操作) | 一步新增、替换、移动或删除选项 |
 | `story.preview.play` | `node`，可选 `seconds` | 以独立数据表快照进入试玩，时间范围为 0 至 86400 秒 |
 
 状态中的 `generation` 随成功发布的快照递增。

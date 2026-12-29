@@ -4,6 +4,7 @@
 #include "editor/story/StorySourceSession.hpp"
 #include "editor/story/StoryTimeline.hpp"
 #include "editor/story/StoryLayout.hpp"
+#include "editor/story/StoryChoices.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <algorithm>
 #include <cmath>
@@ -311,34 +312,13 @@ void patch(Json& document, const Json& parameters) {
         return;
     }
     if (field == "choiceAdd") {
-        if (!node.contains("choices")) node["choices"] = Json::array();
-        if (node.at("choices").size() >= document.value("choiceSlots", 512u))
-            throw std::invalid_argument("Story choice slots are full");
-        if (!value.is_object() || !value.contains("text") || !value.at("text").is_string())
-            throw std::invalid_argument("Choice requires text");
-        auto added = value;
-        if (!added.contains("id") && document.value("storyVersion", 1)==2) {
-            const auto& existing = node.at("choices");
-            auto number = existing.size()+1;
-            std::string key;
-            do {
-                key = "option-" + std::to_string(number++);
-            } while (std::any_of(existing.begin(), existing.end(),
-                [&](const auto& entry) { return entry.value("id","")==key; }));
-            added["id"] = key;
-        }
-        node["choices"].push_back(std::move(added));
+        const auto index=node.contains("choices") ? node.at("choices").size() : 0;
+        editChoice(document,node,{{"action","add"},{"index",index},{"value",value}});
         return;
     }
     if (field == "choiceRemove") {
-        const auto index = parameters.at("choice").get<std::size_t>();
-        if (!node.contains("choices") || index >= node.at("choices").size()) throw std::invalid_argument("Unknown story choice");
-        auto& rows = node.at("choices");
-        // Freeze legacy ordinal keys before shifting any row with a translation.
-        if (document.contains("localization"))
-            for (std::size_t i=0; i<rows.size(); ++i)
-                if (!rows[i].contains("id")) rows[i]["id"] = std::to_string(i+1);
-        rows.erase(rows.begin() + static_cast<std::ptrdiff_t>(index));
+        editChoice(document,node,{{"action","remove"},{"index",parameters.at("choice")},
+                                  {"expected",choice(node,parameters)}});
         return;
     }
     if (field == "pose") {
@@ -392,6 +372,10 @@ Json patchNode(EditorSession& session, const Json& parameters) {
     else if (operation == "style") StoryLayout::style(candidate,parameters);
     else if (operation == "layout") StoryLayout::edit(candidate,parameters);
     else if (operation == "hotspot") editHotspot(candidate, parameters);
+    else if (operation == "choice") {
+        auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
+        editChoice(candidate, node, parameters);
+    }
     else if (operation == "timeline") {
         auto& node = nodeById(candidate, parameters.at("node").get<std::string>());
         editTimeline(node, parameters);

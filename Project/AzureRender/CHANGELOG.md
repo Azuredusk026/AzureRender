@@ -2,6 +2,7 @@
 
 ## 2026-12-29 剧本创作与玩家界面
 
+- [选项编辑](docs/runtime/story-choices.md)支持整行写回、移动与撤销。移动和删除时保留其余选项的翻译键。
 - [剧情图导航](docs/runtime/story-checks.md#浏览长篇剧本)支持聚焦当前句、筛选去向、跨页跳转和返回。长对白可独立滚动。
 - [分章翻译](docs/runtime/visual-novel-player.md#导出与更新译文)支持长篇导出、带回旧译文、列出缺译项并定位译文变量错误。
 - [雨线以南](examples/after-rain/README.md)提供分层立绘、配音、标题短片与中英文示例，可从项目中心新建并发布。
