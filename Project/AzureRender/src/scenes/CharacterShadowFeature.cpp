@@ -1,6 +1,17 @@
 #include "render/scene_passes/StaticDepthIndices.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
-#include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/mesh/ShadowFeature.hpp"
+#include "scenes/mesh/MeshInventory.hpp"
+#include "scenes/mesh/MeshMaterialResources.hpp"
+#include "scenes/mesh/MeshLighting.hpp"
+#include "scenes/mesh/MeshViewData.hpp"
+#include "scenes/mesh/GeometryResources.hpp"
+#include "scenes/mesh/SurfaceResources.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
+#include "render/scene_passes/SceneMaterialFrame.hpp"
+#include <algorithm>
+#include "render/SceneReferenceObjectVisibility.hpp"
+#include "render/RenderMath.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
 #include "render/features/VolumeLighting.hpp"
 #include "resources/BinaryFile.hpp"
@@ -12,9 +23,47 @@
 using namespace azurerender::internal;
 
 namespace azurerender {
-void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphResources &resources,
-                                           const RenderContext &context, RenderGraphBlackboard &board) {
-    const auto &geometry = board.require(characterGeometry);
+namespace {
+#if defined(AZURE_BATCHED_SHADOW_BOUNDS)
+static constexpr unsigned kShadowBoundsTilesPerGroup = 8;
+#else
+static constexpr unsigned kShadowBoundsTilesPerGroup = 1;
+#endif
+} // namespace
+
+void ShadowFeature::attach(const RenderContext& context) {
+    extent_ = context.renderExtent;
+    initializeShadowHistory(context);
+    if (shadows_.objectShadowPrepared) {
+        shadows_.objectAtlas = std::make_unique<ObjectShadowAtlas>(*device_.rhi, context.compactObjectShadows);
+        shadows_.objectAtlas->initialize();
+    }
+    const auto file = kShadowBoundsTilesPerGroup == 8 ? "/shadow_bounds_batch.comp.spv" : "/shadow_bounds.comp.spv";
+    const auto code = readBinaryFile(bindings_.shaderDirectory + file);
+    for (auto& bounds : shadows_.bounds) {
+        bounds = std::make_unique<ShadowTileBounds>(*device_.rhi);
+        bounds->initialize(code, shadows_.imageView, shadows_.sampler, context.shadowMapSize,
+                           shadows_.objectShadowPrepared ? kObjectShadowCapacity : 0, kShadowBoundsTilesPerGroup);
+    }
+}
+void ShadowFeature::resize(const RenderContext& context) {
+    destroyShadowHistory();
+    extent_ = context.renderExtent;
+    initializeShadowHistory(context);
+}
+void ShadowFeature::detach(const RenderContext&) noexcept {
+    destroyShadowHistory();
+    for (auto& bounds : shadows_.bounds)
+        bounds.reset();
+    shadows_.objectAtlas.reset();
+    shadows_.objectShadowPages.clear();
+    shadows_.objectShadowPrepared = false;
+    shadows_.objectShadowBoundViews.fill(VK_NULL_HANDLE);
+}
+
+void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
+                                  const RenderContext& context, RenderGraphBlackboard& board) {
+    const auto& geometry = board.require(characterGeometry);
     const auto frozenContext = geometry.context;
     const auto frozenInstances = geometry.instances;
     rhi::RenderPassBeginDesc shadowBegin{};
@@ -25,8 +74,8 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     shadowClear.depthStencil = {1.0F, 0};
     shadowBegin.clearValues = {shadowClear};
     const auto previous = graph.resources().at(resources.shadow).previousDepthSubmission;
-    const bool hit = renderer_.prepareStaticDraws(context, previous) &&
-        graph.retainDepthHistory(resources.shadow, context.shadowImage, previous);
+    const bool hit = board.require(reuseShadowDepth) &&
+                     graph.retainDepthHistory(resources.shadow, context.shadowImage, previous);
     RenderGraph::PassId shadow;
     if (hit) {
         shadow = graph.addCommandPass("character-shadow", [frozenContext](rhi::ICommandRecorder& commands) {
@@ -35,16 +84,15 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
         });
         graph.use(shadow, resources.shadow, RenderGraphUsage::Sampled, false);
     } else {
-        renderer_.surface_.staticDraws.redrawShadow();
+        surface_.staticDraws.redrawShadow();
         shadow = graph.addGraphicsPass(
             "character-shadow", shadowBegin,
-            [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
-                const auto &context = *frozenContext;
-                renderer.recordShadowDraws(context, 0, context.shadowCascadeCount,
-                                           frozenInstances.get(), &commands);
+            [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
+                const auto& context = *frozenContext;
+                recordShadowDraws(context, 0, context.shadowCascadeCount, frozenInstances.get(), &commands);
             },
-            [frozenContext](rhi::ICommandRecorder &commands) {
-                const auto &context = *frozenContext;
+            [frozenContext](rhi::ICommandRecorder& commands) {
+                const auto& context = *frozenContext;
                 if (context.gpuTimingEnabled)
                     commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
             });
@@ -52,7 +100,7 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
         graph.attachment(shadow, resources.shadow, RenderGraphUsage::DepthAttachment,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     }
-    auto *bounds = renderer_.shadows_.bounds[context.currentFrame].get();
+    auto* bounds = shadows_.bounds[context.currentFrame].get();
     rhi::BufferBarrierDesc boundsInitial{};
     boundsInitial.buffer = bounds->buffer().buffer;
     boundsInitial.size = bounds->depthBoundsBytes();
@@ -60,28 +108,28 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     boundsInitial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     std::optional<RenderGraph::ResourceId> boundsResource;
     auto shadowReady = shadow;
-    if (mainShadowNeedsTileBounds(renderer_.shadows_.filter)) {
+    if (mainShadowNeedsTileBounds(shadows_.filter)) {
         boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
         shadowReady = graph.addCommandPass(
             "shadow-tile-bounds",
-            [&renderer = renderer_, bounds,
-             slot = static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder &commands) {
-                renderer.recordShadowHistoryReady(commands, slot);
+            [this, bounds, slot = static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder& commands) {
+                recordShadowHistoryReady(commands, slot);
                 bounds->record(commands);
             });
         if (hit) graph.dependsOn(shadowReady, shadow);
         graph.use(shadowReady, resources.shadow, RenderGraphUsage::ComputeSampled, false);
         graph.use(shadowReady, *boundsResource, RenderGraphUsage::Storage, true);
-    } else if (renderer_.shadows_.history) {
+    } else if (shadows_.history) {
         // A fixed kernel still needs history initialization before the first material pass.
         shadowReady = graph.addCommandPass(
             "shadow-history-prepare",
-            [&renderer = renderer_, slot = static_cast<unsigned>(context.currentFrame)](
-                rhi::ICommandRecorder &commands) { renderer.recordShadowHistoryReady(commands, slot); });
+            [this, slot = static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder& commands) {
+                recordShadowHistoryReady(commands, slot);
+            });
         graph.dependsOn(shadowReady, shadow);
     }
     std::optional<RenderGraph::ResourceId> objectRecordsResource, objectAtlasResource;
-    if (renderer_.shadows_.objectShadowPrepared) {
+    if (shadows_.objectShadowPrepared) {
         auto initial = boundsInitial;
         initial.offset = bounds->objectRecordsOffset();
         initial.size = bounds->buffer().size - initial.offset;
@@ -91,53 +139,55 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     }
     if (!frozenInstances->objectShadowPages.empty()) {
         rhi::ImageBarrierDesc initial{};
-        initial.image = renderer_.shadows_.objectAtlas->image().image;
+        initial.image = shadows_.objectAtlas->image().image;
         initial.newLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         initial.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
         objectAtlasResource = graph.importImage("object-shadow-atlas", initial);
-        const auto objectPass = graph.addGraphicsPass(
-            "object-shadow-atlas", renderer_.shadows_.objectAtlas->beginDescription(),
-            [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
-                renderer.recordObjectShadows(*frozenContext, *frozenInstances, commands);
-            });
+        const auto objectPass =
+            graph.addGraphicsPass("object-shadow-atlas", shadows_.objectAtlas->beginDescription(),
+                                  [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
+                                      recordObjectShadows(*frozenContext, *frozenInstances, commands);
+                                  });
         geometry.use(graph, objectPass, true);
         graph.attachment(objectPass, *objectAtlasResource, RenderGraphUsage::DepthAttachment,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     }
     board.publish(characterShadow,
                   CharacterShadowOutputs{boundsResource, objectRecordsResource, objectAtlasResource, shadowReady});
-    if (board.find(requestVolumeLighting) && renderer_.view_.settings->sceneLightingEnabled) {
+    if (board.find(requestVolumeLighting) && view_.settings->sceneLightingEnabled) {
         VolumeLighting lighting;
-        const auto& lights = renderer_.lighting_.frameLights.lights();
+        const auto& lights = lighting_.frameLights.lights();
         for (std::size_t i = 0; i < lights.size(); ++i) {
             const auto& source = lights[i];
             if (source.shape.type == LightKind::Directional && source.rasterShadowCaster &&
-                context.shadowImageView && renderer_.shadows_.activeShadowCascades) {
+                context.shadowImageView && shadows_.activeShadowCascades) {
                 lighting.sun = VolumeLighting::Sun{
                     {resources.shadow, context.shadowImageView, {context.shadowMapSize, context.shadowMapSize, 1}},
-                    scaleVector(source.shape.direction, -1.F), renderer_.shadows_.cascadeLightViewProjections,
-                    renderer_.shadows_.cascadeSplits};
+                    scaleVector(source.shape.direction, -1.F),
+                    shadows_.cascadeLightViewProjections,
+                    shadows_.cascadeSplits};
             }
             if (source.shape.type != LightKind::Spot || source.intensity <= 0.F ||
-                (lighting.spot && lighting.spot->atlas)) continue;
-            const auto& gpu = renderer_.lighting_.packedLights.at(i);
+                (lighting.spot && lighting.spot->atlas))
+                continue;
+            const auto& gpu = lighting_.packedLights.at(i);
             // The high bits index the submitted record array, independently
             // of compact atlas allocation and the authored tile number.
             const auto record = static_cast<unsigned>(gpu.boxParameters[3]) >> 2u;
             if (!record && lighting.spot) continue;
             auto& spot = lighting.spot.emplace();
-            std::copy_n(gpu.positionRadius,4,spot.positionRadius.begin());
-            std::copy_n(gpu.directionOuter,4,spot.directionOuter.begin());
-            std::copy_n(gpu.colorIntensity,4,spot.colorIntensity.begin());
-            std::copy_n(gpu.coneType,4,spot.cone.begin());
+            std::copy_n(gpu.positionRadius, 4, spot.positionRadius.begin());
+            std::copy_n(gpu.directionOuter, 4, spot.directionOuter.begin());
+            std::copy_n(gpu.colorIntensity, 4, spot.colorIntensity.begin());
+            std::copy_n(gpu.coneType, 4, spot.cone.begin());
             spot.box = gpu.boxRows;
             spot.boxParameters = gpu.boxParameters;
             if (objectAtlasResource && record && record <= frozenInstances->objectShadowPages.size()) {
-                const auto& page = frozenInstances->objectShadowPages[record-1];
+                const auto& page = frozenInstances->objectShadowPages[record - 1];
                 if (!local_shadows::spot(page)) continue;
-                const auto& atlas = *renderer_.shadows_.objectAtlas;
-                spot.atlas = FeatureImageBinding{*objectAtlasResource,atlas.view(),
-                                                 {atlas.image().width,atlas.image().height,1}};
+                const auto& atlas = *shadows_.objectAtlas;
+                spot.atlas = FeatureImageBinding{
+                    *objectAtlasResource, atlas.view(), {atlas.image().width, atlas.image().height, 1}};
                 spot.worldToUnit = page.gpu.worldToUnitShadow;
                 spot.tile = page.gpu.atlasRect;
                 spot.bias = page.gpu.biasAndFilter[1];
@@ -147,31 +197,30 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     }
 }
 
-void CharacterSceneRenderer::recordObjectShadows(const RenderContext &context,
-                                                 const SceneInstanceSnapshot &snapshot,
-                                                 rhi::ICommandRecorder &commands) {
-    for (const auto &page : snapshot.objectShadowPages)
+void ShadowFeature::recordObjectShadows(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
+                                        rhi::ICommandRecorder& commands) {
+    for (const auto& page : snapshot.objectShadowPages)
         recordShadowDraws(context, 4, 1, &snapshot, &commands, &page);
 }
 
-void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std::uint32_t firstCascade,
-                                               std::uint32_t cascadeCount,
-                                               const SceneInstanceSnapshot *snapshot,
-                                               rhi::ICommandRecorder *recordingCommands,
-                                               const ObjectShadowPage *objectPage) {
+void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade,
+                                      std::uint32_t cascadeCount, const SceneInstanceSnapshot* snapshot,
+                                      rhi::ICommandRecorder* recordingCommands,
+                                      const ObjectShadowPage* objectPage) {
     if (cascadeCount == 0) return;
-    if (snapshot == nullptr)
-        throw std::logic_error("Shadow recording requires an instance snapshot");
-    rhi::ICommandRecorder &commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
+    if (snapshot == nullptr) throw std::logic_error("Shadow recording requires an instance snapshot");
+    rhi::ICommandRecorder& commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
 
     const std::uint32_t cascadeResolution = objectPage ? kObjectShadowTileSize : context.shadowMapSize / 2;
-    VkPipeline boundPipeline = objectPage ? bindings_.graphics.view().shadows.object : bindings_.graphics.view().shadows.shaded;
+    VkPipeline boundPipeline =
+        objectPage ? bindings_.graphics.view().shadows.object : bindings_.graphics.view().shadows.shaded;
     commands.bindPipeline(boundPipeline);
     if (context.submissionCounters != nullptr) {
         ++context.submissionCounters->pipelineBinds;
     }
     if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[context.currentFrame]);
+        commands.bindDescriptorSet(bindings_.graphics.view().layout,
+                                   bindings_.descriptors.sets()[context.currentFrame]);
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->descriptorSetBinds;
         }
@@ -193,9 +242,9 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
             commands.setScissor({cascadeResolution, cascadeResolution}, cascadeOffset);
         const std::uint32_t shadowLayer =
             objectPage && objectPage->referenceRaster ? 5 + objectPage->page : cascade;
-        commands.pushConstants(bindings_.graphics.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                               sizeof(MaterialPushConstants) + sizeof(mesh::MorphPushConstants), &shadowLayer,
-                               sizeof(shadowLayer));
+        commands.pushConstants(
+            bindings_.graphics.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            sizeof(MaterialPushConstants) + sizeof(mesh::MorphPushConstants), &shadowLayer, sizeof(shadowLayer));
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->pushConstantUpdates;
         }
@@ -203,7 +252,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
         if (objectPage && local_shadows::spot(*objectPage)) {
             for (const auto& instance : snapshot->instances) {
                 const auto& bounds = instance.worldBounds;
-                if (local_shadows::overlaps(*objectPage,bounds.minimum,bounds.maximum))
+                if (local_shadows::overlaps(*objectPage, bounds.minimum, bounds.maximum))
                     objectSpans.push_back({instance.meshKey, instance.sourceIndex, 1});
             }
         } else if (objectPage)
@@ -214,30 +263,30 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
             const auto meshKey = span.meshKey;
             const auto firstInstance = span.firstInstance;
             const auto instanceCount = span.instanceCount;
-            const auto recordShadowPrimitives = [&](const LoadedAsset &mesh, const std::uint32_t textureBase,
+            const auto recordShadowPrimitives = [&](const LoadedAsset& mesh, const std::uint32_t textureBase,
                                                     const std::size_t globalMaterialBase) {
-                for (const AssetPrimitive &primitive : mesh.primitives) {
+                for (const AssetPrimitive& primitive : mesh.primitives) {
                     if (!primitive.castsShadows) continue;
-                    const AssetMaterial &material = mesh.materials[primitive.materialIndex];
-                    if (opaqueSurfaceOverlay(material))
-                        continue;
+                    const AssetMaterial& material = mesh.materials[primitive.materialIndex];
+                    if (opaqueSurfaceOverlay(material)) continue;
                     const bool explicitCoverage =
                         (material.materialFeatures & MaterialFeatureShadowCoverageMask) != 0;
                     if (material.showcasePlatform > 0.5F ||
-                        (!explicitCoverage &&
-                         (material.materialClass == AssetMaterialClass::Overlay ||
-                          (material.materialFeatures & MaterialFeatureMultiplyComposite)))) {
+                        (!explicitCoverage && (material.materialClass == AssetMaterialClass::Overlay ||
+                                               (material.materialFeatures & MaterialFeatureMultiplyComposite)))) {
                         continue;
                     }
                     if (!bindings_.bindlessTextures) {
-                        const std::size_t descriptorIndex = context.currentFrame * totalMaterialCount() +
+                        const std::size_t descriptorIndex = context.currentFrame * inventory_.materials.size() +
                                                             globalMaterialBase + primitive.materialIndex;
-                        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[descriptorIndex]);
+                        commands.bindDescriptorSet(bindings_.graphics.view().layout,
+                                                   bindings_.descriptors.sets()[descriptorIndex]);
                         if (context.submissionCounters != nullptr) {
                             ++context.submissionCounters->descriptorSetBinds;
                         }
                     }
-                    const MaterialPushConstants materialConstants(material, globalMaterialBase + primitive.materialIndex);
+                    const MaterialPushConstants materialConstants(material,
+                                                                  globalMaterialBase + primitive.materialIndex);
                     commands.pushConstants(bindings_.graphics.view().layout,
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                            &materialConstants, sizeof(materialConstants));
@@ -246,12 +295,11 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                     morphConstants.gizmoTransform =
                         primitiveGizmoTransform(snapshot->gizmo, &primitive - mesh.primitives.data());
                     if (objectPage) {
-                        const auto world =
-                            internal::multiply(snapshot->instances.at(firstInstance).model,
-                                               morphConstants.gizmoTransform);
-                        morphConstants.gizmoTransform =
-                            objectPage->referenceRaster ? world
-                                                        : internal::multiply(objectPage->worldToClip, world);
+                        const auto world = internal::multiply(snapshot->instances.at(firstInstance).model,
+                                                              morphConstants.gizmoTransform);
+                        morphConstants.gizmoTransform = objectPage->referenceRaster
+                                                            ? world
+                                                            : internal::multiply(objectPage->worldToClip, world);
                     }
                     if (bindings_.bindlessTextures) {
                         morphConstants.textureBaseIndex =
@@ -259,28 +307,30 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                     }
                     forEachPrimitiveOpacityRun(
                         snapshot->nodeWorldOpacities, primitive.nodeIndex, firstInstance, instanceCount,
-                        [&](const PrimitiveOpacityRun &run) {
-                            if (run.opacity == 0)
-                                return;
+                        [&](const PrimitiveOpacityRun& run) {
+                            if (run.opacity == 0) return;
                             const VkPipeline pipeline = bindings_.sampling.materialUvPipeline(
-                                material,
-                                fullyCoveredShadow(material, run.opacity)
-                                    ? (objectPage ? bindings_.graphics.view().shadows.objectDepth : bindings_.graphics.view().shadows.depth)
-                                : bindings_.sampling.needsCoverage() && material.coverageTexture.present
-                                    ? (objectPage ? bindings_.graphics.view().shadows.objectCoverage : bindings_.graphics.view().shadows.coverage)
-                                    : (objectPage ? bindings_.graphics.view().shadows.object : bindings_.graphics.view().shadows.shaded));
+                                material, fullyCoveredShadow(material, run.opacity)
+                                              ? (objectPage ? bindings_.graphics.view().shadows.objectDepth
+                                                            : bindings_.graphics.view().shadows.depth)
+                                          : bindings_.sampling.needsCoverage() && material.coverageTexture.present
+                                              ? (objectPage ? bindings_.graphics.view().shadows.objectCoverage
+                                                            : bindings_.graphics.view().shadows.coverage)
+                                              : (objectPage ? bindings_.graphics.view().shadows.object
+                                                            : bindings_.graphics.view().shadows.shaded));
                             if (pipeline != boundPipeline) {
                                 commands.bindPipeline(pipeline);
                                 boundPipeline = pipeline;
-                                if (context.submissionCounters)
-                                    ++context.submissionCounters->pipelineBinds;
+                                if (context.submissionCounters) ++context.submissionCounters->pipelineBinds;
                             }
                             morphConstants.nodeOpacity = run.opacity;
-                            commands.pushConstants(
-                                bindings_.graphics.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                                sizeof(MaterialPushConstants), &morphConstants, sizeof(morphConstants));
-                            const bool covered = !objectPage && !surface_.referenceCamera && inventory_.gpu && !inventory_.gpu->empty()
-                                && pipeline == bindings_.graphics.view().shadows.depth;
+                            commands.pushConstants(bindings_.graphics.view().layout,
+                                                   VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                                                   sizeof(MaterialPushConstants), &morphConstants,
+                                                   sizeof(morphConstants));
+                            const bool covered = !objectPage && !surface_.referenceCamera && inventory_.gpu &&
+                                                 !inventory_.gpu->empty() &&
+                                                 pipeline == bindings_.graphics.view().shadows.depth;
                             const auto bytes = covered ? inventory_.gpu->at(meshKey).indices.size : 0;
                             const auto firstIndex = depth_index::first(mesh, primitive, bytes, covered);
                             commands.drawIndexed(primitive.indexCount, firstIndex, run.instanceCount,
@@ -292,7 +342,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                         });
                 }
             };
-            const auto &range = inventory_.materials.range(meshKey);
+            const auto& range = inventory_.materials.range(meshKey);
             commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
             commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
             recordShadowPrimitives(inventory_.meshes.at(meshKey), range.textureBase, range.first);
@@ -300,53 +350,51 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
     }
 }
 
-void CharacterSceneRenderer::initializeShadowHistory(const RenderContext &context) {
-    if (!shadows_.historyCapable)
-        return;
+void ShadowFeature::initializeShadowHistory(const RenderContext& context) {
+    if (!shadows_.historyCapable) return;
     try {
         shadows_.history = std::make_unique<ShadowHistoryCache>(
             *device_.rhi, context.renderExtent, 2, 1,
             readBinaryFile(bindings_.shaderDirectory + "/shadow_history_clear.comp.spv"));
         // The frame inputs grow only after the corresponding completion fence.
-        for (auto &buffer : shadows_.historyInputs) {
+        for (auto& buffer : shadows_.historyInputs) {
             buffer = device_.allocator->createBuffer(104, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
             std::memset(buffer.mapped, 0, 104);
             device_.allocator->flush(buffer, 0, 104);
         }
-    } catch (const std::exception &error) {
+    } catch (const std::exception& error) {
         destroyShadowHistory();
         shadows_.historyCapable = false;
-        RuntimeDiagnostics::instance().print("render", std::string("Shadow history allocation fallback: ") +
-                                                           error.what());
+        RuntimeDiagnostics::instance().print("render",
+                                             std::string("Shadow history allocation fallback: ") + error.what());
     }
 }
-void CharacterSceneRenderer::destroyShadowHistory() noexcept {
-    cancelShadowHistory();
+void ShadowFeature::destroyShadowHistory() noexcept {
+    onFrameAbandoned();
     shadows_.history.reset();
     shadows_.historyCasters.clear();
     shadows_.historySubmittedSlot.reset();
     shadows_.historySubmission = 0;
     if (device_.allocator)
-        for (auto &buffer : shadows_.historyInputs) {
+        for (auto& buffer : shadows_.historyInputs) {
             device_.allocator->destroyBuffer(buffer);
             buffer = {};
         }
     shadows_.historyStatisticsValid = {};
 }
-void CharacterSceneRenderer::cancelShadowHistory() noexcept {
+void ShadowFeature::onFrameAbandoned() noexcept {
     shadows_.historyView.invalidate();
     shadows_.historyClear.reset();
     shadows_.historyRecorded = false;
 }
-void CharacterSceneRenderer::prepareShadowHistory() {
+void ShadowFeature::prepare(const SceneFrameData&) {
     shadows_.historyRecorded = false;
     shadows_.historyClear.reset();
-    if (!shadows_.history)
-        return;
+    if (!shadows_.history) return;
     const auto slot = static_cast<unsigned>(view_.currentFrame);
-    auto &buffer = shadows_.historyInputs.at(slot);
+    auto& buffer = shadows_.historyInputs.at(slot);
     device_.allocator->invalidate(buffer, 0, buffer.size);
-    const auto *old = static_cast<const std::uint32_t *>(buffer.mapped);
+    const auto* old = static_cast<const std::uint32_t*>(buffer.mapped);
     if (shadows_.historyStatisticsValid[slot]) {
         shadows_.historyRequests += old[20];
         shadows_.historyEligible += old[21];
@@ -358,20 +406,19 @@ void CharacterSceneRenderer::prepareShadowHistory() {
         auto replacement = device_.allocator->createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
         device_.allocator->destroyBuffer(buffer);
         buffer = replacement;
-        SceneDescriptorWriter::updateHistory(*device_.rhi, bindings_.descriptors, slot,
+        SceneDescriptorWriter::updateHistory(
+            *device_.rhi, bindings_.descriptors, slot,
             {shadows_.history->buffer(slot ^ 1U, 0), shadows_.history->buffer(slot, 0), buffer});
     }
     std::vector<float> identity;
     identity.reserve(256 + count * 17);
-    const auto append = [&](const auto &values) {
-        identity.insert(identity.end(), values.begin(), values.end());
-    };
+    const auto append = [&](const auto& values) { identity.insert(identity.end(), values.begin(), values.end()); };
     append(view_.viewMatrix);
     append(view_.projectionMatrix);
     append(view_.samplingProjectionMatrix);
-    for (const auto &matrix : shadows_.cascadeLightViewProjections)
+    for (const auto& matrix : shadows_.cascadeLightViewProjections)
         append(matrix);
-    const auto *uniform = static_cast<const float *>(bindings_.uniformBuffers.at(slot).mapped);
+    const auto* uniform = static_cast<const float*>(bindings_.uniformBuffers.at(slot).mapped);
     identity.insert(identity.end(), uniform, uniform + 41 * 4);
     append(view_.gizmoTranslation);
     append(view_.gizmoRotation);
@@ -383,20 +430,19 @@ void CharacterSceneRenderer::prepareShadowHistory() {
     std::vector<std::array<std::uint32_t, 2>> ranges(count, {UINT32_MAX, 0});
     ShadowHistoryPrimitiveRanges allocator;
     const VkExtent2D tile{shadows_.cascadeResolution, shadows_.cascadeResolution};
-    const auto dirtyBounds = [&](const scene::AxisAlignedBounds &bounds) {
+    const auto dirtyBounds = [&](const scene::AxisAlignedBounds& bounds) {
         for (unsigned cascade = 0; cascade < shadows_.activeShadowCascades; ++cascade)
             dirty[cascade].include(shadowHistoryProjectBounds(bounds.minimum, bounds.maximum,
                                                               shadows_.cascadeLightViewProjections[cascade], tile));
     };
-    for (const auto &instance : skin_.sceneInstances) {
-        const auto &mesh =
-            inventory_.meshes.at(instance.meshKey);
-        const auto &pose = skin_.instancePoses.at(instance.sourceIndex);
+    for (const auto& instance : skin_.sceneInstances) {
+        const auto& mesh = inventory_.meshes.at(instance.meshKey);
+        const auto& pose = skin_.instancePoses.at(instance.sourceIndex);
         const bool animated = std::any_of(skin_.animationFrames.begin(), skin_.animationFrames.end(),
-                                          [&](const auto &frame) { return frame.node == instance.nodeId; });
-        const bool dynamic = mesh.hasSkin || !mesh.animations.empty() || !mesh.morphRanges.empty() ||
-                             animated || pose.morph[0] != 0.F || pose.morph[1] != 0.F ||
-                             std::signbit(pose.morph[0]) || std::signbit(pose.morph[1]);
+                                          [&](const auto& frame) { return frame.node == instance.nodeId; });
+        const bool dynamic = mesh.hasSkin || !mesh.animations.empty() || !mesh.morphRanges.empty() || animated ||
+                             pose.morph[0] != 0.F || pose.morph[1] != 0.F || std::signbit(pose.morph[0]) ||
+                             std::signbit(pose.morph[1]);
         casters.at(instance.sourceIndex) = {instance.worldBounds, dynamic};
         if (dynamic)
             dirtyBounds(instance.worldBounds);
@@ -406,39 +452,34 @@ void CharacterSceneRenderer::prepareShadowHistory() {
             if (mesh.indices.size() <= UINT32_MAX) {
                 const auto indices = static_cast<std::uint32_t>(mesh.indices.size());
                 const auto base = allocator.reserve(indices);
-                if (base != UINT32_MAX)
-                    ranges.at(instance.sourceIndex) = {base, indices};
+                if (base != UINT32_MAX) ranges.at(instance.sourceIndex) = {base, indices};
             }
         }
     }
-    for (const auto &previous : shadows_.historyCasters)
-        if (previous.dynamic)
-            dirtyBounds(previous.bounds);
+    for (const auto& previous : shadows_.historyCasters)
+        if (previous.dynamic) dirtyBounds(previous.bounds);
     shadows_.historyCasters = std::move(casters);
-    const bool unchanged = shadows_.historyView.begin(identity, outline_.maskViewExtent, view_.temporalSceneGeneration);
+    const bool unchanged = shadows_.historyView.begin(identity, extent_, view_.temporalSceneGeneration);
     const bool reuse = unchanged && shadows_.historySubmittedSlot && *shadows_.historySubmittedSlot == (slot ^ 1U);
-    auto *words = static_cast<std::uint32_t *>(buffer.mapped);
+    auto* words = static_cast<std::uint32_t*>(buffer.mapped);
     std::memset(words, 0, static_cast<std::size_t>(bytes));
-    words[0] = outline_.maskViewExtent.width;
-    words[1] = outline_.maskViewExtent.height;
+    words[0] = extent_.width;
+    words[1] = extent_.height;
     words[2] = reuse ? 1U : 0U;
     words[3] = static_cast<std::uint32_t>(count);
     for (unsigned cascade = 0; cascade < 4; ++cascade) {
-        const auto &rect = dirty[cascade];
-        const std::array<float, 4> values{float(rect.left), float(rect.top), float(rect.right),
-                                          float(rect.bottom)};
+        const auto& rect = dirty[cascade];
+        const std::array<float, 4> values{float(rect.left), float(rect.top), float(rect.right), float(rect.bottom)};
         std::memcpy(words + 4 + cascade * 4, values.data(), 16);
     }
-    if (count)
-        std::memcpy(words + 24, ranges.data(), count * 8);
+    if (count) std::memcpy(words + 24, ranges.data(), count * 8);
     device_.allocator->flush(buffer, 0, bytes);
     shadows_.historyClear = shadows_.history->prepareClear(slot, 0);
 }
-void CharacterSceneRenderer::recordShadowHistoryReady(rhi::ICommandRecorder &commands, unsigned slot) {
-    if (!shadows_.history || !shadows_.historyClear)
-        return;
-    const auto &previous = shadows_.history->buffer(slot ^ 1U, 0);
-    const auto &inputs = shadows_.historyInputs.at(slot);
+void ShadowFeature::recordShadowHistoryReady(rhi::ICommandRecorder& commands, unsigned slot) {
+    if (!shadows_.history || !shadows_.historyClear) return;
+    const auto& previous = shadows_.history->buffer(slot ^ 1U, 0);
+    const auto& inputs = shadows_.historyInputs.at(slot);
     commands.bufferBarrier({previous.buffer, 0, previous.size, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_MEMORY_WRITE_BIT,
                             VK_ACCESS_SHADER_READ_BIT});
@@ -449,7 +490,7 @@ void CharacterSceneRenderer::recordShadowHistoryReady(rhi::ICommandRecorder &com
     shadows_.historyClear.reset();
     shadows_.historyRecorded = true;
 }
-void CharacterSceneRenderer::commitShadowHistory(std::uint64_t submission) noexcept {
+void ShadowFeature::onFrameSubmitted(std::uint64_t submission) noexcept {
     if (shadows_.history && shadows_.historyRecorded && submission > shadows_.historySubmission) {
         shadows_.historyView.commit();
         shadows_.historySubmittedSlot = static_cast<unsigned>(view_.currentFrame);
@@ -460,10 +501,9 @@ void CharacterSceneRenderer::commitShadowHistory(std::uint64_t submission) noexc
     shadows_.historyRecorded = false;
     shadows_.historyClear.reset();
 }
-void CharacterSceneRenderer::recordShadowHistoryReadback(rhi::ICommandRecorder &commands, unsigned slot) {
-    if (!shadows_.history)
-        return;
-    const auto &inputs = shadows_.historyInputs.at(slot);
+void ShadowFeature::recordShadowHistoryReadback(rhi::ICommandRecorder& commands, unsigned slot) {
+    if (!shadows_.history) return;
+    const auto& inputs = shadows_.historyInputs.at(slot);
     commands.bufferBarrier({inputs.buffer, 0, inputs.size, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                             VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT});
 }

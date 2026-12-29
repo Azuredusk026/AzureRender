@@ -65,7 +65,7 @@
 #include "scenes/mesh/MeshMaterialResources.hpp"
 #include "scenes/mesh/MeshLighting.hpp"
 #include "scenes/mesh/GeometryResources.hpp"
-#include "scenes/mesh/ShadowResources.hpp"
+#include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionResources.hpp"
 #include "scenes/mesh/OutlineResources.hpp"
 #include "scenes/mesh/SurfaceResources.hpp"
@@ -156,8 +156,7 @@ private:
                                              const CharacterGeometryBindings&,
                                              const std::shared_ptr<MainCounters>&);
     void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
-    friend class CharacterShadowFeature;
-    CharacterShadowFeature shadowFeature_{*this};
+    ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
     friend class CharacterOutlineFeature;
     CharacterOutlineFeature outlineFeature_{*this};
     friend class CharacterReflectionFeature;
@@ -193,7 +192,6 @@ private:
     void configureMaterialAccess(const RenderContext&);
     void queueViewResources(const RenderContext&);
     void enqueueLoad(std::string label, double& elapsed, std::function<void()> action, bool alwaysReport = false);
-    static std::uint64_t stableSceneLightId(std::string_view id);
     std::deque<std::function<void()>> loadJobs_;
     std::optional<RenderContext> graphicsPreparationContext_;
     std::future<void> graphicsPreparation_;
@@ -278,13 +276,6 @@ private:
 
     SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&) const;
     bool mainDepthSplitActive(const RenderContext&) const;
-    void initializeShadowHistory(const RenderContext&);
-    void destroyShadowHistory() noexcept;
-    void prepareShadowHistory();
-    void recordShadowHistoryReady(rhi::ICommandRecorder&, unsigned);
-    void recordShadowHistoryReadback(rhi::ICommandRecorder&, unsigned);
-    void commitShadowHistory(std::uint64_t) noexcept;
-    void cancelShadowHistory() noexcept;
     std::uint32_t materialOriginFirstInstance(const AssetMaterial& material, const SceneInstanceSnapshot* snapshot,
                                               std::uint32_t first, std::uint32_t count) const;
     void prepareTransparentIndices();
@@ -322,20 +313,11 @@ private:
     void writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets);
     [[nodiscard]] std::size_t totalMaterialCount() const noexcept { return inventory_.materials.size(); }
     void createGraphicsPipeline(const RenderContext& context);
-    void destroyResources();
+    void destroyResources(const RenderContext&);
 
     void updateUniformBuffer(const SceneFrameData& frame);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
     void rebuildSceneInstances(const SceneFrameData& frame);
-
-    void prepareObjectShadows();
-    void recordObjectShadows(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                             rhi::ICommandRecorder& commands);
-    void recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade = 0,
-                           std::uint32_t cascadeCount = mesh::kShadowCascadeCount,
-                           const SceneInstanceSnapshot* snapshot = nullptr,
-                           rhi::ICommandRecorder* recordingCommands = nullptr,
-                           const ObjectShadowPage* objectPage = nullptr);
 
     enum class MainStage { All, Opaque, Transparent };
     void recordMainDraws(const RenderContext& context, MainStage stage, const SceneInstanceSnapshot* snapshot,

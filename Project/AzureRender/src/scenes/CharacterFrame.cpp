@@ -129,7 +129,7 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     updateUniformBuffer(frame);
     if (screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(view_.currentFrame));
     rebuildSceneInstances(frame);
-    prepareShadowHistory();
+    shadowFeature_.prepare(frame);
     prepareTransparentIndices();
     const auto meshForOcclusion = [this](std::size_t key) -> const LoadedAsset& { return inventory_.meshes.at(key); };
     const auto poseForOcclusion = [&poses = skin_.instancePoses](std::size_t index) {
@@ -305,7 +305,7 @@ void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept
         surface_.staticDraws.invalidate();
     surface_.staticOpaqueDeclared = false;
     commitSkinningOutputs(submission);
-    commitShadowHistory(submission);
+    shadowFeature_.onFrameSubmitted(submission);
     surface_.referencePass.submit(submission);
     if (reflection_.motion.submit(submission, view_.state.temporalFrame) && reflection_.pendingSlot &&
         submission > reflection_.historySubmission) {
@@ -324,7 +324,7 @@ void CharacterSceneRenderer::onFrameAbandoned() noexcept {
     surface_.staticDraws.abandon();
     surface_.staticOpaqueDeclared = false;
     abandonSkinningOutputs();
-    cancelShadowHistory();
+    shadowFeature_.onFrameAbandoned();
     surface_.referencePass.abandon();
     reflection_.motion.abandon(view_.state.temporalFrame);
     reflection_.pendingSlot.reset();

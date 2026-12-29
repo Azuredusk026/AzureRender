@@ -166,6 +166,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
     destroyOverlayDepth();
+    shadowFeature_.resize(context);
     createOverlayDepth(context);
     rebuildSceneBindings();
     createGraphicsPipeline(context);
@@ -224,10 +225,9 @@ void CharacterSceneRenderer::onUnload(const RenderContext& context) {
     }
     graphicsPreparationContext_.reset();
     invalidateTemporalHistory();
-    (void)context;
     loadJobs_.clear();
     loadInitialized_ = false;
-    destroyResources();
+    destroyResources(context);
     surface_.transparencyScratch = {};
     surface_.transparentTopologies.clear();
     device_.preparationWorkers = nullptr;

@@ -26,9 +26,7 @@
 #include <vector>
 
 namespace azurerender {
-using namespace internal;
-
-std::uint64_t CharacterSceneRenderer::stableSceneLightId(std::string_view id) {
+std::uint64_t mesh::MeshLighting::stableSceneLightId(std::string_view id) {
     std::uint64_t result = 1469598103934665603ULL;
     for (const unsigned char value : id) {
         result ^= value;
@@ -36,6 +34,9 @@ std::uint64_t CharacterSceneRenderer::stableSceneLightId(std::string_view id) {
     }
     return result;
 }
+
+
+using namespace internal;
 
 const mesh::GridVariant* CharacterSceneRenderer::updateIrradianceVariant(std::size_t frame) {
     if (lighting_.irradianceVariants.empty()) return nullptr;
@@ -370,7 +371,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.nprLightingParameters = {npr.enabled && settings.sceneLightingEnabled ? 1.F : 0.F, -1,
                                      npr.ambientWeight, npr.specularFloor};
     if (mainCharacterLight) {
-        const auto id = stableSceneLightId(mainCharacterLight->id);
+        const auto id = mesh::MeshLighting::stableSceneLightId(mainCharacterLight->id);
         const auto& lights = lighting_.frameLights.lights();
         for (std::size_t index = 0; index < lights.size(); ++index)
             if (lights[index].stableId == id) {
@@ -445,7 +446,7 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         const float clipW = projection[3] * viewPosition[0] + projection[7] * viewPosition[1] +
                             projection[11] * viewPosition[2] + projection[15];
         RenderLight light{};
-        light.stableId = stableSceneLightId(source.id);
+        light.stableId = mesh::MeshLighting::stableSceneLightId(source.id);
         light.position[0] = source.position[0];
         light.position[1] = source.position[1];
         light.position[2] = source.position[2];

@@ -193,7 +193,7 @@ RenderGraph::PassId CharacterSceneRenderer::declareLocalLighting(
 void CharacterSceneRenderer::finishMaterialDraws(const RenderContext& context, rhi::ICommandRecorder& commands) {
     if (surface_.surfaceRadiance)
         surface_.surfaceRadiance->recordStatisticsReady(commands, static_cast<unsigned>(context.currentFrame));
-    recordShadowHistoryReadback(commands, static_cast<unsigned>(context.currentFrame));
+    shadowFeature_.recordShadowHistoryReadback(commands, static_cast<unsigned>(context.currentFrame));
     if (context.gpuTimingEnabled) {
         commands.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
     }

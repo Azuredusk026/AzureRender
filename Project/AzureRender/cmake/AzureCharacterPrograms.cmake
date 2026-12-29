@@ -6,6 +6,8 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterFrame.cpp
     src/scenes/CharacterInstances.cpp
     src/scenes/CharacterGraph.cpp
+    src/scenes/CharacterShadowFeature.cpp
+    src/scenes/mesh/ObjectShadowBindings.cpp
     src/scenes/CharacterRecording.cpp
     src/scenes/CharacterTextures.cpp
     src/scenes/CharacterResources.cpp

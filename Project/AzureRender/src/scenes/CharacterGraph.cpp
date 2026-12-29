@@ -75,6 +75,8 @@ void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage, Rende
         break;
     case RenderFeatureStage::Shadow:
         surface_.staticOpaqueDeclared = false;
+        board.publish(reuseShadowDepth,
+                      prepareStaticDraws(context, graph.resources().at(resources.shadow).previousDepthSubmission));
         shadowFeature_.declarePasses(graph, resources, context, board);
         break;
     case RenderFeatureStage::OpaqueScene:

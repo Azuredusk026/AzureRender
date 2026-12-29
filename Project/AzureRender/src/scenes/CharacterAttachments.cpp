@@ -76,7 +76,6 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     maskPass.attachments[0].samples = context.rasterizationSamples;
     maskPass.externalReadDependency = true;
     outline_.maskPass = device_.rhi->createRenderPass(maskPass);
-    initializeShadowHistory(context);
     if (surface_.surfaceRadianceCapable && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
         SurfaceRadianceCache::supported(*device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight)))
         try {
@@ -388,7 +387,6 @@ void CharacterSceneRenderer::destroyOverlayDepth() {
     reflection_.planarIndex.reset();
     reflection_.planarView.reset();
     reflection_.planarSources.reset(view_.scene, {});
-    destroyShadowHistory();
     surface_.referencePass.reset();
     if (surface_.referenceObjectIdFallbackView) device_.rhi->destroyImageView(surface_.referenceObjectIdFallbackView);
     surface_.referenceObjectIdFallbackView = VK_NULL_HANDLE;

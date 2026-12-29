@@ -7,6 +7,7 @@
 #include "render/IrradianceClipmapGpu.hpp"
 #include "scenes/mesh/ViewFogResources.hpp"
 #include <optional>
+#include <string_view>
 
 namespace azurerender::mesh {
 
@@ -19,6 +20,7 @@ struct GridVariant {
 };
 
 struct MeshLighting {
+    static std::uint64_t stableSceneLightId(std::string_view);
     std::unique_ptr<ViewFogResources> fog;
     IrradianceVolume irradianceVolume;
     std::vector<GridVariant> irradianceVariants;

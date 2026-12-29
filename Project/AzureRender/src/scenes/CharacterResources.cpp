@@ -230,7 +230,7 @@ void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings
     }
 }
 
-void CharacterSceneRenderer::destroyResources() {
+void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     skin_.snapshot.reset();
     view_.transforms.clear();
     inventory_.loadedResourceMeshKeys.clear();
@@ -254,11 +254,7 @@ void CharacterSceneRenderer::destroyResources() {
     if (device_.rhi == nullptr) {
         return;
     }
-    for (auto& bounds : shadows_.bounds) bounds.reset();
-    shadows_.objectAtlas.reset();
-    shadows_.objectShadowPages.clear();
-    shadows_.objectShadowPrepared = false;
-    shadows_.objectShadowBoundViews.fill(VK_NULL_HANDLE);
+    shadowFeature_.detach(context);
     bindings_.descriptors.reset();
     if (skin_.pipeline != VK_NULL_HANDLE) {
         device_.rhi->destroyPipeline(skin_.pipeline);

@@ -30,6 +30,7 @@ struct CharacterReflectionInputs {
 };
 
 inline constexpr RenderGraphKey<CharacterGeometryBindings> characterGeometry{"character.geometry"};
+inline constexpr RenderGraphKey<bool> reuseShadowDepth{"mesh.reuse-shadow"};
 inline constexpr RenderGraphKey<CharacterShadowOutputs> characterShadow{"character.shadow"};
 inline constexpr RenderGraphKey<CharacterFogOutputs> characterFog{"character.fog"};
 inline constexpr RenderGraphKey<std::optional<CharacterResource>> characterOutline{"character.outline-mask"};
@@ -49,15 +50,6 @@ class CharacterGraphFeature : public IExecutableRenderFeature {
 
   protected:
     CharacterSceneRenderer &renderer_;
-};
-
-class CharacterShadowFeature final : public CharacterGraphFeature {
-  public:
-    using CharacterGraphFeature::CharacterGraphFeature;
-    std::string_view name() const noexcept override { return "character.shadow"; }
-    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::Shadow; }
-    void declarePasses(RenderGraph &, const SceneGraphResources &, const RenderContext &,
-                       RenderGraphBlackboard &) override;
 };
 
 class CharacterOutlineFeature final : public CharacterGraphFeature {

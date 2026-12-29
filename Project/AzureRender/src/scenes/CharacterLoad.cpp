@@ -29,11 +29,6 @@
 namespace azurerender {
 
 namespace {
-#if defined(AZURE_BATCHED_SHADOW_BOUNDS)
-static constexpr unsigned kShadowBoundsTilesPerGroup = 8;
-#else
-static constexpr unsigned kShadowBoundsTilesPerGroup = 1;
-#endif
 
 template <typename Action> void runLoadPhase(const char* name, Action&& action) {
     auto& log = RuntimeDiagnostics::instance();
@@ -471,19 +466,8 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
     enqueueLoad(
         "descriptors", loadTimings_.descriptorsMs,
         [this, context] {
+            shadowFeature_.attach(context);
             createOverlayDepth(context);
-            if (shadows_.objectShadowPrepared) {
-                shadows_.objectAtlas = std::make_unique<ObjectShadowAtlas>(*device_.rhi, context.compactObjectShadows);
-                shadows_.objectAtlas->initialize();
-            }
-            const auto file =
-                kShadowBoundsTilesPerGroup == 8 ? "/shadow_bounds_batch.comp.spv" : "/shadow_bounds.comp.spv";
-            const auto code = readBinaryFile(bindings_.shaderDirectory + file);
-            for (auto& bounds : shadows_.bounds) {
-                bounds = std::make_unique<ShadowTileBounds>(*device_.rhi);
-                bounds->initialize(code, shadows_.imageView, shadows_.sampler, context.shadowMapSize,
-                                   shadows_.objectShadowPrepared ? kObjectShadowCapacity : 0, kShadowBoundsTilesPerGroup);
-            }
             rebuildSceneBindings();
         },
         true);

@@ -1,6 +1,5 @@
 # Hosts choose this catalog. Core passes and the runtime have no concrete renderer.
 add_library(AzureSceneRenderers STATIC
-    src/scenes/CharacterShadowFeature.cpp
     src/scenes/CharacterOutlineFeature.cpp
     src/scenes/CharacterFogFeature.cpp
     src/scenes/CharacterReflectionFeature.cpp
