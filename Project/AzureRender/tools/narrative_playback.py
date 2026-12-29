@@ -38,11 +38,33 @@ class EditorPlayback:
         assert not state["scriptErrors"] and not state["loadError"] and not state["presentationErrors"], state
         return state
 
+    def _viewport(self):
+        workspace = self.host.workspace()
+        # The last image extent survives a tab switch. Only a currently
+        # drawn viewport contributes the image widget in this frame.
+        rect = workspace["widgets"].get("viewport.image")
+        assert workspace["previewMode"] == "play" and not workspace["uiErrors"], workspace
+        assert rect and rect[2] > 16 and rect[3] > 16, ("Hidden game viewport", rect)
+        return rect
+
+    def _click(self, action):
+        # Ask the game only for layout. Send pointer motion, press and
+        # release to the editor image just like an author using Play.
+        element = self.host.call("input", domain="game-ui",
+                                 event={"action": "scroll-into-view", "target": action})
+        left, top, w, h = element["bounds"]
+        assert element["target"] == action and w > 0 and h > 0, element
+        width, height = json.loads(self.host.query("render.sampling"))["outputExtent"]
+        x, y = (left + w / 2) / width, (top + h / 2) / height
+        assert 0 < x < 1 and 0 < y < 1, (element, width, height)
+        rect = self._viewport()
+        offset = [(x - .5) * rect[2], (y - .5) * rect[3]]
+        self.host.click("viewport.image", offset=offset)
+        return dict(bounds=element["bounds"], extent=[width, height], offset=offset)
+
     def expect(self, node, frozen, action=None, frames=10, *, at_seconds=None, **variables):
         assert at_seconds is None or (not frozen and at_seconds >= 0)
-        if action:
-            result = self.host.call("input", domain="game-ui", event={"action": "click", "target": action})
-            assert result["clicked"] == action, result
+        pointer = self._click(action) if action else None
         self.host.frames(frames)
         # LevelSession also reports its periodic asset scan as loading.
         # Keep the scene identity fixed through every observation. Never
@@ -76,7 +98,8 @@ class EditorPlayback:
             assert observed == expected and isinstance(observed, bool) == isinstance(expected, bool), watch
         assert not frozen or seconds == 0, watch
         self.steps.append(dict(revision=self.revision, action=action, node=node, variables=variables,
-                               frozen=frozen, time=seconds, after=at_seconds, scanPolls=scans))
+                               frozen=frozen, time=seconds, after=at_seconds, scanPolls=scans,
+                               image=self._viewport(), pointer=pointer))
 
     def stop(self):
         self.host.click("stop")

@@ -186,6 +186,7 @@ private:
     int injectedClickButton_=0;
     std::array<float,3> cameraPosition_{},cameraTarget_{};
     bool viewportGizmoDragActive_ = false;
+    std::optional<bool> viewportVisibleBeforePlay_;
     bool viewportFocused_ = false;
     bool viewportAcceptsShortcuts_ = false;
     bool gameCaptureRequested_ = false;

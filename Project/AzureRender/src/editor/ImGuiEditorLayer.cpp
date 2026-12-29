@@ -346,6 +346,17 @@ void ImGuiEditorLayer::drawPanels() {
     context_=&session_->context();
     widgets_=nlohmann::json::object();
     EditorToolbar::draw(*session_,workspace_,dpi_,[this](const std::string& id){observeWidget(id);});
+    // Starting the game can originate in any dock, including a tab that
+    // covers the viewport. Reveal it once. Later tab choices stay with the user.
+    const bool inGame = !session_->editCameraActive();
+    const bool enteringGame = inGame && !viewportVisibleBeforePlay_.has_value();
+    if (enteringGame) {
+        viewportVisibleBeforePlay_ = workspace_.visible("viewport");
+        workspace_.setVisible("viewport", true);
+    } else if (!inGame && viewportVisibleBeforePlay_) {
+        if (!*viewportVisibleBeforePlay_) workspace_.setVisible("viewport", false);
+        viewportVisibleBeforePlay_.reset();
+    }
     drawWorkspace();
     const bool focusHierarchy=session_->selection().consumeHierarchyFocus();
     if(focusHierarchy)workspace_.setVisible("outliner",true);
@@ -383,6 +394,7 @@ void ImGuiEditorLayer::drawPanels() {
         if (workspace_.visible("workbench-presets")) ImGui::SetWindowFocus("Draft Presets###workbench-presets");
         focusDrafts_ = false;
     }
+    if (enteringGame) ImGui::SetWindowFocus(ui::tr("游戏###viewport"));
     drawAssetTransferPanel();
     drawMaterialAssetPanel();
     processFileDrops();
