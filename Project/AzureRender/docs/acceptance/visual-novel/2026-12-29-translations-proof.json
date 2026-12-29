@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "revision": "f4e31fb2f6d5f0e613e88b3643bda77854dd73d1",
+  "run": "20261229-061044-vn-player-19325a",
+  "platform": "Windows x64 Vulkan Release",
+  "physicalInput": false,
+  "dispatch": {
+    "roundtrip": 15758,
+    "contract": 15760,
+    "retain": 15761,
+    "install": 15762,
+    "suite": 15763,
+    "long": 15764,
+    "publish": 15765,
+    "player": 15766
+  },
+  "tests": [
+    "AzureUi.NodeGraphCanvas",
+    "AzureUi.PreviewImage",
+    "AzureTools.ScriptBindings",
+    "AzureEngine.GameUiRenderer",
+    "AzureEngine.GameUi",
+    "AzureEngine.ScriptBackendContract",
+    "AzureEngine.ScriptInterop",
+    "AzureEngine.ManagedModule.coreclr",
+    "AzureEngine.ManagedModule.nativeaot",
+    "AzureEngine.ManagedRuntime.coreclr",
+    "AzureEngine.ManagedRuntime.nativeaot",
+    "AzureEngine.ScriptBackendParity.lua",
+    "AzureEngine.ScriptRuntime",
+    "AzureEditor.ProjectFlow",
+    "AzureRender.Layered2DGpu",
+    "AzureEditor.StoryDocument",
+    "AzureEditor.StoryAuthoring",
+    "AzureEngine.VisualNovelLua",
+    "AzureEngine.LayeredPipelineLua",
+    "AzurePlayer.VisualNovelGpu",
+    "AzureEditor.VisualNovelGpu",
+    "AzurePlayer.VisualNovelExplorationGpu"
+  ],
+  "installation": {
+    "inventorySha256": "b7761f2fb9897f2c271569e9dec6c8cd8581acaf89e903e97904fb559163d9f3",
+    "installedCount": 3022,
+    "bytes": 504579415
+  },
+  "editor": {
+    "executable": "e2ef93ab865e52efcf25a39b41e41a93ee7c97dadf22173694678ea00e1ffa4a",
+    "clicks": [
+      "tab.story-writing",
+      "story.source.split",
+      "menu.Edit",
+      "menu.Undo",
+      "menu.Edit",
+      "menu.Redo",
+      "story.locale.export",
+      "story.locale.kit",
+      "story.locale.kit.target.en",
+      "story.check",
+      "story.issue.0",
+      "story.check.close",
+      "story.check",
+      "story.check.close",
+      "story.check",
+      "story.check.filter.1",
+      "story.issue.0",
+      "story.check.locate",
+      "story.check",
+      "story.check.again",
+      "story.check.again",
+      "story.issue.0",
+      "story.check.again",
+      "story.check.close"
+    ],
+    "keys": 127,
+    "kit": {
+      "table": {
+        "asset": "assets:/strings-2/strings.azluadata",
+        "modules": [
+          "assets:/strings-2/common.azluadata",
+          "assets:/strings-2/chapter-1.azluadata",
+          "assets:/strings-2/chapter-2.azluadata"
+        ],
+        "name": "en"
+      },
+      "missing": [
+        "line/home"
+      ],
+      "unmatched": [
+        "line/retired"
+      ],
+      "digests": {
+        "strings.azluadata": "f7f096c5a292509ca941f1e9e72c285e632de128a2a0abf71abd7dd54b893b1d",
+        "common.azluadata": "9ec5b00bdeaeb297f62357873cc251ba8c9a64eb525a56baa6a876ff8efbbcf6",
+        "chapter-1.azluadata": "914b19078d3b1410f996bac953fc7536197841f172b76b8b97e36e36a545380a",
+        "chapter-2.azluadata": "7e59bfc638d1d8b2a82f69d5dbbade1fa90010a2d1810bc8151446e10ba2b355"
+      },
+      "issue": {
+        "code": "translation-fields",
+        "field": "line/answer",
+        "file": "assets:/strings-2/chapter-1.azluadata",
+        "message": "Review translation variables: missing {signals} added {reply}",
+        "node": "answer",
+        "severity": "warning"
+      }
+    },
+    "images": {
+      "graph-translation-kit.png": "2ef6eb7c1c349d9184a524f8b78c20ffc40e02250b175a8b4fc52089a12a7c96",
+      "graph-translation-issue.png": "2bd5ce41e68879256d614e8527efec8e6a617bec3d0c107aaf24476e2c72677d",
+      "graph-overview.png": "9a2ff442263a2f678754ceb53682b17c99076dac1ed2daf85ab5da6d337168ec",
+      "graph-recording.png": "e9626ba2df8a61023fac58f46d656b85f9d2c8d6d6d02234270e1139a6cebd5d",
+      "graph-located.png": "5311e443e1ceff8e4ed613b41a3cc025624cb1c783929346ca542bfa6d915d13",
+      "graph-restored.png": "f386fff2a9728fd70251470eabd3f522f58f33bbe9f53bff95a77e1093944f4e",
+      "graph-control.png": "146e1c9b99e4cb66fe4692cf762ef70280e199e3125893dda171860818306698"
+    }
+  },
+  "long": {
+    "source": {
+      "bytes": 4869004,
+      "nodes": 1292,
+      "modules": {
+        "assets:/chapters/night.azluadata": {
+          "bytes": 2428846,
+          "nodes": 644,
+          "sha256": "09e25baa0ee4f20a3f0c3d8cadff261d39fe5ab14441a5f071525c417c5649f7"
+        },
+        "assets:/chapters/answering.azluadata": {
+          "bytes": 2440158,
+          "nodes": 648,
+          "sha256": "db5f68883e08e8f38bfaa2941dad98e5bd4d722f1f084b206baf3782b80e5fd5"
+        }
+      },
+      "preRead": 1280
+    },
+    "editor": "e2ef93ab865e52efcf25a39b41e41a93ee7c97dadf22173694678ea00e1ffa4a",
+    "clicked": [
+      "tab.story-writing",
+      "story.locale.export",
+      "story.locale.kit",
+      "story.locale.kit.target.en",
+      "tab.story-writing",
+      "story.check",
+      "story.check.close"
+    ],
+    "pictures": {
+      "large-export.png": "e67e744d66792ac077a092ff999e2b43263e9fbb5d710b8cdc56215fe73a664d",
+      "large-check.png": "ec17664f16d080f6f1edca8a515d60761cfc1d76efa7b92eb8836d9cfc2ad4ca"
+    },
+    "physicalInput": false,
+    "sourceExport": {
+      "assets:/strings-1/strings.azluadata": {
+        "size": 133,
+        "sha256": "bf933d8768f04090075f2817e92b711e810dd313fdf94615a262b3d14d48ee32",
+        "keys": 0
+      },
+      "assets:/strings-1/common.azluadata": {
+        "size": 4097,
+        "sha256": "89f237ca56036781e9b7314602c5c23fbfa192ec2697103d18f102b9ffbf180a",
+        "keys": 98
+      },
+      "assets:/strings-1/chapter-1.azluadata": {
+        "size": 2331505,
+        "sha256": "87da31c7d788c3f2dce8ed49e8a9c45fad04010107d71293632bb30b12e457f3",
+        "keys": 1294
+      },
+      "assets:/strings-1/chapter-2.azluadata": {
+        "size": 2339188,
+        "sha256": "c3a486c5201da3a764f39d0990654edae32f59244b79e998db02ef50d88acc0d",
+        "keys": 1295
+      }
+    },
+    "targetExport": {
+      "assets:/strings-2/strings.azluadata": {
+        "size": 130,
+        "sha256": "f7f096c5a292509ca941f1e9e72c285e632de128a2a0abf71abd7dd54b893b1d",
+        "keys": 0
+      },
+      "assets:/strings-2/common.azluadata": {
+        "size": 3881,
+        "sha256": "9ec5b00bdeaeb297f62357873cc251ba8c9a64eb525a56baa6a876ff8efbbcf6",
+        "keys": 98
+      },
+      "assets:/strings-2/chapter-1.azluadata": {
+        "size": 2331527,
+        "sha256": "8aa1db4fd97acf96322283a0a8994480d9e35104e3e67f36ac731c2d67d9ecf2",
+        "keys": 1294
+      },
+      "assets:/strings-2/chapter-2.azluadata": {
+        "size": 2339201,
+        "sha256": "67845398036db467c726ca9afc31193b32104ceadc8d1718dba38d4bdd4fa408",
+        "keys": 1295
+      }
+    },
+    "missing": 2560,
+    "retained": 127,
+    "keys": 2687,
+    "markers": [
+      "Channel twelve is open.",
+      "The red dial flickers."
+    ],
+    "installedTables": {
+      "chapter-1.azluadata": {
+        "bytes": 2331526,
+        "sha256": "72e8d50c284cd29894e4fe6561194d8a159b88315c8af0faf796c7869fdd8b86"
+      },
+      "chapter-2.azluadata": {
+        "bytes": 2339199,
+        "sha256": "72ff17ed5eec14affbc0739cb18793df51700dabea6ca8e72ca6fd2bc28fdf8d"
+      },
+      "common.azluadata": {
+        "bytes": 3881,
+        "sha256": "9ec5b00bdeaeb297f62357873cc251ba8c9a64eb525a56baa6a876ff8efbbcf6"
+      },
+      "strings.azluadata": {
+        "bytes": 130,
+        "sha256": "f7f096c5a292509ca941f1e9e72c285e632de128a2a0abf71abd7dd54b893b1d"
+      }
+    },
+    "check": {
+      "errors": 0,
+      "issues": [
+        {
+          "code": "write-only",
+          "field": "variables.light",
+          "file": "assets:/story.azluadata",
+          "message": "No local read of 'light'.",
+          "node": "",
+          "severity": "note"
+        },
+        {
+          "code": "write-only",
+          "field": "variables.reply",
+          "file": "assets:/story.azluadata",
+          "message": "No local read of 'reply'.",
+          "node": "",
+          "severity": "note"
+        }
+      ],
+      "nodes": 1292,
+      "notes": 2,
+      "omitted": 0,
+      "reachable": 1292,
+      "warnings": 0
+    },
+    "passed": true
+  },
+  "scratchPackage": {
+    "archiveSize": 171890497,
+    "archiveSha256": "9db707602de361c12ce7212fc402c8be111aaa91d855fac896be0dc4872333b9",
+    "manifestSha256": "428ab2575ab8043d2134a13b12d49a516602657a4aff8607b34819b4d42612a8",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "files": 1223,
+    "entry": "South of Rain.exe"
+  },
+  "saves": {
+    "quick": {
+      "node": "answer",
+      "line": "Signals received: 1. Channel twelve is open. What should I send?",
+      "variables": {
+        "light": false,
+        "reply": 0,
+        "signals": 1
+      }
+    },
+    "2": {
+      "node": "relay",
+      "line": "Lin takes the microphone. The red dial flickers.",
+      "variables": {
+        "light": false,
+        "reply": 6,
+        "signals": 1
+      }
+    }
+  },
+  "routes": {
+    "locale": {
+      "frames": 288,
+      "steps": 95,
+      "audioStarts": 26,
+      "clicks": 29,
+      "images": {
+        "english-settings": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+        "english-title": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+        "english-call": "0d75c9bc2e3badfe7b545fc42baa3699dc5f90aa6a8891ee95859973fa46ac12",
+        "charts-a": "8439590a5135af2fad1409703ab33a01eab1ceffbd2913b6a53109de562f254b",
+        "charts-b": "b19db7225aea7491ea2e17b22ab1e9629371892740f2ab480bff27396f4c8b54",
+        "english-choices": "1a9b485b2ccea8a555f5f153e0709d76b38999cb42ee0db38c61099fb8fb8e0b",
+        "native-choices": "0a894f11f365a8e3a048341d90a7ac272adb903649e9d21fa54ed62b684897ae",
+        "native-log": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+        "translation-log": "ac454e930f5eb04ee1bcf6345b662fd8b4de8ab5cc38f4bc3832e5818ef7a0f1",
+        "translation-slot": "9c9628a03961643883eaebd56f0017bcfbdb020938786840ad235a40b535c1d5",
+        "translation-restore": "c06e26bbeb233b17822e4b3e9e8a84254d6793c8a9b486817372d5893278827d"
+      }
+    },
+    "locale-resume": {
+      "frames": 277,
+      "steps": 44,
+      "audioStarts": 27,
+      "clicks": 11,
+      "images": {
+        "boot": "45e1df73be75dd620fa3a70ac53b5bff7c68e1f7f5fd6a440a798ae3658ed2e4",
+        "restarted": "de0ce495383ecad410c2bf39a7ca161985f3b2afb90bc70ff7c49cf0fb3696c7",
+        "cross-language": "a98afabc700bb792473966915c80dcefa6e23c9e01560bfd00df3630fe50f977",
+        "dawn": "4880a99d1cd245cb4260004602ae75f9aebfdf9699ba020dd023c32b4aecfc54",
+        "completed": "fe6b9e75efd6bfc18ceca524aae95fd923a06a107a04879d338609e0ef673e99",
+        "unlocked": "0857b49a5b0ce5788db27c9ba6eb751cdf5cfc3b17530a3b5b0127d5089d4277"
+      }
+    }
+  }
+}
