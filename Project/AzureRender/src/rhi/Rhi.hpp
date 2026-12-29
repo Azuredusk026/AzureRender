@@ -442,6 +442,20 @@ public:
     virtual void copyDepthImageToBuffer(VkImage,VkBuffer,VkExtent2D) {
         throw std::logic_error("Depth attachment readback is unavailable");
     }
+    // A contiguous descriptor table starts at set zero. The input is borrowed
+    // only for this call. Single-set recorders must reject wider layouts.
+    virtual void bindGraphicsDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                            std::uint32_t count) {
+        if (count != 1 || !sets || !layout || !*sets)
+            throw std::logic_error("Graphics descriptor tables are unavailable");
+        bindDescriptorSet(layout, *sets);
+    }
+    virtual void bindComputeDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                           std::uint32_t count) {
+        if (count != 1 || !sets || !layout || !*sets)
+            throw std::logic_error("Compute descriptor tables are unavailable");
+        bindComputeDescriptorSet(layout, *sets);
+    }
 };
 
 // Device-level resource operations. Scene renderers create all GPU objects
@@ -552,6 +566,12 @@ public:
         const std::function<void(ICommandRecorder&)>& record) {
         if (!owner) throw std::invalid_argument("Missing one-shot owner");
         executeOneShot(record);
+    }
+    virtual VkPipelineLayout createPipelineLayoutForSets(const VkDescriptorSetLayout* layouts,
+                                                          std::uint32_t count, const PushConstantRangeDesc* push) {
+        if (count > 1 || (count && (!layouts || !*layouts)))
+            throw std::logic_error("Multiple descriptor layouts are unavailable");
+        return createPipelineLayout(count ? layouts[0] : VK_NULL_HANDLE, push);
     }
 };
 

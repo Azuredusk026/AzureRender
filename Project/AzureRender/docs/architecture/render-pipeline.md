@@ -322,6 +322,16 @@ HUD 没有描述符集与推送常量。
 临时采样模块按作用域归还，已创建的管线与布局由待发布的视图持有。
 任一组失败时，资源所有者清空待发布视图，后续构建从空状态开始。
 
+## 描述符集绑定
+
+[设备接口](../../src/rhi/Rhi.hpp)通过 `createPipelineLayoutForSets` 按顺序接收从集合 0 开始的布局。
+图形与计算录制分别调用 `bindGraphicsDescriptorSets` 和 `bindComputeDescriptorSets`。
+数组只需在调用期间有效。空绑定或缺失句柄会在录制前报错。单集合实现只接受含一项的绑定请求。
+
+[Vulkan 录制器](../../src/rhi/VulkanRhi.cpp)在独占录制期间为图形和计算维护独立的[绑定缓存](../../src/rhi/DescriptorSetCache.hpp)。
+仅当布局、组数和各组句柄全部相同时才省略绑定。超过四组时完整录制并清空对应缓存。
+[NullRhi](../../src/rhi/NullRhi.hpp)记录绑定顺序、写入范围和目标缓冲。测试可在刷新回调内读取映射数据。
+
 ## 局部验收
 
 `AzureRender.Pipeline` 验证字符串选择、视图隔离和逆序回滚。
@@ -329,7 +339,7 @@ HUD 没有描述符集与推送常量。
 `AzureRender.NullRhiPass` 逐个注入全屏模块创建失败，核对句柄与显存释放。
 重复执行同一张图时，核对本次的绘制与绑定统计。
 `AzureRender.OpaqueTransparencyScratch` 交换透明和不透明网格顺序并核对资源占用。
-`AzureRender.NullRhi` 检查移动后的唯一所有权。
+`AzureRender.NullRhi` 检查移动后的唯一所有权、成组绑定、缓存失效与错误输入。
 `AzureRender.MaterialPipelinePolicy` 验证多网格的表面需求与变体上限。
 `AzureRender.ScenePipelineRegistry` 逐个中断两种纹理绑定方式的管线构建并重试。
 根构建在目标 `AzureRenderCore` 定义后纳入注册片段。

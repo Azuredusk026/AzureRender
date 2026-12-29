@@ -527,12 +527,16 @@ void VulkanRhi::destroyShaderModule(const VkShaderModule shader) {
 VkPipelineLayout VulkanRhi::createPipelineLayout(
     const VkDescriptorSetLayout setLayout,
     const PushConstantRangeDesc* pushConstants) {
-    VkPipelineLayoutCreateInfo layoutInfo{
-        VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-    if (setLayout) {
-        layoutInfo.setLayoutCount = 1;
-        layoutInfo.pSetLayouts = &setLayout;
-    }
+    return createPipelineLayoutForSets(&setLayout, setLayout ? 1U : 0U, pushConstants);
+}
+
+VkPipelineLayout VulkanRhi::createPipelineLayoutForSets(const VkDescriptorSetLayout* layouts, std::uint32_t count,
+                                                         const PushConstantRangeDesc* pushConstants) {
+    if (count && (!layouts || std::any_of(layouts, layouts + count, [](auto layout) { return !layout; })))
+        throw std::invalid_argument("An active descriptor layout is missing");
+    VkPipelineLayoutCreateInfo layoutInfo{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+    layoutInfo.setLayoutCount = count;
+    layoutInfo.pSetLayouts = layouts;
     VkPushConstantRange pushConstantRange{};
     if (pushConstants != nullptr && pushConstants->size > 0) {
         pushConstantRange.stageFlags = pushConstants->stages;
@@ -586,10 +590,15 @@ void VulkanCommandRecorder::bindComputePipeline(VkPipeline pipeline) {
     boundComputePipeline_ = pipeline;
 }
 void VulkanCommandRecorder::bindComputeDescriptorSet(VkPipelineLayout layout, VkDescriptorSet set) {
-    if (exclusiveRecording_ && boundComputeLayout_ == layout && boundComputeSet_ == set) return;
-    vkCmdBindDescriptorSets(commandBuffer_, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
-    boundComputeLayout_ = layout;
-    boundComputeSet_ = set;
+    bindComputeDescriptorSets(layout, &set, 1);
+}
+
+void VulkanCommandRecorder::bindComputeDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                                        std::uint32_t count) {
+    if (!layout || !count || !sets || std::any_of(sets, sets + count, [](auto set) { return !set; }))
+        throw std::invalid_argument("Incomplete compute descriptor table");
+    if (exclusiveRecording_ && !computeSets_.changed(layout, sets, count)) return;
+    vkCmdBindDescriptorSets(commandBuffer_, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, count, sets, 0, nullptr);
 }
 
 VkPipeline VulkanRhi::createGraphicsPipeline(
@@ -1102,18 +1111,15 @@ void VulkanCommandRecorder::bindPipeline(const VkPipeline pipeline) {
 void VulkanCommandRecorder::bindDescriptorSet(
     const VkPipelineLayout layout,
     const VkDescriptorSet set) {
-    if (exclusiveRecording_ && boundGraphicsLayout_ == layout && boundGraphicsSet_ == set) return;
-    vkCmdBindDescriptorSets(
-        commandBuffer_,
-        VK_PIPELINE_BIND_POINT_GRAPHICS,
-        layout,
-        0,
-        1,
-        &set,
-        0,
-        nullptr);
-    boundGraphicsLayout_ = layout;
-    boundGraphicsSet_ = set;
+    bindGraphicsDescriptorSets(layout, &set, 1);
+}
+
+void VulkanCommandRecorder::bindGraphicsDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                                         std::uint32_t count) {
+    if (!layout || !count || !sets || std::any_of(sets, sets + count, [](auto set) { return !set; }))
+        throw std::invalid_argument("Incomplete graphics descriptor table");
+    if (exclusiveRecording_ && !graphicsSets_.changed(layout, sets, count)) return;
+    vkCmdBindDescriptorSets(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, count, sets, 0, nullptr);
 }
 
 void VulkanCommandRecorder::pushConstants(

@@ -1,5 +1,6 @@
 #include "support/Check.hpp"
 #include "rhi/NullRhi.hpp"
+#include "rhi/DescriptorSetCache.hpp"
 #include "rhi/ScopedShaderModule.hpp"
 
 #include <cstring>
@@ -32,6 +33,61 @@ std::size_t countCalls(
 }  // namespace
 
 int main() try {
+    {
+        NullRhi backend;
+        NullCommandRecorder commands;
+        const auto single = backend.createDescriptorSetLayout({});
+        const VkDescriptorSetLayout slots[] = {single, single, single};
+        const auto layout = backend.createPipelineLayoutForSets(slots, 3, nullptr);
+        AZURE_TEST_CHECK(backend.calls.back().detail.find("sets=3") != std::string::npos);
+        azurerender::rhi::DescriptorPoolDesc capacity{};
+        capacity.maxSets = 5;
+        const auto pool = backend.createDescriptorPool(capacity);
+        auto sets = backend.allocateDescriptorSets(pool, single, 5);
+        azurerender::rhi::DescriptorSetCache cache;
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+        AZURE_TEST_CHECK(!cache.changed(layout, sets.data(), 3));
+        const auto other = backend.createPipelineLayoutForSets(slots, 3, nullptr);
+        AZURE_TEST_CHECK(cache.changed(other, sets.data(), 3));
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+        backend.destroyPipelineLayout(other);
+        commands.bindGraphicsDescriptorSets(layout, sets.data(), 3);
+        for (auto i : {0, 1, 2}) {
+            std::swap(sets[i], sets[3]);
+            AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+            commands.bindGraphicsDescriptorSets(layout, sets.data(), 3);
+            AZURE_TEST_CHECK(commands.calls.at(i).detail != commands.calls.at(i + 1).detail);
+        }
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 1));
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 5));
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+        cache.clear();
+        AZURE_TEST_CHECK(cache.changed(layout, sets.data(), 3));
+        commands.bindComputeDescriptorSets(layout, sets.data(), 3);
+        AZURE_TEST_CHECK(commands.calls.back().name == "bindComputeDescriptorSet");
+        AZURE_TEST_CHECK(commands.calls.at(3).detail == commands.calls.back().detail);
+        sets[1] = VK_NULL_HANDLE;
+        bool rejected = false;
+        try { commands.bindGraphicsDescriptorSets(layout, sets.data(), 3); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        AZURE_TEST_CHECK(rejected && commands.calls.size() == 5);
+        const auto requireInvalid = [](const auto& attempt) {
+            bool failed = false;
+            try { attempt(); }
+            catch (const std::invalid_argument&) { failed = true; }
+            AZURE_TEST_CHECK(failed);
+        };
+        requireInvalid([&] { commands.bindComputeDescriptorSets(layout, sets.data(), 3); });
+        requireInvalid([&] { commands.bindGraphicsDescriptorSets(layout, nullptr, 0); });
+        requireInvalid([&] { backend.createPipelineLayoutForSets(nullptr, 3, nullptr); });
+        const VkDescriptorSetLayout incomplete[]{single, VK_NULL_HANDLE, single};
+        requireInvalid([&] { backend.createPipelineLayoutForSets(incomplete, 3, nullptr); });
+        AZURE_TEST_CHECK(commands.calls.size() == 5);
+        backend.destroyDescriptorPool(pool);
+        backend.destroyPipelineLayout(layout);
+        backend.destroyDescriptorSetLayout(single);
+    }
     {
         NullCommandRecorder commands;
         RenderPassBeginDesc pass{};
@@ -202,6 +258,14 @@ int main() try {
     AZURE_TEST_CHECK(static_cast<unsigned char*>(buffer.mapped)[255] == 0xAB);
     AZURE_TEST_CHECK(allocator.statistics().liveBuffers == 1);
     AZURE_TEST_CHECK(allocator.statistics().liveBufferBytes == 256);
+    bool flushed = false;
+    allocator.onFlush = [&](const auto& resource, VkDeviceSize start, VkDeviceSize length) {
+        flushed = resource.buffer == buffer.buffer && start == 16 && length == 32 &&
+                  static_cast<const unsigned char*>(resource.mapped)[start] == 0xAB;
+    };
+    allocator.flush(buffer, 16, 32);
+    AZURE_TEST_CHECK(flushed);
+    allocator.onFlush = {};
     allocator.destroyBuffer(buffer);
     AZURE_TEST_CHECK(buffer.buffer == VK_NULL_HANDLE);
     AZURE_TEST_CHECK(allocator.statistics().liveBuffers == 0);

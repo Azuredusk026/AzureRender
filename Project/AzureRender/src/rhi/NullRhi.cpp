@@ -139,9 +139,7 @@ void NullGpuAllocator::flush(
     const GpuBuffer& buffer,
     const VkDeviceSize offset,
     const VkDeviceSize size) {
-    (void)buffer;
-    (void)offset;
-    (void)size;
+    if (onFlush) onFlush(buffer, offset, size);
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +267,16 @@ VkPipelineLayout NullRhi::createPipelineLayout(
     return mint<VkPipelineLayout>("createPipelineLayout");
 }
 
+VkPipelineLayout NullRhi::createPipelineLayoutForSets(const VkDescriptorSetLayout* layouts, std::uint32_t count,
+                                                      const PushConstantRangeDesc* push) {
+    if (count && !layouts) throw std::invalid_argument("Missing descriptor layouts");
+    for (std::uint32_t i = 0; i < count; ++i)
+        if (!layouts[i]) throw std::invalid_argument("An active descriptor layout is missing");
+    auto layout = createPipelineLayout(count ? layouts[0] : VK_NULL_HANDLE, push);
+    calls.back().detail += " sets=" + std::to_string(count);
+    return layout;
+}
+
 void NullRhi::destroyPipelineLayout(const VkPipelineLayout layout) {
     calls.push_back({"destroyPipelineLayout", hexHandle(layout)});
 }
@@ -393,6 +401,7 @@ void NullRhi::writeDescriptorImageArray(
 }
 
 void NullRhi::writeDescriptorBuffer(const DescriptorBufferWrite& write) {
+    descriptorBufferWrites.push_back(write);
     calls.push_back(
         {"writeDescriptorBuffer",
          "set=" + hexHandle(write.set) + " binding="
@@ -468,6 +477,29 @@ void NullCommandRecorder::bindDescriptorSet(
     const VkDescriptorSet set) {
     (void)layout;
     calls.push_back({"bindDescriptorSet", hexHandle(set)});
+}
+
+namespace {
+std::string descriptorTable(VkPipelineLayout layout, const VkDescriptorSet* sets, std::uint32_t count) {
+    if (!layout || !count || !sets) throw std::invalid_argument("Missing descriptor table");
+    std::string detail;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        if (!sets[i]) throw std::invalid_argument("Incomplete descriptor table");
+        if (i) detail += ' ';
+        detail += hexHandle(sets[i]);
+    }
+    return detail;
+}
+} // namespace
+
+void NullCommandRecorder::bindComputeDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                                     std::uint32_t count) {
+    calls.push_back({"bindComputeDescriptorSet", descriptorTable(layout, sets, count)});
+}
+
+void NullCommandRecorder::bindGraphicsDescriptorSets(VkPipelineLayout layout, const VkDescriptorSet* sets,
+                                                      std::uint32_t count) {
+    calls.push_back({"bindDescriptorSet", descriptorTable(layout, sets, count)});
 }
 
 void NullCommandRecorder::pushConstants(

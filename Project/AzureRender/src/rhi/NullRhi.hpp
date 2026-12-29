@@ -3,6 +3,7 @@
 #include "rhi/Rhi.hpp"
 
 #include <deque>
+#include <functional>
 #include <memory>
 #include <string>
 #include <set>
@@ -24,6 +25,9 @@ class NullGpuAllocator final : public IGpuAllocator {
 public:
     // Fail the next allocation after this many successes; -1 disables injection.
     int allocationFailureAfter=-1;
+    // Optional synchronous inspection. The observer borrows the mapped
+    // bytes only until it returns, including for partial flushes.
+    std::function<void(const GpuBuffer&, VkDeviceSize, VkDeviceSize)> onFlush;
     void invalidate(const GpuBuffer&,VkDeviceSize,VkDeviceSize) override {}
     GpuBuffer createBuffer(
         VkDeviceSize size,
@@ -73,6 +77,7 @@ public:
     std::vector<std::vector<DescriptorBindingDesc>> descriptorLayouts;
     std::vector<DescriptorPoolDesc> descriptorPools;
     std::vector<DescriptorImageWrite> descriptorImageWrites;
+    std::vector<DescriptorBufferWrite> descriptorBufferWrites;
     VkSampleCountFlags supportedSamples=VK_SAMPLE_COUNT_1_BIT;
     bool sampleShadingSupported=false;
     bool dynamicRenderingSupported=false;
@@ -136,6 +141,8 @@ public:
     VkPipelineLayout createPipelineLayout(
         VkDescriptorSetLayout setLayout,
         const PushConstantRangeDesc* pushConstants) override;
+    VkPipelineLayout createPipelineLayoutForSets(const VkDescriptorSetLayout*, std::uint32_t,
+                                                  const PushConstantRangeDesc*) override;
     void destroyPipelineLayout(VkPipelineLayout layout) override;
     VkPipeline createComputePipeline(const ComputePipelineDesc& desc) override;
     VkPipeline createGraphicsPipeline(
@@ -187,6 +194,8 @@ public:
     void bindDescriptorSet(
         VkPipelineLayout layout,
         VkDescriptorSet set) override;
+    void bindComputeDescriptorSets(VkPipelineLayout, const VkDescriptorSet*, std::uint32_t) override;
+    void bindGraphicsDescriptorSets(VkPipelineLayout, const VkDescriptorSet*, std::uint32_t) override;
     void pushConstants(
         VkPipelineLayout layout,
         VkShaderStageFlags stages,

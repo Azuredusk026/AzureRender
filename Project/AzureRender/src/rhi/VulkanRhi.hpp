@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rhi/GpuAllocator.hpp"
+#include "rhi/DescriptorSetCache.hpp"
 #include "rhi/Rhi.hpp"
 #include "rhi/OneShotSubmission.hpp"
 #include "rhi/PipelineInspection.hpp"
@@ -121,6 +122,8 @@ public:
     VkPipelineLayout createPipelineLayout(
         VkDescriptorSetLayout setLayout,
         const PushConstantRangeDesc* pushConstants) override;
+    VkPipelineLayout createPipelineLayoutForSets(const VkDescriptorSetLayout*, std::uint32_t,
+                                                  const PushConstantRangeDesc*) override;
     void destroyPipelineLayout(VkPipelineLayout layout) override;
     VkPipeline createComputePipeline(const ComputePipelineDesc& desc) override;
     VkPipeline createGraphicsPipeline(
@@ -209,10 +212,8 @@ public:
     void invalidatePipelineBindings() noexcept {
         boundGraphicsPipeline_ = VK_NULL_HANDLE;
         boundComputePipeline_ = VK_NULL_HANDLE;
-        boundGraphicsSet_ = VK_NULL_HANDLE;
-        boundComputeSet_ = VK_NULL_HANDLE;
-        boundGraphicsLayout_ = VK_NULL_HANDLE;
-        boundComputeLayout_ = VK_NULL_HANDLE;
+        graphicsSets_.clear();
+        computeSets_.clear();
     }
 
     void beginRenderPass(const RenderPassBeginDesc& desc) override;
@@ -226,6 +227,8 @@ public:
     void bindDescriptorSet(
         VkPipelineLayout layout,
         VkDescriptorSet set) override;
+    void bindComputeDescriptorSets(VkPipelineLayout, const VkDescriptorSet*, std::uint32_t) override;
+    void bindGraphicsDescriptorSets(VkPipelineLayout, const VkDescriptorSet*, std::uint32_t) override;
     void pushConstants(
         VkPipelineLayout layout,
         VkShaderStageFlags stages,
@@ -274,10 +277,8 @@ private:
     DynamicRenderingCommands dynamicRendering_;
     VkPipeline boundGraphicsPipeline_ = VK_NULL_HANDLE;
     VkPipeline boundComputePipeline_ = VK_NULL_HANDLE;
-    VkDescriptorSet boundGraphicsSet_ = VK_NULL_HANDLE;
-    VkDescriptorSet boundComputeSet_ = VK_NULL_HANDLE;
-    VkPipelineLayout boundGraphicsLayout_ = VK_NULL_HANDLE;
-    VkPipelineLayout boundComputeLayout_ = VK_NULL_HANDLE;
+    DescriptorSetCache graphicsSets_;
+    DescriptorSetCache computeSets_;
 };
 
 }  // namespace azurerender::rhi
