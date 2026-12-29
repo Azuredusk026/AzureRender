@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 
 from editor_test_host import EditorHost
-from test_editor_publish_receipt import digest, screenshot, seed_pipeline_cache
+from test_editor_publish_receipt import digest, fill, screenshot, seed_pipeline_cache
 
 
 def encode(document):
@@ -114,6 +114,35 @@ def translation_kit(host, project, receipt, click, shot, exported, manifest, pat
     assert host.edit("story.check") == clean
 
 
+def check_route_filter(host, click, shot, chapter):
+    """Exercise the scroll child and verify a filtered row keeps its original port."""
+    original = chapter.read_bytes()
+    chapter_data = json.loads(original)
+    branch = next(row for row in chapter_data["value"]["nodes"] if row["id"] == "answer")
+    choices = branch["choices"]
+    assert len(choices) == 6
+    for index in range(7, 15):
+        choices.append(dict(id=f"option-{index}", text=f"channel {index}",
+                            next="home" if index == 14 else "relay"))
+    try:
+        chapter.write_bytes(encode(chapter_data))
+        click("story.source.reload")
+        click("story.check")
+        fill(host, "story.check.search", "answer")
+        click("story.check.routes")
+        fill(host, "story.check.route-filter", "channel 14")
+        routes = [k for k in host.workspace()["widgets"] if k.startswith("story.check.route.")]
+        assert routes == ["story.check.route.113"], routes
+        shot("graph-filtered")
+        click(routes[0])
+        assert "story.check.route-filter" not in host.workspace()["widgets"]
+        click("story.check.locate")
+        assert host.edit("workbench.sequence")["node"] == "home"
+    finally:
+        chapter.write_bytes(original)
+    click("story.source.reload")
+
+
 def exercise(host, project, receipt, joined):
     table, manifest, book = joined
     initial = table.read_bytes(), manifest.read_bytes()
@@ -157,8 +186,22 @@ def exercise(host, project, receipt, joined):
     translation_kit(host, project, receipt, click, shot, exported, manifest, paths, clean)
     click("story.check")
     assert "story.check.graph" in widgets()
+    click("story.check.fit")
     shot("graph-overview")
-    click("story.check.close")
+    click("story.check.focus")
+    initial_node = host.edit("workbench.sequence")["node"]
+    fill(host, "story.check.search", "answer")
+    click("story.check.routes")
+    assert all("story.check.route." + str(100+i) in widgets() for i in range(6))
+    shot("graph-routes")
+    click("story.check.route.105")
+    click("story.check.back")
+    click("story.check.routes")
+    click("story.check.route.105")
+    assert host.edit("workbench.sequence")["node"] == initial_node
+    click("story.check.locate")
+    assert host.edit("workbench.sequence")["node"] == "relay"
+    receipt["sixthChoice"] = "relay"
 
     chapter = paths[-1]
     translation = project / "assets/en.azluadata"
@@ -218,7 +261,10 @@ def exercise(host, project, receipt, joined):
     assert host.edit("story.check") == clean
     assert [digest(p) for p in paths] == expected
     click("story.check.close")
+    check_route_filter(host, click, shot, paths[0])
+    receipt["filteredRoute"] = "home"
     assert host.edit("story.describe")["document"] == book
+    assert [digest(p) for p in paths] == expected
 
 
 def main():

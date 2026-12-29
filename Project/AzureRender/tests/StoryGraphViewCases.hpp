@@ -24,11 +24,62 @@ inline void graphPages() {
         graph.nodes[0].tone!=ui::GraphTone::Amber || view.section(4)!="Book / A" ||
         graph.edges.size()!=View::pageSize || ui::NodeGraphCanvas::layout(graph).nodes.size()!=View::pageSize)
         throw std::runtime_error("Invalid route, hotspot or view order");
+    view.openReview("id-0");
+    if (view.review.selectedNode!=1 || view.review.focus!=ui::GraphFocus::Selected)
+        throw std::runtime_error("Long chapters opened at unreadable overview scale");
+    const auto routes = view.routes(1);
+    if (routes.size()!=1 || routes.front().port!=100 || routes.front().target!=2 ||
+        view.routes(48).size()!=1 || view.routes(48).front().target!=49 ||
+        view.routes(3).size()!=2 || view.routes(3).back().port!=1000)
+        throw std::runtime_error("Choice, hotspot or cross-page destination lost its source port");
+    view.visit(49);
+    const auto& second = view.page(doc,49);
+    if (&graph==&second || graph.nodes.front().id!=1 || second.nodes.front().id!=49 ||
+        &view.page(doc,1)!=&graph || &view.page(doc,49)!=&second)
+        throw std::runtime_error("Review displaced the writer's active graph page");
+    if (!view.back() || view.review.selectedNode!=1 || view.back() || view.page(doc,1).nodes.front().id!=1)
+        throw std::runtime_error("Graph history did not restore the preceding page");
+    view.search = "id-4";
+    view.searchReview(doc);
+    if (view.review.selectedNode!=5 || view.hits.size()!=207 || view.hitIndex()!=0)
+        throw std::runtime_error("Unexpected cross-page search matches");
+    view.stepMatch(-1);
+    if (view.review.selectedNode!=4096 || view.hitIndex()!=206)
+        throw std::runtime_error("Search did not wrap to the last section");
+    view.stepMatch(1);
+    if (view.review.selectedNode!=5 || view.hitIndex()!=0)
+        throw std::runtime_error("Search lost the first match");
+    view.search = "go";
+    view.searchReview(doc);
+    if (view.hits.size()!=1 || view.hits.front()!=1)
+        throw std::runtime_error("Choice label missing from cross-page search");
+    view.search = "absent";
+    view.searchReview(doc);
+    view.stepMatch(1);
+    if (!view.hits.empty() || view.review.selectedNode!=1)
+        throw std::runtime_error("An empty match list moved the cursor");
     view.setReport({{"issues",Json::array({{{"severity","error"},{"node","id-4095"}}})}});
     const auto& last=view.page(doc,view.find("id-4095"));
     if (last.nodes.back().id!=4096 || last.nodes.back().tone!=ui::GraphTone::Rose ||
         last.nodes.size()>View::pageSize || view.first()+last.nodes.size()!=4096 ||
         ui::NodeGraphCanvas::layout(last).nodes.size()!=last.nodes.size())
         throw std::runtime_error("Scoped graph did not focus on the last page");
+
+    auto tall=doc;
+    auto& choices=tall["nodes"][0]["choices"];
+    for (int i=1; i<512; ++i) choices.push_back({{"text","choice "+std::to_string(i)},{"next","id-4095"}});
+    View large(tall);
+    large.openReview("id-0");
+    const auto& page=large.page(tall,large.review.selectedNode);
+    story::frameTallNode(page,large.review,420);
+    const auto bounds=ui::NodeGraphCanvas::layout(page).nodes.front();
+    const auto header=bounds.min.y*large.review.zoom+large.review.panY+210.F;
+    if (large.review.focus!=ui::GraphFocus::None || large.review.zoom<1.F || header<0 || header>30 ||
+        large.routes(1).size()!=512 || large.routes(1).back().port!=611 || large.routes(1).back().target!=4096)
+        throw std::runtime_error("Tall choices should retain readable headers and the last cross-page port");
+    large.review.focus=ui::GraphFocus::FitAll;
+    story::frameTallNode(page,large.review,420);
+    if (large.review.focus!=ui::GraphFocus::FitAll)
+        throw std::runtime_error("Explicit page overview was overridden");
 }
 } // namespace azurerender::diagnostics_test

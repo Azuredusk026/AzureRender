@@ -121,7 +121,7 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         storyDraftAudioEntity_.clear(); storyDraftAudioVolume_ = 1; storyDraftAudioFade_ = 0;
         storyChoiceDrafts_.clear(); storyChoiceTargets_.clear(); storyChoiceWhenDrafts_.clear(); storyChoiceSetDrafts_.clear();
         storyGraphState_.selectedNode = storyGraph_->find(id);
-        if (nodes.size()>story::GraphView::pageSize) storyGraphState_.focus=ui::GraphFocus::Selected;
+        if (opening || nodes.size()>story::GraphView::pageSize) storyGraphState_.focus=ui::GraphFocus::Selected;
         if (jump) seek(id);
     };
     const auto& sequence = session_->workbenchPresets().sequence();
@@ -375,17 +375,25 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
         ImGui::SetNextItemWidth(std::min(220*dpi_,ImGui::GetContentRegionAvail().x*.5F));
         if (ui::inputText("Search nodes", storyGraphSearch_)) {
             storyGraphState_.search = storyGraphSearch_;
-            const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& node) {
-                const auto id = node.at("id").get<std::string>();
-                return storyGraphSearch_.empty() || id.find(storyGraphSearch_) != std::string::npos ||
-                       story::graphSpeaker(document, node).find(storyGraphSearch_) != std::string::npos ||
-                       node.at("text").get_ref<const std::string&>().find(storyGraphSearch_) != std::string::npos;
-            });
-            if (found != nodes.end() && found->at("id") != storyDraftNode_)
-                select(found->at("id").get<std::string>());
+            const auto found = storyGraph_->matches(document,storyGraphSearch_);
+            if (!found.empty()) {
+                auto id = storyGraph_->find(storyGraphSearch_);
+                if (id==ui::noGraphId) id=found.front();
+                if (nodes.at(id-1).at("id")!=storyDraftNode_) select(nodes.at(id-1).at("id"));
+                storyGraphState_.selectedNode=id;
+                storyGraphState_.focus=ui::GraphFocus::Selected;
+            }
         }
+        observeWidget("story.graph.search");
         ui::nextToolbarItem(ui::buttonWidth("Fit graph"));
         if (ui::button("Fit graph")) storyGraphState_.focus=ui::GraphFocus::FitAll;
+        observeWidget("story.graph.fit");
+        ui::nextToolbarItem(ui::buttonWidth("Focus line"));
+        if (ui::button("Focus line")) {
+            storyGraphState_.selectedNode=storyGraph_->find(storyDraftNode_);
+            storyGraphState_.focus=ui::GraphFocus::Selected;
+        }
+        observeWidget("story.graph.focus");
         const auto& graph=storyGraph_->page(document,storyGraph_->find(storyDraftNode_));
         const auto& report=storyGraph_->report();
         if (!report.is_null()) {
@@ -413,7 +421,9 @@ void ImGuiEditorLayer::drawStoryWritingPanel() {
                 }
             }
         };
-        storyGraphState_ = ui::NodeGraphCanvas::draw("story.graph.canvas", graph, storyGraphState_, ImGui::GetContentRegionAvail(), graphHooks);
+        const auto graphArea=ImGui::GetContentRegionAvail();
+        story::frameTallNode(graph,storyGraphState_,graphArea.y/dpi_);
+        storyGraphState_ = ui::NodeGraphCanvas::draw("story.graph.canvas", graph, storyGraphState_, graphArea, graphHooks);
         if (storyGraphState_.selectedNode != ui::noGraphId && storyGraphState_.selectedNode != beforeGraph &&
             storyGraphState_.selectedNode <= nodes.size()) {
             select(nodes.at(storyGraphState_.selectedNode - 1).at("id"));

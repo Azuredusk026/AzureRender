@@ -33,6 +33,69 @@ const char* issueName(const std::string& code) {
 const std::string& text(const nlohmann::json& row,const char* key) {
     return row.at(key).get_ref<const std::string&>();
 }
+
+// Route ports retain their original identity when the author narrows a
+// long list. Following an outgoing edge never executes story actions.
+template<class Observe>
+void drawRoutes(story::GraphView& view,const nlohmann::json& nodes,float dpi,Observe observe) {
+    const auto& routes=view.routes(view.review.selectedNode);
+    const auto targets=std::string(trGraph("去向  ","Routes  "))+std::to_string(routes.size());
+    ui::nextToolbarItem(ui::buttonWidth(targets.c_str()));
+    if (ui::button(targets.c_str(),{ui::ButtonVariant::Default,false,routes.empty()})) {
+        view.routeFilter.clear();
+        ImGui::OpenPopup("##routes");
+    }
+    observe("story.check.routes");
+    const bool searchable=routes.size()>12;
+    if (searchable) ImGui::SetNextWindowSize({std::min(510*dpi,ImGui::GetIO().DisplaySize.x*.86F),
+                                            std::min(398*dpi,ImGui::GetIO().DisplaySize.y*.65F)});
+    else ImGui::SetNextWindowSizeConstraints({300*dpi,0},{530*dpi,365*dpi});
+    if (!ImGui::BeginPopup("##routes")) return;
+    if (searchable) {
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x*.70F);
+        const bool changed=ui::inputText(trGraph("筛选去向","Filter routes"),view.routeFilter);
+        observe("story.check.route-filter");
+        if (changed || ImGui::IsWindowAppearing()) ImGui::SetNextWindowScroll({0,0});
+        ImGui::BeginChild("destinations",{0,0});
+    }
+    std::vector<std::size_t> rows;
+    for (std::size_t j=0; j<routes.size(); ++j) {
+        const auto& r=routes[j];
+        if (view.routeFilter.empty() || r.label.find(view.routeFilter)!=std::string::npos ||
+            text(nodes.at(r.target-1),"id").find(view.routeFilter)!=std::string::npos)
+            rows.push_back(j);
+    }
+    if (rows.empty()) ImGui::TextDisabled("%s",trGraph("没有匹配的去向","No matching routes"));
+    auto destination=ui::noGraphId;
+    ImGuiListClipper options;
+    options.Begin(static_cast<int>(rows.size()),ImGui::GetTextLineHeightWithSpacing());
+    while (options.Step()) for (int i=options.DisplayStart; i<options.DisplayEnd; ++i) {
+        const auto j=rows[i];
+        const auto& route=routes[j];
+        const auto& id=text(nodes.at(route.target-1),"id");
+        const auto name=std::to_string(j+1)+"   "+id+"    /    "+route.label.substr(0,route.label.find_first_of("\r\n"));
+        ImGui::PushID(static_cast<int>(j));
+        if (ImGui::Selectable(name.c_str(),false,ImGuiSelectableFlags_NoAutoClosePopups))
+            destination=route.target;
+        observe("story.check.route."+std::to_string(route.port));
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort) && ImGui::BeginTooltip()) {
+            ImGui::PushTextWrapPos(ImGui::GetFontSize()*36);
+            ImGui::TextUnformatted(view.section(route.target).c_str());
+            ImGui::TextUnformatted(route.label.c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+        ImGui::PopID();
+    }
+    if (searchable) ImGui::EndChild();
+    // A Selectable inside a scrolling child cannot close its parent's
+    // popup automatically. Close it here so the next click hits the graph.
+    if (destination!=ui::noGraphId) {
+        ImGui::CloseCurrentPopup();
+        view.visit(destination);
+    }
+    ImGui::EndPopup();
+}
 }
 
 std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
@@ -50,9 +113,7 @@ std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
     const auto* title=trGraph("剧情图与剧本检查###StoryChecks","Story Graph and diagnostics###StoryChecks");
     ui::nextToolbarItem(ui::buttonWidth(button));
     if (ui::button(button,{ui::ButtonVariant::Default,false,!idle}) && check()) {
-        view.review={};
-        view.review.selectedNode=view.find(storyDraftNode_);
-        view.search.clear();
+        view.openReview(storyDraftNode_);
         ImGui::OpenPopup(title);
     }
     observeWidget("story.check");
@@ -64,12 +125,6 @@ std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
     if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return {};
 
     const auto theme=ui::ThemeTokens::dark();
-    const auto choose=[&](Id id) {
-        if (id==ui::noGraphId) return;
-        view.review.selectedNode=id;
-        view.review.selectedEdge=ui::noGraphId;
-        view.review.focus=ui::GraphFocus::Selected;
-    };
     const auto count=[&](const char* key){return view.report().at(key).get<std::size_t>();};
     if (ui::button(trGraph("重新检查","Run again"),{ui::ButtonVariant::Primary,false,!idle})) check();
     observeWidget("story.check.again");
@@ -119,8 +174,8 @@ std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
         const auto p=ImGui::GetCursorScreenPos();
         ImGui::PushID(index);
         if (ImGui::Selectable("##issue",view.issue==index,0,{0,pitch-ImGui::GetStyle().ItemSpacing.y})) {
+            view.visit(view.find(node));
             view.issue=index;
-            choose(view.find(node));
         }
         observeWidget("story.issue."+std::to_string(index));
         ImGui::PopID();
@@ -154,36 +209,65 @@ std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
         const auto& nodes=doc.at("nodes");
         auto& canvas=view.review;
         ImGui::SetNextItemWidth(std::min(190*dpi_,ImGui::GetContentRegionAvail().x*.36F));
-        if (ui::inputText(trGraph("查找节点","Find node"),view.search)) {
-            canvas.search=view.search;
-            if (view.search.empty()) canvas.focus=ui::GraphFocus::FitAll;
-            else for (const auto id : view.order()) {
-                const auto& row=nodes[id-1];
-                if (text(row,"id").find(view.search)!=std::string::npos ||
-                    text(row,"text").find(view.search)!=std::string::npos) { choose(id); break; }
-            }
-        }
+        if (ui::inputText(trGraph("查找节点","Find node"),view.search)) view.searchReview(doc);
         observeWidget("story.check.search");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s",trGraph("按大纲查找标识、人物、对白和选项",
+            "Search IDs, speakers, lines and choices in outline order"));
+        if (!view.search.empty()) {
+            ui::nextToolbarItem(155*dpi_);
+            const auto index=view.hitIndex(), total=view.hits.size();
+            if (ui::button("<##match",{ui::ButtonVariant::Default,false,!total})) view.stepMatch(-1);
+            observeWidget("story.check.match-prev");
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu / %zu",index<total ? index+1 : 0,total);
+            ImGui::SameLine();
+            if (ui::button(">##match",{ui::ButtonVariant::Default,false,!total})) view.stepMatch(1);
+            observeWidget("story.check.match-next");
+        }
+        const auto* focus=trGraph("聚焦当前句","Focus line");
+        ui::nextToolbarItem(ui::buttonWidth(focus));
+        if (ui::button(focus)) canvas.focus=ui::GraphFocus::Selected;
+        observeWidget("story.check.focus");
         ui::nextToolbarItem(ui::buttonWidth(trGraph("适应画布","Fit page")));
         if (ui::button(trGraph("适应画布","Fit page"))) canvas.focus=ui::GraphFocus::FitAll;
         observeWidget("story.check.fit");
-        const auto& graph=view.page(doc,canvas.selectedNode);
-        const auto first=view.first(), last=first+graph.nodes.size();
-        if (view.order().size()>graph.nodes.size()) {
-            ui::nextToolbarItem(170*dpi_);
-            if (ui::button("<##back",{ui::ButtonVariant::Default,false,!first})) choose(view.order()[first-1]);
+        const auto pageSize=view.page(doc,canvas.selectedNode).nodes.size();
+        const auto first=view.first(), last=first+pageSize;
+        if (view.order().size()>pageSize) {
+            ui::nextToolbarItem(176*dpi_);
+            if (ui::button("<##back",{ui::ButtonVariant::Default,false,!first})) view.visit(view.order()[first-1]);
+            observeWidget("story.check.page-prev");
             ImGui::SameLine();
             ImGui::TextDisabled("%zu - %zu / %zu",first+1,last,view.order().size());
             ImGui::SameLine();
-            if (ui::button(">##forward",{ui::ButtonVariant::Default,false,last==view.order().size()})) choose(view.order()[last]);
+            if (ui::button(">##forward",{ui::ButtonVariant::Default,false,last==view.order().size()}))
+                view.visit(view.order()[last]);
+            observeWidget("story.check.page-next");
         }
-        ImGui::TextDisabled("%s",trGraph("当前有效预览   /   滚轮缩放，拖动画布，双击聚焦",
-                                        "Current preview   /   Scroll to zoom, drag to pan, double-click to focus"));
+        const auto* previous=trGraph("返回上一处","Back");
+        if (ui::button(previous,{ui::ButtonVariant::Default,false,!view.canGoBack()})) view.back();
+        observeWidget("story.check.back");
+        view.page(doc,canvas.selectedNode);
+        drawRoutes(view,nodes,dpi_,[this](const auto& id) { observeWidget(id); });
+        const auto* hint=trGraph("滚轮缩放，右键拖动，双击聚焦",
+                                 "Scroll to zoom, right-drag to pan, double-click to focus");
+        ui::nextToolbarItem(ImGui::CalcTextSize(hint).x);
+        ImGui::TextDisabled("%s",hint);
         const auto height=std::max(72*dpi_,ImGui::GetContentRegionAvail().y-118*dpi_);
         const auto prior=canvas.selectedNode;
-        canvas=ui::NodeGraphCanvas::draw("story.graph.review",view.page(doc,canvas.selectedNode),canvas,{0,height});
+        const auto& graph=view.page(doc,canvas.selectedNode);
+        story::frameTallNode(graph,canvas,height/dpi_);
+        canvas=ui::NodeGraphCanvas::draw("story.graph.review",graph,canvas,{0,height});
         observeWidget("story.check.graph");
-        if (canvas.selectedNode!=prior) view.issue=-1;
+        // Clicking a wire or the background keeps the current outline page.
+        if (canvas.selectedNode==ui::noGraphId) canvas.selectedNode=prior;
+        else if (canvas.selectedNode!=prior) {
+            const auto selected=canvas.selectedNode;
+            const auto request=canvas.focus;
+            canvas.selectedNode=prior;
+            view.visit(selected);
+            canvas.focus=request;
+        }
         if (canvas.selectedNode!=ui::noGraphId && canvas.selectedNode<=nodes.size()) {
             const auto& node=nodes.at(canvas.selectedNode-1);
             ImGui::TextColored(theme.accent,"%s    /    %s",view.section(canvas.selectedNode).c_str(),text(node,"id").c_str());
@@ -193,7 +277,16 @@ std::string ImGuiEditorLayer::drawStoryChecks(bool idle) {
             }
             observeWidget("story.check.locate");
             ImGui::SameLine();
-            ImGui::TextWrapped("%s   %s",story::graphSpeaker(doc,node).c_str(),text(node,"text").c_str());
+            // Scrolling a long passage must never move the graph toolbar.
+            ImGui::PushID(static_cast<int>(canvas.selectedNode));
+            ImGui::BeginChild("excerpt",{0,0});
+            ImGui::PushTextWrapPos(0);
+            const auto line=story::graphSpeaker(doc,node)+"   "+text(node,"text");
+            ImGui::TextUnformatted(line.c_str(),line.c_str()+line.size());
+            ImGui::PopTextWrapPos();
+            ImGui::EndChild();
+            observeWidget("story.check.excerpt");
+            ImGui::PopID();
         }
         ImGui::EndChild();
     }

@@ -6,6 +6,19 @@
 namespace azurerender::story {
 using Json=nlohmann::json;
 
+void frameTallNode(const ui::NodeGraphViewData& graph, ui::NodeGraphCanvasState& state, float logicalHeight) {
+    if (state.focus!=ui::GraphFocus::Selected || logicalHeight<=0) return;
+    const auto node=std::find_if(graph.nodes.begin(),graph.nodes.end(),
+                                 [&](const auto& row){return row.id==state.selectedNode;});
+    if (node==graph.nodes.end() || node->outputs.size()<5) return;
+    const auto bounds=ui::NodeGraphCanvas::layout(graph).nodes.at(node-graph.nodes.begin());
+    if (bounds.max.y-bounds.min.y <= logicalHeight) return;
+    state.focus=ui::GraphFocus::None;
+    state.zoom=1.F;
+    state.panX=-.5F*(bounds.min.x+bounds.max.x);
+    state.panY=-bounds.min.y-.5F*logicalHeight+12.F;
+}
+
 std::string graphSpeaker(const Json& document, const Json& node) {
     if (node.contains("speaker")) return node.at("speaker").get<std::string>();
     if (node.contains("speakerActor") && document.contains("cast") && document.at("cast").contains(node.at("speakerActor")))
@@ -38,12 +51,88 @@ std::string GraphView::section(Id id) const {
     return it==sections_.end() ? std::string{} : it->second.chapter+" / "+it->second.scene;
 }
 
+void GraphView::openReview(const std::string& current) {
+    review={};
+    issue=-1;
+    trail_.clear();
+    search.clear();
+    hits.clear();
+    if (order_.empty()) return;
+    const Id selected=find(current);
+    visit(selected==ui::noGraphId ? order_.front() : selected,false);
+}
+
+void GraphView::visit(Id id, bool remember) {
+    if (!sections_.count(id)) return;
+    if (remember && id!=review.selectedNode && sections_.count(review.selectedNode)) {
+        if (trail_.size()==64) trail_.erase(trail_.begin());
+        trail_.push_back(review.selectedNode);
+    }
+    review.selectedNode=id;
+    review.selectedEdge=review.selectedResource=ui::noGraphId;
+    review.focus=ui::GraphFocus::Selected;
+    issue=-1;
+}
+
+bool GraphView::back() {
+    if (trail_.empty()) return false;
+    visit(trail_.back(),false);
+    trail_.pop_back();
+    return true;
+}
+
+const std::vector<GraphView::Route>& GraphView::routes(Id id) const {
+    static const std::vector<Route> none;
+    const auto& routes=pages_[active_].routes;
+    const auto it=routes.find(id);
+    return it==routes.end() ? none : it->second;
+}
+
+std::vector<GraphView::Id> GraphView::matches(const Json& doc, const std::string& query) const {
+    std::vector<Id> result;
+    if (query.empty()) return result;
+    const auto includes=[&](const Json& row, const char* field) {
+        return row.contains(field) && row.at(field).get_ref<const std::string&>().find(query)!=std::string::npos;
+    };
+    const auto& nodes=doc.at("nodes");
+    for (auto id : order_) {
+        const auto& node=nodes.at(id-1);
+        if (includes(node,"id") || includes(node,"text") ||
+            graphSpeaker(doc,node).find(query)!=std::string::npos ||
+            (node.contains("choices") && std::any_of(node.at("choices").begin(),node.at("choices").end(),
+                 [&](const auto& item) { return includes(item,"text"); })))
+            result.push_back(id);
+    }
+    return result;
+}
+
+void GraphView::searchReview(const Json& doc) {
+    const bool remember=review.search.empty();
+    review.search=search;
+    hits=matches(doc,search);
+    if (!hits.empty()) {
+        const auto exact=find(search);
+        visit(exact==ui::noGraphId ? hits.front() : exact,remember);
+    }
+}
+
+std::size_t GraphView::hitIndex() const {
+    return static_cast<std::size_t>(std::find(hits.begin(),hits.end(),review.selectedNode)-hits.begin());
+}
+
+void GraphView::stepMatch(int direction) {
+    if (hits.empty()) return;
+    const auto i=hitIndex(), count=hits.size();
+    if (direction<0) visit(hits[i==0 ? count-1 : i-1]);
+    else visit(hits[i+1>=count ? 0 : i+1]);
+}
+
 void GraphView::setReport(Json result) {
     report_=std::move(result);
     issue=-1;
     filter=0;
     tones_.clear();
-    graph_={};
+    pages_={};
     for (const auto& row : report_.at("issues")) {
         const auto id=find(row.at("node"));
         if (id==ui::noGraphId) continue;
@@ -55,12 +144,16 @@ void GraphView::setReport(Json result) {
 const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) {
     const auto where=sections_.find(selected);
     const auto first=where==sections_.end() ? 0 : where->second.rank/pageSize*pageSize;
-    if (first==first_ && !graph_.nodes.empty()) return graph_;
-    first_=first;
-    graph_={};
-    const auto last=std::min(first_+pageSize,order_.size());
+    if (first==pages_[active_].first && !pages_[active_].graph.nodes.empty())
+        return pages_[active_].graph;
+    active_=1-active_;
+    auto& page=pages_[active_];
+    if (first==page.first && !page.graph.nodes.empty()) return page.graph;
+    page={};
+    page.first=first;
+    const auto last=std::min(first+pageSize,order_.size());
     std::uint32_t edgeId=0;
-    for (auto i=first_; i<last; ++i) {
+    for (auto i=first; i<last; ++i) {
         const auto id=order_[i];
         const auto& node=document.at("nodes").at(id-1);
         ui::NodeGraphNode card;
@@ -81,9 +174,10 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
             }
             const auto dest=find(target);
             if (dest!=ui::noGraphId) {
+                page.routes[id].push_back({port,dest,label});
                 const auto rank=sections_.at(dest).rank;
-                if (rank>=first_ && rank<last)
-                    graph_.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i});
+                if (rank>=first && rank<last)
+                    page.graph.edges.push_back({++edgeId,id,dest,port,ui::GraphEdgeStyle::Explicit,rank<=i});
                 else label=target+"  /  "+label;
             }
             card.outputs.push_back({port,std::move(label)});
@@ -107,8 +201,8 @@ const ui::NodeGraphViewData& GraphView::page(const Json& document, Id selected) 
                 ++port;
             }
         }
-        graph_.nodes.push_back(std::move(card));
+        page.graph.nodes.push_back(std::move(card));
     }
-    return graph_;
+    return page.graph;
 }
 } // namespace azurerender::story
