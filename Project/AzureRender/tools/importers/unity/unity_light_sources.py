@@ -14,6 +14,10 @@ from unity_source import external, local
 from unity_volume_types import volume_type
 
 
+_ADDITIONAL_FIELDS = ("m_UsePipelineSettings", "m_AdditionalLightsShadowResolutionTier", "m_SoftShadowQuality",
+                      "m_RenderingLayers", "m_CustomShadowLayers", "m_ShadowRenderingLayers")
+
+
 def _finite(raw):
     value = float(raw)
     if not math.isfinite(value):
@@ -143,14 +147,12 @@ class SceneLights:
                                        "enabled": _flag(data.get("m_Enabled", 1)),
                                        "layer": int(compiler.objects[local(data["m_GameObject"])].data.get("m_Layer", 0))})
             elif obj.kind == "MonoBehaviour":
-                if (owner and ("m_UsePipelineSettings" in data or "m_AdditionalLightsShadowResolutionTier" in data)
+                if (owner and any(k in data for k in _ADDITIONAL_FIELDS)
                         and volume_type(compiler.project, obj) == "UniversalAdditionalLightData"):
                     if owner in additional:
                         raise ValueError("Duplicate UniversalAdditionalLightData on transform " + owner)
-                    fields = ("m_UsePipelineSettings", "m_AdditionalLightsShadowResolutionTier", "m_SoftShadowQuality",
-                              "m_RenderingLayers", "m_CustomShadowLayers", "m_ShadowRenderingLayers")
                     additional[owner] = {"fileID": obj.source_id,
-                                         **{k: native_number(data[k]) for k in fields if k in data}}
+                                         **{k: native_number(data[k]) for k in _ADDITIONAL_FIELDS if k in data}}
                 if "sourceLight" in data and data.get("lightGUID"):
                     key = local(data["sourceLight"])
                     if key in links and links[key] != data["lightGUID"]:

@@ -39,9 +39,13 @@
 
 `QualitySettings` 的当前质量档决定渲染管线资源。无覆盖时读取 `GraphicsSettings` 的管线引用。来源记录包含质量配置摘要、主光阴影设置、渲染器投射模式与接收标记。覆盖镜像父级、时段互斥、灯型、启动状态和非法输入的夹具见 [test_unity_light_sources.py](../../../tests/importers/unity/test_unity_light_sources.py)。
 
-关卡的 `renderSettings.shadowCascadeFractions` 保存源管线中有效的两级与四级分界。独立关卡与常驻时段共用同一份比例。聚光灯优先读取同一游戏对象的 `UniversalAdditionalLightData`。管线开关、分辨率档、锥角、范围和软影质量共同决定是否生成 `azure.object-shadow`。偏置按 URP 的投影宽度与阴影贴图分辨率换算为米，过滤范围按原生图块大小换算。近裁面和九次采样核遵循[原生聚光灯契约](../../../docs/runtime/local-light-shadows.md)。
+关卡的 `renderSettings.shadowCascadeFractions` 保存源管线中有效的两级与四级分界。独立关卡与常驻时段共用同一份比例。各时段在 `lightingScenario.renderSettings.shadowFilter` 指定主光过滤方式。硬阴影采用最近点，软阴影优先取当前灯的 `m_SoftShadowQuality`，值为 0 时读取 URP 质量档。
 
-`sourceLighting.shadowProjection` 记录已生成的投影和仅保留源数据的原因。点光源的六面阴影、非单位强度、特殊分层、随时段变化的投影配置和同一时段超过八页的光源只保留来源。重装时按先前记录核对组件归属。相关夹具见 [test_unity_shadow_projection.py](../../../tests/importers/unity/test_unity_shadow_projection.py)。
+`sourceLighting.shadowProjection` 分别记录 `spots` 和 `points`。灯光与同对象的 `UniversalAdditionalLightData` 决定投影分辨率、偏置来源和过滤质量。偏置按源投影视锥与阴影图宽度换算为米，过滤半径按[原生局部光阴影](../../../docs/runtime/local-light-shadows.md)的单面尺寸换算。近裁面取 `m_Shadows.m_NearPlane`。点光每盏占一页，六个面共用光源的深度偏置，法向偏置为零。
+
+投影换算遵循 URP `ShadowUtils.GetShadowBias`、`AdditionalLightsShadowCasterPass.GetPointLightShadowFrustumFovBiasInDegrees` 的角度与分辨率约定。核对版本为 Unity 2022.3.62f2，来源为工程随附的 `Unity.RenderPipelines.Universal.Runtime.dll`，SHA-256 为 `7279d98cc0b183a0ef1fbab8e87200b54a87ac1c7831e95235152e86483819ce`。导入过程仅读取序列化光源与管线配置。
+
+`recordOnly` 记录非单位强度、特殊分层、随时段变化的投影配置和同一时段超过八页等原因。重装时按先前记录核对组件归属。相关夹具见 [test_unity_shadow_projection.py](../../../tests/importers/unity/test_unity_shadow_projection.py) 和 [test_unity_source_scenarios.py](../../../tests/importers/unity/test_unity_source_scenarios.py)。
 
 ## 原生风格化材质
 

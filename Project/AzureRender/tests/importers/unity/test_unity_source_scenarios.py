@@ -215,6 +215,35 @@ class SourceScenarios(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             compile_lighting(self.c)
 
+    def test_each_scenario_owns_its_primary_filter_after_selection(self):
+        from unity_source_scenarios import compile_lighting
+        from unity_source import Object
+        self.c.docs["22"].data["m_Shadows"]["m_Type"] = 1
+        light_data = dict(m_GameObject=ref(4), m_SoftShadowQuality=1,
+                          m_EditorClassIdentifier="Unity.RenderPipelines.Universal.Runtime::"
+                                                  "UnityEngine.Rendering.Universal.UniversalAdditionalLightData")
+        self.c.docs["55"] = Object("MonoBehaviour", light_data, self.c.docs["21"].path, "55")
+        source = compile_lighting(self.c)
+        self.assertEqual(source.audit["scenarios"]["dawn"]["main"]["additional"]["m_SoftShadowQuality"], 1)
+        self.assertEqual(scenario_lighting(self.c, "dawn")["renderSettings"]["shadowFilter"], 3)
+        self.assertEqual(scenario_lighting(self.c, "other")["renderSettings"]["shadowFilter"], 1)
+        for bad in (-1, 6, 1.5, True, "4"):
+            self.c.runtime_config["lightingScenarios"]["other"]["renderSettings"]["shadowFilter"] = bad
+            with self.assertRaisesRegex(ValueError, "shadowFilter"):
+                scenario_lighting(self.c, "other")
+
+    def test_main_shadow_tiers_follow_per_light_then_urp_fallback(self):
+        from unity_source_scenarios import shadow_settings
+        pipeline = {"m_SoftShadowsSupported": 1, "m_SoftShadowQuality": 3}
+        for override, expected in [(0, 5), (1, 3), (2, 4), (3, 5)]:
+            sun = {"shadow": {"type": 2, "strength": 1}, "additional": {"m_SoftShadowQuality": override}}
+            self.assertEqual(shadow_settings(pipeline, [sun])["render.mainLightShadowFilter"], expected)
+        sun["additional"]["m_SoftShadowQuality"] = 7
+        with self.assertRaisesRegex(ValueError, "m_SoftShadowQuality"):
+            shadow_settings(pipeline, [sun])
+        pipeline["m_SoftShadowsSupported"] = 0
+        self.assertEqual(shadow_settings(pipeline, [sun])["render.mainLightShadowFilter"], 1)
+
     def test_main_light_quality_preserves_shadow_disable_and_pipeline_modes(self):
         from unity_source_scenarios import shadow_settings
         pipeline = {"m_MainLightShadowsSupported": 1, "m_MainLightShadowmapResolution": 4096,

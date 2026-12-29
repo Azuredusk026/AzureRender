@@ -117,6 +117,10 @@ def scenario_lighting(compiler, name):
                 controls[key] = number(key, raw, *scalar[key])
             elif key in rgb:
                 controls[key] = triple(key, raw, *rgb[key])
+            elif key == "shadowFilter":
+                if type(raw) is not int or raw not in range(6):
+                    raise ValueError(f"{prefix}.shadowFilter requires an integer from 0 to 5")
+                controls[key] = raw
             elif key in ("bloomEnabled", "toneMapping"):
                 controls[key] = flag(key, raw)
             elif key == "toneCurve":

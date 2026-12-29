@@ -21,18 +21,25 @@ _IDENTITY = {"exposure": 0, "contrast": 1, "saturation": 1, "gradeLift": [0.] * 
 
 
 def shadow_settings(pipeline, sources):
-    types = {row["shadow"]["type"] for row in sources if row["shadow"]["strength"] > 0}
-    if not types - {0} or not pipeline.get("m_MainLightShadowsSupported", 1):
+    active = [row for row in sources if row["shadow"]["type"] and row["shadow"]["strength"] > 0]
+    if not active or not pipeline.get("m_MainLightShadowsSupported", 1):
         return {"render.mainLightShadowQuality": 0}
     result = {}
     if "m_MainLightShadowmapResolution" in pipeline:
         resolution = int(pipeline["m_MainLightShadowmapResolution"])
         result["render.mainLightShadowQuality"] = 2 if resolution >= 4096 else 1
-    if 2 in types and pipeline.get("m_SoftShadowsSupported", 1):
-        quality = int(pipeline.get("m_SoftShadowQuality", 0))
-        result["render.mainLightShadowFilter"] = {0: 0, 1: 3, 2: 4, 3: 5}[quality]
-    else:
-        result["render.mainLightShadowFilter"] = 1
+    # The project default covers cameras with no active scenario. A selected
+    # main light overrides it with its own URP filter, including hard shadows.
+    filters = []
+    for row in active:
+        if row["shadow"]["type"] == 2 and pipeline.get("m_SoftShadowsSupported", 1):
+            quality = row.get("additional", {}).get("m_SoftShadowQuality", 0) or pipeline.get("m_SoftShadowQuality", 0)
+            if type(quality) is not int or quality not in range(4):
+                raise ValueError("Invalid m_SoftShadowQuality for the main light")
+            filters.append((0, 3, 4, 5)[quality])
+        else:
+            filters.append(1)
+    result["render.mainLightShadowFilter"] = max(filters)
     return result
 
 
@@ -224,6 +231,9 @@ class SourceScenarios:
         data, bake = _baked(self.compiler, variant)
         sources = self.lights.select(name, data.get("lightSourceDatas", []))
         post, volumes, camera = _volumes(self.lights, name)
+        shadows = shadow_settings(self.lights.pipeline["pipeline"], [sources["main"]])
+        if "render.mainLightShadowFilter" in shadows:
+            post["shadowFilter"] = shadows["render.mainLightShadowFilter"]
         sky, atmosphere = self.sky.select(name, bake["environment"])
         if sky.get("cloudLighting"):
             sky.setdefault("cloudLightDirection", sources["mainLight"]["direction"])

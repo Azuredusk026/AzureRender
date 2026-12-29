@@ -51,11 +51,60 @@ class ShadowProjection(unittest.TestCase):
         row = self.level["nodes"][0]["components"]["azure.object-shadow"]
         self.assertEqual(row["version"], 1)
         self.assertTrue(row["data"]["enabled"])
+        self.assertEqual(row["data"]["localNear"], .3)
         self.assertAlmostEqual(row["data"]["normalBias"], .2 * 8 / 1024 * 2.5)
         self.assertAlmostEqual(row["data"]["lightBias"], .7 * 8 / 1024 * 2.5)
         self.assertEqual((row["data"]["filterRadiusX"], row["data"]["filterRadiusY"]), (3.5, 3.5))
         self.assertEqual(plan["spots"]["cone"]["resolution"], 1024)
         self.assertFalse(self.level["lights"][0]["enabled"])
+
+    def test_point_uses_cubemap_frustum_without_normal_offset_and_refreshes_the_owner(self):
+        from unity_shadow_projection import apply_shadows
+        self.light["type"] = "point"
+        self.light.pop("outerCone")
+        plan = self.plan()
+        item = plan["points"]["cone"]
+        self.assertFalse(plan["spots"])
+        self.assertFalse(plan["recordOnly"])
+        self.assertEqual(item["resolution"], 1024)
+        self.assertEqual(item["settings"]["localNear"], .3)
+        self.assertEqual(item["settings"]["normalBias"], 0)
+        self.assertAlmostEqual(item["settings"]["lightBias"], .7 * 8 / 1024 * math.tan(math.radians(45.335)) * 2.5)
+        self.assertAlmostEqual(item["settings"]["filterRadiusX"], 3.5 * 341 / 1024)
+        apply_shadows(self.level, plan)
+        self.assertEqual(self.level["nodes"][0]["components"]["azure.object-shadow"]["data"], item["settings"])
+        self.light["shadow"].update(type=1, nearPlane=.08)
+        hard = self.plan()
+        apply_shadows(self.level, hard, plan)
+        data = self.level["nodes"][0]["components"]["azure.object-shadow"]["data"]
+        self.assertEqual((data["localNear"], data["filterRadiusY"], data["normalBias"]), (.08, 0, 0))
+        self.assertAlmostEqual(data["lightBias"], .7 * 8 / 1024 * math.tan(math.radians(45.25)))
+        self.light["active"] = False
+        apply_shadows(self.level, self.plan(), hard)
+        self.assertEqual(self.level["nodes"][0]["components"], {})
+
+    def test_local_near_must_fit_the_authored_radius_and_varying_projection_is_retained(self):
+        for kind in ("point", "spot"):
+            self.light["type"] = kind
+            for near in (-.01, 8, 90, math.nan):
+                self.light["shadow"]["nearPlane"] = near
+                self.assertEqual(self.plan()["recordOnly"]["cone"], "invalid-shadow-near")
+            self.light["shadow"].pop("nearPlane")
+            item = self.plan()[kind + "s"]["cone"]
+            self.assertNotIn("localNear", item["settings"])
+            other = deepcopy(self.light)
+            other["shadow"]["nearPlane"] = .05
+            self.assertEqual(self.plan(other)["recordOnly"]["cone"], "varying-shadow-projection")
+
+    def test_point_and_spot_share_eight_logical_pages_only_when_simultaneous(self):
+        from unity_shadow_projection import plan_shadows
+        points = [dict(self.light, type="point", id=str(i)) for i in range(8)]
+        separate = plan_shadows(self.pipeline, [{"lights": points}, {"lights": [self.light]}])
+        self.assertEqual(len(separate["points"]), 8)
+        self.assertEqual(len(separate["spots"]), 1)
+        packed = plan_shadows(self.pipeline, [{"lights": [self.light, *points]}])
+        self.assertFalse(packed["points"] or packed["spots"])
+        self.assertEqual(set(packed["recordOnly"].values()), {"local-shadow-atlas-capacity"})
 
     def test_per_light_bias_and_hard_filter_do_not_inherit_global_soft_shadow(self):
         self.light["additional"]["m_UsePipelineSettings"] = 0
