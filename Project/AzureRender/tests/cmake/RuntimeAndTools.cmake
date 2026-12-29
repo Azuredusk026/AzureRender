@@ -61,8 +61,11 @@ add_test(NAME AzureRender.ObjectShadowRecording COMMAND AzureObjectShadowRecordi
 add_executable(AzureObjectShadowDocumentTests tests/ObjectShadowDocumentTests.cpp)
 target_link_libraries(AzureObjectShadowDocumentTests PRIVATE AzureEditor)
 add_test(NAME AzureEngine.ObjectShadowDocument COMMAND AzureObjectShadowDocumentTests)
-add_executable(AzureRegisteredComponentHost src/main.cpp tests/RegisterHostExtension.cpp)
-target_link_libraries(AzureRegisteredComponentHost PRIVATE AzureRenderHost)
+# Exercise an independent component with the normal editor startup and no optional plugins.
+azure_editor_application(AzureRegisteredComponentHost)
+target_sources(AzureRegisteredComponentHost PRIVATE tests/RegisterHostExtension.cpp)
+azure_link_plugins(AzureRegisteredComponentHost Editor)
+azure_link_plugins(AzureRegisteredComponentHost Runtime)
 add_dependencies(AzureRegisteredComponentHost AzureRenderShaders)
 add_test(NAME AzureEngine.RegisteredComponentHost COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_registered_component_host.py"

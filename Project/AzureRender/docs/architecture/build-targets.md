@@ -23,6 +23,11 @@ CMake 3.27 及以上版本通过 [cmake_file_api](https://cmake.org/cmake/help/l
 使用较早版本时，首次配置生成查询文件，再执行一次配置来取得结果。
 验证入口为 `AzureEngine.ModuleBoundaries`。
 
+复用 `src/main.cpp` 的测试宿主通过 `azure_editor_application` 组装。
+每个宿主分别调用 `azure_link_plugins` 生成编辑器和运行时目录。
+[组件注册宿主](../../tests/cmake/RuntimeAndTools.cmake)用空目录隔离可选插件。
+它通过[独立组件](../../tests/RegisterHostExtension.cpp)核对编辑、保存重开和运行恢复。
+
 [分层路径缓存](../../src/animation/LayerPathCache.hpp)由 `AzureAssets` 中的动画混合实现。
 场景渲染器通过姿态数据使用该缓存。
 姿态后处理栈仍属于 `AzureRuntime`，依赖边界由[独立夹具](../../tests/python/test_module_boundaries.py)核对。
