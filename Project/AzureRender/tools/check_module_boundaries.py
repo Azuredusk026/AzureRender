@@ -43,7 +43,9 @@ MODULES = {
     'AzureGeometryProcess': ('AzureNativeProcess', 'AzureProcedural'),
     'AzureAI': ('AzureFoundation', 'AzureNativeProcess'),
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI', 'AzureNativeProcess'),
-    'AzureNarrativeEditor': ('AzureEditor',),
+    'AzureGameplayContracts': (),
+    'AzureNarrative': ('AzureGameplayContracts',),
+    'AzureNarrativeEditor': ('AzureEditor', 'AzureNarrative'),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
     'AzureHostValidation': ('AzureValidation',),
@@ -110,7 +112,7 @@ def effective_includes(text, definitions):
             continue
         match = re.match(r'^\s*#\s*include\s*"([^"\n]+)"',line)
         if match is None:
-            match = re.match(r'^\s*#\s*include\s*<((?:plugins|editor|runtime|narrative)/[^>\n]+)>', line)
+            match = re.match(r'^\s*#\s*include\s*<((?:plugins|editor|runtime|narrative|gameplay|render|rhi|assets|scenes|ui)/[^>\n]+)>', line)
         if match and False not in branches:
             yield match[1]
 
@@ -126,6 +128,8 @@ def owner(path):
     if not tail:
         return None
     area = tail[0]
+    if area == 'narrative':
+        return 'AzureNarrative'
     if tail[:2] == ('plugins', 'narrative'):
         return 'AzureNarrativeEditor'
     if area == 'rhi':
@@ -178,6 +182,8 @@ def owner(path):
         return 'AzureAI'
     if area == 'validation':
         return 'AzureValidation'
+    if tail[:2] == ('gameplay', 'contracts'):
+        return 'AzureGameplayContracts'
     if area == 'gameplay':
         return 'AzureGameplay'
     if area == 'app':
@@ -248,14 +254,14 @@ def check(source, build):
                     host_source = area == 'editor' and not (
                         data.get('type') == 'EXECUTABLE' and data['name'].endswith('Tests'))
                     if host_source or area in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes',
-                                               'diagnostics', 'resources', 'project', 'plugins'}:
+                                               'diagnostics', 'resources', 'project', 'plugins', 'narrative', 'gameplay'}:
                         compiled_sources.setdefault(path, set()).add(data['name'])
     # A source moved into a lower layer can hide the offending edge entirely.
     # Compare declared ownership with the actual translation unit as well.
     for path, users in source_targets.items():
         if path.suffix != '.cpp':
             continue
-        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'project', 'plugins', 'editor'}:
+        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'project', 'plugins', 'narrative', 'gameplay', 'editor'}:
             continue
         expected = owner(path)
         for user in users:
@@ -280,7 +286,8 @@ def check(source, build):
             violations.append({'kind': 'multiple-project-modules', 'from': name, 'targets': sorted(selected)})
     # Also follow glue/object targets outside MODULES. No private helper may
     # smuggle a project-selected editor plugin back into the generic host.
-    editor_plugins = {name for name in MODULES if name.endswith('Editor') and name != 'AzureEditor'}
+    editor_plugins = {name for name in MODULES
+                      if name.startswith('AzureNarrative') or (name.endswith('Editor') and name != 'AzureEditor')}
     editor_links = set()
     for data in targets.values():
         if data['name'] not in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:

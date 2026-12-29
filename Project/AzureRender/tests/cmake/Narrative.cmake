@@ -1,0 +1,3 @@
+add_executable(AzureNarrativeCommandTests tests/narrative/NarrativeCommandTests.cpp)
+target_link_libraries(AzureNarrativeCommandTests PRIVATE AzureNarrative)
+add_test(NAME AzureNarrative.Commands COMMAND AzureNarrativeCommandTests)

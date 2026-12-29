@@ -57,6 +57,25 @@ class BoundaryTests(unittest.TestCase):
             (reply/'codemodel-v2.json').write_text(json.dumps(model), encoding='utf-8')
             return subprocess.run([sys.executable,str(CHECKER),'--source',str(root),'--build-dir',str(root/'build')],capture_output=True,text=True)
 
+    def test_narrative_is_render_free_and_independent(self):
+        source = 'narrative/Graph.cpp'
+        targets = [('AzureNarrative', source, [])]
+        for header in ('editor/Panel.hpp', 'runtime/Core.hpp', 'assets/Layered2DState.hpp'):
+            files = {source: f'#include "{header}"', 'assets/Layered2DState.hpp': '#pragma once'}
+            result = self.run_case(extra_files=files, extra_targets=targets)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn('AzureNarrative', result.stdout)
+        result = self.run_case(extra_files={source: '#include <map>'}, extra_targets=targets)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_private_helpers_cannot_attach_narrative_to_the_host(self):
+        files = {'narrative/Node.cpp': '#include <map>', 'narrative/Node.hpp': '#pragma once'}
+        targets = [('AzureNarrative', 'narrative/Node.cpp', []), ('Bridge', 'Bridge.cpp', ['AzureNarrative'])]
+        result = self.run_case(editor_dependency='Bridge', extra_files=files, extra_targets=targets)
+        self.assertGreater(json.loads(result.stdout)['editorIsolation']['pluginLinks'], 0)
+        result = self.run_case(editor_include='#include <narrative/Node.hpp>', extra_files=files, extra_targets=targets)
+        self.assertGreater(json.loads(result.stdout)['editorIsolation']['pluginIncludes'], 0)
+
     def test_editor_plugin_isolation(self):
         files = {'plugins/narrative/Plugin.hpp': '#pragma once',
                  'plugins/narrative/Plugin.cpp': '#include "editor/Panel.hpp"',
