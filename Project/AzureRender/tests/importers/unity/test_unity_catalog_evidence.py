@@ -53,3 +53,19 @@ class Evidence(unittest.TestCase):
         self.assertEqual(literal(['"\n\\\x00雪', False, 0]), r'{"\034\010\092\000雪",false,0}')
         with self.assertRaises(ValueError):
             literal(float("nan"))
+
+    def test_companion_must_match_both_table_bindings_and_published_script(self):
+        data = fixture()
+        data.libraries, data.hashes = {"assets:/runtime-actor.lua"}, {}
+        data.asset = Mock()
+        original = data.runtime("actor", published=False).removeprefix("do\n").removesuffix("\nend\n")
+        data.asset.return_value.read_text.return_value = original
+        data.master["departures"] = {"interval": 200}
+        with self.assertRaisesRegex(ValueError, "actor binding"):
+            data.runtime("actor")
+        data.view["actor"] = {"departures": {"base": {}}}
+        with self.assertRaisesRegex(ValueError, "Outdated"):
+            data.runtime("actor")
+        compiled = data.runtime("actor", published=False)
+        data.asset.return_value.read_text.return_value = compiled.removeprefix("do\n").removesuffix("\nend\n")
+        self.assertIn("function Departures.open", data.runtime("actor"))

@@ -133,6 +133,11 @@ class Catalog:
         return json.loads(raw)
 
     def runtime(self, name, *companions, published=True):
+        if name == "actor":
+            bound = bool(self.view.get("actor", {}).get("departures"))
+            if companions or bound != bool(self.master.get("departures")):
+                raise ValueError("Inconsistent actor binding")
+            companions = ("departures",) if bound else ()
         names = (name, *companions)
         text = "\n".join((IMPORTER / f"runtime_{k}.lua").read_text("utf8") for k in names)
         ref = f"assets:/runtime-{name}.lua"
