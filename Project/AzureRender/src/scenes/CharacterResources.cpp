@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/IrradianceClipmapGpu.hpp"
@@ -28,11 +29,10 @@ namespace {
 std::vector<std::uint32_t> materialOriginNodes(const LoadedAsset& mesh) {
     std::vector<std::uint32_t> result;
     for (const auto& material : mesh.materials)
-        if (material.nprDiffuse.rimOrigin.present) {
-            const auto node = material.nprDiffuse.rimOrigin.node;
-            if (node >= mesh.nodes.size())
-                throw std::invalid_argument("Material rim origin node is outside the model");
-            result.push_back(node);
+        if (const auto node = materialOriginNode(material)) {
+            if (*node >= mesh.nodes.size())
+                throw std::invalid_argument("Material origin node is outside the model");
+            result.push_back(*node);
         }
     std::sort(result.begin(), result.end());
     result.erase(std::unique(result.begin(), result.end()), result.end());

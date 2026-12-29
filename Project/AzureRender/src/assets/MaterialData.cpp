@@ -1,5 +1,6 @@
 #include "MaterialData.hpp"
 #include "assets/MaterialGraph.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "assets/MaterialPixelStorage.hpp"
 #include "assets/SceneMaterialCache.hpp"
@@ -307,6 +308,12 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             return profile;
         }();
         const auto& source=mesh.materials[index];std::string losses;
+        if (!parameterOverride && replacement.stylizedToon) {
+            if (replacement.stylizedToon->probeAnchor)
+                throw std::invalid_argument("azureProbeAnchor must be bound by the source mesh: " + id);
+            if (source.stylizedToon && source.stylizedToon->probeAnchor)
+                bindProbeAnchor(replacement, *source.stylizedToon->probeAnchor);
+        }
         // The bake belongs to this mesh slot, never to the shared override
         // cache. Preserve either the decoded bytes or their immutable owner.
         if (!parameterOverride && source.lightmap) {

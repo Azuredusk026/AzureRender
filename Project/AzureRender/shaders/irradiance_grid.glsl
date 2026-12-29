@@ -1,10 +1,20 @@
 #ifndef AZURE_IRRADIANCE_GRID_GLSL
 #define AZURE_IRRADIANCE_GRID_GLSL
 // The caller owns the irradianceCells storage buffer and its lifetime.
-vec4 evaluateIrradianceGrid(vec3 position,vec3 normal,vec4 originSpacing,
-    ivec3 dims,float intensity,bool quadratic) {
+struct IrradianceTerms {
+    mat3x4 linear;
+    mat3x4 quadratic;
+    vec3 tail;
+    float weight;
+};
+
+IrradianceTerms emptyIrradianceTerms() {
+    return IrradianceTerms(mat3x4(0), mat3x4(0), vec3(0), 0.0);
+}
+
+IrradianceTerms sampleIrradianceGrid(vec3 position,vec4 originSpacing,ivec3 dims,bool quadratic) {
     vec3 q=(position-originSpacing.xyz)/originSpacing.w;
-    if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(dims-ivec3(1)))))return vec4(0);
+    if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(dims-ivec3(1)))))return emptyIrradianceTerms();
     ivec3 lo=ivec3(floor(q)),hi=min(lo+ivec3(1),dims-ivec3(1));
     vec3 f=q-vec3(lo);
     vec4 red=vec4(0),green=vec4(0),blue=vec4(0);
@@ -28,13 +38,19 @@ vec4 evaluateIrradianceGrid(vec3 position,vec3 normal,vec4 originSpacing,
         }
         weight+=w;
     }
-    vec4 basis=vec4(normal,1);
-    vec3 value=vec3(dot(red,basis),dot(green,basis),dot(blue,basis));
-    if(quadratic){
-        vec4 terms=vec4(normal.x*normal.y,normal.y*normal.z,normal.z*normal.z,normal.x*normal.z);
-        value+=vec3(dot(redQuadratic,terms),dot(greenQuadratic,terms),dot(blueQuadratic,terms))
-            +tail*(normal.x*normal.x-normal.y*normal.y);
-    }
-    return vec4(max(value,vec3(0))*intensity,clamp(weight,0,1));
+    return IrradianceTerms(mat3x4(red,green,blue),mat3x4(redQuadratic,greenQuadratic,blueQuadratic),
+                           tail,clamp(weight,0,1));
+}
+
+vec3 quadraticIrradiance(IrradianceTerms sh, vec3 n) {
+    return (n.xyzz * n.yzzx) * sh.quadratic + sh.tail * (n.x * n.x - n.y * n.y);
+}
+
+vec4 evaluateIrradianceGrid(vec3 position,vec3 normal,vec4 originSpacing,
+    ivec3 dims,float intensity,bool quadratic) {
+    IrradianceTerms sh=sampleIrradianceGrid(position,originSpacing,dims,quadratic);
+    vec3 value=vec4(normal,1)*sh.linear;
+    if(quadratic)value+=quadraticIrradiance(sh,normal);
+    return vec4(max(value,vec3(0))*intensity,sh.weight);
 }
 #endif

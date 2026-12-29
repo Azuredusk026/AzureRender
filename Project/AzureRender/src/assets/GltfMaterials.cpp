@@ -3,6 +3,7 @@
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialNprDetail.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
 #include "assets/MaterialRefractionFlow.hpp"
 #include "assets/MaterialUvPolicy.hpp"
@@ -1200,6 +1201,13 @@ AssetMaterial loadMaterial(
     std::array<double, 4> factor{1.0, 1.0, 1.0, 1.0};
     if (material != nullptr) {
         loadMaterialProfile(*material, result);
+        if (material->extras.IsObject() && material->extras.Has("azureProbeAnchor")) {
+            const auto& node = material->extras.Get("azureProbeAnchor");
+            if (!result.stylizedToon || !node.IsInt() || node.Get<int>() < 0 ||
+                static_cast<std::size_t>(node.Get<int>()) >= model.nodes.size())
+                throw std::invalid_argument("azureProbeAnchor requires a stylizedToon mesh node index");
+            azurerender::bindProbeAnchor(result, static_cast<std::uint32_t>(node.Get<int>()));
+        }
         const auto scalar=[&](const char* extension,const char* field,float fallback){
             const auto it=material->extensions.find(extension);if(it==material->extensions.end()||!it->second.Has(field))return fallback;
             const auto& v=it->second.Get(field);if(!v.IsNumber()||!std::isfinite(v.GetNumberAsDouble()))throw std::runtime_error("Invalid physical material field");return static_cast<float>(v.GetNumberAsDouble());};

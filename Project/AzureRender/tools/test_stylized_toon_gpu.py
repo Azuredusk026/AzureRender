@@ -11,6 +11,7 @@ import math
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 
 import numpy as np
@@ -28,7 +29,7 @@ def write(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def build(folder, reverse=False, baked=False, chroma=False):
+def build(folder, reverse=False, baked=False, chroma=False, probes=False):
     generate(folder, "directional-near")
     level = read(folder / "level.azurelevel")
     level["lights"][0].update(color=[1, 1, 1], intensity=3)
@@ -40,6 +41,17 @@ def build(folder, reverse=False, baked=False, chroma=False):
     if baked:
         level["lights"][0]["intensity"] = 0
         level["renderSettings"].update(skyIntensity=1, skyColor=[.8, .8, .8])
+    if probes:
+        level["lights"][0]["intensity"] = 0
+        cells = np.zeros((4, 32), dtype="<f4")
+        cells[:, 27] = 1
+        cells[0, 3] = .5
+        cells[1, 8], cells[1, 11] = .3, .2  # +X first order adds .2 at two-thirds length.
+        cells[2, 19] = .25
+        cells[3, [3, 11, 19]] = 1
+        header = struct.pack("<8s4f3I", b"AZIV0002", -3, 3, 0, 2, 4, 1, 1)
+        (folder / "probes.aziv").write_bytes(header + cells.tobytes())
+        level["irradianceVolume"] = dict(version=2, asset="assets:/probes.aziv", enabled=True, intensity=1)
     if reverse:
         level["lights"][0]["shape"]["direction"] = [0, 0, 1]
         level["renderSettings"].update(toneCurve="neutral", toneMapping=True)
@@ -101,6 +113,9 @@ def build(folder, reverse=False, baked=False, chroma=False):
         cases = [(key, rgb, dict(shadowStrength=0, asUnlit=1))
                  for key, rgb in (("neutral", [.18]*3), ("cool", [.18, .24, .3]),
                                   ("vivid", [.9, .1, 0]), ("warm", [.3, .24, .18]))]
+    if probes:
+        cases = [(key, white, dict(shadowStrength=0)) for key in ("blueNode", "redNode", "direction")]
+        cases.append(("albedo", [.5]*3, dict(shadowColor=white, shadowMainStrength=1, shadowMaskScale=black)))
     for i, (name, base, controls) in enumerate(cases):
         profile = {"schemaVersion": 2, "class": {"clamp": "face", "rim": "hair", "cap": "generic"}.get(name, "fabric"),
                    "stylizedToon": {"schemaVersion": 1, **controls}}
@@ -109,6 +124,8 @@ def build(folder, reverse=False, baked=False, chroma=False):
         model["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": base + [1]},
                                    "extras": {"azureRenderMaterial": profile}})
         mesh = copy.deepcopy(plane)
+        if probes:
+            model["materials"][-1]["extras"]["azureProbeAnchor"] = (2, 0, 1, 3)[i]
         if baked:
             material = model["materials"][-1]
             profile["class"] = "generic"
@@ -144,6 +161,11 @@ def verify(folder, names, reverse=False):
     widths = [] if "hard" not in samples else [int(np.count_nonzero((row > 12) & (row < 250))) for row in
               (pixels[192, 8:120, 0], pixels[192, 136:248, 0])]
     write(folder / "pixels.json", {"samples": samples, "edgePixels": widths})
+    if "blueNode" in samples:
+        for key, target in (("blueNode", [0, 0, 137]), ("redNode", [188, 0, 0]),
+                            ("direction", [0, 170, 0]), ("albedo", [137]*3)):
+            assert np.abs(np.subtract(samples[key], target)).max() <= 2, (key, samples[key])
+        return
     if "vivid" in samples:
         # Analytic linear swatches after chroma gain about Rec.709 luminance and sRGB output.
         for key, target in (("neutral", [118]*3), ("cool", [114, 135, 153]),
@@ -180,7 +202,7 @@ def run(player, output, case):
     for name in (("front", "back-fixed") if case == "both" else (case,)):
         reverse = name == "back-fixed"
         folder = output / name
-        names = build(folder, reverse, name == "baked", name == "chroma")
+        names = build(folder, reverse, name == "baked", name == "chroma", name == "probes")
         command = [str(player), "--project", str(folder / "lab.azureproject"), "--headless", "--width", "512", "--height", "512",
                    "--capture-dir", str(folder / "frames"), "--capture-frames", "1", "--fixed-frame-step",
                    "--qa-camera", "scene", "--qa-light", "scene", "--disable-pipeline-inspection",
@@ -201,6 +223,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=("front", "back-fixed", "baked", "chroma", "both"), default="front")
+    parser.add_argument("--case", choices=("front", "back-fixed", "baked", "chroma", "probes", "both"), default="front")
     args = parser.parse_args()
     run(args.player.resolve(), args.output.resolve(), args.case)

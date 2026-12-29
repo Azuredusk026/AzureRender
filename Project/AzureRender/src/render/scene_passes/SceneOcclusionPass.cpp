@@ -1,4 +1,5 @@
 #include "render/scene_passes/SceneOcclusionPass.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include "resources/BinaryFile.hpp"
@@ -134,7 +135,7 @@ void SceneOcclusionPass::prepare(std::size_t slot, bool allowed, const std::stri
         for (const auto& primitive : mesh.primitives) {
             const auto& material = mesh.materials.at(primitive.materialIndex);
             slots.push_back(UINT32_MAX);
-            if (!candidate || !ordinaryOpaqueMaterial(material) || material.nprDiffuse.rimOrigin.present ||
+            if (!candidate || !ordinaryOpaqueMaterial(material) || materialOriginNode(material) ||
                 (material.showcasePlatform > .5F && !input.platform) ||
                 primitive.nodeIndex >= pose.pose.nodeWorldOpacities.size() ||
                 pose.pose.nodeWorldOpacities[primitive.nodeIndex] != 1.F)

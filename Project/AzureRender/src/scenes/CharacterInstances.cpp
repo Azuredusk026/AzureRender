@@ -3,6 +3,7 @@
 #include "animation/PresentedPose.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/MaterialFrame.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "render/RenderMath.hpp"
 #include "render/SceneReferenceObjectVisibility.hpp"
@@ -571,11 +572,11 @@ std::uint32_t CharacterSceneRenderer::materialOriginFirstInstance(const AssetMat
                                                                   const SceneInstanceSnapshot* snapshot,
                                                                   std::uint32_t first,
                                                                   std::uint32_t count) const {
-    const auto& origin = material.nprDiffuse.rimOrigin;
-    if (!origin.present) return first;
+    const auto origin = materialOriginNode(material);
+    if (!origin) return first;
     const auto& plan = snapshot ? snapshot->materialOrigins : materialOriginInstances_;
-    if (!plan) throw std::logic_error("Material rim origin instance plan is unavailable");
-    return plan->firstInstance(origin.node, first, count);
+    if (!plan) throw std::logic_error("Material origin instance plan is unavailable");
+    return plan->firstInstance(*origin, first, count);
 }
 
 void CharacterSceneRenderer::prepareObjectShadows() {

@@ -303,29 +303,7 @@ vec3 hsvToRgb(vec3 hsv){
     vec3 triangle=clamp(abs(fract(vec3(hsv.x)+vec3(0,2.0/3.0,1.0/3.0))*6-3)-1,0,1);
     return hsv.z*mix(vec3(1),triangle,clamp(hsv.y,0,1));
 }
-vec4 evaluateIrradianceVolume(vec3 position,vec3 normal,bool surfaceReceiver) {
-    if(camera.irradianceDimensionsEnabled.w<.5)return vec4(0);
-    uint queryFlags=uint(camera.irradianceDimensionsEnabled.w+.5);
-    if((queryFlags&1u)==0u)return vec4(0);
-    if(surfaceReceiver){
-        vec2 pixel=irradianceQueryPixel(gl_FragCoord.xy,camera.clusterDepth.w,queryFlags);
-        vec3 direction=vec3(1);
-#if defined(AZURE_IRRADIANCE_CLIPMAP)
-        if((queryFlags&4u)!=0u)direction=irradianceCells[1].xyz+irradianceCells[2].xyz+irradianceCells[3].xyz;
-#endif
-        position=irradianceQueryPosition(position,normal,pixel,camera.irradianceParameters.yzw,direction);
-    }
-#if defined(AZURE_IRRADIANCE_CLIPMAP)
-    vec4 parameters[13];for(int i=0;i<13;++i)parameters[i]=irradianceCells[i];
-    IrradianceClipmapResult result=evaluateIrradianceClipmap(irradianceClipmapTextures,parameters,position);
-    vec4 basis=vec4(normal,1);
-    return vec4(max(vec3(dot(result.coefficients[0],basis),dot(result.coefficients[1],basis),
-        dot(result.coefficients[2],basis)),vec3(0))*camera.irradianceParameters.x,1);
-#else
-    return evaluateIrradianceGrid(position,normal,camera.irradianceOriginSpacing,
-        ivec3(camera.irradianceDimensionsEnabled.xyz),camera.irradianceParameters.x,(queryFlags&8u)!=0u);
-#endif
-}
+#include "irradiance_volume.glsl"
 
 float authoredFaceGeometryMask(sampler2D mask, vec2 uv) {
     vec2 baseExtent=vec2(textureSize(mask,0));

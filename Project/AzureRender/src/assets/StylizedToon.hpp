@@ -2,6 +2,8 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 
 namespace azurerender {
 
@@ -19,6 +21,8 @@ struct StylizedToon {
     Band shadow{{.65F, .65F, .65F, 1}};
     Band shadow2nd{}, shadow3rd{};
     float shadowStrength = 1, shadowEnvStrength = 0, shadowBorderRange = 0;
+    float shadowMainStrength = 0;
+    std::optional<std::uint32_t> probeAnchor;
     Color shadowBorderColor = disabled;
     Triple shadowMaskScale{1, 1, 1}, shadowMaskBias{};
     float lightMinLimit = 0, lightMaxLimit = 1, asUnlit = 0;
@@ -52,7 +56,11 @@ struct StylizedToon {
     static constexpr std::size_t firstSlot = 2;
     static constexpr bool colorSlot(std::size_t slot) { return slot != 2 && slot != 4; }
     [[nodiscard]] unsigned flags() const {
+        // 0: specular, 2..8: texture bits, 9: anchor, 10..22: fixed-point strength.
+        // All combinations are exactly representable by a 32-bit float.
         unsigned value = specularToon ? 1U : 0U;
+        if (probeAnchor) value |= 1U << 9;
+        value |= static_cast<unsigned>(shadowMainStrength * 4096.F + .5F) << 10;
         for (std::size_t i = 0; i < textures.size(); ++i)
             if (textures[i] >= 0) value |= 1U << (firstSlot + i);
         return value;

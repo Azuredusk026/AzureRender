@@ -53,6 +53,7 @@
         "shadow2ndReceive": {"$ref": "#/$defs/toonUnit"},
         "shadow3rdReceive": {"$ref": "#/$defs/toonUnit"},
         "shadowStrength": {"$ref": "#/$defs/toonUnit"},
+        "shadowMainStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowEnvStrength": {"$ref": "#/$defs/toonUnit"},
         "shadowBorderRange": {"$ref": "#/$defs/toonUnit"},
         "asUnlit": {"$ref": "#/$defs/toonUnit"},

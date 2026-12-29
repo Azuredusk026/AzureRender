@@ -19,6 +19,10 @@ inline StylizedToon::Color toonLinearColor(StylizedToon::Color color) {
 inline void validateToonSurface(const AssetMaterial& m) {
     if (!m.stylizedToon) return;
     const auto& t = *m.stylizedToon;
+    if (!(t.shadowMainStrength >= 0 && t.shadowMainStrength <= 1))
+        throw std::invalid_argument(m.name + " stylizedToon invalid shadowMainStrength");
+    if (m.lightmap && t.probeAnchor)
+        throw std::invalid_argument(m.name + " azureProbeAnchor conflicts with a baked lightmap");
     constexpr auto allowed = MaterialFeatureSilhouetteOutline | MaterialFeatureShadowCoverageMask
         | MaterialFeatureEmissiveMask;
     if (m.materialProfileVersion != 2 || (m.materialFeatures & ~allowed)

@@ -2,7 +2,7 @@
 struct ToonBands {
     vec4 first, second, third;
     vec3 border, blur, receive, borderTint, maskScale, maskBias;
-    float strength, environment, borderRange, minLight, maxLight, unlit;
+    float strength, environment, borderRange, minLight, maxLight, unlit, mainStrength;
 };
 
 struct ToonEdge {
@@ -43,15 +43,24 @@ vec3 toonUnit(vec3 direction) {
     return direction * inversesqrt(max(dot(direction, direction), 1e-12));
 }
 
+// The probe lobes follow the signed light field. Diffuse bands keep the
+// vertical ambient contribution above the horizon even near a bright floor.
+vec3 toonProbeAxis(vec3 direction, vec3 direct, vec3 gradient, bool upperHemisphere) {
+    if (upperHemisphere) gradient.y = abs(gradient.y);
+    vec3 weighted = direction * dot(direct, vec3(.2126, .7152, .0722)) + gradient;
+    return dot(weighted, weighted) > 1e-6 ? toonUnit(weighted) : direction;
+}
+
 vec3 toonVisibility(ToonBands b, vec3 mask, float halfLambert, float visibility) {
     vec3 occlusion = clamp(mask * b.maskScale + b.maskBias, 0.0, 1.0);
     return halfLambert * occlusion * mix(vec3(1.0), vec3(visibility), b.receive);
 }
 
-vec3 toonShadowColor(ToonBands b, vec3 cuts, vec3 light, vec3 indirect, float borderWeight) {
+vec3 toonShadowColor(ToonBands b, vec3 cuts, vec3 light, vec3 indirect, float borderWeight, vec3 albedo) {
     vec3 tint = mix(vec3(1.0), b.first.rgb, b.first.a);
     tint = mix(tint, b.second.rgb, (1.0 - cuts.y) * b.second.a);
     tint = mix(tint, b.third.rgb, (1.0 - cuts.z) * b.third.a);
+    tint *= mix(vec3(1.0), albedo, b.mainStrength);
     vec3 shaded = mix(tint * light, vec3(1.0), clamp(indirect * b.environment, 0.0, 1.0));
     return mix(min(shaded, light), light, b.borderTint * borderWeight);
 }
@@ -109,7 +118,7 @@ ToonResult evaluateStylizedToon(ToonBands b, ToonEdge e, ToonSurface s, ToonLigh
                         toonCut(v.y, b.border.y, b.blur.y),
                         toonCut(v.z, b.border.z, b.blur.z));
     float border = toonCut(v.x + b.borderRange, b.border.x, b.blur.x + b.borderRange);
-    vec3 shadow = toonShadowColor(b, result.bands, light, l.ground, border);
+    vec3 shadow = toonShadowColor(b, result.bands, light, l.ground, border, s.albedo);
     float lit = mix(1.0, result.bands.x, b.strength);
     result.diffuse = s.albedo * mix(shadow, light, lit);
 

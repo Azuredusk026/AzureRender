@@ -2,6 +2,7 @@
 
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialData.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
 #include <filesystem>
 #include <fstream>
@@ -23,10 +24,11 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
         {"outlineWidth", .223}, {"outlineColor", {.2, .3, .4}}};
     for (const auto* name : StylizedToon::textureNames) controls[name] = texture;
     const Json profile = {{"schemaVersion", 2}, {"class", "fabric"}, {"stylizedToon", controls}};
-    auto load = [&](const Json& value, const char* mode = "MASK", bool staticEmitter = false) {
+    auto load = [&](const Json& value, const char* mode = "MASK", bool staticEmitter = false, Json anchor = nullptr) {
         auto& m = source["materials"][0];
         m = {{"name", "ToonTest"}, {"alphaMode", mode}, {"normalTexture", {{"index", texture}}},
              {"extras", {{"azureRenderMaterial", value}}}};
+        if (!anchor.is_null()) m["extras"]["azureProbeAnchor"] = anchor;
         if (staticEmitter) {
             source.erase("animations");
             source.erase("skins");
@@ -91,6 +93,21 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             && custom.metallicRoughnessPixels == material.metallicRoughnessPixels,
             "per-slot encoding on shared image");
     const Json minimal = {{"schemaVersion", 2}, {"class", "generic"}, {"stylizedToon", {{"schemaVersion", 1}}}};
+    auto painted = minimal;
+    painted["stylizedToon"]["shadowMainStrength"] = .25;
+    auto anchored = load(painted, "OPAQUE", false, 0);
+    require(materialOriginNode(anchored) == 0 && !materialOriginNode(material), "mesh-local probe origin");
+    require(anchored.stylizedToon->shadowMainStrength == .25F &&
+            packMaterialSurfaceProfile(anchored).rows[18][3] == float(512U | (1024U << 10)),
+            "per-renderer probe and shadow albedo");
+    for (const auto& id : Json::array({-1, .5, true, 100000})) {
+        bool failed = false;
+        try { (void)load(painted, "OPAQUE", false, id); }
+        catch (const std::invalid_argument& e) {
+            failed = std::string(e.what()).find("azureProbeAnchor") != std::string::npos;
+        }
+        require(failed, "invalid probe anchor");
+    }
     const auto plain = load(minimal, "OPAQUE");
     auto radiant = minimal;
     radiant["stylizedToon"]["reflectionColor"] = {1.5, 1., .5, .25};
@@ -114,7 +131,7 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
             Json{{"textureColorSpaces", 1}},
             Json{{"rimBorder", true}}, Json{{"shadowBlur", -.01}}, Json{{"shadowBorderMask", -1}},
             Json{{"reflectionColor", {16.1, 1, 1}}}, Json{{"rimColor", {2, 1, 1, 1.1}}},
-            Json{{"shadowColor", {1.01, 1, 1}}},
+            Json{{"shadowColor", {1.01, 1, 1}}}, Json{{"shadowMainStrength", 1.01}},
             Json{{"rimShadeMask", 0.5}}, Json{{"matcapTex", 100000}}, Json{{"lightMinLimit", 1.2}},
             Json{{"rimColour", 1}}, Json{{"outlineTex", 0}}, Json{{"shadowMaskBias", {0, 0}}}})) {
         auto invalid = minimal;

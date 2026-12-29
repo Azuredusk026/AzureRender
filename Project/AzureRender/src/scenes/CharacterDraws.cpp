@@ -1,5 +1,6 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "assets/MaterialFrame.hpp"
+#include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialRefractionFlow.hpp"
 #include "render/IndexedIndirect.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
@@ -331,7 +332,7 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         std::uint32_t recordedDrawCalls = 0;
         const bool useIndirect = !blend && indirectBuffer != VK_NULL_HANDLE &&
                                  firstIndexOffset == primitive.firstIndex &&
-                                 !material.nprDiffuse.rimOrigin.present;
+                                 !materialOriginNode(material);
         const auto limit = buffers.multiDrawIndirect ? buffers.maxDrawIndirectCount : 1U;
         if (useConservative) {
             const auto slot = [&](std::uint32_t i) {

@@ -4,7 +4,8 @@
 ToonBands azureToonBands(PackedMaterialSurfaceProfile p) {
     return ToonBands(p.rows[0], p.rows[1], p.rows[2], p.rows[3].xyz, p.rows[4].xyz,
         p.rows[5].xyz, p.rows[6].rgb, p.rows[7].xyz, p.rows[8].xyz, p.rows[5].w,
-        p.rows[7].w, p.rows[3].w, p.rows[21].y, p.rows[21].z, p.rows[8].w);
+        p.rows[7].w, p.rows[3].w, p.rows[21].y, p.rows[21].z, p.rows[8].w,
+        float(uint(p.rows[18].w) >> 10u) / 4096.0);
 }
 
 ToonEdge azureToonEdge(PackedMaterialSurfaceProfile p, uint flags) {
@@ -30,16 +31,26 @@ ToonSurface azureToonSurface(PackedMaterialSurfaceProfile p, uint flags, vec3 al
         p.rows[18].z, p.rows[18].x, p.rows[18].y);
 }
 
-vec3 azureToonIrradiance(vec3 direction, float lastMip, bool surface) {
-    vec4 sh = evaluateIrradianceVolume(worldPosition, direction * (2.0 / 3.0), surface);
-    if (sh.w < 1.0) {
-        vec2 uv = directionToEquirectangular(direction);
-        sh.rgb += textureLod(AZ_TEX_ENVIRONMENT, uv, lastMip).rgb * camera.clusterLighting.y * (1.0 - sh.w);
+void azureToonAmbient(inout ToonLight l, ToonSurface s, bool surface, bool anchored, float lastMip) {
+    vec3 position = anchored ? instanceFaceFrame[3].xyz : worldPosition;
+    IrradianceTerms sh = sampleSceneIrradiance(position, s.geometricNormal, surface && !anchored);
+    float scale = camera.irradianceParameters.x;
+    vec3 gradient = (sh.linear[0].xyz + sh.linear[1].xyz + sh.linear[2].xyz) * (scale / 3.0);
+    vec3 axis = toonProbeAxis(l.direction, l.direct, gradient, false);
+    l.direction = toonProbeAxis(l.direction, l.direct, gradient, true);
+    vec3 n = axis * (2.0 / 3.0);
+    vec3 evenPart = vec3(sh.linear[0].w, sh.linear[1].w, sh.linear[2].w) + quadraticIrradiance(sh, n);
+    vec3 oddPart = vec4(n, 0) * sh.linear;
+    l.sky += max(evenPart + oddPart, vec3(0)) * scale;
+    l.ground = max(evenPart - oddPart, vec3(0)) * scale;
+    if (sh.weight < 1.0) {
+        float residual = camera.clusterLighting.y * (1.0 - sh.weight);
+        l.sky += textureLod(AZ_TEX_ENVIRONMENT, directionToEquirectangular(axis), lastMip).rgb * residual;
+        l.ground += textureLod(AZ_TEX_ENVIRONMENT, directionToEquirectangular(-axis), lastMip).rgb * residual;
     }
-    return max(sh.rgb, vec3(0));
 }
 
-ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag) {
+ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag, bool anchored) {
     bool surface = AZURE_MATERIAL_CLASS == 0u;
     vec3 axis = camera.mainLightDirection.w > 0.5
         ? camera.mainLightDirection.xyz : normalize(vec3(0.48, 0.82, 0.32));
@@ -88,8 +99,7 @@ ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag) {
         l.sky += irradiance;
         l.ground = irradiance;
     } else if (AZURE_VIEW_SCENE_LIGHTING) {
-        l.sky += azureToonIrradiance(l.direction, lastMip, surface);
-        l.ground = azureToonIrradiance(-l.direction, lastMip, surface);
+        azureToonAmbient(l, s, surface, anchored, lastMip);
     }
     if (s.reflection.a > 0.0) {
         vec2 uv = directionToEquirectangular(reflect(-s.view, s.normal));
@@ -108,7 +118,7 @@ void azureWriteStylizedToon(vec3 albedo, vec3 geom, vec3 n) {
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if (camera.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
 #endif
-    ToonLight l = azureToonLight(s, skipShadow, p.rows[22].y);
+    ToonLight l = azureToonLight(s, skipShadow, p.rows[22].y, (flags & 512u) != 0u);
     ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
     vec3 color = r.color * p.rows[19].w;
     vec3 emission = vec3(0.0);

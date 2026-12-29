@@ -33,6 +33,14 @@ UV1 光照贴图替代探针漫反射，保留实时直射、阴影和局部灯�
 
 ## 光照输入
 
+网格的 glTF 材质可在 `extras.azureProbeAnchor` 写入同一模型内的节点索引，索引从 0 开始。
+每个实例按当前动画姿态和模型变换计算锚点世界位置。共享材质替换保留源槽位的锚点。
+Unity 导入器对使用混合光照探针且显式指定同一骨架内 `m_ProbeAnchor` 的渲染器写入该值。
+缺省时按片元位置采样。UV1 烘焙贴图与锚点互斥。
+
+受光方向由主光亮度和探针一阶系数共同决定。明暗两侧共用一份球谐样本和二阶项，
+一阶项按相反方向求值。边界处按探针覆盖率补入环境光。
+
 颜色采用 sRGB 的 RGB 或 RGBA 数组。阴影、边缘阴影和描边各通道范围为 0 至 1。
 `rimColor`、`rimIndirColor`、`backlightColor`、`matcapColor`、`reflectionColor` 的 RGB 允许 0 至 16。
 上传时仅将 RGB 转为线性，超过 1 的分量按 2.2 次幂解码。所有 Alpha 均为 0 至 1，省略时取 1。
@@ -44,6 +52,7 @@ Unity 导入器将底色和自发光的 RGB 转换为 glTF 线性系数。自发
 | --- | --- |
 | 三阶阴影 | `shadowColor`、`shadowBorder`、`shadowBlur`、`shadowReceive` 分别控制乘色、半兰伯特阈值、过渡宽度、实时阴影接收率。二、三阶将前缀换为 `shadow2nd`、`shadow3rd`，缺省颜色透明，接收率继承首阶。零宽度按一个片元的导数覆盖抗锯齿。 |
 | 阴影混合 | `shadowStrength` 默认 1，`shadowEnvStrength` 默认 0。`shadowBorderColor` 与 `shadowBorderRange` 控制交界色。`shadowMaskScale` 和 `shadowMaskBias` 为三个通道的缩放和偏移，分别取自 `_ShadowAOShift` 的 xz、yw 和 `_ShadowAOShift2` 的 x、y。 |
+| 阴影底色 | `shadowMainStrength` 对应 `_ShadowMainStrength`，取 0 到 1，默认 0。取 1 时在环境光混合前，阴影颜色额外乘一次线性底色。 |
 | 光照范围 | `asUnlit` 向单位光照混合。`lightMinLimit` 和 `lightMaxLimit` 在线性空间限制光照，默认 0 和 1，上限也约束叠加高光后的结果。`radianceScale` 在材质输出后生效。 |
 | 边缘光 | `rimColor`、`rimBorder`、`rimBlur`、`rimFresnelPower`、`rimDirRange`、`rimDirStrength`、`rimIndirColor`、`rimIndirRange`、`rimIndirBorder`、`rimIndirBlur`。方向强度默认 0，设为 1 可独立控制明暗两侧。`rimEnableLighting`、`rimShadowMask`、`rimMainStrength` 控制光照、遮蔽与底色混合。 |
 | 边缘阴影 | `rimShadeColor`、`rimShadeBorder`、`rimShadeBlur`、`rimShadeFresnelPower`。只有启用边缘阴影时才导出颜色。 |
@@ -84,10 +93,12 @@ python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --ca
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case back-fixed --output "$run/back"
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case baked --output "$run/baked"
 python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case chroma --output "$run/chroma"
+python -B tools/test_stylized_toon_gpu.py --player "$build/AzurePlayer.exe" --case probes --output "$run/probes"
 ```
 
 正光用例检查三阶颜色、硬切与软边宽度、光照限幅、MatCap、反射及边缘光。
 逆光用例使用固定纹理槽，检查透射、共享遮罩的两种编码和中性曲线灰阶。
 烘焙用例在明亮天空下关闭直射光，分别检查零强度、UV1 间接光、蓝色自发光与两者叠加。零强度色样应保持黑色。
 色度用例设置 `vibrance=1.42`，检查中性灰、冷暖低饱和色和高饱和色的 sRGB 输出，每通道允许 2 个色阶误差。
+探针用例在同一网格的四个材质槽位交叉绑定节点，核对红蓝色样、一阶方向贡献和阴影底色相乘。
 各自的 `pixels.json` 记录色样中心值和边界过渡像素数。固定色样只用于检验着色方程，场景外观另用实际资源复核。
