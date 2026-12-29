@@ -252,6 +252,50 @@ assert(reopened.labels["vn-text"]=="Chiave 1")
 reopened:tick("vn-settings");reopened:tick("vn-language-next");reopened:tick("vn-back")
 assert(reopened.labels["vn-text"]=="A key under the lamp.")
 
+-- A naturally completed line is part of the saved state even if the
+-- current language is longer or the next session has a slower typewriter.
+disk={}
+local natural=open(translated)
+natural:tick("vn-settings");natural:tick("vn-language-next");natural:tick("vn-back")
+natural:tick("vn-start");natural:tick(nil,.2)
+natural:tick("vn-quicksave");natural:tick()
+assert(not disk[prefix.."-quick"][6] and natural.rows.choices==0)
+natural:tick(nil,.2)
+assert(natural.labels["vn-text"]=="Indizi: 0" and natural.rows.choices==1)
+natural:tick("vn-quicksave");natural:tick()
+natural:tick("vn-settings");natural:tick("vn-speed-less");natural:tick("vn-back")
+assert(natural.rows.choices==1,"Slowing the typewriter withdrew a completed line")
+natural:tick("vn-settings");natural:tick("vn-language-next");natural:tick("vn-back")
+local across=open(translated)
+across:tick("vn-start");across:tick("vn-quickload")
+assert(across.labels["vn-text"]=="One last train." and across.rows.choices==1,
+       "Loading a complete short translation hid choices in the longer language")
+assert(across.watch.story.seconds==.4 and disk[prefix.."-quick"][6])
+across:tick("vn-hotspot-1")
+assert(across.video=="playing")
+across.video="ended";across:tick()
+across:tick("vn-rollback")
+assert(across.labels["vn-text"]=="One last train." and across.rows.choices==1)
+assert(across.watch.story.seconds==.4 and across.watch.variables.clues==0)
+
+-- A return to the same node can change the selected branch without
+-- changing the row count. Do not reuse the previous visit's mapping.
+disk={}
+local cycle=open(function(book)
+    book.nodes[1].choices={
+        {text="First",id="first",when={lit=false},next="pan",set={lit=true}},
+        {text="Second",id="second",when={lit=true},next="quiet"}
+    }
+end)
+cycle:tick("vn-start");cycle:tick(nil,1)
+assert(cycle.rows.choices==1 and cycle.labels["vn-option-1"]=="First")
+cycle.selected.choices=1
+cycle:tick("vn-choose");cycle:tick(nil,1)
+assert(cycle.rows.choices==1 and cycle.labels["vn-option-1"]=="Second")
+cycle:tick("vn-choose");assert(cycle.watch.story.node=="quiet")
+cycle:tick("vn-rollback");cycle:tick("vn-rollback")
+assert(cycle.rows.choices==1 and cycle.labels["vn-option-1"]=="First")
+
 -- A gallery is an isolated rehearsal. Restarts are real audio edges, not
 -- samples at the following tick. Seeking back must roll back local values.
 disk={}

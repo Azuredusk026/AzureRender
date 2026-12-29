@@ -51,6 +51,20 @@ class ReaderReplay(Replay):
                          "back", "next", 75, "next", 51, "next", 55, "@routes", "option-6", 32,
                          "@choice", "quicksave", "rollback", "@undo-choice", "save", "card-1",
                          "quickload", "@quick-read", "save", "card-2")
+        elif route=="choices":
+            def view(row, label):
+                self.at(self.cursor, dict(op="input", domain="game-ui",
+                        event=dict(action="scroll-into-view",target="vn-option-"+str(row))))
+                self.cursor += 4
+                self.send("@"+label)
+            self.send("start",42,"next",75,"next",51,"next",65,"@choices-first")
+            view(512,"choices-last")
+            self.send("option-512",65,"save","card-2","open-settings","language-next","back")
+            view(255,"choices-filtered")
+            self.send("option-255",25,"@choices-selected","quicksave","rollback","@choices-return")
+            view(255,"choices-tail")
+            self.send("rollback","save","card-1")
+            view(512,"choices-restored")
         elif route=="long":
             self.send("start", 42, "@first", "next", 62, "next", 38, "next", 68, "@fork", "option-6",
                       48, "@second", "rollback", "@first-restored", "option-6", 51, "next", 48, "next",
@@ -135,6 +149,27 @@ class ReaderReplay(Replay):
             raise ValueError(route)
         self.at(self.cursor, dict(op="assert", name="engine.screenshots",
                                   equals=sum(step["op"]=="screenshot" for step in self.steps)))
+
+
+def expand_choices(assets):
+    """Exercise the public row limit and conditional indexing in a test copy."""
+    sheet=assets/"chapters/night.azluadata"
+    locale=assets/"en.azluadata"
+    book=read(sheet)
+    english=read(locale)
+    answer=next(node for node in book["value"]["nodes"] if node["id"]=="answer")
+    choices=answer["choices"]
+    for i in range(len(choices)+1,513):
+        key=f"channel-{i}"
+        choices.append(dict(id=key,text=f"信道 {i:03d} · 已收 {{signals}} 组呼号",
+                            next="answer" if i==512 else "relay",set={"reply": i}))
+        english["value"]["strings"]["choice/answer/"+key]=f"Channel {i:03d} / {{signals}} call"
+    # The last command returns to the same node with a different visible list.
+    # Visible row 255 then refers to the original item 511 in both languages.
+    for row in choices[:256]+choices[-1:]:
+        row["when"]={"reply":0}
+    write(sheet,book)
+    write(locale,english)
 
 
 def expand_chapters(assets):
@@ -224,7 +259,7 @@ def run(player, output, route, width, height, profile=None, package=None, layout
     assert layout is None or route=="layout"
     targets = {}
     if package:
-        assert route not in ("long","flat","silent","layout","clips"), "Fixture mutations require a scratch project"
+        assert route not in ("long","flat","silent","layout","clips","choices"), "Fixture mutations require a scratch project"
         manifest = read(package/"game-launch.json")
         resources = (package/manifest["resources"]).resolve()
         player = (package/manifest["player"]).resolve()
@@ -260,6 +295,8 @@ def run(player, output, route, width, height, profile=None, package=None, layout
             skin["root"] = renamed["dialog"]
             targets.update(dialog=renamed["vn-plate"],choices=renamed["choices"])
             write(table,draft)
+        if route=="choices":
+            expand_choices(output/"assets")
         if route=="clips":
             # Short intervals use long recordings. Check actual mixer state
             # inside every gap, independently of normal end-of-file handling.
@@ -347,6 +384,19 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="choices":
+        first=read(next(profile.glob("project-*/save-rain.json")))["payload"]
+        filtered=slot("2")
+        chosen=slot("quick")
+        assert filtered[3]=="answer" and dict(filtered[7])["reply"]==512
+        assert chosen[3]=="relay" and dict(chosen[7])["reply"]==511
+        assert first[3]=="answer" and dict(first[7])["reply"]==0
+        assert first[5] and filtered[5] and not chosen[5]
+        assert all(dict(row[7])["signals"]==1 for row in (first,filtered,chosen))
+        assert [dict(row[7])["reply"] for row in chosen[15][-2:]]==[0,512]
+        assert pictures["choices-first"]!=pictures["choices-last"]
+        assert pictures["choices-last"]!=pictures["choices-restored"]
+        assert "vn-option-512" in clicked and "vn-option-255" in clicked
     elif route=="clips":
         def series(name):
             return dict(zip(labels,(json.loads(value["value"])
@@ -443,7 +493,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

@@ -8,7 +8,7 @@ local status, frozen = "", false
 local document
 local backlog, backlogCursor, hidden, skipRead, forceFast, skipCurrent = {}, 0, false, false, false, false
 local pendingSaveSlot
-local typography, reader, journal, presentedChoices, finishedAt, lineRead, choiceLine
+local typography, reader, journal, choicesComplete, finishedAt, lineRead, choiceLine
 local checkpoint, persist, restorePoint, bindReader
 if editor_watch then editor_watch.story = {} end
 
@@ -310,6 +310,29 @@ local function compose(node,seconds,full,prior,priorTime,priorRevealed,interacti
     return rows,progress
 end
 
+-- Variable writes enter a node, restore a point or seek the editor. Each
+-- invalidates the row mapping, even on a loop back to the same node.
+local function syncChoices(complete)
+    if reader and choiceLine==current and choicesComplete==complete then return end
+    local indices = {}
+    choices = {}
+    if complete then
+        for index,choice in ipairs(current.choices or {}) do
+            if available(choice) then
+                choices[#choices+1] = choice
+                indices[#choices] = index
+            end
+        end
+    end
+    if not reader then return end
+    self:ui_repeat(story.uiTargets.choices,#choices)
+    for visible,choice in ipairs(choices) do
+        local caption=typography and typography.choice(current,choice,indices[visible],variables) or choice.text
+        self:ui_text("vn-option-"..visible,caption)
+    end
+    choiceLine,choicesComplete=current,complete
+end
+
 local function display()
     if editor_watch then
         local playhead = editor_watch.story
@@ -335,35 +358,23 @@ local function display()
         shown.auto = automatic
         self:ui_class("vn-auto", "active", automatic)
     end
-    choices = {}
-    local indices = {}
-    if count == totalText(current) then
+    local complete = count == totalText(current)
+    if complete then
         if not finishedAt then finishedAt = elapsed end
         if reader and not lineRead and not frozen and reader.page == "play" then
-            lineRead = true
+            -- Completion survives rollback, load and changes of speed or
+            -- language. Global read history cannot describe this visit.
+            lineRead, revealed = true, true
             if not globalRead(current.id) then markRead(current) end
         end
-        for index, choice in ipairs(current.choices or {}) do
-            if available(choice) then
-                choices[#choices+1] = choice
-                indices[#choices] = index
-            end
-        end
     end
+    syncChoices(complete)
     local feedback = status
-    if feedback == "" and count == totalText(current) and #choices == 0 and not current.next and not current.link then
+    if feedback == "" and complete and #choices == 0 and not current.next and not current.link then
         feedback = localized("message/ending",(story.messages or {}).ending or "End. Continue to restart.")
     end
     effect("vn-status", feedback)
     if reader then
-        if choiceLine ~= current or presentedChoices ~= #choices then
-            self:ui_repeat(story.uiTargets.choices, #choices)
-            for visible,choice in ipairs(choices) do
-                local caption=typography and typography.choice(current,choice,indices[visible],variables) or choice.text
-                self:ui_text("vn-option-"..visible, caption)
-            end
-            choiceLine, presentedChoices = current, #choices
-        end
         self:ui_visible(story.uiTargets.choices, #choices>0 and not hidden and reader.page=="play")
         return
     end
@@ -561,7 +572,6 @@ bindReader = function()
         text=typography,
         translated=function()
             choiceLine,finishedAt,status=nil,nil,""
-            if lineRead then revealed=true end
         end,
         transcript=function(line,point)
             return typography and typography.transcript(line,point,variables) or line.text
@@ -880,6 +890,7 @@ function preview_node(id, seconds)
     audioSources, variables = {}, {}
     setValues(story.variables)
     setValues(nodes[id].set)
+    choiceLine,finishedAt,lineRead=nil,nil,false
     previous, current, elapsed, revealed, automatic, frozen = nil,nodes[id],seconds,false,false,true
     timeError = 0
     status = ""
