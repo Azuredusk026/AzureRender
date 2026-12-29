@@ -26,7 +26,7 @@ def checked_inputs(root, mode):
     for name, digest in (("actions.json", record["actions"]), ("png-sha256.json", summary["originals"])):
         require(sha256((root / name).read_bytes()).hexdigest() == digest, f"{name} 已改变")
     replay = read(root / "actions.json")["actions"]
-    actual = route(root / "runtime.json", replay, summary["route"]["frames"], full=True)
+    actual = route(root / "runtime.json", replay, summary["route"]["frames"], full=mode in ("film", "control"))
     require(actual == summary["route"], "实际回放与采集摘要不符")
     return record, actual
 
@@ -67,27 +67,28 @@ def samples(row, image, positions):
 
 def contacts(rows):
     previous = [False, False]
-    stamps, slide = [], []
+    stamps, slides = [], ([], [])
     for i, row in enumerate(rows):
         feet = row["animations"][0]["footPlant"]
         state = feet.get("surface")
         if not state:
             continue
         gliding = state["sliding"] and state["grounded"] and state["speed"] > .35
-        if gliding and i % 4 == 0:
-            slide.append((i, np.array(row["characters"][0]["position"])))
         for side, foot in enumerate(feet["feet"]):
+            heel, toe = np.array(foot["heel"]), np.array(foot["sole"])
+            if gliding and foot["down"] and i % 4 == 0:
+                slides[side].append((i, .52 * heel + .48 * toe))
             down = foot["down"] and not gliding
             if down and not previous[side]:
-                center = .46 * np.array(foot["heel"]) + .54 * np.array(foot["sole"])
+                center = .46 * heel + .54 * toe
                 stamps.append((i, center))
             previous[side] = down
-    return stamps, slide
+    return stamps, slides
 
 
-def compare(active, control):
-    a, main_path = checked_inputs(active, "film")
-    b, other_path = checked_inputs(control, "control")
+def matched_pair(active, control, modes, field, disabled):
+    a, main_path = checked_inputs(active, modes[0])
+    b, other_path = checked_inputs(control, modes[1])
     require(main_path == other_path, "角色、接触或镜头有变化")
     require(a["actions"] == b["actions"], "输入不同")
     files = a["files"].keys() | b["files"].keys()
@@ -102,27 +103,64 @@ def compare(active, control):
     node, = [n for n in level["nodes"] if n["id"] == "surface"]
     settings = node["components"]["azure.granular-surface"]["data"]
     require(settings["actor"] == "manny", "主片缺少交互角色")
-    settings["actor"] = ""
-    require(level == reference, "对照关卡中只有交互角色字段可以改变")
+    require(settings[field] != disabled, f"原始场景未启用 {field}")
+    settings[field] = disabled
+    require(level == reference, f"对照关卡中只有 {field} 可以改变")
+    return b
+
+
+def separation(row, delta, left, right, bed):
+    """测同一时刻两脚之间的亮度差，排除单条宽沟覆盖双脚的情况。"""
+    together = sorted(left.keys() & right.keys())
+    if not together:
+        return []
+    centers = np.array([(left[i] + right[i]) * .5 for i in together])
+    centers[:, 1] = heights(bed, centers)
+    contrast = []
+    for i, middle in zip(together, centers):
+        values = samples(row, delta, (left[i], middle, right[i]))
+        if len(values) == 3:
+            contrast.append(values[1] - max(values[0], values[2]))
+    return contrast
+
+
+def tracks(rows, difference, stamps, left, right, bed):
+    def nearby(i, marks):
+        p = np.array(rows[i]["characters"][0]["position"])
+        return [(k, v) for k, v in marks if k < i and .85 < np.linalg.norm(p - v) < 4.]
+
+    def darkening(values):
+        require(values, "没有可见的接触点")
+        return dict(samples=len(values), medianDarkening=-float(np.median(values)),
+                    darker=sum(v < -5 for v in values))
+
+    boots, first, second, contrast = [], [], [], []
+    for i in range(96, 247, 30):
+        boots.extend(samples(rows[i], difference(i), [v for _, v in nearby(i, stamps)]))
+    for i in (306, 336):
+        delta = difference(i)
+        a, b = dict(nearby(i, left)), dict(nearby(i, right))
+        first.extend(samples(rows[i], delta, a.values()))
+        second.extend(samples(rows[i], delta, b.values()))
+        contrast.extend(separation(rows[i], delta, a, b, bed))
+    require(contrast, "没有可见的双脚滑痕截面")
+    return dict(boots=darkening(boots), leftSlide=darkening(first), rightSlide=darkening(second),
+                gap=dict(samples=len(contrast), distinct=sum(v > 3 for v in contrast),
+                         medianContrast=float(np.median(contrast))))
+
+
+def compare(active, control):
+    b = matched_pair(active, control, ("film", "control"), "actor", "")
     rows = read(active / "runtime.json")["routeFrames"]
-    stamps, slide = contacts(rows)
+    stamps, (left, right) = contacts(rows)
+    bed = control / "control/assets/bed.glb"
+    require(sha256(bed.read_bytes()).hexdigest() == b["files"]["bed.glb"], "碰撞网格已改变")
 
     def difference(i):
         rgb = picture(active, i) - picture(control, i)
         return rgb @ np.array([.2126, .7152, .0722], dtype=np.float32)
 
-    def trail(frames, marks):
-        result = []
-        for i in frames:
-            row = rows[i]
-            p = np.array(row["characters"][0]["position"])
-            visible = [v for k, v in marks if k < i and .85 < np.linalg.norm(p - v) < 4.]
-            result.extend(samples(row, difference(i), visible))
-        require(result, "没有可见的接触点")
-        return dict(samples=len(result), medianDarkening=-float(np.median(result)),
-                    darker=sum(v < -5 for v in result))
-
-    result = dict(boots=trail(range(96, 247, 30), stamps), groove=trail([306, 336], slide))
+    result = tracks(rows, difference, stamps, left, right, bed)
     # Measure the lit front and the newly cleared annulus in the same image.
     row = rows[576]
     state = row["animations"][0]["footPlant"]["surface"]
@@ -131,8 +169,6 @@ def compare(active, control):
     xz = np.array(state["pulseCenter"]) + np.vstack([r * np.stack((np.sin(theta), np.cos(theta)), axis=1)
                                                      for r in (radius, radius - 1.)])
     points = np.insert(xz, 1, 0., axis=1)
-    bed = control / "control/assets/bed.glb"
-    require(sha256(bed.read_bytes()).hexdigest() == b["files"]["bed.glb"], "碰撞网格已改变")
     points[:, 1] = heights(bed, points)
     delta = difference(576)
     front, wake = [np.abs(samples(row, delta, ring)) for ring in np.split(points, 2)]
@@ -140,7 +176,7 @@ def compare(active, control):
     result.update(frontMedian=float(np.median(front)), wakeMedian=float(np.median(wake)))
     # Check exactly the same world marks before and after the wave. A
     # mostly untouched ring alone would not demonstrate erasure.
-    marks = [p for i, p in stamps + slide if i < 540 and
+    marks = [p for i, p in stamps + left + right if i < 540 and
              1.1 < np.linalg.norm(p[::2] - state["pulseCenter"]) < 4.]
     before, after = [np.abs(samples(rows[i], difference(i), marks)) for i in (546, 606)]
     require(len(before) == len(after) == len(marks) >= 3, "被沙浪扫过的可见轨迹不足")
@@ -155,7 +191,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     data = compare(args.film, args.control)
     print(json.dumps(data, indent=2))
-    for key in ("boots", "groove"):
+    gap = data["gap"]
+    require(gap["samples"] >= 6 and gap["distinct"] >= .75 * gap["samples"], "双脚滑痕连成一片")
+    for key in ("boots", "leftSlide", "rightSlide"):
         entry = data[key]
         require(entry["samples"] >= 6 and entry["darker"] >= .75 * entry["samples"], f"{key} 压痕不明显")
     require(data["frontMedian"] > 8 and data["wakeMedian"] < 3, "沙浪前缘或回填不明显")

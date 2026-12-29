@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 
-from check_journey import require, route, timing
+from check_journey import require, route, slide_arcs, timing
 import check_support
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -19,7 +19,7 @@ sys.path[:0] = [str(ENGINE / "tools"), str(PROJECT / "replay")]
 from gpu_environment import RunEnvironmentMonitor, environment_errors, wait_and_record
 from ocean_showcase import Shot, check_capture, digest, encode_options, ffmpeg, reserve, verify_movie
 from stream_capture import PRODUCER_RATE, pipe_command, record, write
-from journey import COUNT, FPS, WARMUP, actions
+from journey import COUNT, FPS, WARMUP, actions, straight_slide
 
 
 def trace_inputs(player, project, resources):
@@ -28,8 +28,8 @@ def trace_inputs(player, project, resources):
     return {p.name: digest(p) for p in tracked if p.is_file()}
 
 
-def control_project(source, destination):
-    """复制本机工程，只断开地表对角色的引用。"""
+def control_project(source, destination, mode):
+    """每组对照只改动一项地表参数。"""
     shutil.copytree(source.parent / "assets", destination / "assets")
     copy = destination / source.name
     shutil.copyfile(source, copy)
@@ -38,7 +38,11 @@ def control_project(source, destination):
     bed, = [n["components"]["azure.granular-surface"]["data"] for n in data["nodes"]
             if "azure.granular-surface" in n.get("components", {})]
     require(bed["actor"] == "manny", "对照关卡缺少角色引用")
-    bed["actor"] = ""
+    if mode == "calm":
+        require(bed["driftDensity"] > 0, "主场景没有风沙")
+        bed["driftDensity"] = 0
+    else:
+        bed["actor"] = ""
     write(level, data)
     return copy
 
@@ -72,15 +76,14 @@ def measure(root, cmd, kind, rate):
     return result
 
 
-def film(root, cmd):
-    shot = Shot("dune-sea", "dune-sea", 0, COUNT, WARMUP, fps=FPS)
+def film(root, cmd, shot):
     movie = root / "DuneSea.mp4"
     # PNG 管道的未指定色彩会覆盖输出选项。将 BT.709 同时写入 H.264 码流。
     options = encode_options(shot, bt709=True)
     options.extend(["-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709"])
     pipe = pipe_command(ffmpeg(), movie, FPS, options)
     write(root / "encoder.json", pipe)
-    keys = tuple(range(WARMUP, COUNT + WARMUP, FPS // 2))
+    keys = tuple(range(shot.warmup, shot.frames + shot.warmup, FPS // 2))
     kept = record(root, shot, cmd, pipe, keys)
     manifest = json.loads((root / "frames/capture_manifest.json").read_bytes())
     check_capture(shot, manifest)
@@ -90,9 +93,12 @@ def film(root, cmd):
 
 def capture(args):
     kind = args.mode
-    recording = kind in ("film", "control")
+    stationary = kind in ("wind", "calm")
+    detail = stationary or kind == "slide"
+    recording = detail or kind in ("film", "control")
     timed = kind in ("budget", "profile")
-    count = COUNT + WARMUP if recording or kind == "window" else 600
+    shot = Shot("dune-sea", "dune-sea", 0, 6 * FPS if detail else COUNT, WARMUP, fps=FPS)
+    count = shot.frames + shot.warmup if recording or kind == "window" else 600
     require(args.name and args.name not in (".", "..") and args.name == Path(args.name).name, "无效目录名")
     run = args.run.resolve()
     reserve(run, 1250 if recording else 128)
@@ -100,9 +106,14 @@ def capture(args):
     player, project = args.player.resolve(strict=True), args.project.resolve(strict=True)
     resources = args.resources.resolve(strict=True) if args.resources else player.parent
     root.mkdir()
-    if kind == "control":
-        project = control_project(project, root / "control")
-    replay = [a for a in actions()["actions"] if a["frame"] < count]
+    if kind in ("control", "calm"):
+        project = control_project(project, root / "control", kind)
+    if stationary:
+        replay = [dict(frame=0, action="focus", focused=True)]
+    elif kind == "slide":
+        replay = straight_slide()
+    else:
+        replay = [a for a in actions()["actions"] if a["frame"] < count]
     write(root / "actions.json", dict(schemaVersion=1, actions=replay))
     cmd = [player, "--project", project, "--resource-root", resources, "--save-root", root / "save",
            "--runtime-report", root / "runtime.json", "--width", 1920, "--height", 1080,
@@ -111,7 +122,7 @@ def capture(args):
         cmd += ["--headless", "--qa-camera", "scene", "--qa-light", "scene"]
     if recording:
         cmd += ["--capture-dir", root / "frames", "--capture-frames", count,
-                "--set", f"runtime.maxFrameRate={PRODUCER_RATE}"]
+                "--set", f"runtime.maxFrameRate={args.producer_rate}"]
     else:
         cmd += ["--smoke-frames", count, "--set", f"runtime.maxFrameRate={args.rate}"]
     if timed:
@@ -122,7 +133,7 @@ def capture(args):
     if recording:
         shutil.copyfile(project.parent / "assets/dunes.azurelevel", root / "recorded-level.json")
     write(root / "inputs.json", dict(files=inputs, command=cmd, actions=digest(root / "actions.json")))
-    result = film(root, cmd) if recording else measure(root, cmd, kind, args.rate)
+    result = film(root, cmd, shot) if recording else measure(root, cmd, kind, args.rate)
     require(inputs == trace_inputs(player, project, resources), "采集期间输入发生变化")
     log = (root / "player.log").read_text(encoding="utf-8", errors="replace")
     require("Allocator after unload: buffers=0 images=0" in log and not any(token in log for token in
@@ -133,7 +144,12 @@ def capture(args):
                 "同步校验层未启用")
     result.update(mode=kind, inputDigest=digest(root / "inputs.json"),
                   route=route(root / "runtime.json", replay, count, full=count > 600))
-    if project.name != "snow.azureproject":
+    if kind == "profile" and project.name != "snow.azureproject":
+        require(result["passes"].get("granular.drift", {}).get("samples") == result["frames"],
+                "沙丘的贴地风沙通道缺帧")
+    if kind == "slide":
+        result["arcs"] = slide_arcs(root / "runtime.json")
+    if not detail and project.name != "snow.azureproject":
         result["support"] = check_support.measure(root / "runtime.json", project.parent / "assets/bed.glb")
     write(root / "summary.json", result)
     print(json.dumps({k: v for k, v in result.items() if k not in ("retained", "passes")}, ensure_ascii=False))
@@ -153,5 +169,8 @@ if __name__ == "__main__":
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--rate", choices=(0, 60), type=int, default=60, help="实时计时按 60 帧或不限速执行")
-    parser.add_argument("--mode", choices=("film", "control", "window", "sync", "profile", "budget"), required=True)
+    parser.add_argument("--producer-rate", type=int, default=PRODUCER_RATE, choices=range(1, PRODUCER_RATE + 1),
+                        help="限制录制时每秒输出的原图数。模拟和视频仍为每秒 60 帧")
+    parser.add_argument("--mode", choices=("film", "control", "slide", "wind", "calm", "window", "sync",
+                                           "profile", "budget"), required=True)
     capture(parser.parse_args())

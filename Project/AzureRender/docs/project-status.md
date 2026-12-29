@@ -20,7 +20,7 @@ Player 构建目标严格独立于编辑器与 ImGui 依赖。
 | 分章写作和阅读 | Windows Release 支持多文件剧本、图诊断、五区布局、双语字幕、配音口型与视频。玩家可存读、回退、重听和回看场景 | [雨线以南](../examples/after-rain/README.md)、[操作说明](../examples/after-rain/GAME-GUIDE.md)、[验收索引](acceptance/visual-novel/README.md) |
 | 项目模板 | 启动窗口和编辑器共用模板目录。视觉小说项目支持改写、撤销、重做与发布 | [新建工程](tutorials/project-center.md#新建视觉小说)、[模板验收](acceptance/visual-novel/2026-12-28-template.md) |
 | 环境与海洋水体 | 物理大气、三维云、浅水传播、礁石阻流、双向穿水与焦散 | [观测站验收](acceptance/ocean/2026-12-24-observatory.md)、[浅海复拍](acceptance/ocean/2026-12-26-lagoon.md) |
-| 颗粒地表 | 沙丘行走、滑沙、落地与蓄力沙浪。碰撞沿基础网格计算，20 米随身窗口内保存形变 | [风痕沙海](../projects/dune-sea/README.md)、[地表装配](runtime/granular-surface.md)、[实机验收](acceptance/granular/2026-12-30-dune-sea.md) |
+| 颗粒地表 | 交替脚印、横坡滑沙、双足滑痕、沙浪和贴地风沙。20 米随身窗口保存形变，碰撞使用基础网格 | [风痕沙海](../projects/dune-sea/README.md)、[地表装配](runtime/granular-surface.md)、[实机验收](acceptance/granular/2026-12-30-dune-wind.md) |
 | 场景与风格化角色 | 帝江号中庭正式包主机位 SSIM 0.951079，三区亮度达标 | [中庭验收](acceptance/nr/atrium-motion-and-lighting.md)、[画质分级](runtime/render-quality.md) |
 | 运行时与界面脚本 | ECS、反射、Lua 数据表、RmlUi 界面回放、会话日历与存档 | [系统装配](runtime/system-composition.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
 | 物理与角色示例 | Manny 游乐场、装卸区与动画图回归，目前转为冻结维护 | [第三人称模块](runtime/reusable-3c-physics-module.md)、[角色管线](engineering-notes/character-pipeline.md) |

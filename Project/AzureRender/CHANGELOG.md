@@ -14,6 +14,15 @@
 - [网格视图](docs/runtime/view-renderer.md#网格视图配置)按配置组合蒙皮剔除、阴影、表面、反射和描边。播放与姿态由运行时提供快照。
 - 扩展 API 19 支持视图黑板和事件排序。[验收记录](docs/acceptance/a2-mesh-features-2026-12-30.md)覆盖深度读回、四时段和分层画面。
 
+## 2026-12-30 双足滑痕与贴地风沙
+
+- [风痕沙海](projects/dune-sea/README.md)按脚掌接触、负荷和朝向分别压出两道滑痕。
+  横坡引导滑行方向，转弯时外侧堆沙和扬尘更明显。
+- [颗粒地表](docs/runtime/granular-surface.md)支持沿地形移动的沙雾。
+  地表组件提供风向、风速和浓度。浓度为零时跳过风沙绘制。
+- [角色运动](docs/runtime/modern-movement-camera.md)在可行走的坡面刹停后保持站位。
+  [实机验收](docs/acceptance/granular/2026-12-30-dune-wind.md)附同输入滑行和固定机位风沙对照。
+
 ## 2026-12-29 颗粒地表与风痕沙海
 
 - [风痕沙海](projects/dune-sea/README.md)接入本机 UE5 Manny、沙丘和雪原。

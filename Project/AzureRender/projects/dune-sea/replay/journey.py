@@ -30,6 +30,20 @@ def frame(second):
     return WARMUP + round(second * FPS)
 
 
+def straight_slide():
+    """拉近镜头，在第一道沙脊前主动滑行，保持前进方向并越过沙脊。"""
+    return [
+        dict(frame=0, action="focus", focused=True),
+        dict(frame=4, action="camera", x=0., y=104., scroll=5.6),
+        dict(frame=WARMUP, action="key", key=87, down=True),
+        dict(frame=62, action="key", key=67, down=True),
+        dict(frame=167, action="key", key=67, down=False),
+        dict(frame=frame(2.3), action="key", key=340, down=True),
+        dict(frame=frame(5.1), action="key", key=340, down=False),
+        dict(frame=frame(5.7), action="key", key=87, down=False),
+    ]
+
+
 def actions():
     result = [dict(frame=0, action="focus", focused=True)]
     for key, spans in KEYS.items():

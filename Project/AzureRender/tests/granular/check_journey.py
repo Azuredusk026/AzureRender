@@ -88,6 +88,28 @@ def route(path: Path, actions, count, *, full=False):
                 track=sha256(json.dumps(trace, separators=(",", ":")).encode()).hexdigest())
 
 
+def slide_arcs(path: Path):
+    """记录直行输入下每段滑行与首尾连线的最大水平距离。帧号与原图对应。"""
+    arcs, start = [], None
+    rows = json.loads(path.read_bytes())["routeFrames"]
+    for i, row in enumerate(rows + [None]):
+        active = row and row["animations"][0]["footPlant"].get("surface", {}).get("sliding")
+        if active and start is None:
+            start = i
+        if active or start is None:
+            continue
+        if i - start >= 60:
+            points = [r["characters"][0]["position"][::2] for r in rows[start:i]]
+            (x, z), (u, v) = points[0], points[-1]
+            length = math.hypot(u - x, v - z)
+            require(length > 1, "持续滑行没有前进")
+            offset = max(abs((a - x) * (v - z) - (b - z) * (u - x)) for a, b in points) / length
+            arcs.append(dict(first=start, last=i - 1, chordM=length, deviationM=offset))
+        start = None
+    require(len(arcs) == 2, "近景需要主动滑沙和自动下坡两段持续滑行")
+    return arcs
+
+
 def timing(path: Path, count=600, warmup=120, *, profile=False, rate=0):
     meta = json.loads(path.read_bytes())
     require([meta[key] for key in ("width", "height", "sceneWidth", "sceneHeight")] == [1920, 1080] * 2,

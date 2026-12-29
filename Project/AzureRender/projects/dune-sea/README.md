@@ -1,15 +1,24 @@
 # 风痕沙海
 
 第三人称交互沙漠。Manny 从迎风坡出发，越过第一道沙脊后自动滑入谷地。
-落脚压出鞋印，滑行在两侧推起沙埂。停下蓄力可以看清沙浪抹平轨迹的过程。
+落脚压出鞋印，滑行推起两道宽窄不同的沙痕。
+低处有沙雾吹过。停下蓄力可以看清沙浪抹平轨迹的过程。
 [雪原](snow.azureproject)使用相同控制和更慢的回填。
 
 ## 本机试玩
 
-在 AzureRender 根目录打开 `dist/dune-sea`。保留整个试玩目录。
+在 AzureRender 根目录打开 `dist/dune-sea-wind`。保留整个试玩目录。
 双击 `game/Dune Sea.exe` 开始游戏。启动分辨率为 1920 × 1080。
 打开 `index.html` 可以拖动分界线，查看六组同机位对照。
 `DuneSea.mp4` 为连续 24 秒的原生实录。
+
+打开 `detail.html` 可并排查看直行滑沙和贴地风沙。
+两组近景各长 6 秒。拖动进度条暂停，选中进度条后用方向键逐帧观察。
+直行对照的按键与镜头输入相同。横坡重力会改变实际路线。
+风沙对照保持静止，只有贴地风沙浓度不同。
+
+`DuneCompare.mp4` 将两组近景依次并排播放，时长 12 秒。
+每侧保留原画面中间的 960 × 1080 像素。对照页的“完整画面”可查看全宽实录。
 
 ## 操作
 
@@ -39,6 +48,8 @@ python -B projects/dune-sea/authoring/prepare.py
 
 编辑器可从工程中心选择 `project.azureproject`，也可以直接执行下列命令。
 在层级中选取 `surface` 节点，修改颗粒地表的颜色、压入深度或回填时长。
+风沙浓度设为零即可关闭环境吹沙。沙丘默认风速为每秒 3.4 米，吹向 −22°。
+项目中 `crossSlopeSeconds` 设为 0.72，控制滑行时的横向偏移。
 
 ```powershell
 .\build\ninja-msvc-release\AzureRender.exe --editor-project projects/dune-sea/project.azureproject
@@ -72,20 +83,36 @@ python -B projects/dune-sea/authoring/prepare.py
 | `window` | Windows 原生窗口运行完整 24 秒输入，记录相机与角色 |
 | `film` | 跳过预热的 36 帧，将后续 1440 帧编码为 1080p60 视频 |
 | `control` | 复制工程到受管目录，清空地表的角色引用，运行同一组输入 |
+| `slide` | 固定方向前进，先主动滑行，再越过沙脊。记录两段滑行与各自首尾连线的最大水平距离 |
+| `wind`、`calm` | 固定机位停留 6 秒。有风使用关卡浓度，无风设为零 |
 | `sync` | 在启用 Vulkan 同步校验时执行前 600 帧 |
 | `budget`、`profile` | 分别测整帧与逐通道开销，扣除 120 帧预热后统计 480 帧 |
 
 实时模式默认上限为每秒 60 帧，`--rate 0` 用于不限速测试。
+机器繁忙时，录制可加 `--producer-rate 15` 限制每秒写出的原图数。
+模拟与视频均保持每秒 60 帧。达到缓存上限时保留失败记录，换用新目录复拍。
 [路线检查](../../tests/granular/check_journey.py)核对输入消费、动作和轨迹。
 [支撑检查](../../tests/granular/check_support.py)读取实际碰撞三角形。
 检查滑行、停步和标记为踩地时的鞋底距离。
 [画面对照](../../tests/granular/compare_imprints.py)依次接收 `film` 与 `control` 的采集目录。
-程序在两组原始帧中投影落脚点、滑沟和波峰，并复核同一批轨迹的消退。
+程序在两组原始帧中投影落脚点、左右滑痕和波峰，复核同一批轨迹的消退。
+在双脚同时接地的截面上，另测两侧滑痕与中间沙面的亮度差。
+[横坡检查](../../tests/granular/check_slide.py)接收 `slide` 目录。
+它比较实际侧向速度与横坡方向，检查偏移幅度、转向连续性和前进方向。
+[风沙检查](../../tests/granular/check_wind.py)依次接收 `wind` 与 `calm` 目录。
+它核对角色、机位和资源，再测量沙雾覆盖、上身遮挡与半秒间隔的变化。
+
+[变向检查](../../tests/granular/check_steering.py)按相同的物理步比较 30、60 和 144 Hz 回放。
+`--keys 30` 输出每秒 30 帧的输入，另两档分别使用 `--keys 60` 和 `--keys 144`。
+每档录制 7 秒，帧数为帧率乘以 7 再加上初始帧。
+按上述顺序传入三个目录。每个目录包含 `keys.json` 和 `runtime.json` 或其 gzip 压缩文件。
 
 [回看页生成器](replay/review.py)依次接收主片目录、对照目录和一个新目录。
 它检查轨迹、成片和原图摘要，按角色位置绘制路线。
 离线页面使用同目录下的 `frames` 和 `DuneSea.mp4`。
-测量方法与交付范围见[实机验收](../../docs/acceptance/granular/2026-12-30-dune-sea.md)。
+生成近景对照时，给 `--detail` 依次传入两版滑行、有风与无风的采集目录。
+每版滑行由对应的 Player、着色器和项目单独运行。
+测量方法与交付范围见[滑行与风沙验收](../../docs/acceptance/granular/2026-12-30-dune-wind.md)。
 
 [编辑器检查](../../tests/granular/check_editor.py)接收受管目录、`--editor` 与 `--name`。
 程序使用工程副本修改参数，检查错误输入、撤销、重做和保存。

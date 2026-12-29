@@ -58,15 +58,16 @@ def verify(run, name, editor):
     binary = digest(editor)
     original = inputs(PROJECT)
     change = dict(depth=.055, recoverySeconds=8.75, smoothing=.009, rippleScale=1.15,
-                  lightColor=[1.4, .4, .27], sparkle=.66, spray=.78)
+                  lightColor=[1.4, .4, .27], sparkle=.66, spray=.78, driftDensity=.46,
+                  windSpeedMetersPerSecond=4.6, windDirectionDegrees=142.)
+    invalid = dict(smoothing=.26, depth=-.01, heightResource="missing", actor="missing",
+                   driftDensity=-.1, windSpeedMetersPerSecond=27., windDirectionDegrees=182.)
     prior = {k: settings(PROJECT)[k] for k in change}
     with EditorHost(editor, stage(PROJECT, project), root / "write") as host:
         host.edit("node.select", id="surface")
         host.edit("component.fields", type=COMPONENT, values=change)
-        host.edit("component.field", passed=False, type=COMPONENT, field="smoothing", value=.26)
-        host.edit("component.field", passed=False, type=COMPONENT, field="depth", value=-.01)
-        host.edit("component.field", passed=False, type=COMPONENT, field="heightResource", value="missing")
-        host.edit("component.field", passed=False, type=COMPONENT, field="actor", value="missing")
+        for field, value in invalid.items():
+            host.edit("component.field", passed=False, type=COMPONENT, field=field, value=value)
         host.edit("history.undo")
         host.edit("document.save")
         same(project, prior)
@@ -83,7 +84,7 @@ def verify(run, name, editor):
     same(project, change)
     require(inputs(PROJECT) == original and digest(editor) == binary, "源工程或编辑器文件变化")
     write(root / "summary.json", dict(editor=binary, original=original, restored=prior, saved=change,
-                                      moved=settings(moved), undo=True, redo=True, invalidWritesRejected=4,
+                                      moved=settings(moved), undo=True, redo=True, invalidWritesRejected=len(invalid),
                                       physicalInput=False))
     print("Dune authoring passed", binary)
 
