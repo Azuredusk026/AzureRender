@@ -1,5 +1,6 @@
-"""Renderer order, camera selection and analytical linear-space grade composition."""
+"""Renderer order, camera selection and independent scene-linear grade controls."""
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ from test_unity_light_sources import block, ref
 from compile import Compiler
 from unity_light_sources import SceneLights
 from unity_source import Project
-from unity_urp_display import camera_output, compose_early_contrast
+from unity_urp_display import camera_output, bind_scene_grade
 
 
 class UrpDisplayTests(unittest.TestCase):
@@ -49,22 +50,31 @@ class UrpDisplayTests(unittest.TestCase):
         self.assertNotIn("beautifyEvent", self.source(enabled=0))
         self.assertEqual(self.source(cameras=2), {})
 
-    def test_linear_composition_matches_independent_contrast_then_trackballs(self):
+    def test_early_grade_preserves_controls_in_their_original_domains(self):
         grade = {"contrast": 1.08, "tint": [1.1, .98, .92], "gradeLift": [-.04, .01, .06],
                  "gradeGamma": [1.1, .93, 1.2]}
         source = dict(grade)
-        self.assertTrue(compose_early_contrast(grade, self.source()))
-        self.assertEqual(grade["contrast"], 1)
-        for c in range(3):
-            for x in (0, .04, .14, .5, .87, 1):
-                def evaluate(s, value):
-                    acc = value * s["tint"][c] * (1 - s["gradeLift"][c]) + s["gradeLift"][c]
-                    return min(1, max(0, acc)) ** (1 / s["gradeGamma"][c])
-                self.assertAlmostEqual(evaluate(grade, x), evaluate(source, (x - .5) * 1.08 + .5))
+        self.assertTrue(bind_scene_grade(grade, self.source(), [1., .7, .8]))
+        self.assertEqual(grade, dict(source, sceneLinearGrade=True, sceneTint=[1., .7, .8]))
+        self.assertTrue(bind_scene_grade(grade, self.source(), [1., .7, .8]))
+        self.assertEqual(grade, dict(source, sceneLinearGrade=True, sceneTint=[1., .7, .8]))
+
+    def test_scenario_grade_only_accepts_a_boolean_and_finite_linear_multipliers(self):
+        from unity_scenarios import scenario_lighting
+        data = {"sceneLinearGrade": True, "sceneTint": [1., 0., 4.]}
+        owner = SimpleNamespace(runtime_config={"lightingScenarios": {"dusk": {"renderSettings": data}}})
+        self.assertEqual(scenario_lighting(owner, "dusk")["renderSettings"], data)
+        for name, invalid in (("sceneLinearGrade", 1), ("sceneTint", [.2, .4]),
+                              ("sceneTint", [0., 1., 4.1]), ("sceneTint", [0., 1., float("nan")])):
+            original = data[name]
+            data[name] = invalid
+            with self.assertRaisesRegex(ValueError, name):
+                scenario_lighting(owner, "dusk")
+            data[name] = original
 
     def test_keep_late_unknown_and_nonlinear_stacks(self):
         for camera, extra in (({}, {}), (self.source(600), {}), (self.source(), {"toneMapping": True})):
             grade = {"contrast": 1.1, "gradeGamma": [1., .9, 1.1], **extra}
             copy = dict(grade)
-            self.assertFalse(compose_early_contrast(grade, camera))
+            self.assertFalse(bind_scene_grade(grade, camera, [1., .8, .1]))
             self.assertEqual(copy, grade)

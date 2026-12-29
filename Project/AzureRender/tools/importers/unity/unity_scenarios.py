@@ -111,7 +111,7 @@ def scenario_lighting(compiler, name):
                   "bloomSoftKnee": (0, 1), "bloomScatter": (0, 1), "vignetteStrength": (0, 1),
                   "vignetteInner": (0, 2), "vignetteOuter": (.05, 3), "saturation": (0, 2),
                   "contrast": (0, 2), "vibrance": (-2, 3)}
-        rgb = {"gradeLift": (-1, 1), "gradeGamma": (.2, 4), "tint": (0, 2)}
+        rgb = {"gradeLift": (-1, 1), "gradeGamma": (.2, 4), "tint": (0, 2), "sceneTint": (0, 4)}
         for key, raw in record("renderSettings", value["renderSettings"]).items():
             if key in scalar:
                 controls[key] = number(key, raw, *scalar[key])
@@ -121,7 +121,7 @@ def scenario_lighting(compiler, name):
                 if type(raw) is not int or raw not in range(6):
                     raise ValueError(f"{prefix}.shadowFilter requires an integer from 0 to 5")
                 controls[key] = raw
-            elif key in ("bloomEnabled", "toneMapping"):
+            elif key in ("bloomEnabled", "toneMapping", "sceneLinearGrade"):
                 controls[key] = flag(key, raw)
             elif key == "toneCurve":
                 if raw not in ("aces", "neutral"):

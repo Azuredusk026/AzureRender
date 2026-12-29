@@ -111,11 +111,42 @@ class VolumeEffects(unittest.TestCase):
             compile_volumes(context, [volume], camera=camera)
             self.assertTrue(camera["contrastBeforeGrade"])
             grade = context.settings
+            self.assertIs(grade["sceneLinearGrade"], True)
+            self.assertEqual(grade["sceneTint"], [1.] * 3)
+            self.assertEqual(grade["contrast"], 1.14)
             for value in (.14, .25, .65):
                 expected = ((value - .5) * 1.14 + .5) * scale
                 for lift, tint in zip(grade["gradeLift"], grade["tint"]):
-                    actual = value * (2 ** grade["exposure"]) * tint * (1 - lift) + lift
+                    contrasted = (value - .5) * grade["contrast"] + .5
+                    actual = contrasted * (2 ** grade["exposure"]) * tint * (1 - lift) + lift
                     self.assertAlmostEqual(actual, expected)
+
+    def test_early_linear_grade_without_contrast_and_unrelated_tint_do_not_leak(self):
+        for early, active, override in ((True, True, True), (True, True, False),
+                                        (False, True, True), (True, False, True)):
+            tint = prop(dict(r=1, g=.2, b=0, a=.8), override)
+            effect = self.beautify(brightness=prop(.5), tintColor=tint, disabled=prop(int(not active)))
+            vol = self.volume(effect, weight=.5)
+            ctx = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+            compile_volumes(ctx, [vol], camera={"beautifyEvent": 500 if early else 550})
+            if not early or not active:
+                self.assertNotIn("sceneLinearGrade", ctx.settings)
+                self.assertNotIn("sceneTint", ctx.settings)
+                continue
+            self.assertIs(ctx.settings["sceneLinearGrade"], True)
+            self.assertNotIn("tint", ctx.settings)
+            # ColorParameter starts white with zero alpha. Blend channels and alpha independently.
+            for actual, expected in zip(ctx.settings["sceneTint"], [1., .84, .8] if override else [1.] * 3):
+                self.assertAlmostEqual(actual, expected)
+
+    def test_scene_tint_in_a_linear_project_uses_material_color_and_unmodified_alpha(self):
+        project = self.root / "ProjectSettings"
+        project.mkdir()
+        (project / "ProjectSettings.asset").write_text("--- !u!129 &1\nPlayerSettings:\n  m_ActiveColorSpace: 1\n")
+        vol = self.volume(self.beautify(tintColor=prop(dict(r=1, g=.5, b=0, a=.5))))
+        ctx = SimpleNamespace(project=Project(self.root), settings={}, environment=[], output=self.root)
+        compile_volumes(ctx, [vol], camera={"beautifyEvent": 500})
+        self.assertAlmostEqual(ctx.settings["sceneTint"][1], .5 + .5 * ((.5 + .055) / 1.055) ** 2.4)
 
     def test_active_linear_effect_preserves_disabled_options_but_ignores_inactive_warm_tint(self):
         values = self.beautify(tonemap=prop(0), tonemapExposurePre=prop(5), brightness=prop(1.25),

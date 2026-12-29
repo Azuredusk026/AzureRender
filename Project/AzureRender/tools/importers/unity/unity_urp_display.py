@@ -61,23 +61,11 @@ def camera_output(lights, name):
     return result
 
 
-def compose_early_contrast(grade, camera):
-    # URP schedules BeforeRenderingPostProcessing at 550. Preserve unknown,
-    # nonlinear and spatial stacks where a single affine transform cannot match.
-    if (camera.get("beautifyEvent", 550) >= 550 or grade.get("toneMapping") or
-            "gradeGamma" not in grade or grade.get("contrast", 1) == 1):
+def bind_scene_grade(grade, camera, scene_tint):
+    """Preserve the pre-URP grade only for a known early, linear camera pass."""
+    if camera.get("beautifyEvent", 550) >= 550 or grade.get("toneMapping"):
         return False
-    contrast = grade["contrast"]
-    lift = grade.get("gradeLift", [0.] * 3)
-    gain = [v * (1 - b) for v, b in zip(grade.get("tint", [1.] * 3), lift)]
-    # Beautify applies contrast before brightness. The native EV already
-    # scales the input, so the constant term must receive the same scale.
-    pivot = .5 * 2 ** grade.get("exposure", 0)
-    bias = [b + pivot * (1 - contrast) * v for b, v in zip(lift, gain)]
-    if not all(-1 <= b < 1 for b in bias):
-        return False
-    tint = [v * contrast / (1 - b) for v, b in zip(gain, bias)]
-    if not all(0 <= v <= 2 for v in tint):
-        return False
-    grade.update(tint=tint, gradeLift=bias, contrast=1.)
+    # BeforeRenderingPostProcessing is 550. The native linear pass applies
+    # tint and contrast before EV, then the independent URP trackballs.
+    grade.update(sceneLinearGrade=True, sceneTint=scene_tint)
     return True

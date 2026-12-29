@@ -216,10 +216,12 @@ def compile_volumes(compiler, volumes, *, camera=None):
         compiler.environment.append(record)
     base_beautify.apply(compiler, compiler.settings)
     write_trackballs(compiler, base_balls, base_owners, compiler.settings)
-    if (camera and runtime_priority is None and "contrast" in base_beautify.values
-            and not base_beautify.values.get("disabled")):
-        from unity_urp_display import compose_early_contrast
-        camera["contrastBeforeGrade"] = compose_early_contrast(compiler.settings, camera)
+    stack = base_beautify.values
+    if (camera and runtime_priority is None and stack and not stack.get("disabled")
+            and stack.get("tonemap", "Linear") == "Linear"):
+        from unity_urp_display import bind_scene_grade
+        camera["contrastBeforeGrade"] = bind_scene_grade(compiler.settings, camera,
+                                                         base_beautify.scene_tint(compiler.project))
 
 
 def transform_matrix(compiler,key):

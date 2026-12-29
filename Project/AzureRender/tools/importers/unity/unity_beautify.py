@@ -40,6 +40,13 @@ class BeautifyStack:
 
     def push(self, effect, values, weight):
         self._push_vignette(effect, values, weight)
+        if "tintColor" in values:
+            color = values["tintColor"]
+            if not isinstance(color, dict) or not set("rgba") <= color.keys():
+                raise ValueError("Invalid Beautify tintColor")
+            for channel in "rgba":
+                self._blend("tintColor." + channel, _number("tintColor", color[channel], 1),
+                            0. if channel == "a" else 1., weight)
         for key in ("disabled", "turboMode", "vignettingCircularShape"):
             if key in values:
                 if str(values[key]) not in ("0", "1"):
@@ -64,6 +71,16 @@ class BeautifyStack:
     def _blend(self, key, value, default, weight):
         previous = self.values.get(key, default)
         self.values[key] = value if weight == 1 else previous + (value - previous) * weight
+
+    def scene_tint(self, project):
+        """Resolve Material.SetColor and the shader's alpha-weighted RGB multiplier."""
+        alpha = self.values.get("tintColor.a", 0.)
+        if not alpha:
+            return [1.] * 3
+        rgb = [self.values["tintColor." + key] for key in "rgb"]
+        if linear_project(project):
+            rgb = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in rgb]
+        return [1 + (x - 1) * alpha for x in rgb]
 
     def _push_vignette(self, effect, values, weight):
         for key, default in _RINGS.items():
