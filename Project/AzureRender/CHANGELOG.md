@@ -19,6 +19,7 @@
 
 ## 2026-12-29 常驻光照与角色渲染
 
+- [静态赛璐璐材质](docs/runtime/stylized-toon-material.md)可同时接收 UV1 烘焙漫反射、实时直射阴影与自发光。光照贴图中的黑色像素保持零辐照度。
 - [天空层](docs/runtime/lighting-scenarios.md#天空层)支持线性 HDR 云体、向光亮边、高空薄云和地平线薄雾。角色场景和独立天空通道共用主光方向约定。
 - [赛璐璐贴图](docs/runtime/stylized-toon-material.md)按各自的源纹理设置选择线性或 sRGB 采样。材质可在七个扩展槽位分别声明编码。
 - [RoomScene 灯组](docs/runtime/lighting-scenarios.md)按源场景恢复主光、活动灯位和 Volume 覆盖项。移除拟合的角色补光、衣料染色、发丝调色与环境强度覆盖。

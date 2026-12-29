@@ -39,7 +39,7 @@ vec3 azureToonIrradiance(vec3 direction, float lastMip, bool surface) {
     return max(sh.rgb, vec3(0));
 }
 
-ToonLight azureToonLight(ToonSurface s, bool skipShadow) {
+ToonLight azureToonLight(ToonSurface s, bool skipShadow, float sourceTag) {
     bool surface = AZURE_MATERIAL_CLASS == 0u;
     vec3 axis = camera.mainLightDirection.w > 0.5
         ? camera.mainLightDirection.xyz : normalize(vec3(0.48, 0.82, 0.32));
@@ -81,7 +81,13 @@ ToonLight azureToonLight(ToonSurface s, bool skipShadow) {
 #endif
     }
     float lastMip = float(textureQueryLevels(AZ_TEX_ENVIRONMENT) - 1);
-    if (AZURE_VIEW_SCENE_LIGHTING) {
+    if (AZURE_VIEW_SCENE_LIGHTING && sourceTag >= 3.0) {
+        // Static indirect light is already integrated over the surface hemisphere.
+        // Keep dynamic lamps, shadow visibility and direct toon bands independent.
+        vec3 irradiance = texture(AZ_TEX_STYLE_MASK, lightmapCoordinate).rgb * (sourceTag - 3.0);
+        l.sky += irradiance;
+        l.ground = irradiance;
+    } else if (AZURE_VIEW_SCENE_LIGHTING) {
         l.sky += azureToonIrradiance(l.direction, lastMip, surface);
         l.ground = azureToonIrradiance(-l.direction, lastMip, surface);
     }
@@ -102,19 +108,24 @@ void azureWriteStylizedToon(vec3 albedo, vec3 geom, vec3 n) {
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if (camera.screenReflectionTrace.x > 0.5) { isolation = 0; skipShadow = false; }
 #endif
-    ToonLight l = azureToonLight(s, skipShadow);
+    ToonLight l = azureToonLight(s, skipShadow, p.rows[22].y);
     ToonResult r = evaluateStylizedToon(azureToonBands(p), azureToonEdge(p, flags), s, l);
     vec3 color = r.color * p.rows[19].w;
+    vec3 emission = vec3(0.0);
+    if (material.emissiveStrength > 0.0)
+        emission = azureSamplePrimaryUv(AZ_TEX_SPECULAR_EMISSIVE, textureCoordinate).rgb * material.emissiveStrength;
+    color += emission;
     if (isolation == 1) color = albedo;
     if (isolation == 2) color = r.bands;
     if (isolation == 3) color = vec3(l.visibility);
     if (isolation == 4 || isolation == 6) color = r.specular * 3.0;
     if (isolation == 5) color = (r.rim + r.backlight) * 3.0;
-    if (isolation == 7) color = vec3(0);
+    if (isolation == 7) color = emission;
     if (isolation == 8) color = materialClassColor(AZURE_MATERIAL_CLASS);
     if (isolation == 9) color = s.borderMask;
     if (isolation == 10) color = l.sky;
     if (isolation == 11) color = r.diffuse;
+    if (isolation == 25) color = l.ground;
     if ((material.materialPadding & AZURE_SELECTED_PADDING) != 0u)
         color = mix(color, vec3(0.96, 0.62, 0.10), 0.42);
     outputColor = vec4(color, 1);

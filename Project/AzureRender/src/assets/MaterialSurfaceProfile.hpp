@@ -134,8 +134,8 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
         ||(material.unlitTextureLayers.present&&material.unlitTextureLayers.composite==UnlitTextureLayers::Composite::Additive));
     PackedMaterialSurfaceProfile result;
     if (material.stylizedToon) {
-        packToonRows(result.rows, material);
         packNormalMapping(result, material);
+        packToonRows(result.rows, material);
         return result;
     }
     if(material.unlitTextureLayers.present) {

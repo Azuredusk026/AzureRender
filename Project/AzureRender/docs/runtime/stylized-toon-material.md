@@ -24,7 +24,12 @@
 
 适用类别为 `generic`、`skin`、`face`、`hair`、`fabric`、`metal`，覆盖模式为 `OPAQUE` 或 `MASK`。
 保留 glTF 底色、法线、裁切和双面设置。`features` 可省略，也可指定一种投影覆盖策略 `geometry-shadow` 或 `sqrt-alpha-shadow`。
-独立的 `angelRing`、`softShadow`、`nprDiffuse`、光照贴图、金属粗糙度贴图、遮蔽贴图和自发光占用相同的渲染资源，加载器拒绝混用。
+独立的 `angelRing`、`softShadow`、`nprDiffuse`、金属粗糙度贴图和遮蔽贴图使用其他表面模型，加载器拒绝混用。
+
+静态、不透明的 `generic` 材质可同时使用自发光和 `extras.azureLightmap`。
+UV1 光照贴图替代探针漫反射，保留实时直射、阴影和局部灯。黑色与强度 0 均表示没有烘焙贡献。
+自发光使用 glTF 的 `emissiveFactor`、`emissiveTexture` 与 `KHR_materials_emissive_strength`，在受光限幅之后累加。
+启用自发光时可用纯色描边。光照贴图允许使用纯色边缘阴影。每个槽位只能绑定一个来源。
 
 ## 光照输入
 
@@ -55,8 +60,8 @@
 | --- | --- | --- |
 | 0、1 | glTF 底色和法线 | sRGB 底色、线性法线 |
 | 2 | `shadowBorderMask` | 线性 RGB 依次调制三阶阈值输入 |
-| 3 | `outlineTex` | sRGB 描边乘色，需要正宽度 |
-| 4 | `rimShadeMask` | 线性 R 调制边缘阴影 |
+| 3 | `outlineTex` 或自发光 | sRGB 描边乘色需要正宽度。自发光使用主 UV |
+| 4 | `rimShadeMask` 或光照贴图 | 线性 R 调制边缘阴影。烘焙光使用线性 RGB 与 UV1 |
 | 5 | `matcapTex` | sRGB 材质捕获颜色，缺省关闭 |
 | 6 | `backlightColorTex` | sRGB 逆光颜色 |
 | 7 | `rimColorTex` | sRGB 直射和间接边缘光颜色 |

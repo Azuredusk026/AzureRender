@@ -35,7 +35,7 @@ void main() {
         if(texelFetch(outlineMask,offset+ivec2(AZURE_FRAGMENT_COORD.xy),AZURE_MASK_SAMPLE).r>.5)discard;
     }
     vec3 color=shellColor.rgb;
-    if (displayProfiles.profiles[shell.materialIndex].rows[22].y == 2.0 &&
+    if (displayProfiles.profiles[shell.materialIndex].rows[22].y >= 2.0 &&
         (uint(displayProfiles.profiles[shell.materialIndex].rows[18].w) & 8u) != 0u)
         color *= azureSamplePrimaryUv(SHELL_TINT, textureCoordinate).rgb;
     if(shellColor.w<0.0) {

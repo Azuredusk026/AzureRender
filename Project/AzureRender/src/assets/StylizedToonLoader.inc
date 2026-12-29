@@ -159,6 +159,7 @@ void decodeToonMaps(const tinygltf::Model& model, AssetMaterial& m, int (&images
     const auto load = [&](std::size_t slot, auto& pixels, auto& width, auto& height) {
         const auto index = slot - Toon::firstSlot;
         const int texture = m.stylizedToon->textures[index];
+        if (texture < 0 && (slot == 3 || (slot == 4 && m.lightmap))) return;
         if (images[slot] >= 0)
             throw std::invalid_argument(m.name + " stylizedToon texture slot conflict: " + Toon::textureNames[index]);
         if (texture < 0) return;

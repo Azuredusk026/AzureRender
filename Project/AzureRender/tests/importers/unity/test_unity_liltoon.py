@@ -218,10 +218,23 @@ class LilToonTests(unittest.TestCase):
         self.assertNotIn("stylizedToon", merged["extras"]["azureRenderMaterial"])
         self.assertEqual(merged["extras"]["unityLilToon"]["floats"]["_UseOutline"], 1)
 
-    def test_transmission_emission_and_out_of_range_colors_remain_lossless(self):
+    def test_emission_and_baked_diffuse_share_the_toon_surface_when_slots_are_free(self):
+        from unity_stylized_toon import for_lightmap
+        self.compile({"m_Floats": [{"_UseEmission": 1}, {"_UseShadow": 1}],
+                      "m_Colors": [{"_EmissionColor": rgba([2, 1, .5, 1])}],
+                      "m_TexEnvs": [{"_EmissionMap": self.slot()}, {"_ShadowBorderMask": self.slot(2)}]})
+        material = self.surface
+        self.assertFalse(for_lightmap(material))
+        self.assertIn("shadowBorderMask", material["extras"]["azureRenderMaterial"]["stylizedToon"])
+        self.assertEqual(material["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"], 2)
+        self.assertIn("emissiveTexture", material)
+        self.assertNotIn("_EmissionMap", self.report["profile"]["unboundTextures"])
+
+    def test_transmission_slot_conflict_and_out_of_range_colors_remain_lossless(self):
         for shader, props, reason in (
                 ("Hidden/lilToonTransparent", {}, "blend"),
-                ("lilToon", {"m_Floats": [{"_UseEmission": 1}],
+                ("lilToon", {"m_Floats": [{"_UseEmission": 1}, {"_UseOutline": 1}, {"_OutlineWidth": .1}],
+                             "m_TexEnvs": [{"_OutlineTex": self.slot()}],
                              "m_Colors": [{"_EmissionColor": rgba([1, 1, 1, 1])}]}, "emission"),
                 ("lilToon", {"m_Floats": [{"_UseReflection": 1}],
                              "m_Colors": [{"_ReflectionColor": rgba([4, 1, 1, 1])}]}, "_ReflectionColor")):
@@ -233,7 +246,8 @@ class LilToonTests(unittest.TestCase):
 
     def test_baked_draw_has_a_separate_editable_override_and_keeps_the_source_textures(self):
         from unity_stylized_toon import bind_baked
-        self.compile({"m_TexEnvs": [{"_MainTex": self.slot()}, {"_ShadowBorderMask": self.slot(2)}]})
+        self.compile({"m_Floats": [{"_UseRimShade": 1}],
+                      "m_TexEnvs": [{"_MainTex": self.slot()}, {"_RimShadeMask": self.slot(2)}]})
         source = Path(self.report["asset"]).stem.removeprefix("material-")
         slots = {"baked": source, "dynamic": source}
         bind_baked(self.root, slots, {"baked"})
@@ -298,7 +312,7 @@ class LilToonTests(unittest.TestCase):
         uri = doc["images"][doc["textures"][slot]["source"]]["uri"]
         self.assertTrue((self.root / uri).is_file())
         baked = json.loads(alt.read_bytes())["materials"][0]["extras"]
-        self.assertNotIn("stylizedToon", baked["azureRenderMaterial"])
+        self.assertIn("stylizedToon", baked["azureRenderMaterial"])
         self.assertEqual(baked["azureLightmap"]["texture"], 0)
         self.assertEqual(report["sourceMaterials"]["bakedSlots"], {"model": ["unity-slot-0"]})
         self.assertEqual(report["sourceMaterials"]["models"], 2)

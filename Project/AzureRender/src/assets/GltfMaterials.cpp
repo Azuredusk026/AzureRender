@@ -2141,7 +2141,8 @@ AssetMaterial loadMaterial(
             material->emissiveTexture.index,material->occlusionTexture.index};
         if (result.stylizedToon) {
             const auto& maps = result.stylizedToon->textures;
-            std::copy(maps.begin(), maps.end(), textures.begin() + azurerender::StylizedToon::firstSlot);
+            for (std::size_t i = 0; i < maps.size(); ++i)
+                if (maps[i] >= 0) textures[azurerender::StylizedToon::firstSlot + i] = maps[i];
         }
         for(std::size_t slot=0;slot<(result.stylizedToon ? textures.size() : 5U);++slot) {
             if(!result.stylizedToon&&result.materialClass!=AssetMaterialClass::Generic&&result.materialClass!=AssetMaterialClass::Emissive

@@ -573,7 +573,7 @@ void main()
     if (normalFlags.z > .5) sampledNormal = azureDecodeNormalXY(sampledNormal.xy, normalFlags.w);
     bool normalTexturePresent = normalFlags.x < .5;
     vec3 shadedNormal = normalTexturePresent?normalize(tangentToWorld * sampledNormal):geometricNormal;
-    if (normalFlags.y == 2.0) {
+    if (normalFlags.y >= 2.0) {
         azureWriteStylizedToon(baseColor.rgb, geometricNormal, shadedNormal);
         return;
     }
@@ -1834,15 +1834,6 @@ void main()
     // dynamic direct lights, emission and dynamic bounce independent.
     if (bakedDiffuse) {
         vec3 irradiance = texture(AZ_TEX_STYLE_MASK, lightmapCoordinate).rgb * (-normalFlags.y - 1.0);
-        // Imported lightmap charts can legally be present while their atlas is
-        // empty or black. Keep those surfaces connected to the active sky so a
-        // missing bake does not turn a window or room into a dead purple wall.
-        if (dot(irradiance, vec3(0.2126, 0.7152, 0.0722)) < 0.012) {
-            vec3 skyFallback = camera.skyColor.rgb * camera.skyParameters.y * 0.55;
-            float horizonMix = clamp(abs(indirectDiffuseNormal.y), 0.0, 1.0);
-            skyFallback *= mix(0.78, 1.0, horizonMix);
-            irradiance = max(irradiance, skyFallback);
-        }
         vec3 baked = diffuseColor * physicalAo * irradiance;
         AZURE_VIEW_REPLACE(beautyColor, ambientDiffuse, baked);
         if (qaIsolationMode == 25) qaIrradiance = irradiance;

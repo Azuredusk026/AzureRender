@@ -18,13 +18,19 @@ inline StylizedToon::Color toonLinearColor(StylizedToon::Color color) {
 inline void validateToonSurface(const AssetMaterial& m) {
     if (!m.stylizedToon) return;
     const auto& t = *m.stylizedToon;
-    constexpr auto allowed = MaterialFeatureSilhouetteOutline | MaterialFeatureShadowCoverageMask;
-    if (m.materialProfileVersion != 2 || (m.materialFeatures & ~allowed) || m.lightmap
+    constexpr auto allowed = MaterialFeatureSilhouetteOutline | MaterialFeatureShadowCoverageMask
+        | MaterialFeatureEmissiveMask;
+    if (m.materialProfileVersion != 2 || (m.materialFeatures & ~allowed)
         || m.angelRing || m.softShadow || m.eyeSurface.present || m.projectedHairRamp.present
         || m.coverageTexture.present || m.unlitTextureLayers.present || m.nprDiffuse.present
-        || m.faceSdf.present || m.colorAdjustment.present || m.transmission > 0 || m.emissiveStrength > 0
+        || m.faceSdf.present || m.colorAdjustment.present || m.transmission > 0
         || m.materialClass == AssetMaterialClass::Overlay || m.alphaMode == AssetAlphaMode::Blend)
         throw std::invalid_argument(m.name + " stylizedToon requires exclusive opaque or masked shading");
+    if (m.emissiveStrength > 0 && t.textures[1] >= 0)
+        throw std::invalid_argument(m.name + " stylizedToon outlineTex conflicts with emission");
+    if (m.lightmap && (m.materialClass != AssetMaterialClass::Generic || m.alphaMode != AssetAlphaMode::Opaque
+        || t.textures[2] >= 0 || m.styleMaskTexturePresent))
+        throw std::invalid_argument(m.name + " stylizedToon lightmap requires opaque generic shading and a free rimShadeMask slot");
     if (!(t.lightMinLimit >= 0 && t.lightMinLimit <= t.lightMaxLimit && t.lightMaxLimit <= 16))
         throw std::invalid_argument(m.name + " stylizedToon invalid light limits");
     if ((t.outlineWidth > 0) != m.outlineSurface.present ||
@@ -33,7 +39,7 @@ inline void validateToonSurface(const AssetMaterial& m) {
 }
 
 // Binding 27. The final three rows keep display, scale and normal routing common
-// to all lit materials. A positive normalFlags.y of 2 selects this union member.
+// to all lit materials. Tag 2 uses probes, 3 + intensity uses the mesh's UV1 atlas.
 inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMaterial& m) {
     validateToonSurface(m);
     const StylizedToon& t = *m.stylizedToon;
@@ -62,6 +68,6 @@ inline void packToonRows(std::array<StylizedToon::Color, 23>& r, const AssetMate
     r[19] = {t.backlightMainStrength, t.backlightViewStrength, t.backlightNormalStrength, m.radianceScale};
     r[20] = toonLinearColor(t.rimShadeColor);
     r[21] = {static_cast<float>(m.displayTransform), t.lightMinLimit, t.lightMaxLimit, t.rimShadeBorder};
-    r[22][1] = 2;
+    r[22][1] = m.lightmap ? 3.F + m.lightmap->intensity : 2.F;
 }
 } // namespace azurerender

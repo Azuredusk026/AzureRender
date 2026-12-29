@@ -107,19 +107,22 @@ def bind(material, audit):
     if material["alphaMode"] == "BLEND" or "surface" in profile:
         audit["surfaceFallback"] = "blend"
         return
-    if "emissiveTexture" in material or any(material.get("emissiveFactor", [])):
-        audit["surfaceFallback"] = "emission"
-        return
-    if "azureLightmap" in extra:
-        audit["surfaceFallback"] = "lightmap"
-        return
     try:
         native, bound = _active(source)
     except ValueError as error:
         # Keep the complete source and surface. Never clip an HDR material to a different colour.
         audit["surfaceFallback"] = str(error)
         return
+    emitting = "emissiveTexture" in material or any(material.get("emissiveFactor", []))
+    if emitting and "outlineTex" in native:
+        audit["surfaceFallback"] = "emission conflicts with outlineTex"
+        return
+    if "azureLightmap" in extra and "rimShadeMask" in native:
+        audit["surfaceFallback"] = "lightmap conflicts with rimShadeMask"
+        return
     profile["stylizedToon"] = native
+    if "emissiveTexture" in material:
+        bound.add("_EmissionMap")
     audit["nativeFields"] = sorted(native.keys() - {"schemaVersion"})
     base = material["pbrMetallicRoughness"].get("baseColorTexture")
     if base:
@@ -131,9 +134,12 @@ def bind(material, audit):
 
 
 def for_lightmap(material):
-    """The bake owns the style-mask slot on this draw. Never change the shared source."""
+    """Only a rim-shade texture competes with the mesh's UV1 lightmap."""
     profile = material.get("extras", {}).get("azureRenderMaterial", {})
-    return profile.pop("stylizedToon", None) is not None
+    if "rimShadeMask" not in profile.get("stylizedToon", {}):
+        return False
+    del profile["stylizedToon"]
+    return True
 
 
 def remap(native, indices):

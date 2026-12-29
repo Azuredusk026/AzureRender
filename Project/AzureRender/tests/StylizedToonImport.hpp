@@ -23,10 +23,31 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
         {"outlineWidth", .223}, {"outlineColor", {.2, .3, .4}}};
     for (const auto* name : StylizedToon::textureNames) controls[name] = texture;
     const Json profile = {{"schemaVersion", 2}, {"class", "fabric"}, {"stylizedToon", controls}};
-    auto load = [&](const Json& value, const char* mode = "MASK") {
+    auto load = [&](const Json& value, const char* mode = "MASK", bool staticEmitter = false) {
         auto& m = source["materials"][0];
         m = {{"name", "ToonTest"}, {"alphaMode", mode}, {"normalTexture", {{"index", texture}}},
              {"extras", {{"azureRenderMaterial", value}}}};
+        if (staticEmitter) {
+            source.erase("animations");
+            source.erase("skins");
+            for (auto& node : source["nodes"]) {
+                node.erase("skin");
+                node.erase("weights");
+            }
+            auto& mesh = source["meshes"][0];
+            mesh.erase("weights");
+            for (auto& draw : mesh["primitives"]) {
+                draw.erase("targets");
+                auto& attributes = draw["attributes"];
+                attributes.erase("JOINTS_0");
+                attributes.erase("WEIGHTS_0");
+                attributes["TEXCOORD_1"] = attributes.at("TEXCOORD_0");
+            }
+            m["extras"]["azureLightmap"] = {{"schemaVersion", 1}, {"texture", texture}, {"intensity", .25}};
+            m["emissiveFactor"] = {1., .5, 0.};
+            m["emissiveTexture"] = {{"index", texture}};
+            m["extensions"]["KHR_materials_emissive_strength"] = {{"emissiveStrength", 2.}};
+        }
         const auto file = root / "toon.gltf";
         std::ofstream(file) << source.dump();
         auto model = loadGltfAsset(file.string());
@@ -97,4 +118,26 @@ inline void checkStylizedToonImport(const std::filesystem::path& root, nlohmann:
     invalid["softShadow"] = Json::object();
     reject(invalid);
     reject(profile, "BLEND");
+    // A single image can back three distinct views, each with independent UVs and encoding.
+    auto receiver = minimal;
+    receiver["stylizedToon"]["shadowBorderMask"] = texture;
+    auto lamp = load(receiver, "OPAQUE", true);
+    require(lamp.lightmap && lamp.stylizedToon && lamp.emissiveStrength == 2.F &&
+            lamp.textureSettings[3].colorSpace == "srgb" && lamp.textureSettings[4].colorSpace == "linear" &&
+            lamp.textureSettings[4].wrapU == "clamp" && lamp.styleMaskWidth == 2 &&
+            lamp.specularEmissivePixels.at(2) == 0 && lamp.styleMaskPixels.at(2) == 255 &&
+            packMaterialSurfaceProfile(lamp).rows[22][1] == 3.25F, "emission with UV1 indirect lighting");
+    lamp.lightmap->intensity = 0;
+    require(packMaterialSurfaceProfile(lamp).rows[22][1] == 3.F, "black lightmap is distinct from probes");
+    for (const auto& conflict : {"outlineTex", "rimShadeMask"}) {
+        auto occupied = receiver;
+        occupied["stylizedToon"]["outlineWidth"] = .3;
+        occupied["stylizedToon"][conflict] = texture;
+        try { (void)load(occupied, "OPAQUE", true); }
+        catch (const std::invalid_argument& error) {
+            require(std::string(error.what()).find(conflict) != std::string::npos, "slot conflict diagnostic");
+            continue;
+        }
+        require(false, "occupied texture slot accepted");
+    }
 }
