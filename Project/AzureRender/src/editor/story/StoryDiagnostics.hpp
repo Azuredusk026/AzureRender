@@ -35,6 +35,7 @@ struct Report {
     Json result();
 };
 void flow(Report&, const Json&);
+void skin(Report&, const EditorContext&, const source::Files&, const Json&, const std::string& name);
 void resources(Report&, const EditorContext&, const source::Files&, const Json&, lua_data::ModuleBudget&);
 } // namespace diagnostics
 } // namespace story

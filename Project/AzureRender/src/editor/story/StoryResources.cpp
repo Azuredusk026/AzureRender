@@ -138,6 +138,8 @@ void resources(Report& report, const EditorContext& context, const source::Files
         if (!fs::is_regular_file(nativeFilePath(parent/fs::u8path(name)),error))
             report.add("error","missing-asset","","scene","Missing 2D resource '"+name+"'.",files.binding.layers.filename().u8string());
     }
+    if (scene.layers() && !scene.layers()->ui.empty() && story.contains("skin"))
+        skin(report,context,files,story,scene.layers()->ui);
     const auto manifest=parseLuaLibrarySet(Json::parse(*files.manifest));
     for (const auto& library : manifest.libraries) asset(library,"","libraries");
     tables(report,context,files,manifest,story,budget);

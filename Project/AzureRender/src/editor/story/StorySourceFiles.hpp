@@ -46,6 +46,7 @@ struct Files {
 // Background probes operate only on captured physical paths and bytes.
 Binding resolve(const EditorContext&);
 Files read(Binding, const Files* previous = nullptr);
+Bytes readSkin(const std::filesystem::path& directory, const std::string& name);
 Bytes readTable(const EditorContext&, const std::string& reference);
 nlohmann::json parse(const std::string& dataset);
 std::string encode(nlohmann::json document, bool formatted);

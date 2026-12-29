@@ -120,6 +120,24 @@ def exercise(host, project, receipt, joined):
     assert host.edit("story.check") == clean
     assert [digest(p) for p in paths] == expected
     shot("graph-restored")
+    skin = project / "assets" / book["skin"]["ui"]
+    original = skin.read_bytes()
+    action = b'data-action="vn-scene-pause"'
+    assert original.count(action) == 1
+    skin.write_bytes(original.replace(action, b'data-action="vn-missing-action"'))
+    click("story.check.again")
+    control = host.edit("story.check")
+    assert control["errors"] == 1, control
+    issue = control["issues"][0]
+    assert issue["file"] == book["skin"]["ui"] and issue["code"] == "missing-action"
+    assert issue["field"] == "#vn-scene-pause.data-action" and "vn-missing-action" in issue["message"]
+    receipt["control"] = issue
+    click("story.issue.0")
+    shot("graph-control")
+    skin.write_bytes(original)
+    click("story.check.again")
+    assert host.edit("story.check") == clean
+    assert [digest(p) for p in paths] == expected
     click("story.check.close")
     assert host.edit("story.describe")["document"] == book
 

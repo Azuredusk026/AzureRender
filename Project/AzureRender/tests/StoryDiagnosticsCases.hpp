@@ -31,6 +31,35 @@ inline void storyGraph(const std::filesystem::path& project) {
     const auto clean=check();
     if (clean.at("errors")!=0 || clean.at("reachable")!=3 || has(clean,"unreachable","signal"))
         throw std::runtime_error("Valid forward edge or hotspot rejected: "+clean.dump());
+    const auto skin=file.parent_path()/"dialog.rml";
+    std::ifstream markup(skin,std::ios::binary);
+    const std::string rml(std::istreambuf_iterator<char>(markup),{});
+    markup.close();
+    auto draft=rml;
+    draft.insert(draft.find("</body>"),R"(
+        <!-- <button data-action="ignored"/> -->
+        <div id="probe" data-action="pause" data-action-on-release="restart"
+             data-action-on-blur="player-exit" data-action-on-escape="ui-region:probe"/>
+        <button id="probe" data-action="bad-click" data-action-on-release="bad-release"
+                data-action-on-blur="bad-blur" data-action-on-escape="bad-escape"/>)");
+    std::ofstream(skin,std::ios::binary | std::ios::trunc)<<draft;
+    const auto invalid=check();
+    if (invalid.at("errors")!=5 || !has(invalid,"duplicate-element",""))
+        throw std::runtime_error("RML action checks missed conflicting bindings: "+invalid.dump());
+    for (const auto* command : {"bad-click","bad-release","bad-blur","bad-escape"}) {
+        bool found=false;
+        for (const auto& issue : invalid.at("issues"))
+            found|=issue.at("code")=="missing-action" && issue.at("file")=="dialog.rml" &&
+                    issue.at("field").get<std::string>().find("#probe.data-action")==0 &&
+                    issue.at("message").get<std::string>().find(command)!=std::string::npos;
+        if (!found) throw std::runtime_error("Unregistered RML action was not located");
+    }
+    std::ofstream(skin,std::ios::binary | std::ios::trunc)<<"<rml><body>";
+    if (!has(check(),"skin-parse","")) throw std::runtime_error("Invalid skin scanned as plain text");
+    std::ofstream(skin,std::ios::binary | std::ios::trunc)<<"<rml><body/></rml>";
+    if (!has(check(),"missing-element","")) throw std::runtime_error("Missing skin root not detected");
+    std::ofstream(skin,std::ios::binary | std::ios::trunc)<<rml;
+    if (check()!=clean) throw std::runtime_error("Restored skin produced stale diagnostics");
     auto input=Json::parse(original);
     auto& story=input["value"];
     story["variables"]["unused"]=true;

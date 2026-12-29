@@ -34,6 +34,7 @@ add_library(AzureEditor STATIC
     src/editor/story/StoryDiagnostics.cpp
     src/editor/story/StoryFlow.cpp
     src/editor/story/StoryResources.cpp
+    src/editor/story/StorySkinCheck.cpp
     src/editor/story/StoryOperations.cpp
     src/editor/workbench/RenderTelemetry.cpp
     src/editor/workbench/RenderGraphOperations.cpp
@@ -132,7 +133,7 @@ add_library(AzureEditor STATIC
 )
 target_sources(AzureEditor PRIVATE src/assets/geometry/SurfaceCoverage.cpp)
 target_link_libraries(AzureEditor PUBLIC AzureUi AzureRuntime AzurePlatform AzureProjectRuntime AzureAI
-    PRIVATE AzureNativeProcess manifold::manifold)
+    PRIVATE AzureNativeProcess manifold::manifold pugixml::pugixml)
 if(TARGET imgui::imgui)
     target_sources(AzureEditor PRIVATE third_party/ImGuizmo/ImGuizmo.cpp src/editor/viewport/ViewportGizmo.cpp)
     set_source_files_properties(third_party/ImGuizmo/ImGuizmo.cpp PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/wd4245>")

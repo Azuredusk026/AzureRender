@@ -102,6 +102,18 @@ Files read(Binding binding, const Files* previous) {
     return result;
 }
 
+Bytes readSkin(const fs::path& directory, const std::string& name) {
+    // The scene loader has validated the relative reference. Also reject
+    // directory junctions that would make a local reference leave the scene.
+    const auto path=directory/fs::u8path(name);
+    const auto base=fs::canonical(nativeFilePath(directory));
+    const auto parent=fs::canonical(nativeFilePath(path.parent_path()));
+    const auto relative=parent.lexically_relative(base);
+    if (relative.empty() || *relative.begin()=="..")
+        throw std::invalid_argument("Expected a skin inside the scene directory");
+    return readBytes(path,4*1024*1024);
+}
+
 Bytes readTable(const EditorContext& context, const std::string& reference) {
     return readBytes(mounted(context,reference),lua_data::dataBudget);
 }

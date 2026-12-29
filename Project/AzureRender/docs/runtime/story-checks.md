@@ -40,6 +40,22 @@
 | `uninitialized` | 在 `variables` 声明有类型的初值。 |
 | `missing-asset`、`missing-audio` | 补回挂载资源，或启用关联音源。 |
 | `missing-string` | 填入对应译文，缺译时播放器采用原文。 |
+| `missing-action` | 在工程的 `runtime.input` 登记对应动作。 |
+| `duplicate-element` | 为每个静态界面元素分配唯一 ID。 |
+| `missing-element` | 对照皮肤、布局、画廊或语言表补齐元素。 |
+| `skin-parse` | 检查 RML 文件路径、大小和语法。 |
+
+## 界面动作
+
+界面检查读取分层场景引用的 RML，单文件上限为 4 MiB。
+主文档应位于场景目录内，静态检查按 XML 解析。
+动态表达式和外部模板生成的元素需在运行时核对。
+解析中断时保留其余剧本诊断。
+
+检查器逐项核对点击、松开、失焦与 Esc 动作。
+仅供鼠标点击的动作可在 `runtime.input` 中映射到空数组。
+宿主处理 `pause`、`restart`、`player-exit` 与动态热区。
+更改工程输入配置后，重新打开工程再检查。
 
 ## 路径分析
 

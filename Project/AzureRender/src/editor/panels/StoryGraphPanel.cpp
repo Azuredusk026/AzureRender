@@ -21,6 +21,8 @@ const char* issueName(const std::string& code) {
         {"uninitialized","变量没有初值"},{"unused","未使用变量"},{"write-only","只写变量"},
         {"missing-audio","音源不可用"},{"missing-asset","缺少资源"},{"conditional-exit","出口均有条件"},
         {"hidden-fallback","默认路线被遮蔽"},{"missing-target","找不到目标"},{"source","源文件校验失败"},
+        {"missing-action","按钮动作未登记"},{"duplicate-element","界面元素重名"},
+        {"missing-element","缺少界面元素"},{"skin-parse","皮肤检查不完整"},
         {"caption","富文本错误"},{"invalid-table","数据表无效"},{"missing-string","缺少译文"},
         {"invalid-locale","语言表不匹配"},{"orphan-string","多余译文"},{"duplicate-node","节点重名"},
         {"invalid-string","译文无效"},{"missing-table","缺少数据表"},{"analysis-limit","达到分析上限"}};
