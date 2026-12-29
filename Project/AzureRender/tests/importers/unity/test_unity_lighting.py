@@ -28,8 +28,8 @@ class AuthoredLighting(unittest.TestCase):
         self.assertNotIn("materialProfiles", profile)
         self.assertNotIn("residentLightReceivers", profile["uiPresentation"])
         self.assertEqual(profile["uiPresentation"]["account"]["catalogAccess"], "all")
-        self.assertFalse(any(k.startswith(("render.bloom", "render.mainLight"))
-                             for k in profile["projectSettings"]))
+        self.assertNotIn("projectSettings", profile)
+        self.assertNotIn("projectSettings", read(path))
         for item in read(path)["lightingScenarios"].values():
             self.assertEqual(set(item), {"sky", "interiorLights"})
             self.assertFalse(item["sky"])
