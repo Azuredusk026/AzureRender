@@ -271,10 +271,23 @@ def edit_story_opening(executable, project, output, text):
 
     with EditorHost(executable, project / 'project.azureproject', output) as host:
         story = host.edit('story.describe')
-        path = Path(story['path']).resolve(strict=True)
-        assert path.is_relative_to(project)
         opening = story['document']['start']
-        before = path.read_bytes()
+        tables = [Path(story['path']).resolve(strict=True)]
+        for name in story.get('modules', []):
+            assert name.startswith('assets:/'), name
+            tables.append((project / 'assets' / name[8:]).resolve(strict=True))
+        assert all(p.is_relative_to(project) for p in tables)
+        snapshots = {p: p.read_bytes() for p in tables}
+        assert len(snapshots) == len(tables)
+        path, = [p for p, data in snapshots.items()
+                 if any(n['id'] == opening for n in json.loads(data)['value'].get('nodes', []))]
+        before = snapshots.pop(path)
+
+        def check_files(expected):
+            assert path.read_bytes() == expected, path
+            for other, contents in snapshots.items():
+                assert other.read_bytes() == contents, ('Unrelated story table was written', other)
+
         scene_history = host.workspace()['undoCount']
         host.click('tab.story-writing')
         field = 'story.dialogue'
@@ -304,6 +317,7 @@ def edit_story_opening(executable, project, output, text):
         fill(host, field, text)
         host.click('save')
         changed = path.read_bytes()
+        check_files(changed)
         nodes = json.loads(changed)['value']['nodes']
         assert changed != before and next(n['text'] for n in nodes if n['id'] == opening) == text
         # EditorContext only counts scene snapshots here. A story transaction
@@ -314,13 +328,15 @@ def edit_story_opening(executable, project, output, text):
         for action, expected, pixels in [('Undo', before, original), ('Redo', changed, edited)]:
             host.click('menu.Edit')
             host.click('menu.' + action)
-            assert path.read_bytes() == expected, action
+            check_files(expected)
             assert host.workspace()['undoCount'] == scene_history, action
             restored = capture(action.lower())
             assert ImageChops.difference(restored, pixels).getbbox() is None, action + ' left stale text'
         host.click('save')
-        assert path.read_bytes() == changed and not host.workspace()['dirty']
+        check_files(changed)
+        assert not host.workspace()['dirty']
     return dict(path=path.relative_to(project).as_posix(), node=opening, text=text,
+                unchangedTables=[p.relative_to(project).as_posix() for p in snapshots],
                 originalSha256=hashlib.sha256(before).hexdigest(), editedSha256=hashlib.sha256(changed).hexdigest(),
                 undoRedo=True, fieldRect=[x, y, w, h], panelRect=[left, top, width, height])
 

@@ -1,37 +1,18 @@
 """Windows-only, opt-in replay through the hidden GLFW window of a private Player."""
 import argparse
-import ctypes as c
-from ctypes import wintypes as w
 import os
 from pathlib import Path
 import shutil
-import subprocess
-import time
 
 import numpy as np
 from PIL import Image
 
 from test_replay import SAMPLE, gpu_passes, read, sha, write
+from window_input import capture_player, package_inputs, require
 
 
 WIDTH, HEIGHT, FRAMES = 960, 540, 292
 PHOTOS = dict(ready=37, held=59, quiet=103, again=181, active=205, lit=268)
-
-
-def require(ok, info):
-    if not ok:
-        raise RuntimeError(str(info))
-
-
-def package_inputs(folder):
-    launch = read(folder/"game-launch.json")
-    player, project, resources = [(folder/launch[k]).resolve() for k in ("player", "project", "resources")]
-    require(all(p.is_relative_to(folder) for p in (player, project, resources)), "Unexpected package paths")
-    require(player.name == "AzurePlayer.exe", player)
-    files = {entry["path"]: entry["sha256"] for entry in read(folder/"game_manifest.json")["files"]}
-    for path in (player, project, project.parent/"assets/story.azluadata"):
-        require(sha(path) == files[path.relative_to(folder).as_posix()], path)
-    return player, project, resources
 
 
 def points(project, created):
@@ -54,118 +35,6 @@ def points(project, created):
         require(not (x <= first[0]*640/WIDTH+80 < x+w and y <= first[1]*360/HEIGHT < y+h),
                 "Expected a separate region drawn in the viewport")
     return first, second
-
-
-def win32_replay(process, work, deadline, first, second):
-    # The foreground window and desktop pointer must stay untouched. Translate
-    # the private window's origin so GLFW samples the requested client point.
-    u = c.WinDLL("user32", use_last_error=True)
-
-    def proc(name, result, *args):
-        f = getattr(u, name)
-        f.argtypes, f.restype = args, result
-        return f
-
-    def ok(result):
-        if not result:
-            raise c.WinError(c.get_last_error())
-
-    if hasattr(u, "SetThreadDpiAwarenessContext"):
-        proc("SetThreadDpiAwarenessContext", c.c_void_p, c.c_void_p)(-4)
-    hw = w.HWND
-    callback = c.WINFUNCTYPE(w.BOOL, hw, w.LPARAM)
-    enum = proc("EnumWindows", w.BOOL, callback, w.LPARAM)
-    get_pid = proc("GetWindowThreadProcessId", w.DWORD, hw, c.POINTER(w.DWORD))
-    client = proc("GetClientRect", w.BOOL, hw, c.POINTER(w.RECT))
-    window = proc("GetWindowRect", w.BOOL, hw, c.POINTER(w.RECT))
-    visible = proc("IsWindowVisible", w.BOOL, hw)
-    cursor = proc("GetCursorPos", w.BOOL, c.POINTER(w.POINT))
-    to_client = proc("ScreenToClient", w.BOOL, hw, c.POINTER(w.POINT))
-    position = proc("SetWindowPos", w.BOOL, hw, hw, c.c_int, c.c_int, c.c_int, c.c_int, w.UINT)
-    send = proc("SendMessageTimeoutW", c.c_ssize_t, hw, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT,
-                c.POINTER(c.c_size_t))
-
-    def owned(handle):
-        pid = w.DWORD()
-        get_pid(handle, c.byref(pid))
-        return pid.value == process.pid and process.poll() is None and not visible(handle)
-
-    matches = []
-
-    @callback
-    def collect(handle, _):
-        rect = w.RECT()
-        if owned(handle) and client(handle, c.byref(rect)) and (rect.right, rect.bottom) == (WIDTH, HEIGHT):
-            matches.append(handle)
-        return True
-
-    def frame():
-        return max((int(path.stem[-6:]) for path in (work/"raw").glob("frame_*.png")), default=-1)
-
-    def wait(index):
-        while frame() < index:
-            require(process.poll() is None and time.monotonic() < deadline, ("Frame timeout", frame(), index))
-            time.sleep(.009)
-
-    wait(7)
-    ok(enum(collect, 0))
-    require(len(matches) == 1, ("Expected one hidden Player window", len(matches)))
-    handle = matches[0]
-
-    def mouse():
-        point = w.POINT()
-        ok(cursor(c.byref(point)))
-        ok(to_client(handle, c.byref(point)))
-        return point.x, point.y
-
-    alignment = []
-
-    def aim(point):
-        # SetWindowPos can trigger a DPI or non-client geometry update before
-        # the next frame. Measure the resulting client coordinates again.
-        # Only correct the position of this hidden child process's window.
-        entry = dict(target=point, observations=[])
-        alignment.append(entry)
-        for attempt in range(6):
-            require(owned(handle), "Player window changed")
-            rect, bounds = w.RECT(), w.RECT()
-            ok(window(handle, c.byref(rect)))
-            ok(client(handle, c.byref(bounds)))
-            x, y = mouse()
-            size = bounds.right, bounds.bottom
-            entry["observations"].append(dict(client=(x, y), size=size))
-            require(size == (WIDTH, HEIGHT), ("Client size changed", entry))
-            if (x, y) == point:
-                break
-            # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER
-            ok(position(handle, None, rect.left+x-point[0], rect.top+y-point[1], 0, 0, 0x215))
-            time.sleep(.005)
-        entry["actual"] = mouse()
-        write(work/"alignment.json", alignment)
-        require(entry["actual"] == point, ("Client coordinates changed while aiming", entry))
-
-    events = []
-
-    def edge(index, point, down):
-        wait(index-3)
-        aim(point)
-        wait(index)
-        require(owned(handle), "Player window changed")
-        if mouse() != point:
-            aim(point)
-        reply = c.c_size_t()
-        ok(send(handle, 0x0201 if down else 0x0202, int(down), point[0] | point[1] << 16,
-                2, 2000, c.byref(reply)))
-        mark, actual = frame(), mouse()
-        events.append(dict(name="WM_LBUTTONDOWN" if down else "WM_LBUTTONUP", lastWritten=mark, client=actual))
-        write(work/"messages.json", events)
-        require(actual == point, "Client coordinates changed during a mouse message")
-
-    for press, release, point in ((44, 62, first), (108, 119, (140, 522)),
-                                  (133, 145, (43, 522)), (190, 208, second)):
-        edge(press, point, True)
-        edge(release, point, False)
-    return events
 
 
 def verify(work, program, project, packaged, events, story_hash):
@@ -211,14 +80,12 @@ def run(args):
             "Run this optional Windows capture through dispatch.py")
     work = args.output.resolve()
     work.mkdir(parents=True)
-    raw = work/"raw"
-    raw.mkdir()
     if args.package:
         require(not args.project and not args.created, "Use --executable for an editor-authored project")
         folder = args.package.resolve()
         program, project, resources = package_inputs(folder)
     else:
-        folder = resources = work
+        resources = work
         program = args.executable.resolve()
         project = work/"project.azureproject"
         source = args.project.resolve() if args.project else SAMPLE/project.name
@@ -227,28 +94,10 @@ def run(args):
             shutil.copytree(source.parent/asset, work/asset, ignore=shutil.ignore_patterns("*.azmeta", ".azure"))
     targets = points(project, args.created)
     story_hash = sha(project.parent/"assets/story.azluadata")
-    cmd = [program, "--project", project, "--resource-root", resources, "--save-root", work/"profile",
-           "--width", str(WIDTH), "--height", str(HEIGHT), "--game-ui-scale", "1", "--fixed-frame-step",
-           "--capture-fps", "30", "--capture-frames", str(FRAMES), "--capture-dir", raw,
-           "--runtime-report", work/"runtime.json", "--gpu-pass-timing", "--gpu-timing-output", work/"timing.json"]
-    write(work/"command.json", list(map(str, cmd)))
-    startup = subprocess.STARTUPINFO()
-    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    startup.wShowWindow = 0
-    deadline = time.monotonic()+112
-    with (work/"player.log").open("wb") as stream:
-        process = subprocess.Popen(cmd, cwd=folder, stdout=stream, stderr=subprocess.STDOUT,
-                                   startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
-        try:
-            events = win32_replay(process, work, deadline, *targets)
-            require(process.wait(timeout=max(1, deadline-time.monotonic())) == 0, "Player exited with an error")
-        finally:
-            if process.poll() is None:
-                try:
-                    process.wait(timeout=13)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=4)
+    first, second = targets
+    sequence = [(44, 62, first), (108, 119, (140, 522)), (133, 145, (43, 522)), (190, 208, second)]
+    events = capture_player(program, project, resources, work, (WIDTH, HEIGHT), FRAMES, sequence,
+                            packaged=bool(args.package))
     verify(work, program, project, bool(args.package), events, story_hash)
 
 
