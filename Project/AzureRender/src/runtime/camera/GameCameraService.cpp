@@ -7,6 +7,8 @@
 #include "runtime/RuntimeLifecycle.hpp"
 #include "scene/SceneDescription.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <utility>
 
@@ -193,9 +195,16 @@ RenderSettings resolveCameraSettings(const CameraRenderRequest& request, const R
                                      double seconds, float defaultScatter) {
     auto settings = base;
     const auto& view = request.camera.view;
+    validateCameraView(view, 1.F);
     settings.cameraView = view;
     settings.cameraNear = view.nearPlane;
     settings.cameraFar = view.farPlane;
+    // Use the host's minimum coverage for a lens that starts beyond the
+    // inherited shadows. Very narrow intervals may round back to the near plane.
+    const float margin = (view.farPlane - view.nearPlane) * .001F;
+    const float minimum = std::max(std::nextafter(view.nearPlane, view.farPlane),
+                                   view.nearPlane + margin);
+    settings.shadowDistance = std::clamp(settings.shadowDistance, minimum, view.farPlane);
     ecs::applyActivePostProcessVolume(world, settings, seconds, defaultScatter, view.position,
                                      registry.volumeRules(), request.volumeMask);
     return settings;

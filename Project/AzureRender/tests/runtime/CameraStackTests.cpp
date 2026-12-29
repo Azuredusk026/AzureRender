@@ -8,6 +8,7 @@
 #include "runtime/camera/GameCameraService.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -115,6 +116,41 @@ void errors() {
     check(ids(registry.resolve()) == Ids{"prior", "new"}, "Rejected source was partially installed");
 }
 
+void perCameraShadowRange() {
+    const auto& components = runtimeComponentRegistry();
+    ecs::World world;
+    RenderSettings base;
+    base.shadow.cascadeFractions.four = std::array<float, 3>{.1F, .3F, .7F};
+    auto request = make("near-mirror", Type::TargetTexture, 0, 21);
+    auto& view = request.camera.view;
+    view.nearPlane = 1;
+    view.farPlane = 9;
+    const auto mirror = resolveCameraSettings(request, base, world, components, 0);
+    validateRenderSettings(mirror);
+    check(mirror.shadowDistance == 9 && base.shadowDistance == 100,
+          "A short reflection must clip its shadow range independently");
+
+    request.renderType = Type::Overlay;
+    request.targetHandle = 0;
+    base.shadowDistance = .5F;
+    const auto overlay = resolveCameraSettings(request, base, world, components, 0);
+    validateRenderSettings(overlay);
+    check(overlay.shadowDistance > view.nearPlane && overlay.shadowDistance < view.farPlane,
+          "A distant near plane must leave room for shadow cascades");
+    base.shadowDistance = 6;
+    check(resolveCameraSettings(request, base, world, components, 0).shadowDistance == 6,
+          "An interior shadow distance must survive lens selection");
+
+    base.shadow.cascadeFractions = {};
+    base.shadowDistance = .5F;
+    view.farPlane = std::nextafter(view.nearPlane, 2.F);
+    const auto narrow = resolveCameraSettings(request, base, world, components, 0);
+    validateRenderSettings(narrow);
+    check(narrow.shadowDistance == view.farPlane, "A rounded shadow margin collapsed the clip range");
+    view.farPlane = view.nearPlane;
+    rejects([&] { (void)resolveCameraSettings(request, base, world, components, 0); }, "camera projection");
+}
+
 void sceneAndViewport() {
     const auto& components = runtimeComponentRegistry();
     constexpr auto id = "azure.camera-output";
@@ -137,6 +173,7 @@ void sceneAndViewport() {
     for (const auto& node : document.nodes) {
         auto camera = game::GameCamera{};
         camera.priority = node.id == "base" ? 1 : 50;
+        if (node.id == "mirror") camera.farPlane = 9;
         world.addComponent(runtime.entity(node.id), camera);
     }
     components.install(id, world, runtime.entity("mirror"), Json::parse(output.dump()));
@@ -191,6 +228,8 @@ void sceneAndViewport() {
     data.publish(host.viewContext(), host.frameContext(second), {});
     check(first.require(universal::camera).featureSettings == wet.featureSettings &&
           !second.require(universal::camera).featureSettings &&
+          first.require(universal::shadows).distance == 9 &&
+          second.require(universal::shadows).distance == base.shadowDistance &&
           first.require(universal::camera).camera.view.position == mirror.camera.view.position,
           "Camera stack did not preserve independent frame contracts");
 
@@ -215,6 +254,7 @@ void sceneAndViewport() {
 int main() try {
     topology();
     errors();
+    perCameraShadowRange();
     sceneAndViewport();
     return 0;
 } catch (const std::exception& error) {
