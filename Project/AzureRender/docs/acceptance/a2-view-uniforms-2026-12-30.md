@@ -44,7 +44,7 @@
 
 实际构建的 840 个共享程序和 4 个独立程序由 `ubo-release-reflection.json` 核对。
 `AzureRender.SceneShaderLayout` 读取原生结构的字段地址与 SPIR-V 装饰，检查矩阵、数组步长、嵌套字段、推送常量以及透明变体。
-`tools/test_scene_shader_layout.py` 记录单块时期的偏移。此配置的 CTest 入口使用原生检查。
+[Python 布局检查](../../tests/python/test_scene_shader_layout.py)与 CTest 共用原生校验器。指定着色器清单即可检查当前测试构建，其他构建可用 `--validator` 指定校验器路径。
 
 ## 两个项目的对照
 
