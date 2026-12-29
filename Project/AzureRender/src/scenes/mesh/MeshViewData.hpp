@@ -34,7 +34,7 @@ struct MeshViewData {
     bool qaEffectEnabled = true;
     bool qaHarnessEnabled = false;
     std::array<float, 16> currentModel{};
-    // Frame camera and light matrices, kept so rebuildSceneInstances can
+    // Frame camera and light matrices, kept so instance preparation can
     // compose per-instance matrices with identical operation order.
     std::array<float, 16> viewMatrix{};
     std::array<float, 16> projectionMatrix{};

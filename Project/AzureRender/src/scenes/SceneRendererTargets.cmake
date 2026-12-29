@@ -3,7 +3,6 @@ add_library(AzureSceneRenderers STATIC
     src/scenes/CharacterOutlineFeature.cpp
     src/scenes/CharacterFogFeature.cpp
     src/scenes/CharacterReflectionFeature.cpp
-    src/scenes/CharacterSkinning.cpp
     ${AZURE_CHARACTER_SOURCES}
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/scenes/BuiltinRendererCatalog.cpp

@@ -64,7 +64,7 @@
 #include "scenes/mesh/MeshInventory.hpp"
 #include "scenes/mesh/MeshMaterialResources.hpp"
 #include "scenes/mesh/MeshLighting.hpp"
-#include "scenes/mesh/GeometryResources.hpp"
+#include "scenes/mesh/SkinningAndCullingFeature.hpp"
 #include "scenes/mesh/ShadowFeature.hpp"
 #include "scenes/mesh/ReflectionResources.hpp"
 #include "scenes/mesh/OutlineResources.hpp"
@@ -139,23 +139,21 @@ private:
     mesh::OutlineResources outline_;
     mesh::SurfaceResources surface_;
 
-    void declareGeometryInputs(RenderGraph&, const SceneGraphResources&, const RenderContext&,
-                               RenderGraphBlackboard&);
+    void declareSurfaceInputs(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                              RenderGraphBlackboard&);
     void declareOpaquePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                              RenderGraphBlackboard&);
     struct ReferenceVisibility;
-    struct DepthCommands;
     struct MainCounters;
-    std::optional<CharacterResource> declareCulling(RenderGraph&, const RenderContext&,
-                                                    const SceneInstanceSnapshot&);
     std::optional<ReferenceVisibility> declareReferenceDepth(RenderGraph&, const CharacterGeometryBindings&,
                                                              std::optional<CharacterResource> objectAtlas);
-    DepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
+    MeshDepthCommands declareDepthCommands(RenderGraph&, const SceneGraphResources&, const CharacterGeometryBindings&,
                                        CharacterResource radiance, const std::shared_ptr<MainCounters>&);
     RenderGraph::PassId declareMaterialDraws(RenderGraph&, const SceneGraphResources&,
                                              const CharacterGeometryBindings&,
                                              const std::shared_ptr<MainCounters>&);
     void finishMaterialDraws(const RenderContext&, rhi::ICommandRecorder&);
+    SkinningAndCullingFeature skinningFeature_{device_, view_, inventory_, bindings_, skin_, surface_, shadows_};
     ShadowFeature shadowFeature_{device_, view_, inventory_, bindings_, lighting_, skin_, surface_, shadows_};
     friend class CharacterOutlineFeature;
     CharacterOutlineFeature outlineFeature_{*this};
@@ -240,7 +238,6 @@ private:
     void prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities, RecordingBufferSet& buffers);
     void recordOutlineMask(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
                            rhi::ICommandRecorder& commands);
-    void configureOcclusionExtent(const RenderContext&);
     VkFormat snapshotSurfaceFormat(const RenderContext&) const;
     void createSnapshotAttachments(const RenderContext&, SceneMultisampling::SourcePassLease previous = {});
     void releaseSnapshotAttachments();
@@ -280,35 +277,18 @@ private:
                                               std::uint32_t first, std::uint32_t count) const;
     void prepareTransparentIndices();
 
-    void ensureCachedMeshFrameInfo(const std::array<float, 2>& morphWeights);
     const mesh::GridVariant* updateIrradianceVariant(std::size_t frame);
-    void noteSkinningOutputRecorded(mesh::SkinningOutputTicket ticket);
-    void commitSkinningOutputs(std::uint64_t submission) noexcept;
-    void abandonSkinningOutputs() noexcept;
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&, SceneSubmissionCounters*,
                               bool early);
 
-    void ensureInstanceCapacity();
-    void prepareInstancePoses(const SceneFrameData& frame);
-    std::array<float, 4> instanceFaceLight(const LoadedAsset& mesh, const AssetPose& pose,
-                                           const internal::Matrix4& model) const;
-    internal::Matrix4 instanceFaceFrame(const LoadedAsset& mesh, const AssetPose& pose,
-                                        const internal::Matrix4& model) const;
-
     void createTexture();
     void createEnvironmentPrefilter();
-    void createComputeSkinningResources();
-
-    void recordComputeSkinningMesh(const RenderContext& context, std::uint32_t meshKey,
-                                   rhi::ICommandRecorder* recorder = nullptr,
-                                   const std::vector<mesh::SkinningDispatch>* dispatches = nullptr);
     template <typename Pixels>
     void uploadTextureData(const Pixels& pixels, std::uint32_t width, std::uint32_t height, VkFormat format,
                            bool clampVertical, mesh::GpuTexture& texture, std::uint32_t mipLevels = 1,
                            TextureFilterSemantic semantic = TextureFilterSemantic::Linear, float alphaCutoff = 0,
                            const TextureImportSettings* importSettings = nullptr);
     void createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias);
-    void createJointBuffers();
     void rebuildSceneBindings();
     void writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets);
     [[nodiscard]] std::size_t totalMaterialCount() const noexcept { return inventory_.materials.size(); }
@@ -317,7 +297,6 @@ private:
 
     void updateUniformBuffer(const SceneFrameData& frame);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
-    void rebuildSceneInstances(const SceneFrameData& frame);
 
     enum class MainStage { All, Opaque, Transparent };
     void recordMainDraws(const RenderContext& context, MainStage stage, const SceneInstanceSnapshot* snapshot,

@@ -445,7 +445,7 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
     const bool referenceObjectRaster = referenceDemand(context).objects;
     enqueueLoad(
         "buffers", loadTimings_.buffersMs,
-        [this, referenceObjectRaster, maximumSamplerLodBias = context.descriptorLimits.maxSamplerLodBias] {
+        [this, context, referenceObjectRaster] {
             inventory_.loadedBindPoses.clear();
             inventory_.loadedBindPoses.reserve(inventory_.meshes.size());
             inventory_.loadedAnimations.clear();
@@ -454,14 +454,14 @@ void CharacterSceneRenderer::queueViewResources(const RenderContext& context) {
                 inventory_.loadedBindPoses.push_back(std::make_shared<const AssetPose>(bindAnimationPose(mesh)));
                 inventory_.loadedAnimations.emplace_back(mesh);
             }
-            createUniformBuffers(referenceObjectRaster, maximumSamplerLodBias);
-            createJointBuffers();
+            createUniformBuffers(referenceObjectRaster, context.descriptorLimits.maxSamplerLodBias);
+            skinningFeature_.attach(context);
             if (view_.scene.viewFog.enabled)
                 lighting_.fog = std::make_unique<ViewFogResources>(
                     *device_.rhi, view_.scene.viewFog, static_cast<unsigned>(mesh::kMaxFramesInFlight), bindings_.shaderDirectory);
         },
         true);
-    enqueueLoad("skinning", loadTimings_.skinningMs, [this] { createComputeSkinningResources(); }, true);
+    enqueueLoad("skinning", loadTimings_.skinningMs, [this] { skinningFeature_.buildDeformationResources(); }, true);
 
     enqueueLoad(
         "descriptors", loadTimings_.descriptorsMs,

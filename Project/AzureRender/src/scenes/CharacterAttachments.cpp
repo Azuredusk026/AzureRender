@@ -17,13 +17,6 @@
 
 namespace azurerender {
 
-void CharacterSceneRenderer::configureOcclusionExtent(const RenderContext& context) {
-    skin_.occlusion.configure(*device_.rhi, *device_.allocator,
-                         {static_cast<unsigned>(mesh::kMaxFramesInFlight), context.renderExtent,
-                          context.scenePassDescription, context.depthFormat, context.computeShaders,
-                          context.gpuCulling, context.depthTestEnabled, context.rasterizationSamples});
-}
-
 SceneOcclusionPass::Attachments CharacterSceneRenderer::occlusionAttachments(const RenderContext& context) const {
     return {context.scenePassDescription.get(),
             context.sceneFramebuffer,
@@ -65,7 +58,6 @@ VkFormat CharacterSceneRenderer::snapshotSurfaceFormat(const RenderContext& cont
 }
 
 void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
-    configureOcclusionExtent(context);
     view_.rasterizationSamples = context.rasterizationSamples;
     reflection_.surfaceFormat = snapshotSurfaceFormat(context);
     outline_.maskViewExtent = context.renderExtent;
@@ -392,8 +384,6 @@ void CharacterSceneRenderer::destroyOverlayDepth() {
     surface_.referenceObjectIdFallbackView = VK_NULL_HANDLE;
     device_.allocator->destroyImage(surface_.referenceObjectIdFallback);
     surface_.radianceSelection.reset();
-    skin_.occlusion.reset();
-    skin_.conservativeClipMatrices.clear();
     destroyOpaqueSsrResolveDescriptors();
     destroyScreenReflectionResources();
     surface_.snapshotMultisampling.reset();

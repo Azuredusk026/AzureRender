@@ -39,6 +39,17 @@ std::vector<std::uint32_t> materialOriginNodes(const LoadedAsset& mesh) {
 }
 } // namespace
 
+std::uint32_t CharacterSceneRenderer::materialOriginFirstInstance(const AssetMaterial& material,
+                                                                  const SceneInstanceSnapshot* snapshot,
+                                                                  std::uint32_t first,
+                                                                  std::uint32_t count) const {
+    const auto origin = materialOriginNode(material);
+    if (!origin) return first;
+    const auto& plan = snapshot ? snapshot->materialOrigins : surface_.materialOriginInstances;
+    if (!plan) throw std::logic_error("Material origin instance plan is unavailable");
+    return plan->firstInstance(*origin, first, count);
+}
+
 static_assert(sizeof(AssetVertex) == 27 * sizeof(std::uint32_t));
 
 void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias) {
@@ -112,33 +123,6 @@ void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, fl
             device_.allocator->createBuffer(static_cast<VkDeviceSize>(skin_.instanceCapacity) * sizeof(mesh::InstanceGpuData),
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
     }
-}
-
-void CharacterSceneRenderer::createJointBuffers() {
-    if (inventory_.meshes.front().jointMatrices.empty()) {
-        throw std::runtime_error("Asset has no joint-matrix fallback");
-    }
-    skin_.jointCapacity = 0;
-    skin_.vertexCapacity = 0;
-    std::vector<std::uint32_t> instanceCounts(inventory_.meshes.size(),
-                                              view_.scene.nodes.size() == 1 ? skin_.qaInstanceCount : 0U);
-    if (view_.scene.nodes.size() != 1) {
-        for (const auto& node : view_.scene.nodes) {
-            const auto it = inventory_.loadedResourceMeshKeys.find(node.resourceId);
-            if (it != inventory_.loadedResourceMeshKeys.end()) ++instanceCounts.at(it->second);
-        }
-    }
-    for (std::size_t key = 0; key < inventory_.meshes.size(); ++key) {
-        const auto& mesh = inventory_.meshes.at(key);
-        const auto count = instanceCounts[key];
-        skin_.jointCapacity += static_cast<std::uint32_t>(mesh.jointMatrices.size()) * std::max(count, 1U);
-        skin_.vertexCapacity += static_cast<std::uint32_t>(mesh.vertices.size()) * std::max(count, 1U);
-    }
-    skin_.jointBuffers.resize(mesh::kMaxFramesInFlight);
-    for (auto& buffer : skin_.jointBuffers)
-        buffer =
-            device_.allocator->createBuffer(sizeof(std::array<float, 16>) * static_cast<VkDeviceSize>(skin_.jointCapacity),
-                                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
 }
 
 void CharacterSceneRenderer::rebuildSceneBindings() {
@@ -247,32 +231,14 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     skin_.bindPoseSharedInstances = 0;
     releaseGraphicsPipelines();
     lighting_.fog.reset();
-    reflection_.motion.releaseTarget();
+    skin_.motion.releaseTarget();
     destroyOverlayDepth();
-    for (auto& resources : skin_.gpuCullingFrames) resources.reset();
-    skin_.gpuCullingCapacities.fill(0);
     if (device_.rhi == nullptr) {
         return;
     }
     shadowFeature_.detach(context);
     bindings_.descriptors.reset();
-    if (skin_.pipeline != VK_NULL_HANDLE) {
-        device_.rhi->destroyPipeline(skin_.pipeline);
-        skin_.pipeline = VK_NULL_HANDLE;
-    }
-    if (skin_.pipelineLayout != VK_NULL_HANDLE) {
-        device_.rhi->destroyPipelineLayout(skin_.pipelineLayout);
-        skin_.pipelineLayout = VK_NULL_HANDLE;
-    }
-    if (skin_.descriptorPool != VK_NULL_HANDLE) {
-        device_.rhi->destroyDescriptorPool(skin_.descriptorPool);
-        skin_.descriptorPool = VK_NULL_HANDLE;
-    }
-    if (skin_.descriptorSetLayout != VK_NULL_HANDLE) {
-        device_.rhi->destroyDescriptorSetLayout(skin_.descriptorSetLayout);
-        skin_.descriptorSetLayout = VK_NULL_HANDLE;
-    }
-    skin_.descriptorSets.clear();
+    skinningFeature_.detach(context);
     for (auto& buffer : bindings_.uniformBuffers) {
         device_.allocator->destroyBuffer(buffer);
     }
@@ -283,21 +249,10 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
     surface_.gpuTransparentInstances.clear();
     surface_.gpuTransparentAttempted = false;
     surface_.gpuTransparentFallback.clear();
-    for (auto& buffer : skin_.jointBuffers) {
-        device_.allocator->destroyBuffer(buffer);
-    }
-    skin_.jointBuffers.clear();
-    device_.allocator->destroyBuffer(skin_.morphTargetBuffer);
-    for (auto& buffer : skin_.morphWeightBuffers) device_.allocator->destroyBuffer(buffer);
-    skin_.morphGpuMeshes.clear();
     for (auto& buffer : surface_.oitIndexBuffers) {
         device_.allocator->destroyBuffer(buffer);
     }
     surface_.oitIndexBuffers.clear();
-    for (auto& buffer : skin_.instanceBuffers) {
-        device_.allocator->destroyBuffer(buffer);
-    }
-    skin_.instanceBuffers.clear();
     surface_.materialOriginInstances.reset();
     surface_.materialOriginNodes.clear();
     for (auto& buffer : lighting_.lightBuffers) {
@@ -312,12 +267,6 @@ void CharacterSceneRenderer::destroyResources(const RenderContext& context) {
         device_.allocator->destroyBuffer(buffer);
     }
     lighting_.clusterIndexBuffers.clear();
-    for (auto& buffer : skin_.skinnedVertexBuffers) {
-        device_.allocator->destroyBuffer(buffer);
-    }
-    skin_.skinnedVertexBuffers.clear();
-    abandonSkinningOutputs();
-    for (auto& cache : skin_.staticSkinningOutputs) cache.reset();
     surface_.transparentPrimitivesByMesh.clear();
     inventory_.meshes.resize(1);
     inventory_.gpu.reset();

@@ -1,6 +1,7 @@
 #pragma once
 #include "extensions/IExecutableRenderFeature.hpp"
 #include "render/RenderGraph.hpp"
+#include "rhi/IGpuAllocator.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
 #include <memory>
 #include <optional>
@@ -8,6 +9,17 @@
 namespace azurerender {
 class CharacterSceneRenderer;
 using CharacterResource = RenderGraph::ResourceId;
+
+namespace mesh {
+inline CharacterResource importHostStorage(RenderGraph& graph, const std::string& name, const rhi::GpuBuffer& buffer) {
+    rhi::BufferBarrierDesc initial{};
+    initial.buffer = buffer.buffer;
+    initial.size = buffer.size;
+    initial.dstStageMask = VK_PIPELINE_STAGE_HOST_BIT;
+    initial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
+    return graph.importBuffer(name, initial);
+}
+} // namespace mesh
 
 struct CharacterGeometryBindings {
     std::shared_ptr<const RenderContext> context;
@@ -17,6 +29,16 @@ struct CharacterGeometryBindings {
     std::optional<CharacterResource> skinned;
     void use(RenderGraph &, RenderGraph::PassId, bool instanceDataNeeded) const;
 };
+struct MeshDepthCommands {
+    std::optional<CharacterResource> indirect, ready, radianceSelected;
+    void use(RenderGraph& graph, RenderGraph::PassId main) const {
+        if (indirect) graph.use(main, *indirect, RenderGraphUsage::IndirectBuffer, false);
+        if (ready) graph.read(main, *ready);
+        if (radianceSelected) graph.use(main, *radianceSelected, RenderGraphUsage::IndirectBuffer, false);
+    }
+};
+
+inline constexpr RenderGraphKey<std::optional<CharacterResource>> meshIndirectDraws{"mesh.indirect"};
 struct CharacterShadowOutputs {
     std::optional<CharacterResource> bounds, objectRecords, objectAtlas;
     RenderGraph::PassId shadowReady;

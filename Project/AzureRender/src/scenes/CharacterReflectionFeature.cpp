@@ -22,16 +22,16 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             reflectionMotionResources = {resources.motion, resources.motionSurfaceDepth};
         } else {
             rhi::ImageBarrierDesc initial;
-            initial.image = renderer_.reflection_.motion.target()->image().image;
+            initial.image = renderer_.skin_.motion.target()->image().image;
             reflectionMotionResources[0] = graph.importImage("character-reflection-motion", initial);
-            initial.image = renderer_.reflection_.motion.target()->surfaceDepthImage().image;
+            initial.image = renderer_.skin_.motion.target()->surfaceDepthImage().image;
             reflectionMotionResources[1] = graph.importImage("character-reflection-surface-depth", initial);
         }
         const auto motion =
             graph.addCommandPass("character-reflection-motion",
                                  [&renderer = renderer_, frozenContext,
-                                  draws = renderer_.reflection_.motion.reflections()](rhi::ICommandRecorder &commands) {
-                                     renderer.reflection_.motion.encoder().recordToFramebuffer(
+                                  draws = renderer_.skin_.motion.reflections()](rhi::ICommandRecorder &commands) {
+                                     renderer.skin_.motion.encoder().recordToFramebuffer(
                                          commands, frozenContext->currentFrame,
                                          renderer.reflectionMotionFramebuffer(frozenContext->currentFrame),
                                          frozenContext->renderExtent, draws);
@@ -130,7 +130,7 @@ void CharacterSceneRenderer::declareMotionInputs(RenderGraph &graph, RenderGraph
     if (outline_.projectionEnabled)
         graph.use(pass, importHostStorage("character-motion-outline", outline_.projection->buffer()),
                   RenderGraphUsage::VertexStorage, false);
-    graph.use(pass, importHostStorage("character-previous-poses", reflection_.motion.encoder().previous(context.currentFrame)),
+    graph.use(pass, importHostStorage("character-previous-poses", skin_.motion.encoder().previous(context.currentFrame)),
               RenderGraphUsage::VertexStorage, false);
     for (std::uint32_t key = 0; key < inventory_.meshResourceCount(); ++key) {
         graph.use(pass, geometry.indices[key], RenderGraphUsage::IndexBuffer, false);
@@ -299,8 +299,8 @@ void CharacterSceneRenderer::destroyReflectionHistoryResources() {
         framebuffer = VK_NULL_HANDLE;
     }
     reflection_.reprojection.reset();
-    if (reflection_.ownedMotion && reflection_.motion.target() == reflection_.ownedMotion.get())
-        reflection_.motion.releaseTarget();
+    if (reflection_.ownedMotion && skin_.motion.target() == reflection_.ownedMotion.get())
+        skin_.motion.releaseTarget();
     reflection_.ownedMotion.reset();
     reflection_.pendingSlot.reset();
     reflection_.pendingView.reset();
@@ -434,7 +434,7 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
             commands, slot,
             {inputs.surface,
              inputs.color,
-             reflection_.projectedReflectionHistoryPrepared ? reflection_.motion.target()->view() : VK_NULL_HANDLE,
+             reflection_.projectedReflectionHistoryPrepared ? skin_.motion.target()->view() : VK_NULL_HANDLE,
              {inputs.width, inputs.height},
              !valid && reflection_.projectedHistoryLayerPass && currentProjectedLayer(inventory_.meshes)
                  ? reflection_.projectedHistoryLayer[slot].view
@@ -465,7 +465,7 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
     }
     reflection_.reprojection->record(
         commands, slot,
-        {inputs.surface, reflection_.motion.target()->view(),
+        {inputs.surface, skin_.motion.target()->view(),
          valid ? reflection_.reprojection->output(reflection_.historySlot).motion : VK_NULL_HANDLE, inputs.width,
          inputs.height},
         parameters);

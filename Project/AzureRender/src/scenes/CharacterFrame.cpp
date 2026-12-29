@@ -128,22 +128,11 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     view_.qaHarnessEnabled = frame.qaHarnessEnabled;
     updateUniformBuffer(frame);
     if (screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(view_.currentFrame));
-    rebuildSceneInstances(frame);
+    skinningFeature_.buildInstances();
+    shadowFeature_.bindInstances();
+    skinningFeature_.prepare(frame);
     shadowFeature_.prepare(frame);
     prepareTransparentIndices();
-    const auto meshForOcclusion = [this](std::size_t key) -> const LoadedAsset& { return inventory_.meshes.at(key); };
-    const auto poseForOcclusion = [&poses = skin_.instancePoses](std::size_t index) {
-        const auto& pose = poses.at(index);
-        if (!pose.pose) throw std::invalid_argument("Missing occlusion pose");
-        return SceneOcclusionPass::Pose{*pose.pose, pose.morph};
-    };
-    skin_.occlusion.prepare(
-        view_.currentFrame, view_.settings->sceneLightingEnabled && !view_.gizmoActive && !surface_.singlePassOpaqueActive,
-        bindings_.shaderDirectory,
-        {skin_.sceneInstances, skin_.visibleInstances, skin_.visibleSpansByMeshKey, inventory_.loadedBindPoses, skin_.conservativeClipMatrices,
-         inventory_.meshResourceCount(), SceneOcclusionPass::Lookup<const LoadedAsset&>(meshForOcclusion),
-         SceneOcclusionPass::Lookup<SceneOcclusionPass::Pose>(poseForOcclusion),
-         view_.settings->characterPresentation.platformEnabled});
     const auto occlusion = skin_.occlusion.output(view_.currentFrame);
     if (surface_.radianceSelection.enabled()) {
         surface_.radianceSelection.prepare(view_.currentFrame, occlusion.buffer, occlusion.capacity, occlusion.count,
@@ -266,7 +255,7 @@ void CharacterSceneRenderer::publishInstanceSnapshot(const SceneFrameData& frame
 }
 
 SceneMaterialFrame CharacterSceneRenderer::materialFrame() const noexcept {
-    const bool temporal = reflection_.motion.enabled() && view_.settings && view_.settings->antiAliasing == 3 &&
+    const bool temporal = skin_.motion.enabled() && view_.settings && view_.settings->antiAliasing == 3 &&
                           view_.state.temporalFrame;
     return {temporal && view_.state.temporalFrame->previous.has_value(),
             temporal || view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT};
@@ -274,7 +263,7 @@ SceneMaterialFrame CharacterSceneRenderer::materialFrame() const noexcept {
 
 void CharacterSceneRenderer::prepareTemporalFrame(const SceneFrameData& frame) {
     const auto sampling =
-        reflection_.motion.prepareView({frame.swapchainWidth, frame.swapchainHeight, view_.temporalSceneGeneration,
+        skin_.motion.prepareView({frame.swapchainWidth, frame.swapchainHeight, view_.temporalSceneGeneration,
                              static_cast<std::uint64_t>(frame.camera.source), view_.projectionMatrix, view_.viewMatrix,
                              view_.settings->grade.exposureEv, view_.settings->antiAliasing == 3},
                             view_.state.temporalFrame);
@@ -283,7 +272,7 @@ void CharacterSceneRenderer::prepareTemporalFrame(const SceneFrameData& frame) {
 }
 
 void CharacterSceneRenderer::initializeMotion(const RenderContext& context) {
-    reflection_.motion.initialize(*device_.rhi, *device_.allocator,
+    skin_.motion.initialize(*device_.rhi, *device_.allocator,
                        {context.motionOutput, reflection_.ownedMotion.get(), bindings_.shaderDirectory,
                         totalMaterialCount(), static_cast<unsigned>(mesh::kMaxFramesInFlight), bindings_.sampling.needsEllipse(),
                         context.faceCullingEnabled, context.depthTestEnabled});
@@ -291,7 +280,7 @@ void CharacterSceneRenderer::initializeMotion(const RenderContext& context) {
 
 void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {
     surface_.staticDraws.invalidate();
-    reflection_.motion.clearHistory(view_.state.temporalFrame);
+    skin_.motion.clearHistory(view_.state.temporalFrame);
     surface_.referencePass.abandon();
     reflection_.pendingSlot.reset();
     reflection_.pendingView.reset();
@@ -304,10 +293,10 @@ void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept
     else
         surface_.staticDraws.invalidate();
     surface_.staticOpaqueDeclared = false;
-    commitSkinningOutputs(submission);
+    skinningFeature_.onFrameSubmitted(submission);
     shadowFeature_.onFrameSubmitted(submission);
     surface_.referencePass.submit(submission);
-    if (reflection_.motion.submit(submission, view_.state.temporalFrame) && reflection_.pendingSlot &&
+    if (skin_.motion.submit(submission, view_.state.temporalFrame) && reflection_.pendingSlot &&
         submission > reflection_.historySubmission) {
         reflection_.historySlot = *reflection_.pendingSlot;
         reflection_.historySubmission = submission;
@@ -323,10 +312,10 @@ void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept
 void CharacterSceneRenderer::onFrameAbandoned() noexcept {
     surface_.staticDraws.abandon();
     surface_.staticOpaqueDeclared = false;
-    abandonSkinningOutputs();
+    skinningFeature_.onFrameAbandoned();
     shadowFeature_.onFrameAbandoned();
     surface_.referencePass.abandon();
-    reflection_.motion.abandon(view_.state.temporalFrame);
+    skin_.motion.abandon(view_.state.temporalFrame);
     reflection_.pendingSlot.reset();
     reflection_.pendingView.reset();
 }
@@ -337,14 +326,14 @@ void CharacterSceneRenderer::prepareMotion() {
     reflection_.historyValid[view_.currentFrame] = false;
     reflection_.motionUvOffsets[view_.currentFrame] = {};
     reflection_.inputSubmissions[view_.currentFrame] = 0;
-    if (!reflection_.motion.enabled() || !skin_.snapshot) return;
+    if (!skin_.motion.enabled() || !skin_.snapshot) return;
     const auto mesh = [this](std::size_t key) -> const LoadedAsset& { return inventory_.meshes.at(key); };
     const auto pose = [&poses = skin_.instancePoses](std::size_t index) {
         const auto& source = poses.at(index);
         if (!source.pose) throw std::invalid_argument("Missing motion pose");
         return SceneMotionPass::Pose{*source.pose, source.morph};
     };
-    reflection_.motion.prepare({*skin_.snapshot, *inventory_.gpu, inventory_.materials, inventory_.loadedBindPoses, skin_.morphGpuMeshes,
+    skin_.motion.prepare({*skin_.snapshot, *inventory_.gpu, inventory_.materials, inventory_.loadedBindPoses, skin_.morphGpuMeshes,
                      SceneMotionPass::Lookup<const LoadedAsset&>(mesh),
                      SceneMotionPass::Lookup<SceneMotionPass::Pose>(pose)},
                     {static_cast<unsigned>(view_.currentFrame),

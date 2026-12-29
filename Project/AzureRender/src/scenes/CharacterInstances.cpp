@@ -1,12 +1,18 @@
-#include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/mesh/SkinningAndCullingFeature.hpp"
+#include "scenes/mesh/MeshInventory.hpp"
+#include "scenes/mesh/MeshMaterialResources.hpp"
+#include "scenes/mesh/MeshViewData.hpp"
+#include "scenes/mesh/ShadowResources.hpp"
+#include "scenes/mesh/SurfaceResources.hpp"
+#include "render/RenderMath.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "animation/PresentedPose.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "assets/MaterialOrigin.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
-#include "render/RenderMath.hpp"
 #include "render/SceneReferenceObjectVisibility.hpp"
+#include "render/ReferenceRasterProjection.hpp"
 #include "render/SkinnedVertex.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
@@ -35,7 +41,7 @@
 namespace azurerender {
 using namespace internal;
 
-void CharacterSceneRenderer::ensureInstanceCapacity() {
+void SkinningAndCullingFeature::ensureInstanceCapacity() {
     // The host has retired this frame slot's fence before updateFrame.
     // Grow only its storage; the other slots keep their in-flight buffers.
     VkDeviceSize joints = 0, vertices = 0, morphBytes = 0;
@@ -47,10 +53,11 @@ void CharacterSceneRenderer::ensureInstanceCapacity() {
     }
     if (morphBytes > kMorphGpuBudgetBytes)
         throw std::runtime_error("Instance morph weights exceed 128 MiB frame budget");
-    const std::array<VkDeviceSize, 4> required{joints, vertices, skin_.sceneInstances.size() * sizeof(mesh::InstanceGpuData),
-                                               morphBytes};
+    const std::array<VkDeviceSize, 4> required{
+        joints, vertices, skin_.sceneInstances.size() * sizeof(mesh::InstanceGpuData), morphBytes};
     const std::array<rhi::GpuBuffer*, 4> slots{
-        &skin_.jointBuffers[view_.currentFrame], bindings_.computeSkinningEnabled ? &skin_.skinnedVertexBuffers[view_.currentFrame] : nullptr,
+        &skin_.jointBuffers[view_.currentFrame],
+        bindings_.computeSkinningEnabled ? &skin_.skinnedVertexBuffers[view_.currentFrame] : nullptr,
         &skin_.instanceBuffers[view_.currentFrame], &skin_.morphWeightBuffers[view_.currentFrame]};
     std::array<rhi::GpuBuffer, 4> candidates{};
     try {
@@ -63,7 +70,8 @@ void CharacterSceneRenderer::ensureInstanceCapacity() {
                     i != 1);
             }
     } catch (...) {
-        for (auto& candidate : candidates) device_.allocator->destroyBuffer(candidate);
+        for (auto& candidate : candidates)
+            device_.allocator->destroyBuffer(candidate);
         throw;
     }
     bool changed = false;
@@ -75,26 +83,28 @@ void CharacterSceneRenderer::ensureInstanceCapacity() {
             if (i == 1) skin_.staticSkinningOutputs.at(view_.currentFrame).invalidate();
         }
     if (!changed) return;
-    if (reflection_.motion.enabled()) reflection_.motion.encoder().invalidateBindings(static_cast<std::uint32_t>(view_.currentFrame));
-    SceneDescriptorWriter::updateGeometry(*device_.rhi, bindings_.descriptors, view_.currentFrame, skin_.jointBuffers[view_.currentFrame],
-                                          skin_.instanceBuffers[view_.currentFrame], skin_.morphWeightBuffers[view_.currentFrame],
-                                          bindings_.computeSkinningEnabled ? &skin_.skinnedVertexBuffers[view_.currentFrame]
-                                                                  : nullptr);
+    if (skin_.motion.enabled())
+        skin_.motion.encoder().invalidateBindings(static_cast<std::uint32_t>(view_.currentFrame));
+    SceneDescriptorWriter::updateGeometry(
+        *device_.rhi, bindings_.descriptors, view_.currentFrame, skin_.jointBuffers[view_.currentFrame],
+        skin_.instanceBuffers[view_.currentFrame], skin_.morphWeightBuffers[view_.currentFrame],
+        bindings_.computeSkinningEnabled ? &skin_.skinnedVertexBuffers[view_.currentFrame] : nullptr);
     if (bindings_.computeSkinningEnabled)
         for (std::uint32_t key = 0; key < inventory_.meshResourceCount(); ++key) {
             const auto set = skin_.descriptorSets[view_.currentFrame * inventory_.meshResourceCount() + key];
             device_.rhi->writeDescriptorBuffer({set, 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                         skin_.jointBuffers[view_.currentFrame].buffer, skin_.jointBuffers[view_.currentFrame].size});
+                                                skin_.jointBuffers[view_.currentFrame].buffer,
+                                                skin_.jointBuffers[view_.currentFrame].size});
             device_.rhi->writeDescriptorBuffer({set, 2, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                         skin_.skinnedVertexBuffers[view_.currentFrame].buffer,
-                                         skin_.skinnedVertexBuffers[view_.currentFrame].size});
+                                                skin_.skinnedVertexBuffers[view_.currentFrame].buffer,
+                                                skin_.skinnedVertexBuffers[view_.currentFrame].size});
             device_.rhi->writeDescriptorBuffer({set, 4, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                         skin_.morphWeightBuffers[view_.currentFrame].buffer,
-                                         skin_.morphWeightBuffers[view_.currentFrame].size});
+                                                skin_.morphWeightBuffers[view_.currentFrame].buffer,
+                                                skin_.morphWeightBuffers[view_.currentFrame].size});
         }
 }
 
-void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
+void SkinningAndCullingFeature::prepareInstancePoses(const SceneFrameData& frame) {
     ensureInstanceCapacity();
     auto& poseTrace = RasterPoseTrace::instance();
     const bool recordPose = poseTrace.begin();
@@ -112,16 +122,18 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
     }
     std::uint32_t jointBase = 0, vertexBase = 0, morphWeightBase = 0;
     const Matrix4 gizmoMatrix =
-        view_.gizmoActive ? multiply(translation(view_.gizmoTranslation[0], view_.gizmoTranslation[1], view_.gizmoTranslation[2]),
-                                multiply(multiply(rotationX(view_.gizmoRotation[0] * kPi / 180),
-                                                  rotationY(view_.gizmoRotation[1] * kPi / 180)),
-                                         multiply(rotationZ(view_.gizmoRotation[2] * kPi / 180),
-                                                  scale(view_.gizmoScale[0], view_.gizmoScale[1], view_.gizmoScale[2]))))
-                     : scale(1, 1, 1);
+        view_.gizmoActive
+            ? multiply(translation(view_.gizmoTranslation[0], view_.gizmoTranslation[1], view_.gizmoTranslation[2]),
+                       multiply(multiply(rotationX(view_.gizmoRotation[0] * kPi / 180),
+                                         rotationY(view_.gizmoRotation[1] * kPi / 180)),
+                                multiply(rotationZ(view_.gizmoRotation[2] * kPi / 180),
+                                         scale(view_.gizmoScale[0], view_.gizmoScale[1], view_.gizmoScale[2]))))
+            : scale(1, 1, 1);
     std::unordered_map<std::string_view, const NodeAnimationFrame*> animationByNode;
     if (!skin_.animationFrames.empty()) {
         animationByNode.reserve(skin_.animationFrames.size());
-        for (const auto& value : skin_.animationFrames) animationByNode.emplace(value.node, &value);
+        for (const auto& value : skin_.animationFrames)
+            animationByNode.emplace(value.node, &value);
     }
     std::unordered_map<std::string_view, const scene::ParticleEmitter*> emitters;
     for (const auto& node : view_.scene.nodes)
@@ -145,16 +157,18 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
             if (!emitter.clockNode.empty()) {
                 const auto clock = animationByNode.find(emitter.clockNode);
                 // Hide until the shared graph has published its first sample.
-                time = clock == animationByNode.end() ? -1. : clock->second->samples.empty()
-                    ? clock->second->time : clock->second->samples.front().time;
+                time = clock == animationByNode.end()   ? -1.
+                       : clock->second->samples.empty() ? clock->second->time
+                                                        : clock->second->samples.front().time;
             }
             writablePose = *inventory_.loadedBindPoses.at(instance.meshKey);
             const scene::ParticleEmitter* parent = nullptr;
             if (!emitter.birthSource.empty()) {
                 const auto found = emitters.find(emitter.birthSource);
                 if (found != emitters.end()) {
-                    const auto source = std::find_if(skin_.sceneInstances.begin(), skin_.sceneInstances.end(),
-                        [&](const auto& other) { return other.nodeId == emitter.birthSource; });
+                    const auto source =
+                        std::find_if(skin_.sceneInstances.begin(), skin_.sceneInstances.end(),
+                                     [&](const auto& other) { return other.nodeId == emitter.birthSource; });
                     if (source == skin_.sceneInstances.end() ||
                         inventory_.meshes.at(source->meshKey).jointNodes.size() !=
                             std::size_t(emitter.sourceSlots) * found->second->atlasFrames)
@@ -169,8 +183,8 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
                                subtract(view_.cameraPosition, view_.cameraTarget),
                                {view_.viewMatrix[1], view_.viewMatrix[5], view_.viewMatrix[9]}, parent);
         } else if (animationPtr != nullptr) {
-            writablePose =
-                samplePresentedAnimationPose(mesh, *animationPtr, &inventory_.loadedAnimations.at(instance.meshKey));
+            writablePose = samplePresentedAnimationPose(mesh, *animationPtr,
+                                                        &inventory_.loadedAnimations.at(instance.meshKey));
             morph = animationPtr->morph;
         } else if (!mesh.animations.empty()) {
             const auto clip = frame.playback.clipForMesh(instance.meshKey, mesh.animations.size());
@@ -193,8 +207,7 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
                 for (auto& values : writablePose.morphWeights)
                     for (unsigned index = 0; index < std::min<std::size_t>(2, values.size()); ++index)
                         if (morph[index] != 0) values[index] = morph[index];
-                if (animationPtr != nullptr)
-                    applyMorphOverrides(mesh, writablePose, animationPtr->morphOverrides);
+                if (animationPtr != nullptr) applyMorphOverrides(mesh, writablePose, animationPtr->morphOverrides);
             }
             preparedPose = std::make_shared<const AssetPose>(std::move(writablePose));
         }
@@ -203,26 +216,25 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
         if (morphWeightCount > 0) {
             const auto weights = flattenMorphGpuWeights(mesh, pose);
             if (!weights.empty())
-                std::memcpy(static_cast<float*>(skin_.morphWeightBuffers[view_.currentFrame].mapped) + morphWeightBase,
+                std::memcpy(static_cast<float*>(skin_.morphWeightBuffers[view_.currentFrame].mapped) +
+                                morphWeightBase,
                             weights.data(), weights.size() * sizeof(float));
         }
         std::memcpy(static_cast<std::array<float, 16>*>(skin_.jointBuffers[view_.currentFrame].mapped) + jointBase,
                     pose.jointMatrices.data(), pose.jointMatrices.size() * sizeof(std::array<float, 16>));
         const auto& meshInfo = skin_.cachedMeshFrameInfo.at(instance.meshKey);
-        const bool staticBindPose =
-            preparedPose == inventory_.loadedBindPoses.at(instance.meshKey) && morph == skin_.cachedStaticMorphWeights;
+        const bool staticBindPose = preparedPose == inventory_.loadedBindPoses.at(instance.meshKey) &&
+                                    morph == skin_.cachedStaticMorphWeights;
         if (!staticBindPose || view_.gizmoActive) {
-            auto bounds =
-                staticBindPose
-                    ? meshInfo.staticBounds
-                    : expandBounds(
-                          inventory_.jointBounds.at(instance.meshKey).evaluate(mesh, morph, pose.jointMatrices, &pose),
-                          meshInfo.displacementMargin);
+            auto bounds = staticBindPose ? meshInfo.staticBounds
+                                         : expandBounds(inventory_.jointBounds.at(instance.meshKey)
+                                                            .evaluate(mesh, morph, pose.jointMatrices, &pose),
+                                                        meshInfo.displacementMargin);
             if (view_.gizmoActive) {
                 bounds = includeTransformedBounds(bounds, gizmoMatrix);
             }
-            instance.worldBounds = expandBounds(scene::transformBounds(bounds, instance.model),
-                                                meshInfo.worldDisplacementMargin);
+            instance.worldBounds =
+                expandBounds(scene::transformBounds(bounds, instance.model), meshInfo.worldDisplacementMargin);
         }
         if (recordPose) {
             poseTrace.record(instance.nodeId, mesh, pose, instance.model, instance.worldBounds.minimum,
@@ -244,11 +256,12 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
         const bool requiredByShadow = cascadeMask != 0;
         const bool consumed =
             !skin_.cullingEnabled || requiredByMain || requiredByShadow ||
-            std::any_of(shadows_.objectShadowPages.begin(), shadows_.objectShadowPages.end(), [&](const ObjectShadowPage& page) {
-                return local_shadows::spot(page)
-                           ? local_shadows::overlaps(page, worldBounds.minimum, worldBounds.maximum)
-                           : page.instanceIndex == instance.sourceIndex;
-            });
+            std::any_of(shadows_.objectShadowPages.begin(), shadows_.objectShadowPages.end(),
+                        [&](const ObjectShadowPage& page) {
+                            return local_shadows::spot(page)
+                                       ? local_shadows::overlaps(page, worldBounds.minimum, worldBounds.maximum)
+                                       : page.instanceIndex == instance.sourceIndex;
+                        });
         const bool reusable = !mesh.hasSkin && mesh.animations.empty() && mesh.morphRanges.empty() &&
                               animationPtr == nullptr && morph[0] == 0.F && morph[1] == 0.F &&
                               !std::signbit(morph[0]) && !std::signbit(morph[1]);
@@ -280,17 +293,17 @@ void CharacterSceneRenderer::prepareInstancePoses(const SceneFrameData& frame) {
     }
     if (jointBase > 0)
         device_.allocator->flush(skin_.jointBuffers[view_.currentFrame], 0,
-                          std::min<VkDeviceSize>(skin_.jointBuffers[view_.currentFrame].size,
-                                                 VkDeviceSize(jointBase) * sizeof(std::array<float, 16>)));
+                                 std::min<VkDeviceSize>(skin_.jointBuffers[view_.currentFrame].size,
+                                                        VkDeviceSize(jointBase) * sizeof(std::array<float, 16>)));
     if (morphWeightBase > 0)
         device_.allocator->flush(skin_.morphWeightBuffers[view_.currentFrame], 0,
-                          std::min<VkDeviceSize>(skin_.morphWeightBuffers[view_.currentFrame].size,
-                                                 VkDeviceSize(morphWeightBase) * sizeof(float)));
+                                 std::min<VkDeviceSize>(skin_.morphWeightBuffers[view_.currentFrame].size,
+                                                        VkDeviceSize(morphWeightBase) * sizeof(float)));
     if (recordPose) poseTrace.finish();
 }
 
-std::array<float, 4> CharacterSceneRenderer::instanceFaceLight(const LoadedAsset& mesh, const AssetPose& pose,
-                                                               const Matrix4& model) const {
+std::array<float, 4> SkinningAndCullingFeature::instanceFaceLight(const LoadedAsset& mesh, const AssetPose& pose,
+                                                                  const Matrix4& model) const {
     const AssetFaceSdfProfile* profile = nullptr;
     if (!inventory_.faceSdfPrepared) return {0, 0, -1, 0};
     for (const auto& material : mesh.materials)
@@ -313,26 +326,28 @@ std::array<float, 4> CharacterSceneRenderer::instanceFaceLight(const LoadedAsset
     return {light[0], light[1], light[2], 1};
 }
 
-Matrix4 CharacterSceneRenderer::instanceFaceFrame(const LoadedAsset& mesh, const AssetPose& pose,
-                                                  const Matrix4& model) const {
+Matrix4 SkinningAndCullingFeature::instanceFaceFrame(const LoadedAsset& mesh, const AssetPose& pose,
+                                                     const Matrix4& model) const {
     Matrix4 result = scale(1, 1, 1);
     if (const auto frame = resolveMaterialFrame(mesh)) {
         const auto& profile = *frame;
         const auto head = multiply(model, pose.nodeWorldMatrices.at(profile.node));
         Matrix4 basis = scale(1, 1, 1);
         for (unsigned a = 0; a < 3; ++a)
-            for (unsigned c = 0; c < 3; ++c) basis[a * 4 + c] = profile.basis[a * 3 + c];
+            for (unsigned c = 0; c < 3; ++c)
+                basis[a * 4 + c] = profile.basis[a * 3 + c];
         result = multiply(head, basis);
         for (unsigned a = 0; a < 3; ++a) {
             const auto axis = normalize({result[a * 4], result[a * 4 + 1], result[a * 4 + 2]});
-            for (unsigned c = 0; c < 3; ++c) result[a * 4 + c] = axis[c];
+            for (unsigned c = 0; c < 3; ++c)
+                result[a * 4 + c] = axis[c];
         }
         return result;
     }
     return result;
 }
 
-void CharacterSceneRenderer::ensureCachedMeshFrameInfo(const std::array<float, 2>& morphWeights) {
+void SkinningAndCullingFeature::ensureCachedMeshFrameInfo(const std::array<float, 2>& morphWeights) {
     const std::size_t count = inventory_.meshes.size();
     if (skin_.cachedMeshFrameInfo.size() == count && skin_.cachedStaticMorphWeights == morphWeights) return;
     skin_.cachedMeshFrameInfo.resize(count);
@@ -342,21 +357,24 @@ void CharacterSceneRenderer::ensureCachedMeshFrameInfo(const std::array<float, 2
         auto& info = skin_.cachedMeshFrameInfo[meshKey];
         info.displacementMargin = materialDisplacementMargin(mesh);
         info.worldDisplacementMargin = materialWorldDisplacementMargin(mesh);
-        const auto* bindPose = meshKey < inventory_.loadedBindPoses.size() ? inventory_.loadedBindPoses[meshKey].get() : nullptr;
+        const auto* bindPose =
+            meshKey < inventory_.loadedBindPoses.size() ? inventory_.loadedBindPoses[meshKey].get() : nullptr;
         const auto& joints = bindPose ? bindPose->jointMatrices : mesh.jointMatrices;
-        info.staticBounds = expandBounds(inventory_.jointBounds.at(meshKey).evaluate(mesh, morphWeights, joints, bindPose),
-                                         info.displacementMargin);
+        info.staticBounds =
+            expandBounds(inventory_.jointBounds.at(meshKey).evaluate(mesh, morphWeights, joints, bindPose),
+                         info.displacementMargin);
         info.hasFaceSdf = std::any_of(mesh.materials.begin(), mesh.materials.end(),
                                       [](const AssetMaterial& m) { return m.faceSdf.present; });
         info.hasFaceFrame = resolveMaterialFrame(mesh).has_value();
     }
 }
 
-void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) {
+void SkinningAndCullingFeature::buildInstances() {
     ensureCachedMeshFrameInfo(view_.settings->morphWeights);
     std::vector<scene::AxisAlignedBounds> meshBounds;
     meshBounds.reserve(skin_.cachedMeshFrameInfo.size());
-    for (const auto& info : skin_.cachedMeshFrameInfo) meshBounds.push_back(info.staticBounds);
+    for (const auto& info : skin_.cachedMeshFrameInfo)
+        meshBounds.push_back(info.staticBounds);
     if (view_.gizmoActive) {
         constexpr float kPi = 3.14159265358979323846F;
         const Matrix4 gizmo =
@@ -394,10 +412,12 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
         }
     } else {
         const auto& nodeWorldTransforms = view_.transforms.resolve(view_.scene);
-        bool visMatches = skin_.cachedNodeLayoutValid && skin_.cachedNodeVisibility.size() == view_.scene.nodes.size() &&
+        bool visMatches = skin_.cachedNodeLayoutValid &&
+                          skin_.cachedNodeVisibility.size() == view_.scene.nodes.size() &&
                           skin_.cachedNodeMeshKeys.size() == view_.scene.nodes.size();
         for (std::size_t i = 0; visMatches && i < view_.scene.nodes.size(); ++i)
-            visMatches = skin_.cachedNodeVisibility[i] == static_cast<std::uint8_t>(view_.scene.nodes[i].visible ? 1 : 0);
+            visMatches =
+                skin_.cachedNodeVisibility[i] == static_cast<std::uint8_t>(view_.scene.nodes[i].visible ? 1 : 0);
         if (!visMatches) {
             skin_.cachedNodeMeshKeys.clear();
             skin_.cachedNodeMeshKeys.reserve(view_.scene.nodes.size());
@@ -405,10 +425,10 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
             for (std::size_t i = 0; i < view_.scene.nodes.size(); ++i) {
                 const auto& node = view_.scene.nodes[i];
                 skin_.cachedNodeVisibility[i] = node.visible ? 1 : 0;
-                const auto found =
-                    node.visible ? inventory_.loadedResourceMeshKeys.find(node.resourceId) : inventory_.loadedResourceMeshKeys.end();
-                skin_.cachedNodeMeshKeys.push_back(found == inventory_.loadedResourceMeshKeys.end() ? meshBounds.size()
-                                                                                     : found->second);
+                const auto found = node.visible ? inventory_.loadedResourceMeshKeys.find(node.resourceId)
+                                                : inventory_.loadedResourceMeshKeys.end();
+                skin_.cachedNodeMeshKeys.push_back(
+                    found == inventory_.loadedResourceMeshKeys.end() ? meshBounds.size() : found->second);
             }
             skin_.cachedNodeOrder = scene::stableMeshNodeOrder(skin_.cachedNodeMeshKeys, meshBounds.size());
             skin_.cachedNodeLayoutValid = true;
@@ -447,10 +467,11 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
         device.depthConvention = ReferenceDepthConvention::Forward;
         const auto matrix = multiply(view_.projectionMatrix, view_.viewMatrix);
         for (unsigned c = 0; c < 4; ++c)
-            for (unsigned r = 0; r < 4; ++r) device.projection.parameters.columns[c][r] = matrix[c * 4 + r];
-        skin_.viewFrustum =
-            prepareReferenceRasterFrustum(*surface_.referenceCamera, PreparedReferenceCameraView(device), lo, hi, false)
-                .planes();
+            for (unsigned r = 0; r < 4; ++r)
+                device.projection.parameters.columns[c][r] = matrix[c * 4 + r];
+        skin_.viewFrustum = prepareReferenceRasterFrustum(*surface_.referenceCamera,
+                                                          PreparedReferenceCameraView(device), lo, hi, false)
+                                .planes();
         if (surface_.referenceProjectedSurface || view_.settings->outline.silhouetteWidthPixels > 0) {
             skin_.viewFrustum = {};
             skin_.viewFrustum.conservativeMargin = 0;
@@ -463,9 +484,12 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
             : std::make_shared<const MaterialOriginInstances>(skin_.sceneInstances, surface_.materialOriginNodes);
     if (surface_.materialOriginInstances && surface_.materialOriginInstances->gpuCount() > skin_.instanceCapacity)
         throw std::length_error("Material origin instances exceed the allocated frame buffer");
-    shadowFeature_.bindInstances();
+}
+
+void SkinningAndCullingFeature::prepare(const SceneFrameData& frame) {
     prepareInstancePoses(frame);
-    if (skin_.gpuCullingEnabled && (!surface_.singlePassOpaqueActive || skin_.visibilityPrototype) && !skin_.sceneInstances.empty()) {
+    if (skin_.gpuCullingEnabled && (!surface_.singlePassOpaqueActive || skin_.visibilityPrototype) &&
+        !skin_.sceneInstances.empty()) {
         std::vector<GpuCullBounds> bounds;
         std::vector<VkDrawIndexedIndirectCommand> commands;
         std::vector<GpuSurfaceIdentity> surfaces;
@@ -478,7 +502,8 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
                                instance.worldBounds.maximum[2], 0}});
             const auto& mesh = inventory_.meshes.at(instance.meshKey);
             std::uint32_t primitiveIndex = 0;
-            const auto materialBase = static_cast<std::uint32_t>(inventory_.materials.range(instance.meshKey).first);
+            const auto materialBase =
+                static_cast<std::uint32_t>(inventory_.materials.range(instance.meshKey).first);
             for (const auto& primitive : mesh.primitives) {
                 commands.push_back({primitive.indexCount, 1, primitive.firstIndex, 0, instance.sourceIndex});
                 if (skin_.visibilityPrototype)
@@ -490,11 +515,11 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
         const auto capacity = std::max(bounds.size(), commands.size());
         if (skin_.gpuCullingCapacities[view_.currentFrame] < capacity) {
             auto resources = std::make_unique<GpuCullingResources>(*device_.rhi);
-            resources->initialize(azurerender::readBinaryFile(
-                                      bindings_.shaderDirectory + (skin_.visibilityPrototype ? "/visibility_prototype.comp.spv"
-                                                                               : "/cull_indirect.comp.spv")),
-                                  static_cast<std::uint32_t>(capacity), skin_.visibilityPrototype,
-                                  surface_.referenceCameraPrepared);
+            resources->initialize(
+                azurerender::readBinaryFile(bindings_.shaderDirectory + (skin_.visibilityPrototype
+                                                                             ? "/visibility_prototype.comp.spv"
+                                                                             : "/cull_indirect.comp.spv")),
+                static_cast<std::uint32_t>(capacity), skin_.visibilityPrototype, surface_.referenceCameraPrepared);
             skin_.gpuCullingFrames[view_.currentFrame] = std::move(resources);
             skin_.gpuCullingCapacities[view_.currentFrame] = capacity;
         }
@@ -506,7 +531,8 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
     }
     skin_.visibleInstances.clear();
     if (skin_.cullingEnabled) {
-        static_cast<void>(scene::appendVisibleInstances(skin_.sceneInstances, skin_.viewFrustum, skin_.visibleInstances));
+        static_cast<void>(
+            scene::appendVisibleInstances(skin_.sceneInstances, skin_.viewFrustum, skin_.visibleInstances));
     } else {
         for (const scene::SceneInstance& entry : skin_.sceneInstances) {
             skin_.visibleInstances.push_back(&entry);
@@ -514,8 +540,30 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
     }
 
     scene::InstanceSpanBuilder spans(skin_.visibleSpansByMeshKey);
-    for (const auto* instance : skin_.visibleInstances) spans.append(*instance);
+    for (const auto* instance : skin_.visibleInstances)
+        spans.append(*instance);
 
+    uploadInstances();
+    const auto meshForOcclusion = [this](std::size_t key) -> const LoadedAsset& {
+        return inventory_.meshes.at(key);
+    };
+    const auto poseForOcclusion = [&poses = skin_.instancePoses](std::size_t index) {
+        const auto& pose = poses.at(index);
+        if (!pose.pose) throw std::invalid_argument("Missing occlusion pose");
+        return SceneOcclusionPass::Pose{*pose.pose, pose.morph};
+    };
+    skin_.occlusion.prepare(
+        view_.currentFrame,
+        view_.settings->sceneLightingEnabled && !view_.gizmoActive && !surface_.singlePassOpaqueActive,
+        bindings_.shaderDirectory,
+        {skin_.sceneInstances, skin_.visibleInstances, skin_.visibleSpansByMeshKey, inventory_.loadedBindPoses,
+         skin_.conservativeClipMatrices, inventory_.meshResourceCount(),
+         SceneOcclusionPass::Lookup<const LoadedAsset&>(meshForOcclusion),
+         SceneOcclusionPass::Lookup<SceneOcclusionPass::Pose>(poseForOcclusion),
+         view_.settings->characterPresentation.platformEnabled});
+}
+
+void SkinningAndCullingFeature::uploadInstances() {
     if (skin_.sceneInstances.empty() || skin_.instanceBuffers.empty()) {
         return;
     }
@@ -562,21 +610,12 @@ void CharacterSceneRenderer::rebuildSceneInstances(const SceneFrameData& frame) 
             const auto origin = multiply(instance.model, pose->nodeWorldMatrices.at(copy.node));
             auto& alias = destination[copy.gpuIndex];
             alias = destination[copy.sourceIndex];
-            for (unsigned axis = 0; axis < 3; ++axis) alias.faceFrame[12 + axis] = origin[12 + axis];
+            for (unsigned axis = 0; axis < 3; ++axis)
+                alias.faceFrame[12 + axis] = origin[12 + axis];
             alias.instanceFlags |= mesh::InstanceGpuData::kMaterialRimOrigin;
         }
-    device_.allocator->flush(skin_.instanceBuffers[view_.currentFrame], 0, skin_.instanceBuffers[view_.currentFrame].size);
-}
-
-std::uint32_t CharacterSceneRenderer::materialOriginFirstInstance(const AssetMaterial& material,
-                                                                  const SceneInstanceSnapshot* snapshot,
-                                                                  std::uint32_t first,
-                                                                  std::uint32_t count) const {
-    const auto origin = materialOriginNode(material);
-    if (!origin) return first;
-    const auto& plan = snapshot ? snapshot->materialOrigins : surface_.materialOriginInstances;
-    if (!plan) throw std::logic_error("Material origin instance plan is unavailable");
-    return plan->firstInstance(*origin, first, count);
+    device_.allocator->flush(skin_.instanceBuffers[view_.currentFrame], 0,
+                             skin_.instanceBuffers[view_.currentFrame].size);
 }
 
 } // namespace azurerender

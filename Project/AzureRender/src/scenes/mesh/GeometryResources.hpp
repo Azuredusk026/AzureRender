@@ -2,11 +2,13 @@
 
 #include "scenes/mesh/MeshProgramTypes.hpp"
 #include "render/GpuCullingResources.hpp"
+#include "render/RenderMath.hpp"
 #include "render/MorphGpuData.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
 #include "render/SceneFrameData.hpp"
 #include "render/StaticSkinningOutputCache.hpp"
 #include "render/scene_passes/SceneOcclusionPass.hpp"
+#include "render/scene_passes/SceneMotionPass.hpp"
 #include "scene/RenderBatching.hpp"
 #include <mutex>
 
@@ -39,6 +41,7 @@ struct GeometryResources {
     std::array<std::size_t, kMaxFramesInFlight> gpuCullingCapacities{};
     std::vector<std::size_t> indirectInstanceOffsets;
     std::vector<internal::Matrix4> conservativeClipMatrices;
+    SceneMotionPass motion;
     SceneOcclusionPass occlusion;
     bool gpuCullingEnabled = false;
     bool visibilityPrototype = false;

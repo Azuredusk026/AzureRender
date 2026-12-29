@@ -74,8 +74,8 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
     auto &mask = outline_.masks[view_.currentFrame];
     if (mask.image.width != layout.width || mask.image.height != layout.height) {
         // updateFrame runs only after this frame slot's fence has retired.
-        if (reflection_.motion.enabled())
-            reflection_.motion.encoder().invalidateBindings(static_cast<std::uint32_t>(view_.currentFrame));
+        if (skin_.motion.enabled())
+            skin_.motion.encoder().invalidateBindings(static_cast<std::uint32_t>(view_.currentFrame));
         if (outline_.maskFramebuffers[view_.currentFrame])
             device_.rhi->destroyFramebuffer(outline_.maskFramebuffers[view_.currentFrame]);
         outline_.maskFramebuffers[view_.currentFrame] = VK_NULL_HANDLE;

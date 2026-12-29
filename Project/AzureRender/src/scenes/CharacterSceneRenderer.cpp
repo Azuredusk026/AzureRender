@@ -157,7 +157,7 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
 void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     invalidateTemporalHistory();
-    reflection_.motion.releaseTarget();
+    skin_.motion.releaseTarget();
     surface_.gpuTransparentSort.reset();
     surface_.gpuTransparentTickets = {};
     surface_.gpuTransparentAttempted = false;
@@ -166,6 +166,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
     destroyOverlayDepth();
+    skinningFeature_.resize(context);
     shadowFeature_.resize(context);
     createOverlayDepth(context);
     rebuildSceneBindings();
@@ -190,16 +191,14 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
         return;
     }
     invalidateTemporalHistory();
-    reflection_.motion.releaseTarget();
+    skin_.motion.releaseTarget();
     surface_.gpuTransparentSort.reset();
     surface_.gpuTransparentTickets = {};
     surface_.gpuTransparentAttempted = false;
     surface_.gpuTransparentFallback.clear();
     view_.settings = context.renderSettings;
     surface_.radianceSelection.reset();
-    skin_.occlusion.reset();
-    skin_.conservativeClipMatrices.clear();
-    configureOcclusionExtent(context);
+    skinningFeature_.resize(context);
     outline_.maskViewExtent = context.renderExtent;
     const auto previous = surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourcePassLease() : nullptr;
     surface_.snapshotMultisampling.reset();
@@ -292,7 +291,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
         skin_.vertexCapacity};
     const Report::Frame frame{slot,
                               skin_.occlusion,
-                              reflection_.motion,
+                              skin_.motion,
                               materialFrame().temporalSamples,
                               bindings_.sampling,
                               view_.qaIsolationMode,

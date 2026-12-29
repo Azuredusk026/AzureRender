@@ -6,7 +6,6 @@
 #include "render/ProjectedScreenReflectionGpu.hpp"
 #include "render/ReflectionReprojection.hpp"
 #include "render/ScreenReflectionGpu.hpp"
-#include "render/scene_passes/SceneMotionPass.hpp"
 
 namespace azurerender::mesh {
 
@@ -22,7 +21,6 @@ struct ReflectionResources {
     std::unique_ptr<ReflectionReprojectionGpu> reprojection;
     bool projectedReflectionHistoryPrepared = false;
     std::unique_ptr<MotionVectorTarget> ownedMotion;
-    SceneMotionPass motion;
     std::array<VkFramebuffer, kMaxFramesInFlight> motionFramebuffers{};
     std::array<GpuTexture, kMaxFramesInFlight> projectedHistoryLayer{};
     std::array<VkFramebuffer, kMaxFramesInFlight> projectedHistoryLayerFrames{};
