@@ -13,7 +13,7 @@ template<class F> void reject(F f,const char* reason) {
     throw std::runtime_error(reason);
 }
 
-auto program() {
+auto program(bool refund=false) {
     auto catalog = std::make_shared<const NarrativeCommandRegistry>(Json::parse(R"({
       "version":1,"commands":[
         {"id":"Start","handler":"state.setup","execution":"invoke","color":"#112233","category":"Game",
@@ -29,7 +29,7 @@ auto program() {
           "inputs":[{"id":"in"}],"outputs":[{"id":"ok"}],
           "parameters":[{"id":"paid","type":"boolean","default":true}]}
       ]})"));
-    return std::make_shared<const NarrativeProgram>(Json::parse(R"({
+    auto graph=Json::parse(R"({
       "storyVersion":2,"id":"bridge","revision":2,"start":"init",
       "variables":{"gold":0,"owned":false},
       "variableTypes":{"gold":{"type":"integer","minimum":0,"maximum":12}},
@@ -43,7 +43,10 @@ auto program() {
         {"id":"yes","text":"Bought","duration":1,"ending":true},
         {"id":"no","text":"Left","duration":1,"ending":true},
         {"id":"ping","text":"Signal","duration":1,"ending":true}
-      ]})"),std::move(catalog));
+      ]})");
+    if (refund) for (auto& line : graph.at("nodes"))
+        if (line.at("id")=="no") line["set"]={{"gold",{{"op","+"},{"value",1}}}};
+    return std::make_shared<const NarrativeProgram>(graph,std::move(catalog));
 }
 
 auto routes() {
@@ -139,6 +142,49 @@ void slowConsumer(bool broadcast) {
     check(game.player().cursor().consumed==300 && game.player().canAdvance(),"Producer never resumed");
     for (unsigned i=88;i<600;++i) consume(i);
     check(!game.receive("hud") && !game.takeInvocation("hud"),"Unexpected delivery after resume");
+}
+
+void deferredConflict() {
+    GameplayBridge game(program(true),routes(),native());
+    game.step({0,true});
+    const auto ticket=game.poll("shop").at("ticket").get<std::string>();
+    game.progress("shop",ticket,{{"selected",true}});
+    game.publish("shop","tap",{{"n",1}});
+    game.step({});
+    const CommandResult leave{"left",{{"item","none"}},{{"owned",true}}};
+    game.complete("shop",ticket,leave);
+    // Refund was legal on submission. The interrupting scene fills the wallet.
+    game.write("shop",{{"gold",12}});
+    const auto held=game.save();
+    try { game.step({0,true}); }
+    catch (const std::exception&) {
+        const auto stuck=game.save();
+        reject([&]{game.restore(stuck);},"Unexpected recovery from pending reply");
+        throw std::runtime_error("Deferred reply poisoned foreground checkpoint");
+    }
+    const auto work=game.poll("shop");
+    check(work.at("active").get<bool>() && work.at("retry").get<bool>() && work.at("ticket")!=ticket &&
+          work.at("state").at("selected").get<bool>() && !game.blackboard().read("owned").get<bool>() &&
+          game.blackboard().read("gold")==12 && game.player().depth()==1,"Failed reply was partially committed");
+    reject([&]{game.complete("shop",ticket,leave);},"Consumed ticket became active");
+    const auto retry=game.save();
+    game.restore(held);
+    game.step({0,true});
+    check(game.save()==retry,"Restored conflict produced different pending state");
+    game.restore(retry);
+    const auto fresh=game.poll("shop");
+    check(fresh.at("retry").get<bool>() && fresh.at("ticket")!=work.at("ticket"),"Retry was not persisted");
+    auto malformed=retry;
+    malformed.at("work").front()["retry"]=1;
+    reject([&]{game.restore(malformed);},"Invalid retry flag");
+    malformed=held;
+    malformed.at("work").front()["retry"]=true;
+    reject([&]{game.restore(malformed);},"Simultaneous retry and deferred reply");
+    check(game.poll("shop")==fresh,"Rejected retry replaced active ticket");
+    game.write("shop",{{"gold",9}});
+    game.complete("shop",fresh.at("ticket"),leave);
+    check(game.player().current().id=="no" && game.blackboard().read("gold")==10 &&
+          game.blackboard().read("owned")==true && game.save().at("work").empty(),"Retry did not settle once");
 }
 
 void exercise() {
@@ -242,6 +288,7 @@ void exercise() {
 
 int main() try {
     exercise();
+    deferredConflict();
     budget();
     slowConsumer(false);
     slowConsumer(true);

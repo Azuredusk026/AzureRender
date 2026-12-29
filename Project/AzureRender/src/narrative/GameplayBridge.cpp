@@ -12,6 +12,20 @@ std::string nextTicket() {
     return std::to_string(serial.fetch_add(1,std::memory_order_relaxed));
 }
 
+// The submitted fields were already checked. A signal may subsequently
+// change a field used by the target line's entry arithmetic. complete()
+// stages both the patch and the branch before committing either.
+bool applyDeferred(NarrativeExecutor& player,const Request& action,const CommandResult& reply) {
+    try {
+        player.complete(action,reply.output,reply.fields,reply.writes);
+        return true;
+    } catch (const std::invalid_argument&) {
+        return false;
+    } catch (const std::out_of_range&) {
+        return false;
+    }
+}
+
 std::optional<gameplay::Signal> take(gameplay::SignalBus& bus,const std::string& recipient) {
     const auto* row = bus.front(recipient);
     if (!row) return {};
@@ -86,9 +100,16 @@ std::size_t GameplayBridge::drain(std::size_t remaining) {
             pending_.emplace(action->activation,suspend(*action));
             break;
         }
-        if (!it->second.reply) break;
-        const auto& reply = *it->second.reply;
-        player_.complete(*action,reply.output,reply.fields,reply.writes);
+        auto& work = it->second;
+        if (!work.reply) break;
+        if (!applyDeferred(player_,*action,*work.reply)) {
+            // A foreground suspension must always be pollable and saveable.
+            // Preserve module progress. The accepted ticket cannot be reused.
+            work.ticket = nextTicket();
+            work.reply.reset();
+            work.retry = true;
+            break;
+        }
         pending_.erase(it);
     }
     return remaining;
@@ -125,7 +146,7 @@ GameplayBridge::Json GameplayBridge::poll(const std::string& module) const {
     const auto request = *player_.request();
     return {{"active",true},{"ticket",it->second.ticket},{"type",request.schema.id},
             {"handler",request.schema.handler},{"input",request.input},{"params",request.parameters},
-            {"payload",cursor.payload},{"state",it->second.state}};
+            {"payload",cursor.payload},{"state",it->second.state},{"retry",it->second.retry}};
 }
 
 std::size_t GameplayBridge::locate(const std::string& module,const std::string& ticket) const {
@@ -156,7 +177,9 @@ void GameplayBridge::complete(const std::string& module,const std::string& ticke
     bindings_->module(module).checkWrites(reply.writes);
     if (index+1 < player_.depth()) {
         validate(player_,request,reply);
-        pending_.at(request.activation).reply = std::move(reply);
+        auto& work = pending_.at(request.activation);
+        work.reply = std::move(reply);
+        work.retry = false;
         return;
     }
     player_.complete(request,reply.output,std::move(reply.fields),reply.writes);

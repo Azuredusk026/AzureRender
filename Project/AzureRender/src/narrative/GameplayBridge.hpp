@@ -43,6 +43,7 @@ private:
         std::string module,ticket;
         Json state;
         std::optional<CommandResult> reply;
+        bool retry = false;
     };
     using Pending = std::map<std::uint64_t,Suspension>;
     NarrativeExecutor player_;

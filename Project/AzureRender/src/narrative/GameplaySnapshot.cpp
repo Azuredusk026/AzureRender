@@ -20,6 +20,7 @@ GameplayBridge::Json GameplayBridge::save() const {
         const auto& message = it->second;
         const auto request = *player_.request(i);
         Json row = {{"frame",i},{"module",message.module},{"type",request.schema.id},{"state",message.state}};
+        if (message.retry) row["retry"] = true;
         if (const auto& response = message.reply)
             row["reply"] = {{"output",response->output},{"fields",response->fields},{"writes",response->writes}};
         work.push_back(std::move(row));
@@ -46,7 +47,10 @@ void GameplayBridge::restore(const Json& value) {
     require(rows.is_array() && rows.size() <= candidate.depth(),"pending work");
     Pending restored;
     for (const auto& row : rows) {
-        require(row.is_object() && row.size()==(row.contains("reply") ? 5 : 4),"pending fields");
+        const bool retry = row.contains("retry");
+        require(row.is_object() && row.size()==(row.contains("reply") || retry ? 5 : 4),"pending fields");
+        require(!retry || (row.at("retry").is_boolean() && row.at("retry")==true && !row.contains("reply")),
+                "invalid pending retry");
         const auto& index = row.at("frame");
         require(index.is_number_integer() && index >= 0 && index < candidate.depth(),"frame index");
         const auto request = candidate.request(index.get<std::size_t>());
@@ -56,6 +60,7 @@ void GameplayBridge::restore(const Json& value) {
         require(row.at("module")==message.module,"module mismatch");
         bindings_->module(message.module).state.validate(row.at("state"));
         message.state = row.at("state");
+        message.retry = retry;
         if (row.contains("reply")) {
             require(index.get<std::size_t>()+1 < candidate.depth(),"reply on active frame");
             const auto& reply = row.at("reply");
