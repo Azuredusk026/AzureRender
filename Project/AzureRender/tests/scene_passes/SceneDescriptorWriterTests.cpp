@@ -280,7 +280,7 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full, unsigned reserve = 0) 
 
 int main() try {
     using namespace azurerender;
-    DeviceCapabilities caps;
+    RenderDeviceCapabilities caps;
     caps.descriptorIndexingSupported = caps.descriptorIndexingEnabled = true;
     auto& limits = caps.limits;
     limits.maxPerStageDescriptorSampledImages = limits.maxDescriptorSetSampledImages = 64;

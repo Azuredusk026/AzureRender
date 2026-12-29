@@ -6,7 +6,9 @@
 namespace azurerender {
 namespace rhi { class IRhi; }
 enum class ResourceAccessMode { Fixed, Indexed, Unsupported };
-struct DeviceCapabilities {
+// WinGDI defines DeviceCapabilities as an A/W macro. The concrete type must
+// have the same mangled name in both native hosts and headless libraries.
+struct RenderDeviceCapabilities {
     struct ScreenSampling {
         bool sampledSrgb = false;
         bool sampledUnorm = false;
@@ -26,6 +28,9 @@ struct DeviceCapabilities {
     VkPhysicalDeviceDescriptorIndexingProperties indexingLimits{
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES};
 };
+#ifndef DeviceCapabilities
+using DeviceCapabilities = RenderDeviceCapabilities;
+#endif
 struct ResourceAccessRequirements {
     std::uint64_t sampledImageSlots = 0;
     std::uint64_t fixedSampledImageSlots = 0;
@@ -52,6 +57,6 @@ struct ResourceAccessProfile {
     ResourceAccessMode mode = ResourceAccessMode::Unsupported;
     bool deviceAddress = false;
     std::string diagnostic;
-    static ResourceAccessProfile select(const DeviceCapabilities&, const ResourceAccessRequirements&);
+    static ResourceAccessProfile select(const RenderDeviceCapabilities&, const ResourceAccessRequirements&);
 };
 } // namespace azurerender

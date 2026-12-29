@@ -439,7 +439,7 @@ private:
     std::unique_ptr<azurerender::ScreenEffectGpu> screenChromatic_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenMove_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenSignal_;
-    azurerender::DeviceCapabilities::ScreenSampling screenSampling_;
+    azurerender::RenderDeviceCapabilities::ScreenSampling screenSampling_;
     azurerender::SubmissionRetirement retiredEffects_;
     std::unique_ptr<azurerender::RenderViewService> roomGlitchViews_;
     azurerender::RenderViewHandle roomGlitchView_ = 0;

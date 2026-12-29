@@ -315,7 +315,7 @@ void CharacterSceneRenderer::configureMaterialAccess(const RenderContext& contex
              (outlineProjectionEnabled_ ? 12U : 11U) + (probeFieldActive_ ? 1U : 0U) + fogSlots))
         throw std::runtime_error("Scene storage buffers cannot fit the selected material layout");
     irradianceBufferBudget_ = limits.maxStorageBufferRange;
-    DeviceCapabilities capabilities;
+    RenderDeviceCapabilities capabilities;
     capabilities.descriptorIndexingSupported = context.bindlessTextures;
     capabilities.descriptorIndexingEnabled = context.bindlessTextures;
     capabilities.limits = limits;

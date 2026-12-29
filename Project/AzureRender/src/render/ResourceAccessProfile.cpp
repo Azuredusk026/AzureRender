@@ -5,7 +5,7 @@
 #include <initializer_list>
 
 namespace azurerender {
-DeviceCapabilities::ScreenSampling DeviceCapabilities::screenSampling(
+RenderDeviceCapabilities::ScreenSampling RenderDeviceCapabilities::screenSampling(
         const rhi::IRhi& backend, VkPhysicalDevice device) {
     ScreenSampling result;
     result.sampledSrgb = backend.supportsSampledImage(VK_FORMAT_R8G8B8A8_SRGB, false);
@@ -51,7 +51,7 @@ std::uint32_t knownOrMinimum(std::uint32_t known, std::uint32_t minimum) {
 }
 }
 ResourceAccessProfile ResourceAccessProfile::select(
-    const DeviceCapabilities& device, const ResourceAccessRequirements& request) {
+    const RenderDeviceCapabilities& device, const ResourceAccessRequirements& request) {
     if (!request.fixedSampledImageSlots || !request.sampledImageSlots)
         throw std::invalid_argument("Resource layouts require nonzero sampled image slots");
     if(request.descriptorSetBuffers&&request.descriptorSetBuffers<request.fragmentBuffers)

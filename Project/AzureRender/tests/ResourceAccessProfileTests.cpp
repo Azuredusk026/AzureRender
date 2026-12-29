@@ -22,7 +22,7 @@ int main(){
     try {
         {
             rhi::NullRhi backend;
-            auto sampling = DeviceCapabilities::screenSampling(backend, VK_NULL_HANDLE);
+            auto sampling = RenderDeviceCapabilities::screenSampling(backend, VK_NULL_HANDLE);
             require(sampling.preparePhaseOnCpu(), "Unknown float controls use the host phase");
             sampling = {true, true, true};
             require(sampling.integerTexels() && !sampling.preparePhaseOnCpu(), "Native exact texel addressing");
@@ -40,7 +40,7 @@ int main(){
             retirement.complete(6);
             require(!retirement.pending() && !backend.allocator().statistics().liveBuffers, "Last reader releases GPU ownership");
         }
-        DeviceCapabilities device;
+        RenderDeviceCapabilities device;
         device.descriptorIndexingSupported=true;device.descriptorIndexingEnabled=true;
         auto& limits=device.limits;
         limits.maxPerStageDescriptorSamplers=64;limits.maxDescriptorSetSamplers=64;

@@ -13,7 +13,7 @@ inline constexpr std::uint32_t kMaxIndexedMaterialReserve = 16384;
 // A reserved range changes the size of the indexed descriptor arrays only.
 // It cannot create a material or cause the selected access mode to change.
 inline std::uint32_t indexedMaterialReserve(const char* value, std::size_t materials,
-                                           const DeviceCapabilities& device,
+                                           const RenderDeviceCapabilities& device,
                                            ResourceAccessRequirements active) {
     const std::string_view text = value ? value : "";
     if (!materials || text.empty() || !device.descriptorIndexingEnabled) return 0;
