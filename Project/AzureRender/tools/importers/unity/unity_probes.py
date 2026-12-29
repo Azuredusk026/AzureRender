@@ -1,6 +1,7 @@
 """Convert source SH and authored Unity tetrahedra to the engine's sampled volume."""
 import struct
 from hashlib import sha256
+from itertools import combinations
 
 import numpy as np
 
@@ -8,10 +9,31 @@ from unity_mesh import position
 from unity_probe_hull import INFINITE, extend_grid
 
 
+def _median_probe_spacing(coords, finite):
+    # Count each probe once, even where many tetrahedra share the same edge.
+    nearest = np.full(len(coords), np.inf)
+    for i, j in combinations(range(4), 2):
+        a, b = finite[:, i], finite[:, j]
+        length = np.linalg.norm(coords[a] - coords[b], axis=1)
+        length[length == 0] = np.inf
+        np.minimum.at(nearest, a, length)
+        np.minimum.at(nearest, b, length)
+    connected = nearest[np.isfinite(nearest)]
+    return float(np.median(connected)) if connected.size else 0.
+
+
 def tetrahedral_grid(coords, coefficients, indices_by_cell):
     origin = coords.min(axis=0)
     spans = coords.max(axis=0) - origin
-    intervals = min(64, max(4, 2 * int(np.ceil(np.cbrt(len(coords))))))
+    # Boundary cells are extruded separately by extend_grid.
+    finite = indices_by_cell[~np.isin(indices_by_cell[:, 3], INFINITE)]
+    if np.any(finite < 0) or np.any(finite >= len(coords)):
+        raise ValueError("Light probe tetrahedron references a missing position")
+    median = _median_probe_spacing(coords, finite)
+    intervals = max(4, 2 * int(np.ceil(np.cbrt(len(coords)))))
+    if median > 0:
+        intervals = max(intervals, np.ceil(2 * max(spans) / median))
+    intervals = min(64, intervals)
     spacing = float(max(spans)) / intervals
     if spacing <= 0:
         raise ValueError("Coincident light probes cannot define a grid")
@@ -19,12 +41,7 @@ def tetrahedral_grid(coords, coefficients, indices_by_cell):
     cells = np.zeros((int(np.prod(dims)), 27))
     valid = np.zeros(len(cells), dtype=bool)
     finite_count = 0
-    for indices in indices_by_cell:
-        # The outer cells are handled separately by extend_grid.
-        if indices[3] in INFINITE:
-            continue
-        if min(indices) < 0 or max(indices) >= len(coords):
-            raise ValueError("Light probe tetrahedron references a missing position")
+    for indices in finite:
         corners = coords[indices]
         basis = corners[1:] - corners[0]
         try:
@@ -48,7 +65,8 @@ def tetrahedral_grid(coords, coefficients, indices_by_cell):
     if not valid.any():
         raise ValueError("No grid point lies in a finite light probe tetrahedron")
     metadata = {"method": "tetrahedral", "sourceTetrahedra": len(indices_by_cell),
-                "finiteTetrahedra": finite_count, "validCells": int(valid.sum())}
+                "finiteTetrahedra": finite_count, "validCells": int(valid.sum()),
+                "medianProbeSpacing": median}
     return origin, spacing, dims, cells, valid, metadata
 
 

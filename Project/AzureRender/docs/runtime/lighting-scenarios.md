@@ -184,6 +184,10 @@ python -B tools/native_render/lighting_profile.py tools/importers/unity/profiles
 [`roomscene-lighting.json`](../../tools/native_render/roomscene-lighting.json) 提供四时段示例。
 四个场景共用灯位集合。主光方向来自光源的世界变换，颜色按项目线性光强设置转换。
 每个时段只启用活动层级中参与实时照明的灯。其余灯位显式关闭。烘焙探针使用各时段的原始强度。
+
+非规则探针按源四面体插值。导入器沿有限四面体的边统计每个探针到最近相邻探针的距离，
+以其中位数的一半为目标步长，保留按探针数计算的最低分辨率，最长轴最多划分 64 段。
+采样报告的 `medianProbeSpacing` 和 `spacing` 分别记录源间距中位数和实际网格步长。
 `Volume` 的活动覆盖项提供调色、亮度和泛光参数。亮度倍率以二为底取对数，得到曝光补偿值。
 
 | 时段 | 主光强度 | 实时室内灯数 | 亮度倍率 | 泛光强度 | 泛光阈值 |
