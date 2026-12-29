@@ -5,6 +5,7 @@
 #include "runtime/ScreenBlur.hpp"
 #include "runtime/ScreenSignal.hpp"
 #include "scene/MaterialEmission.hpp"
+#include "scene/MeshStrands.hpp"
 #include "scene/GranularSurface.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "scene/SkyLayer.hpp"
@@ -490,6 +491,35 @@ void registerGranularSurface(ComponentRegistry& registry) {
     });
 }
 
+void registerMeshStrands(ComponentRegistry& registry) {
+    using T = scene::MeshStrands;
+    registry.registerRenderComponent<T>(reflection::reflectedType<T>(
+        T::kTypeId, T::kVersion,
+        {field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+         field("groomMap", "读取顶点毛色、长度和梳向", &T::groomMap, 0, 1, "", 0),
+         field("capacity", "毛根容量", &T::capacity, 1, T::maxRoots, "", 0),
+         field("guides", "引导丝数", &T::guides, 1, T::maxGuides, "", 0),
+         field("seed", "分布种子", &T::seed, 0, 16777215, "", 0),
+         field("segments", "曲线段数", &T::segments, 2, 8, "", 0),
+         field("density", "可见密度", &T::density, 0, 1),
+         field("length", "毛长", &T::length, .0001, 2, "m", 5),
+         field("diameter", "根部直径", &T::diameter, .00001, .1, "m", 5),
+         field("clumping", "成簇程度", &T::clumping, 0, 1),
+         field("stiffness", "回弹刚度", &T::stiffness, 0, 1),
+         field("wind", "世界风向量", &T::wind, -4, 4),
+         field("brush", "笔刷横纵坐标和压力", &T::brush, 0, 1),
+         field("brushRadius", "笔刷半径占画面高度", &T::brushRadius, .005, 1),
+         field("tint", "毛色乘数", &T::tint, 0, 8),
+         field("tipTint", "毛尖色乘数", &T::tipTint, 0, 8),
+         field("rootShade", "根部亮度", &T::rootShade, 0, 1),
+         field("specular", "双峰高光", &T::specular, 0, 3),
+         field("transmission", "背光透射", &T::transmission, 0, 3),
+         field("roughness", "纵向粗糙度", &T::roughness, .05, 1),
+         field("view", "分层视图", &T::view, 0, 4, "", 0),
+         field("reveal", "毛发显示范围", &T::reveal, 0, 1)}));
+    registry.setPresentation(T::kTypeId, {"网格毛发", "呈现"});
+}
+
 void registerPlanarReflector(ComponentRegistry& registry) {
     using Plane = scene::PlanarReflector;
     registry.registerRenderComponent<Plane>(reflection::reflectedType<Plane>(
@@ -518,6 +548,7 @@ void registerRenderComponents(ComponentRegistry& registry) {
     registerEnvironmentComponents(registry);
     registerGranularSurface(registry);
     registerIndirectLightComponents(registry);
+    registerMeshStrands(registry);
     registerPlanarReflector(registry);
     registerParticleEmitter(registry);
 }

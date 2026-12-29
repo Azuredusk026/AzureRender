@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 网格毛发
+
+- [网格制作](projects/ember-grove/authoring/README.md)提供可编辑的小熊猫和通用绒面样件。`azure.mesh-strands` 支持按面积布根、密度切换、长度遮罩和局部梳向。
+
 ## 2026-12-30 统一视图渲染
 
 - [视图管线](docs/runtime/view-renderer.md)统一窗口和离屏相机的附件、采样与历史。目标纹理由相机注册表排序。

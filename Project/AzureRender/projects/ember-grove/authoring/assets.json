@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "inputs": {
+    "ember.blend": "c2565cec3a85c41c7ed9742380b5e06f8210463109f89c47930e91ca224e0744",
+    "panda.py": "580dbfbff66349466714beb898d91d56a4b01a09ba0f53590e168afdab8e0eda",
+    "export_mesh.py": "d76cad8a986abfd10e42ec7e305ccf3a6a86c16a3ecc74d98fa7cfa22d728983",
+    "grove.py": "2d2d9b531604b53e49708bc15334fd56f0bd610edded0c447d0544219e7fb5c8"
+  },
+  "outputs": {
+    "body.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 15516,
+      "vertices": 8284,
+      "bytes": 507440,
+      "sha256": "d3efd68c7032fba4a28ca7f47ddcad21925c6fb48f634b4aee7f2ad223fc1c8e"
+    },
+    "mask.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 31488,
+      "vertices": 16155,
+      "bytes": 980572,
+      "sha256": "80e2d2dbe7dfd5b28a01579982b700a18103da94006cebc9bfd5eb81f15ac428"
+    },
+    "tail.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 9270,
+      "vertices": 4784,
+      "bytes": 288692,
+      "sha256": "29ad088017fb979a1643a4862a891c7c58d5eb0e1493851859579d4ce8c1738d"
+    },
+    "eye.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 10512,
+      "vertices": 5477,
+      "bytes": 307848,
+      "sha256": "12a08150fcaac5be92c87358ae07d156091aadac503a7ab04fcce8695644ecc3"
+    },
+    "face.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 4280,
+      "vertices": 2266,
+      "bytes": 110488,
+      "sha256": "3d1bdbb9b6337a60f0b7a641746605021d5f2a8e2ffd9c18774aee4aacea1af2"
+    },
+    "stage.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 13512,
+      "vertices": 7915,
+      "bytes": 1333464,
+      "sha256": "e4243449d2ad8af46b9cc45557dfbfd333a303c7062e306d2ba0bff0a43046e5"
+    },
+    "swatch.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 4472,
+      "vertices": 2288,
+      "bytes": 101316,
+      "sha256": "1b3adc1d32526b3d27467c5e5d82361ac5bff1a25d960eb28c02dc2e4927e3fa"
+    }
+  }
+}
