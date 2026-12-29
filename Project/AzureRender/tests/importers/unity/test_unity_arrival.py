@@ -10,6 +10,38 @@ from arrival_evidence import Package, mounted_sources, node_inputs
 
 
 class PublishedArrival(unittest.TestCase):
+    def test_archived_receipt_binds_the_recording_and_original_slot(self):
+        from arrival_evidence import recorded_save
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            prefix = root / "review"
+            path = root / "review-result-progress.json"
+            path.write_bytes(b'{"payload":[3]}')
+            expected = {"save-progress.json": sha256(path.read_bytes()).hexdigest()}
+            self.assertEqual(recorded_save(prefix, "room", "progress", expected, path.name), [3])
+            for other in ("other-result-progress.json", "../" + path.name, "", "review-result-alt.json"):
+                with self.assertRaisesRegex(ValueError, "archive"):
+                    recorded_save(prefix, "room", "progress", expected, other)
+            path.write_bytes(b'{"payload":[4]}')
+            with self.assertRaisesRegex(ValueError, "Unexpected test save"):
+                recorded_save(prefix, "room", "progress", expected, path.name)
+
+    def test_legacy_save_location_is_independent_of_archived_replays(self):
+        from arrival_evidence import recorded_save
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            folder = root / "captures" / ("project-" + b"room".hex())
+            folder.mkdir(parents=True)
+            path = folder / "save-progress.json"
+            path.write_bytes(b'{"payload":[5]}')
+            (root / "review-result-progress.json").write_bytes(b'{"payload":[7]}')
+            expected = {path.name: sha256(path.read_bytes()).hexdigest()}
+            self.assertEqual(recorded_save(root / "review", "room", "progress", expected), [5])
+            with self.assertRaisesRegex(ValueError, "slot"):
+                recorded_save(root / "review", "room", "../progress", expected)
+
     def test_refuses_unrecorded_or_changed_payloads_and_parent_paths(self):
         with tempfile.TemporaryDirectory() as name:
             assets = Path(name) / "assets"

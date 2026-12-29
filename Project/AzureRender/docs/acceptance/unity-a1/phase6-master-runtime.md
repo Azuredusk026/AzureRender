@@ -1237,3 +1237,22 @@ python -B tests/importers/unity/entry_ui_evidence.py "$run/project" "$run/tmp/co
 关卡准备用时 57.96 秒，加载场景资源时超时。两次均未取得可验收帧。
 中断时的隔离进度档与输入逐字节一致，已归档。调度 15482 保留为历史入口记录。
 当前包的实拍须同时核对导入清单、Release 播放器、着色器、原生设置来源、交互步骤、实拍像素与原版客户区。
+
+### 五阶段入口与隔离存档
+
+调度 15867 执行 `Start-Room.cmd --check-project`，572 个模型通过，解码缓存命中 622 次。
+15875 的索引耗时 65.67 秒，进入房间时超时，未计入实拍。15876 独立校验资源和着色器后，
+15877 在空白档中完成 33 步，首轮索引耗时 24.51 秒，播放器运行 118.59 秒。
+`Boot → AssetLoad → Entry → Transition → RoomScene` 的五次修订观测为 2 至 6。
+最终关卡包括 2,259 个运行节点，其中一个是引擎生成的光照节点。
+
+- [入口复核工具](../../../tests/importers/unity/arrival_evidence.py)按实拍前缀读取 `integrity.json` 的 `saveArchive`，
+  将归档文件名绑定到本次实拍和槽位，以原存档键复核 SHA-256，再读取进度。
+  旧批次未登记归档文件名时仍从原来的隔离目录读取。
+  [入口测试](../../../tests/importers/unity/test_unity_arrival.py)覆盖跨批次误读、内容改动和旧目录兼容。
+- `final-entry-proof.json` 记录两句教学语音的位置 0.19、0.24 秒与退出后的 0 秒。
+  配乐从 0.50 秒推进至 1.70、3.43 秒。动作片段按 167、1、167、167 变化。
+  挂载控制器重载该档后回到第二句。八份原存档的摘要均保持不变。
+- `core-final-entry-warm-tutorial.png` 展示第 0 话字幕。`core-final-entry-warm-room.png` 展示 1 级新档、
+  猫耳耳机与单只绘本杯。`final-layout-entry-warm.json` 中 17 个常驻区域的横纵偏差均不超过 1 像素。
+  `core-final-entry-warm-concealed.png` 用于核对隐藏界面后的房间。

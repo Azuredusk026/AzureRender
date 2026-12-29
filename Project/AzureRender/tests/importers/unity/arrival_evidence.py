@@ -118,6 +118,23 @@ def observed_clips(actor, rest, samples):
     return list(clips)
 
 
+def recorded_save(prefix, project_id, slot, expected, archive=None):
+    """Read the exact save bytes from a named receipt or the original isolated directory."""
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", slot):
+        raise ValueError("Invalid save slot")
+    key = f"save-{slot}.json"
+    if archive is None:
+        path = prefix.parent / "captures" / ("project-" + project_id.encode().hex()) / key
+    else:
+        if archive != f"{prefix.name}-result-{slot}.json":
+            raise ValueError("Unexpected save archive")
+        path = prefix.with_name(archive)
+    raw = path.read_bytes()
+    if expected != {key: sha256(raw).hexdigest()}:
+        raise ValueError("Unexpected test save")
+    return json.loads(raw)["payload"]
+
+
 def recording(prefix, manifest_hash, project_id, data, level, view, master):
     """Bind native observations to the exact publication, source dialogue, media and isolated save."""
     from entry_evidence import verify as verify_entry
@@ -184,14 +201,8 @@ def recording(prefix, manifest_hash, project_id, data, level, view, master):
     for tag in ("tutorial", "room", "concealed"):
         if sha256(file(tag + ".png").read_bytes()).hexdigest() != summary["views"][tag]["sha256"]:
             raise ValueError("Capture digest mismatch")
-    project_id = project_id.encode().hex()
-    slot = view["account"]["slot"]
-    if not re.fullmatch(r"[a-zA-Z0-9_-]+", slot):
-        raise ValueError("Invalid save slot")
-    save = prefix.parent / "captures" / ("project-" + project_id) / f"save-{slot}.json"
-    if summary["after"] != {save.name: sha256(save.read_bytes()).hexdigest()}:
-        raise ValueError("Unexpected test save")
-    payload = read(save)["payload"]
+    payload = recorded_save(prefix, project_id, view["account"]["slot"], summary["after"],
+                            integrity.get("saveArchive"))
     route = dict(payload[8])["route/" + book["id"]]
     cursor = [int(n) for n in route.split(",")]
     if (cursor != list(range(1, speech[-1][0]+1)) or book["id"] in dict(payload[3])
