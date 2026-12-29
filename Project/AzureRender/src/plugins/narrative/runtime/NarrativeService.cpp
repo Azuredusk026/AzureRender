@@ -1,5 +1,6 @@
 #include "NarrativeService.hpp"
 #include "runtime/ProjectSaveStore.hpp"
+#include "runtime/RuntimeLifecycle.hpp"
 
 #include <stdexcept>
 
@@ -21,9 +22,10 @@ std::string slot(const Json& request) {
 }
 } // namespace
 
-NarrativeService::NarrativeService(std::shared_ptr<const PresentationBindings> bindings)
-    : bindings_(std::move(bindings)) {
-    if (!bindings_) throw std::invalid_argument("Expected presentation bindings");
+NarrativeService::NarrativeService(std::shared_ptr<const PresentationBindings> bindings,
+                                   std::shared_ptr<const ImmediateHandlers> handlers)
+    : bindings_(std::move(bindings)), handlers_(std::move(handlers)) {
+    if (!bindings_ || !handlers_) throw std::invalid_argument("Expected director bindings");
 }
 
 void NarrativeService::open(const SceneServiceCall& call,const Json& request) {
@@ -36,34 +38,45 @@ void NarrativeService::open(const SceneServiceCall& call,const Json& request) {
     validateStage(*program,*stage);
     auto skin = bindings_->skin(config.at("skin"),frame_);
     const auto preview = data.at("story").value("preview",Json::object());
+    const auto start = request.value("start",preview.value("node",""));
+    const auto seconds = request.contains("start") ? 0. : preview.value("seconds",0.);
     auto candidate = std::make_unique<Playback>(Playback{
-        NarrativeExecutor(std::move(program),request.value("start",preview.value("node",""))),
+        GameplayBridge(std::move(program),data.value("narrativeGameplay",Json{{"version",1}}),
+                       *handlers_,start,seconds),
         std::move(stage),std::move(skin)});
-    if (!request.contains("start") && preview.contains("seconds"))
-        candidate->player.tick(preview.at("seconds").get<double>());
+    for (const auto& [id,module] : candidate->game.bindings().modules())
+        if (!call.runtime.world().valid(call.runtime.entity(module.node)))
+            throw std::invalid_argument("Missing gameplay node " + module.node + " for " + id);
     playback_.swap(candidate);
 }
 
 void NarrativeService::step(const SceneServiceCall&,const Json& request) {
     auto& state = *playback_;
-    auto& player = state.player;
-    player.tick(request.value("seconds",0.));
-    if (!player.canAdvance()) return;
     auto choice = request.value("choice","");
     if (request.value("select",false)) choice = state.skin->selected();
-    if (!choice.empty() || (request.value("next",false) && player.options().empty()))
-        player.advance(choice);
+    state.game.step({request.value("seconds",0.),request.value("next",false),std::move(choice)});
 }
 
 void NarrativeService::save(const SceneServiceCall& call,const Json& request) {
     if (!call.saves) throw std::logic_error("No save store");
-    call.saves->write(slot(request),playback_->player.save());
+    call.saves->write(slot(request),playback_->game.save());
 }
 
 void NarrativeService::load(const SceneServiceCall& call,const Json& request) {
     if (!call.saves) throw std::logic_error("No save store");
     const auto snapshot = call.saves->read(slot(request));
-    if (!snapshot.is_null()) playback_->player.restore(snapshot);
+    if (snapshot.is_null()) return;
+    if (snapshot.contains("frames")) {
+        // Pure executor checkpoints have no queued deliveries or suspended modules.
+        playback_->game.restore({{"version",1},{"story",snapshot},{"signals",Json::array()},
+                                 {"invocations",Json::array()},{"work",Json::array()}});
+    } else playback_->game.restore(snapshot);
+}
+
+void NarrativeService::refresh(const SceneServiceCall& call) {
+    PresentationFrame::Scope frame(frame_,call);
+    const auto& state = *playback_;
+    present(state.game.player(),*state.stage,*state.skin);
 }
 
 Json NarrativeService::call(const SceneServiceCall& call,const std::string& operation,const Json& request) {
@@ -80,10 +93,16 @@ Json NarrativeService::call(const SceneServiceCall& call,const std::string& oper
     PresentationFrame::Scope frame(frame_,call);
     (this->*method->second)(call,request);
     const auto& state = *playback_;
-    const auto& player = state.player;
+    const auto& player = state.game.player();
     present(player,*state.stage,*state.skin);
-    return {{"node",player.current().id},{"time",player.cursor().seconds},
+    Json status = {{"node",player.current().id},{"time",player.cursor().seconds},
             {"waiting",player.request().has_value()},{"finished",player.finished()},
             {"depth",player.depth()}};
+    if (request.value("inspect",false)) {
+        status["variables"] = player.blackboard().values();
+        status["result"] = player.result();
+        status["payload"] = player.cursor().payload;
+    }
+    return status;
 }
 } // namespace azurerender::narrative

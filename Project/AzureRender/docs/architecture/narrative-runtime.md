@@ -39,3 +39,30 @@
 [最小工程](../../examples/narrative/README.md)提供矩形和方块场景。
 [执行器](narrative-playback.md)与[舞台](narrative-stages.md)各自定义状态范围。
 `AzureNarrative.Runtime` 使用独立工厂检查注册、关闭与导演隔离。
+
+## 玩法接口
+
+绑定 `narrativeGameplay` 表后，模块通过导演上的服务参与同一场景。
+[玩法声明](narrative-gameplay.md)定义模块、信号、黑板权限与票据规则。
+导演可在请求中设置 `inspect`，返回黑板、最近结果和信号载荷。
+外部模块使用本节点身份，以导演对象为接收者。
+
+| 通道 | 操作 | 输入与结果 |
+|---|---|---|
+| `gameplay` | `poll` | 返回 `ready` 和 `active`。活动时带票据、输入端口、参数和挂起状态 |
+| `gameplay` | `take` | 取走本模块的一次即时调用，检查 `active` |
+| `gameplay` | `progress` | 以 `ticket` 和完整的 `state` 更新待办 |
+| `gameplay` | `complete` | 提交 `ticket`、`output`、`fields` 和 `writes` |
+| `blackboard` | `read` | 给出 `key` 时返回 `value`，省略时返回可读的 `values` |
+| `blackboard` | `write` | 以 `values` 发送一组原子修改 |
+| `signals` | `publish` | 发送 `topic` 和 `fields` |
+| `signals` | `next` | 取走一条订阅消息，返回 `active`、主题、来源与字段 |
+
+初始化阶段先检查 `poll` 的 `ready`。
+`complete` 校验成功后切换分支并提交当前画面。
+触发叙事的信号按游戏更新边界消费。
+存档包含黑板、调用、待办、队列和中断栈。
+
+原生模块通过 `registerRuntime` 第三个参数注册即时处理函数。
+编辑器宿主和 Player 宿主可选择各自的工厂与处理器。
+原生函数按参数计算回执，持久状态由执行器提交。

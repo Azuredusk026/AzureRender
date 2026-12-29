@@ -3,20 +3,21 @@
 local started = false
 
 function update(dt)
-    local status
+    local command, args = "step", {}
     if not started then
-        status = self:service("narrative", "open", {})
-        started = true
+        command = "open"
     elseif self:pressed("vn-save") then
-        status = self:service("narrative", "save", {slot="manual"})
+        command, args.slot = "save", "manual"
     elseif self:pressed("vn-load") then
-        status = self:service("narrative", "load", {slot="manual"})
+        command, args.slot = "load", "manual"
     else
-        status = self:service("narrative", "step", {
-            seconds=dt, next=self:pressed("vn-next"), select=self:pressed("vn-choose")
-        })
+        args.seconds, args.next, args.select = dt, self:pressed("vn-next"), self:pressed("vn-choose")
     end
+    args.inspect = editor_watch ~= nil
+    local status = self:service("narrative", command, args)
+    started = true
     if editor_watch then
         editor_watch.story = {node=status.node, seconds=status.time, frozen=status.waiting}
+        editor_watch.variables = status.variables
     end
 end

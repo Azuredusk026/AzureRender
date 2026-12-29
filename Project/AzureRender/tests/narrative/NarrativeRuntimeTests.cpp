@@ -76,15 +76,29 @@ void exercise() {
         check(!world.tryGet<SceneServices>(a.entity),"Partial director registration");
         check(world.tryGet<SceneServices>(b.entity)->get("narrative")==foreign,"Overwrote a foreign channel");
     }
-    auto& prior=*world.tryGet<SceneServices>(b.entity);
-    prior.remove(collision);
-    prior.provide("other",foreign);
+    const auto prior=[&]() -> SceneServices& { return *world.tryGet<SceneServices>(b.entity); };
+    prior().remove(collision);
+    // The last of several providers may collide. Every earlier mount
+    // must roll back while an existing foreign endpoint survives.
+    const auto late=prior().provide("signals",foreign);
+    {
+        GameRuntime game(runtime,registry,config);
+        reject([&]{game.advance(.01);},"Late collision ignored");
+        check(!world.tryGet<SceneServices>(a.entity),"Leaked earlier director");
+        check(prior().get("signals")==foreign,"Replaced a foreign signal service");
+        for (const auto* id : {"narrative","gameplay","blackboard"})
+            reject([&]{prior().get(id);},"Partial service left behind");
+    }
+    prior().remove(late);
+    prior().provide("other",foreign);
     std::weak_ptr<ISceneService> link;
     {
         GameRuntime game(runtime,registry,config);
         game.advance(1./60);
         const auto first=world.tryGet<SceneServices>(a.entity)->get("narrative");
         const auto second=world.tryGet<SceneServices>(b.entity)->get("narrative");
+        auto& api=*world.tryGet<SceneServices>(a.entity);
+        const auto gameplay=api.get("gameplay"), board=api.get("blackboard"), signals=api.get("signals");
         link=first;
         const std::function<Json()> load=data;
         const SceneServiceCall left{runtime,game,a,a,nullptr,nullptr,nullptr,load};
@@ -93,6 +107,8 @@ void exercise() {
         const Json empty=Json::object();
         reject([&]{first->call(wrong,"open",empty);},"Foreign caller controlled a director");
         reject([&]{first->call(left,"step",empty);},"Unopened service");
+        check(gameplay->call(wrong,"poll",empty).at("ready")==false,"Startup order");
+        reject([&]{board->call(wrong,"write",{{"values",Json::object()}});},"Lost early write");
         first->call(left,"open",empty);
         second->call(right,"open",empty);
         check(stage=="a" && caption=="Hello","Custom bindings not used");
@@ -102,10 +118,35 @@ void exercise() {
         const auto next=first->call(left,"step",{{"next",true}});
         check(next.at("node")=="b" && stage=="b" && caption=="End","Failed open replaced active program");
         check(second->call(right,"step",empty).at("node")=="a","Cross-director state leak");
+
+        auto route=data();
+        route["story"]["variables"]={{"count",1}};
+        route["narrativeGameplay"]=Json::parse(R"({
+            "version":1,
+            "signals":[{"id":"tap","fields":[],"entry":{"next":"b"}}],
+            "modules":[{"id":"shop","node":"b","publish":["tap"],"reads":["count"],"writes":["count"]}]
+        })");
+        auto absent=route;
+        absent["narrativeGameplay"]["modules"][0]["node"]="missing";
+        reject([&]{first->call(left,"open",{{"tables",absent}});},"Missing gameplay node accepted");
+        first->call(left,"open",{{"tables",route}});
+        check(gameplay->call(wrong,"poll",empty).at("ready")==true,"Missing module");
+        reject([&]{gameplay->call(left,"poll",empty);},"Unregistered caller");
+        reject([&]{board->call(wrong,"write",{{"module","shop"},{"values",{{"count",2}}}});},
+               "Module identity accepted from request");
+        reject([&]{board->call(wrong,"write",{{"values",{{"count","x"}}}});},"Invalid type");
+        check(board->call(wrong,"read",{{"key","count"}}).at("value")==1,"Partial write");
+        board->call(wrong,"write",{{"values",{{"count",4}}}});
+        signals->call(wrong,"publish",{{"topic","tap"}});
+        const auto event=first->call(left,"step",{{"inspect",true},{"next",true}});
+        check(event.at("depth")==2 && event.at("variables").at("count")==4 &&
+              event.at("payload").at("source")=="shop" && stage=="b","Signal or board isolation");
+        check(first->call(left,"step",{{"next",true}}).at("node")=="a","Interrupt return");
     }
     check(link.expired() && !world.tryGet<SceneServices>(a.entity),"Shutdown leaked owned directory");
     check(world.tryGet<SceneServices>(b.entity)->get("other")==foreign,"Shutdown removed an unrelated channel");
-    reject([&]{world.tryGet<SceneServices>(b.entity)->get("narrative");},"Shutdown leaked a channel");
+    for (const auto* id : {"narrative","gameplay","blackboard","signals"})
+        reject([&]{world.tryGet<SceneServices>(b.entity)->get(id);},"Shutdown leaked a channel");
 }
 } // namespace
 
