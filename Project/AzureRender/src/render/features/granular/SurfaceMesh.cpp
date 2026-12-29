@@ -87,13 +87,16 @@ Refinement Activity::update(const Evolution& step) {
                     expires_[tileIndex(u, v)] = now + 36 * stepsPerSecond + 1;
             }
     };
-    for (const auto& foot : {data.first, data.second})
-        if (foot[2] || foot[3]) mark(foot[0], foot[1], .34F);
-    if (data.shift[2] & Groove) {
-        const auto& t = data.track;
+    const auto sweep = [&](const Vec4& t) {
         mark((t[0] + t[2]) * .5F, (t[1] + t[3]) * .5F,
              .55F + .5F * std::hypot(t[0] - t[2], t[1] - t[3]));
-    }
+    };
+    if (data.shift[2] & SoleTracks) {
+        if (data.runners[0] > 0) sweep(data.first);
+        if (data.runners[1] > 0) sweep(data.second);
+    } else if (data.shift[2] & Groove) sweep(data.track);
+    else for (const auto& foot : {data.first, data.second})
+        if (foot[2] || foot[3]) mark(foot[0], foot[1], .34F);
     if (data.shift[2] & Landing) mark(data.track[0], data.track[1], .7F);
     if (data.pulse[3] > 0)
         mark(data.pulse[0], data.pulse[1], data.pulse[2] + .65F, data.pulse[2] - .65F);

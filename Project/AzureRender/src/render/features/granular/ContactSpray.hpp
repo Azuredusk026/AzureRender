@@ -8,9 +8,10 @@ namespace azurerender::granular {
 // and ages are based on simulation ticks, never on the presentation rate.
 class ContactSpray {
 public:
-    static constexpr unsigned capacity = 32;
+    // 30 pairs/s with a maximum lifetime of .82 s, plus interleaved steps.
+    static constexpr unsigned capacity = 64;
     struct Event {
-        Vec4 origin{}; // world XZ, age, lateral ejection
+        Vec4 origin{}; // world XZ, age, ejection (0 radial, 1 bilateral, signed shoe half-width)
         Vec4 motion{}; // direction XZ, energy, seed
     };
     void advance(const Evolution&, float speed);

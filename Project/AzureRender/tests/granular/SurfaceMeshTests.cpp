@@ -96,6 +96,50 @@ void history() {
     reject([&] { evolve(seek.next, input, settings); });
 }
 
+void slideContacts() {
+    SurfaceInput input;
+    auto& contact = input.contacts;
+    contact.grounded = contact.motion.sliding = true;
+    contact.speed = 6;
+    auto previous = evolve({}, input, {}).next;
+    auto segment = [&](int i, float x, float z) {
+        input.seconds = i / 60.;
+        input.position = {x,z};
+        contact.soles[0] = {{x-.16F,0,z+.1F},{x-.16F,0,z-.1F},true};
+        contact.soles[1] = {{x+.10F,0,z+.1F},{x+.22F,0,z-.1F},true};
+        return evolve(previous,input,{});
+    };
+    const auto entry = segment(1,0,-.1F);
+    check(entry.push.shift[2] == (Groove|SoleTracks) && entry.push.first[0] == entry.push.first[2],
+          "Entry must start under the shoe");
+    check(entry.push.runners[2] < 0 && entry.push.runners[3] > -entry.push.runners[2],
+          "A sideways shoe must displace a wider strip");
+    check(entry.substep(0).first == Vec4{} && entry.substep(0).runners == Vec4{},
+          "A multi-tick sweep must only deposit once");
+    previous = entry.next;
+    const auto turn = segment(2,.067F,-.18F);
+    ContactSpray particles;
+    particles.advance(turn, contact.speed);
+    const auto& pair = particles.events();
+    check(particles.count() == 2 && pair[0].origin[0] == turn.push.first[2] &&
+          pair[1].origin[1] == turn.push.second[3] && pair[0].origin[3] < 0 &&
+          pair[1].origin[3] > 0 && pair[0].motion[2] > pair[1].motion[2],
+          "Spray must emerge from the two loaded soles and follow the turn");
+    check(turn.push.runners[0] > turn.push.runners[1] && turn.push.runners[0] > entry.push.runners[0],
+          "Outside shoe must take more load in a turn");
+    check(turn.push.first[0] == entry.push.first[2] && turn.push.second[1] == entry.push.second[3],
+          "Segments must share the previous contact");
+    previous = turn.next;
+    contact.soles[0].down = contact.soles[1].down = false;
+    input.seconds = .05;
+    input.position[1] -= .1F;
+    const auto free = evolve(previous,input,{});
+    check(!(free.push.shift[2] & Groove), "Airborne shoes cannot sweep the body path");
+    previous = free.next;
+    const auto restart = segment(4,.12F,-.36F);
+    check(restart.push.first[1] == restart.push.first[3], "Lifted foot drew a connecting line");
+}
+
 void spray() {
     ContactSpray dust;
     SurfaceInput input;
@@ -198,6 +242,7 @@ void geometry() {
 int main() {
     try {
         history();
+        slideContacts();
         spray();
         heightMap();
         geometry();

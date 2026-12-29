@@ -59,6 +59,7 @@ void main() {
     float contact = distance(p, scene.actor.xy);
     float ao = (1. - .36 * scene.actor.w * exp2(-12. * contact * contact))
              * (1. - .27 * impact.w) * clamp(1. + 3.4 * impact.z, .58, 1.09);
+    ao *= 1. - .46 * support(p);
 
     // Use the large-scale shape for the warm/cool division. Footprints
     // redistribute local irradiance without turning their rims into emitters.

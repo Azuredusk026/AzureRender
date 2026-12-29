@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "granular_noise.glsl"
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(constant_id = 0) const uint kernel = 0;
 // packHalf2x16 gives two FP16 channels without optional storage image formats.
@@ -12,6 +14,7 @@ layout(push_constant) uniform Brush {
     vec4 track;
     vec4 pulse;
     vec4 depth;
+    vec4 runners;
 } brush;
 
 vec2 cell(ivec2 p) {
@@ -39,6 +42,8 @@ void compress(inout vec2 c, float bottom, float rim) {
         c.x = max(c.x, brush.depth.x * rim);
     }
 }
+
+#include "granular_scrape.glsl"
 
 void boot(inout vec2 c, vec2 p, vec4 sole) {
     vec2 delta = p - sole.xy;
@@ -89,14 +94,20 @@ void main() {
                     1. - smoothstep(.28, .58, d));
         }
     }
-    if ((brush.shift.z & 2) != 0) groove(c, p);
+    if ((brush.shift.z & 8) != 0) {
+        scrape(c, p, brush.first, brush.runners.x, brush.runners.z);
+        scrape(c, p, brush.second, brush.runners.y, brush.runners.w);
+    } else if ((brush.shift.z & 2) != 0) {
+        groove(c, p);
+    } else {
+        boot(c, p, brush.first);
+        boot(c, p, brush.second);
+    }
     if ((brush.shift.z & 4) != 0) {
         float r = length(p - brush.track.xy);
         compress(c, brush.depth.y * (1. - smoothstep(.12, .34, r)),
                  .57 * brush.depth.y * (1. - smoothstep(.02, .135, abs(r - .41))));
     }
-    boot(c, p, brush.first);
-    boot(c, p, brush.second);
     if (abs(c.x) < .00001) c.x = 0.;
     if (c.y < .00015) c.y = 0.;
     newCells[index.x + index.y * brush.shift.w] = packHalf2x16(c);

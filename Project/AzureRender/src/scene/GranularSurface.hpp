@@ -21,6 +21,9 @@ struct GranularSurface {
     float rippleStrength = 1.F;
     float sparkle = 1.F;
     float spray = 1.F;
+    float driftDensity = 0.F;
+    float windSpeedMetersPerSecond = 3.5F;
+    float windDirectionDegrees = -23.F;
     float hazeDistance = 82.F;
     std::array<float, 3> lightColor{1.42F, .38F, .21F};
     std::array<float, 3> shadeColor{.287F, .132F, .115F};

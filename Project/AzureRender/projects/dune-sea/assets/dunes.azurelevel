@@ -176,7 +176,10 @@
               0.45,
               0.277
             ],
-            "spray": 1.18
+            "spray": 1.18,
+            "driftDensity": 1.0,
+            "windSpeedMetersPerSecond": 3.4,
+            "windDirectionDegrees": -22.0
           }
         }
       }

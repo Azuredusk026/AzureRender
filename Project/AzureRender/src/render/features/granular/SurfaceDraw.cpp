@@ -3,6 +3,7 @@
 #include "render/features/VolumeLighting.hpp"
 #include "render/UniversalFrameData.hpp"
 
+#include <cmath>
 #include <cstring>
 
 namespace azurerender::granular {
@@ -15,9 +16,10 @@ struct Push {
 struct Parameters {
     std::array<internal::Matrix4, 4> cascades{};
     Vec4 splits{}, forward{}, light{}, shade{}, haze{}, chart{}, actor{}, pulse{};
+    std::array<Vec4, 2> soles{};
     std::array<std::uint32_t, 4> lattice{coordinateBits, coordinateMask, encodedOrigin, tileUnits};
 };
-static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 400 && sizeof(Tile) == 8);
+static_assert(sizeof(Push) == 112 && sizeof(Parameters) == 432 && sizeof(Tile) == 8);
 constexpr auto viewBytes = sizeof(Parameters) + maxInstances * sizeof(Tile);
 
 Vec4 pack(const internal::Vector3& xyz, float w) { return {xyz[0], xyz[1], xyz[2], w}; }
@@ -108,6 +110,11 @@ void SurfaceDraw::draw(RenderGraph& graph, const RenderDeviceContext& device, co
     params.chart = chart_;
     params.actor = {state.position[0], state.position[1], motion.charge, contact.grounded ? 1.F : 0.F};
     params.pulse = {motion.pulseCenter[0], motion.pulseCenter[1], motion.pulseAge, motion.pulseStrength};
+    for (unsigned i = 0; i < params.soles.size(); ++i) {
+        const auto& shoe = contact.soles[i];
+        if (contact.grounded && shoe.down)
+            params.soles[i] = {shoe.heel[0], shoe.heel[2], shoe.forefoot[0], shoe.forefoot[2]};
+    }
     const auto& buffer = gpu.parameters->value();
     std::memcpy(buffer.mapped, &params, sizeof(params));
     device.allocator->flush(buffer, 0, sizeof(params));
@@ -131,13 +138,16 @@ void SurfaceDraw::draw(RenderGraph& graph, const RenderDeviceContext& device, co
     graph.use(pass, terrain, RenderGraphUsage::VertexStorage, false);
     graph.use(pass, res.shadow, RenderGraphUsage::Sampled, false);
 
-    if (settings.spray <= 0.F) return;
-    if (!spray_) spray_ = std::make_unique<SprayDraw>(device, view, heights_->value());
-    if (!batch.spray.count()) return;
+    if (settings.spray <= 0.F && (settings.driftDensity <= 0.F || settings.windSpeedMetersPerSecond <= 0.F))
+        return;
+    if (!spray_) spray_ = std::make_unique<SprayDraw>(device, heights_->value());
     const auto right = internal::normalize(internal::cross(forward, camera.up));
+    const float angle = settings.windDirectionDegrees * .01745329252F;
+    const Vec4 wind{std::cos(angle), std::sin(angle), settings.windSpeedMetersPerSecond, settings.driftDensity};
     SprayView particles{matrices.viewProjection, pack(right, camera.nearPlane),
-                        pack(internal::cross(right, forward), 0), chart_, push.sun, batch.spray.events()};
-    spray_->draw(graph, current, point_, particles, batch.spray.count(),
+                        pack(internal::cross(right, forward), 0), chart_, push.sun, push.eye, wind,
+                        {19, 12, 0, 0}, batch.spray.events()};
+    spray_->draw(graph, device, view, current, point_, particles, batch.spray.count(),
                  {pack(settings.lightColor, settings.spray), params.shade}, terrain);
 }
 } // namespace azurerender::granular

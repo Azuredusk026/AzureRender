@@ -2,31 +2,9 @@
 #extension GL_GOOGLE_include_directive : require
 #include "granular_slope.glsl"
 
-struct Source { vec4 origin; vec4 motion; };
-layout(std430, binding = 0) readonly buffer View {
-    mat4 worldToClip;
-    vec4 right, up, chart, sun;
-    Source events[];
-} stream;
-layout(std430, binding = 2) readonly buffer Terrain { vec4 bed[]; };
+#include "granular_air.glsl"
 layout(location = 0) out vec2 quad;
 layout(location = 1) out vec4 particle;
-
-vec3 bedSample(vec2 xz) {
-    vec4 chart = stream.chart;
-    vec2 p = clamp((xz - chart.xy) * chart.z, vec2(0.), vec2(chart.w - 1.));
-    int size = int(chart.w);
-    ivec2 q = min(ivec2(p), ivec2(size - 2));
-    int i = q.y * size + q.x;
-    vec2 f = p - vec2(q);
-    return mix(mix(bed[i].xyz, bed[i+1].xyz, f.x), mix(bed[i+size].xyz, bed[i+size+1].xyz, f.x), f.y);
-}
-
-vec4 random4(float seed) {
-    vec4 p = fract(seed * vec4(.1031, .103, .0973, .1099));
-    p += dot(p, p.wzxy + 33.33);
-    return fract((p.xxyz + p.yzzw) * p.zywx);
-}
 
 void main() {
     const vec2 corners[] = vec2[](vec2(-1,-1), vec2(1,-1), vec2(-1,1),
@@ -37,18 +15,26 @@ void main() {
     vec4 r = random4(source.motion.w + float(local) * 37.137);
     float t = source.origin.z;
     float energy = source.motion.z;
-    float lateral = source.origin.w;
+    float edge = source.origin.w;
+    bool shoe = edge != 0. && edge != 1.;
+    float lateral = edge == 0. ? 0. : 1.;
     vec2 fore = source.motion.xy;
-    vec2 across = vec2(-fore.y, fore.x) * (local % 2 == 0 ? -1. : 1.);
+    float side = shoe ? sign(edge) : (local % 2 == 0 ? -1. : 1.);
+    vec2 across = vec2(-fore.y, fore.x) * side;
     vec2 radial = normalize(across * (.2 + r.z) + fore * (r.y * 2. - 1.));
     vec2 outward = mix(radial, across, lateral);
     vec2 origin = source.origin.xy + outward * (.066 + .136 * lateral);
     vec2 drift = (outward * (.45 + 1.18 * r.w) - fore * (.35 + .74 * lateral)) * energy;
+    if (shoe) {
+        origin = source.origin.xy + across * abs(edge) * (.47 + .56 * r.x) + fore * (.12 * r.y - .075);
+        drift = (across * (.47 + 1.46 * r.w) - fore * (.18 + 1.7 * r.z)) * energy;
+    }
 
     bool dust = local < 6;
     float age = t / (.49 + .33 * r.x);
     float dragTime = (1. - exp(-3.2 * t)) * .3125;
-    vec2 p = origin + drift * dragTime + vec2(.23, -.12) * (t * t);
+    vec2 wind = stream.wind.w > 0. ? stream.wind.xy * stream.wind.z : vec2(0.);
+    vec2 p = origin + drift * dragTime + wind * (.078 * t * t);
     vec3 base = bedSample(origin);
     vec3 slope = normalize(vec3(-base.y, 1., -base.z));
     float tone = slopeTone(slopeLight(slope, stream.sun.xyz));
@@ -57,7 +43,7 @@ void main() {
     if (dust) {
         y += (.23 + r.z * .74) * energy * dragTime;
         size = (.068 + .243 * age) * (.55 + r.w) * sqrt(energy);
-        opacity = .185 * smoothstep(0., .08, age) * (1. - smoothstep(.14, 1., age)) * energy;
+        opacity = (shoe ? .28 : .185) * smoothstep(0., .08, age) * (1. - smoothstep(.14, 1., age)) * energy;
     } else {
         y += t * ((.78 + 1.57 * r.x) * sqrt(energy) - 4.905 * t);
         size = .002 + .006 * r.y;

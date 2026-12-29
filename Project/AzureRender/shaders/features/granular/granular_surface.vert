@@ -13,7 +13,10 @@ float displacement(vec2 xz) {
     vec2 f = fract(uv);
     float a = mix(sampleCell(at).x, sampleCell(at + ivec2(1, 0)).x, f.x);
     float b = mix(sampleCell(at + ivec2(0, 1)).x, sampleCell(at + 1).x, f.x);
-    return mix(a, b, f.y) * weight;
+    // The motor stands on the undeformed bed. Keep sand in contact beneath
+    // a loaded sole, revealing the stored depression as the shoe leaves.
+    float d = mix(a, b, f.y) * weight;
+    return d < 0. ? d * (1. - .92 * support(xz)) : d;
 }
 
 // Tensor Hermite interpolation with zero mixed derivative. The same knots

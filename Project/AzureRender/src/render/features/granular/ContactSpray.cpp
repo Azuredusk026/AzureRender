@@ -31,7 +31,19 @@ void ContactSpray::advance(const Evolution& step, float speed) {
         const auto& p = step.push.track;
         const float dx = p[2] - p[0], dz = p[3] - p[1], length = std::hypot(dx, dz);
         if (length < .002F) return;
-        add({p[2], p[3], dx / length, dz / length}, std::clamp(speed / 5.3F, .32F, 1.35F), 1, 0);
+        const float energy = std::clamp(speed / 5.3F, .32F, 1.35F);
+        if (step.push.shift[2] & SoleTracks) {
+            const auto& pressure = step.push.runners;
+            for (unsigned i = 0; i != 2; ++i) {
+                if (pressure[i] <= 0) continue;
+                const auto& foot = i ? step.push.second : step.push.first;
+                add({foot[2], foot[3], dx / length, dz / length},
+                    energy * std::min(1.16F, .26F + .76F * pressure[i]), pressure[i + 2],
+                    i ? .43F : .17F);
+            }
+        } else {
+            add({p[2], p[3], dx / length, dz / length}, energy, 1, 0);
+        }
         lastSlide_ = step.next.tick;
     } else if (speed > .4F) {
         const float strength = std::clamp(.25F + speed * .105F, .33F, .88F);

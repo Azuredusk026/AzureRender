@@ -2,6 +2,7 @@ target_sources(AzureRenderFeatures PRIVATE
     ContactSpray.cpp
     HeightGrid.cpp
     SprayDraw.cpp
+    SlideContacts.cpp
     SurfaceEvolution.cpp
     SurfaceMesh.cpp
     SurfaceField.cpp

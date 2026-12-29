@@ -46,6 +46,10 @@ int main() {
         rejects([&] { registry.validateWrite(surface, "smoothing", .251); });
         rejects([&] { registry.validateWrite(surface, "lightColor", {1., 2.}); });
         rejects([&] { registry.validateWrite(surface, "depth", .25); });
+        require(registry.defaults(surface)["data"]["driftDensity"] == 0, "Ambient transport must be opt-in");
+        rejects([&] { registry.validateWrite(surface, "driftDensity", 2.1); });
+        rejects([&] { registry.validateWrite(surface, "windDirectionDegrees", 181); });
+        rejects([&] { registry.validateWrite(surface, "windSpeedMetersPerSecond", -.1); });
         rejects([&] {
             auto doc = registry.defaults(surface);
             doc["version"] = 2;

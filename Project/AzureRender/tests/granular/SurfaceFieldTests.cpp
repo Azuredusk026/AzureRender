@@ -88,9 +88,37 @@ void checkRecoveryRate(Probe& p) {
               << reference.size() << " packed cells\n";
 }
 
+void checkSoleTracks(Probe& p) {
+    SurfaceInput in;
+    in.contacts.grounded = in.contacts.motion.sliding = true;
+    in.contacts.speed = 5;
+    p.advance(in, false);
+    for (int i = 1; i <= 60; ++i) {
+        in.seconds = i / 60.;
+        const float z = -i / 12.F;
+        in.position = {0, z};
+        in.contacts.soles[0] = {{-.16F,0,z+.1F}, {-.16F,0,z-.1F}, i < 21 || i > 33};
+        in.contacts.soles[1] = {{.12F,0,z+.20F}, {.20F,0,z}, true};
+        p.advance(in, i == 60);
+    }
+    float low = 1, high = -1;
+    for (int i = 39; i < 177; ++i) {
+        check(p.height(6,-i) < -.014F && p.compact(6,-i) > .45F, "Lost loaded shoe");
+        float peak = 0;
+        for (int x = 11; x <= 22; ++x) peak = std::max(peak, p.height(x,-i));
+        low = std::min(low,peak);
+        high = std::max(high,peak);
+    }
+    check(high > .016F && high-low > .006F, "Side bank lacks local variation");
+    check(p.height(-7,-52) < -.015F && p.height(-7,-148) < -.015F &&
+          std::abs(p.height(-7,-90)) < .001F, "A raised foot must leave a gap");
+    std::cout << "Swept shoe, independent gap and bank range (m) " << low << " " << high << '\n';
+}
+
 void simulate(test::VulkanComputeFixture& gpu, const char* shaders) {
     Probe p(gpu, shaders);
     checkRecoveryRate(p);
+    checkSoleTracks(p);
     SurfaceInput in;
     auto& contact = in.contacts;
     contact.grounded = true;

@@ -51,9 +51,9 @@ Evolution evolve(const History& last, const SurfaceInput& input, const scene::Gr
     state.grounded = contact.grounded;
     state.landings = contact.landings;
     state.sliding = state.grounded && contact.motion.sliding && contact.speed > .35F;
+    state.slide = {};
     if (state.sliding && !reset && last.grounded) {
-        push.shift[2] |= Groove;
-        push.track = {last.position[0], last.position[1], state.position[0], state.position[1]};
+        traceSlide(last, contact, result);
     } else if (!reset && state.grounded && state.landings != last.landings && contact.impactSpeed > 1.F) {
         push.shift[2] |= Landing;
         push.track = {state.position[0], state.position[1], 0, 0};
@@ -84,7 +84,7 @@ EvolutionPush Evolution::substep(unsigned index) const {
     }
     if (index + 1 != passes) {
         data.shift[2] &= Reset;
-        data.first = data.second = data.pulse = {};
+        data.first = data.second = data.pulse = data.runners = {};
     }
     return data;
 }
