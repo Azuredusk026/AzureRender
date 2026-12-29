@@ -588,7 +588,8 @@ def compile_project(source, scene, output, strict=False, max_asset_bytes=DEFAULT
             from unity_emitters import bind_emitters
             from unity_source_windows import bind_source_surfaces
             bind_emitters(compiler, compiler.presentation, scenery)
-            bind_source_surfaces(compiler, compiler.presentation, scenery)
+            bind_source_surfaces(compiler, compiler.presentation, scenery, lighting=source_lighting,
+                                 levels=documents.values())
             runtime_adapters["scenery"] = scenery
         resident = publish_lighting(candidate, compiler.lightmap_scenarios, documents,
                                     compiler.presentation, compiler.ui_mount)

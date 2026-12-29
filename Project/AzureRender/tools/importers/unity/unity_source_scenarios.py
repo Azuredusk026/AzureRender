@@ -179,6 +179,19 @@ def _idle_transitions(compiler):
     return result
 
 
+def apply_visibility(level, visibility):
+    """Use the same authored state for initial draws and equipment resets."""
+    for node in level["nodes"]:
+        if node["id"] in visibility:
+            renderable = node.get("components", {}).get("azure.renderable")
+            if renderable:
+                visible = visibility[node["id"]]
+                renderable.setdefault("data", {})["visible"] = visible
+                originals = level.get("unityEquipment", {}).get("visibility", {})
+                if node["id"] in originals:
+                    originals[node["id"]] = visible
+
+
 class SourceScenarios:
     def __init__(self, compiler, spec):
         self.compiler = compiler
@@ -235,16 +248,7 @@ class SourceScenarios:
         record = self.audit["scenarios"][name]
         if "irradianceVolume" in record["bake"]:
             level["irradianceVolume"] = record["bake"]["irradianceVolume"]
-        visibility = record["visibility"]
-        for node in level["nodes"]:
-            if node["id"] in visibility:
-                renderable = node.get("components", {}).get("azure.renderable")
-                if renderable:
-                    visible = visibility[node["id"]]
-                    renderable.setdefault("data", {})["visible"] = visible
-                    originals = level.get("unityEquipment", {}).get("visibility", {})
-                    if node["id"] in originals:
-                        originals[node["id"]] = visible
+        apply_visibility(level, record["visibility"])
         # All variants share the same positions and cone angles. The scenario supplies live intensities.
         lights = {row["id"]: row for row in self.lights.lights}
         for item in level.get("lights", []):

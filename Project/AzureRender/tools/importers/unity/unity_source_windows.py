@@ -2,6 +2,8 @@
 from hashlib import sha256
 import json
 
+import numpy as np
+
 from unity_window_surfaces import plan_surfaces
 
 
@@ -40,16 +42,77 @@ def _routes(spec):
     return routes
 
 
-def bind_source_surfaces(compiler, options, report):
+def _image_aliases(compiler, windows, plans, lighting, levels):
+    """Give an authored selectable image ownership of coincident static copies in time roots."""
+    from unity_environment import transform_matrix
+    from unity_source_scenarios import apply_visibility
+
+    def key(draw):
+        mesh = draw.get("mesh", {})
+        if (draw["type"] != "MeshRenderer" or not draw["enabled"] or not draw["nodes"]
+                or not mesh.get("guid") or not draw["materials"] or None in draw["materials"]):
+            return None
+        return draw["name"], mesh["guid"], str(mesh["fileID"]), tuple(draw["materials"])
+
+    scenarios = lighting.audit["scenarios"]
+    periods = {name.casefold(): name for name in scenarios}
+    owners = {}
+    for plan in plans:
+        name = plan["view"]
+        if name.casefold() in periods:
+            continue
+        for draw in windows[name]["renderers"]:
+            identity = key(draw)
+            if identity and draw["nodes"] == plan["bindings"] and "node-" + draw["transform"] == plan["parent"]:
+                owners.setdefault(identity, []).append((name, draw, transform_matrix(compiler, draw["transform"])))
+    aliases, affected = [], {}
+    for name, window in windows.items():
+        period = periods.get(name.casefold())
+        if period is None:
+            continue
+        visible = scenarios[period]["visibility"]
+        for draw in window["renderers"]:
+            matches = owners.get(key(draw))
+            if not matches or not all(visible.get(x) for x in draw["nodes"]):
+                continue
+            world = transform_matrix(compiler, draw["transform"])
+            # Unity serializes each local matrix separately, with float32 roundoff under parents.
+            exact = [(owner, source) for owner, source, matrix in matches
+                     if source["transform"] != draw["transform"]
+                     and np.allclose(matrix, world, rtol=1e-6, atol=1e-5)]
+            if len(exact) != 1:
+                continue
+            owner, source = exact[0]
+            aliases.append({"period": period, "owner": owner, "renderer": source["renderer"],
+                            "alias": draw["renderer"], "nodes": draw["nodes"]})
+            patch = dict.fromkeys(draw["nodes"], False)
+            visible.update(patch)
+            affected.setdefault(period, {}).update(patch)
+    for level in levels:
+        period = level.get("lightingScenario", {}).get("preset")
+        if period in affected:
+            apply_visibility(level, affected[period])
+    return aliases
+
+
+def bind_source_surfaces(compiler, options, report, *, lighting=None, levels=()):
     rules = options["scenery"]
-    if "sourceSurfaces" not in rules:
+    images = options.get("windowImages") if lighting else None
+    if "sourceSurfaces" not in rules and not images:
         return
-    if "surfaces" in rules or "windowSurfaces" in options:
+    if "sourceSurfaces" in rules and ("surfaces" in rules or "windowSurfaces" in options):
         raise ValueError("Select one source of window materials")
     raw = (compiler.output / "window-sources.json").read_bytes()
     if sha256(raw).hexdigest() != report["sha256"]:
         raise ValueError("Window inventory changed during assembly")
-    data, routes = json.loads(raw), _routes(rules["sourceSurfaces"])
+    data = json.loads(raw)
+    if images:
+        aliases = _image_aliases(compiler, data["windows"], images, lighting, levels)
+        if aliases:
+            report["imageOwners"] = aliases
+    if "sourceSurfaces" not in rules:
+        return
+    routes = _routes(rules["sourceSurfaces"])
     windows, materials = data["windows"], data["materials"]
     active = dict.fromkeys(key for window in windows.values() for draw in window["renderers"]
                            if draw["type"] == "MeshRenderer" and draw["enabled"] for key in draw["materials"]

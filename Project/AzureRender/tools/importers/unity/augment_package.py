@@ -339,7 +339,7 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
         from unity_emitters import bind_emitters
         from unity_source_windows import bind_source_surfaces
         bind_emitters(compiler, options, scenery)
-        bind_source_surfaces(compiler, options, scenery)
+        bind_source_surfaces(compiler, options, scenery, lighting=source_lighting, levels=documents.values())
         runtime_adapters["scenery"] = scenery
     resident = publish_lighting(package, report.get("lightmapScenarios", []), documents, options, ui_mount)
     if resident:

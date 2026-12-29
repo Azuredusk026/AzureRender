@@ -84,3 +84,60 @@ class SourceWindows(unittest.TestCase):
         self.rules["flow"]["opacity"] = .33
         with self.assertRaisesRegex(ValueError, "route"):
             self.compile()
+
+
+class SourceWindowImageTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace as Obj
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.output = Path(self.folder.name)
+        self.transforms = {"1": Obj(data=dict(m_LocalPosition=dict(x=5, y=0, z=1))),
+                           "2": Obj(data=dict(m_Father=dict(fileID="1"), m_LocalPosition=dict(x=1, y=0, z=1))),
+                           "3": Obj(data=dict(m_LocalPosition=dict(x=6.000001, y=0, z=2)))}
+        mesh = {"fileID": "12", "guid": "a" * 32}
+        draw = dict(name="Disc", type="MeshRenderer", enabled=True, materials=["1:4"], mesh=mesh)
+        self.source = dict(draw, renderer="71", transform="2", nodes=["seasonal"])
+        self.copy = dict(draw, renderer="72", transform="3", nodes=["season"])
+        self.options = {"scenery": {}, "windowImages": [
+            {"view": "Lantern", "parent": "node-2", "bindings": ["seasonal"]}]}
+        self.visibility = {"season": True, "shelf": False}
+        self.lighting = Obj(audit={"scenarios": {"spring": {"visibility": self.visibility}}})
+        self.level = {"lightingScenario": {"preset": "spring"}, "nodes": [
+            {"id": "season", "components": {"azure.renderable": {"data": {"visible": True}}}},
+            {"id": "shelf", "components": {"azure.renderable": {"data": {"visible": True}}}}]}
+
+    def compile(self):
+        from unity_source_windows import bind_source_surfaces
+        windows = {"Spring": {"renderers": [self.copy]}, "Lantern": {"renderers": [self.source]}}
+        data = json.dumps({"windows": windows, "materials": {}}).encode()
+        (self.output / "window-sources.json").write_bytes(data)
+        report = {"sha256": sha256(data).hexdigest()}
+        bind_source_surfaces(self, self.options, report, lighting=self.lighting, levels=[self.level])
+        return report.get("imageOwners", [])
+
+    def test_timed_background_defers_to_identical_selectable_image(self):
+        record, = self.compile()
+        self.assertEqual(record["owner"], "Lantern")
+        self.assertEqual(record["period"], "spring")
+        self.assertEqual((record["renderer"], record["alias"]), ("71", "72"))
+        self.assertEqual(self.visibility, {"season": False, "shelf": False})
+        self.assertEqual([n["components"]["azure.renderable"]["data"]["visible"]
+                          for n in self.level["nodes"]], [False, True])
+        self.assertEqual(self.options["windowImages"][0]["bindings"], ["seasonal"])
+
+    def test_ambiguous_ownership_is_not_inferred(self):
+        self.options["windowImages"] *= 2
+        self.assertEqual(self.compile(), [])
+        self.assertTrue(self.visibility["season"])
+
+    def test_preserve_distinct_instances_or_materials(self):
+        base = self.copy
+        for values in (dict(mesh={"fileID": "13", "guid": "a" * 32}), dict(materials=["1:6"]),
+                       dict(enabled=False), dict(type="SkinnedMeshRenderer"), dict(name="Ring")):
+            self.copy = dict(base, **values)
+            self.assertFalse(self.compile())
+        self.copy = base
+        self.transforms["3"].data["m_LocalPosition"]["x"] = 6.1
+        self.assertFalse(self.compile())
+        self.assertTrue(self.visibility["season"])

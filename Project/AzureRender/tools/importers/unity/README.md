@@ -66,6 +66,8 @@
 - 积云覆盖率与边云高度、变化和不透明度独立编译。云层高光沿太阳轨迹计算，室内主光来自场景灯。天空背景与环境光分别应用亮度。原始星光超过原生范围时只限制送入天空通道的强度。
 - 每个时段单独合成全局 Volume，保留 Beautify 的参数、开关与覆盖状态。Bloom 层数取自有效权重槽数，采用引擎支持的层数上限。未激活的效果恢复中性值。原生色调映射、天空与散射的视觉等价性需通过实拍判断。
 
+独立窗景与时段组同时包含同名静态贴片时，编译器核对原始网格、材质槽顺序及世界矩阵。仅在存在唯一匹配的独立窗景时，由该窗景控制重合贴片。`runtimeAdapters.scenery.imageOwners` 记录时段、窗景和两个源渲染器。不同位置、不同材质及蒙皮物件分别保留。
+
 `unity-import.json` 的 `sourceLighting` 记录来源、平台开关、烘焙索引、Volume 和逐时段显隐。独立关卡与常驻切换共用同一份编译结果。合成场景测试见 [test_unity_source_scenarios.py](../../../tests/importers/unity/test_unity_source_scenarios.py)。
 
 大型固定包可在完整装配命令附加 `--defer-inventory`。装配成功后清单标记为 `inventoryPending`，使用相同的位置参数执行 `--finish-inventory`，按项目标识登记产物与摘要，再执行完整性校验并启动。普通导入一次完成装配与登记。
