@@ -1,0 +1,3 @@
+add_executable(AzureSignalBusTests tests/narrative/SignalBusTests.cpp)
+target_link_libraries(AzureSignalBusTests PRIVATE AzureGameplayContracts)
+add_test(NAME AzureGameplay.Signals COMMAND AzureSignalBusTests)

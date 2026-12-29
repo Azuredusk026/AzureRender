@@ -118,4 +118,5 @@ foreach(target IN ITEMS AzureStoryDocumentTests AzureStoryAuthoringTests
     target_link_libraries(${target} PRIVATE AzureNarrativeEditor)
 endforeach()
 
+include(tests/cmake/GameplayContracts.cmake)
 include(tests/cmake/Narrative.cmake)
