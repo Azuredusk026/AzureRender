@@ -42,6 +42,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 接入二维内容与演出基础 | [二维内容](runtime/scene-2d.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
 | 扩展项目编辑器 | [插件契约](architecture/editor-plugins.md)、[最小叙事工程](../examples/narrative/README.md)、[启停验收](acceptance/visual-novel/2026-12-29-plugins.md) |
 | 定义叙事指令 | [参数、端口、校验和执行方式](architecture/narrative-commands.md) |
+| 运行叙事图 | [游标、黑板、断点和舞台投影](architecture/narrative-playback.md) |
 | 制作视觉小说与调查场景 | [从模板新建](tutorials/project-center.md#新建视觉小说)、[分层画面](architecture/layered-2d.md)、[多轨时间轴](runtime/visual-novel.md#story-timeline)、[视口热区](runtime/visual-novel.md#视口热区)、[剧本热重载](runtime/visual-novel.md#外部修改与试玩)、[脚本变量观察](runtime/scripts-gameplay.md#脚本变量观察)、[车站示例](../examples/visual-novel/README.md) |
 | 制作多章节互动短篇 | [雨线以南](../examples/after-rain/README.md)、[章节文件](runtime/story-chapters.md)、[剧本检查](runtime/story-checks.md)、[视口排版](runtime/story-layout.md)、[玩家界面](runtime/visual-novel-player.md)、[字幕与视频](runtime/game-ui-media.md)、[实机验收](acceptance/visual-novel/README.md) |
 | 发布独立游戏 | [构建与试玩](runtime/game-publishing.md#构建游戏)、[发行事务](runtime/game-publishing.md#发行事务)与[发布操作](runtime/edit-operations.md) |
