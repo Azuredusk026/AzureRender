@@ -201,6 +201,39 @@ class LilToonTests(unittest.TestCase):
         self.assertNotIn("shadowColorTex", toon)
         self.assertIn("_ShadowColorTex", self.report["profile"]["unboundTextures"])
 
+    def test_enabled_matcap_without_image_and_independent_specular_and_reflection(self):
+        for specular in (0, 1):
+            with self.subTest(specular=specular):
+                self.compile({"m_Floats": [{"_UseMatCap": 1, "_MatCapEnableLighting": .31,
+                                           "_MatCapMainStrength": .63, "_UseReflection": 1,
+                                           "_ApplySpecular": specular, "_ApplyReflection": 1 - specular,
+                                           "_UseShadow": 1, "_BackfaceForceShadow": .4, "_ShadowPostAO": 0}]})
+                toon = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+                self.assertIs(toon["matcapEnabled"], True)
+                self.assertNotIn("matcapTex", toon)
+                self.assertEqual(toon["matcapEnableLighting"], .31)
+                self.assertEqual(toon["matcapMainStrength"], .63)
+                self.assertIs(toon["applySpecular"], bool(specular))
+                self.assertIs(toon["applyReflection"], not specular)
+                self.assertEqual(toon["backfaceForceShadow"], .4)
+                self.assertIs(toon["shadowPostAO"], False)
+
+    def test_dormant_reflection_and_matcap_values_remain_source_only(self):
+        data = {"_UseReflection": 0, "_ApplySpecular": 1, "_ApplyReflection": 0, "_UseMatCap": 0,
+                "_MatCapEnableLighting": 1, "_MatCapMainStrength": .2, "_UseShadow": 1, "_ShadowPostAO": 1}
+        source = self.compile({"m_Floats": [data], "m_TexEnvs": [{"_MatCapTex": self.slot()}]})
+        self.assertEqual(source["floats"], data)
+        self.assertIn("_MatCapTex", source["textures"])
+        toon = self.surface["extras"]["azureRenderMaterial"]["stylizedToon"]
+        self.assertIs(toon["shadowPostAO"], True)
+        self.assertFalse(any(key.startswith(("matcap", "apply")) for key in toon))
+
+    def test_non_boolean_shader_toggle_is_reported_without_reinterpreting_it(self):
+        source = self.compile({"m_Floats": [{"_UseReflection": 1, "_ApplySpecular": .75}]})
+        self.assertEqual(source["floats"]["_ApplySpecular"], .75)
+        self.assertIn("_ApplySpecular", self.report["profile"]["surfaceFallback"])
+        self.assertNotIn("stylizedToon", self.surface["extras"]["azureRenderMaterial"])
+
     def test_all_native_texture_indices_survive_merging_and_baked_surfaces_stay_exclusive(self):
         from unity_stylized_toon import TEXTURE_SLOTS, for_lightmap
         model = Model()

@@ -47,6 +47,8 @@
 
 `unity_stylized_toon` 按 lilToon 功能开关生成 [原生材质](../../../docs/runtime/stylized-toon-material.md)。原始记录保留全部颜色、数值、非空纹理和 UV 变换。渲染控制只启用源材质打开的功能。独立材质与 glTF 各自建立纹理索引，复制到组合模型时一并重映射。报告列出已映射字段与原生通道尚未消费的贴图。
 
+`_UseMatCap` 启用首层材质捕获。没有指定图像时，`matcapEnabled` 让原生材质使用 ShaderLab 的白色缺省贴图。`_MatCapEnableLighting` 与 `_MatCapMainStrength` 各自控制光照与主色贡献。阴影分支保留 `_ShadowPostAO` 与 `_BackfaceForceShadow`。反射分支分别读取 `_ApplySpecular` 和 `_ApplyReflection`，支持只开高光或只开环境反射。
+
 原生风格化分支保留可共用的自发光和烘焙漫反射。自发光与描边纹理、光照贴图与边缘阴影遮罩分别共用资源槽。遇到槽位冲突、透明混合或原生范围外的颜色时保留源参数，按绘制选取可用分支。烘焙材质需要独立变体时使用从来源标识派生的资源标识。
 
 ## 本地目录权限

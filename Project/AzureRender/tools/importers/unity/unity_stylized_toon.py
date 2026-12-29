@@ -5,6 +5,7 @@ from __future__ import annotations
 _GROUPS = {
     "Shadow": ("ShadowColor", "Shadow2ndColor", "Shadow3rdColor", "ShadowBorderColor",
                "ShadowStrength", "ShadowEnvStrength", "ShadowMainStrength", "ShadowBorderRange", "ShadowBorderMask",
+               "ShadowPostAO", "BackfaceForceShadow",
                *(f"Shadow{layer}{prop}" for layer in ("", "2nd", "3rd") for prop in ("Border", "Blur", "Receive"))),
     "Rim": ("RimColor", "RimColorTex", "RimBorder", "RimBlur", "RimFresnelPower", "RimDirRange",
             "RimDirStrength", "RimIndirColor", "RimIndirRange", "RimIndirBorder", "RimIndirBlur",
@@ -13,8 +14,8 @@ _GROUPS = {
     "Backlight": ("BacklightColor", "BacklightColorTex", "BacklightBorder", "BacklightBlur",
                   "BacklightDirectivity", "BacklightReceiveShadow", "BacklightMainStrength",
                   "BacklightViewStrength", "BacklightNormalStrength"),
-    "MatCap": ("MatCapColor", "MatCapTex", "MatCapBlendMode"),
-    "Reflection": ("ReflectionColor", "ReflectionColorTex", "Smoothness", "SpecularToon",
+    "MatCap": ("MatCapColor", "MatCapTex", "MatCapBlendMode", "MatCapEnableLighting", "MatCapMainStrength"),
+    "Reflection": ("ReflectionColor", "ReflectionColorTex", "Smoothness", "ApplySpecular", "ApplyReflection", "SpecularToon",
                    "SpecularBorder", "SpecularBlur"),
     "Outline": ("OutlineColor", "OutlineTex", "OutlineWidth"),
 }
@@ -30,9 +31,9 @@ def _value(key, value):
         if value not in range(len(_BLENDS)):
             raise ValueError("Unknown material capture blend mode")
         return _BLENDS[int(value)]
-    if key == "specularToon":
+    if key in ("specularToon", "shadowPostAO", "applySpecular", "applyReflection"):
         if value not in (0, 1):
-            raise ValueError("Expected a specular toggle")
+            raise ValueError("Expected a boolean toggle")
         return bool(value)
     if key.endswith("Color"):
         maximum = 16 if key in ("rimColor", "rimIndirColor", "backlightColor", "matcapColor", "reflectionColor") else 1
@@ -81,6 +82,9 @@ def _active(source):
             keys.extend(names)
             if group == "Shadow":
                 _mask_transform(source["colors"], native)
+            elif group == "MatCap":
+                # An enabled, unassigned MatCap still uses ShaderLab's white texture.
+                native["matcapEnabled"] = True
         elif group == "Shadow":
             native["shadowStrength"] = 0
     bound = set()
