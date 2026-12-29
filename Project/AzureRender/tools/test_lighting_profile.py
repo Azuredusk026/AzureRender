@@ -114,13 +114,18 @@ class LightingProfileTests(unittest.TestCase):
             self.assertNotIn("colorTemperature", entry["mainLight"])
             interior = entry["interiorLights"]
             self.assertEqual(sum(item["enabled"] for item in interior), lamps)
-            self.assertTrue(all(item["falloff"] == "smooth-inverse-square"
+            self.assertTrue(all(item["falloff"] == "inverse-square"
                                 for item in interior if item["enabled"]))
             self.assertEqual(len(interior), 37)
             selectors.add(frozenset(item["id"] for item in interior))
             post = entry["renderSettings"]
-            self.assertEqual(post["bloomThreshold"], 1.1)
-            self.assertEqual(post["bloomStrength"], bloom)
+            self.assertAlmostEqual(post["bloomThreshold"], 1.1 ** 2)
+            self.assertEqual(post["bloomStrength"], 2 * bloom)
+            self.assertEqual(post["saturation"], 1)
+            self.assertEqual(post["vibrance"], {"day": 1.42, "sunset": .95, "night": 1.2, "cloudy": 0}[name])
+            self.assertEqual(post["contrast"], 1)
+            self.assertEqual(entry["sky"]["cloudLighting"], 1)
+            self.assertEqual(entry["sky"]["cloudBankHeight"], inputs["skyViews"][name.title()]["cloudBankHeight"])
             self.assertAlmostEqual(2 ** post["exposure"], brightness)
             self.assertEqual(post["shadowDistance"], 10)
         self.assertEqual(len(selectors), 1)

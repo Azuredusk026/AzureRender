@@ -8,10 +8,6 @@
   },
   "materialProfiles": "roomscene_chiyin_materials.json",
   "refreshBoundMaterials": true,
-  "projectSettings": {
-    "render.antiAliasing": 2,
-    "render.ssaaLineFilter": true
-  },
   "rigPresentation": [
     {"anchor": "7817", "hide": ["7901", "8308", "7120", "7514"], "show": ["7565"],
      "props": [{"renderer": "7814", "clip": "anim_item_novel_loop",
