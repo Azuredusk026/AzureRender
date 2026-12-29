@@ -1,4 +1,5 @@
 #pragma once
+#include "render/scene_passes/SceneFrameSets.hpp"
 
 #include "render/PlanarReflectionView.hpp"
 #include "render/scene_passes/SceneDescriptorBindings.hpp"
@@ -23,6 +24,7 @@ public:
     struct Draw {
         VkBuffer vertices,indices;
         VkDescriptorSet set;
+        SceneFrameSets frame;
         std::uint32_t count,first;
         Push push;
     };
@@ -33,6 +35,7 @@ public:
         const SceneDescriptorBindings& descriptors;
         const std::vector<std::vector<float>>& opacities;
         std::size_t slot;
+        SceneFrameSets frame;
         std::uint32_t instance=0;
         bool radiance=true;
     };
@@ -42,7 +45,7 @@ public:
     ~PlanarReflectionGpu() { release(); }
     PlanarReflectionGpu(const PlanarReflectionGpu&)=delete;
     PlanarReflectionGpu& operator=(const PlanarReflectionGpu&)=delete;
-    void initialize(const std::string& shaders,VkDescriptorSetLayout,bool bindless);
+    void initialize(const std::string& shaders,const SceneSetLayouts&,bool bindless);
     void append(Draws&,const Inputs&,const LoadedAsset& mesh,std::size_t key,const internal::Matrix4& model,
                 std::uint32_t jointBase,const std::array<float,2>& morph) const;
     void record(rhi::ICommandRecorder&,const Draws&) const;

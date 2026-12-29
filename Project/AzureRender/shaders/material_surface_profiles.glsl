@@ -8,7 +8,7 @@ struct PackedMaterialSurfaceProfile {
     vec4 rows[23];
 };
 #include "unlit_texture_layers.glsl"
-layout(std430, binding = 27) readonly buffer MaterialSurfaceProfiles {
+layout(set=1, std430, binding = 27) readonly buffer MaterialSurfaceProfiles {
     PackedMaterialSurfaceProfile profiles[];
 } materialSurfaceProfiles;
 #if defined(AZURE_HAIR_PRIMARY_MIP)

@@ -15,18 +15,16 @@ struct ReferenceObjectShadowRaster {
     vec4 absoluteOrigin;
 };
 
-layout(std140,binding = 0) uniform CameraData {
-#include "scene_camera_fields.glsl"
-    // CharacterInstances appends these pages after the entire camera block, including planar data.
-    layout(offset=880) ReferenceObjectShadowRaster objectShadows[8];
-} camera;
+layout(std140, set = 2, binding = 7) uniform ObjectRasterUniforms {
+    ReferenceObjectShadowRaster objectShadows[8];
+} azureObjectPages;
 
-layout(std430, binding = 10) readonly buffer JointData {
+layout(set=1, std430, binding = 10) readonly buffer JointData {
     mat4 matrices[];
 } jointData;
 
 #include "instance_data.glsl"
-layout(std430, binding = 13) readonly buffer InstanceData {
+layout(set=1, std430, binding = 13) readonly buffer InstanceData {
     InstanceTransforms instances[];
 } instanceData;
 
@@ -47,7 +45,7 @@ layout(location = 1) out vec3 opacityCoordinate;
 
 #if defined(AZURE_COMPUTE_SKINNING)
 #include "skinned_vertex_layout.glsl"
-layout(std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
+layout(set=1, std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
 float posedFloat(uint offset) { return uintBitsToFloat(computed.words[(instanceData.instances[gl_InstanceIndex].meta.y + uint(gl_VertexIndex))*azureSkinnedVertexWordCount+offset]); }
 vec3 posedVector(uint offset) { return vec3(posedFloat(offset),posedFloat(offset+1u),posedFloat(offset+2u)); }
 #endif
@@ -69,7 +67,7 @@ void main() {
     vec4 skinnedPosition = azureSkinPosition(skinMatrix,morphedPosition);
 #endif
     if(azureReferenceObjectShadowRaster&&shadowParameters.cascadeIndex>=5u){
-        ReferenceObjectShadowRaster raster=camera.objectShadows[shadowParameters.cascadeIndex-5u];
+        ReferenceObjectShadowRaster raster=azureObjectPages.objectShadows[shadowParameters.cascadeIndex-5u];
         vec3 world=(shadowParameters.gizmoTransform*skinnedPosition).xyz;
         vec3 relative=azureReferenceRelativePosition(world,raster.control.y,raster.offset.xyz);
         precise vec3 absolute=relative+raster.absoluteOrigin.xyz;

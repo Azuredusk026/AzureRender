@@ -1,4 +1,9 @@
 #version 450
+#if defined(AZURE_SURFACE_RADIANCE_PROBE)
+#define AZURE_SELECTION_SET 0
+#else
+#define AZURE_SELECTION_SET 1
+#endif
 #extension GL_GOOGLE_include_directive : require
 #include "surface_radiance_identity.glsl"
 layout(early_fragment_tests) in;
@@ -10,8 +15,8 @@ layout(location=15,component=1) flat in uvec2 source;
 layout(location=15,component=3) flat in uint drawSlot;
 layout(push_constant) uniform Material {layout(offset=124) uint packedMaterial;} material;
 #endif
-layout(binding=41) uniform usampler2D identities;
-layout(std430,binding=43) buffer Predicate {uint words[];} predicate;
+layout(set=AZURE_SELECTION_SET, binding=41) uniform usampler2D identities;
+layout(set=AZURE_SELECTION_SET, std430,binding=43) buffer Predicate {uint words[];} predicate;
 void main(){
     if(gl_HelperInvocation)return;
     ivec2 pixel=ivec2(gl_FragCoord.xy),extent=textureSize(identities,0);

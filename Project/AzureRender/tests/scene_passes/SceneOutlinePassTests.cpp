@@ -40,6 +40,13 @@ struct Commands final : rhi::ICommandRecorder {
         pipelines.push_back(p);
         if (nested) nested();
     }
+    void bindGraphicsDescriptorSets(VkPipelineLayout pipelineLayout, const VkDescriptorSet* table,
+                                    std::uint32_t count) override {
+        if (count != 3 || !table || !table[0] || !table[1] || !table[2] || table[0] == table[1] ||
+            table[0] == table[2] || table[1] == table[2])
+            throw std::logic_error("Missing frame, material or feature descriptors");
+        bindDescriptorSet(pipelineLayout, table[1]);
+    }
     void bindDescriptorSet(VkPipelineLayout l, VkDescriptorSet set) override {
         step();
         require(l == handle<VkPipelineLayout>(1), "layout");
@@ -123,7 +130,8 @@ void verify() {
     depth.outline[1][1] = handle<VkPipeline>(8);
     std::vector<VkDescriptorSet> sets(8);
     sets[7] = handle<VkDescriptorSet>(9);
-    Pass::Bindings bindings{outline, depth.outline, handle<VkPipelineLayout>(1), sampling, sets, 4, 1, false};
+    Pass::Bindings bindings{outline, depth.outline, handle<VkPipelineLayout>(1), sampling, sets, 4, 1, false,
+                            {handle<VkDescriptorSet>(10), handle<VkDescriptorSet>(11)}};
     Pass::View view{Target::Color, true, false, {true, true}};
     auto resolve = [&mesh](unsigned key) -> Pass::Mesh {
         require(key == 1, "selected span");

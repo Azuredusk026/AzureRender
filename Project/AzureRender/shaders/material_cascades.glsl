@@ -21,12 +21,12 @@ float sampleCascadeShadow(int cascade, float normalDotLight, vec2 depthGradient,
           origin = ivec2(cascade % 2, cascade / 2) * tile;
     ivec2 lo = origin + ivec2(1), hi = origin + tile - ivec2(2);
     vec2 uv = (vec2(origin) + localUv * vec2(tile)) / vec2(extent);
-    float depthRange = camera.cascadeDepthRanges[cascade];
-    bool showcaseShadow = camera.skyParameters.w > 0.5;
+    float depthRange = azureLighting.cascadeDepthRanges[cascade];
+    bool showcaseShadow = azureSky.skyParameters.w > 0.5;
     float worldTexel = showcaseShadow ? depthRange / 4.1 * 2.0 / float(tile.x)
-                                      : camera.cascadeWorldDiameters[cascade] / float(tile.x);
-    if (camera.renderingParameters.w < 0.0) {
-        int kernel = clamp(int(-camera.renderingParameters.w), 1, 5);
+                                      : azureLighting.cascadeWorldDiameters[cascade] / float(tile.x);
+    if (azureSurfaceView.renderingParameters.w < 0.0) {
+        int kernel = clamp(int(-azureSurfaceView.renderingParameters.w), 1, 5);
         float radius = max(1.0, float(kernel) - 1.5);
         float planeWeight = shadowReceiverPlaneWeight(normalCurvature, worldTexel * radius);
         vec2 gradient = depthGradient * planeWeight;
@@ -41,7 +41,7 @@ float sampleCascadeShadow(int cascade, float normalDotLight, vec2 depthGradient,
         float receiver = p.z - bias / depthRange;
         return fixedMainShadow(mainShadowDepth, sharedDepthSampler, kernel, uv, receiver, lo, hi, gradient);
     }
-    float maximumRadius = clamp(camera.renderingParameters.w, 1.0, 16.0);
+    float maximumRadius = clamp(azureSurfaceView.renderingParameters.w, 1.0, 16.0);
     depthGradient *= shadowReceiverPlaneWeight(normalCurvature, worldTexel * maximumRadius);
     float receiver = p.z - shadowReceiverBias(normalDotLight, worldTexel) / depthRange;
     if (showcaseShadow) {
@@ -156,11 +156,11 @@ float sampleCascadeShadow(int cascade, float normalDotLight, vec2 depthGradient,
     return visible / max(totalWeight, 1e-6);
 }
 int azureMainShadowCascade(float depth) {
-    if (depth <= camera.cascadeSplits.x) return 0;
-    if (camera.cascadeSplits.z == 0.0 || depth <= camera.cascadeSplits.y) return 1;
-    return depth <= camera.cascadeSplits.z ? 2 : 3;
+    if (depth <= azureLighting.cascadeSplits.x) return 0;
+    if (azureLighting.cascadeSplits.z == 0.0 || depth <= azureLighting.cascadeSplits.y) return 1;
+    return depth <= azureLighting.cascadeSplits.z ? 2 : 3;
 }
-bool azureHasNextMainCascade(int c) { return c < (camera.cascadeSplits.z == 0.0 ? 1 : 3); }
+bool azureHasNextMainCascade(int c) { return c < (azureLighting.cascadeSplits.z == 0.0 ? 1 : 3); }
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
 #include "selected_receiver.glsl"
 AzureSelectedShadowReceiver selectedShadowReceiver;
@@ -200,7 +200,7 @@ float shadowReceiverCurvature;
     }
 void prepareShadowReceiver() {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-    shadowReceiverDepth = dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz);
+    shadowReceiverDepth = dot(worldPosition - azureView.cameraPosition.xyz, azureView.cameraForward.xyz);
     float depth = shadowReceiverDepth;
     shadowReceiverCascade = azureMainShadowCascade(depth);
     selectedShadowReceiver = azureEmptyShadowReceiver();
@@ -217,22 +217,22 @@ void prepareShadowReceiver() {
 #undef AZURE_STORE_RECEIVER
 
 float sampleShadowMap(float normalDotLight) {
-    if (camera.cascadeSplits.x == 0.0) return 1.0;
+    if (azureLighting.cascadeSplits.x == 0.0) return 1.0;
     // Scene cascades require a directional light owner. Legacy and QA keys supply their own.
-    if (AZURE_VIEW_SCENE_LIGHTING && camera.mainLightDirection.w < .5) return 1.0;
+    if (AZURE_VIEW_SCENE_LIGHTING && azureLighting.mainLightDirection.w < .5) return 1.0;
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
     float depth = shadowReceiverDepth;
     int c = shadowReceiverCascade;
     float result = sampleCascadeShadow(c, normalDotLight, selectedShadowReceiver.currentGradient,
         shadowReceiverCurvature, selectedShadowReceiver.currentPosition);
 #else
-    float depth = dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz);
+    float depth = dot(worldPosition - azureView.cameraPosition.xyz, azureView.cameraForward.xyz);
     int c = azureMainShadowCascade(depth);
     float result = sampleCascadeShadow(c, normalDotLight, shadowReceiverGradients[c], shadowReceiverCurvature);
 #endif
     if (azureHasNextMainCascade(c)) {
-        float previous = c == 0 ? camera.clusterDepth.x : camera.cascadeSplits[c - 1];
-        float blend = smoothstep(mix(previous, camera.cascadeSplits[c], .90), camera.cascadeSplits[c], depth);
+        float previous = c == 0 ? azureView.clipViewport.x : azureLighting.cascadeSplits[c - 1];
+        float blend = smoothstep(mix(previous, azureLighting.cascadeSplits[c], .90), azureLighting.cascadeSplits[c], depth);
         if (blend > 0.0) {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
             result = mix(result, sampleCascadeShadow(c + 1, normalDotLight, selectedShadowReceiver.nextGradient,

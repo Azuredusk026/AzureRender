@@ -69,7 +69,7 @@ const mesh::GridVariant* mesh::MeshFrameBuilder::updateIrradianceVariant(std::si
     return &grid;
 }
 
-void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
+void mesh::MeshFrameBuilder::buildUniformValues(const SceneFrameData& frame) {
     data_.geometry.animationFrames = frame.animations;
 
     const Vector3 center = {
@@ -94,23 +94,31 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
     Matrix4 projection = characterProjection(*data_.view.settings, aspect);
     data_.view.projectionMatrix = projection;
     data_.geometry.viewFrustum = scene::extractFrustumPlanes(multiply(projection, view));
+    if (!std::isfinite(frame.timeSeconds) || std::abs(frame.timeSeconds) > std::numeric_limits<float>::max())
+        throw std::invalid_argument("Invalid unlit presentation time");
     if (data_.view.features.depthOnly) {
         data_.view.samplingProjectionMatrix = projection;
         data_.view.samplingJitter = {};
         data_.surface.referenceCamera = data_.view.settings->cameraView
                                             ? resolveReferenceCamera(*data_.view.settings->cameraView)
                                             : std::nullopt;
-        mesh::UniformBufferObject camera{};
+        auto& camera = data_.view.staticCamera;
+        camera = {};
+        camera.referenceCamera.control[2] = 0;
         if (data_.surface.referenceCamera) {
             if (!data_.surface.referenceCameraPrepared)
                 throw std::invalid_argument("Depth view requires a prepared reference camera");
             camera.referenceCamera = referenceRasterProjectionParameters(*data_.surface.referenceCamera);
         }
         const auto forward = normalize(subtract(data_.view.cameraTarget, data_.view.cameraPosition));
-        camera.cameraPosition = {data_.view.cameraPosition[0], data_.view.cameraPosition[1],
-                                 data_.view.cameraPosition[2], 1.F};
-        camera.cameraForward = {forward[0], forward[1], forward[2], 0.F};
-        std::memcpy(data_.bindings.uniformBuffers.at(frame.currentFrame).mapped, &camera, sizeof(camera));
+        camera.view.cameraPosition = {data_.view.cameraPosition[0], data_.view.cameraPosition[1],
+                                      data_.view.cameraPosition[2], 1.F};
+        camera.view.cameraForward = {forward[0], forward[1], forward[2], 0.F};
+        camera.view.cameraRight = {view[0], view[4], view[8], 0};
+        camera.view.cameraUp = {view[1], view[5], view[9], 0};
+        camera.view.clipViewport = {data_.view.settings->cameraNear, data_.view.settings->cameraFar,
+                                    float(frame.swapchainWidth), float(frame.swapchainHeight)};
+        camera.view.worldToClip = multiply(projection, view);
         return;
     }
     if (data_.lighting.fog) {
@@ -154,7 +162,8 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
             {cameraForward, cameraRight, cameraUp, worldUp, aspect, halfFovTangent}, lightDirection);
     }
 
-    mesh::UniformBufferObject uniform{};
+    auto& uniform = data_.view.staticCamera;
+    uniform = {};
     data_.surface.referenceCamera =
         settings.cameraView ? resolveReferenceCamera(*settings.cameraView) : std::nullopt;
     uniform.referenceCamera.control[2] = 0;
@@ -184,10 +193,10 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
             SceneReferenceDepthPass::active(data_.surface.referenceCamera).objects ? 1U : 0U;
     }
     // The actual view rotation is independent of sky projection scale.
-    uniform.cameraRight = {data_.view.viewMatrix[0], data_.view.viewMatrix[4], data_.view.viewMatrix[8],
-                           data_.view.samplingJitter[0]};
-    uniform.cameraUp = {data_.view.viewMatrix[1], data_.view.viewMatrix[5], data_.view.viewMatrix[9],
-                        data_.view.samplingJitter[1]};
+    uniform.view.cameraRight = {data_.view.viewMatrix[0], data_.view.viewMatrix[4], data_.view.viewMatrix[8],
+                                data_.view.samplingJitter[0]};
+    uniform.view.cameraUp = {data_.view.viewMatrix[1], data_.view.viewMatrix[5], data_.view.viewMatrix[9],
+                             data_.view.samplingJitter[1]};
     const auto& reflection = settings.screenSpaceReflection;
     const bool reflectionActive =
         screenSpaceReflectionActive(reflection, settings.sceneLightingEnabled, data_.view.qaIsolationMode,
@@ -197,55 +206,52 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
         (!data_.reflection.projectedReflections ||
          (data_.view.samplingProjectionMatrix[11] == -1 && data_.view.samplingProjectionMatrix[15] == 0 &&
           data_.view.samplingProjectionMatrix[10] < -1 && data_.view.samplingProjectionMatrix[14] < 0));
-    uniform.screenReflectionWorldToClip = multiply(data_.view.samplingProjectionMatrix, data_.view.viewMatrix);
-    uniform.screenReflectionTrace = {reflectionActive ? (reflectionComputed ? 2.F : 1.F) : 0.F,
-                                     reflection.maxDistance, reflection.thickness, reflection.normalBias};
-    uniform.screenReflectionQuality = {float(reflection.maxSteps), reflection.maxRoughness, reflection.edgeFade,
-                                       reflection.strength};
-    uniform.cascadeDepthRanges = cascades.depthRanges;
-    uniform.cascadeWorldDiameters = cascades.worldDiameters;
-    if (!std::isfinite(frame.timeSeconds) || std::abs(frame.timeSeconds) > std::numeric_limits<float>::max())
-        throw std::invalid_argument("Invalid unlit presentation time");
+    uniform.view.worldToClip = multiply(data_.view.samplingProjectionMatrix, data_.view.viewMatrix);
+    uniform.ssr.screenReflectionTrace = {reflectionActive ? (reflectionComputed ? 2.F : 1.F) : 0.F,
+                                         reflection.maxDistance, reflection.thickness, reflection.normalBias};
+    uniform.ssr.screenReflectionQuality = {float(reflection.maxSteps), reflection.maxRoughness, reflection.edgeFade,
+                                           reflection.strength};
+    uniform.lighting.cascadeDepthRanges = cascades.depthRanges;
+    uniform.lighting.cascadeWorldDiameters = cascades.worldDiameters;
     validateUnlitEffectFrame(settings.unlitEffects);
-    uniform.unlitTimeExposure = {static_cast<float>(frame.timeSeconds), settings.unlitEffects.exposureGain,
-                                 settings.unlitEffects.saturation, 0};
-    uniform.unlitColorGain = {settings.unlitEffects.colorGain[0], settings.unlitEffects.colorGain[1],
-                              settings.unlitEffects.colorGain[2], 0};
+    uniform.surface.unlitGrade = {settings.unlitEffects.exposureGain, settings.unlitEffects.saturation, 0, 0};
+    uniform.surface.unlitColorGain = {settings.unlitEffects.colorGain[0], settings.unlitEffects.colorGain[1],
+                                      settings.unlitEffects.colorGain[2], 0};
     const float skyScale =
         settings.cameraView && settings.cameraView->projection == CameraProjectionKind::Orthographic
             ? 0.F
             : halfFovTangent;
-    uniform.skyRight = {cameraRight[0] * skyScale * aspect, cameraRight[1] * skyScale * aspect,
-                        cameraRight[2] * skyScale * aspect, 0};
-    uniform.skyUp = {cameraUp[0] * skyScale, cameraUp[1] * skyScale, cameraUp[2] * skyScale, 0};
+    uniform.sky.skyRight = {cameraRight[0] * skyScale * aspect, cameraRight[1] * skyScale * aspect,
+                            cameraRight[2] * skyScale * aspect, 0};
+    uniform.sky.skyUp = {cameraUp[0] * skyScale, cameraUp[1] * skyScale, cameraUp[2] * skyScale, 0};
     // skyParameters.w also selects the native mesh shadow filter. Use the
     // spare forward component for the studio backdrop, independently of it.
-    uniform.skyForward = {cameraForward[0], cameraForward[1], cameraForward[2],
-                          localLighting_ && settings.showcasePreset != 0 ? 1.F : 0.F};
+    uniform.sky.skyForward = {cameraForward[0], cameraForward[1], cameraForward[2],
+                              localLighting_ && settings.showcasePreset != 0 ? 1.F : 0.F};
     if (settings.cameraView) {
         const auto shift =
             cameraProjectionRayOffset(*settings.cameraView, cameraRight, cameraUp, skyScale * aspect, skyScale);
         for (unsigned axis = 0; axis < 3; ++axis)
-            uniform.skyForward[axis] += shift[axis];
+            uniform.sky.skyForward[axis] += shift[axis];
     }
-    uniform.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
+    uniform.sky.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
     if (settings.sky.mode == SkyMode::Procedural && skyScale > 0.F)
-        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : data_.view.scene, uniform.skyRight,
-                      uniform.skyUp, uniform.skyColor, uniform.skyDetail,
+        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : data_.view.scene, uniform.sky.skyRight,
+                      uniform.sky.skyUp, uniform.sky.skyColor, uniform.skyDetail,
                       frame.simulationPresentationSeconds.value_or(frame.timeSeconds), frame.skyDetailTier);
-    uniform.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
-                             settings.sky.rotationDegrees * kPi / 180.F,
-                             settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
-    uniform.clusterLighting = {settings.sceneLightingEnabled ? 1.F : 0.F, settings.sky.intensity,
-                               settings.sky.rotationDegrees * kPi / 180.F,
-                               float(settings.environmentSpecularModel)};
-    uniform.cameraPosition = {
+    uniform.sky.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
+                                 settings.sky.rotationDegrees * kPi / 180.F,
+                                 settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
+    uniform.lighting.clusterLighting = {settings.sceneLightingEnabled ? 1.F : 0.F, settings.sky.intensity,
+                                        settings.sky.rotationDegrees * kPi / 180.F,
+                                        float(settings.environmentSpecularModel)};
+    uniform.view.cameraPosition = {
         data_.view.cameraPosition[0],
         data_.view.cameraPosition[1],
         data_.view.cameraPosition[2],
         1.0F,
     };
-    uniform.cameraForward = {
+    uniform.view.cameraForward = {
         cameraForward[0],
         cameraForward[1],
         cameraForward[2],
@@ -268,32 +274,32 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
     data_.reflection.settings[data_.view.currentFrame] = reflection;
     auto& traceView = data_.reflection.views[data_.view.currentFrame];
     traceView.projection = data_.view.samplingProjectionMatrix;
-    traceView.worldToClip = uniform.screenReflectionWorldToClip;
+    traceView.worldToClip = uniform.view.worldToClip;
     for (unsigned axis = 0; axis < 3; ++axis) {
-        traceView.position[axis] = uniform.cameraPosition[axis];
-        traceView.right[axis] = uniform.cameraRight[axis];
-        traceView.up[axis] = uniform.cameraUp[axis];
-        traceView.forward[axis] = uniform.cameraForward[axis];
+        traceView.position[axis] = uniform.view.cameraPosition[axis];
+        traceView.right[axis] = uniform.view.cameraRight[axis];
+        traceView.up[axis] = uniform.view.cameraUp[axis];
+        traceView.forward[axis] = uniform.view.cameraForward[axis];
     }
-    uniform.clusterGrid = {
+    uniform.lighting.clusterGrid = {
         static_cast<float>(mesh::kClusterGridX),
         static_cast<float>(mesh::kClusterGridY),
         static_cast<float>(mesh::kClusterGridZ),
         static_cast<float>(data_.lighting.frameLights.lights().size()),
     };
-    uniform.clusterDepth = {
+    uniform.view.clipViewport = {
         settings.cameraNear,
         settings.cameraFar,
         static_cast<float>(std::max(frame.swapchainWidth, 1U)),
         static_cast<float>(std::max(frame.swapchainHeight, 1U)),
     };
-    uniform.cascadeSplits = {
+    uniform.lighting.cascadeSplits = {
         data_.shadows.cascadeSplits[0],
         data_.shadows.cascadeSplits[1],
         data_.shadows.cascadeSplits[2],
         data_.shadows.cascadeSplits[3],
     };
-    uniform.renderingParameters = {
+    uniform.surface.renderingParameters = {
         settings.outline.silhouetteWidthPixels * (settings.antiAliasing == 2 ? 2.F : 1.F),
         settings.stylizedLightingEnabled ? settings.styleMaskStrength : 0.0F,
         settings.stylizedLightingEnabled ? settings.diffuseBandThreshold : -1.0F,
@@ -306,9 +312,9 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
         {3.0F, 0.48F, 0.04F, 0.85F},
         {4.0F, 0.18F, 0.02F, 0.08F},
     }};
-    uniform.showcaseParameters =
+    uniform.surface.showcaseParameters =
         kShowcasePresets[std::min<std::size_t>(settings.showcasePreset, kShowcasePresets.size() - 1)];
-    uniform.qaParameters = {
+    uniform.surface.qaParameters = {
         static_cast<float>(data_.view.qaIsolationMode),
         static_cast<float>(data_.view.qaEffectMode),
         data_.view.qaEffectEnabled ? 1.0F : 0.0F,
@@ -317,62 +323,65 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
     data_.view.frameCharacterLight = mainCharacterLight && mainCharacterLight != mainSceneLight
                                          ? scaleVector(mainCharacterLight->shape.direction, -1.F)
                                          : lightDirection;
-    uniform.faceLightDirection = {0, 0, -1, 0};
-    uniform.faceSdfParameters = {
+    uniform.face.faceLightDirection = {0, 0, -1, 0};
+    uniform.face.faceSdfParameters = {
         data_.inventory.faceSdfPrepared && settings.faceSdf.enabled ? 1.0F : 0.0F,
         settings.faceSdf.threshold,
         settings.faceSdf.softness,
         settings.faceSdf.mirrorHorizontal ? 1.0F : 0.0F,
     };
-    uniform.faceSdfShadowColor = settings.faceSdf.shadowColor;
-    uniform.mainLightDirection = {lightDirection[0], lightDirection[1], lightDirection[2],
-                                  (frame.qaLightScan || mainSceneLight) ? 1.0F : 0.0F};
+    uniform.face.faceSdfShadowColor = settings.faceSdf.shadowColor;
+    uniform.lighting.mainLightDirection = {lightDirection[0], lightDirection[1], lightDirection[2],
+                                           (frame.qaLightScan || mainSceneLight) ? 1.0F : 0.0F};
     const auto& npr = settings.nprLighting;
-    uniform.nprDirectionBias = {npr.ambientDirection[0], npr.ambientDirection[1], npr.ambientDirection[2],
-                                npr.directionBias};
-    uniform.nprGainFloor = {npr.directionGain, npr.directionFloor, npr.shadowOverride,
-                            npr.useSceneIrradiance ? 1.F : 0.F};
-    uniform.nprAmbientColor = {npr.ambientColor[0], npr.ambientColor[1], npr.ambientColor[2], npr.indoorMix};
-    uniform.nprComposition = {npr.outdoorGain, npr.shadowAmbientGain, npr.litAmbientMix, npr.mainColorMix};
-    uniform.nprMainRadiance = {1, 1, 1, 0};
-    uniform.nprLightingParameters = {npr.enabled && settings.sceneLightingEnabled ? 1.F : 0.F, -1,
-                                     npr.ambientWeight, npr.specularFloor};
+    uniform.lighting.nprDirectionBias = {npr.ambientDirection[0], npr.ambientDirection[1], npr.ambientDirection[2],
+                                         npr.directionBias};
+    uniform.lighting.nprGainFloor = {npr.directionGain, npr.directionFloor, npr.shadowOverride,
+                                     npr.useSceneIrradiance ? 1.F : 0.F};
+    uniform.lighting.nprAmbientColor = {npr.ambientColor[0], npr.ambientColor[1], npr.ambientColor[2],
+                                        npr.indoorMix};
+    uniform.lighting.nprComposition = {npr.outdoorGain, npr.shadowAmbientGain, npr.litAmbientMix, npr.mainColorMix};
+    uniform.lighting.nprMainRadiance = {1, 1, 1, 0};
+    uniform.lighting.nprLightingParameters = {npr.enabled && settings.sceneLightingEnabled ? 1.F : 0.F, -1,
+                                              npr.ambientWeight, npr.specularFloor};
     if (mainCharacterLight) {
         const auto id = mesh::MeshLighting::stableSceneLightId(mainCharacterLight->id);
         const auto& lights = data_.lighting.frameLights.lights();
         for (std::size_t index = 0; index < lights.size(); ++index)
             if (lights[index].stableId == id) {
-                uniform.nprLightingParameters[1] = static_cast<float>(index);
+                uniform.lighting.nprLightingParameters[1] = static_cast<float>(index);
                 if (lights[index].shape.receivers.characters)
-                    uniform.nprMainRadiance = {lights[index].color[0], lights[index].color[1],
-                                               lights[index].color[2], lights[index].intensity};
+                    uniform.lighting.nprMainRadiance = {lights[index].color[0], lights[index].color[1],
+                                                        lights[index].color[2], lights[index].intensity};
                 break;
             }
     }
     const auto& probe = data_.view.scene.reflectionProbe;
     const auto probeLod = probe.lodMapping ? probe.lodMapping->shaderParameters() : std::array<float, 3>{};
-    uniform.probeCenter = {probe.center[0], probe.center[1], probe.center[2], probeLod[0]};
-    uniform.probeHalfExtents = {probe.halfExtents[0], probe.halfExtents[1], probe.halfExtents[2], probeLod[1]};
+    uniform.lighting.probeCenter = {probe.center[0], probe.center[1], probe.center[2], probeLod[0]};
+    uniform.lighting.probeHalfExtents = {probe.halfExtents[0], probe.halfExtents[1], probe.halfExtents[2],
+                                         probeLod[1]};
     const auto projectionOrigin = probe.projectionOrigin.value_or(probe.capturePosition);
-    uniform.probeCapture = {projectionOrigin[0], projectionOrigin[1], projectionOrigin[2], probeLod[2]};
-    uniform.probeParameters = {!probe.texture.empty() ? 1.F : 0.F, probe.intensity, probe.blendDistance,
-                               probe.boxProjection ? 1.F : 0.F};
+    uniform.lighting.probeCapture = {projectionOrigin[0], projectionOrigin[1], projectionOrigin[2], probeLod[2]};
+    uniform.lighting.probeParameters = {!probe.texture.empty() ? 1.F : 0.F, probe.intensity, probe.blendDistance,
+                                        probe.boxProjection ? 1.F : 0.F};
     const auto& gi = data_.view.scene.irradianceVolume;
     const auto& origin = activeGrid ? activeGrid->origin : data_.lighting.irradianceVolume.origin;
-    uniform.irradianceOriginSpacing = {origin[0], origin[1], origin[2],
-                                       activeGrid ? activeGrid->spacing : data_.lighting.irradianceVolume.spacing};
+    uniform.lighting.irradianceOriginSpacing = {origin[0], origin[1], origin[2],
+                                                activeGrid ? activeGrid->spacing
+                                                           : data_.lighting.irradianceVolume.spacing};
     const auto& irradianceDimensions = activeGrid ? activeGrid->dimensions
                                        : data_.lighting.irradianceClipmapActive
                                            ? data_.lighting.irradianceClipmapDimensions
                                            : data_.lighting.irradianceVolume.dimensions;
-    uniform.irradianceDimensionsEnabled = {
+    uniform.lighting.irradianceDimensionsEnabled = {
         float(irradianceDimensions[0]), float(irradianceDimensions[1]), float(irradianceDimensions[2]),
         float(irradianceGridQueryFlags(
             gi.sampling.enabledFlags(gi.enabled && (activeGrid || data_.lighting.irradianceClipmap ||
                                                     !data_.lighting.irradianceVolume.cells.empty())),
             activeGrid ? activeGrid->basis : data_.lighting.irradianceVolume.basis))};
-    uniform.irradianceParameters = {gi.intensity, gi.sampling.normalOffset, gi.sampling.jitterAmplitude,
-                                    gi.sampling.phase};
+    uniform.lighting.irradianceParameters = {gi.intensity, gi.sampling.normalOffset, gi.sampling.jitterAmplitude,
+                                             gi.sampling.phase};
     const auto& depthSource = data_.surface.overlaySceneDepth.at(data_.view.currentFrame);
     const bool depthAvailable = reflectionActive && reflectionComputed && depthSource.view != VK_NULL_HANDLE &&
                                 depthSource.image.width == frame.swapchainWidth &&
@@ -381,14 +390,9 @@ void mesh::MeshFrameBuilder::updateUniformBuffer(const SceneFrameData& frame) {
                      data_.view.settings->nprLighting.enabled;
     data_.bindings.sampling.beginFrame(
         data_.view.currentFrame, depthAvailable,
-        {uniform.clusterLighting[0], uniform.qaParameters[0], uniform.qaParameters[1], uniform.qaParameters[2],
-         uniform.screenReflectionTrace[0]},
+        {uniform.lighting.clusterLighting[0], uniform.surface.qaParameters[0], uniform.surface.qaParameters[1],
+         uniform.surface.qaParameters[2], uniform.ssr.screenReflectionTrace[0]},
         lit, data_.surface.opaqueRadianceActive, data_.view.qaIsolationMode, data_.view.qaEffectMode);
-    // Only the audited ordinary opaque path can use this copy. Its shaders
-    // have no time-dependent texture layers or refraction.
-    data_.view.staticCamera = uniform;
-    data_.view.staticCamera.unlitTimeExposure[0] = 0.F;
-    std::memcpy(data_.bindings.uniformBuffers[data_.view.currentFrame].mapped, &uniform, sizeof(uniform));
 }
 
 void mesh::MeshFrameBuilder::updateClusteredLighting(const Matrix4& view, const Matrix4& projection) {

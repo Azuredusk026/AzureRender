@@ -1,21 +1,13 @@
 #pragma once
 
 #include "render/ObjectShadowAtlas.hpp"
-#include "render/ReferenceRasterProjection.hpp"
+#include "render/ReferenceObjectRasterUniforms.hpp"
 #include "render/ScreenObjectVisibility.hpp"
 #include "scene/TransformEditing.hpp"
 
 #include <stdexcept>
 
 namespace azurerender {
-
-struct alignas(16) SceneReferenceObjectShadowRasterParameters {
-    ReferenceRasterProjectionParameters raster;
-    std::array<float,4> absoluteOrigin{};
-};
-static_assert(sizeof(SceneReferenceObjectShadowRasterParameters)==128);
-static_assert(offsetof(SceneReferenceObjectShadowRasterParameters,absoluteOrigin)==112);
-using SceneReferenceObjectShadowRasterArray=std::array<SceneReferenceObjectShadowRasterParameters,kObjectShadowCapacity>;
 
 inline const SceneReferenceObjectVisibilitySettings& requireObjectVisibility(const PreparedReferenceCameraView& camera) {
     const auto& settings = camera.descriptor().objectVisibility;

@@ -212,7 +212,7 @@ std::size_t exercise(Probe& gpu, bool indexed, bool full, unsigned reserve = 0) 
     const auto write = [&](const Bindings::Sets& pending) {
         require(owner.sets().empty(), "Pending sets escaped");
         for (unsigned slot : {0U,1U})
-            writer.writeSlot(pending, slot, a, {a,b,c,d,a,96},
+            writer.writeSlot(pending, slot, {a,b,c,d,a,96},
                 {image(9), full ? &b : nullptr, full ? &clipmap : nullptr, full ? clipmap.parameters() : d,a,b,c},
                 {image(3), c, atlas, {image(10).view,image(4).view},
                  full ? &history : nullptr},

@@ -67,9 +67,9 @@ void ScenePipelineRegistry::setFacing(Description& desc, unsigned facing, bool f
     desc.cullMode = facing >= 2 || !faceCulling ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
 }
 
-VkPipelineLayout ScenePipelineRegistry::createLayout(VkDescriptorSetLayout sets, unsigned pushBytes) const {
+VkPipelineLayout ScenePipelineRegistry::createLayout(const SceneSetLayouts& sets, unsigned pushBytes) const {
     const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, pushBytes};
-    return backend_.createPipelineLayout(sets, &range);
+    return backend_.createPipelineLayoutForSets(sets.data(), static_cast<unsigned>(sets.size()), &range);
 }
 
 ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLayout layout) const {

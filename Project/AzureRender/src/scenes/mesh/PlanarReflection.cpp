@@ -37,7 +37,7 @@ void ReflectionFeature::resize(const RenderContext& context) {
 void ReflectionFeature::bindDescriptors() {
     reflection_.descriptorPublished.fill(false);
     if (reflection_.planar)
-        reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.descriptors.layout(),
+        reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.layouts(),
                                        bindings_.bindlessTextures);
 }
 
@@ -106,7 +106,6 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
 
     if (reflection_.screenReflectionPrepared()) publishScreenReflectionOutput(static_cast<unsigned>(frame.currentFrame));
     const bool lit = view_.settings && view_.settings->sceneLightingEnabled;
-    auto* camera = static_cast<char*>(bindings_.uniformBuffers.at(frame.currentFrame).mapped);
     reflection_.planarView.reset();
     target_.reset();
     if (!reflection_.planar || !lit) return;
@@ -116,7 +115,7 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
     if (!plane) throw std::invalid_argument("Planar reflector layout requires a scene reload");
     if (!node.resourceId.empty() && !node.visible) return;
     auto view = PlanarReflectionView::make(*plane, view_.transforms.resolve(view_.scene).at(i),
-                                           view_.cameraView().position, view_.staticCamera.screenReflectionWorldToClip);
+                                           view_.cameraView().position, view_.staticCamera.view.worldToClip);
     if (!view) return;
     // Empty mirrors still clear their attachments. Do not schedule occluder
     // draws or fetch a zero-coverage texture when every marked source is out.
@@ -133,8 +132,6 @@ void ReflectionFeature::prepare(const SceneFrameData& frame) {
     view->eye = target_->camera.view.position;
     reflection_.planarView = *view;
     view_.staticCamera.planar = view->parameters;
-    std::memcpy(camera + offsetof(mesh::UniformBufferObject, planar), &view_.staticCamera.planar,
-                sizeof(view_.staticCamera.planar));
 }
 
 std::shared_ptr<const PlanarReflectionGpu::Draws> ReflectionFeature::freezeReflectionDraws(std::size_t slot) const {
@@ -142,7 +139,7 @@ std::shared_ptr<const PlanarReflectionGpu::Draws> ReflectionFeature::freezeRefle
     if (!reflection_.planarView) return draws;
     if (!skin_.snapshot) throw std::logic_error("Expected the submitted scene snapshot");
     PlanarReflectionGpu::Inputs inputs{*inventory_.gpu, inventory_.materials, bindings_.descriptors,
-                                       skin_.snapshot->nodeWorldOpacities, slot};
+                                       skin_.snapshot->nodeWorldOpacities, slot, bindings_.uniforms.sets(slot)};
     bool active = false;
     // The main eye's visible subset omits objects reflected from off screen.
     const auto& instances = skin_.snapshot->instances;

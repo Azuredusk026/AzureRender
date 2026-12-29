@@ -1,4 +1,5 @@
 #pragma once
+#include "render/scene_passes/SceneFrameSets.hpp"
 
 #include "render/GpuPredicateDrawSelection.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
@@ -27,6 +28,7 @@ public:
         VkPipelineLayout layout;
         VkPipeline copy, commit;
         VkDescriptorSet set;
+        SceneFrameSets frame;
     };
     SceneRadianceSelection() = default;
     SceneRadianceSelection(const SceneRadianceSelection&) = delete;
@@ -64,7 +66,7 @@ public:
     }
     Recording bind(std::size_t slot, VkImage depth, VkImageView view, VkPipelineLayout layout,
                    VkPipeline copy, VkPipeline commit, const std::vector<VkDescriptorSet>&,
-                   std::size_t setsPerSlot);
+                   std::size_t setsPerSlot, SceneFrameSets);
     VkImage validationDepth(std::size_t slot) const { return frames_.at(slot).depth.image; }
     rhi::RenderPassBeginDesc validationDescription(const Recording&) const;
     void recordDepthCopy(rhi::ICommandRecorder&, const Recording&) const;

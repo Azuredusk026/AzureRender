@@ -98,7 +98,7 @@ void SceneRadianceSelection::prepare(std::size_t slot, const rhi::GpuBuffer* sou
 
 SceneRadianceSelection::Recording SceneRadianceSelection::bind(std::size_t slot, VkImage depth,
     VkImageView view, VkPipelineLayout layout, VkPipeline copy, VkPipeline commit,
-    const std::vector<VkDescriptorSet>& sets, std::size_t setsPerSlot) {
+    const std::vector<VkDescriptorSet>& sets, std::size_t setsPerSlot, SceneFrameSets frameSets) {
     auto& frame = frames_.at(slot);
     if (!frame.ticket || frame.recorded || !setsPerSlot || slot >= sets.size() / setsPerSlot)
         throw std::logic_error("Invalid radiance selection recording");
@@ -109,7 +109,7 @@ SceneRadianceSelection::Recording SceneRadianceSelection::bind(std::size_t slot,
                 view, cache_->sampler(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL});
         frame.boundDepth = view;
     }
-    return {slot, frame.generation, this, depth, layout, copy, commit, sets.at(first)};
+    return {slot, frame.generation, this, depth, layout, copy, commit, sets.at(first), frameSets};
 }
 
 const SceneRadianceSelection::Frame& SceneRadianceSelection::checked(const Recording& recording) const {
@@ -137,7 +137,7 @@ void SceneRadianceSelection::recordDepthCopy(rhi::ICommandRecorder& commands, co
     description.clearValues = {clear};
     commands.beginFullExtentPass(description);
     commands.bindPipeline(recording.copy);
-    commands.bindDescriptorSet(recording.layout, recording.set);
+    recording.frame.bind(commands, recording.layout, recording.set);
     commands.draw(3);
     commands.endRenderPass();
     commands.imageBarrier({recording.sourceDepth, read, attachment, 1, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
@@ -161,7 +161,7 @@ void SceneRadianceSelection::record(rhi::ICommandRecorder& commands, const Recor
     commands.bufferBarrier({flag.buffer, 0, flag.size, compute, compute,
         VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_WRITE_BIT});
     commands.bindComputePipeline(recording.commit);
-    commands.bindComputeDescriptorSet(recording.layout, recording.set);
+    recording.frame.bindCompute(commands, recording.layout, recording.set);
     commands.dispatch(1, 1, 1);
     cache_->recordSelectionReady(commands, index);
     commands.bufferBarrier({frame.output.buffer, 0, frame.output.size, compute, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT,

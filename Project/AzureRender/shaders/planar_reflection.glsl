@@ -2,21 +2,21 @@
 #define AZURE_PLANAR_REFLECTION_GLSL
 
 // Explicit taps keep boundaries premultiplied, without an extra sampler slot.
-layout(rgba32f,binding=52) uniform readonly image2D planarRadiance;
+layout(set=1, rgba32f,binding=52) uniform readonly image2D planarRadiance;
 vec4 planarTap(ivec2 pixel, ivec2 size) {
     return imageLoad(planarRadiance,clamp(pixel,ivec2(0),size-1));
 }
 
 vec4 samplePlanarRadiance(vec3 position, vec3 normal, float roughness) {
-    vec4 plane=camera.planarEquation, surface=camera.planarSurface;
+    vec4 plane=azurePlanar.planarEquation, surface=azurePlanar.planarSurface;
     float distanceToPlane=dot(plane,vec4(position,1));
     float alignment=dot(normal,plane.xyz);
     if(abs(distanceToPlane)>=surface.x || alignment<surface.y || roughness>=surface.z)
         return vec4(0);
     vec4 point=vec4(position-distanceToPlane*plane.xyz,1);
-    vec2 aperture=abs(vec2(dot(point,camera.planarX),dot(point,camera.planarY)));
+    vec2 aperture=abs(vec2(dot(point,azurePlanar.planarX),dot(point,azurePlanar.planarY)));
     if(max(aperture.x,aperture.y)>=1.0)return vec4(0);
-    vec4 clip=camera.screenReflectionWorldToClip*point;
+    vec4 clip=azureView.worldToClip*point;
     if(clip.w<=0.0)return vec4(0);
     vec2 uv=clip.xy/clip.w*.5+.5;
     if(any(lessThan(uv,vec2(0))) || any(greaterThan(uv,vec2(1))))return vec4(0);
@@ -27,7 +27,7 @@ vec4 samplePlanarRadiance(vec3 position, vec3 normal, float roughness) {
     vec4 value=mix(mix(planarTap(base,size),planarTap(base+ivec2(1,0),size),f.x),
                    mix(planarTap(base+ivec2(0,1),size),planarTap(base+ivec2(1),size),f.x),f.y);
     float glossRange=roughness/surface.z;
-    float radius=camera.planarFilter.x*glossRange*glossRange;
+    float radius=azurePlanar.planarFilter.x*glossRange*glossRange;
     if(radius>.25) {
         const vec2 offsets[8]=vec2[8](vec2(1,0),vec2(0,1),vec2(-1,0),vec2(0,-1),
             vec2(.5,.5),vec2(-.5,.5),vec2(-.5,-.5),vec2(.5,-.5));

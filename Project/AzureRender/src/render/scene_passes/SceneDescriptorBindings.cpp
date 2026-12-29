@@ -39,7 +39,6 @@ SceneDescriptorLayout::Plan SceneDescriptorLayout::plan() const {
                          VkShaderStageFlags stages = VK_SHADER_STAGE_FRAGMENT_BIT) {
         result.bindings.push_back({binding, type, count, stages});
     };
-    add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, vertex | fragment);
     if (bindless) {
         const auto textures = SceneMaterialTable::sharedSlots
             + std::uint64_t{SceneMaterialTable::materialSlots} * capacity;

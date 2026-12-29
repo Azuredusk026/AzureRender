@@ -148,12 +148,7 @@ VkPipeline ViewFogResources::materialPipeline(bool additive, bool color,
     return materials[additive][color][facing];
 }
 
-void ViewFogResources::record(rhi::ICommandRecorder &commands, VkPipelineLayout layout,
-                                                    VkDescriptorSet descriptor,
-                                                    SceneSubmissionCounters *counters) const {
-    commands.bindDescriptorSet(layout, descriptor);
-    if (counters)
-        ++counters->descriptorSetBinds;
+void ViewFogResources::record(rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters) const {
     for (const auto pipeline : surface) {
         commands.bindPipeline(pipeline);
         commands.draw(3);

@@ -3,7 +3,7 @@
 #include "fog_transport.glsl"
 #include "fog_view_projection.glsl"
 #include "view_fog_medium.glsl"
-layout(binding=35) uniform sampler3D viewFogVolume;
+layout(set=1, binding=35) uniform sampler3D viewFogVolume;
 AzureFogTransport azureViewAnalyticFog(vec2 pixel,float depth){
     vec2 unitPixel=pixel/viewFogRows[3].xy;
     vec3 origin,position;

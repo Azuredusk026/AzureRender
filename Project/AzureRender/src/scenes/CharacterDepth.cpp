@@ -101,13 +101,11 @@ void MeshDrawEncoder::recordOverlayDepth(const RenderContext& context, const Sce
     colorRequired |= compositeReceiver || snapshot.singlePassOpaqueActive;
     if (refractive && snapshot.settings.characterPresentation.backgroundEnabled) {
         const auto& pipelines = bindings_.graphics.view();
-        const auto index =
-            bindings_.bindlessTextures ? context.currentFrame : context.currentFrame * inventory_.materials.size();
         commands.setViewport(static_cast<float>(context.renderExtent.width),
                              static_cast<float>(context.renderExtent.height));
         commands.setScissor(context.renderExtent);
         commands.bindPipeline(pipelines.snapshotBackground);
-        commands.bindDescriptorSet(pipelines.layout, bindings_.descriptors.sets().at(index));
+        bindings_.bind(commands, context.currentFrame);
         commands.draw(3);
         if (auto* counters = context.submissionCounters) {
             ++counters->pipelineBinds;
@@ -146,8 +144,7 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                          static_cast<float>(context.renderExtent.height));
     commands.setScissor(context.renderExtent);
     if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                   bindings_.descriptors.sets()[context.currentFrame]);
+        bindings_.bind(commands, context.currentFrame);
         if (counters) ++counters->descriptorSetBinds;
     }
     // The reference depth clip interval is independent of the main camera's device depth.
@@ -226,11 +223,8 @@ void MeshDrawEncoder::recordDepthCoverage(const RenderContext& context, const Sc
                            ? bindings_.sampling.radianceValidation()[surfaceFacingIndex(m.doubleSided, mirrored)]
                            : (simpleDepth ? depthPipeline
                                           : bindings_.sampling.materialLightingPipeline(m, depthPipeline))));
-            const auto set = bindings_.bindlessTextures ? context.currentFrame
-                                                        : context.currentFrame * inventory_.materials.size() +
-                                                              materialBase + primitive.materialIndex;
             if (!bindings_.bindlessTextures) {
-                commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[set]);
+                bindings_.bind(commands, context.currentFrame, materialBase + primitive.materialIndex);
                 if (counters) ++counters->descriptorSetBinds;
             }
             if (counters && !prefill && !ordinaryColor && !classColor) ++counters->pipelineBinds;

@@ -8,18 +8,18 @@ layout(location=3) out vec4 outputRadianceB;
 layout(location=4) out vec4 outputRadianceC;
 layout(location=5) out uvec4 outputRadianceIdentity;
 #else
-layout(binding=38) uniform sampler2D surfaceRadianceA;
-layout(binding=39) uniform sampler2D surfaceRadianceB;
-layout(binding=40) uniform sampler2D surfaceRadianceC;
-layout(binding=41) uniform usampler2D surfaceRadianceIdentity;
+layout(set=1, binding=38) uniform sampler2D surfaceRadianceA;
+layout(set=1, binding=39) uniform sampler2D surfaceRadianceB;
+layout(set=1, binding=40) uniform sampler2D surfaceRadianceC;
+layout(set=1, binding=41) uniform usampler2D surfaceRadianceIdentity;
 #endif
 bool azureSurfaceRadianceMode(){
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING) || defined(AZURE_INDEPENDENT_COVERAGE)
     return false;
 #else
-    return azureOrdinaryOpaque&&camera.clusterLighting.x>.5
-        &&int(floor(camera.qaParameters.x+.5))==0&&int(floor(camera.qaParameters.y+.5))==0
-        &&(camera.screenReflectionTrace.x<=.5||camera.screenReflectionTrace.x>1.5);
+    return azureOrdinaryOpaque&&azureLighting.clusterLighting.x>.5
+        &&int(floor(azureSurfaceView.qaParameters.x+.5))==0&&int(floor(azureSurfaceView.qaParameters.y+.5))==0
+        &&(azureReflection.screenReflectionTrace.x<=.5||azureReflection.screenReflectionTrace.x>1.5);
 #endif
 }
 #if defined(AZURE_OPAQUE_SNAPSHOT)
@@ -37,7 +37,7 @@ void azureStoreSurfaceRadiance(vec3 beauty,vec3 response,vec3 radiance,vec3 ambi
 void azureWriteCachedSurfaceRadiance(ivec2 pixel,vec3 geometricNormal){
     vec4 a=texelFetch(surfaceRadianceA,pixel,0),b=texelFetch(surfaceRadianceB,pixel,0),c=texelFetch(surfaceRadianceC,pixel,0);
     vec3 beauty=a.rgb;
-    if(camera.screenReflectionTrace.x>1.5){
+    if(azureReflection.screenReflectionTrace.x>1.5){
         vec4 reflection=sampleComputedScreenReflection(AZURE_FRAGMENT_COORD.xy/vec2(textureSize(opaqueSceneColor,0)));
         beauty=azureComposeSurfaceRadiance(a,b,c,reflection);
     }
@@ -53,11 +53,11 @@ bool azureWriteSurfaceRadiance(vec3 geometricNormal){
 #if defined(AZURE_SURFACE_RADIANCE_CAPTURE_FAILURES)
     if(!azureSurfaceRadianceMode()){
 #if defined(AZURE_SURFACE_RADIANCE_CAPTURE_FAILURES)
-        uint modeBits=(azureOrdinaryOpaque?1u:0u)|(camera.clusterLighting.x>.5?2u:0u)
-            |(int(floor(camera.qaParameters.x+.5))==0?4u:0u)|(int(floor(camera.qaParameters.y+.5))==0?8u:0u)
-            |((camera.screenReflectionTrace.x<=.5||camera.screenReflectionTrace.x>1.5)?16u:0u);
+        uint modeBits=(azureOrdinaryOpaque?1u:0u)|(azureLighting.clusterLighting.x>.5?2u:0u)
+            |(int(floor(azureSurfaceView.qaParameters.x+.5))==0?4u:0u)|(int(floor(azureSurfaceView.qaParameters.y+.5))==0?8u:0u)
+            |((azureReflection.screenReflectionTrace.x<=.5||azureReflection.screenReflectionTrace.x>1.5)?16u:0u);
         uvec4 requested=azureSurfaceRadianceIdentity(gl_FragCoord.z,surfaceRadianceSource,uint(gl_PrimitiveID),material.materialPadding>>1u);
-        azureRadianceFailure(1u,requested,uvec4(floatBitsToUint(camera.clusterLighting.x),floatBitsToUint(camera.qaParameters.x),floatBitsToUint(camera.qaParameters.y),floatBitsToUint(camera.screenReflectionTrace.x)),modeBits);
+        azureRadianceFailure(1u,requested,uvec4(floatBitsToUint(azureLighting.clusterLighting.x),floatBitsToUint(azureSurfaceView.qaParameters.x),floatBitsToUint(azureSurfaceView.qaParameters.y),floatBitsToUint(azureReflection.screenReflectionTrace.x)),modeBits);
 #endif
         return false;
     }

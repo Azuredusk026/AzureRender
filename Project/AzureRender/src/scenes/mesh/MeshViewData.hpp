@@ -23,7 +23,7 @@ struct MeshViewData {
         features.apply(frameSettings);
         settings = &frameSettings;
     }
-    UniformBufferObject staticCamera{};
+    FrameUniformValues staticCamera{};
     std::array<float, 2> samplingJitter{};
     std::uint64_t temporalSceneGeneration = 1;
     scene::SceneDescription scene;

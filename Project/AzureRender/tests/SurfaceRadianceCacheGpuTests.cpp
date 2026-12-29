@@ -98,7 +98,7 @@ struct Resources{
   copyUpload=host.allocator.createBuffer(bytes,VK_BUFFER_USAGE_TRANSFER_SRC_BIT,true);copyRead=host.allocator.createBuffer(bytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
   rhi::RenderPassDesc desc;desc.depthAttachment=0;desc.attachments={{VK_FORMAT_D32_SFLOAT,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,true,true,true}};
   copyPass=rhi.createRenderPass(desc);copyFrame=rhi.createFramebuffer({copyPass,{depthView},extent.width,extent.height});
-  copyVertex=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_depth_copy.vert.spv"));copyFragment=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_depth_copy.frag.spv"));
+  copyVertex=rhi.createShaderModule(readBinaryFile(shaders+"/surface_radiance_depth_copy.vert.spv"));copyFragment=rhi.createShaderModule(readBinaryFile(shaders+"/probes/surface_radiance_depth_copy_probe.frag.spv"));
   rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=copyVertex;pipeline.fragmentShader=copyFragment;pipeline.layout=layout;pipeline.renderPass=copyPass;
   pipeline.cullMode=VK_CULL_MODE_NONE;pipeline.depthCompare=VK_COMPARE_OP_ALWAYS;copyPipeline=rhi.createGraphicsPipeline(pipeline);
   rhi.writeDescriptorImage({set,44,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,copySourceView,source->sampler(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL});

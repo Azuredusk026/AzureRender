@@ -1,5 +1,8 @@
+#ifndef AZURE_STATISTICS_SET
+#define AZURE_STATISTICS_SET 1
+#endif
 #if defined(AZURE_SURFACE_RADIANCE_DIAGNOSTICS)
-layout(std430,binding=42) buffer SurfaceRadianceStatistics {uint values[];} surfaceRadianceStatistics;
+layout(set=AZURE_STATISTICS_SET, std430,binding=42) buffer SurfaceRadianceStatistics {uint values[];} surfaceRadianceStatistics;
 bool azureRadianceSample(){
     if(gl_HelperInvocation)return false;
 #if defined(AZURE_SURFACE_RADIANCE_SPARSE_DIAGNOSTICS)

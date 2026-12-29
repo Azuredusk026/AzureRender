@@ -1,13 +1,10 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 // Evaluate the shared pose directly. Reflected objects need not occur in the
 // primary eye's visible subset or its optional compute skinning batch.
-layout(std140,binding=0) uniform Camera {
-    layout(offset=448) mat4 worldToClip;
-    layout(offset=800) vec4 plane;
-    vec4 apertureX,apertureY,surface,filterSettings;
-} camera;
-layout(std430,binding=10) readonly buffer JointData { mat4 matrices[]; } pose;
+#include "surface_camera_fields.glsl"
+layout(set=1, std430,binding=10) readonly buffer JointData { mat4 matrices[]; } pose;
 layout(push_constant) uniform Draw {
     mat4 model;
     uvec4 indices;
@@ -34,12 +31,12 @@ void main() {
     mat4 world = drawData.model * skin;
     vec3 local = position + drawData.controls.x * morph0 + drawData.controls.y * morph1;
     vec3 incident = (world * vec4(local,1)).xyz;
-    float distanceToPlane = dot(camera.plane, vec4(incident,1));
-    vec3 reflected = incident - 2.0 * distanceToPlane * camera.plane.xyz;
-    gl_Position = camera.worldToClip * vec4(reflected,1);
-    clipDistance = distanceToPlane - camera.filterSettings.y;
+    float distanceToPlane = dot(azurePlanar.planarEquation, vec4(incident,1));
+    vec3 reflected = incident - 2.0 * distanceToPlane * azurePlanar.planarEquation.xyz;
+    gl_Position = azureView.worldToClip * vec4(reflected,1);
+    clipDistance = distanceToPlane - azurePlanar.planarFilter.y;
     uv = texcoord;
     mat3 basis = mat3(world);
-    worldNormal = abs(determinant(basis)) > 1.e-9 ? transpose(inverse(basis)) * normal : camera.plane.xyz;
+    worldNormal = abs(determinant(basis)) > 1.e-9 ? transpose(inverse(basis)) * normal : azurePlanar.planarEquation.xyz;
     worldPosition = incident;
 }

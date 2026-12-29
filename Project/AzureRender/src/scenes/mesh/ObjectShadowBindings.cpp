@@ -75,14 +75,7 @@ void ShadowFeature::bindInstances() {
                 active = true;
             }
         }
-        if (active) {
-            auto& uniform = bindings_.uniformBuffers[view_.currentFrame];
-            constexpr auto offset = sizeof(mesh::UniformBufferObject);
-            if (uniform.size < offset + sizeof(raster))
-                throw std::logic_error("Reference object raster uniforms were not prepared");
-            std::memcpy(static_cast<char*>(uniform.mapped) + offset, raster.data(), sizeof(raster));
-            device_.allocator->flush(uniform, offset, sizeof(raster));
-        }
+        if (active) bindings_.uniforms.uploadObjectPages(view_.currentFrame, raster);
     }
     shadows_.objectAtlas->prepare(shadows_.objectShadowMaxDimension, shadows_.objectShadowPages,
                                   materialVisibility);

@@ -2,6 +2,7 @@
 
 #include "scenes/mesh/MeshProgramTypes.hpp"
 #include "scenes/mesh/MaterialFallbacks.hpp"
+#include "scenes/mesh/MeshUniformBuffers.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "render/OctahedralEnvironmentGpu.hpp"
@@ -37,7 +38,12 @@ struct MeshMaterialResources {
     std::vector<VkDescriptorSet> iblPrefilterSets;
     VkPipelineLayout iblPrefilterPipelineLayout = VK_NULL_HANDLE;
     VkPipeline iblPrefilterPipeline = VK_NULL_HANDLE;
-    std::vector<rhi::GpuBuffer> uniformBuffers;
+    MeshUniformBuffers uniforms;
+
+    SceneSetLayouts layouts() const { return uniforms.layouts(descriptors.layout()); }
+    void bind(rhi::ICommandRecorder& commands, std::size_t slot, std::size_t material = 0) const {
+        uniforms.sets(slot).bind(commands, graphics.view().layout, descriptors.at(slot, material));
+    }
     // Immutable material table. Owned from load through retirement at unload.
     rhi::GpuBuffer materialSurfaceProfiles;
 };

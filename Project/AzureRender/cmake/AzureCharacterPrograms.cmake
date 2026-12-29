@@ -28,6 +28,7 @@ set(AZURE_CHARACTER_SOURCES
     src/scenes/CharacterTextures.cpp
     src/scenes/CharacterResources.cpp
     src/scenes/mesh/MaterialFallbacks.cpp
+    src/scenes/mesh/MeshUniformBuffers.cpp
     src/scenes/CharacterAttachments.cpp
     src/scenes/CharacterDepth.cpp
     src/scenes/CharacterLighting.cpp

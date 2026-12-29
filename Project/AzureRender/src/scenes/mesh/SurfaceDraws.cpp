@@ -56,7 +56,7 @@ MeshDepthCommands OpaqueAndTransparentFeature::declareDepthCommands(
     const auto selection = surface_.radianceSelection.bind(
         context.currentFrame, context.sceneDepthImage, context.sceneDepthView, bindings_.graphics.view().layout,
         bindings_.sampling.copyPipeline(), bindings_.sampling.commitPipeline(), bindings_.descriptors.sets(),
-        bindings_.bindlessTextures ? 1 : inventory_.materials.size());
+        bindings_.bindlessTextures ? 1 : inventory_.materials.size(), bindings_.uniforms.sets(context.currentFrame));
     const auto& predicate = surface_.surfaceRadiance->selectionBuffer(static_cast<unsigned>(context.currentFrame));
     const auto flag = mesh::importHostStorage(graph, "character-radiance-predicate", predicate);
     rhi::ImageBarrierDesc depthInitial{};

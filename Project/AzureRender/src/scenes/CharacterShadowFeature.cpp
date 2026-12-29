@@ -225,8 +225,7 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
         ++context.submissionCounters->pipelineBinds;
     }
     if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                   bindings_.descriptors.sets()[context.currentFrame]);
+        bindings_.bind(commands, context.currentFrame);
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->descriptorSetBinds;
         }
@@ -283,10 +282,7 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
                         continue;
                     }
                     if (!bindings_.bindlessTextures) {
-                        const std::size_t descriptorIndex = context.currentFrame * inventory_.materials.size() +
-                                                            globalMaterialBase + primitive.materialIndex;
-                        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                                   bindings_.descriptors.sets()[descriptorIndex]);
+                        bindings_.bind(commands, context.currentFrame, globalMaterialBase + primitive.materialIndex);
                         if (context.submissionCounters != nullptr) {
                             ++context.submissionCounters->descriptorSetBinds;
                         }
@@ -424,8 +420,22 @@ void ShadowFeature::prepare(const SceneFrameData&) {
     append(view_.samplingProjectionMatrix);
     for (const auto& matrix : shadows_.cascadeLightViewProjections)
         append(matrix);
-    const auto* uniform = static_cast<const float*>(bindings_.uniformBuffers.at(slot).mapped);
-    identity.insert(identity.end(), uniform, uniform + 41 * 4);
+    // Only float records that affect shadow visibility participate. Frame
+    // time, unlit grading and optional reference pages are excluded.
+    const auto appendRecord = [&](const auto& record) {
+        const auto begin = identity.size();
+        identity.resize(begin + sizeof(record) / sizeof(float));
+        std::memcpy(identity.data() + begin, &record, sizeof(record));
+    };
+    const auto& camera = view_.staticCamera;
+    appendRecord(camera.view);
+    appendRecord(camera.lighting);
+    appendRecord(camera.face);
+    appendRecord(camera.sky);
+    appendRecord(camera.ssr);
+    append(camera.surface.renderingParameters);
+    append(camera.surface.showcaseParameters);
+    append(camera.surface.qaParameters);
     append(view_.gizmoTranslation);
     append(view_.gizmoRotation);
     append(view_.gizmoScale);

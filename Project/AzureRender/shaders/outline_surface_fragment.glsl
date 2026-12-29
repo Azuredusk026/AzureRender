@@ -4,10 +4,10 @@
 #include "material_primary_uv.glsl"
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
-layout(binding=1) uniform sampler2D textures[];
+layout(set=1, binding=1) uniform sampler2D textures[];
 #define SHELL_ALBEDO textures[nonuniformEXT(shell.textureBase)]
 #else
-layout(binding=1) uniform sampler2D baseColor;
+layout(set=1, binding=1) uniform sampler2D baseColor;
 #define SHELL_ALBEDO baseColor
 #endif
 #define SHELL_BASE SHELL_ALBEDO
@@ -16,7 +16,7 @@ layout(binding=1) uniform sampler2D baseColor;
 #if defined(AZURE_BINDLESS)
 #define SHELL_BASE textures[nonuniformEXT(shell.textureBase+2u)]
 #else
-layout(binding=3) uniform sampler2D independentCoverage;
+layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #define SHELL_BASE independentCoverage
 #endif
 #endif

@@ -25,7 +25,8 @@ void DepthOnlyFeature::attach(const RenderContext& context) {
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                               sizeof(MaterialPushConstants) + sizeof(mesh::MorphPushConstants) +
                                                   sizeof(std::uint32_t)};
-        pipelines.layout = device_.rhi->createPipelineLayout(bindings_.descriptors.layout(), &push);
+        const auto layouts = bindings_.layouts();
+        pipelines.layout = device_.rhi->createPipelineLayoutForSets(layouts.data(), static_cast<unsigned>(layouts.size()), &push);
         const auto vertexName = bindings_.shaderDirectory + (bindings_.computeSkinningEnabled
                                                                  ? "/character_snapshot_depth_compute.vert.spv"
                                                                  : "/character_snapshot_depth.vert.spv");

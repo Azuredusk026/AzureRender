@@ -741,15 +741,19 @@ int main(int argc,char** argv) try {
 
     // Four materials use 36 texture slots. Environment, shadow and ramp
     // add three. Depth, color, reflection and outline mask add four more.
-    // This requires 43 sampled images. One uniform and six storage buffers
-    // and two color attachments bring the per-stage resource requirement to 52. Each independent limit
-    // must fit exactly; reducing any one by one must select the fixed path.
+    // 43 sampled images, nine uniforms, six storage buffers, two storage
+    // images and two color attachments must fit the fragment resource limit.
     VkPhysicalDeviceLimits limits{};
     limits.maxPerStageDescriptorSamplers = 43;
     limits.maxDescriptorSetSamplers = 43;
     limits.maxPerStageDescriptorSampledImages = 43;
     limits.maxDescriptorSetSampledImages = 43;
-    limits.maxPerStageResources = 52;
+    limits.maxPerStageResources = 62;
+    limits.maxBoundDescriptorSets = 3;
+    limits.maxPerStageDescriptorUniformBuffers = 9;
+    limits.maxDescriptorSetUniformBuffers = 10;
+    limits.maxUniformBufferRange = 1024;
+    limits.maxDescriptorSetStorageImages = limits.maxPerStageDescriptorStorageImages = 2;
     limits.maxPerStageDescriptorStorageBuffers = 6;
     limits.maxDescriptorSetStorageBuffers = 11;
     const auto limitedFrame = [&](const VkPhysicalDeviceLimits& value) {
@@ -757,6 +761,21 @@ int main(int argc,char** argv) try {
                         0, false, false, 0, &value);
     };
     AZURE_TEST_CHECK(countCalls(limitedFrame(limits), "bindDescriptorSet") == bindlessBinds);
+    for (auto member : {&VkPhysicalDeviceLimits::maxBoundDescriptorSets,
+                        &VkPhysicalDeviceLimits::maxPerStageDescriptorUniformBuffers,
+                        &VkPhysicalDeviceLimits::maxDescriptorSetUniformBuffers,
+                        &VkPhysicalDeviceLimits::maxUniformBufferRange,
+                        &VkPhysicalDeviceLimits::maxDescriptorSetStorageImages,
+                        &VkPhysicalDeviceLimits::maxPerStageDescriptorStorageImages}) {
+        auto reduced = limits;
+        --(reduced.*member);
+        bool rejected = false;
+        try { (void)limitedFrame(reduced); }
+        catch (const std::runtime_error& error) {
+            rejected = std::string(error.what()).find("device descriptor limits") != std::string::npos;
+        }
+        AZURE_TEST_CHECK(rejected);
+    }
     for(auto member:{&VkPhysicalDeviceLimits::maxPerStageDescriptorStorageBuffers,
                     &VkPhysicalDeviceLimits::maxDescriptorSetStorageBuffers}) {
         auto reduced=limits;--(reduced.*member);bool rejected=false;

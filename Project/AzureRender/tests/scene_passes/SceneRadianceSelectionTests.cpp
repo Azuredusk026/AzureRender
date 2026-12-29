@@ -77,9 +77,15 @@ void exercise(rhi::NullRhi& backend, const std::string& shaders) {
             selection.validationDepth(0) != selection.validationDepth(1), "Missing per-slot validation targets");
     auto depth = memory.createImage2D(16,16,VK_FORMAT_D32_SFLOAT,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
     const auto view = backend.createImageView(depth.image, VK_FORMAT_D32_SFLOAT, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
-    const std::vector<VkDescriptorSet> sets(4, VK_NULL_HANDLE);
+    const auto tableLayout = backend.createDescriptorSetLayout({});
+    const VkDescriptorSetLayout group[] = {tableLayout, tableLayout, tableLayout};
+    const auto pipelineLayout = backend.createPipelineLayoutForSets(group, 3, nullptr);
+    const auto tablePool = backend.createDescriptorPool({{}, 8});
+    const auto sets = backend.allocateDescriptorSets(tablePool, tableLayout, 4);
+    const auto frameSets = backend.allocateDescriptorSets(tablePool, tableLayout, 4);
     const auto bind = [&](unsigned slot) {
-        return selection.bind(slot, depth.image, view, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, sets, 2);
+        return selection.bind(slot, depth.image, view, pipelineLayout, VK_NULL_HANDLE, VK_NULL_HANDLE, sets, 2,
+                              {frameSets[2 * slot], frameSets[2 * slot + 1]});
     };
     const auto writes = [&] {
         return std::count_if(backend.calls.begin(), backend.calls.end(),
@@ -170,6 +176,9 @@ void exercise(rhi::NullRhi& backend, const std::string& shaders) {
     reject<std::logic_error>([&]{ selection.record(commands, expired); });
     selection.reset();
     selection.reset();
+    backend.destroyDescriptorPool(tablePool);
+    backend.destroyPipelineLayout(pipelineLayout);
+    backend.destroyDescriptorSetLayout(tableLayout);
     backend.destroyImageView(view);
     memory.destroyImage(depth);
     memory.destroyBuffer(source);

@@ -21,8 +21,8 @@ bool opaqueSurfaceEnabled() {
         || (azureLitSurface && azureFixedMaterialClass == 4U)
 #endif
         ) && material.nodeOpacity == 1.0 && surfaceRadianceDrawSlot == material.textureBase
-        && camera.clusterLighting.x > .5 && camera.screenReflectionTrace.x > 1.5
-        && int(floor(camera.qaParameters.x + .5)) == 0 && int(floor(camera.qaParameters.y + .5)) == 0
+        && azureLighting.clusterLighting.x > .5 && azureReflection.screenReflectionTrace.x > 1.5
+        && int(floor(azureSurfaceView.qaParameters.x + .5)) == 0 && int(floor(azureSurfaceView.qaParameters.y + .5)) == 0
         && (material.materialPadding & AZURE_SELECTED_PADDING) == 0u;
 }
 
@@ -41,7 +41,7 @@ bool writeOpaqueSurface() {
     uvec4 key;
     bool match = opaqueSurfaceEnabled() && opaqueSurfaceAddress(pixel, key) && matchesOpaqueRecord(pixel, key);
     if (match) {
-        float z = dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz);
+        float z = dot(worldPosition - azureView.cameraPosition.xyz, azureView.cameraForward.xyz);
         float snapshot = texelFetch(overlaySceneDepth, ivec2(gl_FragCoord.xy), 0).r;
         match = floatBitsToUint(z) == floatBitsToUint(snapshot);
     }

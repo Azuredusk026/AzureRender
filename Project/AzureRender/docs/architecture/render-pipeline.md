@@ -252,15 +252,27 @@ HUD 没有描述符集与推送常量。
 
 ## 场景着色器接口
 
-相机缓冲区绑定在 0 号槽位。
-[公共字段](../../shaders/scene_camera_fields.glsl)占前 192 字节，六个着色器入口共享这段声明。
-[表面字段](../../shaders/surface_camera_fields.glsl)在此基础上补齐灯光、投影和曝光，合计 688 字节。
-参考相机、阴影和反射按各自阶段声明扩展。
+[网格帧](../../src/scenes/mesh/MeshUniformBuffers.cpp)按视图和帧槽持有常量缓冲。
+[绘制快照](../../src/render/scene_passes/SceneFrameSets.hpp)记录视图与特性两组句柄，材质切换只替换中间一组。
+[录制器](#描述符集绑定)分别检查图形与计算管线的绑定。
 
-平面反射参数从第 800 字节开始，占五个向量。
-主相机块合计 880 字节。
-[参考阴影光栅](../../shaders/shadow.vert)从第 880 字节读取页数组，每页占 128 字节。
-[上传端](../../src/scenes/CharacterInstances.cpp)用主相机结构大小确定写入位置。
+| 描述符集 | 绑定 | 数据 | 字节 |
+| --- | --- | --- | --- |
+| 0 | 0 | [视图](../../src/render/ViewUniforms.hpp)相机基向量、帧时间、采样偏移、裁剪与视口、世界到裁剪矩阵 | 144 |
+| 0 | 1 | [光照](../../shaders/scene_camera_fields.glsl)分簇、级联、探针与角色照明 | 304 |
+| 1 | 1 至 52 中的活动槽 | 材质、图像、采样器和场景存储缓冲 | 按材质布局确定 |
+| 2 | 0 | 面部距离场 | 48 |
+| 2 | 1 | 平面反射 | 80 |
+| 2 | 2 | 天空方向和基础颜色 | 80 |
+| 2 | 3 | [参考相机](../../shaders/reference_camera_fields.glsl) | 112 |
+| 2 | 4 | 屏幕空间反射 | 32 |
+| 2 | 5 | [表面](../../shaders/surface_camera_fields.glsl)调试与无光照调色 | 80 |
+| 2 | 6 | 天空细节 | 176 |
+| 2 | 7 | [物体阴影光栅](../../shaders/shadow.vert)的八个页记录 | 1,024 |
+
+[常量块](../../src/scenes/mesh/MeshShaderData.hpp)按类型独立上传，帧时间在上传时从本帧快照写入视图副本。
+诊断字段 `uniformBlockBytes` 按块给出大小。`cameraUniformBytes` 保留视图、光照与特性绑定 0 至 5 的逻辑合计。
+天空细节和阴影页分别使用片元与顶点阶段的独立缓冲。
 
 [材质常量](../../shaders/material_push.glsl)的前 128 字节对应 [MaterialPushConstants](../../src/render/scene_passes/SceneMaterialFrame.hpp)。
 不透明辐射行宽与纹理基址按宏启用，分别从第 132 和 136 字节开始。
@@ -269,7 +281,8 @@ HUD 没有描述符集与推送常量。
 
 修改布局时同步核对宿主结构、[光源记录](../../src/render/LightBuffer.hpp)和对应的 GLSL 声明。
 构建运行时着色器后运行 `AzureRender.SceneShaderLayout`。
-[布局检查](../../tools/test_scene_shader_layout.py)按接口宏组合抽取编译产物，核实关键偏移、绑定和光源步长。
+[布局检查](../../tests/SceneMaterialFrameTests.cpp)通过 [SPIR-V 接口](../../src/rhi/SpirvInterface.hpp)读取编译产物，
+核对常量块的成员位置、描述符集与绑定、结构步长以及透明通道的顶点和片元接口。
 每个编译产物还会单独通过 `spirv-val` 校验。
 
 [透明分层](../../src/render/scene_passes/SceneSurfacePipelines.cpp)与常规着色共用[网格片元输入](../../shaders/mesh_fragment_inputs.glsl)。

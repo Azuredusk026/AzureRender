@@ -1,4 +1,5 @@
 #pragma once
+#include "render/scene_passes/SceneFrameSets.hpp"
 
 #include "render/scene_passes/SceneMaterialSampling.hpp"
 #include "render/scene_passes/ScenePipelineResources.hpp"
@@ -60,7 +61,7 @@ public:
     std::string meshVertexPath(std::string name) const;
     std::string fragmentPath(std::string file, bool material = false) const;
     const std::string& materialFragmentPath() const noexcept { return materialPath_; }
-    VkPipelineLayout createLayout(VkDescriptorSetLayout, unsigned pushBytes) const;
+    VkPipelineLayout createLayout(const SceneSetLayouts&, unsigned pushBytes) const;
     static Description meshRaster(const Raster&, VkPipelineLayout, VkShaderModule vertex, VkShaderModule fragment);
     Description material(VkPipelineLayout) const;
     Description outline(const Description&) const;

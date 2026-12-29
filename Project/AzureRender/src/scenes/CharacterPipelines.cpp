@@ -146,7 +146,7 @@ void mesh::MeshPrograms::populateGraphicsPipelines(const RenderContext& context,
             {context.sceneRenderPass, context.rasterizationSamples, sceneColorAttachmentCount(context),
              context.displayMaskEnabled, context.depthTestEnabled, context.faceCullingEnabled},
             context.preparationWorkers);
-        pending.layout = registry.createLayout(data_.bindings.descriptors.layout(),
+        pending.layout = registry.createLayout(data_.bindings.layouts(),
                                                sizeof(MaterialPushConstants) + sizeof(mesh::MorphPushConstants) +
                                                    sizeof(std::uint32_t));
         const auto opaque = registry.material(pending.layout);

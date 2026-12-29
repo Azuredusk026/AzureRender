@@ -2,9 +2,9 @@
 #extension GL_GOOGLE_include_directive : require
 #include "view_fog.glsl"
 #if defined(AZURE_FOG_SAMPLES)
-layout(binding=36) uniform sampler2DMS sceneLinearDepth;
+layout(set=1, binding=36) uniform sampler2DMS sceneLinearDepth;
 #else
-layout(binding=18) uniform sampler2D sceneLinearDepth;
+layout(set=1, binding=18) uniform sampler2D sceneLinearDepth;
 #endif
 layout(constant_id=0) const bool scatterPass=false;
 layout(location=0) in vec2 screenUv;

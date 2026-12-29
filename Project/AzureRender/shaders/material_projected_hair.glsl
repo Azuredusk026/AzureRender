@@ -33,7 +33,7 @@ CharacterProjectedHairEnergy projectedHairSample(vec3 view, vec3 light, bool dir
         basisTangent += projectedHairTangentDx * screenOffset.x + projectedHairTangentDy * screenOffset.y;
         vec3 position =
             worldPosition + projectedHairPositionDx * screenOffset.x + projectedHairPositionDy * screenOffset.y;
-        view = characterProjectedSafeNormalize(camera.cameraPosition.xyz - position, view);
+        view = characterProjectedSafeNormalize(azureView.cameraPosition.xyz - position, view);
     }
     vec4 tangent = vec4(basisTangent.xyz, basisTangent.w * p.objectY.w);
     vec3 normal = characterProjectedHairNormal(packedNormals.ba, p.edgeNormalDirection.y, basisNormal, tangent);
@@ -82,12 +82,12 @@ CharacterProjectedHairEnergy projectedHairSample(vec3 view, vec3 light, bool dir
             float ao = incident.ambientOcclusion * incident.characterVisibility, visibility = incident.response.w;
             vec4 diffuseRamp = textureLod(AZ_TEX_STYLE_MASK, vec2(cosine * .5 + .5, .5), 0);
             float viewAlpha =
-                textureLod(AZ_TEX_STYLE_MASK, vec2(dot(surface, -camera.cameraForward.xyz) * .5 + .5, .5), 0).a;
+                textureLod(AZ_TEX_STYLE_MASK, vec2(dot(surface, -azureView.cameraForward.xyz) * .5 + .5, .5), 0).a;
             float litMask = min(min(parameters.b, ao), diffuseRamp.a), aoMask = parameters.b * ao;
             CharacterDiffuseIllumination illumination = characterDiffuseIllumination(
-                surface, incident.radiance, incident.mainRadiance, camera.nprDirectionBias, camera.nprGainFloor,
-                camera.nprComposition, camera.nprAmbientColor.a,
-                incident.ambientOcclusion * camera.nprLightingParameters.z, litMask, visibility);
+                surface, incident.radiance, incident.mainRadiance, azureLighting.nprDirectionBias, azureLighting.nprGainFloor,
+                azureLighting.nprComposition, azureLighting.nprAmbientColor.a,
+                incident.ambientOcclusion * azureLighting.nprLightingParameters.z, litMask, visibility);
             float mask = mix(viewAlpha * aoMask, litMask, visibility);
             float scale =
                 mix(materialSurfaceProfiles.profiles[material.materialPadding >> 1U].rows[5].w, 1.0, mask) *
@@ -135,7 +135,7 @@ CharacterProjectedHairEnergy projectedHairResponseWeighted(vec3 view, vec3 light
             offset -= gl_SamplePosition - vec2(.5);
 #else
             if ((AZURE_MATERIAL_FEATURES & 0x80000000U) != 0U)
-                offset += vec2(camera.cameraRight.w, camera.cameraUp.w);
+                offset += vec2(azureView.cameraRight.w, azureView.cameraUp.w);
 #endif
             vec2 uv = textureCoordinate + projectedHairUvDx * offset.x + projectedHairUvDy * offset.y;
             vec2 modulation;
@@ -170,7 +170,7 @@ CharacterDiffuseResponse projectedHairDiffuseResponse(vec3 base, vec3 normal, ve
                                                       float visibility, out float viewAlpha) {
     PackedMaterialSurfaceProfile profile = materialSurfaceProfiles.profiles[material.materialPadding >> 1U];
     vec4 ramp = textureLod(AZ_TEX_STYLE_MASK, vec2(dot(normal, light) * .5 + .5, .5), 0.0);
-    viewAlpha = textureLod(AZ_TEX_STYLE_MASK, vec2(dot(normal, -camera.cameraForward.xyz) * .5 + .5, .5), 0.0).a;
+    viewAlpha = textureLod(AZ_TEX_STYLE_MASK, vec2(dot(normal, -azureView.cameraForward.xyz) * .5 + .5, .5), 0.0).a;
     float characterVisibility =
 #if defined(AZURE_GEOMETRY_SAMPLES)
         true

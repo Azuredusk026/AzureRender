@@ -280,8 +280,12 @@ void mesh::MeshAssetLoader::queueMeshUpload(std::size_t key) {
 
 void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context) {
     // The full material inventory must fit an ordinary descriptor layout.
-    // Combined image samplers consume both sampler and sampled-image limits;
-    // The fragment stage also carries one uniform and six storage buffers.
+    // The material set shares the stage budget with view and feature sets.
+    // Storage images 37 and 52 consume non-sampled slots, not sampler capacity.
+    using Uniforms = mesh::MeshUniformBuffers;
+    constexpr unsigned storageImages = 2;
+    constexpr auto nonStorageBuffers = Uniforms::bindingCount + storageImages;
+    constexpr auto fragmentExtras = Uniforms::fragmentCount + storageImages;
     const std::uint64_t indexedSlots =
         mesh::kSharedTextureSlots + std::uint64_t{mesh::kMaterialTextureSlots} * data_.inventory.materials.size();
     data_.bindings.probeFieldActive = !data_.view.features.depthOnly &&
@@ -292,6 +296,16 @@ void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context
     if (fogSlots && !data_.device.rhi->supportsSampledImage(VK_FORMAT_R16G16B16A16_SFLOAT, true))
         throw std::runtime_error("View fog requires linear RGBA16F sampling");
     const auto& limits = context.descriptorLimits;
+    if ((limits.maxBoundDescriptorSets && limits.maxBoundDescriptorSets < 3) ||
+        (limits.maxDescriptorSetUniformBuffers && limits.maxDescriptorSetUniformBuffers < Uniforms::bindingCount) ||
+        (limits.maxPerStageDescriptorUniformBuffers &&
+         limits.maxPerStageDescriptorUniformBuffers < std::max(Uniforms::vertexCount, Uniforms::fragmentCount)) ||
+        (limits.maxUniformBufferRange &&
+         limits.maxUniformBufferRange < sizeof(SceneReferenceObjectShadowRasterArray)))
+        throw std::runtime_error("Mesh uniform buffers cannot fit the device descriptor limits");
+    if ((limits.maxPerStageDescriptorStorageImages && limits.maxPerStageDescriptorStorageImages < storageImages) ||
+        (limits.maxDescriptorSetStorageImages && limits.maxDescriptorSetStorageImages < storageImages))
+        throw std::runtime_error("Mesh storage images cannot fit the device descriptor limits");
     if ((limits.maxPerStageDescriptorStorageBuffers &&
          limits.maxPerStageDescriptorStorageBuffers < (data_.bindings.probeFieldActive ? 7U : 6U) + fogSlots) ||
         (limits.maxDescriptorSetStorageBuffers &&
@@ -308,18 +322,18 @@ void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context
         readIrradianceResourceKind(std::filesystem::u8path(data_.view.scene.irradianceVolume.asset)) ==
             IrradianceResourceKind::Clipmap;
     const std::uint32_t irradianceSlots = data_.lighting.irradianceClipmapActive ? 6U : 0U;
-    ResourceAccessRequirements requirements{indexedSlots + 5 + irradianceSlots + 2 * fogSlots,
-                                            16 + irradianceSlots + 2 * fogSlots,
-                                            7 + (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots};
+    ResourceAccessRequirements requirements{
+        indexedSlots + 5 + irradianceSlots + 2 * fogSlots, 16 + irradianceSlots + 2 * fogSlots,
+        6 + fragmentExtras + (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots};
     requirements.separateImageSlots = requirements.fixedSeparateImageSlots = 1;
     requirements.separateSamplerSlots = requirements.fixedSeparateSamplerSlots = 1;
     requirements.fragmentColorAttachments = sceneColorAttachmentCount(context);
     requirements.vertexCombinedImageSamplers =
         data_.outline.projectionEnabled ? data_.inventory.materials.size() : 0;
     requirements.fixedVertexCombinedImageSamplers = data_.outline.projectionEnabled ? 1 : 0;
-    requirements.vertexBuffers = data_.outline.projectionEnabled ? 7 : 6;
-    requirements.descriptorSetBuffers =
-        (data_.outline.projectionEnabled ? 13U : 12U) + (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots;
+    requirements.vertexBuffers = Uniforms::vertexCount + (data_.outline.projectionEnabled ? 6 : 5);
+    requirements.descriptorSetBuffers = nonStorageBuffers + (data_.outline.projectionEnabled ? 12U : 11U) +
+                                        (data_.bindings.probeFieldActive ? 1U : 0U) + fogSlots;
     auto access = ResourceAccessProfile::select(capabilities, requirements);
     auto objectRequirements = requirements;
     objectRequirements.sampledImageSlots += 3;
@@ -390,8 +404,8 @@ void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context
     data_.shadows.historyCapable =
         data_.view.features.shadows && !data_.surface.surfaceRadianceCapable && context.fragmentPrimitiveIdentity &&
         context.fragmentStorageAtomics && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT &&
-        limits.maxPerStageDescriptorStorageBuffers >= historyRequirements.fragmentBuffers &&
-        limits.maxDescriptorSetStorageBuffers >= historyRequirements.descriptorSetBuffers &&
+        limits.maxPerStageDescriptorStorageBuffers >= historyRequirements.fragmentBuffers - fragmentExtras &&
+        limits.maxDescriptorSetStorageBuffers >= historyRequirements.descriptorSetBuffers - nonStorageBuffers &&
         std::uint64_t(context.renderExtent.width) * context.renderExtent.height * 8 <=
             limits.maxStorageBufferRange &&
         96 + 8 * std::max<std::uint64_t>(data_.geometry.qaInstanceCount, data_.view.scene.nodes.size()) <=
@@ -412,8 +426,8 @@ void mesh::MeshAssetLoader::configureMaterialAccess(const RenderContext& context
         ++cacheRequirements.fragmentBuffers;
         ++cacheRequirements.descriptorSetBuffers;
         data_.surface.opaqueRadianceCapable =
-            limits.maxPerStageDescriptorStorageBuffers >= cacheRequirements.fragmentBuffers &&
-            limits.maxDescriptorSetStorageBuffers >= cacheRequirements.descriptorSetBuffers &&
+            limits.maxPerStageDescriptorStorageBuffers >= cacheRequirements.fragmentBuffers - fragmentExtras &&
+            limits.maxDescriptorSetStorageBuffers >= cacheRequirements.descriptorSetBuffers - nonStorageBuffers &&
             ResourceAccessProfile::select(capabilities, cacheRequirements).mode == access.mode;
     }
 #endif

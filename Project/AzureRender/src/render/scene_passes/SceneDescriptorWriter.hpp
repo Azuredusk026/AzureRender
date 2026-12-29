@@ -80,8 +80,8 @@ public:
 
     // Build the shared array once per pending pool. A fixed layout uses an empty array.
     SceneDescriptorWriter(rhi::IRhi&, Materials, bool indexed, std::uint32_t indexedReserve = 0);
-    void writeDepthSlot(const Owner::Sets&, unsigned slot, const Buffer& uniform, Geometry) const;
-    void writeSlot(const Owner::Sets&, unsigned slot, const Buffer& uniform, Geometry,
+    void writeDepthSlot(const Owner::Sets&, unsigned slot, Geometry) const;
+    void writeSlot(const Owner::Sets&, unsigned slot, Geometry,
                    Lighting, Shadows, Snapshot, Radiance) const;
 
     // Runtime changes target only the retired slot of a published pool.

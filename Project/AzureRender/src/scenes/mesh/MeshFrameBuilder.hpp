@@ -19,7 +19,7 @@ private:
     MeshFeatureSet& features_;
     const bool localLighting_;
     const GridVariant* updateIrradianceVariant(std::size_t frame);
-    void updateUniformBuffer(const SceneFrameData&);
+    void buildUniformValues(const SceneFrameData&);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
     RecordingBufferSet prepareRecordingBuffers(SceneOcclusionPass::Output);
 };

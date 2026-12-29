@@ -7,13 +7,13 @@ struct ClusterLight {
     vec4 boxParameters;
     vec4 characterResponse;
 };
-layout(std430, binding = 14) readonly buffer SceneLightBuffer {
+layout(set=1, std430, binding = 14) readonly buffer SceneLightBuffer {
     ClusterLight lights[];
 } sceneLightData;
-layout(std430, binding = 15) readonly buffer ClusterHeaderBuffer {
+layout(set=1, std430, binding = 15) readonly buffer ClusterHeaderBuffer {
     uvec2 clusters[];
 } clusterHeaderData;
-layout(std430, binding = 16) readonly buffer ClusterIndexBuffer {
+layout(set=1, std430, binding = 16) readonly buffer ClusterIndexBuffer {
     uint indices[];
 } clusterIndexData;
 

@@ -56,8 +56,7 @@ void MeshDrawEncoder::recordSinglePassOpaqueResolve(const RenderContext& context
         ++counters->drawCalls;
     }
     if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                   bindings_.descriptors.sets()[context.currentFrame]);
+        bindings_.bind(commands, context.currentFrame);
         if (counters) ++counters->descriptorSetBinds;
     }
 }
@@ -76,8 +75,7 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
     // The global texture array serves every pipeline in this pass, so one
     // bind at the top replaces the per-primitive table switches.
     if (bindings_.bindlessTextures) {
-        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                   bindings_.descriptors.sets()[context.currentFrame]);
+        bindings_.bind(commands, context.currentFrame);
         if (counters != nullptr) {
             ++counters->descriptorSetBinds;
         }
@@ -89,9 +87,7 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
         commands.bindPipeline(bindings_.graphics.view().background);
         if (counters) ++counters->pipelineBinds;
         if (!bindings_.bindlessTextures) {
-            const std::size_t backgroundDescriptorIndex = context.currentFrame * inventory_.materials.size();
-            commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                       bindings_.descriptors.sets()[backgroundDescriptorIndex]);
+            bindings_.bind(commands, context.currentFrame);
             if (counters != nullptr) {
                 ++counters->descriptorSetBinds;
             }
@@ -152,10 +148,9 @@ void MeshDrawEncoder::recordMainDraws(const RenderContext& context, MainStage st
         outlineFeature_.recordOutlineShells(context, snapshot, commands, snapshot.visibleSpans,
                                             OutlineAndPostFeature::OutlineShellPass::Color, counters);
     if (opaque && fog_) {
-        const auto descriptor =
-            bindings_.bindlessTextures ? context.currentFrame : context.currentFrame * inventory_.materials.size();
-        fog_->record(commands, bindings_.graphics.view().layout, bindings_.descriptors.sets()[descriptor],
-                     counters);
+        bindings_.bind(commands, context.currentFrame);
+        if (counters) ++counters->descriptorSetBinds;
+        fog_->record(commands, counters);
     }
     if (stage != MainStage::Opaque) {
         for (std::size_t slot = firstTransparent; slot < transparentEnd; ++slot) {
@@ -305,10 +300,7 @@ void MeshDrawEncoder::drawPrimitive(rhi::ICommandRecorder& commands, const Loade
             useConservative && buffers.radianceSelectionIndirect && SceneRadianceSelection::accepts(material);
         commands.bindPipeline(selectRadiance ? bindings_.sampling.radiance()[facing] : fullPipeline);
         if (!bindings_.bindlessTextures) {
-            const std::size_t descriptorIndex =
-                frameIndex * inventory_.materials.size() + globalMaterialBase + primitive.materialIndex;
-            commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                       bindings_.descriptors.sets()[descriptorIndex]);
+            bindings_.bind(commands, frameIndex, globalMaterialBase + primitive.materialIndex);
             if (counters != nullptr) {
                 ++counters->descriptorSetBinds;
             }

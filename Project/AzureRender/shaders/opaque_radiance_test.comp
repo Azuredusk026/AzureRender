@@ -1,4 +1,5 @@
 #version 450
+#define AZURE_RADIANCE_SET 0
 #extension GL_GOOGLE_include_directive : require
 #define AZURE_RADIANCE_BINDING 0
 #define AZURE_RADIANCE_TEST 1

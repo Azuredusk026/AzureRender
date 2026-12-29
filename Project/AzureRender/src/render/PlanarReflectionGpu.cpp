@@ -47,12 +47,12 @@ PlanarReflectionGpu::PlanarReflectionGpu(rhi::IRhi& backend,std::size_t frames,V
     } catch(...) { release(); throw; }
 }
 
-void PlanarReflectionGpu::initialize(const std::string& shaders,VkDescriptorSetLayout set,bool bindless) {
+void PlanarReflectionGpu::initialize(const std::string& shaders,const SceneSetLayouts& sets,bool bindless) {
     if(pipeline_) return;
     VkShaderModule vs{},fs{};
     try {
         rhi::PushConstantRangeDesc range{stages,sizeof(Push)};
-        layout_=rhi_.createPipelineLayout(set,&range);
+        layout_=rhi_.createPipelineLayoutForSets(sets.data(),static_cast<unsigned>(sets.size()),&range);
         vs=rhi_.createShaderModule(readBinaryFile(shaders+"/planar_scene.vert.spv"));
         fs=rhi_.createShaderModule(readBinaryFile(shaders+
             (bindless?"/planar_scene_bindless.frag.spv":"/planar_scene.frag.spv")));
@@ -99,7 +99,7 @@ void PlanarReflectionGpu::append(Draws& list,const Inputs& input,const LoadedAss
         const bool unlit=(mat.materialFeatures&MaterialFeatureUnlitSurface)!=0;
         Push push{model,{jointBase,texture,unlit?1u:0u,input.radiance?1u:0u},
                   {morph[0],morph[1],cutoff,mat.emissiveStrength},{opacity,0.F,0.F,0.F}};
-        list.push_back({streams.vertices.buffer,streams.indices.buffer,set,
+        list.push_back({streams.vertices.buffer,streams.indices.buffer,set,input.frame,
                         primitive.indexCount,primitive.firstIndex,push});
     }
 }
@@ -126,7 +126,7 @@ void PlanarReflectionGpu::record(rhi::ICommandRecorder& cmd,const Draws& draws) 
             vertices=d.vertices;
         }
         if(descriptor!=d.set) {
-            cmd.bindDescriptorSet(layout_,d.set);
+            d.frame.bind(cmd,layout_,d.set);
             descriptor=d.set;
         }
         cmd.pushConstants(layout_,stages,0,&d.push,sizeof(Push));

@@ -4,26 +4,18 @@
 #include "sky.glsl"
 #include "sky_layers.glsl"
 
-layout(binding = 0) uniform CameraData {
-#include "scene_camera_fields.glsl"
-    vec4 mainLightDirection;
-    vec4 cascadeDepthRanges;
-    vec4 skyRight;
-    vec4 skyUp;
-    vec4 skyForward;
-    vec4 skyColor;
-    vec4 skyParameters;
-    // Appended after the mesh camera's reference and planar projection blocks.
-    layout(offset=880) SkyDetail skyDetail;
-} camera;
+#include "surface_camera_fields.glsl"
+layout(std140, set = 2, binding = 6) uniform SkyDetailUniforms {
+    SkyDetail skyDetail;
+} azureSkyDetail;
 
 // The background samples the equirect environment so external HDR assets are
 // visible in the backdrop. Bindless layout: slot 0 of the global array.
 #if defined(AZURE_BINDLESS)
-layout(binding = 1) uniform sampler2D textureArray[];
+layout(set=1, binding = 1) uniform sampler2D textureArray[];
 #define AZ_TEX_ENVIRONMENT textureArray[0u]
 #else
-layout(binding = 4) uniform sampler2D environmentTexture;
+layout(set=1, binding = 4) uniform sampler2D environmentTexture;
 #define AZ_TEX_ENVIRONMENT environmentTexture
 #endif
 
@@ -42,7 +34,7 @@ vec2 directionToEquirectangular(vec3 direction) {
 vec3 showcaseBackdrop() {
     vec2 uv = clamp(screenUv, vec2(0.0), vec2(1.0));
     float vertical = smoothstep(0.0, 1.0, uv.y);
-    float preset = floor(camera.showcaseParameters.x + 0.5);
+    float preset = floor(azureSurfaceView.showcaseParameters.x + 0.5);
     vec3 color;
     if (preset == 4.0) {
         vec3 bottomColor = vec3(0.002, 0.003, 0.005);
@@ -80,7 +72,7 @@ vec3 showcaseBackdrop() {
         color += vec3(0.038, 0.016, 0.028) * halo;
     }
 
-    if (camera.qaParameters.x > 0.5) {
+    if (azureSurfaceView.qaParameters.x > 0.5) {
         color = vec3(0.018, 0.024, 0.040);
     }
 
@@ -105,39 +97,39 @@ vec3 showcaseBackdrop() {
 
 // Infinite sky uses orientation and projection, never camera translation.
 void main() {
-    if (camera.skyForward.w > 0.5) {
+    if (azureSky.skyForward.w > 0.5) {
         // An untextured studio cyclorama. Reflection and ambient maps remain
         // available to the materials independently of this painted backdrop.
         vec2 xy = (screenUv - vec2(0.5, 0.44)) * vec2(1.62, 1.0);
         float pool = exp(-dot(xy, xy) * 3.25);
         float softbox = smoothstep(-0.75, 0.75, xy.x - xy.y * 0.62);
         vec3 tint = mix(vec3(1.26, 0.85, 0.92), vec3(0.69, 1.02, 1.42), softbox);
-        vec3 color = camera.skyColor.rgb * camera.skyParameters.y * (0.125 + 0.875 * pool);
+        vec3 color = azureSky.skyColor.rgb * azureSky.skyParameters.y * (0.125 + 0.875 * pool);
         outputColor = vec4(color * tint, 1.0);
         outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
         return;
     }
-    if (camera.skyParameters.w > 0.5) {
+    if (azureSky.skyParameters.w > 0.5) {
         outputColor = vec4(showcaseBackdrop(), 1.0);
         outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
         return;
     }
-    vec3 direction=normalize(camera.skyForward.xyz
-        +(screenUv.x*2.0-1.0)*camera.skyRight.xyz
-        +(1.0-screenUv.y*2.0)*camera.skyUp.xyz);
-    float angle=camera.skyParameters.z;
+    vec3 direction=normalize(azureSky.skyForward.xyz
+        +(screenUv.x*2.0-1.0)*azureSky.skyRight.xyz
+        +(1.0-screenUv.y*2.0)*azureSky.skyUp.xyz);
+    float angle=azureSky.skyParameters.z;
     direction.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*direction.xz;
     vec3 color;
-    if(camera.skyParameters.x>1.5){
-        color=camera.skyColor.rgb;
-    }else if(camera.skyParameters.x>.5){
+    if(azureSky.skyParameters.x>1.5){
+        color=azureSky.skyColor.rgb;
+    }else if(azureSky.skyParameters.x>.5){
         color=texture(AZ_TEX_ENVIRONMENT,directionToEquirectangular(direction)).rgb;
-    }else if(camera.skyRight.w>=1.0){
-        color=azureLayeredSky(direction,camera.skyColor.rgb,camera.skyRight.w-1.0,
-                              camera.skyColor.w,camera.skyUp.w, camera.skyDetail, screenUv);
+    }else if(azureSky.skyRight.w>=1.0){
+        color=azureLayeredSky(direction,azureSky.skyColor.rgb,azureSky.skyRight.w-1.0,
+                              azureSky.skyColor.w,azureSky.skyUp.w, azureSkyDetail.skyDetail, screenUv);
     }else{
         color=azureProceduralSky(direction);
     }
-    outputColor=vec4(color*camera.skyParameters.y,1.0);
+    outputColor=vec4(color*azureSky.skyParameters.y,1.0);
     outputNormal=vec4(.5,.5,1.0,0.0);
 }

@@ -1,15 +1,15 @@
 // Shared logarithmic light-grid addressing for lit mesh materials.
 uint azureMaterialClusterIndex() {
-    uint gridX = max(uint(camera.clusterGrid.x), 1U);
-    uint gridY = max(uint(camera.clusterGrid.y), 1U);
-    uint gridZ = max(uint(camera.clusterGrid.z), 1U);
-    vec2 screenUv = AZURE_FRAGMENT_COORD.xy / max(camera.clusterDepth.zw, vec2(1.0));
+    uint gridX = max(uint(azureLighting.clusterGrid.x), 1U);
+    uint gridY = max(uint(azureLighting.clusterGrid.y), 1U);
+    uint gridZ = max(uint(azureLighting.clusterGrid.z), 1U);
+    vec2 screenUv = AZURE_FRAGMENT_COORD.xy / max(azureView.clipViewport.zw, vec2(1.0));
     uint clusterX = min(uint(clamp(screenUv.x, 0.0, 0.999999) * float(gridX)), gridX - 1U);
     uint clusterY = min(uint(clamp(screenUv.y, 0.0, 0.999999) * float(gridY)), gridY - 1U);
-    float nearDepth = max(camera.clusterDepth.x, 0.001);
-    float farDepth = max(camera.clusterDepth.y, nearDepth + 0.001);
+    float nearDepth = max(azureView.clipViewport.x, 0.001);
+    float farDepth = max(azureView.clipViewport.y, nearDepth + 0.001);
     float viewDepth = max(
-        dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz),
+        dot(worldPosition - azureView.cameraPosition.xyz, azureView.cameraForward.xyz),
         nearDepth);
     float logarithmicDepth = log(viewDepth / nearDepth)
         / log(farDepth / nearDepth);

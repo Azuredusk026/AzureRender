@@ -19,17 +19,17 @@ vec4 projectMaterialSurface(vec4 clip,vec3 normal,vec4 tangentFrame) {
 #endif
         normal=tangentFrame.xyz*direction.x+cross(normal,tangentFrame.xyz)*handedness*direction.y+normal*direction.z;
     }
-    vec3 forward=camera.cameraForward.xyz;
+    vec3 forward=azureView.cameraForward.xyz;
     vec3 rowX=vec3(mvp[0].x,mvp[1].x,mvp[2].x)*modelInverse;
     vec3 rowY=vec3(mvp[0].y,mvp[1].y,mvp[2].y)*modelInverse;
     vec3 centeredX=rowX-forward*dot(rowX,forward),centeredY=rowY-forward*dot(rowY,forward);
     vec4 transform=outlineRecordVector(base+8u);
     vec2 mask=textureLod(PROJECTION_MASK,texcoord*transform.xy+transform.zw,0).rg;
     clip.xy+=outlineViewScaledOffset(clip.w,vec2(dot(centeredX,normal),dot(centeredY,normal)),
-        camera.clusterDepth.zw,length(centeredY),parameters.x,parameters.y*max(morphWeights.samplingScale,1.0),mask.r);
+        azureView.clipViewport.zw,length(centeredY),parameters.x,parameters.y*max(morphWeights.samplingScale,1.0),mask.r);
     vec3 rowZ=vec3(mvp[0].z,mvp[1].z,mvp[2].z)*modelInverse;
     vec3 rowW=vec3(mvp[0].w,mvp[1].w,mvp[2].w)*modelInverse;
-    vec3 cameraInModel=modelInverse*(camera.cameraPosition.xyz-model[3].xyz);
+    vec3 cameraInModel=modelInverse*(azureView.cameraPosition.xyz-model[3].xyz);
     vec4 cameraClip=mvp*vec4(cameraInModel,1);
     clip.z=outlineShiftedClipDepth(clip,vec2(dot(rowZ,forward),dot(rowW,forward)),parameters.z*mask.g);
     return clip;

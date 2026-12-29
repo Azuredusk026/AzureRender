@@ -3,22 +3,17 @@
 #include "morph_data.glsl"
 #include "skin_position.glsl"
 
-layout(binding = 0) uniform CameraData {
-#include "scene_camera_fields.glsl"
-#if defined(AZURE_REFERENCE_CAMERA)
-#include "reference_camera_fields.glsl"
-#endif
-} camera;
+#include "surface_camera_fields.glsl"
 #if defined(AZURE_REFERENCE_CAMERA)
 #include "reference_camera_vertex.glsl"
 #endif
 
-layout(std430, binding = 10) readonly buffer JointData {
+layout(set=1, std430, binding = 10) readonly buffer JointData {
     mat4 matrices[];
 } jointData;
 
 #include "instance_data.glsl"
-layout(std430, binding = 13) readonly buffer InstanceData {
+layout(set=1, std430, binding = 13) readonly buffer InstanceData {
     InstanceTransforms instances[];
 } instanceData;
 
@@ -46,7 +41,7 @@ layout(push_constant) uniform MorphWeights {
 
 #if defined(AZURE_COMPUTE_SKINNING)
 #include "skinned_vertex_layout.glsl"
-layout(std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
+layout(set=1, std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
 float posedFloat(uint offset) { return uintBitsToFloat(computed.words[(instanceData.instances[gl_InstanceIndex].meta.y + uint(gl_VertexIndex))*azureSkinnedVertexWordCount+offset]); }
 vec3 posedVector(uint offset) { return vec3(posedFloat(offset),posedFloat(offset+1u),posedFloat(offset+2u)); }
 #endif
@@ -83,9 +78,9 @@ void main() {
 #endif
     vec4 shifted=mvp*vec4(skinnedPosition+skinnedNormal*.001,1);
     vec2 projected=shifted.xy/max(shifted.w,.0001)-clip.xy/max(clip.w,.0001);
-    vec2 pixelDirection=projected*camera.clusterDepth.zw;
+    vec2 pixelDirection=projected*azureView.clipViewport.zw;
     float magnitude=length(pixelDirection);
-    if(magnitude>.00001)clip.xy+=pixelDirection/magnitude * camera.renderingParameters.x*2.0/camera.clusterDepth.zw*clip.w;
+    if(magnitude>.00001)clip.xy+=pixelDirection/magnitude * azureSurfaceView.renderingParameters.x*2.0/azureView.clipViewport.zw*clip.w;
     gl_Position=clip;
 #if defined(AZURE_REFERENCE_CAMERA)
     gl_Position=azureCameraRasterPosition((instanceData.instances[gl_InstanceIndex].model*vec4(skinnedPosition,1)).xyz,referenceDeviceBase,clip);

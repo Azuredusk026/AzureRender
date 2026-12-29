@@ -13,11 +13,11 @@
 #endif
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
-layout(binding=1) uniform sampler2D textures[];
+layout(set=1, binding=1) uniform sampler2D textures[];
 layout(push_constant) uniform Material { float alphaCutoff; int alphaMode; DEPTH_FEATURES layout(offset=136) uint textureBase; layout(offset=140) float nodeOpacity; } material;
 #define BASE textures[nonuniformEXT(material.textureBase)]
 #else
-layout(binding=1) uniform sampler2D baseColor;
+layout(set=1, binding=1) uniform sampler2D baseColor;
 layout(push_constant) uniform Material { float alphaCutoff; int alphaMode; DEPTH_FEATURES layout(offset=140) float nodeOpacity; } material;
 #define BASE baseColor
 #endif
@@ -26,11 +26,11 @@ layout(push_constant) uniform Material { float alphaCutoff; int alphaMode; DEPTH
 #if defined(AZURE_BINDLESS)
 #define BASE textures[nonuniformEXT(material.textureBase+2u)]
 #else
-layout(binding=3) uniform sampler2D independentCoverage;
+layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #define BASE independentCoverage
 #endif
 #endif
-layout(binding=0) uniform Camera { vec4 position; vec4 forward; } camera;
+#include "scene_camera_fields.glsl"
 layout(location=2) AZURE_SAMPLE in vec2 textureCoordinate;
 layout(location=3) AZURE_SAMPLE in vec3 worldPosition;
 layout(location=14) AZURE_SAMPLE in vec3 opacityCoordinate;
@@ -56,5 +56,5 @@ void main() {
 #else
     if(material.alphaMode==1 && azureSampleCoverageAlpha(BASE,textureCoordinate,material.features)<material.alphaCutoff) discard;
 #endif
-    linearDepth=dot(worldPosition-camera.position.xyz,camera.forward.xyz);
+    linearDepth=dot(worldPosition-azureView.cameraPosition.xyz,azureView.cameraForward.xyz);
 }

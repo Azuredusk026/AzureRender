@@ -1,4 +1,10 @@
 #include "render/scene_passes/SceneMaterialFrame.hpp"
+#include "render/ReferenceObjectRasterUniforms.hpp"
+#include "scenes/mesh/MeshShaderData.hpp"
+#include "rhi/SpirvInterface.hpp"
+#include "resources/BinaryFile.hpp"
+#include <nlohmann/json.hpp>
+#include <set>
 #include "support/Check.hpp"
 
 #include <array>
@@ -65,10 +71,211 @@ void verifyLayout() {
     AZURE_TEST_CHECK(frame.push(source, 0).materialFeatures == 2);
     AZURE_TEST_CHECK(source.materialFeatures == 2);
 }
+using Interface = rhi::SpirvInterface;
+using Field = std::pair<const char*, const void*>;
+
+// Compare the offsets published by the compiler to actual native objects.
+// The CPU frame struct itself has no binary contract.
+void checkBlocks(const Interface& shader, std::set<std::string>& seen) {
+    const mesh::FrameUniformValues inputs{};
+    const SceneReferenceObjectShadowRasterArray pages{};
+    std::set<std::string> declared;
+    const auto record = [&](const char* type, const void* base, std::initializer_list<Field> fields) {
+        const auto& members = shader.offsets.at(type);
+        if (members.size() != fields.size())
+            throw std::runtime_error(std::string("Unexpected field count in ") + type);
+        for (const auto& [name, field] : fields) {
+            const auto expected = reinterpret_cast<std::uintptr_t>(field) - reinterpret_cast<std::uintptr_t>(base);
+            if (members.at(name) != expected)
+                throw std::runtime_error(std::string("CPU and SPIR-V disagree on ") + type + "." + name);
+        }
+    };
+    const auto block = [&](const char* type, const char* variable, Interface::Location location, const void* base,
+                           std::initializer_list<Field> fields) {
+        if (!shader.descriptors.count(variable)) return;
+        declared.insert(variable);
+        seen.insert(type);
+        if (shader.descriptors.at(variable) != location)
+            throw std::runtime_error(std::string("Unexpected uniform binding for ") + type);
+        record(type, base, fields);
+    };
+    block("ViewUniforms", "azureView", {0, 0}, &inputs.view,
+          {{"cameraPosition", &inputs.view.cameraPosition},
+           {"cameraForward", &inputs.view.cameraForward},
+           {"cameraRight", &inputs.view.cameraRight},
+           {"cameraUp", &inputs.view.cameraUp},
+           {"clipViewport", &inputs.view.clipViewport},
+           {"worldToClip", &inputs.view.worldToClip}});
+    block("LightingUniforms", "azureLighting", {0, 1}, &inputs.lighting,
+          {{"clusterGrid", &inputs.lighting.clusterGrid},
+           {"clusterLighting", &inputs.lighting.clusterLighting},
+           {"mainLightDirection", &inputs.lighting.mainLightDirection},
+           {"cascadeSplits", &inputs.lighting.cascadeSplits},
+           {"cascadeDepthRanges", &inputs.lighting.cascadeDepthRanges},
+           {"cascadeWorldDiameters", &inputs.lighting.cascadeWorldDiameters},
+           {"probeCenter", &inputs.lighting.probeCenter},
+           {"probeHalfExtents", &inputs.lighting.probeHalfExtents},
+           {"probeCapture", &inputs.lighting.probeCapture},
+           {"probeParameters", &inputs.lighting.probeParameters},
+           {"irradianceOriginSpacing", &inputs.lighting.irradianceOriginSpacing},
+           {"irradianceDimensionsEnabled", &inputs.lighting.irradianceDimensionsEnabled},
+           {"irradianceParameters", &inputs.lighting.irradianceParameters},
+           {"nprDirectionBias", &inputs.lighting.nprDirectionBias},
+           {"nprGainFloor", &inputs.lighting.nprGainFloor},
+           {"nprAmbientColor", &inputs.lighting.nprAmbientColor},
+           {"nprComposition", &inputs.lighting.nprComposition},
+           {"nprMainRadiance", &inputs.lighting.nprMainRadiance},
+           {"nprLightingParameters", &inputs.lighting.nprLightingParameters}});
+    block("FaceSdfUniforms", "azureFace", {2, 0}, &inputs.face,
+          {{"faceLightDirection", &inputs.face.faceLightDirection},
+           {"faceSdfParameters", &inputs.face.faceSdfParameters},
+           {"faceSdfShadowColor", &inputs.face.faceSdfShadowColor}});
+    block("PlanarUniforms", "azurePlanar", {2, 1}, &inputs.planar,
+          {{"planarEquation", &inputs.planar.equation},
+           {"planarX", &inputs.planar.apertureX},
+           {"planarY", &inputs.planar.apertureY},
+           {"planarSurface", &inputs.planar.surface},
+           {"planarFilter", &inputs.planar.filter}});
+    block("SkyUniforms", "azureSky", {2, 2}, &inputs.sky,
+          {{"skyRight", &inputs.sky.skyRight},
+           {"skyUp", &inputs.sky.skyUp},
+           {"skyForward", &inputs.sky.skyForward},
+           {"skyColor", &inputs.sky.skyColor},
+           {"skyParameters", &inputs.sky.skyParameters}});
+    block("ReferenceCameraUniforms", "azureReference", {2, 3}, &inputs.referenceCamera,
+          {{"referenceColumns", &inputs.referenceCamera.projection.columns},
+           {"referenceJitter", &inputs.referenceCamera.projection.jitter},
+           {"referenceControl", &inputs.referenceCamera.control},
+           {"referenceOffset", &inputs.referenceCamera.offset}});
+    block("ReflectionUniforms", "azureReflection", {2, 4}, &inputs.ssr,
+          {{"screenReflectionTrace", &inputs.ssr.screenReflectionTrace},
+           {"screenReflectionQuality", &inputs.ssr.screenReflectionQuality}});
+    block("SurfaceUniforms", "azureSurfaceView", {2, 5}, &inputs.surface,
+          {{"renderingParameters", &inputs.surface.renderingParameters},
+           {"showcaseParameters", &inputs.surface.showcaseParameters},
+           {"qaParameters", &inputs.surface.qaParameters},
+           {"unlitGrade", &inputs.surface.unlitGrade},
+           {"unlitColorGain", &inputs.surface.unlitColorGain}});
+    block("SkyDetailUniforms", "azureSkyDetail", {2, 6}, &inputs.skyDetail, {{"skyDetail", &inputs.skyDetail}});
+    block("ObjectRasterUniforms", "azureObjectPages", {2, 7}, &pages, {{"objectShadows", &pages}});
+    for (const auto& [name, binding] : shader.descriptors)
+        if (!declared.count(name) && (binding.first != 1 || !binding.second))
+            throw std::runtime_error("Unexpected material descriptor " + name);
+    if (shader.descriptors.count("azureObjectPages")) {
+        const auto& page = pages.front();
+        AZURE_TEST_CHECK(shader.strides.at("ReferenceObjectShadowRaster") == sizeof(page));
+        record("ReferenceObjectShadowRaster", &page,
+               {{"columns", &page.raster.projection.columns},
+                {"jitter", &page.raster.projection.jitter},
+                {"control", &page.raster.control},
+                {"offset", &page.raster.offset},
+                {"absoluteOrigin", &page.absoluteOrigin}});
+    }
+    if (shader.descriptors.count("azureSkyDetail")) {
+        const auto& detail = inputs.skyDetail;
+        record("SkyDetail", &detail,
+               {{"layers", &detail.layers}, {"zenith", &detail.zenith}, {"horizon", &detail.horizon},
+                {"particles", &detail.particles}, {"effects", &detail.effects}, {"tint", &detail.tint},
+                {"cloud", &detail.cloud}, {"highlight", &detail.highlight}, {"highCloud", &detail.highCloud},
+                {"haze", &detail.haze}, {"incident", &detail.incident}});
+    }
+}
+
+void checkScenePrograms(const char* filename) {
+    const auto programs = nlohmann::json::parse(readBinaryFile(filename));
+    const auto directory = std::filesystem::u8path(programs.at("binaryRoot").get<std::string>());
+    const auto read = [&](const std::string& name) {
+        return Interface(readBinaryFile((directory / name).u8string()));
+    };
+    const std::set<std::string> relevant{"background.frag",
+                                         "character_depth.frag",
+                                         "mesh.frag",
+                                         "mesh.vert",
+                                         "outline.frag",
+                                         "outline.vert",
+                                         "outline_mask.frag",
+                                         "planar_scene.frag",
+                                         "planar_scene.vert",
+                                         "reference_scene_depth.frag",
+                                         "shadow.frag",
+                                         "shadow.vert",
+                                         "unlit_blend_early.frag",
+                                         "view_fog_surface.frag"};
+    const std::set<std::string> options{"AZURE_BINDLESS",        "AZURE_REFERENCE_CAMERA", "AZURE_OBJECT_SHADOW",
+                                        "AZURE_OPAQUE_RADIANCE", "AZURE_COMPUTE_SKINNING", "AZURE_SNAPSHOT_DEPTH"};
+    std::set<std::string> seen, sources;
+    std::set<std::pair<std::string, std::set<std::string>>> variants;
+    for (const auto& row : programs.at("programs")) {
+        const auto source = row.at("source").get<std::string>();
+        if (!relevant.count(source)) continue;
+        sources.insert(source);
+        std::set<std::string> flags;
+        for (const auto& value : row.at("defines")) {
+            const auto define = value.get<std::string>();
+            const auto key = define.substr(0, define.find('='));
+            if (options.count(key)) flags.insert(key);
+        }
+        if (!variants.emplace(source, flags).second) continue;
+        const auto output = row.at("output").get<std::string>();
+        try {
+            const auto shader = read(output);
+            checkBlocks(shader, seen);
+            if (source == "shadow.vert") AZURE_TEST_CHECK(shader.descriptors.count("azureObjectPages"));
+            if (source == "background.frag") AZURE_TEST_CHECK(shader.descriptors.count("azureSkyDetail"));
+            if (source == "mesh.vert" || source == "outline.vert" || source == "mesh.frag") {
+                AZURE_TEST_CHECK(shader.descriptors.count("azureView"));
+                if (flags.count("AZURE_REFERENCE_CAMERA"))
+                    AZURE_TEST_CHECK(shader.descriptors.count("azureReference"));
+            }
+            const bool surface = source == "mesh.frag" || source == "unlit_blend_early.frag";
+            if (surface || source == "shadow.frag") {
+                const auto& material = shader.offsets.at("MaterialData");
+                AZURE_TEST_CHECK(material.at("alphaCutoff") == 0 && material.at("hairParameters") == 64);
+                AZURE_TEST_CHECK(material.at("materialClass") == 112 && material.at("materialPadding") == 124);
+                AZURE_TEST_CHECK(material.at("nodeOpacity") == 140);
+                AZURE_TEST_CHECK(material.count("textureBase") == flags.count("AZURE_BINDLESS"));
+                AZURE_TEST_CHECK(material.count("opaqueRowWidth") == flags.count("AZURE_OPAQUE_RADIANCE"));
+                if (material.count("textureBase")) AZURE_TEST_CHECK(material.at("textureBase") == 136);
+                if (material.count("opaqueRowWidth")) AZURE_TEST_CHECK(material.at("opaqueRowWidth") == 132);
+            }
+            if (surface) {
+                AZURE_TEST_CHECK(shader.descriptors.count("azureLighting"));
+                unsigned id = 14;
+                for (auto key : {"sceneLightData", "clusterHeaderData", "clusterIndexData"}) {
+                    const Interface::Location expected{1, id++};
+                    AZURE_TEST_CHECK(shader.descriptors.at(key) == expected);
+                }
+                const auto& light = shader.offsets.at("ClusterLight");
+                AZURE_TEST_CHECK(light.at("positionRadius") == 0 && light.at("boxRows") == 64);
+                AZURE_TEST_CHECK(light.at("boxParameters") == 112 && light.at("characterResponse") == 128);
+                AZURE_TEST_CHECK(shader.strides.at("ClusterLight") == 144);
+            }
+        } catch (const std::exception& error) {
+            throw std::runtime_error(output + ": " + error.what());
+        }
+    }
+    AZURE_TEST_CHECK(seen.size() == 10);
+    for (const auto* source : {"mesh.frag", "mesh.vert", "shadow.vert", "shadow.frag", "outline.vert",
+                               "background.frag", "unlit_blend_early.frag"})
+        AZURE_TEST_CHECK(sources.count(source));
+    Interface::Names inputs;
+    for (const std::string base : {"unlit_blend_early", "character_projected_history"})
+        for (const auto* binding : {"", "_bindless"}) {
+            const auto current = read(base + binding + ".frag.spv").inputs;
+            if (inputs.empty()) inputs = current;
+            AZURE_TEST_CHECK(!current.empty() && current == inputs);
+        }
+    for (const std::string view : {"", "_projected", "_projected_bindless"})
+        for (const auto* skin : {"", "_compute"})
+            for (const auto* reference : {"", "_reference_camera"})
+                AZURE_TEST_CHECK(read("mesh" + view + skin + reference + ".vert.spv").outputs == inputs);
+    std::cout << "Checked " << seen.size() << " uniform blocks in " << variants.size() << " program interfaces\n";
+}
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        if (argc == 2) checkScenePrograms(argv[1]);
         verifyLayout();
         std::cout << "Scene material layout, authored and frame features, selection and coverage passed\n";
     } catch (const std::exception& error) {

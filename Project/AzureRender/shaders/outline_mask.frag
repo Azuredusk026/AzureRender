@@ -2,11 +2,11 @@
 #extension GL_GOOGLE_include_directive : require
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
-layout(binding=1) uniform sampler2D textures[];
+layout(set=1, binding=1) uniform sampler2D textures[];
 layout(push_constant) uniform Material { float cutoff; int alphaMode; layout(offset=116) uint features; layout(offset=136) uint textureBase; } material;
 #define BASE textures[nonuniformEXT(material.textureBase)]
 #else
-layout(binding=1) uniform sampler2D baseColor;
+layout(set=1, binding=1) uniform sampler2D baseColor;
 layout(push_constant) uniform Material { float cutoff; int alphaMode; layout(offset=116) uint features; } material;
 #define BASE baseColor
 #endif
@@ -15,7 +15,7 @@ layout(push_constant) uniform Material { float cutoff; int alphaMode; layout(off
 #if defined(AZURE_BINDLESS)
 #define BASE textures[nonuniformEXT(material.textureBase+2u)]
 #else
-layout(binding=3) uniform sampler2D independentCoverage;
+layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #define BASE independentCoverage
 #endif
 #endif

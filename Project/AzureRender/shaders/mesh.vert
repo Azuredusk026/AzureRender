@@ -6,17 +6,7 @@
 #include "noise_band.glsl"
 #endif
 
-layout(binding = 0) uniform CameraData {
-#include "scene_camera_fields.glsl"
-    vec4 mainLightDirection;
-    vec4 cascadeDepthRanges;
-#if !defined(AZURE_OUTLINE_MASK) && !defined(AZURE_SNAPSHOT_DEPTH)
-    layout(offset=656) vec4 unlitTimeExposure;
-#endif
-#if defined(AZURE_REFERENCE_CAMERA)
-#include "reference_camera_fields.glsl"
-#endif
-} camera;
+#include "surface_camera_fields.glsl"
 #if defined(AZURE_REFERENCE_CAMERA)
 #include "reference_camera_vertex.glsl"
 #if !defined(AZURE_SNAPSHOT_DEPTH) && !defined(AZURE_OUTLINE_MASK)
@@ -24,14 +14,14 @@ layout(binding = 0) uniform CameraData {
 #endif
 #endif
 
-layout(std430, binding = 10) readonly buffer JointData {
+layout(set=1, std430, binding = 10) readonly buffer JointData {
     mat4 matrices[];
 } jointData;
 
 // Per-instance transforms, written by the host in the same order as the
 // visible instance list; gl_InstanceIndex selects the slot.
 #include "instance_data.glsl"
-layout(std430, binding = 13) readonly buffer InstanceData {
+layout(set=1, std430, binding = 13) readonly buffer InstanceData {
     InstanceTransforms instances[];
 } instanceData;
 
@@ -120,7 +110,7 @@ layout(location=15,component=3) flat out uint surfaceRadianceDrawSlot;
 
 #if defined(AZURE_COMPUTE_SKINNING)
 #include "skinned_vertex_layout.glsl"
-layout(std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
+layout(set=1, std430, binding = 17) readonly buffer InstanceSkinnedVertices { uint words[]; } computed;
 float posedFloat(uint offset) { return uintBitsToFloat(computed.words[(instanceData.instances[gl_InstanceIndex].meta.y + uint(gl_VertexIndex))*azureSkinnedVertexWordCount+offset]); }
 vec3 posedVector(uint offset) { return vec3(posedFloat(offset),posedFloat(offset+1u),posedFloat(offset+2u)); }
 #endif
@@ -198,14 +188,14 @@ void main() {
     if ((morphWeights.materialFeatures & unlitLayers) != 0u && morphWeights.styleParameters.x > 0.0) {
         mat4 model = instanceData.instances[gl_InstanceIndex].model;
         vec3 delta = azureBandDisplacement((model * gizmoPosition).xyz, morphWeights.styleParameters,
-                                           morphWeights.featureParameters, camera.unlitTimeExposure.x);
+                                           morphWeights.featureParameters, azureView.cameraForward.w);
         if (abs(determinant(mat3(model))) > 1e-12) gizmoPosition.xyz += inverse(mat3(model)) * delta;
     }
 #endif
     if (browOverlay && browMask > 0.5) {
         vec3 initialWorldPosition = (instanceData.instances[gl_InstanceIndex].model * gizmoPosition).xyz;
         vec3 worldViewDirection = normalize(
-            camera.cameraPosition.xyz - initialWorldPosition);
+            azureView.cameraPosition.xyz - initialWorldPosition);
         vec3 localViewDirection = normalize(
             transpose(mat3(instanceData.instances[gl_InstanceIndex].model)) * worldViewDirection);
         // M_Common_Brow Offset, converted from Unreal cm to glTF metres by
@@ -233,9 +223,9 @@ void main() {
     gl_Position=azureCameraRasterPosition(worldPosition,referenceDeviceBase,gl_Position);
 #if defined(AZURE_HAIR_REFERENCE_RASTER_GRID)
     const uint hairReferenceRasterGrid = 1u << 29u;
-    if ((camera.referenceControl.z & 1u) != 0u && (morphWeights.materialFeatures & hairReferenceRasterGrid) != 0u
+    if ((azureReference.referenceControl.z & 1u) != 0u && (morphWeights.materialFeatures & hairReferenceRasterGrid) != 0u
         && gl_Position.w > 0.0)
-        gl_Position.xy = azureQuantizedHairRasterXY(gl_Position, camera.clusterDepth.zw * .5);
+        gl_Position.xy = azureQuantizedHairRasterXY(gl_Position, azureView.clipViewport.zw * .5);
 #endif
 #endif
     for (int cascadeIndex = 0; cascadeIndex < 4; ++cascadeIndex) {

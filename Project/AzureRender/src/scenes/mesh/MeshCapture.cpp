@@ -106,7 +106,21 @@ void appendMeshCapture(std::ostream& json, const MeshResources& resources, const
         resources.outline.projection.get(),
         resources.view.settings->shadowDistance,
         resources.shadows.cascadeSplits,
-        sizeof(mesh::UniformBufferObject),
+        // Retain the tooling total for the eight camera blocks. Sky detail
+        // and reference pages have independent, separately reported storage.
+        sizeof(ViewUniforms) + sizeof(LightingUniforms) + sizeof(FaceSdfUniforms) + sizeof(PlanarParameters) +
+            sizeof(SkyUniforms) + sizeof(ReferenceRasterProjectionParameters) + sizeof(ReflectionUniforms) +
+            sizeof(SurfaceUniforms),
+        {{"ViewUniforms", sizeof(ViewUniforms)},
+         {"LightingUniforms", sizeof(LightingUniforms)},
+         {"FaceSdfUniforms", sizeof(FaceSdfUniforms)},
+         {"PlanarUniforms", sizeof(PlanarParameters)},
+         {"SkyUniforms", sizeof(SkyUniforms)},
+         {"ReferenceCameraUniforms", sizeof(ReferenceRasterProjectionParameters)},
+         {"ReflectionUniforms", sizeof(ReflectionUniforms)},
+         {"SurfaceUniforms", sizeof(SurfaceUniforms)},
+         {"SkyDetailUniforms", sizeof(SkyDetailUniform)},
+         {"ObjectRasterUniforms", sizeof(SceneReferenceObjectShadowRasterArray)}},
         resources.surface.referenceCameraPrepared,
         bool(resources.surface.referenceCamera),
         resources.surface.referenceCamera && (resources.surface.referenceProjectedSurface ||

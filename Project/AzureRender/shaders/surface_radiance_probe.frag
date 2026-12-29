@@ -1,4 +1,5 @@
 #version 450
+#define AZURE_STATISTICS_SET 0
 #extension GL_GOOGLE_include_directive : require
 #if defined(AZURE_SURFACE_RADIANCE_CONSUMER)
 #extension GL_KHR_shader_subgroup_vote : require

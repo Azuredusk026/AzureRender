@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <iosfwd>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -99,6 +100,7 @@ class SceneDiagnostics final {
         float shadowDistance;
         std::array<float, 4> cascadeSplits;
         std::size_t uniformBytes;
+        std::map<std::string, std::size_t> uniformBlockBytes;
         bool referencePrepared, referenceEnabled, retain;
         const ViewFogBinding& fog;
         bool fogEnabled;

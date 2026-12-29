@@ -93,13 +93,7 @@ void mesh::MeshPrograms::createShadingBuffers(float maximumSamplerLodBias) {
 
 void mesh::MeshPrograms::createUniformBuffers(bool referenceObjectRaster, float maximumSamplerLodBias) {
     if (!data_.view.features.depthOnly) createShadingBuffers(maximumSamplerLodBias);
-    const VkDeviceSize size = sizeof(mesh::UniformBufferObject) +
-                              (referenceObjectRaster ? sizeof(SceneReferenceObjectShadowRasterArray) : 0);
-    data_.bindings.uniformBuffers.resize(mesh::kMaxFramesInFlight);
-    for (std::size_t index = 0; index < mesh::kMaxFramesInFlight; ++index) {
-        data_.bindings.uniformBuffers[index] =
-            data_.device.allocator->createBuffer(size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true);
-    }
+    data_.bindings.uniforms.create(*data_.device.rhi, *data_.device.allocator, referenceObjectRaster);
     data_.surface.materialOriginNodes.clear();
     for (const auto& mesh : data_.inventory.meshes)
         data_.surface.materialOriginNodes.push_back(materialOriginNodes(mesh));
@@ -191,7 +185,7 @@ void mesh::MeshPrograms::writeSceneDescriptors(const SceneDescriptorBindings::Se
     };
     if (data_.view.features.depthOnly) {
         for (unsigned slot = 0; slot < mesh::kMaxFramesInFlight; ++slot)
-            writer.writeDepthSlot(sets, slot, data_.bindings.uniformBuffers[slot], geometry(slot));
+            writer.writeDepthSlot(sets, slot, geometry(slot));
         return;
     }
     const Writer::Texture probe =
@@ -224,7 +218,7 @@ void mesh::MeshPrograms::writeSceneDescriptors(const SceneDescriptorBindings::Se
             if (data_.surface.surfaceRadiance->selectionEnabled())
                 surface.selection = &data_.surface.surfaceRadiance->selectionBuffer(slot);
         }
-        writer.writeSlot(sets, slot, data_.bindings.uniformBuffers[slot], geometry(slot),
+        writer.writeSlot(sets, slot, geometry(slot),
                          {probe, data_.bindings.probeFieldTexture ? &data_.bindings.probeFieldBuffer : nullptr,
                           data_.lighting.irradianceClipmap.get(), irradiance, data_.lighting.lightBuffers[slot],
                           data_.lighting.clusterHeaderBuffers[slot], data_.lighting.clusterIndexBuffers[slot]},
@@ -249,10 +243,7 @@ void mesh::MeshPrograms::writeSceneDescriptors(const SceneDescriptorBindings::Se
 }
 
 void mesh::MeshPrograms::releaseBindings() {
-    for (auto& buffer : data_.bindings.uniformBuffers) {
-        data_.device.allocator->destroyBuffer(buffer);
-    }
-    data_.bindings.uniformBuffers.clear();
+    data_.bindings.uniforms.reset();
     data_.device.allocator->destroyBuffer(data_.bindings.materialSurfaceProfiles);
     data_.surface.gpuTransparentSort.reset();
     data_.surface.gpuTransparentTickets = {};

@@ -21,8 +21,7 @@ struct ViewFogResources final {
     void update(unsigned frame, const CameraViewDescriptor& camera, std::array<std::uint32_t, 2> extent,
                 float projectionAspect, bool ownerVisible);
     VkPipeline materialPipeline(bool additive, bool color, unsigned facing) const;
-    void record(rhi::ICommandRecorder& commands, VkPipelineLayout layout, VkDescriptorSet descriptor,
-                SceneSubmissionCounters* counters) const;
+    void record(rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters) const;
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&);
 };
 } // namespace azurerender

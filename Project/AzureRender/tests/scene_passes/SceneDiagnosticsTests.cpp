@@ -132,6 +132,7 @@ nlohmann::ordered_json parse(const std::string& fields) {
                                                "cascadeCasterDistance",
                                                "cascadeSplitDistances",
                                                "cameraUniformBytes",
+                                               "uniformBlockBytes",
                                                "referenceCameraPrograms",
                                                "referenceCameraEnabled",
                                                "referenceCameraLayoutVersion",
@@ -266,7 +267,7 @@ void verifyManifest() {
                                         9,      8,
                                         512};
     const Report::Raster raster{
-        nullptr, 1,     nullptr, 1.25F, {.625F, 1.25F, 0, 0}, 123, true, true, true, fog, false, FogViewMatch::Disabled,
+        nullptr, 1,     nullptr, 1.25F, {.625F, 1.25F, 0, 0}, 123, {{"ViewUniforms", 144}}, true, true, true, fog, false, FogViewMatch::Disabled,
         true,    false, 2097152U, false};
     const Report::LoadTimings times{1, 2, 3, 4, 5, 6, 7, 8.25};
     const Report::Materials materials{table, nullptr, times, 1234, 1};

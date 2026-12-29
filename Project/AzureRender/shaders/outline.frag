@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "fragment_sampling.glsl"
+#include "scene_camera_fields.glsl"
 layout(location=2) out vec4 outputDisplayMask;
 #if defined(AZURE_GEOMETRY_SAMPLES)
 #define AZURE_MASK_TYPE sampler2DMS
@@ -16,20 +17,19 @@ layout(location=2) out vec4 outputDisplayMask;
 #if defined(AZURE_BINDLESS)
 #define SHELL_TINT textures[nonuniformEXT(shell.textureBase + 3u)]
 #else
-layout(binding=5) uniform sampler2D outlineTint;
+layout(set=1, binding=5) uniform sampler2D outlineTint;
 #define SHELL_TINT outlineTint
 #endif
 struct PackedDisplayProfile { vec4 rows[23]; };
-layout(std430,binding=27) readonly buffer MaterialDisplayProfiles { PackedDisplayProfile profiles[]; } displayProfiles;
-layout(binding=0) uniform Camera { vec4 position; vec4 forward; vec4 grid; vec4 depth; } camera;
-layout(binding=26) uniform AZURE_MASK_TYPE outlineMask;
+layout(set=1, std430,binding=27) readonly buffer MaterialDisplayProfiles { PackedDisplayProfile profiles[]; } displayProfiles;
+layout(set=1, binding=26) uniform AZURE_MASK_TYPE outlineMask;
 layout(location=0) out vec4 outputColor;
 layout(location=1) out vec4 outputNormal;
 void main() {
     azurePreparePrimaryUv(textureCoordinate);
     if(!shellCovered())discard;
     if(shell.tile!=0xffffffffu) {
-        ivec2 viewSize=ivec2(camera.depth.zw);
+        ivec2 viewSize=ivec2(azureView.clipViewport.zw);
         uint columns=uint(AZURE_MASK_SIZE.x/viewSize.x);
         ivec2 offset=ivec2(shell.tile%columns,shell.tile/columns)*viewSize;
         if(texelFetch(outlineMask,offset+ivec2(AZURE_FRAGMENT_COORD.xy),AZURE_MASK_SAMPLE).r>.5)discard;
@@ -51,8 +51,7 @@ void main() {
 #include "node_opacity.glsl"
 
 layout(push_constant) uniform NodeOpacity { layout(offset=136) uint tile; layout(offset=140) float value; } nodeOpacity;
-layout(binding=0) uniform Camera { vec4 position; vec4 forward; vec4 grid; vec4 depth; } camera;
-layout(binding=26) uniform AZURE_MASK_TYPE outlineMask;
+layout(set=1, binding=26) uniform AZURE_MASK_TYPE outlineMask;
 layout(location = 0) AZURE_SAMPLE in vec3 opacityCoordinate;
 
 layout(location = 0) out vec4 outputColor;
@@ -60,7 +59,7 @@ layout(location = 1) out vec4 outputNormal;
 
 void main() {
     if(nodeOpacity.tile!=0xffffffffu) {
-        ivec2 viewSize=ivec2(camera.depth.zw);
+        ivec2 viewSize=ivec2(azureView.clipViewport.zw);
         uint columns=uint(AZURE_MASK_SIZE.x/viewSize.x);
         ivec2 offset=ivec2(nodeOpacity.tile%columns,nodeOpacity.tile/columns)*viewSize;
         if(texelFetch(outlineMask,offset+ivec2(AZURE_FRAGMENT_COORD.xy),AZURE_MASK_SAMPLE).r>.5)discard;

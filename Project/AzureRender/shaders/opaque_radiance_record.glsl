@@ -1,6 +1,9 @@
+#ifndef AZURE_RADIANCE_SET
+#define AZURE_RADIANCE_SET 1
+#endif
 // The clear pass binds only the first N words and fills them with UINT_MAX.
 // A second owner invalidates the pixel until the next clear, even for an identical key.
-layout(std430, binding = AZURE_RADIANCE_BINDING)
+layout(set=AZURE_RADIANCE_SET, std430, binding = AZURE_RADIANCE_BINDING)
 #if !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_RADIANCE_TEST)
 readonly
 #endif

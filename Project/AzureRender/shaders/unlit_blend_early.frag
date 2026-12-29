@@ -11,23 +11,21 @@ layout(early_fragment_tests) in;
 #include "character_surface.glsl"
 #include "fragment_sampling.glsl"
 
-layout(binding = 18) uniform sampler2D overlaySceneDepth;
+layout(set=1, binding = 18) uniform sampler2D overlaySceneDepth;
 
-layout(binding = 0) uniform CameraData {
 #include "surface_camera_fields.glsl"
-} camera;
 
 #if defined(AZURE_BINDLESS)
-layout(binding = 1) uniform sampler2D textureArray[];
+layout(set=1, binding = 1) uniform sampler2D textureArray[];
 #define AZ_TEX_BASE_COLOR textureArray[nonuniformEXT(material.textureBase + 0u)]
 #define AZ_TEX_SPECULAR_EMISSIVE textureArray[nonuniformEXT(material.textureBase + 3u)]
 #define AZ_TEX_STYLE_MASK textureArray[nonuniformEXT(material.textureBase + 4u)]
 #define AZ_TEX_SHADOW_COLOR_LUT textureArray[nonuniformEXT(material.textureBase + 8u)]
 #else
-layout(binding = 1) uniform sampler2D baseColorTexture;
-layout(binding = 5) uniform sampler2D specularEmissiveTexture;
-layout(binding = 6) uniform sampler2D styleMaskTexture;
-layout(binding = 25) uniform sampler2D shadowColorLutTexture;
+layout(set=1, binding = 1) uniform sampler2D baseColorTexture;
+layout(set=1, binding = 5) uniform sampler2D specularEmissiveTexture;
+layout(set=1, binding = 6) uniform sampler2D styleMaskTexture;
+layout(set=1, binding = 25) uniform sampler2D shadowColorLutTexture;
 #define AZ_TEX_BASE_COLOR baseColorTexture
 #define AZ_TEX_SPECULAR_EMISSIVE specularEmissiveTexture
 #define AZ_TEX_STYLE_MASK styleMaskTexture
@@ -68,7 +66,7 @@ SceneLightSample sampleSceneLight(ClusterLight light, vec3 position, bool projec
 
 struct PackedMaterialSurfaceProfile { vec4 rows[23]; };
 #include "unlit_texture_layers.glsl"
-layout(std430, binding = 27) readonly buffer MaterialSurfaceProfiles {
+layout(set=1, std430, binding = 27) readonly buffer MaterialSurfaceProfiles {
     PackedMaterialSurfaceProfile profiles[];
 } materialSurfaceProfiles;
 
@@ -84,20 +82,20 @@ void main() {
     vec4 layered = azureSampleUnlitSurface(p, baseColor);
     vec3 color = layered.rgb;
     float alpha = layered.a;
-    if (camera.nprLightingParameters.x > 0.5 && p.rows[15].w > 1.5) {
-        uint gridX = max(uint(camera.clusterGrid.x), 1U);
-        uint gridY = max(uint(camera.clusterGrid.y), 1U);
-        uint gridZ = max(uint(camera.clusterGrid.z), 1U);
-        vec2 screenUv = AZURE_FRAGMENT_COORD.xy / max(camera.clusterDepth.zw, vec2(1.0));
+    if (azureLighting.nprLightingParameters.x > 0.5 && p.rows[15].w > 1.5) {
+        uint gridX = max(uint(azureLighting.clusterGrid.x), 1U);
+        uint gridY = max(uint(azureLighting.clusterGrid.y), 1U);
+        uint gridZ = max(uint(azureLighting.clusterGrid.z), 1U);
+        vec2 screenUv = AZURE_FRAGMENT_COORD.xy / max(azureView.clipViewport.zw, vec2(1.0));
         uint clusterX = min(uint(clamp(screenUv.x, 0.0, 0.999999) * float(gridX)), gridX - 1U);
         uint clusterY = min(uint(clamp(screenUv.y, 0.0, 0.999999) * float(gridY)), gridY - 1U);
-        float nearDepth = max(camera.clusterDepth.x, 0.001);
-        float farDepth = max(camera.clusterDepth.y, nearDepth + 0.001);
-        float viewDepth = max(dot(worldPosition - camera.cameraPosition.xyz, camera.cameraForward.xyz), nearDepth);
+        float nearDepth = max(azureView.clipViewport.x, 0.001);
+        float farDepth = max(azureView.clipViewport.y, nearDepth + 0.001);
+        float viewDepth = max(dot(worldPosition - azureView.cameraPosition.xyz, azureView.cameraForward.xyz), nearDepth);
         float logarithmicDepth = log(viewDepth / nearDepth) / log(farDepth / nearDepth);
         uint clusterZ = min(uint(clamp(logarithmicDepth, 0.0, 0.999999) * float(gridZ)), gridZ - 1U);
         uvec2 range = azureClusterLightRange((clusterZ * gridY + clusterY) * gridX + clusterX, AZURE_CLUSTER_CHARACTER_BLEND_RANGE);
-        uint count = uint(max(camera.clusterGrid.w, 0.0));
+        uint count = uint(max(azureLighting.clusterGrid.w, 0.0));
         float attenuation = 1.0;
         for (uint offset = 0U; offset < range.y; ++offset) {
             uint index = clusterIndexData.indices[range.x + offset];
@@ -126,6 +124,6 @@ void main() {
     float platformMask = step(0.5, material.showcasePlatform);
     float participation = (1.0 - platformMask) * material.featureParameters.x
         * mix(1.0, 0.68, clamp(material.matcapColor.a, 0.0, 1.0));
-    if (camera.clusterLighting.x > 0.5) participation = 0.0;
+    if (azureLighting.clusterLighting.x > 0.5) participation = 0.0;
     outputNormal = vec4(geometricNormal * 0.5 + 0.5, participation);
 }

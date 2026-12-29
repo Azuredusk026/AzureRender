@@ -1,27 +1,20 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
-layout(binding=1) uniform sampler2D textureArray[];
+layout(set=1, binding=1) uniform sampler2D textureArray[];
 #define AZURE_ALBEDO textureArray[nonuniformEXT(drawData.indices.y)]
 #define AZURE_EMISSION textureArray[nonuniformEXT(drawData.indices.y + 3u)]
 #else
-layout(binding=1) uniform sampler2D baseMap;
-layout(binding=4) uniform sampler2D emissiveMap;
+layout(set=1, binding=1) uniform sampler2D baseMap;
+layout(set=1, binding=4) uniform sampler2D emissiveMap;
 #define AZURE_ALBEDO baseMap
 #define AZURE_EMISSION emissiveMap
 #endif
 
-layout(std140,binding=0) uniform Camera {
-    layout(offset=0) vec4 eye;
-    layout(offset=192) vec4 mainLightDirection;
-    layout(offset=384) vec4 irradianceDimensionsEnabled;
-    layout(offset=576) vec4 ambient;
-    layout(offset=608) vec4 directLight;
-    layout(offset=800) vec4 plane;
-    layout(offset=864) vec4 filterSettings;
-} camera;
-layout(std430,binding=24) readonly buffer IrradianceCells { vec4 irradianceCells[]; };
+#include "surface_camera_fields.glsl"
+layout(set=1, std430,binding=24) readonly buffer IrradianceCells { vec4 irradianceCells[]; };
 #include "dynamic_irradiance.glsl"
 
 layout(push_constant) uniform Draw {
@@ -52,15 +45,15 @@ void main() {
         radiance=vec4(0);
         return;
     }
-    vec3 eye=camera.eye.xyz - 2.0*dot(camera.plane,vec4(camera.eye.xyz,1))*camera.plane.xyz;
-    float coverage=1.0-smoothstep(.8,1.0,length(worldPosition-eye)/camera.filterSettings.z);
+    vec3 eye=azureView.cameraPosition.xyz - 2.0*dot(azurePlanar.planarEquation,vec4(azureView.cameraPosition.xyz,1))*azurePlanar.planarEquation.xyz;
+    float coverage=1.0-smoothstep(.8,1.0,length(worldPosition-eye)/azurePlanar.planarFilter.z);
     coverage *= drawData.coverage.x;
     if (coverage <= 0.0) discard;
     vec3 normal = normalize(worldNormal);
     // One non-recursive diffuse pass, with the same dynamic incident field.
-    vec3 diffuse = camera.ambient.rgb;
-    diffuse += max(0.0,dot(normal,camera.mainLightDirection.xyz)) * camera.directLight.rgb * camera.directLight.w;
-    if ((uint(camera.irradianceDimensionsEnabled.w+.5)&16u)!=0u)
+    vec3 diffuse = azureLighting.nprAmbientColor.rgb;
+    diffuse += max(0.0,dot(normal,azureLighting.mainLightDirection.xyz)) * azureLighting.nprMainRadiance.rgb * azureLighting.nprMainRadiance.w;
+    if ((uint(azureLighting.irradianceDimensionsEnabled.w+.5)&16u)!=0u)
         diffuse += sampleDynamicIrradiance(worldPosition,normal);
     if (drawData.indices.z!=0u) diffuse=vec3(1);
     radiance=vec4(albedo.rgb * diffuse + emission,1)*coverage;

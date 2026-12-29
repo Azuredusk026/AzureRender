@@ -59,9 +59,9 @@ CharacterDiffuseResponse materialNprDiffuseResponse(vec4 base, float metallic, v
                                      ramp, baseAo, mask, dot(normal, view), characterVisibility, visibility);
         float viewAlpha =
             profile.rows[1].w > 1.5
-                ? smoothstep(.25, 1.0, dot(normal, -camera.cameraForward.xyz))
+                ? smoothstep(.25, 1.0, dot(normal, -azureView.cameraForward.xyz))
                 : textureLod(AZ_TEX_STYLE_MASK,
-                             vec2(specularRampDot(normal, -camera.cameraForward.xyz) * .5 + .5, .5), 0)
+                             vec2(specularRampDot(normal, -azureView.cameraForward.xyz) * .5 + .5, .5), 0)
                       .a;
         float colorAo = masks.aoMask * viewAlpha;
         CharacterDiffuseResponse color = characterDiffuseWeightedResponse(

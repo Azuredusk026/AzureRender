@@ -146,11 +146,12 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     frame_->publishInstanceSnapshot(occlusion, static_cast<float>(frame.timeSeconds));
     if (data_->view.features.depthOnly) {
         features_->depth.prepare(frame);
-        return;
+    } else {
+        if (data_->lighting.indirectLight) frame_->prepareLocalTransport(frame);
+        if (data_->view.features.reflections) features_->reflections.prepare(frame);
+        features_->geometry.prepareMotion();
     }
-    if (data_->lighting.indirectLight) frame_->prepareLocalTransport(frame);
-    if (data_->view.features.reflections) features_->reflections.prepare(frame);
-    features_->geometry.prepareMotion();
+    data_->bindings.uniforms.upload(frame.currentFrame, data_->view.staticCamera, static_cast<float>(frame.timeSeconds));
 }
 
 void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {

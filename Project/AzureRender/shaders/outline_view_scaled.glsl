@@ -8,11 +8,11 @@ layout(location=3) out vec3 worldPosition;
 vec4 shellDepthProjection;
 
 vec4 outlineReferenceScenePosition(vec3 world,vec4 deviceBase,vec4 deviceFinal,float depthOffset){
-    uint axes=camera.referenceControl.y;
-    uint flags=camera.referenceControl.z;
+    uint axes=azureReference.referenceControl.y;
+    uint flags=azureReference.referenceControl.z;
     if((flags&1u)==0u)return deviceFinal;
     precise vec4 clip=azureReferenceClipProjection(
-        azureReferenceRelativePosition(world,axes,camera.referenceOffset.xyz),camera.referenceColumns,camera.referenceJitter.xy);
+        azureReferenceRelativePosition(world,axes,azureReference.referenceOffset.xyz),azureReference.referenceColumns,azureReference.referenceJitter.xy);
     if((flags&2u)!=0u)clip.y=-clip.y;
     if(deviceBase.w!=0.0&&deviceFinal.w!=0.0&&any(notEqual(deviceBase.xyw,deviceFinal.xyw))){
         precise vec2 finalNdc=deviceFinal.xy/deviceFinal.w;
@@ -24,16 +24,16 @@ vec4 outlineReferenceScenePosition(vec3 world,vec4 deviceBase,vec4 deviceFinal,f
     if((flags&4u)!=0u&&clip.w>0.0){
         precise float shiftedW=clip.w;
         if(depthOffset!=0.0){
-            vec3 forward=azureReferenceRelativePosition(camera.cameraForward.xyz,axes,vec3(0));
-            vec3 rowW=vec3(camera.referenceColumns[0].w,camera.referenceColumns[1].w,camera.referenceColumns[2].w);
+            vec3 forward=azureReferenceRelativePosition(azureView.cameraForward.xyz,axes,vec3(0));
+            vec3 rowW=vec3(azureReference.referenceColumns[0].w,azureReference.referenceColumns[1].w,azureReference.referenceColumns[2].w);
             shiftedW=fma(dot(rowW,forward),depthOffset,clip.w);
         }
-        precise float numerator=fma(camera.referenceJitter.z,shiftedW,camera.referenceJitter.w)*clip.w;
+        precise float numerator=fma(azureReference.referenceJitter.z,shiftedW,azureReference.referenceJitter.w)*clip.w;
         clip.z=shiftedW>1e-6?numerator/shiftedW:-clip.w;
     }else if(depthOffset!=0.0){
-        vec3 forward=azureReferenceRelativePosition(camera.cameraForward.xyz,axes,vec3(0));
-        vec3 rowZ=vec3(camera.referenceColumns[0].z,camera.referenceColumns[1].z,camera.referenceColumns[2].z);
-        vec3 rowW=vec3(camera.referenceColumns[0].w,camera.referenceColumns[1].w,camera.referenceColumns[2].w);
+        vec3 forward=azureReferenceRelativePosition(azureView.cameraForward.xyz,axes,vec3(0));
+        vec3 rowZ=vec3(azureReference.referenceColumns[0].z,azureReference.referenceColumns[1].z,azureReference.referenceColumns[2].z);
+        vec3 rowW=vec3(azureReference.referenceColumns[0].w,azureReference.referenceColumns[1].w,azureReference.referenceColumns[2].w);
         clip.z=outlineShiftedClipDepth(clip,vec2(dot(rowZ,forward),dot(rowW,forward)),depthOffset);
     }
     return clip;
@@ -93,9 +93,9 @@ void main() {
     vec3 localNormal=normalize(transpose(inverse(mat3(morphWeights.gizmoTransform)))*skinnedNormal);
     if(parameters.w<.5) {
         vec4 shifted=mvp*vec4(localPosition+localNormal*.001,1);
-        vec2 direction=(shifted.xy/max(shifted.w,.0001)-clip.xy/max(clip.w,.0001))*camera.clusterDepth.zw;
+        vec2 direction=(shifted.xy/max(shifted.w,.0001)-clip.xy/max(clip.w,.0001))*azureView.clipViewport.zw;
         float magnitude=length(direction);
-        if(magnitude>.00001)clip.xy+=direction/magnitude*camera.renderingParameters.x*2.0/camera.clusterDepth.zw*clip.w;
+        if(magnitude>.00001)clip.xy+=direction/magnitude*azureSurfaceView.renderingParameters.x*2.0/azureView.clipViewport.zw*clip.w;
         gl_Position=clip;
 #if defined(AZURE_REFERENCE_SCENE_OUTLINE_DEPTH)
         gl_Position=outlineReferenceScenePosition(worldPosition,referenceDeviceBase,clip,0.0);
@@ -115,17 +115,17 @@ void main() {
         worldNormal=worldTangent*tangentDirection.x+cross(worldNormal,worldTangent)*handedness*tangentDirection.y
             +worldNormal*tangentDirection.z;
     }
-    vec3 forward=camera.cameraForward.xyz;
+    vec3 forward=azureView.cameraForward.xyz;
     vec3 rowX=vec3(mvp[0].x,mvp[1].x,mvp[2].x)*modelInverse;
     vec3 rowY=vec3(mvp[0].y,mvp[1].y,mvp[2].y)*modelInverse;
     vec3 centeredX=rowX-forward*dot(rowX,forward),centeredY=rowY-forward*dot(rowY,forward);
     vec4 transform=outlineRecordVector(base+8u);
     vec2 mask=textureLod(PROJECTION_MASK,texcoord*transform.xy+transform.zw,0).rg;
     clip.xy+=outlineViewScaledOffset(clip.w,vec2(dot(centeredX,worldNormal),dot(centeredY,worldNormal)),
-        camera.clusterDepth.zw,length(centeredY),parameters.x,parameters.y*max(morphWeights.samplingScale,1.0),mask.r);
+        azureView.clipViewport.zw,length(centeredY),parameters.x,parameters.y*max(morphWeights.samplingScale,1.0),mask.r);
     vec3 rowZ=vec3(mvp[0].z,mvp[1].z,mvp[2].z)*modelInverse;
     vec3 rowW=vec3(mvp[0].w,mvp[1].w,mvp[2].w)*modelInverse;
-    vec3 cameraInModel=modelInverse*(camera.cameraPosition.xyz-model[3].xyz);
+    vec3 cameraInModel=modelInverse*(azureView.cameraPosition.xyz-model[3].xyz);
     vec4 cameraClip=mvp*vec4(cameraInModel,1);
     shellDepthProjection=vec4(dot(rowZ,forward),cameraClip.z,dot(rowW,forward),cameraClip.w);
     clip.z=outlineShiftedClipDepth(clip,shellDepthProjection.xz,parameters.z*mask.g);

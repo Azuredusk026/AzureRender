@@ -104,7 +104,7 @@ void OutlineAndPostFeature::recordOutlineShells(const RenderContext& context, co
          snapshot.draw.material},
         {pipelines.outline, pipelines.depth.outline, pipelines.layout, bindings_.sampling,
          bindings_.descriptors.sets(), inventory_.materials.size(), context.currentFrame,
-         bindings_.bindlessTextures},
+         bindings_.bindlessTextures, bindings_.uniforms.sets(context.currentFrame)},
         snapshot, commands, spans,
         [this](std::uint32_t key) -> SceneOutlinePass::Mesh {
             const auto& range = inventory_.materials.range(key);
@@ -223,8 +223,7 @@ void OutlineAndPostFeature::publishMask(RecordingBufferSet& buffers) {
 void OutlineAndPostFeature::recordOutlineMask(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
                                               rhi::ICommandRecorder& commands) {
     if (bindings_.bindlessTextures)
-        commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                   bindings_.descriptors.sets()[context.currentFrame]);
+        bindings_.bind(commands, context.currentFrame);
     const auto columns = snapshot.buffers.outlineMaskExtent.width / context.renderExtent.width;
     for (const auto& span : snapshot.visibleSpans) {
         const auto key = span.meshKey;
@@ -263,13 +262,8 @@ void OutlineAndPostFeature::recordOutlineMask(const RenderContext& context, cons
                                : m.doubleSided ? bindings_.graphics.view().outline.maskDoubleSided
                                : mirrored      ? bindings_.graphics.view().outline.maskMirrored
                                                : bindings_.graphics.view().outline.mask));
-                        const auto set = bindings_.bindlessTextures
-                                             ? context.currentFrame
-                                             : context.currentFrame * inventory_.materials.size() + materialBase +
-                                                   primitive.materialIndex;
                         if (!bindings_.bindlessTextures)
-                            commands.bindDescriptorSet(bindings_.graphics.view().layout,
-                                                       bindings_.descriptors.sets()[set]);
+                            bindings_.bind(commands, context.currentFrame, materialBase + primitive.materialIndex);
                         const auto material = snapshot.draw.material
                                                   .push(m, materialBase + primitive.materialIndex);
                         mesh::MorphPushConstants morph{};

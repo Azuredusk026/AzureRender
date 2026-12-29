@@ -1,9 +1,9 @@
 #ifndef AZURE_SHADOW_HISTORY_GLSL
 #define AZURE_SHADOW_HISTORY_GLSL
 layout(location=15,component=1) flat in uvec2 shadowHistorySource;
-layout(std430,binding=45) readonly buffer ShadowHistoryPreviousMain { uvec2 records[]; } shadowHistoryPreviousMain;
-layout(std430,binding=46) coherent buffer ShadowHistoryCurrentMain { uvec2 records[]; } shadowHistoryCurrentMain;
-layout(std430,binding=49) coherent buffer ShadowHistoryInputs {
+layout(set=1, std430,binding=45) readonly buffer ShadowHistoryPreviousMain { uvec2 records[]; } shadowHistoryPreviousMain;
+layout(set=1, std430,binding=46) coherent buffer ShadowHistoryCurrentMain { uvec2 records[]; } shadowHistoryCurrentMain;
+layout(set=1, std430,binding=49) coherent buffer ShadowHistoryInputs {
     uvec4 extentAndReuse;
     vec4 dirty[4];
     uvec4 statistics;
@@ -16,21 +16,21 @@ bool azureShadowHistoryCascadeClean(int cascade){
     if(any(isnan(projected))||any(isinf(projected))||projected.w<=0)return false;
     vec2 pixel=(projected.xy/projected.w*.5+.5)*vec2(textureSize(AZ_TEX_SHADOW,0)/2)-.5;
     // Fixed kernels also depend on neighbours beyond the receiver's own tile.
-    float kernel=camera.renderingParameters.w;
+    float kernel=azureSurfaceView.renderingParameters.w;
     float reach=kernel<0.0 ? max(1.0,-kernel-1.0)+2.0 : ceil(clamp(kernel,1.0,16.0)+.5)+2.0;
     return !(pixel.x+reach>=rect.x&&pixel.x-reach<rect.z&&pixel.y+reach>=rect.y&&pixel.y-reach<rect.w);
 }
 bool azureShadowHistoryClean(){
-    float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
+    float depth=dot(worldPosition-azureView.cameraPosition.xyz,azureView.cameraForward.xyz);
     int cascade=azureMainShadowCascade(depth);
     if(!azureShadowHistoryCascadeClean(cascade))return false;
-    if(azureHasNextMainCascade(cascade)){float previous=cascade==0?camera.clusterDepth.x:camera.cascadeSplits[cascade-1];
-        float blend=smoothstep(mix(previous,camera.cascadeSplits[cascade],.90),camera.cascadeSplits[cascade],depth);
+    if(azureHasNextMainCascade(cascade)){float previous=cascade==0?azureView.clipViewport.x:azureLighting.cascadeSplits[cascade-1];
+        float blend=smoothstep(mix(previous,azureLighting.cascadeSplits[cascade],.90),azureLighting.cascadeSplits[cascade],depth);
         if(blend>0.0&&!azureShadowHistoryCascadeClean(cascade+1))return false;}
     return true;
 }
 float azureSampleShadowHistory(float normalDotLight){
-    if (camera.cascadeSplits.x == 0.0) return 1.0;
+    if (azureLighting.cascadeSplits.x == 0.0) return 1.0;
     uvec2 pixel=uvec2(gl_FragCoord.xy);
     bool sampled=!gl_HelperInvocation&&(pixel.x&31u)==0u&&(pixel.y&31u)==0u;
     if(sampled)atomicAdd(shadowHistoryInputs.statistics.x,1u);

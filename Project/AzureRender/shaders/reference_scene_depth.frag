@@ -23,19 +23,19 @@ layout(push_constant) uniform Material {
 } material;
 
 #if defined(AZURE_BINDLESS)
-layout(binding=1) uniform sampler2D textures[];
+layout(set=1, binding=1) uniform sampler2D textures[];
 #define BASE textures[nonuniformEXT(material.textureBase)]
 #define COVERAGE textures[nonuniformEXT(material.textureBase+2u)]
 #define NORMAL_TEXTURE textures[nonuniformEXT(material.textureBase+1u)]
 #define HAIR_DATA textures[nonuniformEXT(material.textureBase+7u)]
 #else
-layout(binding=1) uniform sampler2D baseColor;
-layout(binding=3) uniform sampler2D independentCoverage;
+layout(set=1, binding=1) uniform sampler2D baseColor;
+layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #define BASE baseColor
 #define COVERAGE independentCoverage
 #if defined(AZURE_REFERENCE_SCENE_VISIBILITY)
-layout(binding=2) uniform sampler2D normalTexture;
-layout(binding=8) uniform sampler2D hairDataTexture;
+layout(set=1, binding=2) uniform sampler2D normalTexture;
+layout(set=1, binding=8) uniform sampler2D hairDataTexture;
 #define NORMAL_TEXTURE normalTexture
 #define HAIR_DATA hairDataTexture
 #endif

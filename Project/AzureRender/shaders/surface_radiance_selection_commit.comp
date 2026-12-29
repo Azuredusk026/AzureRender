@@ -1,7 +1,7 @@
 #version 450
 #if defined(AZURE_SURFACE_RADIANCE_DRAW_SELECTION)
 layout(local_size_x=128) in;
-layout(std430,binding=43) buffer Predicate {uint words[];} predicate;
+layout(std430,set=1,binding=43) buffer Predicate {uint words[];} predicate;
 shared uint fastCount,fullCount,fastWitnesses,fullWitnesses;
 void main(){
     uint lane=gl_LocalInvocationIndex;

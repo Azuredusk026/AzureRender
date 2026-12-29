@@ -6,9 +6,9 @@
 
 #if defined(AZURE_BINDLESS)
 #extension GL_EXT_nonuniform_qualifier : require
-layout(binding = 1) uniform sampler2D textureArray[];
+layout(set=1, binding = 1) uniform sampler2D textureArray[];
 #else
-layout(binding = 1) uniform sampler2D baseColorTexture;
+layout(set=1, binding = 1) uniform sampler2D baseColorTexture;
 #endif
 
 #include "material_push.glsl"
@@ -23,7 +23,7 @@ layout(binding = 1) uniform sampler2D baseColorTexture;
 #if defined(AZURE_BINDLESS)
 #define AZ_TEX_BASE_COLOR textureArray[nonuniformEXT(material.textureBase+2u)]
 #else
-layout(binding=3) uniform sampler2D independentCoverage;
+layout(set=1, binding=3) uniform sampler2D independentCoverage;
 #define AZ_TEX_BASE_COLOR independentCoverage
 #endif
 #endif

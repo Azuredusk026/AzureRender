@@ -3,8 +3,11 @@
 #include "fog_analytic.glsl"
 #ifndef AZURE_VIEW_FOG_PARAMETER_BINDING
 #define AZURE_VIEW_FOG_PARAMETER_BINDING 34
+#define AZURE_VIEW_FOG_SET 1
+#else
+#define AZURE_VIEW_FOG_SET 0
 #endif
-layout(std430,binding=AZURE_VIEW_FOG_PARAMETER_BINDING) readonly buffer ViewFogFrame {
+layout(set=AZURE_VIEW_FOG_SET, std430,binding=AZURE_VIEW_FOG_PARAMETER_BINDING) readonly buffer ViewFogFrame {
     vec4 viewFogRows[21];
 };
 

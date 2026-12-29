@@ -80,7 +80,7 @@ void SceneOutlinePass::recordSpan(const View& view, const Bindings& bindings,
         const auto firstTexture = static_cast<std::uint32_t>(
             input.textureBase + primitive.materialIndex * SceneMaterialTable::materialSlots);
         if (!bindings.indexed) {
-            commands.bindDescriptorSet(bindings.layout,
+            bindings.frame.bind(commands, bindings.layout,
                                        bindings.sets.at(bindings.slot * bindings.materialCount + identity));
             if (counters) ++counters->descriptorSetBinds;
         }

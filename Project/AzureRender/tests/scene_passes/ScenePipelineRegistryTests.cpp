@@ -39,7 +39,17 @@ struct Probe final : rhi::IRhi {
     unsigned layoutCount{};
     bool earlyLayout{};
     std::vector<VkPipeline> retired;
-    VkDescriptorSetLayout expected{};
+    SceneSetLayouts expected{};
+    void prepareSets() {
+        for (auto& set : expected) set = backend.createDescriptorSetLayout({});
+        require(expected[0] != expected[1] && expected[1] != expected[2] && expected[0] != expected[2],
+                "Scene table test must distinguish view, material and features");
+    }
+    void releaseSets() {
+        require(!layoutCount, "Descriptor layout released before pipeline layout");
+        for (auto set : expected) backend.destroyDescriptorSetLayout(set);
+        expected = {};
+    }
 
     VkShaderModule createShaderModule(const std::vector<char>& code) override {
         if (++shaderCall == failShader) throw Failure{};
@@ -53,12 +63,23 @@ struct Probe final : rhi::IRhi {
         released.push_back(shader);
         backend.destroyShaderModule(shader);
     }
-    VkPipelineLayout createPipelineLayout(VkDescriptorSetLayout layout, const rhi::PushConstantRangeDesc* range) override {
-        require(layout == expected && range && range->size == 80 &&
+    void checkLayout(const rhi::PushConstantRangeDesc* range) {
+        require(range && range->size == 80 &&
                 range->stages == (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), "Layout contract");
         if (failLayout) throw Failure{};
         ++layoutCount;
+    }
+    VkPipelineLayout createPipelineLayout(VkDescriptorSetLayout layout, const rhi::PushConstantRangeDesc* range) override {
+        require(!layout && !expected[0], "Unexpected single-set layout");
+        checkLayout(range);
         return backend.createPipelineLayout(layout, range);
+    }
+    VkPipelineLayout createPipelineLayoutForSets(const VkDescriptorSetLayout* sets, std::uint32_t count,
+                                                  const rhi::PushConstantRangeDesc* range) override {
+        require(sets && count == expected.size() && std::equal(expected.begin(), expected.end(), sets),
+                "Scene set layout order");
+        checkLayout(range);
+        return backend.createPipelineLayoutForSets(sets, count, range);
     }
     void destroyPipelineLayout(VkPipelineLayout value) override {
         earlyLayout |= !pipelines.empty();
@@ -210,7 +231,7 @@ void exercise(const std::string& directory, bool indexed) {
     }
     gpu.failShader = 0;
     gpu.failLayout = true;
-    gpu.expected = gpu.createDescriptorSetLayout({});
+    gpu.prepareSets();
     reject([&]{
         Registry batch(gpu, sampling, programs, raster, nullptr);
         batch.createLayout(gpu.expected, 80);
@@ -280,10 +301,10 @@ void exercise(const std::string& directory, bool indexed) {
         for (auto pipeline : depth) gpu.destroyPipeline(pipeline);
         for (auto pipeline : {shadow.shaded, shadow.depth, background, resolve}) gpu.destroyPipeline(pipeline);
         gpu.destroyPipelineLayout(layout);
-        gpu.destroyDescriptorSetLayout(gpu.expected);
-        gpu.expected = gpu.createDescriptorSetLayout({});
+        gpu.releaseSets();
+        gpu.prepareSets();
     }
-    gpu.destroyDescriptorSetLayout(gpu.expected);
+    gpu.releaseSets();
     sampling.destroyUvShaderModule(priorUv);
     sampling.destroyMaterialShaderModule(priorMaterial);
     sampling.reset();
@@ -317,7 +338,7 @@ void surfaceRollback(const std::string& directory, bool indexed, bool objectShad
     demand.earlyUnlit.emplace(true, true, true);
     demand.history.emplace(true, false);
 
-    gpu.expected = gpu.createDescriptorSetLayout({});
+    gpu.prepareSets();
     ScenePipelineResources resources;
     const auto build = [&](ScenePipelineResources::View& pending) {
         Registry batch(gpu, sampling, programs, raster, nullptr);
@@ -357,7 +378,7 @@ void surfaceRollback(const std::string& directory, bool indexed, bool objectShad
     reject<std::runtime_error>([&] { resources.build(gpu, build); });
     require(gpu.modules.empty() && gpu.pipelines.empty() && !gpu.layoutCount && !gpu.duplicate,
             "Stencil overflow must release the layout before retry");
-    gpu.destroyDescriptorSetLayout(gpu.expected);
+    gpu.releaseSets();
 }
 
 void residentLifecycle() {
@@ -483,6 +504,7 @@ void missingLayout(const std::string& directory, bool indexed) {
     const Registry::Programs programs{directory,indexed,false,false,false,false,false,false};
     const Registry::Raster raster{reinterpret_cast<VkRenderPass>(std::uintptr_t{42}),VK_SAMPLE_COUNT_1_BIT,2,false,true,true};
     const auto recycled = reinterpret_cast<VkPipeline>(std::uintptr_t{0xa004});
+    gpu.prepareSets();
     VkPipeline lastVariant{};
     for (unsigned attempt : {0U,1U,2U}) {
         gpu.recycle = recycled;
@@ -493,7 +515,7 @@ void missingLayout(const std::string& directory, bool indexed) {
                 Registry::Preparation epoch(sampling,context,setup,{&source});
                 {
                     Registry batch(gpu,sampling,programs,raster,nullptr);
-                    if (attempt != 0) view.layout = batch.createLayout({},80);
+                    if (attempt != 0) view.layout = batch.createLayout(gpu.expected,80);
                     batch.createFacing(view.surfaces.opaque,batch.material(view.layout));
                     if (attempt == 1) view.resolve = batch.createResolve({});
                     variant = sampling.materialUvPipeline(material,recycled);
@@ -518,6 +540,7 @@ void missingLayout(const std::string& directory, bool indexed) {
         reject<std::logic_error>([&]{ (void)sampling.materialUvPipeline(material,recycled); });
         lastVariant = variant;
     }
+    gpu.releaseSets();
 }
 
 } // namespace

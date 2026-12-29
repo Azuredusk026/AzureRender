@@ -3,9 +3,12 @@
 #ifndef AZURE_MORPH_DATA_BINDING
 #define AZURE_MORPH_DATA_BINDING 21
 #define AZURE_MORPH_WEIGHT_BINDING 22
+#define AZURE_MORPH_SET 1
+#else
+#define AZURE_MORPH_SET 0
 #endif
-layout(std430, set=0, binding=AZURE_MORPH_DATA_BINDING) readonly buffer MorphTargetWords { uint words[]; } morphTargets;
-layout(std430, set=0, binding=AZURE_MORPH_WEIGHT_BINDING) readonly buffer MorphInstanceWeights { float values[]; } morphInstances;
+layout(std430, set=AZURE_MORPH_SET, binding=AZURE_MORPH_DATA_BINDING) readonly buffer MorphTargetWords { uint words[]; } morphTargets;
+layout(std430, set=AZURE_MORPH_SET, binding=AZURE_MORPH_WEIGHT_BINDING) readonly buffer MorphInstanceWeights { float values[]; } morphInstances;
 vec3 morphVector(uint offset) {
     return vec3(uintBitsToFloat(morphTargets.words[offset]), uintBitsToFloat(morphTargets.words[offset+1u]), uintBitsToFloat(morphTargets.words[offset+2u]));
 }

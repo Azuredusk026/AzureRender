@@ -28,12 +28,10 @@
 namespace azurerender {
 using namespace internal;
 
-// The main view has already written the camera block. Publish the optional
-// fields only after this frame's instance bounds and joint poses are frozen.
-// The time-independent copy is also the key for cached static draws.
+// Finalize the lighting flag after the instance bounds and joint poses
+// are frozen. The slot upload takes place after all feature preparations.
 void mesh::MeshFrameBuilder::prepareLocalTransport(const SceneFrameData& frame) {
     const bool lit = data_.view.settings && data_.view.settings->sceneLightingEnabled;
-    auto* camera = static_cast<char*>(data_.bindings.uniformBuffers.at(frame.currentFrame).mapped);
     if (data_.lighting.indirectLight) {
         data_.lighting.indirectLight->update(data_.view.scene, data_.view.transforms.resolve(data_.view.scene),
                                              frame.deltaSeconds, lit);
@@ -42,10 +40,7 @@ void mesh::MeshFrameBuilder::prepareLocalTransport(const SceneFrameData& frame) 
         const auto bytes = rows.size() * sizeof(rows[0]);
         std::memcpy(static_cast<char*>(buffer.mapped) + data_.lighting.indirectLightOffset, rows.data(), bytes);
         data_.device.allocator->flush(buffer, data_.lighting.indirectLightOffset, bytes);
-        auto& dimensions = data_.view.staticCamera.irradianceDimensionsEnabled;
-        dimensions[3] += 16.F;
-        std::memcpy(camera + offsetof(mesh::UniformBufferObject, irradianceDimensionsEnabled), &dimensions,
-                    sizeof(dimensions));
+        data_.view.staticCamera.lighting.irradianceDimensionsEnabled[3] += 16.F;
     }
 }
 
@@ -106,7 +101,7 @@ void mesh::MeshFrameBuilder::begin(const SceneFrameData& frame) {
     data_.view.qaEffectMode = frame.qaEffectMode;
     data_.view.qaEffectEnabled = frame.qaEffectEnabled;
     data_.view.qaHarnessEnabled = frame.qaHarnessEnabled;
-    updateUniformBuffer(frame);
+    buildUniformValues(frame);
 }
 
 RecordingBufferSet mesh::MeshFrameBuilder::prepareRecordingBuffers(SceneOcclusionPass::Output occlusion) {

@@ -61,6 +61,13 @@ public:
     void bindComputePipeline(VkPipeline)override{}
     void bindComputeDescriptorSet(VkPipelineLayout,VkDescriptorSet)override{}
     void bindPipeline(VkPipeline value)override{pipeline=handleValue(value);if(pass==mainPass)++mainPipelineBinds;}
+    void bindGraphicsDescriptorSets(VkPipelineLayout pipelineLayout, const VkDescriptorSet* table,
+                                    std::uint32_t count) override {
+        if (count != 3 || !table || !table[0] || !table[1] || !table[2] || table[0] == table[1] ||
+            table[0] == table[2] || table[1] == table[2])
+            throw std::logic_error("Missing frame, material or feature descriptors");
+        bindDescriptorSet(pipelineLayout, table[1]);
+    }
     void bindDescriptorSet(VkPipelineLayout,VkDescriptorSet)override{if(pass==mainPass)++mainDescriptorBinds;}
     void pushConstants(VkPipelineLayout,VkShaderStageFlags,unsigned offset,const void* data,unsigned size)override{
         require(offset+size<=constants.size(),"Push constants exceed the public range");

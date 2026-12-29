@@ -4,6 +4,7 @@
 #include "scene/PlanarReflector.hpp"
 #include "scenes/mesh/MeshSurfaceGraph.hpp"
 #include "scenes/mesh/MeshFeatureSelection.hpp"
+#include "scenes/mesh/MeshUniformBuffers.hpp"
 #include "render/UniversalFrameData.hpp"
 #include "assets/GltfLoader.hpp"
 #include <map>
@@ -13,7 +14,10 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <cstring>
+#include <set>
 #include <iostream>
+#include <limits>
 
 using namespace azurerender;
 namespace {
@@ -63,6 +67,15 @@ void checkProfile(RenderContext context, SceneFrameData frame, const RendererPro
     for (auto* feature : *features) AZURE_TEST_CHECK(feature && profile.enables(feature->name()));
 
     const bool depth = profile.depthOnly();
+    if (depth && mode == AssetAlphaMode::Opaque) {
+        auto badFrame = frame;
+        badFrame.timeSeconds = std::numeric_limits<double>::infinity();
+        bool refused = false;
+        try { renderer.updateFrame(badFrame); }
+        catch (const std::invalid_argument&) { refused = true; }
+        AZURE_TEST_CHECK(refused);
+        renderer.onFrameAbandoned();
+    }
     for (unsigned slot = 0; slot < 2; ++slot) {
         if (slot) {
             context.renderExtent.width = frame.swapchainWidth = 192;
@@ -123,7 +136,116 @@ void checkProfile(RenderContext context, SceneFrameData frame, const RendererPro
     AZURE_TEST_CHECK(!stats.liveImages && !stats.liveBuffers);
 }
 
+void frameBytes() {
+    rhi::NullRhi gpu;
+    rhi::NullGpuAllocator memory;
+    std::map<VkBuffer, std::vector<std::byte>> flushes;
+    memory.onFlush = [&](const auto& buffer, VkDeviceSize offset, VkDeviceSize size) {
+        AZURE_TEST_CHECK(!offset && buffer.mapped && size == buffer.size);
+        const auto* begin = static_cast<const std::byte*>(buffer.mapped);
+        flushes[buffer.buffer].assign(begin, begin + size);
+    };
+    mesh::MeshUniformBuffers uniforms;
+    uniforms.create(gpu, memory, true);
+    const auto& writes = gpu.descriptorBufferWrites;
+    std::set<VkBuffer> handles;
+    AZURE_TEST_CHECK(writes.size() == 20);
+    for (const auto& w : writes) {
+        AZURE_TEST_CHECK(w.buffer && w.type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+        AZURE_TEST_CHECK(handles.insert(w.buffer).second);
+    }
+    const auto checkBlock = [&](VkDescriptorSet set, unsigned binding, const auto& expected) {
+        const auto it = std::find_if(writes.begin(), writes.end(), [&](const auto& w) {
+            return w.set == set && w.binding == binding;
+        });
+        AZURE_TEST_CHECK(it != writes.end() && it->range == sizeof(expected));
+        const auto& bytes = flushes.at(it->buffer);
+        AZURE_TEST_CHECK(bytes.size() == sizeof(expected));
+        AZURE_TEST_CHECK(std::memcmp(bytes.data(), &expected, bytes.size()) == 0);
+    };
+    mesh::FrameUniformValues sample{};
+    sample.lighting.mainLightDirection[2] = -1.F;
+    sample.face.faceSdfParameters[1] = .4F;
+    sample.sky.skyParameters[0] = 10.F;
+    sample.ssr.screenReflectionTrace[0] = 12.F;
+    sample.surface.unlitGrade[0] = .75F;
+    sample.skyDetail.incident[3] = 5.F;
+    SceneReferenceObjectShadowRasterArray pages{};
+    pages.front().absoluteOrigin[0] = -6.F;
+    pages.back().absoluteOrigin[3] = 1.F;
+    uniforms.upload(0, sample, 3.F);
+    uniforms.uploadObjectPages(0, pages);
+    uniforms.uploadObjectPages(1, {});
+    uniforms.upload(1, {}, 9.F);
+    // The opposite write orders must leave both the sky tail and shadow
+    // pages intact. Updating a second frame must not change the first.
+    const auto a = uniforms.sets(0), b = uniforms.sets(1);
+    auto camera = sample.view;
+    camera.cameraForward[3] = 3.F;
+    checkBlock(a.view, 0, camera);
+    checkBlock(a.view, 1, sample.lighting);
+    checkBlock(a.features, 0, sample.face);
+    checkBlock(a.features, 1, sample.planar);
+    checkBlock(a.features, 2, sample.sky);
+    checkBlock(a.features, 3, sample.referenceCamera);
+    checkBlock(a.features, 4, sample.ssr);
+    checkBlock(a.features, 5, sample.surface);
+    checkBlock(a.features, 6, sample.skyDetail);
+    checkBlock(a.features, 7, pages);
+    camera.cameraForward[3] = 9.F;
+    checkBlock(b.view, 0, camera);
+    checkBlock(b.features, 6, SkyDetailUniform{});
+    checkBlock(b.features, 7, SceneReferenceObjectShadowRasterArray{});
+    AZURE_TEST_CHECK(flushes.size() == handles.size());
+    uniforms.reset();
+    AZURE_TEST_CHECK(!memory.statistics().liveBuffers);
+}
+
+void frameBindings() {
+    rhi::NullRhi gpu;
+    rhi::NullGpuAllocator memory;
+    mesh::MeshUniformBuffers uniforms;
+    // Faults before / between / inside the two groups must all be recoverable.
+    for (int fail : {0, 3, 4, 19}) {
+        memory.allocationFailureAfter = fail;
+        bool rejected = false;
+        try { uniforms.create(gpu, memory, false); }
+        catch (const std::bad_alloc&) { rejected = true; }
+        AZURE_TEST_CHECK(rejected && !memory.statistics().liveBuffers);
+    }
+    memory.allocationFailureAfter = -1;
+    uniforms.create(gpu, memory, false);
+    const auto first = uniforms.sets(0);
+    const auto second = uniforms.sets(1);
+    AZURE_TEST_CHECK(first.view && first.features && first.features != first.view);
+    AZURE_TEST_CHECK(second.view && second.features && second.features != first.features && second.view != first.view);
+    const auto& stats = memory.statistics();
+    AZURE_TEST_CHECK(stats.liveBuffers == 20 && stats.liveBufferBytes == 2 * (880 + 176 + 1024));
+    mesh::FrameUniformValues values{};
+    values.view.cameraForward = {0.F, 0.F, -1.F, 0.F};
+    uniforms.upload(0, values, 3.F);
+    uniforms.upload(1, values, 9.F);
+    AZURE_TEST_CHECK(values.view.cameraForward[3] == 0.F);
+    bool rejected = false;
+    try { uniforms.uploadObjectPages(0, {}); }
+    catch (const std::logic_error&) { rejected = true; }
+    AZURE_TEST_CHECK(rejected);
+    uniforms.reset();
+    uniforms.create(gpu, memory, true);
+    uniforms.uploadObjectPages(1, {});
+    uniforms.reset();
+    uniforms.reset();
+    AZURE_TEST_CHECK(!stats.liveBufferBytes && !stats.liveBuffers);
+    const auto calls = [&](std::string_view name) {
+        return std::count_if(gpu.calls.begin(), gpu.calls.end(), [&](const auto& call) { return call.name == name; });
+    };
+    AZURE_TEST_CHECK(calls("createDescriptorSetLayout") == calls("destroyDescriptorSetLayout"));
+    AZURE_TEST_CHECK(calls("createDescriptorPool") == calls("destroyDescriptorPool"));
+}
+
 void exercise(const char* shaders) {
+    frameBindings();
+    frameBytes();
     rhi::NullRhi backend;
     CharacterSceneRenderer renderer;
     RenderContext context;

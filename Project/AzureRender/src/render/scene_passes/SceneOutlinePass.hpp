@@ -1,4 +1,5 @@
 #pragma once
+#include "render/scene_passes/SceneFrameSets.hpp"
 
 #include "render/scene_passes/ScenePipelineResources.hpp"
 #include "render/scene_passes/SceneMaterialFrame.hpp"
@@ -29,6 +30,7 @@ class SceneOutlinePass final {
         std::size_t materialCount;
         std::size_t slot;
         bool indexed;
+        SceneFrameSets frame;
     };
     struct View {
         Target target;
