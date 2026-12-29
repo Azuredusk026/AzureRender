@@ -212,12 +212,48 @@ void checkViewSamples(RenderContext base, rhi::NullRhi& backend) {
     backend.supportedSamples=originalSamples;
     backend.sampleShadingSupported=originalShading;
 }
+void checkRetirement(RenderContext base) {
+    unsigned waits = 0;
+    for (unsigned state = 0; state != 4; ++state) {
+        auto probe = std::make_shared<Probe>();
+        {
+            RenderViewService views(base, [&](const auto&) { return std::make_unique<ProbeRenderer>(probe); },
+                                    [&] { ++waits; });
+            RenderViewDescriptor desc;
+            desc.rendererId = "probe";
+            const auto handle = views.create(desc);
+            if (state != 0) {
+                views.request(handle);
+                SceneFrameData frame;
+                RenderGraph graph;
+                views.schedule(graph, frame, base, 1);
+                std::string error;
+                if (!graph.compile(error)) throw std::runtime_error(error);
+                graph.execute(base.commands);
+                checkSubmission(views.submitted(1), "Missing view submission");
+                if (state == 1) {
+                    views.complete(1);
+                    RenderGraph cached;
+                    views.schedule(cached, frame, base, 2);
+                    checkSubmission(views.sampleForGraph(handle, cached, 2).has_value(), "Static view reader");
+                    checkSubmission(views.cancel(2), "Cancel static view reader");
+                    views.resize(handle, {96, 64});
+                    checkSubmission(!views.sampleForGraph(handle, cached, 3), "New target needs a first render");
+                }
+                if (state == 2) views.release(handle);
+            }
+        }
+        checkSubmission(waits == (state > 1 ? state - 1 : 0), "Only unfinished view readers may require waiting");
+    }
+}
+
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
     base.rhi=&rhi;base.allocator=&rhi.allocator();base.device=reinterpret_cast<VkDevice>(1);base.commands=&commands;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.shaderDirectory=argv[1];
+    checkRetirement(base);
     checkViewDepth(base,false);
     checkViewDepth(base,true);
     checkViewSamples(base,rhi);

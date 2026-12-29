@@ -43,7 +43,7 @@ struct View {
     VkSampler sampler=VK_NULL_HANDLE;
     std::uint64_t lastUse=0,renderCount=0;
     std::uint64_t lastRenderSubmission=0,submittedRenderCount=0;
-    std::uint64_t outputSubmission=0;
+    std::uint64_t outputSubmission=0, sampledSubmission=0, beforeSample=0;
     RenderGraph::ResourceId outputResource=UINT32_MAX;
     bool requested=false,loaded=false;
     VkExtent2D pendingExtent{};
@@ -180,6 +180,24 @@ struct RenderViewService::State {
         if(!deferLoad){view->renderer->onLoad(context);view->loaded=true;}
         return view;
     }
+
+    void applyResize(Slot& slot) {
+        const auto& view = slot.view;
+        if (!view || !view->loaded || !view->pendingExtent.width || view->lastUse > completed) return;
+        auto descriptor = view->descriptor;
+        descriptor.extent = view->pendingExtent;
+        auto replacement = make(descriptor);
+        replacement->requested = true;
+        replacement->renderCount = view->renderCount;
+        replacement->submittedRenderCount = view->submittedRenderCount;
+        slot.view = std::move(replacement);
+    }
+
+    bool inFlight() const noexcept {
+        const auto busy = [this](const auto& view) { return view && view->lastUse > completed; };
+        for (const auto& slot : slots) if (busy(slot.view)) return true;
+        return std::any_of(retired.begin(), retired.end(), busy);
+    }
 };
 RenderViewService::RenderViewService(RenderContext base,Factory factory,std::function<void()> waitIdle,std::size_t capacity, PipelineFactory pipelineFactory)
     :state_(std::make_unique<State>()){
@@ -193,8 +211,10 @@ void RenderViewService::setScheduledCommandBuffer(VkCommandBuffer command) {
     for (auto& pending : state_->pending) pending.view->context.commandBuffer = command;
 }
 
-RenderViewService::~RenderViewService(){
-    if(state_){try{state_->waitIdle();state_->retired.clear();for(auto& slot:state_->slots)slot.view.reset();}catch(...){std::terminate();}}
+RenderViewService::~RenderViewService() {
+    if (!state_ || !state_->inFlight()) return;
+    try { state_->waitIdle(); }
+    catch (...) { std::terminate(); }
 }
 RenderViewHandle RenderViewService::create(const RenderViewDescriptor& descriptor){
     return createView(descriptor,false);
@@ -221,13 +241,23 @@ bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::
     context.preparedMeshes=meshes;
     context.sceneViewPreparation=preparation;
     context.backgroundPipelinePreparation |= backgroundPipelines;
-    return view.loaded=view.renderer->prepareLoad(context,budgetMs);
+    if (!view.renderer->prepareLoad(context, budgetMs)) return false;
+    view.loaded = true;
+    state_->applyResize(state_->slot(handle));
+    return true;
 }
 void RenderViewService::request(RenderViewHandle handle){state_->slot(handle).view->requested=true;}
 void RenderViewService::resize(RenderViewHandle handle,VkExtent2D extent){
-    validateExtent(extent);auto& view=*state_->slot(handle).view;
-    if(view.descriptor.extent.width==extent.width && view.descriptor.extent.height==extent.height)return;
-    view.pendingExtent=extent;view.requested=true;
+    validateExtent(extent);
+    auto& slot = state_->slot(handle);
+    auto& view = *slot.view;
+    if (view.descriptor.extent.width == extent.width && view.descriptor.extent.height == extent.height) {
+        view.pendingExtent = {};
+        return;
+    }
+    view.pendingExtent = extent;
+    view.requested = true;
+    state_->applyResize(slot);
 }
 void RenderViewService::setCamera(RenderViewHandle handle,const std::array<float,3>& position,const std::array<float,3>& target){
     validateCamera(position,target);auto& view=*state_->slot(handle).view;
@@ -248,12 +278,7 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
     state_->lastScheduled=submission;
     for(std::size_t index=0;index<state_->slots.size();++index){
         auto& slot=state_->slots[index];auto view=slot.view;if(!view || !view->loaded || !view->requested)continue;
-        if(view->pendingExtent.width){
-            if(view->lastUse>state_->completed)continue;
-            auto descriptor=view->descriptor;descriptor.extent=view->pendingExtent;
-            auto replacement=state_->make(descriptor);replacement->requested=true;replacement->renderCount=view->renderCount;
-            slot.view=replacement;view=std::move(replacement);
-        }
+        if (view->pendingExtent.width) continue;
         // Recording contexts are view-owned: reference-capturing renderer callbacks remain valid.
         view->context.commandBuffer=recording.commandBuffer;view->context.commands=recording.commands;
         view->context.currentFrame=recording.currentFrame;view->context.imageIndex=0;
@@ -317,18 +342,31 @@ bool RenderViewService::cancel(std::uint64_t submission) noexcept {
         auto& view=*pending.view;view.renderer->onFrameAbandoned();view.requested=true;
         if(view.temporal)view.temporal->cancel();
         if(view.lastUse==submission)view.lastUse=pending.previousUse;
+        view.outputSubmission = view.lastRenderSubmission;
         view.renderCount=pending.previousCount;
     }
+    // Static views have readers even in frames with no new camera draw.
+    const auto restore = [submission](const auto& view) {
+        if (view && view->sampledSubmission == submission && view->lastUse == submission)
+            view->lastUse = view->beforeSample;
+    };
+    for (const auto& slot : state_->slots) restore(slot.view);
+    for (const auto& view : state_->retired) restore(view);
     state_->pending.clear();state_->lastCanceled=submission;return true;
 }
 void RenderViewService::complete(std::uint64_t submission){
     state_->check();state_->completed=std::max(state_->completed,submission);
+    for (auto& slot : state_->slots) state_->applyResize(slot);
     auto& retired=state_->retired;retired.erase(std::remove_if(retired.begin(),retired.end(),[&](const auto& view){return view->lastUse<=state_->completed;}),retired.end());
 }
 VkImageView RenderViewService::sample(RenderViewHandle handle,std::uint64_t submission){
     auto& view=*state_->slot(handle).view;
     if(!view.renderCount || submission==0 || submission<=state_->completed)throw std::invalid_argument("Render view sampling requires a rendered output and pending submission");
-    if(view.pendingExtent.width)return VK_NULL_HANDLE;
+    if (view.pendingExtent.width || !view.outputSubmission) return VK_NULL_HANDLE;
+    if (view.lastUse < submission) {
+        view.sampledSubmission = submission;
+        view.beforeSample = view.lastUse;
+    }
     view.lastUse=std::max(view.lastUse,submission);return view.sampleView();
 }
 std::optional<RenderViewSample> RenderViewService::sampleForGraph(
@@ -390,7 +428,7 @@ void RenderViewService::clear(){
 }
 std::vector<unsigned char> RenderViewService::readPixels(RenderViewHandle handle){
     auto& view=*state_->slot(handle).view;
-    if(!view.renderCount || view.lastUse>state_->completed)throw std::logic_error("View readback requires GPU completion");
+    if(!view.lastRenderSubmission || view.lastUse>state_->completed)throw std::logic_error("View readback requires GPU completion");
     if (!view.output) throw std::logic_error("Depth views expose a sampled depth texture, not RGBA readback");
     const auto& image=view.output->image();const auto bytes=static_cast<VkDeviceSize>(image.width)*image.height*4;
     auto buffer=view.context.allocator->createBuffer(bytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
