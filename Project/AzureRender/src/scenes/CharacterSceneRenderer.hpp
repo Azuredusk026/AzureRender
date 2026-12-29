@@ -370,7 +370,7 @@ private:
     };
     static_assert(offsetof(UniformBufferObject, planar) == 50 * 16);
     static_assert(offsetof(UniformBufferObject, skyDetail) == 55 * 16);
-    static_assert(sizeof(UniformBufferObject) == 61 * 16);
+    static_assert(sizeof(UniformBufferObject) == 55 * 16 + sizeof(SkyDetailUniform));
     UniformBufferObject staticCamera_{};
     StaticSnapshotReuse<kMaxFramesInFlight> staticDraws_;
     bool staticOpaqueDeclared_ = false;

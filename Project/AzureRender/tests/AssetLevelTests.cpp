@@ -115,6 +115,9 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         view["sky"] = i ? Json{{"seed",i},{"particleKind",1+(i-1)%6},{"particleSpeed",.5},
             {"gradientMix",.8},{"zenithColor",{.1,.4,.6}},{"horizonColor",{.5,.6,.7}},
             {"cloudDepth",.7},{"cloudSoftness",3.5},{"aurora",.6},{"cityLights",.2},{"backgroundScale",1.7},
+            {"cloudLighting",1},{"cloudColor",{.7,.4,.2}},{"cloudHighlightColor",{11.3,3.4,1.1}},
+            {"highAltitudeCloudColor",{1.7,1.5,1.3}},{"hazeColor",{.6,.5,.4}},
+            {"cloudLightDirection",{-.8,-.6,0}},{"cloudSunHighlightFalloff",19.1},
             {"starDensity",2.5},{"starClustering",.85},{"particleTint",{.3,.6,.9}}} : Json::object();
     }
     const auto path = root / "window-views.azurelevel";
@@ -158,6 +161,11 @@ static void testIndependentViews(const AssetDatabase& db, const std::filesystem:
         std::array<float,4> right{},up{},color{};
         SkyDetailUniform detail;
         writeSkyLayer(snapshot,right,up,color,detail,128.,std::uint32_t(i%3));
+        check(detail.cloud[3] == (i ? 1.F : 0.F));
+        if (i) {
+            check(detail.cloud[0] == .7F && detail.highlight[0] == 11.3F && detail.highlight[3] == 19.1F);
+            check(detail.highCloud[2] == 1.3F && detail.haze[0] == .6F && detail.incident[1] == -.6F);
+        }
         check(detail.tint[3] == (i ? 1.7F - 1.F : 0.F) && lights.settings.sky.intensity == 1.F);
         check(frame.irradianceVolume.intensity == (t ? .4F : 1.25F));
         check(detail.effects[3] == float(i%3) && detail.effects[1] == float(i));

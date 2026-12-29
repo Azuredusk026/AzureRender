@@ -64,6 +64,19 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
     vec3 haze = mix(tint * vec3(1.35, 1.23, 1.0), vec3(1.9, .61, .18), dusk);
     vec3 sky = mix(haze, zenith, high);
     sky = mix(sky, mix(detail.horizon.rgb, detail.zenith.rgb, high), detail.zenith.a);
+    float authored = detail.cloud.w;
+    float phase = 0.0;
+    if (authored > 0.0) {
+        vec3 ray = detail.incident.xyz;
+        float len2 = dot(ray, ray);
+        vec3 sun = len2 > 1e-8 ? -ray * inversesqrt(len2) : vec3(0, 1, 0);
+        phase = pow(clamp(.5 + .5 * dot(direction, sun), 0., 1.), detail.highlight.w);
+        // Integrate more haze along shallow rays. Only the forward lobe can
+        // inject HDR sunlight. Ambient sky brightness remains independent.
+        float path = exp2(-max(altitude, 0.) * 9.);
+        haze = mix(haze, detail.haze.rgb, authored);
+        sky = mix(sky, detail.haze.rgb + phase * detail.highlight.rgb, authored * path);
+    }
     float upper = smoothstep(-.12, .04, altitude);
     if (detail.effects.x > 0.0)
         sky += skyAurora(uv, detail, altitude) * upper * polarFade;
@@ -120,8 +133,16 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
         vec3 base = mix(tint * vec3(.96, 1.07, 1.1), vec3(.82, .22, .14), dusk);
         vec3 light = mix(vec3(1.28, 1.75, 1.93), vec3(1.82, .58, .17), dusk);
         light = mix(light, tint * vec3(1.5, 1.35, 1.22), night);
+        if (authored > 0.) {
+            // The bright fringe is thin and directional. The shaded body
+            // retains its own chromaticity even under a fully overcast sky.
+            base = mix(base, detail.cloud.rgb, authored);
+            float forward = phase * mix(.15, 1., lining);
+            light = mix(light, detail.cloud.rgb + detail.highlight.rgb * forward, authored);
+        }
         vec3 cloudColor = mix(base, light, clamp(.22 + .55 * top + .25 * lining + .26 * (edge - .5), .0, 1.0));
-        cloudColor = mix(cloudColor, tint * (1.32 - .38 * high + .24 * (cloud - .5)), overcast);
+        vec3 deckColor = mix(tint, detail.cloud.rgb, authored);
+        cloudColor = mix(cloudColor, deckColor * (1.32 - .38 * high + .24 * (cloud - .5)), overcast);
         if (detail.layers.x > .0) {
             // A hazy far bank, side-lit middle towers and a broken foreground
             // shelf are composed from back to front in angular space.
@@ -145,7 +166,8 @@ vec3 azureLayeredSky(vec3 direction, vec3 tint, float coverage, float stars, flo
                     float wisps = skyNoise(uv * vec2(29.,174.) + 17.2, 29.);
                     float streak = smoothstep(.51,.79,.42 * wisps + .36 * billow + .15 * edge + .07 * grain);
                     float cirrus = streak * skyCoverage(abs(altitude - .29) - .09, .12);
-                    sky = mix(sky, light, .12 * strength * cirrus * (1. - overcast));
+                    vec3 veil = mix(light, detail.highCloud.rgb, authored);
+                    sky = mix(sky, veil, .12 * strength * cirrus * (1. - overcast));
                     cloudColor *= 1. + strength * overcast * .23 * (wisps - .5);
                 }
             }

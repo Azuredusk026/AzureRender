@@ -7,11 +7,13 @@ _SCALARS = {
     "backgroundScale": (0, 16),
     "cloudCoverage": (0, 1), "starIntensity": (0, 8), "horizon": (-.75, .75),
     "cloudDepth": (0, 1), "cloudSoftness": (.25, 6), "starClustering": (0, 1),
+    "cloudLighting": (0, 1), "cloudSunHighlightFalloff": (.1, 256),
     "starDensity": (0, 3), "gradientMix": (0, 1), "aurora": (0, 4), "cityLights": (0, 4),
     "particleDensity": (0, 1), "particleSize": (.25, 3), "particleSpeed": (0, 4), "wind": (-2, 2),
 }
 _INTEGERS = {"particleKind": 6, "seed": 4095}
-_RGB = {"zenithColor": 8, "horizonColor": 8, "particleTint": 4}
+_RGB = {"zenithColor": 8, "horizonColor": 8, "particleTint": 4, "cloudColor": 64,
+        "cloudHighlightColor": 64, "highAltitudeCloudColor": 64, "hazeColor": 64}
 
 
 def sky_parameters(data, context):
@@ -28,12 +30,34 @@ def sky_parameters(data, context):
             result[field] = float(raw)
         elif field in _INTEGERS and type(raw) is int and 0 <= raw <= _INTEGERS[field]:
             result[field] = raw
+        elif (field == "cloudLightDirection" and isinstance(raw, list) and len(raw) == 3
+              and all(number(v, -1, 1) for v in raw) and sum(v*v for v in raw) > 1e-8):
+            result[field] = list(map(float, raw))
         elif (field in _RGB and isinstance(raw, list) and len(raw) == 3
               and all(number(v, 0, _RGB[field]) for v in raw)):
             result[field] = list(map(float, raw))
         else:
             raise ValueError(f"Invalid or unknown sky field {context}.{field}")
     return result
+
+
+def cloud_lighting(atmosphere, ambient_intensity):
+    """Preserve linear cloud radiance separately from the ambient-light gain."""
+    source = {"cloudColor": "cloudColor", "cloudHighlightColor": "cloudHighlightColor",
+              "highAltitudeCloudColor": "highAltitudeCloudColor", "hazeColor": "ambientLightHorizonColor"}
+    if not all(key in atmosphere for key in source.values()):
+        return {}
+    try:
+        values = {key: [float(atmosphere[name][k]) for k in "rgb"] for key, name in source.items()}
+        values["cloudSunHighlightFalloff"] = float(atmosphere.get("cloudSunHighlightFalloff", 16.))
+    except (KeyError, TypeError, ValueError, OverflowError) as error:
+        raise ValueError("Invalid cloud radiance") from error
+    # The source multiplies the ambient probe only. The native sky pass
+    # multiplies both probe and backdrop, so compensate on the backdrop.
+    if ambient_intensity > 0:
+        values["backgroundScale"] = min(16., 1. / ambient_intensity)
+    values["cloudLighting"] = 1.
+    return sky_parameters(values, "atmosphere")
 
 
 def _renderers(nodes, paths, name):

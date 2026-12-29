@@ -150,6 +150,8 @@ inline void expandScenario(Json& document) {
         const float length = std::hypot(direction[0], direction[1], direction[2]);
         if (length < 1e-6F) throw std::invalid_argument("Degenerate main light direction");
         for (auto& component : direction) component /= length;
+        if (!fill && scenario.contains("sky") && !scenario.at("sky").contains("cloudLightDirection"))
+            components[scene::SkyLayer::kTypeId]["data"]["cloudLightDirection"] = direction;
         if (!fill && main.value("replaceDirectional", false))
             for (auto& light : document["lights"])
                 if (light.contains("shape") && light.at("shape").value("type", "") == "directional")

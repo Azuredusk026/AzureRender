@@ -7,6 +7,11 @@ struct SkyDetail {
     vec4 particles; // primitive, occupancy, size, wind
     vec4 effects;   // aurora, seed, 256 second phase, quality tier
     vec4 tint;      // particle RGB gain, visible background scale minus one
+    vec4 cloud;     // linear cloud scattering, authored lighting weight
+    vec4 highlight; // lit cloud edge radiance, forward scattering exponent
+    vec4 highCloud;
+    vec4 haze;
+    vec4 incident;  // incoming light ray in world space
 };
 
 const float skyTau = 6.283185307;

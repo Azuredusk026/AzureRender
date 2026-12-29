@@ -34,6 +34,15 @@ struct SkyLayer {
     int seed = 0;
     // Scale only the visible backdrop, independently of sky-fed surface light.
     float backgroundScale = 1.F;
+    // Authored linear radiance. The light direction points from the emitter
+    // into the scene, consistent with a directional light's shape.
+    float cloudLighting = 0.F;
+    std::array<float, 3> cloudColor{.6F, .65F, .7F};
+    std::array<float, 3> cloudHighlightColor{1.F, 1.F, 1.F};
+    std::array<float, 3> highAltitudeCloudColor{1.F, 1.F, 1.F};
+    std::array<float, 3> hazeColor{.6F, .7F, .85F};
+    std::array<float, 3> cloudLightDirection{0.F, -1.F, 0.F};
+    float cloudSunHighlightFalloff = 16.F;
 };
 
 } // namespace azurerender::scene

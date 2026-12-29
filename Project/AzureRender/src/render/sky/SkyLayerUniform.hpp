@@ -8,11 +8,12 @@
 
 namespace azurerender {
 
-// Six std140 vec4s shared by the standalone pass and the mesh background.
+// The standalone sky and the mesh background share this std140 block.
 struct alignas(16) SkyDetailUniform {
     std::array<float, 4> layers{}, zenith{}, horizon{}, particles{}, effects{}, tint{};
+    std::array<float, 4> cloud{}, highlight{}, highCloud{}, haze{}, incident{};
 };
-static_assert(sizeof(SkyDetailUniform) == 6 * 16);
+static_assert(sizeof(SkyDetailUniform) == 11 * 16);
 
 // Zero in right.w preserves the original shader path. Snapshot order
 // breaks ties between multiple enabled layers.
@@ -42,6 +43,11 @@ inline void writeSkyLayer(const scene::SceneDescription& scene, std::array<float
         // Older players fill this lane with zero. Keep zero neutral when
         // replacing only the background shader in a shared export directory.
         detail.tint = pack(layer->particleTint, layer->backgroundScale - 1.F);
+        detail.cloud = pack(layer->cloudColor, layer->cloudLighting);
+        detail.highlight = pack(layer->cloudHighlightColor, layer->cloudSunHighlightFalloff);
+        detail.highCloud = pack(layer->highAltitudeCloudColor, 0.F);
+        detail.haze = pack(layer->hazeColor, 0.F);
+        detail.incident = pack(layer->cloudLightDirection, 0.F);
         break;
     }
 }
