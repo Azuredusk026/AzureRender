@@ -5,6 +5,17 @@
 
 namespace azurerender {
 
+// Parser, authoring preflight and renderer must agree before a structural
+// change can be published. Each base layer and each variant occupies a slot.
+inline constexpr std::size_t layeredItemLimit = 256;
+inline constexpr std::size_t layeredBindingLimit = 512;
+
+inline std::size_t layeredBindingCount(const Layered2DScene& scene) noexcept {
+    std::size_t count = scene.items.size();
+    for (const auto& item : scene.items) count += item.variants.size();
+    return count;
+}
+
 // Equal resource layout within the same asset. Ordering matters because the
 // renderer assigns a contiguous descriptor range to each layer and its variants.
 inline bool sameLayeredBindings(const Layered2DScene& a, const Layered2DScene& b) noexcept {

@@ -36,6 +36,7 @@ public:
     const std::string& diagnostic() const noexcept;
     const nlohmann::json& document();
     void write(nlohmann::json document);
+    nlohmann::json instantiateCast(const nlohmann::json& request);
     void splitChapters();
     std::function<void()> checkpoint();
     ScriptDatasetSnapshot preview(const std::string& node, double seconds);

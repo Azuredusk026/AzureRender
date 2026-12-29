@@ -54,8 +54,12 @@ Binding resolve(const EditorContext& context) {
         if (result.layers.empty()) {
             const auto ui = context.componentData(node.id, "azure.game-ui");
             if (ui.is_object() && ui.value("enabled", true) && !ui.value("asset", "").empty()) {
-                const auto path = mounted(context, ui.at("asset").get<std::string>());
-                if (path.extension() == ".azure2d") result.layers = path;
+                const auto reference = ui.at("asset").get<std::string>();
+                const auto path = mounted(context, reference);
+                if (path.extension() == ".azure2d") {
+                    result.layers = path;
+                    result.layersReference = reference;
+                }
             }
         }
         if (!result.table.empty()) continue;
@@ -98,7 +102,7 @@ Files read(Binding binding, const Files* previous) {
         }
     }
     if (!result.binding.layers.empty())
-        result.layers = readBytes(result.binding.layers, 8 * 1024 * 1024, previous ? previous->layers : nullptr);
+        result.layers = readBytes(result.binding.layers, sceneByteLimit, previous ? previous->layers : nullptr);
     return result;
 }
 

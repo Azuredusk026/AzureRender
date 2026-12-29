@@ -21,11 +21,12 @@ struct Module {
 };
 struct Binding {
     std::filesystem::path table, layers;
-    std::string reference;
+    std::string reference, layersReference;
     Module manifest;
     std::vector<Module> modules;
     bool sameRoot(const Binding& other) const noexcept {
-        return table==other.table && layers==other.layers && reference==other.reference && manifest==other.manifest;
+        return table==other.table && layers==other.layers && reference==other.reference &&
+               layersReference==other.layersReference && manifest==other.manifest;
     }
     bool operator==(const Binding& other) const noexcept {
         return sameRoot(other) && modules==other.modules;
@@ -34,6 +35,7 @@ struct Binding {
 
 // History shares the unchanged chapter bytes. A split changes the module
 // list but preserves the identity of the table, manifest and layered scene.
+inline constexpr std::size_t sceneByteLimit = 8 * 1024 * 1024;
 using Bytes = std::shared_ptr<const std::string>;
 struct Files {
     Binding binding;
@@ -55,6 +57,6 @@ Files distribute(const Files&, nlohmann::json document);
 Files split(const EditorContext&, const Files&, const nlohmann::json& document);
 ScriptDatasetSnapshot snapshot(const Files&, const nlohmann::json& preview);
 void verify(const EditorContext&, const Files& expected);
-void replace(const EditorContext&, const Files& expected, const Files& next);
+void replace(const EditorContext&, const Files& expected, const Files& next, bool removingLayers);
 } // namespace story::source
 } // namespace azurerender

@@ -5,6 +5,7 @@
 #include "editor/EditorContext.hpp"
 #include "editor/commands/EditService.hpp"
 #include "editor/story/StorySourceFiles.hpp"
+#include "editor/story/StoryCast.hpp"
 #include "editor/workbench/LayeredSequencePreview.hpp"
 #include "runtime/IScriptRuntime.hpp"
 #include <future>
@@ -160,12 +161,14 @@ struct StorySourceSession::Impl {
     }
 
     void replace(Snapshot files, LayeredSequencePreview next) {
+        auto destination = next.scene();
+        if (!layers || !destination) throw std::invalid_argument("No layered scene is bound");
         if (*files == *accepted) source::verify(context, *accepted);
         else {
-            source::replace(context, *accepted, *files);
+            source::replace(context, *accepted, *files, destination->items.size() < layers->items.size());
             context.notifyAuthoredAssetChanged();
         }
-        publish(std::move(files), std::move(next), layers);
+        publish(std::move(files), std::move(next), std::move(destination));
     }
 };
 
@@ -214,6 +217,33 @@ void StorySourceSession::write(Json document) {
     s.replace(std::move(files),std::move(next));
 }
 
+Json StorySourceSession::instantiateCast(const Json& request) {
+    // Validate the complete scene and merged book before staging either file.
+    // External hot reload retains the original sameLayeredBindings guard.
+    auto candidate = document();
+    auto& s = *impl_;
+    if (!s.accepted->layers) throw std::invalid_argument("No layered scene is bound");
+    auto scene = Json::parse(*s.accepted->layers);
+    auto args = request;
+    args["mapping"] = appendCastSprites(candidate, scene, request);
+    auto bytes = std::make_shared<const std::string>(scene.dump(2) + "\n");
+    if (bytes->size() > source::sceneByteLimit) throw std::invalid_argument("Layered scene is too large.");
+    auto layers = Scene2D::parse(scene).layers();
+    if (!layers) throw std::invalid_argument("Expected a layered scene.");
+    const auto id = request.at("id").get<std::string>();
+    auto actor = copyCast(candidate, *layers, args);
+    candidate.at("cast")[id] = std::move(actor);
+    const auto revision = candidate.value("revision",0u)+1u;
+    candidate["revision"] = revision;
+    auto files = std::make_shared<source::Files>(source::distribute(*s.accepted, std::move(candidate)));
+    files->layers = std::move(bytes);
+    LayeredSequencePreview next;
+    next.load(std::move(layers), source::assemble(*files));
+    next.resample(s.preview.cursor());
+    s.replace(std::move(files), std::move(next));
+    return {{"id",id},{"mapping",args.at("mapping")},{"revision",revision}};
+}
+
 void StorySourceSession::splitChapters() {
     const auto& value=document();
     auto& s=*impl_;
@@ -225,13 +255,16 @@ void StorySourceSession::splitChapters() {
 
 std::function<void()> StorySourceSession::checkpoint() {
     document();
-    return [this, target = impl_->accepted, cursor = impl_->preview.cursor()] {
+    // Session edits may own both files. Open/reload still retires the entire
+    // history scope. replace() checks all on-disk bytes, even on undo/redo.
+    return [this, target = impl_->accepted, cursor = impl_->preview.cursor(),
+            scene = impl_->layers, reload = impl_->reloads] {
         auto& s = *impl_;
-        if (!s.accepted || !s.accepted->binding.sameRoot(target->binding) || s.accepted->layers != target->layers)
+        if (!s.accepted || !s.accepted->binding.sameRoot(target->binding) || s.reloads != reload)
             throw std::invalid_argument("Story asset binding changed");
         if (s.accepted == target) return; // A rejected operation never published its candidate.
         LayeredSequencePreview restored;
-        restored.load(s.layers, source::assemble(*target));
+        restored.load(scene, source::assemble(*target));
         restored.seek(cursor);
         s.replace(target, std::move(restored));
     };

@@ -1,4 +1,5 @@
 #include "assets/Scene2D.hpp"
+#include "assets/Layered2DBindings.hpp"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -105,7 +106,7 @@ std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
         }
     }
     const auto& items = source.at("items");
-    if (!items.is_array() || items.empty() || items.size() > 256)
+    if (!items.is_array() || items.empty() || items.size() > layeredItemLimit)
         throw std::invalid_argument("Expected 1..256 layered 2D items");
     std::set<std::string> ids;
     if (source.contains("particles")) {
@@ -166,7 +167,7 @@ std::shared_ptr<const Layered2DScene> parseLayers(const Json& source) {
         } else if (value.at("kind") != "rectangle" || value.contains("image") || value.contains("variants"))
             throw std::invalid_argument("Expected a layered rectangle or sprite: " + item.id);
         draws += 1 + static_cast<unsigned>(item.variants.size());
-        if (draws > 512) throw std::invalid_argument("Layered variant budget exceeded");
+        if (draws > layeredBindingLimit) throw std::invalid_argument("Layered variant budget exceeded");
         if (value.contains("normal")) item.normal = relativeFile(value.at("normal"));
         if (value.contains("mask")) item.mask = relativeFile(value.at("mask"));
         if (value.contains("color")) item.tint = linearTint(value.at("color").get<std::string>());

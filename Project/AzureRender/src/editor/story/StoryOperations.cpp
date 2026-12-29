@@ -200,6 +200,11 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
                 return story::patchNode(session, request);
             }, checkpoint, {false, false, "", false, story::historyScope});
     };
+    registry.addSession({"story.cast.instance", 1, object({
+        {"source", text(64)}, {"id", text(64)}, {"name", text(256)}, {"expected", terms}, {"tint", text(7)}},
+        {"source", "id", "name", "expected"}), false, false, true},
+        [&session](EditorContext&, const Json& args) { return session.storySource().instantiateCast(args); },
+        checkpoint, {false, false, "", false, story::historyScope});
     registerCatalogMutation("story.cast.copy", {
         {"source", text(64)}, {"id", text(64)}, {"name", text(256)}, {"expected", terms},
         {"mapping", {{"type", "object"}, {"additionalProperties", text(64)}}}},

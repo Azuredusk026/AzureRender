@@ -60,7 +60,7 @@ void clean(const std::vector<Change>& edits) {
 
 // Stage all changed destinations, compare the complete source set again,
 // then publish in dependency order. Undo uses this same path in reverse.
-void replace(const EditorContext& context, const Files& expected, const Files& next) {
+void replace(const EditorContext& context, const Files& expected, const Files& next, bool removingLayers) {
     if (!expected.table || !next.table || !expected.binding.sameRoot(next.binding))
         throw std::invalid_argument("Story binding changed");
     const auto& from=expected.binding;
@@ -81,6 +81,12 @@ void replace(const EditorContext& context, const Files& expected, const Files& n
         const auto temp=[&] { return target.parent_path()/(".story-"+newDocumentIdentity()+".tmp"); };
         changes.push_back({target,temp(),temp(),oldData,newData});
     };
+    // A new cast member may refer to sprites created in this edit.
+    // Publish sprites before their first use. On undo, drop the references
+    // first. Only the already bound project-owned scene can be written.
+    const Module scene{from.layersReference,from.layers};
+    if (!expected.layers || !next.layers) throw std::invalid_argument("Missing layered scene");
+    if (!removingLayers) add(scene,expected.layers,next.layers);
     for (std::size_t i=0; i<to.modules.size(); ++i)
         add(to.modules[i],from.modules.empty()?nullptr:expected.modules.at(i),next.modules.at(i));
     add({from.reference,from.table},expected.table,next.table);
@@ -88,6 +94,7 @@ void replace(const EditorContext& context, const Files& expected, const Files& n
     if (to.modules.empty())
         for (std::size_t i=0; i<from.modules.size(); ++i) add(from.modules[i],expected.modules.at(i),nullptr);
 
+    if (removingLayers) add(scene,expected.layers,next.layers);
     std::size_t done=0;
     try {
         for (const auto& edit : changes) {

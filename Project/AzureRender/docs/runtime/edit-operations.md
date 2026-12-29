@@ -189,6 +189,7 @@
 | `story.source.reload` | 空对象 | 立即核对两个文件和挂载引用，返回更新后的状态 |
 | `story.source.watch` | 布尔值 `enabled` | 设置当前文档的自动检查开关 |
 | `story.cast.plan` | 源角色 | [查看独立图层及差分需求](story-cast.md#图层映射) |
+| `story.cast.instance` | 源角色、原定义、新标识、姓名与可选色调 | [同步新增精灵与角色](story-cast.md#新增独立图层) |
 | `story.cast.copy` | 源角色、原定义、新标识、姓名和映射 | 复制角色并逐层改写表情 |
 | `story.cast.stage` | 节点、原站位列表、角色和动作 | [上场、换角与移出](story-cast.md#节点站位) |
 | `story.variable.references` | 可选名称和偏移量 | [查询变量读写位置](story-variables.md#查找引用) |

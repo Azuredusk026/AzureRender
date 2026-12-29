@@ -1,5 +1,5 @@
 #include "editor/story/StoryCast.hpp"
-#include "assets/Layered2DState.hpp"
+#include "assets/Layered2DBindings.hpp"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -84,7 +84,13 @@ Json castPlan(const Json& document, const Layered2DScene& scene, const std::stri
         requirements.push_back({{"id", id}, {"variants", highest}});
         needs.push_back(highest);
     }
+    std::size_t spriteCount = 0, extraBindings = 0;
+    const auto& layers = actor.at("layers");
     for (const auto& item : scene.items) {
+        if (!item.image.empty() && std::find(layers.begin(), layers.end(), item.id) != layers.end()) {
+            ++spriteCount;
+            extraBindings += 1 + item.variants.size();
+        }
         if (item.image.empty() || item.id.empty() || item.id.size() > 64 || used.count(item.id)) continue;
         available.push_back({{"id", item.id}, {"image", item.image}, {"variants", item.variants.size()}});
         slots.push_back(item.variants.size());
@@ -94,7 +100,13 @@ Json castPlan(const Json& document, const Layered2DScene& scene, const std::stri
     std::sort(slots.rbegin(), slots.rend());
     bool fits = slots.size() >= needs.size() && document.at("cast").size() < 128;
     for (std::size_t i = 0; fits && i < needs.size(); ++i) fits = slots[i] >= needs[i];
-    return {{"requirements", std::move(requirements)}, {"available", std::move(available)}, {"canCopy", fits}};
+    const auto bindings = layeredBindingCount(scene);
+    const auto canInstance = spriteCount == needs.size() && document.at("cast").size() < 128 &&
+                             bindings + extraBindings <= layeredBindingLimit &&
+                             scene.items.size() + spriteCount <= layeredItemLimit;
+    return {{"requirements", std::move(requirements)}, {"available", std::move(available)}, {"canCopy", fits},
+            {"canInstance", canInstance}, {"items", scene.items.size()}, {"itemLimit", layeredItemLimit},
+            {"bindings", bindings}, {"extraBindings", extraBindings}, {"bindingLimit", layeredBindingLimit}};
 }
 
 Json copyCast(const Json& document, const Layered2DScene& scene, const Json& request) {
@@ -126,6 +138,58 @@ Json copyCast(const Json& document, const Layered2DScene& scene, const Json& req
         expression = std::move(remapped);
     }
     return actor;
+}
+
+Json appendCastSprites(Json& document, Json& scene, const Json& request) {
+    const auto& source = actorById(document, request.at("source").get<std::string>());
+    if (request.at("expected") != source) throw std::invalid_argument("Source actor changed. Refresh the cast.");
+    const auto id = request.at("id").get<std::string>();
+    if (document.at("cast").contains(id)) throw std::invalid_argument("Cast actor already exists: " + id);
+    if (request.contains("tint")) {
+        const auto color = request.at("tint").get<std::string>();
+        if (color.size()!=7 || color[0]!='#' || color.find_first_not_of("0123456789abcdefABCDEF",1)!=std::string::npos)
+            throw std::invalid_argument("Use a #RRGGBB sprite tint.");
+    }
+    auto& items = scene.at("items");
+    std::set<std::string> used;
+    for (const auto& item : items) used.insert(item.at("id").get<std::string>());
+    if (scene.contains("particles"))
+        for (const auto& emitter : scene.at("particles")) used.insert(emitter.at("id").get<std::string>());
+
+    // Copy in scene order to preserve equal-depth compositing. Only duplicate
+    // sprites already bound to this project. No file references come from input.
+    const auto& layers = source.at("layers");
+    auto mapping = Json::object();
+    const auto initial = items.size();
+    unsigned counter = 0;
+    for (std::size_t i=0; i<initial; ++i) {
+        const auto key = items.at(i).at("id").get<std::string>();
+        if (std::find(layers.begin(),layers.end(),key)==layers.end()) continue;
+        auto item = items.at(i);
+        if (item.at("kind")!="sprite") throw std::invalid_argument("Only sprite groups can be duplicated.");
+        std::string name;
+        do {
+            const auto suffix = "-" + std::to_string(++counter);
+            name = id.substr(0,64-suffix.size()) + suffix;
+        } while (!used.insert(name).second);
+        mapping[key] = name;
+        item["id"] = name;
+        if (request.contains("tint")) item["color"] = request.at("tint");
+        items.push_back(std::move(item));
+    }
+    for (auto& preset : document.at("presets")) {
+        const auto count = preset.size();
+        for (std::size_t i=0; i<count; ++i) {
+            const auto& row = preset.at(i);
+            if (row.at(0)!="motion" && row.at(0)!="deform") continue;
+            const auto key = row.at(1).get<std::string>();
+            if (!mapping.contains(key)) continue;
+            auto copy = row;
+            copy.at(1) = mapping.at(key);
+            preset.push_back(std::move(copy));
+        }
+    }
+    return mapping;
 }
 
 void editCastPlacement(const Json& document, Json& node, const Json& request) {

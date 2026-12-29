@@ -1,7 +1,11 @@
 #pragma once
 #include "editor/EditorContext.hpp"
+#include "editor/workbench/WorkbenchPresetService.hpp"
+#include "assets/Layered2DBindings.hpp"
+#include "editor/story/StoryCast.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/story/StorySourceSession.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -98,5 +102,92 @@ inline void contracts(const std::filesystem::path& project) {
     }
     check(read(root)==bytes && read(scene)==fixture,"A cast edit rewrote the scene or left a dirty story");
     std::ofstream(scene,std::ios::binary)<<initial;
+
+    // No spare layers on the original art. Clone only bound sprites, with
+    // a scene + story checkpoint that can be retried after a file conflict.
+    auto context=EditorContext::openProject(project);
+    EditorSession session(context);
+    auto& source=session.storySource();
+    auto& preview=session.workbenchPresets().sequence();
+    const auto original=source.document();
+    const auto previous=source.bindView(scene);
+    preview.seek({"signal",.79});
+    auto full=*previous;
+    const auto plan=[&]{ return story::castPlan(original,full,"guide"); };
+    check(plan().at("canInstance") && plan().at("extraBindings")==5,"Wrong descriptor count");
+    while (full.items.size()<layeredItemLimit-2) {
+        auto extra=full.items.front();
+        extra.id="filler-"+std::to_string(full.items.size());
+        full.items.push_back(std::move(extra));
+    }
+    check(plan().at("canInstance").get<bool>(),"Last pair of item slots was unusable");
+    full.items.push_back(full.items.back());
+    full.items.back().id="one-too-many";
+    check(!plan().at("canInstance").get<bool>(),"Item limit ignored");
+    full.items.pop_back();
+    for (auto& item : full.items) {
+        if (item.id.find("filler-")!=0) continue;
+        const auto remaining=layeredBindingLimit-5-layeredBindingCount(full);
+        item.variants.resize((std::min)(remaining,std::size_t{32}),item.image);
+        if (layeredBindingCount(full)==layeredBindingLimit-5) break;
+    }
+    check(plan().at("canInstance").get<bool>(),"Last five bindings were unusable");
+    full.items.back().variants.push_back(full.items.back().image);
+    check(!plan().at("canInstance").get<bool>(),"Descriptor limit ignored");
+    const Json request={{"source","guide"},{"expected",original.at("cast").at("guide")},
+                        {"id","rider"},{"name","Uma"},{"tint","#a2bdff"}};
+    auto invalid=request;
+    invalid["tint"]="#xyz";
+    check(!session.edit("story.cast.instance",invalid),"Invalid tint was accepted");
+    invalid=request; invalid["expected"]["name"]="stale";
+    check(!session.edit("story.cast.instance",invalid),"Instance created from a stale actor");
+    invalid=request; invalid["id"]="guide";
+    check(!session.edit("story.cast.instance",invalid) && !context->canUndo(),"Duplicate instance entered history");
+    const auto result=session.edit("story.cast.instance",request);
+    check(bool(result),"Cannot duplicate a cast actor on the original scene");
+    const auto& mapping=result.value.at("mapping");
+    const auto coat=mapping.at("coat"), face=mapping.at("face");
+    const auto cloned=source.document();
+    const auto& actor=cloned.at("cast").at("rider");
+    const auto expandedBytes=read(scene), clonedBytes=read(root);
+    const auto updated=Json::parse(expandedBytes);
+    auto wanted=Json::parse(initial);
+    const auto originalItems=wanted.at("items");
+    for (auto item : originalItems) {
+        const auto key=item.at("id").get<std::string>();
+        if (!mapping.contains(key)) continue;
+        item["id"]=mapping.at(key);
+        item["color"]="#a2bdff";
+        wanted["items"].push_back(item);
+    }
+    check(updated==wanted && coat!=face && actor.at("layers")==Json::array({coat,face}) &&
+          actor.at("expressions").at("smile")==Json{{face.get<std::string>(),3}} &&
+          cloned.at("revision")==original.at("revision").get<int>()+1 &&
+          source.bindView(scene)!=previous && preview.scene()->items.size()==previous->items.size()+2 &&
+          preview.cursor().id=="signal" && preview.cursor().seconds==.79,"Sprite duplication changed bindings or cursor");
+    auto expectedRows=original.at("presets").at("gold");
+    for (auto row : original.at("presets").at("gold")) {
+        if (row[0]!="motion" && row[0]!="deform") continue;
+        if (row[1]=="coat") row[1]=coat;
+        else if (row[1]=="face") row[1]=face;
+        else continue;
+        expectedRows.push_back(row);
+    }
+    check(cloned.at("presets").at("gold")==expectedRows,"Clone lost authored motion");
+    std::ofstream(scene,std::ios::binary)<<expandedBytes<<" ";
+    check(!session.edit("history.undo") && read(root)==clonedBytes && read(scene)==expandedBytes+" " &&
+          source.document()==cloned && context->canUndo(),"Undo overwrote an external scene edit");
+    std::ofstream(scene,std::ios::binary)<<expandedBytes;
+    check(session.edit("history.undo") && read(root)==bytes && read(scene)==initial &&
+          preview.scene()==previous && preview.cursor().seconds==.79,"Undo did not restore both bound files");
+    std::ofstream(root,std::ios::binary)<<bytes<<" ";
+    check(!session.edit("history.redo") && read(root)==bytes+" " && read(scene)==initial &&
+          context->canRedo(),"Redo overwrote an external script edit");
+    std::ofstream(root,std::ios::binary)<<bytes;
+    check(session.edit("history.redo") && read(root)==clonedBytes && read(scene)==expandedBytes &&
+          source.document()==cloned && preview.scene()!=previous && preview.cursor().seconds==.79,
+          "Redo did not restore actor and new sprite layers");
+    check(session.edit("history.undo") && read(scene)==initial && read(root)==bytes,
+          "Instance did not round trip");
 }
 } // namespace azurerender::cast_test

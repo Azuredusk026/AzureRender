@@ -67,9 +67,8 @@ V4 ambientLight(const Layered2DScene& scene, const Layered2DState& state, float 
 }
 
 unsigned bindingCount(const Layered2DScene& scene) {
-    std::size_t count = scene.items.size();
-    for (const auto& item : scene.items) count += item.variants.size();
-    if (!count || count > 512 || scene.lights.size() > 8 || !(scene.size[0] > 0 && scene.size[1] > 0))
+    const auto count = layeredBindingCount(scene);
+    if (!count || count > layeredBindingLimit || scene.lights.size() > 8 || !(scene.size[0] > 0 && scene.size[1] > 0))
         throw std::invalid_argument("Invalid layered 2D scene");
     return static_cast<unsigned>(count);
 }
