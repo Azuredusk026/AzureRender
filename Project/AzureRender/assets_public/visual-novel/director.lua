@@ -539,9 +539,9 @@ checkpoint = function()
                          previous,originTime,originRevealed)
 end
 
-persist = function(key,preview,point)
+persist = function(key,preview,point,ticket)
     if typography then typography.bind(current,variables) end
-    return journal.save(key,point or checkpoint(),preview,typography and typography.plain() or current.text)
+    return journal.save(key,point or checkpoint(),preview,typography and typography.plain() or current.text,ticket)
 end
 
 restorePoint = function(point,patch)

@@ -203,6 +203,7 @@ function Reader.open(story, nodes, slot, journal, hooks)
         return index
     end
     local function slots()
+        text("notice","")
         slotPage = paginate(count,size,slotPage)
         activeSlots = {}
         local offset = (slotPage-1)*size
@@ -211,11 +212,11 @@ function Reader.open(story, nodes, slot, journal, hooks)
         for i=1,visible do
             local index = offset+i
             local key = hooks.slot(index)
-            local item = journal.inspect(key)
-            local occupied = item ~= nil or self:read_save(key) ~= nil
-            activeSlots[i] = {key=key,index=index,occupied=occupied}
+            local item,occupied,ticket = journal.card(key)
+            activeSlots[i] = {key=key,index=index,occupied=occupied,ticket=ticket}
             text("number-"..i,string.format("%02d",index))
-            text("chapter-"..i,item and chapter(item) or (occupied and tr("version","版本不兼容") or tr("empty","空白存档")))
+            local label = item and chapter(item) or (occupied and tr("version","版本不兼容") or tr("empty","空白存档"))
+            text("chapter-"..i,ticket and label or tr("protected","存档受保护"))
             text("stamp-"..i,item and formatStamp(item.stamp) or "")
             local excerpt=item and item.text or ""
             if item and lang then excerpt=hooks.transcript(nodes[item.point[4]],item.point) end
@@ -359,9 +360,15 @@ function Reader.open(story, nodes, slot, journal, hooks)
         resume()
         hooks.status(tr("loaded","已读取"))
     end
-    local function store(key,preview)
-        if not hooks.save(key,preview) then
-            if page=="play" then hooks.status(tr("quickFailed","快速保存失败")) else text("notice",tr("denied","保存失败，原存档已保留")) end
+    local function store(key,preview,ticket)
+        local saved,reason=hooks.save(key,preview,nil,ticket)
+        if not saved then
+            if page=="play" then
+                hooks.status(tr("quickFailed","快速保存失败"))
+            else
+                slots()
+                text("notice",reason=="changed" and tr("changed","存档已变化，请重新选择") or tr("denied","保存失败，原存档已保留"))
+            end
             return
         end
         if page~="play" then resume() end
@@ -474,9 +481,9 @@ function Reader.open(story, nodes, slot, journal, hooks)
         elseif pressed("back") or pressed("cancel") then close()
         elseif pending then
             if pressed("confirm-yes") then
-                local key=pending.key
+                local row=pending
                 pending=nil;show("confirm",false)
-                store(key,thumbnail)
+                store(row.key,thumbnail,row.ticket)
             end
         elseif page=="settings" then
             if story.localization and (pressed("language-next") or pressed("language-prev")) then
@@ -500,11 +507,15 @@ function Reader.open(story, nodes, slot, journal, hooks)
         elseif page=="slots" and pressed("slot") then
             local row=activeSlots[selected("slots")]
             if row then
-                if not saving then load(row.key)
+                if not row.ticket then
+                    slots()
+                    text("notice",tr("protectedSlot","无法读取原存档，请选择其他位置"))
+                elseif not saving then load(row.key)
                 elseif row.occupied then
+                    text("notice","")
                     pending=row;show("confirm",true)
                     text("confirm-text",(tr("confirm","覆盖第 {slot} 号存档？")):gsub("{slot}",string.format("%02d",row.index)))
-                else store(row.key,thumbnail) end
+                else store(row.key,thumbnail,row.ticket) end
             end
         elseif page=="history" then
             local row=activeHistory[selected("lines")]

@@ -69,6 +69,22 @@ local function open(edit)
     end
     function ui:local_datetime() return "20261229063712" end
     function ui:read_save(id) return disk[id] end
+    local issued, observed = 0, {}
+    function ui:read_save_guarded(id)
+        if self.unreadable==id then return {"protected"} end
+        issued=issued+1
+        local key=tostring(issued)
+        observed[key]={slot=id, value=disk[id]}
+        return {disk[id]~=nil and "ready" or "empty",key,disk[id]}
+    end
+    function ui:commit_save(id,key,value)
+        local stamp=observed[key]
+        observed[key]=nil
+        if not stamp or stamp.slot~=id or stamp.value~=disk[id] then return "changed" end
+        if self.denied or self.unreadable==id then return "denied" end
+        disk[id]=value
+        return "saved"
+    end
     function ui:try_write_save(id,value)
         if self.denied then return false end
         disk[id]=value
@@ -134,6 +150,33 @@ r:tick("vn-slot");r.denied=true;r:tick("vn-confirm-yes");r.denied=false
 assert(saved==disk[slot], "Failed overwrite discarded the previous slot")
 r:tick("vn-slot");r:tick("vn-confirm-yes")
 assert(saved~=disk[slot])
+-- The file behind a card can change while the page or confirmation is open.
+local damaged=prefix.."-4"
+r.unreadable=damaged
+r:tick("vn-save");r:tick()
+r.selected["vn-slots"]=1
+r:tick("vn-slot")
+assert(not disk[damaged] and r.visible["vn-panel"] and not r.visible["vn-confirm"],
+       "Unreadable saves must not be treated as vacant slots")
+assert(r.labels["vn-chapter-1"]=="存档受保护" and r.labels["vn-notice"]~="")
+r.unreadable=nil
+r:tick("vn-cancel")
+r:tick("vn-save");r:tick()
+disk[damaged]=saved
+r:tick("vn-slot")
+assert(disk[damaged]==saved and r.visible["vn-panel"] and not r.visible["vn-confirm"],
+       "First write must not replace a slot filled while the page was open")
+assert(r.labels["vn-notice"]=="存档已变化，请重新选择" and r.bitmaps["vn-photo-1"]=="pixels@station")
+r:tick("vn-slot")
+assert(r.visible["vn-confirm"])
+local concurrent=disk[slot]
+disk[damaged]=concurrent
+r:tick("vn-confirm-yes")
+assert(disk[damaged]==concurrent and r.visible["vn-panel"] and not r.visible["vn-confirm"],
+       "Obsolete overwrite confirmation changed a newer save")
+r:tick("vn-slot");r:tick("vn-confirm-yes")
+assert(disk[damaged]~=concurrent and not r.visible["vn-panel"])
+disk[damaged]=nil
 local again=open()
 again:tick("vn-continue")
 assert(again.watch.story.node=="quiet" and again.watch.variables.clues==1)

@@ -60,6 +60,9 @@ class ReaderReplay(Replay):
             self.send("start",42,"next",74,"next",52,"next",62,"@authored-list","option-5",
                       48,"@authored-result","quicksave","rollback","@authored-back",
                       "save","card-1","quickload","@authored-restored","save","card-2")
+        elif route=="conflicts":
+            from check_save_conflicts import SaveConflicts
+            SaveConflicts.schedule(self)
         elif route=="upgrade":
             self.send("@prior-title","continue","@prior-continue","save","card-3",
                       "rollback","@prior-rollback","save","card-4",
@@ -291,7 +294,9 @@ def run(player, output, route, width, height, profile=None, package=None, layout
     output = output.resolve()
     if route in ("authored", "variables") and package is None:
         raise ValueError("This replay requires the published copy from the corresponding authoring test")
-    if route=="upgrade" and profile is not None and output.is_relative_to(profile.resolve()):
+    if route=="conflicts" and not profile:
+        raise ValueError("Use --profile from the read and continue routes")
+    if route in ("upgrade", "conflicts") and profile is not None and output.is_relative_to(profile.resolve()):
         raise ValueError("Choose a separate evidence directory")
     output.mkdir(parents=True, exist_ok=False)
     if route=="upgrade":
@@ -369,6 +374,11 @@ def run(player, output, route, width, height, profile=None, package=None, layout
                 item.pop("normal",None)
                 item.pop("mask",None)
             write(level,scene)
+    conflict = None
+    if route=="conflicts":
+        from check_save_conflicts import SaveConflicts
+        conflict = SaveConflicts(profile, output, project, captures)
+        profile = output/"profile"
     replay = ReaderReplay()
     replay.schedule(route, targets)
     write(output/"steps.json",dict(schemaVersion=1,steps=replay.steps))
@@ -386,8 +396,9 @@ def run(player, output, route, width, height, profile=None, package=None, layout
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         startup.wShowWindow=0
     with (output/"host.log").open("wb") as log:
-        result = subprocess.run(cmd, cwd=output, stdout=log, stderr=subprocess.STDOUT, timeout=104,
-                                startupinfo=startup, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        launch = dict(cwd=output, stdout=log, stderr=subprocess.STDOUT, startupinfo=startup,
+                      creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        result = conflict.run(cmd, **launch) if conflict else subprocess.run(cmd, timeout=104, **launch)
     data = (output/"host.log").read_text(encoding="utf8",errors="replace")
     assert result.returncode == 0 and not any(word in data for word in
         ("VUID-", "Validation Error", "[error]", "[warning][script]")), data[-2100:]
@@ -415,7 +426,9 @@ def run(player, output, route, width, height, profile=None, package=None, layout
             pictures[label] = sha(path)
     def slot(name):
         return read(next(profile.glob("project-*/save-rain-"+name+".json")))["payload"]
-    if route=="read":
+    if conflict:
+        conflict.verify(pictures)
+    elif route=="read":
         manual = slot("8")
         assert manual[3]=="call" and manual[12]=="第一章　呼号" and len(manual[11])==14
         assert len(manual[14])==82949 and manual[14].startswith("rgb1:")
@@ -589,7 +602,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","authored","variables","upgrade"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery","clips","choices","authored","variables","upgrade","conflicts"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

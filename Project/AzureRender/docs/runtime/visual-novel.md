@@ -16,6 +16,7 @@
 
 [演出脚本](../../assets_public/visual-novel/director.lua)负责逐字对话、分支、自动播放与存档。
 每个脚本实体独立读取剧本数据。
+[手动存档](visual-novel-player.md#阅读和回退)写入前核对卡片上的原始内容。
 运行中按节点时间采样图层、灯光和后期。
 文本通过 GameUi 的文本接口显示。
 

@@ -70,7 +70,7 @@ function Journal.open(story, nodes, names)
         end
         return bytes
     end
-    function api.save(key, point, preview, text)
+    function api.save(key, point, preview, text, ticket)
         local node = nodes[point[4]]
         local state = {}
         for i=1,11 do state[i] = point[i] end
@@ -91,11 +91,14 @@ function Journal.open(story, nodes, names)
             if left < 0 then break end
             table.insert(state[16], 1, entries[i])
         end
+        if ticket then
+            local result = self:commit_save(key, ticket, state)
+            return result == "saved", result
+        end
         return self:try_write_save(key, state)
     end
 
-    function api.inspect(key)
-        local state = self:read_save(key)
+    local function describe(state)
         if type(state) ~= "table" then return end
         local legacy = state[1] == 1 and (#state == 11 or #state == 15)
         if not legacy and (state[1] ~= 2 or #state ~= 16 or type(state[12]) ~= "string"
@@ -110,6 +113,17 @@ function Journal.open(story, nodes, names)
         return {point=point, patch=patch, chapter=node.chapter or "",
                 text=legacy and node.text or state[14], stamp=legacy and "" or state[12],
                 image=legacy and "" or state[15], history=legacy and {} or state[16]}
+    end
+
+    function api.inspect(key) return describe(self:read_save(key)) end
+
+    -- Each manual card borrows one exact snapshot from the shared save host.
+    -- Never infer vacancy from a parse error, a version mismatch or a missing ticket.
+    function api.card(key)
+        local view = self:read_save_guarded(key)
+        if view[1] == "empty" then return nil, false, view[2] end
+        if view[1] == "ready" then return describe(view[3]), true, view[2] end
+        return nil, true, nil
     end
 
     function api.load(key)
