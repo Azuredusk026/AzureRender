@@ -258,7 +258,7 @@ void SkinningAndCullingFeature::prepareInstancePoses(const SceneFrameData& frame
             !skin_.cullingEnabled || requiredByMain || requiredByShadow ||
             std::any_of(shadows_.objectShadowPages.begin(), shadows_.objectShadowPages.end(),
                         [&](const ObjectShadowPage& page) {
-                            return local_shadows::spot(page)
+                            return local_shadows::local(page)
                                        ? local_shadows::overlaps(page, worldBounds.minimum, worldBounds.maximum)
                                        : page.instanceIndex == instance.sourceIndex;
                         });
@@ -616,7 +616,7 @@ void SkinningAndCullingFeature::uploadInstances() {
         }
     }
     for (std::size_t index = 0; index < shadows_.objectShadowPages.size(); ++index)
-        if (!local_shadows::spot(shadows_.objectShadowPages[index]))
+        if (!local_shadows::local(shadows_.objectShadowPages[index]))
             destination[shadows_.objectShadowPages[index].instanceIndex].objectShadowIndex =
                 static_cast<std::uint32_t>(index + 1);
     if (surface_.materialOriginInstances)

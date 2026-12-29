@@ -15,6 +15,7 @@
 
 namespace azurerender {
 void ShadowFeature::bindInstances() {
+    submissions_.prepare();
     std::unordered_map<std::string, const ecs::ObjectShadowComponent*> settings;
     for (const auto& node : view_.scene.nodes)
         if (node.objectShadow && node.objectShadow->enabled) settings.emplace(node.id, &*node.objectShadow);
@@ -28,26 +29,28 @@ void ShadowFeature::bindInstances() {
             "Object shadow layout is unavailable; reload the scene with a supported resource profile");
     shadows_.objectShadowPages =
         buildObjectShadowFrame(inputs, internal::scaleVector(view_.frameCharacterLight, -1.F)).pages;
-    // An enabled shadow component on a light-only node opts this spot into the
+    // An enabled shadow component on a light-only node opts this source into the
     // same frame-owned atlas. Resolve after clustering, including light budget cuts.
     if (!settings.empty() && !skin_.sceneInstances.empty()) {
-        std::unordered_map<std::uint64_t, const ecs::ObjectShadowComponent*> spots;
+        std::unordered_map<std::uint64_t, const ecs::ObjectShadowComponent*> localLights;
         for (const auto& source : view_.scene.lights) {
-            if (!source.enabled || source.shape.type != LightKind::Spot || !settings.count(source.nodeId)) continue;
+            if (!source.enabled || source.shape.type == LightKind::Directional || !settings.count(source.nodeId))
+                continue;
             const auto node = std::find_if(view_.scene.nodes.begin(), view_.scene.nodes.end(),
                                            [&](const auto& item) { return item.id == source.nodeId; });
             if (node != view_.scene.nodes.end() && node->resourceId.empty())
-                spots.emplace(mesh::MeshLighting::stableSceneLightId(source.id), settings.at(source.nodeId));
+                localLights.emplace(mesh::MeshLighting::stableSceneLightId(source.id), settings.at(source.nodeId));
         }
-        if (!spots.empty()) {
+        if (!localLights.empty()) {
             if (!shadows_.objectShadowPrepared || SceneReferenceDepthPass::active(surface_.referenceCamera).objects)
-                throw std::runtime_error("Spotlight shadows require an available scene object atlas");
+                throw std::runtime_error("Local light shadows require an available scene object atlas");
             const auto& lights = lighting_.frameLights.lights();
             for (std::size_t i = 0; i < lights.size(); ++i) {
-                const auto found = spots.find(lights[i].stableId);
-                if (found == spots.end()) continue;
+                const auto found = localLights.find(lights[i].stableId);
+                if (found == localLights.end()) continue;
                 auto& gpu = lighting_.packedLights.at(i);
                 local_shadows::append(shadows_.objectShadowPages, lights[i], *found->second, gpu);
+                submissions_.pending.ids.at(shadows_.objectShadowPages.back().page) = lights[i].stableId;
                 std::memcpy(static_cast<char*>(lighting_.lightBuffers[view_.currentFrame].mapped) + i * sizeof(gpu),
                             &gpu, sizeof(gpu));
             }

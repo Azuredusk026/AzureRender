@@ -17,7 +17,8 @@ int main(){
         require(envelope.at("version")==1&&envelope.at("data").at("atlasPage")==8,"Registered defaults or version missing");
         auto receiver=envelope;receiver["data"]["receiverPixelOffsetX"]=-.5;receiver["data"]["receiverPixelOffsetY"]=.5;receiver["data"]["surfaceNormalBias"]=true;
         registry.validate("azure.object-shadow",receiver);
-        auto sparse=envelope;sparse["data"].erase("receiverPixelOffsetX");sparse["data"].erase("receiverPixelOffsetY");sparse["data"].erase("surfaceNormalBias");
+        require(envelope.at("data").at("localNear") == 0, "Local shadow projection default");
+        auto sparse=envelope;sparse["data"].erase("localNear");sparse["data"].erase("receiverPixelOffsetX");sparse["data"].erase("receiverPixelOffsetY");sparse["data"].erase("surfaceNormalBias");
         registry.validate("azure.object-shadow",sparse);
         for(const auto& value:std::vector<Json>{3,-3,Json::array({0}),true,"0",nullptr}){
             auto invalid=envelope;invalid["data"]["receiverPixelOffsetX"]=value;
@@ -25,12 +26,12 @@ int main(){
         }
         auto invalid=envelope;invalid["data"]["surfaceNormalBias"]=1;
         rejects([&]{registry.validate("azure.object-shadow",invalid);});
-        for(const auto& change:std::vector<std::pair<std::string,Json>>{{"halfExtents",{0,1,1}},{"atlasPage",9},{"atlasPage",1.5},{"filterRadiusX",-1},{"normalBias",101},{"unknown",0}}){
+        for(const auto& change:std::vector<std::pair<std::string,Json>>{{"halfExtents",{0,1,1}},{"atlasPage",9},{"atlasPage",1.5},{"filterRadiusX",-1},{"normalBias",101},{"localNear",-.1},{"localNear",true},{"unknown",0}}){
             auto bad=envelope;bad["data"][change.first]=change.second;rejects([&]{registry.validate("azure.object-shadow",bad);});
         }
         auto bad=envelope;bad["version"]=2;rejects([&]{registry.validate("azure.object-shadow",bad);});
         SceneDocument document;SceneNode node;node.id="object";node.objectShadow=ecs::ObjectShadowComponent{};
-        node.objectShadow->center={.125F,.25F,-.5F};node.objectShadow->atlasPage=6;node.objectShadow->normalBias=.00933641195F;document.nodes.push_back(node);
+        node.objectShadow->center={.125F,.25F,-.5F};node.objectShadow->localNear=.2F;node.objectShadow->atlasPage=6;node.objectShadow->normalBias=.00933641195F;document.nodes.push_back(node);
         document.nodes[0].objectShadow->receiverPixelOffsetX=-.5F;document.nodes[0].objectShadow->receiverPixelOffsetY=.5F;document.nodes[0].objectShadow->surfaceNormalBias=true;
         const auto path=root/"shadow.azscene";document.save(path);auto reopened=SceneDocument::load(path);
         require(reopened.nodes[0].objectShadow&&reopened.nodes[0].objectShadow->normalBias==node.objectShadow->normalBias,"Saved shadow precision or presence lost");
@@ -49,7 +50,7 @@ int main(){
         auto snapshot=reopened.renderDescription();reopened.nodes[0].objectShadow->atlasPage=2;
         require(snapshot.nodes[0].objectShadow->atlasPage==6,"Render snapshot retained mutable component storage");
         RuntimeLifecycle runtime;runtime.loadScene(document);const auto entity=runtime.entity("object");
-        auto* shadow=runtime.world().tryGet<ecs::ObjectShadowComponent>(entity);require(shadow&&shadow->atlasPage==6,"Runtime failed to install document shadow");
+        auto* shadow=runtime.world().tryGet<ecs::ObjectShadowComponent>(entity);require(shadow&&shadow->atlasPage==6&&shadow->localNear==.2F,"Runtime failed to install document shadow");
         shadow->atlasPage=3;require(runtime.snapshotScene().nodes[0].objectShadow->atlasPage==3,"Runtime shadow edit did not reach its snapshot");
         runtime.world().removeComponent<ecs::ObjectShadowComponent>(entity);require(!runtime.snapshotScene().nodes[0].objectShadow,"Removed runtime shadow retained stale data");
         runtime.start();SceneNode spawned=node;spawned.id="spawned";runtime.deferSpawn(spawned);runtime.beginFrame(0);

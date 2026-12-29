@@ -1,10 +1,9 @@
 #pragma once
-#include "render/ObjectShadow.hpp"
-#include "render/LightBuffer.hpp"
+#include "render/local_shadows/PointShadow.hpp"
 
 namespace azurerender::local_shadows {
-// Perspective records use the receiver vector for the light sphere. Orthographic
-// object records always have zero in its last component (layout version 2).
+// Signed sphere radius in receiverSampling.w selects the projection.
+// Orthographic object records retain zero.
 inline bool spot(const ObjectShadowPage& page) { return page.gpu.receiverSampling[3] > 0.F; }
 
 inline bool overlaps(const ObjectShadowPage& page, const internal::Vector3& lo,
@@ -33,8 +32,8 @@ inline ObjectShadowPage projection(const RenderLight& light, const ecs::ObjectSh
     const Vector3 up = std::abs(forward[1]) > .99F ? Vector3{0,0,1} : Vector3{0,1,0};
     const auto right = normalize(cross(up,forward));
     const float scale = 1.F / std::tan(halfAngle);
-    // Forward D16. The near plane follows the light range to bound relative precision.
-    const float near = range / 32.F;
+    // Forward D16. The default follows the light range to bound relative precision.
+    const float near = nearDistance(cfg.localNear, range, range / 32.F);
     const float z = range / (range - near);
     const Vector3 rows[] = {scaleVector(right,scale),scaleVector(cross(forward,right),scale),
                             scaleVector(forward,z),forward};
@@ -71,8 +70,9 @@ inline void append(std::vector<ObjectShadowPage>& pages, const RenderLight& ligh
     if (tile == kObjectShadowCapacity)
         tile = static_cast<unsigned>(std::find(used.begin(),used.end(),false)-used.begin());
     if (tile >= kObjectShadowCapacity || used[tile])
-        throw std::invalid_argument("Spotlight shadow atlas full or duplicate tile");
-    pages.push_back(projection(light,cfg,tile));
+        throw std::invalid_argument("Local shadow atlas full or duplicate tile");
+    pages.push_back(light.shape.type == LightKind::Point ? pointProjection(light, cfg, tile)
+                                                         : projection(light, cfg, tile));
     gpu.boxParameters[3] = static_cast<float>((static_cast<unsigned>(gpu.boxParameters[3]) & 3U)
                                              | (static_cast<unsigned>(pages.size()) << 2));
 }

@@ -28,7 +28,7 @@ SceneLightSample sampleSceneLight(ClusterLight light, vec3 position, bool projec
 #if defined(AZURE_OBJECT_SHADOW)
     uint shadowIndex = uint(light.boxParameters.w) >> 2U;
     if (shadowIndex != 0U && attenuation > 0.0)
-        attenuation *= spotShadowVisibility(shadowIndex, position, normalize(worldNormal));
+        attenuation *= localShadowVisibility(shadowIndex, position, normalize(worldNormal));
 #endif
     return SceneLightSample(toLight, pointDirection, distanceSquared, attenuation);
 }

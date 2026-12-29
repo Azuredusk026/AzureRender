@@ -12,7 +12,7 @@
 #include <algorithm>
 #include "render/SceneReferenceObjectVisibility.hpp"
 #include "render/RenderMath.hpp"
-#include "render/local_shadows/SpotShadow.hpp"
+#include "scenes/mesh/ShadowTileDraw.hpp"
 #include "render/features/VolumeLighting.hpp"
 #include "resources/BinaryFile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -52,6 +52,7 @@ void ShadowFeature::resize(const RenderContext& context) {
     initializeShadowHistory(context);
 }
 void ShadowFeature::detach(const RenderContext&) noexcept {
+    submissions_ = {};
     destroyShadowHistory();
     for (auto& bounds : shadows_.bounds)
         bounds.reset();
@@ -108,7 +109,9 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
     boundsInitial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     std::optional<RenderGraph::ResourceId> boundsResource;
     auto shadowReady = shadow;
-    if (mainShadowNeedsTileBounds(frozenInstances->settings.shadow.resolve(shadows_.filter))) {
+    const auto filter = frozenInstances->settings.shadow.resolve(shadows_.filter);
+    submissions_.schedule(static_cast<unsigned>(filter), frozenInstances->objectShadowPages);
+    if (mainShadowNeedsTileBounds(filter)) {
         boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
         shadowReady = graph.addCommandPass(
             "shadow-tile-bounds",
@@ -143,11 +146,14 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
         initial.newLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         initial.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
         objectAtlasResource = graph.importImage("object-shadow-atlas", initial);
-        const auto objectPass =
-            graph.addGraphicsPass("object-shadow-atlas", shadows_.objectAtlas->beginDescription(),
-                                  [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
-                                      recordObjectShadows(*frozenContext, *frozenInstances, commands);
-                                  });
+        const auto tiles = std::make_shared<const std::vector<mesh::ShadowTileDraw>>(
+            mesh::shadowTileDraws(*frozenInstances));
+        const auto objectPass = graph.addGraphicsPass(
+            "object-shadow-atlas", shadows_.objectAtlas->beginDescription(),
+            [this, frozenContext, frozenInstances, tiles](rhi::ICommandRecorder& commands) {
+                for (const auto& tile : *tiles)
+                    recordShadowDraws(*frozenContext, 4, 1, frozenInstances.get(), &commands, &tile);
+            });
         geometry.use(graph, objectPass, true);
         graph.attachment(objectPass, *objectAtlasResource, RenderGraphUsage::DepthAttachment,
                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
@@ -203,21 +209,15 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
     }
 }
 
-void ShadowFeature::recordObjectShadows(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                                        rhi::ICommandRecorder& commands) {
-    for (const auto& page : snapshot.objectShadowPages)
-        recordShadowDraws(context, 4, 1, &snapshot, &commands, &page);
-}
-
 void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade,
                                       std::uint32_t cascadeCount, const SceneInstanceSnapshot* snapshot,
                                       rhi::ICommandRecorder* recordingCommands,
-                                      const ObjectShadowPage* objectPage) {
+                                      const mesh::ShadowTileDraw* objectPage) {
     if (cascadeCount == 0) return;
     if (snapshot == nullptr) throw std::logic_error("Shadow recording requires an instance snapshot");
     rhi::ICommandRecorder& commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
 
-    const std::uint32_t cascadeResolution = objectPage ? kObjectShadowTileSize : context.shadowMapSize / 2;
+    const std::uint32_t cascadeResolution = objectPage ? objectPage->side : context.shadowMapSize / 2;
     VkPipeline boundPipeline =
         objectPage ? bindings_.graphics.view().shadows.object : bindings_.graphics.view().shadows.shaded;
     commands.bindPipeline(boundPipeline);
@@ -231,12 +231,9 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
         }
     }
     for (std::uint32_t cascade = firstCascade; cascade < firstCascade + cascadeCount; ++cascade) {
-        const VkOffset2D cascadeOffset{
-            static_cast<std::int32_t>((objectPage ? objectPage->page % kObjectShadowColumns : cascade % 2) *
-                                      cascadeResolution),
-            static_cast<std::int32_t>((objectPage ? objectPage->page / kObjectShadowColumns : cascade / 2) *
-                                      cascadeResolution),
-        };
+        const auto cascadeOffset = objectPage ? objectPage->offset : VkOffset2D{
+            static_cast<std::int32_t>((cascade % 2) * cascadeResolution),
+            static_cast<std::int32_t>((cascade / 2) * cascadeResolution)};
         const float resolution = static_cast<float>(cascadeResolution);
         commands.setViewport(resolution, resolution, static_cast<float>(cascadeOffset.x),
                              static_cast<float>(cascadeOffset.y));
@@ -253,17 +250,7 @@ void ShadowFeature::recordShadowDraws(const RenderContext& context, std::uint32_
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->pushConstantUpdates;
         }
-        std::vector<scene::InstanceSpan> objectSpans;
-        if (objectPage && local_shadows::spot(*objectPage)) {
-            for (const auto& instance : snapshot->instances) {
-                const auto& bounds = instance.worldBounds;
-                if (local_shadows::overlaps(*objectPage, bounds.minimum, bounds.maximum))
-                    objectSpans.push_back({instance.meshKey, instance.sourceIndex, 1});
-            }
-        } else if (objectPage)
-            objectSpans.push_back(
-                {snapshot->instances.at(objectPage->instanceIndex).meshKey, objectPage->instanceIndex, 1});
-        const auto& cascadeSpans = objectPage ? objectSpans : snapshot->shadowViewSpans.at(cascade);
+        const auto& cascadeSpans = objectPage ? objectPage->spans : snapshot->shadowViewSpans.at(cascade);
         for (const auto& span : cascadeSpans) {
             const auto meshKey = span.meshKey;
             const auto firstInstance = span.firstInstance;
@@ -385,6 +372,7 @@ void ShadowFeature::destroyShadowHistory() noexcept {
     shadows_.historyStatisticsValid = {};
 }
 void ShadowFeature::onFrameAbandoned() noexcept {
+    submissions_.prepare();
     shadows_.historyView.invalidate();
     shadows_.historyClear.reset();
     shadows_.historyRecorded = false;
@@ -507,6 +495,7 @@ void ShadowFeature::recordShadowHistoryReady(rhi::ICommandRecorder& commands, un
     shadows_.historyRecorded = true;
 }
 void ShadowFeature::onFrameSubmitted(std::uint64_t submission) noexcept {
+    submissions_.submit();
     if (shadows_.history && shadows_.historyRecorded && submission > shadows_.historySubmission) {
         shadows_.historyView.commit();
         shadows_.historySubmittedSlot = static_cast<unsigned>(view_.currentFrame);

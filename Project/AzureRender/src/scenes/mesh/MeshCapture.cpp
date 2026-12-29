@@ -4,8 +4,34 @@
 #include "render/ViewFogBindingJson.hpp"
 #include "scenes/CharacterProgramOptions.hpp"
 #include <ostream>
+#include <nlohmann/json.hpp>
 
 namespace azurerender::mesh {
+namespace {
+nlohmann::json shadowRuns(const MeshResources& resources, const ShadowSubmissions& history) {
+    auto runs = nlohmann::json::array();
+    for (unsigned i = 0; i < history.count; ++i) {
+        const auto& run = history.runs[i];
+        auto emitters = nlohmann::json::array();
+        for (unsigned page = 0; page < run.ids.size(); ++page) {
+            if (!((run.points | run.spots) & (1U << page))) continue;
+            nlohmann::json source{{"page", page}, {"views", (run.points & (1U << page)) ? 6 : 1},
+                                  {"stableId", run.ids[page]}};
+            for (const auto& light : resources.view.scene.lights) {
+                if (MeshLighting::stableSceneLightId(light.id) == run.ids[page]) {
+                    source["id"] = light.id;
+                    break;
+                }
+            }
+            emitters.push_back(std::move(source));
+        }
+        runs.push_back({{"frames", run.frames}, {"filter", run.filter}, {"objectMask", run.objects},
+                        {"lights", std::move(emitters)}});
+    }
+    return {{"runs", std::move(runs)}, {"overflowFrames", history.overflowFrames}};
+}
+} // namespace
+
 void appendMeshCapture(std::ostream& json, const MeshResources& resources, const MeshFeatureSet& features,
                        const MeshAssetLoader& loader) {
     using Report = SceneDiagnostics;
@@ -134,7 +160,8 @@ void appendMeshCapture(std::ostream& json, const MeshResources& resources, const
         resources.inventory.platformPrepared};
     const Report::Materials materials{resources.inventory.materials, resources.inventory.pixels.get(),
                                       loader.timings(), loader.decodedBytes(), mesh::kTextureBindingLayoutVersion};
-    json << "  \"staticOpaqueHits\": " << resources.surface.staticDraws.opaqueHits() << ",\n"
+    json << "  \"shadowSubmissions\": " << shadowRuns(resources, features.shadows.submissions()).dump() << ",\n"
+         << "  \"staticOpaqueHits\": " << resources.surface.staticDraws.opaqueHits() << ",\n"
          << "  \"staticShadowHits\": " << resources.surface.staticDraws.shadowHits() << ",\n";
     Report::appendCaptureManifestFields(
         json, geometry, lighting, stats, frame, reflection, raster, materials,

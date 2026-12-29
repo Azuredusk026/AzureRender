@@ -38,11 +38,16 @@ struct ObjectShadowComponent {
     float receiverPixelOffsetY = 0;
     AZURE_FIELD("表面法线偏置", 0, 1)
     bool surfaceNormalBias = false;
+    AZURE_FIELD("局部光近裁面", 0, 100000)
+    AZURE_FIELD_EDITOR("m", 6, true)
+    float localNear = 0;
 
     void validate() const {
         const auto bounded=[](float value,float minimum,float maximum){
             return std::isfinite(value)&&value>=minimum&&value<=maximum;
         };
+        if (!bounded(localNear, 0, 100000))
+            throw std::invalid_argument("Invalid local shadow near plane");
         for(float value:center)if(!bounded(value,-100000,100000))throw std::invalid_argument("Object shadow center outside its finite range");
         for(float value:halfExtents)if(!bounded(value,.0001F,100000))throw std::invalid_argument("Object shadow half extents outside their positive range");
         for(float value:{filterRadiusX,filterRadiusY})if(!bounded(value,0,64))throw std::invalid_argument("Object shadow filter radius outside [0,64]");

@@ -1,11 +1,13 @@
 #pragma once
 #include "scenes/mesh/MeshGraphData.hpp"
 #include "scenes/mesh/ShadowResources.hpp"
+#include "scenes/mesh/ShadowSubmissions.hpp"
 #include "render/RenderContext.hpp"
 
 namespace azurerender {
 namespace mesh {
 struct CameraBasis;
+struct ShadowTileDraw;
 struct MeshViewData;
 struct MeshInventory;
 struct MeshMaterialResources;
@@ -33,6 +35,7 @@ public:
     };
     CascadeScale fitCascades(const mesh::CameraBasis&, const std::array<float, 3>& lightDirection);
     void bindInstances();
+    const mesh::ShadowSubmissions& submissions() const noexcept { return submissions_; }
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                        RenderGraphBlackboard&) override;
@@ -50,15 +53,14 @@ private:
     mesh::SurfaceResources& surface_;
     mesh::ShadowResources& shadows_;
     VkExtent2D extent_{};
+    mesh::ShadowSubmissions submissions_{};
     void initializeShadowHistory(const RenderContext&);
     void destroyShadowHistory() noexcept;
     void recordShadowHistoryReady(rhi::ICommandRecorder&, unsigned);
-    void recordObjectShadows(const RenderContext& context, const SceneInstanceSnapshot& snapshot,
-                             rhi::ICommandRecorder& commands);
     void recordShadowDraws(const RenderContext& context, std::uint32_t firstCascade = 0,
                            std::uint32_t cascadeCount = mesh::kShadowCascadeCount,
                            const SceneInstanceSnapshot* snapshot = nullptr,
                            rhi::ICommandRecorder* recordingCommands = nullptr,
-                           const ObjectShadowPage* objectPage = nullptr);
+                           const mesh::ShadowTileDraw* objectPage = nullptr);
 };
 } // namespace azurerender

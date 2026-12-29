@@ -32,6 +32,18 @@ void main(){
         outputData.results[i]=vec4(objectShadowReceiverPosition(position,vec2(-.5,.5),projection,right,up,vec2(200,100)),1);
     }else{
         uint j=(i-11u)*3u;vec4 a=queries.values[j],b=queries.values[j+1u],c=queries.values[j+2u];
+        if (floatBitsToUint(records.values[5].y) == 1u) {
+            ObjectShadowRecord r;
+            if (!objectShadowLoadRecord(3u, 3u, r)) {
+                outputData.results[i] = vec4(-1);
+                return;
+            }
+            int face;
+            vec3 v = pointFaceVector(a.xyz - r.receiverSampling.xyz, face);
+            float lit = localShadowPcf(objectDepth, sharedSampler, r, a.xyz, b.xyz);
+            outputData.results[i] = vec4(lit, float(face), v.xy);
+            return;
+        }
         vec2 filtered=objectShadowFilter(objectDepth,sharedSampler,a.xy,a.z,ivec2(b.xy),c,b.zw);
         vec2 clear=objectShadowFilter(clearDepth,sharedSampler,vec2(.5),a.z,ivec2(0),vec4(0,0,1,1),vec2(0));
         outputData.results[i]=vec4(filtered,objectShadowUnorm8(filtered.x),clear.x);

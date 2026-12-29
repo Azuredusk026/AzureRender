@@ -1,14 +1,14 @@
 #include "support/VulkanComputeFixture.hpp"
 #include "resources/BinaryFile.hpp"
 #include "render/ObjectShadow.hpp"
+#include "local_shadows/PointShadowQueries.hpp"
 #include <nlohmann/json.hpp>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <fstream>
 using namespace azurerender;
-int main(int argc,char** argv) try {
-    if(argc<2||argc>3)throw std::invalid_argument("Expected shader and optional depth-query fixture JSON");
+static void verifyAtlas(const char* shaderPath, const char* fixturePath, bool local) {
     using Vec4=std::array<float,4>;
     unsigned width=16,height=8;VkFormat format=VK_FORMAT_D32_SFLOAT;
     std::vector<char> pixels(width*height*sizeof(float));
@@ -41,8 +41,12 @@ int main(int argc,char** argv) try {
             {0,0,0,0},{0,.5F,.25F,.5F}});
         expected.push_back({.8625F,16,220.F/255,1});
     }
-    if(argc==3){
-        std::ifstream stream(argv[2]);nlohmann::json fixture;stream>>fixture;
+    ObjectShadowGpuRecord point{};
+    if (local) {
+        format = VK_FORMAT_D16_UNORM;
+        point = test::pointQueries(width, height, pixels, queries, expected);
+    } else if(fixturePath){
+        std::ifstream stream(fixturePath);nlohmann::json fixture;stream>>fixture;
         width=fixture.at("width");height=fixture.at("height");format=VK_FORMAT_D16_UNORM;
         pixels=readBinaryFile(fixture.at("forwardDepthPath").get<std::string>());
         if(pixels.size()!=std::size_t(width)*height*2)throw std::runtime_error("D16 fixture dimensions mismatch");
@@ -67,15 +71,17 @@ int main(int argc,char** argv) try {
     });
     const unsigned count=11+static_cast<unsigned>(expected.size());
     output=host.allocator.createBuffer(count*sizeof(Vec4),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
-    records=host.allocator.createBuffer(32+16+2*sizeof(ObjectShadowGpuRecord),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
+    records=host.allocator.createBuffer(32+16+3*sizeof(ObjectShadowGpuRecord),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     queryBuffer=host.allocator.createBuffer(queries.size()*sizeof(Vec4),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     std::memset(output.mapped,0xCD,output.size);std::memset(records.mapped,0,records.size);
-    ObjectShadowGpuHeader header;header.count=2;header.capacity=2;
+    ObjectShadowGpuHeader header;header.count=header.capacity=local?3:2;
+    header.reserved=local?1:0;
     auto* bytes=static_cast<char*>(records.mapped);std::memcpy(bytes+32,&header,sizeof(header));
     ObjectShadowGpuRecord r{};r.worldToUnitShadow=internal::Matrix4{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};r.biasAndFilter={.01F,.005F,0,0};r.atlasRect={0,0,.25F,.5F};
     std::memcpy(bytes+48,&r,sizeof(r));r.worldToUnitShadow[12]=3;r.biasAndFilter[0]=.02F;
     r.receiverSampling={-.5F,.5F,1,0};
     std::memcpy(bytes+48+sizeof(r),&r,sizeof(r));std::memcpy(queryBuffer.mapped,queries.data(),queryBuffer.size);
+    if (local) std::memcpy(bytes+48+2*sizeof(r),&point,sizeof(point));
     for(auto* buffer:{&output,&records,&queryBuffer})host.allocator.flush(*buffer,0,buffer->size);
     staging=host.allocator.createBuffer(pixels.size(),VK_BUFFER_USAGE_TRANSFER_SRC_BIT,true);
     std::memcpy(staging.mapped,pixels.data(),pixels.size());host.allocator.flush(staging,0,staging.size);
@@ -107,7 +113,7 @@ int main(int argc,char** argv) try {
     backend.writeDescriptorImage({set,9,VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,clearView,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     backend.writeDescriptorImage({set,29,VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,depthView,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     backend.writeDescriptorImage({set,28,VK_DESCRIPTOR_TYPE_SAMPLER,VK_NULL_HANDLE,sampler,VK_IMAGE_LAYOUT_UNDEFINED});
-    layout=backend.createPipelineLayout(setLayout,nullptr);shader=backend.createShaderModule(readBinaryFile(argv[1]));pipeline=backend.createComputePipeline({shader,layout});
+    layout=backend.createPipelineLayout(setLayout,nullptr);shader=backend.createShaderModule(readBinaryFile(shaderPath));pipeline=backend.createComputePipeline({shader,layout});
     host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer){
         for(auto* buffer:{&records,&queryBuffer})commands.bufferBarrier({buffer->buffer,0,buffer->size,VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
         commands.bufferBarrier({output.buffer,0,output.size,VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_WRITE_BIT});
@@ -118,6 +124,7 @@ int main(int argc,char** argv) try {
     std::vector<Vec4> allExpected={{0,0,0,0},{0,.01F,.25F,1},{3,.02F,.25F,1},{0,0,0,0},{.4995F,.515F,.0184217683F,5.F/255}};
     // Reprojecting X gives NDC 2*.495/2=.495 vs .5, i.e. -0.5/200*2.
     allExpected.insert(allExpected.end(),{{-.5F,.5F,1,0},{.495F,.245F,-2,1},{.495F,.245F,-2,1},{.4975F,.2475F,-2,1},{2,.245F,-.495F,1},{.5F,.25F,-2,1}});
+    if (local) allExpected[3] = {0, 0, .5F, 1};
     allExpected.insert(allExpected.end(),expected.begin(),expected.end());
     double maximumError=0;
     for(unsigned i=0;i<count;++i)for(unsigned c=0;c<4;++c){
@@ -125,5 +132,13 @@ int main(int argc,char** argv) try {
         if(!std::isfinite(actual[i][c])||error>2e-7)throw std::runtime_error("Object shadow GPU mismatch at query "+std::to_string(i)+" channel "+std::to_string(c)+": "+std::to_string(actual[i][c])+" vs "+std::to_string(allExpected[i][c]));
     }
     cleanup.reset();if(host.errors.load())throw std::runtime_error("Object shadow Vulkan validation errors");
-    std::cout<<"Object shadow GPU: "<<count<<" records/queries, maximum error="<<maximumError<<", zero validation errors\n";return 0;
-}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+    std::cout<<"Object shadow GPU: "<<count<<" records/queries, maximum error="<<maximumError<<", zero validation errors\n";
+}
+
+int main(int argc, char** argv) try {
+    if (argc < 2 || argc > 3) throw std::invalid_argument("Expected shader and optional depth-query fixture JSON");
+    const bool pointOnly = argc == 3 && std::string(argv[2]) == "--point-lights";
+    if (!pointOnly) verifyAtlas(argv[1], argc == 3 ? argv[2] : nullptr, false);
+    if (argc == 2 || pointOnly) verifyAtlas(argv[1], nullptr, true);
+    return 0;
+} catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

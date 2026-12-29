@@ -192,11 +192,11 @@ layout(set=1, binding=50) uniform texture2D referenceObjectVisibility;
 layout(set=1, binding=51) uniform utexture2D referenceObjectIds;
 #include "object_shadow.glsl"
 vec2 objectShadowRecordPair(uint index) { return shadowBounds.values[index]; }
-float spotShadowVisibility(uint index,vec3 position,vec3 normal) {
+float localShadowVisibility(uint index,vec3 position,vec3 normal) {
     ivec2 extent=textureSize(AZ_TEX_SHADOW,0)/8;
     ObjectShadowRecord record;
     if(!objectShadowLoadRecord(uint(extent.x*extent.y),index,record))return 1.0;
-    return spotShadowPcf(objectShadowDepth,sharedDepthSampler,record,position,normal);
+    return localShadowPcf(objectShadowDepth,sharedDepthSampler,record,position,normal);
 }
 float materialObjectVisibility(vec3 surfaceNormal){
     if(azureReference.referenceControl.w!=0u&&AZURE_ALPHA_MODE!=2&&instanceObjectShadow!=0u){
