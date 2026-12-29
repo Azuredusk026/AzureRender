@@ -31,7 +31,7 @@ struct Report {
     void variable(const std::string& name, const std::string& node, const std::string& field,
                   bool read, bool write, const std::string& file={});
     void caption(const std::string& text, const std::string& node, const std::string& field,
-                 const std::string& file={});
+                 const std::string& file={}, const std::string* original=nullptr);
     Json result();
 };
 void flow(Report&, const Json&);

@@ -44,12 +44,31 @@ void Report::variable(const std::string& name, const std::string& node, const st
 }
 
 void Report::caption(const std::string& text, const std::string& node, const std::string& field,
-                     const std::string& file) {
+                     const std::string& file, const std::string* original) {
     if (!rich) return;
     std::vector<std::string> names;
     try { UiCaption parsed(text,defaults,&names); }
-    catch (const std::exception& error) { add("error","caption",node,field,error.what(),file); }
+    catch (const std::exception& error) { add("error","caption",node,field,error.what(),file); return; }
     for (const auto& name : names) variable(name,node,field,true,false,file);
+    if (!original || (names.empty() && original->find('{')==std::string::npos)) return;
+
+    // Compare semantic references, not the order or spelling of markup.
+    // Translation may reorder fields or repeat the same word for clarity.
+    std::vector<std::string> sourceNames;
+    try { UiCaption source(*original,defaults,&sourceNames); }
+    catch (const std::invalid_argument&) { return; } // Already diagnosed in the original script.
+    const std::set<std::string> expected(sourceNames.begin(), sourceNames.end()), actual(names.begin(), names.end());
+    if (expected==actual) return;
+    std::string detail;
+    for (const auto& name : expected) {
+        if (!defaults.count(name)) return;
+        if (!actual.count(name)) detail += " missing {"+name+"}";
+    }
+    for (const auto& name : actual) {
+        if (!defaults.count(name)) return;
+        if (!expected.count(name)) detail += " added {"+name+"}";
+    }
+    add("warning","translation-fields",node,field,"Review translation variables:"+detail,file);
 }
 
 Json Report::result() {

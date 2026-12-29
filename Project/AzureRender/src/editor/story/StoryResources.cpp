@@ -33,10 +33,22 @@ void translations(Report& report, const Json& story, const Json& keys, const Jso
             report.add("warning","missing-string",node,key,id+" uses the source text.",file);
         } else if (!strings.at(key).is_string() || strings.at(key).get_ref<const std::string&>().size()>65536) {
             report.add("error","invalid-string",node,key,"Expected language text up to 65536 bytes.",location);
-        } else if (dialogue) report.caption(strings.at(key).get_ref<const std::string&>(),node,key,location);
+        } else if (dialogue) {
+            report.caption(strings.at(key).get_ref<const std::string&>(), node, key, location,
+                           value.get_ptr<const std::string*>());
+        } else if (key=="phrase/confirm" && value.is_string()) {
+            const auto hasSlot=[](const Json& line) {
+                return line.get_ref<const std::string&>().find("{slot}")!=std::string::npos;
+            };
+            if (hasSlot(value)!=hasSlot(strings.at(key)))
+                report.add("warning","translation-fields",node,key,"Review save confirmation token {slot}.",location);
+        }
     }
     for (const auto& [key,value] : strings.items()) {
-        if (!keys.contains(key)) report.add("note","orphan-string","",key,"No matching source text.",file);
+        if (!keys.contains(key)) {
+            const auto owner=files.find(key);
+            report.add("note","orphan-string","",key,"No matching source text.",owner==files.end()?file:owner->second);
+        }
     }
 }
 

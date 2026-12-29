@@ -11,6 +11,8 @@
 #include "assets/Scene2D.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "runtime/LuaDataset.hpp"
+#include "runtime/LuaLibrarySet.hpp"
+#include "editor/story/StoryStrings.hpp"
 
 #include <filesystem>
 #include <algorithm>
@@ -152,7 +154,39 @@ void chapterFiles(const std::filesystem::path& project) {
         auto& source=session.storySource();
         require(fs::file_size(first)+fs::file_size(second)>4*1024*1024 &&
                 source.document().at("nodes").size()==113, "Large multi-file project did not reopen");
+        const auto handoff = session.edit("story.locale.export");
+        require(bool(handoff), "Large story did not export");
+        const auto root = fs::u8path(handoff.value.at("path").get<std::string>());
+        require(fs::file_size(root) <= lua_data::dataBudget,
+                "String export produced an oversized root table the Player cannot load");
+        const auto descriptor = Json::parse(raw(root.parent_path()/"table.json"));
+        require(descriptor == handoff.value.at("table") && descriptor.at("modules").size()==3,
+                "Export should separate common text and both chapters");
+        auto set = Json::parse(raw(manifest));
+        set.at("tables").push_back(descriptor);
+        auto decoded = parseLuaLibrarySet(set);
+        auto strings = readStory(root);
+        lua_data::ModuleBudget budget;
+        budget.decode(raw(first));
+        budget.decode(raw(second));
+        for (const auto& module : decoded.tables.back().modules) {
+            const auto path = root.parent_path()/fs::u8path(module).filename();
+            const auto part = budget.decode(raw(path));
+            const auto& rows = part.at("strings");
+            if (rows.contains("line/light53"))
+                require(rows.contains("chapter/light") && !rows.contains("line/pan"), "Changed chapter ownership");
+            lua_data::mergeModule(strings, part);
+        }
+        require(strings==story::stringTable(source.document()).at("value") &&
+                strings.at("strings").size()==handoff.value.at("count"), "String table round trip lost keys");
+        require(!session.edit("story.locale.export",{{"locale","absent"}}), "Accepted an unknown target language");
         const auto locked=raw(second);
+        auto edit = Json::parse(locked);
+        edit["value"]["nodes"][0]["text"]="Unpublished external edit";
+        replaceAtSameTime(second,edit.dump());
+        require(!session.edit("story.locale.export") && raw(second)==edit.dump(),
+                "An outdated export was published after the chapter changed");
+        replaceAtSameTime(second,locked);
         require(session.edit("story.node.patch",{{"node","station49"},{"field","text"},{"value","Revised"}}) &&
                 raw(second)==locked && source.document().at("nodes").size()==113,"Large chapter edit failed");
         const auto sample=source.preview("light53",.25);

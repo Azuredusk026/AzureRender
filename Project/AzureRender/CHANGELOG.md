@@ -2,6 +2,7 @@
 
 ## 2026-12-29 剧本创作与玩家界面
 
+- [分章翻译](docs/runtime/visual-novel-player.md#导出与更新译文)支持长篇导出、带回旧译文、列出缺译项并定位译文变量错误。
 - [雨线以南](examples/after-rain/README.md)提供分层立绘、配音、标题短片与中英文示例，可从项目中心新建并发布。
 - [玩家界面](docs/runtime/visual-novel-player.md)支持缩略图存档、快速存读、回退、历史重听、鉴赏与显示设置。
 - 完成的对白在切换语言、调慢文字和恢复进度时保持整句显示。已验证[512 项列表与前版档案](docs/acceptance/visual-novel/2026-12-29-reading.md)。

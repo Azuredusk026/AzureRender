@@ -23,6 +23,7 @@
 在[界面布局](../../docs/runtime/story-layout.md)调整对话框、立绘、选项与存读按钮。
 在[时间轴](../../docs/runtime/visual-novel.md#story-timeline)编辑配音的起点和终点。
 选择 `Export strings` 导出角色、对白、选项与页面文案。
+在[分章翻译](../../docs/runtime/visual-novel-player.md#导出与更新译文)选择 `English`，可带回已有译文并核对新增的行。
 
 发布独立游戏时按[游戏发布流程](../../docs/runtime/game-publishing.md)选择此工程。玩家操作见[游戏说明](GAME-GUIDE.md)，页面接入和存档格式见[玩家界面和阅读进度](../../docs/runtime/visual-novel-player.md)。
 

@@ -34,6 +34,7 @@ add_library(AzureEditor STATIC
     src/editor/story/StoryDiagnostics.cpp
     src/editor/story/StoryFlow.cpp
     src/editor/story/StoryResources.cpp
+    src/editor/story/StoryStrings.cpp
     src/editor/story/StorySkinCheck.cpp
     src/editor/story/StoryOperations.cpp
     src/editor/workbench/RenderTelemetry.cpp

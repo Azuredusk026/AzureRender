@@ -128,9 +128,9 @@
 
 ### 配置本地化
 
-1. 在 `localization` 中设定 `source` 和 `languages`。每种语言有唯一的 `id` 和显示名 `name`，译入语言还要填写 `table`。工程最多提供 32 种语言。语言 ID 可以使用字母、数字、连字符和下划线。
+1. 在 `localization` 中设定 `source` 和 `languages`。每种语言有唯一的 `id` 和显示名 `name`，译入语言还要填写 `table`。界面最多列出 32 种语言，实际数量受脚本表名额限制。语言 ID 可以使用字母、数字、连字符和下划线。
 2. `labels` 以 RML 叶元素 ID 为键，`phrases` 保存设置单位和状态提示的原文。标题、章节、场景、角色名、节点文本、选项、热区标签、鉴赏条目和消息直接取自相应的剧本字段。
-3. 在 Story Writing 点击 `Export strings`。每次导出在工程的 `Translations` 目录创建独立的 `strings-N.azluadata`。译者修改 `value.locale` 和 `value.strings`，保留键名、变量和标签配对。译文放入资产目录后，将译入语言的 `table` 作为 `.azlualibs` 的表名。
+3. 在 Story Writing 中选择 `Export strings`，或打开“分章翻译”。具体步骤见[导出与更新译文](#导出与更新译文)。
 4. 示例见[脚本清单](../../examples/after-rain/assets/story.azlualibs)和[英文表](../../examples/after-rain/assets/en.azluadata)。
 5. 在设置页放置 `vn-language-value`，按钮绑定 `vn-language-prev` 与 `vn-language-next`。切换后立即刷新静态标签和当前对白，依次打开历史、存档和鉴赏时按当前语言重新解析。语言偏好写入独立的 `-lang` 槽，读取游戏进度保持当前语言。
 
@@ -141,6 +141,40 @@
 进入节点、恢复快照、预览定位和切换语言时重建选项映射。
 同一节点在相同显示状态下沿用已筛选的结果。
 编辑器给新选项分配稳定 ID，在带本地化的文档删除行前固化旧序号。
+
+### 导出与更新译文
+
+在 Story Writing 的写作页选择导出方式。日志显示新路径和条目数。
+导出读取当前稿件，磁盘上的正文已变化时先执行 `Refresh story`。
+每次写到工程 `Translations` 下的新位置，原有译文和清单保持原样。
+
+| 操作 | 输出 |
+| --- | --- |
+| `Export strings` | 原文表 `strings-N.azluadata`。主表预算不足时自动分章。 |
+| 分章翻译 → 按章导出原文 | 在 `strings-N` 目录生成语言主表、分章文案和挂载描述。 |
+| 分章翻译 → 已配置的译入语言 | 按键带入已有译文，新增键先填原文，另附核对清单。 |
+
+分章目录的 `strings.azluadata` 保存剧本 ID、修订号与语言。
+公共文案在 `common.azluadata`，其他文件按章节在大纲中的顺序编号。
+超出单文件预算的章节按完整键拆成多份。
+
+1. 新增语言时修改主表的 `value.locale`，并在 `localization.languages` 登记语言。
+2. 在文案文件的 `value.strings` 中修改译文。保持键名与变量名，检查富文本配对。
+3. 更新已有语言时查看 `review.json`。`source` 保存当前原文，`previousRevision` 为译表修订号。
+   `missing` 列出需补译的键，`unmatched` 保留已失去原文的旧译文。相同键的原文有改动时也需人工复核译文。
+4. 按 `table.json` 中的挂载路径将 `.azluadata` 文件复制到工程资产目录。
+   将描述对象加入 `.azlualibs` 的 `tables`，或替换对应语言的表项。`name` 应与该语言的 `table` 相同。
+   核对清单和挂载描述留在翻译目录。
+5. 重载工程，执行[剧本检查](story-checks.md)。切换语言后检查选项、历史与存档摘要。
+
+`story.locale.export` 的可选参数 `byChapter` 为布尔值，默认关闭。
+`locale` 填写已登记的译入语言 ID 时自动分章，并复用该表的译文。
+返回值含主表路径 `path`、键数 `count`、模块数 `modules` 与挂载对象 `table`。
+复用译文时还返回 `missing` 和 `unmatched` 的数量。
+
+每份清单最多有 16 张主表，剧本和其他主表合计最多 4 MiB。
+模块总数最多 256，单文件最多 4 MiB，合计最多 32 MiB。
+导出按新增语言或替换选定语言核对清单预算。完成翻译后需按实际文件重新检查。
 
 ## 标题短片与节点过场
 

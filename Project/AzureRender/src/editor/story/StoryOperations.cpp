@@ -28,9 +28,11 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
     registry.add({"story.describe", 1, object(), false, false, false},
         [&session](EditorContext&, const Json&) { return session.storySource().describe(); });
 
-    registry.add({"story.locale.export", 1, object(), false, false, true},
-        [&session](EditorContext& context, const Json&) {
-            return story::exportStrings(context.project().file, session.storySource().document());
+    registry.add({"story.locale.export", 1, object({{"byChapter", {{"type","boolean"}}}, {"locale", text(64)}}),
+                  false, false, true},
+        [&session](EditorContext& context, const Json& args) {
+            return story::exportStrings(context, session.storySource().document(),
+                                        args.value("byChapter", false), args.value("locale", ""));
         });
 
     const auto checkpoint = [&session] { return session.storySource().checkpoint(); };

@@ -107,7 +107,10 @@
 
 详见[玩家界面](visual-novel-player.md)和[字幕与视频接口](game-ui-media.md)。
 
-Story Writing 的 `Export strings` 使用 `story.locale.export` 生成翻译表，并返回工程内的路径和条目数。选项的 `id` 与本地化键绑定。编辑命令 `story.node.patch` 的 `choice` 索引从 0 到 511，操作包括文案、目标、条件、赋值和删除。图编辑器与面板均按原始行索引提交修改。
+Story Writing 的 `Export strings` 和“分章翻译”共用 `story.locale.export`。
+[导出与更新译文](visual-novel-player.md#导出与更新译文)介绍分章、复用旧译文与挂载方式。
+
+选项的 `id` 与本地化键绑定。编辑命令 `story.node.patch` 的 `choice` 索引从 0 到 511，操作包括文案、目标、条件、赋值和删除。图编辑器与面板均按原始行索引提交修改。
 
 ### 动效与音频
 

@@ -36,6 +36,84 @@ def join_copy(project):
     return table, manifest, story
 
 
+def translation_kit(host, project, receipt, click, shot, exported, manifest, paths, clean):
+    # Export a real, deliberately incomplete translation. All mutations below
+    # are confined to this test's copy of the project.
+    assets = project / "assets"
+    language = assets / "en.azluadata"
+    current = language.read_bytes()
+    lines = json.loads(current)
+    lines["value"]["strings"].pop("line/home")
+    lines["value"]["strings"]["line/retired"] = "Keep this translation."
+    language.write_bytes(encode(lines))
+    click("story.locale.kit")
+    shot("graph-translation-kit")
+    click("story.locale.kit.target.en")
+    package, = (project / "Translations").glob("*/table.json")
+    assert language.read_bytes() == encode(lines)
+    language.write_bytes(current)
+    kit = package.parent
+    descriptor = json.loads(package.read_bytes())
+    review = json.loads((kit / "review.json").read_bytes())
+    assert review["missing"] == ["line/home"] and review["unmatched"] == {"line/retired": "Keep this translation."}
+    assert review["source"] == json.loads(exported.read_bytes())["value"]
+    references = [descriptor["asset"], *descriptor["modules"]]
+    assert len(references) == len(paths) + 2 and descriptor["name"] == "en"
+    assembled = {}
+    for ref in references:
+        assert ref.startswith("assets:/" + kit.name + "/")
+        part = json.loads((kit / Path(ref).name).read_bytes())["value"]
+        assert not assembled.keys() & part["strings"].keys()
+        assembled.update(part["strings"])
+    assert assembled.pop("line/home") == review["source"]["strings"]["line/home"]
+    assert assembled == {k: v for k, v in json.loads(current)["value"]["strings"].items() if k != "line/home"}
+    receipt["kit"] = dict(table=descriptor, missing=review["missing"], unmatched=list(review["unmatched"]),
+                          digests={Path(ref).name: digest(kit / Path(ref).name) for ref in references})
+    # Bind the generated files in the scratch manifest. A valid but incorrect
+    # placeholder must be diagnosed in the exact translated chapter.
+    shutil.copytree(kit, assets / kit.name, ignore=shutil.ignore_patterns("*.json"))
+    base = manifest.read_bytes()
+    changed = json.loads(base)
+    target = next(t for t in changed["tables"] if t["name"] == descriptor["name"])
+    target.clear()
+    target.update(descriptor)
+    manifest.write_bytes(encode(changed))
+    assert host.edit("story.check") == clean
+    translated = assets / descriptor["modules"][1][8:]
+    original = translated.read_bytes()
+    assert original.count(b"{signals}") == 1
+    translated.write_bytes(original.replace(b"{signals}", b"{reply}"))
+    report = host.edit("story.check")
+    issue, = [d for d in report["issues"] if d["code"] == "translation-fields"]
+    assert issue["node"] == "answer" and issue["field"] == "line/answer"
+    assert issue["file"] == descriptor["modules"][1] and issue["severity"] == "warning"
+    assert "signals" in issue["message"] and "reply" in issue["message"]
+    receipt["kit"]["issue"] = issue
+    click("story.check")
+    click("story.issue." + str(report["issues"].index(issue)))
+    shot("graph-translation-issue")
+    click("story.check.close")
+    translated.write_bytes(original.replace(b"{signals}", b"{{reply} {signals} {signals}"))
+    assert host.edit("story.check") == clean
+    translated.write_bytes(original)
+    common = assets / descriptor["modules"][0][8:]
+    labels = common.read_bytes()
+    common.write_bytes(labels.replace(b"{slot}", b"?"))
+    warning, = [i for i in host.edit("story.check")["issues"] if i["code"] == "translation-fields"]
+    assert warning["file"] == descriptor["modules"][0] and warning["field"] == "phrase/confirm"
+    common.write_bytes(labels)
+    # Re-export the newly assembled modules and check the previous files.
+    second = host.edit("story.locale.export", locale="en")
+    assert second["count"] == receipt["keys"] and second["missing"] == second["unmatched"] == 0
+    assert second["modules"] == len(descriptor["modules"])
+    new_kit = Path(second["path"]).parent
+    assert new_kit != kit and new_kit.parent == kit.parent
+    assert {file: digest(new_kit / file) for file in receipt["kit"]["digests"]} == receipt["kit"]["digests"]
+    assert {file: digest(kit / file) for file in receipt["kit"]["digests"]} == receipt["kit"]["digests"]
+    manifest.write_bytes(base)
+    assert host.edit("story.check") == clean
+
+
 def exercise(host, project, receipt, joined):
     table, manifest, book = joined
     initial = table.read_bytes(), manifest.read_bytes()
@@ -76,6 +154,7 @@ def exercise(host, project, receipt, joined):
     clean = host.edit("story.check")
     assert clean["nodes"] == clean["reachable"] == len(book["nodes"]) and clean["errors"] == 0, clean
     receipt["clean"] = clean
+    translation_kit(host, project, receipt, click, shot, exported, manifest, paths, clean)
     click("story.check")
     assert "story.check.graph" in widgets()
     shot("graph-overview")

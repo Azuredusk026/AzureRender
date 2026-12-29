@@ -40,10 +40,17 @@
 | `uninitialized` | 在 `variables` 声明有类型的初值。 |
 | `missing-asset`、`missing-audio` | 补回挂载资源，或启用关联音源。 |
 | `missing-string` | 填入对应译文，缺译时播放器采用原文。 |
+| `translation-fields` | 对照原文补齐变量名，检查覆盖确认文案的 `{slot}`。 |
+| `orphan-string` | 核对失去原文的译文键及其所属文件。 |
 | `missing-action` | 在工程的 `runtime.input` 登记对应动作。 |
 | `duplicate-element` | 为每个静态界面元素分配唯一 ID。 |
 | `missing-element` | 对照皮肤、布局、画廊或语言表补齐元素。 |
 | `skin-parse` | 检查 RML 文件路径、大小和语法。 |
+
+[分章译文](visual-novel-player.md#导出与更新译文)的问题指向实际持有该键的模块。
+启用富文本时，检查器按字幕语法核对对白和选项中的变量集合。
+允许译文调换顺序和重复使用变量，转义的花括号作为正文处理。
+变量缺少声明时先报告 `uninitialized`。
 
 ## 界面动作
 
