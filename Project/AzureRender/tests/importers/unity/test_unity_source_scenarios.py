@@ -22,6 +22,35 @@ def control(x):
     return {"m_OverrideState": 1, "m_Value": x}
 
 
+class PublishedLightmapCatalogs(unittest.TestCase):
+    def test_relink_profile_and_bake_copies_by_asset_and_fileid(self):
+        from augment_package import _relink_lightmaps
+
+        def group(path, file_id):
+            return {"source": path, "fileID": file_id, "name": "Sky",
+                    "variants": [{"name": "a", "irradianceVolume": {"asset": "assets:/grid.aziv"}}]}
+
+        a, b, c = group("A.asset", "1"), group("A.asset", "2"), group("B.asset", "1")
+        component = {"fileID": "20", "lightmapScenario": dict(b, variants=[])}
+        report = {"lightmapScenarios": [a, b, c], "environment": [component, {"fileID": "21"}]}
+        level = {"lightmapScenarios": [dict(c, variants=[]), dict(a, variants=[])]}
+        unrelated = {"lights": []}
+        _relink_lightmaps(report, [level, unrelated])
+        self.assertIs(component["lightmapScenario"], b)
+        self.assertIs(level["lightmapScenarios"][0], c)
+        self.assertIs(level["lightmapScenarios"][1], a)
+        self.assertNotIn("lightmapScenarios", unrelated)
+        self.assertEqual(component["fileID"], "20")
+
+    def test_relink_rejects_orphans_and_duplicate_owners(self):
+        from augment_package import _relink_lightmaps
+        a = {"source": "Sky.asset", "fileID": "1"}
+        with self.assertRaisesRegex(ValueError, "lightmap"):
+            _relink_lightmaps({"lightmapScenarios": [a, dict(a)]}, [])
+        with self.assertRaisesRegex(ValueError, "lightmap"):
+            _relink_lightmaps({"lightmapScenarios": [a]}, [{"lightmapScenarios": [dict(a, fileID="2")]}])
+
+
 class SourceScenarios(unittest.TestCase):
     def setUp(self):
         area = tempfile.TemporaryDirectory(prefix="authored-lighting-")

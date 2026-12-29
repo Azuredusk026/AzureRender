@@ -111,6 +111,32 @@ def _decoration_binding_visibility(compiler, slots, bindings):
             binding["visible"] = bool(matches[0])
 
 
+def _relink_lightmaps(report, levels):
+    """Restore the shared catalog references lost when the package was serialized."""
+    def identity(group):
+        if not group.get("source") or not group.get("fileID"):
+            raise ValueError("Missing lightmap scenario identity")
+        return group["source"], str(group["fileID"])
+
+    groups = report.get("lightmapScenarios", [])
+    owners = {identity(group): group for group in groups}
+    if len(owners) != len(groups):
+        raise ValueError("Duplicate lightmap scenario owner")
+
+    def original(group):
+        key = identity(group)
+        if key not in owners:
+            raise ValueError("Unknown lightmap scenario " + str(key))
+        return owners[key]
+
+    for item in report.get("environment", []):
+        if "lightmapScenario" in item:
+            item["lightmapScenario"] = original(item["lightmapScenario"])
+    for level in levels:
+        if "lightmapScenarios" in level:
+            level["lightmapScenarios"] = [original(group) for group in level["lightmapScenarios"]]
+
+
 def _publish_project_data(package, project):
     """Publish the project-level scene, audio and master-data table in assets."""
     manifest = export_project_data(project, package / "assets")
@@ -309,6 +335,8 @@ def augment_package(package, source, scene, runtime_config, max_asset_bytes=128 
                     level.setdefault("renderSettings", {})["skyIntensity"] = sky["intensity"]
         levels[path] = level
 
+    if source_lighting:
+        _relink_lightmaps(report, levels.values())
     apply_decoration_gltf_visibility(package / "assets", slots, bindings, level_nodes,
                                      generated=published_rigs(levels.values()))
     prior_inputs = set(project.dependencies) if source_refresh else set()
