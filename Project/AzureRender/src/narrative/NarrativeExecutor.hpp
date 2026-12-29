@@ -53,7 +53,6 @@ public:
     void restore(const Json& checkpoint);
 private:
     static constexpr std::size_t MaxDepth = 16;
-    static constexpr std::size_t MaxPrelude = 64;
     static constexpr std::uint64_t MaxActivation = 9007199254740991ull;
     std::shared_ptr<const NarrativeProgram> program_;
     gameplay::Blackboard board_;

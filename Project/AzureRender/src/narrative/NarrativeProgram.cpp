@@ -1,5 +1,5 @@
 #include "NarrativeProgram.hpp"
-#include "CommandValidation.hpp"
+#include "NarrativeFlow.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -120,6 +120,11 @@ NarrativeProgram::NarrativeProgram(const Json& graph, Catalog catalog, Mode mode
             for (const auto& [port,target] : source.at("command").at("routes").items())
                 node.routes.emplace(port,destination(target,*this));
         } else compileLine(node,source,graph,*this);
+    }
+    if (playable_) {
+        const auto issues = inspectAutomaticFlow(*this);
+        if (!issues.empty())
+            throw std::invalid_argument("Node " + issues.front().node + ": " + issues.front().message);
     }
 }
 

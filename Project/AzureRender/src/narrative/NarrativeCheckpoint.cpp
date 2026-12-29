@@ -1,5 +1,6 @@
 #include "CheckpointFormat.hpp"
 #include "NarrativeExecutor.hpp"
+#include "NarrativeFlow.hpp"
 
 #include <cmath>
 #include <stdexcept>
@@ -48,11 +49,11 @@ Cursor decode(const Json& row, const NarrativeProgram& program, std::size_t limi
         const auto& step = program.instruction(key.node);
         require(step.command && program.catalog().at(step.command->type).execution == Execution::Stage,
                 "non-stage prelude");
-        require(previous.node.empty() || (previous.node == key.node && previous.input == key.input),"stage chain");
+        require(previous.node.empty() || followsInvocations(program,previous,key),"stage chain");
         previous = step.routes.begin()->second;
         frame.prelude.push_back(std::move(key));
     }
-    require(previous.node.empty() || (frame.position.node == previous.node && frame.position.input == previous.input),
+    require(previous.node.empty() || followsInvocations(program,previous,frame.position),
             "prelude target");
     frame.payload = row.at("payload");
     return frame;
@@ -91,7 +92,7 @@ void NarrativeExecutor::restore(const Json& checkpoint) {
     std::vector<Cursor> stack;
     for (const auto& row : frames) {
         require(serial < MaxActivation,"activation limit");
-        auto frame = decode(row,*program_,MaxPrelude);
+        auto frame = decode(row,*program_,MaxStagePrelude);
         frame.activation = ++serial;
         stack.push_back(std::move(frame));
     }

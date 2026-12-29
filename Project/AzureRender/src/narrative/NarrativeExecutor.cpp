@@ -1,4 +1,5 @@
 #include "NarrativeExecutor.hpp"
+#include "NarrativeFlow.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,7 @@ Cursor NarrativeExecutor::enter(Destination target, gameplay::Blackboard& board,
         }
         const auto& schema = program_->catalog().at(line.command->type);
         if (schema.execution != Execution::Stage) break;
-        if (frame.prelude.size() == MaxPrelude) throw std::invalid_argument("Stage command cycle or excessive chain");
+        if (frame.prelude.size() == MaxStagePrelude) throw std::invalid_argument("Stage command cycle or excessive chain");
         frame.prelude.push_back(target);
         target = line.routes.at(schema.outputs.front().id);
     }
@@ -116,6 +117,14 @@ void NarrativeExecutor::complete(const Request& call, const std::string& output,
     if (!call.cue.empty()) stack_.back().consumed = nextCue(cursor())+1;
     else {
         auto next = enter(current().routes.at(output),candidate,cursor().payload);
+        // A fire-and-forget call consumes no presentation time. Keep stage
+        // actions until the next dialogue or interactive suspension.
+        const auto& previous = cursor().prelude;
+        if (pending->schema.execution == Execution::Invoke && !previous.empty()) {
+            if (previous.size()+next.prelude.size() > MaxStagePrelude)
+                throw std::logic_error("Stage prefix exceeds its compiled limit");
+            next.prelude.insert(next.prelude.begin(),previous.begin(),previous.end());
+        }
         stack_.back() = std::move(next);
         serial_ = cursor().activation;
         // A fire-and-forget notification after a branching command must

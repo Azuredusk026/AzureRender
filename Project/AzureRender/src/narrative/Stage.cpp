@@ -60,9 +60,14 @@ DialoguePage dialogue(const NarrativeExecutor& player) {
 }
 
 void present(const NarrativeExecutor& player, IStageAdapter& stage, IPresentationSkin& skin) {
-    auto sample = sampleStage(player.program(),player.cursor());
-    sample.depth = player.depth();
-    stage.apply(sample);
+    // An immediate command can remain pending at the end of a frame's
+    // work budget. Publish its prelude only once, at the next pause.
+    const auto& command = player.current().command;
+    if (!command || player.program().catalog().at(command->type).execution != Execution::Invoke) {
+        auto sample = sampleStage(player.program(),player.cursor());
+        sample.depth = player.depth();
+        stage.apply(sample);
+    }
     skin.show(dialogue(player));
 }
 } // namespace azurerender::narrative

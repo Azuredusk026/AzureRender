@@ -165,23 +165,121 @@ void verify() {
     check(draft->instruction("no").text=="No","Draft lost incomplete line");
     reject([&]{NarrativeExecutor session(draft);},"Draft data reached player");
     auto invalid = graph();
-    invalid["nodes"][0]["command"]["routes"]["out"]["next"] = "setup";
-    auto loop = std::make_shared<const NarrativeProgram>(invalid,commands());
-    reject([&]{NarrativeExecutor cycle(loop);},"Unbounded stage cycle");
-    invalid = graph();
     invalid["nodes"][1]["tracks"]=Json::array();
     reject([&]{NarrativeProgram bad(invalid,commands());},"Silently ignored unbound legacy tracks");
     invalid = graph();
     invalid["nodes"][1]["set"]["owned"] = 1;
     reject([&]{NarrativeProgram bad(invalid,commands());},"Ill-typed entry accepted");
 }
+void progress() {
+    // The run limit throttles a long chain. It cannot rescue a graph that
+    // can never return to the player, even across multiple ticks.
+    auto loop = graph();
+    auto tick = Json::parse(R"({"id":"tick","command":{"type":"Tick","params":{},
+        "routes":{"ok":{"next":"setup","input":"in"}}}})");
+    loop["nodes"].push_back(tick);
+    loop["nodes"][0]["command"]["routes"]["out"]["next"]="tick";
+    reject([&]{NarrativeProgram bad(loop,commands());},"Automatic invoke/scene loop accepted");
+    const NarrativeProgram draft(loop,commands(),NarrativeProgram::Mode::Draft);
+    check(draft.instruction("tick").routes.at("ok").node=="setup","Unfinished route lost during authoring");
+
+    auto invalid = graph();
+    invalid["nodes"][0]["command"]["routes"]["out"]["next"]="setup";
+    reject([&]{NarrativeProgram bad(invalid,commands());},"Unbounded stage cycle accepted");
+    // Genuine choices remain valid, including a retry loop with no line
+    // between one suspended call and the next.
+    auto game = graph();
+    game["nodes"][2]["command"]["routes"]["no"]={{"next","game"},{"input","again"}};
+    NarrativeProgram retry(game,commands());
+    check(retry.entry("game","again").input=="again","Interactive retry unexpectedly removed");
+
+    auto forks=commands()->descriptors();
+    auto& fork=forks.at(2);
+    fork["execution"]="invoke";
+    auto catalog=std::make_shared<const NarrativeCommandRegistry>(Json{{"version",1},{"commands",forks}});
+    NarrativeProgram branching(game,catalog);
+    check(branching.instruction("game").routes.size()==2,"A legal exit was ignored");
+    auto repeating=game;
+    repeating["nodes"][0]["command"]["routes"]["out"]={{"next","game"},{"input","again"}};
+    repeating["nodes"][2]["command"]["routes"]["no"]={{"next","setup"},{"input","in"}};
+    reject([&]{NarrativeProgram bad(repeating,catalog);},"A cycle can accumulate unlimited stage actions");
+    game["nodes"][2]["command"]["routes"]["yes"]={{"next","game"},{"input","normal"}};
+    reject([&]{NarrativeProgram bad(game,catalog);},"Closed multi-port component accepted");
+
+    auto chain=graph();
+    auto& rows=chain.at("nodes");
+    for (int i=1;i<=64;++i) {
+        Json copy=rows[0];
+        const auto id="shot"+std::to_string(i);
+        copy["id"]=id;
+        copy["command"]["routes"]["out"]["next"]=chain.at("start");
+        rows.push_back(std::move(copy));
+        chain["start"]=id;
+        if (i==63) {
+            auto program=std::make_shared<const NarrativeProgram>(chain,commands());
+            NarrativeExecutor limit(program);
+            check(limit.cursor().prelude.size()==64 && limit.current().id=="hello","Valid stage prefix rejected");
+        }
+    }
+    reject([&]{NarrativeProgram bad(chain,commands());},"Excessive automatic stage prefix accepted");
+}
+void relay() {
+    auto plan=graph();
+    auto& rows=plan.at("nodes");
+    auto call=Json::parse(R"({"id":"notify","command":{"type":"Tick","params":{},
+        "routes":{"ok":{"next":"hello","input":"in"}}}})");
+    rows[0]["command"]["routes"]["out"]["next"]="notify";
+    rows.push_back(call);
+    const auto run=[](const Json& story) {
+        return NarrativeExecutor(std::make_shared<const NarrativeProgram>(story,commands()));
+    };
+    auto first=run(plan);
+    auto resumed=run(plan);
+    resumed.restore(first.save());
+    resumed.complete(*resumed.request(),"ok",Json::object());
+    Probe stage,skin;
+    present(resumed,stage,skin);
+    check(stage.last=="A" && skin.line=="One","An immediate invocation swallowed its preceding camera");
+    stage.last="prior";
+    present(first,stage,skin);
+    check(stage.last=="prior" && skin.line.empty(),"A pending call published an early stage change");
+    auto saved=resumed.save();
+    auto restored=run(plan);
+    restored.restore(saved);
+    present(restored,stage,skin);
+    check(stage.last=="A" && !restored.request(),"Restore lost camera or replayed an invocation");
+    auto invalid=saved;
+    invalid["frames"][0]["position"]["node"]="paid";
+    reject([&]{ restored.restore(invalid); },"Restored a prelude across dialogue and await");
+    check(restored.save()==saved,"Rejected chain mutated playback");
+
+    Json second=rows[0];
+    second["id"]="second";
+    second["command"]["params"]["view"]="C";
+    second["command"]["routes"]["out"]={{"next","game"},{"input","normal"}};
+    rows.back()["command"]["routes"]["ok"]["next"]="second";
+    rows.push_back(second);
+    auto paused=run(plan);
+    paused.complete(*paused.request(),"ok",Json::object());
+    check(paused.cursor().prelude.size()==2 && paused.current().id=="game","Stage segments lost before await");
+    paused.restore(paused.save());
+    present(paused,stage,skin);
+    check(stage.last=="C","Stage order across invoke");
+    paused.complete(*paused.request(),"no",{{"granted",false}});
+    check(paused.cursor().prelude.empty(),"Stage leaked past await");
+}
 } // namespace
 
-int main() try {
-    verify();
+int main() {
+    bool passed = true;
+    for (const auto test : {verify, progress, relay}) {
+        try { test(); }
+        catch (const std::exception& ex) {
+            std::cerr << ex.what() << '\n';
+            passed = false;
+        }
+    }
+    if (!passed) return 1;
     std::cout << "Narrative IR, stage projection, async frames, branching and checkpoint isolation passed\n";
     return 0;
-} catch (const std::exception& ex) {
-    std::cerr << ex.what() << '\n';
-    return 1;
 }
