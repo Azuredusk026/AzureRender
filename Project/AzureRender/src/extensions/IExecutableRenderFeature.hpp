@@ -21,6 +21,10 @@ public:
 
     [[nodiscard]] virtual bool supportsMultisampleShading() const noexcept { return true; }
     [[nodiscard]] virtual bool participatesIn(RenderFeatureStage phase) const noexcept { return phase == stage(); }
+    // One hint per participating stage, including multi-stage features.
+    [[nodiscard]] virtual RenderPassEvent passEvent(RenderFeatureStage phase) const noexcept {
+        return defaultPassEvent(phase);
+    }
 
     virtual void attach(const RenderContext& context) = 0;
     virtual void resize(const RenderContext&) {}

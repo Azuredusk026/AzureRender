@@ -1,5 +1,7 @@
 #include "extensions/RenderPipeline.hpp"
 
+#include <algorithm>
+
 namespace azurerender {
 namespace {
 
@@ -78,30 +80,13 @@ public:
             return;
         }
         RenderGraphBlackboard viewResources;
-        std::size_t previousBegin = graph.passes().size();
-        std::size_t previousEnd = previousBegin;
-        for (const auto stage : {RenderFeatureStage::ComputePrepass, RenderFeatureStage::Shadow,
-                 RenderFeatureStage::SkyAtmosphere, RenderFeatureStage::OpaqueScene, RenderFeatureStage::WaterSurface,
-                 RenderFeatureStage::Volumetric, RenderFeatureStage::Transparent, RenderFeatureStage::PostProcess}) {
-            const auto begin = graph.passes().size();
-            registerStagePasses(stage, graph, resources, context, viewResources);
-            const auto end = graph.passes().size();
-            if (begin == end) continue;
-            for (auto pass = begin; pass < end; ++pass)
-                for (auto prior = previousBegin; prior < previousEnd; ++prior)
-                    graph.dependsOn(static_cast<RenderGraph::PassId>(pass), static_cast<RenderGraph::PassId>(prior));
-            previousBegin = begin;
-            previousEnd = end;
-        }
+        declare(graph, resources, context, viewResources, std::nullopt);
     }
 
     void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
                              const RenderContext& context,RenderGraphBlackboard& board) override {
         requireFeatureReadiness();
-        renderer_->registerStagePasses(stage,graph,resources,context,board);
-        for (auto& feature : features_) {
-            if (feature->participatesIn(stage)) feature->declareStagePasses(stage,graph,resources,context,board);
-        }
+        declare(graph, resources, context, board, stage);
     }
 
     void recordScene(const RenderContext& context) override { renderer_->recordScene(context); }
@@ -139,6 +124,36 @@ public:
 private:
     enum class State { Closed, Opening, Open };
 
+    struct Declaration {
+        RenderPassEvent event;
+        RenderFeatureStage stage;
+        IExecutableRenderFeature* feature; // null denotes the scene renderer
+    };
+
+    void declare(RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context,
+                 RenderGraphBlackboard& board, std::optional<RenderFeatureStage> only) {
+        // Membership can change during prepare(). Reuse the view's scratch space.
+        declarations_.clear();
+        for (const auto [stage, event] : kRenderStageEvents) {
+            if (only && *only != stage) continue;
+            declarations_.push_back({event, stage, nullptr});
+            for (const auto& feature : features_) {
+                if (feature->participatesIn(stage))
+                    declarations_.push_back({feature->passEvent(stage), stage, feature.get()});
+            }
+        }
+        // Publish blackboard values in event order. Equal events retain registry
+        // order. Only resource hazards and explicit edges constrain execution.
+        std::stable_sort(declarations_.begin(), declarations_.end(),
+                         [](const auto& a, const auto& b) { return a.event < b.event; });
+        for (const auto& entry : declarations_) {
+            if (entry.feature)
+                entry.feature->declareStagePasses(entry.stage, graph, resources, context, board);
+            else
+                renderer_->registerStagePasses(entry.stage, graph, resources, context, board);
+        }
+    }
+
     void requireFeatureReadiness() const {
         if (!features_.empty() && state_ != State::Open) throw std::logic_error("Render pipeline is not ready");
     }
@@ -162,6 +177,7 @@ private:
     std::string id_;
     std::unique_ptr<ISceneRenderer> renderer_;
     std::vector<std::unique_ptr<IExecutableRenderFeature>> features_;
+    std::vector<Declaration> declarations_;
     std::size_t attached_ = 0;
     State state_ = State::Closed;
 };

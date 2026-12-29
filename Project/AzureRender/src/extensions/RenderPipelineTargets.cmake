@@ -71,6 +71,9 @@ if(BUILD_TESTING)
     add_dependencies(AzureFeatureTextureBatchTests AzureRenderShaders)
     add_test(NAME AzureEngine.FeatureTextureBatch COMMAND AzureFeatureTextureBatchTests "${SHADER_BINARY_DIR}")
 
+    add_executable(AzureRenderPassEventTests tests/render/RenderPassEventTests.cpp)
+    target_link_libraries(AzureRenderPassEventTests PRIVATE AzureRenderCore)
+    add_test(NAME AzureRender.PassEvents COMMAND AzureRenderPassEventTests)
     add_executable(AzureRenderPipelineTests
         "${CMAKE_CURRENT_LIST_DIR}/../../tests/RenderPipelineTests.cpp")
     target_link_libraries(AzureRenderPipelineTests PRIVATE AzureRuntime AzureSceneRenderers)

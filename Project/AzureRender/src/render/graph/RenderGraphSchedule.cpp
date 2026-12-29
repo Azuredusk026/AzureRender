@@ -1,6 +1,7 @@
 #include "render/graph/RenderGraphSnapshot.hpp"
 
 #include <algorithm>
+#include <numeric>
 #include <queue>
 #include <stdexcept>
 
@@ -74,6 +75,7 @@ public:
     Schedule(std::size_t count, bool cull) : outgoing_(count), indegree_(count), required_(cull ? count : 0) {}
 
     void depend(PassId before, PassId after, Dependency kind) {
+        if (before >= after) forwardOnly_ = false;
         // visitDependencies emits every cause for one consumer before moving
         // to the next. Each producer's outgoing IDs are therefore monotone.
         auto& next = outgoing_[before];
@@ -88,11 +90,18 @@ public:
     }
 
     bool sort(std::vector<PassId>& order) {
-        std::queue<PassId> ready;
+        // Declaration order breaks ties among ready passes, including a newly
+        // unblocked producer. Forward-only graphs already have this ordering.
+        if (forwardOnly_) {
+            order.resize(indegree_.size());
+            std::iota(order.begin(), order.end(), PassId{0});
+            return true;
+        }
+        std::priority_queue<PassId, std::vector<PassId>, std::greater<PassId>> ready;
         for (PassId p = 0; p < indegree_.size(); ++p)
             if (!indegree_[p]) ready.push(p);
         while (!ready.empty()) {
-            const auto pass = ready.front();
+            const auto pass = ready.top();
             ready.pop();
             order.push_back(pass);
             for (const auto next : outgoing_[pass])
@@ -114,6 +123,7 @@ public:
     }
 
 private:
+    bool forwardOnly_ = true;
     std::vector<std::vector<PassId>> outgoing_;
     std::vector<std::size_t> indegree_;
     std::vector<std::vector<PassId>> required_;
