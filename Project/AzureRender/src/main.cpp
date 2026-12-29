@@ -7,12 +7,12 @@
 #include "app/AzureRenderApp.hpp"
 #include "app/CommandLine.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
-#include "plugins/narrative/runtime/NarrativeRuntime.hpp"
+#include "AzureRuntimeCatalog.hpp"
 #include "platform/GlfwFrontend.hpp"
 #include "platform/NativeArguments.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
-#include "plugins/narrative/NarrativePlugin.hpp"
+#include "AzureEditorCatalog.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/ResourceLocator.hpp"
@@ -32,7 +32,7 @@
 
 int main(const int argumentCount, char** argumentValues) {
     try {
-        azurerender::narrative::registerRuntime(azurerender::application::systemCatalog());
+        azurerender::application::installRuntimePlugins(azurerender::application::systemCatalog());
         azurerender::RuntimeDiagnostics::instance().configure(
             azurerender::EditorWorkspace::configDirectory()/"logs/azurerender.log.jsonl");
         const auto native=azurerender::nativeArguments(argumentCount,argumentValues);
@@ -99,7 +99,7 @@ int main(const int argumentCount, char** argumentValues) {
             return EXIT_SUCCESS;
         }
         azurerender::EditorPluginRegistry editorPlugins;
-        azurerender::narrative::registerPlugin(editorPlugins);
+        azurerender::application::installEditorPlugins(editorPlugins);
         if(projectCenter) {
             std::shared_ptr<azurerender::EditorContext> context;
             { AzureRenderApp startup(azurerender::makeGlfwHostFrontend);context=startup.showProjectCenter(options); }

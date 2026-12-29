@@ -10,7 +10,7 @@ CHECKER = Path(__file__).with_name('check_module_boundaries.py')
 
 class BoundaryTests(unittest.TestCase):
     def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
-                 graph_dependency=None, extra_files=None, extra_targets=(), editor_dependency=None):
+                 graph_dependency=None, extra_files=None, extra_targets=(), editor_dependency=None, libraries=None):
         with tempfile.TemporaryDirectory(prefix='azure-boundary-') as temporary:
             root = Path(temporary)
             for module in ['runtime', 'editor', 'gameplay']:
@@ -51,11 +51,37 @@ class BoundaryTests(unittest.TestCase):
                 targets.append(dict(name=name, id=name, sources=[dict(path='src/' + path, compileGroupIndex=0)],
                                     dependencies=[dict(id=dep) for dep in dependencies]))
             for target in targets:
+                if libraries and target['name'] in libraries:
+                    target['link'] = {'commandFragments':[{'role':'libraries','fragment':libraries[target['name']]}]}
                 (reply / (target['id'] + '.json')).write_text(json.dumps(target), encoding='utf-8')
             model = {'paths':{'source':str(root), 'build':str(root/'build')}, 'configurations':[{'targets':[
                 {'name':t['name'], 'id':t['id'], 'jsonFile':t['id']+'.json'} for t in targets]}]}
             (reply/'codemodel-v2.json').write_text(json.dumps(model), encoding='utf-8')
             return subprocess.run([sys.executable,str(CHECKER),'--source',str(root),'--build-dir',str(root/'build')],capture_output=True,text=True)
+
+    def test_unlisted_plugin_cannot_hide_in_a_bare_application(self):
+        files = {'main.cpp': '', 'plugins/custom/Tool.cpp': '', 'plugins/custom/Tool.hpp': '#pragma once'}
+        tool = ('CustomTool', 'plugins/custom/Tool.cpp', [])
+        host = ('AzureEditorBare', 'main.cpp', ['editor'])
+        ok = self.run_case(extra_files=files, extra_targets=[host, tool])
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        linked = self.run_case(extra_files=files, extra_targets=[
+            ('AzureEditorBare', 'main.cpp', ['editor', 'CustomTool']), tool])
+        self.assertNotEqual(linked.returncode, 0, linked.stdout)
+        self.assertGreater(json.loads(linked.stdout)['editorIsolation']['pluginLinks'], 0)
+        files['main.cpp'] = '#include "plugins/custom/Tool.hpp"'
+        included = self.run_case(extra_files=files, extra_targets=[host, tool])
+        self.assertNotEqual(included.returncode, 0, included.stdout)
+        self.assertGreater(json.loads(included.stdout)['editorIsolation']['pluginIncludes'], 0)
+
+    def test_editor_rejects_plugin_libraries_without_a_target_edge(self):
+        for name in ('"D:\\SDK\\AzureNarrativeEditor.lib"', '-lAzureNarrative', 'bin/libAzureNarrativeStages.a'):
+            with self.subTest(name=name):
+                result=self.run_case(libraries={'AzureEditor':name})
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn('plugin-library', result.stdout)
+        good=self.run_case(libraries={'AzureEditor':'libAzureNarrativeExamples.a'})
+        self.assertEqual(good.returncode, 0, good.stdout)
 
     def test_document_has_no_concrete_stage_dependencies(self):
         base='plugins/narrative/authoring/'

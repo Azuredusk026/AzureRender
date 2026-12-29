@@ -65,7 +65,7 @@
 示例见 [最小工程](../../examples/narrative/README.md)。
 关闭插件后继续使用普通关卡、资源与视口服务。
 
-应用入口把 `AzureNarrativeEditor` 的工厂注册到目录。
+应用入口调用构建时生成的工厂目录。
 核心 `AzureEditor` 提供编辑上下文和扩展点。
 `AzureRenderHost` 通过可选服务获取分层预览帧。
 未注册服务时使用场景快照。
@@ -74,3 +74,23 @@
 命令服务持有对应文档，卸载时撤销项目执行资格。
 文档服务先于项目插件释放。
 重新打开同名项目会创建新文档和新面板。
+
+## 构建装配
+
+[模块清单](../../src/plugins/PluginTargets.cmake)独立指定两份工厂列表。
+`AZURE_EDITOR_PLUGINS` 只用于编辑器。`AZURE_RUNTIME_PLUGINS` 供两个应用共用。
+两者均为按注册顺序排列的 CMake 目标列表。空字符串表示空目录。
+
+模块的构建文件使用 `azure_plugin_entry` 声明目标、类别、头文件和入口名称。
+类别为 `Editor` 或 `Runtime`。
+入口接收对应的 `EditorPluginRegistry&` 或 `SystemRegistry&`。
+应用选择目标后，`azure_link_plugins` 同步生成注册调用与私有链接。
+
+项目文件只选择目录内的插件。注册发生在进入应用时，项目打开时创建实例。
+关闭项目后，进程保留工厂目录以支持下一次打开。
+构建列表发生变化时重新配置应用。仅修改项目清单时重新打开项目。
+
+测试构建可显式链接 `AzureEditorBare`。
+它和 `AzureRender` 复用同一主程序、编辑器与宿主，两个工厂目录均为空。
+`tools/test_editor_plugins.py --bare` 验证启动和缺失工厂时的回退。
+[边界检查](../../tools/check_module_boundaries.py)核对应用、宿主和空目录的依赖。

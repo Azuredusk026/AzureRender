@@ -26,9 +26,6 @@ include(cmake/AzureDependencies.cmake)
 include(cmake/AzureContracts.cmake)
 include(cmake/AzureEngine.cmake)
 include(src/gameplay/contracts/GameplayContracts.cmake)
-include(src/narrative/NarrativeTargets.cmake)
-include(src/plugins/narrative/stages/StageTargets.cmake)
-include(src/plugins/narrative/runtime/RuntimeTargets.cmake)
 
 # Select the project policy at the application boundary.
 add_subdirectory(examples/exploration)

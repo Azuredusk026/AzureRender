@@ -12,7 +12,7 @@ else()
 endif()
 
 include(src/editor/EditorTargets.cmake)
-include(src/plugins/narrative/NarrativeTargets.cmake)
+include(src/plugins/PluginTargets.cmake)
 
 add_library(AzureRenderEngine OBJECT
     src/app/AzureRenderApp.cpp
@@ -44,46 +44,42 @@ foreach(AZURE_HOST_TARGET AzureRenderHost AzurePlayerHost)
     target_link_libraries(${AZURE_HOST_TARGET} PUBLIC AzureRenderEngine)
     target_include_directories(${AZURE_HOST_TARGET} PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 endforeach()
-add_executable(AzureRender src/main.cpp)
-target_link_libraries(AzureRender PRIVATE AzureRenderHost AzureNarrativeEditor AzureNarrativeRuntime)
+function(azure_editor_application host)
+    add_executable(${host} ${ARGN} src/main.cpp)
+    add_dependencies(${host} AzureRuntimeShaders AzureGeometryCompiler)
+    target_link_libraries(${host} PRIVATE AzureRenderHost Vulkan::Vulkan glfw
+        nlohmann_json::nlohmann_json GPUOpen::VulkanMemoryAllocator OpenEXR::OpenEXR)
+    target_include_directories(${host} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
+    target_compile_definitions(${host} PRIVATE AZURERENDER_DEVELOPMENT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+    if(WIN32)
+        add_custom_command(TARGET ${host} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:glfw>" "$<TARGET_FILE_DIR:${host}>"
+            COMMENT "Copying GLFW runtime")
+    endif()
+    if(WIN32 AND MSVC)
+        target_link_options(${host} PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+    endif()
+endfunction()
+
+azure_editor_application(AzureRender)
+azure_link_plugins(AzureRender Editor ${AZURE_EDITOR_PLUGINS})
+azure_link_plugins(AzureRender Runtime ${AZURE_RUNTIME_PLUGINS})
 include(src/app/cmake/HostViewTargets.cmake)
 include(src/extensions/RenderPipelineTargets.cmake)
 
 add_executable(AzurePlayer src/player/main.cpp)
-target_link_libraries(AzurePlayer PRIVATE AzurePlayerHost AzureNarrativeRuntime)
-add_dependencies(AzureRender AzureRuntimeShaders)
-add_dependencies(AzureRender AzureGeometryCompiler)
+target_link_libraries(AzurePlayer PRIVATE AzurePlayerHost)
+azure_link_plugins(AzurePlayer Runtime ${AZURE_RUNTIME_PLUGINS})
 add_dependencies(AzurePlayer AzureRuntimeShaders)
 
-target_link_libraries(
-    AzureRender
-    PRIVATE
-        Vulkan::Vulkan
-        glfw
-        nlohmann_json::nlohmann_json
-        GPUOpen::VulkanMemoryAllocator
-        OpenEXR::OpenEXR
-)
-
-target_include_directories(
-    AzureRender
-    PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
-        "${TINYGLTF_INCLUDE_DIR}"
-        "${STB_INCLUDE_DIR}"
-)
-
-target_compile_definitions(AzureRender PRIVATE AZURERENDER_DEVELOPMENT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
-
-if(WIN32)
-    add_custom_command(
-        TARGET AzureRender
-        POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "$<TARGET_FILE:glfw>"
-                "$<TARGET_FILE_DIR:AzureRender>"
-        COMMENT "Copying GLFW runtime"
-    )
+if(BUILD_TESTING)
+    # Same application entry point. Link it against an empty catalog as a
+    # positive isolation test without changing the active build configuration.
+    azure_editor_application(AzureEditorBare EXCLUDE_FROM_ALL)
+    azure_link_plugins(AzureEditorBare Editor)
+    azure_link_plugins(AzureEditorBare Runtime)
 endif()
 
 if(MINGW)
@@ -108,11 +104,6 @@ endif()
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT AzureRender)
 
 set_target_properties(AzureRender PROPERTIES INSTALL_RPATH "$ORIGIN")
-
-# Installed editor startup uses the existing GLFW/Vulkan backend and project services.
-if(WIN32 AND MSVC)
-    target_link_options(AzureRender PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
-endif()
 
 target_sources(AzureRenderHost PRIVATE src/app/ProjectCenterHost.cpp)
 

@@ -55,6 +55,7 @@ MODULES = {
                           'AzureHostView', 'AzureHostValidation', 'AzureHostOptions'),
     'AzurePlayerHost': ('AzureRenderEngine',),
     'AzureRenderHost': ('AzureRenderEngine', 'AzureEditor', 'AzureDevtools', 'AzureGeometryProcess'),
+    'AzureEditorBare': ('AzureRenderHost', 'AzureGeometryCompiler'),
 }
 
 # Object files are compiled separately but shipped in the owning static library.
@@ -235,6 +236,7 @@ def check(source, build):
 
     source_targets = {}
     compiled_sources = {}
+    plugin_targets = set()
     targets = {}
     definitions = {}
     for configuration in model['configurations']:
@@ -254,6 +256,8 @@ def check(source, build):
                     source_targets.setdefault(path, set()).add(data['name'])
                 if path.suffix == '.cpp' and 'compileGroupIndex' in record:
                     area = source_area(path)
+                    if area == 'plugins':
+                        plugin_targets.add(data['name'])
                     # Camera, input and task unit fixtures compile individual host
                     # sources without the editor. Production targets must own them
                     # uniquely. Plugin ownership applies to test targets as well.
@@ -292,12 +296,26 @@ def check(source, build):
             violations.append({'kind': 'multiple-project-modules', 'from': name, 'targets': sorted(selected)})
     # Also follow glue/object targets outside MODULES. No private helper may
     # smuggle a project-selected editor plugin back into the generic host.
-    editor_plugins = {name for name in MODULES
-                      if name.startswith('AzureNarrative') or (name.endswith('Editor') and name != 'AzureEditor')}
+    isolated_hosts = {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost', 'AzureEditorBare'}
+    editor_plugins = plugin_targets | {name for name in MODULES
+                                      if name.startswith('AzureNarrative') or
+                                      (name.endswith('Editor') and name != 'AzureEditor')}
     editor_links = set()
+    # Libraries supplied by path or -l need not have a CMake target edge.
+    # Inspect actual link fragments as well as the dependency graph.
+    plugin_names = {name.casefold():name for name in editor_plugins}
     for data in targets.values():
-        if data['name'] not in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:
+        if data['name'] not in isolated_hosts:
             continue
+        for fragment in data.get('link', {}).get('commandFragments', []):
+            if fragment.get('role') != 'libraries':
+                continue
+            library = fragment['fragment'].strip('"').replace(chr(92), '/').rsplit('/', 1)[-1].casefold()
+            stem = re.sub(r'\.(?:lib|a|dll|dylib|so(?:\.\d+)*)$', '', library.removeprefix('-l'))
+            plugin = plugin_names.get(stem) or plugin_names.get(stem.removeprefix('lib'))
+            if plugin:
+                editor_links.add((data['name'], plugin))
+                violations.append({'kind':'plugin-library','from':data['name'],'to':plugin})
         seen_targets = set()
         todo = [edge['id'] for edge in data.get('dependencies', [])]
         while todo:
@@ -326,7 +344,7 @@ def check(source, build):
         edges = []
         for include in effective_includes(header_text(path), definitions.get(target_name, {})):
             candidates = (path.parent/include, source/'src'/include, source/'examples'/include,
-                          build/'generated'/include)
+                          build/'generated'/'catalog'/target_name/include, build/'generated'/include)
             target = next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
             if target:
                 edges.append((include, target))
@@ -367,9 +385,12 @@ def check(source, build):
                         violations.append({'kind':'document-stage', 'entry':str(entry), 'file':str(current),
                                            'include':include})
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
+                    if user in isolated_hosts and (source_area(target) == 'plugins' or owners & editor_plugins):
+                        editor_headers.add((user, str(target)))
+                        if not owners & CHECKED_TARGETS:
+                            violations.append({'kind':'include','from':user,'to':'plugin',
+                                               'file':str(current),'include':include})
                     for dest in owners:
-                        if dest in editor_plugins and user in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:
-                            editor_headers.add((user, str(target)))
                         if dest in CHECKED_TARGETS and not allowed_include(user, dest):
                             violations.append({'kind':'include','from':user,'to':dest,'entry':str(entry.relative_to(source)) if entry.is_relative_to(source) else str(entry),
                                                'file':str(current),'include':include})

@@ -1,4 +1,4 @@
-add_library(AzureNarrativeStages STATIC
+add_library(AzureNarrativeStages STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/stages/StageRig.cpp
     src/plugins/narrative/stages/StageMotion.cpp
     src/plugins/narrative/stages/Layered2DStageAdapter.cpp

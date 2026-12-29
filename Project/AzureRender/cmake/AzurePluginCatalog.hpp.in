@@ -1,0 +1,7 @@
+#pragma once
+#include "@contract@"
+@includes@
+namespace azurerender::application {
+inline void install@kind@Plugins([[maybe_unused]] @registry@& catalog) {
+@calls@}
+} // namespace azurerender::application

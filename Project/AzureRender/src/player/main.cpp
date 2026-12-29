@@ -23,11 +23,11 @@
 #include "assets/GltfSceneImageCache.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
-#include "plugins/narrative/runtime/NarrativeRuntime.hpp"
+#include "AzureRuntimeCatalog.hpp"
 #include "runtime/GameRuntime.hpp"
 int main(int argc, char** argv) {
     try {
-        azurerender::narrative::registerRuntime(azurerender::application::systemCatalog());
+        azurerender::application::installRuntimePlugins(azurerender::application::systemCatalog());
         const auto native=azurerender::nativeArguments(argc,argv);
         argc=static_cast<int>(native.size());
         std::string projectPath, createPath;

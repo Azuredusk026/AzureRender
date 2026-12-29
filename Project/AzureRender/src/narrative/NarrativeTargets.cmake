@@ -1,4 +1,4 @@
-add_library(AzureNarrative STATIC
+add_library(AzureNarrative STATIC EXCLUDE_FROM_ALL
     src/narrative/NarrativeCommandRegistry.cpp
     src/narrative/CommandValidation.cpp
     src/narrative/NarrativeProgram.cpp

@@ -1,4 +1,4 @@
-add_library(AzureNarrativeEditor STATIC
+add_library(AzureNarrativeEditor STATIC EXCLUDE_FROM_ALL
     src/plugins/narrative/NarrativePlugin.cpp
     src/plugins/narrative/NarrativeDocument.cpp
     src/plugins/narrative/panels/NarrativeWorkspace.cpp
@@ -49,3 +49,5 @@ add_library(AzureNarrativeEditor STATIC
 )
 target_link_libraries(AzureNarrativeEditor PUBLIC AzureEditor AzureNarrativeStages)
 target_compile_definitions(AzureNarrativeEditor PRIVATE AZURERENDER_HAS_IMGUI=1)
+azure_plugin_entry(AzureNarrativeEditor Editor
+    plugins/narrative/NarrativePlugin.hpp azurerender::narrative::registerPlugin)
