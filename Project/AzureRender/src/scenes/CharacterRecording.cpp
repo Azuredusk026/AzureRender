@@ -6,7 +6,6 @@
 #include "render/PrimitiveOpacity.hpp"
 #include "render/RenderMath.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <array>
 #include <cstddef>
@@ -20,38 +19,38 @@ namespace azurerender {
 using namespace internal;
 
 bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, std::uint64_t previous) {
-    const auto& s = *instanceSnapshot_;
+    const auto& s = *skin_.snapshot;
     const auto& settings = s.settings;
     const auto fallback = [this] {
-        staticDraws_.invalidate();
+        surface_.staticDraws.invalidate();
         return false;
     };
-    if (!s.singlePassOpaqueActive || s.frameIndex != context.currentFrame || currentFrame_ != s.frameIndex ||
-        context.currentFrame >= kMaxFramesInFlight || !context.depthTestEnabled || !context.renderExtent.width ||
-        !context.renderExtent.height || s.instances.empty() || rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
+    if (!s.singlePassOpaqueActive || s.frameIndex != context.currentFrame || view_.currentFrame != s.frameIndex ||
+        context.currentFrame >= mesh::kMaxFramesInFlight || !context.depthTestEnabled || !context.renderExtent.width ||
+        !context.renderExtent.height || s.instances.empty() || view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
         context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT || settings.antiAliasing > 1 ||
         settings.diagnosticView || settings.screenSpaceReflection.enabled ||
-        settings.characterPresentation.platformEnabled || referenceCamera_ || referencePass_.ready() ||
-        referencePass_.hasObjects() || surfaceRadiance_ || opaqueRadianceActive_ || shadowHistory_ ||
-        !s.objectShadowPages.empty() || viewFog_ || planar_ || indirectLight_ || scene_.irradianceVolume.enabled ||
-        scene_.reflectionProbe.field || !s.nodeWorldOpacities.empty() || s.indirectBuffer || gizmoActive_ ||
-        selectedPrimitiveIndex_ >= 0 || qaIsolationMode_ || qaEffectMode_ || snapshotMultisampling_ ||
-        s.instances.size() != instancePoses_.size())
+        settings.characterPresentation.platformEnabled || surface_.referenceCamera || surface_.referencePass.ready() ||
+        surface_.referencePass.hasObjects() || surface_.surfaceRadiance || surface_.opaqueRadianceActive || shadows_.history ||
+        !s.objectShadowPages.empty() || lighting_.fog || reflection_.planar || lighting_.indirectLight || view_.scene.irradianceVolume.enabled ||
+        view_.scene.reflectionProbe.field || !s.nodeWorldOpacities.empty() || s.indirectBuffer || view_.gizmoActive ||
+        view_.selectedPrimitiveIndex >= 0 || view_.qaIsolationMode || view_.qaEffectMode || surface_.snapshotMultisampling ||
+        s.instances.size() != skin_.instancePoses.size())
         return fallback();
 
     // Mesh data and material descriptors are immutable for a renderer load.
     // Pipeline rebuilds, resource replacement and scene reuse invalidate all slots.
-    auto key = staticDraws_.begin();
+    auto key = surface_.staticDraws.begin();
     auto& shadow = key.shadow;
     auto& opaque = key.opaque;
-    shadow.add(temporalSceneGeneration_, context.shadowImage, context.shadowImageView, context.shadowFramebuffer,
+    shadow.add(view_.temporalSceneGeneration, context.shadowImage, context.shadowImageView, context.shadowFramebuffer,
                context.shadowRenderPass, context.shadowMapSize, context.shadowFormat, context.shadowCascadeCount,
-               context.faceCullingEnabled, cascadeLightViewProjections_);
-    shadow.add(meshResourceCount());
-    for (std::uint32_t index = 0; index < meshResourceCount(); ++index) {
-        const auto& mesh = sceneMeshes_.at(index);
+               context.faceCullingEnabled, shadows_.cascadeLightViewProjections);
+    shadow.add(inventory_.meshResourceCount());
+    for (std::uint32_t index = 0; index < inventory_.meshResourceCount(); ++index) {
+        const auto& mesh = inventory_.meshes.at(index);
         if (!staticSnapshotGeometry(mesh)) return fallback();
-        const auto& source = meshes_->at(index);
+        const auto& source = inventory_.gpu->at(index);
         shadow.add(source.vertices.buffer, source.indices.buffer, mesh.primitives.size());
         for (const auto& primitive : mesh.primitives) {
             const auto& material = mesh.materials.at(primitive.materialIndex);
@@ -65,8 +64,8 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
     // Include culled casters, instance ordering and the exact cascades used by shadow.vert.
     shadow.add(s.instances.size());
     for (const auto& instance : s.instances) {
-        const auto& pose = instancePoses_.at(instance.sourceIndex);
-        if (pose.pose != loadedBindPoses_.at(instance.meshKey) || pose.morph[0] != 0.F || pose.morph[1] != 0.F ||
+        const auto& pose = skin_.instancePoses.at(instance.sourceIndex);
+        if (pose.pose != inventory_.loadedBindPoses.at(instance.meshKey) || pose.morph[0] != 0.F || pose.morph[1] != 0.F ||
             std::signbit(pose.morph[0]) || std::signbit(pose.morph[1]))
             return fallback();
         shadow.add(instance.sourceIndex, instance.meshKey, instance.model);
@@ -77,18 +76,18 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
     const auto slot = s.frameIndex;
     opaque.add(context.renderExtent, context.sceneColorFormat, context.normalFormat, context.depthFormat,
                context.shadowSampler, context.displayMaskEnabled, settings.antiAliasing, settings.renderPath,
-               settings.morphWeights, snapshotFramebuffer(slot), opaqueSceneColor_[slot].image.image,
-               overlaySceneDepth_[slot].image.image, overlayDepthAttachments_[slot].image,
-               singlePassNormal_[slot].image.image, singlePassSsrResponse_[slot].image.image,
-               singlePassSsrAmbient_[slot].image.image);
-    opaque.add(viewMatrix_, samplingProjectionMatrix_, staticCamera_);
+               settings.morphWeights, snapshotFramebuffer(slot), surface_.opaqueColor[slot].image.image,
+               surface_.overlaySceneDepth[slot].image.image, surface_.overlayDepthAttachments[slot].image,
+               surface_.singlePassNormal[slot].image.image, surface_.singlePassSsrResponse[slot].image.image,
+               surface_.singlePassSsrAmbient[slot].image.image);
+    opaque.add(view_.viewMatrix, view_.samplingProjectionMatrix, view_.staticCamera);
     opaque.sequence(s.visibleSpans);
     opaque.sequence(s.buffers.vertices);
     opaque.sequence(s.buffers.indices);
-    opaque.sequence(packedLights_);
+    opaque.sequence(lighting_.packedLights);
     // Directional lights occupy every cluster. Receiver masks and the
     // ordered GPU light records determine every entry of the four ranges.
-    const auto& lights = frameLights_.lights();
+    const auto& lights = lighting_.frameLights.lights();
     const bool directional = std::all_of(lights.begin(), lights.end(), [](const RenderLight& light) {
         return light.shape.type == LightKind::Directional;
     });
@@ -100,18 +99,18 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
                        shape.characterResponse.isColorBlend());
         }
     } else {
-        const auto& receivers = clusteredLightGrid_->gpuReceiverData();
+        const auto& receivers = lighting_.clusteredLightGrid->gpuReceiverData();
         opaque.sequence(receivers.headers);
         opaque.sequence(receivers.indices);
     }
-    return staticDraws_.prepare(slot, previous, std::move(key)).shadow;
+    return surface_.staticDraws.prepare(slot, previous, std::move(key)).shadow;
 }
 
 void CharacterSceneRenderer::recordScene(const RenderContext& context) {
-    if (!context.commands || !instanceSnapshot_) throw std::logic_error("Scene recording requires a prepared frame");
+    if (!context.commands || !skin_.snapshot) throw std::logic_error("Scene recording requires a prepared frame");
     // Immediate users supply their own attachments. Use the exact same feature
     // graph as the view pipeline, without retaining cross-submission history.
-    staticDraws_.invalidate();
+    surface_.staticDraws.invalidate();
     RenderGraph graph;
     const auto attachment = [&](const char* name, VkImage image, VkImageView view,
                             VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT) {
@@ -156,7 +155,7 @@ RenderGraph::PassId CharacterSceneRenderer::declareLocalLighting(
     case RenderSettings::RenderPath::DynamicRendering: mode = PassGroupMode::DynamicLocalReadGroup; break;
     default: throw std::invalid_argument("Unknown material lighting path");
     }
-    auto* owner = localPass_.get();
+    auto* owner = outline_.localPass.get();
     auto recording = std::make_shared<rhi::VulkanLocalReadPass::Recording>();
     recording->target = target;
     recording->report = context.localReadReport;
@@ -192,8 +191,8 @@ RenderGraph::PassId CharacterSceneRenderer::declareLocalLighting(
 }
 
 void CharacterSceneRenderer::finishMaterialDraws(const RenderContext& context, rhi::ICommandRecorder& commands) {
-    if (surfaceRadiance_)
-        surfaceRadiance_->recordStatisticsReady(commands, static_cast<unsigned>(context.currentFrame));
+    if (surface_.surfaceRadiance)
+        surface_.surfaceRadiance->recordStatisticsReady(commands, static_cast<unsigned>(context.currentFrame));
     recordShadowHistoryReadback(commands, static_cast<unsigned>(context.currentFrame));
     if (context.gpuTimingEnabled) {
         commands.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
@@ -212,7 +211,7 @@ rhi::RenderPassBeginDesc CharacterSceneRenderer::mainPassDescription(const Rende
     clearValues[2].color.float32[2] = 1.0F;
     clearValues[2].color.float32[3] = 0.0F;
     rhi::RenderPassBeginDesc renderPassInfo{};
-    renderPassInfo.renderPass = mainDepthSplitActive(context) ? occlusion_.colorPass() : context.sceneRenderPass;
+    renderPassInfo.renderPass = mainDepthSplitActive(context) ? skin_.occlusion.colorPass() : context.sceneRenderPass;
     renderPassInfo.framebuffer = context.sceneFramebuffer;
     renderPassInfo.extent = context.renderExtent;
     renderPassInfo.clearValues.assign(clearValues.begin(), clearValues.end());

@@ -178,35 +178,35 @@ void appendShowcasePlatform(LoadedAsset& asset, const Vector3& footPivot) {
 
 void CharacterSceneRenderer::preparePreview(LoadedAsset& primary, const std::string& resolvedAssetPath) {
     for (const AssetMaterial& material : primary.materials) {
-        if (!faceSdfPrepared_ || !material.faceSdf.present) {
+        if (!inventory_.faceSdfPrepared || !material.faceSdf.present) {
             continue;
         }
-        if (faceSdfHeadNode_.has_value() && *faceSdfHeadNode_ != material.faceSdf.headNode) {
+        if (inventory_.faceSdfHeadNode.has_value() && *inventory_.faceSdfHeadNode != material.faceSdf.headNode) {
             throw std::runtime_error("Face SDF materials must share one headNode");
         }
-        faceSdfHeadNode_ = material.faceSdf.headNode;
+        inventory_.faceSdfHeadNode = material.faceSdf.headNode;
         azurerender::RuntimeDiagnostics::instance().print(
             "asset", "Face SDF: material=" + material.name +
                          ", texture=" + std::to_string(material.faceSdf.width) + 'x' +
                          std::to_string(material.faceSdf.height) + ", headNode=" + material.faceSdf.headNodeName +
                          ", schemaVersion=" + std::to_string(material.faceSdf.schemaVersion));
     }
-    if (faceSdfHeadNode_.has_value() && *faceSdfHeadNode_ < primary.nodeWorldMatrices.size()) {
-        const auto& head = primary.nodeWorldMatrices[*faceSdfHeadNode_];
+    if (inventory_.faceSdfHeadNode.has_value() && *inventory_.faceSdfHeadNode < primary.nodeWorldMatrices.size()) {
+        const auto& head = primary.nodeWorldMatrices[*inventory_.faceSdfHeadNode];
         const Vector3 bindX = normalize({head[0], head[1], head[2]});
         const Vector3 bindY = normalize({head[4], head[5], head[6]});
         const Vector3 bindZ = normalize({head[8], head[9], head[10]});
-        faceSdfBindBasis_ = {
+        inventory_.faceSdfBindBasis = {
             bindX[0], bindX[1], bindX[2], bindY[0], bindY[1], bindY[2], bindZ[0], bindZ[1], bindZ[2],
         };
         azurerender::RuntimeDiagnostics::instance().print("asset",
                                                           "Face SDF light frame: evaluated per instance");
     }
-    footPivot_ = estimateFootPivot(primary);
-    if (platformPrepared_) appendShowcasePlatform(primary, footPivot_);
+    view_.footPivot = estimateFootPivot(primary);
+    if (inventory_.platformPrepared) appendShowcasePlatform(primary, view_.footPivot);
     azurerender::RuntimeDiagnostics::instance().print(
-        "asset", "Turntable foot pivot: [" + std::to_string(footPivot_[0]) + ", " +
-                     std::to_string(footPivot_[1]) + ", " + std::to_string(footPivot_[2]) + "]");
+        "asset", "Turntable foot pivot: [" + std::to_string(view_.footPivot[0]) + ", " +
+                     std::to_string(view_.footPivot[1]) + ", " + std::to_string(view_.footPivot[2]) + "]");
     azurerender::RuntimeDiagnostics::instance().print("asset", "Asset path: " + resolvedAssetPath);
     azurerender::RuntimeDiagnostics::instance().print(
         "asset", "Loaded asset: " + std::to_string(primary.vertices.size()) + " vertices, " +
@@ -229,9 +229,9 @@ void CharacterSceneRenderer::preparePreview(LoadedAsset& primary, const std::str
              << ", " << primary.morphTargetCount << " Morph targets";
     azurerender::RuntimeDiagnostics::instance().print("asset", skinning.str());
     azurerender::RuntimeDiagnostics::instance().print(
-        "asset", "[primary] Morph weights: " + std::to_string(renderSettings_->morphWeights[0]) + ", " +
-                     std::to_string(renderSettings_->morphWeights[1]));
-    displayedPlayback_ = {};
+        "asset", "[primary] Morph weights: " + std::to_string(view_.settings->morphWeights[0]) + ", " +
+                     std::to_string(view_.settings->morphWeights[1]));
+    view_.playback = {};
 }
 
 } // namespace azurerender

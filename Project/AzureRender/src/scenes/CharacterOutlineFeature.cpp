@@ -18,7 +18,7 @@ void CharacterOutlineFeature::declarePasses(RenderGraph &graph, const SceneGraph
         maskInitial.image = frozenInstances->buffers.outlineMaskImage;
         outlineMaskResource = graph.importImage("character-outline-mask", maskInitial);
         rhi::RenderPassBeginDesc maskBegin{};
-        maskBegin.renderPass = renderer_.outlineMaskPass_;
+        maskBegin.renderPass = renderer_.outline_.maskPass;
         maskBegin.framebuffer = frozenInstances->buffers.outlineMaskFramebuffer;
         maskBegin.extent = frozenInstances->buffers.outlineMaskExtent;
         maskBegin.clearValues = {VkClearValue{}};
@@ -37,14 +37,14 @@ void CharacterOutlineFeature::declarePasses(RenderGraph &graph, const SceneGraph
 void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::vector<float>> &opacities,
                                                          RecordingBufferSet &buffers) {
     std::vector<std::uint32_t> masked;
-    std::vector<bool> visible(sceneInstances_.size(), false);
-    for (const auto &span : visibleSpansByMeshKey_)
+    std::vector<bool> visible(skin_.sceneInstances.size(), false);
+    for (const auto &span : skin_.visibleSpansByMeshKey)
         for (std::uint32_t index = span.firstInstance; index < span.end(); ++index)
             visible[index] = true;
-    for (const auto &instance : sceneInstances_) {
+    for (const auto &instance : skin_.sceneInstances) {
         if (!visible[instance.sourceIndex])
             continue;
-        const auto &mesh = sceneMeshes_.at(instance.meshKey);
+        const auto &mesh = inventory_.meshes.at(instance.meshKey);
         bool needed = false;
         for (const auto &primitive : mesh.primitives) {
             const auto &material = mesh.materials[primitive.materialIndex];
@@ -54,7 +54,7 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
             if (!material.outlineSurface.maskInstanceInterior)
                 continue;
             const bool explicitOutline = (material.materialFeatures & MaterialFeatureSilhouetteOutline) != 0;
-            if ((renderSettings_->sceneLightingEnabled || !renderSettings_->silhouetteOutlineEnabled) &&
+            if ((view_.settings->sceneLightingEnabled || !view_.settings->silhouetteOutlineEnabled) &&
                 !explicitOutline)
                 continue;
             forEachPrimitiveOpacityRun(opacities, primitive.nodeIndex, instance.sourceIndex, 1,
@@ -65,23 +65,23 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
         if (needed)
             masked.push_back(instance.sourceIndex);
     }
-    auto layout = makeOutlineMaskLayout(sceneInstances_.size(), masked, outlineMaskViewExtent_.width,
-                                        outlineMaskViewExtent_.height, outlineMaskMaxDimension_,
-                                        128ULL * 1024 * 1024 / rasterizationSamples_);
+    auto layout = makeOutlineMaskLayout(skin_.sceneInstances.size(), masked, outline_.maskViewExtent.width,
+                                        outline_.maskViewExtent.height, outline_.maskMaxDimension,
+                                        128ULL * 1024 * 1024 / view_.rasterizationSamples);
     // Multisample shader descriptors always receive a matching image type.
-    if (!layout.width && rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT)
+    if (!layout.width && view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT)
         layout.width = layout.height = 1;
-    auto &mask = outlineMasks_[currentFrame_];
+    auto &mask = outline_.masks[view_.currentFrame];
     if (mask.image.width != layout.width || mask.image.height != layout.height) {
         // updateFrame runs only after this frame slot's fence has retired.
-        if (motion_.enabled())
-            motion_.encoder().invalidateBindings(static_cast<std::uint32_t>(currentFrame_));
-        if (outlineMaskFramebuffers_[currentFrame_])
-            rhi_->destroyFramebuffer(outlineMaskFramebuffers_[currentFrame_]);
-        outlineMaskFramebuffers_[currentFrame_] = VK_NULL_HANDLE;
+        if (reflection_.motion.enabled())
+            reflection_.motion.encoder().invalidateBindings(static_cast<std::uint32_t>(view_.currentFrame));
+        if (outline_.maskFramebuffers[view_.currentFrame])
+            device_.rhi->destroyFramebuffer(outline_.maskFramebuffers[view_.currentFrame]);
+        outline_.maskFramebuffers[view_.currentFrame] = VK_NULL_HANDLE;
         if (mask.view)
-            rhi_->destroyImageView(mask.view);
-        allocator_->destroyImage(mask.image);
+            device_.rhi->destroyImageView(mask.view);
+        device_.allocator->destroyImage(mask.image);
         mask = {};
         if (layout.width) {
             VkImageCreateInfo image{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
@@ -89,27 +89,27 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
             image.extent = {layout.width, layout.height, 1};
             image.format = VK_FORMAT_R8_UNORM;
             image.mipLevels = image.arrayLayers = 1;
-            image.samples = rasterizationSamples_;
+            image.samples = view_.rasterizationSamples;
             image.tiling = VK_IMAGE_TILING_OPTIMAL;
             image.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-            mask.image = allocator_->createImage(image, false);
+            mask.image = device_.allocator->createImage(image, false);
             mask.view =
-                rhi_->createImageView(mask.image.image, VK_FORMAT_R8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-            outlineMaskFramebuffers_[currentFrame_] =
-                rhi_->createFramebuffer({outlineMaskPass_, {mask.view}, layout.width, layout.height});
+                device_.rhi->createImageView(mask.image.image, VK_FORMAT_R8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            outline_.maskFramebuffers[view_.currentFrame] =
+                device_.rhi->createFramebuffer({outline_.maskPass, {mask.view}, layout.width, layout.height});
             RuntimeDiagnostics::instance().info(
                 "render",
-                "Outline mask allocated: frame=" + std::to_string(currentFrame_) +
+                "Outline mask allocated: frame=" + std::to_string(view_.currentFrame) +
                     ", instances=" + std::to_string(masked.size()) + ", bytes=" +
-                    std::to_string(std::uint64_t{layout.width} * layout.height * rasterizationSamples_));
+                    std::to_string(std::uint64_t{layout.width} * layout.height * view_.rasterizationSamples));
         }
     }
-    const auto &fallback = materialTable_.fallback();
+    const auto &fallback = inventory_.materials.fallback();
     const auto view = mask.view ? mask.view : fallback.view;
-    const auto sampler = mask.view ? overlaySceneDepth_[currentFrame_].sampler : fallback.sampler;
-    SceneDescriptorWriter::updateOutline(*rhi_, sceneBindings_, currentFrame_, {view, sampler});
+    const auto sampler = mask.view ? surface_.overlaySceneDepth[view_.currentFrame].sampler : fallback.sampler;
+    SceneDescriptorWriter::updateOutline(*device_.rhi, bindings_.descriptors, view_.currentFrame, {view, sampler});
     buffers.outlineMaskImage = mask.image.image;
-    buffers.outlineMaskFramebuffer = outlineMaskFramebuffers_[currentFrame_];
+    buffers.outlineMaskFramebuffer = outline_.maskFramebuffers[view_.currentFrame];
     buffers.outlineMaskExtent = {layout.width, layout.height};
     buffers.outlineMaskTiles = layout.instanceTiles;
 }
@@ -117,13 +117,13 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
 void CharacterSceneRenderer::recordOutlineMask(const RenderContext &context,
                                                const SceneInstanceSnapshot &snapshot,
                                                rhi::ICommandRecorder &commands) {
-    if (bindlessTextures_)
-        commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[context.currentFrame]);
+    if (bindings_.bindlessTextures)
+        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[context.currentFrame]);
     const auto columns = snapshot.buffers.outlineMaskExtent.width / context.renderExtent.width;
     for (const auto &span : snapshot.visibleSpans) {
         const auto key = span.meshKey;
-        const auto &mesh = sceneMeshes_.at(key);
-        const auto &range = materialTable_.range(key);
+        const auto &mesh = inventory_.meshes.at(key);
+        const auto &range = inventory_.materials.range(key);
         const auto textureBase = range.textureBase;
         const auto materialBase = range.first;
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
@@ -151,28 +151,28 @@ void CharacterSceneRenderer::recordOutlineMask(const RenderContext &context,
                         const bool mirrored =
                             primitiveMirroredTransform(snapshot.instances.at(instance).model, snapshot.gizmo,
                                                        &primitive - mesh.primitives.data());
-                        commands.bindPipeline(sampling_.materialUvPipeline(
-                            m, m.coverageTexture.present ? graphics_.view().outline.maskCoverage[m.doubleSided ? 2
+                        commands.bindPipeline(bindings_.sampling.materialUvPipeline(
+                            m, m.coverageTexture.present ? bindings_.graphics.view().outline.maskCoverage[m.doubleSided ? 2
                                                                                          : mirrored    ? 1
                                                                                                        : 0]
-                               : m.doubleSided           ? graphics_.view().outline.maskDoubleSided
-                               : mirrored                ? graphics_.view().outline.maskMirrored
-                                                         : graphics_.view().outline.mask));
-                        const auto set = bindlessTextures_ ? context.currentFrame
+                               : m.doubleSided           ? bindings_.graphics.view().outline.maskDoubleSided
+                               : mirrored                ? bindings_.graphics.view().outline.maskMirrored
+                                                         : bindings_.graphics.view().outline.mask));
+                        const auto set = bindings_.bindlessTextures ? context.currentFrame
                                                            : context.currentFrame * totalMaterialCount() +
                                                                  materialBase + primitive.materialIndex;
-                        if (!bindlessTextures_)
-                            commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[set]);
+                        if (!bindings_.bindlessTextures)
+                            commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[set]);
                         const auto material = materialFrame().push(m, materialBase + primitive.materialIndex);
-                        MorphPushConstants morph{};
+                        mesh::MorphPushConstants morph{};
                         morph.weights = snapshot.settings.morphWeights;
                         morph.gizmoTransform =
                             primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
-                        morph.textureBaseIndex = textureBase + primitive.materialIndex * kMaterialTextureSlots;
-                        commands.pushConstants(graphics_.view().layout,
+                        morph.textureBaseIndex = textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
+                        commands.pushConstants(bindings_.graphics.view().layout,
                                                VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                                &material, sizeof(material));
-                        commands.pushConstants(graphics_.view().layout,
+                        commands.pushConstants(bindings_.graphics.view().layout,
                                                VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                                sizeof(material), &morph, sizeof(morph));
                         commands.drawIndexed(primitive.indexCount, primitive.firstIndex, 1, instance);

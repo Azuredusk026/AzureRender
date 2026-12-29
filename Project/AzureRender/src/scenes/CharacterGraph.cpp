@@ -7,7 +7,6 @@
 #include "render/RenderMath.hpp"
 #include "render/SceneGeometryView.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <array>
@@ -72,10 +71,10 @@ void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage, Rende
     switch (stage) {
     case RenderFeatureStage::ComputePrepass:
         declareGeometryInputs(graph, resources, context, board);
-        board.publish(sceneGeometryView, SceneGeometryView{state_.pickables});
+        board.publish(sceneGeometryView, SceneGeometryView{view_.state.pickables});
         break;
     case RenderFeatureStage::Shadow:
-        staticOpaqueDeclared_ = false;
+        surface_.staticOpaqueDeclared = false;
         shadowFeature_.declarePasses(graph, resources, context, board);
         break;
     case RenderFeatureStage::OpaqueScene:
@@ -91,39 +90,39 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
     auto commandContext = context;
     commandContext.scene = {};
     const auto frozenContext = std::make_shared<const RenderContext>(std::move(commandContext));
-    std::vector<RenderGraph::ResourceId> vertexInputs(meshResourceCount());
-    std::vector<RenderGraph::ResourceId> indexInputs(meshResourceCount());
+    std::vector<RenderGraph::ResourceId> vertexInputs(inventory_.meshResourceCount());
+    std::vector<RenderGraph::ResourceId> indexInputs(inventory_.meshResourceCount());
     const auto sourceVertexBuffer = [this](const std::uint32_t meshKey) -> const rhi::GpuBuffer& {
-        return meshes_->at(meshKey).vertices;
+        return inventory_.gpu->at(meshKey).vertices;
     };
     const auto meshIndexBuffer = [this](const std::uint32_t meshKey) -> const rhi::GpuBuffer& {
-        return meshes_->at(meshKey).indices;
+        return inventory_.gpu->at(meshKey).indices;
     };
 
     rhi::BufferBarrierDesc jointInitial{};
-    jointInitial.buffer = jointBuffers_[context.currentFrame].buffer;
-    jointInitial.size = jointBuffers_[context.currentFrame].size;
+    jointInitial.buffer = skin_.jointBuffers[context.currentFrame].buffer;
+    jointInitial.size = skin_.jointBuffers[context.currentFrame].size;
     jointInitial.dstStageMask = VK_PIPELINE_STAGE_HOST_BIT;
     jointInitial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
     const auto jointResource = graph.importBuffer("character-joints", jointInitial);
-    const auto lightResource = importHostStorage(graph, "character-lights", lightBuffers_[context.currentFrame]);
-    const auto morphTargetResource = importHostStorage(graph, "character-morph-targets-v1", morphTargetBuffer_);
+    const auto lightResource = importHostStorage(graph, "character-lights", lighting_.lightBuffers[context.currentFrame]);
+    const auto morphTargetResource = importHostStorage(graph, "character-morph-targets-v1", skin_.morphTargetBuffer);
     const auto morphWeightResource =
-        importHostStorage(graph, "character-morph-weights", morphWeightBuffers_[context.currentFrame]);
+        importHostStorage(graph, "character-morph-weights", skin_.morphWeightBuffers[context.currentFrame]);
     const auto instanceResource =
-        importHostStorage(graph, "character-instances-v2", instanceBuffers_[context.currentFrame]);
-    if (viewFog_)
-        viewFog_->declarePasses(graph, resources, context, board);
+        importHostStorage(graph, "character-instances-v2", skin_.instanceBuffers[context.currentFrame]);
+    if (lighting_.fog)
+        lighting_.fog->declarePasses(graph, resources, context, board);
     else
         board.publish(characterFog, CharacterFogOutputs{});
     const auto clusterHeaderResource =
-        importHostStorage(graph, "character-cluster-headers", clusterHeaderBuffers_[context.currentFrame]);
+        importHostStorage(graph, "character-cluster-headers", lighting_.clusterHeaderBuffers[context.currentFrame]);
     const auto clusterIndexResource =
-        importHostStorage(graph, "character-cluster-indices", clusterIndexBuffers_[context.currentFrame]);
+        importHostStorage(graph, "character-cluster-indices", lighting_.clusterIndexBuffers[context.currentFrame]);
 
     std::optional<RenderGraph::ResourceId> gpuTransparentResource;
-    if (const auto ticket = gpuTransparentTickets_[context.currentFrame]) {
-        auto* owner = gpuTransparentSort_.get();
+    if (const auto ticket = surface_.gpuTransparentTickets[context.currentFrame]) {
+        auto* owner = surface_.gpuTransparentSort.get();
         const auto& buffer = owner->indices(context.currentFrame);
         rhi::BufferBarrierDesc initial{};
         initial.buffer = buffer.buffer;
@@ -136,8 +135,8 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
             [owner, ticket](rhi::ICommandRecorder& commands) { owner->record(commands, *ticket); });
         graph.use(pass, jointResource, RenderGraphUsage::Storage, false);
         graph.use(pass, *gpuTransparentResource, RenderGraphUsage::Storage, true);
-    } else if (!oitIndexBuffers_.empty() && oitIndexBuffers_[context.currentFrame].buffer) {
-        const auto& buffer = oitIndexBuffers_[context.currentFrame];
+    } else if (!surface_.oitIndexBuffers.empty() && surface_.oitIndexBuffers[context.currentFrame].buffer) {
+        const auto& buffer = surface_.oitIndexBuffers[context.currentFrame];
         rhi::BufferBarrierDesc initial{};
         initial.buffer = buffer.buffer;
         initial.size = buffer.size;
@@ -146,11 +145,11 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
         gpuTransparentResource = graph.importBuffer("transparent-sorted-indices", initial);
     }
     std::optional<RenderGraph::PassId> skinningPass;
-    if (computeSkinningEnabled_) {
+    if (bindings_.computeSkinningEnabled) {
         skinningPass = graph.addCommandPass(
             "character-skinning",
-            [this, frozenContext, dispatches = skinningDispatches_, ticket = skinningOutputTicket_,
-             meshCount = meshResourceCount()](rhi::ICommandRecorder& commands) {
+            [this, frozenContext, dispatches = skin_.dispatches, ticket = skin_.outputTicket,
+             meshCount = inventory_.meshResourceCount()](rhi::ICommandRecorder& commands) {
                 for (std::uint32_t meshKey = 0; meshKey < meshCount; ++meshKey)
                     recordComputeSkinningMesh(*frozenContext, meshKey, &commands, &dispatches);
                 noteSkinningOutputRecorded(ticket);
@@ -164,15 +163,15 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
     std::optional<RenderGraph::ResourceId> skinnedResource;
     if (skinningPass) {
         rhi::BufferBarrierDesc initial{};
-        initial.buffer = skinnedVertexBuffers_[context.currentFrame].buffer;
-        initial.size = skinnedVertexBuffers_[context.currentFrame].size;
+        initial.buffer = skin_.skinnedVertexBuffers[context.currentFrame].buffer;
+        initial.size = skin_.skinnedVertexBuffers[context.currentFrame].size;
         initial.dstStageMask = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
         initial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         skinnedResource = graph.importBuffer("character-instance-skinned", initial);
         graph.use(*skinningPass, *skinnedResource, RenderGraphUsage::Storage, true);
     }
 
-    for (std::uint32_t meshKey = 0; meshKey < meshResourceCount(); ++meshKey) {
+    for (std::uint32_t meshKey = 0; meshKey < inventory_.meshResourceCount(); ++meshKey) {
         const rhi::GpuBuffer& input = sourceVertexBuffer(meshKey);
         rhi::BufferBarrierDesc vertexInitial{};
         vertexInitial.buffer = input.buffer;
@@ -198,12 +197,12 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
         }
     }
 
-    const auto frozenInstances = instanceSnapshot_;
+    const auto frozenInstances = skin_.snapshot;
     if (!frozenInstances) throw std::logic_error("Scene passes require a prepared instance snapshot");
-    if (frozenInstances->buffers.transparentPrimitives.size() != meshResourceCount())
+    if (frozenInstances->buffers.transparentPrimitives.size() != inventory_.meshResourceCount())
         throw std::logic_error("Snapshot transparent mesh mapping incomplete");
-    for (std::size_t key = 0; key < meshResourceCount(); ++key) {
-        const auto& mesh = sceneMeshes_.at(key);
+    for (std::size_t key = 0; key < inventory_.meshResourceCount(); ++key) {
+        const auto& mesh = inventory_.meshes.at(key);
         for (const auto index : frozenInstances->buffers.transparentPrimitives[key])
             if (index >= mesh.primitives.size())
                 throw std::out_of_range("Snapshot transparent primitive mapping");
@@ -213,9 +212,9 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
                                             std::move(indexInputs), jointResource, instanceResource,
                                             morphTargetResource, morphWeightResource, skinnedResource});
     std::optional<CharacterResource> grid;
-    if (!irradianceFrameBuffers_.empty())
+    if (!lighting_.grids.empty())
         grid = importHostStorage(graph, "character-irradiance-grid",
-                                 irradianceFrameBuffers_.at(context.currentFrame));
+                                 lighting_.grids.at(context.currentFrame));
     board.publish(sceneBuffers, CharacterSceneBuffers{lightResource, clusterHeaderResource, clusterIndexResource,
                                                       gpuTransparentResource, grid});
 }
@@ -223,8 +222,8 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
 std::optional<CharacterResource> CharacterSceneRenderer::declareCulling(RenderGraph& graph,
                                                                         const RenderContext& context,
                                                                         const SceneInstanceSnapshot& snapshot) {
-    auto* culling = gpuCullingFrames_[context.currentFrame].get();
-    if (!culling || (snapshot.singlePassOpaqueActive && !visibilityPrototype_)) return std::nullopt;
+    auto* culling = skin_.gpuCullingFrames[context.currentFrame].get();
+    if (!culling || (snapshot.singlePassOpaqueActive && !skin_.visibilityPrototype)) return std::nullopt;
     const auto bounds = importHostStorage(graph, "cull-bounds", culling->bounds());
     const auto source = importHostStorage(graph, "cull-source", culling->source());
     rhi::BufferBarrierDesc outputInitial{};
@@ -234,11 +233,11 @@ std::optional<CharacterResource> CharacterSceneRenderer::declareCulling(RenderGr
     outputInitial.dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
     const auto indirectResource = graph.importBuffer("cull-output", outputInitial);
     GpuCullParameters parameters{};
-    parameters.cullingEnabled = cullingEnabled_ ? 1U : 0U;
-    if (cullingEnabled_) {
-        parameters.planes = viewFrustum_.planes;
-        parameters.conservativeMargin = viewFrustum_.conservativeMargin;
-        parameters.referenceWPlane = viewFrustum_.referenceWPlane;
+    parameters.cullingEnabled = skin_.cullingEnabled ? 1U : 0U;
+    if (skin_.cullingEnabled) {
+        parameters.planes = skin_.viewFrustum.planes;
+        parameters.conservativeMargin = skin_.viewFrustum.conservativeMargin;
+        parameters.referenceWPlane = skin_.viewFrustum.referenceWPlane;
     }
     const auto cull = graph.addCommandPass(
         "character-gpu-culling",
@@ -246,7 +245,7 @@ std::optional<CharacterResource> CharacterSceneRenderer::declareCulling(RenderGr
     graph.use(cull, bounds, RenderGraphUsage::Storage, false);
     graph.use(cull, source, RenderGraphUsage::Storage, false);
     graph.use(cull, indirectResource, RenderGraphUsage::Storage, true);
-    if (visibilityPrototype_) {
+    if (skin_.visibilityPrototype) {
         const auto identities = importHostStorage(graph, "visibility-surface-source", culling->surfaceSource());
         rhi::BufferBarrierDesc initial{};
         initial.buffer = culling->surfaceOutput().buffer;
@@ -275,32 +274,32 @@ struct CharacterSceneRenderer::ReferenceVisibility {
 std::optional<CharacterSceneRenderer::ReferenceVisibility>
 CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const CharacterGeometryBindings& geometry,
                                               std::optional<CharacterResource> objectAtlasResource) {
-    const auto demand = SceneReferenceDepthPass::active(referenceCamera_);
+    const auto demand = SceneReferenceDepthPass::active(surface_.referenceCamera);
     if (!demand.depth) return {};
     const auto& frozenContext = geometry.context;
     const auto& frozenInstances = geometry.instances;
     const auto slot = frozenContext->currentFrame;
     std::optional<ReferenceVisibility> visibility;
     const auto pass = graph.addGraphicsPass(
-        "character-reference-depth", referencePass_.targets().begin(slot),
+        "character-reference-depth", surface_.referencePass.targets().begin(slot),
         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
             recordDepthCoverage(*frozenContext, *frozenInstances, commands, DepthCoverageMode::ReferenceDepth);
         });
     rhi::ImageBarrierDesc raster{};
-    raster.image = referencePass_.targets().rasterImage(slot);
+    raster.image = surface_.referencePass.targets().rasterImage(slot);
     rhi::ImageBarrierDesc hardware{};
-    hardware.image = referencePass_.targets().hardwareImage(slot);
-    hardware.aspectMask = referencePass_.targets().hardwareAspects();
+    hardware.image = surface_.referencePass.targets().hardwareImage(slot);
+    hardware.aspectMask = surface_.referencePass.targets().hardwareAspects();
     const auto rasterResource = graph.importImage("character-reference-r32", raster);
     graph.attachment(pass, rasterResource, RenderGraphUsage::ColorAttachment,
                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     graph.attachment(pass, graph.importImage("character-reference-d32", hardware),
                      RenderGraphUsage::DepthAttachment, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    if (referencePass_.targets().visibilityInputs()) {
+    if (surface_.referencePass.targets().visibilityInputs()) {
         rhi::ImageBarrierDesc normal{};
-        normal.image = referencePass_.targets().packedNormalImage(slot);
+        normal.image = surface_.referencePass.targets().packedNormalImage(slot);
         rhi::ImageBarrierDesc identity{};
-        identity.image = referencePass_.targets().objectIdImage(slot);
+        identity.image = surface_.referencePass.targets().objectIdImage(slot);
         const auto normalResource = graph.importImage("character-reference-normal", normal);
         const auto identityResource = graph.importImage("character-reference-object-id", identity);
         graph.attachment(pass, normalResource, RenderGraphUsage::ColorAttachment,
@@ -312,11 +311,11 @@ CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const Characte
             const auto output =
                 graph.addCommandPass("character-reference-object-visibility",
                                      [this, slot, frozenInstances](rhi::ICommandRecorder& commands) {
-                                         referencePass_.recordObjects(
-                                             commands, slot, *frozenInstances, *referenceCamera_,
-                                             objectShadowAtlas_ ? objectShadowAtlas_->view() : VK_NULL_HANDLE);
+                                         surface_.referencePass.recordObjects(
+                                             commands, slot, *frozenInstances, *surface_.referenceCamera,
+                                             shadows_.objectAtlas ? shadows_.objectAtlas->view() : VK_NULL_HANDLE);
                                      });
-            if (objectShadowPrepared_) visibility = ReferenceVisibility{identityResource, output};
+            if (shadows_.objectShadowPrepared) visibility = ReferenceVisibility{identityResource, output};
             if (objectAtlasResource) {
                 for (const auto input : {rasterResource, normalResource, identityResource, *objectAtlasResource})
                     graph.use(output, input, RenderGraphUsage::Sampled, false);
@@ -326,7 +325,7 @@ CharacterSceneRenderer::declareReferenceDepth(RenderGraph& graph, const Characte
     }
 
     geometry.use(graph, pass, true);
-    referencePass_.stage(slot, demand.visibility, demand.objects);
+    surface_.referencePass.stage(slot, demand.visibility, demand.objects);
     return visibility;
 }
 
@@ -375,9 +374,9 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     const auto& context = *frozenContext;
     if (!mainDepthSplitActive(context)) return {};
     DepthCommands bindings;
-    const auto recording = occlusion_.bind(context.currentFrame);
+    const auto recording = skin_.occlusion.bind(context.currentFrame);
     const auto prepare = graph.addGraphicsPass(
-        "character-main-depth", occlusion_.depthPass(mainPassDescription(context)),
+        "character-main-depth", skin_.occlusion.depthPass(mainPassDescription(context)),
         [this, frozenContext, frozenInstances, mainCounters](rhi::ICommandRecorder& commands) {
             if (mainCounters) mainCounters->depth = {};
             recordDepthCoverage(*frozenContext, *frozenInstances, commands, DepthCoverageMode::MainPrefill,
@@ -397,13 +396,13 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     const auto hierarchy = graph.addResource("character-conservative-hierarchy");
     const auto reduce = graph.addCommandPass(
         "character-depth-hierarchy",
-        [owner = &occlusion_, recording, view = context.sceneDepthView](rhi::ICommandRecorder& commands) {
+        [owner = &skin_.occlusion, recording, view = context.sceneDepthView](rhi::ICommandRecorder& commands) {
             owner->hierarchy(commands, recording, view);
         });
     graph.use(reduce, resources.depth, RenderGraphUsage::ComputeSampled, false);
     graph.write(reduce, hierarchy);
-    const auto input = importHostStorage(graph, "character-occlusion-source", occlusion_.source(recording));
-    const auto& output = *occlusion_.output(recording.slot).buffer;
+    const auto input = importHostStorage(graph, "character-occlusion-source", skin_.occlusion.source(recording));
+    const auto& output = *skin_.occlusion.output(recording.slot).buffer;
     rhi::BufferBarrierDesc result{};
     result.buffer = output.buffer;
     result.size = output.size;
@@ -412,7 +411,7 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     bindings.indirect = graph.importBuffer("character-occlusion-output", result);
     const auto cull = graph.addCommandPass(
         "character-occlusion",
-        [owner = &occlusion_, recording](rhi::ICommandRecorder& commands) { owner->cull(commands, recording); });
+        [owner = &skin_.occlusion, recording](rhi::ICommandRecorder& commands) { owner->cull(commands, recording); });
     graph.read(cull, hierarchy);
     graph.use(cull, input, RenderGraphUsage::Storage, false);
     graph.use(cull, *bindings.indirect, RenderGraphUsage::Storage, true);
@@ -420,7 +419,7 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     // Logical reads order this explicit transition before the color pass.
     const auto resume = graph.addCommandPass(
         "character-main-depth-resume",
-        [owner = &occlusion_, recording, depth = context.sceneDepthImage, colors = context.sceneColorImages](
+        [owner = &skin_.occlusion, recording, depth = context.sceneDepthImage, colors = context.sceneColorImages](
             rhi::ICommandRecorder& commands) { owner->resume(commands, recording, depth, colors); });
     graph.read(resume, hierarchy);
     graph.read(resume, *bindings.indirect);
@@ -428,20 +427,20 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     bindings.ready = graph.addResource("character-main-depth-ready");
     graph.write(resume, *bindings.ready);
 
-    if (!radianceSelection_.active(context.currentFrame, true)) return bindings;
+    if (!surface_.radianceSelection.active(context.currentFrame, true)) return bindings;
     const auto selection =
-        radianceSelection_.bind(context.currentFrame, context.sceneDepthImage, context.sceneDepthView,
-                                graphics_.view().layout, sampling_.copyPipeline(), sampling_.commitPipeline(),
-                                sceneBindings_.sets(), bindlessTextures_ ? 1 : totalMaterialCount());
-    const auto& predicate = surfaceRadiance_->selectionBuffer(static_cast<unsigned>(context.currentFrame));
+        surface_.radianceSelection.bind(context.currentFrame, context.sceneDepthImage, context.sceneDepthView,
+                                bindings_.graphics.view().layout, bindings_.sampling.copyPipeline(), bindings_.sampling.commitPipeline(),
+                                bindings_.descriptors.sets(), bindings_.bindlessTextures ? 1 : totalMaterialCount());
+    const auto& predicate = surface_.surfaceRadiance->selectionBuffer(static_cast<unsigned>(context.currentFrame));
     const auto flag = importHostStorage(graph, "character-radiance-predicate", predicate);
     rhi::ImageBarrierDesc depthInitial{};
-    depthInitial.image = radianceSelection_.validationDepth(context.currentFrame);
+    depthInitial.image = surface_.radianceSelection.validationDepth(context.currentFrame);
     depthInitial.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
     const auto depthReplay = graph.importImage("character-radiance-depth-replay", depthInitial);
     const auto copy =
         graph.addCommandPass("character-radiance-depth-copy",
-                             [owner = &radianceSelection_, selection](rhi::ICommandRecorder& commands) {
+                             [owner = &surface_.radianceSelection, selection](rhi::ICommandRecorder& commands) {
                                  owner->recordDepthCopy(commands, selection);
                              });
     graph.read(copy, *bindings.ready);
@@ -450,7 +449,7 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
                      VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
     graph.use(copy, flag, RenderGraphUsage::FragmentStorage, true);
     const auto validate = graph.addGraphicsPass(
-        "character-radiance-validation", radianceSelection_.validationDescription(selection),
+        "character-radiance-validation", surface_.radianceSelection.validationDescription(selection),
         [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
             recordDepthCoverage(*frozenContext, *frozenInstances, commands,
                                 DepthCoverageMode::RadianceValidation);
@@ -463,7 +462,7 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     graph.use(validate, radiance, RenderGraphUsage::Sampled, false);
 
     geometry.use(graph, validate, true);
-    const auto& selectionOutput = *radianceSelection_.indirect(context.currentFrame);
+    const auto& selectionOutput = *surface_.radianceSelection.indirect(context.currentFrame);
     rhi::BufferBarrierDesc initial{};
     initial.buffer = selectionOutput.buffer;
     initial.size = selectionOutput.size;
@@ -472,7 +471,7 @@ CharacterSceneRenderer::DepthCommands CharacterSceneRenderer::declareDepthComman
     bindings.radianceSelected = graph.importBuffer("character-radiance-selected-commands", initial);
     const auto choose =
         graph.addCommandPass("character-radiance-selection",
-                             [owner = &radianceSelection_, selection](rhi::ICommandRecorder& commands) {
+                             [owner = &surface_.radianceSelection, selection](rhi::ICommandRecorder& commands) {
                                  owner->record(commands, selection);
                              });
     graph.use(choose, flag, RenderGraphUsage::Storage, true);
@@ -501,15 +500,15 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
         finishMaterialDraws(*frozenContext, commands);
     };
 
-    if (localPass_) return declareLocalLighting(graph, resources, context, materialDraws, afterMaterials);
+    if (outline_.localPass) return declareLocalLighting(graph, resources, context, materialDraws, afterMaterials);
     const auto main =
         graph.addGraphicsPass("character-main", mainPassDescription(context), materialDraws, afterMaterials);
     // Ordered stencil draws must surround transparency in the same command buffer.
-    if (!graphics_.view().surfaces.ordered.empty()) return main;
+    if (!bindings_.graphics.view().surfaces.ordered.empty()) return main;
 
     const auto count = frozenInstances->visibleIndices.size();
     const auto transparentChunks =
-        transparentDrawsPrepared_
+        surface_.transparentDrawsPrepared
             ? std::clamp<std::size_t>((count + 7) / 8, 1, MainCounters::maxTransparentChunks)
             : 0;
     std::vector<std::function<void(rhi::ICommandRecorder&)>> mainChunks;
@@ -531,24 +530,24 @@ CharacterSceneRenderer::declareMaterialDraws(RenderGraph& graph, const SceneGrap
 std::shared_ptr<const PlanarReflectionGpu::Draws>
 CharacterSceneRenderer::freezeReflectionDraws(std::size_t slot) const {
     auto draws = std::make_shared<PlanarReflectionGpu::Draws>();
-    if (!planarView_) return draws;
-    if (!instanceSnapshot_) throw std::logic_error("Expected the submitted scene snapshot");
-    PlanarReflectionGpu::Inputs inputs{*meshes_, materialTable_, sceneBindings_,
-                                      instanceSnapshot_->nodeWorldOpacities, slot};
+    if (!reflection_.planarView) return draws;
+    if (!skin_.snapshot) throw std::logic_error("Expected the submitted scene snapshot");
+    PlanarReflectionGpu::Inputs inputs{*inventory_.gpu, inventory_.materials, bindings_.descriptors,
+                                      skin_.snapshot->nodeWorldOpacities, slot};
     bool active = false;
     // The main eye's visible subset omits objects reflected from off screen.
-    const auto& instances = instanceSnapshot_->instances;
+    const auto& instances = skin_.snapshot->instances;
     for (std::size_t i = 0; i < instances.size(); ++i) {
         const auto& instance = instances[i];
         inputs.instance = static_cast<std::uint32_t>(i);
         const auto& bounds = instance.worldBounds;
-        if (!planarView_->accepts(bounds.minimum, bounds.maximum)) continue;
+        if (!reflection_.planarView->accepts(bounds.minimum, bounds.maximum)) continue;
         const auto key = instance.meshKey;
-        const auto& mesh = sceneMeshes_.at(key);
-        const auto& pose = instancePoses_.at(instance.sourceIndex);
-        inputs.radiance = planarSources_.includes(instance.nodeId);
+        const auto& mesh = inventory_.meshes.at(key);
+        const auto& pose = skin_.instancePoses.at(instance.sourceIndex);
+        inputs.radiance = reflection_.planarSources.includes(instance.nodeId);
         const auto before = draws->size();
-        planar_->append(*draws, inputs, mesh, key, instance.model, pose.jointBase, pose.morph);
+        reflection_.planar->append(*draws, inputs, mesh, key, instance.model, pose.jointBase, pose.morph);
         active |= inputs.radiance && draws->size() > before;
     }
     if (!active) draws->clear();
@@ -570,11 +569,11 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     const auto indirectResource = declareCulling(graph, context, *frozenInstances);
     const auto visibility = declareReferenceDepth(graph, geometry, objectAtlasResource);
     std::optional<RenderGraph::ResourceId> mirror;
-    if (planar_) {
+    if (reflection_.planar) {
         const auto slot = context.currentFrame;
         const auto draws = freezeReflectionDraws(slot);
-        const auto pass = graph.addGraphicsPass("character-planar-view", planar_->begin(slot),
-            [owner = planar_.get(), draws](rhi::ICommandRecorder& cmd) { owner->record(cmd, *draws); });
+        const auto pass = graph.addGraphicsPass("character-planar-view", reflection_.planar->begin(slot),
+            [owner = reflection_.planar.get(), draws](rhi::ICommandRecorder& cmd) { owner->record(cmd, *draws); });
         mirror = graph.addResource("character-planar-radiance");
         graph.write(pass, *mirror);
         geometry.use(graph, pass, false);
@@ -598,7 +597,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         graph.use(pass, clusterIndexResource, RenderGraphUsage::FragmentStorage, false);
     };
 
-    const bool cachedOpaque = staticDraws_.opaqueReady();
+    const bool cachedOpaque = surface_.staticDraws.opaqueReady();
     const auto preserve = [cachedOpaque](rhi::ImageBarrierDesc& state) {
         if (!cachedOpaque) return;
         const bool depth = (state.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT) != 0;
@@ -608,7 +607,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         state.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     };
     rhi::ImageBarrierDesc overlayInitial{};
-    overlayInitial.image = overlaySceneDepth_[context.currentFrame].image.image;
+    overlayInitial.image = surface_.overlaySceneDepth[context.currentFrame].image.image;
     overlayInitial.newLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     preserve(overlayInitial);
     const auto overlayDepth = graph.importImage("character-overlay-depth", overlayInitial);
@@ -621,52 +620,52 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     VkClearValue depthClear{};
     depthClear.depthStencil = {1, 0};
     VkClearValue colorClear{};
-    overlayBegin.clearValues = snapshotMultisampling_
+    overlayBegin.clearValues = surface_.snapshotMultisampling
                                    ? std::vector<VkClearValue>{colorClear, depthClear, linearClear}
                                    : std::vector<VkClearValue>{colorClear, linearClear, depthClear};
     std::array<RenderGraph::ResourceId, 3> snapshotSources{};
-    if (snapshotMultisampling_) {
+    if (surface_.snapshotMultisampling) {
         std::optional<std::array<RenderGraph::ResourceId, 2>> primary;
-        if (snapshotMultisampling_->reusesPrimaryAttachments())
+        if (surface_.snapshotMultisampling->reusesPrimaryAttachments())
             primary = std::array<RenderGraph::ResourceId, 2>{resources.color, resources.depth};
-        snapshotSources = snapshotMultisampling_->importSources(
+        snapshotSources = surface_.snapshotMultisampling->importSources(
             graph, context.currentFrame, "character-opaque-source", primary);
     }
-    if (surfaceRadiance_)
+    if (surface_.surfaceRadiance)
         for (unsigned kind = 0; kind < SurfaceRadianceCache::kAttachments; ++kind)
             overlayBegin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));
-    else if (singlePassOpaquePrepared_)
+    else if (surface_.singlePassOpaquePrepared)
         for (unsigned kind = 0; kind < 3; ++kind) overlayBegin.clearValues.push_back(VkClearValue{});
     rhi::ImageBarrierDesc snapshotState{};
-    snapshotState.image = opaqueSceneColor_[context.currentFrame].image.image;
+    snapshotState.image = surface_.opaqueColor[context.currentFrame].image.image;
     preserve(snapshotState);
     const auto snapshotColor = graph.importImage(kCameraOpaqueColorResource, snapshotState,
-                                                 opaqueSceneColor_[context.currentFrame].view);
+                                                 surface_.opaqueColor[context.currentFrame].view);
     board.publish(universal::opaqueColor, snapshotColor);
     rhi::ImageBarrierDesc depthState{};
-    depthState.image = overlayDepthAttachments_[context.currentFrame].image;
+    depthState.image = surface_.overlayDepthAttachments[context.currentFrame].image;
     depthState.aspectMask = depthBarrierAspects(context.depthFormat);
     preserve(depthState);
     const auto snapshotDepth = graph.importImage("character-opaque-hardware-depth", depthState);
     std::array<std::optional<RenderGraph::ResourceId>, 3> singlePassResources{};
-    if (singlePassOpaquePrepared_) {
+    if (surface_.singlePassOpaquePrepared) {
         rhi::ImageBarrierDesc normalState{};
-        normalState.image = singlePassNormal_[context.currentFrame].image.image;
+        normalState.image = surface_.singlePassNormal[context.currentFrame].image.image;
         preserve(normalState);
         singlePassResources[0] = graph.importImage("character-single-pass-normal", normalState);
         rhi::ImageBarrierDesc responseState{};
-        responseState.image = singlePassSsrResponse_[context.currentFrame].image.image;
+        responseState.image = surface_.singlePassSsrResponse[context.currentFrame].image.image;
         preserve(responseState);
         singlePassResources[1] = graph.importImage("character-single-pass-ssr-response", responseState);
         rhi::ImageBarrierDesc ambientState{};
-        ambientState.image = singlePassSsrAmbient_[context.currentFrame].image.image;
+        ambientState.image = surface_.singlePassSsrAmbient[context.currentFrame].image.image;
         preserve(ambientState);
         singlePassResources[2] = graph.importImage("character-single-pass-ssr-ambient", ambientState);
     }
     std::optional<RenderGraph::ResourceId> opaqueStorage;
-    if (opaqueRadianceActive_) {
+    if (surface_.opaqueRadianceActive) {
         const auto slot = static_cast<unsigned>(context.currentFrame);
-        const auto& buffer = opaqueRadiance_->buffer(slot);
+        const auto& buffer = surface_.opaqueRadiance->buffer(slot);
         rhi::BufferBarrierDesc state{};
         state.buffer = buffer.buffer;
         state.size = buffer.size;
@@ -675,7 +674,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         opaqueStorage = graph.importBuffer("character-opaque-radiance", state);
         const auto clear = graph.addCommandPass(
             "character-opaque-radiance-clear",
-            [this, slot](rhi::ICommandRecorder& commands) { opaqueRadiance_->recordClear(commands, slot); });
+            [this, slot](rhi::ICommandRecorder& commands) { surface_.opaqueRadiance->recordClear(commands, slot); });
         graph.use(clear, *opaqueStorage, RenderGraphUsage::Storage, true);
     }
     std::optional<RenderGraph::ResourceId> radianceStatisticsResource;
@@ -697,13 +696,13 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         useMaterialInputs(prepass);
         if (opaqueStorage) graph.use(prepass, *opaqueStorage, RenderGraphUsage::FragmentStorage, true);
 
-        if (snapshotMultisampling_) {
+        if (surface_.snapshotMultisampling) {
             for (unsigned i = 0; i < 3; ++i)
                 graph.attachment(prepass, snapshotSources[i],
                                  i == 1 ? RenderGraphUsage::DepthAttachment : RenderGraphUsage::ColorAttachment,
                                  i == 1 ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
                                         : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-            snapshotMultisampling_->schedule(graph, context.currentFrame, context.currentFrame, snapshotSources,
+            surface_.snapshotMultisampling->schedule(graph, context.currentFrame, context.currentFrame, snapshotSources,
                                              {snapshotColor, snapshotDepth, overlayDepth},
                                              "character-opaque-resolve");
         } else {
@@ -713,13 +712,13 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
             graph.attachment(prepass, snapshotDepth, RenderGraphUsage::DepthAttachment,
                              VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-            if (singlePassOpaquePrepared_)
+            if (surface_.singlePassOpaquePrepared)
                 for (const auto& resource : singlePassResources)
                     graph.attachment(prepass, *resource, RenderGraphUsage::ColorAttachment,
                                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
-        if (surfaceRadiance_ && surfaceRadiance_->statisticsEnabled()) {
-            const auto& buffer = surfaceRadiance_->statisticsBuffer(context.currentFrame);
+        if (surface_.surfaceRadiance && surface_.surfaceRadiance->statisticsEnabled()) {
+            const auto& buffer = surface_.surfaceRadiance->statisticsBuffer(context.currentFrame);
             rhi::BufferBarrierDesc initial{};
             initial.buffer = buffer.buffer;
             initial.size = buffer.size;
@@ -728,17 +727,17 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
             radianceStatisticsResource = graph.importBuffer("character-radiance-statistics", initial);
             graph.use(prepass, *radianceStatisticsResource, RenderGraphUsage::FragmentStorage, true);
         }
-        if (surfaceRadiance_)
+        if (surface_.surfaceRadiance)
             for (unsigned kind = 0; kind < SurfaceRadianceCache::kAttachments; ++kind) {
                 rhi::ImageBarrierDesc initial;
-                initial.image = surfaceRadiance_->texture(context.currentFrame, kind).image.image;
+                initial.image = surface_.surfaceRadiance->texture(context.currentFrame, kind).image.image;
                 radianceResources[kind] =
                     graph.importImage("character-surface-radiance-" + std::to_string(kind), initial);
                 graph.attachment(prepass, radianceResources[kind], RenderGraphUsage::ColorAttachment,
                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
             }
     }
-    staticOpaqueDeclared_ = true;
+    surface_.staticOpaqueDeclared = true;
     outlineFeature_.declarePasses(graph, resources, context, board);
     const auto& outlineMaskResource = board.require(characterOutline);
     board.publish(characterReflectionInputs,
@@ -761,18 +760,18 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
     if (radianceStatisticsResource)
         graph.use(main, *radianceStatisticsResource, RenderGraphUsage::FragmentStorage, true);
     if (opaqueStorage) graph.use(main, *opaqueStorage, RenderGraphUsage::FragmentStorage, false);
-    if (surfaceRadiance_)
+    if (surface_.surfaceRadiance)
         for (auto resource : radianceResources) graph.use(main, resource, RenderGraphUsage::Sampled, false);
     if (reflectionResource) graph.read(main, *reflectionResource);
     if (fogResource) {
         graph.use(main, *fogResource, RenderGraphUsage::FragmentStorage, false);
         if (generatedFog) graph.use(main, *generatedFog, RenderGraphUsage::Sampled, false);
-        if (snapshotMultisampling_) graph.use(main, snapshotSources[2], RenderGraphUsage::Sampled, false);
+        if (surface_.snapshotMultisampling) graph.use(main, snapshotSources[2], RenderGraphUsage::Sampled, false);
     }
     if (outlineMaskResource) graph.use(main, *outlineMaskResource, RenderGraphUsage::Sampled, false);
     if (gpuTransparentResource) graph.use(main, *gpuTransparentResource, RenderGraphUsage::IndexBuffer, false);
     if (indirectResource) graph.use(main, *indirectResource, RenderGraphUsage::IndirectBuffer, false);
-    if (!localPass_) {
+    if (!outline_.localPass) {
         graph.attachment(main, resources.color, RenderGraphUsage::ColorAttachment,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         graph.attachment(main, resources.normal, RenderGraphUsage::ColorAttachment,
@@ -786,12 +785,12 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph, const Scene
         graph.attachment(main, resources.displayMask, RenderGraphUsage::ColorAttachment,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
-    if (motion_.enabled() && context.motionOutput) {
+    if (reflection_.motion.enabled() && context.motionOutput) {
         if (resources.motion == UINT32_MAX || resources.motionSurfaceDepth == UINT32_MAX)
             throw std::invalid_argument("Motion-enabled renderer requires imported view outputs");
         const auto pass = graph.addCommandPass(
-            "character-motion", [this, frozenContext, draws = motion_.draws()](rhi::ICommandRecorder& commands) {
-                motion_.encoder().record(commands, frozenContext->currentFrame, frozenContext->imageIndex,
+            "character-motion", [this, frozenContext, draws = reflection_.motion.draws()](rhi::ICommandRecorder& commands) {
+                reflection_.motion.encoder().record(commands, frozenContext->currentFrame, frozenContext->imageIndex,
                                          frozenContext->renderExtent, draws);
             });
         declareMotionInputs(graph, pass, context, geometry, outlineMaskResource);

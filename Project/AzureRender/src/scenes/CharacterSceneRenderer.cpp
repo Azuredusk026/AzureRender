@@ -6,7 +6,6 @@
 #include "render/ViewFogBindingJson.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "scenes/CharacterProgramOptions.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -32,7 +31,7 @@ SceneReferenceDepthPass::Demand CharacterSceneRenderer::referenceDemand(const Re
 }
 
 std::optional<SceneReferenceDepthCapture> CharacterSceneRenderer::readReferenceSceneDepth() const {
-    return referencePass_.read();
+    return surface_.referencePass.read();
 }
 
 CharacterSceneRenderer::CharacterSceneRenderer(bool localLighting) : localLighting_(localLighting) {
@@ -61,15 +60,14 @@ void CharacterSceneRenderer::onLoad(const RenderContext& context) {
     while (!prepareLoad(context, std::numeric_limits<double>::max())) {
     }
     RuntimeDiagnostics::instance().info(
-        "render", "Optional resources: faceSdfTextures=" + std::to_string(materialTable_.faceSdfCount()) +
-                      ", showcasePlatform=" + (platformPrepared_ ? "true" : "false"));
+        "render", "Optional resources: faceSdfTextures=" + std::to_string(inventory_.materials.faceSdfCount()) +
+                      ", showcasePlatform=" + (inventory_.platformPrepared ? "true" : "false"));
 }
 
 bool CharacterSceneRenderer::prepareLoad(const RenderContext& context, double budgetMs) {
     const auto start = std::chrono::steady_clock::now();
     if (!loadInitialized_) {
         loadInitialized_ = true;
-        preparationWorkers_ = context.preparationWorkers;
         initializeLoad(context, budgetMs == std::numeric_limits<double>::max());
     }
     do {
@@ -80,7 +78,7 @@ bool CharacterSceneRenderer::prepareLoad(const RenderContext& context, double bu
     } while (std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() <
              budgetMs);
     if (!loadJobs_.empty() || !finishPreparedGraphics()) return false;
-    materialTable_.finish();
+    inventory_.materials.finish();
     return true;
 }
 
@@ -93,7 +91,7 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
                 // A background loader owns its dispatch pool. Render-thread workers
                 // may be recording the main view while this view prepares pipelines.
                 std::optional<RecordingWorkerPool> workers;
-                if (context.preparationWorkers && dynamic_cast<rhi::VulkanRhi*>(rhi_)) {
+                if (context.preparationWorkers && dynamic_cast<rhi::VulkanRhi*>(device_.rhi)) {
                     const auto available = context.preparationWorkers->recordingThreadCount() - 1;
                     workers.emplace(std::min<std::size_t>(available, 2));
                 }
@@ -107,51 +105,51 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
     graphicsPreparation_.get();
     initializeMotion(*graphicsPreparationContext_);
     buildSceneState();
-    frameRenderSettings_ = *graphicsPreparationContext_->renderSettings;
-    renderSettings_ = &frameRenderSettings_;
+    view_.frameSettings = *graphicsPreparationContext_->renderSettings;
+    view_.settings = &view_.frameSettings;
     graphicsPreparationContext_.reset();
     return true;
 }
 
 bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
     if (!shadowBinding().matches(context)) return false;
-    if (!referencePass_.compatible(referenceDemand(context), context.referenceObjectVisibilityNumerics))
+    if (!surface_.referencePass.compatible(referenceDemand(context), context.referenceObjectVisibilityNumerics))
         return false;
-    if (!objectShadowPrepared_ &&
+    if (!shadows_.objectShadowPrepared &&
         std::any_of(context.scene.nodes.begin(), context.scene.nodes.end(),
                     [](const auto& node) { return node.objectShadow && node.objectShadow->enabled; }))
         return false;
-    if (scene_.reflectionProbe.texture != context.scene.reflectionProbe.texture) return false;
-    if (scene_.reflectionProbe.field.has_value() != context.scene.reflectionProbe.field.has_value()) return false;
-    if (scene_.reflectionProbe.field && scene_.reflectionProbe.field->gpuRows({1, 1, 0, 0}, false) !=
+    if (view_.scene.reflectionProbe.texture != context.scene.reflectionProbe.texture) return false;
+    if (view_.scene.reflectionProbe.field.has_value() != context.scene.reflectionProbe.field.has_value()) return false;
+    if (view_.scene.reflectionProbe.field && view_.scene.reflectionProbe.field->gpuRows({1, 1, 0, 0}, false) !=
                                             context.scene.reflectionProbe.field->gpuRows({1, 1, 0, 0}, false))
         return false;
-    if (scene_.irradianceVolume.asset != context.scene.irradianceVolume.asset ||
-        scene_.irradianceVolume.variants != context.scene.irradianceVolume.variants)
+    if (view_.scene.irradianceVolume.asset != context.scene.irradianceVolume.asset ||
+        view_.scene.irradianceVolume.variants != context.scene.irradianceVolume.variants)
         return false;
-    if (nlohmann::json(scene_.viewFog) != nlohmann::json(context.scene.viewFog)) return false;
-    if (context.renderSettings->faceSdfFeature != faceSdfPrepared_ ||
-        context.renderSettings->showcasePlatformFeature != platformPrepared_)
+    if (nlohmann::json(view_.scene.viewFog) != nlohmann::json(context.scene.viewFog)) return false;
+    if (context.renderSettings->faceSdfFeature != inventory_.faceSdfPrepared ||
+        context.renderSettings->showcasePlatformFeature != inventory_.platformPrepared)
         return false;
     const scene::ResourceLayout layout(context.scene);
-    if (scene::ResourceLayout(scene_).keys != layout.keys) return false;
+    if (scene::ResourceLayout(view_.scene).keys != layout.keys) return false;
     auto identities = layout.identities;
     const auto plane = PlanarReflectionView::select(context.scene);
-    if (plane != planarIndex_) return false;
+    if (plane != reflection_.planarIndex) return false;
     if (plane && context.scene.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale
-              != scene_.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale)
+              != view_.scene.nodes[*plane].renderComponents->get<scene::PlanarReflector>()->resolutionScale)
         return false;
     auto light = SceneIndirectLight::create(context.scene);
-    if (bool(indirectLight_) != bool(light) || (light && light->rows().size() != indirectLight_->rows().size()))
+    if (bool(lighting_.indirectLight) != bool(light) || (light && light->rows().size() != lighting_.indirectLight->rows().size()))
         return false;
-    planarSources_.reset(context.scene, plane);
-    indirectLight_ = std::move(light);
-    scene_ = context.scene;
-    loadedResourceMeshKeys_ = std::move(identities);
-    cachedMeshFrameInfo_.clear();
-    cachedNodeLayoutValid_ = false;
-    transparentMeshCacheValid_ = false;
-    ++temporalSceneGeneration_;
+    reflection_.planarSources.reset(context.scene, plane);
+    lighting_.indirectLight = std::move(light);
+    view_.scene = context.scene;
+    inventory_.loadedResourceMeshKeys = std::move(identities);
+    skin_.cachedMeshFrameInfo.clear();
+    skin_.cachedNodeLayoutValid = false;
+    surface_.transparentMeshCacheValid = false;
+    ++view_.temporalSceneGeneration;
     invalidateTemporalHistory();
     return true;
 }
@@ -159,12 +157,12 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context) {
 void CharacterSceneRenderer::onSwapchainRecreate(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     invalidateTemporalHistory();
-    motion_.releaseTarget();
-    gpuTransparentSort_.reset();
-    gpuTransparentTickets_ = {};
-    gpuTransparentAttempted_ = false;
-    gpuTransparentFallback_.clear();
-    renderSettings_ = context.renderSettings;
+    reflection_.motion.releaseTarget();
+    surface_.gpuTransparentSort.reset();
+    surface_.gpuTransparentTickets = {};
+    surface_.gpuTransparentAttempted = false;
+    surface_.gpuTransparentFallback.clear();
+    view_.settings = context.renderSettings;
     // The pass or an optional attachment contract has changed.
     releaseGraphicsPipelines();
     destroyOverlayDepth();
@@ -178,43 +176,43 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     // Optional targets can choose different attachment formats or become available
     // under a different pixel budget. Re-evaluate their full resource profile.
-    if (localPass_) localPass_->releaseTargets();
-    if ((!localPass_ && context.sceneRenderPass != sampling_.renderPass()) ||
-        context.rasterizationSamples != rasterizationSamples_ ||
-        bool(snapshotMultisampling_) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
-        surfaceRadianceCapable_ || shadowHistoryCapable_ || referencePass_.ready() ||
-        referencePass_.hasObjects() || referenceDemand(context).depth || referenceDemand(context).objects ||
-        planar_ || screenReflectionPrepared() ||
+    if (outline_.localPass) outline_.localPass->releaseTargets();
+    if ((!outline_.localPass && context.sceneRenderPass != bindings_.sampling.renderPass()) ||
+        context.rasterizationSamples != view_.rasterizationSamples ||
+        bool(surface_.snapshotMultisampling) != (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT) ||
+        surface_.surfaceRadianceCapable || shadows_.historyCapable || surface_.referencePass.ready() ||
+        surface_.referencePass.hasObjects() || referenceDemand(context).depth || referenceDemand(context).objects ||
+        reflection_.planar || screenReflectionPrepared() ||
         (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled) ||
-        snapshotSurfaceFormat(context) != reflectionSurfaceFormat_) {
+        snapshotSurfaceFormat(context) != reflection_.surfaceFormat) {
         onSwapchainRecreate(context);
         return;
     }
     invalidateTemporalHistory();
-    motion_.releaseTarget();
-    gpuTransparentSort_.reset();
-    gpuTransparentTickets_ = {};
-    gpuTransparentAttempted_ = false;
-    gpuTransparentFallback_.clear();
-    renderSettings_ = context.renderSettings;
-    radianceSelection_.reset();
-    occlusion_.reset();
-    conservativeClipMatrices_.clear();
+    reflection_.motion.releaseTarget();
+    surface_.gpuTransparentSort.reset();
+    surface_.gpuTransparentTickets = {};
+    surface_.gpuTransparentAttempted = false;
+    surface_.gpuTransparentFallback.clear();
+    view_.settings = context.renderSettings;
+    surface_.radianceSelection.reset();
+    skin_.occlusion.reset();
+    skin_.conservativeClipMatrices.clear();
     configureOcclusionExtent(context);
-    outlineMaskViewExtent_ = context.renderExtent;
-    const auto previous = snapshotMultisampling_ ? snapshotMultisampling_->sourcePassLease() : nullptr;
-    snapshotMultisampling_.reset();
+    outline_.maskViewExtent = context.renderExtent;
+    const auto previous = surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourcePassLease() : nullptr;
+    surface_.snapshotMultisampling.reset();
     releaseSnapshotAttachments();
     createSnapshotAttachments(context, previous);
-    if (previous && snapshotMultisampling_->sourcePassLease() != previous) {
+    if (previous && surface_.snapshotMultisampling->sourcePassLease() != previous) {
         onSwapchainRecreate(context);
         return;
     }
-    if (singlePassOpaquePrepared_) writeOpaqueSsrResolveDescriptors();
+    if (surface_.singlePassOpaquePrepared) writeOpaqueSsrResolveDescriptors();
     rebuildSceneBindings();
     initializeMotion(context);
     RuntimeDiagnostics::instance().info(
-        "render", "Scene pipelines retained on viewport resize: samples=" + std::to_string(rasterizationSamples_));
+        "render", "Scene pipelines retained on viewport resize: samples=" + std::to_string(view_.rasterizationSamples));
 }
 
 void CharacterSceneRenderer::onUnload(const RenderContext& context) {
@@ -230,127 +228,127 @@ void CharacterSceneRenderer::onUnload(const RenderContext& context) {
     loadJobs_.clear();
     loadInitialized_ = false;
     destroyResources();
-    transparencyScratch_ = {};
-    transparentTopologies_.clear();
-    preparationWorkers_ = nullptr;
-    clusteredLightGrid_.reset();
-    faceSdfHeadNode_.reset();
+    surface_.transparencyScratch = {};
+    surface_.transparentTopologies.clear();
+    device_.preparationWorkers = nullptr;
+    lighting_.clusteredLightGrid.reset();
+    inventory_.faceSdfHeadNode.reset();
 }
 
 void CharacterSceneRenderer::appendHudText(std::ostringstream& text) const {
     SceneDiagnostics::appendHudText(
-        text, {sceneMeshes_.front(), displayedPlayback_.clipForMesh(0, sceneMeshes_.front().animations.size()), displayedPlayback_.seconds, displayedPlayback_.playing});
+        text, {inventory_.meshes.front(), view_.playback.clipForMesh(0, inventory_.meshes.front().animations.size()), view_.playback.seconds, view_.playback.playing});
 }
 
 const RendererSceneState* CharacterSceneRenderer::sceneState() const noexcept {
-    return &state_;
+    return &view_.state;
 }
 
 void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) const {
     using Report = SceneDiagnostics;
-    const auto slot = static_cast<unsigned>(currentFrame_);
+    const auto slot = static_cast<unsigned>(view_.currentFrame);
     std::vector<Report::Mesh> meshes;
-    meshes.reserve(sceneMeshes_.size() - 1);
-    for (std::size_t key = 1; key < sceneMeshes_.size(); ++key)
-        meshes.push_back({sceneMeshes_[key], materialTable_.range(key).first});
-    const Report::Geometry geometry{sceneMeshes_.front(), meshes, sceneInstances_, instanceSnapshot_.get()};
-    const Report::Lighting lighting{surfaceRadiance_.get(),
-                                    radianceSelection_,
+    meshes.reserve(inventory_.meshes.size() - 1);
+    for (std::size_t key = 1; key < inventory_.meshes.size(); ++key)
+        meshes.push_back({inventory_.meshes[key], inventory_.materials.range(key).first});
+    const Report::Geometry geometry{inventory_.meshes.front(), meshes, skin_.sceneInstances, skin_.snapshot.get()};
+    const Report::Lighting lighting{surface_.surfaceRadiance.get(),
+                                    surface_.radianceSelection,
                                     kSurfaceRadianceFrameSelection && kSurfaceRadianceDiagnostics ? 32U : 1U,
-                                    singlePassOpaquePrepared_,
-                                    singlePassOpaqueActive_,
-                                    opaqueRadiance_ != nullptr,
-                                    opaqueRadianceActive_,
-                                    opaqueRadiance_ ? opaqueRadiance_->buffer(0).size * kMaxFramesInFlight : 0,
-                                    shadowHistory_.get(),
-                                    shadowHistoryRequests_,
-                                    shadowHistoryEligible_,
-                                    shadowHistoryHits_};
+                                    surface_.singlePassOpaquePrepared,
+                                    surface_.singlePassOpaqueActive,
+                                    surface_.opaqueRadiance != nullptr,
+                                    surface_.opaqueRadianceActive,
+                                    surface_.opaqueRadiance ? surface_.opaqueRadiance->buffer(0).size * mesh::kMaxFramesInFlight : 0,
+                                    shadows_.history.get(),
+                                    shadows_.historyRequests,
+                                    shadows_.historyEligible,
+                                    shadows_.historyHits};
     std::uint64_t vertices = 0, bytes = 0;
-    if (computeSkinningEnabled_) {
-        for (const auto& buffer : skinnedVertexBuffers_) bytes += buffer.size;
-        for (const auto& dispatch : skinningDispatches_)
+    if (bindings_.computeSkinningEnabled) {
+        for (const auto& buffer : skin_.skinnedVertexBuffers) bytes += buffer.size;
+        for (const auto& dispatch : skin_.dispatches)
             vertices += std::uint64_t(dispatch.parameters.vertexCount) * dispatch.parameters.instanceCount;
     }
-    const auto& bounds = shadowBounds_.at(slot);
-    const auto& sort = gpuTransparentTickets_[slot];
+    const auto& bounds = shadows_.bounds.at(slot);
+    const auto& sort = surface_.gpuTransparentTickets[slot];
     const Report::GeometryStats stats{
-        loadedResourceMeshKeys_.size(),
-        sceneTransforms_.statistics(),
-        loadedBindPoses_.size(),
-        bindPoseCachedCopies_,
-        bindPoseSharedInstances_,
-        computeSkinningEnabled_ ? skinningDispatches_.size() : 0,
+        inventory_.loadedResourceMeshKeys.size(),
+        view_.transforms.statistics(),
+        inventory_.loadedBindPoses.size(),
+        skin_.bindPoseCachedCopies,
+        skin_.bindPoseSharedInstances,
+        bindings_.computeSkinningEnabled ? skin_.dispatches.size() : 0,
         vertices,
         bytes,
-        computeSkinningEnabled_ ? staticSkinningOutputs_.at(slot).reusedCount() : 0,
-        computeSkinningEnabled_ ? staticSkinningOutputs_.at(slot).reusedVertexCount() : 0,
+        bindings_.computeSkinningEnabled ? skin_.staticSkinningOutputs.at(slot).reusedCount() : 0,
+        bindings_.computeSkinningEnabled ? skin_.staticSkinningOutputs.at(slot).reusedVertexCount() : 0,
         bounds ? bounds->tilesPerGroup() : 0,
         sort.has_value(),
-        gpuTransparentSort_ ? gpuTransparentSort_->bytes() : 0,
+        surface_.gpuTransparentSort ? surface_.gpuTransparentSort->bytes() : 0,
         sort ? sort->vertexCount : 0,
-        gpuTransparentFallback_,
-        jointCapacity_,
-        vertexCapacity_};
+        surface_.gpuTransparentFallback,
+        skin_.jointCapacity,
+        skin_.vertexCapacity};
     const Report::Frame frame{slot,
-                              occlusion_,
-                              motion_,
+                              skin_.occlusion,
+                              reflection_.motion,
                               materialFrame().temporalSamples,
-                              sampling_,
-                              qaIsolationMode_,
-                              scene_.irradianceVolume.sampling,
-                              irradianceClipmapActive_,
-                              !irradianceVariants_.empty(),
-                              !irradianceVolume_.cells.empty()};
+                              bindings_.sampling,
+                              view_.qaIsolationMode,
+                              view_.scene.irradianceVolume.sampling,
+                              lighting_.irradianceClipmapActive,
+                              !lighting_.irradianceVariants.empty(),
+                              !lighting_.irradianceVolume.cells.empty()};
     const auto extent = screenReflectionPrepared() ? screenReflectionOutput(0).extent : VkExtent2D{};
-    const Report::Reflection reflection{reflectionSurfaceFormat_ == VK_FORMAT_R32G32B32A32_SFLOAT,
+    const Report::Reflection reflection{reflection_.surfaceFormat == VK_FORMAT_R32G32B32A32_SFLOAT,
                                         screenReflectionPrepared(),
-                                        reflectionActive_[slot],
-                                        reflectionShadingActive_[slot],
-                                        projectedReflections_ != nullptr,
-                                        reflectionSettings_[slot].algorithm,
+                                        reflection_.active[slot],
+                                        reflection_.shadingActive[slot],
+                                        reflection_.projectedReflections != nullptr,
+                                        reflection_.settings[slot].algorithm,
                                         screenReflectionProducer(slot),
                                         screenReflectionFallback(slot),
                                         screenReflectionTemporalPrepared(),
-                                        reflectionHistoryValid_[slot],
-                                        reflectionHistoryPreparation_,
-                                        reflectionHistorySubmission_,
-                                        reflectionInputSubmissions_[slot],
-                                        reflectionMotionUvOffsets_[slot],
-                                        reflectionOwnedMotion_ != nullptr,
-                                        reflectionReprojection_ ? reflectionReprojection_->byteSize() : 0,
-                                        reflectionPreparation_,
-                                        projectedReflections_ ? projectedReflections_->levels()
-                                        : screenReflections_  ? screenReflections_->levels()
+                                        reflection_.historyValid[slot],
+                                        reflection_.historyPreparation,
+                                        reflection_.historySubmission,
+                                        reflection_.inputSubmissions[slot],
+                                        reflection_.motionUvOffsets[slot],
+                                        reflection_.ownedMotion != nullptr,
+                                        reflection_.reprojection ? reflection_.reprojection->byteSize() : 0,
+                                        reflection_.preparation,
+                                        reflection_.projectedReflections ? reflection_.projectedReflections->levels()
+                                        : reflection_.screenReflections  ? reflection_.screenReflections->levels()
                                                               : 0,
                                         extent.width,
                                         extent.height,
-                                        projectedReflections_ ? projectedReflections_->imageByteBudget()
-                                        : screenReflections_  ? screenReflections_->imageByteBudget()
+                                        reflection_.projectedReflections ? reflection_.projectedReflections->imageByteBudget()
+                                        : reflection_.screenReflections  ? reflection_.screenReflections->imageByteBudget()
                                                               : 0};
     const Report::Raster raster{
-        snapshotMultisampling_.get(),
-        static_cast<unsigned>(rasterizationSamples_),
-        outlineProjection_.get(),
-        renderSettings_->shadowDistance,
-        cascadeSplits_,
-        sizeof(UniformBufferObject),
-        referenceCameraPrepared_,
-        bool(referenceCamera_),
-        referenceCamera_ && (referenceProjectedSurface_ || renderSettings_->outline.silhouetteWidthPixels > 0),
-        scene_.viewFog,
-        viewFog_ != nullptr,
-        viewFog_ ? viewFog_->match : FogViewMatch::Disabled,
-        objectShadowPrepared_,
-        objectShadowPrepared_ && rhi_->supportsExactDepthBias(),
-        objectShadowAtlas_ ? objectShadowAtlas_->depthBytes() : 0,
-        platformPrepared_};
-    const Report::Materials materials{materialTable_, materialPixelPool_.get(), loadTimings_,
-                                      decodedMaterialPixelBytes_, kTextureBindingLayoutVersion};
-    json << "  \"staticOpaqueHits\": " << staticDraws_.opaqueHits() << ",\n"
-         << "  \"staticShadowHits\": " << staticDraws_.shadowHits() << ",\n";
+        surface_.snapshotMultisampling.get(),
+        static_cast<unsigned>(view_.rasterizationSamples),
+        outline_.projection.get(),
+        view_.settings->shadowDistance,
+        shadows_.cascadeSplits,
+        sizeof(mesh::UniformBufferObject),
+        surface_.referenceCameraPrepared,
+        bool(surface_.referenceCamera),
+        surface_.referenceCamera && (surface_.referenceProjectedSurface || view_.settings->outline.silhouetteWidthPixels > 0),
+        view_.scene.viewFog,
+        lighting_.fog != nullptr,
+        lighting_.fog ? lighting_.fog->match : FogViewMatch::Disabled,
+        shadows_.objectShadowPrepared,
+        shadows_.objectShadowPrepared && device_.rhi->supportsExactDepthBias(),
+        shadows_.objectAtlas ? shadows_.objectAtlas->depthBytes() : 0,
+        inventory_.platformPrepared};
+    const Report::Materials materials{inventory_.materials, inventory_.pixels.get(), loadTimings_,
+                                      decodedMaterialPixelBytes_, mesh::kTextureBindingLayoutVersion};
+    json << "  \"staticOpaqueHits\": " << surface_.staticDraws.opaqueHits() << ",\n"
+         << "  \"staticShadowHits\": " << surface_.staticDraws.shadowHits() << ",\n";
     Report::appendCaptureManifestFields(json, geometry, lighting, stats, frame, reflection, raster, materials,
-                                        displayedPlayback_.clipForMesh(0, sceneMeshes_.front().animations.size()));
+                                        view_.playback.clipForMesh(0, inventory_.meshes.front().animations.size()));
 }
 
 } // namespace azurerender

@@ -15,23 +15,23 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
     const auto &[snapshotDepth, overlayDepth, snapshotColor, gpuTransparentResource] =
         board.require(characterReflectionInputs);
     std::array<RenderGraph::ResourceId, 2> reflectionMotionResources{};
-    if (renderer_.screenReflectionTemporalPrepared() && renderer_.reflectionActive_[context.currentFrame]) {
+    if (renderer_.screenReflectionTemporalPrepared() && renderer_.reflection_.active[context.currentFrame]) {
         if (context.motionOutput) {
             if (resources.motion == UINT32_MAX || resources.motionSurfaceDepth == UINT32_MAX)
                 throw std::invalid_argument("Shared reflection motion requires imported view outputs");
             reflectionMotionResources = {resources.motion, resources.motionSurfaceDepth};
         } else {
             rhi::ImageBarrierDesc initial;
-            initial.image = renderer_.motion_.target()->image().image;
+            initial.image = renderer_.reflection_.motion.target()->image().image;
             reflectionMotionResources[0] = graph.importImage("character-reflection-motion", initial);
-            initial.image = renderer_.motion_.target()->surfaceDepthImage().image;
+            initial.image = renderer_.reflection_.motion.target()->surfaceDepthImage().image;
             reflectionMotionResources[1] = graph.importImage("character-reflection-surface-depth", initial);
         }
         const auto motion =
             graph.addCommandPass("character-reflection-motion",
                                  [&renderer = renderer_, frozenContext,
-                                  draws = renderer_.motion_.reflections()](rhi::ICommandRecorder &commands) {
-                                     renderer.motion_.encoder().recordToFramebuffer(
+                                  draws = renderer_.reflection_.motion.reflections()](rhi::ICommandRecorder &commands) {
+                                     renderer.reflection_.motion.encoder().recordToFramebuffer(
                                          commands, frozenContext->currentFrame,
                                          renderer.reflectionMotionFramebuffer(frozenContext->currentFrame),
                                          frozenContext->renderExtent, draws);
@@ -44,15 +44,15 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
     std::optional<RenderGraph::ResourceId> reflectionResource;
-    if (renderer_.screenReflectionPrepared() && renderer_.reflectionActive_[context.currentFrame]) {
+    if (renderer_.screenReflectionPrepared() && renderer_.reflection_.active[context.currentFrame]) {
         const auto slot = context.currentFrame;
         renderer_.publishScreenReflectionOutput(slot);
         std::optional<RenderGraph::ResourceId> currentLayer;
-        if (renderer_.projectedHistoryLayerPass_) {
+        if (renderer_.reflection_.projectedHistoryLayerPass) {
             rhi::ImageBarrierDesc layerInitial{};
-            layerInitial.image = renderer_.projectedHistoryLayer_[slot].image.image;
+            layerInitial.image = renderer_.reflection_.projectedHistoryLayer[slot].image.image;
             const auto layer = graph.importImage("character-projected-history-layer", layerInitial);
-            if (!renderer_.reflectionHistoryAvailable(slot) && currentProjectedLayer(renderer_.sceneMeshes_))
+            if (!renderer_.reflectionHistoryAvailable(slot) && currentProjectedLayer(renderer_.inventory_.meshes))
                 currentLayer = layer;
             const auto pass = graph.addGraphicsPass(
                 "character-projected-history-layer", renderer_.projectedHistoryLayerBegin(context),
@@ -73,10 +73,10 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
         rhi::ImageBarrierDesc initial{};
         initial.image = output.image;
         reflectionResource = graph.importImage("character-filtered-reflection", initial);
-        const auto view = renderer_.reflectionViews_[slot];
-        const auto settings = renderer_.reflectionSettings_[slot];
-        const ReflectionTraceInputs inputs{renderer_.overlaySceneDepth_[slot].view,
-                                           renderer_.opaqueSceneColor_[slot].view, context.renderExtent.width,
+        const auto view = renderer_.reflection_.views[slot];
+        const auto settings = renderer_.reflection_.settings[slot];
+        const ReflectionTraceInputs inputs{renderer_.surface_.overlaySceneDepth[slot].view,
+                                           renderer_.surface_.opaqueColor[slot].view, context.renderExtent.width,
                                            context.renderExtent.height};
         const auto producer = graph.addCommandPass(
             "character-compute-reflection",
@@ -90,16 +90,16 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             graph.use(producer, *currentLayer, RenderGraphUsage::ComputeSampled, false);
         if (renderer_.screenReflectionTemporalPrepared())
             graph.use(producer, reflectionMotionResources[0], RenderGraphUsage::ComputeSampled, false);
-        if (renderer_.projectedReflectionHistoryPrepared_ && renderer_.reflectionHistoryAvailable(slot)) {
+        if (renderer_.reflection_.projectedReflectionHistoryPrepared && renderer_.reflectionHistoryAvailable(slot)) {
             rhi::ImageBarrierDesc previous;
-            previous.image = renderer_.opaqueSceneColor_[renderer_.reflectionHistorySlot_].image.image;
+            previous.image = renderer_.surface_.opaqueColor[renderer_.reflection_.historySlot].image.image;
             previous.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             previous.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
             previous.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
             graph.use(producer, graph.importImage("character-reflection-previous-color", previous),
                       RenderGraphUsage::ComputeSampled, false);
-            if (renderer_.projectedHistoryLayerPass_) {
-                previous.image = renderer_.projectedHistoryLayer_[renderer_.reflectionHistorySlot_].image.image;
+            if (renderer_.reflection_.projectedHistoryLayerPass) {
+                previous.image = renderer_.reflection_.projectedHistoryLayer[renderer_.reflection_.historySlot].image.image;
                 graph.use(producer, graph.importImage("character-reflection-previous-layer", previous),
                           RenderGraphUsage::ComputeSampled, false);
             }
@@ -127,18 +127,18 @@ void CharacterSceneRenderer::declareMotionInputs(RenderGraph &graph, RenderGraph
     graph.use(pass, geometry.morphWeights, RenderGraphUsage::VertexStorage, false);
     if (outlineMaskResource)
         graph.use(pass, *outlineMaskResource, RenderGraphUsage::Sampled, false);
-    if (outlineProjectionEnabled_)
-        graph.use(pass, importHostStorage("character-motion-outline", outlineProjection_->buffer()),
+    if (outline_.projectionEnabled)
+        graph.use(pass, importHostStorage("character-motion-outline", outline_.projection->buffer()),
                   RenderGraphUsage::VertexStorage, false);
-    graph.use(pass, importHostStorage("character-previous-poses", motion_.encoder().previous(context.currentFrame)),
+    graph.use(pass, importHostStorage("character-previous-poses", reflection_.motion.encoder().previous(context.currentFrame)),
               RenderGraphUsage::VertexStorage, false);
-    for (std::uint32_t key = 0; key < meshResourceCount(); ++key) {
+    for (std::uint32_t key = 0; key < inventory_.meshResourceCount(); ++key) {
         graph.use(pass, geometry.indices[key], RenderGraphUsage::IndexBuffer, false);
-        if (!computeSkinningEnabled_)
+        if (!bindings_.computeSkinningEnabled)
             graph.use(pass, geometry.vertices[key], RenderGraphUsage::VertexBuffer, false);
         else {
             rhi::BufferBarrierDesc initial;
-            const auto& source = meshes_->at(key).vertices;
+            const auto& source = inventory_.gpu->at(key).vertices;
             initial.buffer = source.buffer;
             initial.size = source.size;
             initial.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -152,183 +152,183 @@ void CharacterSceneRenderer::createScreenReflectionResources(const RenderContext
     destroyScreenReflectionResources();
     rhi::GpuBuffer staging{};
     try {
-        staging = allocator_->createBuffer(16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
+        staging = device_.allocator->createBuffer(16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
         std::memset(staging.mapped, 0, 16);
-        allocator_->flush(staging, 0, 16);
-        reflectionFallback_ = allocator_->createImage2D(
+        device_.allocator->flush(staging, 0, 16);
+        reflection_.fallback = device_.allocator->createImage2D(
             1, 1, VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-        rhi_->transitionImageLayout(reflectionFallback_, VK_IMAGE_LAYOUT_UNDEFINED,
+        device_.rhi->transitionImageLayout(reflection_.fallback, VK_IMAGE_LAYOUT_UNDEFINED,
                                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1);
-        rhi_->copyBufferToImage(staging, reflectionFallback_, 1, 1, 1, 16);
-        rhi_->executeOneShot([&](rhi::ICommandRecorder &commands) {
-            commands.imageBarrier({reflectionFallback_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        device_.rhi->copyBufferToImage(staging, reflection_.fallback, 1, 1, 1, 16);
+        device_.rhi->executeOneShot([&](rhi::ICommandRecorder &commands) {
+            commands.imageBarrier({reflection_.fallback.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                    VK_IMAGE_LAYOUT_GENERAL, 1, VK_PIPELINE_STAGE_TRANSFER_BIT,
                                    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
                                    VK_ACCESS_SHADER_READ_BIT});
         });
-        allocator_->destroyBuffer(staging);
-        reflectionFallbackView_ = rhi_->createImageView(
-            reflectionFallback_.image, VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-        reflectionPreparation_ = "initial-setting-disabled";
-        reflectionAlgorithmRequest_ = context.renderSettings
+        device_.allocator->destroyBuffer(staging);
+        reflection_.fallbackView = device_.rhi->createImageView(
+            reflection_.fallback.image, VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        reflection_.preparation = "initial-setting-disabled";
+        reflection_.algorithmRequest = context.renderSettings
                                           ? context.renderSettings->screenSpaceReflection.algorithm
                                           : ScreenSpaceReflectionAlgorithm::Linear;
         if (!context.renderSettings || !context.renderSettings->screenSpaceReflection.enabled)
             return;
-        reflectionPreparation_ = "queue-without-compute";
+        reflection_.preparation = "queue-without-compute";
         if (!context.computeShaders)
             return;
-        reflectionPreparation_ = "depth-only-snapshot";
-        if (reflectionSurfaceFormat_ != VK_FORMAT_R32G32B32A32_SFLOAT)
+        reflection_.preparation = "depth-only-snapshot";
+        if (reflection_.surfaceFormat != VK_FORMAT_R32G32B32A32_SFLOAT)
             return;
         constexpr unsigned resolutionDivisor = 2;
-        if (reflectionAlgorithmRequest_ == ScreenSpaceReflectionAlgorithm::Projected) {
-            if (ProjectedScreenReflectionGpu::supported(*rhi_, context.renderExtent, kMaxFramesInFlight, 7,
+        if (reflection_.algorithmRequest == ScreenSpaceReflectionAlgorithm::Projected) {
+            if (ProjectedScreenReflectionGpu::supported(*device_.rhi, context.renderExtent, mesh::kMaxFramesInFlight, 7,
                                                         resolutionDivisor)) {
                 try {
-                    projectedReflections_ = std::make_unique<ProjectedScreenReflectionGpu>(
-                        *rhi_, context.renderExtent, static_cast<unsigned>(kMaxFramesInFlight),
-                        ProjectedScreenReflectionShaders::load(shaderDirectory_), 7, resolutionDivisor);
-                    reflectionPreparation_ = "projected-compute";
-                    reflectionHistoryPreparation_ = "multisample-motion-unavailable";
+                    reflection_.projectedReflections = std::make_unique<ProjectedScreenReflectionGpu>(
+                        *device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight),
+                        ProjectedScreenReflectionShaders::load(bindings_.shaderDirectory), 7, resolutionDivisor);
+                    reflection_.preparation = "projected-compute";
+                    reflection_.historyPreparation = "multisample-motion-unavailable";
                     const auto pixels = std::uint64_t(context.renderExtent.width) * context.renderExtent.height;
                     if (context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
                         if (context.descriptorLimits.maxPerStageDescriptorStorageBuffers &&
                             context.descriptorLimits.maxPerStageDescriptorStorageBuffers < 6)
-                            reflectionHistoryPreparation_ = "geometry-storage-limits";
+                            reflection_.historyPreparation = "geometry-storage-limits";
                         else if (!context.motionOutput && pixels > MotionVectorTarget::kMaximumBytes /
                                                                        MotionVectorTarget::kBytesPerPixel)
-                            reflectionHistoryPreparation_ = "motion-budget";
+                            reflection_.historyPreparation = "motion-budget";
                         else
                             try {
                                 createReflectionMotionResources(context);
-                                projectedReflectionHistoryPrepared_ = true;
-                                reflectionHistoryPreparation_ = "projected-temporal";
+                                reflection_.projectedReflectionHistoryPrepared = true;
+                                reflection_.historyPreparation = "projected-temporal";
                             } catch (const std::exception &error) {
                                 destroyReflectionHistoryResources();
-                                reflectionHistoryPreparation_ = error.what();
+                                reflection_.historyPreparation = error.what();
                             }
                     }
-                    if (projectedReflectionHistoryPrepared_)
+                    if (reflection_.projectedReflectionHistoryPrepared)
                         createProjectedHistoryLayer(context);
                     return;
                 } catch (const std::exception &error) {
-                    projectedReflections_.reset();
-                    reflectionFallbackReason_ = error.what();
+                    reflection_.projectedReflections.reset();
+                    reflection_.fallbackReason = error.what();
                 }
             } else
-                reflectionFallbackReason_ = "projected-formats-or-budget";
+                reflection_.fallbackReason = "projected-formats-or-budget";
         }
-        reflectionPreparation_ = "resource-limits";
-        if (!ScreenReflectionGpu::supported(*rhi_, context.renderExtent, kMaxFramesInFlight, 7,
+        reflection_.preparation = "resource-limits";
+        if (!ScreenReflectionGpu::supported(*device_.rhi, context.renderExtent, mesh::kMaxFramesInFlight, 7,
                                             ReflectionPyramidPrecision::PreferPacked, resolutionDivisor))
             return;
         bool temporal = context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT;
-        reflectionHistoryPreparation_ = temporal ? "resource-limits" : "multisample-motion-unavailable";
+        reflection_.historyPreparation = temporal ? "resource-limits" : "multisample-motion-unavailable";
         if (temporal && context.descriptorLimits.maxPerStageDescriptorStorageBuffers &&
             context.descriptorLimits.maxPerStageDescriptorStorageBuffers < 6) {
             temporal = false;
-            reflectionHistoryPreparation_ = "geometry-storage-limits";
+            reflection_.historyPreparation = "geometry-storage-limits";
         }
         const auto pixels = std::uint64_t(context.renderExtent.width) * context.renderExtent.height;
         if (temporal && !context.motionOutput &&
             pixels > MotionVectorTarget::kMaximumBytes / MotionVectorTarget::kBytesPerPixel) {
             temporal = false;
-            reflectionHistoryPreparation_ = "motion-budget";
+            reflection_.historyPreparation = "motion-budget";
         }
         const auto halfPixels = std::uint64_t(std::max(1U, context.renderExtent.width / 2)) *
                                 std::max(1U, context.renderExtent.height / 2);
-        if (temporal && halfPixels * kMaxFramesInFlight > ReflectionReprojectionGpu::kMaximumBytes /
+        if (temporal && halfPixels * mesh::kMaxFramesInFlight > ReflectionReprojectionGpu::kMaximumBytes /
                                                               ReflectionReprojectionGpu::kBytesPerPixel) {
             temporal = false;
-            reflectionHistoryPreparation_ = "history-budget";
+            reflection_.historyPreparation = "history-budget";
         }
-        if (temporal && !ScreenReflectionGpu::supported(*rhi_, context.renderExtent, kMaxFramesInFlight, 7,
+        if (temporal && !ScreenReflectionGpu::supported(*device_.rhi, context.renderExtent, mesh::kMaxFramesInFlight, 7,
                                                         ReflectionPyramidPrecision::PreferPacked,
                                                         resolutionDivisor, true)) {
             temporal = false;
-            reflectionHistoryPreparation_ = "combined-budget";
+            reflection_.historyPreparation = "combined-budget";
         }
-        const auto shaders = ScreenReflectionShaders::load(shaderDirectory_);
+        const auto shaders = ScreenReflectionShaders::load(bindings_.shaderDirectory);
         if (temporal) {
             try {
                 createReflectionMotionResources(context);
-                reflectionReprojection_ = std::make_unique<ReflectionReprojectionGpu>(
-                    *rhi_, context.renderExtent, static_cast<unsigned>(kMaxFramesInFlight),
-                    readBinaryFile(shaderDirectory_ + "/reflection_reprojection.comp.spv"), resolutionDivisor);
-                screenReflections_ = std::make_unique<ScreenReflectionGpu>(
-                    *rhi_, context.renderExtent, static_cast<unsigned>(kMaxFramesInFlight), shaders, 7,
+                reflection_.reprojection = std::make_unique<ReflectionReprojectionGpu>(
+                    *device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight),
+                    readBinaryFile(bindings_.shaderDirectory + "/reflection_reprojection.comp.spv"), resolutionDivisor);
+                reflection_.screenReflections = std::make_unique<ScreenReflectionGpu>(
+                    *device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight), shaders, 7,
                     ReflectionPyramidPrecision::PreferPacked, resolutionDivisor, true);
-                reflectionHistoryPreparation_ = "temporal";
+                reflection_.historyPreparation = "temporal";
             } catch (const std::exception &error) {
                 destroyReflectionHistoryResources();
-                screenReflections_.reset();
+                reflection_.screenReflections.reset();
                 temporal = false;
-                reflectionHistoryPreparation_ = error.what();
+                reflection_.historyPreparation = error.what();
             }
         }
         if (!temporal)
-            screenReflections_ = std::make_unique<ScreenReflectionGpu>(
-                *rhi_, context.renderExtent, static_cast<unsigned>(kMaxFramesInFlight), shaders, 7,
+            reflection_.screenReflections = std::make_unique<ScreenReflectionGpu>(
+                *device_.rhi, context.renderExtent, static_cast<unsigned>(mesh::kMaxFramesInFlight), shaders, 7,
                 ReflectionPyramidPrecision::PreferPacked, resolutionDivisor);
-        reflectionPreparation_ = "compute";
+        reflection_.preparation = "compute";
     } catch (...) {
-        allocator_->destroyBuffer(staging);
+        device_.allocator->destroyBuffer(staging);
         destroyScreenReflectionResources();
         throw;
     }
 }
 void CharacterSceneRenderer::destroyScreenReflectionResources() {
-    projectedReflections_.reset();
-    screenReflections_.reset();
-    reflectionDescriptorPublished_.fill(false);
-    reflectionActive_.fill(false);
-    reflectionShadingActive_.fill(false);
-    reflectionFallbackReason_.clear();
+    reflection_.projectedReflections.reset();
+    reflection_.screenReflections.reset();
+    reflection_.descriptorPublished.fill(false);
+    reflection_.active.fill(false);
+    reflection_.shadingActive.fill(false);
+    reflection_.fallbackReason.clear();
     destroyReflectionHistoryResources();
-    if (reflectionFallbackView_)
-        rhi_->destroyImageView(reflectionFallbackView_);
-    reflectionFallbackView_ = VK_NULL_HANDLE;
-    allocator_->destroyImage(reflectionFallback_);
+    if (reflection_.fallbackView)
+        device_.rhi->destroyImageView(reflection_.fallbackView);
+    reflection_.fallbackView = VK_NULL_HANDLE;
+    device_.allocator->destroyImage(reflection_.fallback);
 }
 void CharacterSceneRenderer::destroyReflectionHistoryResources() {
     destroyProjectedHistoryLayer();
-    for (auto &framebuffer : reflectionMotionFramebuffers_) {
+    for (auto &framebuffer : reflection_.motionFramebuffers) {
         if (framebuffer)
-            rhi_->destroyFramebuffer(framebuffer);
+            device_.rhi->destroyFramebuffer(framebuffer);
         framebuffer = VK_NULL_HANDLE;
     }
-    reflectionReprojection_.reset();
-    if (reflectionOwnedMotion_ && motion_.target() == reflectionOwnedMotion_.get())
-        motion_.releaseTarget();
-    reflectionOwnedMotion_.reset();
-    reflectionPendingSlot_.reset();
-    reflectionPendingView_.reset();
-    projectedReflectionHistoryPrepared_ = false;
-    reflectionHistoryView_ = {};
-    reflectionPendingJitterUv_ = {};
-    reflectionHistoryJitterUv_ = {};
-    reflectionMotionUvOffsets_ = {};
-    reflectionInputSubmissions_ = {};
-    reflectionHistorySubmission_ = 0;
-    reflectionHistorySlot_ = 0;
-    reflectionHistoryValid_.fill(false);
-    reflectionHistoryPreparation_ = "not-requested";
+    reflection_.reprojection.reset();
+    if (reflection_.ownedMotion && reflection_.motion.target() == reflection_.ownedMotion.get())
+        reflection_.motion.releaseTarget();
+    reflection_.ownedMotion.reset();
+    reflection_.pendingSlot.reset();
+    reflection_.pendingView.reset();
+    reflection_.projectedReflectionHistoryPrepared = false;
+    reflection_.historyView = {};
+    reflection_.pendingJitterUv = {};
+    reflection_.historyJitterUv = {};
+    reflection_.motionUvOffsets = {};
+    reflection_.inputSubmissions = {};
+    reflection_.historySubmission = 0;
+    reflection_.historySlot = 0;
+    reflection_.historyValid.fill(false);
+    reflection_.historyPreparation = "not-requested";
 }
 void CharacterSceneRenderer::createProjectedHistoryLayer(const RenderContext &context) {
     const auto marked = [](const LoadedAsset &asset) {
         return std::any_of(asset.materials.begin(), asset.materials.end(), projectedHistoryOverlay);
     };
-    if (std::none_of(sceneMeshes_.begin(), sceneMeshes_.end(), marked))
+    if (std::none_of(inventory_.meshes.begin(), inventory_.meshes.end(), marked))
         return;
     constexpr auto format = VK_FORMAT_R16G16B16A16_SFLOAT;
     constexpr auto usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     constexpr std::uint64_t budget = 128ULL * 1024 * 1024;
     const auto bytes =
-        std::uint64_t(context.renderExtent.width) * context.renderExtent.height * 8 * kMaxFramesInFlight;
-    if (!context.depthTestEnabled || bytes > budget || !rhi_->supportsSampledImage(format, false) ||
-        !(rhi_->imageSampleCounts(format, usage) & VK_SAMPLE_COUNT_1_BIT)) {
-        reflectionHistoryPreparation_ = "projected-temporal-color-layer-unavailable";
+        std::uint64_t(context.renderExtent.width) * context.renderExtent.height * 8 * mesh::kMaxFramesInFlight;
+    if (!context.depthTestEnabled || bytes > budget || !device_.rhi->supportsSampledImage(format, false) ||
+        !(device_.rhi->imageSampleCounts(format, usage) & VK_SAMPLE_COUNT_1_BIT)) {
+        reflection_.historyPreparation = "projected-temporal-color-layer-unavailable";
         return;
     }
     try {
@@ -340,121 +340,121 @@ void CharacterSceneRenderer::createProjectedHistoryLayer(const RenderContext &co
         pass.attachments = {
             {format, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true, true, false},
             {context.depthFormat, read, read, false, true, true, true}};
-        projectedHistoryLayerPass_ = rhi_->createRenderPass(pass);
-        for (unsigned slot = 0; slot < kMaxFramesInFlight; ++slot) {
-            auto &layer = projectedHistoryLayer_[slot];
-            layer.image = allocator_->createImage2D(context.renderExtent.width, context.renderExtent.height,
+        reflection_.projectedHistoryLayerPass = device_.rhi->createRenderPass(pass);
+        for (unsigned slot = 0; slot < mesh::kMaxFramesInFlight; ++slot) {
+            auto &layer = reflection_.projectedHistoryLayer[slot];
+            layer.image = device_.allocator->createImage2D(context.renderExtent.width, context.renderExtent.height,
                                                     format, usage);
-            layer.view = rhi_->createImageView(layer.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-            projectedHistoryLayerFrames_[slot] =
-                rhi_->createFramebuffer({projectedHistoryLayerPass_,
-                                         {layer.view, overlayDepthViews_[slot]},
+            layer.view = device_.rhi->createImageView(layer.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            reflection_.projectedHistoryLayerFrames[slot] =
+                device_.rhi->createFramebuffer({reflection_.projectedHistoryLayerPass,
+                                         {layer.view, surface_.overlayDepthViews[slot]},
                                          context.renderExtent.width,
                                          context.renderExtent.height});
         }
     } catch (const std::exception &error) {
         destroyProjectedHistoryLayer();
-        reflectionHistoryPreparation_ = "projected-temporal-color-layer: " + std::string(error.what());
+        reflection_.historyPreparation = "projected-temporal-color-layer: " + std::string(error.what());
     }
 }
 void CharacterSceneRenderer::destroyProjectedHistoryLayer() noexcept {
-    if (!rhi_)
+    if (!device_.rhi)
         return;
-    for (unsigned slot = 0; slot < kMaxFramesInFlight; ++slot) {
-        auto &framebuffer = projectedHistoryLayerFrames_[slot];
+    for (unsigned slot = 0; slot < mesh::kMaxFramesInFlight; ++slot) {
+        auto &framebuffer = reflection_.projectedHistoryLayerFrames[slot];
         if (framebuffer)
-            rhi_->destroyFramebuffer(framebuffer);
+            device_.rhi->destroyFramebuffer(framebuffer);
         framebuffer = {};
-        auto &layer = projectedHistoryLayer_[slot];
+        auto &layer = reflection_.projectedHistoryLayer[slot];
         if (layer.view)
-            rhi_->destroyImageView(layer.view);
+            device_.rhi->destroyImageView(layer.view);
         if (layer.image.image)
-            allocator_->destroyImage(layer.image);
+            device_.allocator->destroyImage(layer.image);
         layer = {};
     }
-    if (projectedHistoryLayerPass_)
-        rhi_->destroyRenderPass(projectedHistoryLayerPass_);
-    projectedHistoryLayerPass_ = {};
+    if (reflection_.projectedHistoryLayerPass)
+        device_.rhi->destroyRenderPass(reflection_.projectedHistoryLayerPass);
+    reflection_.projectedHistoryLayerPass = {};
 }
 rhi::RenderPassBeginDesc
 CharacterSceneRenderer::projectedHistoryLayerBegin(const RenderContext &context) const {
     rhi::RenderPassBeginDesc begin;
-    begin.renderPass = projectedHistoryLayerPass_;
-    begin.framebuffer = projectedHistoryLayerFrames_.at(context.currentFrame);
+    begin.renderPass = reflection_.projectedHistoryLayerPass;
+    begin.framebuffer = reflection_.projectedHistoryLayerFrames.at(context.currentFrame);
     begin.extent = context.renderExtent;
     begin.clearValues = {VkClearValue{}};
     return begin;
 }
 void CharacterSceneRenderer::createReflectionMotionResources(const RenderContext &context) {
     if (!context.motionOutput)
-        reflectionOwnedMotion_ = std::make_unique<MotionVectorTarget>(
-            *rhi_, *allocator_, context.renderExtent, context.depthFormat,
-            std::vector<VkImageView>(overlayDepthViews_.begin(), overlayDepthViews_.end()));
-    auto *motion = context.motionOutput ? context.motionOutput : reflectionOwnedMotion_.get();
+        reflection_.ownedMotion = std::make_unique<MotionVectorTarget>(
+            *device_.rhi, *device_.allocator, context.renderExtent, context.depthFormat,
+            std::vector<VkImageView>(surface_.overlayDepthViews.begin(), surface_.overlayDepthViews.end()));
+    auto *motion = context.motionOutput ? context.motionOutput : reflection_.ownedMotion.get();
     if (context.motionOutput)
-        for (unsigned frame = 0; frame < kMaxFramesInFlight; ++frame)
-            reflectionMotionFramebuffers_[frame] = rhi_->createFramebuffer(
+        for (unsigned frame = 0; frame < mesh::kMaxFramesInFlight; ++frame)
+            reflection_.motionFramebuffers[frame] = device_.rhi->createFramebuffer(
                 {motion->renderPass(),
-                 {motion->view(), motion->surfaceDepthView(), overlayDepthViews_[frame]},
+                 {motion->view(), motion->surfaceDepthView(), surface_.overlayDepthViews[frame]},
                  context.renderExtent.width,
                  context.renderExtent.height});
 }
 bool CharacterSceneRenderer::reflectionHistoryAvailable(unsigned slot) const noexcept {
-    const auto *temporal = state_.temporalFrame;
-    return temporal && temporal->previous && reflectionHistorySubmission_ &&
-           temporal->previousSubmission == reflectionHistorySubmission_ && reflectionHistorySlot_ != slot;
+    const auto *temporal = view_.state.temporalFrame;
+    return temporal && temporal->previous && reflection_.historySubmission &&
+           temporal->previousSubmission == reflection_.historySubmission && reflection_.historySlot != slot;
 }
 VkFramebuffer CharacterSceneRenderer::reflectionMotionFramebuffer(unsigned slot) const {
-    return reflectionOwnedMotion_ ? reflectionOwnedMotion_->framebuffer(slot)
-                                  : reflectionMotionFramebuffers_.at(slot);
+    return reflection_.ownedMotion ? reflection_.ownedMotion->framebuffer(slot)
+                                  : reflection_.motionFramebuffers.at(slot);
 }
 void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &commands, unsigned slot,
                                                     const ReflectionTraceInputs &inputs,
                                                     const ReflectionTraceView &view,
                                                     const ScreenSpaceReflectionSettings &settings) {
     publishScreenReflectionOutput(slot);
-    if (projectedReflections_) {
+    if (reflection_.projectedReflections) {
         ProjectedScreenReflectionParameters parameters;
         parameters.maxSteps = settings.maxSteps;
         parameters.edgeFade = settings.edgeFade;
         parameters.maxRoughness = settings.maxRoughness;
         parameters.strength = settings.strength;
-        const std::array<float, 2> jitterUv{samplingJitter_[0] / inputs.width,
-                                            samplingJitter_[1] / inputs.height};
-        const bool valid = projectedReflectionHistoryPrepared_ && reflectionHistoryAvailable(slot);
+        const std::array<float, 2> jitterUv{view_.samplingJitter[0] / inputs.width,
+                                            view_.samplingJitter[1] / inputs.height};
+        const bool valid = reflection_.projectedReflectionHistoryPrepared && reflectionHistoryAvailable(slot);
         ProjectedScreenReflectionHistory history;
         if (valid) {
-            history = {reflectionHistorySlot_, opaqueSceneColor_[reflectionHistorySlot_].view,
-                       reflectionHistoryView_, projectedHistoryLayer_[reflectionHistorySlot_].view};
+            history = {reflection_.historySlot, surface_.opaqueColor[reflection_.historySlot].view,
+                       reflection_.historyView, reflection_.projectedHistoryLayer[reflection_.historySlot].view};
             for (unsigned axis = 0; axis < 2; ++axis)
-                parameters.motionUvOffset[axis] = jitterUv[axis] - reflectionHistoryJitterUv_[axis];
+                parameters.motionUvOffset[axis] = jitterUv[axis] - reflection_.historyJitterUv[axis];
             parameters.requireTrackedMotion = true;
         }
-        projectedReflections_->record(
+        reflection_.projectedReflections->record(
             commands, slot,
             {inputs.surface,
              inputs.color,
-             projectedReflectionHistoryPrepared_ ? motion_.target()->view() : VK_NULL_HANDLE,
+             reflection_.projectedReflectionHistoryPrepared ? reflection_.motion.target()->view() : VK_NULL_HANDLE,
              {inputs.width, inputs.height},
-             !valid && projectedHistoryLayerPass_ && currentProjectedLayer(sceneMeshes_)
-                 ? projectedHistoryLayer_[slot].view
+             !valid && reflection_.projectedHistoryLayerPass && currentProjectedLayer(inventory_.meshes)
+                 ? reflection_.projectedHistoryLayer[slot].view
                  : VK_NULL_HANDLE},
             view, parameters, valid ? &history : nullptr);
-        reflectionHistoryValid_[slot] = valid;
-        reflectionMotionUvOffsets_[slot] = parameters.motionUvOffset;
-        reflectionInputSubmissions_[slot] = valid ? reflectionHistorySubmission_ : 0;
-        if (projectedReflectionHistoryPrepared_) {
-            reflectionPendingSlot_ = slot;
-            reflectionPendingView_ = view;
-            reflectionPendingJitterUv_ = jitterUv;
+        reflection_.historyValid[slot] = valid;
+        reflection_.motionUvOffsets[slot] = parameters.motionUvOffset;
+        reflection_.inputSubmissions[slot] = valid ? reflection_.historySubmission : 0;
+        if (reflection_.projectedReflectionHistoryPrepared) {
+            reflection_.pendingSlot = slot;
+            reflection_.pendingView = view;
+            reflection_.pendingJitterUv = jitterUv;
         }
         return;
     }
-    if (!reflectionReprojection_) {
-        screenReflections_->record(commands, slot, inputs, view, settings);
+    if (!reflection_.reprojection) {
+        reflection_.screenReflections->record(commands, slot, inputs, view, settings);
         return;
     }
-    const auto *temporal = state_.temporalFrame;
+    const auto *temporal = view_.state.temporalFrame;
     const bool valid = reflectionHistoryAvailable(slot);
     ReflectionReprojectionParameters parameters;
     parameters.historyValid = valid;
@@ -463,62 +463,62 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
             temporal->previous ? temporal->previous->projection : temporal->current.projection;
         parameters.previousDepthProjection = {projection[10], projection[14], projection[11], projection[15]};
     }
-    reflectionReprojection_->record(
+    reflection_.reprojection->record(
         commands, slot,
-        {inputs.surface, motion_.target()->view(),
-         valid ? reflectionReprojection_->output(reflectionHistorySlot_).motion : VK_NULL_HANDLE, inputs.width,
+        {inputs.surface, reflection_.motion.target()->view(),
+         valid ? reflection_.reprojection->output(reflection_.historySlot).motion : VK_NULL_HANDLE, inputs.width,
          inputs.height},
         parameters);
-    const auto reprojection = reflectionReprojection_->output(slot);
+    const auto reprojection = reflection_.reprojection->output(slot);
     ScreenReflectionHistoryInputs history;
     history.motion = reprojection.motion;
     history.acceptance = reprojection.acceptance;
     history.parameters.historyValid = valid;
     if (valid) {
-        const auto previous = screenReflections_->history(reflectionHistorySlot_);
+        const auto previous = reflection_.screenReflections->history(reflection_.historySlot);
         history.previousColor = previous.color;
         history.previousConfidence = previous.confidence;
-        history.previousSourceHit = screenReflections_->sourceHit(reflectionHistorySlot_);
+        history.previousSourceHit = reflection_.screenReflections->sourceHit(reflection_.historySlot);
     }
-    screenReflections_->record(commands, slot, inputs, view, settings, &history);
-    reflectionHistoryValid_[slot] = valid;
-    reflectionInputSubmissions_[slot] = valid ? reflectionHistorySubmission_ : 0;
-    reflectionPendingSlot_ = slot;
+    reflection_.screenReflections->record(commands, slot, inputs, view, settings, &history);
+    reflection_.historyValid[slot] = valid;
+    reflection_.inputSubmissions[slot] = valid ? reflection_.historySubmission : 0;
+    reflection_.pendingSlot = slot;
 }
 void CharacterSceneRenderer::publishScreenReflectionOutput(unsigned frame) {
-    if (reflectionDescriptorPublished_.at(frame))
+    if (reflection_.descriptorPublished.at(frame))
         return;
     const auto output = screenReflectionOutput(frame);
-    SceneDescriptorWriter::publishReflection(*rhi_, sceneBindings_, frame, output.view, output.layout,
-                                             opaqueSsrResolveSets_.at(frame), reflectionDescriptorPublished_[frame]);
+    SceneDescriptorWriter::publishReflection(*device_.rhi, bindings_.descriptors, frame, output.view, output.layout,
+                                             surface_.opaqueSsrResolveSets.at(frame), reflection_.descriptorPublished[frame]);
 }
 ReflectionFilterOutput CharacterSceneRenderer::screenReflectionOutput(unsigned slot) const {
-    if (projectedReflections_)
-        return projectedReflections_->output(slot);
-    if (screenReflections_)
-        return screenReflections_->output(slot);
+    if (reflection_.projectedReflections)
+        return reflection_.projectedReflections->output(slot);
+    if (reflection_.screenReflections)
+        return reflection_.screenReflections->output(slot);
     throw std::logic_error("Screen reflection output requires a prepared producer");
 }
 const char *CharacterSceneRenderer::screenReflectionProducer(unsigned slot) const {
-    if (!reflectionShadingActive_.at(slot))
+    if (!reflection_.shadingActive.at(slot))
         return "disabled";
-    if (!reflectionActive_.at(slot))
+    if (!reflection_.active.at(slot))
         return "fragment";
-    if (projectedReflections_)
-        return reflectionHistoryValid_.at(slot) ? "projected-history" : "projected-current-frame";
-    return reflectionReprojection_ ? "linear-temporal" : "linear-current-frame";
+    if (reflection_.projectedReflections)
+        return reflection_.historyValid.at(slot) ? "projected-history" : "projected-current-frame";
+    return reflection_.reprojection ? "linear-temporal" : "linear-current-frame";
 }
 std::string CharacterSceneRenderer::screenReflectionFallback(unsigned slot) const {
-    if (!reflectionShadingActive_.at(slot))
+    if (!reflection_.shadingActive.at(slot))
         return {};
     if (!screenReflectionPrepared())
-        return reflectionPreparation_;
-    if (reflectionSettings_.at(slot).algorithm != reflectionAlgorithmRequest_)
+        return reflection_.preparation;
+    if (reflection_.settings.at(slot).algorithm != reflection_.algorithmRequest)
         return "resource-rebuild-required";
-    const auto &projection = reflectionViews_.at(slot).projection;
-    if (projectedReflections_ &&
+    const auto &projection = reflection_.views.at(slot).projection;
+    if (reflection_.projectedReflections &&
         (projection[11] != -1 || projection[15] != 0 || projection[10] >= -1 || projection[14] >= 0))
         return "perspective-finite-depth-required";
-    return reflectionFallbackReason_;
+    return reflection_.fallbackReason;
 }
 } // namespace azurerender

@@ -10,7 +10,6 @@
 #include "render/local_shadows/SpotShadow.hpp"
 #include "render/sky/SkyLayerUniform.hpp"
 #include "scene/DirectionalLightSelection.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <array>
@@ -38,88 +37,88 @@ std::uint64_t CharacterSceneRenderer::stableSceneLightId(std::string_view id) {
     return result;
 }
 
-const CharacterSceneRenderer::GridVariant* CharacterSceneRenderer::updateIrradianceVariant(std::size_t frame) {
-    if (irradianceVariants_.empty()) return nullptr;
-    const auto index = scene_.irradianceVolume.select([&](const std::string& id) {
-        return std::any_of(scene_.nodes.begin(), scene_.nodes.end(),
+const mesh::GridVariant* CharacterSceneRenderer::updateIrradianceVariant(std::size_t frame) {
+    if (lighting_.irradianceVariants.empty()) return nullptr;
+    const auto index = view_.scene.irradianceVolume.select([&](const std::string& id) {
+        return std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(),
                            [&](const auto& node) { return node.id == id && node.visible; });
     });
-    if (activeIrradianceVariant_ != index) {
-        if (activeIrradianceVariant_) ++temporalSceneGeneration_;
-        activeIrradianceVariant_ = index;
-        const auto& variants = scene_.irradianceVolume.variants;
+    if (lighting_.activeIrradianceVariant != index) {
+        if (lighting_.activeIrradianceVariant) ++view_.temporalSceneGeneration;
+        lighting_.activeIrradianceVariant = index;
+        const auto& variants = view_.scene.irradianceVolume.variants;
         RuntimeDiagnostics::instance().info(
             "render", "Irradiance selection: " + (index == variants.size() ? std::string("environment")
                                                                            : variants[index].activationNode));
     }
-    if (index == irradianceVariants_.size()) return nullptr;
-    const auto& grid = irradianceVariants_.at(index);
+    if (index == lighting_.irradianceVariants.size()) return nullptr;
+    const auto& grid = lighting_.irradianceVariants.at(index);
     // Frame acquisition retires this slot before its mapped storage can change.
-    auto& resident = irradianceFrameSelections_.at(frame);
+    auto& resident = lighting_.selections.at(frame);
     if (resident != index) {
-        auto& buffer = irradianceFrameBuffers_.at(frame);
+        auto& buffer = lighting_.grids.at(frame);
         const auto bytes = grid.rows.size() * sizeof(grid.rows[0]);
         std::memcpy(buffer.mapped, grid.rows.data(), bytes);
-        allocator_->flush(buffer, 0, bytes);
+        device_.allocator->flush(buffer, 0, bytes);
         resident = index;
     }
     return &grid;
 }
 
 void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
-    animationFrames_ = frame.animations;
+    skin_.animationFrames = frame.animations;
 
     const Vector3 center = {
-        footPivot_[0],
-        (sceneMeshes_.front().boundsMin[1] + sceneMeshes_.front().boundsMax[1]) * 0.5F,
-        footPivot_[2],
+        view_.footPivot[0],
+        (inventory_.meshes.front().boundsMin[1] + inventory_.meshes.front().boundsMax[1]) * 0.5F,
+        view_.footPivot[2],
     };
     const float largestExtent = std::max({
-        sceneMeshes_.front().boundsMax[0] - sceneMeshes_.front().boundsMin[0],
-        sceneMeshes_.front().boundsMax[1] - sceneMeshes_.front().boundsMin[1],
-        sceneMeshes_.front().boundsMax[2] - sceneMeshes_.front().boundsMin[2],
+        inventory_.meshes.front().boundsMax[0] - inventory_.meshes.front().boundsMin[0],
+        inventory_.meshes.front().boundsMax[1] - inventory_.meshes.front().boundsMin[1],
+        inventory_.meshes.front().boundsMax[2] - inventory_.meshes.front().boundsMin[2],
     });
     const float fitScale = largestExtent > 0.0F ? 2.5F / largestExtent : 1.0F;
     const Matrix4 model =
-        multiply(rotationY(rotationAngle_),
+        multiply(rotationY(view_.rotationAngle),
                  multiply(uniformScale(fitScale), translation(-center[0], -center[1], -center[2])));
-    currentModel_ = sceneWorldCoordinates_ ? scene::identityMatrix() : model;
-    const Matrix4 view = characterView(*renderSettings_, cameraPosition_, cameraTarget_);
-    viewMatrix_ = view;
+    view_.currentModel = view_.worldCoordinates ? scene::identityMatrix() : model;
+    const Matrix4 view = characterView(*view_.settings, view_.cameraPosition, view_.cameraTarget);
+    view_.viewMatrix = view;
     const float aspect = frame.projectionAspect();
     constexpr float kPi = 3.14159265358979323846F;
-    Matrix4 projection = characterProjection(*renderSettings_, aspect);
-    projectionMatrix_ = projection;
-    if (viewFog_) {
-        auto camera = renderSettings_->cameraView.value_or(CameraViewDescriptor{});
-        if (!renderSettings_->cameraView) {
-            camera.position = cameraPosition_;
-            camera.target = cameraTarget_;
+    Matrix4 projection = characterProjection(*view_.settings, aspect);
+    view_.projectionMatrix = projection;
+    if (lighting_.fog) {
+        auto camera = view_.settings->cameraView.value_or(CameraViewDescriptor{});
+        if (!view_.settings->cameraView) {
+            camera.position = view_.cameraPosition;
+            camera.target = view_.cameraTarget;
             camera.fov = 2.F * std::atan(1.F / std::abs(projection[5]));
-            camera.nearPlane = renderSettings_->cameraNear;
-            camera.farPlane = renderSettings_->cameraFar;
+            camera.nearPlane = view_.settings->cameraNear;
+            camera.farPlane = view_.settings->cameraFar;
         }
-        const auto& activation = scene_.viewFog.activationNode;
+        const auto& activation = view_.scene.viewFog.activationNode;
         const bool visible = activation.empty() ||
-                             std::any_of(scene_.nodes.begin(), scene_.nodes.end(),
+                             std::any_of(view_.scene.nodes.begin(), view_.scene.nodes.end(),
                                          [&](const auto& node) { return node.id == activation && node.visible; });
-        viewFog_->update(frame.currentFrame, camera, {frame.swapchainWidth, frame.swapchainHeight}, aspect,
+        lighting_.fog->update(frame.currentFrame, camera, {frame.swapchainWidth, frame.swapchainHeight}, aspect,
                          visible);
     }
     const auto* activeGrid = updateIrradianceVariant(frame.currentFrame);
     prepareTemporalFrame(frame);
     updateClusteredLighting(view, projection);
-    viewFrustum_ = scene::extractFrustumPlanes(multiply(projection, view));
-    const RenderSettings& settings = *renderSettings_;
+    skin_.viewFrustum = scene::extractFrustumPlanes(multiply(projection, view));
+    const RenderSettings& settings = *view_.settings;
     Vector3 lightDirection =
         settings.showcasePreset == 1 ? normalize({0.62F, 0.68F, 0.38F}) : normalize({0.48F, 0.82F, 0.32F});
     const auto* mainSceneLight =
         settings.sceneLightingEnabled
-            ? scene::primaryDirectionalLight(scene_.lights, scene::DirectionalLightReceiver::Surfaces)
+            ? scene::primaryDirectionalLight(view_.scene.lights, scene::DirectionalLightReceiver::Surfaces)
             : nullptr;
     const auto* mainCharacterLight =
         settings.sceneLightingEnabled
-            ? scene::primaryDirectionalLight(scene_.lights, scene::DirectionalLightReceiver::Characters)
+            ? scene::primaryDirectionalLight(view_.scene.lights, scene::DirectionalLightReceiver::Characters)
             : nullptr;
     if (mainSceneLight) lightDirection = scaleVector(mainSceneLight->shape.direction, -1.F);
     if (frame.qaLightScan && !mainSceneLight) {
@@ -129,11 +128,11 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                           std::sin(angle) * initial[0] + std::cos(angle) * initial[2]};
     }
     // Positive split distances identify live cascades. Remaining slots are zero.
-    cascadeSplits_ = settings.shadow.cascadeFractions.resolve(
-        settings.cameraNear, settings.shadowDistance, activeShadowCascades_);
-    for (std::size_t c = activeShadowCascades_; c < kShadowCascadeCount; ++c)
-        cascadeLightViewProjections_[c] = scale(1, 1, 1);
-    const Vector3 cameraForward = normalize(subtract(cameraTarget_, cameraPosition_));
+    shadows_.cascadeSplits = settings.shadow.cascadeFractions.resolve(
+        settings.cameraNear, settings.shadowDistance, shadows_.activeShadowCascades);
+    for (std::size_t c = shadows_.activeShadowCascades; c < mesh::kShadowCascadeCount; ++c)
+        shadows_.cascadeLightViewProjections[c] = scale(1, 1, 1);
+    const Vector3 cameraForward = normalize(subtract(view_.cameraTarget, view_.cameraPosition));
     const Vector3 worldUp = settings.cameraView ? settings.cameraView->up : Vector3{0.0F, 1.0F, 0.0F};
     const Vector3 cameraRight = normalize(cross(cameraForward, worldUp));
     const Vector3 cameraUp = normalize(cross(cameraRight, cameraForward));
@@ -141,8 +140,8 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     const float halfFovTangent = 1.0F / std::abs(projection[5]);
     std::array<float, 4> cascadeDepthRanges{}, cascadeWorldDiameters{};
     float cascadeNear = settings.cameraNear;
-    for (std::size_t cascade = 0; cascade < activeShadowCascades_; ++cascade) {
-        const float cascadeFar = cascadeSplits_[cascade];
+    for (std::size_t cascade = 0; cascade < shadows_.activeShadowCascades; ++cascade) {
+        const float cascadeFar = shadows_.cascadeSplits[cascade];
         std::array<Vector3, 8> corners{};
         std::size_t cornerIndex = 0;
         Vector3 center{};
@@ -152,7 +151,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                     ? settings.cameraView->orthoHeight * .5F
                     : depth * halfFovTangent;
             const float halfWidth = halfHeight * aspect;
-            const Vector3 sliceCenter = addVectors(cameraPosition_, scaleVector(cameraForward, depth));
+            const Vector3 sliceCenter = addVectors(view_.cameraPosition, scaleVector(cameraForward, depth));
             const auto projectionShift = settings.cameraView
                                              ? cameraProjectionRayOffset(*settings.cameraView, cameraRight,
                                                                          cameraUp, halfWidth, halfHeight)
@@ -181,7 +180,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         const Vector3 snapUp = std::abs(dot(lightDirection, worldUp)) > .97F ? Vector3{0, 0, 1} : worldUp;
         const Vector3 snapRight = normalize(cross(snapUp, lightDirection));
         const Vector3 snapVertical = normalize(cross(lightDirection, snapRight));
-        const float worldTexel = 2 * radius / static_cast<float>(shadowCascadeResolution_);
+        const float worldTexel = 2 * radius / static_cast<float>(shadows_.cascadeResolution);
         const float dx = std::round(dot(center, snapRight) / worldTexel) * worldTexel - dot(center, snapRight);
         const float dy =
             std::round(dot(center, snapVertical) / worldTexel) * worldTexel - dot(center, snapVertical);
@@ -192,50 +191,50 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         const Matrix4 lightView = lookAt(lightEye, center, lightUp);
         const Matrix4 lightProjection =
             orthographic(-radius, radius, -radius, radius, depthFit.nearPlane, depthFit.farPlane);
-        cascadeLightViewProjections_[cascade] = multiply(lightProjection, lightView);
-        shadowCascadeFrusta_[cascade] = scene::extractFrustumPlanes(cascadeLightViewProjections_[cascade]);
+        shadows_.cascadeLightViewProjections[cascade] = multiply(lightProjection, lightView);
+        shadows_.cascadeFrusta[cascade] = scene::extractFrustumPlanes(shadows_.cascadeLightViewProjections[cascade]);
         cascadeNear = cascadeFar;
     }
 
-    UniformBufferObject uniform{};
-    referenceCamera_ = settings.cameraView ? resolveReferenceCamera(*settings.cameraView) : std::nullopt;
+    mesh::UniformBufferObject uniform{};
+    surface_.referenceCamera = settings.cameraView ? resolveReferenceCamera(*settings.cameraView) : std::nullopt;
     uniform.referenceCamera.control[2] = 0;
-    if (referenceCamera_) {
-        if (!referenceCameraPrepared_)
+    if (surface_.referenceCamera) {
+        if (!surface_.referenceCameraPrepared)
             throw std::invalid_argument(
                 "Reference camera requires project reference programs prepared before scene loading");
         if (settings.antiAliasing == 3)
             throw std::invalid_argument("Reference camera requires a spatial anti-aliasing mode; temporal "
                                         "reference motion is not prepared");
-        if (settings.screenSpaceReflection.enabled || viewFog_)
+        if (settings.screenSpaceReflection.enabled || lighting_.fog)
             throw std::invalid_argument("Reference camera screen-space reflection and view-fog projection "
                                         "require separate qualification");
-        if (SceneReferenceDepthPass::active(referenceCamera_).depth &&
-            (!referencePass_.ready() || rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
+        if (SceneReferenceDepthPass::active(surface_.referenceCamera).depth &&
+            (!surface_.referencePass.ready() || view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
              settings.antiAliasing == 4))
             throw std::invalid_argument(
                 "Scene reference depth requires prepared single-sample spatial attachments");
-        if (SceneReferenceDepthPass::active(referenceCamera_).visibility &&
-            !referencePass_.targets().visibilityInputs())
+        if (SceneReferenceDepthPass::active(surface_.referenceCamera).visibility &&
+            !surface_.referencePass.targets().visibilityInputs())
             throw std::invalid_argument(
                 "Scene reference visibility inputs must be prepared before scene loading");
-        if (SceneReferenceDepthPass::active(referenceCamera_).objects && !referencePass_.hasObjects())
+        if (SceneReferenceDepthPass::active(surface_.referenceCamera).objects && !surface_.referencePass.hasObjects())
             throw std::invalid_argument(
                 "Scene reference object visibility must be prepared before scene loading");
-        uniform.referenceCamera = referenceRasterProjectionParameters(*referenceCamera_);
-        uniform.referenceCamera.control[3] = SceneReferenceDepthPass::active(referenceCamera_).objects ? 1U : 0U;
+        uniform.referenceCamera = referenceRasterProjectionParameters(*surface_.referenceCamera);
+        uniform.referenceCamera.control[3] = SceneReferenceDepthPass::active(surface_.referenceCamera).objects ? 1U : 0U;
     }
     // The actual view rotation is independent of sky projection scale.
-    uniform.cameraRight = {viewMatrix_[0], viewMatrix_[4], viewMatrix_[8], samplingJitter_[0]};
-    uniform.cameraUp = {viewMatrix_[1], viewMatrix_[5], viewMatrix_[9], samplingJitter_[1]};
+    uniform.cameraRight = {view_.viewMatrix[0], view_.viewMatrix[4], view_.viewMatrix[8], view_.samplingJitter[0]};
+    uniform.cameraUp = {view_.viewMatrix[1], view_.viewMatrix[5], view_.viewMatrix[9], view_.samplingJitter[1]};
     const auto& reflection = settings.screenSpaceReflection;
     const bool reflectionActive = screenSpaceReflectionActive(
-        reflection, settings.sceneLightingEnabled, qaIsolationMode_, !(qaEffectMode_ == 5 && !qaEffectEnabled_));
+        reflection, settings.sceneLightingEnabled, view_.qaIsolationMode, !(view_.qaEffectMode == 5 && !view_.qaEffectEnabled));
     const bool reflectionComputed =
-        screenReflectionPrepared() && reflection.algorithm == reflectionAlgorithmRequest_ &&
-        (!projectedReflections_ || (samplingProjectionMatrix_[11] == -1 && samplingProjectionMatrix_[15] == 0 &&
-                                    samplingProjectionMatrix_[10] < -1 && samplingProjectionMatrix_[14] < 0));
-    uniform.screenReflectionWorldToClip = multiply(samplingProjectionMatrix_, viewMatrix_);
+        screenReflectionPrepared() && reflection.algorithm == reflection_.algorithmRequest &&
+        (!reflection_.projectedReflections || (view_.samplingProjectionMatrix[11] == -1 && view_.samplingProjectionMatrix[15] == 0 &&
+                                    view_.samplingProjectionMatrix[10] < -1 && view_.samplingProjectionMatrix[14] < 0));
+    uniform.screenReflectionWorldToClip = multiply(view_.samplingProjectionMatrix, view_.viewMatrix);
     uniform.screenReflectionTrace = {reflectionActive ? (reflectionComputed ? 2.F : 1.F) : 0.F,
                                      reflection.maxDistance, reflection.thickness, reflection.normalBias};
     uniform.screenReflectionQuality = {float(reflection.maxSteps), reflection.maxRoughness, reflection.edgeFade,
@@ -267,7 +266,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     }
     uniform.skyColor = {settings.sky.color[0], settings.sky.color[1], settings.sky.color[2], 1};
     if (settings.sky.mode == SkyMode::Procedural && skyScale > 0.F)
-        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : scene_, uniform.skyRight,
+        writeSkyLayer(frame.sceneSnapshot ? *frame.sceneSnapshot : view_.scene, uniform.skyRight,
                       uniform.skyUp, uniform.skyColor, uniform.skyDetail,
                       frame.simulationPresentationSeconds.value_or(frame.timeSeconds), frame.skyDetailTier);
     uniform.skyParameters = {static_cast<float>(settings.sky.mode), settings.sky.intensity,
@@ -277,9 +276,9 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                                settings.sky.rotationDegrees * kPi / 180.F,
                                float(settings.environmentSpecularModel)};
     uniform.cameraPosition = {
-        cameraPosition_[0],
-        cameraPosition_[1],
-        cameraPosition_[2],
+        view_.cameraPosition[0],
+        view_.cameraPosition[1],
+        view_.cameraPosition[2],
         1.0F,
     };
     uniform.cameraForward = {
@@ -288,19 +287,19 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         cameraForward[2],
         0.0F,
     };
-    reflectionShadingActive_[currentFrame_] = reflectionActive;
-    reflectionActive_[currentFrame_] = reflectionActive && reflectionComputed;
-    singlePassOpaqueActive_ = singlePassOpaquePrepared_ && graphics_.view().resolve != VK_NULL_HANDLE &&
-                              settings.sceneLightingEnabled && !referenceCamera_ && !gizmoActive_ &&
-                              selectedPrimitiveIndex_ < 0 && qaIsolationMode_ == 0 && qaEffectMode_ == 0 &&
+    reflection_.shadingActive[view_.currentFrame] = reflectionActive;
+    reflection_.active[view_.currentFrame] = reflectionActive && reflectionComputed;
+    surface_.singlePassOpaqueActive = surface_.singlePassOpaquePrepared && bindings_.graphics.view().resolve != VK_NULL_HANDLE &&
+                              settings.sceneLightingEnabled && !surface_.referenceCamera && !view_.gizmoActive &&
+                              view_.selectedPrimitiveIndex < 0 && view_.qaIsolationMode == 0 && view_.qaEffectMode == 0 &&
                               (!reflectionActive || reflectionComputed);
-    opaqueRadianceActive_ = !singlePassOpaqueActive_ && opaqueRadiance_ && reflectionActive_[currentFrame_] &&
-                            !referenceCamera_ && !gizmoActive_ && qaIsolationMode_ == 0 && qaEffectMode_ == 0 &&
-                            std::any_of(sampling_.opaqueRadiance().begin(), sampling_.opaqueRadiance().end(),
+    surface_.opaqueRadianceActive = !surface_.singlePassOpaqueActive && surface_.opaqueRadiance && reflection_.active[view_.currentFrame] &&
+                            !surface_.referenceCamera && !view_.gizmoActive && view_.qaIsolationMode == 0 && view_.qaEffectMode == 0 &&
+                            std::any_of(bindings_.sampling.opaqueRadiance().begin(), bindings_.sampling.opaqueRadiance().end(),
                                         [](VkPipeline p) { return p != VK_NULL_HANDLE; });
-    reflectionSettings_[currentFrame_] = reflection;
-    auto& traceView = reflectionViews_[currentFrame_];
-    traceView.projection = samplingProjectionMatrix_;
+    reflection_.settings[view_.currentFrame] = reflection;
+    auto& traceView = reflection_.views[view_.currentFrame];
+    traceView.projection = view_.samplingProjectionMatrix;
     traceView.worldToClip = uniform.screenReflectionWorldToClip;
     for (unsigned axis = 0; axis < 3; ++axis) {
         traceView.position[axis] = uniform.cameraPosition[axis];
@@ -309,10 +308,10 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         traceView.forward[axis] = uniform.cameraForward[axis];
     }
     uniform.clusterGrid = {
-        static_cast<float>(kClusterGridX),
-        static_cast<float>(kClusterGridY),
-        static_cast<float>(kClusterGridZ),
-        static_cast<float>(frameLights_.lights().size()),
+        static_cast<float>(mesh::kClusterGridX),
+        static_cast<float>(mesh::kClusterGridY),
+        static_cast<float>(mesh::kClusterGridZ),
+        static_cast<float>(lighting_.frameLights.lights().size()),
     };
     uniform.clusterDepth = {
         settings.cameraNear,
@@ -321,16 +320,16 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
         static_cast<float>(std::max(frame.swapchainHeight, 1U)),
     };
     uniform.cascadeSplits = {
-        cascadeSplits_[0],
-        cascadeSplits_[1],
-        cascadeSplits_[2],
-        cascadeSplits_[3],
+        shadows_.cascadeSplits[0],
+        shadows_.cascadeSplits[1],
+        shadows_.cascadeSplits[2],
+        shadows_.cascadeSplits[3],
     };
     uniform.renderingParameters = {
         settings.outline.silhouetteWidthPixels * (settings.antiAliasing == 2 ? 2.F : 1.F),
         settings.stylizedLightingEnabled ? settings.styleMaskStrength : 0.0F,
         settings.stylizedLightingEnabled ? settings.diffuseBandThreshold : -1.0F,
-        mainShadowKernelParameter(mainLightShadowFilter_, settings.shadow.maximumFilterRadiusTexels),
+        mainShadowKernelParameter(shadows_.filter, settings.shadow.maximumFilterRadiusTexels),
     };
     constexpr std::array<std::array<float, 4>, 5> kShowcasePresets = {{
         {0.0F, 1.08F, 0.24F, 0.18F},
@@ -342,17 +341,17 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.showcaseParameters =
         kShowcasePresets[std::min<std::size_t>(settings.showcasePreset, kShowcasePresets.size() - 1)];
     uniform.qaParameters = {
-        static_cast<float>(qaIsolationMode_),
-        static_cast<float>(qaEffectMode_),
-        qaEffectEnabled_ ? 1.0F : 0.0F,
-        qaHarnessEnabled_ ? 1.0F : 0.0F,
+        static_cast<float>(view_.qaIsolationMode),
+        static_cast<float>(view_.qaEffectMode),
+        view_.qaEffectEnabled ? 1.0F : 0.0F,
+        view_.qaHarnessEnabled ? 1.0F : 0.0F,
     };
-    frameCharacterLight_ = mainCharacterLight && mainCharacterLight != mainSceneLight
+    view_.frameCharacterLight = mainCharacterLight && mainCharacterLight != mainSceneLight
                                ? scaleVector(mainCharacterLight->shape.direction, -1.F)
                                : lightDirection;
     uniform.faceLightDirection = {0, 0, -1, 0};
     uniform.faceSdfParameters = {
-        faceSdfPrepared_ && settings.faceSdf.enabled ? 1.0F : 0.0F,
+        inventory_.faceSdfPrepared && settings.faceSdf.enabled ? 1.0F : 0.0F,
         settings.faceSdf.threshold,
         settings.faceSdf.softness,
         settings.faceSdf.mirrorHorizontal ? 1.0F : 0.0F,
@@ -372,7 +371,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                                      npr.ambientWeight, npr.specularFloor};
     if (mainCharacterLight) {
         const auto id = stableSceneLightId(mainCharacterLight->id);
-        const auto& lights = frameLights_.lights();
+        const auto& lights = lighting_.frameLights.lights();
         for (std::size_t index = 0; index < lights.size(); ++index)
             if (lights[index].stableId == id) {
                 uniform.nprLightingParameters[1] = static_cast<float>(index);
@@ -382,7 +381,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
                 break;
             }
     }
-    const auto& probe = scene_.reflectionProbe;
+    const auto& probe = view_.scene.reflectionProbe;
     const auto probeLod = probe.lodMapping ? probe.lodMapping->shaderParameters() : std::array<float, 3>{};
     uniform.probeCenter = {probe.center[0], probe.center[1], probe.center[2], probeLod[0]};
     uniform.probeHalfExtents = {probe.halfExtents[0], probe.halfExtents[1], probe.halfExtents[2], probeLod[1]};
@@ -390,45 +389,45 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     uniform.probeCapture = {projectionOrigin[0], projectionOrigin[1], projectionOrigin[2], probeLod[2]};
     uniform.probeParameters = {!probe.texture.empty() ? 1.F : 0.F, probe.intensity, probe.blendDistance,
                                probe.boxProjection ? 1.F : 0.F};
-    const auto& gi = scene_.irradianceVolume;
-    const auto& origin = activeGrid ? activeGrid->origin : irradianceVolume_.origin;
+    const auto& gi = view_.scene.irradianceVolume;
+    const auto& origin = activeGrid ? activeGrid->origin : lighting_.irradianceVolume.origin;
     uniform.irradianceOriginSpacing = {origin[0], origin[1], origin[2],
-                                       activeGrid ? activeGrid->spacing : irradianceVolume_.spacing};
+                                       activeGrid ? activeGrid->spacing : lighting_.irradianceVolume.spacing};
     const auto& irradianceDimensions = activeGrid                 ? activeGrid->dimensions
-                                       : irradianceClipmapActive_ ? irradianceClipmapDimensions_
-                                                                  : irradianceVolume_.dimensions;
+                                       : lighting_.irradianceClipmapActive ? lighting_.irradianceClipmapDimensions
+                                                                  : lighting_.irradianceVolume.dimensions;
     uniform.irradianceDimensionsEnabled = {
         float(irradianceDimensions[0]), float(irradianceDimensions[1]), float(irradianceDimensions[2]),
-        float(irradianceGridQueryFlags(gi.sampling.enabledFlags(gi.enabled && (activeGrid || irradianceClipmap_ ||
-                                                                               !irradianceVolume_.cells.empty())),
-                                       activeGrid ? activeGrid->basis : irradianceVolume_.basis))};
+        float(irradianceGridQueryFlags(gi.sampling.enabledFlags(gi.enabled && (activeGrid || lighting_.irradianceClipmap ||
+                                                                               !lighting_.irradianceVolume.cells.empty())),
+                                       activeGrid ? activeGrid->basis : lighting_.irradianceVolume.basis))};
     uniform.irradianceParameters = {gi.intensity, gi.sampling.normalOffset, gi.sampling.jitterAmplitude,
                                     gi.sampling.phase};
-    const auto& depthSource = overlaySceneDepth_.at(currentFrame_);
+    const auto& depthSource = surface_.overlaySceneDepth.at(view_.currentFrame);
     const bool depthAvailable = reflectionActive && reflectionComputed && depthSource.view != VK_NULL_HANDLE &&
                                 depthSource.image.width == frame.swapchainWidth &&
                                 depthSource.image.height == frame.swapchainHeight;
     const bool lit =
-        renderSettings_ && renderSettings_->sceneLightingEnabled && renderSettings_->nprLighting.enabled;
-    sampling_.beginFrame(currentFrame_, depthAvailable,
+        view_.settings && view_.settings->sceneLightingEnabled && view_.settings->nprLighting.enabled;
+    bindings_.sampling.beginFrame(view_.currentFrame, depthAvailable,
                          {uniform.clusterLighting[0], uniform.qaParameters[0], uniform.qaParameters[1],
                           uniform.qaParameters[2], uniform.screenReflectionTrace[0]},
-                         lit, opaqueRadianceActive_, qaIsolationMode_, qaEffectMode_);
+                         lit, surface_.opaqueRadianceActive, view_.qaIsolationMode, view_.qaEffectMode);
     // Only the audited ordinary opaque path can use this copy. Its shaders
     // have no time-dependent texture layers or refraction.
-    staticCamera_ = uniform;
-    staticCamera_.unlitTimeExposure[0] = 0.F;
-    std::memcpy(uniformBuffers_[currentFrame_].mapped, &uniform, sizeof(uniform));
+    view_.staticCamera = uniform;
+    view_.staticCamera.unlitTimeExposure[0] = 0.F;
+    std::memcpy(bindings_.uniformBuffers[view_.currentFrame].mapped, &uniform, sizeof(uniform));
 }
 
 void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const Matrix4& projection) {
     std::vector<RenderLight> lights;
-    lights.reserve(scene_.lights.size());
+    lights.reserve(view_.scene.lights.size());
     const auto* mainSceneLight =
-        renderSettings_->sceneLightingEnabled
-            ? scene::primaryDirectionalLight(scene_.lights, scene::DirectionalLightReceiver::Surfaces)
+        view_.settings->sceneLightingEnabled
+            ? scene::primaryDirectionalLight(view_.scene.lights, scene::DirectionalLightReceiver::Surfaces)
             : nullptr;
-    for (const scene::SceneLightDesc& source : scene_.lights) {
+    for (const scene::SceneLightDesc& source : view_.scene.lights) {
         if (!source.enabled) {
             continue;
         }
@@ -436,7 +435,7 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         const float depth = -viewPosition[2];
         if (source.shape.type != LightKind::Directional &&
             !source.shape.characterResponse.isProjectedColorBlend() &&
-            (depth + source.radius < renderSettings_->cameraNear || source.radius <= 0.0F)) {
+            (depth + source.radius < view_.settings->cameraNear || source.radius <= 0.0F)) {
             continue;
         }
         const float clipX = projection[0] * viewPosition[0] + projection[4] * viewPosition[1] +
@@ -466,44 +465,44 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         light.rasterShadowCaster = mainSceneLight == &source;
         lights.push_back(light);
     }
-    frameLights_.setLights(std::move(lights), kMaxSceneLights);
-    const bool orthographic = renderSettings_->cameraView &&
-                              renderSettings_->cameraView->projection == CameraProjectionKind::Orthographic;
+    lighting_.frameLights.setLights(std::move(lights), mesh::kMaxSceneLights);
+    const bool orthographic = view_.settings->cameraView &&
+                              view_.settings->cameraView->projection == CameraProjectionKind::Orthographic;
     const ClusterGridDesc gridDesc{
-        kClusterGridX,
-        kClusterGridY,
-        kClusterGridZ,
-        renderSettings_->cameraNear,
-        renderSettings_->cameraFar,
+        mesh::kClusterGridX,
+        mesh::kClusterGridY,
+        mesh::kClusterGridZ,
+        view_.settings->cameraNear,
+        view_.settings->cameraFar,
         projection[0],
         projection[5],
         orthographic,
         orthographic ? projection[12] : -projection[8],
         orthographic ? projection[13] : -projection[9],
     };
-    if (!clusteredLightGrid_)
-        clusteredLightGrid_ = std::make_unique<ClusteredLightGrid>(gridDesc);
-    else if (clusteredLightGrid_->desc() != gridDesc)
-        clusteredLightGrid_->configure(gridDesc);
-    auto& grid = *clusteredLightGrid_;
-    grid.assign(frameLights_.lights());
-    frameLights_.gpuData(packedLights_);
+    if (!lighting_.clusteredLightGrid)
+        lighting_.clusteredLightGrid = std::make_unique<ClusteredLightGrid>(gridDesc);
+    else if (lighting_.clusteredLightGrid->desc() != gridDesc)
+        lighting_.clusteredLightGrid->configure(gridDesc);
+    auto& grid = *lighting_.clusteredLightGrid;
+    grid.assign(lighting_.frameLights.lights());
+    lighting_.frameLights.gpuData(lighting_.packedLights);
     const auto& receivers = grid.gpuReceiverData();
-    if (!clusteredLightingReported_) {
+    if (!lighting_.clusteredLightingReported) {
         azurerender::RuntimeDiagnostics::instance().print(
-            "render", "Clustered lighting: " + std::to_string(frameLights_.lights().size()) + " lights, " +
+            "render", "Clustered lighting: " + std::to_string(lighting_.frameLights.lights().size()) + " lights, " +
                           std::to_string(grid.referenceCount()) + " cluster references, " +
                           std::to_string(receivers.indices.size()) + " stored receiver indices");
-        clusteredLightingReported_ = true;
+        lighting_.clusteredLightingReported = true;
     }
 
-    rhi::GpuBuffer& lightBuffer = lightBuffers_[currentFrame_];
+    rhi::GpuBuffer& lightBuffer = lighting_.lightBuffers[view_.currentFrame];
     std::memset(lightBuffer.mapped, 0, static_cast<std::size_t>(lightBuffer.size));
-    if (!packedLights_.empty()) {
-        std::memcpy(lightBuffer.mapped, packedLights_.data(), packedLights_.size() * sizeof(RenderLightGpu));
+    if (!lighting_.packedLights.empty()) {
+        std::memcpy(lightBuffer.mapped, lighting_.packedLights.data(), lighting_.packedLights.size() * sizeof(RenderLightGpu));
     }
-    rhi::GpuBuffer& headerBuffer = clusterHeaderBuffers_[currentFrame_];
-    rhi::GpuBuffer& indexBuffer = clusterIndexBuffers_[currentFrame_];
+    rhi::GpuBuffer& headerBuffer = lighting_.clusterHeaderBuffers[view_.currentFrame];
+    rhi::GpuBuffer& indexBuffer = lighting_.clusterIndexBuffers[view_.currentFrame];
     using Header = ClusteredLightGrid::ReceiverData::Header;
     if (receivers.headers.size() > headerBuffer.size / sizeof(Header) ||
         receivers.indices.size() > indexBuffer.size / sizeof(std::uint32_t))

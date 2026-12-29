@@ -6,7 +6,6 @@
 #include "render/scene_passes/SceneOutlinePass.hpp"
 #include "scene/TransformParity.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <array>
@@ -27,12 +26,12 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
     bool refractive = false;
     bool compositeReceiver = false;
     bool colorRequired = screenSpaceReflectionActive(snapshot.settings.screenSpaceReflection,
-                                                     snapshot.settings.sceneLightingEnabled, qaIsolationMode_,
-                                                     !(qaEffectMode_ == 5 && !qaEffectEnabled_));
-    bool sampled = colorRequired || viewFog_ != nullptr;
+                                                     snapshot.settings.sceneLightingEnabled, view_.qaIsolationMode,
+                                                     !(view_.qaEffectMode == 5 && !view_.qaEffectEnabled));
+    bool sampled = colorRequired || lighting_.fog != nullptr;
     if (snapshot.settings.sceneLightingEnabled && snapshot.settings.nprLighting.enabled &&
-        !(qaEffectMode_ == 4 && !qaEffectEnabled_)) {
-        const auto& lights = frameLights_.lights();
+        !(view_.qaEffectMode == 4 && !view_.qaEffectEnabled)) {
+        const auto& lights = lighting_.frameLights.lights();
         sampled |= std::any_of(lights.begin(), lights.end(), [](const RenderLight& light) {
             const auto& response = light.shape.characterResponse;
             return response.present &&
@@ -42,7 +41,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
         });
     }
     for (const auto& span : snapshot.visibleSpans) {
-        const auto& mesh = sceneMeshes_.at(span.meshKey);
+        const auto& mesh = inventory_.meshes.at(span.meshKey);
         for (const auto& material : mesh.materials) {
             refractive |= (material.materialFeatures & MaterialFeatureSceneRefraction) != 0;
             sampled |= material.nprDiffuse.screenLightingNormal;
@@ -60,13 +59,13 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
     if (!sampled && !compositeReceiver && !depthShell && !snapshot.singlePassOpaqueActive) return;
     colorRequired |= compositeReceiver || snapshot.singlePassOpaqueActive;
     if (refractive && snapshot.settings.characterPresentation.backgroundEnabled) {
-        const auto& pipelines = graphics_.view();
-        const auto index = bindlessTextures_ ? context.currentFrame : context.currentFrame * totalMaterialCount();
+        const auto& pipelines = bindings_.graphics.view();
+        const auto index = bindings_.bindlessTextures ? context.currentFrame : context.currentFrame * totalMaterialCount();
         commands.setViewport(static_cast<float>(context.renderExtent.width),
                              static_cast<float>(context.renderExtent.height));
         commands.setScissor(context.renderExtent);
         commands.bindPipeline(pipelines.snapshotBackground);
-        commands.bindDescriptorSet(pipelines.layout, sceneBindings_.sets().at(index));
+        commands.bindDescriptorSet(pipelines.layout, bindings_.descriptors.sets().at(index));
         commands.draw(3);
         if (auto* counters = context.submissionCounters) {
             ++counters->pipelineBinds;
@@ -78,7 +77,7 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,
         recordDepthCoverage(context, snapshot, commands, DepthCoverageMode::SnapshotPrefill);
     recordDepthCoverage(context, snapshot, commands,
                         colorRequired ? DepthCoverageMode::SnapshotColor : DepthCoverageMode::SnapshotDepth);
-    if (colorRequired && surfaceOverlays_.enabled())
+    if (colorRequired && surface_.surfaceOverlays.enabled())
         recordSurfaceOverlays(snapshot, commands, SceneSurfaceOverlays::Target::Snapshot);
     if (depthShell && !colorRequired)
         recordOutlineShells(context, snapshot, commands, snapshot.visibleSpans, OutlineShellPass::SnapshotDepth);
@@ -90,35 +89,35 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                                                  SceneSubmissionCounters* counters) {
     const bool validation = mode == DepthCoverageMode::RadianceValidation;
     const bool referenceDepth = mode == DepthCoverageMode::ReferenceDepth;
-    const bool visibilityInputs = referenceDepth && SceneReferenceDepthPass::active(referenceCamera_).visibility;
+    const bool visibilityInputs = referenceDepth && SceneReferenceDepthPass::active(surface_.referenceCamera).visibility;
     const float normalAxes =
-        visibilityInputs ? static_cast<float>(referencePositionFrameCode(referenceCamera_->descriptor().frame))
+        visibilityInputs ? static_cast<float>(referencePositionFrameCode(surface_.referenceCamera->descriptor().frame))
                          : 0.F;
     const bool mainPrefill = mode == DepthCoverageMode::MainPrefill;
     const bool prefill = mainPrefill || mode == DepthCoverageMode::SnapshotPrefill;
     const bool colorRequired = mode == DepthCoverageMode::SnapshotColor;
-    commands.bindVertexStream(1, meshes_->white(), 0);
+    commands.bindVertexStream(1, inventory_.gpu->white(), 0);
     const auto& prefillPipelines =
-        mainPrefill ? graphics_.view().depth.mainPrefill : graphics_.view().depth.snapshotPrefill;
+        mainPrefill ? bindings_.graphics.view().depth.mainPrefill : bindings_.graphics.view().depth.snapshotPrefill;
     const auto& coveredPrefillPipelines =
-        mainPrefill ? graphics_.view().depth.mainCovered : graphics_.view().depth.snapshotCovered;
+        mainPrefill ? bindings_.graphics.view().depth.mainCovered : bindings_.graphics.view().depth.snapshotCovered;
     commands.setViewport(static_cast<float>(context.renderExtent.width),
                          static_cast<float>(context.renderExtent.height));
     commands.setScissor(context.renderExtent);
-    if (bindlessTextures_) {
-        commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[context.currentFrame]);
+    if (bindings_.bindlessTextures) {
+        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[context.currentFrame]);
         if (counters) ++counters->descriptorSetBinds;
     }
     // The reference depth clip interval is independent of the main camera's device depth.
     std::vector<scene::InstanceSpan> referenceSpans;
     if (referenceDepth) referenceSpans = scene::visibleInstanceSpans(snapshot.instances);
     const auto& spans = referenceDepth ? referenceSpans : snapshot.visibleSpans;
-    const bool stencilEnabled = referenceDepth && referencePass_.targets().stencilEnabled();
+    const bool stencilEnabled = referenceDepth && surface_.referencePass.targets().stencilEnabled();
     const auto recordSpan = [&](std::size_t spanIndex, bool respectStencil) {
         const auto& span = spans[spanIndex];
         const auto key = span.meshKey, first = span.firstInstance, count = span.instanceCount;
-        const auto& mesh = sceneMeshes_.at(key);
-        const auto& range = materialTable_.range(key);
+        const auto& mesh = inventory_.meshes.at(key);
+        const auto& range = inventory_.materials.range(key);
         const auto textureBase = range.textureBase;
         const auto materialBase = range.first;
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
@@ -153,40 +152,40 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 !colorRequired && !(m.alphaMode == AssetAlphaMode::Mask &&
                                     (m.materialFeatures & MaterialFeatureEyeRadialSurface) != 0);
             const bool ordinaryColor =
-                colorRequired && ordinaryOpaqueMaterial(m) && rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT;
-            const auto classPipeline = sampling_.materialClassPipeline(m, mirrored, true);
+                colorRequired && ordinaryOpaqueMaterial(m) && view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT;
+            const auto classPipeline = bindings_.sampling.materialClassPipeline(m, mirrored, true);
             const bool classColor =
                 colorRequired && !ordinaryOpaqueMaterial(m) && fullyCoveredClassMaterial(m, 1.F) &&
-                rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && classPipeline != VK_NULL_HANDLE;
+                view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT && classPipeline != VK_NULL_HANDLE;
             const auto depthPipeline =
                 prefill ? prefillPipelines[m.doubleSided ? 2
                                            : mirrored    ? 1
                                                          : 0]
                 : simpleDepth
-                    ? (m.coverageTexture.present ? graphics_.view().depth.snapshotCoverage
-                                                 : graphics_.view().depth.snapshotOnly)[m.doubleSided ? 2
+                    ? (m.coverageTexture.present ? bindings_.graphics.view().depth.snapshotCoverage
+                                                 : bindings_.graphics.view().depth.snapshotOnly)[m.doubleSided ? 2
                                                                                         : mirrored    ? 1
                                                                                                       : 0]
-                : ordinaryOpaqueMaterial(m) ? sampling_.snapshots()[surfaceFacingIndex(m.doubleSided, mirrored)]
+                : ordinaryOpaqueMaterial(m) ? bindings_.sampling.snapshots()[surfaceFacingIndex(m.doubleSided, mirrored)]
                 : (m.materialFeatures & MaterialFeatureHairPixelIntegral)
                     ? hairIntegralPipeline(m, mirrored, true)
                 : classPipeline ? classPipeline
-                                : graphics_.view().depth.overlay[surfaceFacingIndex(m.doubleSided, mirrored)];
+                                : bindings_.graphics.view().depth.overlay[surfaceFacingIndex(m.doubleSided, mirrored)];
             if (referenceDepth) {
                 const auto& pipelines =
-                    visibilityInputs ? graphics_.view().depth.visibility : graphics_.view().depth.reference;
+                    visibilityInputs ? bindings_.graphics.view().depth.visibility : bindings_.graphics.view().depth.reference;
                 const auto stencilRole = stencilEnabled ? static_cast<std::size_t>(m.referenceDepthStencil) : 0;
                 commands.bindPipeline(pipelines[stencilRole][m.doubleSided ? 2 : mirrored ? 1 : 0]);
             } else if (!prefill && !ordinaryColor && !classColor)
-                commands.bindPipeline(sampling_.materialUvPipeline(
-                    m, validation ? sampling_.radianceValidation()[surfaceFacingIndex(m.doubleSided, mirrored)]
+                commands.bindPipeline(bindings_.sampling.materialUvPipeline(
+                    m, validation ? bindings_.sampling.radianceValidation()[surfaceFacingIndex(m.doubleSided, mirrored)]
                                   : (simpleDepth ? depthPipeline
-                                                 : sampling_.materialLightingPipeline(m, depthPipeline))));
-            const auto set = bindlessTextures_ ? context.currentFrame
+                                                 : bindings_.sampling.materialLightingPipeline(m, depthPipeline))));
+            const auto set = bindings_.bindlessTextures ? context.currentFrame
                                                : context.currentFrame * totalMaterialCount() + materialBase +
                                                      primitive.materialIndex;
-            if (!bindlessTextures_) {
-                commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[set]);
+            if (!bindings_.bindlessTextures) {
+                commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[set]);
                 if (counters) ++counters->descriptorSetBinds;
             }
             if (counters && !prefill && !ordinaryColor && !classColor) ++counters->pipelineBinds;
@@ -206,9 +205,9 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                 material.hairParameters = {normalMode, hair.surfaceNormalScale, hair.tangentSign, normalAxes};
             }
             float lastGain = -1.F;
-            MorphPushConstants morph{};
+            mesh::MorphPushConstants morph{};
             morph.weights = snapshot.settings.morphWeights;
-            morph.textureBaseIndex = textureBase + primitive.materialIndex * kMaterialTextureSlots;
+            morph.textureBaseIndex = textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
             if (m.outlineSurface.projectSurface)
                 morph.weights[1] = snapshot.settings.antiAliasing == 2 ? 2.F : 1.F;
             morph.gizmoTransform = primitiveGizmoTransform(snapshot.gizmo, &primitive - mesh.primitives.data());
@@ -219,7 +218,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                     if (run.opacity == 0 || (validation && run.opacity != 1.F)) return;
                     if (lastGain != gain) {
                         material.emissiveStrength = m.emissiveStrength * gain;
-                        commands.pushConstants(graphics_.view().layout,
+                        commands.pushConstants(bindings_.graphics.view().layout,
                                                VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                                0, &material, sizeof(material));
                         if (counters) ++counters->pushConstantUpdates;
@@ -228,7 +227,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                     if (prefill) {
                         const auto facing = m.doubleSided ? 2 : mirrored ? 1 : 0;
                         const auto selected =
-                            rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && fullyCoveredPrefill(m, run.opacity)
+                            view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT && fullyCoveredPrefill(m, run.opacity)
                                 ? coveredPrefillPipelines[facing]
                                 : depthPipeline;
                         if (selected != boundPrefill) {
@@ -237,37 +236,37 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                             if (counters) ++counters->pipelineBinds;
                         }
                     } else if (ordinaryColor) {
-                        const auto selected = sampling_.materialLightingPipeline(
-                            m, sampling_.ordinaryOpaquePipeline(m, mirrored, true, run.opacity));
+                        const auto selected = bindings_.sampling.materialLightingPipeline(
+                            m, bindings_.sampling.ordinaryOpaquePipeline(m, mirrored, true, run.opacity));
                         if (selected != boundPrefill) {
                             commands.bindPipeline(selected);
                             boundPrefill = selected;
                             if (counters) ++counters->pipelineBinds;
                         }
                     } else if (classColor) {
-                        const auto selected = sampling_.materialLightingPipeline(
-                            m, sampling_.materialClassPipeline(m, mirrored, true, run.opacity));
+                        const auto selected = bindings_.sampling.materialLightingPipeline(
+                            m, bindings_.sampling.materialClassPipeline(m, mirrored, true, run.opacity));
                         if (selected != boundPrefill) {
                             commands.bindPipeline(selected);
                             boundPrefill = selected;
                             if (counters) ++counters->pipelineBinds;
                         }
                     }
-                    if (surfaceRadiance_ && !referenceDepth) {
+                    if (surface_.surfaceRadiance && !referenceDepth) {
                         const auto first = primitive.firstIndex <= UINT32_MAX &&
                                                    primitive.indexCount <= UINT32_MAX - primitive.firstIndex
                                                ? static_cast<std::uint32_t>(primitive.firstIndex)
                                                : UINT32_MAX;
                         std::memcpy(&morph.weights[0], &first, 4);
                     }
-                    if (opaqueRadianceActive_ && ((ordinaryColor && opaqueRadianceMaterial(m, run.opacity)) ||
+                    if (surface_.opaqueRadianceActive && ((ordinaryColor && opaqueRadianceMaterial(m, run.opacity)) ||
                                                   (classColor && reusableFabric(m, run.opacity)))) {
                         const std::uint32_t firstIndex = primitive.firstIndex;
                         std::memcpy(&morph.weights[0], &firstIndex, 4);
-                        std::memcpy(&morph.weights[1], &outlineMaskViewExtent_.width, 4);
+                        std::memcpy(&morph.weights[1], &outline_.maskViewExtent.width, 4);
                     }
                     morph.nodeOpacity = run.opacity;
-                    commands.pushConstants(graphics_.view().layout,
+                    commands.pushConstants(bindings_.graphics.view().layout,
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                            sizeof(material), &morph, sizeof(morph));
                     if (counters) ++counters->pushConstantUpdates;
@@ -277,7 +276,7 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,
                         constexpr std::uint32_t stride = sizeof(VkDrawIndexedIndirectCommand);
                         for (std::uint32_t i = 0; i < run.instanceCount; ++i) {
                             const auto slot = snapshot.buffers.conservative.slot(run.firstInstance + i, pi);
-                            commands.pushConstants(graphics_.view().layout,
+                            commands.pushConstants(bindings_.graphics.view().layout,
                                                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 136,
                                                    &slot, sizeof(slot));
                             commands.drawIndexedIndirect(snapshot.buffers.conservativeIndirect,
@@ -319,40 +318,40 @@ void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
     const auto target = pass == OutlineShellPass::Color            ? Target::Color
                         : pass == OutlineShellPass::ReferenceDepth ? Target::ReferenceDepth
                                                                    : Target::SnapshotDepth;
-    const auto& pipelines = graphics_.view();
+    const auto& pipelines = bindings_.graphics.view();
     SceneOutlinePass::record(
-        {target, outlineProjectionEnabled_,
-         target == Target::ReferenceDepth && referencePass_.ready() && referencePass_.targets().stencilEnabled(),
+        {target, outline_.projectionEnabled,
+         target == Target::ReferenceDepth && surface_.referencePass.ready() && surface_.referencePass.targets().stencilEnabled(),
          materialFrame()},
-        {pipelines.outline, pipelines.depth.outline, pipelines.layout, sampling_, sceneBindings_.sets(),
-         totalMaterialCount(), context.currentFrame, bindlessTextures_},
+        {pipelines.outline, pipelines.depth.outline, pipelines.layout, bindings_.sampling, bindings_.descriptors.sets(),
+         totalMaterialCount(), context.currentFrame, bindings_.bindlessTextures},
         snapshot, commands, spans,
         [this](std::uint32_t key) -> SceneOutlinePass::Mesh {
-            const auto& range = materialTable_.range(key);
-            return {sceneMeshes_.at(key), range.first, range.textureBase};
+            const auto& range = inventory_.materials.range(key);
+            return {inventory_.meshes.at(key), range.first, range.textureBase};
         },
         counters, spanIndex);
 }
 
 VkPipeline CharacterSceneRenderer::hairIntegralPipeline(const AssetMaterial& material, bool mirrored,
                                                         bool snapshot) const {
-    if (rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT)
-        return sampling_.hairIntegralPipeline(material, mirrored, snapshot);
+    if (view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT)
+        return bindings_.sampling.hairIntegralPipeline(material, mirrored, snapshot);
     const auto facing = surfaceFacingIndex(material.doubleSided, mirrored);
-    if (snapshot) return graphics_.view().depth.overlay[facing];
-    return (material.alphaMode == AssetAlphaMode::Blend ? graphics_.view().surfaces.blend
-                                                        : graphics_.view().surfaces.opaque)[facing];
+    if (snapshot) return bindings_.graphics.view().depth.overlay[facing];
+    return (material.alphaMode == AssetAlphaMode::Blend ? bindings_.graphics.view().surfaces.blend
+                                                        : bindings_.graphics.view().surfaces.opaque)[facing];
 }
 
 void CharacterSceneRenderer::recordSurfaceOverlays(const SceneInstanceSnapshot& snapshot,
                                                    rhi::ICommandRecorder& commands,
                                                    SceneSurfaceOverlays::Target target,
                                                    SceneSubmissionCounters* counters) {
-    surfaceOverlays_.record(
+    surface_.surfaceOverlays.record(
         target, commands, snapshot.buffers, snapshot.visibleSpans,
         [this](std::uint32_t key) -> SceneSurfaceOverlays::MeshView {
-            const auto& range = materialTable_.range(key);
-            return {sceneMeshes_.at(key), range.textureBase, range.first};
+            const auto& range = inventory_.materials.range(key);
+            return {inventory_.meshes.at(key), range.textureBase, range.first};
         },
         [&](const SceneSurfaceOverlays::MeshView& view, const AssetPrimitive& primitive, std::uint32_t first,
             std::uint32_t count) {

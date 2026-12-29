@@ -9,7 +9,6 @@
 #include "render/RenderMath.hpp"
 #include "scene/TransformParity.hpp"
 #include "scenes/CharacterRecordingTransform.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <array>
@@ -42,8 +41,8 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
 
     // The global texture array serves every pipeline in this pass, so one
     // bind at the top replaces the per-primitive table switches.
-    if (bindlessTextures_) {
-        commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[context.currentFrame]);
+    if (bindings_.bindlessTextures) {
+        commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[context.currentFrame]);
         if (counters != nullptr) {
             ++counters->descriptorSetBinds;
         }
@@ -52,11 +51,11 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
     const auto& settings = snapshot->settings;
     const bool opaque = stage != MainStage::Transparent;
     if (opaque && settings.characterPresentation.backgroundEnabled) {
-        commands.bindPipeline(graphics_.view().background);
+        commands.bindPipeline(bindings_.graphics.view().background);
         if (counters) ++counters->pipelineBinds;
-        if (!bindlessTextures_) {
+        if (!bindings_.bindlessTextures) {
             const std::size_t backgroundDescriptorIndex = context.currentFrame * totalMaterialCount();
-            commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[backgroundDescriptorIndex]);
+            commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[backgroundDescriptorIndex]);
             if (counters != nullptr) {
                 ++counters->descriptorSetBinds;
             }
@@ -70,11 +69,11 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
             recordSinglePassOpaqueResolve(context, *snapshot, commands, counters);
         } else if (settings.sceneLightingEnabled && context.depthTestEnabled && !mainDepthSplitActive(context))
             recordDepthCoverage(context, *snapshot, commands, DepthCoverageMode::MainPrefill, counters);
-        const bool ssrComputedForFrame = reflectionActive_[snapshot->frameIndex];
+        const bool ssrComputedForFrame = reflection_.active[snapshot->frameIndex];
         bool screenRim = false, materialRim = false;
         if (snapshot->singlePassOpaqueActive && snapshot->settings.nprLighting.enabled) {
             using Mode = LightShape::CharacterResponse::SpecialMode;
-            for (const auto& light : frameLights_.lights()) {
+            for (const auto& light : lighting_.frameLights.lights()) {
                 const auto& response = light.shape.characterResponse;
                 if (!response.present || !light.shape.receivers.characters || light.intensity <= 0.F) continue;
                 screenRim |= response.specialMode == Mode::ScreenRim;
@@ -98,7 +97,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
             const std::uint32_t meshKey = span.meshKey;
             const std::uint32_t firstInstance = span.firstInstance;
             const std::uint32_t instanceCount = span.instanceCount;
-            const LoadedAsset& spanMesh = sceneMeshes_.at(meshKey);
+            const LoadedAsset& spanMesh = inventory_.meshes.at(meshKey);
             if (snapshot->singlePassOpaqueActive &&
                 std::none_of(
                     spanMesh.primitives.begin(), spanMesh.primitives.end(),
@@ -107,7 +106,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
             }
             commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
             commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
-            const auto& range = materialTable_.range(meshKey);
+            const auto& range = inventory_.materials.range(meshKey);
             for (const auto& primitive : spanMesh.primitives) {
                 const auto& material = spanMesh.materials[primitive.materialIndex];
                 if (material.alphaMode == AssetAlphaMode::Blend) continue;
@@ -120,23 +119,23 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
         }
     }
     if (stage == MainStage::All) recordOrderedStencil(*snapshot, commands, counters, true);
-    if (opaque && surfaceOverlays_.enabled() && (!snapshot->singlePassOpaqueActive || replaySurfaceOverlays))
+    if (opaque && surface_.surfaceOverlays.enabled() && (!snapshot->singlePassOpaqueActive || replaySurfaceOverlays))
         recordSurfaceOverlays(*snapshot, commands, SceneSurfaceOverlays::Target::Color, counters);
     if (opaque)
         recordOutlineShells(context, *snapshot, commands, snapshot->visibleSpans, OutlineShellPass::Color,
                             counters);
-    if (opaque && viewFog_) {
+    if (opaque && lighting_.fog) {
         const auto descriptor =
-            bindlessTextures_ ? context.currentFrame : context.currentFrame * totalMaterialCount();
-        viewFog_->record(commands, graphics_.view().layout, sceneBindings_.sets()[descriptor], counters);
+            bindings_.bindlessTextures ? context.currentFrame : context.currentFrame * totalMaterialCount();
+        lighting_.fog->record(commands, bindings_.graphics.view().layout, bindings_.descriptors.sets()[descriptor], counters);
     }
     if (stage != MainStage::Opaque) {
         for (std::size_t slot = firstTransparent; slot < transparentEnd; ++slot) {
             const scene::SceneInstance* instance = &snapshot->instances.at(snapshot->visibleIndices[slot]);
             const std::uint32_t firstInstance = instance->sourceIndex;
             const std::uint32_t meshKey = instance->meshKey;
-            const auto& mesh = sceneMeshes_.at(meshKey);
-            const auto& range = materialTable_.range(meshKey);
+            const auto& mesh = inventory_.meshes.at(meshKey);
+            const auto& range = inventory_.materials.range(meshKey);
             commands.bindVertexBuffer(snapshot->buffers.vertices.at(meshKey), 0);
             commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
             std::size_t oitReadIndex = snapshot->transparentOffsets.at(firstInstance);
@@ -165,7 +164,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, MainS
 void CharacterSceneRenderer::recordOrderedStencil(const SceneInstanceSnapshot& snapshot,
                                                   rhi::ICommandRecorder& commands,
                                                   SceneSubmissionCounters* counters, bool early) {
-    if (graphics_.view().surfaces.ordered.empty()) return;
+    if (bindings_.graphics.view().surfaces.ordered.empty()) return;
     struct Draw {
         std::uint16_t queue;
         std::uint32_t instance;
@@ -174,7 +173,7 @@ void CharacterSceneRenderer::recordOrderedStencil(const SceneInstanceSnapshot& s
     std::vector<Draw> draws;
     for (const auto index : snapshot.visibleIndices) {
         const auto& instance = snapshot.instances[index];
-        const auto& mesh = sceneMeshes_.at(instance.meshKey);
+        const auto& mesh = inventory_.meshes.at(instance.meshKey);
         for (const auto& primitive : mesh.primitives) {
             const auto& material = mesh.materials[primitive.materialIndex];
             if (material.materialStencil.enabled && (material.materialStencil.queue < 3000) == early)
@@ -185,10 +184,10 @@ void CharacterSceneRenderer::recordOrderedStencil(const SceneInstanceSnapshot& s
     for (const auto& draw : draws) {
         const auto& instance = snapshot.instances[draw.instance];
         const auto key = instance.meshKey;
-        const auto& range = materialTable_.range(key);
+        const auto& range = inventory_.materials.range(key);
         commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
         commands.bindIndexBuffer(snapshot.buffers.indices.at(key), 0);
-        drawPrimitive(commands, sceneMeshes_.at(key), *draw.primitive, draw.primitive->firstIndex, 1,
+        drawPrimitive(commands, inventory_.meshes.at(key), *draw.primitive, draw.primitive->firstIndex, 1,
                       instance.sourceIndex, range.textureBase, range.first, counters, snapshot);
     }
 }
@@ -215,12 +214,12 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         const auto& gizmo = snapshot.gizmo;
         const bool mirrored = primitiveMirroredTransform(model, gizmo, &primitive - mesh.primitives.data());
         const auto facing = surfaceFacingIndex(material.doubleSided, mirrored);
-        const auto& surfaces = graphics_.view().surfaces;
+        const auto& surfaces = bindings_.graphics.view().surfaces;
         const auto& layers = material.unlitTextureLayers;
         const bool vertexColor = layers.useVertexColor && !mesh.vertexColors.empty();
         const bool additive = layers.present && layers.composite == UnlitTextureLayers::Composite::Additive;
         const bool inclusive = layers.depthCompare == UnlitTextureLayers::DepthCompare::LessOrEqual;
-        const auto classPipeline = sampling_.materialClassPipeline(material, mirrored, false, run.opacity);
+        const auto classPipeline = bindings_.sampling.materialClassPipeline(material, mirrored, false, run.opacity);
         const bool surfaceOverlay = opaqueSurfaceOverlay(material);
         const auto basePipeline = [&]() -> VkPipeline {
             if (material.materialFeatures & MaterialFeatureHairPixelIntegral)
@@ -232,7 +231,7 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
                 return (vertexColor ? surfaces.vertexColorBlend : surfaces.blend)[facing];
             }
             if (ordinaryOpaqueMaterial(material))
-                return sampling_.ordinaryOpaquePipeline(material, mirrored, false, run.opacity);
+                return bindings_.sampling.ordinaryOpaquePipeline(material, mirrored, false, run.opacity);
             return classPipeline ? classPipeline : surfaces.opaque[facing];
         };
 
@@ -249,25 +248,25 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
             if (surfaceOverlay) {
                 const auto target = snapshotSurfaceOverlay ? SceneSurfaceOverlays::Target::Snapshot
                                                            : SceneSurfaceOverlays::Target::Color;
-                return sampling_.materialUvPipeline(
-                    material, surfaceOverlays_.pipeline(target, vertexColor, material.doubleSided, mirrored));
+                return bindings_.sampling.materialUvPipeline(
+                    material, surface_.surfaceOverlays.pipeline(target, vertexColor, material.doubleSided, mirrored));
             }
             VkPipeline fog = VK_NULL_HANDLE;
-            if (viewFog_ && blend && layers.fogMode == UnlitTextureLayers::FogMode::Scene)
-                fog = viewFog_->materialPipeline(additive, vertexColor, facing);
-            if (!fog && rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && qaIsolationMode_ == 0 &&
-                qaEffectMode_ == 0 && earlyUnlitBlendMaterial(material)) {
+            if (lighting_.fog && blend && layers.fogMode == UnlitTextureLayers::FogMode::Scene)
+                fog = lighting_.fog->materialPipeline(additive, vertexColor, facing);
+            if (!fog && view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT && view_.qaIsolationMode == 0 &&
+                view_.qaEffectMode == 0 && earlyUnlitBlendMaterial(material)) {
                 if (auto early = surfaces.unlitEarly[additive][inclusive][vertexColor][facing]) return early;
             }
-            return sampling_.materialUvPipeline(
-                material, sampling_.materialLightingPipeline(material, fog ? fog : basePipeline()));
+            return bindings_.sampling.materialUvPipeline(
+                material, bindings_.sampling.materialLightingPipeline(material, fog ? fog : basePipeline()));
         };
         const auto fullPipeline = selectPipeline();
         if (!fullPipeline && material.materialStencil.enabled) return;
         const auto colorBuffer =
             !snapshot.buffers.vertexColors.empty()
                 ? snapshot.buffers.vertexColors.at(snapshot.instances.at(firstInstance).meshKey)
-                : meshes_->white();
+                : inventory_.gpu->white();
         commands.bindVertexStream(1, colorBuffer, 0);
         const auto primitiveIndex = static_cast<std::size_t>(&primitive - mesh.primitives.data());
         const auto& buffers = snapshot.buffers;
@@ -276,11 +275,11 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
                                      buffers.conservative.complete(firstInstance, instanceCount, primitiveIndex);
         const bool selectRadiance =
             useConservative && buffers.radianceSelectionIndirect && SceneRadianceSelection::accepts(material);
-        commands.bindPipeline(selectRadiance ? sampling_.radiance()[facing] : fullPipeline);
-        if (!bindlessTextures_) {
+        commands.bindPipeline(selectRadiance ? bindings_.sampling.radiance()[facing] : fullPipeline);
+        if (!bindings_.bindlessTextures) {
             const std::size_t descriptorIndex =
                 frameIndex * totalMaterialCount() + globalMaterialBase + primitive.materialIndex;
-            commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[descriptorIndex]);
+            commands.bindDescriptorSet(bindings_.graphics.view().layout, bindings_.descriptors.sets()[descriptorIndex]);
             if (counters != nullptr) {
                 ++counters->descriptorSetBinds;
             }
@@ -292,42 +291,42 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
         if (const auto wave = RefractionOscillation::from(material); wave.angularSpeed != 0.F) {
             // Read exactly the time already published for this recording slot.
             // Adjust the draw's copy, never the mesh shared by other frames.
-            const auto* uniform = static_cast<const char*>(uniformBuffers_.at(frameIndex).mapped);
+            const auto* uniform = static_cast<const char*>(bindings_.uniformBuffers.at(frameIndex).mapped);
             float seconds;
-            std::memcpy(&seconds, uniform + offsetof(UniformBufferObject, unlitTimeExposure), sizeof(seconds));
+            std::memcpy(&seconds, uniform + offsetof(mesh::UniformBufferObject, unlitTimeExposure), sizeof(seconds));
             wave.apply(materialConstants.styleParameters, seconds);
         }
         if (blend) materialConstants.alphaCutoff = replayOverlay ? -1.F : 0.F;
         if (!projectedHistoryLayer &&
             snapshot.gizmo.selectedPrimitive == static_cast<std::int32_t>(&primitive - mesh.primitives.data()))
             materialConstants.select();
-        commands.pushConstants(graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+        commands.pushConstants(bindings_.graphics.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0, &materialConstants, sizeof(materialConstants));
-        MorphPushConstants morphConstants{};
+        mesh::MorphPushConstants morphConstants{};
         morphConstants.nodeOpacity = run.opacity;
         const auto& drawSettings = snapshot.settings;
         morphConstants.weights = drawSettings.morphWeights;
         if (material.outlineSurface.projectSurface)
             morphConstants.weights[1] = drawSettings.antiAliasing == 2 ? 2.F : 1.F;
-        if (bindlessTextures_) {
-            morphConstants.textureBaseIndex = textureBase + primitive.materialIndex * kMaterialTextureSlots;
+        if (bindings_.bindlessTextures) {
+            morphConstants.textureBaseIndex = textureBase + primitive.materialIndex * mesh::kMaterialTextureSlots;
         }
         morphConstants.gizmoTransform = primitiveGizmoTransform(gizmo, &primitive - mesh.primitives.data());
-        if (surfaceRadiance_ || shadowHistory_) {
+        if (surface_.surfaceRadiance || shadows_.history) {
             const auto first =
                 primitive.firstIndex <= UINT32_MAX && primitive.indexCount <= UINT32_MAX - primitive.firstIndex
                     ? static_cast<std::uint32_t>(primitive.firstIndex)
                     : UINT32_MAX;
             std::memcpy(&morphConstants.weights[0], &first, 4);
         }
-        if (opaqueRadianceActive_ && !projectedHistoryLayer && !surfaceOverlay &&
+        if (surface_.opaqueRadianceActive && !projectedHistoryLayer && !surfaceOverlay &&
             (opaqueRadianceMaterial(material, run.opacity) ||
              (classPipeline && reusableFabric(material, run.opacity)))) {
             std::memcpy(&morphConstants.weights[0], &firstIndexOffset, 4);
-            std::memcpy(&morphConstants.weights[1], &outlineMaskViewExtent_.width, 4);
+            std::memcpy(&morphConstants.weights[1], &outline_.maskViewExtent.width, 4);
         }
 
-        commands.pushConstants(graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+        commands.pushConstants(bindings_.graphics.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                sizeof(MaterialPushConstants), &morphConstants, sizeof(morphConstants));
         std::uint32_t recordedDrawCalls = 0;
         const bool useIndirect = !blend && indirectBuffer != VK_NULL_HANDLE &&
@@ -357,8 +356,8 @@ void CharacterSceneRenderer::drawPrimitive(rhi::ICommandRecorder& commands, cons
             if (!projectedHistoryLayer && material.multiplyDepthPrepass) {
                 const auto prepass = surfaces.multiplyDepth[facing];
                 if (prepass != VK_NULL_HANDLE) {
-                    commands.bindPipeline(sampling_.materialUvPipeline(
-                        material, sampling_.materialLightingPipeline(material, prepass)));
+                    commands.bindPipeline(bindings_.sampling.materialUvPipeline(
+                        material, bindings_.sampling.materialLightingPipeline(material, prepass)));
                     commands.drawIndexed(primitive.indexCount, firstIndexOffset, instanceCount, drawInstance);
                     commands.bindPipeline(fullPipeline);
                     ++recordedDrawCalls;

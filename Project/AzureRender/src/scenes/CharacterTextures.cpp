@@ -87,13 +87,13 @@ bool hasEnvironmentSignal(const std::vector<std::uint16_t>& pixels) {
 template <typename Pixels>
 void CharacterSceneRenderer::uploadTextureData(const Pixels& pixels, const std::uint32_t width,
                                                const std::uint32_t height, const VkFormat format,
-                                               const bool clampVertical, GpuTexture& texture,
+                                               const bool clampVertical, mesh::GpuTexture& texture,
                                                const std::uint32_t requestedMipLevels,
                                                TextureFilterSemantic semantic, float alphaCutoff,
                                                const TextureImportSettings* importSettings) {
     std::vector<std::uint8_t> filtered;
     unsigned mipLevels = requestedMipLevels;
-    if (!rhi_->supportsSampledImage(format, !importSettings || importSettings->filter == "linear"))
+    if (!device_.rhi->supportsSampledImage(format, !importSettings || importSettings->filter == "linear"))
         throw std::runtime_error("Device does not support the decoded texture sampling format");
     if constexpr (sizeof(typename std::decay_t<Pixels>::value_type) == 1) {
         const auto baseBytes = std::size_t(width) * height * 4;
@@ -134,30 +134,30 @@ void CharacterSceneRenderer::uploadTextureData(const Pixels& pixels, const std::
     const bool suppliedMips = cpuMips || authoredHalfMips;
     const VkDeviceSize size = static_cast<VkDeviceSize>(cpuMips ? filtered.size() : pixels.size()) *
                               sizeof(typename std::decay_t<Pixels>::value_type);
-    rhi::GpuBuffer staging = allocator_->createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
+    rhi::GpuBuffer staging = device_.allocator->createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
     std::memcpy(staging.mapped,
                 cpuMips ? static_cast<const void*>(filtered.data()) : static_cast<const void*>(pixels.data()),
                 static_cast<std::size_t>(size));
-    texture.image = allocator_->createImage2D(
+    texture.image = device_.allocator->createImage2D(
         width, height, format,
         VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
             (mipLevels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0) |
-            (computeIblEnabled_ && mipLevels > 1 && format == VK_FORMAT_R16G16B16A16_SFLOAT
+            (device_.rgba16fStorageImage && mipLevels > 1 && format == VK_FORMAT_R16G16B16A16_SFLOAT
                  ? VK_IMAGE_USAGE_STORAGE_BIT
                  : 0),
         mipLevels);
-    rhi_->transitionImageLayout(texture.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+    device_.rhi->transitionImageLayout(texture.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                 mipLevels);
-    rhi_->copyBufferToImage(staging, texture.image, width, height, suppliedMips ? mipLevels : 1,
+    device_.rhi->copyBufferToImage(staging, texture.image, width, height, suppliedMips ? mipLevels : 1,
                             4 * sizeof(typename std::decay_t<Pixels>::value_type));
     if (mipLevels > 1 && !suppliedMips) {
-        rhi_->generateMipmaps(texture.image, format, width, height, mipLevels);
+        device_.rhi->generateMipmaps(texture.image, format, width, height, mipLevels);
     } else {
-        rhi_->transitionImageLayout(texture.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        device_.rhi->transitionImageLayout(texture.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, mipLevels);
     }
-    allocator_->destroyBuffer(staging);
-    texture.view = rhi_->createImageView(texture.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, mipLevels);
+    device_.allocator->destroyBuffer(staging);
+    texture.view = device_.rhi->createImageView(texture.image.image, format, VK_IMAGE_ASPECT_COLOR_BIT, mipLevels);
     rhi::SamplerDesc samplerDesc{};
     samplerDesc.addressU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     samplerDesc.addressV = clampVertical ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
@@ -165,7 +165,7 @@ void CharacterSceneRenderer::uploadTextureData(const Pixels& pixels, const std::
     samplerDesc.maxLod = static_cast<float>(mipLevels - 1);
     samplerDesc.maxAnisotropy = clampVertical ? 1.0F : 8.0F;
     if (importSettings) samplerDesc = importSettings->sampler(mipLevels, 16);
-    texture.sampler = rhi_->createSampler(samplerDesc);
+    texture.sampler = device_.rhi->createSampler(samplerDesc);
 }
 
 void CharacterSceneRenderer::createTexture() {
@@ -215,9 +215,9 @@ void CharacterSceneRenderer::createTexture() {
     std::uint32_t environmentHeight = kEnvironmentHeight;
     std::uint32_t authoredEnvironmentMips = 0;
     bool generatedEnvironment = false;
-    if (!environmentSource_.path.empty()) {
+    if (!bindings_.environmentSource.path.empty()) {
         try {
-            const EnvironmentImage environment = loadEnvironmentImage(environmentSource_);
+            const EnvironmentImage environment = loadEnvironmentImage(bindings_.environmentSource);
             if (environment.projection != EnvironmentProjection::CubeFaces && hasEnvironmentSignal(environment.rgba16f)) {
                 environmentPixels = environment.rgba16f;
                 environmentWidth = environment.width;
@@ -234,8 +234,8 @@ void CharacterSceneRenderer::createTexture() {
     if (environmentPixels.empty()) {
         environmentWidth = kEnvironmentWidth;
         environmentHeight = kEnvironmentHeight;
-        SkySettings sky = renderSettings_ ? renderSettings_->sky : SkySettings{};
-        for (const auto& node : scene_.nodes) {
+        SkySettings sky = view_.settings ? view_.settings->sky : SkySettings{};
+        for (const auto& node : view_.scene.nodes) {
             if (!node.renderComponents) continue;
             if (const auto* basis = node.renderComponents->get<scene::ResidentEnvironment>()) {
                 sky.color = basis->color;
@@ -250,39 +250,39 @@ void CharacterSceneRenderer::createTexture() {
             "asset", "Environment fallback: generated procedural sky for missing or zero HDR source");
     }
     uploadTextureData(environmentPixels, environmentWidth, environmentHeight, VK_FORMAT_R16G16B16A16_SFLOAT, true,
-                      environmentTexture_,
-                      authoredEnvironmentMips ? authoredEnvironmentMips : kEnvironmentMipLevels);
+                      bindings_.environmentTexture,
+                      authoredEnvironmentMips ? authoredEnvironmentMips : mesh::kEnvironmentMipLevels);
     if (authoredEnvironmentMips) {
         azurerender::RuntimeDiagnostics::instance().info(
             "render", "Environment: preserved authored HDR mip chain; runtime prefilter skipped");
-    } else if (computeIblEnabled_) {
+    } else if (device_.rgba16fStorageImage) {
         createEnvironmentPrefilter();
     } else {
         azurerender::RuntimeDiagnostics::instance().info("render", "Character IBL: hardware mip fallback path");
     }
 
-    scene_.reflectionProbe.validate();
-    if (probeFieldActive_) {
+    view_.scene.reflectionProbe.validate();
+    if (bindings_.probeFieldActive) {
         const auto fieldAsset =
-            OctahedralEnvironment::load(std::filesystem::u8path(scene_.reflectionProbe.texture));
-        const auto& field = *scene_.reflectionProbe.field;
+            OctahedralEnvironment::load(std::filesystem::u8path(view_.scene.reflectionProbe.texture));
+        const auto& field = *view_.scene.reflectionProbe.field;
         field.validate(fieldAsset.layers);
         const auto rows = field.gpuRows(fieldAsset.uvScaleOffset,
                                         fieldAsset.foldZeroSign == OctahedralEnvironment::FoldZeroSign::Positive);
         const auto bytes = VkDeviceSize(rows.size() * sizeof(ReflectionProbeField::Row));
-        if (irradianceBufferBudget_ && bytes > irradianceBufferBudget_)
+        if (lighting_.irradianceBufferBudget && bytes > lighting_.irradianceBufferBudget)
             throw std::runtime_error("Reflection field parameters exceed device storage range");
-        probeFieldTexture_ = std::make_unique<OctahedralEnvironmentGpu>(*rhi_, fieldAsset);
-        probeFieldBuffer_ = allocator_->createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        std::memcpy(probeFieldBuffer_.mapped, rows.data(), std::size_t(bytes));
-        allocator_->flush(probeFieldBuffer_, 0, bytes);
+        bindings_.probeFieldTexture = std::make_unique<OctahedralEnvironmentGpu>(*device_.rhi, fieldAsset);
+        bindings_.probeFieldBuffer = device_.allocator->createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        std::memcpy(bindings_.probeFieldBuffer.mapped, rows.data(), std::size_t(bytes));
+        device_.allocator->flush(bindings_.probeFieldBuffer, 0, bytes);
         RuntimeDiagnostics::instance().info("render", "Reflection field: " + std::to_string(field.probes.size()) +
                                                           " local probes");
     } else {
         EnvironmentImage probeImage;
-        if (!scene_.reflectionProbe.texture.empty()) {
+        if (!view_.scene.reflectionProbe.texture.empty()) {
             try {
-                probeImage = loadEnvironmentImage({scene_.reflectionProbe.texture, EnvironmentProjection::Auto});
+                probeImage = loadEnvironmentImage({view_.scene.reflectionProbe.texture, EnvironmentProjection::Auto});
                 if (!hasEnvironmentSignal(probeImage.rgba16f)) {
                     throw std::runtime_error("reflection probe contains no nonzero HDR signal");
                 }
@@ -305,144 +305,144 @@ void CharacterSceneRenderer::createTexture() {
             probeImage.rgba16f = environmentPixels;
             RuntimeDiagnostics::instance().info("render", "Reflection probe fallback: shared procedural environment");
         }
-        reflectionProbeTexture_ = std::make_unique<EnvironmentCubeTexture>(*rhi_, std::move(probeImage));
+        bindings_.environmentCube = std::make_unique<EnvironmentCubeTexture>(*device_.rhi, std::move(probeImage));
     }
-    scene_.irradianceVolume.validate();
-    indirectLight_ = SceneIndirectLight::create(scene_);
-    const auto fieldBytes = indirectLight_ ? indirectLight_->rows().size() * sizeof(SceneIndirectLight::Row) : 0;
-    if (indirectLight_)
+    view_.scene.irradianceVolume.validate();
+    lighting_.indirectLight = SceneIndirectLight::create(view_.scene);
+    const auto fieldBytes = lighting_.indirectLight ? lighting_.indirectLight->rows().size() * sizeof(SceneIndirectLight::Row) : 0;
+    if (lighting_.indirectLight)
         RuntimeDiagnostics::instance().info("render", "Dynamic irradiance: " +
-            std::to_string(indirectLight_->linkCount()) + " links, " + std::to_string(fieldBytes) + " bytes per slot");
-    irradianceVolume_ = {};
-    irradianceClipmap_.reset();
-    irradianceClipmapDimensions_ = {1, 1, 1};
+            std::to_string(lighting_.indirectLight->linkCount()) + " links, " + std::to_string(fieldBytes) + " bytes per slot");
+    lighting_.irradianceVolume = {};
+    lighting_.irradianceClipmap.reset();
+    lighting_.irradianceClipmapDimensions = {1, 1, 1};
     std::vector<std::array<float, 4>> irradianceWords(4);
-    if (irradianceClipmapActive_) {
-        auto field = IrradianceClipmap::load(std::filesystem::u8path(scene_.irradianceVolume.asset));
+    if (lighting_.irradianceClipmapActive) {
+        auto field = IrradianceClipmap::load(std::filesystem::u8path(view_.scene.irradianceVolume.asset));
         const auto bytes = sizeof(field.shaderParameters());
-        if (irradianceBufferBudget_ && bytes > irradianceBufferBudget_)
+        if (lighting_.irradianceBufferBudget && bytes > lighting_.irradianceBufferBudget)
             throw std::runtime_error("Irradiance clipmap parameters exceed device storage buffer range");
-        irradianceClipmapDimensions_ = field.dimensions;
-        irradianceClipmap_ = std::make_unique<IrradianceClipmapGpu>(*rhi_, field);
+        lighting_.irradianceClipmapDimensions = field.dimensions;
+        lighting_.irradianceClipmap = std::make_unique<IrradianceClipmapGpu>(*device_.rhi, field);
         RuntimeDiagnostics::instance().info("render", "Irradiance clipmap: 3 layers, 6 volume textures");
-    } else if (!scene_.irradianceVolume.variants.empty()) {
+    } else if (!view_.scene.irradianceVolume.variants.empty()) {
         VkDeviceSize capacity = 0;
-        for (const auto& variant : scene_.irradianceVolume.variants) {
+        for (const auto& variant : view_.scene.irradianceVolume.variants) {
             const auto grid = IrradianceVolume::load(std::filesystem::u8path(variant.asset));
             auto rows = packIrradianceGridCells(grid);
             capacity = std::max<VkDeviceSize>(capacity, rows.size() * sizeof(rows[0]));
-            if (irradianceBufferBudget_ && capacity > irradianceBufferBudget_)
+            if (lighting_.irradianceBufferBudget && capacity > lighting_.irradianceBufferBudget)
                 throw std::runtime_error("Irradiance variant exceeds device storage buffer range");
-            irradianceVariants_.push_back(
+            lighting_.irradianceVariants.push_back(
                 {grid.origin, grid.spacing, grid.dimensions, grid.basis, std::move(rows)});
         }
-        irradianceFrameBuffers_.resize(kMaxFramesInFlight);
-        indirectLightOffset_ = capacity;
+        lighting_.grids.resize(mesh::kMaxFramesInFlight);
+        lighting_.indirectLightOffset = capacity;
         capacity += fieldBytes;
-        if (irradianceBufferBudget_ && capacity > irradianceBufferBudget_)
+        if (lighting_.irradianceBufferBudget && capacity > lighting_.irradianceBufferBudget)
             throw std::runtime_error("Irradiance fields exceed storage buffer range");
-        irradianceFrameSelections_.assign(kMaxFramesInFlight, irradianceVariants_.size());
-        for (auto& buffer : irradianceFrameBuffers_)
-            buffer = allocator_->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        lighting_.selections.assign(mesh::kMaxFramesInFlight, lighting_.irradianceVariants.size());
+        for (auto& buffer : lighting_.grids)
+            buffer = device_.allocator->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
         RuntimeDiagnostics::instance().info("render", "Irradiance grid variants: " +
-                                                          std::to_string(irradianceVariants_.size()));
-    } else if (!scene_.irradianceVolume.asset.empty()) {
-        irradianceVolume_ = IrradianceVolume::load(std::filesystem::u8path(scene_.irradianceVolume.asset));
-        irradianceWords = packIrradianceGridCells(irradianceVolume_);
+                                                          std::to_string(lighting_.irradianceVariants.size()));
+    } else if (!view_.scene.irradianceVolume.asset.empty()) {
+        lighting_.irradianceVolume = IrradianceVolume::load(std::filesystem::u8path(view_.scene.irradianceVolume.asset));
+        irradianceWords = packIrradianceGridCells(lighting_.irradianceVolume);
         RuntimeDiagnostics::instance().info(
-            "render", "Irradiance volume: " + std::to_string(irradianceVolume_.cells.size()) + " samples");
+            "render", "Irradiance volume: " + std::to_string(lighting_.irradianceVolume.cells.size()) + " samples");
     }
-    if (indirectLight_ && irradianceVariants_.empty()) {
+    if (lighting_.indirectLight && lighting_.irradianceVariants.empty()) {
         // Each slot retains its baked prefix. Only the dynamic tail is rewritten.
         const void* prefix = irradianceWords.data();
-        indirectLightOffset_ = irradianceWords.size() * sizeof(irradianceWords[0]);
-        if (irradianceClipmap_) {
-            const auto& parameters = irradianceClipmap_->parameters();
+        lighting_.indirectLightOffset = irradianceWords.size() * sizeof(irradianceWords[0]);
+        if (lighting_.irradianceClipmap) {
+            const auto& parameters = lighting_.irradianceClipmap->parameters();
             prefix = parameters.mapped;
-            indirectLightOffset_ = parameters.size;
+            lighting_.indirectLightOffset = parameters.size;
         }
-        const auto capacity = indirectLightOffset_ + fieldBytes;
-        if (irradianceBufferBudget_ && capacity > irradianceBufferBudget_)
+        const auto capacity = lighting_.indirectLightOffset + fieldBytes;
+        if (lighting_.irradianceBufferBudget && capacity > lighting_.irradianceBufferBudget)
             throw std::runtime_error("Irradiance fields exceed storage buffer range");
-        irradianceFrameBuffers_.resize(kMaxFramesInFlight);
-        for (auto& buffer : irradianceFrameBuffers_) {
-            buffer = allocator_->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-            std::memcpy(buffer.mapped, prefix, indirectLightOffset_);
-            allocator_->flush(buffer, 0, indirectLightOffset_);
+        lighting_.grids.resize(mesh::kMaxFramesInFlight);
+        for (auto& buffer : lighting_.grids) {
+            buffer = device_.allocator->createBuffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+            std::memcpy(buffer.mapped, prefix, lighting_.indirectLightOffset);
+            device_.allocator->flush(buffer, 0, lighting_.indirectLightOffset);
         }
-    } else if (!irradianceClipmapActive_ && irradianceVariants_.empty()) {
+    } else if (!lighting_.irradianceClipmapActive && lighting_.irradianceVariants.empty()) {
         const auto irradianceBytes = irradianceWords.size() * sizeof(irradianceWords[0]);
-        if (irradianceBufferBudget_ && irradianceBytes > irradianceBufferBudget_)
+        if (lighting_.irradianceBufferBudget && irradianceBytes > lighting_.irradianceBufferBudget)
             throw std::runtime_error("Irradiance volume exceeds device storage buffer range");
-        irradianceBuffer_ = allocator_->createBuffer(irradianceBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        std::memcpy(irradianceBuffer_.mapped, irradianceWords.data(), irradianceBytes);
-        allocator_->flush(irradianceBuffer_, 0, irradianceBytes);
+        lighting_.irradianceBuffer = device_.allocator->createBuffer(irradianceBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        std::memcpy(lighting_.irradianceBuffer.mapped, irradianceWords.data(), irradianceBytes);
+        device_.allocator->flush(lighting_.irradianceBuffer, 0, irradianceBytes);
     }
-    const auto toonRamp = loadPpmTexture(rampAtlasPath_);
+    const auto toonRamp = loadPpmTexture(bindings_.rampAtlasPath);
     uploadTextureData(toonRamp.pixels, toonRamp.width, toonRamp.height, VK_FORMAT_R8G8B8A8_UNORM, true,
-                      toonRampTexture_);
+                      bindings_.toonRampTexture);
 }
 
 void CharacterSceneRenderer::createEnvironmentPrefilter() {
-    if (environmentTexture_.image.image == VK_NULL_HANDLE || environmentTexture_.view == VK_NULL_HANDLE ||
-        kEnvironmentMipLevels < 2) {
+    if (bindings_.environmentTexture.image.image == VK_NULL_HANDLE || bindings_.environmentTexture.view == VK_NULL_HANDLE ||
+        mesh::kEnvironmentMipLevels < 2) {
         return;
     }
     constexpr VkShaderStageFlags kCompute = VK_SHADER_STAGE_COMPUTE_BIT;
-    iblPrefilterSetLayout_ = rhi_->createDescriptorSetLayout({
+    bindings_.iblPrefilterSetLayout = device_.rhi->createDescriptorSetLayout({
         {0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, kCompute},
         {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, kCompute},
     });
-    const std::uint32_t prefilterCount = kEnvironmentMipLevels - 1;
+    const std::uint32_t prefilterCount = mesh::kEnvironmentMipLevels - 1;
     rhi::DescriptorPoolDesc pool{};
     pool.sizes = {
         {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, prefilterCount},
         {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, prefilterCount},
     };
     pool.maxSets = prefilterCount;
-    iblPrefilterPool_ = rhi_->createDescriptorPool(pool);
-    iblPrefilterSets_ = rhi_->allocateDescriptorSets(iblPrefilterPool_, iblPrefilterSetLayout_, prefilterCount);
+    bindings_.iblPrefilterPool = device_.rhi->createDescriptorPool(pool);
+    bindings_.iblPrefilterSets = device_.rhi->allocateDescriptorSets(bindings_.iblPrefilterPool, bindings_.iblPrefilterSetLayout, prefilterCount);
 
-    environmentBaseMipView_ = rhi_->createImageView(
-        environmentTexture_.image.image, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0);
-    environmentPrefilterViews_.reserve(prefilterCount);
-    for (std::uint32_t level = 1; level < kEnvironmentMipLevels; ++level) {
-        const VkImageView destinationView = rhi_->createImageView(
-            environmentTexture_.image.image, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, level);
-        environmentPrefilterViews_.push_back(destinationView);
+    bindings_.environmentBaseMipView = device_.rhi->createImageView(
+        bindings_.environmentTexture.image.image, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0);
+    bindings_.environmentPrefilterViews.reserve(prefilterCount);
+    for (std::uint32_t level = 1; level < mesh::kEnvironmentMipLevels; ++level) {
+        const VkImageView destinationView = device_.rhi->createImageView(
+            bindings_.environmentTexture.image.image, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT, 1, level);
+        bindings_.environmentPrefilterViews.push_back(destinationView);
         const std::size_t setIndex = level - 1;
 
         rhi::DescriptorImageWrite source{};
-        source.set = iblPrefilterSets_[setIndex];
+        source.set = bindings_.iblPrefilterSets[setIndex];
         source.binding = 0;
         source.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        source.view = environmentBaseMipView_;
-        source.sampler = environmentTexture_.sampler;
+        source.view = bindings_.environmentBaseMipView;
+        source.sampler = bindings_.environmentTexture.sampler;
         source.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        rhi_->writeDescriptorImage(source);
+        device_.rhi->writeDescriptorImage(source);
 
         rhi::DescriptorImageWrite destination{};
-        destination.set = iblPrefilterSets_[setIndex];
+        destination.set = bindings_.iblPrefilterSets[setIndex];
         destination.binding = 1;
         destination.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
         destination.view = destinationView;
         destination.layout = VK_IMAGE_LAYOUT_GENERAL;
-        rhi_->writeDescriptorImage(destination);
+        device_.rhi->writeDescriptorImage(destination);
     }
 
     {
-        const auto code = readBinaryFile(shaderDirectory_ + "/ibl_prefilter.comp.spv");
-        const rhi::ScopedShaderModule shader(*rhi_, code);
+        const auto code = readBinaryFile(bindings_.shaderDirectory + "/ibl_prefilter.comp.spv");
+        const rhi::ScopedShaderModule shader(*device_.rhi, code);
         const rhi::PushConstantRangeDesc pushRange{VK_SHADER_STAGE_COMPUTE_BIT,
-                                                   sizeof(IblPrefilterPushConstants)};
-        iblPrefilterPipelineLayout_ = rhi_->createPipelineLayout(iblPrefilterSetLayout_, &pushRange);
-        iblPrefilterPipeline_ = rhi_->createComputePipeline({shader.get(), iblPrefilterPipelineLayout_});
+                                                   sizeof(mesh::IblPrefilterPushConstants)};
+        bindings_.iblPrefilterPipelineLayout = device_.rhi->createPipelineLayout(bindings_.iblPrefilterSetLayout, &pushRange);
+        bindings_.iblPrefilterPipeline = device_.rhi->createComputePipeline({shader.get(), bindings_.iblPrefilterPipelineLayout});
     }
 
-    rhi_->executeOneShot([this](rhi::ICommandRecorder& commands) {
-        for (std::uint32_t level = 1; level < kEnvironmentMipLevels; ++level) {
+    device_.rhi->executeOneShot([this](rhi::ICommandRecorder& commands) {
+        for (std::uint32_t level = 1; level < mesh::kEnvironmentMipLevels; ++level) {
             rhi::ImageBarrierDesc toStorage{};
-            toStorage.image = environmentTexture_.image.image;
+            toStorage.image = bindings_.environmentTexture.image.image;
             toStorage.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             toStorage.newLayout = VK_IMAGE_LAYOUT_GENERAL;
             toStorage.mipLevels = 1;
@@ -453,23 +453,23 @@ void CharacterSceneRenderer::createEnvironmentPrefilter() {
             toStorage.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
             commands.imageBarrier(toStorage);
 
-            commands.bindComputePipeline(iblPrefilterPipeline_);
-            commands.bindComputeDescriptorSet(iblPrefilterPipelineLayout_, iblPrefilterSets_[level - 1]);
-            const IblPrefilterPushConstants parameters{
-                static_cast<float>(level) / static_cast<float>(kEnvironmentMipLevels - 1),
-                kIblPrefilterSamples,
+            commands.bindComputePipeline(bindings_.iblPrefilterPipeline);
+            commands.bindComputeDescriptorSet(bindings_.iblPrefilterPipelineLayout, bindings_.iblPrefilterSets[level - 1]);
+            const mesh::IblPrefilterPushConstants parameters{
+                static_cast<float>(level) / static_cast<float>(mesh::kEnvironmentMipLevels - 1),
+                mesh::kIblPrefilterSamples,
             };
-            commands.pushConstants(iblPrefilterPipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &parameters,
+            commands.pushConstants(bindings_.iblPrefilterPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, &parameters,
                                    sizeof(parameters));
             const VkExtent3D extent = {
-                std::max(environmentTexture_.image.width >> level, 1U),
-                std::max(environmentTexture_.image.height >> level, 1U),
+                std::max(bindings_.environmentTexture.image.width >> level, 1U),
+                std::max(bindings_.environmentTexture.image.height >> level, 1U),
                 1,
             };
             commands.dispatch((extent.width + 7) / 8, (extent.height + 7) / 8, 1);
 
             rhi::ImageBarrierDesc toSampled{};
-            toSampled.image = environmentTexture_.image.image;
+            toSampled.image = bindings_.environmentTexture.image.image;
             toSampled.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
             toSampled.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             toSampled.mipLevels = 1;

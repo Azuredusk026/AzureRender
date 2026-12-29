@@ -1,5 +1,4 @@
 #include "scenes/CharacterSceneRenderer.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "render/MaterialUvGradients.hpp"
@@ -64,18 +63,18 @@ void depthChannel(Description& desc) {
 } // namespace
 
 void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
-    staticDraws_.invalidate();
-    if (viewFog_) viewFog_->releasePipelines();
-    surfaceOverlays_.reset();
-    sampling_.reset();
-    graphics_.reset();
-    localPass_.reset();
+    surface_.staticDraws.invalidate();
+    if (lighting_.fog) lighting_.fog->releasePipelines();
+    surface_.surfaceOverlays.reset();
+    bindings_.sampling.reset();
+    bindings_.graphics.reset();
+    outline_.localPass.reset();
 }
 
 void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context) {
     auto materialContext = context;
     if (localLighting_) {
-        auto* backend = dynamic_cast<rhi::VulkanRhi*>(rhi_);
+        auto* backend = dynamic_cast<rhi::VulkanRhi*>(device_.rhi);
         if (!backend || !context.displayMaskEnabled || context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT)
             throw std::invalid_argument(
                 "NPR lighting requires a Vulkan single-sample material view with coverage");
@@ -85,7 +84,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context
         const bool stencil = context.depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT ||
                              context.depthFormat == VK_FORMAT_D24_UNORM_S8_UINT ||
                              context.depthFormat == VK_FORMAT_D16_UNORM_S8_UINT;
-        localPass_ = std::make_unique<rhi::VulkanLocalReadPass>(
+        outline_.localPass = std::make_unique<rhi::VulkanLocalReadPass>(
             *backend,
             rhi::VulkanLocalReadPass::Setup{
                 context.sceneColorFormat,
@@ -97,9 +96,9 @@ void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context
                 context.graphicsQueueFamily,
                 shader("fullscreen_triangle.vert.spv"),
                 {shader("npr_light.frag.spv"), shader("npr_subpass.frag.spv"), shader("npr_dynamic.frag.spv")}});
-        materialContext.sceneRenderPass = localPass_->materialPass();
+        materialContext.sceneRenderPass = outline_.localPass->materialPass();
     }
-    graphics_.build(*rhi_, [&](ScenePipelineResources::View& pending) {
+    bindings_.graphics.build(*device_.rhi, [&](ScenePipelineResources::View& pending) {
         populateGraphicsPipelines(materialContext, pending);
     });
 }
@@ -117,41 +116,41 @@ struct CharacterSceneRenderer::PipelineBuild {
 
 void CharacterSceneRenderer::populateGraphicsPipelines(
     const RenderContext& context, Pipelines::View& pending) try {
-    PipelineProgress progress(*rhi_);
+    PipelineProgress progress(*device_.rhi);
     Sampling::Sources sources;
-    sources.reserve(sceneMeshes_.size());
+    sources.reserve(inventory_.meshes.size());
     SceneSurfaceDemand demand;
-    for (const auto& mesh : sceneMeshes_) {
+    for (const auto& mesh : inventory_.meshes) {
         sources.push_back(&mesh);
         demand.include(mesh);
     }
     if (demand.displayMask && !context.displayMaskEnabled)
         throw std::invalid_argument("displayTransform linear requires a view display-mask attachment");
 
-    rasterizationSamples_ = context.rasterizationSamples;
+    view_.rasterizationSamples = context.rasterizationSamples;
     const Sampling::Setup setup{
-        objectShadowPrepared_, bindlessTextures_, irradianceClipmapActive_, probeFieldActive_, referenceCameraPrepared_,
-        bool(opaqueRadiance_), bool(surfaceRadiance_), bool(shadowHistory_), singlePassOpaquePrepared_,
-        overlayDepthPass_, radianceSelection_.validationPass(), radianceSelection_.copyPass(),
-        snapshotColorAttachmentCount(), kMaxFramesInFlight};
-    ScenePipelineRegistry::Preparation preparation(sampling_, context, setup, sources);
-    if (sampling_.needsEllipse() && (rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT ||
-        (renderSettings_ && (renderSettings_->antiAliasing == 3 || renderSettings_->antiAliasing == 4))))
+        shadows_.objectShadowPrepared, bindings_.bindlessTextures, lighting_.irradianceClipmapActive, bindings_.probeFieldActive, surface_.referenceCameraPrepared,
+        bool(surface_.opaqueRadiance), bool(surface_.surfaceRadiance), bool(shadows_.history), surface_.singlePassOpaquePrepared,
+        surface_.overlayDepthPass, surface_.radianceSelection.validationPass(), surface_.radianceSelection.copyPass(),
+        snapshotColorAttachmentCount(), mesh::kMaxFramesInFlight};
+    ScenePipelineRegistry::Preparation preparation(bindings_.sampling, context, setup, sources);
+    if (bindings_.sampling.needsEllipse() && (view_.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
+        (view_.settings && (view_.settings->antiAliasing == 3 || view_.settings->antiAliasing == 4))))
         throw std::invalid_argument("coverageTexture ellipse-major requires single-sample spatial rendering");
-    if (sampling_.needsUv())
+    if (bindings_.sampling.needsUv())
         validateMaterialUvGradientPolicy(MaterialUvGradientPolicy::MirroredCoarseY,
                                          queryMaterialUvGradientSupport(context.physicalDevice));
 
-    referenceProjectedSurface_ = demand.projectedSurface;
+    surface_.referenceProjectedSurface = demand.projectedSurface;
     {
-        ScenePipelineRegistry registry(*rhi_, sampling_,
-            {context.shaderDirectory, bindlessTextures_, objectShadowPrepared_, demand.projectedSurface,
-             outlineProjectionEnabled_, computeSkinningEnabled_, irradianceClipmapActive_, probeFieldActive_},
+        ScenePipelineRegistry registry(*device_.rhi, bindings_.sampling,
+            {context.shaderDirectory, bindings_.bindlessTextures, shadows_.objectShadowPrepared, demand.projectedSurface,
+             outline_.projectionEnabled, bindings_.computeSkinningEnabled, lighting_.irradianceClipmapActive, bindings_.probeFieldActive},
             {context.sceneRenderPass, context.rasterizationSamples, sceneColorAttachmentCount(context),
              context.displayMaskEnabled, context.depthTestEnabled, context.faceCullingEnabled},
             context.preparationWorkers);
-        pending.layout = registry.createLayout(sceneBindings_.layout(),
-            sizeof(MaterialPushConstants) + sizeof(MorphPushConstants) + sizeof(std::uint32_t));
+        pending.layout = registry.createLayout(bindings_.descriptors.layout(),
+            sizeof(MaterialPushConstants) + sizeof(mesh::MorphPushConstants) + sizeof(std::uint32_t));
         const auto opaque = registry.material(pending.layout);
         const PipelineBuild build{context, registry, pending, opaque, sources, demand};
         createOpaquePipelines(build);
@@ -164,14 +163,14 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         blend.depthWrite = false;
         registry.createStencil(pending.surfaces, blend, demand, stencilSupported(context));
         progress.completed("depthAndStencil");
-        registry.createTransparency(pending.surfaces, blend, demand, projectedHistoryLayerPass_);
+        registry.createTransparency(pending.surfaces, blend, demand, reflection_.projectedHistoryLayerPass);
         progress.completed("transparency");
-        if (viewFog_)
-            viewFog_->initializePipelines(*this, context, blend, bindlessTextures_, computeSkinningEnabled_,
-                                          sceneMeshes_);
+        if (lighting_.fog)
+            lighting_.fog->initializePipelines(bindings_.sampling, context, blend, bindings_.bindlessTextures, bindings_.computeSkinningEnabled,
+                                          inventory_.meshes);
 
         blend.cullMode = VK_CULL_MODE_NONE;
-        sampling_.initializeHairIntegralPipelines(context, opaque, sources);
+        bindings_.sampling.initializeHairIntegralPipelines(context, opaque, sources);
         registry.createComposites(pending.surfaces, blend, demand);
         createOutlinePipelines(build, blend);
         createViewPipelines(build, blend);
@@ -181,33 +180,33 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
     preparation.complete();
 } catch (...) {
     // Dependents retire before the owner rolls back unpublished primaries.
-    if (viewFog_) viewFog_->releasePipelines();
-    surfaceOverlays_.reset();
+    if (lighting_.fog) lighting_.fog->releasePipelines();
+    surface_.surfaceOverlays.reset();
     throw;
 }
 
 void CharacterSceneRenderer::createOpaquePipelines(const PipelineBuild& build) {
-    const char* fragment = objectShadowPrepared_
-        ? (bindlessTextures_ ? "/character_snapshot_object_bindless.frag.spv" : "/character_snapshot_object.frag.spv")
-        : (bindlessTextures_ ? "/character_snapshot_bindless.frag.spv" : "/character_snapshot.frag.spv");
-    const Sampling::Shader shader(sampling_, build.registry.fragmentPath(fragment, true), Sampling::Shader::Kind::Material);
+    const char* fragment = shadows_.objectShadowPrepared
+        ? (bindings_.bindlessTextures ? "/character_snapshot_object_bindless.frag.spv" : "/character_snapshot_object.frag.spv")
+        : (bindings_.bindlessTextures ? "/character_snapshot_bindless.frag.spv" : "/character_snapshot.frag.spv");
+    const Sampling::Shader shader(bindings_.sampling, build.registry.fragmentPath(fragment, true), Sampling::Shader::Kind::Material);
     auto snapshot = build.opaque;
     snapshot.fragmentShader = shader.get();
     snapshot.renderPass = snapshotPass();
     snapshot.colorAttachmentCount = snapshotColorAttachmentCount();
     snapshot.colorWriteMasks.assign(snapshot.colorAttachmentCount, 0);
-    std::fill_n(snapshot.colorWriteMasks.begin(), singlePassOpaquePrepared_ ? 5 : 2, 0xf);
+    std::fill_n(snapshot.colorWriteMasks.begin(), surface_.singlePassOpaquePrepared ? 5 : 2, 0xf);
     build.registry.createOpaqueAndDepth(build.output.surfaces.opaque, build.opaque, build.output.depth.overlay, snapshot);
-    sampling_.initializeMaterialClassPipelines(build.context, build.opaque, snapshot,
-        build.registry.meshVertexPath(objectShadowPrepared_ ? "mesh_object" : "mesh"), build.sources);
-    surfaceOverlays_.initialize(*rhi_, build.demand.overlays, build.opaque, snapshot);
+    bindings_.sampling.initializeMaterialClassPipelines(build.context, build.opaque, snapshot,
+        build.registry.meshVertexPath(shadows_.objectShadowPrepared ? "mesh_object" : "mesh"), build.sources);
+    surface_.surfaceOverlays.initialize(*device_.rhi, build.demand.overlays, build.opaque, snapshot);
 }
 
 void CharacterSceneRenderer::createSnapshotDepthPipelines(const PipelineBuild& build) {
-    const auto path = build.registry.fragmentPath(bindlessTextures_
+    const auto path = build.registry.fragmentPath(bindings_.bindlessTextures
         ? "/character_snapshot_depth_bindless.frag.spv" : "/character_snapshot_depth.frag.spv");
-    const Sampling::Shader fragment(sampling_, path);
-    const rhi::ScopedShaderModule vertex(*rhi_, sampling_.readReferenceVertexProgram(
+    const Sampling::Shader fragment(bindings_.sampling, path);
+    const rhi::ScopedShaderModule vertex(*device_.rhi, bindings_.sampling.readReferenceVertexProgram(
         build.registry.meshVertexPath("character_snapshot_depth")));
     auto desc = build.opaque;
     desc.vertexShader = vertex.get();
@@ -217,20 +216,20 @@ void CharacterSceneRenderer::createSnapshotDepthPipelines(const PipelineBuild& b
     depthChannel(desc);
     meshOnly(desc);
     auto& depth = build.output.depth;
-    if (referencePass_.ready()) {
+    if (surface_.referencePass.ready()) {
         const auto support = queryMaterialUvGradientSupport(build.context.physicalDevice);
         const SceneReferenceDepthPass::Programs programs{
-            shaderDirectory_, bindlessTextures_, computeSkinningEnabled_, build.context.faceCullingEnabled};
-        referencePass_.populateDepth(depth, desc, programs, sampling_, support, false);
-        if (referencePass_.targets().visibilityInputs())
-            referencePass_.populateDepth(depth, desc, programs, sampling_, support, true);
+            bindings_.shaderDirectory, bindings_.bindlessTextures, bindings_.computeSkinningEnabled, build.context.faceCullingEnabled};
+        surface_.referencePass.populateDepth(depth, desc, programs, bindings_.sampling, support, false);
+        if (surface_.referencePass.targets().visibilityInputs())
+            surface_.referencePass.populateDepth(depth, desc, programs, bindings_.sampling, support, true);
     }
 
     for (unsigned facing = 0; facing < depth.snapshotOnly.size(); ++facing) {
         build.registry.setFacing(desc, facing);
-        depth.snapshotOnly[facing] = sampling_.createMaterialUvGraphicsPipeline(desc);
-        if (sampling_.needsCoverage())
-            depth.snapshotCoverage[facing] = sampling_.createCoverageGraphicsPipeline(desc, path);
+        depth.snapshotOnly[facing] = bindings_.sampling.createMaterialUvGraphicsPipeline(desc);
+        if (bindings_.sampling.needsCoverage())
+            depth.snapshotCoverage[facing] = bindings_.sampling.createCoverageGraphicsPipeline(desc, path);
 
         // Only prefill is biased. Strict LESS preserves coplanar color draw order.
         const auto prefill = [&](VkRenderPass pass, unsigned colors, Pipelines::Culling& ordinary,
@@ -242,10 +241,10 @@ void CharacterSceneRenderer::createSnapshotDepthPipelines(const PipelineBuild& b
             pipeline.depthBias = true;
             pipeline.depthBiasConstant = 1.F;
             pipeline.depthBiasSlope = 0.F;
-            ordinary[facing] = sampling_.createMaterialUvGraphicsPipeline(pipeline);
-            if (rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT) {
+            ordinary[facing] = bindings_.sampling.createMaterialUvGraphicsPipeline(pipeline);
+            if (view_.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
                 pipeline.fragmentShader = VK_NULL_HANDLE;
-                covered[facing] = sampling_.createMaterialUvGraphicsPipeline(pipeline);
+                covered[facing] = bindings_.sampling.createMaterialUvGraphicsPipeline(pipeline);
             }
         };
         prefill(desc.renderPass, desc.colorAttachmentCount, depth.snapshotPrefill, depth.snapshotCovered);
@@ -257,15 +256,15 @@ void CharacterSceneRenderer::createSnapshotDepthPipelines(const PipelineBuild& b
 void CharacterSceneRenderer::createOutlinePipelines(const PipelineBuild& build, const Description& base) {
     auto& outline = build.output.outline;
     {
-        const auto path = build.registry.fragmentPath(bindlessTextures_
+        const auto path = build.registry.fragmentPath(bindings_.bindlessTextures
             ? "/outline_mask_bindless.frag.spv" : "/outline_mask.frag.spv");
-        const Sampling::Shader fragment(sampling_, path);
-        const Sampling::Shader vertex(sampling_, shaderDirectory_ +
-            (computeSkinningEnabled_ ? "/outline_mask_compute.vert.spv" : "/outline_mask.vert.spv"));
+        const Sampling::Shader fragment(bindings_.sampling, path);
+        const Sampling::Shader vertex(bindings_.sampling, bindings_.shaderDirectory +
+            (bindings_.computeSkinningEnabled ? "/outline_mask_compute.vert.spv" : "/outline_mask.vert.spv"));
         auto mask = base;
         mask.fragmentShader = fragment.get();
         mask.vertexShader = vertex.get();
-        mask.renderPass = outlineMaskPass_;
+        mask.renderPass = outline_.maskPass;
         meshOnly(mask);
         mask.colorAttachmentCount = 1;
         mask.depthTest = mask.depthWrite = mask.alphaBlend = false;
@@ -273,9 +272,9 @@ void CharacterSceneRenderer::createOutlinePipelines(const PipelineBuild& build, 
         const std::array targets{&outline.mask, &outline.maskMirrored, &outline.maskDoubleSided};
         for (unsigned facing = 0; facing < targets.size(); ++facing) {
             build.registry.setFacing(mask, facing);
-            *targets[facing] = sampling_.createMaterialUvGraphicsPipeline(mask);
-            if (sampling_.needsCoverage())
-                outline.maskCoverage[facing] = sampling_.createCoverageGraphicsPipeline(mask, path);
+            *targets[facing] = bindings_.sampling.createMaterialUvGraphicsPipeline(mask);
+            if (bindings_.sampling.needsCoverage())
+                outline.maskCoverage[facing] = bindings_.sampling.createCoverageGraphicsPipeline(mask, path);
         }
     }
 
@@ -283,28 +282,28 @@ void CharacterSceneRenderer::createOutlinePipelines(const PipelineBuild& build, 
                           Pipelines::Pair& coverage, const std::string& path) {
         for (unsigned side = 0; side < 2; ++side) {
             desc.frontFace = side ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
-            (side ? mirrored : normal) = sampling_.createMaterialUvGraphicsPipeline(desc);
-            if (sampling_.needsCoverage() && outlineProjectionEnabled_)
-                coverage[side] = sampling_.createCoverageGraphicsPipeline(desc, path);
+            (side ? mirrored : normal) = bindings_.sampling.createMaterialUvGraphicsPipeline(desc);
+            if (bindings_.sampling.needsCoverage() && outline_.projectionEnabled)
+                coverage[side] = bindings_.sampling.createCoverageGraphicsPipeline(desc, path);
         }
     };
-    const auto path = build.registry.fragmentPath(bindlessTextures_
+    const auto path = build.registry.fragmentPath(bindings_.bindlessTextures
         ? "/outline_view_scaled_bindless.frag.spv" : "/outline_view_scaled.frag.spv");
     auto color = build.registry.outline(base);
     pair(color, outline.normal, outline.mirrored, outline.coverage, path);
-    if (!outlineProjectionEnabled_) return;
-    if (singlePassOpaquePrepared_) {
+    if (!outline_.projectionEnabled) return;
+    if (surface_.singlePassOpaquePrepared) {
         // Only a shell that wrote the resolved snapshot depth may accept equality.
         auto resolved = color;
         resolved.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
         pair(resolved, outline.resolvedColor[0], outline.resolvedColor[1], outline.resolvedCoverage, path);
     }
-    if (referencePass_.ready())
-        referencePass_.populateOutline(build.output.depth, color,
-            {shaderDirectory_, bindlessTextures_, computeSkinningEnabled_, build.context.faceCullingEnabled});
-    const auto depthPath = build.registry.fragmentPath(bindlessTextures_
+    if (surface_.referencePass.ready())
+        surface_.referencePass.populateOutline(build.output.depth, color,
+            {bindings_.shaderDirectory, bindings_.bindlessTextures, bindings_.computeSkinningEnabled, build.context.faceCullingEnabled});
+    const auto depthPath = build.registry.fragmentPath(bindings_.bindlessTextures
         ? "/outline_depth_bindless.frag.spv" : "/outline_depth.frag.spv");
-    const Sampling::Shader fragment(sampling_, depthPath);
+    const Sampling::Shader fragment(bindings_.sampling, depthPath);
     auto shell = color;
     shell.fragmentShader = fragment.get();
     shell.renderPass = snapshotPass();
@@ -333,9 +332,9 @@ void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, con
         sky.colorWriteMasks[0] = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
         pending.snapshotBackground = build.registry.createBackground(sky);
     }
-    if (singlePassOpaquePrepared_ && opaqueSsrResolveLayout_) {
+    if (surface_.singlePassOpaquePrepared && surface_.opaqueSsrResolveLayout) {
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(std::uint32_t)};
-        pending.resolveLayout = rhi_->createPipelineLayout(opaqueSsrResolveLayout_, &push);
+        pending.resolveLayout = device_.rhi->createPipelineLayout(surface_.opaqueSsrResolveLayout, &push);
         pending.resolve = build.registry.createResolve(pending.resolveLayout);
     }
 
@@ -343,9 +342,9 @@ void CharacterSceneRenderer::createViewPipelines(const PipelineBuild& build, con
     pending.shadows.shaded = shadow.shaded;
     pending.shadows.depth = shadow.depth;
     pending.shadows.coverage = shadow.coverage;
-    if (objectShadowPrepared_) {
+    if (shadows_.objectShadowPrepared) {
         const auto object = build.registry.createShadows(base,
-            {objectShadowAtlas_->renderPass(), true, referenceDemand(build.context).objects});
+            {shadows_.objectAtlas->renderPass(), true, referenceDemand(build.context).objects});
         pending.shadows.object = object.shaded;
         pending.shadows.objectDepth = object.depth;
         pending.shadows.objectCoverage = object.coverage;

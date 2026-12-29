@@ -10,7 +10,6 @@
 #include "render/SkinnedVertex.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterProgramOptions.hpp"
-#include "scenes/CharacterViewFogFeature.hpp"
 
 #include <algorithm>
 #include <array>
@@ -48,7 +47,7 @@ void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, fl
     const auto appendProfiles = [&](const LoadedAsset& mesh) {
         for (const auto& material : mesh.materials) {
             const auto layer = material.environmentLighting.reflectionLayer;
-            if (layer && (!probeFieldTexture_ || *layer >= probeFieldTexture_->image().arrayLayers))
+            if (layer && (!bindings_.probeFieldTexture || *layer >= bindings_.probeFieldTexture->image().arrayLayers))
                 throw std::runtime_error("Material " + material.name +
                                          " reflectionLayer exceeds the scene reflection field");
             auto profile = packMaterialSurfaceProfile(material);
@@ -59,327 +58,327 @@ void CharacterSceneRenderer::createUniformBuffers(bool referenceObjectRaster, fl
             profiles.push_back(profile);
         }
     };
-    for (const auto& mesh : sceneMeshes_) appendProfiles(mesh);
+    for (const auto& mesh : inventory_.meshes) appendProfiles(mesh);
     const auto profileBytes = sizeof(PackedMaterialSurfaceProfile) * profiles.size();
     if (profiles.empty() || profiles.size() > std::numeric_limits<std::uint32_t>::max() / 2 ||
-        (irradianceBufferBudget_ && profileBytes > irradianceBufferBudget_))
+        (lighting_.irradianceBufferBudget && profileBytes > lighting_.irradianceBufferBudget))
         throw std::runtime_error("Material surface table exceeds the device storage budget");
-    materialSurfaceProfiles_ = allocator_->createBuffer(profileBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-    std::memcpy(materialSurfaceProfiles_.mapped, profiles.data(), profileBytes);
-    allocator_->flush(materialSurfaceProfiles_, 0, profileBytes);
+    bindings_.materialSurfaceProfiles = device_.allocator->createBuffer(profileBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+    std::memcpy(bindings_.materialSurfaceProfiles.mapped, profiles.data(), profileBytes);
+    device_.allocator->flush(bindings_.materialSurfaceProfiles, 0, profileBytes);
     const VkDeviceSize size =
-        sizeof(UniformBufferObject) + (referenceObjectRaster ? sizeof(SceneReferenceObjectShadowRasterArray) : 0);
-    uniformBuffers_.resize(kMaxFramesInFlight);
-    for (std::size_t index = 0; index < kMaxFramesInFlight; ++index) {
-        uniformBuffers_[index] = allocator_->createBuffer(size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true);
+        sizeof(mesh::UniformBufferObject) + (referenceObjectRaster ? sizeof(SceneReferenceObjectShadowRasterArray) : 0);
+    bindings_.uniformBuffers.resize(mesh::kMaxFramesInFlight);
+    for (std::size_t index = 0; index < mesh::kMaxFramesInFlight; ++index) {
+        bindings_.uniformBuffers[index] = device_.allocator->createBuffer(size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, true);
     }
-    const VkDeviceSize lightBytes = sizeof(RenderLightGpu) * kMaxSceneLights;
-    const VkDeviceSize clusterHeaderBytes = sizeof(std::array<std::uint32_t, 2>) * kClusterGridX * kClusterGridY *
-                                            kClusterGridZ * ClusteredLightGrid::kReceiverRangeCount;
-    const VkDeviceSize clusterIndexBytes = sizeof(std::uint32_t) * kMaxClusterLightIndices;
-    lightBuffers_.resize(kMaxFramesInFlight);
-    clusterHeaderBuffers_.resize(kMaxFramesInFlight);
-    clusterIndexBuffers_.resize(kMaxFramesInFlight);
-    for (std::size_t index = 0; index < kMaxFramesInFlight; ++index) {
-        lightBuffers_[index] = allocator_->createBuffer(lightBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        clusterHeaderBuffers_[index] =
-            allocator_->createBuffer(clusterHeaderBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        clusterIndexBuffers_[index] =
-            allocator_->createBuffer(clusterIndexBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+    const VkDeviceSize lightBytes = sizeof(RenderLightGpu) * mesh::kMaxSceneLights;
+    const VkDeviceSize clusterHeaderBytes = sizeof(std::array<std::uint32_t, 2>) * mesh::kClusterGridX * mesh::kClusterGridY *
+                                            mesh::kClusterGridZ * ClusteredLightGrid::kReceiverRangeCount;
+    const VkDeviceSize clusterIndexBytes = sizeof(std::uint32_t) * mesh::kMaxClusterLightIndices;
+    lighting_.lightBuffers.resize(mesh::kMaxFramesInFlight);
+    lighting_.clusterHeaderBuffers.resize(mesh::kMaxFramesInFlight);
+    lighting_.clusterIndexBuffers.resize(mesh::kMaxFramesInFlight);
+    for (std::size_t index = 0; index < mesh::kMaxFramesInFlight; ++index) {
+        lighting_.lightBuffers[index] = device_.allocator->createBuffer(lightBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        lighting_.clusterHeaderBuffers[index] =
+            device_.allocator->createBuffer(clusterHeaderBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        lighting_.clusterIndexBuffers[index] =
+            device_.allocator->createBuffer(clusterIndexBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
     }
-    materialOriginNodes_.clear();
-    for (const auto& mesh : sceneMeshes_) materialOriginNodes_.push_back(materialOriginNodes(mesh));
+    surface_.materialOriginNodes.clear();
+    for (const auto& mesh : inventory_.meshes) surface_.materialOriginNodes.push_back(materialOriginNodes(mesh));
     std::uint64_t originRecords = 0;
-    if (std::any_of(materialOriginNodes_.begin(), materialOriginNodes_.end(),
+    if (std::any_of(surface_.materialOriginNodes.begin(), surface_.materialOriginNodes.end(),
                     [](const auto& nodes) { return !nodes.empty(); })) {
-        const scene::ResourceLayout layout(scene_);
-        for (const auto& node : scene_.nodes) {
+        const scene::ResourceLayout layout(view_.scene);
+        for (const auto& node : view_.scene.nodes) {
             const auto key = layout.meshKey(node.resourceId);
-            if (key < materialOriginNodes_.size())
-                originRecords += materialOriginNodes_[key].size() *
-                                 (scene_.nodes.size() == 1 ? std::uint64_t(qaInstanceCount_) : 1U);
+            if (key < surface_.materialOriginNodes.size())
+                originRecords += surface_.materialOriginNodes[key].size() *
+                                 (view_.scene.nodes.size() == 1 ? std::uint64_t(skin_.qaInstanceCount) : 1U);
         }
     } else
-        materialOriginNodes_.clear();
-    const auto capacity = std::max<std::size_t>(qaInstanceCount_, scene_.nodes.size()) + originRecords;
+        surface_.materialOriginNodes.clear();
+    const auto capacity = std::max<std::size_t>(skin_.qaInstanceCount, view_.scene.nodes.size()) + originRecords;
     if (capacity > std::numeric_limits<std::uint32_t>::max())
         throw std::length_error("Material origin frame buffer exceeds GPU indexing");
-    if (originRecords && irradianceBufferBudget_ && capacity * sizeof(InstanceGpuData) > irradianceBufferBudget_)
+    if (originRecords && lighting_.irradianceBufferBudget && capacity * sizeof(mesh::InstanceGpuData) > lighting_.irradianceBufferBudget)
         throw std::length_error("Material origin instances exceed the device storage range");
-    instanceCapacity_ = static_cast<std::uint32_t>(capacity);
-    instanceBuffers_.resize(kMaxFramesInFlight);
-    for (std::size_t index = 0; index < kMaxFramesInFlight; ++index) {
-        instanceBuffers_[index] =
-            allocator_->createBuffer(static_cast<VkDeviceSize>(instanceCapacity_) * sizeof(InstanceGpuData),
+    skin_.instanceCapacity = static_cast<std::uint32_t>(capacity);
+    skin_.instanceBuffers.resize(mesh::kMaxFramesInFlight);
+    for (std::size_t index = 0; index < mesh::kMaxFramesInFlight; ++index) {
+        skin_.instanceBuffers[index] =
+            device_.allocator->createBuffer(static_cast<VkDeviceSize>(skin_.instanceCapacity) * sizeof(mesh::InstanceGpuData),
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
     }
 }
 
 void CharacterSceneRenderer::createJointBuffers() {
-    if (sceneMeshes_.front().jointMatrices.empty()) {
+    if (inventory_.meshes.front().jointMatrices.empty()) {
         throw std::runtime_error("Asset has no joint-matrix fallback");
     }
-    jointCapacity_ = 0;
-    vertexCapacity_ = 0;
-    std::vector<std::uint32_t> instanceCounts(sceneMeshes_.size(),
-                                              scene_.nodes.size() == 1 ? qaInstanceCount_ : 0U);
-    if (scene_.nodes.size() != 1) {
-        for (const auto& node : scene_.nodes) {
-            const auto it = loadedResourceMeshKeys_.find(node.resourceId);
-            if (it != loadedResourceMeshKeys_.end()) ++instanceCounts.at(it->second);
+    skin_.jointCapacity = 0;
+    skin_.vertexCapacity = 0;
+    std::vector<std::uint32_t> instanceCounts(inventory_.meshes.size(),
+                                              view_.scene.nodes.size() == 1 ? skin_.qaInstanceCount : 0U);
+    if (view_.scene.nodes.size() != 1) {
+        for (const auto& node : view_.scene.nodes) {
+            const auto it = inventory_.loadedResourceMeshKeys.find(node.resourceId);
+            if (it != inventory_.loadedResourceMeshKeys.end()) ++instanceCounts.at(it->second);
         }
     }
-    for (std::size_t key = 0; key < sceneMeshes_.size(); ++key) {
-        const auto& mesh = sceneMeshes_.at(key);
+    for (std::size_t key = 0; key < inventory_.meshes.size(); ++key) {
+        const auto& mesh = inventory_.meshes.at(key);
         const auto count = instanceCounts[key];
-        jointCapacity_ += static_cast<std::uint32_t>(mesh.jointMatrices.size()) * std::max(count, 1U);
-        vertexCapacity_ += static_cast<std::uint32_t>(mesh.vertices.size()) * std::max(count, 1U);
+        skin_.jointCapacity += static_cast<std::uint32_t>(mesh.jointMatrices.size()) * std::max(count, 1U);
+        skin_.vertexCapacity += static_cast<std::uint32_t>(mesh.vertices.size()) * std::max(count, 1U);
     }
-    jointBuffers_.resize(kMaxFramesInFlight);
-    for (auto& buffer : jointBuffers_)
+    skin_.jointBuffers.resize(mesh::kMaxFramesInFlight);
+    for (auto& buffer : skin_.jointBuffers)
         buffer =
-            allocator_->createBuffer(sizeof(std::array<float, 16>) * static_cast<VkDeviceSize>(jointCapacity_),
+            device_.allocator->createBuffer(sizeof(std::array<float, 16>) * static_cast<VkDeviceSize>(skin_.jointCapacity),
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
 }
 
 void CharacterSceneRenderer::rebuildSceneBindings() {
-    reflectionDescriptorPublished_.fill(false);
-    radianceSelection_.invalidateBindings();
-    referenceMaterialVisibilityBound_.fill(std::nullopt);
-    objectShadowBoundViews_.fill(VK_NULL_HANDLE);
+    reflection_.descriptorPublished.fill(false);
+    surface_.radianceSelection.invalidateBindings();
+    surface_.visibilityBound.fill(std::nullopt);
+    shadows_.objectShadowBoundViews.fill(VK_NULL_HANDLE);
     const auto write = [this](const SceneDescriptorBindings::Sets& sets) { writeSceneDescriptors(sets); };
-    if (sceneBindings_.layout()) {
-        sceneBindings_.rebuild(write);
+    if (bindings_.descriptors.layout()) {
+        bindings_.descriptors.rebuild(write);
     } else {
         SceneDescriptorLayout layout;
-        layout.slots = kMaxFramesInFlight;
+        layout.slots = mesh::kMaxFramesInFlight;
         layout.materials = totalMaterialCount();
-        layout.indexedReserve = indexedMaterialReserve_;
-        layout.bindless = bindlessTextures_;
-        layout.probeField = probeFieldActive_;
-        layout.fog = static_cast<bool>(viewFog_);
-        layout.clipmap = irradianceClipmapActive_;
-        layout.objectShadows = objectShadowPrepared_;
-        layout.outlineProjection = outlineProjectionEnabled_;
-        layout.opaqueRadiance = opaqueRadianceCapable_;
-        layout.surfaceRadiance = surfaceRadianceCapable_;
+        layout.indexedReserve = bindings_.indexedMaterialReserve;
+        layout.bindless = bindings_.bindlessTextures;
+        layout.probeField = bindings_.probeFieldActive;
+        layout.fog = static_cast<bool>(lighting_.fog);
+        layout.clipmap = lighting_.irradianceClipmapActive;
+        layout.objectShadows = shadows_.objectShadowPrepared;
+        layout.outlineProjection = outline_.projectionEnabled;
+        layout.opaqueRadiance = surface_.opaqueRadianceCapable;
+        layout.surfaceRadiance = surface_.surfaceRadianceCapable;
         layout.diagnostics = kSurfaceRadianceDiagnostics;
         layout.frameSelection = kSurfaceRadianceFrameSelection;
-        layout.shadowHistory = static_cast<bool>(shadowHistory_);
-        sceneBindings_.initialize(*rhi_, layout, write);
+        layout.shadowHistory = static_cast<bool>(shadows_.history);
+        bindings_.descriptors.initialize(*device_.rhi, layout, write);
     }
-    referenceMaterialVisibilityBound_.fill(false);
-    if (planar_) planar_->initialize(shaderDirectory_, sceneBindings_.layout(), bindlessTextures_);
-    objectShadowBoundViews_.fill(objectShadowPrepared_ && objectShadowAtlas_->view() ? objectShadowAtlas_->view()
-                                                                                     : shadowImageView_);
+    surface_.visibilityBound.fill(false);
+    if (reflection_.planar) reflection_.planar->initialize(bindings_.shaderDirectory, bindings_.descriptors.layout(), bindings_.bindlessTextures);
+    shadows_.objectShadowBoundViews.fill(shadows_.objectShadowPrepared && shadows_.objectAtlas->view() ? shadows_.objectAtlas->view()
+                                                                                     : shadows_.imageView);
 }
 
 void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets) {
     using Writer = SceneDescriptorWriter;
     std::optional<Writer::Projection> projection;
-    if (outlineProjectionEnabled_)
-        projection.emplace(Writer::Projection{outlineProjection_->buffer(), outlineProjection_->masks()});
-    const Writer writer(*rhi_,
-                        {materialTable_.entries(),
-                         {environmentTexture_.view, environmentTexture_.sampler},
-                         {toonRampTexture_.view, toonRampTexture_.sampler},
-                         materialSurfaceProfiles_,
+    if (outline_.projectionEnabled)
+        projection.emplace(Writer::Projection{outline_.projection->buffer(), outline_.projection->masks()});
+    const Writer writer(*device_.rhi,
+                        {inventory_.materials.entries(),
+                         {bindings_.environmentTexture.view, bindings_.environmentTexture.sampler},
+                         {bindings_.toonRampTexture.view, bindings_.toonRampTexture.sampler},
+                         bindings_.materialSurfaceProfiles,
                          projection ? &*projection : nullptr},
-                        bindlessTextures_, indexedMaterialReserve_);
+                        bindings_.bindlessTextures, bindings_.indexedMaterialReserve);
     const Writer::Texture probe =
-        probeFieldTexture_ ? Writer::Texture{probeFieldTexture_->view(), probeFieldTexture_->sampler()}
-                           : Writer::Texture{reflectionProbeTexture_->view(), reflectionProbeTexture_->sampler()};
+        bindings_.probeFieldTexture ? Writer::Texture{bindings_.probeFieldTexture->view(), bindings_.probeFieldTexture->sampler()}
+                           : Writer::Texture{bindings_.environmentCube->view(), bindings_.environmentCube->sampler()};
     std::optional<VkImageView> atlas;
-    if (objectShadowPrepared_) atlas = objectShadowAtlas_->view() ? objectShadowAtlas_->view() : shadowImageView_;
-    for (unsigned slot = 0; slot < kMaxFramesInFlight; ++slot) {
-        const auto& irradiance = !irradianceFrameBuffers_.empty() ? irradianceFrameBuffers_.at(slot)
-                                  : irradianceClipmap_ ? irradianceClipmap_->parameters() : irradianceBuffer_;
-        const auto& depth = overlaySceneDepth_[slot];
+    if (shadows_.objectShadowPrepared) atlas = shadows_.objectAtlas->view() ? shadows_.objectAtlas->view() : shadows_.imageView;
+    for (unsigned slot = 0; slot < mesh::kMaxFramesInFlight; ++slot) {
+        const auto& irradiance = !lighting_.grids.empty() ? lighting_.grids.at(slot)
+                                  : lighting_.irradianceClipmap ? lighting_.irradianceClipmap->parameters() : lighting_.irradianceBuffer;
+        const auto& depth = surface_.overlaySceneDepth[slot];
         const auto fogDepth =
-            viewFog_ && snapshotMultisampling_ ? snapshotMultisampling_->sourceView(slot, 2) : depth.view;
+            lighting_.fog && surface_.snapshotMultisampling ? surface_.snapshotMultisampling->sourceView(slot, 2) : depth.view;
         std::optional<Writer::History> history;
-        if (shadowHistory_)
-            history.emplace(Writer::History{shadowHistory_->buffer(slot ^ 1U, 0), shadowHistory_->buffer(slot, 0),
-                                            shadowHistoryInputs_.at(slot)});
+        if (shadows_.history)
+            history.emplace(Writer::History{shadows_.history->buffer(slot ^ 1U, 0), shadows_.history->buffer(slot, 0),
+                                            shadows_.historyInputs.at(slot)});
         Writer::Surface surface;
-        if (surfaceRadiance_) {
+        if (surface_.surfaceRadiance) {
             for (unsigned i = 0; i < SurfaceRadianceCache::kAttachments; ++i)
-                surface.attachments[i] = {surfaceRadiance_->texture(slot, i).view, surfaceRadiance_->sampler()};
-            if (surfaceRadiance_->statisticsEnabled())
-                surface.statistics = &surfaceRadiance_->statisticsBuffer(slot);
-            if (surfaceRadiance_->selectionEnabled())
-                surface.selection = &surfaceRadiance_->selectionBuffer(slot);
+                surface.attachments[i] = {surface_.surfaceRadiance->texture(slot, i).view, surface_.surfaceRadiance->sampler()};
+            if (surface_.surfaceRadiance->statisticsEnabled())
+                surface.statistics = &surface_.surfaceRadiance->statisticsBuffer(slot);
+            if (surface_.surfaceRadiance->selectionEnabled())
+                surface.selection = &surface_.surfaceRadiance->selectionBuffer(slot);
         }
         writer.writeSlot(
-            sets, slot, uniformBuffers_[slot],
-            {jointBuffers_[slot], computeSkinningEnabled_ ? skinnedVertexBuffers_[slot] : meshes_->at(0).vertices,
-             morphTargetBuffer_, morphWeightBuffers_[slot], instanceBuffers_[slot],
-             static_cast<VkDeviceSize>(instanceCapacity_) * sizeof(InstanceGpuData)},
-            {probe, probeFieldTexture_ ? &probeFieldBuffer_ : nullptr, irradianceClipmap_.get(), irradiance,
-             lightBuffers_[slot], clusterHeaderBuffers_[slot], clusterIndexBuffers_[slot]},
-            {{shadowImageView_, shadowSampler_},
-             shadowBounds_[slot]->buffer(),
+            sets, slot, bindings_.uniformBuffers[slot],
+            {skin_.jointBuffers[slot], bindings_.computeSkinningEnabled ? skin_.skinnedVertexBuffers[slot] : inventory_.gpu->at(0).vertices,
+             skin_.morphTargetBuffer, skin_.morphWeightBuffers[slot], skin_.instanceBuffers[slot],
+             static_cast<VkDeviceSize>(skin_.instanceCapacity) * sizeof(mesh::InstanceGpuData)},
+            {probe, bindings_.probeFieldTexture ? &bindings_.probeFieldBuffer : nullptr, lighting_.irradianceClipmap.get(), irradiance,
+             lighting_.lightBuffers[slot], lighting_.clusterHeaderBuffers[slot], lighting_.clusterIndexBuffers[slot]},
+            {{shadows_.imageView, shadows_.sampler},
+             shadows_.bounds[slot]->buffer(),
              atlas,
-             {materialTable_.fallback().view, referenceObjectIdFallbackView_},
+             {inventory_.materials.fallback().view, surface_.referenceObjectIdFallbackView},
              history ? &*history : nullptr},
             {{depth.view, depth.sampler},
-             opaqueSceneColor_[slot].view,
-             reflectionFallbackView_,
-             viewFog_ ? &viewFog_->gpu : nullptr,
-             fogDepth, planar_ ? planar_->view(slot) : VK_NULL_HANDLE},
-            {opaqueRadiance_ ? &opaqueRadiance_->buffer(slot) : nullptr, surfaceRadiance_ ? &surface : nullptr});
+             surface_.opaqueColor[slot].view,
+             reflection_.fallbackView,
+             lighting_.fog ? &lighting_.fog->gpu : nullptr,
+             fogDepth, reflection_.planar ? reflection_.planar->view(slot) : VK_NULL_HANDLE},
+            {surface_.opaqueRadiance ? &surface_.opaqueRadiance->buffer(slot) : nullptr, surface_.surfaceRadiance ? &surface : nullptr});
     }
 }
 
 void CharacterSceneRenderer::destroyResources() {
-    instanceSnapshot_.reset();
-    sceneTransforms_.clear();
-    loadedResourceMeshKeys_.clear();
-    cachedMeshFrameInfo_.clear();
-    cachedNodeMeshKeys_.clear();
-    cachedNodeOrder_.clear();
-    cachedNodeVisibility_.clear();
-    cachedNodeLayoutValid_ = false;
-    transparentMeshCacheValid_ = false;
-    transparentIndexCountByMesh_.clear();
-    loadedAnimations_.clear();
-    loadedBindPoses_.clear();
-    bindPoseCachedCopies_ = 0;
-    bindPoseSharedInstances_ = 0;
+    skin_.snapshot.reset();
+    view_.transforms.clear();
+    inventory_.loadedResourceMeshKeys.clear();
+    skin_.cachedMeshFrameInfo.clear();
+    skin_.cachedNodeMeshKeys.clear();
+    skin_.cachedNodeOrder.clear();
+    skin_.cachedNodeVisibility.clear();
+    skin_.cachedNodeLayoutValid = false;
+    surface_.transparentMeshCacheValid = false;
+    surface_.transparentIndexCountByMesh.clear();
+    inventory_.loadedAnimations.clear();
+    inventory_.loadedBindPoses.clear();
+    skin_.bindPoseCachedCopies = 0;
+    skin_.bindPoseSharedInstances = 0;
     releaseGraphicsPipelines();
-    viewFog_.reset();
-    motion_.releaseTarget();
+    lighting_.fog.reset();
+    reflection_.motion.releaseTarget();
     destroyOverlayDepth();
-    for (auto& resources : gpuCullingFrames_) resources.reset();
-    gpuCullingCapacities_.fill(0);
-    if (rhi_ == nullptr) {
+    for (auto& resources : skin_.gpuCullingFrames) resources.reset();
+    skin_.gpuCullingCapacities.fill(0);
+    if (device_.rhi == nullptr) {
         return;
     }
-    for (auto& bounds : shadowBounds_) bounds.reset();
-    objectShadowAtlas_.reset();
-    objectShadowPages_.clear();
-    objectShadowPrepared_ = false;
-    objectShadowBoundViews_.fill(VK_NULL_HANDLE);
-    sceneBindings_.reset();
-    if (skinningPipeline_ != VK_NULL_HANDLE) {
-        rhi_->destroyPipeline(skinningPipeline_);
-        skinningPipeline_ = VK_NULL_HANDLE;
+    for (auto& bounds : shadows_.bounds) bounds.reset();
+    shadows_.objectAtlas.reset();
+    shadows_.objectShadowPages.clear();
+    shadows_.objectShadowPrepared = false;
+    shadows_.objectShadowBoundViews.fill(VK_NULL_HANDLE);
+    bindings_.descriptors.reset();
+    if (skin_.pipeline != VK_NULL_HANDLE) {
+        device_.rhi->destroyPipeline(skin_.pipeline);
+        skin_.pipeline = VK_NULL_HANDLE;
     }
-    if (skinningPipelineLayout_ != VK_NULL_HANDLE) {
-        rhi_->destroyPipelineLayout(skinningPipelineLayout_);
-        skinningPipelineLayout_ = VK_NULL_HANDLE;
+    if (skin_.pipelineLayout != VK_NULL_HANDLE) {
+        device_.rhi->destroyPipelineLayout(skin_.pipelineLayout);
+        skin_.pipelineLayout = VK_NULL_HANDLE;
     }
-    if (skinningDescriptorPool_ != VK_NULL_HANDLE) {
-        rhi_->destroyDescriptorPool(skinningDescriptorPool_);
-        skinningDescriptorPool_ = VK_NULL_HANDLE;
+    if (skin_.descriptorPool != VK_NULL_HANDLE) {
+        device_.rhi->destroyDescriptorPool(skin_.descriptorPool);
+        skin_.descriptorPool = VK_NULL_HANDLE;
     }
-    if (skinningDescriptorSetLayout_ != VK_NULL_HANDLE) {
-        rhi_->destroyDescriptorSetLayout(skinningDescriptorSetLayout_);
-        skinningDescriptorSetLayout_ = VK_NULL_HANDLE;
+    if (skin_.descriptorSetLayout != VK_NULL_HANDLE) {
+        device_.rhi->destroyDescriptorSetLayout(skin_.descriptorSetLayout);
+        skin_.descriptorSetLayout = VK_NULL_HANDLE;
     }
-    skinningDescriptorSets_.clear();
-    for (auto& buffer : uniformBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    skin_.descriptorSets.clear();
+    for (auto& buffer : bindings_.uniformBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    uniformBuffers_.clear();
-    allocator_->destroyBuffer(materialSurfaceProfiles_);
-    gpuTransparentSort_.reset();
-    gpuTransparentTickets_ = {};
-    gpuTransparentInstances_.clear();
-    gpuTransparentAttempted_ = false;
-    gpuTransparentFallback_.clear();
-    for (auto& buffer : jointBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    bindings_.uniformBuffers.clear();
+    device_.allocator->destroyBuffer(bindings_.materialSurfaceProfiles);
+    surface_.gpuTransparentSort.reset();
+    surface_.gpuTransparentTickets = {};
+    surface_.gpuTransparentInstances.clear();
+    surface_.gpuTransparentAttempted = false;
+    surface_.gpuTransparentFallback.clear();
+    for (auto& buffer : skin_.jointBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    jointBuffers_.clear();
-    allocator_->destroyBuffer(morphTargetBuffer_);
-    for (auto& buffer : morphWeightBuffers_) allocator_->destroyBuffer(buffer);
-    morphGpuMeshes_.clear();
-    for (auto& buffer : oitIndexBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    skin_.jointBuffers.clear();
+    device_.allocator->destroyBuffer(skin_.morphTargetBuffer);
+    for (auto& buffer : skin_.morphWeightBuffers) device_.allocator->destroyBuffer(buffer);
+    skin_.morphGpuMeshes.clear();
+    for (auto& buffer : surface_.oitIndexBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    oitIndexBuffers_.clear();
-    for (auto& buffer : instanceBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    surface_.oitIndexBuffers.clear();
+    for (auto& buffer : skin_.instanceBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    instanceBuffers_.clear();
-    materialOriginInstances_.reset();
-    materialOriginNodes_.clear();
-    for (auto& buffer : lightBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    skin_.instanceBuffers.clear();
+    surface_.materialOriginInstances.reset();
+    surface_.materialOriginNodes.clear();
+    for (auto& buffer : lighting_.lightBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    lightBuffers_.clear();
-    for (auto& buffer : clusterHeaderBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    lighting_.lightBuffers.clear();
+    for (auto& buffer : lighting_.clusterHeaderBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    clusterHeaderBuffers_.clear();
-    for (auto& buffer : clusterIndexBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    lighting_.clusterHeaderBuffers.clear();
+    for (auto& buffer : lighting_.clusterIndexBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    clusterIndexBuffers_.clear();
-    for (auto& buffer : skinnedVertexBuffers_) {
-        allocator_->destroyBuffer(buffer);
+    lighting_.clusterIndexBuffers.clear();
+    for (auto& buffer : skin_.skinnedVertexBuffers) {
+        device_.allocator->destroyBuffer(buffer);
     }
-    skinnedVertexBuffers_.clear();
+    skin_.skinnedVertexBuffers.clear();
     abandonSkinningOutputs();
-    for (auto& cache : staticSkinningOutputs_) cache.reset();
-    transparentPrimitivesByMesh_.clear();
-    sceneMeshes_.resize(1);
-    meshes_.reset();
-    outlineProjection_.reset();
-    outlineProjectionEnabled_ = false;
-    materialTable_.clear();
-    for (auto& material : sceneMeshes_.front().materials)
+    for (auto& cache : skin_.staticSkinningOutputs) cache.reset();
+    surface_.transparentPrimitivesByMesh.clear();
+    inventory_.meshes.resize(1);
+    inventory_.gpu.reset();
+    outline_.projection.reset();
+    outline_.projectionEnabled = false;
+    inventory_.materials.clear();
+    for (auto& material : inventory_.meshes.front().materials)
         for (auto& prepared : material.preparedPixels) prepared.reset();
-    materialPixelPool_.reset();
-    if (iblPrefilterPipeline_ != VK_NULL_HANDLE) {
-        rhi_->destroyPipeline(iblPrefilterPipeline_);
-        iblPrefilterPipeline_ = VK_NULL_HANDLE;
+    inventory_.pixels.reset();
+    if (bindings_.iblPrefilterPipeline != VK_NULL_HANDLE) {
+        device_.rhi->destroyPipeline(bindings_.iblPrefilterPipeline);
+        bindings_.iblPrefilterPipeline = VK_NULL_HANDLE;
     }
-    if (iblPrefilterPipelineLayout_ != VK_NULL_HANDLE) {
-        rhi_->destroyPipelineLayout(iblPrefilterPipelineLayout_);
-        iblPrefilterPipelineLayout_ = VK_NULL_HANDLE;
+    if (bindings_.iblPrefilterPipelineLayout != VK_NULL_HANDLE) {
+        device_.rhi->destroyPipelineLayout(bindings_.iblPrefilterPipelineLayout);
+        bindings_.iblPrefilterPipelineLayout = VK_NULL_HANDLE;
     }
-    if (iblPrefilterPool_ != VK_NULL_HANDLE) {
-        rhi_->destroyDescriptorPool(iblPrefilterPool_);
-        iblPrefilterPool_ = VK_NULL_HANDLE;
+    if (bindings_.iblPrefilterPool != VK_NULL_HANDLE) {
+        device_.rhi->destroyDescriptorPool(bindings_.iblPrefilterPool);
+        bindings_.iblPrefilterPool = VK_NULL_HANDLE;
     }
-    if (iblPrefilterSetLayout_ != VK_NULL_HANDLE) {
-        rhi_->destroyDescriptorSetLayout(iblPrefilterSetLayout_);
-        iblPrefilterSetLayout_ = VK_NULL_HANDLE;
+    if (bindings_.iblPrefilterSetLayout != VK_NULL_HANDLE) {
+        device_.rhi->destroyDescriptorSetLayout(bindings_.iblPrefilterSetLayout);
+        bindings_.iblPrefilterSetLayout = VK_NULL_HANDLE;
     }
-    for (VkImageView view : environmentPrefilterViews_) {
-        rhi_->destroyImageView(view);
+    for (VkImageView view : bindings_.environmentPrefilterViews) {
+        device_.rhi->destroyImageView(view);
     }
-    environmentPrefilterViews_.clear();
-    if (environmentBaseMipView_ != VK_NULL_HANDLE) {
-        rhi_->destroyImageView(environmentBaseMipView_);
-        environmentBaseMipView_ = VK_NULL_HANDLE;
+    bindings_.environmentPrefilterViews.clear();
+    if (bindings_.environmentBaseMipView != VK_NULL_HANDLE) {
+        device_.rhi->destroyImageView(bindings_.environmentBaseMipView);
+        bindings_.environmentBaseMipView = VK_NULL_HANDLE;
     }
-    rhi_->destroySampler(environmentTexture_.sampler);
-    reflectionProbeTexture_.reset();
-    probeFieldTexture_.reset();
-    probeFieldActive_ = false;
-    allocator_->destroyBuffer(probeFieldBuffer_);
-    probeFieldBuffer_ = {};
-    irradianceClipmap_.reset();
-    irradianceClipmapActive_ = false;
-    irradianceClipmapDimensions_ = {1, 1, 1};
-    allocator_->destroyBuffer(irradianceBuffer_);
-    irradianceBuffer_ = {};
-    irradianceVolume_ = {};
-    for (auto& buffer : irradianceFrameBuffers_) allocator_->destroyBuffer(buffer);
-    irradianceFrameBuffers_.clear();
-    indirectLight_.reset();
-    indirectLightOffset_ = 0;
-    irradianceFrameSelections_.clear();
-    irradianceVariants_.clear();
-    activeIrradianceVariant_.reset();
-    rhi_->destroyImageView(environmentTexture_.view);
-    allocator_->destroyImage(environmentTexture_.image);
-    rhi_->destroySampler(toonRampTexture_.sampler);
-    rhi_->destroyImageView(toonRampTexture_.view);
-    allocator_->destroyImage(toonRampTexture_.image);
+    device_.rhi->destroySampler(bindings_.environmentTexture.sampler);
+    bindings_.environmentCube.reset();
+    bindings_.probeFieldTexture.reset();
+    bindings_.probeFieldActive = false;
+    device_.allocator->destroyBuffer(bindings_.probeFieldBuffer);
+    bindings_.probeFieldBuffer = {};
+    lighting_.irradianceClipmap.reset();
+    lighting_.irradianceClipmapActive = false;
+    lighting_.irradianceClipmapDimensions = {1, 1, 1};
+    device_.allocator->destroyBuffer(lighting_.irradianceBuffer);
+    lighting_.irradianceBuffer = {};
+    lighting_.irradianceVolume = {};
+    for (auto& buffer : lighting_.grids) device_.allocator->destroyBuffer(buffer);
+    lighting_.grids.clear();
+    lighting_.indirectLight.reset();
+    lighting_.indirectLightOffset = 0;
+    lighting_.selections.clear();
+    lighting_.irradianceVariants.clear();
+    lighting_.activeIrradianceVariant.reset();
+    device_.rhi->destroyImageView(bindings_.environmentTexture.view);
+    device_.allocator->destroyImage(bindings_.environmentTexture.image);
+    device_.rhi->destroySampler(bindings_.toonRampTexture.sampler);
+    device_.rhi->destroyImageView(bindings_.toonRampTexture.view);
+    device_.allocator->destroyImage(bindings_.toonRampTexture.image);
 }
 
 } // namespace azurerender

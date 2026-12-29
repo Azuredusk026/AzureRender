@@ -1,4 +1,6 @@
-#include "scenes/CharacterViewFogFeature.hpp"
+#include "scenes/mesh/ViewFogResources.hpp"
+#include "render/MaterialPipelinePolicy.hpp"
+#include "scenes/CharacterGraphFeatures.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/BinaryFile.hpp"
 #include "render/FogVolumeData.hpp"
@@ -13,16 +15,16 @@ FogVolumeData sceneFogVolume(const ViewFogBinding &binding) {
     return identity;
 }
 } // namespace
-CharacterSceneRenderer::ViewFogFeature::ViewFogFeature(rhi::IRhi &rhi, const ViewFogBinding &binding,
+ViewFogResources::ViewFogResources(rhi::IRhi &rhi, const ViewFogBinding &binding,
                                                        unsigned frames, const std::string &shaderDirectory)
     : backend(rhi),
       gpu(rhi, binding, sceneFogVolume(binding), frames,
           binding.generatedHeightVolume ? readBinaryFile(shaderDirectory + "/view_fog_generate.comp.spv")
                                         : std::vector<char>{}) {}
 
-CharacterSceneRenderer::ViewFogFeature::~ViewFogFeature() { releasePipelines(); }
+ViewFogResources::~ViewFogResources() { releasePipelines(); }
 
-void CharacterSceneRenderer::ViewFogFeature::releasePipelines() noexcept {
+void ViewFogResources::releasePipelines() noexcept {
     for (auto &pipeline : surface) {
         if (pipeline)
             backend.destroyPipeline(pipeline);
@@ -37,8 +39,8 @@ void CharacterSceneRenderer::ViewFogFeature::releasePipelines() noexcept {
             }
 }
 
-void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
-    CharacterSceneRenderer &owner, const RenderContext &context, const rhi::GraphicsPipelineDesc &base,
+void ViewFogResources::initializePipelines(
+    SceneMaterialSampling &sampling, const RenderContext &context, const rhi::GraphicsPipelineDesc &base,
     bool indexed, bool computeSkinning, const std::vector<LoadedAsset> &meshes) {
     releasePipelines();
     VkShaderModule vertex = VK_NULL_HANDLE, fragment = VK_NULL_HANDLE, layered = VK_NULL_HANDLE,
@@ -108,7 +110,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
                             material.cullMode = facing >= 2 || !context.faceCullingEnabled
                                                     ? VK_CULL_MODE_NONE
                                                     : VK_CULL_MODE_BACK_BIT;
-                            materials[additive][color][facing] = owner.sampling_.createMaterialDepthPipeline(material);
+                            materials[additive][color][facing] = sampling.createMaterialDepthPipeline(material);
                         }
                     }
         }
@@ -132,7 +134,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
         backend.destroyShaderModule(layeredVertex);
 }
 
-void CharacterSceneRenderer::ViewFogFeature::update(unsigned frame, const CameraViewDescriptor &camera,
+void ViewFogResources::update(unsigned frame, const CameraViewDescriptor &camera,
                                                     std::array<std::uint32_t, 2> extent,
                                                     float projectionAspect, bool ownerVisible) {
     const auto current = gpu.updateFrame(frame, camera, extent, ownerVisible, projectionAspect);
@@ -141,12 +143,12 @@ void CharacterSceneRenderer::ViewFogFeature::update(unsigned frame, const Camera
     match = current;
 }
 
-VkPipeline CharacterSceneRenderer::ViewFogFeature::materialPipeline(bool additive, bool color,
+VkPipeline ViewFogResources::materialPipeline(bool additive, bool color,
                                                                     unsigned facing) const {
     return materials[additive][color][facing];
 }
 
-void CharacterSceneRenderer::ViewFogFeature::record(rhi::ICommandRecorder &commands, VkPipelineLayout layout,
+void ViewFogResources::record(rhi::ICommandRecorder &commands, VkPipelineLayout layout,
                                                     VkDescriptorSet descriptor,
                                                     SceneSubmissionCounters *counters) const {
     commands.bindDescriptorSet(layout, descriptor);
@@ -161,7 +163,7 @@ void CharacterSceneRenderer::ViewFogFeature::record(rhi::ICommandRecorder &comma
         }
     }
 }
-void CharacterSceneRenderer::ViewFogFeature::declarePasses(RenderGraph &graph, const SceneGraphResources &,
+void ViewFogResources::declarePasses(RenderGraph &graph, const SceneGraphResources &,
                                                            const RenderContext &context,
                                                            RenderGraphBlackboard &board) {
     CharacterFogOutputs output;
