@@ -10,8 +10,8 @@ struct EditorPanelUi;
 
 namespace narrative {
 struct Document {
-    Document(EditorContext& context, EditService& edits, std::shared_ptr<const EditorStageBindings> views)
-        : source(context, edits, sequence, std::move(views)) {}
+    Document(EditorContext& context, EditService& edits, std::shared_ptr<const AuthoringBindings> catalogBindings)
+        : source(context, edits, sequence, std::move(catalogBindings)) {}
     StorySequencePreview sequence;
     story::StorySourceSession source;
 };

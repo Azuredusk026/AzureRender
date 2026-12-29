@@ -7,14 +7,14 @@
 
 namespace azurerender {
 class EditorContext;
-namespace narrative { class EditorStageBindings; }
+namespace narrative { struct AuthoringBindings; }
 namespace lua_data { struct ModuleBudget; }
 namespace story {
 namespace source { struct Files; }
 
 // A check examines a separate source snapshot. It never publishes an
 // invalid candidate, executes project Lua or mutates the editing history.
-nlohmann::json checkSources(const EditorContext& context, const narrative::EditorStageBindings& views);
+nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings);
 
 // Return a bounded page of source and locale references, using the same
 // syntax and module ownership as the static checker. No Lua is evaluated.
@@ -36,13 +36,14 @@ struct Report {
     Json usage; // null for ordinary graph checks
     std::size_t offset=0;
     bool rich=false;
-    std::set<std::string> reads, writes;
+    std::set<std::string> reads, writes, externalWrites, entries;
     void variable(const std::string& name, const std::string& node, const std::string& field,
                   bool read, bool write, const std::string& file={});
     void caption(const std::string& text, const std::string& node, const std::string& field,
                  const std::string& file={}, const std::string* original=nullptr);
     Json result();
 };
+void gameplayReferences(Report&,const source::Files&);
 void flow(Report&, const Json&);
 void skin(Report&, const EditorContext&, const source::Files&, const Json&, const std::string& name);
 void languageTables(Report&, const EditorContext&, const source::Files&, const Json&, lua_data::ModuleBudget&);

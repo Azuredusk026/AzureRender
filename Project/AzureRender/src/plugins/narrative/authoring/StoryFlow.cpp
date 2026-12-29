@@ -151,6 +151,11 @@ class Graph {
         const auto& row=rows_[index];
         Facts values=line.input;
         assign(values,slots_,row);
+        // An embedded module may run between display and choice submission.
+        for (const auto& name : report_.externalWrites) {
+            const auto key=slots_.find(name);
+            if (key!=slots_.end()) values[key->second]={};
+        }
         bool forcedChoice=false, canExit=false, sureExit=false;
         const auto traverse=[&](const Edge& edge) {
             if (edge.route==Route::advance && forcedChoice) {
@@ -202,6 +207,10 @@ public:
             initial.push_back(scalar(value));
         }
         join(start->second,std::move(initial));
+        for (const auto& name : report_.entries) {
+            const auto node=nodes_.find(name);
+            if (node!=nodes_.end()) join(node->second,Facts(slots_.size()));
+        }
         std::size_t budget=4*1024*1024;
         while (!pending_.empty()) {
             const auto i=pending_.front();
@@ -217,7 +226,7 @@ public:
         }
         for (std::size_t i=0; i<lines_.size(); ++i) {
             if (lines_[i].reached) visit(i,true);
-            else report_.add("warning","unreachable",lines_[i].id,"id","No route from the story start.");
+            else report_.add("warning","unreachable",lines_[i].id,"id","No route from any story or signal entry.");
         }
     }
 };

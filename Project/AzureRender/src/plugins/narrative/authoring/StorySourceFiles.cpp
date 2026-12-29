@@ -7,6 +7,7 @@
 #include "runtime/LuaLibrarySet.hpp"
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
@@ -45,7 +46,7 @@ bool same(const Bytes& a, const Bytes& b) noexcept {
 bool Files::operator==(const Files& other) const noexcept {
     return binding==other.binding && same(table,other.table) && same(layers,other.layers) &&
            same(manifest,other.manifest) && same(commands,other.commands) && same(stage,other.stage) &&
-           modules.size()==other.modules.size() &&
+           same(gameplay,other.gameplay) && modules.size()==other.modules.size() &&
            std::equal(modules.begin(),modules.end(),other.modules.begin(),same);
 }
 
@@ -76,11 +77,15 @@ Binding resolve(const EditorContext& context) {
         for (const auto& table : set.tables) {
             if (table.name != "story") continue;
             result.manifest = {manifest,path};
+            const std::map<std::string,Module*> bindings{
+                {"narrativeStage",&result.stage},{"narrativeCommands",&result.commands},
+                {"narrativeGameplay",&result.gameplay}};
             for (const auto& catalog : set.tables) {
-                if (catalog.name != "narrativeCommands" && catalog.name != "narrativeStage") continue;
+                const auto it = bindings.find(catalog.name);
+                if (it == bindings.end()) continue;
                 if (!catalog.modules.empty() || catalog.asset == table.asset)
                     throw std::invalid_argument("Expected a separate binding table without chapters");
-                auto& target = catalog.name=="narrativeStage" ? result.stage : result.commands;
+                auto& target = *it->second;
                 target = {catalog.asset,mounted(context,catalog.asset)};
                 if (target.path.extension() != kLuaDataExtension)
                     throw std::invalid_argument("Invalid binding table extension");
@@ -93,6 +98,8 @@ Binding resolve(const EditorContext& context) {
             break;
         }
     }
+    if (!result.gameplay.path.empty() && result.stage.path.empty())
+        throw std::invalid_argument("Gameplay bindings require a stage program");
     if (!result.table.empty() && result.layers.empty() && result.stage.path.empty())
         throw std::invalid_argument("Bind a stage or a layered scene to this story");
     return result;
@@ -106,6 +113,8 @@ Files read(Binding binding, const Files* previous) {
         result.table = readBytes(result.binding.table,lua_data::dataBudget,previous ? previous->table : nullptr);
         if (!result.binding.stage.path.empty())
             result.stage = readBytes(result.binding.stage.path,1024*1024,previous ? previous->stage : nullptr);
+        if (!result.binding.gameplay.path.empty())
+            result.gameplay = readBytes(result.binding.gameplay.path,1024*1024,previous ? previous->gameplay : nullptr);
         if (!result.binding.commands.path.empty())
             result.commands = readBytes(result.binding.commands.path,1024*1024,previous ? previous->commands : nullptr);
         std::size_t remaining = lua_data::moduleBudget;

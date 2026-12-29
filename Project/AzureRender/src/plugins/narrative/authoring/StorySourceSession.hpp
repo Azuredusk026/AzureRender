@@ -9,7 +9,7 @@
 #include <string>
 
 namespace azurerender {
-namespace narrative { class NarrativeCommandRegistry; class EditorStageBindings; }
+namespace narrative { class NarrativeCommandRegistry; struct AuthoringBindings; }
 class EditorContext;
 class EditService;
 class StorySequencePreview;
@@ -25,7 +25,7 @@ inline constexpr char historyScope[] = "story.source";
 class StorySourceSession final {
 public:
     StorySourceSession(EditorContext&, EditService&, StorySequencePreview&,
-                       std::shared_ptr<const narrative::EditorStageBindings> views = {});
+                       std::shared_ptr<const narrative::AuthoringBindings> catalogBindings = {});
     ~StorySourceSession();
     StorySourceSession(const StorySourceSession&) = delete;
     StorySourceSession& operator=(const StorySourceSession&) = delete;

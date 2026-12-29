@@ -2,7 +2,7 @@
 #include "plugins/narrative/authoring/StorySourceFiles.hpp"
 #include "plugins/narrative/authoring/StoryDocument.hpp"
 #include "LayeredStory.hpp"
-#include "plugins/narrative/preview/SceneStagePreview.hpp"
+#include "plugins/narrative/AuthoringBindings.hpp"
 #include "assets/Scene2D.hpp"
 #include "narrative/CommandValidation.hpp"
 #include "narrative/NarrativeCommandRegistry.hpp"
@@ -52,6 +52,7 @@ void Report::inspect(const Json& story, const source::Files& files) {
             else defaults.emplace(name,value.is_string() ? value.get<std::string>() : value.dump());
         }
     }
+    if (files.gameplay) gameplayReferences(*this,files);
     const auto row=[&](const Json& data,const std::string& id,const std::string& prefix,const std::string& file) {
         if (data.contains("when")) for (const auto& [name,value] : data.at("when").items())
             variable(name,id,prefix+"when."+name,true,false,file);
@@ -160,7 +161,7 @@ nlohmann::json variableReferences(const EditorContext& context, const nlohmann::
     return result;
 }
 
-nlohmann::json checkSources(const EditorContext& context, const narrative::EditorStageBindings& views) {
+nlohmann::json checkSources(const EditorContext& context, const narrative::AuthoringBindings& catalogBindings) {
     using Json=nlohmann::json;
     diagnostics::Report report;
     try {
@@ -192,8 +193,13 @@ nlohmann::json checkSources(const EditorContext& context, const narrative::Edito
             const auto stage = files.stage ? StoryStage{programProjection} : layeredStory(scene);
             StoryDocument validated(std::move(story),stage,std::move(catalog));
             if (files.stage) {
-                auto view=views.create(context,source::parse(*files.stage),scene);
+                auto view=catalogBindings.stages.create(context,source::parse(*files.stage),scene);
                 narrative::validateStage(*validated.projection().program(),view->adapter());
+                try {
+                    catalogBindings.checkGameplay(context,files,*validated.projection().program());
+                } catch (const std::exception& error) {
+                    report.add("error","gameplay","","narrativeGameplay",error.what(),files.binding.gameplay.reference);
+                }
             }
         }
     } catch (const std::exception& error) {

@@ -1,6 +1,6 @@
 #include "NarrativePlugin.hpp"
 #include "NarrativeDocument.hpp"
-#include "preview/SceneStagePreview.hpp"
+#include "AuthoringBindings.hpp"
 #include "authoring/StoryDiagnostics.hpp"
 #include "authoring/StoryOperations.hpp"
 #include "panels/LayeredPreviewControls.hpp"
@@ -29,14 +29,14 @@ private:
 
 class NarrativePlugin final : public IEditorPlugin {
 public:
-    explicit NarrativePlugin(std::shared_ptr<const EditorStageBindings> views) : views_(std::move(views)) {}
+    explicit NarrativePlugin(std::shared_ptr<const AuthoringBindings> catalog) : catalog_(std::move(catalog)) {}
     void install(EditorPluginContext& ctx) override {
         if (!ctx.config.empty()) throw std::invalid_argument("Unknown narrative plugin configuration");
-        ctx.documents.add<Document>([views=views_](EditorContext& context, EditService& edits) {
-            return std::make_shared<Document>(context, edits, views);
+        ctx.documents.add<Document>([catalog=catalog_](EditorContext& context, EditService& edits) {
+            return std::make_shared<Document>(context, edits, catalog);
         });
-        ctx.diagnostics.add("narrative", [views=views_](const EditorContext& context) {
-            return story::checkSources(context,*views);
+        ctx.diagnostics.add("narrative", [catalog=catalog_](const EditorContext& context) {
+            return story::checkSources(context,*catalog);
         });
         using Json = nlohmann::json;
         ctx.commands.add({"story.check", 1, {{"type","object"},{"properties",Json::object()},
@@ -70,7 +70,7 @@ public:
         source_.reset();
     }
 private:
-    std::shared_ptr<const EditorStageBindings> views_;
+    std::shared_ptr<const AuthoringBindings> catalog_;
     NarrativeWorkspace* panel_ = nullptr;
     std::unique_ptr<ViewSource> source_;
 };
@@ -81,8 +81,12 @@ void registerPlugin(EditorPluginRegistry& registry) {
 }
 
 void registerPlugin(EditorPluginRegistry& registry, EditorStageBindings bindings) {
-    auto views = std::make_shared<const EditorStageBindings>(std::move(bindings));
+    registerPlugin(registry,AuthoringBindings{std::move(bindings),{}});
+}
+
+void registerPlugin(EditorPluginRegistry& registry, AuthoringBindings bindings) {
+    auto catalog = std::make_shared<const AuthoringBindings>(std::move(bindings));
     registry.registerFactory({"narrative", 1, {"editor.panel", "editor.document", "editor.diagnostic"}, {}},
-        [views] { return std::make_unique<NarrativePlugin>(views); });
+        [catalog] { return std::make_unique<NarrativePlugin>(catalog); });
 }
 } // namespace azurerender::narrative

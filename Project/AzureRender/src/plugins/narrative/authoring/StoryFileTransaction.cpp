@@ -88,6 +88,7 @@ void clean(const std::vector<Change>& edits) {
 void replace(const EditorContext& context, const Files& expected, const Files& next, bool removingLayers) {
     if (!expected.table || !next.table || !expected.binding.sameRoot(next.binding))
         throw std::invalid_argument("Story binding changed");
+    if (next.gameplay != expected.gameplay) throw std::invalid_argument("A story edit cannot replace gameplay bindings");
     if (next.stage != expected.stage) throw std::invalid_argument("A story edit cannot replace stage bindings");
     if (next.commands != expected.commands)
         throw std::invalid_argument("A story edit cannot replace the command catalog");

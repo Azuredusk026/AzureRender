@@ -79,6 +79,49 @@ void projectStage(const fs::path& root) {
             "Checker silently substituted a stage");
 }
 
+void gameplayStage(const fs::path& root) {
+    const auto project=root/"project.azureproject";
+    const auto binding=root/"assets"/"shop-gameplay.azluadata";
+    const auto sourceFile=root/"assets"/"shop.azluadata";
+    auto config=Json::parse(bytes(project));
+    config["startupScene"]="assets:/shop.azurelevel";
+    std::ofstream(project)<<config;
+    EditorSession session(EditorContext::openProject(project),narrative::catalog());
+    auto& source=narrative::source(session);
+    const auto current=source.document();
+    const auto before=bytes(sourceFile);
+    const auto invoke=[&](const std::string& command,const Json& args=Json::object()) {
+        auto result=session.edit(command,args);
+        if (!result) throw std::runtime_error(session.lastError());
+        return result.value;
+    };
+    const auto check=invoke("story.check");
+    require(check.at("errors")==0 && check.at("reachable")==7 && check.at("warnings")==0,
+            "Signal entry or gameplay field not considered by checker");
+    const auto refs=invoke("story.variable.references",{{"id","coins"}});
+    const auto& coins=refs.at("variables").at("coins");
+    require(coins.at("reads")>=2 && coins.at("writes")>=2 &&
+            coins.dump().find("shop-gameplay.azluadata")!=std::string::npos,"Missing module field sites");
+    const auto initial=Json::parse(bytes(binding));
+    const auto epoch=source.generation();
+    auto rejectBinding=[&](const char* path,const char* name) {
+        auto candidate=initial;
+        candidate.at(Json::json_pointer(path))=name;
+        std::ofstream(binding)<<candidate;
+        require(!session.edit("story.source.reload",Json::object()) && source.generation()==epoch &&
+                source.document()==current && bytes(sourceFile)==before,"Invalid manifest became live");
+        require(invoke("story.check").at("errors")>0,"Invalid manifest passed static analysis");
+    };
+    rejectBinding("/value/modules/0/handlers/0","missing");
+    rejectBinding("/value/modules/0/node","missing");
+    rejectBinding("/value/modules/0/reads/0","missing");
+    rejectBinding("/value/signals/1/entry/next","missing");
+    rejectBinding("/value/signals/1/entry/input","missing");
+    std::ofstream(binding)<<initial;
+    invoke("story.source.reload");
+    require(invoke("story.check").at("errors")==0 && source.diagnostic().empty(),"Gameplay binding recovery");
+}
+
 void exercise(const fs::path& root) {
     const auto project=root/"project.azureproject";
     const auto table=root/"assets"/"graph.azluadata";
@@ -192,6 +235,7 @@ int main(int argc,char** argv) try {
     fs::copy(fs::u8path(argv[1]),root,fs::copy_options::recursive);
     exercise(root);
     projectStage(root);
+    gameplayStage(root);
     fs::remove_all(root);
     std::cout<<"Schema editing, graph pins, cue history, hot reload and chapter reopen passed\n";
     return 0;

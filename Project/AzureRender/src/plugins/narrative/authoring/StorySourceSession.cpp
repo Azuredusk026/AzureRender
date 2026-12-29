@@ -1,7 +1,7 @@
 #include "plugins/narrative/authoring/StorySourceSession.hpp"
 
 #include "assets/Layered2DBindings.hpp"
-#include "plugins/narrative/preview/SceneStagePreview.hpp"
+#include "plugins/narrative/AuthoringBindings.hpp"
 #include "assets/Scene2D.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/commands/EditService.hpp"
@@ -80,7 +80,7 @@ void sampleStart(StorySequencePreview& preview) {
 } // namespace
 
 struct StorySourceSession::Impl {
-    std::shared_ptr<const narrative::EditorStageBindings> views;
+    std::shared_ptr<const narrative::AuthoringBindings> catalogBindings;
     EditorContext& context;
     EditService& edits;
     StorySequencePreview& preview;
@@ -97,9 +97,10 @@ struct StorySourceSession::Impl {
     std::future<Candidate> worker;
 
     Impl(EditorContext& context, EditService& edits, StorySequencePreview& preview,
-         std::shared_ptr<const narrative::EditorStageBindings> stages)
-        : views(stages ? std::move(stages)
-                       : std::make_shared<const narrative::EditorStageBindings>(narrative::standardStageViews())),
+         std::shared_ptr<const narrative::AuthoringBindings> bindings)
+        : catalogBindings(bindings ? std::move(bindings)
+                       : std::make_shared<const narrative::AuthoringBindings>(
+                             narrative::AuthoringBindings{narrative::standardStageViews(),{}})),
           context(context), edits(edits), preview(preview) {}
 
     void setError(std::string message) {
@@ -117,7 +118,7 @@ struct StorySourceSession::Impl {
 
     void publish(Snapshot files, StorySequencePreview next, Scene scene) {
         invalidateProbe();
-        if (!accepted && files && files->commands) watch = true;
+        if (!accepted && files && (files->commands || files->gameplay || files->stage)) watch = true;
         accepted = std::move(files);
         layers = std::move(scene);
         authored = next.graph();
@@ -128,8 +129,11 @@ struct StorySourceSession::Impl {
     }
 
     void mount(const source::Files& files,StorySequencePreview& target) {
-        if (files.stage)
-            target.bind(views->create(context,source::parse(*files.stage),target.scene()));
+        if (files.stage) {
+            target.bind(catalogBindings->stages.create(context,source::parse(*files.stage),target.scene()));
+            if (files.gameplay)
+                catalogBindings->checkGameplay(context,files,*target.graph()->projection().program());
+        }
     }
 
     void accept(Candidate result, bool notify) {
@@ -178,6 +182,8 @@ struct StorySourceSession::Impl {
         auto destination = next.scene();
         if (!next.graph() || static_cast<bool>(layers) != static_cast<bool>(destination))
             throw std::invalid_argument("Story source changed while editing");
+        if (files->gameplay)
+            catalogBindings->checkGameplay(context,*files,*next.graph()->projection().program());
         if (*files == *accepted) source::verify(context, *accepted);
         else {
             source::replace(context, *accepted, *files, destination && destination->items.size() < layers->items.size());
@@ -188,8 +194,8 @@ struct StorySourceSession::Impl {
 };
 
 StorySourceSession::StorySourceSession(EditorContext& context, EditService& edits, StorySequencePreview& preview,
-                                       std::shared_ptr<const narrative::EditorStageBindings> views)
-    : impl_(std::make_unique<Impl>(context, edits, preview, std::move(views))) {}
+                                       std::shared_ptr<const narrative::AuthoringBindings> catalogBindings)
+    : impl_(std::make_unique<Impl>(context, edits, preview, std::move(catalogBindings))) {}
 StorySourceSession::~StorySourceSession() = default;
 
 Scene StorySourceSession::bindView(const std::filesystem::path& scene) {

@@ -27,6 +27,7 @@ add_library(AzureNarrativeEditor STATIC
     src/plugins/narrative/authoring/StorySourceSession.cpp
     src/plugins/narrative/authoring/StoryDiagnostics.cpp
     src/plugins/narrative/authoring/StoryFlow.cpp
+    src/plugins/narrative/authoring/StoryGameplay.cpp
     src/plugins/narrative/authoring/StoryResources.cpp
     src/plugins/narrative/authoring/StoryStrings.cpp
     src/plugins/narrative/authoring/StorySkinCheck.cpp
