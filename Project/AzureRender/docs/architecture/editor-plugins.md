@@ -104,3 +104,38 @@
 它和 `AzureRender` 复用同一主程序、编辑器与宿主，两个工厂目录均为空。
 `tests/python/test_editor_plugins.py --bare` 验证启动和缺失工厂时的回退。
 [边界检查](../../tools/check_module_boundaries.py)核对应用、宿主和空目录的依赖。
+
+## 接入独立编辑插件
+
+1. 在插件目录实现 [IEditorPlugin](../../src/extensions/IEditorPlugin.hpp) 和一个注册函数。
+   函数使用 `EditorPluginRegistry::registerFactory` 注册描述和构造器。
+   工厂标识符与项目清单中的 `id` 一致。
+2. 使用独立 CMake 目标链接 `AzureEditor` 并调用 `azure_plugin_entry`。
+   由[模块清单](../../src/plugins/PluginTargets.cmake)引入目标的构建文件。
+   [叙事目标](../../src/plugins/narrative/NarrativeTargets.cmake)给出声明形式。
+3. 在应用的 `AZURE_EDITOR_PLUGINS` 列表中加入该目标，重新配置并构建。
+   工厂顺序遵循依赖，面板名称、服务类型和命令名称分别保持唯一。
+4. 在项目清单中启用插件，打开工程。通过 `plugin.describe` 核对激活顺序，
+   再打开未启用该插件的工程，检查命令、视口叠加层与面板的回收。
+
+[计数器插件测试](../../tests/EditorPluginTests.cpp)提供可编译的最小实现。
+它把面板、资产操作、画布、诊断、命令和文档服务放在同一生命周期内。
+[叙事插件](../../src/plugins/narrative/NarrativePlugin.cpp)展示了工作台和视口预览服务的注册。
+项目侧的[指令定义](narrative-commands.md)由叙事插件读取，增删指令时只重载该项目的数据。
+
+## 已编译依赖复核
+
+常规检查对照 CMake File API 与源码中的包含关系。
+`editorApi` 统计注册表、编辑器上下文、插件上下文和会话头文件的间接依赖。
+这些头文件保持独立，播放循环、运行期表现和场景渲染器由具体使用者引入。
+带引号的路径先查当前目录，尖括号路径从目标的包含目录开始。
+工具还会追踪宿主的私有头文件目录以及生成的应用目录。
+
+在 Ninja 构建中完成两个应用与 `AzureEditorBare` 链接后，
+为 `check_module_boundaries.py` 增加 `--ninja <可执行文件路径>`。
+检查器只读取 Ninja 目标与编译器记录，不触发编译。
+`compiledHosts` 分目标列出对象数和实际引用的项目文件数。
+两个应用实际链接叙事模块时，检查还覆盖执行器、文档库与玩法契约。
+执行器只读自身和玩法契约。文档库另外允许题注与数据集两种基础头文件。
+缺少对象、依赖记录不完整或 Ninja 标记过期时，此项复核失败。
+更改源文件后需先完成增量构建。

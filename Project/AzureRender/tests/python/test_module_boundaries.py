@@ -11,7 +11,8 @@ CHECKER = engine_paths.TOOLS / 'check_module_boundaries.py'
 
 class BoundaryTests(unittest.TestCase):
     def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
-                 graph_dependency=None, extra_files=None, extra_targets=(), editor_dependency=None, libraries=None):
+                 graph_dependency=None, extra_files=None, extra_targets=(), editor_dependency=None, libraries=None,
+                 editor_include_dir=None):
         with tempfile.TemporaryDirectory(prefix='azure-boundary-') as temporary:
             root = Path(temporary)
             for module in ['runtime', 'editor', 'gameplay']:
@@ -30,6 +31,8 @@ class BoundaryTests(unittest.TestCase):
                 {'name':'AzureEditor', 'id':'editor', 'sources':[{'path':'src/editor/Panel.cpp'}], 'dependencies':[{'id':'runtime'}]},
                 {'name':'AzureGameplay', 'id':'gameplay', 'sources':[{'path':'src/gameplay/Mechanism.cpp'}], 'dependencies':[{'id':'runtime'}]},
             ]
+            if editor_include_dir is not None:
+                targets[1]['compileGroups'] = [{'includes':[{'path':str(root/'src'/editor_include_dir)}]}]
             if editor_dependency is not None:
                 targets[1]['dependencies'].append({'id': editor_dependency})
             if graph_dependency is not None:
@@ -59,6 +62,79 @@ class BoundaryTests(unittest.TestCase):
                 {'name':t['name'], 'id':t['id'], 'jsonFile':t['id']+'.json'} for t in targets]}]}
             (reply/'codemodel-v2.json').write_text(json.dumps(model), encoding='utf-8')
             return subprocess.run([sys.executable,str(CHECKER),'--source',str(root),'--build-dir',str(root/'build')],capture_output=True,text=True)
+
+    def test_private_include_roots_and_indirect_unqualified_headers(self):
+        files = {'plugins/narrative/Plugin.hpp':'#pragma once',
+                 'editor/Plugin.hpp':'#pragma once'}
+        root = 'plugins/narrative'
+        direct = self.run_case(editor_include='#include "Plugin.hpp"', extra_files=files, editor_include_dir=root)
+        self.assertEqual(direct.returncode, 0, direct.stdout)
+        for path in ('<Plugin.hpp>', '"Reach.hpp"', r'<plugins\narrative\Plugin.hpp>'):
+            headers = dict(files)
+            if path == '"Reach.hpp"':
+                headers['editor/Reach.hpp'] = '#include <Plugin.hpp>'
+            result = self.run_case(editor_include='#include '+path, extra_files=headers, editor_include_dir=root)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertGreater(json.loads(result.stdout)['editorIsolation']['pluginIncludes'], 0)
+
+    def test_editor_contracts_do_not_pull_in_playback_or_renderers(self):
+        for api, implementation in (
+                ('editor/EditorSession.hpp', 'runtime/GameRuntime.hpp'),
+                ('editor/EditorContext.hpp', 'runtime/PresentationRuntime.hpp'),
+                ('editor/plugins/EditorPluginContext.hpp', 'render/RenderViewContext.hpp'),
+                ('extensions/EditorExtensions.hpp', 'extensions/ISceneRenderer.hpp'),
+                ('extensions/ExtensionFactories.hpp', 'extensions/ExtensionRegistry.hpp')):
+            with self.subTest(api=api):
+                files = {api:'#include "editor/Forward.hpp"',
+                         'editor/Forward.hpp':f'#include "{implementation}"', implementation:'#pragma once'}
+                result = self.run_case(extra_files=files)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                report = json.loads(result.stdout)
+                self.assertEqual(report['editorApi'], {'headers':1, 'implementationIncludes':1})
+                self.assertTrue(any(v['kind']=='editor-api' for v in report['violations']))
+        result = self.run_case(editor_include='#include "runtime/GameRuntime.hpp"',
+                               extra_files={'runtime/GameRuntime.hpp':'#pragma once'})
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_compiler_evidence_needs_complete_active_objects(self):
+        from editor_compiler_dependencies import compiled_headers
+        active = 'CMakeFiles/AzureEditor.dir/src/Panel.cpp.obj'
+        old = 'CMakeFiles/AzureEditor.dir/src/Moved.cpp.obj'
+        targets = [active.replace('/', chr(92)) + ': CXX_COMPILER', 'other.o: CXX_COMPILER']
+        counts = {'AzureEditor':1}
+        deps = [old+': #deps 1, deps mtime 2 (STALE)', '    unrelated', '',
+                active+': #deps 1, deps mtime 3 (VALID)', '    ../src/plugins/narrative/Hidden.hpp']
+        self.assertEqual(compiled_headers(targets, deps, counts),
+                         {'AzureEditor':{'../src/plugins/narrative/Hidden.hpp'}})
+        for bad in ([], deps[:-1], [deps[-2].replace('VALID','STALE'), deps[-1]], deps+['    extra']):
+            with self.assertRaises(ValueError):
+                compiled_headers(targets, bad, counts)
+        with self.assertRaises(ValueError):
+            compiled_headers(targets, deps, {'AzureEditor':2})
+
+    def test_compiled_header_attribution(self):
+        from unittest.mock import patch
+        from editor_compiler_dependencies import compiler_audit
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            path = root / 'src/plugins/narrative/document/Codec.hpp'
+            path.parent.mkdir(parents=True)
+            path.write_text('#pragma once', encoding='utf-8')
+            build = root / 'build'
+            build.mkdir()
+            counts = {'AzureEditor': 1, 'AzureNarrativeDocuments': 1}
+            names = ['CMakeFiles/' + target + '.dir/Main.cpp.obj' for target in counts]
+            listing = ''.join(name + ': CXX_COMPILER\n' for name in names)
+            deps = ''.join(name + ': #deps 1, deps mtime 3 (VALID)\n    ../src/plugins/narrative/document/Codec.hpp\n'
+                           for name in names)
+            def run(ninja, *, cwd, **kwargs):
+                data = listing if ninja[2] == 'targets' else deps
+                return subprocess.CompletedProcess(ninja, 0, data.encode())
+            with patch('editor_compiler_dependencies.subprocess.run', side_effect=run):
+                report, violations = compiler_audit('ninja', root, build, counts,
+                    lambda target, header: target == 'AzureEditor' and header == path)
+            self.assertEqual(report['AzureNarrativeDocuments']['localFiles'], 1)
+            self.assertEqual([row['from'] for row in violations], ['AzureEditor'])
 
     def test_unlisted_plugin_cannot_hide_in_a_bare_application(self):
         files = {'main.cpp': '', 'plugins/custom/Tool.cpp': '', 'plugins/custom/Tool.hpp': '#pragma once'}

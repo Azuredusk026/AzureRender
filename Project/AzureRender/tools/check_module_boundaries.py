@@ -115,10 +115,11 @@ def effective_includes(text, definitions):
                     branches.append(result)
             continue
         match = re.match(r'^\s*#\s*include\s*"([^"\n]+)"',line)
-        if match is None:
-            match = re.match(r'^\s*#\s*include\s*<((?:plugins|editor|runtime|narrative|gameplay|render|rhi|assets|scenes|ui)/[^>\n]+)>', line)
+        quoted = match is not None
+        if not quoted:
+            match = re.match(r'^\s*#\s*include\s*<([^>\n]+)>', line)
         if match and False not in branches:
-            yield match[1]
+            yield match[1], quoted
 
 def owner(path):
     parts = path.parts
@@ -213,7 +214,8 @@ def owner(path):
     if area == 'extensions':
         if path.stem in {'SceneSettings', 'BuiltinSceneSettings'}:
             return 'AzureSceneSettings'
-        if path.name in {'ExtensionDescriptor.hpp', 'IEditorPanel.hpp', 'IEditorPlugin.hpp', 'SceneType.hpp'}:
+        if path.name in {'ExtensionDescriptor.hpp', 'IEditorPanel.hpp', 'IEditorPlugin.hpp', 'SceneType.hpp',
+                          'ExtensionFactories.hpp', 'EditorExtensions.hpp'}:
             return None
         return 'AzureRenderCore'
     if area == 'diagnostics':
@@ -222,7 +224,7 @@ def owner(path):
             'ui':'AzureUi', 'runtime':'AzureRuntime', 'editor':'AzureEditor',
             'render':'AzureRenderCore', 'scene':'AzureRenderCore'}.get(area)
 
-def check(source, build):
+def check(source, build, ninja=None):
     reply = build / '.cmake/api/v1/reply'
     models = sorted(reply.glob('codemodel-v2*.json'), key=lambda p:p.stat().st_mtime_ns)
     if not models:
@@ -242,12 +244,24 @@ def check(source, build):
     plugin_targets = set()
     targets = {}
     definitions = {}
+    directories = {}
     for configuration in model['configurations']:
         for reference in configuration['targets']:
             data = json.loads((reply / reference['jsonFile']).read_text(encoding='utf-8'))
             targets[reference['id']] = data
             definitions[data['name']] = {record['define'].split('=',1)[0]:record['define'].split('=',1)[1] if '=' in record['define'] else '1'
                                          for group in data.get('compileGroups',[]) for record in group.get('defines',[])}
+            # Account for private include roots, including unqualified names
+            # such as <Panel.hpp>. Never crawl SDK or vendored headers.
+            roots = directories.setdefault(data['name'], [])
+            for group in data.get('compileGroups', []):
+                for include in group.get('includes', []):
+                    folder = (source / include['path']).resolve()
+                    if folder in roots:
+                        continue
+                    if (folder == source or folder.is_relative_to(source / 'src') or
+                            folder.is_relative_to(source / 'examples') or folder.is_relative_to(build / 'generated')):
+                        roots.append(folder)
             for record in data.get('sources', []):
                 path = Path(record['path'])
                 if not path.is_absolute():
@@ -343,12 +357,22 @@ def check(source, build):
         return path.read_text(encoding='utf-8-sig') if path.is_file() else ''
 
     @lru_cache(maxsize=None)
+    def local_header(parent, target_name, include):
+        roots = (*directories.get(target_name, ()), source/'src', source/'examples',
+                 build/'generated'/'catalog'/target_name, build/'generated')
+        if parent:
+            roots = (parent, *roots)
+        for folder in roots:
+            candidate = folder / include
+            if candidate.is_file():
+                return candidate.resolve()
+        return None
+
+    @lru_cache(maxsize=None)
     def local_edges(path, target_name):
         edges = []
-        for include in effective_includes(header_text(path), definitions.get(target_name, {})):
-            candidates = (path.parent/include, source/'src'/include, source/'examples'/include,
-                          build/'generated'/'catalog'/target_name/include, build/'generated'/include)
-            target = next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
+        for include, quoted in effective_includes(header_text(path), definitions.get(target_name, {})):
+            target = local_header(path.parent if quoted else None, target_name, include.replace(chr(92), '/'))
             if target:
                 edges.append((include, target))
         return edges
@@ -366,11 +390,22 @@ def check(source, build):
             return True
         return document_source(path) or owner(path) in {'AzureNarrative','AzureGameplayContracts'}
 
+    # Clients registering an editor tool should not rebuild for changes in
+    # the concrete play loop, live presentation or renderer interface.
+    editor_api = {source / 'src' / name for name in (
+        'extensions/ExtensionFactories.hpp', 'extensions/EditorExtensions.hpp',
+        'editor/EditorContext.hpp', 'editor/EditorSession.hpp', 'editor/plugins/EditorPluginContext.hpp')}
+    implementations = {source / 'src' / name for name in (
+        'extensions/ExtensionRegistry.hpp', 'extensions/ISceneRenderer.hpp',
+        'runtime/GameRuntime.hpp', 'runtime/PresentationRuntime.hpp', 'render/RenderViewContext.hpp')}
     stage_edges = set()
+    api_edges = set()
     include_count = 0
     for entry in sorted(files):
         users = source_targets.get(entry) or ({owner(entry)} if owner(entry) else set())
         checked_document = document_source(entry)
+        if entry in editor_api and not users:
+            users = {'AzureEditor'}
         for user in users:
             seen = set()
             pending = [entry]
@@ -381,6 +416,10 @@ def check(source, build):
                 seen.add(current)
                 for include, target in local_edges(current, user):
                     include_count += 1
+                    if entry in editor_api and target in implementations:
+                        api_edges.add((str(entry), str(target)))
+                        violations.append({'kind':'editor-api', 'entry':str(entry), 'file':str(current),
+                                           'include':include})
                     if checked_document and not document_input(target):
                         stage_edges.add((str(entry),str(target)))
                         violations.append({'kind':'document-stage', 'entry':str(entry), 'file':str(current),
@@ -396,10 +435,40 @@ def check(source, build):
                             violations.append({'kind':'include','from':user,'to':dest,'entry':str(entry.relative_to(source)) if entry.is_relative_to(source) else str(entry),
                                                'file':str(current),'include':include})
                     pending.append(target)
+    compiled = {}
+    if ninja:
+        from editor_compiler_dependencies import compiler_audit
+        # The optional plugin targets can exist in the project but be absent
+        # from both products. Audit their objects when actually selected.
+        selected = {targets[dep['id']]['name'] for product in targets.values()
+                    if product['name'] in {'AzureRender', 'AzurePlayer'}
+                    for dep in product.get('dependencies', []) if dep['id'] in targets}
+        neutral_targets = {'AzureNarrativeDocuments', 'AzureNarrative', 'AzureGameplayContracts'}
+        audited = isolated_hosts | (neutral_targets & selected)
+        counts = {data['name']: sum('compileGroupIndex' in item for item in data['sources'])
+                  for data in targets.values() if data['name'] in audited}
+
+        def forbidden(host, path):
+            if host == 'AzureNarrativeDocuments':
+                return not document_input(path)
+            if host in neutral_targets:
+                return owner(path) not in allowed_modules(host)
+            return source_area(path) in {'plugins', 'narrative'} or owner(path) in editor_plugins
+
+        compiled, problems = compiler_audit(ninja, source, build, counts, forbidden)
+        for issue in problems:
+            edge = (issue['from'], str(source/issue['file']))
+            if issue['from'] in isolated_hosts:
+                editor_headers.add(edge)
+            elif issue['from'] == 'AzureNarrativeDocuments':
+                stage_edges.add(edge)
+        violations.extend(problems)
     unique = {json.dumps(v, sort_keys=True):v for v in violations}
     return {'status':'failed' if unique else 'passed', 'targets':len([t for t in targets.values() if t['name'] in CHECKED_TARGETS]),
             'includes':include_count,
             'editorIsolation':{'pluginIncludes':len(editor_headers), 'pluginLinks':len(editor_links)},
+            'editorApi':{'headers':len(files & editor_api), 'implementationIncludes':len(api_edges)},
+            'compiledHosts':compiled,
             'narrativeIsolation':{'documentStageIncludes':len(stage_edges)},
             'violations':list(unique.values())}
 
@@ -408,9 +477,10 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--ninja', type=Path, help='Audit all compiled host dependencies after building the hosts')
     args = parser.parse_args()
     try:
-        report = check(args.source.resolve(), args.build_dir.resolve())
+        report = check(args.source.resolve(), args.build_dir.resolve(), args.ninja.resolve() if args.ninja else None)
     except (ValueError, KeyError, OSError) as error:
         report = {'status':'failed', 'error':str(error)}
     serialized = json.dumps(report, indent=2)
