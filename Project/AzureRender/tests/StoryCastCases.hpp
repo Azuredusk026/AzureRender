@@ -1,10 +1,12 @@
 #pragma once
+#include "plugins/narrative/NarrativePlugin.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "assets/Layered2DBindings.hpp"
-#include "editor/story/StoryCast.hpp"
+#include "plugins/narrative/authoring/StoryCast.hpp"
 #include "editor/EditorSession.hpp"
-#include "editor/story/StorySourceSession.hpp"
+#include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -32,8 +34,8 @@ inline void contracts(const std::filesystem::path& project) {
     std::ofstream(scene,std::ios::binary)<<fixture;
     {
         auto context=EditorContext::openProject(project);
-        EditorSession session(context);
-        auto& source=session.storySource();
+        EditorSession session(context, narrative::catalog());
+        auto& source=narrative::source(session);
         const auto original=source.document();
         const auto& guide=original.at("cast").at("guide");
         const auto plan=session.edit("story.cast.plan",{{"source","guide"}});
@@ -106,9 +108,9 @@ inline void contracts(const std::filesystem::path& project) {
     // No spare layers on the original art. Clone only bound sprites, with
     // a scene + story checkpoint that can be retried after a file conflict.
     auto context=EditorContext::openProject(project);
-    EditorSession session(context);
-    auto& source=session.storySource();
-    auto& preview=session.workbenchPresets().sequence();
+    EditorSession session(context, narrative::catalog());
+    auto& source=narrative::source(session);
+    auto& preview=narrative::sequence(session);
     const auto original=source.document();
     const auto previous=source.bindView(scene);
     preview.seek({"signal",.79});

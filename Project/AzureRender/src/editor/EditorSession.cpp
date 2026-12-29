@@ -1,4 +1,5 @@
 #include "EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "runtime/IScriptWatch.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 #include "EditorWorkspace.hpp"
@@ -11,7 +12,6 @@
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "gameplay/SharedSystems.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
-#include "editor/story/StorySourceSession.hpp"
 
 #include <exception>
 #include <stdexcept>
@@ -74,23 +74,12 @@ struct EditorSession::PlayState {
         modules.start(runtime);
     }
 };
-EditorSession::~EditorSession()=default;
-story::StorySourceSession& EditorSession::storySource() {
-    auto& document = documents_.at(context_->documentId());
-    if (!document.storySource)
-        document.storySource = std::make_shared<story::StorySourceSession>(*context_, *edits_, document.workbench.sequence());
-    return *document.storySource;
+EditorSession::~EditorSession() {
+    if (edits_) edits_->endContinuousEdit();
 }
-
-bool EditorSession::playStoryPreview(const std::string& node) noexcept {
-    try {
-        const auto& position = workbenchPresets().sequence().cursor();
-        const auto seconds = node == position.id ? position.seconds : 0.;
-        return static_cast<bool>(edit("story.preview.play", {{"node", node}, {"seconds", seconds}}));
-    }
-    catch (const std::exception& error) { recordError("story.preview.play", error.what()); return false; }
-}
-
+ViewportOverlayRegistry& EditorSession::viewportOverlays() { return plugins_->overlays(); }
+AssetEditorRegistry& EditorSession::assetEditors() { return plugins_->assets(); }
+const DocumentServiceRegistry& EditorSession::documentFactories() const { return plugins_->documents(); }
 void EditorSession::beginPreview(bool simulate, std::optional<ScriptDatasetSnapshot> dataset) {
     if (play_ || building()) throw EditRejection("Finish the active preview or build first");
     auto referenceViews = context_->isProject() ? loadProjectReferenceViews(context_->project()) : ProjectReferenceViews{};
@@ -298,8 +287,8 @@ std::vector<NodeAnimationFrame> EditorSession::animationFrames() const{
 SceneDocument EditorSession::viewScene(){return play_?play_->runtime.snapshotScene():context_->scene();}
 bool EditorSession::consumeRuntimeReset() noexcept{const bool result=runtimeReset_;runtimeReset_=false;return result;}
 
-EditorSession::EditorSession(std::shared_ptr<EditorContext> context)
-    : context_(std::move(context)) {
+EditorSession::EditorSession(std::shared_ptr<EditorContext> context, EditorPluginRegistry catalog)
+    : catalog_(std::move(catalog)), context_(std::move(context)) {
     if (context_ == nullptr) {
         throw std::invalid_argument("Editor session requires a context");
     }
@@ -308,7 +297,9 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context)
     projects_=std::make_unique<ProjectOpenService>(EditorWorkspace::configDirectory()/"recent-projects.json");
     tasks_=std::make_unique<EditorTaskService>([this](const auto& source,const auto& message){recordError(source,message);});
     documentGuard_=std::make_unique<DocumentActionGuard>([this]{return context_->dirty()||(documentGuard_->action()==DocumentAction::Close&&documents_.dirtyExcept(context_->documentId()));},[this]{if(documentGuard_->action()==DocumentAction::Close)documents_.saveAll();else context_->save();});
-    edits_=std::make_unique<EditService>(*context_,editorOperations(*this),[this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
+    plugins_ = EditorPlugins::prepare(catalog_, *this, *context_);
+    workspace_ = plugins_->workspace(workspace_, nullptr);
+    edits_=plugins_->edits(*this, context_, [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
     registerEngineSettings(settings_);
     registerModelSettings(settings_);
     settings_.add({"editor.language","Language",0,0,1,false,true,false});
@@ -379,7 +370,9 @@ void EditorSession::activatePendingProject() {
     try {
         auto referenceViews=loadProjectReferenceViews(pendingProject_->project());
         auto study=NprStudy::load(*pendingProject_);
-        auto edits=std::make_unique<EditService>(*pendingProject_,editorOperations(*this),[this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
+        auto plugins = EditorPlugins::prepare(catalog_, *this, *pendingProject_);
+        auto workspace = plugins->workspace(workspace_, plugins_.get());
+        auto edits=plugins->edits(*this, pendingProject_, [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
         auto selection=std::make_unique<SelectionService>(*pendingProject_,*edits);
         auto gizmo=std::make_unique<GizmoController>(*pendingProject_);
         std::unique_ptr<ProposalController> proposals;
@@ -387,6 +380,7 @@ void EditorSession::activatePendingProject() {
         projects_->remember(pendingProject_->project());
         const auto settingsResult=loadProjectSettings(settings_,pendingProject_->project());if(!settingsResult.passed)throw EditRejection(settingsResult.diagnostic);settings_.applyPending();
         references_.cancel();assetReveal_.clear();content_.reset();contentDirectories_.reset();materials_.clear();prefabs_.clear();context_->detachRenderSettings();proposals_.reset();
+        edits_->endContinuousEdit();
         selection_=std::move(selection);gizmo_=std::move(gizmo);edits_=std::move(edits);
         context_=std::move(pendingProject_);referenceViews_=std::move(referenceViews);
         // Even two folders copied from the same project can share an id. A new
@@ -395,7 +389,12 @@ void EditorSession::activatePendingProject() {
         dismissBuildFeedback(feedback_);
         study_=std::move(study);
         viewportDiagnosticMode_.reset();
-        proposals_=std::move(proposals);documents_.clear();retainDocument();documentGuard_->reset();runtimeReset_=true;assetReloadRequested_=true;
+        proposals_=std::move(proposals);
+        documents_.clear();
+        workspaceChanged_ = workspaceChanged_ || !plugins_->panels().empty() || !plugins->panels().empty();
+        workspace_ = std::move(workspace);
+        plugins_ = std::move(plugins);
+        retainDocument();documentGuard_->reset();runtimeReset_=true;assetReloadRequested_=true;
     }catch(const std::exception& error){pendingProject_.reset();documentGuard_->reset();recordError("project.open",error.what());}
 }
 void EditorSession::configureModel(std::shared_ptr<IModelTransport> transport){

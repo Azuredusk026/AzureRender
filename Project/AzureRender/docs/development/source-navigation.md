@@ -31,6 +31,7 @@
 | 渲染图与首帧诊断 | [独立示例](../../examples/render-graph/README.md)、[编译器](../../src/render/RenderGraph.cpp)、[导出](../../src/app/RenderGraphReport.cpp) | `AzureGraphExample`、`AzureGraph`、`AzureHostView` |
 | 通道分组与快照 | [组编译](../../src/render/graph/RenderGraphGroups.cpp)、[同步契约](../../src/rhi/LocalReadDependency.hpp)、[序列化](../../src/render/RenderGraphJson.cpp) | `AzureGraph`、`AzureRhiContracts`、`AzureRenderCore` |
 | 渲染管线工作台 | [帧采集](../../src/app/EditorFrontendTelemetry.cpp)、[图面板](../../src/editor/panels/RenderGraphPanel.cpp)、[节点画布](../../src/ui/NodeGraphCanvas.hpp) | `AzureRenderHost`、`AzureEditor`、`AzureUi` |
+| 项目插件与工作区 | [注册与释放](../../src/editor/plugins/EditorPlugins.cpp)、[叙事入口](../../src/plugins/narrative/NarrativePlugin.cpp)、[工作区](../../src/plugins/narrative/panels/NarrativeWorkspace.hpp) | `AzureEditor`、`AzureNarrativeEditor` |
 | 文档级预览 | [逐帧动画](../../src/editor/animation/AnimationPreviewService.cpp)、[外观草稿](../../src/editor/workbench/WorkbenchPresetService.cpp)、[编辑历史](../../src/editor/commands/EditService.cpp) | `AzureEditor` |
 | 帧录制输入 | [屏幕效果](../../src/runtime/ScreenEffects.cpp)、[演示时间表](../../src/app/TechnicalSequence.hpp)、[调试文字](../../src/app/HudGeometry.cpp) | `AzureRuntime`、`AzureHostOptions`、`AzureHostView` |
 | 场景渲染与注册 | `src/scenes/` | `AzureSceneRenderers` |
@@ -57,6 +58,7 @@
 
 编辑器可执行文件由 `AzureRender` 目标生成。
 `AzureEditor` 是供宿主链接的静态库。
+叙事工具由应用组合入口按[项目插件清单](../architecture/editor-plugins.md)装配。
 修改共享代码或材质契约后，构建实际运行的宿主。
 Player 与编辑器分别核对程序和着色器指纹。
 

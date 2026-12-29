@@ -1,7 +1,6 @@
 #include "editor/workbench/WorkbenchPresetService.hpp"
 
 #include "editor/EditorSession.hpp"
-#include "editor/story/StorySourceSession.hpp"
 #include "editor/commands/EditRegistry.hpp"
 #include <utility>
 
@@ -22,8 +21,6 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
         [&session](EditorContext& context, const Json&) {
             return session.workbenchPresets().describe(context, true);
         });
-    registry.add({"workbench.sequence", 1, object(), false, false, false},
-        [&session](EditorContext&, const Json&) { return session.workbenchPresets().sequence().describe(); });
     registry.addSession({"workbench.post.view", 1,
             object({{"view", {{"type", "string"}, {"maxLength", 16}}}}, {"view"}), false, false, true},
         [&session](EditorContext&, const Json& args) {
@@ -33,35 +30,6 @@ void registerWorkbenchPresetOperations(EditRegistry& registry, EditorSession& se
             session.workbenchPresets().postView_ = view;
             return args;
         }, checkpoint);
-    registry.addSession({"workbench.sequence.seek", 1, object({
-            {"node", {{"type", "string"}, {"maxLength", 256}}},
-            {"origin", {{"type", "string"}, {"maxLength", 256}}},
-            {"mesh", {{"type", "boolean"}}}, {"particles", {{"type", "boolean"}}},
-            {"originTime", {{"type", "number"}, {"minimum", -1}, {"maximum", 86400}}},
-            {"mode", {{"type", "string"}, {"maxLength", 24}}},
-            {"rule", {{"type", "string"}, {"maxLength", 1024}}},
-            {"seconds", {{"type", "number"}, {"minimum", 0}, {"maximum", 86400}}}}, {"node"}),
-            false, false, true},
-        [&session](EditorContext&, const Json& args) -> Json {
-            auto& sequence = session.workbenchPresets().sequence();
-            auto cursor = sequence.cursor();
-            const auto node = args.at("node").get<std::string>();
-            if (node != cursor.id) cursor = {};
-            cursor.id = node;
-            cursor.seconds = args.value("seconds", 0.);
-            cursor.mesh = args.value("mesh", cursor.mesh);
-            cursor.particles = args.value("particles", cursor.particles);
-            cursor.mode = args.value("mode", cursor.mode);
-            cursor.rule = args.value("rule", cursor.rule);
-            cursor.origin = args.value("origin", cursor.origin);
-            cursor.originTime = args.value("originTime", cursor.originTime);
-            try { sequence.seek(cursor); }
-            catch (const std::exception& e) { throw EditRejection(e.what()); }
-            return {{"node", sequence.cursor().id}, {"seconds", sequence.cursor().seconds}};
-        }, [&session] {
-            auto& sequence = session.workbenchPresets().sequence();
-            return [&sequence, before = sequence.cursor()] { sequence.seek(before); };
-        }, {true, true, "node", false, story::historyScope});
     registry.addSession({"workbench.preview", 1,
                          object({{"values", WorkbenchPresetService::valueSchema()},
                                  {"release", {{"type", "string"}, {"maxLength", 128}}}}), false, false, true},

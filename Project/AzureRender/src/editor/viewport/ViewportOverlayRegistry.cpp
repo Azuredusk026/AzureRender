@@ -4,6 +4,13 @@
 #include "editor/ui/ViewportDesignTokens.hpp"
 #include <algorithm>
 namespace azurerender {
+void ViewportOverlayRegistry::addCanvas(std::string id, CanvasProvider provider) {
+    if (id.empty() || !provider || !canvases_.emplace(std::move(id), std::move(provider)).second)
+        throw std::invalid_argument("Invalid or duplicate viewport canvas provider");
+}
+void ViewportOverlayRegistry::drawCanvas(const EditorViewportCanvas& canvas) const {
+    for (const auto& entry : canvases_) entry.second(canvas);
+}
 void ViewportOverlayRegistry::add(std::string id,std::string label,Provider provider){
     if(id.empty()||label.empty()||!provider||!providers_.emplace(std::move(id),Entry{std::move(label),std::move(provider)}).second)throw std::invalid_argument("Invalid or duplicate viewport helper provider");
 }

@@ -3,7 +3,8 @@
 #include "app/AzureRenderInternal.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/Scene2D.hpp"
-#include "editor/story/StorySourceSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
+#include "editor/plugins/EditorPreview.hpp"
 #include "render/features/layered2d/Layered2D.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -152,13 +153,19 @@ void EditorFrontend::applyViewportDiagnostic() {
                 path = editor.assets().resolveReference(ui.at("asset").get<std::string>());
             }
             previewVolumes_.swap(volumes);
-            auto& source = document->storySource();
-            auto layers = source.bindView(path);
+            auto* provider = document->plugins().service<ILayeredViewSource>();
+            std::shared_ptr<const Layered2DScene> layers;
+            if (provider) layers = provider->bind(path);
+            else if (path.extension() == ".azure2d") {
+                if (path == app_.layeredPreviewPath_ && layeredDocument_ == editor.documentId() &&
+                    layeredAssets_ == editor.assetBindingVersion()) layers = app_.layeredPreview_;
+                else layers = Scene2D::load(path).layers();
+            }
             if (layers != app_.layeredPreview_) {
                 if (path == app_.layeredPreviewPath_ && layeredDocument_ == editor.documentId() &&
                     layeredAssets_ == editor.assetBindingVersion() && app_.layered2D_ &&
                     app_.layered2D_->updateParameters(app_.layeredPreview_, layers))
-                    source.noteBindingReuse();
+                    if (provider) provider->reused();
                 app_.layeredPreview_ = std::move(layers);
                 app_.layeredPreviewPath_ = path;
                 app_.layeredPreviewSample_.reset();
@@ -176,10 +183,11 @@ void EditorFrontend::applyViewportDiagnostic() {
         // allocation boundary. Only publish a pipeline after its load succeeds.
         const auto& loaded = state_.editorRenderResources.pipeline();
         if (settings.pipeline != loaded) settings.pipeline = loaded;
-        const auto& sequence = preview.sequence();
-        app_.layeredPreviewSample_ = app_.layeredPreview_ ? sequence.frame() : nullptr;
+        auto* provider = session->plugins().service<ILayeredViewSource>();
+        const auto sample = provider && app_.layeredPreview_ ? provider->sample() : LayeredViewSample{};
+        app_.layeredPreviewSample_ = sample.frame;
         app_.layeredPreviewSeconds_.reset();
-        if (app_.layeredPreviewSample_) app_.layeredPreviewSeconds_ = sequence.cursor().seconds;
+        if (app_.layeredPreviewSample_) app_.layeredPreviewSeconds_ = sample.seconds;
         const float scatter = app_.bloomPyramid_ ? app_.bloomSpread_ / 255.F : .6F;
         ecs::applyActivePostProcessVolume(previewVolumes_, settings,
             app_.layeredPreviewSeconds_.value_or(app_.postProcessSeconds_), scatter,

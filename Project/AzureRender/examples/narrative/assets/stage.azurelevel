@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "stage",
+  "sceneType": "sample",
+  "renderSettings": {"antiAliasing":0,"bloomEnabled":false},
+  "resources": [],
+  "nodes": [
+    {"id":"board","components":{
+      "azure.game-ui":{"type":"azure.game-ui","version":1,"data":{"asset":"assets:/board.azure2d"}},
+      "azure.script":{"type":"azure.script","version":2,"data":{
+        "asset":"engine:/assets_public/visual-novel/director.lua","librarySet":"assets:/graph.azlualibs"
+      }}
+    }}
+  ]
+}

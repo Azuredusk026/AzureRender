@@ -1,6 +1,7 @@
 #pragma once
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
-#include "editor/story/StorySourceSession.hpp"
+#include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include <stdexcept>
 #include <string>
 
@@ -10,7 +11,7 @@ namespace azurerender::variable_test {
 inline void editCatalog(EditorSession& session) {
     using Json = nlohmann::json;
     const auto check=[](bool ok,const char* msg) { if (!ok) throw std::runtime_error(msg); };
-    auto& source=session.storySource();
+    auto& source=narrative::source(session);
     const auto original=source.document();
     const auto refs=[&](Json args=Json::object()) {
         const auto result=session.edit("story.variable.references",args);

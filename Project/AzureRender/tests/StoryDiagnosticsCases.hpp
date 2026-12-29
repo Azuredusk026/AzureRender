@@ -1,4 +1,5 @@
 #pragma once
+#include "plugins/narrative/NarrativePlugin.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
 #include <algorithm>
@@ -15,7 +16,7 @@ inline void storyGraph(const std::filesystem::path& project) {
     const std::string original(std::istreambuf_iterator<char>(stream),{});
     stream.close();
     auto context=EditorContext::openProject(project);
-    EditorSession session(context);
+    EditorSession session(context, narrative::catalog());
     if (!session.edit("story.describe")) throw std::runtime_error("Missing installed story");
     const auto check=[&] {
         const auto result=session.edit("story.check");

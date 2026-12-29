@@ -43,6 +43,7 @@ MODULES = {
     'AzureGeometryProcess': ('AzureNativeProcess', 'AzureProcedural'),
     'AzureAI': ('AzureFoundation', 'AzureNativeProcess'),
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI', 'AzureNativeProcess'),
+    'AzureNarrativeEditor': ('AzureEditor',),
     'AzureHostOptions': ('AzureRuntime',),
     'AzureHostView': ('AzureRenderCore',),
     'AzureHostValidation': ('AzureValidation',),
@@ -108,6 +109,8 @@ def effective_includes(text, definitions):
                     branches.append(result)
             continue
         match = re.match(r'^\s*#\s*include\s*"([^"\n]+)"',line)
+        if match is None:
+            match = re.match(r'^\s*#\s*include\s*<((?:plugins|editor|runtime|narrative)/[^>\n]+)>', line)
         if match and False not in branches:
             yield match[1]
 
@@ -123,6 +126,8 @@ def owner(path):
     if not tail:
         return None
     area = tail[0]
+    if tail[:2] == ('plugins', 'narrative'):
+        return 'AzureNarrativeEditor'
     if area == 'rhi':
         if len(tail) == 2 and path.name in {
                 'Rhi.hpp', 'QueueOwnership.hpp', 'IGpuAllocator.hpp', 'LocalReadDependency.hpp'}:
@@ -192,7 +197,7 @@ def owner(path):
     if area == 'extensions':
         if path.stem in {'SceneSettings', 'BuiltinSceneSettings'}:
             return 'AzureSceneSettings'
-        if path.name in {'ExtensionDescriptor.hpp', 'IEditorPanel.hpp', 'SceneType.hpp'}:
+        if path.name in {'ExtensionDescriptor.hpp', 'IEditorPanel.hpp', 'IEditorPlugin.hpp', 'SceneType.hpp'}:
             return None
         return 'AzureRenderCore'
     if area == 'diagnostics':
@@ -236,15 +241,21 @@ def check(source, build):
                 if data['name'] in CHECKED_TARGETS:
                     source_targets.setdefault(path, set()).add(data['name'])
                 if path.suffix == '.cpp' and 'compileGroupIndex' in record:
-                    if source_area(path) in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes',
-                                              'diagnostics', 'resources', 'project'}:
+                    area = source_area(path)
+                    # Camera, input and task unit fixtures compile individual host
+                    # sources without the editor. Production targets must own them
+                    # uniquely. Plugin ownership applies to test targets as well.
+                    host_source = area == 'editor' and not (
+                        data.get('type') == 'EXECUTABLE' and data['name'].endswith('Tests'))
+                    if host_source or area in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes',
+                                               'diagnostics', 'resources', 'project', 'plugins'}:
                         compiled_sources.setdefault(path, set()).add(data['name'])
     # A source moved into a lower layer can hide the offending edge entirely.
     # Compare declared ownership with the actual translation unit as well.
     for path, users in source_targets.items():
         if path.suffix != '.cpp':
             continue
-        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'project'}:
+        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'project', 'plugins', 'editor'}:
             continue
         expected = owner(path)
         for user in users:
@@ -267,6 +278,25 @@ def check(source, build):
                 violations.append({'kind':'dependency','from':name,'to':dest})
         if len(selected) > 1:
             violations.append({'kind': 'multiple-project-modules', 'from': name, 'targets': sorted(selected)})
+    # Also follow glue/object targets outside MODULES. No private helper may
+    # smuggle a project-selected editor plugin back into the generic host.
+    editor_plugins = {name for name in MODULES if name.endswith('Editor') and name != 'AzureEditor'}
+    editor_links = set()
+    for data in targets.values():
+        if data['name'] not in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:
+            continue
+        seen_targets = set()
+        todo = [edge['id'] for edge in data.get('dependencies', [])]
+        while todo:
+            dep = todo.pop()
+            if dep in seen_targets or dep not in targets:
+                continue
+            seen_targets.add(dep)
+            if targets[dep]['name'] in editor_plugins:
+                pair = data['name'], targets[dep]['name']
+                editor_links.add(pair)
+                violations.append({'kind': 'dependency', 'from': pair[0], 'to': pair[1]})
+            todo.extend(edge['id'] for edge in targets[dep].get('dependencies', []))
     files = set(source_targets)
     for root in (source / 'src', *project_dirs):
         for path in root.rglob('*'):
@@ -289,6 +319,7 @@ def check(source, build):
                 edges.append((include, target))
         return edges
 
+    editor_headers = set()
     include_count = 0
     for entry in sorted(files):
         users = source_targets.get(entry) or ({owner(entry)} if owner(entry) else set())
@@ -304,13 +335,17 @@ def check(source, build):
                     include_count += 1
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
                     for dest in owners:
+                        if dest in editor_plugins and user in {'AzureEditor', 'AzureRenderHost', 'AzurePlayerHost'}:
+                            editor_headers.add((user, str(target)))
                         if dest in CHECKED_TARGETS and not allowed_include(user, dest):
                             violations.append({'kind':'include','from':user,'to':dest,'entry':str(entry.relative_to(source)) if entry.is_relative_to(source) else str(entry),
                                                'file':str(current),'include':include})
                     pending.append(target)
     unique = {json.dumps(v, sort_keys=True):v for v in violations}
     return {'status':'failed' if unique else 'passed', 'targets':len([t for t in targets.values() if t['name'] in CHECKED_TARGETS]),
-            'includes':include_count, 'violations':list(unique.values())}
+            'includes':include_count,
+            'editorIsolation':{'pluginIncludes':len(editor_headers), 'pluginLinks':len(editor_links)},
+            'violations':list(unique.values())}
 
 def main():
     parser = argparse.ArgumentParser(__doc__)

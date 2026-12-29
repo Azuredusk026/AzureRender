@@ -1,8 +1,10 @@
 #pragma once
+#include "plugins/narrative/NarrativePlugin.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
-#include "editor/story/StorySourceSession.hpp"
-#include "editor/story/StoryDocument.hpp"
+#include "plugins/narrative/authoring/StorySourceSession.hpp"
+#include "plugins/narrative/authoring/StoryDocument.hpp"
 #include "assets/Scene2D.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include <cmath>
@@ -21,8 +23,8 @@ inline void contract(const std::filesystem::path& project) {
     };
     const auto saved=bytes();
     auto context=EditorContext::openProject(project);
-    EditorSession session(context);
-    const auto original=session.storySource().document();
+    EditorSession session(context, narrative::catalog());
+    const auto original=narrative::source(session).document();
     const auto edit=[&](const std::string& name,const Json& before,const Json& after) {
         return bool(session.edit("story.layout.edit",{{"role",name},{"expected",before},{"value",after}}));
     };
@@ -30,7 +32,7 @@ inline void contract(const std::filesystem::path& project) {
     const Json panel={.05,.63,.90,.32};
     if (!edit("dialog",empty,panel)) throw std::runtime_error("Layout operation: "+session.lastError());
     const auto first=bytes();
-    if (first==saved || session.storySource().document()["revision"]!=original["revision"])
+    if (first==saved || narrative::source(session).document()["revision"]!=original["revision"])
         throw std::runtime_error("A style edit either did not persist or invalidated game saves");
     if (edit("dialog",empty,{0.,0.,1.,.4}) || edit("dialog",panel,{.6,.5,.5,.5}) ||
         edit("save",empty,{.1,.2,0.,.06}) || edit("load",empty,{.1,-.2,.05,.05}) ||
@@ -42,14 +44,14 @@ inline void contract(const std::filesystem::path& project) {
     if (!style("fontScale",1,1.4) || !style("panelOpacity",1,.7))
         throw std::runtime_error("Style operation: "+session.lastError());
     const auto styled=bytes();
-    const auto& bookStyle=session.storySource().document();
+    const auto& bookStyle=narrative::source(session).document();
     if (bookStyle.at("revision")!=original.at("revision") ||
         bookStyle.at("skin").at("layout").at("boxes").at("dialog")!=panel ||
         style("fontScale",1,1.1) || style("panelOpacity",.7,1.1) ||
         style("fontScale",1.4,.24) || style("padding",1,1.2) || bytes()!=styled)
         throw std::runtime_error("Style write lost a rectangle, revision, or stale-write check");
     if (!style("panelOpacity",.7,1) || !style("fontScale",1.4,1) ||
-        session.storySource().document()["skin"]["layout"].contains("fontScale") ||
+        narrative::source(session).document()["skin"]["layout"].contains("fontScale") ||
         !session.edit("history.undo") || !session.edit("history.undo") || bytes()!=styled ||
         !session.edit("history.undo") || !session.edit("history.undo") || bytes()!=first)
         throw std::runtime_error("Style undo did not restore prior overrides");
@@ -86,11 +88,11 @@ inline void contract(const std::filesystem::path& project) {
         sample(adjusted,1.4);
         pair(plain,sample(adjusted,.4));
     };
-    check(session.storySource().document());
+    check(narrative::source(session).document());
     {
         auto other=EditorContext::openProject(project);
-        EditorSession reopened(other);
-        check(reopened.storySource().document());
+        EditorSession reopened(other, narrative::catalog());
+        check(narrative::source(reopened).document());
     }
     if (!session.edit("history.undo") || bytes()!=first || !session.edit("history.redo") || bytes()!=layout ||
         !session.edit("history.undo") || !session.edit("history.undo") || bytes()!=saved)

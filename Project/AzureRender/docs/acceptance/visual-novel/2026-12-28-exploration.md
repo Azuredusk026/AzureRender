@@ -4,7 +4,7 @@
 
 Windows、Vulkan、NVIDIA GeForce RTX 4060 Laptop GPU，使用[车站场景](../../../examples/visual-novel/README.md)。
 [读回清单](2026-12-28-exploration-proof.json)记录运行编号、窗口尺寸、文件摘要、手势结果与存档值。
-[视口面板](../../../src/editor/panels/StoryHotspotPanel.cpp)使用[共享投影](../../../src/assets/Layered2DProjection.hpp)将场景矩形与屏幕像素相互转换。
+[视口面板](../../../src/plugins/narrative/panels/StoryHotspotPanel.cpp)使用[共享投影](../../../src/assets/Layered2DProjection.hpp)将场景矩形与屏幕像素相互转换。
 
 ## 可视化编辑
 

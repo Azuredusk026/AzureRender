@@ -55,7 +55,7 @@
 
 ## 分支编辑操作
 
-`story.choice.edit` 由[编辑器操作表](../../src/editor/story/StoryOperations.cpp)注册。
+`story.choice.edit` 由[编辑器操作表](../../src/plugins/narrative/authoring/StoryOperations.cpp)注册。
 先读 `story.describe`，按节点标识取出源选项。
 请求包含 `node`、`action` 与从零开始的 `index`。
 每句最多 512 项，工程可用 `choiceSlots` 设置较小的上限。

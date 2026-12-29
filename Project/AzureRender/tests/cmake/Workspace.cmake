@@ -15,6 +15,10 @@ target_compile_features(AzurePanelContactTests PRIVATE cxx_std_17)
 add_test(NAME AzureRender.PanelContact COMMAND AzurePanelContactTests)
 include(tests/cmake/GraphAndExtensions.cmake)
 
+add_executable(AzureEditorPluginTests tests/EditorPluginTests.cpp)
+target_link_libraries(AzureEditorPluginTests PRIVATE AzureEditor)
+add_test(NAME AzureEditor.Plugins COMMAND AzureEditorPluginTests)
+
 # Editor productization contracts.
 
 add_executable(AzureEditorProjectFlowTests tests/EditorProjectFlowTests.cpp)
@@ -106,4 +110,10 @@ foreach(_ev_case IN ITEMS
     add_test(NAME "AzureTools.${_ev_name}" COMMAND "${Python3_EXECUTABLE}"
         -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools" -p "${_ev_file}")
     set_tests_properties("AzureTools.${_ev_name}" PROPERTIES LABELS tools TIMEOUT 120)
+endforeach()
+
+# Tests that exercise both the host and a project-selected editor extension.
+foreach(target IN ITEMS AzureStoryDocumentTests AzureStoryAuthoringTests
+                        AzureWorkbenchPresetServiceTests AzureEditorProjectFlowTests)
+    target_link_libraries(${target} PRIVATE AzureNarrativeEditor)
 endforeach()

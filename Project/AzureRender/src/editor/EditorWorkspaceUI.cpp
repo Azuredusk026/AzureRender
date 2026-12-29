@@ -1,6 +1,7 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/panels/CorePanels.hpp"
 #include "ImGuiEditorLayer.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "platform/HostFrontend.hpp"
 #include "EditorTheme.hpp"
 #include "ui/Widgets.hpp"
@@ -197,12 +198,10 @@ nlohmann::json ImGuiEditorLayer::workspaceSnapshot(bool includeHistory) const {
     data["viewportView"]={{"projection",session_->viewportView().projection==CameraProjectionKind::Orthographic?"orthographic":"perspective"},{"editCameraActive",session_->editCameraActive()}};
     data["consoleView"]=consoleView_;data["contentView"]=assetPanel_->presentation.contentView_;
     data["previewMode"]=session_->previewMode();
+    session_->plugins().observe(data);
     data["document"]=context->documentVersion().describe();
     data["documents"]=session_->documents().describe(context->documentId());
     data["animationTimelines"]=session_->animations().describe();
-    if (storyMode_ == StoryMode::Timeline) data["storyTimeline"] = {
-        {"node", storyTimeline_.node}, {"running", storyTimeline_.running}, {"seconds", storyTimeline_.time},
-        {"audition", bool(storyTimeline_.audition)}, {"audioStarts", storyTimeline_.cueStarts}};
     data["previewSteps"]=session_->game()?session_->game()->steps():0;
     data["physicsBodies"]=nlohmann::json::array();data["physicsConstraints"]=0;
     if(auto* runtime=session_->runtime()){

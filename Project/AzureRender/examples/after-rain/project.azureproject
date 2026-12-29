@@ -1,4 +1,5 @@
 {
+  "plugins": ["narrative"],
   "schemaVersion": 1,
   "id": "b2866c26-d076-4909-b941-65454e4d53e3",
   "name": "South of Rain",

@@ -12,6 +12,7 @@ else()
 endif()
 
 include(src/editor/EditorTargets.cmake)
+include(src/plugins/narrative/NarrativeTargets.cmake)
 
 add_library(AzureRenderEngine OBJECT
     src/app/AzureRenderApp.cpp
@@ -44,7 +45,7 @@ foreach(AZURE_HOST_TARGET AzureRenderHost AzurePlayerHost)
     target_include_directories(${AZURE_HOST_TARGET} PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 endforeach()
 add_executable(AzureRender src/main.cpp)
-target_link_libraries(AzureRender PRIVATE AzureRenderHost)
+target_link_libraries(AzureRender PRIVATE AzureRenderHost AzureNarrativeEditor)
 include(src/app/cmake/HostViewTargets.cmake)
 include(src/extensions/RenderPipelineTargets.cmake)
 

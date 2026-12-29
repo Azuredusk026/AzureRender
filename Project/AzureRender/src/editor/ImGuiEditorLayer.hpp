@@ -6,7 +6,6 @@
 #include "runtime/GameUi.hpp"
 #include "IEditorPanel.hpp"
 #include "EditorWorkspace.hpp"
-#include "ui/NodeGraphCanvas.hpp"
 #include "platform/FileDropEvent.hpp"
 #include <deque>
 
@@ -28,7 +27,6 @@ namespace azurerender {
 class HostFrontend;
 namespace ui { class PreviewImage; }
 class GameUiPreview;
-namespace story { class TimelineAudition; class GraphView; class LayoutPreview; struct ChoiceDraft; struct VariableDraft; struct CastDraft; }
 
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
@@ -140,67 +138,12 @@ private:
     };
     std::optional<ScriptCreationReceipt> scriptCreation_;
     std::string displayedDocument_,documentCloseTarget_;
-    nlohmann::json storySnapshot_;
-    std::uint64_t storySnapshotRevision_=0;
-    std::string storyDraftNode_,storyDraftSpeaker_,storyDraftText_,storyDraftExpression_,storyDraftPreset_,storyDraftTheme_;
-    float storyDraftTransition_=0;
-    float storyDraftPoseX_=0, storyDraftPoseY_=0, storyDraftPoseScale_=1;
-    std::string storyDraftPoseActor_;
-    std::string storyDraftAudioEntity_;
-    float storyDraftAudioVolume_=1, storyDraftAudioFade_=0;
-    bool storyViewportPoseDrag_=false;
-    float storyViewportPoseStartX_=0, storyViewportPoseStartY_=0, storyViewportPoseStartScale_=1;
-    float storyViewportPoseDragX_=0, storyViewportPoseDragY_=0;
-    std::shared_ptr<story::ChoiceDraft> storyChoices_;
-    std::shared_ptr<story::VariableDraft> storyVariables_;
-    std::shared_ptr<story::CastDraft> storyCastDraft_;
-    std::string storyGraphSearch_, storyCastId_, storyCastName_, storyCastColor_;
-    enum class StoryMode { Writing, Timeline, Explore, Layout };
-    StoryMode storyMode_ = StoryMode::Writing;
-    std::string storyDocumentId_;
-    int storyActiveFrame_ = -2;
-    struct StoryTimelineState {
-        std::string node, actor, lane, audio;
-        std::shared_ptr<story::TimelineAudition> audition;
-        unsigned cueStarts = 0;
-        bool sound = true;
-        int selected = -1;
-        bool running = false, scrubbing = false, drag = false, preview = false, resize = false;
-        double time = 0, duration = 1, mouseX = 0, start = 0, requested = -1;
-        nlohmann::json original, draft;
-    } storyTimeline_;
-    struct StoryHotspotState {
-        nlohmann::json original, draft, drawn;
-        std::string selected, node;
-        int drag = -1; // -1 idle, 0 move, 1..4 corners, 5 draw.
-        bool create = false;
-        std::array<float, 2> start{};
-        std::array<float, 4> rect{};
-    } storyHotspot_;
-    float storySkinFontScale_=1, storySkinOpacity_=1;
-    std::array<float,4> storySkinDialogMargin_{12,12,12,12};
-    std::string storyError_;
-    ui::NodeGraphCanvasState storyGraphState_;
-    std::shared_ptr<story::GraphView> storyGraph_;
-    std::shared_ptr<story::LayoutPreview> storyLayout_;
-    void drawStoryLayout(const nlohmann::json& document);
-    void drawStoryLayoutOverlay(bool hovered);
-    void commitStoryLayout(bool reset=false);
     void drawCapturePanel(PanelContext& context);
     void drawConsolePanel(PanelContext& context);
     void drawBuildPanel(PanelContext& context);
     void drawExampleSelection();
     void drawAnimationPanel(PanelContext& context);
     void drawWorkbenchPresetsPanel();
-    void drawStoryWritingPanel();
-    std::string drawStoryChecks(bool idle);
-    void drawStoryCast(const nlohmann::json& document,const nlohmann::json& node,bool idle);
-    std::string drawStoryVariables(const nlohmann::json& document,const nlohmann::json& node,bool idle);
-    void drawStoryChoices(const nlohmann::json& document,const nlohmann::json& node,bool idle);
-    void drawStoryTimeline(const nlohmann::json& document, const nlohmann::json& node);
-    void drawStoryHotspots(const nlohmann::json& document);
-    void drawStoryHotspotOverlay(bool hovered);
-    void commitStoryHotspot(const char* action, const nlohmann::json& value);
     void drawRenderGraphPanel();
     void drawGameplayDebugPanel(PanelContext& context);
     void observeWidget(const std::string& id);

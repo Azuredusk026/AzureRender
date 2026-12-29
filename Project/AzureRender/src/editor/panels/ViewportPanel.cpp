@@ -1,3 +1,5 @@
+#include "editor/plugins/EditorPlugins.hpp"
+#include "editor/plugins/EditorPreview.hpp"
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
@@ -78,8 +80,9 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
     // A sampled canvas owns its framing. Return to 3D tools at the level pose
     // or when the workbench explicitly bypasses the layer stack.
+    auto* layered = session_->plugins().service<ILayeredViewSource>();
     const bool sampling = !session_->playing() && context_->isProject() &&
-        session_->workbenchPresets().sequence().frame() &&
+        layered && layered->sample().frame &&
         session_->workbenchPresets().layeredView().value_or(context_->renderSettings().layered.view) != 6;
     const bool sceneTools = session_->editCameraActive() && !sampling;
     const bool play = !session_->editCameraActive();
@@ -268,62 +271,10 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             draw->PopClipRect();
         }
         const bool hovered=ImGui::IsItemHovered();
-        if (sampling && storyMode_ == StoryMode::Layout && storyActiveFrame_ >= ImGui::GetFrameCount()-1 &&
-            storyDocumentId_ == context_->documentId() && !session_->building() && storySnapshot_.contains("document") &&
-            imageSize.x > 0 && imageSize.y > 0) drawStoryLayoutOverlay(hovered);
-        if (sampling && storyMode_ == StoryMode::Explore && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&
-            storyDocumentId_ == context_->documentId() && !session_->building() && storySnapshot_.contains("document") &&
-            !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
-            drawStoryHotspotOverlay(hovered);
-        } else if (storyHotspot_.drag >= 0) {
-            storyHotspot_.drag = -1;
-            storyHotspot_.create = false;
-        }
-        // Story v2 poses use the same production edit operation as the inspector.
-        // Dragging the preview keeps the authored document and its undo history in sync.
-        if (hovered && storyMode_ == StoryMode::Writing && storyActiveFrame_ >= ImGui::GetFrameCount() - 1 &&
-            storyDocumentId_ == context_->documentId() && !session_->playing() && !session_->building() &&
-            storySnapshot_.contains("document") &&
-            !storyDraftNode_.empty() && imageSize.x > 0 && imageSize.y > 0) {
-            const auto& story = storySnapshot_.at("document");
-            const auto& nodes = story.at("nodes");
-            const auto found = std::find_if(nodes.begin(), nodes.end(), [&](const auto& item) {
-                return item.value("id", std::string{}) == storyDraftNode_; });
-            if (found != nodes.end() && found->contains("actors") && !found->at("actors").empty()) {
-                const auto& actor = found->at("actors").front();
-                const auto actorId = actor.value("actor", std::string{});
-                const auto initialOffset = actor.value("offset", nlohmann::json::array({0.0, 0.0}));
-                const float initialX = initialOffset.is_array() && initialOffset.size() == 2 ? initialOffset[0].get<float>() : 0.F;
-                const float initialY = initialOffset.is_array() && initialOffset.size() == 2 ? initialOffset[1].get<float>() : 0.F;
-                const float initialScale = actor.value("scale", 1.F);
-                if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                    storyViewportPoseDrag_ = true;
-                    storyViewportPoseStartX_ = initialX;
-                    storyViewportPoseStartY_ = initialY;
-                    storyViewportPoseStartScale_ = initialScale;
-                    storyViewportPoseDragX_ = storyViewportPoseDragY_ = 0.F;
-                }
-                if (storyViewportPoseDrag_ && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                    const auto& dragIo = ImGui::GetIO();
-                    storyViewportPoseDragX_ += dragIo.MouseDelta.x;
-                    storyViewportPoseDragY_ += dragIo.MouseDelta.y;
-                    const float x = storyViewportPoseStartX_ + storyViewportPoseDragX_ * 2.F;
-                    const float y = storyViewportPoseStartY_ + storyViewportPoseDragY_ * 2.F;
-                    const float scale = ImGui::GetIO().KeyShift
-                        ? std::clamp(storyViewportPoseStartScale_ + storyViewportPoseDragX_ / std::max(imageSize.x, 1.F) * 2.F, .01F, 100.F)
-                        : storyViewportPoseStartScale_;
-                    session_->edit("story.node.pose.patch", {{"node", storyDraftNode_}, {"actor", actorId},
-                        {"value", {{"offset", {x, y}}, {"scale", scale}}}}, "story.viewport.pose");
-                }
-                if (storyViewportPoseDrag_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
-                    storyViewportPoseDrag_ = false;
-                    session_->edit("history.end-edit");
-                }
-            }
-        } else if (storyViewportPoseDrag_ && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-            storyViewportPoseDrag_ = false;
-            session_->edit("history.end-edit");
-        }
+        const EditorPanelUi panelUi{dpi_, [this](const auto& id) { observeWidget(id); },
+            [this](const auto& id, const auto& rect) { observeWidget(id, rect); }};
+        session_->viewportOverlays().drawCanvas({panelUi, imageRect_, viewportWidth_, viewportHeight_,
+                                                 gameUi_, hovered, sampling});
         const bool viewportPointer = hovered && imageSize.x > 0 && imageSize.y > 0
             && glfwGetInputMode(frontend_->nativeHandle(), GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
         const auto& io = ImGui::GetIO();

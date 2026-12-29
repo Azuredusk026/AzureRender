@@ -12,48 +12,19 @@ endif()
 target_include_directories(AzureUi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_library(AzureEditor STATIC
+    src/editor/plugins/EditorPlugins.cpp
     src/editor/scene/SceneImportService.cpp
     src/editor/documents/EditorDocumentManager.cpp
     src/editor/animation/AnimationPreviewService.cpp
     src/editor/animation/AnimationOperations.cpp
     src/editor/workbench/WorkbenchPresetService.cpp
     src/editor/workbench/WorkbenchPresetOperations.cpp
-    src/editor/workbench/LayeredSequencePreview.cpp
     src/editor/workbench/WorkbenchPresetFiles.cpp
-    src/editor/story/StoryDocument.cpp
-    src/editor/story/StorySampling.cpp
-    src/editor/story/StoryLayout.cpp
-    src/editor/story/StoryLayoutPreview.cpp
-    src/editor/story/StoryTimeline.cpp
-    src/editor/story/TimelineAudition.cpp
-    src/editor/story/StoryAuthoring.cpp
-    src/editor/story/StoryChoices.cpp
-    src/editor/story/StoryCast.cpp
-    src/editor/story/StorySourceFiles.cpp
-    src/editor/story/StoryModules.cpp
-    src/editor/story/StoryFileTransaction.cpp
-    src/editor/story/StorySourceSession.cpp
-    src/editor/story/StoryDiagnostics.cpp
-    src/editor/story/StoryFlow.cpp
-    src/editor/story/StoryResources.cpp
-    src/editor/story/StoryStrings.cpp
-    src/editor/story/StorySkinCheck.cpp
-    src/editor/story/StoryOperations.cpp
     src/editor/workbench/RenderTelemetry.cpp
     src/editor/workbench/RenderGraphOperations.cpp
     src/editor/workbench/RenderGraphView.cpp
     src/editor/panels/RenderGraphPanel.cpp
     src/editor/panels/WorkbenchPresetsPanel.cpp
-    src/editor/panels/StoryGraphView.cpp
-    src/editor/panels/StoryGraphPanel.cpp
-    src/editor/panels/StoryChoicePanel.cpp
-    src/editor/panels/StoryVariablePanel.cpp
-    src/editor/panels/StoryCastPanel.cpp
-    src/editor/panels/StoryWritingPanel.cpp
-    src/editor/panels/StoryTimelinePanel.cpp
-    src/editor/panels/StoryHotspotPanel.cpp
-    src/editor/panels/StoryLayoutPanel.cpp
-    src/editor/panels/StoryLayoutOverlay.cpp
     src/editor/scripts/ScriptAuthoringRegistry.cpp
     src/editor/scripts/ScriptAuthoringOperations.cpp
     src/editor/documents/EditorDocumentSession.cpp

@@ -11,6 +11,7 @@
 #include "platform/NativeArguments.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
+#include "plugins/narrative/NarrativePlugin.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/ResourceLocator.hpp"
@@ -95,13 +96,15 @@ int main(const int argumentCount, char** argumentValues) {
                 "cli", "Scene created: " + commandLine.createScenePath);
             return EXIT_SUCCESS;
         }
+        azurerender::EditorPluginRegistry editorPlugins;
+        azurerender::narrative::registerPlugin(editorPlugins);
         if(projectCenter) {
             std::shared_ptr<azurerender::EditorContext> context;
             { AzureRenderApp startup(azurerender::makeGlfwHostFrontend);context=startup.showProjectCenter(options); }
             if(!context)return EXIT_SUCCESS;
             options.editorMode=true;options.projectFile=context->project().file.u8string();
             options.sceneDocument=context->scene();options.renderSettings=context->renderSettings();
-            options.editorSession=std::make_shared<azurerender::EditorSession>(std::move(context));
+            options.editorSession=std::make_shared<azurerender::EditorSession>(std::move(context), editorPlugins);
         }
         if (!commandLine.editorScenePath.empty()) {
             scenePath = commandLine.editorScenePath;
@@ -127,7 +130,7 @@ int main(const int argumentCount, char** argumentValues) {
                 options.editorSession =
                     std::make_shared<azurerender::EditorSession>(
                         std::make_shared<azurerender::EditorContext>(
-                            std::move(scene), commandLine.editorScenePath));
+                            std::move(scene), commandLine.editorScenePath), editorPlugins);
             } else {
                 options.sceneDocument = std::move(scene);
             }
@@ -145,7 +148,7 @@ int main(const int argumentCount, char** argumentValues) {
             if(!context)return EXIT_SUCCESS;options.projectFile=context->project().file.u8string();
             options.sceneDocument=context->scene();options.renderSettings=context->renderSettings();
             if(!context->scene().resources.empty())options.assetPath=context->scene().resources.front().path.u8string();
-            options.editorSession=std::make_shared<azurerender::EditorSession>(std::move(context));
+            options.editorSession=std::make_shared<azurerender::EditorSession>(std::move(context), editorPlugins);
         }
         if(options.editorSession){
             options.editorSession->setClosePolicy(options.editorClosePolicy);

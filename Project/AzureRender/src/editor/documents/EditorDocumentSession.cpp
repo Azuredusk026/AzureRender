@@ -1,7 +1,8 @@
 #include "editor/EditorSession.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 namespace azurerender {
 std::string EditorSession::attachDocument(std::shared_ptr<EditorContext> context) {
-    auto edits=std::make_shared<EditService>(*context,editorOperations(*this),
+    std::shared_ptr<EditService> edits=plugins_->edits(*this, context,
         [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
     auto selection=std::make_shared<SelectionService>(*context,*edits);
     auto gizmo=std::make_shared<GizmoController>(*context);

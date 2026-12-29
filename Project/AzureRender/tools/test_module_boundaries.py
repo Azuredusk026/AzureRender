@@ -10,7 +10,7 @@ CHECKER = Path(__file__).with_name('check_module_boundaries.py')
 
 class BoundaryTests(unittest.TestCase):
     def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
-                 graph_dependency=None, extra_files=None, extra_targets=()):
+                 graph_dependency=None, extra_files=None, extra_targets=(), editor_dependency=None):
         with tempfile.TemporaryDirectory(prefix='azure-boundary-') as temporary:
             root = Path(temporary)
             for module in ['runtime', 'editor', 'gameplay']:
@@ -29,6 +29,8 @@ class BoundaryTests(unittest.TestCase):
                 {'name':'AzureEditor', 'id':'editor', 'sources':[{'path':'src/editor/Panel.cpp'}], 'dependencies':[{'id':'runtime'}]},
                 {'name':'AzureGameplay', 'id':'gameplay', 'sources':[{'path':'src/gameplay/Mechanism.cpp'}], 'dependencies':[{'id':'runtime'}]},
             ]
+            if editor_dependency is not None:
+                targets[1]['dependencies'].append({'id': editor_dependency})
             if graph_dependency is not None:
                 targets.append({'name':'AzureGraph', 'id':'graph', 'sources':[],
                                 'dependencies':[{'id':graph_dependency}]})
@@ -54,6 +56,26 @@ class BoundaryTests(unittest.TestCase):
                 {'name':t['name'], 'id':t['id'], 'jsonFile':t['id']+'.json'} for t in targets]}]}
             (reply/'codemodel-v2.json').write_text(json.dumps(model), encoding='utf-8')
             return subprocess.run([sys.executable,str(CHECKER),'--source',str(root),'--build-dir',str(root/'build')],capture_output=True,text=True)
+
+    def test_editor_plugin_isolation(self):
+        files = {'plugins/narrative/Plugin.hpp': '#pragma once',
+                 'plugins/narrative/Plugin.cpp': '#include "editor/Panel.hpp"',
+                 'editor/Indirect.hpp': '#include <plugins/narrative/Plugin.hpp>'}
+        plugin = ('AzureNarrativeEditor', 'plugins/narrative/Plugin.cpp', ['editor'])
+        for dependency, extra in [('AzureNarrativeEditor', []), ('Glue', [('Glue', 'Glue.cpp', ['AzureNarrativeEditor'])])]:
+            result = self.run_case(editor_dependency=dependency, extra_files=files, extra_targets=[plugin, *extra])
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertGreater(json.loads(result.stdout)['editorIsolation']['pluginLinks'], 0)
+        for header in ('plugins/narrative/Plugin.hpp', 'editor/Indirect.hpp'):
+            result = self.run_case(editor_include=f'#include "{header}"', extra_files=files, extra_targets=[plugin])
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertGreater(json.loads(result.stdout)['editorIsolation']['pluginIncludes'], 0)
+        del files['editor/Indirect.hpp']
+        wrong_owner = ('AzureEditor', 'plugins/narrative/Plugin.cpp', [])
+        result = self.run_case(extra_files=files, extra_targets=[wrong_owner])
+        self.assertIn('source-ownership', result.stdout)
+        result = self.run_case(extra_files=files, extra_targets=[plugin])
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     def test_ui_cannot_include_editor(self):
         result=self.run_case(ui_include='#include "editor/Panel.hpp"\n')

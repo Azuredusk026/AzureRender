@@ -61,6 +61,14 @@ void EditorWorkspace::registerPanel(std::string id,std::string title,bool visibl
     EditorPanelState panel{std::move(id),{},visible};panel.title=std::move(title)+"###"+panel.id;
     extraPanels_.push_back(panel);panels_.push_back(std::move(panel));
 }
+void EditorWorkspace::unregisterPanel(const std::string& id) {
+    const auto match = [&](const auto& p) { return p.id == id; };
+    auto it = std::find_if(extraPanels_.begin(), extraPanels_.end(), match);
+    if (it == extraPanels_.end()) throw std::invalid_argument("Not an extension panel: " + id);
+    extraPanels_.erase(it);
+    panels_.erase(std::remove_if(panels_.begin(), panels_.end(), match), panels_.end());
+    projectDetails_.erase(id);
+}
 bool* EditorWorkspace::open(const std::string& id) {
     for(auto& panel:panels_)if(panel.id==id)return &panel.visible;
     throw std::invalid_argument("Unknown editor panel: "+id);

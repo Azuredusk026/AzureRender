@@ -1,7 +1,6 @@
 #pragma once
 
 #include "render/RenderSettings.hpp"
-#include "editor/workbench/LayeredSequencePreview.hpp"
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -43,8 +42,6 @@ public:
     void previewFrame(RenderSettings&, float inheritedScatter = .6F);
 
     RenderSettings controls(const EditorContext&);
-    LayeredSequencePreview& sequence() { return sequence_; }
-    const LayeredSequencePreview& sequence() const { return sequence_; }
     const std::string& postView() const { return postView_; }
     static bool hasStorage(const EditorContext&);
     const std::string& draftName() const noexcept { return name_; }
@@ -57,7 +54,6 @@ private:
     struct Overlay;
     struct Library;
     std::shared_ptr<const Overlay> overlay_;
-    LayeredSequencePreview sequence_;
     std::string postView_ = "output";
     std::shared_ptr<const Library> library_;
     std::vector<RenderPipelineSelection> pipelines_;

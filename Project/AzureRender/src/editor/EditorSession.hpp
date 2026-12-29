@@ -42,6 +42,7 @@
 #include <vector>
 
 namespace azurerender {
+class EditorPlugins;
 
 enum class EditorCommand {
     Save,
@@ -61,14 +62,20 @@ enum class EditorCommand {
 
 class EditorSession final {
 public:
-    explicit EditorSession(std::shared_ptr<EditorContext> context);
+    explicit EditorSession(std::shared_ptr<EditorContext> context, EditorPluginRegistry catalog = {});
+    EditorPlugins& plugins() noexcept { return *plugins_; }
+    const EditorPlugins& plugins() const noexcept { return *plugins_; }
+    template<class T> T& documentService() {
+        auto& document = documents_.at(context_->documentId());
+        return documentFactories().resolve<T>(document.services, *context_, *edits_);
+    }
     ~EditorSession();
     bool playing() const noexcept;
     bool simulating() const noexcept;
     bool editCameraActive() const noexcept {return !playing()||simulating();}
     std::string previewMode() const {return simulating()?"simulate":playing()?"play":"edit";}
     bool debugOverlay = false;
-    ViewportOverlayRegistry& viewportOverlays(){return viewportOverlays_;}
+    ViewportOverlayRegistry& viewportOverlays();
     std::map<std::string,std::string>& viewportOverlayPolicies(){return viewportOverlayPolicies_;}
     EditorViewDescriptor& viewportView(){return viewportView_;}
     const EditorViewDescriptor& viewportView() const{return viewportView_;}
@@ -91,7 +98,7 @@ public:
     void pollTasks();
     ContentOperationService& content();
     ContentDirectoryModel& contentDirectories(){return contentDirectories_;}
-    AssetEditorRegistry& assetEditors(){return assetEditors_;}
+    AssetEditorRegistry& assetEditors();
     NodePresetRegistry& nodePresets(){return nodePresets_;}
     MaterialEditingService& materials(){return materials_;}
     PrefabAuthoringService& prefabs(){return prefabs_;}
@@ -111,7 +118,6 @@ public:
     AnimationPreviewService& animations(){return documents_.at(context_->documentId()).animations;}
     RenderTelemetry& renderTelemetry();
     WorkbenchPresetService& workbenchPresets(){return documents_.at(context_->documentId()).workbench;}
-    story::StorySourceSession& storySource();
     const WorkbenchPresetService& workbenchPresets() const {return documents_.at(context_->documentId()).workbench;}
     ScriptAuthoringRegistry& scriptAuthoring(){return scriptAuthoring_;}
     DiagnosticStore& diagnostics(){return diagnostics_;}
@@ -159,7 +165,7 @@ public:
         return *context_;
     }
     [[nodiscard]] bool execute(EditorCommand command) noexcept;
-    [[nodiscard]] bool playStoryPreview(const std::string& node) noexcept;
+    void playDataset(ScriptDatasetSnapshot dataset) { beginPreview(false, std::move(dataset)); }
     EditService& edits() noexcept { return *edits_; }
     PanelContext panelContext() { return {*context_,*selection_,*edits_}; }
     void log(std::string message) { context_->log(std::move(message)); }
@@ -204,6 +210,9 @@ public:
     }
 
 private:
+    const DocumentServiceRegistry& documentFactories() const;
+    EditorPluginRegistry catalog_;
+    std::unique_ptr<EditorPlugins> plugins_;
     EditorDocumentManager documents_;
     ScriptAuthoringRegistry scriptAuthoring_=ScriptAuthoringRegistry::builtins();
     DiagnosticStore diagnostics_;
@@ -217,11 +226,9 @@ private:
     bool viewportViewChanged_=false;
     std::vector<std::string> viewportDiagnosticModes_={"Beauty"};
     std::optional<unsigned> viewportDiagnosticMode_;
-    ViewportOverlayRegistry viewportOverlays_=ViewportOverlayRegistry::builtins();
     std::map<std::string,std::string> viewportOverlayPolicies_{{"grid","all"},{"light","selected"},{"camera","selected"},{"collision","selected"},{"hinge","selected"}};
     MaterialEditingService materials_;
     friend EditRegistry editorOperations(EditorSession&);
-    friend void registerStoryOperations(EditRegistry&, EditorSession&);
     void beginPreview(bool simulate, std::optional<ScriptDatasetSnapshot> dataset = {});
     bool executeInternal(EditorCommand command) noexcept;
     void startBuildInternal(const std::filesystem::path& install, const std::filesystem::path& output,
@@ -236,7 +243,6 @@ private:
     const AssetDatabase* contentDatabase_=nullptr;
     std::uint64_t contentDatabaseVersion_=0;
     ContentDirectoryModel contentDirectories_;
-    AssetEditorRegistry assetEditors_=AssetEditorRegistry::builtins();
     AssetExportService exports_;
     NodePresetRegistry nodePresets_=NodePresetRegistry::builtins();
     EditorWorkspace workspace_;

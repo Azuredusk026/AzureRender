@@ -1,5 +1,5 @@
 #pragma once
-#include "editor/panels/StoryGraphView.hpp"
+#include "plugins/narrative/panels/StoryGraphView.hpp"
 #include <stdexcept>
 
 namespace azurerender::diagnostics_test {

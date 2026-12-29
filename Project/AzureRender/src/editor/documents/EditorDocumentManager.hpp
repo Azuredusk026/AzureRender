@@ -6,9 +6,9 @@
 #include "editor/viewport/EditorViewDescriptor.hpp"
 #include "editor/animation/AnimationPreviewService.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
+#include "editor/plugins/DocumentServices.hpp"
 #include <map>
 namespace azurerender {
-namespace story { class StorySourceSession; }
 class RenderTelemetry;
 class EditorDocumentManager {
 public:
@@ -21,7 +21,7 @@ public:
         AnimationPreviewService animations;
         WorkbenchPresetService workbench;
         std::shared_ptr<RenderTelemetry> telemetry;
-        std::shared_ptr<story::StorySourceSession> storySource;
+        DocumentServices services;
     };
     std::string add(Document document);
     Document& at(const std::string& id);

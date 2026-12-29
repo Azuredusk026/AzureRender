@@ -1,7 +1,8 @@
 #pragma once
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
-#include "editor/story/StorySourceSession.hpp"
-#include "editor/story/StoryStrings.hpp"
+#include "plugins/narrative/authoring/StorySourceSession.hpp"
+#include "plugins/narrative/authoring/StoryStrings.hpp"
 #include <stdexcept>
 
 namespace azurerender::choice_test {
@@ -10,7 +11,7 @@ namespace azurerender::choice_test {
 inline void editBranch(EditorSession& session) {
     using Json=nlohmann::json;
     const auto check=[](bool ok,const char* reason){if (!ok) throw std::runtime_error(reason);};
-    auto& source=session.storySource();
+    auto& source=narrative::source(session);
     const auto original=source.document();
     const auto rows=[&] {return source.document().at("nodes").at(0).at("choices");};
     const auto initial=rows();

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "value": {
+    "storyVersion": 2,
+    "id": "board",
+    "revision": 1,
+    "start": "start",
+    "charactersPerSecond": 32,
+    "chapters": [{"id":"one","title":"Board","scenes":[{"id":"play","title":"Stage","nodes":["start","end"]}]}],
+    "variables": {},
+    "skin": {"ui":"dialog.rml","root":"dialog","themes":["plain"],"theme":"plain","colors":{}},
+    "cast": {},
+    "presets": {"still":[["camera",0,0]]},
+    "nodes": [
+      {"id":"start","speaker":"A","text":"Start","preset":"still","duration":1,"next":"end"},
+      {"id":"end","speaker":"B","text":"End","preset":"still","duration":1,"ending":true}
+    ]
+  }
+}

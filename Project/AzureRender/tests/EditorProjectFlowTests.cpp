@@ -1,3 +1,4 @@
+#include "plugins/narrative/NarrativePlugin.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include "editor/projects/ProjectOpenService.hpp"
@@ -35,7 +36,7 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
         const auto& reader = catalog.require("after-rain");
         const auto copy = projects.create(reader.id, root / "radio", "雨线");
         require(guide(root / "radio") == guide(reader.directory), "Reader player guide differs from its template");
-        EditorSession radio(copy);
+        EditorSession radio(copy, narrative::catalog());
         auto bound = radio.edit("story.describe");
         require(bound && bound.value.at("bound").get<bool>() &&
                 bound.value.at("document").at("player").at("pageSize") == 6 &&
@@ -58,7 +59,7 @@ void checkTemplates(ProjectOpenService& projects, const std::filesystem::path& r
     { std::ofstream output(root / "first-story/GAME-GUIDE.md"); output << "Revised guide"; }
     require(guide(root / "second-story") == sourceGuide && guide(entry.directory) == sourceGuide,
             "Editing a guide must not change another project or its template");
-    EditorSession session(created);
+    EditorSession session(created, narrative::catalog());
     session.setRecentProjectsPath(root / "recent-templates.json");
     session.settings().start();
     auto templates = session.edit("project.templates");

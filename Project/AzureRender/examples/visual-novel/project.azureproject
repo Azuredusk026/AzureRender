@@ -1,4 +1,5 @@
 {
+  "plugins": ["narrative"],
   "schemaVersion": 1,
   "id": "7de7c5b4-2551-42da-8852-ec8375dc168c",
   "name": "Last Platform",

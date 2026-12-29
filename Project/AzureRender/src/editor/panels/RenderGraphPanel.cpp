@@ -1,7 +1,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 
 #ifdef AZURERENDER_HAS_IMGUI
-#include "editor/panels/LayeredPreviewControls.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "editor/workbench/RenderGraphView.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -334,7 +334,8 @@ struct Inspector {
             } else {
                 effectSlider("layeredWeather", "Weather", settings.layered.weather);
             }
-            drawLayeredPreviewControls(session, [&](const std::string& key) { observe("graph." + key); });
+            for (const auto& provider : session.plugins().views().renderInspector.entries())
+                provider.second([&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
         field("Type", graphview::passType(p));
@@ -383,7 +384,8 @@ struct Inspector {
             ImGui::BeginDisabled(session.playing() || session.building());
             if (ui::button("Preview in Viewport", {ui::ButtonVariant::Primary})) layeredView = 1;
             observe("graph.layered.preview");
-            drawLayeredPreviewControls(session, [&](const std::string& key) { observe("graph." + key); });
+            for (const auto& provider : session.plugins().views().renderInspector.entries())
+                provider.second([&](const std::string& key) { observe("graph." + key); });
             ImGui::EndDisabled();
         }
         if (session.renderTelemetry().canPreview(id)) {

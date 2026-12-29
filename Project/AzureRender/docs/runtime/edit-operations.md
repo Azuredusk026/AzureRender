@@ -177,7 +177,7 @@
 
 ### 剧本文件与历史
 
-[剧本会话](../../src/editor/story/StorySourceSession.cpp)随编辑文档创建和释放。
+[剧本会话](../../src/plugins/narrative/authoring/StorySourceSession.cpp)随编辑文档创建和释放。
 `SessionHistoryPolicy.scope` 标记一组依赖同一来源的会话命令。
 `discardSessionHistory` 在内容替换时结束连续编辑，
 从该服务的撤销栈和重做栈移除匹配项，保留其他编辑顺序。

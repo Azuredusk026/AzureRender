@@ -1,6 +1,7 @@
 #pragma once
 #include "editor/EditorContext.hpp"
 #include "EditorViewDescriptor.hpp"
+#include "editor/plugins/EditorPluginUi.hpp"
 #include <algorithm>
 #include <functional>
 #include <map>
@@ -21,6 +22,9 @@ void registerPhysicsOverlayProviders(class ViewportOverlayRegistry&);
 class ViewportOverlayRegistry {
 public:
     using Provider=std::function<std::vector<ViewportOverlayLine>(const ViewportOverlayRequest&)>;
+    using CanvasProvider = std::function<void(const EditorViewportCanvas&)>;
+    void addCanvas(std::string id, CanvasProvider);
+    void drawCanvas(const EditorViewportCanvas&) const;
     void add(std::string category,std::string label,Provider);
     nlohmann::json describe() const;
     std::vector<ViewportOverlayLine> collect(const ViewportOverlayRequest&,const std::map<std::string,std::string>& policies,const std::vector<std::string>& selected) const;
@@ -29,5 +33,6 @@ public:
 private:
     struct Entry {std::string label;Provider provider;};
     std::map<std::string,Entry> providers_;
+    std::map<std::string,CanvasProvider> canvases_;
 };
 }

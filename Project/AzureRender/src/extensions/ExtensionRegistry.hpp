@@ -5,6 +5,7 @@
 #include "IRenderFeature.hpp"
 #include "ISceneRenderer.hpp"
 #include "extensions/IEditorPanel.hpp"
+#include "extensions/IEditorPlugin.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -100,6 +101,7 @@ private:
 
 using RenderFeatureRegistry = ExtensionRegistry<IRenderFeature>;
 using AssetImporterRegistry = ExtensionRegistry<IAssetImporter>;
+using EditorPluginRegistry = ExtensionRegistry<IEditorPlugin>;
 using EditorPanelRegistry = ExtensionRegistry<IEditorPanel>;
 using SceneRendererRegistry = ExtensionRegistry<ISceneRenderer,SceneRendererCapabilities::kApiVersion>;
 

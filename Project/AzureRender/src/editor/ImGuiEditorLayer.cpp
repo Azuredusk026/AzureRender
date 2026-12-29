@@ -5,6 +5,7 @@
 #include "platform/HostFrontend.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "ImGuiEditorLayer.hpp"
+#include "editor/plugins/EditorPlugins.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "render/RenderMath.hpp"
 #include "render/CameraProjection.hpp"
@@ -52,6 +53,8 @@
 #endif
 
 namespace azurerender {
+
+GameUiPreview* ImGuiEditorLayer::uiPreview() { return session_->plugins().preview(); }
 
 #ifdef AZURERENDER_HAS_IMGUI
 
@@ -135,12 +138,6 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
         ImGui::SetNextWindowSize({360 * dpi_, 650 * dpi_}, ImGuiCond_FirstUseEver);
         ui::WindowScope window(ui::tr("Draft Presets###workbench-presets"), workspace_.open("workbench-presets"));
         if (window) drawWorkbenchPresetsPanel();
-    });
-    workspace_.registerPanel("story-writing", "Story Writing", true);
-    addPanel("story-writing", "Story Writing", [this](PanelContext&) {
-        ImGui::SetNextWindowSize({980 * dpi_, 720 * dpi_}, ImGuiCond_FirstUseEver);
-        ui::WindowScope window("Story Writing###story-writing", workspace_.open("story-writing"));
-        if (window) drawStoryWritingPanel();
     });
     addPanel("gameplay-debug", "Gameplay Debug", [this](PanelContext& context) { drawGameplayDebugPanel(context); });
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
@@ -361,30 +358,25 @@ void ImGuiEditorLayer::drawPanels() {
         cancelViewportGizmo();navigationButton_=-1;viewportInput_={};
         setNavigationCapture(false);
     }
-    for (const std::unique_ptr<IEditorPanel>& panel : panels_) {
-        if(!workspace_.visible(std::string(panel->id())))continue;
+    const EditorPanelUi panelUi{dpi_, [this](const auto& id) { observeWidget(id); },
+        [this](const auto& id, const auto& rect) { observeWidget(id, rect); }};
+    const auto drawPanel = [&](const std::unique_ptr<IEditorPanel>& panel) {
+        if(!workspace_.visible(std::string(panel->id())))return;
         if(focusHierarchy && panel->id()=="outliner")ImGui::SetNextWindowFocus();
         const bool watchControls = session_->playing() && !session_->building() && panel->id()=="gameplay-debug";
         const bool editable=panel->id()=="viewport" || panel->id()=="console" || panel->id()=="capture" ||
                             panel->id()=="render-graph" || watchControls;
-        ImGui::BeginDisabled((session_->playing() || session_->building()) && !editable && panel->id()!="build" && panel->id()!="settings");auto panelContext=session_->panelContext();panel->draw(panelContext);ImGui::EndDisabled();
+        ImGui::BeginDisabled((session_->playing() || session_->building()) && !editable && panel->id()!="build" && panel->id()!="settings");auto panelContext=session_->panelContext();panelContext.setUi(panelUi);panel->draw(panelContext);ImGui::EndDisabled();
         const std::string id(panel->id());
         if (!workspace_.visible(id)) {
             // ImGui writes the close request into the window's open flag.
             workspace_.setVisible(id, true);
             session_->edit("workspace.panel", {{"id", id}, {"visible", false}});
         }
-    }
-    if (storyActiveFrame_ != ImGui::GetFrameCount() || session_->playing() || session_->building()) {
-        storyLayout_.reset();
-        auto& timeline = storyTimeline_;
-        if (timeline.preview && storyDocumentId_ == context_->documentId() && storySnapshot_.contains("document") &&
-            session_->workbenchPresets().sequence().scene()) {
-            session_->workbenchPresets().sequence().reload(storySnapshot_.at("document"));
-        }
-        timeline.audition.reset();
-        timeline.running = timeline.drag = timeline.scrubbing = timeline.preview = false;
-    }
+    };
+    for (const auto& panel : panels_) drawPanel(panel);
+    for (const auto& panel : session_->plugins().panels()) drawPanel(panel);
+    for (const auto& hook : session_->plugins().views().endFrame.entries()) hook.second();
     // A later docked tab can take focus on its first Begin. Select the preview
     // controls only once, after every tab in the new dock has appeared.
     if (focusDrafts_) {

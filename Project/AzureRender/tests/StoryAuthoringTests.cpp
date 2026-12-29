@@ -1,3 +1,5 @@
+#include "plugins/narrative/NarrativePlugin.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorContext.hpp"
 #include "StoryDiagnosticsCases.hpp"
 #include "StoryGraphViewCases.hpp"
@@ -6,16 +8,16 @@
 #include "StoryCastCases.hpp"
 #include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
-#include "editor/story/TimelineAudition.hpp"
-#include "editor/story/StoryTimeline.hpp"
-#include "editor/story/StorySourceSession.hpp"
+#include "plugins/narrative/authoring/TimelineAudition.hpp"
+#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/authoring/StorySourceSession.hpp"
 #include <thread>
 #include "editor/EditorSession.hpp"
 #include "assets/Scene2D.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "runtime/LuaDataset.hpp"
 #include "runtime/LuaLibrarySet.hpp"
-#include "editor/story/StoryStrings.hpp"
+#include "plugins/narrative/authoring/StoryStrings.hpp"
 
 #include <filesystem>
 #include <algorithm>
@@ -69,8 +71,8 @@ void chapterFiles(const std::filesystem::path& project) {
     replaceAtSameTime(table,combined);
     {
         auto context=EditorContext::openProject(project);
-        EditorSession session(context);
-        auto& source=session.storySource();
+        EditorSession session(context, narrative::catalog());
+        auto& source=narrative::source(session);
         require(source.document()==book,"Single-file source changed before split");
         std::ofstream(second)<<"reserved";
         require(!session.edit("story.source.split") && raw(second)=="reserved" && !fs::exists(first) &&
@@ -140,7 +142,7 @@ void chapterFiles(const std::filesystem::path& project) {
         require(!session.edit("story.source.reload") && source.diagnostic().find("story.light.azluadata")!=std::string::npos,
                 "Wrong chapter membership was not diagnosed with the file path");
         replaceAtSameTime(second,newSecond);
-        require(session.edit("story.source.reload") && session.playStoryPreview("signal") && session.execute(EditorCommand::Stop),
+        require(session.edit("story.source.reload") && narrative::playFrom(session, "signal") && session.execute(EditorCommand::Stop),
                 "Chapter preview did not start and stop");
     }
     // Fill two real data files with authored lines, each within the per-file
@@ -159,8 +161,8 @@ void chapterFiles(const std::filesystem::path& project) {
     }
     {
         auto context=EditorContext::openProject(project);
-        EditorSession session(context);
-        auto& source=session.storySource();
+        EditorSession session(context, narrative::catalog());
+        auto& source=narrative::source(session);
         require(fs::file_size(first)+fs::file_size(second)>4*1024*1024 &&
                 source.document().at("nodes").size()==113, "Large multi-file project did not reopen");
         const auto handoff = session.edit("story.locale.export");
@@ -233,7 +235,7 @@ void scriptWatch(const std::filesystem::path& project) {
     )";
     {
         auto context = EditorContext::openProject(project);
-        EditorSession session(context);
+        EditorSession session(context, narrative::catalog());
         const auto state = [&] {
             const auto request = session.edit("script.watch");
             require(bool(request), "Watch query failed");
@@ -287,8 +289,8 @@ void sharedStory(const std::filesystem::path& project) {
     std::ofstream(assets / "return-trip.azurelevel") << secondLevel;
     {
         auto first = EditorContext::openProject(project);
-        EditorSession session(first);
-        auto& source = session.storySource();
+        EditorSession session(first, narrative::catalog());
+        auto& source = narrative::source(session);
         const auto change = [&](const char* text) {
             return session.edit("story.node.patch", {{"node", "signal"}, {"field", "text"}, {"value", text}});
         };
@@ -299,7 +301,7 @@ void sharedStory(const std::filesystem::path& project) {
         };
         require(bool(change("From A")), "First tab write");
         const auto fromA = raw(table);
-        auto& a = session.workbenchPresets().sequence();
+        auto& a = narrative::sequence(session);
         a.seek({"pan", .5});
         source.setWatching(true);
         source.poll(std::chrono::steady_clock::now());
@@ -307,8 +309,8 @@ void sharedStory(const std::filesystem::path& project) {
         require(bool(session.edit("document.open", {{"path", "assets:/return-trip.azurelevel"}})), "Second tab");
         session.pollTasks();
         const auto second = session.context().documentId();
-        auto& b = session.workbenchPresets().sequence();
-        require(second != first->documentId() && !session.storySource().watching() &&
+        auto& b = narrative::sequence(session);
+        require(second != first->documentId() && !narrative::source(session).watching() &&
                 session.edit("story.describe").value.at("document").at("nodes")[2].at("text") == "From A",
                 "Tabs shared a watcher or opened different source bytes");
         b.seek({"quiet", .75});
@@ -339,9 +341,9 @@ void reloadChecks(const std::filesystem::path& project) {
     const auto table = dir / "story.azluadata", layers = dir / "platform.azure2d";
     const auto original = raw(table), originalScene = raw(layers);
     auto context = EditorContext::openProject(project);
-    EditorSession session(context);
-    auto& source = session.storySource();
-    auto& sequence = session.workbenchPresets().sequence();
+    EditorSession session(context, narrative::catalog());
+    auto& source = narrative::source(session);
+    auto& sequence = narrative::sequence(session);
 
     // File history also has to be guarded when no viewport has ever been bound.
     const auto patch = [&](const char* text) {
@@ -353,7 +355,7 @@ void reloadChecks(const std::filesystem::path& project) {
     replaceAtSameTime(table, whitespace);
     require(!session.edit("history.undo") && raw(table) == whitespace && context->canUndo() && context->undoCount() == 0,
             "Undo overwrote a semantically equal external edit");
-    require(!patch("Line two") && raw(table) == whitespace && !session.playStoryPreview("pan"),
+    require(!patch("Line two") && raw(table) == whitespace && !narrative::playFrom(session, "pan"),
             "Stale editor data was written or played");
     replaceAtSameTime(table, edited);
     require(session.edit("history.undo") && raw(table) == original, "Guarded undo could not be retried");
@@ -480,7 +482,7 @@ int main(int argc, char** argv) try {
     const auto original = readStory(storyPath);
     {
         auto context = EditorContext::openProject(project);
-        EditorSession session(context);
+        EditorSession session(context, narrative::catalog());
         const auto description = session.edit("story.describe");
         require(description && description.value.at("bound").get<bool>() && description.value.at("document").at("nodes").size() == 3,
                 "Story description did not expose the authored outline");
@@ -492,7 +494,7 @@ int main(int argc, char** argv) try {
         require(table.at("strings").at("line/pan")=="One last train." &&
                 table.at("strings").at("choice/pan/1")=="Send signal" && table.at("strings").at("cast/guide")=="Nia" &&
                 readStory(storyPath)==original,"String export lost keys or mutated the source");
-        auto& sequence = session.workbenchPresets().sequence();
+        auto& sequence = narrative::sequence(session);
         sequence.load(Scene2D::load(root / "assets" / "platform.azure2d").layers(),original);
         sequence.seek({"signal",.78});
         {
@@ -648,11 +650,11 @@ int main(int argc, char** argv) try {
         const auto bytes = [&] { return raw(storyPath); };
         const auto beforePlay = bytes();
         const auto stamp = std::filesystem::last_write_time(storyPath);
-        require(!session.playStoryPreview("missing") && !session.playing(), "Unknown preview node started playback");
+        require(!narrative::playFrom(session, "missing") && !session.playing(), "Unknown preview node started playback");
         require(!session.edit("story.preview.play", {{"node", "signal"}, {"seconds", -1}}) && !session.playing(),
                 "Invalid preview time started playback");
-        require(session.playStoryPreview("signal") && session.playing(), "Story current-node play was rejected");
-        require(!session.playStoryPreview("quiet"), "Another preview replaced a live runtime");
+        require(narrative::playFrom(session, "signal") && session.playing(), "Story current-node play was rejected");
+        require(!narrative::playFrom(session, "quiet"), "Another preview replaced a live runtime");
         require(bytes() == beforePlay && std::filesystem::last_write_time(storyPath) == stamp,
                 "Starting a preview touched the source dataset");
         require(session.execute(EditorCommand::Stop) && bytes() == beforePlay &&
@@ -668,7 +670,7 @@ int main(int argc, char** argv) try {
     scriptWatch(project);
     {
         auto context = EditorContext::openProject(project);
-        EditorSession session(context);
+        EditorSession session(context, narrative::catalog());
         const auto set = root / "assets" / "story.azlualibs";
         auto manifest = Json::parse(std::ifstream(set));
         manifest["tables"][0]["name"] = "dialogue";

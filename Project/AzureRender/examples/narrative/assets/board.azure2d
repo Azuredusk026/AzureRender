@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "size": [640,360],
+  "ui": "dialog.rml",
+  "ambient": [1,1,1],
+  "items": [
+    {"id":"base","kind":"rectangle","rect":[-120,0,880,360],"depth":0.1,"color":"#253146"},
+    {"id":"cube","kind":"rectangle","rect":[154,92,84,84],"depth":0.5,"color":"#f6aa45","parallax":1},
+    {"id":"goal","kind":"rectangle","rect":[428,92,84,84],"depth":0.6,"color":"#7e8ff3","parallax":1}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "c2c69b11-7d9d-42cc-abac-4e7377a0dee4",
+  "name": "Narrative",
+  "plugins": ["narrative"],
+  "mounts": [{"name":"assets","path":"assets"}],
+  "startupScene": "assets:/stage.azurelevel",
+  "runtime": {"schemaVersion":1,"systems":[],"input":{"vn-next":[32]}}
+}

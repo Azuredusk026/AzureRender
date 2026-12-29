@@ -1,9 +1,9 @@
 #include "assets/Scene2D.hpp"
 #include "assets/Layered2DProjection.hpp"
 #include "assets/Layered2DBindings.hpp"
-#include "editor/story/StoryDocument.hpp"
-#include "editor/story/StoryTimeline.hpp"
-#include "editor/workbench/LayeredSequencePreview.hpp"
+#include "plugins/narrative/authoring/StoryDocument.hpp"
+#include "plugins/narrative/authoring/StoryTimeline.hpp"
+#include "plugins/narrative/preview/LayeredSequencePreview.hpp"
 #include "runtime/Layered2DCommands.hpp"
 #include "runtime/LuaDataset.hpp"
 

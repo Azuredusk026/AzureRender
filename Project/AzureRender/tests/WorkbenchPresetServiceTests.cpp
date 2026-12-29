@@ -1,3 +1,5 @@
+#include "plugins/narrative/NarrativePlugin.hpp"
+#include "plugins/narrative/NarrativeDocument.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/workbench/WorkbenchPresetFiles.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
@@ -53,10 +55,10 @@ struct ProjectFixture {
     fs::path project = root / "project.azureproject";
     fs::path level = root / "assets/startup.azurelevel";
     fs::path drafts = root / "config/workbench-presets.json";
-    ProjectFixture() {
+    explicit ProjectFixture(bool inspect = false) {
         require(fs::create_directory(root), "Fixture root collision");
         fs::create_directory(level.parent_path());
-        write(project, Json{{"schemaVersion", 1}, {"name", "Lighting fixture"}, {"id", "lighting"},
+        write(project, Json{{"schemaVersion", 1}, {"name", "Lighting fixture"}, {"plugins", inspect ? Json::array({"narrative"}) : Json::array()}, {"id", "lighting"},
             {"mounts", Json::array({{{"name", "assets"}, {"path", "assets"}}})},
             {"startupScene", "assets:/startup.azurelevel"}}.dump());
         write(level, Json{{"schemaVersion", 1}, {"id", "preview"}, {"sceneType", "sample"},
@@ -114,16 +116,17 @@ void requireLook(const RenderSettings& s) {
             "The post-process draft did not survive apply, undo, reload or scene serialization");
 }
 
-void inspectSequence(const ProjectFixture& fixture) {
+void inspectSequence() {
+    const ProjectFixture fixture(true);
     auto context = EditorContext::openProject(fixture.project);
-    EditorSession editor(context);
+    EditorSession editor(context, narrative::catalog());
     auto scene = std::make_shared<Layered2DScene>();
     auto& chip = scene->items.emplace_back();
     chip.id = "chip";
     chip.variants = {"blink", "talk"};
     scene->lights.emplace_back().range = 100;
     auto& service = editor.workbenchPresets();
-    auto& preview = service.sequence();
+    auto& preview = narrative::sequence(editor);
     preview.load(scene, Json::parse(R"({
         "charactersPerSecond": 2,
         "presets": {"tile":[["camera",0,0],["light",0,10,20,30],["pose","chip",0,0,1,1,0]],
@@ -522,7 +525,7 @@ void retainedDocuments(const ProjectFixture& fixture) {
 int main() {
     try {
         ProjectFixture fixture;
-        inspectSequence(fixture);
+        inspectSequence();
         previewAndDrafts(fixture);
         externalChanges(fixture);
         rejectDamagedFiles(fixture);

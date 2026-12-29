@@ -4,6 +4,8 @@
 [项目中心](../../tutorials/project-center.md)说明新建与编辑流程。
 [发布手册](../../runtime/game-publishing.md)说明工程挂载、示例依赖、发行包验证与运行要求。
 
+[编辑插件验收](2026-12-29-plugins.md)记录项目切换、面板生命周期和模块边界。
+
 [当前发行验收](2026-12-29-protected-saves.md)列出游戏、编辑器和独立 ZIP 的核对结果。
 [手动存档记录](2026-12-29-protected-saves-proof.json)包含文件摘要、跨进程写入、兼容性和回放证据。
 

@@ -1,4 +1,5 @@
 {
+  "plugins": ["narrative"],
   "schemaVersion": 1,
   "id": "5f415327-996b-49b7-81d9-69ff36e73027",
   "name": "Layered Pipeline Reference",

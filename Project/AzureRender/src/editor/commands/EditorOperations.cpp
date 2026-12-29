@@ -3,7 +3,6 @@
 #include "editor/animation/AnimationOperations.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include "editor/workbench/RenderTelemetry.hpp"
-#include "editor/story/StoryOperations.hpp"
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -23,7 +22,6 @@ EditRegistry editorOperations(EditorSession& session) {
     EditRegistry registry;
     registerAnimationOperations(registry,session);
     registerWorkbenchPresetOperations(registry,session);
-    registerStoryOperations(registry,session);
     registerGraphOperations(registry,session);
     registerNprStudyOperations(registry,session);
     registerSceneImportOperations(registry,session);

@@ -1,0 +1,46 @@
+#pragma once
+
+#include "editor/plugins/EditorPluginContext.hpp"
+#include "editor/commands/EditService.hpp"
+#include <vector>
+
+namespace azurerender {
+class EditorWorkspace;
+
+// One complete, project-scoped registration set. All writes happen during
+// prepare(). A document gets a fresh command registry and lazy local services.
+class EditorPlugins final {
+public:
+    static std::unique_ptr<EditorPlugins> prepare(
+        const EditorPluginRegistry&, EditorSession&, const EditorContext&);
+    ~EditorPlugins();
+    EditorPlugins(const EditorPlugins&) = delete;
+    EditorPlugins& operator=(const EditorPlugins&) = delete;
+
+    EditorWorkspace workspace(const EditorWorkspace&, const EditorPlugins* previous) const;
+    std::unique_ptr<EditService> edits(EditorSession&, const std::shared_ptr<EditorContext>&, EditService::Enabled) const;
+    const auto& panels() const { return panels_; }
+    const auto& documents() const { return documents_; }
+    const auto& views() const { return views_; }
+    ViewportOverlayRegistry& overlays() { return overlays_; }
+    AssetEditorRegistry& assets() { return assets_; }
+    template<class T> T* service() const { return services_.find<T>(); }
+    GameUiPreview* preview() const;
+    void observe(nlohmann::json& report) const;
+
+private:
+    explicit EditorPlugins(EditorSession&);
+    void install(const EditorPluginRegistry&, EditorSession&, const EditorContext&);
+    std::vector<std::unique_ptr<IEditorPlugin>> instances_;
+    std::vector<std::string> active_;
+    std::shared_ptr<void> lifetime_ = std::make_shared<int>(0);
+    EditRegistry commands_;
+    ViewportOverlayRegistry overlays_ = ViewportOverlayRegistry::builtins();
+    AssetEditorRegistry assets_ = AssetEditorRegistry::builtins();
+    DocumentServiceRegistry documents_;
+    EditorDiagnostics diagnostics_;
+    EditorViewContributions views_;
+    EditorServices services_;
+    std::vector<std::unique_ptr<IEditorPanel>> panels_;
+};
+} // namespace azurerender
