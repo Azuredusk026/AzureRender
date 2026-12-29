@@ -32,10 +32,16 @@ button.primary:hover { background-color: #ffd7a5; }
 #titles .primary { border-radius: .65vh; }
 #vn-continue-detail { position: absolute; left: 6vw; top: 86.5vh; font-size: 1.98vh; color: #b5c3db; }
 #vn-exit { position: absolute; right: 4vw; bottom: 5vh; background-color: #121c32bf; padding: .85vh 1.1vw; font-size: 2vh; }
-#dialog { position: absolute; bottom: 0; left: 0; width: 100%; height: 26%; background-color: #0b142bed; border-top: .24vh #ffc17d; }
+#dialog { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#dialog button { pointer-events: auto; }
+#vn-save, #vn-load { position: absolute; top: 75.3%; width: 7%; height: 5.2%; box-sizing: border-box; font-size: 2.05vh; padding-top: 1vh; color: #ffcd94; border: .12vh #ffc17d70; border-radius: .5vh; background-color: #152540d9; }
+#vn-save { left: 79.2%; }
+#vn-load { left: 86.9%; }
+#vn-save:hover, #vn-load:hover { color: #182440; background-color: #ffc17d; }
+#vn-plate { position: absolute; bottom: 0; left: 0; width: 100%; height: 26%; background-color: #0b142bed; border-top: .24vh #ffc17d; }
 #vn-speaker { position: absolute; left: 6%; top: 8%; color: #ffc779; font-size: 3vh; }
 #vn-text { position: absolute; left: 6%; top: 28%; width: 88%; font-size: 3.1vh; line-height: 1.5; white-space: pre-wrap; }
-#vn-status { position: absolute; top: 11%; right: 6%; color: #c1cde5; font-size: 2vh; }
+#vn-status { position: absolute; top: 11%; right: 23%; color: #c1cde5; font-size: 2vh; }
 #nav { display: flex; align-items: center; justify-content: space-between; position: absolute; left: 5.6%; bottom: 6%; width: 88.8%; height: 5vh; }
 #nav button { font-size: 2.05vh; padding: .8vh .7vw; color: #c1cfe4; }
 #nav button:hover, #nav button.active { color: #ffc576; }
@@ -111,22 +117,24 @@ button.primary:hover { background-color: #ffd7a5; }
 </style></head>
 <body data-action-on-escape="vn-back">
   <div id="dialog" style="display:none">
-    <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
-    <div id="nav">
-      <button id="vn-home" data-action="vn-home">标题</button>
-      <button id="vn-save" data-action="vn-save">存档</button>
-      <button id="vn-load" data-action="vn-load">读档</button>
-      <button id="vn-quicksave" data-action="vn-quicksave">快存</button>
-      <button id="vn-quickload" data-action="vn-quickload">快读</button>
-      <button id="vn-rollback" data-action="vn-rollback">回退</button>
-      <button id="vn-open-history" data-action="vn-history">历史</button>
-      <button id="vn-auto" data-action="vn-auto">自动</button>
-      <button id="vn-skip-read" data-action="vn-skip-read">跳过</button>
-      <button id="vn-hide-ui" data-action="vn-hide-ui">隐藏</button>
-      <button id="vn-open-settings" data-action="vn-settings">设置</button>
-      <button id="vn-next" data-action="vn-next" class="primary">继续  ›</button>
+    <div id="vn-plate">
+      <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
+      <div id="nav">
+        <button id="vn-home" data-action="vn-home">标题</button>
+        <button id="vn-quicksave" data-action="vn-quicksave">快存</button>
+        <button id="vn-quickload" data-action="vn-quickload">快读</button>
+        <button id="vn-rollback" data-action="vn-rollback">回退</button>
+        <button id="vn-open-history" data-action="vn-history">历史</button>
+        <button id="vn-auto" data-action="vn-auto">自动</button>
+        <button id="vn-skip-read" data-action="vn-skip-read">跳过</button>
+        <button id="vn-hide-ui" data-action="vn-hide-ui">隐藏</button>
+        <button id="vn-open-settings" data-action="vn-settings">设置</button>
+        <button id="vn-next" data-action="vn-next" class="primary">继续  ›</button>
+      </div>
+      <div style="display:none"><span id="vn-transition"></span><span id="vn-transition-progress"></span><span id="vn-gallery-count"></span></div>
     </div>
-    <div style="display:none"><span id="vn-transition"></span><span id="vn-transition-progress"></span><span id="vn-gallery-count"></span></div>
+    <button id="vn-save" data-action="vn-save">存档</button>
+    <button id="vn-load" data-action="vn-load">读档</button>
   </div>
   <div id="choices" style="display:none"><button id="vn-option" class="option" data-action="vn-choose"></button></div>
   <button id="vn-unhide" class="screen" style="display:none; background-color:transparent" data-action="vn-hide-ui"></button>

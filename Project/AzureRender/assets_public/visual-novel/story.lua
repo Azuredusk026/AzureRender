@@ -162,6 +162,45 @@ function Story.sampleTimeline(s, node, rows, indices, seconds)
     end
 end
 
+-- Skin boxes use viewport fractions. Cast framing is evaluated by the same
+-- native transaction as poses, regions and the two transition plates.
+local targets = {dialog="vn-plate", choices="choices", save="vn-save", load="vn-load"}
+local function rectangle(r)
+    assert(type(r)=="table" and #r==4 and bounds(r[1],0,1) and bounds(r[2],0,1) and
+           bounds(r[3],.001,1) and bounds(r[4],.001,1) and r[1]+r[3]<=1.000001 and
+           r[2]+r[4]<=1.000001, "Invalid normalized layout rectangle")
+    return r
+end
+
+local function prepareLayout(s,layers)
+    local layout = s.skin.layout or {}
+    local names, used, boxes = layout.targets or {}, {}, layout.boxes or {}
+    for name in pairs(names) do assert(targets[name],"Unknown UI layout target") end
+    s.uiBoxes = {}
+    for name, fallback in pairs(targets) do
+        local id = names[name] or fallback
+        assert(key(id) and not used[id],"Invalid or repeated UI layout target")
+        used[id]=true
+    end
+    for role, box in pairs(boxes) do
+        assert(role=="actors" or targets[role],"Invalid layout role")
+        rectangle(box)
+        if targets[role] then s.uiBoxes[names[role] or targets[role]]=box end
+    end
+    local reference = rectangle(layout.actorReference or {.25,0,.5,1})
+    local actor = boxes.actors
+    s.castFrame = nil
+    if actor and #layers>0 then
+        for i=1,4 do
+            if reference[i]~=actor[i] then s.castFrame={"frame",layers,reference,actor}; break end
+        end
+    end
+end
+
+function Story.layout(s)
+    for id, rect in pairs(s.uiBoxes) do self:ui_box(id,rect) end
+end
+
 function Story.prepare(s)
     local skin, themes = s.skin, {}
     assert(key(skin.root) and type(skin.ui) == "string" and skin.ui:match("%.rml$"), "Invalid story skin")
@@ -187,6 +226,7 @@ function Story.prepare(s)
         end
     end
     local layers = prepareCast(s)
+    prepareLayout(s,layers)
     local function target(v)
         if v.link then assert(not v.next and s.links and s.links[v.link], "Unknown or ambiguous story link") end
     end

@@ -74,6 +74,17 @@ void registerStoryOperations(EditRegistry& registry, EditorSession& session) {
         {"kind", text(24)}, {"duration", seconds}, {"rule", text(1024)}, {"amount", {{"type", "number"}}},
         {"softness", {{"type", "number"}}}, {"entity", text(256)}, {"channel", text(8)}, {"volume", {{"type", "number"}}},
         {"fadeSeconds", {{"type", "number"}}}}, {"time"});
+    const Json rectangle={{"type","array"},{"minItems",4},{"maxItems",4},{"items",{{"type","number"}}}};
+    auto priorBox=rectangle;
+    priorBox["minItems"]=0;
+    registry.addSession({"story.layout.edit", 1, object({
+            {"role", text(16)}, {"expected", priorBox}, {"value", rectangle}}, {"role", "expected"}),
+            false, false, true},
+        [&session](EditorContext&, const Json& parameters) {
+            auto request = parameters;
+            request["operation"] = "layout";
+            return story::patchNode(session, request);
+        }, checkpoint, {false, false, "", false, story::historyScope});
     const auto region = object({
         {"id", text(64)}, {"source", text(256)}, {"node", text(256)}, {"layer", text(256)}, {"label", text(256)},
         {"rect", {{"type", "array"}, {"minItems", 4}, {"maxItems", 4}, {"items", {{"type", "number"}}}}},

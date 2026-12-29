@@ -154,6 +154,11 @@
         "scale": {"type":"number","minimum":0.01,"maximum":100}
       }
     },
+    "screenRect": {
+      "type":"array","minItems":4,"maxItems":4,
+      "prefixItems":[{"type":"number","minimum":0,"maximum":1},{"type":"number","minimum":0,"maximum":1},
+                     {"type":"number","minimum":0.001,"maximum":1},{"type":"number","minimum":0.001,"maximum":1}]
+    },
     "skin": {
       "type": "object",
       "additionalProperties": false,
@@ -183,7 +188,12 @@
             "nameplateMargin":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"number","minimum":-2048,"maximum":2048}},
             "choiceMargin":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"number","minimum":-2048,"maximum":2048}},
             "fontScale":{"type":"number","minimum":0.25,"maximum":4},
-            "panelOpacity":{"type":"number","minimum":0,"maximum":1}
+            "panelOpacity":{"type":"number","minimum":0,"maximum":1},
+            "actorReference":{"$ref":"#/$defs/screenRect"},
+            "boxes":{"type":"object","propertyNames":{"enum":["dialog","actors","choices","save","load"]},
+                     "additionalProperties":{"$ref":"#/$defs/screenRect"}},
+            "targets":{"type":"object","propertyNames":{"enum":["dialog","choices","save","load"]},
+                       "additionalProperties":{"$ref":"#/$defs/key"}}
           }
         }
       }

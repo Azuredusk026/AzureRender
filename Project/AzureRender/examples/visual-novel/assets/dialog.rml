@@ -6,8 +6,13 @@ body { width: 100%; height: 100%; margin: 0; font-family: AzureGame; font-size: 
 .azure-region:hover { border-color: #ffdfac; background-color: #ffad4417; }
 .azure-region:active { background-color: #ffb55040; }
 .azure-region-label { display: block; background-color: #181635e6; font-size: 13dp; padding: 2dp 0; }
-#dialog { position: absolute; bottom: 0; left: 0; width: 100%; height: 100dp; min-height: 19%; background-color: #13162cf1; border-top: 2dp #91b4eb; }
-#dialog.vn-theme-amber { background-color: #291c30f2; border-top-color: #ffae59; }
+#dialog { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#dialog button { pointer-events: auto; }
+#vn-save, #vn-load { position: absolute; bottom: 9dp; }
+#vn-save { left: 134dp; }
+#vn-load { left: 194dp; }
+#vn-plate { position: absolute; bottom: 0; left: 0; width: 100%; height: 100dp; min-height: 19%; background-color: #13162cf1; border-top: 2dp #91b4eb; }
+#dialog.vn-theme-amber #vn-plate { background-color: #291c30f2; border-top-color: #ffae59; }
 #vn-speaker { position: absolute; left: 22dp; top: 9dp; font-size: 17dp; font-weight: bold; }
 .vn-color-sky { color: #a5d5ff; }
 #vn-text { position: absolute; left: 22dp; top: 32dp; font-size: 20dp; }
@@ -22,13 +27,15 @@ button:hover, .active { background-color: #545f99; }
 </style></head>
 <body>
 <div id="dialog">
-  <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
-  <div id="vn-transition"></div><div id="vn-transition-progress"></div>
-  <div id="vn-gallery-count"></div><div id="vn-backlog-count"></div><div id="vn-backlog"></div>
-  <div id="navigation">
-    <button id="vn-next" data-action="vn-next">Next</button><button id="vn-auto" data-action="vn-auto">Auto</button>
-    <button id="vn-save" data-action="vn-save">Save</button><button id="vn-load" data-action="vn-load">Load</button>
+  <div id="vn-plate">
+    <div id="vn-speaker"></div><div id="vn-text"></div><div id="vn-status"></div>
+    <div id="vn-transition"></div><div id="vn-transition-progress"></div>
+    <div id="vn-gallery-count"></div><div id="vn-backlog-count"></div><div id="vn-backlog"></div>
+    <div id="navigation">
+      <button id="vn-next" data-action="vn-next">Next</button><button id="vn-auto" data-action="vn-auto">Auto</button>
+    </div>
   </div>
+  <button id="vn-save" data-action="vn-save">Save</button><button id="vn-load" data-action="vn-load">Load</button>
   <div id="choices">
     <button id="vn-choice-1" data-action="vn-choice-1"></button>
     <button id="vn-choice-2" data-action="vn-choice-2"></button>

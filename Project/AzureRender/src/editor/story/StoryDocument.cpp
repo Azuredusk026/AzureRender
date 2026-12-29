@@ -1,4 +1,5 @@
 #include "editor/story/StoryDocument.hpp"
+#include "editor/story/StoryLayout.hpp"
 #include "assets/Layered2DProjection.hpp"
 #include "editor/story/StoryTimeline.hpp"
 
@@ -221,6 +222,8 @@ StoryDocument::StoryDocument(Json value, const Layered2DScene& scene) : value_(s
     for (const auto& [name, rows] : s.at("presets").items()) {
         require(label(name) && rows.is_array() && !rows.empty() && rows.size() < 320, "Invalid visual preset");
         Layered2DState scratch;
+        if (std::any_of(rows.begin(),rows.end(),[](const auto& row){return row.is_array() && !row.empty() && row[0]=="frame";}))
+            throw std::invalid_argument("The layout owns the cast frame");
         applyLayered2DCommands(scene, scratch, rows);
         require(!scratch.seconds && !scratch.transition && rows.back().at(0) != "regions",
                 "Time, UI regions and transitions are reserved for the story sampler");
@@ -392,7 +395,9 @@ void StoryDocument::validateCast(const Layered2DScene& scene) {
     }
     if (skin.contains("layout")) {
         const auto& layout = skin.at("layout");
-        fields(layout, {"dialogMargin", "nameplateMargin", "choiceMargin", "fontScale", "panelOpacity"});
+        fields(layout, {"dialogMargin", "nameplateMargin", "choiceMargin", "fontScale", "panelOpacity",
+                        "boxes", "targets", "actorReference"});
+        const StoryLayout checked(value_);
         for (const auto* keyName : {"dialogMargin", "nameplateMargin", "choiceMargin"})
             if (layout.contains(keyName)) {
                 const auto& margin = layout.at(keyName);

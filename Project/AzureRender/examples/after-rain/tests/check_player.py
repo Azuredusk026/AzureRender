@@ -85,6 +85,18 @@ class ReaderReplay(Replay):
                       "resolution-more", 9, "@wide", "mode-more", 10, "@borderless",
                       "mode-less", 9, "@window", "resolution-less", 8, "@small", "back",
                       "start", 20, "hide-ui", "@artwork", "unhide", "@visible")
+        elif route=="layout":
+            def measure(*ids):
+                for name in ids:
+                    self.at(self.cursor,dict(op="input",domain="game-ui",
+                                             event=dict(action="scroll-into-view",target=name)))
+                    self.cursor+=3
+            self.send("start",34,"@layout-first")
+            measure("vn-plate","vn-save","vn-load")
+            self.send("save","@layout-save","card-1","load","@layout-load","card-1","next",75,"next",51,
+                      "next",55,"@layout-routes")
+            measure("choices")
+            self.send("option-6",32,"@layout-choice","rollback","@layout-back")
         elif route == "look":
             self.send("@title", "start", 34, "@opening", "open-settings", "@preferences")
         else:
@@ -139,13 +151,46 @@ def expand_chapters(assets):
         1,"south-of-rain",1,known[:512],[],[],[],[known[512:1024],known[1024:]]]))
 
 
-def run(player, output, route, width, height, profile=None, package=None):
+def check_layout(output, replay, receipt, width, height):
+    assets = output/"assets"
+    layout = read(assets/"story.azluadata")["value"]["skin"]["layout"]
+    boxes = layout["boxes"]
+    bounds = {}
+    first = None
+    for step, entry in zip(replay.steps,receipt["steps"]):
+        if step["op"]=="query" and first is None:
+            first = json.loads(entry["value"])
+        if step.get("event",{}).get("action")=="scroll-into-view":
+            bounds[entry["value"]["target"]] = entry["value"]["bounds"]
+    for role, name in (("dialog","vn-plate"),("save","vn-save"),("load","vn-load"),("choices","choices")):
+        pixels=[n*k for n,k in zip(boxes[role],(width,height,width,height))]
+        assert max(abs(a-b) for a,b in zip(pixels,bounds[name]))<1.6, (role,pixels,bounds[name])
+
+    scene = read(assets/"lookout.azure2d")
+    book = read(assets/"chapters/night.azluadata")["value"]
+    place = book["nodes"][0]["actors"][0]
+    src, dst = layout["actorReference"], boxes["actors"]
+    ratio = min(dst[2]/src[2], dst[3]/src[3])
+    for layer in ("lin","lips","eyelids"):
+        rect = next(item["rect"] for item in scene["items"] if item["id"]==layer)
+        pose = first["poses"][layer]
+        assert abs(pose["scale"]-ratio*place.get("scale",1))<1.e-5
+        for i,n in enumerate(scene["size"]):
+            center = rect[i]+rect[i+2]/2
+            old = center+place["offset"][i]-(src[i]+src[i+2]/2)*n
+            expected = old*ratio+(dst[i]+dst[i+2]/2)*n-center
+            assert abs(expected-pose["offset"][i])<.002, (layer,expected,pose)
+    write(output/"layout.json",dict(layout=layout,observed=bounds,poses=first["poses"]))
+
+
+def run(player, output, route, width, height, profile=None, package=None, layout=None):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     profile = (profile or output/"profile").resolve()
     captures = output/"captures"
+    assert layout is None or route=="layout"
     if package:
-        assert route not in ("long","flat","silent"), "Fixture mutations require a scratch project"
+        assert route not in ("long","flat","silent","layout"), "Fixture mutations require a scratch project"
         manifest = read(package/"game-launch.json")
         resources = (package/manifest["resources"]).resolve()
         player = (package/manifest["player"]).resolve()
@@ -158,6 +203,16 @@ def run(player, output, route, width, height, profile=None, package=None):
         shutil.copyfile(HERE/project.name, project)
         for name in ("config","assets"):
             shutil.copytree(HERE/name,output/name,ignore=shutil.ignore_patterns("*.azmeta",".azure"))
+        if route=="layout":
+            table = output/"assets/story.azluadata"
+            draft = read(table)
+            if layout:
+                draft["value"]["skin"]["layout"] = read(layout)["value"]["skin"]["layout"]
+            else:
+                draft["value"]["skin"]["layout"]["boxes"] = dict(
+                    actors=[.06,.08,.42,.84],dialog=[.04,.68,.92,.3],choices=[.60,.07,.345,.54],
+                    save=[.792,.7,.065,.053],load=[.87,.7,.07,.053])
+            write(table,draft)
         if route=="long":
             assert profile==output/"profile"
             expand_chapters(output/"assets")
@@ -233,6 +288,10 @@ def run(player, output, route, width, height, profile=None, package=None):
         assert first[3]=="answer" and dict(first[7])["reply"]==0
         assert second[3]=="relay" and dict(second[7])["reply"]==6
         assert dict(second[7])["signals"]==1 and dict(first[7])["signals"]==1
+    elif route=="layout":
+        check_layout(output,replay,receipt,width,height)
+        assert slot("auto")[3]=="answer" and dict(slot("auto")[7])["reply"]==0
+        assert pictures["layout-save"]!=pictures["layout-load"]
     elif route=="long":
         assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
         assert [row[3] for row in slot("auto")[15]]==["call","charts","code","answer","relay","lamp"]
@@ -284,7 +343,8 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout"],default="read")
+    parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)
     parser.add_argument("--profile",type=Path)

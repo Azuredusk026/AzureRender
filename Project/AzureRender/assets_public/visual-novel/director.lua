@@ -291,6 +291,7 @@ local function display()
         end
     end
     -- Node time is independent of the outgoing transition and freezes on preview.
+    if story.castFrame then rows[#rows+1] = story.castFrame end
     if document then rows[#rows+1] = {"time", elapsed} end
     local regions = {"regions"}
     for _, hotspot in ipairs(story.hotspots or {}) do
@@ -303,6 +304,7 @@ local function display()
     -- Freeze the actual branch origin, including its pose, light and clock.
     -- The engine validates both plates in one ui_layers transaction.
     if origin and progress < 1 then
+        if story.castFrame then origin[#origin+1] = story.castFrame end
         origin[#origin+1] = {"time", originTime}
         rows[#rows+1] = {"transition", fx.kind, progress, fx.amount or 1, fx.softness or .06, fx.rule or "", origin}
     end
@@ -715,7 +717,7 @@ local function validate()
         local keys, visual = {}, {}
         local function add(row)
             local k = identity(row)
-            assert(not keys[k] and k~="time" and k~="reset" and k~="transition" and k~="regions","Duplicate or reserved visual target")
+            assert(not keys[k] and k~="time" and k~="reset" and k~="transition" and k~="frame" and k~="regions","Duplicate or reserved visual target")
             keys[k] = row
             visual[#visual+1] = row
         end
@@ -726,7 +728,7 @@ local function validate()
         if document then for _,row in ipairs(node.poses) do add(row) end end
         local cameraKeys = node.timeline and node.timeline.camera
         local extraCamera = cameraKeys and #cameraKeys > 0 and not keys.camera and 1 or 0
-        assert(#visual + (document and 2 or 1) + extraCamera <= 320, "Expanded visual preset exceeds the command budget")
+        assert(#visual + (document and 2 or 1) + extraCamera + (story.castFrame and 1 or 0) <= 320, "Expanded visual preset exceeds the command budget")
         node.visual = visual
         for _,track in ipairs(node.tracks or {}) do
             local target = keys[identity(track.to)]
@@ -907,6 +909,7 @@ end
 function update(dt)
     if not started then
         started = true
+        if document then document.layout(story) end
         if story.player then reader=bindReader() end
         if story.preview then
             if reader then reader.play() end

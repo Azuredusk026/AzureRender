@@ -68,6 +68,16 @@
     },
     "skin": {
       "ui": "dialog.rml",
+      "layout": {
+        "actorReference": [0.25, 0, 0.5, 1],
+        "boxes": {
+          "actors": [0.25, 0, 0.5, 1],
+          "dialog": [0, 0.74, 1, 0.26],
+          "choices": [0.66, 0.13, 0.30, 0.57],
+          "save": [0.792, 0.753, 0.068, 0.052],
+          "load": [0.869, 0.753, 0.071, 0.052]
+        }
+      },
       "root": "dialog",
       "theme": "dusk",
       "themes": [

@@ -3,6 +3,7 @@
 #include "editor/EditorSession.hpp"
 #include "editor/story/StorySourceSession.hpp"
 #include "editor/story/StoryTimeline.hpp"
+#include "editor/story/StoryLayout.hpp"
 #include "editor/workbench/WorkbenchPresetService.hpp"
 #include <algorithm>
 #include <cmath>
@@ -387,6 +388,7 @@ Json patchNode(EditorSession& session, const Json& parameters) {
         try { insertNode(candidate, parameters); }
         catch (const std::exception& error) { throw std::invalid_argument(std::string("Story insert: ") + error.what()); }
     }
+    else if (operation == "layout") StoryLayout::edit(candidate,parameters);
     else if (operation == "hotspot") editHotspot(candidate, parameters);
     else if (operation == "timeline") {
         auto& node = nodeById(candidate, parameters.at("node").get<std::string>());

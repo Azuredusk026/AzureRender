@@ -1,6 +1,7 @@
 #include "editor/EditorContext.hpp"
 #include "StoryDiagnosticsCases.hpp"
 #include "StoryGraphViewCases.hpp"
+#include "StoryLayoutCases.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "editor/story/TimelineAudition.hpp"
 #include "editor/story/StorySourceSession.hpp"
@@ -425,6 +426,7 @@ int main(int argc, char** argv) try {
     "lensRipple": 0.2, "lensRadius": 1.2, "lensWeatherFirst": true
   }}]
 })";
+    layout_test::contract(project);
     diagnostics_test::graphPages();
     diagnostics_test::storyGraph(project);
     chapterFiles(project);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/Layered2DProjection.hpp"
+#include "runtime/Layered2DFrame.hpp"
 #include <set>
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -22,7 +23,7 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
     if (!commands.is_array() || commands.empty() || count > (regionBatch ? 321u : 320u))
         throw std::invalid_argument("Expected up to 320 commands, optional regions and screen transition");
     auto candidate = target;
-    bool hasRegions = false;
+    bool hasRegions = false, hasFrame = false;
     for (const auto& row : commands) {
         if (!row.is_array() || row.empty() || !row[0].is_string())
             throw std::invalid_argument("ui_layers requires a command name");
@@ -44,6 +45,14 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
         if (name == "reset") {
             require(&row == &commands.front() && row.size() == 1);
             candidate = {};
+        } else if (name == "frame") {
+            require(!hasFrame && commands.front()[0]=="reset" && row.size()==4 && row[1].is_array() &&
+                    row[1].size()<=scene.items.size() && row[2].is_array() && row[2].size()==4 &&
+                    row[3].is_array() && row[3].size()==4);
+            hasFrame=true;
+            const auto reference=row[2].get<Layered2DFrame::Rect>();
+            Layered2DFrame::apply(scene,candidate,row[1].get<std::vector<std::string>>(),reference,reference,
+                                  row[3].get<Layered2DFrame::Rect>());
         } else if (name == "regions") {
             require(!hasRegions && regionBatch && &row == &commands[count-1] && row.size() <= 257);
             // A render-only scene has no RmlUi document to own pointer targets.
@@ -112,6 +121,7 @@ inline void applyLayered2DCommands(const Layered2DScene& scene, Layered2DState& 
                 candidate.motion[id] = {value(2, 0, 128), value(3, 0, 128)};
                 continue;
             }
+            require(!hasFrame);
             candidate.poses[id] = {{value(2, -100000, 100000), value(3, -100000, 100000)},
                                     value(4, 0, 1), value(5, .01, 100), integer(6, found->variants.size() + 1)};
         } else if (name == "lightColor") {

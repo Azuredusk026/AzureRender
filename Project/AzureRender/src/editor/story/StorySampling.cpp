@@ -1,5 +1,6 @@
 #include "editor/story/StoryDocument.hpp"
 #include "editor/story/StoryTimeline.hpp"
+#include "editor/story/StoryLayout.hpp"
 
 #include "runtime/Layered2DCommands.hpp"
 
@@ -80,7 +81,14 @@ public:
         if (node.contains("mouth")) cycle(node.at("mouth"), false, speaking && !voice);
         if (node.contains("blink")) cycle(node.at("blink"), true, true);
         sampleTimeline(story, node, seconds, rows);
-        if (story.value("storyVersion", 1) == 2) rows.push_back(Json::array({"time", seconds}));
+        if (story.value("storyVersion", 1) == 2) {
+            if (!layers.empty() && story.at("skin").contains("layout")) {
+                const StoryLayout layout(story);
+                const auto& box=layout.boxes[StoryLayout::Actors];
+                if (box!=layout.reference) rows.push_back(Json::array({"frame",layers,layout.reference,box}));
+            }
+            rows.push_back(Json::array({"time", seconds}));
+        }
     }
 
 private:
@@ -193,7 +201,7 @@ Json StoryDocument::sampleFrom(const std::string& id, double seconds, const std:
         std::map<std::string, const Json*> byName;
         for (const auto& row : previous) byName.emplace(identity(row), &row);
         for (auto& row : rows) {
-            if (row[0] == "reset" || row[0] == "time") continue;
+            if (row[0] == "reset" || row[0] == "time" || row[0] == "frame") continue;
             const auto it = byName.find(identity(row));
             if (it == byName.end()) continue;
             const auto& a = *it->second;
