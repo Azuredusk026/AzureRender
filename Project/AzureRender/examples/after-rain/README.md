@@ -19,6 +19,11 @@
 
 章节的加载、维护与迁移见[分章节工程](../../docs/runtime/story-chapters.md)。编辑器内打开 Story Writing，选择章节下的对白节点即可改写。修改演出时可用时间轴定位，保存后从项目试玩进入标题页。
 
+[检查剧本](../../docs/runtime/story-checks.md)可从诊断跳到对应章节。
+在[界面布局](../../docs/runtime/story-layout.md)调整对话框、立绘、选项与存读按钮。
+在[时间轴](../../docs/runtime/visual-novel.md#story-timeline)编辑配音的起点和终点。
+选择 `Export strings` 导出角色、对白、选项与页面文案。
+
 发布独立游戏时按[游戏发布流程](../../docs/runtime/game-publishing.md)选择此工程。玩家操作见[游戏说明](GAME-GUIDE.md)，页面接入和存档格式见[玩家界面和阅读进度](../../docs/runtime/visual-novel-player.md)。
 
 背景和人物为本项目生成的原创插画。`bearing.wav` 为本项目生成的原创器乐片段。工程仅引用运行时素材。
@@ -44,3 +49,7 @@
 `gallery` 完成一次正式剧情后，回看“来自海上的呼号”和“归航”。
 场景包含暂停、上一句、下一句、重播和白闪转场。
 回放项目用 `sequence` 列出播放顺序，剧情进度独立保留。
+
+`clips` 在工程副本内检查同源配音、静音区间和逐行重听。
+`layout` 导入由编辑器生成的样式文件，核对控件坐标与立绘位置。
+工程创建、演出和玩家操作的结果见[验收索引](../../docs/acceptance/visual-novel/README.md)。

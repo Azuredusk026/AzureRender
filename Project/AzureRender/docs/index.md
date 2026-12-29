@@ -40,6 +40,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 核验角色动作和界面合成 | [五层动画与多槽位装饰](acceptance/a2-room-motion-2026-12-29.md)、[界面与室内遮光](acceptance/a2-roomscene-lighting-2026-12-28.md) |
 | 接入二维内容与演出基础 | [二维内容](runtime/scene-2d.md)、[脚本与玩法](runtime/scripts-gameplay.md)、[游戏界面](runtime/editor-game-ui.md) |
 | 制作视觉小说与调查场景 | [从模板新建](tutorials/project-center.md#新建视觉小说)、[分层画面](architecture/layered-2d.md)、[多轨时间轴](runtime/visual-novel.md#story-timeline)、[视口热区](runtime/visual-novel.md#视口热区)、[剧本热重载](runtime/visual-novel.md#外部修改与试玩)、[脚本变量观察](runtime/scripts-gameplay.md#脚本变量观察)、[车站示例](../examples/visual-novel/README.md) |
+| 制作多章节互动短篇 | [雨线以南](../examples/after-rain/README.md)、[章节文件](runtime/story-chapters.md)、[剧本检查](runtime/story-checks.md)、[视口排版](runtime/story-layout.md)、[玩家界面](runtime/visual-novel-player.md)、[字幕与视频](runtime/game-ui-media.md)、[实机验收](acceptance/visual-novel/README.md) |
 | 发布独立游戏 | [构建与试玩](runtime/game-publishing.md#构建游戏)、[发行事务](runtime/game-publishing.md#发行事务)与[发布操作](runtime/edit-operations.md) |
 | 理解装配、编辑与预览 | [系统装配](runtime/system-composition.md)、[编辑操作](runtime/edit-operations.md)、[草稿预设](runtime/workbench-presets.md) |
 | 理解动画预览与资产交换 | [逐帧预览](runtime/animation-workbench.md)、[资产与编辑器](assets-and-editor.md)、[资产交换](runtime/asset-exchange.md) |

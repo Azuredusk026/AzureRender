@@ -36,7 +36,14 @@
 
 在编辑器内预览分支后，按下文步骤发布游戏。
 例如，项目名为「新建游戏」时，独立入口为 `新建游戏.exe`。
-操作细节见[视觉小说制作](../runtime/visual-novel.md)。
+打开「雨线以南」，在第一章选择 `call` 节点。
+通过[界面布局](../runtime/story-layout.md)拖动对话框或调整字号。
+在[检查剧本](../runtime/story-checks.md)中核对跳转目标、动作和资源。
+选择 `Export strings` 可导出翻译表。
+
+[分章节工程](../runtime/story-chapters.md)说明如何拆分自己的剧本。
+[游戏操作](../../examples/after-rain/GAME-GUIDE.md)列出存读、重听、回看和设置快捷键。
+演出操作见[视觉小说制作](../runtime/visual-novel.md)。
 
 ### 注册可复制工程
 

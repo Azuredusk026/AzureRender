@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 剧本创作与玩家界面
+
+- [雨线以南](examples/after-rain/README.md)提供分层立绘、配音、标题短片与中英文示例，可从项目中心新建并发布。
+- [玩家界面](docs/runtime/visual-novel-player.md)支持缩略图存档、快速存读、回退、历史重听、鉴赏与显示设置。
+- [字幕](docs/runtime/game-ui-media.md)支持注音、停顿、样式和变量。[音频时间轴](docs/runtime/visual-novel.md#story-timeline)支持编辑声道与片段终点。
+- [章节文件](docs/runtime/story-chapters.md)支持拆分、撤销和重载。[剧情图](docs/runtime/story-checks.md)可检查路径、变量、资源与控件动作。
+- [界面布局](docs/runtime/story-layout.md)支持拖动五个区域、调整字号与底色，在视口和独立游戏中共用配置。详见[视觉小说验收](docs/acceptance/visual-novel/README.md)。
+
 ## 2026-12-29 常驻光照与角色渲染
 
 - [光照配置](docs/runtime/lighting-scenarios.md#独立发布光照配置)支持分别发布时段灯光、窗景和角色材质。常驻环境贴图使用关卡底色，时段参数在切换时生效。

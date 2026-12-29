@@ -16,7 +16,7 @@ Windows 编辑器与独立 Player 共用 Vulkan 渲染器、运行时和项目�
 | 浏览独立渲染图编译 | 打开[渲染图查看器](examples/render-graph/inspect.html)，或参考[无设备示例](examples/render-graph/README.md) |
 | 检查实时渲染图与同像素路径 | [渲染管线工作台](docs/architecture/render-workbench.md)与[独立包启动](docs/runtime/workbench-launch.md) |
 | 预览外观与逐帧动画 | [草稿预设](docs/runtime/workbench-presets.md)和[逐帧预览](docs/runtime/animation-workbench.md) |
-| 新建和编辑视觉小说 | [从模板新建](docs/tutorials/project-center.md#新建视觉小说)、[车站示例](examples/visual-novel/README.md)、[剧本与导演](docs/runtime/visual-novel.md)和[分层渲染](docs/architecture/layered-2d.md) |
+| 新建和编辑视觉小说 | [从模板新建](docs/tutorials/project-center.md#新建视觉小说)、[车站示例](examples/visual-novel/README.md)、[雨线以南](examples/after-rain/README.md)、[玩家功能与制作验收](docs/acceptance/visual-novel/README.md)、[剧本与导演](docs/runtime/visual-novel.md)和[分层渲染](docs/architecture/layered-2d.md) |
 | 导出可玩的 Windows 游戏 | [发布面板](docs/runtime/game-publishing.md#构建游戏)、[启动自检与便携 ZIP](docs/runtime/game-publishing.md#发行事务)和[车站示例的导出步骤](examples/visual-novel/README.md#导出独立游戏) |
 | 将 Unity 文本工程导入独立 Player | [场景、预制体与烘焙时段](docs/architecture/unity-import.md)和[角色骨架与动画图](docs/architecture/unity-animation-binding.md) |
 | 配置分时段灯光、程序化云层与星光 | [关卡光照与窗外天空](docs/runtime/lighting-scenarios.md)、[独立发布光照与角色材质](docs/runtime/lighting-scenarios.md#独立发布光照配置)、[四时段实拍与帧时](docs/acceptance/a2-room-lighting-2026-12-29.md) |
