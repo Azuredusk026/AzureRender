@@ -40,7 +40,7 @@ function Node:set_animation_parameters(rows) return true end
 function Node:set_linked_animation_parameters(nodes,rows) return true end
 function Node:set_animation_parameter(k,v) return true end
 function Node:take_animation_events() return {} end
-function Node:local_datetime() return "20261228091200" end
+function Node:local_datetime() return arrivalClock or "20261228091200" end
 function Node:ui_value(k) return values[k] or "" end
 function Node:ui_set_value(k,v) values[k]=v end
 function Node:ui_visible(k,v) visible[k]=v end
@@ -140,5 +140,20 @@ for f=1,83 do
         assert(source(track,tune) and sources[track].stamp==started)
     end
 end
-return string.format('{"first":%d,"second":%d,"clear":%d,"back":%d,"preview":%d,"base":%d,"groups":%d}',
-    first,second,reveal,back,index,base,#view.panels.groups)
+-- A newly available chapter can move an idle character into the invitation phase.
+-- Accept that phase only when the mounted controls and the chapter service agree.
+local offer=0
+if view.actor.phases and view.actor.phases.invite then
+    local inviting=Account.actor.phase()=="invite"
+    assert(inviting==(classes[view.actor.trigger.."/invite"]==true))
+    if inviting then
+        assert(Dialogue.invitation("tap"))
+        local chapter=assert(Dialogue.nextStory())
+        for i,item in ipairs(datasets.master.chapters) do
+            if item.id==chapter.id then assert(offer==0) offer=i end
+        end
+        assert(offer>0)
+    end
+end
+return string.format('{"first":%d,"second":%d,"clear":%d,"back":%d,"preview":%d,"base":%d,"groups":%d,"offer":%d}',
+    first,second,reveal,back,index,base,#view.panels.groups,offer)

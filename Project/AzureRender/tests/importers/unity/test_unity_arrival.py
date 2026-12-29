@@ -172,3 +172,37 @@ class PublishedArrival(unittest.TestCase):
             sample[index] = replacement
             with self.assertRaisesRegex(ValueError, "animation"):
                 observed_clips("body", 9, sample)
+
+    def test_return_pose_uses_the_controller_offer_and_bound_graph(self):
+        from arrival_evidence import arrival_pose
+
+        actor = {"phases": {"rest": {"state": "open"}, "invite": {"state": "waiting"}}}
+        graph = {"states": [dict(name="open", clip=19), dict(name="waiting", clip=7)]}
+        master = {"chapters": [dict(id="first"), dict(id="next")]}
+        self.assertEqual(arrival_pose(actor, graph, master, 0), (19, 19, None))
+        self.assertEqual(arrival_pose(actor, graph, master, 2), (19, 7, "next"))
+        for invalid in (-1, True, 3, 1.5):
+            with self.assertRaises(ValueError):
+                arrival_pose(actor, graph, master, invalid)
+        del actor["phases"]["invite"]
+        self.assertEqual(arrival_pose(actor, graph, master, 0), (19, 19, None))
+        with self.assertRaises(ValueError):
+            arrival_pose(actor, graph, master, 1)
+
+    def test_offered_pose_must_match_both_moving_return_samples(self):
+        from arrival_evidence import observed_clips
+
+        def trace(clips, last=2):
+            return [{"animations": [dict(node="role", clip=k, samples=[dict(clip=k, time=t)])]}
+                    for k, t in zip(clips, (0, 1, 1, last))]
+
+        expected = [19, 3, 7, 7]
+        self.assertEqual(observed_clips("role", 19, trace(expected), returning=7), expected)
+        with self.assertRaises(ValueError):
+            observed_clips("role", 19, trace(expected))
+        for wrong in ([19, 3, 19, 19], [19, 3, 7, 8], [19, 7, 7, 7], [7, 3, 7, 7]):
+            with self.assertRaises(ValueError):
+                observed_clips("role", 19, trace(wrong), returning=7)
+        for end in (0, 1, float("nan")):
+            with self.assertRaises(ValueError):
+                observed_clips("role", 19, trace(expected, end), returning=7)

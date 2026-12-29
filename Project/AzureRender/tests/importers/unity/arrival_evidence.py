@@ -105,16 +105,35 @@ def observed_mix(channels, samples):
     return dict(voice=[v["position"] for v in voice], music=positions)
 
 
-def observed_clips(actor, rest, samples):
+def arrival_pose(actor, graph, master, offer):
+    """Resolve the mounted controller's chapter offer independently of the recorded clips."""
+    if type(offer) is not int or not 0 <= offer <= len(master["chapters"]):
+        raise ValueError("Unknown chapter offer on return")
+
+    def clip(phase):
+        state = actor["phases"].get(phase, {}).get("state")
+        matches = [s.get("clip") for s in graph["states"] if state and s["name"] == state]
+        if len(matches) != 1 or type(matches[0]) is not int:
+            raise ValueError("Missing or ambiguous arrival animation for " + phase)
+        return matches[0]
+
+    rest = clip("rest")
+    if offer:
+        return rest, clip("invite"), master["chapters"][offer - 1]["id"]
+    return rest, rest, None
+
+
+def observed_clips(actor, rest, samples, *, returning=None):
     def body(state):
         row, = [a for a in state["animations"] if a["node"] == actor]
         point, = [x for x in row["samples"] if x["clip"] == row["clip"]]
         return row["clip"], point["time"]
 
     clips, times = zip(*map(body, samples))
-    if (len(clips) != 4 or clips[0] != rest or clips[1] == rest or clips[2:] != (rest, rest)
-            or times[2] >= times[3]):
-        raise ValueError("Expected a story animation and a moving rest pose on return")
+    target = rest if returning is None else returning
+    if (len(clips) != 4 or clips[0] != rest or clips[1] in (rest, target) or clips[2:] != (target, target)
+            or not 0 <= times[2] < times[3] < float("inf")):
+        raise ValueError("Expected a story animation and the moving controller pose on return")
     return list(clips)
 
 
@@ -135,7 +154,7 @@ def recorded_save(prefix, project_id, slot, expected, archive=None):
     return json.loads(raw)["payload"]
 
 
-def recording(prefix, manifest_hash, project_id, data, level, view, master):
+def recording(prefix, manifest_hash, project_id, data, level, view, master, replay):
     """Bind native observations to the exact publication, source dialogue, media and isolated save."""
     from entry_evidence import verify as verify_entry
 
@@ -176,8 +195,6 @@ def recording(prefix, manifest_hash, project_id, data, level, view, master):
     actor = view["actor"]
     body, = [n for n in level["nodes"] if n["id"] == actor["node"]]
     graph = data.load(body["components"]["azure.animator"]["data"]["asset"])
-    rest, = [s["clip"] for s in graph["states"] if s["name"] == actor["phases"]["rest"]["state"]]
-    report["clips"] = observed_clips(actor["node"], rest, queries("state"))
     report["positions"] = observed_mix(view["mixer"]["channels"], queries("audioMix"))
     guide = view["novel"]["directions"]["room"]["tutorial"]
     book, = [item for item in master["chapters"] if item["id"] == guide["chapter"]]
@@ -208,8 +225,13 @@ def recording(prefix, manifest_hash, project_id, data, level, view, master):
     if (cursor != list(range(1, speech[-1][0]+1)) or book["id"] in dict(payload[3])
             or dict(payload[6])["playlist/asset"] != music or payload[2][0] != 1):
         raise ValueError("Preview must checkpoint the second line without marking the chapter complete")
+    clock = dict(payload[8]).get("login/stamp")
+    observed = replay(clock)
+    rest, returning, invitation = arrival_pose(actor, graph, master, observed["offer"])
+    report["clips"] = observed_clips(actor["node"], rest, queries("state"), returning=returning)
+    report["invitation"] = invitation
     report.update(chapter=book["id"], cursor=cursor[-1], manifest=summary["project"], player=summary["exe"])
-    return report, payload
+    return report, payload, observed
 
 
 def local_source(order, raw, commit, allowed):
@@ -355,9 +377,20 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
     code += "local data=(function() return " + literal(nodes) + " end)()\n"
     code += "local clips=" + literal(clips) + "\nlocal owner=" + literal(owner["id"]) + "\n"
     before, after = (HERE / "replay_arrival.lua").read_text("utf8").split("-- INSERT MOUNTED SOURCES")
-    observed = execute(library, code + before + script + after)
+
+    def replay_opening(clock=None, saved=None):
+        seed = "local arrivalClock=" + literal(clock) + "\nlocal saved=" + literal(saved) + "\n"
+        return execute(library, code + seed + before + script + after)
+
     report = dict(verifiedPublishedScripts=True, source=commit or "workspace", host="Lua/controller",
-                  libraries=len(libs["libraries"]), nodes=len(nodes), hashes=data.hashes, results=observed)
+                  libraries=len(libs["libraries"]), nodes=len(nodes), hashes=data.hashes)
+    if prefix:
+        native, saved, observed = recording(prefix, sha256(raw).hexdigest(), json.loads(entry)["id"],
+                                             data, level, tables["canvas"], tables["master"], replay_opening)
+        report.update(native=native, results=observed,
+                      restart=replay_opening(dict(saved[8]).get("login/stamp"), saved))
+    else:
+        report["results"] = replay_opening()
     if windows:
         actions = (HERE / "replay_window_story.lua").read_text("utf8")
         report["windowStories"] = {}
@@ -415,11 +448,6 @@ def verify(project, library, prefix=None, commit=None, windows=False, events=Fal
         if tables["canvas"]["actor"].get("objectPoses"):
             from surface_evidence import verify as surfaces
             report["surfaces"] = surfaces(data, level, tables, library, code + before + script, animator)
-    if prefix:
-        report["native"], saved = recording(prefix, sha256(raw).hexdigest(), json.loads(entry)["id"],
-                                            data, level, tables["canvas"], tables["master"])
-        seed = "local saved=" + literal(saved) + "\n"
-        report["restart"] = execute(library, code + seed + before + script + after)
     return report
 
 
