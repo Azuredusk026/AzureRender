@@ -3,7 +3,19 @@
 import json
 import time
 
-from test_editor_script_watch import read, value
+
+def value(snapshot, group, name):
+    rows = [f for f in snapshot["fields"] if f["group"] == group and f["name"] == name]
+    if len(rows) != 1:
+        raise AssertionError((group, name, snapshot))
+    return rows[0]
+
+
+def read(host):
+    current = host.edit("script.watch")
+    if not (current["playing"] and current["enabled"] and not current["truncated"] and not current["skipped"]):
+        raise AssertionError(current)
+    return current
 
 
 class EditorPlayback:

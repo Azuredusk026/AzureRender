@@ -18,7 +18,7 @@ import time
 
 from run_playable_long_run import NativeWindow
 from save_snapshot import read_save_bytes
-from test_validation_protocol import exchange
+from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
 

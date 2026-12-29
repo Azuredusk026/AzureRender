@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys,json,subprocess,re,argparse,tempfile,numpy as np
 from PIL import Image
-E=next(p for p in Path(__file__).resolve().parents if (p/'tools/test_cube_probe_gpu.py').exists());sys.path.insert(0,str(E/'tools'))
-from test_cube_probe_gpu import fixture,observation_errors,BUDGET
+E=next(p for p in Path(__file__).resolve().parents if (p/'tools/fixtures/cube_probe.py').exists());sys.path.insert(0,str(E/'tools'))
+from fixtures.cube_probe import BUDGET, fixture, observation_errors
 R=Path(__file__).resolve().parent
 
 def prepare(root,mirrored,back,double=True,blend=False):

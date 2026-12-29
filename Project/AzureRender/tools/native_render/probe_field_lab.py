@@ -3,9 +3,9 @@ import argparse,json,math,struct,subprocess,sys,re,hashlib,tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
-E=next(p for p in Path(__file__).resolve().parents if (p/'tools/test_cube_probe_gpu.py').exists())
+E=next(p for p in Path(__file__).resolve().parents if (p/'tools/fixtures/cube_probe.py').exists())
 sys.path.insert(0,str(E/'tools'))
-from test_cube_probe_gpu import fixture,observation_errors,BUDGET
+from fixtures.cube_probe import BUDGET, fixture, observation_errors
 COLORS=np.asarray([[.125,.25,.5],[.5,.125,.25],[.25,.5,.125]])
 def volume(layer=1,fade=1):
  return dict(luminanceSH=[0,0,0,1],halfExtents=[2,2,2],worldToLocal=[[1,0,0,0],[0,1,0,0],[0,0,1,0]],inverseBlendWidths=[1,1,1],arrayLayer=layer,intensity=1,fade=fade,shape='box',projection=True)

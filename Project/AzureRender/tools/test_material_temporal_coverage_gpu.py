@@ -12,7 +12,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 import test_projected_hair_integral_gpu as integral
-import test_projected_hair_gpu as hair
+from fixtures import projected_hair as hair
 from temporal_coverage_metrics import correlated_detail
 
 

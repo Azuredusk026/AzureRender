@@ -25,7 +25,7 @@ from gpu_capture_batch import ordered_captures
 from native_render.light_lab import generate
 from create_visibility_fixture import pad_material_profile_index
 from convert_material_semantics import complete_material_document
-import test_projected_hair_gpu as hair_fixture
+from fixtures import projected_hair as hair_fixture
 from render_capture_layout import MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
 
 BUDGET=.008

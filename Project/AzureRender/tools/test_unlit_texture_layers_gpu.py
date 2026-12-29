@@ -20,11 +20,7 @@ from PIL import Image
 from create_visibility_fixture import component, surface
 from convert_material_semantics import complete_material_document
 from render_capture_layout import CAMERA_UNIFORM_BYTES, MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
-
-
-def linear(value):
-    value=np.asarray(value,dtype=np.float64)/255
-    return np.where(value<=.04045,value/12.92,((value+.055)/1.055)**2.4)
+from fixtures.color import linear
 
 
 def png_uri(pixels):

@@ -6,7 +6,7 @@ import time
 import uuid
 
 from PIL import Image
-from npr_room.test_notes_player import playing
+from fixtures.player_session import playing
 from test_editor_plugins import copy_project
 from editor_test_host import EditorHost
 from test_editor_publish_receipt import digest, screenshot

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 
 from build_managed_scripts import project as managed_project
-from npr_room.test_notes_player import playing
+from fixtures.player_session import playing
 from test_editor_plugins import copy_project
 from test_editor_publish_receipt import digest
 from test_narrative_stages import pixels

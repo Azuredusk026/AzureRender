@@ -1,4 +1,4 @@
-"""Create disposable Git history without nesting a repository in managed test files."""
+"""Scratch workspaces for tests that intentionally create Git data and links."""
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -7,11 +7,16 @@ import tempfile
 from unittest.mock import patch
 
 
+def temporary_workspace():
+    """Keep synthetic protection cases out of the guarded run that executes the tests."""
+    fixtures = Path(__file__).resolve().parents[2] / "build/maintenance/tests"
+    fixtures.mkdir(parents=True, exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=fixtures)
+
+
 @contextmanager
 def temporary_git_checkout():
-    fixtures = Path(__file__).resolve().parents[1] / "build/maintenance/tests"
-    fixtures.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=fixtures) as directory:
+    with temporary_workspace() as directory:
         root = Path(directory)
         checkout = root / "checkout"
         checkout.mkdir()

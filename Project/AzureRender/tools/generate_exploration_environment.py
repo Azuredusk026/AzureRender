@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 from create_playable_project import create
 from mannequin.samples import activate_generated, require_import
-from test_independent_animation_gpu import component
+from project_data import component
 from audit_face_sdf_compatibility import load_gltf
 
 SOURCE=Path(__file__).resolve().parents[1]

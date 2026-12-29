@@ -2,6 +2,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from fixtures.maintenance import temporary_workspace
 from artifact_cleanup import eligible, remove_artifact, inspect_tree, TrackedPaths
 
 class CleanupTests(unittest.TestCase):
@@ -137,7 +138,7 @@ class CleanupTests(unittest.TestCase):
             self.assertLess(time.time() - newest, 60)
 
     def test_symlink_protection(self):
-        with tempfile.TemporaryDirectory() as d:
+        with temporary_workspace() as d:
             root = Path(d)
             run = root / "run"
             run.mkdir()

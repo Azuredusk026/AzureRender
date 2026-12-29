@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import test_reflection_camera_motion_gpu as fixture
+from fixtures import reflection_camera as fixture
 
 
 def read(path):

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import time
 from run_playable_long_run import NativeWindow
-from test_validation_protocol import exchange
+from validation_endpoint import exchange
 from validation_endpoint import wait_for_endpoint
 
 class EditorHost:

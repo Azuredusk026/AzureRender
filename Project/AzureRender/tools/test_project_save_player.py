@@ -4,11 +4,9 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "archive/npr_room"))
-from test_notes_player import playing
-from test_original_music_player import digest, write
+from fixtures.player_session import playing
+from project_data import digest, save as write
 
 
 def verify(player, resources, template, output):

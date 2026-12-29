@@ -1,6 +1,5 @@
 """Replay a locally authored looping choice in the installed editor and Player."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,18 +7,7 @@ import shutil
 import subprocess
 
 from editor_test_host import EditorHost
-
-
-def save(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
-def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from project_data import digest, read, save
 
 
 def prepare(root):

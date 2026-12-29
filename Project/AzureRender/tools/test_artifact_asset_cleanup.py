@@ -1,5 +1,6 @@
 import hashlib,json,os,tempfile,time,unittest
 from pathlib import Path
+from fixtures.maintenance import temporary_workspace
 from unittest.mock import patch
 from artifact_asset_cleanup import clean,create_catalog
 
@@ -33,7 +34,7 @@ class AssetCopiesTests(unittest.TestCase):
 
     def test_changed_model_and_nested_git_are_kept(self):
         for protected in ['different','git']:
-            with self.subTest(protected=protected),tempfile.TemporaryDirectory() as d:
+            with self.subTest(protected=protected),temporary_workspace() as d:
                 root=Path(d);run,source,target,catalog,lock=self.fixture(root)
                 if protected=='different':target.write_bytes(b'other model payload');stamp=time.time()-3*86400;os.utime(target,(stamp,stamp))
                 else:(run/'stage/.git').mkdir()

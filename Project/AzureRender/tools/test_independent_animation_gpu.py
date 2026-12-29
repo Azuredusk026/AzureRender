@@ -8,7 +8,8 @@ import tempfile
 import numpy as np
 from PIL import Image, ImageFilter
 
-def component(name,data,version=1):return {'type':name,'version':version,'data':data}
+from project_data import component
+
 
 def run(executable,root,name,asset_root,cpu=False,shift=0,primary=None,outline=True):
     project=root/name;assets=project/'assets';assets.mkdir(parents=True)

@@ -6,13 +6,13 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 import artifact_budget as budget
 import artifact_cleanup as cleanup
 import artifact_maintenance as maintenance
+from fixtures.maintenance import temporary_workspace
 
 
 class WorktreeAdmissionTests(unittest.TestCase):
@@ -25,9 +25,7 @@ class WorktreeAdmissionTests(unittest.TestCase):
                 self.assertEqual(result['reasons'], [] if free >= 3 else ['insufficient-space'])
 
     def test_managed_write_uses_local_index_and_shared_pressure_request(self):
-        fixtures = Path(__file__).resolve().parents[1] / 'build/maintenance/tests'
-        fixtures.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=fixtures) as directory:
+        with temporary_workspace() as directory:
             root = Path(directory)
             repo = root / 'repo'
             linked = root / 'linked'

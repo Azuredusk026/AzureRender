@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from prepare_generated_height_fog_replay import RECIPES, json_bytes
-from test_scene_fog_gpu import CAMERA_REENTRY_OFFSETS, frame_errors
+from fixtures.height_fog import CAMERA_REENTRY_OFFSETS, frame_errors
 
 FOG_SHADERS = (
     "view_fog_surface.frag", "view_fog_surface_samples.frag",

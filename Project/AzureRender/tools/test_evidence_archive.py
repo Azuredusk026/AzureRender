@@ -7,7 +7,7 @@ import sys
 import unittest
 import zipfile
 
-from git_test_fixture import temporary_git_checkout
+from fixtures.maintenance import temporary_git_checkout
 
 TOOL = Path(__file__).with_name('evidence_archive.py')
 

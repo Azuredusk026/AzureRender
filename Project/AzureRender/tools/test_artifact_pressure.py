@@ -8,26 +8,24 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 import artifact_budget as budget
 import artifact_maintenance as maintenance
+from fixtures.maintenance import temporary_workspace
 import artifact_pressure as pressure
 
 
 class PressureTests(unittest.TestCase):
     def setUp(self):
-        base = Path(__file__).resolve().parents[1] / 'build/maintenance/tests'
-        base.mkdir(parents=True, exist_ok=True)
-        fixture = tempfile.TemporaryDirectory(dir=base)
+        fixture = temporary_workspace()
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)
         self.build = self.root / 'build'
         self.build.mkdir()
         self.free = pressure.LOW
-        usage = type(shutil.disk_usage(base))
+        usage = type(shutil.disk_usage(self.root))
         disk = patch('shutil.disk_usage', side_effect=lambda _: usage(1000*2**30, 1000*2**30-self.free, self.free))
         disk.start()
         self.addCleanup(disk.stop)

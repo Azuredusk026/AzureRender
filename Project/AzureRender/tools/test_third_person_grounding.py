@@ -5,9 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
-from character_test_fixture import copy_courtyard_fixture
+from character_test_fixture import COURTYARD_FRAMES as FRAMES, copy_courtyard_fixture, read
 
-FRAMES = 430
 RAMP_CENTER = [0, -.04, -1.7]
 RAMP_SCALE = [1., .10, 2.3]
 RAMP_ANGLE = 2.5
@@ -17,10 +16,6 @@ ACTIONS = [
     (190, "orbit", 1000), (210, "orbit", -1000),
     (238, "S", True), (375, "S", False),
 ]
-
-
-def read(path):
-    return json.loads(path.read_bytes())
 
 
 def write(path, data):

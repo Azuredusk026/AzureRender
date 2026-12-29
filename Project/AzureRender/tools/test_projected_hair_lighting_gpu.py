@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import numpy as np
 from PIL import Image
-import test_projected_hair_gpu as hair
+from fixtures import projected_hair as hair
 from test_npr_illumination_gpu import illumination
 from test_character_local_light_gpu import line_reference
 

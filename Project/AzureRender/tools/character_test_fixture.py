@@ -4,6 +4,13 @@ from pathlib import Path
 import shutil
 
 
+COURTYARD_FRAMES = 430
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
 def copy_asset_fixture(source, output):
     """Keep the test project independent of local imports and editor caches."""
     source = Path(source)

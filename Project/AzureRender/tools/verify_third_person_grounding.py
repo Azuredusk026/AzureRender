@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from test_third_person_grounding import FRAMES, read
+from character_test_fixture import COURTYARD_FRAMES as FRAMES, read
 
 
 def hero(observations):

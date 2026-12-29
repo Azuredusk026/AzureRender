@@ -12,7 +12,7 @@ from PIL import Image
 from build_game import digest, verify_package
 from test_game_launcher_save_root import isolated_environment
 from test_local_media_player import native_selection, snapshot_bytes
-from npr_room.test_notes_player import playing
+from fixtures.player_session import playing
 
 
 def write(path, value):

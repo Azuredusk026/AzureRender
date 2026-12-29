@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from create_third_person_project import create
-from test_independent_animation_gpu import component
+from project_data import component
 
 def run(executable,root):
     for mode,flags in (('compute',[]),('vertex-fixed',['--disable-compute-skinning','--disable-bindless','--disable-parallel-recording'])):

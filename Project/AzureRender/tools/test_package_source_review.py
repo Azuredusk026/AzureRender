@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from zipfile import ZipFile, ZipInfo
 
-from git_test_fixture import temporary_git_checkout
+from fixtures.maintenance import temporary_git_checkout
 import package_source_review as review
 
 

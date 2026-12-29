@@ -59,6 +59,7 @@
 | 应用装配与帧循环 | `src/app/`、`src/player/` | `AzureRenderHost`、`AzurePlayerHost` |
 | 自动验证服务 | `src/validation/` | `AzureValidation` |
 | 历史项目工具 | [归档索引](../../archive/README.md)、[独立运行](../../archive/run.py) | 原生资产分析与房间复验 |
+| 工具输入与公共夹具 | [夹具索引](../../tools/fixtures/README.md)、[通信](../../tools/validation_endpoint.py) | 项目生成、运行验证、渲染实验 |
 
 ## 宿主构建与运行入口
 

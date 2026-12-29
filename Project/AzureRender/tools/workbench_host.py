@@ -186,7 +186,7 @@ class WorkbenchClient:
         self.sequence = 0
 
     def call(self, op, **fields):
-        from test_validation_protocol import exchange
+        from validation_endpoint import exchange
 
         remaining = self.deadline - time.monotonic()
         require(remaining > 1, "Editor check reached its time limit")

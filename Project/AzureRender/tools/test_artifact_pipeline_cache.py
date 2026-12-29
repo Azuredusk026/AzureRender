@@ -1,18 +1,16 @@
 import os
 from pathlib import Path
-import tempfile
 import time
 import unittest
 from unittest.mock import patch
 import artifact_pipeline_cache as cache
 import artifact_maintenance as maintenance
+from fixtures.maintenance import temporary_workspace
 
 
 class PipelineCacheCleanupTests(unittest.TestCase):
     def setUp(self):
-        base=Path(__file__).resolve().parents[1]/'build/maintenance/test-tmp'
-        base.mkdir(parents=True,exist_ok=True)
-        self.temp=tempfile.TemporaryDirectory(dir=base)
+        self.temp = temporary_workspace()
         self.build=Path(self.temp.name)/'build';self.root=self.build/'cache/vulkan';self.root.mkdir(parents=True)
 
     def tearDown(self):self.temp.cleanup()

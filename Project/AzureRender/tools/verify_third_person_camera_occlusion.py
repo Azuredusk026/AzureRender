@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from test_third_person_grounding import read
+from character_test_fixture import read
 
 
 def closest_segment_distance(start, end, half):

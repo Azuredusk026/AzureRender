@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from test_scene_fog_gpu import CAMERA_REENTRY_FRAMES, analytic_settings
+from fixtures.height_fog import CAMERA_REENTRY_FRAMES, analytic_settings
 
 
 RECIPES = {

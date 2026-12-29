@@ -10,18 +10,7 @@ import uuid
 from editor_test_host import EditorHost
 from test_editor_publish_receipt import screenshot, seed_pipeline_cache
 from test_story_source_reload import fingerprint, require
-
-
-def value(snapshot, group, name):
-    rows = [f for f in snapshot["fields"] if f["group"] == group and f["name"] == name]
-    require(len(rows) == 1, (group, name, snapshot))
-    return rows[0]
-
-
-def read(host):
-    current = host.edit("script.watch")
-    require(current["playing"] and current["enabled"] and not current["truncated"] and not current["skipped"], current)
-    return current
+from narrative_playback import read, value
 
 
 def capture(host, receipt, label):

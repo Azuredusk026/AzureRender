@@ -3,18 +3,16 @@ import argparse
 import json
 import os
 from pathlib import Path
-import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "archive/npr_room"))
-from test_original_music_player import fixture, digest, write
-from test_notes_player import playing
+from build_local_media_example import build
+from project_data import digest, save as write
+from fixtures.player_session import playing
 
 
 def verify(player, resources, output):
     output.mkdir()
-    source = Path(__file__).resolve().parents[1] / "examples/npr-room/assets/music.lua"
-    project = fixture(output / "fixture", source)
-    (project.parent / "assets/music.lua").write_text('''local complete = false
+    project = build(output / "fixture")
+    (project.parent / "assets/media.lua").write_text('''local complete = false
 function update()
     if complete then return end
     local status = self:media_status()

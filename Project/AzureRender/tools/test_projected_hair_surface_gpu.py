@@ -16,7 +16,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 
-import test_projected_hair_gpu as ramp
+from fixtures import projected_hair as ramp
 
 
 def definitions():

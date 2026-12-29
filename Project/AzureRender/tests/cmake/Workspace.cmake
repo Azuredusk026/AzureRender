@@ -122,4 +122,7 @@ include(tests/cmake/GameplayContracts.cmake)
 add_test(NAME AzureTools.Archive COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_tool_archive.py")
 set_tests_properties(AzureTools.Archive PROPERTIES LABELS tools TIMEOUT 60)
+add_test(NAME AzureTools.Fixtures COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_tool_fixtures.py")
+set_tests_properties(AzureTools.Fixtures PROPERTIES LABELS tools TIMEOUT 60)
 include(tests/cmake/Narrative.cmake)

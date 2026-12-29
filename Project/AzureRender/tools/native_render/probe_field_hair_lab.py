@@ -4,9 +4,9 @@ import argparse,json,struct,subprocess,re,sys,tempfile,hashlib
 from pathlib import Path
 import numpy as np
 from PIL import Image
-E=next(p for p in Path(__file__).resolve().parents if (p/'tools/test_projected_hair_integral_gpu.py').exists());sys.path.insert(0,str(E/'tools'))
+E=next(p for p in Path(__file__).resolve().parents if (p/'tools/fixtures/hair_integral.py').exists());sys.path.insert(0,str(E/'tools'))
 from gpu_capture_batch import ordered_captures
-from test_projected_hair_integral_gpu import fixture
+from fixtures.hair_integral import fixture
 from native_render.irradiance_clipmap_lab import field as clipmap
 
 def prepare(root,mode,array):

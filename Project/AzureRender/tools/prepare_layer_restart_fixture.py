@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
-from test_bound_animation_player import prepare
-from test_editor_story_choice import read, save
+from fixtures.bound_animation import prepare
+from project_data import read, save
 
 
 def main():

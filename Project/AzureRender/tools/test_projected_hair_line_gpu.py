@@ -10,7 +10,7 @@ import subprocess
 
 import numpy as np
 from PIL import Image
-import test_projected_hair_gpu as ramp
+from fixtures import projected_hair as ramp
 from endfield_native.projected_hair import evaluate_energy, line_response
 from test_projected_hair_surface_gpu import expected_diffuse
 

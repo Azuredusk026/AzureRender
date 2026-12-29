@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 from PIL import Image
 from test_material_radiance_gpu import prepare as prepare_radiance,linear
-import test_projected_hair_gpu as hair
+from fixtures import projected_hair as hair
 from render_capture_layout import MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
 ROOT=Path(__file__).resolve().parents[1]
 BUDGET=.008

@@ -12,7 +12,7 @@ import statistics
 import subprocess
 import time
 from create_playable_project import create
-from test_independent_animation_gpu import component
+from project_data import component
 from performance_budget import BUDGETS, validate_round, working_set_growth
 from gpu_environment import snapshot,wait_and_record,RunEnvironmentMonitor
 

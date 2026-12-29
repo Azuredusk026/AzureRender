@@ -4,7 +4,7 @@ import hashlib
 import json
 import subprocess
 import unittest
-from git_test_fixture import temporary_git_checkout
+from fixtures.maintenance import temporary_git_checkout
 from verify_evolution_coverage import verify, matches_source
 
 ITEMS=[*(f'A{i}' for i in range(1,7)),*(f'B{i}' for i in range(1,9)),*(f'C{i}' for i in range(1,5))]

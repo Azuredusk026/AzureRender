@@ -9,8 +9,8 @@ import wave
 
 from build_local_media_example import build
 from test_local_media_player import native_selection, snapshot_bytes
-from npr_room.test_notes_player import playing
-from npr_room.test_original_music_player import digest, write
+from fixtures.player_session import playing
+from project_data import digest, save as write
 
 
 def verify(player, resources, output):

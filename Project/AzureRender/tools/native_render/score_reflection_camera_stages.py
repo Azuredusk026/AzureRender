@@ -9,7 +9,7 @@ import zlib
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import test_reflection_camera_motion_gpu as fixture
+from fixtures import reflection_camera as fixture
 
 PROJECTED = 'projected_reflection_trace.comp.spv'
 PREPARE = 'projected_reflection_prepare.comp.spv'

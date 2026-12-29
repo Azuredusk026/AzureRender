@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from fixtures.maintenance import temporary_workspace
 from unittest.mock import patch
 
 import artifact_cleanup as cleanup
@@ -64,7 +65,7 @@ class BudgetTests(unittest.TestCase):
 
     def test_new_run_refuses_junction_output_root(self):
         import _winapi
-        with tempfile.TemporaryDirectory() as directory:
+        with temporary_workspace() as directory:
             root = Path(directory)
             build = root/'build'
             outside = root/'outside'
@@ -98,7 +99,7 @@ class BudgetTests(unittest.TestCase):
 
     def test_existing_run_quota_and_link_boundary(self):
         from artifact_budget import check
-        with tempfile.TemporaryDirectory() as directory:
+        with temporary_workspace() as directory:
             build = Path(directory)
             run = build/'runs'/'sample'
             run.mkdir(parents=True)

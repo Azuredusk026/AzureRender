@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
-from test_independent_animation_gpu import component
+from project_data import component
 
 SOURCE=Path(__file__).resolve().parents[1]/'assets_public'
 def create(root,primary=None):

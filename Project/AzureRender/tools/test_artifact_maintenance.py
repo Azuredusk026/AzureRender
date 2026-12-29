@@ -3,7 +3,6 @@ import json
 import os
 from pathlib import Path
 from itertools import chain, repeat
-import tempfile
 import time
 import unittest
 import sys
@@ -13,6 +12,7 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import artifact_maintenance as maintenance
+from fixtures.maintenance import temporary_workspace
 
 
 class MaintenanceTests(unittest.TestCase):
@@ -419,9 +419,7 @@ class MaintenanceTests(unittest.TestCase):
         self.assertIsNone(record['blocked'])
 
     def setUp(self):
-        fixtures = Path(__file__).resolve().parents[1]/"build/maintenance/tests"
-        fixtures.mkdir(parents=True, exist_ok=True)
-        self.temp = tempfile.TemporaryDirectory(dir=fixtures)
+        self.temp = temporary_workspace()
         self.root = Path(self.temp.name)
         self.build = self.root/'build'
         (self.build/'runs').mkdir(parents=True)
