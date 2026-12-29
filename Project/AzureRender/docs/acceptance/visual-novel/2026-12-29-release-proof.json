@@ -1,0 +1,834 @@
+{
+  "schemaVersion": 1,
+  "revision": "45b2689471619188a7ba9ff14a942fb41455be85",
+  "platform": "Windows x64 / Vulkan / Release",
+  "run": "20261229-061044-vn-player-19325a",
+  "dispatch": {
+    "audio-end": 15722,
+    "audio-editor": 15723,
+    "audio-clips": 15724,
+    "final-ct": 15725,
+    "final-stage": 15726,
+    "final-install": 15727,
+    "final-inventory": 15728,
+    "final-game": 15729,
+    "final-unpack": 15730,
+    "final-play": 15731,
+    "final-pv": 15732,
+    "final-tree": 15734,
+    "final-clean": 15737,
+    "final-editor": 15738,
+    "final-authoring": 15739,
+    "final-pair": 15740,
+    "final-create-play": 15741
+  },
+  "tests": {
+    "final-ct": [
+      "AzureUi.NodeGraphCanvas",
+      "AzureUi.PreviewImage",
+      "AzureTools.ScriptBindings",
+      "AzureEngine.GameUiRenderer",
+      "AzureEngine.GameUi",
+      "AzureEngine.ScriptBackendContract",
+      "AzureEngine.ScriptInterop",
+      "AzureEngine.ManagedModule.coreclr",
+      "AzureEngine.ManagedModule.nativeaot",
+      "AzureEngine.ManagedRuntime.coreclr",
+      "AzureEngine.ManagedRuntime.nativeaot",
+      "AzureEngine.ScriptBackendParity.lua",
+      "AzureEngine.ScriptRuntime",
+      "AzureEditor.ProjectFlow",
+      "AzureEditor.StoryDocument",
+      "AzureEditor.StoryAuthoring",
+      "AzureEngine.VisualNovelLua"
+    ],
+    "final-stage": [
+      "AzureRender.Layered2DGpu",
+      "AzureEngine.LayeredPipelineLua",
+      "AzurePlayer.VisualNovelGpu",
+      "AzureEditor.VisualNovelGpu",
+      "AzurePlayer.VisualNovelExplorationGpu"
+    ]
+  },
+  "installation": {
+    "files": 3022,
+    "bytes": 504525595,
+    "keyFiles": 80,
+    "editorSha256": "1818b854a35d6574b87a3da818eefdba34070930dcfe3120017b215ee88b8cb3",
+    "inventorySha256": "7fff04a695181199e1e2747bc463a5bdfcb0309f498483a0b94d3a9f464d692a",
+    "previousFiles": 2985
+  },
+  "game": {
+    "entry": "South of Rain.exe",
+    "files": 1217,
+    "archiveSize": 171791984,
+    "archiveSha256": "92f7cba6c70ee95e799cdedbd6af4613fac7f1af83d310cbaa2cb38983f898de",
+    "manifestSha256": "7242ea7470daa64e5b887891cbe6b4df9675bfb30bf2dd22f7bd68d4eede72fa",
+    "playerSha256": "8aab66c09947d2389e49df658181a33879afb1d420777ad68d8297664ff50c0a",
+    "launcherSha256": "1151435aed84249ddc2a492fbaa34d17901fd58ac5be21fbb7833a5513ec6842",
+    "project": "b2866c26-d076-4909-b941-65454e4d53e3",
+    "scope": {
+      "schemaVersion": 1,
+      "pinned": [],
+      "referenced": [],
+      "omitted": [
+        "exploration",
+        "gameplay",
+        "physics_arm",
+        "physics_door",
+        "platformer",
+        "resource_validation/game",
+        "scene_inspector",
+        "third_person/game"
+      ],
+      "omittedFiles": 255,
+      "omittedBytes": 6439864
+    },
+    "assets": {
+      "assets/bearing.wav": "036216fa4ed0891adabb2317b296389fdd58d93508c3b1c15d78a5a9896f2c05",
+      "assets/call.wav": "9285eb4173d127f135cabc3c6ae9bf96107ce4a173c7213bca20f57d6633ab39",
+      "assets/code.wav": "50e7ae875dee53dba6bdba2b8ed1539f1973591327770270955f02d7025264ff",
+      "assets/dawn.png": "975b58b47bf910f7343ebc08079be45a167c70e8118571a1866743723c5304d3",
+      "assets/dialog.rml": "24c4601d7cd2df744a13bc53a140b4a8a1a7a4c216d93d73e391be3fd0f46651",
+      "assets/en.azluadata": "db7d32fb60d66468fb0cd673ac7755fb55657df750b5dc10f31cdfeeb591dd98",
+      "assets/eyes.png": "1b37e8d1f4ef6d311ca04ed1964d3ab6f5e79c118e6e5d2455aae0cafaf93f19",
+      "assets/half.png": "6c40e041f8b9eff9152888b335c4d9ee2bc6d55fff7d54be920a9e6a46b2dcf0",
+      "assets/home.wav": "e86af6f1715191992139441311d0b9c71c39045b9819d583eeb5152c197f2fd1",
+      "assets/intro.mp4": "151c6a2e4267a10e71e47193e3ebde8374a1947d79b7c509bd291c0303ac60e3",
+      "assets/lamp.wav": "2cbf529a659df55ad3bad164e2d355f58007cabef66d4393ef5509dfa2dca927",
+      "assets/lin-material.png": "7fdcae742fda58e4e8544f2f8f6be98c35d3f7ea62e9280ef9081f69470b78f8",
+      "assets/lin-normal.png": "6e265f598854643ea58a1f7580658b76e5e1b634dd5b67cd54fb0ef6a36de6c7",
+      "assets/lin.png": "ab27ca2a6b4481677fe3cb1bb32682f12bf6544655b9eca3925219c884135084",
+      "assets/lookout.azure2d": "1e3c2cf0ca8bc82b159c3925cb23eecb7ba544769f4751386896910ded319fe1",
+      "assets/lookout.azurelevel": "6d49adf39d5b8a21b4aa7db9fc6300077b60f7650878653168f32e38b78c0733",
+      "assets/radio.png": "35bfcac67988bf57bbd938ca1ba7b3aaf90a96a479c8d324d7cf9d54b711b7f5",
+      "assets/speak.png": "1341ebd3be89d5d58cc68350db872e87d710e8d3878809af6edf94fdcd0cdfb4",
+      "assets/still.png": "be7438aca478562889ea8e3cd71cb60b12fe111ab55f659376ea00fc843c0424",
+      "assets/story.azluadata": "1c91f6114d544d21522d7a27cc4043ca29480b46db2ab71645b1f741bfa5d15b",
+      "assets/story.azlualibs": "be82ef00b9d52e21de5d97aa862e068d1d9b74f8a072063b88b5763421b5b99b",
+      "assets/tick.wav": "420378b21527d9a3be9c9db29f2b9fa21b614541e5e5bac3278d65dc139bba19",
+      "assets/wind.wav": "05c29fd6baacca6ac16452ac7de9b56ea666727481fd04dc92c1656d0187209c",
+      "assets/chapters/answering.azluadata": "5a144ac96da13128b6231e76693b667c335b835d6b9acbe9b7f684ab12454f7d",
+      "assets/chapters/night.azluadata": "8d2387a6707a1d2b1b13f34777ebf4f5826f9572389d779b385bea7694d67cba"
+    },
+    "preview": {
+      "frames": 4,
+      "width": 960,
+      "height": 540,
+      "previewSha256": "27a4f4975fbae84fc85eb3fa93315c26ac586fa9dde1b232f1cc5f41bc70111e"
+    }
+  },
+  "player": {
+    "physicalInput": false,
+    "validationScript": true,
+    "totals": {
+      "rendered": 3227,
+      "steps": 584,
+      "clicks": 142,
+      "readbacks": 88,
+      "audioStarts": 247
+    },
+    "routes": {
+      "read": {
+        "dispatch": 15731,
+        "rendered": 329,
+        "steps": 121,
+        "clicks": 33,
+        "readbacks": 17,
+        "audioStarts": 21,
+        "pictures": {
+          "title": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "opening": "0dc3271cde7b03d58c4b500d6b2c6bd237f72c978d69871f549eacc2d76ceb5b",
+          "empty": "8a9a95ec77f191012f865bb4cc880855d0ee59f77d423d8f4f06671b53404afc",
+          "second": "13d17e3202098fbdebc8a68d9c519a44a2faf3071da3b2c1d818cfc888fa0895",
+          "stored": "b579220a25f16910d820b05cf98918ed6f8df4ef30e814b6d0b46729c9be88a4",
+          "replace": "24460614addb48fcb07dc61e550f2091e9d13b6d318fdae5e719b537f591cdb2",
+          "charts": "52575353f7abbcd5261822b0275d64e141bebf72b4794d9d19c4cd7ceea8c38f",
+          "lines": "002b143d04b8993e090a168703d8833398030e169c5f4f22c971ffc9c1c7ceba",
+          "jump": "2164921a83e0a1369b2a7f4cb7ca697653ff294e47ed33918d1402d36932cfcb",
+          "preferences": "f307e007dc5ee111a1090942d4fdb25787037ac0a84102484b8185d536e155b9",
+          "pictures": "4d068ef34d7121cfdd601a2519cfb564801551e43cc3a7b0eb6900c9ce1dddab",
+          "full": "75f77c0c9ab7d20b9909ba2b5be06f57f37eb6637e02ec267901a1d81701719f",
+          "music": "0f20047ba7a3c0c72a809e91ae6511b75310efef7f39a97a120fc36c8147db01",
+          "scenes": "d64a1f9b755c518ebbd12ca28f7d3253a05330e966529e808d27ff9e6d872f51",
+          "replay": "ba4f0581609965def97d6ee76d3b6ff816c0c2e6b297f5dbd22f5e4d0420b927",
+          "load": "fc17f9266bcd52fe2400a1da4c6525626818119c38ffad7bf131c622794bd98a",
+          "restored": "1548a3c730e761f920e466101b28d94e8d728585f2fc3db6b902b32ee8fac68a"
+        }
+      },
+      "continue": {
+        "dispatch": 15731,
+        "rendered": 314,
+        "steps": 53,
+        "clicks": 14,
+        "readbacks": 7,
+        "audioStarts": 40,
+        "pictures": {
+          "resume-title": "a8e9055c1eaa477b4c6e589cc7d75d2e037b68128fa20c204627d1d9d83a1ba1",
+          "resumed": "383df679374b1557119daa592789760fbebb37211d9dcb3fbf15c60871ac0d64",
+          "persisted": "324a0268593bcb4fb411c2efb2bee56c2241916982960ed7fa68c21258ea4b7c",
+          "routes": "8200d9e8045307967f818f242beb4443a61320cd719d2dff26e44fc892dd1917",
+          "choice": "57f7323cfd82228cf8213bba2621b22738a4bd2ee99484a1f9a81743d21d133f",
+          "undo-choice": "4c366a0e5581ca592bfaa326eab5a4eb0a4414b9b128d13515617bf0f1b84b5a",
+          "quick-read": "8ad641495a0c822997849f1c3036e2acf018ad0856375e56611b38c8dbfe3589"
+        }
+      },
+      "gallery": {
+        "dispatch": 15731,
+        "rendered": 747,
+        "steps": 96,
+        "clicks": 25,
+        "readbacks": 14,
+        "audioStarts": 68,
+        "pictures": {
+          "scene-shelf": "6b645b21ad28039622648dc36b595486149b423aae678b1b12f7618ecc6ddc90",
+          "scene-first": "c9312b57ef1d9b6eba8463768085d3a1e427bcf1be11ab319a821b9b42361753",
+          "scene-still": "af6290123b93afd863204a239676adeae1e2d319b58813425ba35d60996fab4b",
+          "scene-held": "af6290123b93afd863204a239676adeae1e2d319b58813425ba35d60996fab4b",
+          "scene-moving": "a5446158f0ba8c552d3d53ad62d833eae18d77cfb610bd6cc105891434edd6d3",
+          "scene-second": "0d8c7295a4fa9c26a83adb72f6f468b94b47cf985c698d57395a0bc839bbef7f",
+          "scene-question": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+          "scene-previous": "25e809d25c6c997342f99a67b9c20457f57ff7da8c2f8cfae331d69b18c8bbc3",
+          "scene-again": "e21452bec2f9a147df77f619a7ad457cec920f38c8e54f77f19e54611e353b00",
+          "scene-restart": "2ec724596e167a4ee634d84cfc8d9b7d9ce8b3446f1d1dd3c618622e8a3523df",
+          "scene-lamp": "4df63ccf279486b564ad22b2a1d56f7a9a1cf43fe643fb6df29e0043f134d19e",
+          "scene-flash": "06d2f257515acdb37130025975aa01fada2b70afa8b76e133ce2dd4562771d4b",
+          "scene-sun": "39592bf0c83b02c90a7009a3389a834af107696724fbcefca02353de27e7374e",
+          "scene-current": "26061ee495f56750278c19b88410d0c950a8243e7f696b6bd13c9903f0a03564"
+        }
+      },
+      "display": {
+        "dispatch": 15731,
+        "rendered": 145,
+        "steps": 46,
+        "clicks": 10,
+        "readbacks": 8,
+        "audioStarts": 2,
+        "pictures": {
+          "original": "a8076ef707e7af6a0724c06fe0d884f3ace14001bec454fd815df0d115683788",
+          "hd": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+          "wide": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+          "borderless": "90864036cc40c26a43df883b34b06364a3d4a17258ce8d116f3f67bb75aa860b",
+          "window": "0cd3fb5bbc46312f5127b33d58a58c6c1f6888461b952bd24a8bfca17fdee70e",
+          "small": "1891e79ba10a9025280a90f238ad2798ac9a05e63c98410b3cbe35142df8c2f4",
+          "artwork": "563bb5cee0ad14421b907fdd595b1d35d28b65638a2db8ebbea22f28d009b141",
+          "visible": "4d13d5d1d69e1ce91db2516b7b916b6a514f0bd535deba2bda85765e5bbac561"
+        }
+      },
+      "voice": {
+        "dispatch": 15732,
+        "rendered": 601,
+        "steps": 91,
+        "clicks": 14,
+        "readbacks": 17,
+        "audioStarts": 59,
+        "pictures": {
+          "onset": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+          "gap": "3ebc9430a39f33b51b0a931e35bff0b2a0324884c1feffa03ea9bfd24f5b65d8",
+          "out": "dad9b0f2082304ba68cd68d9c9be794966625526ff9eb547379959db8dc0ebcb",
+          "sea": "f948845000368d255f2cf790d8d34299fa93f8c656921a746774eb2bf201ac23",
+          "quiet": "6a691f22a470f1a31475fb46234ba25f71f948dde06e7310cc885c3575744ded",
+          "three": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+          "short": "7b956e9ad5f5c9684b0aff612aa5ea6ab51b610138f7aecd7b17defd22034d23",
+          "flash": "01fa4993aedd8a70838380c4abca23ac562488c491fd11e4a82154cad687742c",
+          "blink": "92556e09e60e19a7a86bdb9f24377cad983177d04326cb693234cfce600f889e",
+          "one": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+          "tail": "d1c5bd1bcf81c3cd035f5524596239e0c25d58d93d88f60007ec48efde7eb335",
+          "voiced-lines": "8e5eb2484931d3fa0989f7968c553c079a91f72497bf32311185ca1a4fd5361c",
+          "first-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+          "second-listen": "a9cfeb6729c052f3b1a45b9adbfa6dfb09288995536d9bb9678469e75f896744",
+          "scroll-top": "e1f97e4d3ff38c2c5e5dee3e6fc8bded202ab77e0a5974e3b5ef54c246f2b026",
+          "scroll-early": "f8ab262a44ffa4311d4afe37f23a85fbbbaa24db8f0949bf7f328ad975b12bdb",
+          "jump-earliest": "e083ebd17b655a0d50719c5acd7588c0d1dac40110415df144beb013cf12f5f4"
+        }
+      },
+      "locale": {
+        "dispatch": 15732,
+        "rendered": 288,
+        "steps": 95,
+        "clicks": 29,
+        "readbacks": 11,
+        "audioStarts": 26,
+        "pictures": {
+          "english-settings": "e2a233d1b6be3698930d39f978972e649ca3eb54f9050c4460f88a7de27e5319",
+          "english-title": "ede359f4b8338a171902e787f33288d714b454c67290ef7fdab32f4cae00760d",
+          "english-call": "0d75c9bc2e3badfe7b545fc42baa3699dc5f90aa6a8891ee95859973fa46ac12",
+          "charts-a": "8439590a5135af2fad1409703ab33a01eab1ceffbd2913b6a53109de562f254b",
+          "charts-b": "b19db7225aea7491ea2e17b22ab1e9629371892740f2ab480bff27396f4c8b54",
+          "english-choices": "b9a572d347765db9542215e5b0262df0d3fd25cbeea98f9e74c81daac28abc8f",
+          "native-choices": "0a894f11f365a8e3a048341d90a7ac272adb903649e9d21fa54ed62b684897ae",
+          "native-log": "8b00f87ab39f147e83a7bb612afee37bbde55ad801dc4e6c7a524cc53653bb94",
+          "translation-log": "c44cb90dd876ac4765974961f5fdf8c9384a2726782a9923f06f47374cb2feab",
+          "translation-slot": "27d6c15db68e504ea7454f95bc5d57b87919dbe0b3cbd59df62630f38cadc02c",
+          "translation-restore": "4f4e7765dcebadcad673381d4cec72b1efa00f6fa59fe2c4885bd93df8f7cecb"
+        }
+      },
+      "locale-resume": {
+        "dispatch": 15732,
+        "rendered": 277,
+        "steps": 44,
+        "clicks": 11,
+        "readbacks": 6,
+        "audioStarts": 27,
+        "pictures": {
+          "boot": "45e1df73be75dd620fa3a70ac53b5bff7c68e1f7f5fd6a440a798ae3658ed2e4",
+          "restarted": "de0ce495383ecad410c2bf39a7ca161985f3b2afb90bc70ff7c49cf0fb3696c7",
+          "cross-language": "a98afabc700bb792473966915c80dcefa6e23c9e01560bfd00df3630fe50f977",
+          "dawn": "4880a99d1cd245cb4260004602ae75f9aebfdf9699ba020dd023c32b4aecfc54",
+          "completed": "fe6b9e75efd6bfc18ceca524aae95fd923a06a107a04879d338609e0ef673e99",
+          "unlocked": "0857b49a5b0ce5788db27c9ba6eb751cdf5cfc3b17530a3b5b0127d5089d4277"
+        }
+      },
+      "movie": {
+        "dispatch": 15732,
+        "rendered": 526,
+        "steps": 38,
+        "clicks": 6,
+        "readbacks": 8,
+        "audioStarts": 4,
+        "pictures": {
+          "movie-first": "a3f4c971936966015fad8817eba562c76bef29df9e966b56f7a813aeac1d8fd7",
+          "paused": "f36dbb50bdf42a9cd8a10ced63e6e28e8192b3c27869ec964137cba320ea68a4",
+          "held": "f36dbb50bdf42a9cd8a10ced63e6e28e8192b3c27869ec964137cba320ea68a4",
+          "movie-second": "7a5cccc038c8dfba3c6a0a7ade98c9b8fd5ced7bc0cd0795823e135ee01a1140",
+          "after-skip": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "movie-third": "d9ee0aa8b26dcbe6601d8561f8ab39ccaab874626dacdcf0f0196e565b5bc5cb",
+          "after-end": "ce2327d6f072bef9309f217811eab7bf4ae7aeb7a0def8e30b9dc51fb6f87720",
+          "after-play": "b7d0ec02bf085fcc1983cf7144cc10a886d646987014c280cca57d055e08ad61"
+        }
+      }
+    },
+    "display": {
+      "original": [
+        960,
+        540
+      ],
+      "hd": [
+        1280,
+        720
+      ],
+      "wide": [
+        1600,
+        900
+      ],
+      "borderless": [
+        2560,
+        1440
+      ],
+      "window": [
+        1600,
+        900
+      ],
+      "small": [
+        1280,
+        720
+      ],
+      "artwork": [
+        1280,
+        720
+      ],
+      "visible": [
+        1280,
+        720
+      ]
+    },
+    "saves": {
+      "manual8": {
+        "node": "call",
+        "seconds": 1.4833333333333334,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 82949,
+        "previous": 0,
+        "sha256": "87353dcc6436847b73f6b848faf77dcaa109b8a1fb944558dbbb957333e125fb"
+      },
+      "manual1": {
+        "node": "answer",
+        "seconds": 2.45,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 1
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 82949,
+        "previous": 3,
+        "sha256": "8bd0f8ddf1f2e6c78cb316713a6ee4be6815b9c0473a1b5c021d0cbcfce4e7ea"
+      },
+      "quick": {
+        "node": "relay",
+        "seconds": 1.3166666666666667,
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 82949,
+        "previous": 4,
+        "sha256": "66d831840fb63c77007940f3a7b5afa399cd9cd2c73ed613ee4fe405759b6741"
+      },
+      "manual2": {
+        "node": "relay",
+        "seconds": 1.5666666666666667,
+        "values": {
+          "light": false,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 82949,
+        "previous": 4,
+        "sha256": "15cb4f6a8341f4e6340731a4072ce5079ba670fd3d83c73114286b8e3ad90431"
+      },
+      "afterGallery": {
+        "node": "close",
+        "seconds": 3.3166666666666664,
+        "values": {
+          "light": true,
+          "reply": 6,
+          "signals": 1
+        },
+        "chapter": "第二章　回声",
+        "imageBytes": 0,
+        "previous": 6,
+        "sha256": "1946e840f849bfffe88e2f8346b088e98fa30767c23f5b5cf322038766cb1daf"
+      },
+      "afterJump": {
+        "node": "call",
+        "seconds": 5.066666666666666,
+        "values": {
+          "light": false,
+          "reply": 0,
+          "signals": 0
+        },
+        "chapter": "第一章　呼号",
+        "imageBytes": 0,
+        "previous": 0,
+        "sha256": "89fca3976433c57283176bad08bdf0b30a29cd49cb82b2cc80519fadb094e62b"
+      }
+    },
+    "gallery": {
+      "paused": 0.6833333373069763,
+      "held": 0.6833333373069763,
+      "flash": 0.45679011940956116
+    }
+  },
+  "compare": {
+    "passed": true,
+    "mouth": {
+      "onset": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+        "b": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f"
+      },
+      "gap": {
+        "changed": 328,
+        "bounds": [
+          627,
+          222,
+          662,
+          233
+        ],
+        "peak": 144,
+        "a": "3ebc9430a39f33b51b0a931e35bff0b2a0324884c1feffa03ea9bfd24f5b65d8",
+        "b": "f0ce1ade1bcc4c261679ece679e4e2501bee30cc36060decc20c887e5070882d"
+      },
+      "out": {
+        "changed": 523,
+        "bounds": [
+          626,
+          220,
+          661,
+          240
+        ],
+        "peak": 155,
+        "a": "dad9b0f2082304ba68cd68d9c9be794966625526ff9eb547379959db8dc0ebcb",
+        "b": "f4645bd484f5a7036e8176e441e399f0568293d0c9258c6c0f2c76d764c4e7bf"
+      },
+      "sea": {
+        "changed": 536,
+        "bounds": [
+          623,
+          214,
+          659,
+          240
+        ],
+        "peak": 155,
+        "a": "f948845000368d255f2cf790d8d34299fa93f8c656921a746774eb2bf201ac23",
+        "b": "8fd3bf4d89693d413e9e82c3f82a23cb65defff6e0157a700632392974b52127"
+      },
+      "quiet": {
+        "changed": 524,
+        "bounds": [
+          619,
+          220,
+          657,
+          240
+        ],
+        "peak": 155,
+        "a": "6a691f22a470f1a31475fb46234ba25f71f948dde06e7310cc885c3575744ded",
+        "b": "d449c3a5dc71b5106627d7770289000d6be763f24a089637b652107fd1569065"
+      },
+      "three": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+        "b": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9"
+      },
+      "short": {
+        "changed": 529,
+        "bounds": [
+          615,
+          214,
+          651,
+          245
+        ],
+        "peak": 154,
+        "a": "7b956e9ad5f5c9684b0aff612aa5ea6ab51b610138f7aecd7b17defd22034d23",
+        "b": "542845edf07f4f9066f33724f18a680cadd4a98b038120d988704ca9e3603f15"
+      },
+      "flash": {
+        "changed": 533,
+        "bounds": [
+          613,
+          213,
+          649,
+          240
+        ],
+        "peak": 154,
+        "a": "01fa4993aedd8a70838380c4abca23ac562488c491fd11e4a82154cad687742c",
+        "b": "547759c3179484092f0a459161180d5df516f5937194b53862270129d126365b"
+      },
+      "blink": {
+        "changed": 540,
+        "bounds": [
+          611,
+          220,
+          647,
+          240
+        ],
+        "peak": 155,
+        "a": "92556e09e60e19a7a86bdb9f24377cad983177d04326cb693234cfce600f889e",
+        "b": "79c778b1a31942776b175d3223ff11fa46eaaa1fea668eac5b609f0f569c0917"
+      },
+      "one": {
+        "changed": 0,
+        "bounds": null,
+        "peak": 0,
+        "a": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+        "b": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e"
+      },
+      "tail": {
+        "changed": 532,
+        "bounds": [
+          610,
+          220,
+          646,
+          240
+        ],
+        "peak": 154,
+        "a": "d1c5bd1bcf81c3cd035f5524596239e0c25d58d93d88f60007ec48efde7eb335",
+        "b": "23df7d815d4bb404f7132ff1d7b71a62a955caf42107e78a6f860f2833cefdbf"
+      }
+    },
+    "lighting": {
+      "onset": {
+        "changed": 214838,
+        "bounds": [
+          410,
+          18,
+          865,
+          719
+        ],
+        "peak": 35,
+        "a": "cd093aa2e7c716bc2ba19a61ed986715c546e89cdfa311b78b6745e12238906f",
+        "b": "c9fe2d8acbb6f4d8c767f0afc996178c9c4c08b3b8b9f1b1faa55dc0f2d5f543"
+      },
+      "gap": {
+        "changed": 214932,
+        "bounds": [
+          407,
+          22,
+          852,
+          719
+        ],
+        "peak": 35,
+        "a": "f0ce1ade1bcc4c261679ece679e4e2501bee30cc36060decc20c887e5070882d",
+        "b": "38425b57a89eda4284d4a2c51c4fbc819587c666edff881f194fbd4d4dfda779"
+      },
+      "out": {
+        "changed": 215493,
+        "bounds": [
+          403,
+          20,
+          855,
+          719
+        ],
+        "peak": 35,
+        "a": "f4645bd484f5a7036e8176e441e399f0568293d0c9258c6c0f2c76d764c4e7bf",
+        "b": "73f2195c9d81ca251d7ffee7b61812bc7d349e6675aacef8b37387aa541205f0"
+      },
+      "sea": {
+        "changed": 215690,
+        "bounds": [
+          404,
+          19,
+          853,
+          719
+        ],
+        "peak": 34,
+        "a": "8fd3bf4d89693d413e9e82c3f82a23cb65defff6e0157a700632392974b52127",
+        "b": "f737725973506346fe3eb01df14936d0304f2ef43082cb58e284eba3aba2e069"
+      },
+      "quiet": {
+        "changed": 215195,
+        "bounds": [
+          388,
+          19,
+          852,
+          719
+        ],
+        "peak": 35,
+        "a": "d449c3a5dc71b5106627d7770289000d6be763f24a089637b652107fd1569065",
+        "b": "a9836aed31b26f303621cb75a5e8ed2143a8b98997927f825a021e96bed17b32"
+      },
+      "three": {
+        "changed": 214523,
+        "bounds": [
+          401,
+          19,
+          851,
+          719
+        ],
+        "peak": 35,
+        "a": "eb99653147af59f6d90c5a8ababc9a70a844eb0cd958357aeb1822b8a1c9d1d9",
+        "b": "a0a8f1319b3c254c50b0429a01adaf8455ee6a210e95aebfe1bc00f20e807c47"
+      },
+      "short": {
+        "changed": 214547,
+        "bounds": [
+          399,
+          21,
+          848,
+          719
+        ],
+        "peak": 35,
+        "a": "542845edf07f4f9066f33724f18a680cadd4a98b038120d988704ca9e3603f15",
+        "b": "89ca5e827ea7b1e52457b07368c8823eb05d2128a0e017f109b1f5008b42cab5"
+      },
+      "flash": {
+        "changed": 214816,
+        "bounds": [
+          394,
+          18,
+          842,
+          719
+        ],
+        "peak": 34,
+        "a": "547759c3179484092f0a459161180d5df516f5937194b53862270129d126365b",
+        "b": "5b4378a308cca656afa874afccf41c08f08e005e1b7f5a5955d295bba6c75880"
+      },
+      "blink": {
+        "changed": 215142,
+        "bounds": [
+          393,
+          20,
+          842,
+          719
+        ],
+        "peak": 35,
+        "a": "79c778b1a31942776b175d3223ff11fa46eaaa1fea668eac5b609f0f569c0917",
+        "b": "caa464726a6b320cdff66a647dffe4e87c6436d661182a59bed72efe3aeb8dbf"
+      },
+      "one": {
+        "changed": 215534,
+        "bounds": [
+          391,
+          22,
+          837,
+          719
+        ],
+        "peak": 35,
+        "a": "5570871ed96a2c837def6e6c739dad445808bee6fed89d5e5fc77efb9c4cfe4e",
+        "b": "667c3e97bc4466df464feb74811740adbd2f12f290d0052f9c87075f5595163b"
+      },
+      "tail": {
+        "changed": 214870,
+        "bounds": [
+          392,
+          20,
+          838,
+          719
+        ],
+        "peak": 35,
+        "a": "23df7d815d4bb404f7132ff1d7b71a62a955caf42107e78a6f860f2833cefdbf",
+        "b": "fe500c0ac95ae85bf9265f15966481891f1f2f92428f76b1b0953b93dd805900"
+      }
+    }
+  },
+  "editor": {
+    "graph": {
+      "clicks": 19,
+      "keys": 127,
+      "clean": {
+        "nodes": 12,
+        "errors": 0,
+        "warnings": 0,
+        "notes": 2,
+        "reachable": 12
+      },
+      "draft": {
+        "errors": 2,
+        "warnings": 2
+      },
+      "located": "home",
+      "control": "missing-action",
+      "images": {
+        "graph-overview.png": "808dcad6a517f57b12f480553de95dace93364f19f628f49eeed0d6e750668d7",
+        "graph-recording.png": "8a015180eb3d0dd74668c925cc5c4d3e9996761dfedd1b2ec07326a99c98d91b",
+        "graph-located.png": "f071a5ccc7292e874c292434fa23ad2f4f635f1153b06ff34fff2d160a8b71b2",
+        "graph-restored.png": "e35fac3a50a26b99446b87d28595807a7a75ff1083b49eb13c72f4f537e412f7",
+        "graph-control.png": "11491a08298118136cbb78f5d2ce4bcc9d86d0d55fadcab6fe06250942324a83"
+      }
+    },
+    "layout": {
+      "clicks": 37,
+      "rectDrags": 8,
+      "maxUiErrorPx": 5.582031258200004e-05,
+      "poses": [
+        "eyelids",
+        "lin",
+        "lips"
+      ],
+      "boxes": {
+        "actors": [
+          0.218681,
+          0.058331,
+          0.441834,
+          0.941669
+        ],
+        "choices": [
+          0.62868,
+          0.10281,
+          0.3,
+          0.57
+        ],
+        "dialog": [
+          0.032811,
+          0.700725,
+          0.934378,
+          0.281148
+        ],
+        "load": [
+          0.833206,
+          0.719767,
+          0.071,
+          0.052
+        ],
+        "save": [
+          0.756206,
+          0.719767,
+          0.068,
+          0.052
+        ]
+      },
+      "panelOpacity": 0.61,
+      "fontScale": 1.32,
+      "images": {
+        "layout-tools.png": "03b0e6a9de38be965dec01d29c6603a09357fbc227d17b923d540dd60b67e26d",
+        "layout-pose-held.png": "126a533f922868dcecdc28d11cf19a84c967b4d1ca1593b568ff13456e444681",
+        "layout-pose-saved.png": "02ddb4bccbd043fb7662107d912e723fb27e7aedd9240c9e9937d6c724b682ce",
+        "layout-undo.png": "4d742909c5af998afee7dc6a2ce1a460e95430e15c3549a87417e3fe79f558de",
+        "layout-redo.png": "24e79b270eabff640fa2523c609a5e3e239864af1497909d96dfb8f1474d2c4a",
+        "layout-panel-held.png": "540f556d84bfdf0a5c47a6a7781237f35f198f8fd486ec304b35144f50458e60",
+        "layout-panel-saved.png": "3e13a20159428003bb76a4150d609de53555e67487164d0ecb4845ce4831b5ac",
+        "layout-options-held.png": "8a350cba90bfcea4283868fcf65ea8392cc6af1729ad7189fc7a8b198f554172",
+        "layout-options-saved.png": "97355707505f32a961654841db1bc54bbf245fdfd9cbcb910256c7bc263faf21",
+        "layout-guides.png": "5f0f49b3f20a5af6ed9010000cd9d38cb786b3003cf51ffc75347e69a20bc77b",
+        "layout-skin.png": "1275912a5a5f1465268b596d8294122bc97ba293710a02ff3999ab521799d501",
+        "layout-fontScale-cancel.png": "323eaf0af93cfb6d9bce1766c3177edddce4199f313599ffcd685052562f5cb2",
+        "layout-fontScale-held.png": "4e9d8f5431d9cf6e1eecf104e3b09bcc2a8004c856388b7f1c51cd1620842c12",
+        "layout-font.png": "df76928cb83447164da49c851c1dd56c8e1a310404978595ca6b736b9fc0d9ed",
+        "layout-panelOpacity-held.png": "8c79a3d5c92956f9ecfe7359f355b548274d9fcf48776b06fb7094b4a55777c0",
+        "layout-styled.png": "bf7b446fd27ee492392133e456265308443ef67e1ff4a4922fde26375011aa15",
+        "layout-missing.png": "4567c75bd93cfffccbaeef605ff35383792305d42112fcc864ed52ac52206418",
+        "layout-playing.png": "874c580ef17118791aed4f7e59bc42417fa25e63a3c444a2277a51f477fc7222"
+      },
+      "style": "26576e0ace0a5f6cef6c3d74d0ce8390dca2f51434ee7553259e11d9b25fb2bb"
+    },
+    "timeline": {
+      "dragCount": 8,
+      "audioWindow": {
+        "channel": "voice",
+        "duration": 0.20000000000000007,
+        "entity": "last-train",
+        "fadeSeconds": 0.055,
+        "start": 0.72,
+        "volume": 0.38
+      },
+      "rewindDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1165,
+          766
+        ]
+      },
+      "reopenDifference": {
+        "pixels": 0,
+        "peak": 0,
+        "bounds": null,
+        "size": [
+          1165,
+          766
+        ]
+      }
+    },
+    "authoring": {
+      "entry": "新建游戏.exe",
+      "opening": "听，旧电台收到了海上的回音。",
+      "frames": 158,
+      "editedTable": "assets/chapters/night.azluadata",
+      "physicalInput": false,
+      "validationScript": false,
+      "newTextPixels": 785,
+      "shots": {
+        "title": 12,
+        "writing": 41,
+        "opening": 75,
+        "saving": 111,
+        "restored": 151
+      },
+      "slot": "bbb056f3a6c35bd0e4320991b6a3490e34741b2034db659094d1edd33808656d",
+      "undoRedo": true,
+      "inputs": 6,
+      "chapterSha256": "fcd9a4b1928b5603d0f04ef0bcccf9e05034ea25dedf1f2de3c02cf3139c301b"
+    }
+  },
+  "stagingChecks": [
+    {
+      "dispatch": 15733,
+      "phase": "stage-targets",
+      "resolvedBy": 15734
+    },
+    {
+      "dispatch": 15735,
+      "phase": "launch-metadata",
+      "resolvedBy": 15737
+    },
+    {
+      "dispatch": 15736,
+      "phase": "generated-cache-inventory",
+      "resolvedBy": 15737
+    }
+  ]
+}
