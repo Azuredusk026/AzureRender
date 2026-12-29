@@ -32,6 +32,30 @@ class AtmosphereProfileTests(unittest.TestCase):
         self.assertEqual(value, rgb(2, .5, .5))
         self.assertEqual(profile, before)
 
+    def test_fog_evaluates_independent_alpha_and_color_keys_at_the_selected_time(self):
+        field = gradient()
+        curve = field["gradientVal"]
+        curve.update(atime0=5100, atime1=45100)
+        curve["key0"]["a"], curve["key1"]["a"] = .2, 1
+        data = {"fogColor3": field, "fogStart2": {"value": "13.25", "overrideValue": 1},
+                "fogColor1": {"mode": 1, "colorVal": dict(r=3, g=.4, b=.2, a=.25)},
+                "cloudDetailAmount": {"mode": 1, "floatVal": "37"},
+                "galaxy2Color": {"mode": 1, "colorVal": rgb(2, 1, 3)}}
+        out = self.sample(data, 15100 / 65535)
+        self.assertEqual(out["fogColor3"], dict(r=2, g=.5, b=.5, a=.4))
+        self.assertEqual(out["fogColor1"], dict(r=3, g=.4, b=.2, a=.25))
+        self.assertEqual(out["fogStart2"], 13.25)
+        self.assertEqual(out["cloudDetailAmount"], 37.)
+        self.assertEqual(out["galaxy2Color"], rgb(2, 1, 3))
+        self.assertEqual(self.sample(data, 0)["fogColor3"]["a"], .2)
+        self.assertEqual(self.sample(data, 1)["fogColor3"]["a"], 1)
+        for field_name, value in (("atime1", 5100), ("m_NumAlphaKeys", 0), ("atime0", -1)):
+            with self.subTest(field=field_name), self.assertRaises(ValueError):
+                self.sample({"fogColor5": {"mode": 0, "gradientVal": dict(curve, **{field_name: value})}})
+        curve["key0"]["a"] = 1.01
+        with self.assertRaisesRegex(ValueError, "alpha"):
+            self.sample(data)
+
     def test_constant_color_and_unweighted_curve_preserve_hdr_and_tangents(self):
         profile = {"starColor": {"mode": 1, "colorVal": rgb(".25", 0, 12)},
                    "cloudCohesion": {"mode": 1, "floatVal": ".45"},
