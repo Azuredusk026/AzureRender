@@ -29,6 +29,11 @@
       "objects": "Assets/Scripts/Assembly-CSharp/HeroineUseObjectController.cs",
       "drinks": "Assets/Scripts/Assembly-CSharp/HeroineDrinks.cs"
     },
+    "departures": {
+      "judge": "Assets/Scripts/Assembly-CSharp/Bulbul/LeaveChairJudge.cs",
+      "far": "HeroineStateLeaveChairGoFar",
+      "sofa": "HeroineStateLeaveChairGoSofa"
+    },
     "timerSelectors": {
       "source": "Assets/Scripts/Assembly-CSharp/PomodoroVoiceSelector.cs",
       "actor": "Assets/Scripts/Assembly-CSharp/HeroineAI.cs",
