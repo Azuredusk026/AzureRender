@@ -37,11 +37,22 @@ Release 调度 #16380 通过 `StrandGroom`、`StrandAssets` 与两项模块边�
 受管记录位于 `build/runs/20261230-014308-strand-studio-a908b0/logs`。
 `strand-core.xml` 保留非法索引异常类型的首次断言失败，复测记录为 `strand-physics-check.xml`。
 
+S2 使用[原生渲染特性](../runtime/mesh-strands.md)实现短绒。调度 #16411 完成 Release 构建，#16427 在 Player 运行时启用 Vulkan 同步校验。角色三组引导丝先于缎带执行，透明合成先于时序重建。场景卸载后分配器计数归零。
+
+调度 #16428 在 Release 构建中运行 19 项关联检查，全部通过。记录见 `logs/strand-depth-check.xml`。范围包括布根、资产、快照、生产计算着色器、只读深度、屏幕后处理、界面、编译器与模块边界。另有一项检查试玩工程的场景。
+
+调整附件格式前，两个四通道半精度目标合计每像素占 16 字节，其中第二个目标只使用两个通道。第二目标使用 RG16F 后合计 12 字节。
+
+调度 #16409 与 #16427 的格式对照固定工程、四个毛发着色器和三个镜头。三张 1920 × 1080 原图的最大 RGB 通道差均为 0。记录见 `plates/c1/comparison.json`。这组比较只检验格式，实际运行的颜色权重还会随可见生长面调整深度区间。
+
 ## 资料与取舍
 
-[大侠 TA 的演示](https://www.bilibili.com/video/BV1pHSgzkEZ7/)提供抚摸、毛色和耳缘放大的观察方法。
+[毛发演示](https://www.bilibili.com/video/BV1pHSgzkEZ7/)提供抚摸、毛色和耳缘放大的观察方法。
+[TATeach 体验页](https://tateach.com/detail.html?id=groom-fur&from=all)说明如何区分抚摸和环绕。示例按鼠标落点选择手势，并提供特写时的强制环绕键。
 这里以 Blender 曲面承载毛根，方便在关卡内移动和更换网格。
 [AMD TressFX](https://gpuopen.com/tressfx/) 与 [Epic 的毛发性能说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/groom-scalability-and-performance-with-unreal-engine)区分模拟、插值和可见毛发成本。
+[TressFX 开发指南](https://gpuopen.com/download/TressFX5.0_DeveloperGuide.pdf#page=9)介绍引导丝与跟随丝的分工。工程让每根毛绑定两条引导丝，切换密度时沿用绑定关系。
+[Frostbite 课程录像 44 分 26 秒起](https://www.youtube.com/watch?v=XXT3GZ4dXb0&t=2666s)与[讲义第 28 页](https://www.advances.realtimerendering.com/s2019/hair_presentation_final.pdf#page=28)说明亚像素缎带容易发生断裂。工程扩展覆盖几何，按实际投影宽度计算片元贡献。
 [SIGGRAPH 2025 演讲](https://www.youtube.com/watch?v=jSE1XXBEK-w)介绍实时游戏的毛发绘制取舍。
 [Marschner 等人的测量与模型](https://www.cs.cornell.edu/~srm/publications/SG03-hair-abstract.html)解释纵向偏移和多峰反射。
 [Chiang 等人的研究](https://disneyanimation.com/publications/a-practical-and-controllable-hair-and-fur-model-for-production-path-tracing-1/)讨论制作中对毛色和散射的控制。

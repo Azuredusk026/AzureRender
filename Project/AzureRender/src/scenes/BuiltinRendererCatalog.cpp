@@ -9,6 +9,7 @@
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 #include "render/features/granular/GranularSurfaceFeature.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
+#include "render/features/strands/MeshStrandsFeature.hpp"
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "render/features/water/WaterMediumFeature.hpp"
 #include "extensions/RenderPipeline.hpp"
@@ -36,6 +37,8 @@ std::unique_ptr<ISceneRenderer> BuiltinRendererCatalog::createDocumentPipeline(
 ExecutableRenderFeatureRegistry BuiltinRendererCatalog::createFeatureRegistry() {
     ExecutableRenderFeatureRegistry registry;
     registerSampleRenderFeatures(registry);
+    registry.registerFactory({"mesh.strands", 1, {"geometry.strands", "transparency.weighted"}, {}},
+                             [] { return std::make_unique<MeshStrandsFeature>(); });
     registry.registerFactory({"environment.granular-surface", 1, {"terrain.displacement"}, {}},
                              [] { return std::make_unique<GranularSurfaceFeature>(); });
     registry.registerFactory({"environment.atmosphere",1,{"atmosphere.lighting"},{}}, [] { return std::make_unique<AtmosphereFeature>(); });
@@ -101,6 +104,8 @@ BuiltinRendererCatalog::shaderFeatures() {
         {"character.material", "character", {"mesh.vert", "mesh.frag"}},
         {"character.lighting", "character.npr", {"npr_light.frag", "npr_subpass.frag", "npr_dynamic.frag"}},
         {"character.outline", "character", {"outline.vert", "outline.frag"}},
+        {"mesh.strands", "character", {"features/strands/strand_guide.comp", "features/strands/strand_ribbon.vert",
+                                        "features/strands/strand_ribbon.frag", "features/strands/strand_resolve.frag"}},
 #ifndef AZURE_OMIT_BLACKHOLE_EXAMPLE
         {"blackhole.trace", "blackhole", {"features/fullscreen_triangle.vert", "blackhole.frag"}},
         {"blackhole.temporal", "blackhole", {"blackhole_taa.frag", "blackhole_composite.frag"}},

@@ -3,6 +3,7 @@
 ## 2026-12-30 网格毛发
 
 - [网格制作](projects/ember-grove/authoring/README.md)提供可编辑的小熊猫和通用绒面样件。`azure.mesh-strands` 支持按面积布根、密度切换、长度遮罩和局部梳向。
+- [网格毛发管线](docs/runtime/mesh-strands.md)在角色场景接入 Verlet 引导丝、缎带与双目标对数透射合成。脚本可调节密度、风、画笔和着色。
 
 ## 2026-12-30 统一视图渲染
 

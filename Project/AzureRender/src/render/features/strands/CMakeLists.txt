@@ -1,4 +1,5 @@
 target_sources(AzureRenderFeatures PRIVATE StrandGroom.cpp)
+target_sources(AzureRenderFeatures PRIVATE StrandDraw.cpp MeshStrandsFeature.cpp)
 
 if(BUILD_TESTING)
     set(engine_root "${CMAKE_CURRENT_LIST_DIR}/../../../..")
@@ -8,4 +9,14 @@ if(BUILD_TESTING)
     set(model_dir "${engine_root}/projects/ember-grove/assets")
     add_test(NAME AzureRender.StrandAssets COMMAND AzureStrandGroomTests
              "${model_dir}/mask.glb" "${model_dir}/body.glb" "${model_dir}/tail.glb")
+    add_executable(AzureStrandFrameTests "${engine_root}/tests/strands/StrandFrameTests.cpp")
+    # Publication exercises the real component registry and snapshot cache.
+    target_link_libraries(AzureStrandFrameTests PRIVATE AzureRuntime)
+    add_test(NAME AzureRender.StrandFrame COMMAND AzureStrandFrameTests)
+    add_executable(AzureStrandPhysicsTests "${engine_root}/tests/strands/StrandPhysicsTests.cpp")
+    target_include_directories(AzureStrandPhysicsTests PRIVATE "${engine_root}/tests")
+    target_link_libraries(AzureStrandPhysicsTests PRIVATE AzureRenderCore)
+    add_dependencies(AzureStrandPhysicsTests AzureRenderShaders)
+    add_test(NAME AzureRender.StrandPhysics COMMAND AzureStrandPhysicsTests "${SHADER_BINARY_DIR}")
+    set_tests_properties(AzureRender.StrandPhysics PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 60)
 endif()

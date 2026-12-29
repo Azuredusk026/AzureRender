@@ -68,6 +68,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | --- | --- |
 | 海天与浅水观测站 | [观测站计划](plans/2026-12-24-ocean-observatory.md)、[浅海复拍](acceptance/ocean/2026-12-26-lagoon.md) |
 | 网格毛发 | [实施与检查](plans/2026-12-30-mesh-strands.md)、[Blender 网格制作](../projects/ember-grove/authoring/README.md) |
+| 毛发渲染 | [短绒组件、引导丝和透明合成](runtime/mesh-strands.md) |
 | 中庭交互与风格化角色 | [中庭计划](plans/2026-12-20-atrium-rendering.md)、[中庭验收](acceptance/nr/atrium-motion-and-lighting.md) |
 | 论文三路径基准 | [论文实验入口](../experiments/thesis/README.md)、[实验状态](../experiments/thesis/docs/status.md) |
 | 源码检索与目录规范 | [源码导航](development/source-navigation.md)、[目录与命名](development/project-layout.md) |

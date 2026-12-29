@@ -1,4 +1,8 @@
 compile_shader("${SHADER_SOURCE_DIR}/features/fullscreen_triangle.vert")
+compile_shader("${SHADER_SOURCE_DIR}/features/strands/strand_guide.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/strands/strand_ribbon.vert")
+compile_shader("${SHADER_SOURCE_DIR}/features/strands/strand_ribbon.frag")
+compile_shader("${SHADER_SOURCE_DIR}/features/strands/strand_resolve.frag")
 compile_shader("${SHADER_SOURCE_DIR}/layered_2d.vert")
 compile_shader("${SHADER_SOURCE_DIR}/layered_2d.frag")
 compile_shader("${SHADER_SOURCE_DIR}/layered_weather.frag")

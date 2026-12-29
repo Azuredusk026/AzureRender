@@ -1,6 +1,7 @@
 #include "runtime/GameRuntime.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "scene/MaterialEmission.hpp"
+#include "scene/MeshStrands.hpp"
 #include "scene/RenderComponentSet.hpp"
 
 #include <cmath>
@@ -10,8 +11,8 @@ namespace azurerender {
 namespace {
 // Level projections are immutable. Only republish a changed control, retaining
 // unrelated render components and all snapshots still owned by recording jobs.
-void synchronizeEmission(RuntimeLifecycle& runtime, SceneDocument& frame) {
-    using Control = scene::MaterialEmission;
+template<class Control, class Equal>
+void synchronizeControl(RuntimeLifecycle& runtime, SceneDocument& frame, Equal equal) {
     const auto& world = runtime.world();
     const auto* controls = world.findComponentArray<Control>();
     if (!controls) return;
@@ -25,8 +26,7 @@ void synchronizeEmission(RuntimeLifecycle& runtime, SceneDocument& frame) {
         const auto* stored = fields ? fields->get<Control>() : nullptr;
         const auto owner = owners.find(node.id);
         const auto* live = owner == owners.end() ? nullptr : controls->tryGet(owner->second);
-        if ((!live && !stored) || (live && stored && live->gain == stored->gain &&
-            live->slot == stored->slot && live->targetNode == stored->targetNode)) continue;
+        if ((!live && !stored) || (live && stored && equal(*live,*stored))) continue;
         auto next = fields ? std::make_shared<scene::RenderComponentSet>(*fields)
                            : std::make_shared<scene::RenderComponentSet>();
         if (live) {
@@ -59,7 +59,10 @@ void GameRuntime::renderScene(SceneDocument& scene, RuntimeSceneSnapshotCache& s
 }
 
 void GameRuntime::interpolateScene(SceneDocument& scene) const {
-    synchronizeEmission(runtime_, scene);
+    synchronizeControl<scene::MaterialEmission>(runtime_, scene, [](const auto& a, const auto& b) {
+        return a.gain == b.gain && a.slot == b.slot && a.targetNode == b.targetNode;
+    });
+    synchronizeControl<scene::MeshStrands>(runtime_, scene, std::equal_to<scene::MeshStrands>{});
     const float alpha = renderAlpha();
     if (alpha >= 1.0F) return;
     for (auto& node : scene.nodes) {
