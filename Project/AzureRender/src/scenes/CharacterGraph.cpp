@@ -176,7 +176,8 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
         const rhi::GpuBuffer& input = sourceVertexBuffer(meshKey);
         rhi::BufferBarrierDesc vertexInitial{};
         vertexInitial.buffer = input.buffer;
-        vertexInitial.size = input.size;
+        // Upload owns the whole immutable mesh buffer, independent of its reserved capacity.
+        vertexInitial.size = VK_WHOLE_SIZE;
         vertexInitial.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
         vertexInitial.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         const auto inputResource =
@@ -187,7 +188,7 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
         const rhi::GpuBuffer& indices = meshIndexBuffer(meshKey);
         rhi::BufferBarrierDesc indexInitial{};
         indexInitial.buffer = indices.buffer;
-        indexInitial.size = indices.size;
+        indexInitial.size = VK_WHOLE_SIZE;
         indexInitial.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
         indexInitial.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         indexInputs[meshKey] = graph.importBuffer("character-index-" + std::to_string(meshKey), indexInitial);
@@ -232,9 +233,13 @@ std::optional<CharacterResource> CharacterSceneRenderer::declareCulling(RenderGr
     outputInitial.dstStageMask = VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
     outputInitial.dstAccessMask = VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
     const auto indirectResource = graph.importBuffer("cull-output", outputInitial);
-    GpuCullParameters parameters{viewFrustum_.planes, 0, cullingEnabled_ ? 1U : 0U};
-    parameters.conservativeMargin = viewFrustum_.conservativeMargin;
-    parameters.referenceWPlane = viewFrustum_.referenceWPlane;
+    GpuCullParameters parameters{};
+    parameters.cullingEnabled = cullingEnabled_ ? 1U : 0U;
+    if (cullingEnabled_) {
+        parameters.planes = viewFrustum_.planes;
+        parameters.conservativeMargin = viewFrustum_.conservativeMargin;
+        parameters.referenceWPlane = viewFrustum_.referenceWPlane;
+    }
     const auto cull = graph.addCommandPass(
         "character-gpu-culling",
         [culling, parameters](rhi::ICommandRecorder& commands) { culling->record(commands, parameters); }, true);

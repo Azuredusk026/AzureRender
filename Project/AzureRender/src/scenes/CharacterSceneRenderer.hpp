@@ -664,7 +664,6 @@ private:
     void createTexture();
     void createEnvironmentPrefilter();
     void createComputeSkinningResources();
-    void recordComputeSkinning(const RenderContext& context);
     void recordComputeSkinningMesh(
         const RenderContext& context,
         std::uint32_t meshKey, rhi::ICommandRecorder* recorder = nullptr,
@@ -690,7 +689,6 @@ private:
     void updateUniformBuffer(const SceneFrameData& frame);
     void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
     void rebuildSceneInstances(const SceneFrameData& frame);
-    void recordShadowPass(const RenderContext& context);
     void prepareObjectShadows();
     void recordObjectShadows(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands);
     void recordShadowDraws(const RenderContext& context,
@@ -698,7 +696,6 @@ private:
         const SceneInstanceSnapshot* snapshot = nullptr,
         rhi::ICommandRecorder* recordingCommands = nullptr,
         const ObjectShadowPage* objectPage = nullptr);
-    void recordMainPass(const RenderContext& context);
     enum class MainStage { All, Opaque, Transparent };
     void recordMainDraws(const RenderContext& context, MainStage stage,
         const SceneInstanceSnapshot* snapshot,

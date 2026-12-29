@@ -154,23 +154,6 @@ void CharacterSceneRenderer::recordObjectShadows(const RenderContext &context,
         recordShadowDraws(context, 4, 1, &snapshot, &commands, &page);
 }
 
-void CharacterSceneRenderer::recordShadowPass(const RenderContext &context) {
-    rhi::ICommandRecorder &commands = *context.commands;
-    rhi::RenderPassBeginDesc shadowPass{};
-    shadowPass.renderPass = context.shadowRenderPass;
-    shadowPass.framebuffer = context.shadowFramebuffer;
-    shadowPass.extent = {context.shadowMapSize, context.shadowMapSize};
-    VkClearValue shadowClear{};
-    shadowClear.depthStencil = {1.0F, 0};
-    shadowPass.clearValues = {shadowClear};
-    commands.beginRenderPass(shadowPass);
-    recordShadowDraws(context, 0, context.shadowCascadeCount, instanceSnapshot_.get());
-    commands.endRenderPass();
-    if (context.gpuTimingEnabled) {
-        commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-    }
-}
-
 void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std::uint32_t firstCascade,
                                                std::uint32_t cascadeCount,
                                                const SceneInstanceSnapshot *snapshot,

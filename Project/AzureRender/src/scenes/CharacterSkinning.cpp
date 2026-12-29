@@ -115,20 +115,6 @@ void CharacterSceneRenderer::recordComputeSkinningMesh(
 
 }
 
-void CharacterSceneRenderer::recordComputeSkinning(
-    const RenderContext& context) {
-    if (!computeSkinningEnabled_) {
-        return;
-    }
-    for (std::uint32_t meshKey = 0; meshKey < meshResourceCount(); ++meshKey) {
-        recordComputeSkinningMesh(context, meshKey);
-    }
-    const auto& output=skinnedVertexBuffers_[context.currentFrame];
-    context.commands->bufferBarrier({output.buffer,0,output.size,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-        VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
-    noteSkinningOutputRecorded(skinningOutputTicket_);
-}
-
 void CharacterSceneRenderer::noteSkinningOutputRecorded(SkinningOutputTicket ticket){
     std::lock_guard<std::mutex> lock(skinningRecordedMutex_);
     recordedSkinningOutputs_.push_back(ticket);
