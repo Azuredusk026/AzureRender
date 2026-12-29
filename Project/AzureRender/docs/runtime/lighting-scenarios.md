@@ -135,6 +135,8 @@ Unity 来源提供 `modifiedDayPercentage` 与 `sunDirection` 时，导入器结
   `specularScale` 独立调节镜面反射。省略的字段取自关卡灯具。
   缺少目标时记录诊断。重复标识会阻止加载。
 - `renderSettings` 复用关卡的曝光、阴影距离、滤波半径和后期控制。
+  可选整数 `shadowFilter` 为本视图选择主光采样方式，沿用设备配置中的编号。0 使用接触硬化，1 使用最近点，2 使用双线性，3、4、5 分别使用宽度为 3、5、7 的帐篷滤波。
+  省略字段时继承关卡与设备设置。切换采样方式保留原有图集尺寸与级联数量，只有接触硬化需要深度范围计算。
   `toneMapping` 控制映射开关，`toneCurve` 可选 `aces` 或 `neutral`。中性曲线保留中间调，平滑压缩亮部。
   时段可分别设置 `bloomThreshold`、`bloomStrength` 与 `bloomScatter`。场景使用线性输出时保留曲线选择，启用映射后生效。
   支持 `faceSoftness` 和版本 1 的 `nprLighting`。

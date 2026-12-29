@@ -379,12 +379,23 @@ void exercise(const char* shaders) {
         AZURE_TEST_CHECK(std::any_of(recorder.calls.begin(), recorder.calls.end(),
                                       [](const auto& call) { return call.name == "drawIndexed"; }) == enabled);
     };
-    auto active = record(0, true);
+    const auto hasBounds = [](const RenderGraph& graph) {
+        const auto& passes = graph.passes();
+        return std::any_of(passes.begin(), passes.end(),
+                           [](const auto& pass) { return pass.name == "shadow-tile-bounds"; });
+    };
+    const auto active = record(0, true);
+    settings.shadow.filter = MainLightShadowFilter::Nearest;
     auto clear = record(1, false);
     AZURE_TEST_CHECK(resolutions == 1);
     checkDraws(active, true);
     checkDraws(clear, false);
-    checkDraws(record(1, true), true);
+    AZURE_TEST_CHECK(hasBounds(active) && !hasBounds(clear));
+    settings.shadow.filter = MainLightShadowFilter::ContactHardening;
+    auto restored = record(1, true);
+    AZURE_TEST_CHECK(hasBounds(restored));
+    checkDraws(restored, true);
+    settings.shadow.filter.reset();
     AZURE_TEST_CHECK(resolutions == 2);
     renderer.onUnload(context);
     const auto& depth = RendererProfile::named("depth-only");

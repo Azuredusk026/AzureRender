@@ -156,6 +156,7 @@ void verify() {
         RenderSettings settings;
         settings.localLightStrength = .75F;
         settings.shadowDistance = 12;
+        settings.shadow.filter = MainLightShadowFilter::Nearest;
         independent.renderSettings = &settings;
         independent.scene.lights.emplace_back().id = "preview";
         RenderGraphBlackboard shared;
@@ -170,6 +171,7 @@ void verify() {
     stages.execute(&commands);
     check(result.lights.lights && result.lights.lights->at(0).id == "preview" &&
           result.lights.localLightStrength == .75F && result.shadows.distance == 12 &&
+          result.shadows.filter == MainLightShadowFilter::Nearest &&
           result.resources.shadow == stageResources.shadow && result.resources.depth == UINT32_MAX,
           "Stage assembly republished, aliased or lost its fallback inputs");
     main->onUnload(host);

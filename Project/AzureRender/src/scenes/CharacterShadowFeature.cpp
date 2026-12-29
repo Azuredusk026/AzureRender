@@ -108,7 +108,7 @@ void ShadowFeature::declarePasses(RenderGraph& graph, const SceneGraphResources&
     boundsInitial.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
     std::optional<RenderGraph::ResourceId> boundsResource;
     auto shadowReady = shadow;
-    if (mainShadowNeedsTileBounds(shadows_.filter)) {
+    if (mainShadowNeedsTileBounds(frozenInstances->settings.shadow.resolve(shadows_.filter))) {
         boundsResource = graph.importBuffer("shadow-tile-bounds", boundsInitial);
         shadowReady = graph.addCommandPass(
             "shadow-tile-bounds",

@@ -23,7 +23,8 @@ void OpaqueAndTransparentFeature::prepareMaterialParameters() {
         settings.outline.silhouetteWidthPixels * (settings.antiAliasing == 2 ? 2.F : 1.F),
         settings.stylizedLightingEnabled ? settings.styleMaskStrength : 0.0F,
         settings.stylizedLightingEnabled ? settings.diffuseBandThreshold : -1.0F,
-        mainShadowKernelParameter(shadows_.filter, settings.shadow.maximumFilterRadiusTexels),
+        mainShadowKernelParameter(settings.shadow.resolve(shadows_.filter),
+                                  settings.shadow.maximumFilterRadiusTexels),
     };
     constexpr std::array<std::array<float, 4>, 5> kShowcasePresets = {{
         {0.0F, 1.08F, 0.24F, 0.18F},

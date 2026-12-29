@@ -48,7 +48,7 @@ void UniversalFrameData::publish(const RenderViewContext& view, const RenderFram
     shadows.atlas = resources.shadow;
     shadows.mapSize = view.shadowMapSize;
     shadows.cascadeCount = view.shadowCascadeCount;
-    shadows.filter = view.mainLightShadowFilter;
+    shadows.filter = shadows.settings.resolve(view.mainLightShadowFilter);
 
     frame.blackboard.publish(universal::camera, std::move(camera));
     frame.blackboard.publish(universal::resources, resources);

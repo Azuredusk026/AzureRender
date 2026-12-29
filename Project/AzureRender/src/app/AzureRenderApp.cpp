@@ -496,7 +496,8 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
             sampling_.multisample() ? sampling_.multisample()->allocatedByteSize() : 0, sampling_.multisampleFallback(),
             sharedMsaaLightingAvailable);
         data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
-        data["mainLightShadowFilter"] = azurerender::mainLightShadowFilterReport(mainLightShadow_);
+        data["mainLightShadowFilter"] = azurerender::mainLightShadowFilterReport(
+            mainLightShadow_, effectiveRenderSettings_.shadow.filter);
         applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
         if (!extended) throw std::runtime_error("Cannot write runtime report");

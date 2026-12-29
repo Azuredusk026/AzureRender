@@ -132,7 +132,7 @@ inline void expandScenario(Json& document) {
         if (!overrides.is_object()) throw std::invalid_argument("Expected lightingScenario.renderSettings");
         for (const auto& [key, value] : overrides.items()) {
             if (!isPostControl(key) && key != "exposure" && key != "shadowDistance" &&
-                key != "shadowRadius" && key != "faceSoftness" && key != "nprLighting")
+                key != "shadowRadius" && key != "shadowFilter" && key != "faceSoftness" && key != "nprLighting")
                 throw std::invalid_argument("Unknown lighting scenario control: " + key);
             settings[key] = value;
         }

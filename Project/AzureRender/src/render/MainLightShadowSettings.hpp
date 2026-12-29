@@ -1,6 +1,7 @@
 #pragma once
 #include "foundation/SettingRegistry.hpp"
 #include "render/MainLightShadowLayout.hpp"
+#include <optional>
 
 namespace azurerender {
 inline void registerMainLightShadowQuality(SettingRegistry& registry) {
@@ -18,7 +19,9 @@ inline MainLightShadowLayout mainLightShadowLayout(const SettingRegistry& regist
 
 // Upper bounds per visibility evaluation, before cascade blending. A receiver can
 // leave the shadow volume or skip sampling, so this is not a GPU activity counter.
-inline nlohmann::json mainLightShadowFilterReport(const MainLightShadowLayout& layout) {
+inline nlohmann::json mainLightShadowFilterReport(MainLightShadowLayout layout,
+                                                  std::optional<MainLightShadowFilter> filter = {}) {
+    if (filter) layout.filter = *filter;
     const auto id = static_cast<std::uint32_t>(layout.filter);
     const char* mode = "disabled";
     nlohmann::json comparisons = 0;

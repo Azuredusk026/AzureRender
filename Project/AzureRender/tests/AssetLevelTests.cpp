@@ -227,10 +227,11 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
         "lightingVariants":{"schemaVersion":1,"selector":"control","entries":[
             {"activeNodes":["a"],"lightingScenario":{"schemaVersion":1,"preset":"study",
                 "mainLight":{"direction":[-3,-4,0]},"sky":{"cloudCoverage":0.6},
+                "renderSettings":{"shadowFilter":3},
                 "interiorLights":[{"id":"lamp","enabled":false}]}},
             {"activeNodes":["b"],"lightingScenario":{"schemaVersion":1,"preset":"rest","irradianceIntensity":0.4,
                 "mainLight":{"direction":[0,-4,3]},"sky":{"starIntensity":0.8},
-                "renderSettings":{"bloomStrength":0.3},"interiorLights":[{"id":"lamp","intensity":2,
+                "renderSettings":{"bloomStrength":0.3,"shadowFilter":1},"interiorLights":[{"id":"lamp","intensity":2,
                     "colorTemperature":2900,"radius":0.7,"falloff":"range-power",
                     "falloffExponent":3.0,"specularScale":0.2}]}}
         ]}})");
@@ -286,6 +287,8 @@ static void testResidentLighting(const AssetDatabase& db, const std::filesystem:
         check(frame.lights.back().shape.direction[2] == (resting ? .6F : 0.F));
         check(frame.nodes.back().renderComponents->get<scene::SkyLayer>()->starIntensity == (resting ? .8F : 0.F));
         if (resting) check(entry.settings.bloom.strength == .3F);
+        check(entry.settings.shadow.filter ==
+              (resting ? MainLightShadowFilter::Nearest : MainLightShadowFilter::Tent3));
         check(runtime.sceneRevision() == revision && level.scene.nodes[1].visible && !level.scene.lights[0].enabled);
     }
     for (const std::string bad : {"entry", "duplicate", "selector", "index", "conflict", "gain", "no-grid",
