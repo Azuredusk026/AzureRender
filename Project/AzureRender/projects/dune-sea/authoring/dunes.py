@@ -46,9 +46,12 @@ def build() -> bytes:
     x, z = np.meshgrid(axis, axis)
     y = relief(x, z) - relief(*SPAWN)
     dz, dx = np.gradient(y, SPACING)
-    grade = np.hypot(dz, dx)
-    playable = (np.abs(x) <= 64) & (np.abs(z) <= 64)
-    maximum = grade[playable].max()
+    # Collision follows the two triangles, whose steepest face can be steeper
+    # than the averaged normals used by the renderer.
+    sx, sz = np.diff(y, axis=1) / SPACING, np.diff(y, axis=0) / SPACING
+    grade = np.maximum(np.hypot(sx[:-1], sz[:, :-1]), np.hypot(sx[1:], sz[:, 1:]))
+    inside = (axis[:-1] <= 64) & (axis[1:] >= -64)
+    maximum = grade[np.ix_(inside, inside)].max()
     if maximum >= np.tan(np.deg2rad(42)):
         raise ValueError(f"Unwalkable grade {maximum:.3f} inside the course")
     p = np.stack((x, y, z), axis=-1).reshape(-1, 3)

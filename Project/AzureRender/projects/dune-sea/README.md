@@ -4,6 +4,13 @@
 落脚压出鞋印，滑行在两侧推起沙埂。停下蓄力可以看清沙浪抹平轨迹的过程。
 [雪原](snow.azureproject)使用相同控制和更慢的回填。
 
+## 本机试玩
+
+在 AzureRender 根目录打开 `dist/dune-sea`。保留整个试玩目录。
+双击 `game/Dune Sea.exe` 开始游戏。启动分辨率为 1920 × 1080。
+打开 `index.html` 可以拖动分界线，查看六组同机位对照。
+`DuneSea.mp4` 为连续 24 秒的原生实录。
+
 ## 操作
 
 | 按键 | 动作 |
@@ -30,6 +37,13 @@ python -B projects/dune-sea/authoring/prepare.py
 .\build\ninja-msvc-release\AzurePlayer.exe --project projects/dune-sea/project.azureproject
 ```
 
+编辑器可从工程中心选择 `project.azureproject`，也可以直接执行下列命令。
+在层级中选取 `surface` 节点，修改颗粒地表的颜色、压入深度或回填时长。
+
+```powershell
+.\build\ninja-msvc-release\AzureRender.exe --editor-project projects/dune-sea/project.azureproject
+```
+
 雪原入口为 `projects/dune-sea/snow.azureproject`。
 [项目文件](project.azureproject)配置输入和系统顺序。
 [沙丘关卡](assets/dunes.azurelevel)配置主光、天空、地表、角色和相机。
@@ -46,6 +60,36 @@ python -B projects/dune-sea/authoring/prepare.py
 | `AzureRender.SurfaceMesh` | 高度源、历史、迁移、接边、面积和扬尘 |
 | `AzureRender.SurfaceFieldGpu` | 双通道读回、足迹、侧埂、沙浪和恢复 |
 | `AzureEngine.ThirdPerson` | 坡面跟随、输入角度与相机碰撞 |
+| `AzureEngine.AssetLevel` | 切换高度源、未知引用和非根节点 |
+| `AzureRender.EditorSession` | 组件网格加载、材质变体及重建条件 |
+
+[采集入口](../../tests/granular/capture_journey.py)接收 `--player`、`--run`、`--name` 和 `--mode`。
+使用构建树配置的 Python。每次在受管任务内选用新名称。
+指定安装包时，另传 `--project` 和 `--resources` 指向包内项目与资源根目录。
+
+| 模式 | 输出与用途 |
+| --- | --- |
+| `window` | Windows 原生窗口运行完整 24 秒输入，记录相机与角色 |
+| `film` | 跳过预热的 36 帧，将后续 1440 帧编码为 1080p60 视频 |
+| `control` | 复制工程到受管目录，清空地表的角色引用，运行同一组输入 |
+| `sync` | 在启用 Vulkan 同步校验时执行前 600 帧 |
+| `budget`、`profile` | 分别测整帧与逐通道开销，扣除 120 帧预热后统计 480 帧 |
+
+实时模式默认上限为每秒 60 帧，`--rate 0` 用于不限速测试。
+[路线检查](../../tests/granular/check_journey.py)核对输入消费、动作和轨迹。
+[支撑检查](../../tests/granular/check_support.py)读取实际碰撞三角形。
+检查滑行、停步和标记为踩地时的鞋底距离。
+[画面对照](../../tests/granular/compare_imprints.py)依次接收 `film` 与 `control` 的采集目录。
+程序在两组原始帧中投影落脚点、滑沟和波峰，并复核同一批轨迹的消退。
+
+[回看页生成器](replay/review.py)依次接收主片目录、对照目录和一个新目录。
+它检查轨迹、成片和原图摘要，按角色位置绘制路线。
+离线页面使用同目录下的 `frames` 和 `DuneSea.mp4`。
+测量方法与交付范围见[实机验收](../../docs/acceptance/granular/2026-12-30-dune-sea.md)。
+
+[编辑器检查](../../tests/granular/check_editor.py)接收受管目录、`--editor` 与 `--name`。
+程序使用工程副本修改参数，检查错误输入、撤销、重做和保存。
+副本迁移到含中文的目录后，重新打开并核对字段。
 
 ## 资源来源
 
@@ -56,6 +100,7 @@ python -B projects/dune-sea/authoring/prepare.py
 `local-assets.json` 记录输入和生成文件的摘要。准备工具会保留自行改写的资源。
 
 `authoring/dunes.py` 生成沙丘高度与碰撞网格。
+脚本按每个格子的两个实际碰撞三角形检查坡度。
 `replay/first-walk.json` 提供固定方向的基础回放。
 `replay/journey.py` 将行进与鼠标轨迹转为 Player 输入。
 图形原理和参考资料见[开发计划](../../docs/plans/2026-12-29-granular-surface.md)。

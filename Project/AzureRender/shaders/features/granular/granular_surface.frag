@@ -69,19 +69,19 @@ void main() {
     float sheen = pow(gleam, 56.) + .18 * pow(gleam, 12.);
     float glints = 0.;
     if (width < .038 && scene.shade.w > 0.) {
-        float grain = grains(p, width, 97.) + .35 * grains(p + 3.7, width, 46.);
+        float grain = grains(p, width, 117.) + .43 * grains(p + 3.7, width, 56.);
         float lobe = pow(max(dot(macro, halfDir), 0.), 22.);
-        glints = scene.shade.w * grain * (.011 + .10 * diffuse + 1.8 * lobe) * (1. - .82 * impact.w);
+        glints = scene.shade.w * grain * (.014 + .105 * diffuse + 1.55 * lobe) * (1. - .82 * impact.w);
     }
     float detail = dot(-ripple, light.xz) * 1.8 + ripple.x * 1.27 - dot(impact.xy, light.xz) * 1.38;
     // Stretched grains form wind streaks across the large smooth faces.
     vec2 grainUV = mat2(.91, .42, -.42, .91) * p;
     float drift = noise(grainUV * vec2(.39, 1.11));
-    float variation = .934 + .065 * drift + .035 * noise(p * 4.3)
-                    + .032 * mix(.5, noise(grainUV * vec2(21., 32.)), 1. - smoothstep(.019, .046, width));
+    float variation = .844 + .103 * drift + .063 * noise(p * 4.3)
+                    + .146 * mix(.5, noise(grainUV * vec2(36., 58.)), 1. - smoothstep(.008, .021, width));
     vec3 sand = mix(scene.shade.rgb, scene.light.rgb, slopeTone(diffuse));
     sand *= variation * exp2(clamp(detail, -.86, .53));
-    sand += scene.light.rgb * ((.102 * rim + .178 * crest) * (.25 + .75 * diffuse));
+    sand += scene.light.rgb * ((.151 * rim + .214 * crest) * (.25 + .75 * diffuse));
     sand *= mix(vec3(.52, .59, .78), vec3(1.), shadow);
     sand += mix(vec3(1.), scene.light.rgb, .6) * shadow * (.26 * sheen + glints);
     sand += scene.light.rgb * interactionLight(p) * .78;

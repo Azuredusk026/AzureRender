@@ -159,17 +159,17 @@
             "depth": 0.045,
             "rippleScale": 0.86,
             "rippleStrength": 0.9,
-            "sparkle": 0.96,
-            "hazeDistance": 89.0,
+            "sparkle": 1.15,
+            "hazeDistance": 91.0,
             "lightColor": [
-              1.62,
-              0.433,
-              0.232
+              1.55,
+              0.418,
+              0.237
             ],
             "shadeColor": [
-              0.268,
-              0.125,
-              0.116
+              0.308,
+              0.149,
+              0.128
             ],
             "hazeColor": [
               1.36,
@@ -201,18 +201,18 @@
           "data": {
             "gradientMix": 1,
             "zenithColor": [
-              0.128,
-              0.2,
-              0.359
+              0.161,
+              0.221,
+              0.392
             ],
             "horizonColor": [
               1.36,
               0.45,
               0.277
             ],
-            "horizon": 0.025,
-            "cloudCoverage": 0.089,
-            "cloudDepth": 0.27,
+            "horizon": -0.056,
+            "cloudCoverage": 0.142,
+            "cloudDepth": 0.33,
             "cloudSoftness": 2.0,
             "cloudLighting": 1.0,
             "cloudColor": [

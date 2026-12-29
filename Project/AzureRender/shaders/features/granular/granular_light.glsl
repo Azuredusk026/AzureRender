@@ -49,13 +49,16 @@ vec2 ripples(vec2 xz, vec2 gradient, float footprint) {
     float patchiness = noise(p * .147 + 5.9) - .5;
     float bend = dot(p, vec2(.91, -.42)) + .28 * sin(dot(p, vec2(.6, 1.12)))
                + .032 * sin(dot(p, vec2(2.4, 2.9))) + .21 * drift + .57 * patchiness;
+    // Short irregular crests interrupt the longer wind-aligned ridges.
+    float eddy = noise(p * vec2(1.45, 1.13) + patchiness) - .5;
+    bend += .048 * eddy + .014 * (noise(p * 3.17) - .5);
     float fine = 1. - smoothstep(.017, .068, footprint * pc.sun.w);
     float coarse = 1. - smoothstep(.042, .15, footprint * pc.sun.w);
     float a = 38. * bend + 2.1 * sin(p.y * 1.65);
     float b = 20. * bend + 1.6 * sin(p.x * 1.2 - p.y * .94);
-    float weight = smoothstep(-.17, .29, dot(gradient, wind) + .32 * drift + .23 * patchiness);
+    float weight = smoothstep(-.17, .29, dot(gradient, wind) + .47 * drift + .37 * patchiness + .22 * eddy);
     float detail = mix((cos(a) - .26 * sin(2. * a)) * fine, (cos(b) - .23 * sin(2. * b)) * coarse, weight);
-    return wind * detail * (.059 + .043 * drift + .044 * patchiness);
+    return wind * detail * (.047 + .05 * drift + .048 * patchiness + .024 * eddy);
 }
 
 // Continuous, band-limited grains on a rotated lattice. Two size bands
@@ -64,5 +67,5 @@ float grains(vec2 xz, float footprint, float frequency) {
     vec2 p = mat2(.8, -.6, .6, .8) * xz * frequency;
     float n = noise(p);
     float fade = 1. - smoothstep(.46, 1.62, frequency * footprint);
-    return fade * (max(n - .5, 0.) * .36 + .96 * smoothstep(.825, .99, n));
+    return fade * (max(n - .39, 0.) * .38 + .81 * smoothstep(.81, .99, n));
 }
