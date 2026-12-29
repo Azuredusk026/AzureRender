@@ -39,7 +39,7 @@
 输入资源的相对定位随模型目录保持一致。
 
 ```powershell
-python tools/append_material_overlays.py `
+python tools/cli/assets/append_material_overlays.py `
   --input path/to/source.glb `
   --config path/to/overlays.json `
   --output path/to/source-overlays.glb

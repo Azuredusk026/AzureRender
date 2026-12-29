@@ -8,7 +8,7 @@ import struct
 import tempfile
 import unittest
 
-from bind_rigid_emission_curve import bind_curve, convert
+from cli.assets.bind_rigid_emission_curve import bind_curve, convert
 
 
 def source():

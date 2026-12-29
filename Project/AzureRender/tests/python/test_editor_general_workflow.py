@@ -7,7 +7,7 @@ import shutil
 import time
 import uuid
 from editor_test_host import EditorHost
-from prepare_editor_review_assets import prepare
+from cli.assets.prepare_editor_review_assets import prepare
 
 
 def wait_task(host, task_id):

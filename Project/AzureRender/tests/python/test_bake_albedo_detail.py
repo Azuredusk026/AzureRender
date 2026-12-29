@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from bake_albedo_detail import bake
+from cli.assets.bake_albedo_detail import bake
 
 
 class AlbedoDetailTests(unittest.TestCase):

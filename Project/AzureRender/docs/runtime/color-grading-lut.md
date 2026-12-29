@@ -156,7 +156,7 @@ python tests/python/test_endfield_native_color_grading.py
 
 ## 三色轮生成
 
-`tools/build_color_wheel_lut.py` 将暗部、中间调及增益色轮生成公共颜色表。
+`tools/cli/assets/build_color_wheel_lut.py` 将暗部、中间调及增益色轮生成公共颜色表。
 每组色轮的前三项是零至一的 RGB，第四项为负一至一的偏移。
 中性色轮为 `[1, 1, 1, 0]`。
 调色计算在线性空间执行。
@@ -174,7 +174,7 @@ python tests/python/test_endfield_native_color_grading.py
 ```
 
 ```powershell
-python -B tools/build_color_wheel_lut.py --input wheels.json --output weather.azlut
+python -B tools/cli/assets/build_color_wheel_lut.py --input wheels.json --output weather.azlut
 ```
 
 生成器使用完整对数输入域，输出为线性浮点 RGB。

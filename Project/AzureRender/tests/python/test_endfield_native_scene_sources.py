@@ -102,7 +102,7 @@ class SceneSourceSelectionTests(unittest.TestCase):
             inventory.write_text(json.dumps(self.inventory), encoding='utf-8')
             level.write_text(json.dumps(self.level()), encoding='utf-8')
             output, receipt = root/'selected.azurelevel', root/'receipt.json'
-            command = [sys.executable, str((engine_paths.TOOLS / 'select_native_scene_sources.py')),
+            command = [sys.executable, str((engine_paths.TOOLS / 'cli/assets/select_native_scene_sources.py')),
                        '--inventory', str(inventory), '--level', str(level), '--output', str(output),
                        '--receipt', str(receipt), '--source-chunk', self.paths[0]]
             result = subprocess.run(command, capture_output=True, text=True)
@@ -124,7 +124,7 @@ class SceneSourceSelectionTests(unittest.TestCase):
             level.write_text(json.dumps(self.level()), encoding='utf-8')
             output, receipt = root/'selected.azurelevel', root/'receipt.json'
             result = subprocess.run([sys.executable,
-                str((engine_paths.TOOLS / 'select_native_scene_sources.py')),
+                str((engine_paths.TOOLS / 'cli/assets/select_native_scene_sources.py')),
                 '--inventory', str(inventory), '--level', str(level), '--output', str(output),
                 '--receipt', str(receipt), '--source-chunk', 'unknown.bytes'], capture_output=True)
             self.assertNotEqual(result.returncode, 0)

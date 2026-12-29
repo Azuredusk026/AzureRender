@@ -1,6 +1,6 @@
 # 截帧网格路径动画
 
-内容转换入口为 `tools/build_captured_spline_clips.py`。
+内容转换入口为 `tools/cli/assets/build_captured_spline_clips.py`。
 输入包含截帧 GLB、路径描述、世界矩阵和绑定表。
 输出为每个发射器的 GLB 及来源收据。
 运行时使用[刚体节点动画](rigid-node-animation.md)。
@@ -25,7 +25,7 @@
 源速度、寿命和透明度曲线由路径描述持有。
 
 ```powershell
-python tools/build_captured_spline_clips.py `
+python tools/cli/assets/build_captured_spline_clips.py `
   --input captured.glb --inventory logistics-production.json `
   --world logistics-world-transforms.json --bindings bindings.json `
   --output generated-flow --seed 20261022 --sample-rate 30

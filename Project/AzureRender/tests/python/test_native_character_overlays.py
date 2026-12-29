@@ -3,7 +3,7 @@ import engine_paths
 import copy,json,struct,subprocess,sys,tempfile,unittest
 from pathlib import Path
 try:
- from append_material_overlays import append_overlays
+ from cli.assets.append_material_overlays import append_overlays
 except ImportError:
  append_overlays=None
 from convert_material_semantics import read_asset,write_asset
@@ -49,7 +49,7 @@ class OverlayTests(unittest.TestCase):
   d=model();d['nodes'][0].pop('skin');d.pop('skins');d.pop('animations');c=config();c['overlays'][0]['uvSet']=0;c['overlays'][0]['material']['name']='annotation';out,_=append_overlays(d,c);self.assertEqual(out['meshes'][0]['primitives'][1]['attributes'],d['meshes'][0]['primitives'][0]['attributes'])
  def test_cli_keeps_binary_chunk_and_rejects_existing_provenance(self):
   with tempfile.TemporaryDirectory() as tmp:
-   p=Path(tmp);source=p/'source.glb';output=p/'overlay.glb';cfg=p/'config.json';tail=struct.pack('<II',4,0x004e4942)+b'1234';write_asset(source,model(),tail);source_bytes=source.read_bytes();cfg.write_text(json.dumps(config()));command=[sys.executable,str((engine_paths.TOOLS / 'append_material_overlays.py')),'--input',str(source),'--config',str(cfg),'--output',str(output)]
+   p=Path(tmp);source=p/'source.glb';output=p/'overlay.glb';cfg=p/'config.json';tail=struct.pack('<II',4,0x004e4942)+b'1234';write_asset(source,model(),tail);source_bytes=source.read_bytes();cfg.write_text(json.dumps(config()));command=[sys.executable,str((engine_paths.TOOLS / 'cli/assets/append_material_overlays.py')),'--input',str(source),'--config',str(cfg),'--output',str(output)]
    first=subprocess.run(command,capture_output=True,text=True);self.assertEqual(first.returncode,0,first.stderr);self.assertEqual(source.read_bytes(),source_bytes);self.assertEqual(read_asset(output)[1],tail);receipt=Path(str(output)+'.overlays.json');self.assertTrue(receipt.exists());saved=receipt.read_bytes();output.unlink();second=subprocess.run(command,capture_output=True,text=True);self.assertNotEqual(second.returncode,0);self.assertFalse(output.exists());self.assertEqual(receipt.read_bytes(),saved)
 
 if __name__=='__main__':unittest.main()

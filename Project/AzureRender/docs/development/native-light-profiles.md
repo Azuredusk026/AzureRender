@@ -1,6 +1,6 @@
 # 原生灯光绑定
 
-`tools/bind_native_light_profiles.py` 生成关卡快照。
+`tools/cli/assets/bind_native_light_profiles.py` 生成关卡快照。
 来源包括 ECS 灯光档案及明确选择的截帧常量。
 调用者须明确选择来源场景。
 转换属于内容工具层，运行时使用现有灯光契约。
@@ -21,7 +21,7 @@
 ## 命令
 
 ```powershell
-python tools/bind_native_light_profiles.py `
+python tools/cli/assets/bind_native_light_profiles.py `
   --level input.azurelevel --profiles lights.json `
   --source-scene base01_lv001 `
   --output bound.azurelevel --receipt binding.json
@@ -104,7 +104,7 @@ Cookie、有限长度和其他专用模式要求独立消费证明。
 输出灯光总量须符合运行时 128 盏的容量。
 
 ```powershell
-python tools/bind_native_light_profiles.py `
+python tools/cli/assets/bind_native_light_profiles.py `
   --level input.azurelevel --captured-constants lights.bin `
   --selection selection.json --source-scene base01_lv001 `
   --output active.azurelevel --receipt binding.json

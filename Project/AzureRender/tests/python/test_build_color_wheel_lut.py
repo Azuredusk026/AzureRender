@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from build_color_wheel_lut import build_lut, convert, prepare_wheels
+from cli.assets.build_color_wheel_lut import build_lut, convert, prepare_wheels
 
 
 def config():

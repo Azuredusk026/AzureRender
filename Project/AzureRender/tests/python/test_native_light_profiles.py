@@ -58,7 +58,7 @@ class NativeLightProfileTests(unittest.TestCase):
             root=Path(folder);source=root/'source.azurelevel';constants=root/'constants.bin';selected=root/'selection.json'
             source.write_text(json.dumps(level));constants.write_bytes(raw);selected.write_text(json.dumps(selection));before=source.read_bytes()
             output=root/'snapshot.azurelevel';receipt=root/'receipt.json'
-            command=[sys.executable,str((engine_paths.TOOLS / 'bind_native_light_profiles.py')),'--level',str(source),
+            command=[sys.executable,str((engine_paths.TOOLS / 'cli/assets/bind_native_light_profiles.py')),'--level',str(source),
                 '--captured-constants',str(constants),'--selection',str(selected),'--source-scene','fixture','--output',str(output),'--receipt',str(receipt)]
             completed=subprocess.run(command,check=True,capture_output=True,text=True)
             self.assertEqual(json.loads(completed.stdout)['createdLights'],2)
@@ -199,7 +199,7 @@ class NativeLightProfileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);level=root/'source.azurelevel';profile=root/'profiles.json';output=root/'bound.azurelevel';receipt=root/'receipt.json'
             level.write_text(json.dumps(self.level));profile.write_text(json.dumps(self.profile));before=level.read_bytes()
-            command=[sys.executable,str((engine_paths.TOOLS / 'bind_native_light_profiles.py')),
+            command=[sys.executable,str((engine_paths.TOOLS / 'cli/assets/bind_native_light_profiles.py')),
                 '--level',str(level),'--profiles',str(profile),'--source-scene','fixture','--output',str(output),'--receipt',str(receipt)]
             subprocess.run(command,check=True,capture_output=True)
             self.assertEqual(level.read_bytes(),before);self.assertEqual(json.loads(receipt.read_text())['binding']['boundLights'],2)

@@ -54,7 +54,7 @@
 
 ## 刚性表面的发光动画
 
-`tools/bind_rigid_emission_curve.py` 为指定材质槽生成 RGB 发光动画。
+`tools/cli/assets/bind_rigid_emission_curve.py` 为指定材质槽生成 RGB 发光动画。
 输入模型需包含不透明三角形网格、第一套 UV 及发光贴图。
 工具保留源纹理、采样器、底色和节点层级。
 贴图 RGB 作为发光颜色，透明度作为覆盖率。
@@ -74,7 +74,7 @@
 ```
 
 ```powershell
-python -B tools/bind_rigid_emission_curve.py --input lamp.glb --curve light.json --output lamp-animated.glb
+python -B tools/cli/assets/bind_rigid_emission_curve.py --input lamp.glb --curve light.json --output lamp-animated.glb
 ```
 
 目标文件使用源模型所在目录和格式。

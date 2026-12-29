@@ -2,7 +2,7 @@
 import engine_paths  # Shared tool imports for direct runs and discovery.
 import unittest
 
-from apply_clip_translation import apply_pose, read_pose
+from cli.assets.apply_clip_translation import apply_pose, read_pose
 
 
 CLIP = """%YAML 1.1

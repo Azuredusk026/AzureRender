@@ -1,10 +1,10 @@
 # 重复底色纹理烘焙
 
-`tools/bake_albedo_detail.py` 将静态重复图层合成到模型使用的底色图。
+`tools/cli/assets/bake_albedo_detail.py` 将静态重复图层合成到模型使用的底色图。
 输出采用底图分辨率，适用于两层共享 UV 且混合强度固定的表面。
 
 ```powershell
-python tools/bake_albedo_detail.py --base base.png --detail grain.png --repeat 4 2 --opacity 0.25 --output mixed.png
+python tools/cli/assets/bake_albedo_detail.py --base base.png --detail grain.png --repeat 4 2 --opacity 0.25 --output mixed.png
 ```
 
 `--repeat` 指定横向和纵向的正整数重复次数。`--opacity` 的范围为零至一。

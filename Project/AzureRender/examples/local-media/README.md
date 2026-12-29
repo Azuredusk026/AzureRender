@@ -14,7 +14,7 @@
 
 ```powershell
 $mediaRun = python -B tools/artifact_cleanup.py --new-run local-media-example --planned-bytes 16777216
-python -B tools/build_local_media_example.py --output "$mediaRun/workspace"
+python -B tools/cli/assets/build_local_media_example.py --output "$mediaRun/workspace"
 & $player --project "$mediaRun/workspace/project.azureproject" --save-root "$mediaRun/profile" --resource-root $resources --width 1280 --height 720
 python -B tools/artifact_cleanup.py --finish $mediaRun
 ```

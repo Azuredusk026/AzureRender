@@ -23,7 +23,7 @@ from render_capture_layout import MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
 def run(player,output,validation='any',case='vertex'):
     output.mkdir(parents=True,exist_ok=False)
     inputs=[player.resolve(),Path(__file__).resolve(),Path(__file__).with_name('test_unlit_texture_layers_gpu.py'),
-        (engine_paths.TOOLS / 'create_visibility_fixture.py'),(engine_paths.TOOLS / 'convert_material_semantics.py'),
+        (engine_paths.TOOLS / 'create_visibility_fixture.py'),(engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py'),
         *sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     frozen=fingerprint();records=[];images={};maximum=0

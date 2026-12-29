@@ -6,7 +6,7 @@ import unittest
 
 from PIL import Image
 
-from bind_unlit_card import convert
+from cli.assets.bind_unlit_card import convert
 from convert_material_semantics import read_asset, write_asset
 
 

@@ -28,7 +28,7 @@ class CapturedPhasePatchTests(unittest.TestCase):
             for name, value in [("level", level), ("batch", {"emitters": [emitter]}),
                                 ("matches", {"instances": instances})]:
                 (root / name).write_text(json.dumps(value), encoding="utf8")
-            return subprocess.run([sys.executable, str((engine_paths.TOOLS / 'fit_captured_emitter_phase.py')), "--level", str(root / "level"),
+            return subprocess.run([sys.executable, str((engine_paths.TOOLS / 'cli/assets/fit_captured_emitter_phase.py')), "--level", str(root / "level"),
                 "--batch", str(root / "batch"), "--matches", str(root / "matches"),
                 "--node", "lift", "--emitter", "test", "--max-error-seconds", ".05"],
                 text=True, capture_output=True)

@@ -128,6 +128,9 @@ set_tests_properties(AzureTools.Fixtures PROPERTIES LABELS tools TIMEOUT 60)
 add_test(NAME AzureTools.PythonLayout COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_python_layout.py")
 set_tests_properties(AzureTools.PythonLayout PROPERTIES LABELS tools TIMEOUT 60)
+add_test(NAME AzureTools.Commands COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_tool_commands.py")
+set_tests_properties(AzureTools.Commands PROPERTIES LABELS tools TIMEOUT 60)
 add_test(NAME AzureTools.MaterialViewCoverage COMMAND "${Python3_EXECUTABLE}" -B
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/python/test_material_view_coverage.py")
 set_tests_properties(AzureTools.MaterialViewCoverage PROPERTIES LABELS tools TIMEOUT 60

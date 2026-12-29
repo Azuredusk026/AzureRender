@@ -1,6 +1,6 @@
 # 法线图方向转换
 
-工具入口为 `tools/normal_map_orientation.py`。
+工具入口为 `tools/cli/assets/normal_map_orientation.py`。
 输入为已经编码的 RGB 或 RGBA 法线图。
 源方向与目标方向均须显式声明。
 转换属于内容处理，渲染器沿用既有法线输入。
@@ -20,7 +20,7 @@
 ## 使用
 
 ```powershell
-python tools/normal_map_orientation.py --input normal.png `
+python tools/cli/assets/normal_map_orientation.py --input normal.png `
   --output normal-negative-y.png `
   --source-y positive --target-y negative
 ```

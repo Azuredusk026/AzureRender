@@ -150,7 +150,7 @@ P2 表示兼容、维护及扩展风险。
 
 A03 至 A06 的依据为 [MaterialData.cpp](../../src/assets/MaterialData.cpp)。
 相关入口是 `builtins`、`interpret` 和 `applyMaterialBindings`。
-版本差异见 [Schema](../../schemas/azure_render_material.schema.json) 与[校验器](../../tools/validate_material_profiles.py)。
+版本差异见 [Schema](../../schemas/azure_render_material.schema.json) 与[校验器](../../tools/cli/assets/validate_material_profiles.py)。
 加载器入口为 [GltfLoader.cpp](../../src/assets/GltfLoader.cpp)。
 
 A07 的互斥复用目前有加载校验，不能直接判为故障。

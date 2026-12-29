@@ -30,7 +30,7 @@ assert Path(room_frame_metrics.__file__) == root / 'archive/npr_room/room_frame_
 assert Path(direct.__file__) == Path(room_frame_metrics.__file__)
 assert Path(spline_bake.__file__) == root / 'archive/endfield_native/spline_bake.py'
 assert before == sys.path
-from build_captured_spline_clips import tool_sources
+from cli.assets.build_captured_spline_clips import tool_sources
 sources = tool_sources()
 assert len(sources) == 5 and all(p.is_file() for p in sources.values())
 assert sources[str(Path('endfield_native/spline_bake.py'))] == Path(spline_bake.__file__)

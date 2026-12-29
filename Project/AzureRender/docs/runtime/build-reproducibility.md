@@ -59,7 +59,7 @@ Windows CI 分别构建 Debug 和 Release，检查测试发现、公共回归和
 
 ```powershell
 .\tools\msvc_env.bat python tools/prepare_fbx_tool.py
-python tools/character_intake.py --asset "$env:AZURE_CHARACTER_ASSET" `
+python tools/cli/assets/character_intake.py --asset "$env:AZURE_CHARACTER_ASSET" `
   --idle "$env:AZURE_IDLE_SOURCE" --walk "$env:AZURE_WALK_SOURCE" `
   --output build/f1/character-intake.json
 ```

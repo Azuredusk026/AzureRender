@@ -80,7 +80,7 @@ python tests/python/test_scene_visibility_gpu.py --executable build/ninja-msvc-r
 以源对象的完整层级路径为值。每个目标节点应具有资源引用。
 
 ```text
-python -B tools/apply_capture_visibility.py input.azurelevel paths.json frame.json output.azurelevel --import-name RoomScene
+python -B tools/cli/assets/apply_capture_visibility.py input.azurelevel paths.json frame.json output.azurelevel --import-name RoomScene
 ```
 
 输入帧包含完整的 `activeObjects` 和 `renderers` 记录，且

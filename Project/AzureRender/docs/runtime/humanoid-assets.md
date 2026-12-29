@@ -10,13 +10,13 @@
 
 ## 人形重映射契约
 
-[骨骼映射](../../tools/humanoid_contract.py)读取第一版 `rig.json` 的 `bones`。
+[骨骼映射](../../tools/cli/assets/humanoid_contract.py)读取第一版 `rig.json` 的 `bones`。
 每个语义关节指向从模型根开始的完整路径，路径分隔符为 `/`。
 必填项为髋、脊柱、头部，以及左右上臂、前臂、手、大腿、小腿和脚。
 胸、颈、肩和脚趾可按骨架补充。路径必须唯一，允许中间存在辅助关节。
 映射在采样前检查链方向、缺失节点、重复关节和循环引用。
 
-[重定向工具](../../tools/retarget_animation.py)使用成对的 `--source-rig` 与 `--target-rig`。
+[重定向工具](../../tools/cli/assets/retarget_animation.py)使用成对的 `--source-rig` 与 `--target-rig`。
 源路径沿采样器的父节点链解析，目标路径沿 glTF 子节点链解析。
 两套骨架使用 Y 轴向上、正缩放和正交绑定轴，输入节点采用分解变换。
 每个姿态使用源骨骼相对绑定姿态的世界旋转增量。

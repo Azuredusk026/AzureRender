@@ -382,7 +382,7 @@ Bloom 只提取超过 Threshold 的能量。受光面应该清楚，但不能依
 环境和补光混合半量色阶归一化色度。
 色阶关闭时采用中性间接光响应。
 
-图集由 `tools/build_toon_ramp_atlas.py` 生成。
+图集由 `tools/cli/assets/build_toon_ramp_atlas.py` 生成。
 输入为 `assets_public/toon_ramp_profiles.json`。
 表面夹具覆盖脸部、身体、白色和零值色阶。
 角色验收检查肩颈、脸部及三种光照预设。

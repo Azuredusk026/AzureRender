@@ -1,7 +1,7 @@
 import engine_paths  # Shared tool imports for direct runs and discovery.
 import unittest
 
-from build_diffuse_band_ramp import make_ramp
+from cli.assets.build_diffuse_band_ramp import make_ramp
 
 
 class DiffuseBandsTests(unittest.TestCase):

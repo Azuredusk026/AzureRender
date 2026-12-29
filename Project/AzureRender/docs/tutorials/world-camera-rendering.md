@@ -14,7 +14,7 @@
 需要另建演示时，在源码目录运行：
 
 ```powershell
-python tools/create_pathtracing_project.py --output D:/Project/MyTracingDemo
+python tools/cli/assets/create_pathtracing_project.py --output D:/Project/MyTracingDemo
 ```
 
 输出目录必须为空。

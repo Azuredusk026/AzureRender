@@ -1,0 +1,1 @@
+"""AzureRender assets commands."""

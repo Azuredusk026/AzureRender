@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from create_pathtracing_project import create
+from cli.assets.create_pathtracing_project import create
 
 
 def run(executable, root):

@@ -183,7 +183,7 @@ CMake 发现 DXC 时提供 `AzureProjectedReflectionShaders`。
 独立编译及校验工具按以下方式执行。
 
 ```powershell
-python tools/compile_projected_reflection.py `
+python tools/cli/assets/compile_projected_reflection.py `
   --sdk D:/Tools/VulkanSDK/1.4.350.0 `
   --output build/runs/<任务目录>/compiler
 ```

@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 import numpy as np
 
-from bind_attachment_to_joint import bind, bind_vectors
+from cli.assets.bind_attachment_to_joint import bind, bind_vectors
 
 
 class BindAttachmentTests(unittest.TestCase):

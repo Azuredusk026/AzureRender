@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from localize_irradiance_grid import localize
+from cli.assets.localize_irradiance_grid import localize
 
 
 class LocalProbeTests(unittest.TestCase):

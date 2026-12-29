@@ -194,7 +194,7 @@ GPU 夹具入口为 `python -m native_render.irradiance_lab`。
 
 ## 双方向环境光转换
 
-`tools/build_directional_ambient.py` 从二阶网格生成线性网格。
+`tools/cli/assets/build_directional_ambient.py` 从二阶网格生成线性网格。
 该工具适用于用两个方向近似环境光的卡通材质对照。
 输入的世界方向指向主光，颜色为已乘强度的线性 RGB。
 可选亮度上限作用于环境亮端与主光颜色之和。
@@ -205,7 +205,7 @@ GPU 夹具入口为 `python -m native_render.irradiance_lab`。
 同一关卡中，引用该网格的接收材质都会受到影响。
 
 ```powershell
-python -B tools/build_directional_ambient.py --input source.aziv --output paired.aziv --to-light 0 1 0 --light-rgb 0.2 0.25 0.2 --light-ceiling 1
+python -B tools/cli/assets/build_directional_ambient.py --input source.aziv --output paired.aziv --to-light 0 1 0 --light-rgb 0.2 0.25 0.2 --light-ceiling 1
 ```
 
 输出使用新路径，原网格可直接用于回退。
@@ -213,12 +213,12 @@ python -B tools/build_directional_ambient.py --input source.aziv --output paired
 
 ## 均匀辐照的局部作用范围
 
-`tools/localize_irradiance_grid.py` 从空间上均匀的线性或二阶网格生成局部体积。
+`tools/cli/assets/localize_irradiance_grid.py` 从空间上均匀的线性或二阶网格生成局部体积。
 `--lower` 与 `--upper` 是完整接收辐照的世界坐标范围，`--spacing` 为采样间距。
 工具把范围向外对齐到格点，并在六个方向各增加一层权重为零的边界。
 内部样本保留源系数与权重。边界层通过已有的三线性插值过渡到场景照明。
 输出体积须位于源网格内。以下命令将结果写入新文件。
 
 ```text
-python -B tools/localize_irradiance_grid.py input.aziv local.aziv --lower 0 0 0 --upper 1 1 1 --spacing 0.1
+python -B tools/cli/assets/localize_irradiance_grid.py input.aziv local.aziv --lower 0 0 0 --upper 1 1 1 --spacing 0.1
 ```

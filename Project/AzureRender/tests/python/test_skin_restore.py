@@ -1,7 +1,7 @@
 """Source weights must match geometry without inventing influences."""
 import engine_paths  # Shared tool imports for direct runs and discovery.
 import unittest
-from restore_skin_weights import SourceWeights
+from cli.assets.restore_skin_weights import SourceWeights
 
 class SourceWeightTests(unittest.TestCase):
     def test_exact_match_and_source_bone_name_mapping(self):

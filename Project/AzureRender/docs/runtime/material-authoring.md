@@ -201,7 +201,7 @@ SDF 头节点按所绑定模型的节点名称解析。
 AzureMaterialValidator model.glb
 AzureMaterialValidator --slots model.glb
 AzureMaterialValidator surface.azurematerial uuid-paths.json
-python tools/validate_material_profiles.py model.glb
+python tools/cli/assets/validate_material_profiles.py model.glb
 ```
 
 `--slots` 读取材质名称、显式身份及隐式材质。
@@ -319,7 +319,7 @@ glTF 与完整画像共用最终输入槽的解释规则。
 
 ## 线性 HDR 发光贴图
 
-`tools/bind_material_emission.py` 按稳定槽标识导出完整材质文档。
+`tools/cli/assets/bind_material_emission.py` 按稳定槽标识导出完整材质文档。
 `--model` 指向源 glTF 或 GLB，`--slot` 指定材质槽。
 `--emission-asset` 指定已登记的 sRGB 发光贴图 UUID。
 `--linear-rgb` 接收三个线性颜色分量，允许分量大于一。

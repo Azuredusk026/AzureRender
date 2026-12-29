@@ -44,7 +44,7 @@ ORM 的绿色表示粗糙度，蓝色表示金属度。
 先[导入本机角色](../../projects/Core3CShowcase/README.md#本机资源)，再从引擎目录运行生成器。命令中的 Blender 路径按本机安装位置调整。
 
 ```powershell
-python tools/generate_exploration_environment.py --output build/my-exploration --blender E:/Blender/blender.exe
+python tools/cli/assets/generate_exploration_environment.py --output build/my-exploration --blender E:/Blender/blender.exe
 build/ninja-msvc-release/AzurePlayer.exe --project build/my-exploration/project.azureproject
 ```
 

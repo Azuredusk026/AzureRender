@@ -2,7 +2,7 @@ import engine_paths  # Shared tool imports for direct runs and discovery.
 import copy
 import unittest
 import struct
-import character_intake as intake
+from cli.assets import character_intake as intake
 
 class ResourceValidationTests(unittest.TestCase):
     def test_missing_optional_clip_does_not_require_retarget(self):

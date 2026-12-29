@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
-from prepare_character import prepare
+from cli.assets.prepare_character import prepare
 
 
 class PreparationTests(unittest.TestCase):

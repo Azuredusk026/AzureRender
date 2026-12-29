@@ -179,5 +179,5 @@ Player 与编辑器使用同一设置和装配描述。
 
 集成工具为 `tests/python/test_editor_general_workflow.py`。
 它创建场景项目，并通过生产服务完成制作与重开。
-人工素材由 `tools/prepare_editor_review_assets.py` 准备。
+人工素材由 `tools/cli/assets/prepare_editor_review_assets.py` 准备。
 来源、许可和内容指纹随素材清单保存。

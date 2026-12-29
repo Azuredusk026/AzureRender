@@ -4,7 +4,7 @@ import argparse,json,subprocess,sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from create_pathtracing_project import create
+from cli.assets.create_pathtracing_project import create
 def run(exe,root):
     root=Path(root).resolve();root.mkdir(parents=True,exist_ok=True)
     project=root/'project/project.azureproject'

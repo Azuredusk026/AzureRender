@@ -4,7 +4,7 @@
 
 模型几何、动画、关节数据、Morph 数据和 2×2 纹理均嵌入文件。单关节线性动画与位置 Morph 目标用于比较 Compute 与顶点着色器回退。
 
-`toon_ramp_profiles.json` 是版本化的角色 Ramp 配置；`toon_ramp_atlas.ppm` 是对应的线性 RGB 采样图集。使用 `python tools/build_toon_ramp_atlas.py --check` 校验图集。
+`toon_ramp_profiles.json` 是版本化的角色 Ramp 配置；`toon_ramp_atlas.ppm` 是对应的线性 RGB 采样图集。使用 `python tools/cli/assets/build_toon_ramp_atlas.py --check` 校验图集。
 
 `showcase_looks.json` 保存角色色调、Bloom 和轮廓预设。加载器按配置结构与字段范围校验预设。
 

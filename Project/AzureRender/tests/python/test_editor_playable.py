@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from create_editor_tutorial import prepare_empty
+from cli.assets.create_editor_tutorial import prepare_empty
 
 SOURCE = engine_paths.ROOT / 'assets_public' / 'exploration'
 

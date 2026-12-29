@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
-import character_intake
+from cli.assets import character_intake
 
 
 class IntakeTests(unittest.TestCase):

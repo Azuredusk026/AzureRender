@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from build_directional_ambient import convert, project
+from cli.assets.build_directional_ambient import convert, project
 
 
 def volume(cells):

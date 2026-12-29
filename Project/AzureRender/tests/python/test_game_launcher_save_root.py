@@ -12,7 +12,7 @@ import time
 import uuid
 import wave
 
-from build_local_media_example import build
+from cli.assets.build_local_media_example import build
 from test_local_media_player import native_selection, pattern, snapshot_bytes
 from fixtures.player_session import playing
 from project_data import digest, save as write

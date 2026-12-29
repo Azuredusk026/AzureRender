@@ -70,11 +70,11 @@ def verify(build,backend,evidence,configuration):
         project=root/workflow
         if workflow=='controller' and not (engine_paths.ROOT/'assets_public/third_person/game/.azure/manny').exists():
             # No local UE import on CI. Select the reference controller explicitly.
-            from create_managed_project import make
+            from cli.assets.create_managed_project import make
             from character_test_fixture import copy_courtyard_fixture
             make(player, build/'managed', backend, workflow, project, controller=copy_courtyard_fixture)
         else:
-            run(workflow+'-create',[sys.executable,(engine_paths.TOOLS / 'create_managed_project.py'),
+            run(workflow+'-create',[sys.executable,(engine_paths.TOOLS / 'cli/assets/create_managed_project.py'),
                 '--player',player,'--artifacts',build/'managed','--backend',backend,'--workflow',workflow,'--output',project])
         if workflow == "annotation" and configuration == "Release":
             reuse_fixture_id(project / "project.azureproject", evidence / "package", evidence / "annotation-moved.log")

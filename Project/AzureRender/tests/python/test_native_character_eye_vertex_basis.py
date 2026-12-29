@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from convert_eye_vertex_basis import convert_eye_basis
+from cli.assets.convert_eye_vertex_basis import convert_eye_basis
 from endfield_native.character_tangents import accessor
 
 

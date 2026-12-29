@@ -112,7 +112,7 @@ def noise_band_pixels(surface, time, second):
 def run(player,root,expected_validation='any',selected=None):
     root.mkdir(parents=True,exist_ok=False);assets=root/'assets';assets.mkdir()
     inputs=[player.resolve(),Path(__file__).resolve(),(engine_paths.TOOLS / 'create_visibility_fixture.py'),
-        (engine_paths.TOOLS / 'convert_material_semantics.py'),*sorted((player.parent/'shaders').glob('*.spv'))]
+        (engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py'),*sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     frozen=fingerprint();(root/'input-fingerprints.json').write_text(json.dumps(frozen,indent=2))
     surface(assets/'surface.gltf',double_sided=True);template=json.loads((assets/'surface.gltf').read_text())

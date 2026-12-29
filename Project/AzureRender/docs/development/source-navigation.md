@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 当前实现 | `src/`、`shaders/`、`managed/` | 定位类型、生产调用和着色逻辑 |
 | 回归 | [Python 测试](../../tests/python/README.md)、[CTest 登记](../../tests/cmake/Workspace.cmake)和 `tests/` | 查找验证入口和夹具 |
-| 开发工具 | `tools/` | 查询制作、发布和维护步骤 |
+| 资产与项目制作 | [生产命令](../../tools/cli/README.md)、[探索项目生成](../../tools/cli/assets/create_playable_project.py) | 项目生成、动画与材质转换 |
 | 构建与数据契约 | `CMakeLists.txt`、`cmake/`、`schemas/` | 核对目标、依赖和数据格式 |
 | 使用与设计说明 | `docs/runtime/`、`docs/tutorials/`、`docs/architecture/` | 理解现行契约和操作 |
 | 任务与历史证据 | `docs/plans/`、`docs/acceptance/`、`docs/history/` | 查询范围、来源和实际验收 |

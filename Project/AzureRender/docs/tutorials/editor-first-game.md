@@ -12,7 +12,7 @@
 先按[本机资源说明](../../projects/Core3CShowcase/README.md#本机资源)导入 UE5 的 Manny。以下命令会在空目录创建关卡，并准备主角、向导、脚本、动画图和 Prefab。
 
 ```powershell
-python tools/create_editor_tutorial.py --output "D:/Games/My Exploration"
+python tools/cli/assets/create_editor_tutorial.py --output "D:/Games/My Exploration"
 & "D:/AzureEngine/bin/AzureRender.exe" --editor-project "D:/Games/My Exploration/project.azureproject"
 ```
 

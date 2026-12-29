@@ -361,13 +361,13 @@ baseSampleUv = evaluateLayerUv(uv0, baseUv, materialSeconds) + offset
 
 ## 无光照透明贴片
 
-使用 `tools/bind_unlit_card.py` 将带透明度的 PNG 绑定到 GLB 中指定的材质槽。
+使用 `tools/cli/assets/bind_unlit_card.py` 将带透明度的 PNG 绑定到 GLB 中指定的材质槽。
 `--base-color` 接受线性红、绿、蓝与透明度四个分量，默认值均为一。
 双面贴片使用 `--double-sided`。输出路径须为新文件。
 含相对资源引用的模型应输出到原模型所在目录，确保引用继续指向相同资源。
 
 ```powershell
-python tools/bind_unlit_card.py --input paper.glb --slot name:card --texture shadow.png --double-sided --output paper-card.glb
+python tools/cli/assets/bind_unlit_card.py --input paper.glb --slot name:card --texture shadow.png --double-sided --output paper-card.glb
 ```
 
 工具将纹理嵌入输出模型，保留其他槽和几何数据。

@@ -12,7 +12,7 @@ import threading
 import time
 import zlib
 
-from build_local_media_example import build
+from cli.assets.build_local_media_example import build
 from fixtures.player_session import playing
 from project_data import digest, save as write
 

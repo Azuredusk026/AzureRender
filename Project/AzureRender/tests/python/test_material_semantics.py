@@ -135,7 +135,7 @@ class MaterialSemanticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.tool.complete_material_document(material,source,{'3':identity})
 
     def setUp(self):
-        path = (engine_paths.TOOLS / 'convert_material_semantics.py')
+        path = (engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py')
         self.assertTrue(path.exists(), 'Material conversion implementation is missing')
         spec = importlib.util.spec_from_file_location('semantics', path)
         self.tool = importlib.util.module_from_spec(spec)
@@ -213,7 +213,7 @@ class MaterialSemanticsTests(unittest.TestCase):
             source = Path(directory) / 'source.gltf'
             raw = b'{"materials": []}'
             source.write_bytes(raw)
-            result = subprocess.run([sys.executable, str((engine_paths.TOOLS / 'convert_material_semantics.py')),
+            result = subprocess.run([sys.executable, str((engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py')),
                 '--input', str(source), '--output', str(source)], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(source.read_bytes(), raw)

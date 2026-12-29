@@ -29,6 +29,10 @@ src/app/cmake/ApplicationTargets.cmake src/render/RenderGraph.cpp shaders/mesh.f
 examples/render-only/CMakeLists.txt examples/render-only/RenderOnlyModule.cpp
 examples/render-only/create_demo.py tests/python/engine_paths.py tests/python/test_render_review_demo.py tools/package_source_review.py
 tools/spirv_layout.py tests/python/test_scene_shader_layout.py tools/render_capture_layout.py
+tools/cli/__init__.py tools/cli/assets/__init__.py
+tools/compile_shader_module.py tools/cli/assets/compile_shader_module.py
+tools/generate_shader_types.py tools/cli/assets/generate_shader_types.py
+shaders/modules/shared-layout.json
 examples/render-graph/main.cpp examples/render-graph/check_schedule.cpp examples/render-graph/README.md
 examples/render-graph/CMakeLists.txt examples/render-graph/inspect.html
 tests/cmake/RenderEssentials.cmake tests/RenderGraphBlackboardTests.cpp tests/RenderGraphTests.cpp

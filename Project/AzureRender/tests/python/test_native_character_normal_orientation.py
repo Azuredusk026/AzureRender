@@ -9,7 +9,7 @@ import unittest
 from PIL import Image
 
 try:
-    from normal_map_orientation import convert_normal_y
+    from cli.assets.normal_map_orientation import convert_normal_y
 except ImportError:
     convert_normal_y = None
 
@@ -69,7 +69,7 @@ class NormalOrientationTests(unittest.TestCase):
             output = folder/'converted.png'
             provenance = output.with_suffix('.png.orientation.json')
             provenance.write_text('retained provenance\n')
-            tool = (engine_paths.TOOLS / 'normal_map_orientation.py')
+            tool = (engine_paths.TOOLS / 'cli/assets/normal_map_orientation.py')
             command = [sys.executable, str(tool), '--input', str(source), '--output', str(output),
                        '--source-y', 'positive', '--target-y', 'negative']
             result = subprocess.run(command, capture_output=True)

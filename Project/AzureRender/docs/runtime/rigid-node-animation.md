@@ -81,7 +81,7 @@ TextureMaterialImport 验证导入侧既有纹理行为。
 带表情预设的角色按节点路径、局部变换、关节索引和逆绑定矩阵核对骨架指纹。可将附件的全部顶点绑定到现有关节，使附件随角色动作和注视姿态移动。输入模型应包含一个蒙皮，附件应为最后加入的刚性网格节点，直接挂在目标关节下。
 
 ```text
-python -B tools/bind_attachment_to_joint.py staged.glb <附件节点名> bound.glb
+python -B tools/cli/assets/bind_attachment_to_joint.py staged.glb <附件节点名> bound.glb
 ```
 
 工具根据关节的逆绑定矩阵求出绑定空间中的顶点位置和方向。位置采用仿射变换，法线采用逆转置，切线采用线性部分并归一化。每个顶点引用同一个关节，权重为一。附件使用保持绕序的变换，纹理坐标、材质与索引沿用输入。

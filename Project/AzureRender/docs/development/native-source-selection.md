@@ -28,7 +28,7 @@ Blender 入口为 `archive/endfield_native/build_scene_preview.py`。
 所有命令在 `Project/AzureRender` 目录执行。
 
 ```powershell
-python tools/select_native_scene_sources.py `
+python tools/cli/assets/select_native_scene_sources.py `
   --inventory <原生清单.json> --level <输入.azurelevel> `
   --source-chunk <完整来源块路径> `
   --output <新关卡.azurelevel> --receipt <新收据.json>

@@ -113,7 +113,7 @@ Face SDF 使用头部绑定基底与有效贴图。Hair HN/P 按资源语义解�
 ### 文件级任务
 
 - [x] 用 `tools/audit_brow_mesh.js` 核对眉毛、睫毛小岛和骨骼权重。
-- [x] 扩展 `tools/audit_face_sdf_compatibility.py` 与材质校验报告。
+- [x] 扩展 `tools/cli/assets/audit_face_sdf_compatibility.py` 与材质校验报告。
 - [x] 核对 `src/assets/GltfLoader.*` 的贴图、特征、通道和材质传递。
 - [x] 在 `shaders/mesh.vert`、`mesh.frag` 与必要 Pass 中完成眉毛显示。
 - [x] 在 `src/scenes/CharacterSceneRenderer.*` 校验透明排序和深度规则。
@@ -322,8 +322,8 @@ ctest --test-dir build/ninja-msvc-debug -C Debug --output-on-failure
 .\tools\msvc_env.bat cmake -DBUILD_DIR=build/ninja-msvc-release -DCONFIG=Release -P tools/run_release_gate.cmake
 
 # 将主角路径写入本机环境变量 AZURE_CHARACTER_ASSET。
-python tools/validate_material_profiles.py "$env:AZURE_CHARACTER_ASSET"
-python tools/audit_face_sdf_compatibility.py "$env:AZURE_CHARACTER_ASSET" --require-compatible
+python tools/cli/assets/validate_material_profiles.py "$env:AZURE_CHARACTER_ASSET"
+python tools/cli/assets/audit_face_sdf_compatibility.py "$env:AZURE_CHARACTER_ASSET" --require-compatible
 node tools/audit_brow_mesh.js "$env:AZURE_CHARACTER_ASSET"
 .\tools\run_character_qa.ps1 -Executable build/ninja-msvc-release/AzureRender.exe `
   -Asset "$env:AZURE_CHARACTER_ASSET" -OutputRoot build/qa/r5 -Mode all

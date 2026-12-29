@@ -1,6 +1,6 @@
 # 动画循环闭合
 
-内容工具入口为 `tools/bake_animation_loop.py`。
+内容工具入口为 `tools/cli/assets/bake_animation_loop.py`。
 工具向嵌入式 GLB 追加一个循环片段。
 原始片段、节点、蒙皮、网格和纹理完整保留。
 输出资产通过既有动画状态图选择新增片段。
@@ -25,7 +25,7 @@
 ## 使用与边界
 
 ```powershell
-python tools/bake_animation_loop.py --input character.glb `
+python tools/cli/assets/bake_animation_loop.py --input character.glb `
   --output character-loop.glb --clip 0 `
   --name idle-loop-closed --blend-seconds 0.15
 ```

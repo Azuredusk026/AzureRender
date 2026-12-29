@@ -2,7 +2,7 @@ import engine_paths  # Shared tool imports for direct runs and discovery.
 import copy
 import unittest
 
-from apply_capture_visibility import apply_capture
+from cli.assets.apply_capture_visibility import apply_capture
 
 
 class CaptureVisibilityTests(unittest.TestCase):

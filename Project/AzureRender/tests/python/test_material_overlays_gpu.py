@@ -22,8 +22,8 @@ from test_unlit_texture_layers_gpu import layer, profile, png_uri, linear
 def run(player, output, validation):
     output.mkdir(parents=True, exist_ok=False)
     root=engine_paths.ROOT
-    inputs=[player, Path(__file__), root/'tools/append_material_overlays.py',
-            root/'tools/convert_material_semantics.py', root/'tools/create_visibility_fixture.py',
+    inputs=[player, Path(__file__), root/'tools/cli/assets/append_material_overlays.py',
+            root/'tools/cli/assets/convert_material_semantics.py', root/'tools/create_visibility_fixture.py',
             root/'tests/python/test_unlit_texture_layers_gpu.py', *sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     frozen=fingerprint();records=[];images={}
@@ -57,7 +57,7 @@ def run(player, output, validation):
                     extras=dict(azureRenderMaterial=dict(schemaVersion=2,**{'class':'generic'},
                         features=['unlit-surface','unlit-texture-layers'],surface=p))))])
             config_path=folder/'overlays.json';config_path.write_text(json.dumps(config));model_path=assets/'overlaid.gltf'
-            subprocess.run([sys.executable,str(root/'tools/append_material_overlays.py'),'--input',str(source),
+            subprocess.run([sys.executable,str(root/'tools/cli/assets/append_material_overlays.py'),'--input',str(source),
                 '--config',str(config_path),'--output',str(model_path)],check=True,capture_output=True)
             level=dict(schemaVersion=1,id=name,sceneType='character',resources=[dict(id='surface',asset='assets:/overlaid.gltf')],
                 nodes=[dict(id='surface',resourceId='surface'),dict(id='camera',components={

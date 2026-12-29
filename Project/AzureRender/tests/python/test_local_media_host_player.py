@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from build_local_media_example import build
+from cli.assets.build_local_media_example import build
 from project_data import digest, save as write
 from fixtures.player_session import playing
 

@@ -11,7 +11,7 @@ import subprocess
 import numpy as np
 from PIL import Image
 
-from bind_rigid_emission_curve import convert
+from cli.assets.bind_rigid_emission_curve import convert
 from create_visibility_fixture import component, surface
 from test_unlit_texture_layers_gpu import linear, png_uri
 

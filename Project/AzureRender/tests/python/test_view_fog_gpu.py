@@ -33,7 +33,7 @@ CASES=('alpha','additive','none','disabled','absent','camera-mismatch','aspect-m
 def run(player, output, validation, selected, stage=0):
     output.mkdir(parents=True,exist_ok=False)
     dependencies=[player,Path(__file__),(engine_paths.TOOLS / 'create_visibility_fixture.py'),
-                  (engine_paths.TOOLS / 'convert_material_semantics.py'),
+                  (engine_paths.TOOLS / 'cli/assets/convert_material_semantics.py'),
                   Path(__file__).with_name('test_unlit_texture_layers_gpu.py'),
                   *sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in dependencies}

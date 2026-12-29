@@ -29,7 +29,7 @@ $env:VCPKG_ROOT = "C:/path/to/vcpkg"
 项目中的清单保存类型与程序集引用。
 
 ```powershell
-python tools/create_managed_project.py --player build/ninja-msvc-release/AzurePlayer.exe --artifacts build/ninja-msvc-release/managed --backend coreclr --workflow annotation --output "D:/Games/Managed Annotation"
+python tools/cli/assets/create_managed_project.py --player build/ninja-msvc-release/AzurePlayer.exe --artifacts build/ninja-msvc-release/managed --backend coreclr --workflow annotation --output "D:/Games/Managed Annotation"
 ./build/ninja-msvc-release/AzurePlayer.exe --project "D:/Games/Managed Annotation/project.azureproject" --check-project
 ./build/ninja-msvc-release/AzureRender.exe --editor-project "D:/Games/Managed Annotation/project.azureproject"
 ```
@@ -46,7 +46,7 @@ python tools/create_managed_project.py --player build/ninja-msvc-release/AzurePl
 WASD、空格与 Shift 分别控制移动、跳跃和冲刺。
 
 ```powershell
-python tools/create_managed_project.py --player build/ninja-msvc-release/AzurePlayer.exe --artifacts build/ninja-msvc-release/managed --backend nativeaot --workflow controller --output "D:/Games/Managed Controller"
+python tools/cli/assets/create_managed_project.py --player build/ninja-msvc-release/AzurePlayer.exe --artifacts build/ninja-msvc-release/managed --backend nativeaot --workflow controller --output "D:/Games/Managed Controller"
 ./build/ninja-msvc-release/AzurePlayer.exe --project "D:/Games/Managed Controller/project.azureproject"
 ```
 

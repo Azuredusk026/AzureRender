@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from character_test_fixture import copy_asset_fixture, copy_courtyard_fixture
-from create_editor_tutorial import prepare_empty
+from cli.assets.create_editor_tutorial import prepare_empty
 from mannequin.samples import MOUNT, SAMPLES, copy_example, require_import
 
 
@@ -34,7 +34,7 @@ class CharacterSampleTests(unittest.TestCase):
             root = Path(tmp)
             with patch.dict(SAMPLES, {name: root / name for name in SAMPLES}):
                 for filename, extra in commands:
-                    path = engine_paths.TOOLS / filename
+                    path = engine_paths.TOOLS / 'cli/assets' / filename
                     output = root / filename.removesuffix(".py")
                     argv = [str(path), "--output", str(output), *extra]
                     err = io.StringIO()

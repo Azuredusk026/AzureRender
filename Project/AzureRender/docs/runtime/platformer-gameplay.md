@@ -76,7 +76,7 @@ Blender 生成平台与金币，脚本合成五类音效。
 
 ```powershell
 python tools/measure_character_jump.py --executable build/ninja-msvc-debug/AzurePlatformerPhysicsTests.exe --output build/movement.json
-python tools/generate_platformer.py --output assets_public/platformer --measurements build/movement.json --blender E:/Blender/blender.exe --exploration assets_public/exploration
+python tools/cli/assets/generate_platformer.py --output assets_public/platformer --measurements build/movement.json --blender E:/Blender/blender.exe --exploration assets_public/exploration
 ctest --test-dir build/ninja-msvc-debug -R AzureGame.Platformer --output-on-failure
 ctest --test-dir build/ninja-msvc-debug -R AzureGame.GameSequence --output-on-failure
 ```

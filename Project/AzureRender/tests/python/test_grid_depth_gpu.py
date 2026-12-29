@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import numpy as np
 from PIL import Image
-from create_pathtracing_project import create
+from cli.assets.create_pathtracing_project import create
 
 
 def run(executable, root, renderers):

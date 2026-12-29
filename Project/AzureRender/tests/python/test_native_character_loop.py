@@ -5,7 +5,7 @@ import struct
 import unittest
 
 try:
-    from bake_animation_loop import append_loop_clip
+    from cli.assets.bake_animation_loop import append_loop_clip
 except ImportError:
     append_loop_clip = None
 

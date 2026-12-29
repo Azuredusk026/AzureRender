@@ -7,7 +7,7 @@
 眉毛卡片通过标准 `material.doubleSided` 设置剔除规则。带 `brow-overlay` 特征的材质可以由准备工具生成双面候选。工具保留原始输入、网格与纹理二进制块，并在派生文件记录来源哈希和材质索引。
 
 ```powershell
-python tools/prepare_character.py --input "<原始 GLB>" `
+python tools/cli/assets/prepare_character.py --input "<原始 GLB>" `
   --output "<派生 GLB>" --brow-double-sided
 ```
 
