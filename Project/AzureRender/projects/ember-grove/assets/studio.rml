@@ -1,0 +1,72 @@
+<rml>
+<head>
+<title>暮林小熊猫</title>
+<style>
+body { display: block; margin: 0; width: 100%; height: 100%; font-family: AzureGame; font-size: 16dp; color: #fff2df; }
+div { display: block; }
+#overlay { width: 100%; height: 100%; }
+#brand { position: absolute; top: 5%; left: 4%; padding-left: 15dp; border-left: 3dp #ffb258; }
+#title { font-size: 25dp; line-height: 32dp; color: #fff2df; }
+#caption { color: #eec799; font-size: 13dp; line-height: 24dp; }
+button { display: block; text-align: center; background-color: #171523ce; color: #ffeed5; font-size: 15dp;
+    height: 42dp; padding: 0; border-width: 0; border-radius: 8dp; line-height: 42dp; }
+button:hover { background-color: #544045f4; color: #fff8e7; }
+button:active { background-color: #c96743; color: #fff6db; }
+button.on { background-color: #e9904d; color: #271c29; }
+#corner { position: absolute; right: 4%; top: 5%; width: 182dp; height: 42dp; }
+#help { position: absolute; right: 0; top: 0; width: 84dp; }
+#reel { position: absolute; left: 0; top: 0; width: 90dp; }
+#strip { position: absolute; bottom: 3.5%; width: 90%; left: 5%; height: 42dp; }
+#row { position: relative; width: 100%; max-width: 904dp; margin-left: auto; margin-right: auto; height: 42dp; }
+#row button { position: absolute; width: 12.8%; top: 0; }
+#orbit { left: 0%; }
+#detail { left: 13.8%; }
+#center { left: 27.6%; }
+#wind { left: 41.4%; }
+#dye { left: 55.2%; }
+#channel { left: 69%; }
+#row #amount { left: 82.8%; width: 17.2%; }
+#row .hot { color: #eeb276; padding-left: 8dp; font-size: 13dp; pointer-events: none; }
+#row .on .hot { color: #493335; }
+#guide { position: absolute; right: 4%; top: 16%; width: 268dp; background-color: #151421f4; padding: 1.6vh 18dp; border-radius: 10dp; }
+#guide div { height: 4.65vh; max-height: 32dp; line-height: 1.42; color: #ebdcd3; font-size: 15dp; }
+#guide .group { color: #efaf6c; }
+#guide span { float: right; color: #f8bf80; }
+#hint { position: absolute; left: 4%; top: 5%; margin-top: 68dp; color: #eedacc; font-size: 15dp; }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div id="brand"><div id="title">暮林小熊猫</div><div id="caption">EMBER GROVE   /   AZURERENDER</div></div>
+  <div id="hint">拖动毛发抚摸　拖动空白环绕</div>
+  <div id="corner">
+    <button id="reel" data-action="play">演示　P</button>
+    <button id="help" data-action="help">操作　/</button>
+  </div>
+  <div id="guide" data-action="help">
+    <div class="group">视角与互动</div>
+    <div><span>按住 Shift 拖动</span>随处环绕</div>
+    <div><span>A D　Q E</span>环绕与俯仰</div>
+    <div><span>滚轮　W S</span>推近或拉远</div>
+    <div><span>F　M　T</span>脸颊、耳尖、尾巴</div>
+    <div><span>空格</span>切换阵风</div>
+    <div class="group">毛发分层</div>
+    <div><span>1　2　3</span>成片、底模、引导丝</div>
+    <div><span>4　5　6</span>固有色、漫反射、切线</div>
+    <div><span>X　V</span>斜切、切换分层</div>
+    <div><span>C　G</span>切换毛色与根数</div>
+    <div><span>H　R</span>隐藏界面、复位</div>
+    <div><span>P</span>播放或退出演示</div>
+  </div>
+  <div id="strip"><div id="row">
+    <button id="orbit" data-action="spin">环绕<span class="hot">O</span></button>
+    <button id="detail" data-action="macro">耳尖<span class="hot">M</span></button>
+    <button id="center" data-action="reset">复位<span class="hot">R</span></button>
+    <button id="wind" data-action="gust">阵风<span class="hot">空格</span></button>
+    <button id="dye" data-action="coat"><span id="hue">枫糖</span><span class="hot">C</span></button>
+    <button id="channel" data-action="layer"><span id="pass">成片</span><span class="hot">V</span></button>
+    <button id="amount" data-action="density"><span id="total">262,144</span><span class="hot">G</span></button>
+  </div></div>
+</div>
+</body>
+</rml>

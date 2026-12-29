@@ -45,6 +45,10 @@ S2 使用[原生渲染特性](../runtime/mesh-strands.md)实现短绒。调度 #
 
 调度 #16409 与 #16427 的格式对照固定工程、四个毛发着色器和三个镜头。三张 1920 × 1080 原图的最大 RGB 通道差均为 0。记录见 `plates/c1/comparison.json`。这组比较只检验格式，实际运行的颜色权重还会随可见生长面调整深度区间。
 
+[视口指针](../runtime/viewport-pointer.md)通过节点服务发布归一化坐标、滚轮和按压。调度 #16428 检查了界面控件对拖动的占用，#16455 用角色回放验证抚摸与环绕。调度 #16477 在同一进程中往返绒面与角色关卡两次。
+
+S3 的[试玩工程](../../projects/ember-grove/README.md)使用八个 Blender 导出文件。独立样件不使用角色脚本。制作校验、连续帧、换关与发布检查见[实机验收](../acceptance/strands/2026-12-30-ember-grove.md)。
+
 ## 资料与取舍
 
 [毛发演示](https://www.bilibili.com/video/BV1pHSgzkEZ7/)提供抚摸、毛色和耳缘放大的观察方法。
@@ -52,10 +56,22 @@ S2 使用[原生渲染特性](../runtime/mesh-strands.md)实现短绒。调度 #
 这里以 Blender 曲面承载毛根，方便在关卡内移动和更换网格。
 [AMD TressFX](https://gpuopen.com/tressfx/) 与 [Epic 的毛发性能说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/groom-scalability-and-performance-with-unreal-engine)区分模拟、插值和可见毛发成本。
 [TressFX 开发指南](https://gpuopen.com/download/TressFX5.0_DeveloperGuide.pdf#page=9)介绍引导丝与跟随丝的分工。工程让每根毛绑定两条引导丝，切换密度时沿用绑定关系。
+
+### 动力学与着色
+
+[位置约束求解](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf)和[不可伸长的毛发链](https://matthias-research.github.io/pages/publications/FTLHairFur.pdf)说明如何控制粒子间距。短绒只求解两个活动点。每个子步修正两节长度与根部半空间，最后从根到梢依次投影。实测同时检查长度与松手后的回弹。
+
 [Frostbite 课程录像 44 分 26 秒起](https://www.youtube.com/watch?v=XXT3GZ4dXb0&t=2666s)与[讲义第 28 页](https://www.advances.realtimerendering.com/s2019/hair_presentation_final.pdf#page=28)说明亚像素缎带容易发生断裂。工程扩展覆盖几何，按实际投影宽度计算片元贡献。
 [SIGGRAPH 2025 演讲](https://www.youtube.com/watch?v=jSE1XXBEK-w)介绍实时游戏的毛发绘制取舍。
 [Marschner 等人的测量与模型](https://www.cs.cornell.edu/~srm/publications/SG03-hair-abstract.html)解释纵向偏移和多峰反射。
 [Chiang 等人的研究](https://disneyanimation.com/publications/a-practical-and-controllable-hair-and-fur-model-for-production-path-tracing-1/)讨论制作中对毛色和散射的控制。
 实时方案采用近似双峰和背光，完整路径积分超出本次范围。
+
+### 透明与时间稳定性
+
 [McGuire 与 Bavoil](https://jcgt.org/published/0002/02/09/)说明固定内存的加权透明合成和颜色误差。
+[Münstermann 等人](https://momentsingraphics.de/I3D2018.html)说明对数变换能把透射率的连乘转为累加。当前实现对透明度 `a` 累加 `-log2(1-a)`，以 `exp2(-sum)` 还原整体透射。颜色用深度加权均值估计，未重建深度矩。
+
+[时序抗锯齿综述](https://diglib.eg.org/items/cfa6a05c-53b3-4ee1-979d-48abc6225f6b)区分采样累积与历史校验。工程复用主场景的时序重建，未为每根毛输出独立运动向量。静止耳尖对照检查细边波动。抚摸、风场和相机运动还要结合连续画面观察。
+
 以上资料用于原理与观察方法。工程资产与管线独立制作。

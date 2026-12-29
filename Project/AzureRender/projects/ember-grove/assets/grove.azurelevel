@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "id": "ember-grove",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "mesh.strands"
+    ],
+    "cameraNear": 0.05,
+    "cameraFar": 55,
+    "shadowDistance": 12,
+    "platform": false,
+    "stylized": false,
+    "sceneLighting": true,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "skyColor": [0.225, 0.247, 0.365],
+    "skyIntensity": 0.89,
+    "saturation": 0.944,
+    "exposure": -0.16,
+    "contrast": 1.001,
+    "toneMapping": true,
+    "antiAliasing": 3,
+    "bloomEnabled": true,
+    "bloomThreshold": 1.23,
+    "bloomStrength": 0.084
+  },
+  "resources": [
+    {
+      "id": "stage",
+      "asset": "assets:/stage.glb"
+    },
+    {
+      "id": "tail",
+      "asset": "assets:/tail.glb"
+    },
+    {
+      "id": "body",
+      "asset": "assets:/body.glb"
+    },
+    {
+      "id": "mask",
+      "asset": "assets:/mask.glb"
+    },
+    {
+      "id": "face",
+      "asset": "assets:/face.glb"
+    },
+    {
+      "id": "eye",
+      "asset": "assets:/eye.glb"
+    },
+    {
+      "id": "lids",
+      "asset": "assets:/lids.glb"
+    }
+  ],
+  "lights": [
+    {
+      "id": "day",
+      "nodeId": "key",
+      "color": [1, 0.874, 0.797],
+      "intensity": 3.27,
+      "shape": {
+        "type": "directional",
+        "direction": [0.5098470688, -0.6697990904, -0.5398380729]
+      }
+    },
+    {
+      "id": "night",
+      "nodeId": "rim",
+      "color": [0.87, 0.777, 0.825],
+      "intensity": 3.18,
+      "shape": {
+        "type": "directional",
+        "direction": [-0.510480077, -0.3283087554, 0.794747414]
+      }
+    },
+    {
+      "id": "fill",
+      "nodeId": "fill",
+      "color": [0.92, 0.78, 0.753],
+      "intensity": 0.92,
+      "shape": {
+        "type": "directional",
+        "direction": [-0.12, 0.8, -0.587877538268]
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "stage",
+      "name": "暮林与漆台",
+      "resourceId": "stage",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "tail",
+      "name": "环纹尾",
+      "resourceId": "tail",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0.1, 0.46, -0.34],
+            "rotation": [0, 0, 0]
+          }
+        },
+        "azure.mesh-strands": {
+          "type": "azure.mesh-strands",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "groomMap": true,
+            "capacity": 90112,
+            "guides": 480,
+            "seed": 731,
+            "segments": 4,
+            "density": 0.5,
+            "length": 0.168,
+            "diameter": 0.00417,
+            "clumping": 0.41,
+            "stiffness": 0.34,
+            "wind": [0.18, 0.015, -0.08],
+            "brush": [0.5, 0.5, 0],
+            "brushRadius": 0.146,
+            "tint": [1, 1, 1],
+            "tipTint": [1.14, 1.11, 1.08],
+            "rootShade": 0.53,
+            "specular": 0.53,
+            "transmission": 0.43,
+            "roughness": 0.43,
+            "view": 0,
+            "reveal": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "body",
+      "name": "躯干和四肢",
+      "resourceId": "body",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0]
+          }
+        },
+        "azure.mesh-strands": {
+          "type": "azure.mesh-strands",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "groomMap": true,
+            "capacity": 155648,
+            "guides": 640,
+            "seed": 782,
+            "segments": 4,
+            "density": 0.5,
+            "length": 0.153,
+            "diameter": 0.00425,
+            "clumping": 0.39,
+            "stiffness": 0.52,
+            "wind": [0.18, 0.015, -0.08],
+            "brush": [0.5, 0.5, 0],
+            "brushRadius": 0.146,
+            "tint": [1, 1, 1],
+            "tipTint": [1.14, 1.11, 1.08],
+            "rootShade": 0.53,
+            "specular": 0.53,
+            "transmission": 0.43,
+            "roughness": 0.43,
+            "view": 0,
+            "reveal": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "mask",
+      "name": "脸颊与耳朵",
+      "resourceId": "mask",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 1.46, 0.095],
+            "rotation": [0, 0, 0]
+          }
+        },
+        "azure.mesh-strands": {
+          "type": "azure.mesh-strands",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "groomMap": true,
+            "capacity": 278528,
+            "guides": 1440,
+            "seed": 792,
+            "segments": 4,
+            "density": 0.5,
+            "length": 0.151,
+            "diameter": 0.00354,
+            "clumping": 0.32,
+            "stiffness": 0.5,
+            "wind": [0.18, 0.015, -0.08],
+            "brush": [0.5, 0.5, 0],
+            "brushRadius": 0.146,
+            "tint": [1, 1, 1],
+            "tipTint": [1.14, 1.11, 1.08],
+            "rootShade": 0.53,
+            "specular": 0.53,
+            "transmission": 0.43,
+            "roughness": 0.43,
+            "view": 0,
+            "reveal": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "face",
+      "name": "口鼻与触须",
+      "resourceId": "face",
+      "parentId": "mask",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "eye-l",
+      "name": "左眼",
+      "resourceId": "eye",
+      "parentId": "mask",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [-0.314, 0.002, 0.648],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "eye-r",
+      "name": "右眼",
+      "resourceId": "eye",
+      "parentId": "mask",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0.314, 0.002, 0.648],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "lids",
+      "name": "笑眼",
+      "resourceId": "lids",
+      "parentId": "mask",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 0, 0.23],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "fill",
+      "name": "天光反射",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, -3, 2],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "key",
+      "name": "暖光",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 4, 4],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "rim",
+      "name": "边光",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [3, 4, -3],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "镜头",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [1.1862355, 1.9641626, 5.8417459],
+            "rotation": [8.0984061, 8.9116958, -1.262758]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.05,
+            "farPlane": 55,
+            "fieldOfView": 30
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "assets:/studio.lua"
+          }
+        },
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {
+            "asset": "assets:/studio.rml"
+          }
+        }
+      }
+    }
+  ]
+}

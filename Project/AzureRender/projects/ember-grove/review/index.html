@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暮林小熊猫 · 网格毛发对照</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="grove.css">
+</head>
+<body>
+<header>
+  <svg class="animal" viewBox="0 0 72 65" aria-hidden="true">
+    <path fill="#fae3c7" d="M6 29Q-2 2 9 3Q22 6 28 14L44 14Q58 -1 64 4Q71 11 65 30L69 41Q64 54 36 62Q8 55 3 41Z"/>
+    <path fill="#702f3e" d="M9 24L9 9Q21 14 23 18L36 24L48 18Q54 12 62 9L62 24L52 43L36 57L21 46Z"/>
+    <path fill="#da774d" d="M5 37L11 22Q37 -3 61 22L67 37L52 45L36 39L20 46Z"/>
+    <path fill="#512937" d="M9 42Q21 17 32 34L24 48L12 44ZM63 42Q51 17 40 34L48 48L60 44Z"/>
+    <path fill="#ffe9c8" d="M19 25Q22 19 30 23L28 27ZM53 25Q50 19 42 23L44 27ZM13 45L33 35L36 32L39 35L59 45Q46 59 36 57Q21 55 13 45"/>
+    <path fill="#1b203c" d="M30 43Q36 39 42 43L36 49Z"/>
+    <g fill="#fff2d7"><ellipse cx="24" cy="34" rx="2" ry="2.6"/><ellipse cx="48" cy="34" rx="2" ry="2.6"/></g>
+  </svg>
+  <div><h1>暮林小熊猫</h1><p>AzureRender 网格毛发对照</p></div>
+  <a href="EmberGrove.mp4" class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3L20 12L6 21Z"/></svg>播放实机短片</a>
+</header>
+<main>
+  <section aria-label="同机位原图">
+    <div id="frame">
+      <div id="viewport">
+        <div class="plate"><img id="final" alt="着色与合成后的毛发" draggable="false" src="media/portrait-final.png"></div>
+        <div class="plate" id="before"><img id="source" alt="对照层" draggable="false" src="media/portrait-mesh.png"></div>
+        <span class="label" id="leftName">底模</span><span class="label right">最终毛发</span>
+        <div class="line"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><path d="M17 16L11 22L17 28M27 16L33 22L27 28"/></svg></div>
+        <input type="range" min="0" max="100" value="44" autocomplete="off" aria-label="对比线位置" id="split">
+      </div>
+      <div id="tools">
+        <button id="zoom" aria-pressed="false">放大 2 倍</button>
+        <button id="full" aria-pressed="false">全屏</button>
+      </div>
+    </div>
+    <dialog id="large" aria-label="毛发分层大图"></dialog>
+    <div class="under">
+      <div id="shots" role="group" aria-label="机位"></div>
+      <a id="open" href="media/portrait-final.png" target="_blank" rel="noopener">查看原图 ↗</a>
+    </div>
+  </section>
+  <aside>
+    <h2>对照层</h2>
+    <p id="instruction">选一个图层，拖动分界线与右侧的最终毛发对照。</p>
+    <div role="group" id="passes" aria-label="左侧显示内容"></div>
+    <p id="explain" aria-live="polite"></p>
+  </aside>
+</main>
+<footer>
+  <section>
+    <h2>单帧耗时</h2>
+    <p id="setup"></p>
+    <p id="context">短片按固定步长录制，每秒 60 帧。耗时单独取自关闭截图的 Player。</p>
+    <p>解压后打开「暮林小熊猫.exe」。首次启动需创建管线缓存，本机约等半分钟。拖动鼠标抚摸，按 P 看演示，按 / 查看操作。</p>
+    <a class="download" download href="EmberGrove.zip">下载 Windows 试玩包 ↓</a>
+  </section>
+  <table aria-label="底模与三档毛发的 GPU 耗时">
+    <thead><tr><th>毛发根数</th><th>毛发 GPU</th><th>整帧 GPU</th><th>整帧 GPU P95</th></tr></thead>
+    <tbody id="timing"></tbody>
+  </table>
+  <details id="breakdown">
+    <summary>查看引导丝、缎带和合成的分项耗时</summary>
+    <div>
+      <section>
+        <h2>连续镜头</h2>
+        <p id="tour"></p>
+        <p id="sustained"></p>
+        <p id="outliers"></p>
+        <p>三档共用 524,288 个毛根槽位。按数据格式估算，毛根和引导丝约占 24.43 MiB，两张 1080p 透明附件约占 23.73 MiB。切换密度只改变提交的毛根数。</p>
+        <p>分项表以毫秒计。三组引导丝逐帧相加，再取中位数。缎带绘制与透明合成分别取中位数。CPU 工作时间不含主动限帧等待。</p>
+      </section>
+      <table aria-label="毛发分项 GPU 中位数与 CPU 工作时间，单位为毫秒">
+        <thead><tr><th>毛发根数</th><th>引导丝</th><th>缎带</th><th>合成</th><th>CPU P95</th></tr></thead>
+        <tbody id="passTiming"></tbody>
+      </table>
+    </div>
+  </details>
+  <details id="motion">
+    <summary>比较抚摸回弹与持续阵风</summary>
+    <div class="phase" role="group" aria-label="观察时刻">
+      <button type="button" aria-pressed="true" data-time="during">第 44 帧 · 按住时</button>
+      <button type="button" aria-pressed="false" data-time="after">第 120 帧 · 松手 1.2 秒后</button>
+    </div>
+    <p>同一机位观察 2,560 条引导丝。第 33 帧，抚摸组按住额头，阵风组开始吹风。第 48 帧松手，阵风持续。点击图片查看原图。</p>
+    <div class="frames">
+      <a data-group="control" href="motion/control-during.png" target="_blank" rel="noopener"><img loading="lazy" src="motion/control-during.png" alt="轻风中的引导丝">轻风对照 ↗</a>
+      <a data-group="pet" href="motion/pet-during.png" target="_blank" rel="noopener"><img loading="lazy" src="motion/pet-during.png" alt="按住和松开额头的引导丝">抚摸 ↗</a>
+      <a data-group="air" href="motion/air-during.png" target="_blank" rel="noopener"><img loading="lazy" src="motion/air-during.png" alt="阵风中的引导丝">持续阵风 ↗</a>
+    </div>
+    <p id="motionStats" aria-live="polite"></p>
+    <p>每个像素取 RGB 三通道中最大的绝对差，再对全图求平均，量程为 0 至 255。抚摸组还包含闭眼和偏头动作。</p>
+  </details>
+  <details id="edges">
+    <summary>放大检查耳缘与抗锯齿</summary>
+    <p>锁定耳尖、关闭风和角色动画。三组都保留毛发解析覆盖与透明合成，展示第 121 帧的相同区域。点击图片查看 1920 × 1080 原图。</p>
+    <div>
+      <a href="edges/single.png" target="_blank" rel="noopener"><img loading="lazy" src="edges/single.png" alt="单帧解析覆盖的白色耳缘">单帧解析覆盖 ↗</a>
+      <a href="edges/temporal.png" target="_blank" rel="noopener"><img loading="lazy" src="edges/temporal.png" alt="时序重建后的白色耳缘">时序重建 · 试玩设置 ↗</a>
+      <a href="edges/super.png" target="_blank" rel="noopener"><img loading="lazy" src="edges/super.png" alt="超采样的白色耳缘">横纵各两倍超采样 ↗</a>
+    </div>
+    <p id="edgeStats"></p>
+  </details>
+  <section id="cost" aria-label="不同取景的实测">
+    <div><h2>近景和运动</h2><p id="angles"></p><p id="dense"></p></div>
+    <div>
+      <h2>1080p 试玩窗口 · 环绕与阵风</h2>
+      <p id="windowStats"></p>
+      <p id="middleWindow"></p>
+      <p id="highWindow"></p>
+      <p>在试玩包目录运行 <code>start-game.cmd --set runtime.maxFrameRate=120</code> 可临时提高上限。实际帧率受显卡和屏幕刷新率影响。</p>
+    </div>
+  </section>
+  <section id="sample">
+    <a href="swatch.png" target="_blank" rel="noopener"><img loading="lazy" src="swatch.png" alt="不带控制图的普通绒面网格"></a>
+    <div>
+      <h2>给普通网格加短绒</h2>
+      <p>这个独立样件用了 1,024 条引导丝和 131,072 根短绒。毛发沿网格法线生长，颜色由组件设置，场景中没有角色脚本。</p>
+      <p>在 AzureRender 打开 <code>swatch.azureproject</code>，把样件换成自己的静态三角网格。保留 <code>groomMap: false</code>，根据模型大小调整长度和直径。</p>
+      <div><a class="download" id="kit" href="EmberGrove-Source.zip" download>下载 Blender 源文件和工程 ↓</a></div>
+      <p>工程包需配合 AzureRender 使用。解压后可用 Windows 试玩包里的 AzurePlayer 打开。</p>
+      <div><a class="download" href="report.json" download>保存测量数据与文件摘要 ↓</a></div>
+    </div>
+  </section>
+</footer>
+<script src="measurements.js"></script>
+<script src="compare.js"></script>
+</body>
+</html>

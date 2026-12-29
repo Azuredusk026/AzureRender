@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | 渲染管线工作台（WB） | 活跃收口 | [工作台架构](../architecture/render-workbench.md)、[验收记录](../acceptance/workbench/render-workbench.md) |
 | 海天与浅水观测站（Ocean） | 阶段 N 收口 | [观测站计划](2026-12-24-ocean-observatory.md)、[浅海复拍](../acceptance/ocean/2026-12-26-lagoon.md) |
+| 网格毛发与暮林小熊猫 | 刚性短绒与交互试玩 | [毛发计划](2026-12-30-mesh-strands.md)、[实机验收](../acceptance/strands/2026-12-30-ember-grove.md) |
 | 风痕沙海 | D4 完成横坡滑行、双足滑痕与贴地风沙的本机验收 | [执行计划](2026-12-29-granular-surface.md)、[颗粒地表](../runtime/granular-surface.md)、[实机验收](../acceptance/granular/2026-12-30-dune-wind.md) |
 | 通用 Unity 导入与原生 NPR 能力 | 主线 A 集成验收 | 自动化导入器、URP 风格 NPR、后期、烘焙氛围与 5 层状态机 |
 | 2D 高表现力渲染与轻玩法运行时 | 主线 B 集成验收 | 基于[二维内容](../runtime/scene-2d.md)与工作台打造演出运行时 |

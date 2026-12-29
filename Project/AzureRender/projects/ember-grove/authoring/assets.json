@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "inputs": {
-    "ember.blend": "c2565cec3a85c41c7ed9742380b5e06f8210463109f89c47930e91ca224e0744",
-    "panda.py": "580dbfbff66349466714beb898d91d56a4b01a09ba0f53590e168afdab8e0eda",
-    "export_mesh.py": "d76cad8a986abfd10e42ec7e305ccf3a6a86c16a3ecc74d98fa7cfa22d728983",
+    "ember.blend": "f62c7c3233e0d078de3a9cee32698ab721f9d5aae3d0e6a8b7fcb89a88d8e253",
+    "panda.py": "dffd94adee6ca3b830bfcd6285b90446e7a3dcde42fe082ef714b061ca5b0b9c",
+    "export_mesh.py": "99400e929044e7bc44b8269f81ca8674123a9544beed444deb4cef3260bf9793",
     "grove.py": "2d2d9b531604b53e49708bc15334fd56f0bd610edded0c447d0544219e7fb5c8"
   },
   "outputs": {
@@ -11,43 +11,50 @@
       "generator": "Blender 5.1.2 / Ember Grove 1",
       "triangles": 15516,
       "vertices": 8284,
-      "bytes": 507440,
-      "sha256": "d3efd68c7032fba4a28ca7f47ddcad21925c6fb48f634b4aee7f2ad223fc1c8e"
+      "bytes": 508080,
+      "sha256": "b8531d5c568908b24a05d24392a2c81cc86f1824869da8a09d3fdb15c174635a"
     },
     "mask.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",
       "triangles": 31488,
       "vertices": 16155,
       "bytes": 980572,
-      "sha256": "80e2d2dbe7dfd5b28a01579982b700a18103da94006cebc9bfd5eb81f15ac428"
+      "sha256": "418edc334fac55ecd8397d805c8733ad8c517eaaa52d706296df6c4cdd7c5d0b"
     },
     "tail.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",
       "triangles": 9270,
       "vertices": 4784,
       "bytes": 288692,
-      "sha256": "29ad088017fb979a1643a4862a891c7c58d5eb0e1493851859579d4ce8c1738d"
+      "sha256": "6ca5d82e830ad45ad3fc6689c154805453fc2d8bac66d1f78852697bba19cc03"
     },
     "eye.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",
       "triangles": 10512,
       "vertices": 5477,
       "bytes": 307848,
-      "sha256": "12a08150fcaac5be92c87358ae07d156091aadac503a7ab04fcce8695644ecc3"
+      "sha256": "004036ecc6f48972918c1f9ad7028cae837e0638ef6c7dc264e46edb7bcfece5"
+    },
+    "lids.glb": {
+      "generator": "Blender 5.1.2 / Ember Grove 1",
+      "triangles": 1440,
+      "vertices": 744,
+      "bytes": 35016,
+      "sha256": "33f5fb6f8aa007254edf3e9889efd8b4adfb11702ac793b8e809ca354b914128"
     },
     "face.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",
       "triangles": 4280,
       "vertices": 2266,
-      "bytes": 110488,
-      "sha256": "3d1bdbb9b6337a60f0b7a641746605021d5f2a8e2ffd9c18774aee4aacea1af2"
+      "bytes": 110480,
+      "sha256": "ecaa43471a5202ff8e5766f34f16a7d1e2eb6dfff05f67ddfd48faa1851b6531"
     },
     "stage.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",
-      "triangles": 13512,
-      "vertices": 7915,
-      "bytes": 1333464,
-      "sha256": "e4243449d2ad8af46b9cc45557dfbfd333a303c7062e306d2ba0bff0a43046e5"
+      "triangles": 20400,
+      "vertices": 11775,
+      "bytes": 1503860,
+      "sha256": "0de8d1e9134be67c3ee33a8a7be24ca1554d54a188006189ac89980c6c296932"
     },
     "swatch.glb": {
       "generator": "Blender 5.1.2 / Ember Grove 1",

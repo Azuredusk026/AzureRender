@@ -88,6 +88,7 @@ nav:
       - 内容制作服务: runtime/content-workflows.md
       - 角色材质验收: runtime/character-finish.md
       - 静态网格毛发: runtime/mesh-strands.md
+      - 暮林小熊猫实机验收: acceptance/strands/2026-12-30-ember-grove.md
       - 资源访问与可见性: runtime/resource-visibility.md
       - 脚本服务与托管原型: runtime/script-services.md
       - 引擎交付范围: runtime/engine-delivery.md

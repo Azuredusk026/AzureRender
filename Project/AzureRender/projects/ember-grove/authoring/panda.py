@@ -90,7 +90,7 @@ def grid(part, name, pivot, cols, rows, point, *, coat=None, tint=WHITE, rough=.
             n = normals[k]
             tangent = z_up(flow)
             tangent -= n * tangent.dot(n)
-            attrs["Comb"].data[k].vector = (n + tangent).normalized()
+            attrs["Comb"].data[k].vector = (n + 1.23*tangent).normalized()
         mat.use_nodes = True
         color = mat.node_tree.nodes.new("ShaderNodeVertexColor")
         color.layer_name = "Coat"
@@ -147,7 +147,7 @@ def face(x, y, z, u, v):
     c = c.lerp(IVORY, max(muzzle, brow) * front)
     c = c.lerp(V((.90, .43, .22)), .12 * front * spot(a - .28, y + .22, .14, .07))
     length = .60 + .31 * spot(a - .78, y + .1, .28, .28, .6) + .11 * cheek
-    length *= 1. - .89 * front * spot(a - .314, y, .163, .176, .36)
+    length *= 1. - .81 * front * spot(a - .314, y, .163, .176, .36)
     length *= 1. - .73 * front * spot(a, y + .193, .156, .123, .44)
     length *= 1. - .35 * muzzle * front
     f = smooth(.06, .55, z)
@@ -174,7 +174,7 @@ def head():
             edge = smooth(.87, .52, depth)
             inner = COCOA.lerp(V((.49, .097, .073)), smooth(.71, 1., depth) * .62)
             color = inner.lerp(IVORY, edge).lerp(RUST, smooth(-.21, -.72, depth))
-            return color, .32 + .59 * edge, (s * .33, 1.05, -.45)
+            return color, .32 + .538 * edge, (s * .33, 1.05, -.45)
         grid("mask", "Tuft " + str(s), HEAD, 54, 41,
              ball((s * .568, .534, -.026), (.244, .312, .154), ear_shape(s)),
              coat=ear, tint=(.64, .62, .6))
@@ -195,8 +195,8 @@ def head():
                 return (s * (.23 + .44 * t), -.249 - k * .042 + (.102 - .07 * k) * t - .028 * t * t,
                         .746 - k * .024 + .145 * t - .096 * t * t)
             grid("face", "Filament %d %d" % (s, k), HEAD, 6, 18,
-                 tube(whisker, lambda t: .0025 * (1. - t * .91)), tint=(.96, .662, .429),
-                 brightness=.75, shadow=False)
+                 tube(whisker, lambda t: .00248 * (1. - t * .395)), tint=(.96, .686, .487),
+                 brightness=.54, shadow=False)
     grid("face", "Philtrum", HEAD, 8, 12, tube(lambda t: (0, -.18 - t * .052, .839 + (1 - t) * .008),
                                                 lambda t: .0075), tint=COCOA)
 
@@ -230,29 +230,63 @@ def eyes():
         twin.location.x *= -1
         PARTS["eye"].objects.link(twin)
 
+    # Curved eyelids replace the visible corneas while the character leans into a stroke.
+    for s in (-1, 1):
+        def closed(t):
+            a = 2*t-1
+            x, y = s*(.314+.113*a), .032-.065*a*a
+            # Place the crease just above the coat along the actual cheek.
+            v = y/.646
+            u = x/(.795*face_shape(1.,v,0.)[0])
+            z = .685*face_shape(u,v,sqrt(1-u*u-v*v))[2]
+            return (x, y, z+.024+.021*a*a-.682)
+        grid("lids", "Closed " + str(s), (0., 1.46, .09), 12, 31,
+             tube(closed, lambda t: .003 + .016*max(0., sin(t*pi))**.52),
+             tint=(.003, .001, .005), brightness=.63, shadow=False)
+    PARTS["lids"].hide_viewport = True
+
 
 def body():
+    def exposed(x, y, z):
+        # Interior surfaces share the same paint grid. A soft trim keeps tufts
+        # around the contact seams, leaving the hidden triangles without roots.
+        a, b, c = abs(x), (y-.667)/.623, (y-.496)/.405
+        px = (a-.204)/.196
+        inside = min(
+            math.hypot(x/(.548*(1-.23*b)),b,(z+.073)/(.474*(1-.16*b))),
+            math.hypot((a-.443)/.268,(y-.326)/.296,(z+.043)/.363),
+            math.hypot((a-.232)/.197-.19*c,c,(z-.321)/.184+.49*c),
+            math.hypot(px,(y-.145)/.11,(z-.507)/.205+.058*cos(px*12)),
+            math.hypot((a-.538)/.17,(y-.152)/.127,(z-.233)/.236),
+            math.hypot(x/.82,(y-1.46)/.644,(z-.095)/.687))
+        return smooth(.82,.977,inside)*smooth(.021,.061,y)
+
     def bib(x, y, z, u, v):
         c = INK.lerp(RUST, smooth(.45, .86, y - .39 * z))
         c = c.lerp(PUMPKIN, smooth(.13, .63, -z) * .67)
-        c = c.lerp(IVORY, spot(x, y - 1.109, .37, .307) * smooth(.03, .39, z))
-        return c, .72, (.45 * x, -.82, -.17)
+        ruff = spot(x, y - .982, .289, .296, .37) * smooth(.03, .36, z)
+        c = c.lerp(IVORY * .48, ruff)
+        return c, (.61-.114*ruff)*exposed(x,y,z), (.61*x, -1.25, -.16)
     grid("body", "Coat", ORIGIN, 64, 44,
          ball((0, .667, -.073), (.548, .623, .474),
-              lambda x, y, z: (x * (1 - .23 * y), y, z * (1 - .16 * y))), coat=bib, tint=(.54, .52, .5))
+              lambda x, y, z: (x * (1 - .23 * y), y, z * (1 - .16 * y))), coat=bib, tint=(.36, .32, .34))
+    foot_base = {"tint": (.34,.30,.32), "rough": .94}
     for s in (-1, 1):
         def feet(x, y, z, u, v):
             light = smooth(.82, .23, y) * smooth(.34, .65, z)
-            return INK.lerp(V((.12, .036, .019)), .25 + .38 * light), .52, (s * .19, -.95, .46)
+            toe = smooth(.26,.139,y)
+            color = INK.lerp(V((.131, .048, .037)), .19 + .45*light)
+            return color, .55*exposed(x,y,z), (s*.28, -1.53, -.22 + .88*toe)
         grid("body", "Haunch " + str(s), ORIGIN, 32, 22,
-             ball((s * .443, .326, -.043), (.268, .296, .363)), coat=feet)
+             ball((s * .443, .326, -.043), (.268, .296, .363)), coat=feet, **foot_base)
         grid("body", "Leg " + str(s), ORIGIN, 32, 22,
-             ball((s * .232, .496, .321), (.197, .405, .184), lambda x, y, z: (x + s * .19 * y, y, z - .49 * y)), coat=feet)
+             ball((s * .232, .496, .321), (.197, .405, .184), lambda x, y, z: (x + s * .19 * y, y, z - .49 * y)),
+             coat=feet, **foot_base)
         grid("body", "Paw " + str(s), ORIGIN, 32, 20,
              ball((s * .204, .145, .507), (.196, .11, .205),
-                  lambda x, y, z: (x, y, z - .058 * cos(x * 12))), coat=feet)
+                  lambda x, y, z: (x, y, z - .058 * cos(x * 12))), coat=feet, **foot_base)
         grid("body", "Heel " + str(s), ORIGIN, 29, 20,
-             ball((s * .538, .152, .233), (.17, .127, .236)), coat=feet)
+             ball((s * .538, .152, .233), (.17, .127, .236)), coat=feet, **foot_base)
 
 
 def tail():
@@ -282,8 +316,10 @@ def swatch():
 def stage():
     def surround(u, v):
         a = 2 * pi * (u - .5)
-        return 16 * sin(a), 1.28 + 28.8 * (v - .5), -16 * cos(a)
-    grid("stage", "Twilight", ORIGIN, 193, 3, surround, brightness=.76, shadow=False, periodic=False)
+        return 16 * sin(a), 1.28 + (-37, -14.4, 0, 14.4, 37)[round(4*v)], -16 * cos(a)
+    sky = grid("stage", "Twilight", ORIGIN, 193, 5, surround, brightness=.71, shadow=False, periodic=False)
+    for sample in sky.data.attributes["Chart"].data:
+        sample.vector.y = max(0., min(1., (sample.vector.y - .5)*2 + .5))
     # Lathed lacquer stand with a narrow brushed metal lip.
     profile = [(0.001, -.196), (1.49, -.196), (1.62, -.15), (1.73, -.082), (1.749, -.05),
                (1.747, -.038), (1.727, -.011), (1.67, 0), (1.33, 0), (.001, 0)]
@@ -292,22 +328,31 @@ def stage():
         radius, y = profile[round(v * (len(profile) - 1))]
         return .209 + radius * sin(u * 2 * pi), y, radius * cos(u * 2 * pi)
     grid("stage", "Night lacquer", ORIGIN, 148, len(profile), lathe,
-         tint=(.021, .017, .029), rough=.65, metal=.36, shadow=False)
+           tint=(.017, .013, .03), rough=.865, metal=.58, shadow=False)
     for i, (r, y, width) in enumerate([(1.749, -.059, .008), (1.608, .001, .004), (1.577, .001, .0016)]):
         def rim(u, v):
             radius = r + cos(v * 2 * pi) * width
             return .209 + radius * sin(u * 2 * pi), y + sin(v * 2 * pi) * width, radius * cos(u * 2 * pi)
-        grid("stage", "Brass " + str(i), ORIGIN, 160, 8, rim, tint=(.88, .394, .115), rough=.36,
+        grid("stage", "Brass " + str(i), ORIGIN, 160, 8, rim, tint=(.79, .322, .086), rough=.44,
              metal=.56, shadow=False)
-    for i, (px, pz, scale, angle) in enumerate([(-.932, .42, .195, .41), (-.79, .72, .11, -1.48),
-                                                (1.21, .83, .143, 2.4), (.75, -.91, .164, .12)]):
+    # Five uneven, serrated lobes, folded along the central vein.
+    for i, (px, pz, scale, angle) in enumerate([(-.96, .486, .242, .41), (-.795, .769, .136, -1.48),
+                                                (1.162, .843, .194, 2.4), (.75, -.91, .208, .12),
+                                                (-.681, -.881, .17, -1.71)]):
+        def leaf(x,z):
+            return (px + scale*(x*cos(angle)-z*sin(angle)),
+                    .006 + scale*(.064*abs(z) + .122*x*x + .092*z*z),
+                    pz + scale*(x*sin(angle)+z*cos(angle)))
         def petal(u, v):
-            a = u * 2 * pi
-            radius = scale * (.43 + .57 * abs(cos(3.5 * a)) ** 6) * (.003 + .997 * v)
-            return (px + radius * cos(a + angle), .009 + radius * (.18 + .121 * sin(3 * a)),
-                    pz + radius * sin(a + angle))
-        grid("stage", "Maple " + str(i), ORIGIN, 84, 6, petal, double=True, rough=.76,
-             tint=(.91, .094 + i * .061, .009), shadow=False)
+            a = (u-.5) * 2 * pi
+            radius = .20 + max(0., .77 - .144*abs(a)) * (.5 + .5*cos(6.1*a))**1.65 * smooth(2.93, 2.34, abs(a))
+            radius *= (.003 + .997*v) * (1. - .12*abs(sin(21*a)))
+            return leaf(radius*cos(a), radius*sin(a))
+        grid("stage", "Maple " + str(i), ORIGIN, 144, 7, petal, double=True, rough=.76,
+             tint=(.512, .041 + ((4*i+1)%5)*.028, .012), shadow=False)
+        grid("stage", "Stem " + str(i), ORIGIN, 6, 15,
+             tube(lambda t: V(leaf(-.54+t*1.27, -.09*max(0.,1-3*t)**2)) + V((0,.0025,0)),
+                  lambda t: scale*(.018-.009*t)), tint=(.76,.195,.043), rough=.8, shadow=False)
     PARTS["stage"].hide_viewport = True
 
 

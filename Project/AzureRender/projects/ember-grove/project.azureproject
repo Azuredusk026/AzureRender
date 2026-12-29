@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "e309894a-609d-4280-a2af-e9428e5d2fe0",
+  "name": "暮林小熊猫",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/grove.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "orbit-left": [65, 263],
+      "orbit-right": [68, 262],
+      "look-up": [69, 265],
+      "look-down": [81, 264],
+      "zoom-in": [87],
+      "zoom-out": [83],
+      "orbit-drag": [340, 344],
+      "reset": [82],
+      "portrait": [70],
+      "macro": [77],
+      "tail": [84],
+      "release": [49],
+      "roots": [50],
+      "guides": [51],
+      "base": [52],
+      "matte": [53],
+      "tangent": [54],
+      "layer": [86],
+      "coat": [67],
+      "gust": [32],
+      "density": [71],
+      "spin": [79],
+      "play": [80],
+      "hide": [72],
+      "help": [47],
+      "wipe": [88]
+    },
+    "systems": [
+      {
+        "id": "viewport-pointer",
+        "config": {
+          "node": "camera"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "id": "plain-velvet",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "mesh.strands"
+    ],
+    "cameraNear": 0.05,
+    "cameraFar": 55,
+    "shadowDistance": 12,
+    "platform": false,
+    "stylized": false,
+    "sceneLighting": true,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "skyColor": [0.225, 0.247, 0.365],
+    "skyIntensity": 0.86,
+    "saturation": 1.015,
+    "exposure": 0,
+    "contrast": 1.036,
+    "toneMapping": true,
+    "antiAliasing": 3,
+    "bloomEnabled": true,
+    "bloomThreshold": 1.23,
+    "bloomStrength": 0.084
+  },
+  "resources": [
+    {
+      "id": "stage",
+      "asset": "assets:/stage.glb"
+    },
+    {
+      "id": "swatch",
+      "asset": "assets:/swatch.glb"
+    }
+  ],
+  "lights": [
+    {
+      "id": "day",
+      "nodeId": "key",
+      "color": [1, 0.836, 0.691],
+      "intensity": 4.3,
+      "shape": {
+        "type": "directional",
+        "direction": [0.5098470688, -0.6697990904, -0.5398380729]
+      }
+    },
+    {
+      "id": "night",
+      "nodeId": "rim",
+      "color": [0.94, 0.681, 0.51],
+      "intensity": 3.96,
+      "shape": {
+        "type": "directional",
+        "direction": [-0.510480077, -0.3283087554, 0.794747414]
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "stage",
+      "name": "暮林与漆台",
+      "resourceId": "stage",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "swatch",
+      "name": "素面绒样",
+      "resourceId": "swatch",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0.209, 0, 0],
+            "rotation": [0, 0, 0]
+          }
+        },
+        "azure.mesh-strands": {
+          "type": "azure.mesh-strands",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "groomMap": false,
+            "capacity": 131072,
+            "guides": 1024,
+            "seed": 479,
+            "segments": 4,
+            "density": 1,
+            "length": 0.118,
+            "diameter": 0.0044,
+            "clumping": 0.25,
+            "stiffness": 0.64,
+            "wind": [0.18, 0.015, -0.08],
+            "brush": [0.5, 0.5, 0],
+            "brushRadius": 0.146,
+            "tint": [0.08, 0.24, 0.57],
+            "tipTint": [3, 2.2, 1.5],
+            "rootShade": 0.44,
+            "specular": 0.55,
+            "transmission": 0.58,
+            "roughness": 0.43,
+            "view": 0,
+            "reveal": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "key",
+      "name": "暖光",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0, 4, 4],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "rim",
+      "name": "边光",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [3, 4, -3],
+            "rotation": [0, 0, 0]
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "镜头",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [0.6755482, 2.0128407, 4.4389096],
+            "rotation": [14.074059, 5.821149, -1.4565468]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.05,
+            "farPlane": 55,
+            "fieldOfView": 31
+          }
+        }
+      }
+    }
+  ]
+}

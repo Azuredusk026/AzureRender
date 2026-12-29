@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 
 HERE = Path(__file__).resolve().parent
-PARTS = ("body", "mask", "tail", "eye", "face", "stage", "swatch")
+PARTS = ("body", "mask", "tail", "eye", "lids", "face", "stage", "swatch")
 PAINTED = {"body", "mask", "tail"}
 RECORD = HERE / "assets.json"
 
@@ -36,6 +36,10 @@ def check(part):
     vertices = triangles = 0
     for prim in doc["meshes"][0]["primitives"]:
         attrs = prim["attributes"]
+        if part == "lids":
+            p = doc["accessors"][attrs["POSITION"]]
+            if any(abs(v)>limit for key in ("min","max") for v,limit in zip(p[key],(.45,.08,.17))):
+                raise ValueError("闭眼弧线偏离头部局部原点")
         if part in PAINTED and not {"TEXCOORD_1", "COLOR_0"} <= attrs.keys():
             raise ValueError(f"缺少毛发通道，部件 {part}")
         if part == "swatch" and "TEXCOORD_1" in attrs:

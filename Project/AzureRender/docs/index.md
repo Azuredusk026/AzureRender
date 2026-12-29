@@ -70,6 +70,7 @@ AzureRender 提供 Windows 编辑器、原生 Vulkan 渲染核心与独立 Playe
 | 网格毛发 | [实施与检查](plans/2026-12-30-mesh-strands.md)、[Blender 网格制作](../projects/ember-grove/authoring/README.md) |
 | 毛发渲染 | [短绒组件、引导丝和透明合成](runtime/mesh-strands.md) |
 | 视口指针 | [指针采样、控件归属与节点服务](runtime/viewport-pointer.md) |
+| 暮林小熊猫 | [试玩工程](../projects/ember-grove/README.md)、[操作说明](../projects/ember-grove/GAME-GUIDE.md)与[画面及性能](acceptance/strands/2026-12-30-ember-grove.md) |
 | 中庭交互与风格化角色 | [中庭计划](plans/2026-12-20-atrium-rendering.md)、[中庭验收](acceptance/nr/atrium-motion-and-lighting.md) |
 | 论文三路径基准 | [论文实验入口](../experiments/thesis/README.md)、[实验状态](../experiments/thesis/docs/status.md) |
 | 源码检索与目录规范 | [源码导航](development/source-navigation.md)、[目录与命名](development/project-layout.md) |

@@ -67,7 +67,9 @@ def export_part(part, objects, path, generated=None):
         mesh = obj.data
         mesh.calc_loop_triangles()
         # The local origin is the runtime pivot. The .blend arranges parts for inspection.
-        matrix = obj.matrix_local.copy()
+        # A hidden collection may have no evaluated matrix_local. Read the
+        # object's authored transform even when the dependency graph skips it.
+        matrix = obj.matrix_basis.copy()
         matrix.translation -= Vector(obj["pivot"])
         normal = matrix.to_3x3().inverted().transposed()
         pts = [axes(matrix @ v.co) for v in mesh.vertices]

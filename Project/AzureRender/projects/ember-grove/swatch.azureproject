@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "a541e31b-2cee-4d26-a197-7c8fce2d3575",
+  "name": "绒面样件",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/swatch.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {},
+    "systems": []
+  }
+}
