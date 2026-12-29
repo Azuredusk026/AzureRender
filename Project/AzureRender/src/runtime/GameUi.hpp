@@ -27,6 +27,8 @@ public:
     std::pair<std::string, unsigned> caption(const std::string& id, const std::string& source, const TextFields& fields);
     unsigned reveal(const std::string& id, double seconds, double speed);
     void setBox(const std::string& id, const std::array<double,4>& normalized);
+    // A factor of one restores the original inline or stylesheet property.
+    void setStyleFactor(const std::string& id, const std::string& property, double factor);
     bool playVideo(const std::string& id, const std::filesystem::path& path);
     void pauseVideo(const std::string& id, bool paused);
     std::string videoState(const std::string& id) const;

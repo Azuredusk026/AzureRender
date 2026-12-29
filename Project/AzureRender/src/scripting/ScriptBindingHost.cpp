@@ -166,7 +166,7 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         try{return Json::array({true,media_->entries(args[0]),""});}
         catch(const std::exception& error){return Json::array({false,Json::array(),error.what()});}
     }
-    if(method=="ui_caption" || method=="ui_reveal" || method=="ui_box" ||
+    if(method=="ui_caption" || method=="ui_reveal" || method=="ui_box" || method=="ui_style_factor" ||
        method=="ui_video" || method=="ui_video_pause" || method=="ui_video_state") {
         if(staging_)throw std::logic_error("Media needs a mounted UI");
         auto* document=uiDocument_ ? uiDocument_() : nullptr;
@@ -187,6 +187,10 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
             return Json::array({result.first,result.second});
         }
         if(method=="ui_reveal")return document->reveal(id,args[1].get<double>(),args[2].get<double>());
+        if(method=="ui_style_factor"){
+            document->setStyleFactor(id,args[1].get_ref<const std::string&>(),args[2].get<double>());
+            return nullptr;
+        }
         if(method=="ui_box"){
             if(!args[1].is_array() || args[1].size()!=4)throw std::invalid_argument("Expected UI rectangle");
             document->setBox(id,args[1].get<std::array<double,4>>());

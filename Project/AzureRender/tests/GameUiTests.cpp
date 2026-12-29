@@ -2,6 +2,7 @@
 #include "runtime/InputActions.hpp"
 #include "foundation/NativeFilePath.hpp"
 #include <RmlUi/Core/RenderInterface.h>
+#include <RmlUi/Core/Vertex.h>
 #include <iostream>
 #include <utility>
 #include <vector>
@@ -9,7 +10,11 @@
 #include <filesystem>
 #include <fstream>
 struct TestRenderer: Rml::RenderInterface {
-    Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex>,Rml::Span<const int>)override{return ++next;}
+    Rml::ColourbPremultiplied panel{};
+    Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,Rml::Span<const int>) override {
+        if (vertices.size()==4 && vertices[0].colour.alpha>0) panel=vertices[0].colour;
+        return ++next;
+    }
     void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle)override{}
     void ReleaseGeometry(Rml::CompiledGeometryHandle)override{}
     Rml::TextureHandle LoadTexture(Rml::Vector2i& size,const Rml::String& source)override{if(!std::filesystem::is_regular_file(azurerender::nativeFilePath(std::filesystem::u8path(source))))return 0;lastImage=source;size={16,16};++imageLoads;return ++next;}
@@ -26,6 +31,51 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testStyle(const std::filesystem::path& folder, const std::filesystem::path& font,
+                      TestRenderer& renderer) {
+    const auto path=folder/"style.rml";
+    std::ofstream(path) << R"(<rml><head><style>
+        body { margin: 0; width: 100%; height: 100%; }
+        div { display: block; }
+        #plate { background-color: #ff0000c8; }
+        .night #plate { background-color: #0000ffa0; }
+        #line { width: 2em; height: 1em; font-size: 4vh; }
+    </style></head><body><div id="theme"><div id="plate">
+        <div id="line" style="font-size: 5vh;"></div>
+    </div></div></body></rml>)";
+    azurerender::GameUi ui(path,font,renderer);
+    const auto expect=[&](float width,int alpha,bool night) {
+        ui.update(0);
+        ui.render();
+        const auto& color=renderer.panel;
+        if (ui.bounds("line")[2]!=width || color.alpha!=alpha || (night ? color.blue : color.red)!=alpha)
+            throw std::runtime_error("UI factor did not follow RCSS: width="+std::to_string(ui.bounds("line")[2])+
+                                     ", alpha="+std::to_string(color.alpha));
+    };
+    ui.resize(800,600,1);
+    expect(60,200,false);
+    ui.setStyleFactor("line","font-scale",1.5);
+    ui.setStyleFactor("plate","background-opacity",.5);
+    expect(90,100,false);
+    ui.setStyleFactor("line","font-scale",1.5);
+    ui.setClass("theme","night",true);
+    expect(90,80,true);
+    ui.resize(600,400,1);
+    expect(60,80,true);
+    ui.setStyleFactor("line","font-scale",2);
+    ui.setStyleFactor("plate","background-opacity",.25);
+    expect(80,40,true);
+    for (const auto* key : {"font-scale","background-opacity","color"}) {
+        bool rejected=false;
+        try { ui.setStyleFactor("line",key,-.1); } catch (const std::invalid_argument&) { rejected=true; }
+        if (!rejected) throw std::runtime_error("Invalid style factor accepted");
+    }
+    ui.setStyleFactor("line","font-scale",1);
+    ui.setStyleFactor("plate","background-opacity",1);
+    expect(40,160,true);
+    ui.setClass("theme","night",false);
+    expect(40,200,false);
+}
 static void testCaption(const std::filesystem::path& folder, const std::filesystem::path& font,
                         TestRenderer& renderer) {
     const auto path = folder / "caption.rml";
@@ -485,6 +535,7 @@ int main(int argc,char** argv){
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
   testVerticalNavigation(folder, font, renderer);
+  testStyle(folder, font, renderer);
   testCaption(folder, font, renderer);
   testCards(folder, font, renderer);
   testInitialText(folder, font, renderer);

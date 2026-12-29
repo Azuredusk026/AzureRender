@@ -1,6 +1,7 @@
 #include "runtime/GameUi.hpp"
 #include "runtime/UiBitmap.hpp"
 #include "runtime/UiCaption.hpp"
+#include "runtime/UiStyleFactors.hpp"
 #include "runtime/VideoPlayback.hpp"
 #include <RmlUi/Core/ElementInstancer.h>
 #include "assets/Scene2D.hpp"
@@ -77,6 +78,7 @@ struct GameUi::Impl: Rml::EventListener {
         int tick = -1;
     };
     std::unordered_map<std::string, CaptionView> captions;
+    UiStyleFactors style;
     std::unique_ptr<VideoPlayback> video;
     std::string videoTarget;
     bool reportedError = false;
@@ -244,6 +246,7 @@ struct GameUi::Impl: Rml::EventListener {
     }
     void clear() {
         video.reset();
+        style.clear();
         lists.clear();
         releaseOwner.reset();
         if (context) {
@@ -319,6 +322,9 @@ void GameUi::setBox(const std::string& id, const std::array<double,4>& r) {
     element->SetProperty("min-height","0px");
     static constexpr const char* names[]={"left","top","width","height"};
     for (unsigned i=0;i<4;++i) element->SetProperty(names[i],std::to_string(r[i]*100)+"%");
+}
+void GameUi::setStyleFactor(const std::string& id, const std::string& property, double factor) {
+    impl_->style.set(*impl_->element(id),property,factor);
 }
 bool GameUi::playVideo(const std::string& id,const std::filesystem::path& path) {
     auto* element=dynamic_cast<UiBitmap*>(impl_->element(id));
@@ -406,6 +412,8 @@ void GameUi::setImage(const std::string& id,const std::filesystem::path& image){
 void GameUi::resize(int width,int height,float density){
     if(width<=0||height<=0||!std::isfinite(density)||density<=0)throw std::invalid_argument("Invalid game UI dimensions");
     if (!impl_->context) return;
+    if (impl_->context->GetDimensions()!=Rml::Vector2i(width,height) ||
+        impl_->context->GetDensityIndependentPixelRatio()!=density) impl_->style.invalidate();
     impl_->context->SetDimensions({width,height});
     impl_->context->SetDensityIndependentPixelRatio(density);
 }
@@ -439,11 +447,14 @@ void GameUi::setFormValue(const std::string& id, const std::string& value) {
 }
 void GameUi::setVisible(const std::string& id, bool visible) {
     auto* element = impl_->element(id);
+    if (element->IsVisible()!=visible) impl_->style.invalidate();
     if (visible) element->RemoveProperty("display");
     else element->SetProperty("display", "none");
 }
 void GameUi::setClass(const std::string& id, const std::string& name, bool enabled) {
-    impl_->element(id)->SetClass(name, enabled);
+    auto* element=impl_->element(id);
+    if (element->IsClassSet(name)!=enabled) impl_->style.invalidate();
+    element->SetClass(name,enabled);
 }
 void GameUi::resetScroll(const std::string& id) {
     impl_->element(id)->ScrollTo({0, 0});
@@ -506,6 +517,7 @@ void GameUi::update(double delta){
     systemInterface.time+=delta;
     impl_->updateVideo(delta);
     impl_->updateRegions();
+    impl_->style.refresh(*impl_->document);
     impl_->context->Update();
 }
 void GameUi::render(){if (impl_->context) impl_->context->Render();}

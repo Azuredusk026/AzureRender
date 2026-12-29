@@ -65,6 +65,7 @@
     {"name":"ui_box","managed":"UiBox","parameters":[{"name":"id","type":"string"},{"name":"rect","type":"value"}],"result":"void","mutating":true},
     {"name":"ui_video","managed":"UiVideo","parameters":[{"name":"id","type":"string"},{"name":"reference","type":"string"}],"result":"boolean","mutating":true},
     {"name":"ui_video_pause","managed":"UiVideoPause","parameters":[{"name":"id","type":"string"},{"name":"paused","type":"boolean"}],"result":"void","mutating":true},
-    {"name":"ui_video_state","managed":"UiVideoState","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false}
+    {"name":"ui_video_state","managed":"UiVideoState","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false},
+    {"name":"ui_style_factor","managed":"UiStyleFactor","parameters":[{"name":"id","type":"string"},{"name":"property","type":"string"},{"name":"factor","type":"number"}],"result":"void","mutating":true}
   ]
 }
