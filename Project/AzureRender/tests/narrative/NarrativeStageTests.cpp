@@ -21,6 +21,33 @@ template<class F> void reject(F action, const char* message) {
     throw std::runtime_error(message);
 }
 
+void interruptions(const Json& scene, RuntimeLifecycle& runtime) {
+    auto catalog=std::make_shared<const NarrativeCommandRegistry>(Json::parse(R"({
+      "version":1,"commands":[
+        {"id":"Play","handler":"stage.play","execution":"stage","timeline":true,
+         "category":"Stage","color":"#112233","inputs":[{"id":"in"}],"outputs":[{"id":"next"}],
+         "parameters":[{"id":"target","type":"string","default":"box"},{"id":"motion","type":"string","default":"lift"}]}
+      ]})"));
+    auto program=std::make_shared<const NarrativeProgram>(Json::parse(R"({
+      "storyVersion":2,"id":"pause","revision":1,"start":"line","variables":{},
+      "nodes":[{"id":"line","text":"A","duration":1,"ending":true,"cues":[
+        {"id":"raise","time":0,"type":"Play","params":{"target":"box","motion":"lift"}}
+      ]}]})"),std::move(catalog));
+    struct Skin final : IPresentationSkin { void show(const DialoguePage&) override {} } skin;
+    int fired=0;
+    Scene3DStageAdapter stage(scene,runtime,[&](auto,const auto&){++fired;});
+    NarrativeExecutor player(program);
+    present(player,stage,skin);
+    for (int i=0; i<80; ++i) {
+        player.interrupt("line",Json::object());
+        present(player,stage,skin);
+        present(player,stage,skin);
+        player.advance();
+        present(player,stage,skin);
+        check(fired==i+2,"Returning to a suspended frame retriggered its animation");
+    }
+}
+
 void exercise(const std::filesystem::path& project) {
     // One set of stage actions, two independent bindings. No script dispatch.
     const auto flat = Json::parse(R"({
@@ -100,6 +127,7 @@ void exercise(const std::filesystem::path& project) {
     broken=space;
     broken["motions"]["lift"]["keys"][1]["time"]=0;
     reject([&]{StageRig wrong(broken);},"Repeated motion key");
+    interruptions(space,runtime);
     runtime.replaceScene(model);
     reject([&]{stage.apply(live);},"Stale 3D entity handle");
 }

@@ -64,13 +64,16 @@ void Scene3DStageAdapter::apply(const StageSample& frame) {
     for (const auto& [target,value] : changes) *target = value;
     for (const auto& [camera,enabled] : cameras) camera->enabled = enabled;
     activeCamera_ = pose.shot.empty() ? "" : runtime_.nodeId(cameras_.at(pose.shot).entity);
-    if (!trigger_ || !frame.activation || pose.triggers.empty()) return;
-    auto& first = consumed_[frame.activation];
+    if (!trigger_ || !frame.activation) return;
+    // A parent can stay suspended for arbitrarily many child activations.
+    // Only retire frames that have returned or advanced to another line.
+    triggers_.erase(triggers_.upper_bound(frame.depth),triggers_.end());
+    auto& cursor = triggers_[frame.depth];
+    if (cursor.activation != frame.activation) cursor = {frame.activation,0};
     for (const auto& event : pose.triggers) {
-        if (event.key < first) continue;
+        if (event.key < cursor.next) continue;
         trigger_(targets_.at(event.target).handle.entity,event.name);
-        first = event.key+1;
+        cursor.next = event.key+1;
     }
-    while (consumed_.size() > 64) consumed_.erase(consumed_.begin());
 }
 } // namespace azurerender::narrative

@@ -18,6 +18,7 @@ struct StageSample {
     double seconds;
     std::vector<StageAction> actions;
     std::uint64_t activation = 0; // Zero for a silent authoring sample.
+    std::size_t depth = 1; // Live frame index, counting the root as one.
 };
 
 struct DialoguePage {

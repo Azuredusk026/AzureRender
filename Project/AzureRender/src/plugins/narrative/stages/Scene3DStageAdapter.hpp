@@ -29,7 +29,11 @@ private:
     Trigger trigger_;
     std::map<std::string,Target> targets_;
     std::map<std::string,ecs::EntityHandle> cameras_;
-    std::map<std::uint64_t,std::size_t> consumed_;
+    struct TriggerCursor {
+        std::uint64_t activation = 0;
+        std::size_t next = 0;
+    };
+    std::map<std::size_t,TriggerCursor> triggers_;
     std::string activeCamera_;
 };
 

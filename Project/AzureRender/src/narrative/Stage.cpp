@@ -60,7 +60,9 @@ DialoguePage dialogue(const NarrativeExecutor& player) {
 }
 
 void present(const NarrativeExecutor& player, IStageAdapter& stage, IPresentationSkin& skin) {
-    stage.apply(sampleStage(player.program(),player.cursor()));
+    auto sample = sampleStage(player.program(),player.cursor());
+    sample.depth = player.depth();
+    stage.apply(sample);
     skin.show(dialogue(player));
 }
 } // namespace azurerender::narrative
