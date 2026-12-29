@@ -106,7 +106,13 @@ button.primary:hover { background-color: #ffd7a5; }
 #vn-full { display: block; width: 100%; height: 100%; }
 #vn-caption,.scene-line { position: absolute; left: 4%; bottom: 6%; padding: 1.6vh 1.8vw; background-color: #0c172bdf; }
 .return { background-color: #091428e0; }
-#vn-scene-restart { top: 14%; }
+#vn-scene-restart { top: 13%; }
+#vn-scene-line { bottom: 12%; max-width: 86vw; line-height: 1.45; border-left: .22vw #efb674; }
+#vn-scene-controls { display: flex; align-items: center; position: absolute; bottom: 4%; left: 4%; background-color: #0b142bf2; border: 1px #86a4c57d; border-radius: .65vh; padding: .6vh .35vw; }
+#vn-scene-controls button { width: 8.4vw; padding: .65vh .2vw; font-size: 2.1vh; }
+#vn-scene-index { width: 7.4vw; color: #ffcd94; font-size: 1.94vh; text-align: center; }
+#vn-scene-pause { background-color: #243655; color: #fbf2e4; border-radius: .5vh; }
+#vn-scene-pause:hover { background-color: #ffc37a; color: #091428; }
 #vn-scene-title { position: absolute; top: 4%; left: 4%; color: #ffd397; background-color: #121c33d9; padding: .7vh 1vw; }
 #vn-trailer { position:absolute; bottom:5vh; right:16vw; background-color:#0a1429d8; padding:.85vh 1.2vw; color:#ffd195; font-size:2vh; }
 #vn-cinema { background-color:#050812; }
@@ -256,6 +262,12 @@ button.primary:hover { background-color: #ffd7a5; }
     <div id="vn-scene-title"></div><div class="scene-line" id="vn-scene-line"></div>
     <button class="return" id="vn-close-scene" data-action="vn-back">返回鉴赏室　×</button>
     <button class="return" id="vn-scene-restart" data-action="vn-scene-restart">重新播放</button>
+    <div id="vn-scene-controls" style="display:none">
+      <div id="vn-scene-index"></div>
+      <button id="vn-scene-prev" data-action="vn-scene-prev">上一句</button>
+      <button id="vn-scene-pause" data-action="vn-scene-pause">暂停</button>
+      <button id="vn-scene-next" data-action="vn-scene-next">下一句</button>
+    </div>
   </div>
   <div id="vn-cinema" class="screen" style="display:none">
     <azure-bitmap id="vn-movie"></azure-bitmap>

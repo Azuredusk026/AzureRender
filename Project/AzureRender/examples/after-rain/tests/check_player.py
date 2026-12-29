@@ -67,6 +67,15 @@ class ReaderReplay(Replay):
             self.send("@boot", "continue", "open-settings", "@restarted", "language-prev", "back",
                       "quickload", "@cross-language", "option-6", 52, "next", 48, "next", 98,
                       "@dawn", "home", "title-gallery", "@completed", "entry-2", "@unlocked")
+        elif route=="gallery":
+            self.send("start",42,"next",74,"next",52,"next",62,"option-6",48,"next",51,"next",96,
+                      "home","title-gallery","tab-scene","@scene-shelf","entry-3",13,"@scene-first",
+                      "scene-pause",8,"@scene-still",17,"@scene-held","scene-pause",10,"@scene-moving",
+                      "scene-next",8,"@scene-second","scene-next",6,"scene-next",5,"@scene-question",
+                      "scene-prev",6,"@scene-previous","scene-next",5,"@scene-again",
+                      "scene-restart",4,"@scene-restart","close-scene","entry-2",16,"@scene-lamp",
+                      "scene-next",14,"@scene-flash",37,"@scene-sun","close-scene","back",
+                      "continue",6,"@scene-current")
         elif route=="movie":
             self.send("trailer", 37, "@movie-first", "video-toggle", 5, "@paused", 22, "@held",
                       "video-toggle", 85, "@movie-second", "video-skip", "@after-skip",
@@ -317,6 +326,24 @@ def run(player, output, route, width, height, profile=None, package=None, layout
     elif route=="locale-resume":
         assert slot("lang")==[1,"south-of-rain","zh-CN"]
         assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
+    elif route=="gallery":
+        poses = [json.loads(result["value"]) for step, result in zip(replay.steps,receipt["steps"])
+                 if step["op"]=="query" and step["name"]=="render.layered2d"]
+        shots = dict(zip(labels,poses,strict=True))
+        write(output/"gallery.json", shots)
+        assert pictures["scene-still"] == pictures["scene-held"]
+        assert shots["scene-held"]["seconds"] == shots["scene-still"]["seconds"]
+        assert shots["scene-moving"]["seconds"] > shots["scene-held"]["seconds"] > shots["scene-restart"]["seconds"]
+        assert pictures["scene-question"] == pictures["scene-again"]
+        flash = shots["scene-flash"]["transition"]
+        assert flash["kind"] == "white" and .2 < flash["progress"] < .8 and flash["originSeconds"] > 0, flash
+        sunrise = shots["scene-sun"]
+        assert not sunrise.get("transition") and sunrise["poses"]["harbour"]["variant"] == 1
+        assert all(sunrise["poses"][layer]["opacity"] == 0 for layer in ("lin","eyelids","lips"))
+        assert shots["scene-current"]["poses"] == sunrise["poses"]
+        assert slot("auto")[3]=="close" and dict(slot("auto")[7])==dict(light=True,reply=6,signals=1)
+        assert [row[3] for row in slot("auto")[15]]==["call","charts","code","answer","relay","lamp"]
+        assert set(slot("global")[3])=={"call","charts","code","answer","relay","lamp","close"}
     elif route=="movie":
         assert pictures["paused"]==pictures["held"]
         assert len({pictures["movie-"+k] for k in ("first","second","third")})==3
@@ -343,7 +370,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("player",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout"],default="read")
+    parser.add_argument("--route",choices=["read","continue","look","display","voice","silent","flat","movie","locale","locale-resume","long","layout","gallery"],default="read")
     parser.add_argument("--layout",type=Path)
     parser.add_argument("--width",type=int,default=1280)
     parser.add_argument("--height",type=int,default=720)

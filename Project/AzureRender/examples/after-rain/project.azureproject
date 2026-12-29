@@ -86,6 +86,9 @@
       "vn-confirm-yes": [],
       "vn-close-art": [],
       "vn-scene-restart": [],
+      "vn-scene-prev": [263],
+      "vn-scene-pause": [80],
+      "vn-scene-next": [262],
       "vn-choice-1": [
         49
       ],

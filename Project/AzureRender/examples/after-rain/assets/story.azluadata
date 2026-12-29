@@ -307,10 +307,18 @@
       {
         "id": "returning",
         "type": "scene",
-        "node": "close",
+        "sequence": ["lamp", "close"],
         "asset": "assets:/dawn.png",
         "title": "归航",
         "unlock": "close"
+      },
+      {
+        "id": "transmission",
+        "type": "scene",
+        "sequence": ["call", "charts", "code", "answer"],
+        "asset": "assets:/radio.png",
+        "title": "来自海上的呼号",
+        "unlock": "answer"
       },
       {
         "id": "dawn",
@@ -373,6 +381,8 @@
         "vn-close-art": "返回鉴赏室　×",
         "vn-close-scene": "返回鉴赏室　×",
         "vn-scene-restart": "重新播放",
+        "vn-scene-prev": "上一句",
+        "vn-scene-next": "下一句",
         "vn-video-skip": "跳过　›"
       },
       "phrases": {
@@ -409,6 +419,7 @@
         "saved": "已保存",
         "noVideo": "无法播放视频",
         "pause": "暂停",
+        "restart": "重播",
         "resume": "继续",
         "earliest": "已到最早记录",
         "confirm": "覆盖第 {slot} 号存档？",
