@@ -103,7 +103,7 @@ def _renderer(compiler, row):
     owner = local(compiler.transforms[str(row["transform"])].data["m_GameObject"])
     sources = compiler.components[owner]
     renderer, = [*sources.get("MeshRenderer", ()), *sources.get("SkinnedMeshRenderer", ())]
-    return renderer.data
+    return renderer
 
 
 def _replace(model, index, slots, templates, baked):
@@ -122,11 +122,35 @@ def _replace(model, index, slots, templates, baked):
     data["materials"][index] = material
 
 
+def _rig_palette(compiler, model, row):
+    from unity_animation import hierarchy
+    from unity_skin import Palette
+
+    root = row["node"].removeprefix("mesh-")
+    if root not in compiler.transforms:
+        raise ValueError("Missing source hierarchy for probe anchor")
+    layout = Model()
+    indices, _ = hierarchy(compiler, layout, root)
+    # The original import appends renderer-only nodes after the transform tree.
+    # Rebuild the same fileID mapping, including siblings with duplicate names.
+    nodes = model.data["nodes"]
+    if len(nodes) < len(indices):
+        raise ValueError("Incomplete model hierarchy for probe anchor")
+    for i, expected in enumerate(layout.data["nodes"]):
+        actual = nodes[i]
+        children = [j for j in actual.get("children", ()) if j < len(indices)]
+        if actual.get("name") != expected["name"] or children != expected.get("children", []):
+            raise ValueError("Source hierarchy changed, reimport geometry before refreshing probe anchors")
+    return Palette(model, indices)
+
+
 def _rebind(compiler, doc, bindings, templates, baked):
     model, seen, slots = Model(), set(), {}
     model.data = doc
+    palette = None
     for row in bindings:
-        renderer = _renderer(compiler, row)
+        source = _renderer(compiler, row)
+        renderer = source.data
         references = renderer["m_Materials"]
         for reference in references:
             if hasattr(compiler, "resource_ref"):
@@ -144,6 +168,15 @@ def _rebind(compiler, doc, bindings, templates, baked):
             if i is not None and i not in seen:
                 _replace(model, i, slots, templates, baked)
                 seen.add(i)
+        if "meshNode" in row and local(renderer.get("m_ProbeAnchor")) != "0":
+            if palette is None:
+                palette = _rig_palette(compiler, model, row)
+            parent = palette.indices.get(str(row["transform"]))
+            node = row["meshNode"]
+            if parent is None or (node != parent and
+                                  (node < len(palette.indices) or node not in doc["nodes"][parent].get("children", ()))):
+                raise ValueError("Renderer hierarchy changed, reimport geometry before refreshing probe anchors")
+            palette._bind_probe_anchor(source, mesh)
 
 
 def bind_baked_slots(compiler, report, level):
@@ -161,7 +194,7 @@ def bind_baked_slots(compiler, report, level):
 
 def _producer():
     parents = ("unity_surface_refresh", "unity_material", "unity_liltoon", "unity_stylized_toon",
-               "unity_stencil", "unity_material_profiles")
+               "unity_stencil", "unity_material_profiles", "unity_animation", "unity_skin")
     return sha256(b"".join(Path(__file__).with_name(k + ".py").read_bytes() for k in parents)).hexdigest()
 
 
