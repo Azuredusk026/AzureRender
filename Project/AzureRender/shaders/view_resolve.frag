@@ -10,7 +10,7 @@ layout(binding=3) uniform sampler2D historyDisplayMask0;
 layout(binding=4) uniform sampler2D historyDisplayMask1;
 layout(location=0) in vec2 screenUv;
 layout(location=0) out vec4 outputColor;
-layout(push_constant) uniform OutputTransfer { vec4 grade; vec4 tintTransfer; vec4 lut; vec4 liftVignette; vec4 gammaVignette; vec4 vignetteExtra; vec4 balanceMixCurve; } outputTransfer;
+layout(push_constant) uniform OutputTransfer { vec4 grade; vec4 tintTransfer; vec4 lut; vec4 liftVignette; vec4 gammaVignette; vec4 vignetteExtra; vec4 balanceMixCurve; float vibrance; } outputTransfer;
 vec3 linearToSrgb(vec3 value) {
     return mix(value*12.92,1.055*pow(value,vec3(1.0/2.4))-0.055,greaterThan(value,vec3(0.0031308)));
 }
@@ -24,7 +24,8 @@ void main() {
         ?texture(historyDisplayMask0,screenUv).g:texture(historyDisplayMask1,screenUv).g,0,1);
     vec3 linearDisplay=clamp(value,0,1);
     if(sceneWeight<=0){outputColor=vec4(linearDisplay,1);return;}
-    vec3 hdr = balanceDisplayWhite(value, outputTransfer.balanceMixCurve.xy);
+    vec3 hdr = whiteBalanceCat02(value, outputTransfer.balanceMixCurve.xy);
+    if (outputTransfer.vibrance != 0.) hdr = adaptiveChroma(hdr, outputTransfer.vibrance);
     value = max(hdr, vec3(0));
     if(outputTransfer.grade.w > 0.5)
         value = outputTransfer.balanceMixCurve.w > 0.5 ? neutralDisplay(value)

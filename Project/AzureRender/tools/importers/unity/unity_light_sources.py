@@ -1,7 +1,6 @@
 """Resolve authored light poses, shadow settings and the active Unity hierarchy."""
 from __future__ import annotations
 
-from hashlib import sha256
 import math
 import re
 
@@ -10,7 +9,8 @@ import numpy as np
 from unity_environment import native_number, transform_matrix
 from unity_launch import _code
 from unity_mesh import rotation, vector
-from unity_source import HEADER, external, load_document, local
+from unity_project_settings import linear_project, read_settings
+from unity_source import external, local
 
 
 def _finite(raw):
@@ -30,22 +30,8 @@ def pipeline_settings(project):
     """Read the selected render pipeline without expanding the Assets/ trust boundary."""
     digests = {}
 
-    def settings(name):
-        path = project.root / "ProjectSettings" / (name + ".asset")
-        if not path.exists():
-            return {}
-        if path.resolve(strict=True) != path or path.stat().st_size > project.max_asset_bytes:
-            raise ValueError("Invalid Unity project settings source")
-        raw = path.read_bytes()
-        text = raw.decode("utf-8-sig")
-        headers = list(HEADER.finditer(text))
-        if len(headers) != 1:
-            raise ValueError("Expected one Unity " + name + " document")
-        digests[path.relative_to(project.root).as_posix()] = sha256(raw).hexdigest()
-        return load_document(text[headers[0].end():])[name]
-
-    graphics = settings("GraphicsSettings")
-    quality = settings("QualitySettings")
+    graphics = read_settings(project, "GraphicsSettings", digests)
+    quality = read_settings(project, "QualitySettings", digests)
     ref = graphics.get("m_CustomRenderPipeline")
     if quality:
         rows = quality.get("m_QualitySettings", [])
@@ -55,7 +41,8 @@ def pipeline_settings(project):
         override = rows[index].get("customRenderPipeline")
         if local(override) != "0":
             ref = override
-    result = {"settings": digests, "linearIntensity": _flag(graphics.get("m_LightsUseLinearIntensity", 0)),
+    result = {"settings": digests, "linearSpace": linear_project(project, digests),
+              "linearIntensity": _flag(graphics.get("m_LightsUseLinearIntensity", 0)),
               "colorTemperature": _flag(graphics.get("m_LightsUseColorTemperature", 0)), "pipeline": {}}
     if local(ref) != "0":
         obj = external(project, ref, "MonoBehaviour")

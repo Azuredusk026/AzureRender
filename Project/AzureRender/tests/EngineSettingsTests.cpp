@@ -534,14 +534,15 @@ int main(){try{
         registry.install(Volume::kTypeId, sparse, lower, envelope({{"enabled", true}, {"priority", -1}, {"saturation", .625},
             {"bloomStrength", .25}, {"overrideWhiteBalance", true}, {"whiteBalanceTint", -5}}));
         registry.install(Volume::kTypeId, sparse, upper, envelope({
-            {"enabled", true}, {"channelMask", Volume::Exposure | Volume::Temperature | Volume::Curve | Volume::Dispersion},
-            {"exposureEv", 2}, {"whiteBalanceTemperature", 30}, {"toneMode", 1},
+            {"enabled", true}, {"channelMask", Volume::Exposure | Volume::Temperature | Volume::Curve |
+                                              Volume::Dispersion | Volume::Vibrance},
+            {"exposureEv", 2}, {"whiteBalanceTemperature", 30}, {"toneMode", 1}, {"vibrance", 1.42},
             {"fringeGreen", .01}, {"fringeBlue", -.01}}));
         RenderSettings isolated;
         check(ecs::applyActivePostProcessVolume(sparse, isolated) && isolated.grade.exposureEv == 2 &&
               isolated.grade.whiteBalance == std::array<float, 2>{30, -5} &&
               isolated.grade.toneCurve == ToneCurve::Neutral && isolated.grade.lensDispersion[1] == -.01F &&
-              isolated.grade.saturation == .625F && isolated.bloom.strength == .25F,
+              isolated.grade.saturation == .625F && isolated.grade.vibrance == 1.42F && isolated.bloom.strength == .25F,
               "A full-weight sparse overlay keeps lower unselected channels");
     }
     std::cout<<"Rendering overlay, source and reset passed\n";return 0;

@@ -142,6 +142,7 @@ void registerEnvironmentComponents(ComponentRegistry& registry) {
              field("bloomScatter", "泛光散射", &PostProcess::bloomScatter, 0, 1),
              field("exposureEv", "曝光偏移", &PostProcess::exposureEv, -8, 8, "EV", 3),
              field("saturation", "饱和度", &PostProcess::saturation, 0, 2, "", 3),
+             field("vibrance", "自适应饱和度", &PostProcess::vibrance, -2, 3, "", 3),
              field("contrast", "对比度", &PostProcess::contrast, 0, 2, "", 3),
              field("tint", "色调增益", &PostProcess::tint, 0, 2, "", 3),
              field("lift", "暗部抬升", &PostProcess::lift, -1, 1, "", 3),

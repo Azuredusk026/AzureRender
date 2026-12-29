@@ -15,7 +15,7 @@ from unity_volume_types import volume_type
 _IDENTITY = {"exposure": 0, "contrast": 1, "saturation": 1, "gradeLift": [0.] * 3, "gradeGamma": [1.] * 3,
              "tint": [1.] * 3, "toneMapping": False, "toneCurve": "neutral", "bloomEnabled": False,
              "bloomStrength": 0, "bloomThreshold": 1, "bloomScatter": .7, "vignetteStrength": 0,
-             "whiteBalance": [0., 0.]}
+             "whiteBalance": [0., 0.], "vibrance": 0}
 
 
 def shadow_settings(pipeline, sources):

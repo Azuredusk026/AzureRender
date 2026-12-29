@@ -89,6 +89,8 @@ struct GradeSettings {
     ToneCurve toneCurve = ToneCurve::Aces;
     std::array<float, 2> whiteBalance{}; // Temperature and tint in [-100, 100].
     float lutContribution = 1.0F;
+    // Adaptive chroma in scene-linear space. Independent of display saturation.
+    float vibrance = 0.F;
 };
 
 struct ShadowSettings {

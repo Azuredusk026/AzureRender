@@ -138,6 +138,21 @@ Unity 导入配置将各组参数存放在 `lightingScenarios` 中。
 键名与对应烘焙名称一致。编译器写入版本号和 `preset`。
 独立关卡保留各自的光照贴图与辐照度绑定。
 
+## 自适应饱和度与 Unity 后期
+
+`vibrance` 控制场景线性空间的色度增减，范围为 −2 至 3，默认值 0。正值优先增强低饱和颜色，负值降低色度，−2 输出灰度。
+白平衡先作用于曝光后的输入。`saturation` 独立控制显示空间的饱和度倍率，范围为 0 至 2，默认值 1。
+局部体积通过 `azure.post-process` 的 `channelMask` 第 18 位覆盖 `vibrance`，位编号从 0 开始。
+
+主视口把白平衡和自适应饱和度压入 16 位。白平衡为零时，`vibrance` 步长为 0.01。
+两者同时使用时，`vibrance` 步长为 0.1，白平衡每轴 15 档，零点附近采样较密。
+单独使用白平衡时，每轴步长为 1。独立视图使用浮点参数。
+
+导入器按优先级与权重合成已启用的 Volume。Beautify 的 `saturate` 写入 `vibrance`，URP 的 `ColorAdjustments.saturation` 写入 `saturation`。
+项目色彩空间取自 `ProjectSettings.asset` 的 `m_ActiveColorSpace`。在线性空间中，Bloom 阈值取源值平方，对比度按 `1 + (contrast - 1) / 2.2` 换算。
+`turboMode` 将 Bloom 强度乘 2，`bloomSpread` 映射到 0.05 至 0.95。超过原生上限的换算值会记录警告。
+自适应色度和散射使用引擎自身的计算模型。源算子选择 `Linear` 时关闭色调映射。
+
 ## 独立发布光照配置
 
 [`lighting_profile.py`](../../tools/native_render/lighting_profile.py) 将参数应用到一份新的运行配置、窗景表和材质表。

@@ -10,7 +10,7 @@ from unity_source import component, local
 CHANNELS = ("exposureEv", "saturation", "contrast", "tint", "lift", "gamma",
             "vignetteStrength", "vignetteInner", "vignetteOuter", "whiteBalanceTemperature",
             "whiteBalanceTint", "lutContribution", "bloomThreshold", "bloomSoftKnee",
-            "bloomScatter", "bloomStrength", "toneMode", "fringeGreen")
+            "bloomScatter", "bloomStrength", "toneMode", "fringeGreen", "vibrance")
 
 
 def bounds(compiler, volume, matrix):

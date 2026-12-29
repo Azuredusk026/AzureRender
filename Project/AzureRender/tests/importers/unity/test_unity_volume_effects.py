@@ -57,18 +57,36 @@ class VolumeEffects(unittest.TestCase):
                                tintColor=prop(dict(r=1, g=.1, b=.1, a=1), False))
         settings = self.compile(self.volume(values))
         self.assertEqual(settings["contrast"], .85)
-        self.assertEqual(settings["saturation"], 0)
+        self.assertEqual(settings["vibrance"], 0)
+        self.assertNotIn("saturation", settings)
         self.assertFalse(settings["toneMapping"])
         self.assertAlmostEqual(settings["exposure"], math.log2(1.25))
         self.assertNotIn("tint", settings)
         self.assertTrue(settings["bloomEnabled"])
-        self.assertEqual((settings["bloomStrength"], settings["bloomThreshold"], settings["bloomScatter"]),
-                         (.4, 1.33, .26))
+        self.assertEqual((settings["bloomStrength"], settings["bloomThreshold"]), (.4, 1.33))
+        self.assertAlmostEqual(settings["bloomScatter"], .05 + .26 * .9)
         effect, = self.records[0]["effects"]
         self.assertEqual(effect["type"], "Beautify")
         self.assertEqual(effect["source"], "Assets/Global.asset")
         self.assertNotIn("tintColor", effect["overrides"])
         self.assertIn("tintColor", effect["parameters"])
+
+    def test_linear_transfer_and_adaptive_chroma_are_distinct_from_urp_saturation(self):
+        project = self.root / "ProjectSettings"
+        project.mkdir()
+        (project / "ProjectSettings.asset").write_text("--- !u!129 &1\nPlayerSettings:\n  m_ActiveColorSpace: 1\n")
+        urp = {"m_EditorClassIdentifier": "Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ColorAdjustments",
+               "active": 1, "saturation": prop(-20)}
+        effect = self.beautify(contrast=prop(1.22), saturate=prop(1.42), bloomIntensity=prop(.3),
+                               bloomSpread=prop(1), bloomThreshold=prop(1.1), turboMode=prop(1))
+        settings = self.compile(self.volume(urp, effect))
+        self.assertAlmostEqual(settings["contrast"], 1.1)
+        self.assertAlmostEqual(settings["bloomThreshold"], 1.21)
+        self.assertAlmostEqual(settings["bloomScatter"], .95)
+        self.assertAlmostEqual(settings["bloomStrength"], .6)
+        self.assertAlmostEqual(settings["saturation"], .8)
+        self.assertAlmostEqual(settings["vibrance"], 1.42)
+        self.assertAlmostEqual(self.compile(self.volume(self.beautify(saturate=prop(-2)), weight=.5))["vibrance"], -1)
         self.assertFalse(self.warnings)
 
     def test_urp_trackball_and_beautify_use_the_same_volume_priority_stack(self):

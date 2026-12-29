@@ -189,6 +189,8 @@ void AzureRenderApp::writeCaptureManifest(
         << '|' << effectiveRenderSettings_.grade.contrast
         << '|' << effectiveRenderSettings_.grade.toneMappingEnabled
         << '|' << gradeLut.asset << '|' << gradeLut.exposureMultiplier << '|' << gradeLutHash;
+    if (effectiveRenderSettings_.grade.vibrance != 0.F)
+        qaState << "|vibrance|" << effectiveRenderSettings_.grade.vibrance;
     const auto& dispersion = effectiveRenderSettings_.grade.lensDispersion;
     if (dispersion != std::array<float, 2>{})
         qaState << "|lensDispersion|" << dispersion[0] << '|' << dispersion[1];
@@ -331,6 +333,7 @@ void AzureRenderApp::writeCaptureManifest(
         << azurerender::GradeSettings::kSchemaVersion << ",\n"
         << "    \"exposureEv\": " << effectiveRenderSettings_.grade.exposureEv << ",\n"
         << "    \"saturation\": " << effectiveRenderSettings_.grade.saturation << ",\n"
+        << "    \"vibrance\": " << effectiveRenderSettings_.grade.vibrance << ",\n"
         << "    \"contrast\": " << effectiveRenderSettings_.grade.contrast << ",\n"
         << "    \"toneCurve\": \"" << (grade.toneCurve == azurerender::ToneCurve::Neutral ? "neutral" : "aces") << "\",\n"
         << "    \"whiteBalance\": [" << grade.whiteBalance[0] << ", " << grade.whiteBalance[1] << "],\n"

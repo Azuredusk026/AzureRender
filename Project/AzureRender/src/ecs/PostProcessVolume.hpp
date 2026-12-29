@@ -52,12 +52,14 @@ struct PostProcessVolumeComponent {
         Exposure = 1 << 0, Saturation = 1 << 1, Contrast = 1 << 2, Gain = 1 << 3,
         Lift = 1 << 4, Gamma = 1 << 5, Vignette = 1 << 6, Inner = 1 << 7, Outer = 1 << 8,
         Temperature = 1 << 9, BalanceTint = 1 << 10, Lut = 1 << 11, Threshold = 1 << 12,
-        Knee = 1 << 13, Scatter = 1 << 14, Energy = 1 << 15, Curve = 1 << 16, Dispersion = 1 << 17
+        Knee = 1 << 13, Scatter = 1 << 14, Energy = 1 << 15, Curve = 1 << 16, Dispersion = 1 << 17,
+        Vibrance = 1 << 18
     };
-    static constexpr std::int32_t kAllChannels = (Dispersion << 1) - 1;
+    static constexpr std::int32_t kAllChannels = (Vibrance << 1) - 1;
     std::int32_t channelMask = -1;
     std::int32_t toneMode = 2; // 0 disabled, 1 neutral, 2 ACES
     float fringeGreen = 0, fringeBlue = 0;
+    float vibrance = 0;
     bool affects(Channel channel, bool legacy = true) const noexcept {
         return channelMask == -1 ? legacy : (channelMask & channel) != 0;
     }
@@ -124,6 +126,7 @@ inline void blendPostProcessVolume(RenderSettings& settings, const PostProcessVo
     using V = PostProcessVolumeComponent;
     if (v.affects(V::Exposure)) mix(grade.exposureEv, v.exposureEv, -8, 8);
     if (v.affects(V::Saturation)) mix(grade.saturation, v.saturation, 0, 2);
+    if (v.affects(V::Vibrance, false)) mix(grade.vibrance, v.vibrance, -2, 3);
     if (v.affects(V::Contrast)) mix(grade.contrast, v.contrast, 0, 2);
     for (std::size_t i = 0; i < 3; ++i) {
         if (v.affects(V::Gain)) mix(grade.tint[i], v.tint[i], 0, 2);

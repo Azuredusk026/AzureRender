@@ -21,6 +21,7 @@ template<class Visit> void visitPostControls(Visit visit) {
     visit("whiteBalance", &GradeSettings::whiteBalance, -100., 100.);
     visit("lutContribution", &GradeSettings::lutContribution, 0., 1.);
     visit("saturation", &GradeSettings::saturation, 0., 2.);
+    visit("vibrance", &GradeSettings::vibrance, -2., 3.);
     visit("contrast", &GradeSettings::contrast, 0., 2.);
     visit("tint", &GradeSettings::tint, 0., 2.);
     visit("gradeLift", &GradeSettings::lift, -1., 1.);

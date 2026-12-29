@@ -1,6 +1,8 @@
 """Compile active Beautify Volume overrides in Unity priority order."""
 import math
 
+from unity_project_settings import linear_project
+
 
 # Scalar domains come from the target post-processing controls. A serialized
 # slider on an inactive effect is retained by the source record, never applied.
@@ -8,7 +10,7 @@ _SLIDERS = {
     "bloomIntensity": ("bloomStrength", 0, 2),
     "bloomThreshold": ("bloomThreshold", 1, 8),
     "bloomSpread": ("bloomScatter", .5, 1),
-    "saturate": ("saturation", 1, 2),
+    "saturate": ("vibrance", 0, 3),
     "contrast": ("contrast", 1, 2),
 }
 _OPERATORS = ("Linear", "ACESFitted", "ACES", "AGX")
@@ -32,10 +34,11 @@ class BeautifyStack:
         self.owners = {}
 
     def push(self, effect, values, weight):
-        if "disabled" in values:
-            if str(values["disabled"]) not in ("0", "1"):
-                raise ValueError("Invalid Beautify disabled override")
-            self.values["disabled"] = str(values["disabled"]) == "1"
+        for key in ("disabled", "turboMode"):
+            if key in values:
+                if str(values[key]) not in ("0", "1"):
+                    raise ValueError(f"Invalid Beautify {key} override")
+                self.values[key] = str(values[key]) == "1"
         if "tonemap" in values:
             operator = _number("tonemap", values["tonemap"], len(_OPERATORS)-1)
             if not operator.is_integer():
@@ -44,7 +47,9 @@ class BeautifyStack:
             self.owners["tonemap"] = effect
         for key, (_, default, maximum) in _SLIDERS.items():
             if key in values:
-                self._blend(key, _number(key, values[key], maximum), default, weight)
+                minimum = -2 if key == "saturate" else 0
+                self._blend(key, _number(key, values[key], maximum, minimum), default, weight)
+                self.owners[key] = effect
         for key in ("brightness", "tonemapExposurePre", "tonemapBrightnessPost"):
             if key in values:
                 self._blend(key, _number(key, values[key], 256, 1 / 256), 1, weight)
@@ -58,9 +63,22 @@ class BeautifyStack:
         values = self.values
         if not values or values.get("disabled"):
             return
-        for key, (target, _, _) in _SLIDERS.items():
-            if key in values:
-                settings[target] = values[key]
+        linear = linear_project(compiler.project)
+        for key, (target, _, maximum) in _SLIDERS.items():
+            if key not in values:
+                continue
+            value = values[key]
+            if key == "contrast" and linear:
+                value = 1 + (value - 1) / 2.2
+            elif key == "bloomThreshold" and linear:
+                value *= value
+            elif key == "bloomIntensity" and values.get("turboMode"):
+                value *= 2
+            elif key == "bloomSpread":
+                value = .05 + .9 * value
+            if value > maximum:
+                compiler.project.warning(self.owners[key], key, "converted-value-exceeds-native-range")
+            settings[target] = min(value, maximum)
         if "bloomIntensity" in values:
             settings["bloomEnabled"] = values["bloomIntensity"] > 0
         scale = values.get("brightness", 1)

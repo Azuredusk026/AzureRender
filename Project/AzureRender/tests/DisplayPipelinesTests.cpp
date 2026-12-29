@@ -333,6 +333,16 @@ static void verifyDrawing(const DisplayPipelines& display) {
     display.recordGrade(recorder, scene, settings, options);
     AZURE_TEST_CHECK(draw.valid && draw.step == 4 && draw.word(5) == 0x11D88061U);
     AZURE_TEST_CHECK(static_cast<unsigned>(draw.grade[20]) == 0xBF4003U);
+    settings.grade.whiteBalance = {};
+    settings.grade.vibrance = 1.42F;
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.word(5) == 0x56998061U);
+    settings.grade.vibrance = -2.F;
+    settings.grade.whiteBalance = {-100.F, 100.F};
+    draw = {};
+    display.recordGrade(recorder, scene, settings, options);
+    AZURE_TEST_CHECK(draw.valid && draw.word(5) == 0xE0658061U);
 }
 
 int main(int argc, char** argv) try {

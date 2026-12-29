@@ -238,6 +238,7 @@ void validateRenderSettings(const RenderSettings& settings) {
         requireRange(value, -100.0F, 100.0F, "grade.whiteBalance");
     requireRange(settings.grade.lutContribution, 0.0F, 1.0F, "grade.lutContribution");
     requireRange(settings.grade.saturation, 0.0F, 2.0F, "grade.saturation");
+    requireRange(settings.grade.vibrance, -2.0F, 3.0F, "grade.vibrance");
     requireRange(settings.grade.contrast, 0.0F, 2.0F, "grade.contrast");
     if(!std::isfinite(settings.grade.lut.exposureMultiplier)||settings.grade.lut.exposureMultiplier<=0
         ||settings.grade.lut.exposureMultiplier>65536.F)

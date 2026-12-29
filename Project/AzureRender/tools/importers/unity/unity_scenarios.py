@@ -110,7 +110,7 @@ def scenario_lighting(compiler, name):
                   "faceSoftness": (.001, .5), "bloomThreshold": (0, 8), "bloomStrength": (0, 2),
                   "bloomSoftKnee": (0, 1), "bloomScatter": (0, 1), "vignetteStrength": (0, 1),
                   "vignetteInner": (0, 2), "vignetteOuter": (.05, 3), "saturation": (0, 2),
-                  "contrast": (0, 2)}
+                  "contrast": (0, 2), "vibrance": (-2, 3)}
         rgb = {"gradeLift": (-1, 1), "gradeGamma": (.2, 4), "tint": (0, 2)}
         for key, raw in record("renderSettings", value["renderSettings"]).items():
             if key in scalar:
