@@ -11,6 +11,7 @@ from unity_launch import _code
 from unity_mesh import rotation, vector
 from unity_project_settings import linear_project, read_settings
 from unity_source import external, local
+from unity_volume_types import volume_type
 
 
 def _finite(raw):
@@ -48,7 +49,7 @@ def pipeline_settings(project):
         obj = external(project, ref, "MonoBehaviour")
         result.update(source=project.relative(obj.path), fileID=obj.source_id)
         result["pipeline"] = {k: native_number(v) for k, v in obj.data.items()
-                              if k.startswith(("m_Shadow", "m_MainLight", "m_AdditionalLights", "m_SoftShadow",
+                              if k.startswith(("m_Shadow", "m_MainLight", "m_AdditionalLight", "m_SoftShadow",
                                                "m_Cascade", "m_MSAA", "m_RenderScale"))}
     return result
 
@@ -125,7 +126,7 @@ class SceneLights:
         self.parents = {}
         self.lights, self.renderers, self.volumes = [], [], []
         self.sun = None
-        links = {}
+        links, additional = {}, {}
         for obj in compiler.docs.values():
             data = obj.data
             owner = compiler.owners.get(local(data.get("m_GameObject")))
@@ -142,6 +143,14 @@ class SceneLights:
                                        "enabled": _flag(data.get("m_Enabled", 1)),
                                        "layer": int(compiler.objects[local(data["m_GameObject"])].data.get("m_Layer", 0))})
             elif obj.kind == "MonoBehaviour":
+                if (owner and ("m_UsePipelineSettings" in data or "m_AdditionalLightsShadowResolutionTier" in data)
+                        and volume_type(compiler.project, obj) == "UniversalAdditionalLightData"):
+                    if owner in additional:
+                        raise ValueError("Duplicate UniversalAdditionalLightData on transform " + owner)
+                    fields = ("m_UsePipelineSettings", "m_AdditionalLightsShadowResolutionTier", "m_SoftShadowQuality",
+                              "m_RenderingLayers", "m_CustomShadowLayers", "m_ShadowRenderingLayers")
+                    additional[owner] = {"fileID": obj.source_id,
+                                         **{k: native_number(data[k]) for k in fields if k in data}}
                 if "sourceLight" in data and data.get("lightGUID"):
                     key = local(data["sourceLight"])
                     if key in links and links[key] != data["lightGUID"]:
@@ -150,6 +159,8 @@ class SceneLights:
                 if owner and ("sharedProfile" in data or "m_SharedProfile" in data):
                     self.volumes.append((owner, obj))
         for row in self.lights:
+            if row["transform"] in additional:
+                row["additional"] = additional[row["transform"]]
             if row["fileID"] in links:
                 row["lightGUID"] = links[row["fileID"]]
 

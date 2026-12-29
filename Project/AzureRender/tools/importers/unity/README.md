@@ -39,6 +39,10 @@
 
 `QualitySettings` 的当前质量档决定渲染管线资源。无覆盖时读取 `GraphicsSettings` 的管线引用。来源记录包含质量配置摘要、主光阴影设置、渲染器投射模式与接收标记。覆盖镜像父级、时段互斥、灯型、启动状态和非法输入的夹具见 [test_unity_light_sources.py](../../../tests/importers/unity/test_unity_light_sources.py)。
 
+关卡的 `renderSettings.shadowCascadeFractions` 保存源管线中有效的两级与四级分界。独立关卡与常驻时段共用同一份比例。聚光灯优先读取同一游戏对象的 `UniversalAdditionalLightData`。管线开关、分辨率档、锥角、范围和软影质量共同决定是否生成 `azure.object-shadow`。偏置按 URP 的投影宽度与阴影贴图分辨率换算为米，过滤范围按原生图块大小换算。近裁面和九次采样核遵循[原生聚光灯契约](../../../docs/runtime/local-light-shadows.md)。
+
+`sourceLighting.shadowProjection` 记录已生成的投影和仅保留源数据的原因。点光源的六面阴影、非单位强度、特殊分层、随时段变化的投影配置和同一时段超过八页的光源只保留来源。重装时按先前记录核对组件归属。相关夹具见 [test_unity_shadow_projection.py](../../../tests/importers/unity/test_unity_shadow_projection.py)。
+
 ## 原生风格化材质
 
 `unity_stylized_toon` 按 lilToon 功能开关生成 [原生材质](../../../docs/runtime/stylized-toon-material.md)。原始记录保留全部颜色、数值、非空纹理和 UV 变换。渲染控制只启用源材质打开的功能。独立材质与 glTF 各自建立纹理索引，复制到组合模型时一并重映射。报告列出已映射字段与原生通道尚未消费的贴图。

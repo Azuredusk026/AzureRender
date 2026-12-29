@@ -15,7 +15,7 @@ ASSEMBLIES = {
         "224828655": "MotionBlur", "-2085558323": "DepthOfField", "-1302714509": "PaniniProjection",
         "-1771661620": "SplitToning", "815276277": "ShadowsMidtonesHighlights", "1948069495": "ColorCurves",
         "-1142122322": "ChannelMixer", "282247082": "LiftGammaGain",
-        "938447500": "UniversalAdditionalCameraData",
+        "938447500": "UniversalAdditionalCameraData", "-1431003440": "UniversalAdditionalLightData",
     }),
 }
 IDENTIFIERS = {assembly + "::" + namespace + "." + kind: kind

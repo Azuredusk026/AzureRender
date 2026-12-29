@@ -71,6 +71,18 @@ class SceneLightTests(unittest.TestCase):
         self.assertEqual(first["main"]["shadow"]["normalBias"], .31)
         self.assertFalse(any(x["active"] for x in first["lights"] if x["fileID"] in ("203", "204")))
 
+    def test_additional_light_component_is_resolved_by_assembly_type_and_owner(self):
+        identifier = "Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal."
+        data = dict(m_GameObject=ref(4), m_UsePipelineSettings=0, m_AdditionalLightsShadowResolutionTier=1)
+        lights = self.compile(block(228, "MonoBehaviour", m_EditorClassIdentifier="Other::Lamp", **data) +
+                              block(229, "MonoBehaviour", m_EditorClassIdentifier=identifier +
+                                    "UniversalAdditionalLightData", **data))
+        chosen = lights.select("first")["main"]
+        self.assertEqual(chosen["additional"]["fileID"], "229")
+        self.assertEqual(chosen["additional"]["m_UsePipelineSettings"], 0)
+        self.assertEqual(chosen["additional"]["m_AdditionalLightsShadowResolutionTier"], 1)
+        self.assertNotIn("additional", lights.select("other")["main"])
+
     def test_light_type_spot_cones_and_baking_flags_come_from_components(self):
         lights = self.compile(node(8, 2, m_LocalPosition={"x": 2, "y": 1, "z": 3}) +
                               lamp(205, 8, 2, m_Range=7, m_Lightmapping=4) +
@@ -145,13 +157,15 @@ class SceneLightTests(unittest.TestCase):
         (settings / "GraphicsSettings.asset").write_text(block(1, "GraphicsSettings", m_LightsUseLinearIntensity=1))
         asset = self.assets / "Pipeline.asset"
         asset.write_text(block(10, "MonoBehaviour", m_ShadowDistance=37, m_ShadowCascadeCount=2,
-                               m_MainLightShadowmapResolution=2048, m_SoftShadowsSupported=1))
+                               m_MainLightShadowmapResolution=2048, m_SoftShadowsSupported=1,
+                               m_AdditionalLightShadowsSupported=1))
         asset.with_suffix(".asset.meta").write_text("guid: " + "c" * 32)
         project = Project(self.root)
         data = pipeline_settings(project)
         self.assertTrue(data["linearIntensity"])
         self.assertEqual(data["pipeline"]["m_ShadowDistance"], 37)
         self.assertEqual(data["pipeline"]["m_ShadowCascadeCount"], 2)
+        self.assertEqual(data["pipeline"]["m_AdditionalLightShadowsSupported"], 1)
         self.assertIn("Assets/Pipeline.asset", project.dependencies)
         self.assertEqual(len(data["settings"]["ProjectSettings/QualitySettings.asset"]), 64)
         f.write_text(block(1, "QualitySettings", m_CurrentQuality=3, m_QualitySettings=[{}]))

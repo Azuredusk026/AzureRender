@@ -6,6 +6,7 @@ import re
 
 from unity_environment import compile_volumes
 from unity_light_sources import SceneLights
+from unity_shadow_projection import apply_shadows, plan_shadows
 from unity_scenarios import probe_grid, scenario_lighting
 from unity_source import external, local
 from unity_source_atmosphere import Atmospheres
@@ -239,7 +240,7 @@ class SourceScenarios:
         return {"mainLight": sources["mainLight"], "interiorLights": sources["interiorLights"],
                 "sky": sky, "renderSettings": post}
 
-    def apply(self, level, name):
+    def apply(self, level, name, previous=None):
         scenario = scenario_lighting(self.compiler, name)
         level["lightingScenario"] = scenario
         settings = level.setdefault("renderSettings", {})
@@ -251,6 +252,7 @@ class SourceScenarios:
         if "irradianceVolume" in record["bake"]:
             level["irradianceVolume"] = record["bake"]["irradianceVolume"]
         apply_visibility(level, record["visibility"])
+        apply_shadows(level, self.audit["shadowProjection"], previous)
         # All variants share the same positions and cone angles. The scenario supplies live intensities.
         lights = {row["id"]: row for row in self.lights.lights}
         for item in level.get("lights", []):
@@ -288,6 +290,7 @@ def compile_lighting(compiler, *, refresh_probes=False):
     config["lightingScenarios"] = table
     settings = config.setdefault("projectSettings", {})
     records = list(source.audit["scenarios"].values())
+    source.audit["shadowProjection"] = plan_shadows(source.lights.pipeline["pipeline"], records)
     if all(r["camera"].get("antiAliasing") == 1 for r in records):
         settings.setdefault("render.antiAliasing", 1)
     settings.update(shadow_settings(source.lights.pipeline["pipeline"], [r["main"] for r in records]))
